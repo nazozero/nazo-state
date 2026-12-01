@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "base": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "candidate": "352140a095a9ea7e0bea85356b6a6bca3704480e",
+  "patch_sha256": "9af42a676c9ae0198c060ae44d1dfe37e4ef83cd017690fbb3e6829ac82a2851",
+  "local_tree": "2302c306b4299c36b68807a6f461727f536f43d5",
+  "public_identity_file": "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/PUBLIC_SOURCE_IDENTITY.json",
+  "public_equivalent_commit": "2e2dd3d9e9b04fa280e543924f0751f81a061ef5",
+  "public_commit_object_available_locally": false,
+  "local_public_object_tree": null,
+  "identity_matches_file": true,
+  "checks": [
+    {
+      "candidate": "P2",
+      "target_commit": "42063b8143f822888fa230d9949b4b8ae0887d22",
+      "target_source_sha256": "968cbdc422d7a83fefe48849de7ceeb2fb60e1e9bb64f1ee08a45e766820c334",
+      "full_patch_check_exit": 0,
+      "stderr": "",
+      "hypothetical_applied_source_sha256": "0fb4753e23e969be8e9726b924bcc6b46a3ed2eed0dc9a5744a200cac32bfd70",
+      "matches_standalone_tiny_store": false
+    },
+    {
+      "candidate": "S4",
+      "target_commit": "45b515461e7272e7afa7be01894d1e2a0b1ee658",
+      "target_source_sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+      "full_patch_check_exit": 0,
+      "stderr": "",
+      "hypothetical_applied_source_sha256": "08a7a773cfdcf80715d0385962c6bc7a077ed01e5281b3f614d3532dc18e503e",
+      "matches_standalone_tiny_store": true
+    },
+    {
+      "candidate": "A2",
+      "target_commit": "7d7c39bd55708e81141c93fc29c9494973ffaa5e",
+      "target_source_sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+      "full_patch_check_exit": 0,
+      "stderr": "",
+      "hypothetical_applied_source_sha256": "08a7a773cfdcf80715d0385962c6bc7a077ed01e5281b3f614d3532dc18e503e",
+      "matches_standalone_tiny_store": true
+    }
+  ],
+  "combination_tested": false,
+  "method": "git apply --check then isolated temporary-copy application only; original worktrees untouched; no combined builds, fault or performance runs"
+}

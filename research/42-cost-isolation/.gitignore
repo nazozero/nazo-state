@@ -1,0 +1,3 @@
+**/target/
+**/__pycache__/
+full-path/results/**/data/

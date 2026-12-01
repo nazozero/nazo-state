@@ -1,0 +1,1712 @@
+[
+  {
+    "id": "write64-throughput-r0-baseline",
+    "label": "baseline",
+    "round": 0,
+    "cell": "write64",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write64-throughput-r0-baseline",
+      "baseline",
+      "write",
+      "1",
+      "0",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "write64-throughput-r0-lazy",
+    "label": "lazy",
+    "round": 0,
+    "cell": "write64",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write64-throughput-r0-lazy",
+      "lazy",
+      "write",
+      "1",
+      "0",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "write64-throughput-r0-reader",
+    "label": "reader",
+    "round": 0,
+    "cell": "write64",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write64-throughput-r0-reader",
+      "reader",
+      "write",
+      "1",
+      "0",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "write64-latency-r0-baseline",
+    "label": "baseline",
+    "round": 0,
+    "cell": "write64",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write64-latency-r0-baseline",
+      "baseline",
+      "write",
+      "1",
+      "0",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "write64-latency-r0-lazy",
+    "label": "lazy",
+    "round": 0,
+    "cell": "write64",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write64-latency-r0-lazy",
+      "lazy",
+      "write",
+      "1",
+      "0",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "write64-latency-r0-reader",
+    "label": "reader",
+    "round": 0,
+    "cell": "write64",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write64-latency-r0-reader",
+      "reader",
+      "write",
+      "1",
+      "0",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "write4096x4-throughput-r0-baseline",
+    "label": "baseline",
+    "round": 0,
+    "cell": "write4096x4",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write4096x4-throughput-r0-baseline",
+      "baseline",
+      "write",
+      "4",
+      "0",
+      "4096",
+      "256",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "write4096x4-throughput-r0-lazy",
+    "label": "lazy",
+    "round": 0,
+    "cell": "write4096x4",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write4096x4-throughput-r0-lazy",
+      "lazy",
+      "write",
+      "4",
+      "0",
+      "4096",
+      "256",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "write4096x4-throughput-r0-reader",
+    "label": "reader",
+    "round": 0,
+    "cell": "write4096x4",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write4096x4-throughput-r0-reader",
+      "reader",
+      "write",
+      "4",
+      "0",
+      "4096",
+      "256",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "write4096x4-latency-r0-baseline",
+    "label": "baseline",
+    "round": 0,
+    "cell": "write4096x4",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write4096x4-latency-r0-baseline",
+      "baseline",
+      "write",
+      "4",
+      "0",
+      "4096",
+      "256",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "write4096x4-latency-r0-lazy",
+    "label": "lazy",
+    "round": 0,
+    "cell": "write4096x4",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write4096x4-latency-r0-lazy",
+      "lazy",
+      "write",
+      "4",
+      "0",
+      "4096",
+      "256",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "write4096x4-latency-r0-reader",
+    "label": "reader",
+    "round": 0,
+    "cell": "write4096x4",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write4096x4-latency-r0-reader",
+      "reader",
+      "write",
+      "4",
+      "0",
+      "4096",
+      "256",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed64-throughput-r0-baseline",
+    "label": "baseline",
+    "round": 0,
+    "cell": "mixed64",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed64-throughput-r0-baseline",
+      "baseline",
+      "write",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed64-throughput-r0-lazy",
+    "label": "lazy",
+    "round": 0,
+    "cell": "mixed64",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed64-throughput-r0-lazy",
+      "lazy",
+      "write",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed64-throughput-r0-reader",
+    "label": "reader",
+    "round": 0,
+    "cell": "mixed64",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed64-throughput-r0-reader",
+      "reader",
+      "write",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed64-latency-r0-baseline",
+    "label": "baseline",
+    "round": 0,
+    "cell": "mixed64",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed64-latency-r0-baseline",
+      "baseline",
+      "write",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed64-latency-r0-lazy",
+    "label": "lazy",
+    "round": 0,
+    "cell": "mixed64",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed64-latency-r0-lazy",
+      "lazy",
+      "write",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed64-latency-r0-reader",
+    "label": "reader",
+    "round": 0,
+    "cell": "mixed64",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed64-latency-r0-reader",
+      "reader",
+      "write",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed_ttl64-throughput-r0-baseline",
+    "label": "baseline",
+    "round": 0,
+    "cell": "mixed_ttl64",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_ttl64-throughput-r0-baseline",
+      "baseline",
+      "ttl",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed_ttl64-throughput-r0-lazy",
+    "label": "lazy",
+    "round": 0,
+    "cell": "mixed_ttl64",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_ttl64-throughput-r0-lazy",
+      "lazy",
+      "ttl",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed_ttl64-throughput-r0-reader",
+    "label": "reader",
+    "round": 0,
+    "cell": "mixed_ttl64",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_ttl64-throughput-r0-reader",
+      "reader",
+      "ttl",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed_ttl64-latency-r0-baseline",
+    "label": "baseline",
+    "round": 0,
+    "cell": "mixed_ttl64",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_ttl64-latency-r0-baseline",
+      "baseline",
+      "ttl",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed_ttl64-latency-r0-lazy",
+    "label": "lazy",
+    "round": 0,
+    "cell": "mixed_ttl64",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_ttl64-latency-r0-lazy",
+      "lazy",
+      "ttl",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed_ttl64-latency-r0-reader",
+    "label": "reader",
+    "round": 0,
+    "cell": "mixed_ttl64",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_ttl64-latency-r0-reader",
+      "reader",
+      "ttl",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed_tx2-throughput-r0-baseline",
+    "label": "baseline",
+    "round": 0,
+    "cell": "mixed_tx2",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_tx2-throughput-r0-baseline",
+      "baseline",
+      "tx2",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed_tx2-throughput-r0-lazy",
+    "label": "lazy",
+    "round": 0,
+    "cell": "mixed_tx2",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_tx2-throughput-r0-lazy",
+      "lazy",
+      "tx2",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed_tx2-throughput-r0-reader",
+    "label": "reader",
+    "round": 0,
+    "cell": "mixed_tx2",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_tx2-throughput-r0-reader",
+      "reader",
+      "tx2",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed_tx2-latency-r0-baseline",
+    "label": "baseline",
+    "round": 0,
+    "cell": "mixed_tx2",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_tx2-latency-r0-baseline",
+      "baseline",
+      "tx2",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed_tx2-latency-r0-lazy",
+    "label": "lazy",
+    "round": 0,
+    "cell": "mixed_tx2",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_tx2-latency-r0-lazy",
+      "lazy",
+      "tx2",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed_tx2-latency-r0-reader",
+    "label": "reader",
+    "round": 0,
+    "cell": "mixed_tx2",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_tx2-latency-r0-reader",
+      "reader",
+      "tx2",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "write64-throughput-r1-baseline",
+    "label": "baseline",
+    "round": 1,
+    "cell": "write64",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write64-throughput-r1-baseline",
+      "baseline",
+      "write",
+      "1",
+      "0",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "write64-throughput-r1-reader",
+    "label": "reader",
+    "round": 1,
+    "cell": "write64",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write64-throughput-r1-reader",
+      "reader",
+      "write",
+      "1",
+      "0",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "write64-throughput-r1-lazy",
+    "label": "lazy",
+    "round": 1,
+    "cell": "write64",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write64-throughput-r1-lazy",
+      "lazy",
+      "write",
+      "1",
+      "0",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "write64-latency-r1-baseline",
+    "label": "baseline",
+    "round": 1,
+    "cell": "write64",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write64-latency-r1-baseline",
+      "baseline",
+      "write",
+      "1",
+      "0",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "write64-latency-r1-reader",
+    "label": "reader",
+    "round": 1,
+    "cell": "write64",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write64-latency-r1-reader",
+      "reader",
+      "write",
+      "1",
+      "0",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "write64-latency-r1-lazy",
+    "label": "lazy",
+    "round": 1,
+    "cell": "write64",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write64-latency-r1-lazy",
+      "lazy",
+      "write",
+      "1",
+      "0",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "write4096x4-throughput-r1-baseline",
+    "label": "baseline",
+    "round": 1,
+    "cell": "write4096x4",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write4096x4-throughput-r1-baseline",
+      "baseline",
+      "write",
+      "4",
+      "0",
+      "4096",
+      "256",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "write4096x4-throughput-r1-reader",
+    "label": "reader",
+    "round": 1,
+    "cell": "write4096x4",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write4096x4-throughput-r1-reader",
+      "reader",
+      "write",
+      "4",
+      "0",
+      "4096",
+      "256",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "write4096x4-throughput-r1-lazy",
+    "label": "lazy",
+    "round": 1,
+    "cell": "write4096x4",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write4096x4-throughput-r1-lazy",
+      "lazy",
+      "write",
+      "4",
+      "0",
+      "4096",
+      "256",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "write4096x4-latency-r1-baseline",
+    "label": "baseline",
+    "round": 1,
+    "cell": "write4096x4",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write4096x4-latency-r1-baseline",
+      "baseline",
+      "write",
+      "4",
+      "0",
+      "4096",
+      "256",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "write4096x4-latency-r1-reader",
+    "label": "reader",
+    "round": 1,
+    "cell": "write4096x4",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write4096x4-latency-r1-reader",
+      "reader",
+      "write",
+      "4",
+      "0",
+      "4096",
+      "256",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "write4096x4-latency-r1-lazy",
+    "label": "lazy",
+    "round": 1,
+    "cell": "write4096x4",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write4096x4-latency-r1-lazy",
+      "lazy",
+      "write",
+      "4",
+      "0",
+      "4096",
+      "256",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed64-throughput-r1-baseline",
+    "label": "baseline",
+    "round": 1,
+    "cell": "mixed64",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed64-throughput-r1-baseline",
+      "baseline",
+      "write",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed64-throughput-r1-reader",
+    "label": "reader",
+    "round": 1,
+    "cell": "mixed64",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed64-throughput-r1-reader",
+      "reader",
+      "write",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed64-throughput-r1-lazy",
+    "label": "lazy",
+    "round": 1,
+    "cell": "mixed64",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed64-throughput-r1-lazy",
+      "lazy",
+      "write",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed64-latency-r1-baseline",
+    "label": "baseline",
+    "round": 1,
+    "cell": "mixed64",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed64-latency-r1-baseline",
+      "baseline",
+      "write",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed64-latency-r1-reader",
+    "label": "reader",
+    "round": 1,
+    "cell": "mixed64",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed64-latency-r1-reader",
+      "reader",
+      "write",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed64-latency-r1-lazy",
+    "label": "lazy",
+    "round": 1,
+    "cell": "mixed64",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed64-latency-r1-lazy",
+      "lazy",
+      "write",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed_ttl64-throughput-r1-baseline",
+    "label": "baseline",
+    "round": 1,
+    "cell": "mixed_ttl64",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_ttl64-throughput-r1-baseline",
+      "baseline",
+      "ttl",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed_ttl64-throughput-r1-reader",
+    "label": "reader",
+    "round": 1,
+    "cell": "mixed_ttl64",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_ttl64-throughput-r1-reader",
+      "reader",
+      "ttl",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed_ttl64-throughput-r1-lazy",
+    "label": "lazy",
+    "round": 1,
+    "cell": "mixed_ttl64",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_ttl64-throughput-r1-lazy",
+      "lazy",
+      "ttl",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed_ttl64-latency-r1-baseline",
+    "label": "baseline",
+    "round": 1,
+    "cell": "mixed_ttl64",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_ttl64-latency-r1-baseline",
+      "baseline",
+      "ttl",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed_ttl64-latency-r1-reader",
+    "label": "reader",
+    "round": 1,
+    "cell": "mixed_ttl64",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_ttl64-latency-r1-reader",
+      "reader",
+      "ttl",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed_ttl64-latency-r1-lazy",
+    "label": "lazy",
+    "round": 1,
+    "cell": "mixed_ttl64",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_ttl64-latency-r1-lazy",
+      "lazy",
+      "ttl",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed_tx2-throughput-r1-baseline",
+    "label": "baseline",
+    "round": 1,
+    "cell": "mixed_tx2",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_tx2-throughput-r1-baseline",
+      "baseline",
+      "tx2",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed_tx2-throughput-r1-reader",
+    "label": "reader",
+    "round": 1,
+    "cell": "mixed_tx2",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_tx2-throughput-r1-reader",
+      "reader",
+      "tx2",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed_tx2-throughput-r1-lazy",
+    "label": "lazy",
+    "round": 1,
+    "cell": "mixed_tx2",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_tx2-throughput-r1-lazy",
+      "lazy",
+      "tx2",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed_tx2-latency-r1-baseline",
+    "label": "baseline",
+    "round": 1,
+    "cell": "mixed_tx2",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_tx2-latency-r1-baseline",
+      "baseline",
+      "tx2",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed_tx2-latency-r1-reader",
+    "label": "reader",
+    "round": 1,
+    "cell": "mixed_tx2",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_tx2-latency-r1-reader",
+      "reader",
+      "tx2",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed_tx2-latency-r1-lazy",
+    "label": "lazy",
+    "round": 1,
+    "cell": "mixed_tx2",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_tx2-latency-r1-lazy",
+      "lazy",
+      "tx2",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "write64-throughput-r2-reader",
+    "label": "reader",
+    "round": 2,
+    "cell": "write64",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write64-throughput-r2-reader",
+      "reader",
+      "write",
+      "1",
+      "0",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "write64-throughput-r2-baseline",
+    "label": "baseline",
+    "round": 2,
+    "cell": "write64",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write64-throughput-r2-baseline",
+      "baseline",
+      "write",
+      "1",
+      "0",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "write64-throughput-r2-lazy",
+    "label": "lazy",
+    "round": 2,
+    "cell": "write64",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write64-throughput-r2-lazy",
+      "lazy",
+      "write",
+      "1",
+      "0",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "write64-latency-r2-reader",
+    "label": "reader",
+    "round": 2,
+    "cell": "write64",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write64-latency-r2-reader",
+      "reader",
+      "write",
+      "1",
+      "0",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "write64-latency-r2-baseline",
+    "label": "baseline",
+    "round": 2,
+    "cell": "write64",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write64-latency-r2-baseline",
+      "baseline",
+      "write",
+      "1",
+      "0",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "write64-latency-r2-lazy",
+    "label": "lazy",
+    "round": 2,
+    "cell": "write64",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write64-latency-r2-lazy",
+      "lazy",
+      "write",
+      "1",
+      "0",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "write4096x4-throughput-r2-reader",
+    "label": "reader",
+    "round": 2,
+    "cell": "write4096x4",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write4096x4-throughput-r2-reader",
+      "reader",
+      "write",
+      "4",
+      "0",
+      "4096",
+      "256",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "write4096x4-throughput-r2-baseline",
+    "label": "baseline",
+    "round": 2,
+    "cell": "write4096x4",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write4096x4-throughput-r2-baseline",
+      "baseline",
+      "write",
+      "4",
+      "0",
+      "4096",
+      "256",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "write4096x4-throughput-r2-lazy",
+    "label": "lazy",
+    "round": 2,
+    "cell": "write4096x4",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write4096x4-throughput-r2-lazy",
+      "lazy",
+      "write",
+      "4",
+      "0",
+      "4096",
+      "256",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "write4096x4-latency-r2-reader",
+    "label": "reader",
+    "round": 2,
+    "cell": "write4096x4",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write4096x4-latency-r2-reader",
+      "reader",
+      "write",
+      "4",
+      "0",
+      "4096",
+      "256",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "write4096x4-latency-r2-baseline",
+    "label": "baseline",
+    "round": 2,
+    "cell": "write4096x4",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write4096x4-latency-r2-baseline",
+      "baseline",
+      "write",
+      "4",
+      "0",
+      "4096",
+      "256",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "write4096x4-latency-r2-lazy",
+    "label": "lazy",
+    "round": 2,
+    "cell": "write4096x4",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write4096x4-latency-r2-lazy",
+      "lazy",
+      "write",
+      "4",
+      "0",
+      "4096",
+      "256",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed64-throughput-r2-reader",
+    "label": "reader",
+    "round": 2,
+    "cell": "mixed64",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed64-throughput-r2-reader",
+      "reader",
+      "write",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed64-throughput-r2-baseline",
+    "label": "baseline",
+    "round": 2,
+    "cell": "mixed64",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed64-throughput-r2-baseline",
+      "baseline",
+      "write",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed64-throughput-r2-lazy",
+    "label": "lazy",
+    "round": 2,
+    "cell": "mixed64",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed64-throughput-r2-lazy",
+      "lazy",
+      "write",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed64-latency-r2-reader",
+    "label": "reader",
+    "round": 2,
+    "cell": "mixed64",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed64-latency-r2-reader",
+      "reader",
+      "write",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed64-latency-r2-baseline",
+    "label": "baseline",
+    "round": 2,
+    "cell": "mixed64",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed64-latency-r2-baseline",
+      "baseline",
+      "write",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed64-latency-r2-lazy",
+    "label": "lazy",
+    "round": 2,
+    "cell": "mixed64",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed64-latency-r2-lazy",
+      "lazy",
+      "write",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed_ttl64-throughput-r2-reader",
+    "label": "reader",
+    "round": 2,
+    "cell": "mixed_ttl64",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_ttl64-throughput-r2-reader",
+      "reader",
+      "ttl",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed_ttl64-throughput-r2-baseline",
+    "label": "baseline",
+    "round": 2,
+    "cell": "mixed_ttl64",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_ttl64-throughput-r2-baseline",
+      "baseline",
+      "ttl",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed_ttl64-throughput-r2-lazy",
+    "label": "lazy",
+    "round": 2,
+    "cell": "mixed_ttl64",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_ttl64-throughput-r2-lazy",
+      "lazy",
+      "ttl",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed_ttl64-latency-r2-reader",
+    "label": "reader",
+    "round": 2,
+    "cell": "mixed_ttl64",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_ttl64-latency-r2-reader",
+      "reader",
+      "ttl",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed_ttl64-latency-r2-baseline",
+    "label": "baseline",
+    "round": 2,
+    "cell": "mixed_ttl64",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_ttl64-latency-r2-baseline",
+      "baseline",
+      "ttl",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed_ttl64-latency-r2-lazy",
+    "label": "lazy",
+    "round": 2,
+    "cell": "mixed_ttl64",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_ttl64-latency-r2-lazy",
+      "lazy",
+      "ttl",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed_tx2-throughput-r2-reader",
+    "label": "reader",
+    "round": 2,
+    "cell": "mixed_tx2",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_tx2-throughput-r2-reader",
+      "reader",
+      "tx2",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed_tx2-throughput-r2-baseline",
+    "label": "baseline",
+    "round": 2,
+    "cell": "mixed_tx2",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_tx2-throughput-r2-baseline",
+      "baseline",
+      "tx2",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed_tx2-throughput-r2-lazy",
+    "label": "lazy",
+    "round": 2,
+    "cell": "mixed_tx2",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_tx2-throughput-r2-lazy",
+      "lazy",
+      "tx2",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "throughput"
+    ]
+  },
+  {
+    "id": "mixed_tx2-latency-r2-reader",
+    "label": "reader",
+    "round": 2,
+    "cell": "mixed_tx2",
+    "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_tx2-latency-r2-reader",
+      "reader",
+      "tx2",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed_tx2-latency-r2-baseline",
+    "label": "baseline",
+    "round": 2,
+    "cell": "mixed_tx2",
+    "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_tx2-latency-r2-baseline",
+      "baseline",
+      "tx2",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  },
+  {
+    "id": "mixed_tx2-latency-r2-lazy",
+    "label": "lazy",
+    "round": 2,
+    "cell": "mixed_tx2",
+    "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+    "command": [
+      "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_tx2-latency-r2-lazy",
+      "lazy",
+      "tx2",
+      "1",
+      "1",
+      "64",
+      "1",
+      "2.0",
+      "latency"
+    ]
+  }
+]

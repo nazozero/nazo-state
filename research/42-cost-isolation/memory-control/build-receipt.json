@@ -1,0 +1,20 @@
+{
+  "schema": 2,
+  "state": "v2_compiled_not_executed",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "command": "cargo build --release --offline",
+  "features": "default=[persistence]",
+  "binary_sha256": "0aba72bbdaa7f44f153a5ee5d31d4ff070d73d4052076bfea7e2c81d6fa3c235",
+  "inputs": {
+    "Cargo.toml": "3fb2253e9c5852fc9a423c15d8ce16f2c2bb076ee56c323e4be639ecaa89a2db",
+    "Cargo.lock": "c96874fcf717a842eeb3adc212b9236e0c7169c9bbf6b02a5cbcd57337bded50",
+    "src/main.rs": "cda89b8e4c29c83de84d0b63b5d6405ae9e597413d6f5e39e06e99ef87a92085",
+    "sources/baseline.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+    "sources/p2.rs": "968cbdc422d7a83fefe48849de7ceeb2fb60e1e9bb64f1ee08a45e766820c334",
+    "sources/reader.rs": "2d34474e00e01d4b2e4c2605b93c84a98f8e28c0526ef0f05732362692969883",
+    "source-manifest.json": "891b5461589f0da9a3633c1f5762b427514ab379426b805a434d6bf2cc585801",
+    "run.py": "0e9f7eae656cd5ef831471bd56e6db413b226eea9bf3d9a2b81795f390d51c3f",
+    "prepare.py": "f01d85f86bdf02c1ba74ac1b95865bfcd7127d4eea23ea0b2304a3eab9f8979c",
+    "README.md": "ebb363ccb9706821a39cc5fd788ae443b414bc2386e268a3a5b14b0cd67dc640"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "mixed_tx2-throughput-r0-baseline",
+  "label": "baseline",
+  "round": 0,
+  "cell": "mixed_tx2",
+  "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+  "command": [
+    "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+    "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_tx2-throughput-r0-baseline",
+    "baseline",
+    "tx2",
+    "1",
+    "1",
+    "64",
+    "1",
+    "2.0",
+    "throughput"
+  ],
+  "started_utc": "2026-12-01T04:45:43.135920+00:00",
+  "finished_utc": "2026-12-01T04:45:45.143514+00:00",
+  "returncode": 0,
+  "stderr": "",
+  "stdout": "{\"cpu_ns_per_all_completed_op\":1942.173887124109,\"cpu_us_per_durable_write_including_readers\":51.86536274732772,\"final_and_clean_reopen_oracle\":true,\"label\":\"baseline\",\"memory_post\":{\"pss_kib\":1264,\"rss_kib\":1944},\"memory_pre\":{\"pss_kib\":1253,\"rss_kib\":1916},\"pass\":\"throughput\",\"payload\":64,\"physical_power_loss_test\":false,\"process_cpu_seconds\":0.228052,\"reader_ops\":113024,\"reader_tp\":56504.385695001285,\"readers\":1,\"requested_seconds\":2.0,\"roles\":[{\"checksum\":0,\"count\":4397,\"id\":0,\"max_ns\":null,\"p50_ns\":null,\"p95_ns\":null,\"p999_ns\":null,\"p999_qualified\":false,\"p99_ns\":null,\"role\":\"writer\",\"samples\":0,\"worker_wall_ns\":2000155394},{\"checksum\":279035284,\"count\":113024,\"id\":0,\"max_ns\":null,\"p50_ns\":null,\"p95_ns\":null,\"p999_ns\":null,\"p999_qualified\":false,\"p99_ns\":null,\"role\":\"reader\",\"samples\":0,\"worker_wall_ns\":2000166280}],\"shards\":1,\"wall_seconds_with_drain\":2.000269512,\"work\":\"tx2\",\"writer_ops\":4397,\"writer_tp\":2198.203778851577,\"writers\":1}\n"
+}

@@ -1,0 +1,39 @@
+{
+  "schema": 2,
+  "repository": "https://github.com/nazozero/nazo-state",
+  "path": "src/store.rs",
+  "sources": {
+    "baseline": {
+      "commit": "af3f425c13d345e168eddb91dec60ee53baee237",
+      "sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+      "bytes": 32788
+    },
+    "reader": {
+      "commit": "333cf679e4797ab92d63154ae1ae3319a92d9460",
+      "sha256": "2d34474e00e01d4b2e4c2605b93c84a98f8e28c0526ef0f05732362692969883",
+      "bytes": 39687
+    },
+    "p2": {
+      "commit": "42063b8143f822888fa230d9949b4b8ae0887d22",
+      "sha256": "968cbdc422d7a83fefe48849de7ceeb2fb60e1e9bb64f1ee08a45e766820c334",
+      "bytes": 33789
+    },
+    "s4": {
+      "commit": "45b515461e7272e7afa7be01894d1e2a0b1ee658",
+      "sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+      "bytes": 32788
+    },
+    "a2": {
+      "commit": "7d7c39bd55708e81141c93fc29c9494973ffaa5e",
+      "sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+      "bytes": 32788
+    }
+  },
+  "compiled_aliases": {
+    "A": "baseline",
+    "C": "baseline (second module definition)",
+    "B": "p2",
+    "D": "reader (ordinary Exclusive access)"
+  },
+  "scope": "Only memory Store source equality. S4/A2 durable wrappers, worker threads and final ELF layouts are not represented by this equality."
+}

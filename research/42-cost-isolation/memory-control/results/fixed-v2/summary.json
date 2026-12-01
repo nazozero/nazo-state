@@ -1,0 +1,1375 @@
+{
+  "schema": 2,
+  "binary_sha256": "0aba72bbdaa7f44f153a5ee5d31d4ff070d73d4052076bfea7e2c81d6fa3c235",
+  "blocks": [
+    {
+      "threads": 1,
+      "workload": "read",
+      "block": 0,
+      "pair": "A_vs_B",
+      "throughput_ratio": 1.022078947047298,
+      "cpu_per_op_ratio": 0.9784234088992433,
+      "minimum_phase_cpu_ns": 79813714,
+      "minimum_phase_wall_ns": 79836571,
+      "phase_ids": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "read",
+      "block": 0,
+      "pair": "A_vs_C",
+      "throughput_ratio": 0.8619664894609479,
+      "cpu_per_op_ratio": 1.0468980306500195,
+      "minimum_phase_cpu_ns": 81018203,
+      "minimum_phase_wall_ns": 81049862,
+      "phase_ids": [
+        9,
+        11,
+        13,
+        15
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "read",
+      "block": 0,
+      "pair": "A_vs_D",
+      "throughput_ratio": 0.9908697160964152,
+      "cpu_per_op_ratio": 1.009267521806109,
+      "minimum_phase_cpu_ns": 80527182,
+      "minimum_phase_wall_ns": 80549016,
+      "phase_ids": [
+        17,
+        19,
+        21,
+        23
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "changing_write",
+      "block": 0,
+      "pair": "A_vs_B",
+      "throughput_ratio": 1.0021042451697177,
+      "cpu_per_op_ratio": 0.9979380438758298,
+      "minimum_phase_cpu_ns": 121181144,
+      "minimum_phase_wall_ns": 121210699,
+      "phase_ids": [
+        25,
+        27,
+        29,
+        31
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "changing_write",
+      "block": 0,
+      "pair": "A_vs_C",
+      "throughput_ratio": 1.0040293691829791,
+      "cpu_per_op_ratio": 0.9959063465700995,
+      "minimum_phase_cpu_ns": 119087345,
+      "minimum_phase_wall_ns": 119148020,
+      "phase_ids": [
+        33,
+        35,
+        37,
+        39
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "changing_write",
+      "block": 0,
+      "pair": "A_vs_D",
+      "throughput_ratio": 1.0226897044851975,
+      "cpu_per_op_ratio": 0.9778153606940093,
+      "minimum_phase_cpu_ns": 118473573,
+      "minimum_phase_wall_ns": 118501300,
+      "phase_ids": [
+        41,
+        43,
+        45,
+        47
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "mixed50",
+      "block": 0,
+      "pair": "A_vs_B",
+      "throughput_ratio": 1.0213700093501548,
+      "cpu_per_op_ratio": 0.9790936880604636,
+      "minimum_phase_cpu_ns": 108256441,
+      "minimum_phase_wall_ns": 108276531,
+      "phase_ids": [
+        49,
+        51,
+        53,
+        55
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "mixed50",
+      "block": 0,
+      "pair": "A_vs_C",
+      "throughput_ratio": 0.9798858086829274,
+      "cpu_per_op_ratio": 1.0204455006900575,
+      "minimum_phase_cpu_ns": 103993440,
+      "minimum_phase_wall_ns": 104016264,
+      "phase_ids": [
+        57,
+        59,
+        61,
+        63
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "mixed50",
+      "block": 0,
+      "pair": "A_vs_D",
+      "throughput_ratio": 1.074060106774286,
+      "cpu_per_op_ratio": 0.9310580400791588,
+      "minimum_phase_cpu_ns": 109256286,
+      "minimum_phase_wall_ns": 109284752,
+      "phase_ids": [
+        65,
+        67,
+        69,
+        71
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "tx2",
+      "block": 0,
+      "pair": "A_vs_B",
+      "throughput_ratio": 0.9350033694462436,
+      "cpu_per_op_ratio": 1.0692981422148506,
+      "minimum_phase_cpu_ns": 299599636,
+      "minimum_phase_wall_ns": 299626571,
+      "phase_ids": [
+        73,
+        75,
+        77,
+        79
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "tx2",
+      "block": 0,
+      "pair": "A_vs_C",
+      "throughput_ratio": 0.9667065159647318,
+      "cpu_per_op_ratio": 1.0350911172584778,
+      "minimum_phase_cpu_ns": 308272568,
+      "minimum_phase_wall_ns": 308307030,
+      "phase_ids": [
+        81,
+        83,
+        85,
+        87
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "tx2",
+      "block": 0,
+      "pair": "A_vs_D",
+      "throughput_ratio": 1.0783962393494155,
+      "cpu_per_op_ratio": 0.9388103987078138,
+      "minimum_phase_cpu_ns": 275432216,
+      "minimum_phase_wall_ns": 275719131,
+      "phase_ids": [
+        89,
+        91,
+        93,
+        95
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "read",
+      "block": 1,
+      "pair": "A_vs_B",
+      "throughput_ratio": 1.0058574434237773,
+      "cpu_per_op_ratio": 0.9940733905278104,
+      "minimum_phase_cpu_ns": 79632874,
+      "minimum_phase_wall_ns": 79665484,
+      "phase_ids": [
+        169,
+        171,
+        173,
+        175
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "read",
+      "block": 1,
+      "pair": "A_vs_C",
+      "throughput_ratio": 0.9894966804218575,
+      "cpu_per_op_ratio": 1.010475969145575,
+      "minimum_phase_cpu_ns": 79180733,
+      "minimum_phase_wall_ns": 79221061,
+      "phase_ids": [
+        185,
+        187,
+        189,
+        191
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "read",
+      "block": 1,
+      "pair": "A_vs_D",
+      "throughput_ratio": 1.0368145927040155,
+      "cpu_per_op_ratio": 0.9643203351668095,
+      "minimum_phase_cpu_ns": 79269434,
+      "minimum_phase_wall_ns": 79315951,
+      "phase_ids": [
+        177,
+        179,
+        181,
+        183
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "changing_write",
+      "block": 1,
+      "pair": "A_vs_B",
+      "throughput_ratio": 1.0178119656157665,
+      "cpu_per_op_ratio": 0.9978630291214188,
+      "minimum_phase_cpu_ns": 118139708,
+      "minimum_phase_wall_ns": 118271309,
+      "phase_ids": [
+        97,
+        99,
+        101,
+        103
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "changing_write",
+      "block": 1,
+      "pair": "A_vs_C",
+      "throughput_ratio": 0.9951721498572219,
+      "cpu_per_op_ratio": 1.0046913676584128,
+      "minimum_phase_cpu_ns": 120267106,
+      "minimum_phase_wall_ns": 120307410,
+      "phase_ids": [
+        113,
+        115,
+        117,
+        119
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "changing_write",
+      "block": 1,
+      "pair": "A_vs_D",
+      "throughput_ratio": 1.0349305405436118,
+      "cpu_per_op_ratio": 0.9651909924234977,
+      "minimum_phase_cpu_ns": 117970545,
+      "minimum_phase_wall_ns": 118289245,
+      "phase_ids": [
+        105,
+        107,
+        109,
+        111
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "mixed50",
+      "block": 1,
+      "pair": "A_vs_B",
+      "throughput_ratio": 1.024453449021724,
+      "cpu_per_op_ratio": 0.9761395359478358,
+      "minimum_phase_cpu_ns": 103066034,
+      "minimum_phase_wall_ns": 103105207,
+      "phase_ids": [
+        121,
+        123,
+        125,
+        127
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "mixed50",
+      "block": 1,
+      "pair": "A_vs_C",
+      "throughput_ratio": 1.041153704230367,
+      "cpu_per_op_ratio": 0.960422946164894,
+      "minimum_phase_cpu_ns": 99327531,
+      "minimum_phase_wall_ns": 99375128,
+      "phase_ids": [
+        137,
+        139,
+        141,
+        143
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "mixed50",
+      "block": 1,
+      "pair": "A_vs_D",
+      "throughput_ratio": 1.1490537536052965,
+      "cpu_per_op_ratio": 0.9330887765249607,
+      "minimum_phase_cpu_ns": 99498356,
+      "minimum_phase_wall_ns": 99533451,
+      "phase_ids": [
+        129,
+        131,
+        133,
+        135
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "tx2",
+      "block": 1,
+      "pair": "A_vs_B",
+      "throughput_ratio": 1.008331621952408,
+      "cpu_per_op_ratio": 0.9917107650781743,
+      "minimum_phase_cpu_ns": 274470062,
+      "minimum_phase_wall_ns": 274518588,
+      "phase_ids": [
+        145,
+        147,
+        149,
+        151
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "tx2",
+      "block": 1,
+      "pair": "A_vs_C",
+      "throughput_ratio": 0.9522360317933577,
+      "cpu_per_op_ratio": 1.0458311381161496,
+      "minimum_phase_cpu_ns": 280222810,
+      "minimum_phase_wall_ns": 280262303,
+      "phase_ids": [
+        161,
+        163,
+        165,
+        167
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "tx2",
+      "block": 1,
+      "pair": "A_vs_D",
+      "throughput_ratio": 1.1223351526408822,
+      "cpu_per_op_ratio": 0.8908778415590944,
+      "minimum_phase_cpu_ns": 279472557,
+      "minimum_phase_wall_ns": 279508876,
+      "phase_ids": [
+        153,
+        155,
+        157,
+        159
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "read",
+      "block": 2,
+      "pair": "A_vs_B",
+      "throughput_ratio": 1.0515682415308074,
+      "cpu_per_op_ratio": 0.9515331004799632,
+      "minimum_phase_cpu_ns": 85030050,
+      "minimum_phase_wall_ns": 85052575,
+      "phase_ids": [
+        249,
+        251,
+        253,
+        255
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "read",
+      "block": 2,
+      "pair": "A_vs_C",
+      "throughput_ratio": 0.9221286374418002,
+      "cpu_per_op_ratio": 1.0846263153973945,
+      "minimum_phase_cpu_ns": 90528785,
+      "minimum_phase_wall_ns": 90580653,
+      "phase_ids": [
+        257,
+        259,
+        261,
+        263
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "read",
+      "block": 2,
+      "pair": "A_vs_D",
+      "throughput_ratio": 0.9965720743279729,
+      "cpu_per_op_ratio": 1.0032635331056714,
+      "minimum_phase_cpu_ns": 84125698,
+      "minimum_phase_wall_ns": 84157281,
+      "phase_ids": [
+        241,
+        243,
+        245,
+        247
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "changing_write",
+      "block": 2,
+      "pair": "A_vs_B",
+      "throughput_ratio": 0.9851371701533391,
+      "cpu_per_op_ratio": 1.0149822114299116,
+      "minimum_phase_cpu_ns": 122110543,
+      "minimum_phase_wall_ns": 122152469,
+      "phase_ids": [
+        273,
+        275,
+        277,
+        279
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "changing_write",
+      "block": 2,
+      "pair": "A_vs_C",
+      "throughput_ratio": 1.0224281789308873,
+      "cpu_per_op_ratio": 0.9617701240823371,
+      "minimum_phase_cpu_ns": 117614816,
+      "minimum_phase_wall_ns": 121664753,
+      "phase_ids": [
+        281,
+        283,
+        285,
+        287
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "changing_write",
+      "block": 2,
+      "pair": "A_vs_D",
+      "throughput_ratio": 1.1620588585994889,
+      "cpu_per_op_ratio": 0.86037288215676,
+      "minimum_phase_cpu_ns": 118561293,
+      "minimum_phase_wall_ns": 118606391,
+      "phase_ids": [
+        265,
+        267,
+        269,
+        271
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "mixed50",
+      "block": 2,
+      "pair": "A_vs_B",
+      "throughput_ratio": 1.00350214592351,
+      "cpu_per_op_ratio": 0.9963267633916557,
+      "minimum_phase_cpu_ns": 100106910,
+      "minimum_phase_wall_ns": 100150938,
+      "phase_ids": [
+        201,
+        203,
+        205,
+        207
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "mixed50",
+      "block": 2,
+      "pair": "A_vs_C",
+      "throughput_ratio": 0.9512915839960698,
+      "cpu_per_op_ratio": 1.0509648133328804,
+      "minimum_phase_cpu_ns": 99842025,
+      "minimum_phase_wall_ns": 99883034,
+      "phase_ids": [
+        209,
+        211,
+        213,
+        215
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "mixed50",
+      "block": 2,
+      "pair": "A_vs_D",
+      "throughput_ratio": 1.007818334582348,
+      "cpu_per_op_ratio": 0.9922529993914713,
+      "minimum_phase_cpu_ns": 98470850,
+      "minimum_phase_wall_ns": 98505751,
+      "phase_ids": [
+        193,
+        195,
+        197,
+        199
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "tx2",
+      "block": 2,
+      "pair": "A_vs_B",
+      "throughput_ratio": 1.0768094041903458,
+      "cpu_per_op_ratio": 0.9286744151772145,
+      "minimum_phase_cpu_ns": 322348278,
+      "minimum_phase_wall_ns": 322374097,
+      "phase_ids": [
+        225,
+        227,
+        229,
+        231
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "tx2",
+      "block": 2,
+      "pair": "A_vs_C",
+      "throughput_ratio": 1.024711621440841,
+      "cpu_per_op_ratio": 0.9758787895137896,
+      "minimum_phase_cpu_ns": 324341498,
+      "minimum_phase_wall_ns": 324373914,
+      "phase_ids": [
+        233,
+        235,
+        237,
+        239
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 1,
+      "workload": "tx2",
+      "block": 2,
+      "pair": "A_vs_D",
+      "throughput_ratio": 0.9750434327624918,
+      "cpu_per_op_ratio": 1.0059388456463216,
+      "minimum_phase_cpu_ns": 279608157,
+      "minimum_phase_wall_ns": 279680799,
+      "phase_ids": [
+        217,
+        219,
+        221,
+        223
+      ],
+      "pid": 7,
+      "route_fingerprint_fnv64": "e772d05e0794a876",
+      "bucket_fingerprint_fnv64": "4350e99c52bf5f0e"
+    },
+    {
+      "threads": 4,
+      "workload": "read",
+      "block": 0,
+      "pair": "A_vs_B",
+      "throughput_ratio": 1.0204255332451038,
+      "cpu_per_op_ratio": 0.9272654027655345,
+      "minimum_phase_cpu_ns": 693715836,
+      "minimum_phase_wall_ns": 213367043,
+      "phase_ids": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "read",
+      "block": 0,
+      "pair": "A_vs_C",
+      "throughput_ratio": 0.9985332710714275,
+      "cpu_per_op_ratio": 1.0814570771317806,
+      "minimum_phase_cpu_ns": 732780989,
+      "minimum_phase_wall_ns": 230811441,
+      "phase_ids": [
+        9,
+        11,
+        13,
+        15
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "read",
+      "block": 0,
+      "pair": "A_vs_D",
+      "throughput_ratio": 0.9216858514785936,
+      "cpu_per_op_ratio": 1.1890584935925146,
+      "minimum_phase_cpu_ns": 662120314,
+      "minimum_phase_wall_ns": 196837778,
+      "phase_ids": [
+        17,
+        19,
+        21,
+        23
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "changing_write",
+      "block": 0,
+      "pair": "A_vs_B",
+      "throughput_ratio": 1.0370174195544448,
+      "cpu_per_op_ratio": 0.908372497650785,
+      "minimum_phase_cpu_ns": 1077459494,
+      "minimum_phase_wall_ns": 330847850,
+      "phase_ids": [
+        25,
+        27,
+        29,
+        31
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "changing_write",
+      "block": 0,
+      "pair": "A_vs_C",
+      "throughput_ratio": 0.866508714447126,
+      "cpu_per_op_ratio": 1.2318587773967886,
+      "minimum_phase_cpu_ns": 982040329,
+      "minimum_phase_wall_ns": 300896314,
+      "phase_ids": [
+        33,
+        35,
+        37,
+        39
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "changing_write",
+      "block": 0,
+      "pair": "A_vs_D",
+      "throughput_ratio": 0.8745595617419253,
+      "cpu_per_op_ratio": 1.1597420251619264,
+      "minimum_phase_cpu_ns": 980294666,
+      "minimum_phase_wall_ns": 313098955,
+      "phase_ids": [
+        41,
+        43,
+        45,
+        47
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "mixed50",
+      "block": 0,
+      "pair": "A_vs_B",
+      "throughput_ratio": 0.8563300441659124,
+      "cpu_per_op_ratio": 1.1125298517913358,
+      "minimum_phase_cpu_ns": 718387386,
+      "minimum_phase_wall_ns": 196556220,
+      "phase_ids": [
+        49,
+        51,
+        53,
+        55
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "mixed50",
+      "block": 0,
+      "pair": "A_vs_C",
+      "throughput_ratio": 1.2103694278722512,
+      "cpu_per_op_ratio": 0.8913787555409648,
+      "minimum_phase_cpu_ns": 628611072,
+      "minimum_phase_wall_ns": 169729406,
+      "phase_ids": [
+        57,
+        59,
+        61,
+        63
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "mixed50",
+      "block": 0,
+      "pair": "A_vs_D",
+      "throughput_ratio": 0.9946008162706954,
+      "cpu_per_op_ratio": 1.0455968247745553,
+      "minimum_phase_cpu_ns": 607265554,
+      "minimum_phase_wall_ns": 167155116,
+      "phase_ids": [
+        65,
+        67,
+        69,
+        71
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "tx2",
+      "block": 0,
+      "pair": "A_vs_B",
+      "throughput_ratio": 0.9229133721823,
+      "cpu_per_op_ratio": 1.0661603682226826,
+      "minimum_phase_cpu_ns": 1623559592,
+      "minimum_phase_wall_ns": 455573419,
+      "phase_ids": [
+        73,
+        75,
+        77,
+        79
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "tx2",
+      "block": 0,
+      "pair": "A_vs_C",
+      "throughput_ratio": 1.2713232205316045,
+      "cpu_per_op_ratio": 0.8154477452008596,
+      "minimum_phase_cpu_ns": 1899426015,
+      "minimum_phase_wall_ns": 505799332,
+      "phase_ids": [
+        81,
+        83,
+        85,
+        87
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "tx2",
+      "block": 0,
+      "pair": "A_vs_D",
+      "throughput_ratio": 0.8768626541722422,
+      "cpu_per_op_ratio": 1.1536120419343334,
+      "minimum_phase_cpu_ns": 1765222531,
+      "minimum_phase_wall_ns": 504992317,
+      "phase_ids": [
+        89,
+        91,
+        93,
+        95
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "read",
+      "block": 1,
+      "pair": "A_vs_B",
+      "throughput_ratio": 1.1399030901141816,
+      "cpu_per_op_ratio": 0.8900016171392341,
+      "minimum_phase_cpu_ns": 414340805,
+      "minimum_phase_wall_ns": 105297637,
+      "phase_ids": [
+        169,
+        171,
+        173,
+        175
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "read",
+      "block": 1,
+      "pair": "A_vs_C",
+      "throughput_ratio": 0.9207035608768297,
+      "cpu_per_op_ratio": 1.0763634525828558,
+      "minimum_phase_cpu_ns": 565151682,
+      "minimum_phase_wall_ns": 152899372,
+      "phase_ids": [
+        185,
+        187,
+        189,
+        191
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "read",
+      "block": 1,
+      "pair": "A_vs_D",
+      "throughput_ratio": 1.0152355261928778,
+      "cpu_per_op_ratio": 1.109617498069803,
+      "minimum_phase_cpu_ns": 518394749,
+      "minimum_phase_wall_ns": 137891773,
+      "phase_ids": [
+        177,
+        179,
+        181,
+        183
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "changing_write",
+      "block": 1,
+      "pair": "A_vs_B",
+      "throughput_ratio": 0.975111196469627,
+      "cpu_per_op_ratio": 0.9944075425172115,
+      "minimum_phase_cpu_ns": 700799419,
+      "minimum_phase_wall_ns": 187825104,
+      "phase_ids": [
+        97,
+        99,
+        101,
+        103
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "changing_write",
+      "block": 1,
+      "pair": "A_vs_C",
+      "throughput_ratio": 1.0916220857745171,
+      "cpu_per_op_ratio": 0.8949086637316996,
+      "minimum_phase_cpu_ns": 878366086,
+      "minimum_phase_wall_ns": 253001219,
+      "phase_ids": [
+        113,
+        115,
+        117,
+        119
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "changing_write",
+      "block": 1,
+      "pair": "A_vs_D",
+      "throughput_ratio": 1.05852787778216,
+      "cpu_per_op_ratio": 0.9302693881280766,
+      "minimum_phase_cpu_ns": 1029068675,
+      "minimum_phase_wall_ns": 319396315,
+      "phase_ids": [
+        105,
+        107,
+        109,
+        111
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "mixed50",
+      "block": 1,
+      "pair": "A_vs_B",
+      "throughput_ratio": 1.1113033517297914,
+      "cpu_per_op_ratio": 0.8792240855352054,
+      "minimum_phase_cpu_ns": 1071589830,
+      "minimum_phase_wall_ns": 305793092,
+      "phase_ids": [
+        121,
+        123,
+        125,
+        127
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "mixed50",
+      "block": 1,
+      "pair": "A_vs_C",
+      "throughput_ratio": 1.106582236293297,
+      "cpu_per_op_ratio": 0.8923619740061878,
+      "minimum_phase_cpu_ns": 696601625,
+      "minimum_phase_wall_ns": 197930104,
+      "phase_ids": [
+        137,
+        139,
+        141,
+        143
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "mixed50",
+      "block": 1,
+      "pair": "A_vs_D",
+      "throughput_ratio": 1.1489806275125152,
+      "cpu_per_op_ratio": 0.8630042113299786,
+      "minimum_phase_cpu_ns": 1091581300,
+      "minimum_phase_wall_ns": 313317950,
+      "phase_ids": [
+        129,
+        131,
+        133,
+        135
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "tx2",
+      "block": 1,
+      "pair": "A_vs_B",
+      "throughput_ratio": 0.8877831446803054,
+      "cpu_per_op_ratio": 1.1165068301093586,
+      "minimum_phase_cpu_ns": 1761442503,
+      "minimum_phase_wall_ns": 504769621,
+      "phase_ids": [
+        145,
+        147,
+        149,
+        151
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "tx2",
+      "block": 1,
+      "pair": "A_vs_C",
+      "throughput_ratio": 1.0187636858788487,
+      "cpu_per_op_ratio": 1.0184988131920558,
+      "minimum_phase_cpu_ns": 2381292393,
+      "minimum_phase_wall_ns": 691405274,
+      "phase_ids": [
+        161,
+        163,
+        165,
+        167
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "tx2",
+      "block": 1,
+      "pair": "A_vs_D",
+      "throughput_ratio": 0.7021989618050724,
+      "cpu_per_op_ratio": 1.4150001233248446,
+      "minimum_phase_cpu_ns": 1680610290,
+      "minimum_phase_wall_ns": 465370621,
+      "phase_ids": [
+        153,
+        155,
+        157,
+        159
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "read",
+      "block": 2,
+      "pair": "A_vs_B",
+      "throughput_ratio": 0.7434584964217892,
+      "cpu_per_op_ratio": 1.1998245985247658,
+      "minimum_phase_cpu_ns": 413413349,
+      "minimum_phase_wall_ns": 108426468,
+      "phase_ids": [
+        249,
+        251,
+        253,
+        255
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "read",
+      "block": 2,
+      "pair": "A_vs_C",
+      "throughput_ratio": 0.9620272727945598,
+      "cpu_per_op_ratio": 1.0413257584177065,
+      "minimum_phase_cpu_ns": 432242442,
+      "minimum_phase_wall_ns": 118390495,
+      "phase_ids": [
+        257,
+        259,
+        261,
+        263
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "read",
+      "block": 2,
+      "pair": "A_vs_D",
+      "throughput_ratio": 0.9894568667073136,
+      "cpu_per_op_ratio": 0.9665267897204095,
+      "minimum_phase_cpu_ns": 475890801,
+      "minimum_phase_wall_ns": 136339780,
+      "phase_ids": [
+        241,
+        243,
+        245,
+        247
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "changing_write",
+      "block": 2,
+      "pair": "A_vs_B",
+      "throughput_ratio": 0.964375544672081,
+      "cpu_per_op_ratio": 0.9473869510452757,
+      "minimum_phase_cpu_ns": 896256748,
+      "minimum_phase_wall_ns": 259419852,
+      "phase_ids": [
+        273,
+        275,
+        277,
+        279
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "changing_write",
+      "block": 2,
+      "pair": "A_vs_C",
+      "throughput_ratio": 1.0027262400149295,
+      "cpu_per_op_ratio": 1.023789322592174,
+      "minimum_phase_cpu_ns": 708153226,
+      "minimum_phase_wall_ns": 185477843,
+      "phase_ids": [
+        281,
+        283,
+        285,
+        287
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "changing_write",
+      "block": 2,
+      "pair": "A_vs_D",
+      "throughput_ratio": 1.2823769874299455,
+      "cpu_per_op_ratio": 0.706838945863834,
+      "minimum_phase_cpu_ns": 987570334,
+      "minimum_phase_wall_ns": 300916639,
+      "phase_ids": [
+        265,
+        267,
+        269,
+        271
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "mixed50",
+      "block": 2,
+      "pair": "A_vs_B",
+      "throughput_ratio": 0.8536112880267034,
+      "cpu_per_op_ratio": 1.146491123495262,
+      "minimum_phase_cpu_ns": 645632375,
+      "minimum_phase_wall_ns": 183245069,
+      "phase_ids": [
+        201,
+        203,
+        205,
+        207
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "mixed50",
+      "block": 2,
+      "pair": "A_vs_C",
+      "throughput_ratio": 0.8828123405678098,
+      "cpu_per_op_ratio": 1.0597054104770678,
+      "minimum_phase_cpu_ns": 652647685,
+      "minimum_phase_wall_ns": 173505374,
+      "phase_ids": [
+        209,
+        211,
+        213,
+        215
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "mixed50",
+      "block": 2,
+      "pair": "A_vs_D",
+      "throughput_ratio": 0.8159335537931919,
+      "cpu_per_op_ratio": 1.2071532219225285,
+      "minimum_phase_cpu_ns": 871012177,
+      "minimum_phase_wall_ns": 269625743,
+      "phase_ids": [
+        193,
+        195,
+        197,
+        199
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "tx2",
+      "block": 2,
+      "pair": "A_vs_B",
+      "throughput_ratio": 0.9002951422672769,
+      "cpu_per_op_ratio": 1.0901762173565275,
+      "minimum_phase_cpu_ns": 1566657303,
+      "minimum_phase_wall_ns": 415308487,
+      "phase_ids": [
+        225,
+        227,
+        229,
+        231
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "tx2",
+      "block": 2,
+      "pair": "A_vs_C",
+      "throughput_ratio": 0.9469572462750288,
+      "cpu_per_op_ratio": 1.1295816089509283,
+      "minimum_phase_cpu_ns": 1978839015,
+      "minimum_phase_wall_ns": 576324316,
+      "phase_ids": [
+        233,
+        235,
+        237,
+        239
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    },
+    {
+      "threads": 4,
+      "workload": "tx2",
+      "block": 2,
+      "pair": "A_vs_D",
+      "throughput_ratio": 0.9599477113019327,
+      "cpu_per_op_ratio": 1.015100044998173,
+      "minimum_phase_cpu_ns": 1626556320,
+      "minimum_phase_wall_ns": 452755289,
+      "phase_ids": [
+        217,
+        219,
+        221,
+        223
+      ],
+      "pid": 9,
+      "route_fingerprint_fnv64": "4432e0ac710c1b02",
+      "bucket_fingerprint_fnv64": "e966bd766e58ade6"
+    }
+  ],
+  "scope": "Inline64 ordinary Store only. Same hash identity is within each PID. No raw latency sampling, RSS ranking, durability ranking, or adoption claim."
+}

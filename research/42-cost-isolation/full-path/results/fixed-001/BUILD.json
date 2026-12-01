@@ -1,0 +1,88 @@
+{
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "harness_sha256": "3d8f374622b131422ec11bac94195367abe7a6b272e0fb46324c368500852e33",
+  "variants": [
+    {
+      "label": "baseline",
+      "commit": "af3f425c13d345e168eddb91dec60ee53baee237",
+      "source_sha256": {
+        "Cargo.lock": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783",
+        "Cargo.toml": "ef5723207938fccd844b19c43125df16165ede39825e12e01dcc2b6d8f653f4d",
+        "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+        "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+        "src/durable.rs": "7cf74489d432d1c3deca29dc1b4f7b2cceb5c9db158c60ad18288f5e75cf16d2",
+        "src/journal.rs": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9",
+        "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+        "src/store.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+      },
+      "elf": "/workspace/scratch/47458dd4d978/full-build-final/baseline/target/release/full-path-control",
+      "elf_sha256": "d5a87c28a214ef6c6af33fef01e01afc983fffa02f0aeef2afadbe2eeb8c6989",
+      "command": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "build",
+        "--offline",
+        "--release",
+        "--manifest-path",
+        "/workspace/scratch/47458dd4d978/full-build-final/baseline/harness/Cargo.toml",
+        "--target-dir",
+        "/workspace/scratch/47458dd4d978/full-build-final/baseline/target"
+      ],
+      "cargo_lock_sha256": "e7fdbfeec67a086eeaf4825bbbf519b385b1c995a1960d1979250c43d1e17a4a"
+    },
+    {
+      "label": "lazy",
+      "commit": "feccef1ebca029e18aee2b2c4c70ad1b46bfc88f",
+      "source_sha256": {
+        "Cargo.lock": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783",
+        "Cargo.toml": "ef5723207938fccd844b19c43125df16165ede39825e12e01dcc2b6d8f653f4d",
+        "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+        "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+        "src/durable.rs": "272d39c8efaf476950c3a59f69a29e0e7a5a655bb9d98aa20b2db1c0ae4f4ead",
+        "src/journal.rs": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9",
+        "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+        "src/store.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+      },
+      "elf": "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+      "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+      "command": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "build",
+        "--offline",
+        "--release",
+        "--manifest-path",
+        "/workspace/scratch/47458dd4d978/full-build-final/lazy/harness/Cargo.toml",
+        "--target-dir",
+        "/workspace/scratch/47458dd4d978/full-build-final/lazy/target"
+      ],
+      "cargo_lock_sha256": "e7fdbfeec67a086eeaf4825bbbf519b385b1c995a1960d1979250c43d1e17a4a"
+    },
+    {
+      "label": "reader",
+      "commit": "333cf679e4797ab92d63154ae1ae3319a92d9460",
+      "source_sha256": {
+        "Cargo.lock": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783",
+        "Cargo.toml": "ef5723207938fccd844b19c43125df16165ede39825e12e01dcc2b6d8f653f4d",
+        "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+        "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+        "src/durable.rs": "10e4d6190cb6a1294e7a4da14a44c21d1b4a024fdf11445aa291a9a8479198ef",
+        "src/journal.rs": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9",
+        "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+        "src/reservation_tests.rs": "7816011df954f2410b65ef5e00f33634cc0fea31ddd357a68a3f6af8f8dec68d",
+        "src/store.rs": "2d34474e00e01d4b2e4c2605b93c84a98f8e28c0526ef0f05732362692969883"
+      },
+      "elf": "/workspace/scratch/47458dd4d978/full-build-final/reader/target/release/full-path-control",
+      "elf_sha256": "6645ce58349f9f8b296a239220e5fdef0b879c7078624f67e1afdb70b7303df9",
+      "command": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "build",
+        "--offline",
+        "--release",
+        "--manifest-path",
+        "/workspace/scratch/47458dd4d978/full-build-final/reader/harness/Cargo.toml",
+        "--target-dir",
+        "/workspace/scratch/47458dd4d978/full-build-final/reader/target"
+      ],
+      "cargo_lock_sha256": "e7fdbfeec67a086eeaf4825bbbf519b385b1c995a1960d1979250c43d1e17a4a"
+    }
+  ]
+}

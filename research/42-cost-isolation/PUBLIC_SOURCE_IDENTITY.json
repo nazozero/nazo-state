@@ -1,0 +1,9 @@
+{
+  "base": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "measured_local_commit": "352140a095a9ea7e0bea85356b6a6bca3704480e",
+  "public_equivalent_commit": "2e2dd3d9e9b04fa280e543924f0751f81a061ef5",
+  "identical_complete_tree": "2302c306b4299c36b68807a6f461727f536f43d5",
+  "store_sha256": "08a7a773cfdcf80715d0385962c6bc7a077ed01e5281b3f614d3532dc18e503e",
+  "reason": "Normal git push lacked credentials. GitHub text Git-data APIs created the same complete source tree with different commit metadata.",
+  "adopted": false
+}

@@ -1,0 +1,18 @@
+{
+  "name": "full-path",
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+    "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/run.py",
+    "--build",
+    "/workspace/scratch/47458dd4d978/full-build-final/BUILD.json",
+    "--output",
+    "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001",
+    "--seconds",
+    "2",
+    "--rounds",
+    "3"
+  ],
+  "started_utc": "2026-12-01T04:44:54.239735+00:00",
+  "finished_utc": "2026-12-01T04:47:56.569737+00:00",
+  "returncode": 0
+}

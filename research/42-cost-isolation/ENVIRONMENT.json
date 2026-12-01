@@ -1,0 +1,40 @@
+{
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "cgroup": {
+    "/proc/self/cgroup": "0::/\n",
+    "/sys/fs/cgroup/cpu.max": {
+      "error": "[Errno 2] No such file or directory: '/sys/fs/cgroup/cpu.max'"
+    },
+    "/sys/fs/cgroup/cpu.stat": {
+      "error": "[Errno 2] No such file or directory: '/sys/fs/cgroup/cpu.stat'"
+    },
+    "/proc/self/mountinfo": "150 72 0:34 /newroot / rw,nosuid,nodev,relatime - tmpfs tmpfs rw,uid=1000,gid=1000\n153 152 0:43 / /opt/codex/browsers ro,nosuid,nodev,relatime - tmpfs tmpfs rw,mode=755,uid=1000,gid=1000\n155 150 0:35 / /proc rw,nosuid,nodev,noexec,relatime - proc proc rw\n156 150 0:36 / /dev rw,nosuid,nodev,relatime - tmpfs tmpfs rw,mode=755,uid=1000,gid=1000\n163 156 0:37 / /dev/pts rw,nosuid,nodev,noexec,relatime - devpts devpts rw,mode=620,ptmxmode=666\n164 156 0:38 / /dev/shm rw,nosuid,nodev,relatime - tmpfs tmpfs rw,mode=755,uid=1000,gid=1000\n165 150 0:39 / /tmp rw,nosuid,nodev,relatime - tmpfs tmpfs rw,mode=755,uid=1000,gid=1000\n167 150 0:40 / /run rw,nosuid,nodev,relatime - tmpfs tmpfs rw,mode=755,uid=1000,gid=1000\n168 150 0:41 / /home/agent rw,nosuid,nodev,relatime - tmpfs tmpfs rw,mode=755,uid=1000,gid=1000\n169 168 0:42 / /home/agent/.codex ro,nosuid,nodev,relatime - tmpfs tmpfs rw,mode=755,uid=1000,gid=1000\n176 169 0:44 / /home/agent/.codex/tmp rw,nosuid,nodev,relatime - tmpfs tmpfs rw,mode=755,uid=1000,gid=1000\n177 150 254:16 / /workspace rw,nosuid,nodev,relatime - ext4 /dev/vdb rw\n178 177 254:32 / /workspace/library-files rw,nosuid,nodev,relatime - ext4 /dev/vdc rw\n179 156 0:48 / /dev rw,nosuid,nodev,relatime - tmpfs tmpfs rw,mode=755,uid=1000,gid=1000\n186 179 0:49 / /dev/pts rw,nosuid,noexec,relatime - devpts devpts rw,mode=620,ptmxmode=666\n187 179 0:38 / /dev/shm rw,nosuid,nodev,relatime - tmpfs tmpfs rw,mode=755,uid=1000,gid=1000\n188 155 0:50 / /proc rw,nosuid,nodev,noexec,relatime - proc proc rw"
+  },
+  "notes": [
+    "Visible affinity is not evidence of physical isolation."
+  ],
+  "clock": {
+    "returncode": 0,
+    "stdout": "2026-12-01T13:35:15+09:00\n",
+    "stderr": ""
+  },
+  "toolchain": {
+    "returncode": 0,
+    "stdout": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+    "stderr": ""
+  },
+  "perf": {
+    "error": "[Errno 2] No such file or directory: 'perf'"
+  }
+}

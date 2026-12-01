@@ -1,0 +1,24 @@
+{
+  "id": "write4096x4-throughput-r0-lazy",
+  "label": "lazy",
+  "round": 0,
+  "cell": "write4096x4",
+  "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+  "command": [
+    "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+    "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/write4096x4-throughput-r0-lazy",
+    "lazy",
+    "write",
+    "4",
+    "0",
+    "4096",
+    "256",
+    "2.0",
+    "throughput"
+  ],
+  "started_utc": "2026-12-01T04:45:08.526166+00:00",
+  "finished_utc": "2026-12-01T04:45:10.571712+00:00",
+  "returncode": 0,
+  "stderr": "",
+  "stdout": "{\"cpu_ns_per_all_completed_op\":62402.24438902744,\"cpu_us_per_durable_write_including_readers\":62.40224438902744,\"final_and_clean_reopen_oracle\":true,\"label\":\"lazy\",\"memory_post\":{\"pss_kib\":2028,\"rss_kib\":2704},\"memory_pre\":{\"pss_kib\":1845,\"rss_kib\":2504},\"pass\":\"throughput\",\"payload\":4096,\"physical_power_loss_test\":false,\"process_cpu_seconds\":0.5004660000000001,\"reader_ops\":0,\"reader_tp\":0.0,\"readers\":0,\"requested_seconds\":2.0,\"roles\":[{\"checksum\":0,\"count\":2080,\"id\":0,\"max_ns\":null,\"p50_ns\":null,\"p95_ns\":null,\"p999_ns\":null,\"p999_qualified\":false,\"p99_ns\":null,\"role\":\"writer\",\"samples\":0,\"worker_wall_ns\":2000371166},{\"checksum\":0,\"count\":1854,\"id\":1,\"max_ns\":null,\"p50_ns\":null,\"p95_ns\":null,\"p999_ns\":null,\"p999_qualified\":false,\"p99_ns\":null,\"role\":\"writer\",\"samples\":0,\"worker_wall_ns\":2000381861},{\"checksum\":0,\"count\":1995,\"id\":2,\"max_ns\":null,\"p50_ns\":null,\"p95_ns\":null,\"p999_ns\":null,\"p999_qualified\":false,\"p99_ns\":null,\"role\":\"writer\",\"samples\":0,\"worker_wall_ns\":2000427999},{\"checksum\":0,\"count\":2091,\"id\":3,\"max_ns\":null,\"p50_ns\":null,\"p95_ns\":null,\"p999_ns\":null,\"p999_qualified\":false,\"p99_ns\":null,\"role\":\"writer\",\"samples\":0,\"worker_wall_ns\":2000321152}],\"shards\":256,\"wall_seconds_with_drain\":2.000590467,\"work\":\"write\",\"writer_ops\":8020,\"writer_tp\":4008.816463084746,\"writers\":4}\n"
+}

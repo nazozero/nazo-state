@@ -1,0 +1,149 @@
+{
+  "schema": 2,
+  "binary_sha256": "0aba72bbdaa7f44f153a5ee5d31d4ff070d73d4052076bfea7e2c81d6fa3c235",
+  "inputs_sha256": {
+    "Cargo.toml": "3fb2253e9c5852fc9a423c15d8ce16f2c2bb076ee56c323e4be639ecaa89a2db",
+    "Cargo.lock": "c96874fcf717a842eeb3adc212b9236e0c7169c9bbf6b02a5cbcd57337bded50",
+    "src/main.rs": "cda89b8e4c29c83de84d0b63b5d6405ae9e597413d6f5e39e06e99ef87a92085",
+    "source-manifest.json": "891b5461589f0da9a3633c1f5762b427514ab379426b805a434d6bf2cc585801",
+    "run.py": "0e9f7eae656cd5ef831471bd56e6db413b226eea9bf3d9a2b81795f390d51c3f",
+    "prepare.py": "f01d85f86bdf02c1ba74ac1b95865bfcd7127d4eea23ea0b2304a3eab9f8979c"
+  },
+  "source_manifest": {
+    "schema": 2,
+    "repository": "https://github.com/nazozero/nazo-state",
+    "path": "src/store.rs",
+    "sources": {
+      "baseline": {
+        "commit": "af3f425c13d345e168eddb91dec60ee53baee237",
+        "sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+        "bytes": 32788
+      },
+      "reader": {
+        "commit": "333cf679e4797ab92d63154ae1ae3319a92d9460",
+        "sha256": "2d34474e00e01d4b2e4c2605b93c84a98f8e28c0526ef0f05732362692969883",
+        "bytes": 39687
+      },
+      "p2": {
+        "commit": "42063b8143f822888fa230d9949b4b8ae0887d22",
+        "sha256": "968cbdc422d7a83fefe48849de7ceeb2fb60e1e9bb64f1ee08a45e766820c334",
+        "bytes": 33789
+      },
+      "s4": {
+        "commit": "45b515461e7272e7afa7be01894d1e2a0b1ee658",
+        "sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+        "bytes": 32788
+      },
+      "a2": {
+        "commit": "7d7c39bd55708e81141c93fc29c9494973ffaa5e",
+        "sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+        "bytes": 32788
+      }
+    },
+    "compiled_aliases": {
+      "A": "baseline",
+      "C": "baseline (second module definition)",
+      "B": "p2",
+      "D": "reader (ordinary Exclusive access)"
+    },
+    "scope": "Only memory Store source equality. S4/A2 durable wrappers, worker threads and final ELF layouts are not represented by this equality."
+  },
+  "commands": [
+    {
+      "threads": 1,
+      "argv": [
+        "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/memory-control/target/release/memory-control",
+        "--threads",
+        "1",
+        "--ops",
+        "2097152",
+        "--warmup",
+        "4096",
+        "--rounds",
+        "3",
+        "--keys",
+        "16384",
+        "--shards",
+        "256",
+        "--seed",
+        "42",
+        "--workloads",
+        "read,changing_write,mixed50,tx2"
+      ]
+    },
+    {
+      "threads": 4,
+      "argv": [
+        "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/memory-control/target/release/memory-control",
+        "--threads",
+        "4",
+        "--ops",
+        "2097152",
+        "--warmup",
+        "4096",
+        "--rounds",
+        "3",
+        "--keys",
+        "16384",
+        "--shards",
+        "256",
+        "--seed",
+        "42",
+        "--workloads",
+        "read,changing_write,mixed50,tx2"
+      ]
+    }
+  ],
+  "order": "each invocation: alternating ABBA/BAAB blocks, rotating A/B, A/C, A/D pair order",
+  "decision_rule": "descriptive mechanism diagnostic; preserve all phases; no adoption/no-regression inference",
+  "fixed_scope": {
+    "binary": "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/memory-control/target/release/memory-control",
+    "out": "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/memory-control/results/fixed-v2",
+    "threads": "1,4",
+    "ops": 2097152,
+    "warmup": 4096,
+    "rounds": 3,
+    "keys": 16384,
+    "shards": 256,
+    "seed": 42,
+    "workloads": "read,changing_write,mixed50,tx2",
+    "cpus": null,
+    "timeout": 600,
+    "plan_only": false
+  },
+  "environment_before": {
+    "time_ns": 1796100135739142931,
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "pid": 5,
+    "affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "cpu_models": [
+      "AMD EPYC 9V74 80-Core Processor"
+    ],
+    "proc_stat": {
+      "available": true,
+      "text": "cpu  640025 0 285741 12064160 338680 0 93464 62339 0 0\ncpu0 108710 0 52532 1259435 57222 0 23340 10534 0 0\ncpu1 123220 0 58850 1228960 65192 0 20237 11509 0 0\ncpu2 113655 0 50286 1268329 45911 0 13011 10014 0 0\ncpu3 113414 0 50357 1262160 52356 0 13837 9963 0 0\ncpu4 37974 0 19346 1391807 38933 0 8113 3716 0 0\ncpu5 38609 0 16273 1402391 30293 0 6132 3565 0 0\ncpu6 36175 0 14103 1416026 22000 0 4617 3155 0 0\ncpu7 32263 0 12232 1407027 13496 0 1554 7005 0 0\ncpu8 36001 0 11758 1428019 13273 0 2619 2873 0 0\nintr 168103878 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 1 1 1 398431 0 256 0 15213 0 1 1 10163 1267 1 113298 106325 0 4566 18229 1 0 44653203 0 26 0 8120 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 252537468\nbtime 1796085211\nprocesses 141820\nprocs_running 1\nprocs_blocked 0\nsoftirq 74575889 0 664726 6028 23835528 46109603 0 26109 2389540 10939 1533416\n"
+    },
+    "cgroup_membership": {
+      "available": true,
+      "text": "0::/\n"
+    },
+    "cgroup_cpu_stat": {
+      "available": false,
+      "error": "[Errno 2] No such file or directory: '/sys/fs/cgroup/cpu.stat'"
+    },
+    "cgroup_cpu_max": {
+      "available": false,
+      "error": "[Errno 2] No such file or directory: '/sys/fs/cgroup/cpu.max'"
+    }
+  }
+}

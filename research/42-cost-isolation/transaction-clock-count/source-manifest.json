@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "sources": {
+    "baseline": {
+      "commit": "af3f425c13d345e168eddb91dec60ee53baee237",
+      "path": "src/store.rs",
+      "sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+      "bytes": 32788
+    },
+    "candidate": {
+      "commit": "352140a095a9ea7e0bea85356b6a6bca3704480e",
+      "path": "src/store.rs",
+      "sha256": "08a7a773cfdcf80715d0385962c6bc7a077ed01e5281b3f614d3532dc18e503e",
+      "bytes": 35022
+    }
+  },
+  "kind": "actual call count, not performance",
+  "src/main.rs": {
+    "sha256": "a26f55566c70a098fb162aec5ff84bf060acbe77d2d8166221214ee1e9e40b69",
+    "bytes": 5661
+  },
+  "interpose.c": {
+    "sha256": "f1e94bcc61b22618ad82fd9db89a4242e8809bf2fb62fef8f0e8908d8ea6179e",
+    "bytes": 1003
+  }
+}

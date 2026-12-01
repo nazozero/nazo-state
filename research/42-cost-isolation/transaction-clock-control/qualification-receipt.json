@@ -1,0 +1,107 @@
+{
+  "state": "qualification_only_not_formal_performance",
+  "pids": [
+    {
+      "file": "/workspace/scratch/47458dd4d978/transaction-clock-qualification/pid-00-threads-1.jsonl",
+      "sha256": "16ab7b18307d162ecf1b58af1f3f311e80e09160830820a9d8c34c512817710f",
+      "threads": 1,
+      "round_start": 0,
+      "ops_per_worker": 512,
+      "keys": 1024,
+      "measured_phases": 32,
+      "all_oracles_ok": true,
+      "affinity": {
+        "applied": true,
+        "exclusive_hardware": false,
+        "observed_cpu_after_setup": [
+          0
+        ],
+        "requested": [
+          0
+        ],
+        "type": "worker_affinity"
+      },
+      "route_fingerprint_fnv64": "91ac3101cd1568e3"
+    },
+    {
+      "file": "/workspace/scratch/47458dd4d978/transaction-clock-qualification/pid-00-threads-4.jsonl",
+      "sha256": "5c78bc10c98b8bac74b65cd8fa196b76f178b870936c845da0deee460a87b0b1",
+      "threads": 4,
+      "round_start": 0,
+      "ops_per_worker": 512,
+      "keys": 1024,
+      "measured_phases": 32,
+      "all_oracles_ok": true,
+      "affinity": {
+        "applied": true,
+        "exclusive_hardware": false,
+        "observed_cpu_after_setup": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "requested": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "type": "worker_affinity"
+      },
+      "route_fingerprint_fnv64": "213e6b88dc66f16f"
+    },
+    {
+      "file": "/workspace/scratch/47458dd4d978/transaction-clock-qualification/pid-01-threads-1.jsonl",
+      "sha256": "b92f1a86d386a40cc99c6fa5fb8aec0be3ebb0837409c94cc599ea32f9f89249",
+      "threads": 1,
+      "round_start": 1,
+      "ops_per_worker": 512,
+      "keys": 1024,
+      "measured_phases": 32,
+      "all_oracles_ok": true,
+      "affinity": {
+        "applied": true,
+        "exclusive_hardware": false,
+        "observed_cpu_after_setup": [
+          0
+        ],
+        "requested": [
+          0
+        ],
+        "type": "worker_affinity"
+      },
+      "route_fingerprint_fnv64": "5e9369674387735b"
+    },
+    {
+      "file": "/workspace/scratch/47458dd4d978/transaction-clock-qualification/pid-01-threads-4.jsonl",
+      "sha256": "b5729e7a22a398f608fd62fe339d50e35f32df47a6cbf1a5cc8fdbfaa4276bf4",
+      "threads": 4,
+      "round_start": 1,
+      "ops_per_worker": 512,
+      "keys": 1024,
+      "measured_phases": 32,
+      "all_oracles_ok": true,
+      "affinity": {
+        "applied": true,
+        "exclusive_hardware": false,
+        "observed_cpu_after_setup": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "requested": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "type": "worker_affinity"
+      },
+      "route_fingerprint_fnv64": "ba18ceb8391b2305"
+    }
+  ],
+  "plan_sha256": "f91f8416df1c065366df2b634024de40e2c59a5aedb9b8b1207f6a6c1e599a38",
+  "summary_sha256": "daf299adf38119162e40979ad1ab02228d0e99498d2575fd7faecf64e5360a30"
+}

@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "repository": "https://github.com/nazozero/nazo-state",
+  "path": "src/store.rs",
+  "sources": {
+    "baseline": {
+      "commit": "af3f425c13d345e168eddb91dec60ee53baee237",
+      "sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+      "bytes": 32788
+    },
+    "candidate": {
+      "commit": "352140a095a9ea7e0bea85356b6a6bca3704480e",
+      "sha256": "08a7a773cfdcf80715d0385962c6bc7a077ed01e5281b3f614d3532dc18e503e",
+      "bytes": 35022
+    }
+  },
+  "compiled_aliases": {
+    "A": "baseline",
+    "B": "lazy transaction clock",
+    "C": "baseline second module definition"
+  },
+  "scope": "New tiny ordinary transaction clock candidate only; P2 and durable reader reservation are not included."
+}

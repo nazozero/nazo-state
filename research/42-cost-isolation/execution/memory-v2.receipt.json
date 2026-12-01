@@ -1,0 +1,26 @@
+{
+  "name": "memory-v2",
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+    "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/memory-control/run.py",
+    "--out",
+    "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/memory-control/results/fixed-v2",
+    "--threads",
+    "1,4",
+    "--ops",
+    "2097152",
+    "--warmup",
+    "4096",
+    "--rounds",
+    "3",
+    "--keys",
+    "16384",
+    "--shards",
+    "256",
+    "--timeout",
+    "600"
+  ],
+  "started_utc": "2026-12-01T04:42:15.671642+00:00",
+  "finished_utc": "2026-12-01T04:43:38.817472+00:00",
+  "returncode": 0
+}

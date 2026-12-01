@@ -1,0 +1,88 @@
+{
+  "commands": [
+    [
+      "cargo",
+      "build",
+      "--offline",
+      "--release"
+    ],
+    [
+      "cc",
+      "-shared",
+      "-fPIC",
+      "-O2",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "interpose.c",
+      "-o",
+      "target/libnazo_clock_count.so",
+      "-ldl"
+    ],
+    [
+      "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-count/target/release/transaction-clock-count"
+    ]
+  ],
+  "run_exit_code": 0,
+  "ld_preload": "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-count/target/libnazo_clock_count.so",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "cc": "cc (Debian 14.2.0-19) 14.2.0",
+  "files": {
+    "src/main.rs": {
+      "resolved_path": "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-count/src/main.rs",
+      "bytes": 5661,
+      "sha256": "a26f55566c70a098fb162aec5ff84bf060acbe77d2d8166221214ee1e9e40b69"
+    },
+    "interpose.c": {
+      "resolved_path": "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-count/interpose.c",
+      "bytes": 1003,
+      "sha256": "f1e94bcc61b22618ad82fd9db89a4242e8809bf2fb62fef8f0e8908d8ea6179e"
+    },
+    "Cargo.toml": {
+      "resolved_path": "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-count/Cargo.toml",
+      "bytes": 362,
+      "sha256": "a233059286b7545b925ef1f549b809fd735cb36320ae8634f373f15a40c85176"
+    },
+    "Cargo.lock": {
+      "resolved_path": "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-count/Cargo.lock",
+      "bytes": 4834,
+      "sha256": "7ba8218c02b153f8fd403469f6a16c33f5e6a344fc3f5d7dc8fff6a0be2ea4ca"
+    },
+    "source-manifest.json": {
+      "resolved_path": "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-count/source-manifest.json",
+      "bytes": 774,
+      "sha256": "fb7d0370f6598189cae8b29e2b8ded4a8a9e426dfe5e4d96a56dca064783619c"
+    },
+    "sources/baseline.rs": {
+      "resolved_path": "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-count/sources/baseline.rs",
+      "bytes": 32788,
+      "sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+    },
+    "sources/candidate.rs": {
+      "resolved_path": "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-count/sources/candidate.rs",
+      "bytes": 35022,
+      "sha256": "08a7a773cfdcf80715d0385962c6bc7a077ed01e5281b3f614d3532dc18e503e"
+    },
+    "target/release/transaction-clock-count": {
+      "resolved_path": "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-count/target/release/transaction-clock-count",
+      "bytes": 3226424,
+      "sha256": "cced7d5d553a06d84cdb9b3d8d83e11bbfb50c43ab5cd8b58214652fb7229dcb"
+    },
+    "target/libnazo_clock_count.so": {
+      "resolved_path": "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-count/target/libnazo_clock_count.so",
+      "bytes": 15824,
+      "sha256": "e18b9041bc29a41af9ba5b40ac46a2fa6d9a64101fa67be78a261c764f0e951d"
+    },
+    "result.json": {
+      "resolved_path": "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-count/result.json",
+      "bytes": 2424,
+      "sha256": "6998b3588a3781744d395adb4e89cd57326da45569dd663c6baf624855cec2a2"
+    },
+    "run.stderr": {
+      "resolved_path": "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-count/run.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

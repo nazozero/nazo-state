@@ -1,0 +1,371 @@
+{
+  "schema": 1,
+  "binary_sha256": "f15a1853729fcc996503e5ad0ea1274948113b7e869e90cfd9bd9888d6228efc",
+  "inputs_sha256": {
+    "Cargo.toml": "af662a3f18cbf44213bc9d5f401130fa3d572457e1f5b3a9de38731f3cdf5460",
+    "Cargo.lock": "8150607d2aa387e4fe314b4ed7104cad798fa71a7a6e78b46b3d99d22a10f763",
+    "src/main.rs": "b63078257f7406bf9c2e8578d42e0395874fad66d1d5e9780e57d73eed983a45",
+    "source-manifest.json": "70a133c69fc9e3fbd7f682f2ab76ea0c9b7a645998abd2b7b4132f1b6e58c638",
+    "run.py": "a73dcf8d04a7f07632fd1d167a98cd07e2e7aea210716569ede30e896b97f0ff",
+    "prepare.py": "d273b5fff48529304faa5993300cc1c24d37fee6fdb9e8b8a8fb23f13ecb420c"
+  },
+  "source_manifest": {
+    "schema": 1,
+    "repository": "https://github.com/nazozero/nazo-state",
+    "path": "src/store.rs",
+    "sources": {
+      "baseline": {
+        "commit": "af3f425c13d345e168eddb91dec60ee53baee237",
+        "sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+        "bytes": 32788
+      },
+      "candidate": {
+        "commit": "352140a095a9ea7e0bea85356b6a6bca3704480e",
+        "sha256": "08a7a773cfdcf80715d0385962c6bc7a077ed01e5281b3f614d3532dc18e503e",
+        "bytes": 35022
+      }
+    },
+    "compiled_aliases": {
+      "A": "baseline",
+      "B": "lazy transaction clock",
+      "C": "baseline second module definition"
+    },
+    "scope": "New tiny ordinary transaction clock candidate only; P2 and durable reader reservation are not included."
+  },
+  "commands": [
+    {
+      "process_index": 0,
+      "round_start": 0,
+      "threads": 1,
+      "argv": [
+        "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-control/target/release/transaction-clock-control",
+        "--threads",
+        "1",
+        "--ops",
+        "2097152",
+        "--warmup",
+        "4096",
+        "--rounds",
+        "1",
+        "--round-start",
+        "0",
+        "--keys",
+        "16384",
+        "--shards",
+        "256",
+        "--seed",
+        "42",
+        "--workloads",
+        "read,changing_write,mixed50,tx2",
+        "--pin-workers",
+        "0"
+      ]
+    },
+    {
+      "process_index": 0,
+      "round_start": 0,
+      "threads": 4,
+      "argv": [
+        "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-control/target/release/transaction-clock-control",
+        "--threads",
+        "4",
+        "--ops",
+        "2097152",
+        "--warmup",
+        "4096",
+        "--rounds",
+        "1",
+        "--round-start",
+        "0",
+        "--keys",
+        "16384",
+        "--shards",
+        "256",
+        "--seed",
+        "42",
+        "--workloads",
+        "read,changing_write,mixed50,tx2",
+        "--pin-workers",
+        "0,1,2,3"
+      ]
+    },
+    {
+      "process_index": 1,
+      "round_start": 1,
+      "threads": 4,
+      "argv": [
+        "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-control/target/release/transaction-clock-control",
+        "--threads",
+        "4",
+        "--ops",
+        "2097152",
+        "--warmup",
+        "4096",
+        "--rounds",
+        "1",
+        "--round-start",
+        "1",
+        "--keys",
+        "16384",
+        "--shards",
+        "256",
+        "--seed",
+        "43",
+        "--workloads",
+        "read,changing_write,mixed50,tx2",
+        "--pin-workers",
+        "0,1,2,3"
+      ]
+    },
+    {
+      "process_index": 1,
+      "round_start": 1,
+      "threads": 1,
+      "argv": [
+        "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-control/target/release/transaction-clock-control",
+        "--threads",
+        "1",
+        "--ops",
+        "2097152",
+        "--warmup",
+        "4096",
+        "--rounds",
+        "1",
+        "--round-start",
+        "1",
+        "--keys",
+        "16384",
+        "--shards",
+        "256",
+        "--seed",
+        "43",
+        "--workloads",
+        "read,changing_write,mixed50,tx2",
+        "--pin-workers",
+        "0"
+      ]
+    },
+    {
+      "process_index": 2,
+      "round_start": 2,
+      "threads": 1,
+      "argv": [
+        "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-control/target/release/transaction-clock-control",
+        "--threads",
+        "1",
+        "--ops",
+        "2097152",
+        "--warmup",
+        "4096",
+        "--rounds",
+        "1",
+        "--round-start",
+        "2",
+        "--keys",
+        "16384",
+        "--shards",
+        "256",
+        "--seed",
+        "44",
+        "--workloads",
+        "read,changing_write,mixed50,tx2",
+        "--pin-workers",
+        "0"
+      ]
+    },
+    {
+      "process_index": 2,
+      "round_start": 2,
+      "threads": 4,
+      "argv": [
+        "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-control/target/release/transaction-clock-control",
+        "--threads",
+        "4",
+        "--ops",
+        "2097152",
+        "--warmup",
+        "4096",
+        "--rounds",
+        "1",
+        "--round-start",
+        "2",
+        "--keys",
+        "16384",
+        "--shards",
+        "256",
+        "--seed",
+        "44",
+        "--workloads",
+        "read,changing_write,mixed50,tx2",
+        "--pin-workers",
+        "0,1,2,3"
+      ]
+    },
+    {
+      "process_index": 3,
+      "round_start": 3,
+      "threads": 4,
+      "argv": [
+        "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-control/target/release/transaction-clock-control",
+        "--threads",
+        "4",
+        "--ops",
+        "2097152",
+        "--warmup",
+        "4096",
+        "--rounds",
+        "1",
+        "--round-start",
+        "3",
+        "--keys",
+        "16384",
+        "--shards",
+        "256",
+        "--seed",
+        "45",
+        "--workloads",
+        "read,changing_write,mixed50,tx2",
+        "--pin-workers",
+        "0,1,2,3"
+      ]
+    },
+    {
+      "process_index": 3,
+      "round_start": 3,
+      "threads": 1,
+      "argv": [
+        "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-control/target/release/transaction-clock-control",
+        "--threads",
+        "1",
+        "--ops",
+        "2097152",
+        "--warmup",
+        "4096",
+        "--rounds",
+        "1",
+        "--round-start",
+        "3",
+        "--keys",
+        "16384",
+        "--shards",
+        "256",
+        "--seed",
+        "45",
+        "--workloads",
+        "read,changing_write,mixed50,tx2",
+        "--pin-workers",
+        "0"
+      ]
+    },
+    {
+      "process_index": 4,
+      "round_start": 4,
+      "threads": 1,
+      "argv": [
+        "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-control/target/release/transaction-clock-control",
+        "--threads",
+        "1",
+        "--ops",
+        "2097152",
+        "--warmup",
+        "4096",
+        "--rounds",
+        "1",
+        "--round-start",
+        "4",
+        "--keys",
+        "16384",
+        "--shards",
+        "256",
+        "--seed",
+        "46",
+        "--workloads",
+        "read,changing_write,mixed50,tx2",
+        "--pin-workers",
+        "0"
+      ]
+    },
+    {
+      "process_index": 4,
+      "round_start": 4,
+      "threads": 4,
+      "argv": [
+        "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-control/target/release/transaction-clock-control",
+        "--threads",
+        "4",
+        "--ops",
+        "2097152",
+        "--warmup",
+        "4096",
+        "--rounds",
+        "1",
+        "--round-start",
+        "4",
+        "--keys",
+        "16384",
+        "--shards",
+        "256",
+        "--seed",
+        "46",
+        "--workloads",
+        "read,changing_write,mixed50,tx2",
+        "--pin-workers",
+        "0,1,2,3"
+      ]
+    }
+  ],
+  "order": "Independent PIDs alternate caller-count order; supplied round_start alternates ABBA/BAAB and A/B versus A/C order inside each PID",
+  "decision_rule": "descriptive mechanism diagnostic; preserve all phases; no adoption/no-regression inference",
+  "fixed_scope": {
+    "binary": "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/transaction-clock-control/target/release/transaction-clock-control",
+    "out": "research/42-cost-isolation/transaction-clock-control/results/fixed-five-processes",
+    "threads": "1,4",
+    "ops": 2097152,
+    "warmup": 4096,
+    "rounds": 1,
+    "processes": 5,
+    "round_start": 0,
+    "keys": 16384,
+    "shards": 256,
+    "seed": 42,
+    "workloads": "read,changing_write,mixed50,tx2",
+    "pin_cpus": "0,1,2,3",
+    "timeout": 600,
+    "plan_only": false
+  },
+  "environment_before": {
+    "time_ns": 1796100985483187744,
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "pid": 5,
+    "affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "cpu_models": [
+      "AMD EPYC 9V74 80-Core Processor"
+    ],
+    "proc_stat": {
+      "available": true,
+      "text": "cpu  676588 0 293227 12769130 351016 0 96192 64953 0 0\ncpu0 117312 0 53190 1333661 58180 0 23700 11028 0 0\ncpu1 127187 0 59971 1306192 67547 0 20801 11803 0 0\ncpu2 117008 0 51389 1346402 48079 0 13461 10292 0 0\ncpu3 116663 0 51179 1341314 53847 0 14175 10200 0 0\ncpu4 39542 0 19909 1474089 39302 0 8230 3885 0 0\ncpu5 44103 0 17272 1478618 32215 0 6520 3881 0 0\ncpu6 40585 0 14727 1495206 22506 0 4792 3404 0 0\ncpu7 36890 0 13409 1482785 15801 0 1792 7448 0 0\ncpu8 37294 0 12176 1510858 13536 0 2716 3008 0 0\nintr 173806907 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 1 1 1 414403 0 270 0 15967 0 1 1 10202 1268 1 114326 107254 0 4627 18392 1 0 46751636 0 26 0 8140 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 260299998\nbtime 1796085211\nprocesses 148730\nprocs_running 1\nprocs_blocked 0\nsoftirq 76855690 0 689212 6098 23837807 48209161 0 26146 2504399 10941 1571926\n"
+    },
+    "cgroup_membership": {
+      "available": true,
+      "text": "0::/\n"
+    },
+    "cgroup_cpu_stat": {
+      "available": false,
+      "error": "[Errno 2] No such file or directory: '/sys/fs/cgroup/cpu.stat'"
+    },
+    "cgroup_cpu_max": {
+      "available": false,
+      "error": "[Errno 2] No such file or directory: '/sys/fs/cgroup/cpu.max'"
+    }
+  }
+}

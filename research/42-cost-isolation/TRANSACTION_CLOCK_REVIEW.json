@@ -1,0 +1,3019 @@
+{
+  "schema": 1,
+  "kind": "independent read-only numeric audit",
+  "checks_passed": 3155,
+  "candidate": "352140a095a9ea7e0bea85356b6a6bca3704480e",
+  "native": {
+    "candidate_commit": "352140a095a9ea7e0bea85356b6a6bca3704480e",
+    "elf_sha256": "f15a1853729fcc996503e5ad0ea1274948113b7e869e90cfd9bd9888d6228efc",
+    "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+    "processes": [
+      {
+        "process_index": 0,
+        "threads": 1,
+        "pid": 7,
+        "request_seed": 42,
+        "round_start": 0,
+        "route_fingerprint_fnv64": "239a1bedcb6b2824",
+        "bucket_fingerprint_fnv64": "75417487cc2b7081",
+        "actual_initial_layout_equal": true,
+        "affinity": {
+          "applied": true,
+          "exclusive_hardware": false,
+          "observed_cpu_after_setup": [
+            0
+          ],
+          "requested": [
+            0
+          ],
+          "type": "worker_affinity"
+        },
+        "coordinator_affinity": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "start_time_ns": 1796100985484933257,
+        "end_time_ns": 1796100991015964881,
+        "cgroup_cpu_stat_available": false,
+        "cgroup_cpu_max_available": false,
+        "measured_phases": 32,
+        "warmup_phases": 32,
+        "timed_api_operations": 67108864
+      },
+      {
+        "process_index": 0,
+        "threads": 4,
+        "pid": 9,
+        "request_seed": 42,
+        "round_start": 0,
+        "route_fingerprint_fnv64": "7b08052ac3e18af9",
+        "bucket_fingerprint_fnv64": "e8fd46ec48ff5996",
+        "actual_initial_layout_equal": true,
+        "affinity": {
+          "applied": true,
+          "exclusive_hardware": false,
+          "observed_cpu_after_setup": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "requested": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "type": "worker_affinity"
+        },
+        "coordinator_affinity": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "start_time_ns": 1796100991017000141,
+        "end_time_ns": 1796101003260651021,
+        "cgroup_cpu_stat_available": false,
+        "cgroup_cpu_max_available": false,
+        "measured_phases": 32,
+        "warmup_phases": 32,
+        "timed_api_operations": 268435456
+      },
+      {
+        "process_index": 1,
+        "threads": 4,
+        "pid": 14,
+        "request_seed": 43,
+        "round_start": 1,
+        "route_fingerprint_fnv64": "a99d6566156a90ef",
+        "bucket_fingerprint_fnv64": "03ef8a0c3d393f84",
+        "actual_initial_layout_equal": true,
+        "affinity": {
+          "applied": true,
+          "exclusive_hardware": false,
+          "observed_cpu_after_setup": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "requested": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "type": "worker_affinity"
+        },
+        "coordinator_affinity": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "start_time_ns": 1796101003263609335,
+        "end_time_ns": 1796101015720640539,
+        "cgroup_cpu_stat_available": false,
+        "cgroup_cpu_max_available": false,
+        "measured_phases": 32,
+        "warmup_phases": 32,
+        "timed_api_operations": 268435456
+      },
+      {
+        "process_index": 1,
+        "threads": 1,
+        "pid": 19,
+        "request_seed": 43,
+        "round_start": 1,
+        "route_fingerprint_fnv64": "9824ee4f85f5b8a7",
+        "bucket_fingerprint_fnv64": "49c2814a60e743d4",
+        "actual_initial_layout_equal": true,
+        "affinity": {
+          "applied": true,
+          "exclusive_hardware": false,
+          "observed_cpu_after_setup": [
+            0
+          ],
+          "requested": [
+            0
+          ],
+          "type": "worker_affinity"
+        },
+        "coordinator_affinity": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "start_time_ns": 1796101015722715816,
+        "end_time_ns": 1796101021155861546,
+        "cgroup_cpu_stat_available": false,
+        "cgroup_cpu_max_available": false,
+        "measured_phases": 32,
+        "warmup_phases": 32,
+        "timed_api_operations": 67108864
+      },
+      {
+        "process_index": 2,
+        "threads": 1,
+        "pid": 21,
+        "request_seed": 44,
+        "round_start": 2,
+        "route_fingerprint_fnv64": "1cfdfd5e355ccd33",
+        "bucket_fingerprint_fnv64": "6dc59c2a745edab5",
+        "actual_initial_layout_equal": true,
+        "affinity": {
+          "applied": true,
+          "exclusive_hardware": false,
+          "observed_cpu_after_setup": [
+            0
+          ],
+          "requested": [
+            0
+          ],
+          "type": "worker_affinity"
+        },
+        "coordinator_affinity": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "start_time_ns": 1796101021157269123,
+        "end_time_ns": 1796101026950979541,
+        "cgroup_cpu_stat_available": false,
+        "cgroup_cpu_max_available": false,
+        "measured_phases": 32,
+        "warmup_phases": 32,
+        "timed_api_operations": 67108864
+      },
+      {
+        "process_index": 2,
+        "threads": 4,
+        "pid": 23,
+        "request_seed": 44,
+        "round_start": 2,
+        "route_fingerprint_fnv64": "daed0cb2ca0aee88",
+        "bucket_fingerprint_fnv64": "0235d717ab5d7062",
+        "actual_initial_layout_equal": true,
+        "affinity": {
+          "applied": true,
+          "exclusive_hardware": false,
+          "observed_cpu_after_setup": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "requested": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "type": "worker_affinity"
+        },
+        "coordinator_affinity": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "start_time_ns": 1796101026953929172,
+        "end_time_ns": 1796101038255897112,
+        "cgroup_cpu_stat_available": false,
+        "cgroup_cpu_max_available": false,
+        "measured_phases": 32,
+        "warmup_phases": 32,
+        "timed_api_operations": 268435456
+      },
+      {
+        "process_index": 3,
+        "threads": 4,
+        "pid": 28,
+        "request_seed": 45,
+        "round_start": 3,
+        "route_fingerprint_fnv64": "a25e970030f31435",
+        "bucket_fingerprint_fnv64": "b4cf15592ed172a5",
+        "actual_initial_layout_equal": true,
+        "affinity": {
+          "applied": true,
+          "exclusive_hardware": false,
+          "observed_cpu_after_setup": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "requested": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "type": "worker_affinity"
+        },
+        "coordinator_affinity": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "start_time_ns": 1796101038257013712,
+        "end_time_ns": 1796101049457741348,
+        "cgroup_cpu_stat_available": false,
+        "cgroup_cpu_max_available": false,
+        "measured_phases": 32,
+        "warmup_phases": 32,
+        "timed_api_operations": 268435456
+      },
+      {
+        "process_index": 3,
+        "threads": 1,
+        "pid": 33,
+        "request_seed": 45,
+        "round_start": 3,
+        "route_fingerprint_fnv64": "06807591a8704dfc",
+        "bucket_fingerprint_fnv64": "5a52c82a1632b99c",
+        "actual_initial_layout_equal": true,
+        "affinity": {
+          "applied": true,
+          "exclusive_hardware": false,
+          "observed_cpu_after_setup": [
+            0
+          ],
+          "requested": [
+            0
+          ],
+          "type": "worker_affinity"
+        },
+        "coordinator_affinity": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "start_time_ns": 1796101049458985284,
+        "end_time_ns": 1796101055143721843,
+        "cgroup_cpu_stat_available": false,
+        "cgroup_cpu_max_available": false,
+        "measured_phases": 32,
+        "warmup_phases": 32,
+        "timed_api_operations": 67108864
+      },
+      {
+        "process_index": 4,
+        "threads": 1,
+        "pid": 35,
+        "request_seed": 46,
+        "round_start": 4,
+        "route_fingerprint_fnv64": "5d46c7f0ce4cdfff",
+        "bucket_fingerprint_fnv64": "1021d3eeffa2900d",
+        "actual_initial_layout_equal": true,
+        "affinity": {
+          "applied": true,
+          "exclusive_hardware": false,
+          "observed_cpu_after_setup": [
+            0
+          ],
+          "requested": [
+            0
+          ],
+          "type": "worker_affinity"
+        },
+        "coordinator_affinity": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "start_time_ns": 1796101055145138543,
+        "end_time_ns": 1796101060627133850,
+        "cgroup_cpu_stat_available": false,
+        "cgroup_cpu_max_available": false,
+        "measured_phases": 32,
+        "warmup_phases": 32,
+        "timed_api_operations": 67108864
+      },
+      {
+        "process_index": 4,
+        "threads": 4,
+        "pid": 37,
+        "request_seed": 46,
+        "round_start": 4,
+        "route_fingerprint_fnv64": "330d9bbe07f9f143",
+        "bucket_fingerprint_fnv64": "f15d737455f8c52e",
+        "actual_initial_layout_equal": true,
+        "affinity": {
+          "applied": true,
+          "exclusive_hardware": false,
+          "observed_cpu_after_setup": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "requested": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "type": "worker_affinity"
+        },
+        "coordinator_affinity": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "start_time_ns": 1796101060628506816,
+        "end_time_ns": 1796101073203137830,
+        "cgroup_cpu_stat_available": false,
+        "cgroup_cpu_max_available": false,
+        "measured_phases": 32,
+        "warmup_phases": 32,
+        "timed_api_operations": 268435456
+      }
+    ],
+    "blocks": [
+      {
+        "process_index": 0,
+        "pid": 7,
+        "threads": 1,
+        "workload": "read",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9976732971205506,
+        "cpu_per_op_ratio": 1.0023030527552799,
+        "phase_ids": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "minimum_phase_cpu_ns": 80773530,
+        "minimum_phase_wall_ns": 80797286
+      },
+      {
+        "process_index": 0,
+        "pid": 7,
+        "threads": 1,
+        "workload": "read",
+        "pair": "A_vs_C",
+        "throughput_ratio": 0.9521833301422091,
+        "cpu_per_op_ratio": 1.0496765219353368,
+        "phase_ids": [
+          9,
+          11,
+          13,
+          15
+        ],
+        "minimum_phase_cpu_ns": 79858960,
+        "minimum_phase_wall_ns": 79886388
+      },
+      {
+        "process_index": 0,
+        "pid": 7,
+        "threads": 1,
+        "workload": "changing_write",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9791667747397723,
+        "cpu_per_op_ratio": 1.0213045449824576,
+        "phase_ids": [
+          17,
+          19,
+          21,
+          23
+        ],
+        "minimum_phase_cpu_ns": 125281524,
+        "minimum_phase_wall_ns": 125322112
+      },
+      {
+        "process_index": 0,
+        "pid": 7,
+        "threads": 1,
+        "workload": "changing_write",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.2844837854497024,
+        "cpu_per_op_ratio": 0.7785121848921067,
+        "phase_ids": [
+          25,
+          27,
+          29,
+          31
+        ],
+        "minimum_phase_cpu_ns": 119049318,
+        "minimum_phase_wall_ns": 119093307
+      },
+      {
+        "process_index": 0,
+        "pid": 7,
+        "threads": 1,
+        "workload": "mixed50",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.0851625433787586,
+        "cpu_per_op_ratio": 0.9746029261015587,
+        "phase_ids": [
+          33,
+          35,
+          37,
+          39
+        ],
+        "minimum_phase_cpu_ns": 98863473,
+        "minimum_phase_wall_ns": 98888849
+      },
+      {
+        "process_index": 0,
+        "pid": 7,
+        "threads": 1,
+        "workload": "mixed50",
+        "pair": "A_vs_C",
+        "throughput_ratio": 0.9861678294505827,
+        "cpu_per_op_ratio": 1.0141128292405388,
+        "phase_ids": [
+          41,
+          43,
+          45,
+          47
+        ],
+        "minimum_phase_cpu_ns": 98772668,
+        "minimum_phase_wall_ns": 98803916
+      },
+      {
+        "process_index": 0,
+        "pid": 7,
+        "threads": 1,
+        "workload": "tx2",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.1578482466874067,
+        "cpu_per_op_ratio": 0.8634933414329626,
+        "phase_ids": [
+          49,
+          51,
+          53,
+          55
+        ],
+        "minimum_phase_cpu_ns": 234068452,
+        "minimum_phase_wall_ns": 234183778
+      },
+      {
+        "process_index": 0,
+        "pid": 7,
+        "threads": 1,
+        "workload": "tx2",
+        "pair": "A_vs_C",
+        "throughput_ratio": 0.9584227298651881,
+        "cpu_per_op_ratio": 1.043230280015513,
+        "phase_ids": [
+          57,
+          59,
+          61,
+          63
+        ],
+        "minimum_phase_cpu_ns": 292812747,
+        "minimum_phase_wall_ns": 292839378
+      },
+      {
+        "process_index": 0,
+        "pid": 9,
+        "threads": 4,
+        "workload": "read",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.1430714377624949,
+        "cpu_per_op_ratio": 0.9017691588310233,
+        "phase_ids": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "minimum_phase_cpu_ns": 416339946,
+        "minimum_phase_wall_ns": 108160040
+      },
+      {
+        "process_index": 0,
+        "pid": 9,
+        "threads": 4,
+        "workload": "read",
+        "pair": "A_vs_C",
+        "throughput_ratio": 0.8746138748692472,
+        "cpu_per_op_ratio": 1.1521469810756373,
+        "phase_ids": [
+          9,
+          11,
+          13,
+          15
+        ],
+        "minimum_phase_cpu_ns": 415004798,
+        "minimum_phase_wall_ns": 110897082
+      },
+      {
+        "process_index": 0,
+        "pid": 9,
+        "threads": 4,
+        "workload": "changing_write",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.7170474924661439,
+        "cpu_per_op_ratio": 1.274251727725969,
+        "phase_ids": [
+          17,
+          19,
+          21,
+          23
+        ],
+        "minimum_phase_cpu_ns": 698884102,
+        "minimum_phase_wall_ns": 187620808
+      },
+      {
+        "process_index": 0,
+        "pid": 9,
+        "threads": 4,
+        "workload": "changing_write",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.2553880214269497,
+        "cpu_per_op_ratio": 0.814488822025264,
+        "phase_ids": [
+          25,
+          27,
+          29,
+          31
+        ],
+        "minimum_phase_cpu_ns": 714924815,
+        "minimum_phase_wall_ns": 187619637
+      },
+      {
+        "process_index": 0,
+        "pid": 9,
+        "threads": 4,
+        "workload": "mixed50",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.005130441102364,
+        "cpu_per_op_ratio": 1.0365641338871523,
+        "phase_ids": [
+          33,
+          35,
+          37,
+          39
+        ],
+        "minimum_phase_cpu_ns": 775082753,
+        "minimum_phase_wall_ns": 234139392
+      },
+      {
+        "process_index": 0,
+        "pid": 9,
+        "threads": 4,
+        "workload": "mixed50",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.0090567450176802,
+        "cpu_per_op_ratio": 0.9902387885530274,
+        "phase_ids": [
+          41,
+          43,
+          45,
+          47
+        ],
+        "minimum_phase_cpu_ns": 1374122658,
+        "minimum_phase_wall_ns": 361008479
+      },
+      {
+        "process_index": 0,
+        "pid": 9,
+        "threads": 4,
+        "workload": "tx2",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.3882895676486733,
+        "cpu_per_op_ratio": 0.714103065410156,
+        "phase_ids": [
+          49,
+          51,
+          53,
+          55
+        ],
+        "minimum_phase_cpu_ns": 1352865268,
+        "minimum_phase_wall_ns": 378786494
+      },
+      {
+        "process_index": 0,
+        "pid": 9,
+        "threads": 4,
+        "workload": "tx2",
+        "pair": "A_vs_C",
+        "throughput_ratio": 0.7814955324436283,
+        "cpu_per_op_ratio": 1.170729365481723,
+        "phase_ids": [
+          57,
+          59,
+          61,
+          63
+        ],
+        "minimum_phase_cpu_ns": 1550027193,
+        "minimum_phase_wall_ns": 421545421
+      },
+      {
+        "process_index": 1,
+        "pid": 14,
+        "threads": 4,
+        "workload": "read",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.8458373318314873,
+        "cpu_per_op_ratio": 1.3221170671217364,
+        "phase_ids": [
+          57,
+          59,
+          61,
+          63
+        ],
+        "minimum_phase_cpu_ns": 570813378,
+        "minimum_phase_wall_ns": 175153079
+      },
+      {
+        "process_index": 1,
+        "pid": 14,
+        "threads": 4,
+        "workload": "read",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.5083610903716862,
+        "cpu_per_op_ratio": 0.6896827031814262,
+        "phase_ids": [
+          49,
+          51,
+          53,
+          55
+        ],
+        "minimum_phase_cpu_ns": 454062322,
+        "minimum_phase_wall_ns": 123718233
+      },
+      {
+        "process_index": 1,
+        "pid": 14,
+        "threads": 4,
+        "workload": "changing_write",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.0108399215342767,
+        "cpu_per_op_ratio": 0.9232315704365138,
+        "phase_ids": [
+          9,
+          11,
+          13,
+          15
+        ],
+        "minimum_phase_cpu_ns": 716531228,
+        "minimum_phase_wall_ns": 186821309
+      },
+      {
+        "process_index": 1,
+        "pid": 14,
+        "threads": 4,
+        "workload": "changing_write",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.477162998123863,
+        "cpu_per_op_ratio": 0.7769789861284978,
+        "phase_ids": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "minimum_phase_cpu_ns": 714047823,
+        "minimum_phase_wall_ns": 188118274
+      },
+      {
+        "process_index": 1,
+        "pid": 14,
+        "threads": 4,
+        "workload": "mixed50",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.130435867159619,
+        "cpu_per_op_ratio": 0.9627417215151363,
+        "phase_ids": [
+          25,
+          27,
+          29,
+          31
+        ],
+        "minimum_phase_cpu_ns": 603106694,
+        "minimum_phase_wall_ns": 162384854
+      },
+      {
+        "process_index": 1,
+        "pid": 14,
+        "threads": 4,
+        "workload": "mixed50",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.3465439900657277,
+        "cpu_per_op_ratio": 0.8279234337558021,
+        "phase_ids": [
+          17,
+          19,
+          21,
+          23
+        ],
+        "minimum_phase_cpu_ns": 597929083,
+        "minimum_phase_wall_ns": 159123771
+      },
+      {
+        "process_index": 1,
+        "pid": 14,
+        "threads": 4,
+        "workload": "tx2",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.157950668751637,
+        "cpu_per_op_ratio": 0.8777457594497002,
+        "phase_ids": [
+          41,
+          43,
+          45,
+          47
+        ],
+        "minimum_phase_cpu_ns": 1294329820,
+        "minimum_phase_wall_ns": 352920437
+      },
+      {
+        "process_index": 1,
+        "pid": 14,
+        "threads": 4,
+        "workload": "tx2",
+        "pair": "A_vs_C",
+        "throughput_ratio": 0.9910093085975756,
+        "cpu_per_op_ratio": 1.027763060270454,
+        "phase_ids": [
+          33,
+          35,
+          37,
+          39
+        ],
+        "minimum_phase_cpu_ns": 2844432558,
+        "minimum_phase_wall_ns": 792218099
+      },
+      {
+        "process_index": 1,
+        "pid": 19,
+        "threads": 1,
+        "workload": "read",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9720238273867559,
+        "cpu_per_op_ratio": 1.0291380596755348,
+        "phase_ids": [
+          57,
+          59,
+          61,
+          63
+        ],
+        "minimum_phase_cpu_ns": 89980932,
+        "minimum_phase_wall_ns": 90085989
+      },
+      {
+        "process_index": 1,
+        "pid": 19,
+        "threads": 1,
+        "workload": "read",
+        "pair": "A_vs_C",
+        "throughput_ratio": 0.805932554251655,
+        "cpu_per_op_ratio": 1.184361494536073,
+        "phase_ids": [
+          49,
+          51,
+          53,
+          55
+        ],
+        "minimum_phase_cpu_ns": 81673364,
+        "minimum_phase_wall_ns": 81694122
+      },
+      {
+        "process_index": 1,
+        "pid": 19,
+        "threads": 1,
+        "workload": "changing_write",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.0204619401947714,
+        "cpu_per_op_ratio": 0.9799680464568858,
+        "phase_ids": [
+          9,
+          11,
+          13,
+          15
+        ],
+        "minimum_phase_cpu_ns": 118393544,
+        "minimum_phase_wall_ns": 118415237
+      },
+      {
+        "process_index": 1,
+        "pid": 19,
+        "threads": 1,
+        "workload": "changing_write",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.0032977639217577,
+        "cpu_per_op_ratio": 0.9972569361817262,
+        "phase_ids": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "minimum_phase_cpu_ns": 119969767,
+        "minimum_phase_wall_ns": 119981056
+      },
+      {
+        "process_index": 1,
+        "pid": 19,
+        "threads": 1,
+        "workload": "mixed50",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9953751624836011,
+        "cpu_per_op_ratio": 1.0046209658418757,
+        "phase_ids": [
+          25,
+          27,
+          29,
+          31
+        ],
+        "minimum_phase_cpu_ns": 97227122,
+        "minimum_phase_wall_ns": 97241740
+      },
+      {
+        "process_index": 1,
+        "pid": 19,
+        "threads": 1,
+        "workload": "mixed50",
+        "pair": "A_vs_C",
+        "throughput_ratio": 0.993095477377152,
+        "cpu_per_op_ratio": 1.0070797736812727,
+        "phase_ids": [
+          17,
+          19,
+          21,
+          23
+        ],
+        "minimum_phase_cpu_ns": 97068206,
+        "minimum_phase_wall_ns": 97105600
+      },
+      {
+        "process_index": 1,
+        "pid": 19,
+        "threads": 1,
+        "workload": "tx2",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.2663035247914431,
+        "cpu_per_op_ratio": 0.7895634847736736,
+        "phase_ids": [
+          41,
+          43,
+          45,
+          47
+        ],
+        "minimum_phase_cpu_ns": 221870278,
+        "minimum_phase_wall_ns": 221928155
+      },
+      {
+        "process_index": 1,
+        "pid": 19,
+        "threads": 1,
+        "workload": "tx2",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.0493506762086444,
+        "cpu_per_op_ratio": 0.9698720679928733,
+        "phase_ids": [
+          33,
+          35,
+          37,
+          39
+        ],
+        "minimum_phase_cpu_ns": 282425621,
+        "minimum_phase_wall_ns": 282455911
+      },
+      {
+        "process_index": 2,
+        "pid": 21,
+        "threads": 1,
+        "workload": "read",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9829882689721099,
+        "cpu_per_op_ratio": 1.0169985763091838,
+        "phase_ids": [
+          33,
+          35,
+          37,
+          39
+        ],
+        "minimum_phase_cpu_ns": 85339448,
+        "minimum_phase_wall_ns": 85371688
+      },
+      {
+        "process_index": 2,
+        "pid": 21,
+        "threads": 1,
+        "workload": "read",
+        "pair": "A_vs_C",
+        "throughput_ratio": 0.9969352132719446,
+        "cpu_per_op_ratio": 1.0028462401706864,
+        "phase_ids": [
+          41,
+          43,
+          45,
+          47
+        ],
+        "minimum_phase_cpu_ns": 87914925,
+        "minimum_phase_wall_ns": 87951095
+      },
+      {
+        "process_index": 2,
+        "pid": 21,
+        "threads": 1,
+        "workload": "changing_write",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.0426417975955562,
+        "cpu_per_op_ratio": 0.9587207071876189,
+        "phase_ids": [
+          49,
+          51,
+          53,
+          55
+        ],
+        "minimum_phase_cpu_ns": 123559426,
+        "minimum_phase_wall_ns": 123648898
+      },
+      {
+        "process_index": 2,
+        "pid": 21,
+        "threads": 1,
+        "workload": "changing_write",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.5530488379057636,
+        "cpu_per_op_ratio": 0.6662594971831302,
+        "phase_ids": [
+          57,
+          59,
+          61,
+          63
+        ],
+        "minimum_phase_cpu_ns": 121981302,
+        "minimum_phase_wall_ns": 122015700
+      },
+      {
+        "process_index": 2,
+        "pid": 21,
+        "threads": 1,
+        "workload": "mixed50",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.0214525748017524,
+        "cpu_per_op_ratio": 0.979064710455625,
+        "phase_ids": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "minimum_phase_cpu_ns": 101074555,
+        "minimum_phase_wall_ns": 101103496
+      },
+      {
+        "process_index": 2,
+        "pid": 21,
+        "threads": 1,
+        "workload": "mixed50",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.0374578582435265,
+        "cpu_per_op_ratio": 0.9640327466910305,
+        "phase_ids": [
+          9,
+          11,
+          13,
+          15
+        ],
+        "minimum_phase_cpu_ns": 99891998,
+        "minimum_phase_wall_ns": 99962611
+      },
+      {
+        "process_index": 2,
+        "pid": 21,
+        "threads": 1,
+        "workload": "tx2",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.2174637915262911,
+        "cpu_per_op_ratio": 0.8046302322506839,
+        "phase_ids": [
+          17,
+          19,
+          21,
+          23
+        ],
+        "minimum_phase_cpu_ns": 247181048,
+        "minimum_phase_wall_ns": 247266120
+      },
+      {
+        "process_index": 2,
+        "pid": 21,
+        "threads": 1,
+        "workload": "tx2",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.0259237681441622,
+        "cpu_per_op_ratio": 0.9943809670601673,
+        "phase_ids": [
+          25,
+          27,
+          29,
+          31
+        ],
+        "minimum_phase_cpu_ns": 297139678,
+        "minimum_phase_wall_ns": 297269057
+      },
+      {
+        "process_index": 2,
+        "pid": 23,
+        "threads": 4,
+        "workload": "read",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.0543830438057185,
+        "cpu_per_op_ratio": 0.8776322483545115,
+        "phase_ids": [
+          33,
+          35,
+          37,
+          39
+        ],
+        "minimum_phase_cpu_ns": 564894989,
+        "minimum_phase_wall_ns": 174977063
+      },
+      {
+        "process_index": 2,
+        "pid": 23,
+        "threads": 4,
+        "workload": "read",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.1359258228599471,
+        "cpu_per_op_ratio": 0.8094062972893825,
+        "phase_ids": [
+          41,
+          43,
+          45,
+          47
+        ],
+        "minimum_phase_cpu_ns": 548504850,
+        "minimum_phase_wall_ns": 168390123
+      },
+      {
+        "process_index": 2,
+        "pid": 23,
+        "threads": 4,
+        "workload": "changing_write",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.6891609314530511,
+        "cpu_per_op_ratio": 1.517958129137434,
+        "phase_ids": [
+          49,
+          51,
+          53,
+          55
+        ],
+        "minimum_phase_cpu_ns": 716679163,
+        "minimum_phase_wall_ns": 184218080
+      },
+      {
+        "process_index": 2,
+        "pid": 23,
+        "threads": 4,
+        "workload": "changing_write",
+        "pair": "A_vs_C",
+        "throughput_ratio": 0.7781166360143819,
+        "cpu_per_op_ratio": 1.1860107663775417,
+        "phase_ids": [
+          57,
+          59,
+          61,
+          63
+        ],
+        "minimum_phase_cpu_ns": 713471193,
+        "minimum_phase_wall_ns": 185723310
+      },
+      {
+        "process_index": 2,
+        "pid": 23,
+        "threads": 4,
+        "workload": "mixed50",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9447473382967676,
+        "cpu_per_op_ratio": 1.0410677801872232,
+        "phase_ids": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "minimum_phase_cpu_ns": 591878330,
+        "minimum_phase_wall_ns": 156133254
+      },
+      {
+        "process_index": 2,
+        "pid": 23,
+        "threads": 4,
+        "workload": "mixed50",
+        "pair": "A_vs_C",
+        "throughput_ratio": 0.9844756364745193,
+        "cpu_per_op_ratio": 0.9994222494625984,
+        "phase_ids": [
+          9,
+          11,
+          13,
+          15
+        ],
+        "minimum_phase_cpu_ns": 627365035,
+        "minimum_phase_wall_ns": 169607176
+      },
+      {
+        "process_index": 2,
+        "pid": 23,
+        "threads": 4,
+        "workload": "tx2",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.2574921853163847,
+        "cpu_per_op_ratio": 0.7902301628674366,
+        "phase_ids": [
+          17,
+          19,
+          21,
+          23
+        ],
+        "minimum_phase_cpu_ns": 1526697755,
+        "minimum_phase_wall_ns": 451824163
+      },
+      {
+        "process_index": 2,
+        "pid": 23,
+        "threads": 4,
+        "workload": "tx2",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.1969729874532038,
+        "cpu_per_op_ratio": 0.8615767761504878,
+        "phase_ids": [
+          25,
+          27,
+          29,
+          31
+        ],
+        "minimum_phase_cpu_ns": 1695345699,
+        "minimum_phase_wall_ns": 475488678
+      },
+      {
+        "process_index": 3,
+        "pid": 28,
+        "threads": 4,
+        "workload": "read",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.0612086288815363,
+        "cpu_per_op_ratio": 0.9305119015233521,
+        "phase_ids": [
+          25,
+          27,
+          29,
+          31
+        ],
+        "minimum_phase_cpu_ns": 485090182,
+        "minimum_phase_wall_ns": 132526438
+      },
+      {
+        "process_index": 3,
+        "pid": 28,
+        "threads": 4,
+        "workload": "read",
+        "pair": "A_vs_C",
+        "throughput_ratio": 0.9216733120068591,
+        "cpu_per_op_ratio": 1.0244583162146308,
+        "phase_ids": [
+          17,
+          19,
+          21,
+          23
+        ],
+        "minimum_phase_cpu_ns": 516233678,
+        "minimum_phase_wall_ns": 137432852
+      },
+      {
+        "process_index": 3,
+        "pid": 28,
+        "threads": 4,
+        "workload": "changing_write",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.1912278803389666,
+        "cpu_per_op_ratio": 0.8728850266061048,
+        "phase_ids": [
+          41,
+          43,
+          45,
+          47
+        ],
+        "minimum_phase_cpu_ns": 772623336,
+        "minimum_phase_wall_ns": 212708170
+      },
+      {
+        "process_index": 3,
+        "pid": 28,
+        "threads": 4,
+        "workload": "changing_write",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.0979934886034377,
+        "cpu_per_op_ratio": 0.9696548931773393,
+        "phase_ids": [
+          33,
+          35,
+          37,
+          39
+        ],
+        "minimum_phase_cpu_ns": 692074527,
+        "minimum_phase_wall_ns": 184420295
+      },
+      {
+        "process_index": 3,
+        "pid": 28,
+        "threads": 4,
+        "workload": "mixed50",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9577176369461973,
+        "cpu_per_op_ratio": 0.9656785914663628,
+        "phase_ids": [
+          57,
+          59,
+          61,
+          63
+        ],
+        "minimum_phase_cpu_ns": 924494644,
+        "minimum_phase_wall_ns": 282750904
+      },
+      {
+        "process_index": 3,
+        "pid": 28,
+        "threads": 4,
+        "workload": "mixed50",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.401443910865563,
+        "cpu_per_op_ratio": 0.7287701659491989,
+        "phase_ids": [
+          49,
+          51,
+          53,
+          55
+        ],
+        "minimum_phase_cpu_ns": 728884215,
+        "minimum_phase_wall_ns": 204472287
+      },
+      {
+        "process_index": 3,
+        "pid": 28,
+        "threads": 4,
+        "workload": "tx2",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9748112248211809,
+        "cpu_per_op_ratio": 0.9433821086439927,
+        "phase_ids": [
+          9,
+          11,
+          13,
+          15
+        ],
+        "minimum_phase_cpu_ns": 1414976099,
+        "minimum_phase_wall_ns": 414083202
+      },
+      {
+        "process_index": 3,
+        "pid": 28,
+        "threads": 4,
+        "workload": "tx2",
+        "pair": "A_vs_C",
+        "throughput_ratio": 0.9268570710887201,
+        "cpu_per_op_ratio": 1.0383214358440587,
+        "phase_ids": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "minimum_phase_cpu_ns": 1571962498,
+        "minimum_phase_wall_ns": 442052706
+      },
+      {
+        "process_index": 3,
+        "pid": 33,
+        "threads": 1,
+        "workload": "read",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.052419502275368,
+        "cpu_per_op_ratio": 0.9501059588482005,
+        "phase_ids": [
+          25,
+          27,
+          29,
+          31
+        ],
+        "minimum_phase_cpu_ns": 80819027,
+        "minimum_phase_wall_ns": 80853077
+      },
+      {
+        "process_index": 3,
+        "pid": 33,
+        "threads": 1,
+        "workload": "read",
+        "pair": "A_vs_C",
+        "throughput_ratio": 0.9859470719485767,
+        "cpu_per_op_ratio": 1.0143730744464168,
+        "phase_ids": [
+          17,
+          19,
+          21,
+          23
+        ],
+        "minimum_phase_cpu_ns": 81384346,
+        "minimum_phase_wall_ns": 81402824
+      },
+      {
+        "process_index": 3,
+        "pid": 33,
+        "threads": 1,
+        "workload": "changing_write",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.8587797525745776,
+        "cpu_per_op_ratio": 1.1152534804681724,
+        "phase_ids": [
+          41,
+          43,
+          45,
+          47
+        ],
+        "minimum_phase_cpu_ns": 116509196,
+        "minimum_phase_wall_ns": 116509260
+      },
+      {
+        "process_index": 3,
+        "pid": 33,
+        "threads": 1,
+        "workload": "changing_write",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.05609238951257,
+        "cpu_per_op_ratio": 0.9467309105487495,
+        "phase_ids": [
+          33,
+          35,
+          37,
+          39
+        ],
+        "minimum_phase_cpu_ns": 115888935,
+        "minimum_phase_wall_ns": 115913656
+      },
+      {
+        "process_index": 3,
+        "pid": 33,
+        "threads": 1,
+        "workload": "mixed50",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9247822571354393,
+        "cpu_per_op_ratio": 1.0812866641053476,
+        "phase_ids": [
+          57,
+          59,
+          61,
+          63
+        ],
+        "minimum_phase_cpu_ns": 102545810,
+        "minimum_phase_wall_ns": 102579207
+      },
+      {
+        "process_index": 3,
+        "pid": 33,
+        "threads": 1,
+        "workload": "mixed50",
+        "pair": "A_vs_C",
+        "throughput_ratio": 0.9331004744200605,
+        "cpu_per_op_ratio": 1.0717098597779833,
+        "phase_ids": [
+          49,
+          51,
+          53,
+          55
+        ],
+        "minimum_phase_cpu_ns": 100321828,
+        "minimum_phase_wall_ns": 100340064
+      },
+      {
+        "process_index": 3,
+        "pid": 33,
+        "threads": 1,
+        "workload": "tx2",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.2559714061381724,
+        "cpu_per_op_ratio": 0.8110990946166287,
+        "phase_ids": [
+          9,
+          11,
+          13,
+          15
+        ],
+        "minimum_phase_cpu_ns": 252557768,
+        "minimum_phase_wall_ns": 252657378
+      },
+      {
+        "process_index": 3,
+        "pid": 33,
+        "threads": 1,
+        "workload": "tx2",
+        "pair": "A_vs_C",
+        "throughput_ratio": 0.9868490757505576,
+        "cpu_per_op_ratio": 1.013429179471389,
+        "phase_ids": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "minimum_phase_cpu_ns": 312427935,
+        "minimum_phase_wall_ns": 312537476
+      },
+      {
+        "process_index": 4,
+        "pid": 35,
+        "threads": 1,
+        "workload": "read",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9960420164479429,
+        "cpu_per_op_ratio": 1.003999376841406,
+        "phase_ids": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "minimum_phase_cpu_ns": 81611764,
+        "minimum_phase_wall_ns": 81655465
+      },
+      {
+        "process_index": 4,
+        "pid": 35,
+        "threads": 1,
+        "workload": "read",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.2047118525774057,
+        "cpu_per_op_ratio": 0.8927087379668868,
+        "phase_ids": [
+          9,
+          11,
+          13,
+          15
+        ],
+        "minimum_phase_cpu_ns": 80936501,
+        "minimum_phase_wall_ns": 80977048
+      },
+      {
+        "process_index": 4,
+        "pid": 35,
+        "threads": 1,
+        "workload": "changing_write",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.0087220190870898,
+        "cpu_per_op_ratio": 0.9914535547992799,
+        "phase_ids": [
+          17,
+          19,
+          21,
+          23
+        ],
+        "minimum_phase_cpu_ns": 115432677,
+        "minimum_phase_wall_ns": 115457997
+      },
+      {
+        "process_index": 4,
+        "pid": 35,
+        "threads": 1,
+        "workload": "changing_write",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.0024326362125269,
+        "cpu_per_op_ratio": 0.997616544838246,
+        "phase_ids": [
+          25,
+          27,
+          29,
+          31
+        ],
+        "minimum_phase_cpu_ns": 114737926,
+        "minimum_phase_wall_ns": 114798057
+      },
+      {
+        "process_index": 4,
+        "pid": 35,
+        "threads": 1,
+        "workload": "mixed50",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9894659487592988,
+        "cpu_per_op_ratio": 1.0107659324651195,
+        "phase_ids": [
+          33,
+          35,
+          37,
+          39
+        ],
+        "minimum_phase_cpu_ns": 100506362,
+        "minimum_phase_wall_ns": 100545110
+      },
+      {
+        "process_index": 4,
+        "pid": 35,
+        "threads": 1,
+        "workload": "mixed50",
+        "pair": "A_vs_C",
+        "throughput_ratio": 0.9235491277594696,
+        "cpu_per_op_ratio": 1.027857933013373,
+        "phase_ids": [
+          41,
+          43,
+          45,
+          47
+        ],
+        "minimum_phase_cpu_ns": 99564965,
+        "minimum_phase_wall_ns": 99609877
+      },
+      {
+        "process_index": 4,
+        "pid": 35,
+        "threads": 1,
+        "workload": "tx2",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.2454910087191358,
+        "cpu_per_op_ratio": 0.8030965276599106,
+        "phase_ids": [
+          49,
+          51,
+          53,
+          55
+        ],
+        "minimum_phase_cpu_ns": 233752332,
+        "minimum_phase_wall_ns": 233774601
+      },
+      {
+        "process_index": 4,
+        "pid": 35,
+        "threads": 1,
+        "workload": "tx2",
+        "pair": "A_vs_C",
+        "throughput_ratio": 0.9491867371029522,
+        "cpu_per_op_ratio": 1.030862904145532,
+        "phase_ids": [
+          57,
+          59,
+          61,
+          63
+        ],
+        "minimum_phase_cpu_ns": 287592379,
+        "minimum_phase_wall_ns": 287618389
+      },
+      {
+        "process_index": 4,
+        "pid": 37,
+        "threads": 4,
+        "workload": "read",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.961949744073272,
+        "cpu_per_op_ratio": 1.0645915723888426,
+        "phase_ids": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "minimum_phase_cpu_ns": 631512586,
+        "minimum_phase_wall_ns": 191350168
+      },
+      {
+        "process_index": 4,
+        "pid": 37,
+        "threads": 4,
+        "workload": "read",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.0088305971722578,
+        "cpu_per_op_ratio": 1.0115086398482556,
+        "phase_ids": [
+          9,
+          11,
+          13,
+          15
+        ],
+        "minimum_phase_cpu_ns": 810649808,
+        "minimum_phase_wall_ns": 209474360
+      },
+      {
+        "process_index": 4,
+        "pid": 37,
+        "threads": 4,
+        "workload": "changing_write",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.1538470586000813,
+        "cpu_per_op_ratio": 0.8935413415105031,
+        "phase_ids": [
+          17,
+          19,
+          21,
+          23
+        ],
+        "minimum_phase_cpu_ns": 1176285166,
+        "minimum_phase_wall_ns": 358942604
+      },
+      {
+        "process_index": 4,
+        "pid": 37,
+        "threads": 4,
+        "workload": "changing_write",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.29949063712599,
+        "cpu_per_op_ratio": 0.8381932255807162,
+        "phase_ids": [
+          25,
+          27,
+          29,
+          31
+        ],
+        "minimum_phase_cpu_ns": 774587853,
+        "minimum_phase_wall_ns": 197444021
+      },
+      {
+        "process_index": 4,
+        "pid": 37,
+        "threads": 4,
+        "workload": "mixed50",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.224375157265535,
+        "cpu_per_op_ratio": 0.8056731836922405,
+        "phase_ids": [
+          33,
+          35,
+          37,
+          39
+        ],
+        "minimum_phase_cpu_ns": 783720868,
+        "minimum_phase_wall_ns": 226605133
+      },
+      {
+        "process_index": 4,
+        "pid": 37,
+        "threads": 4,
+        "workload": "mixed50",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.4318139391567641,
+        "cpu_per_op_ratio": 0.7095117001367266,
+        "phase_ids": [
+          41,
+          43,
+          45,
+          47
+        ],
+        "minimum_phase_cpu_ns": 642692351,
+        "minimum_phase_wall_ns": 170342988
+      },
+      {
+        "process_index": 4,
+        "pid": 37,
+        "threads": 4,
+        "workload": "tx2",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.2312902339981389,
+        "cpu_per_op_ratio": 0.83190294778134,
+        "phase_ids": [
+          49,
+          51,
+          53,
+          55
+        ],
+        "minimum_phase_cpu_ns": 1409755360,
+        "minimum_phase_wall_ns": 394212346
+      },
+      {
+        "process_index": 4,
+        "pid": 37,
+        "threads": 4,
+        "workload": "tx2",
+        "pair": "A_vs_C",
+        "throughput_ratio": 1.734600149828733,
+        "cpu_per_op_ratio": 0.6276726938005734,
+        "phase_ids": [
+          57,
+          59,
+          61,
+          63
+        ],
+        "minimum_phase_cpu_ns": 1592698637,
+        "minimum_phase_wall_ns": 426676708
+      }
+    ],
+    "adverse_candidate_observations": [
+      {
+        "process_index": 0,
+        "pid": 7,
+        "threads": 1,
+        "workload": "read",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9976732971205506,
+        "cpu_per_op_ratio": 1.0023030527552799,
+        "phase_ids": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "minimum_phase_cpu_ns": 80773530,
+        "minimum_phase_wall_ns": 80797286
+      },
+      {
+        "process_index": 0,
+        "pid": 7,
+        "threads": 1,
+        "workload": "changing_write",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9791667747397723,
+        "cpu_per_op_ratio": 1.0213045449824576,
+        "phase_ids": [
+          17,
+          19,
+          21,
+          23
+        ],
+        "minimum_phase_cpu_ns": 125281524,
+        "minimum_phase_wall_ns": 125322112
+      },
+      {
+        "process_index": 0,
+        "pid": 9,
+        "threads": 4,
+        "workload": "changing_write",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.7170474924661439,
+        "cpu_per_op_ratio": 1.274251727725969,
+        "phase_ids": [
+          17,
+          19,
+          21,
+          23
+        ],
+        "minimum_phase_cpu_ns": 698884102,
+        "minimum_phase_wall_ns": 187620808
+      },
+      {
+        "process_index": 0,
+        "pid": 9,
+        "threads": 4,
+        "workload": "mixed50",
+        "pair": "A_vs_B",
+        "throughput_ratio": 1.005130441102364,
+        "cpu_per_op_ratio": 1.0365641338871523,
+        "phase_ids": [
+          33,
+          35,
+          37,
+          39
+        ],
+        "minimum_phase_cpu_ns": 775082753,
+        "minimum_phase_wall_ns": 234139392
+      },
+      {
+        "process_index": 1,
+        "pid": 14,
+        "threads": 4,
+        "workload": "read",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.8458373318314873,
+        "cpu_per_op_ratio": 1.3221170671217364,
+        "phase_ids": [
+          57,
+          59,
+          61,
+          63
+        ],
+        "minimum_phase_cpu_ns": 570813378,
+        "minimum_phase_wall_ns": 175153079
+      },
+      {
+        "process_index": 1,
+        "pid": 19,
+        "threads": 1,
+        "workload": "read",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9720238273867559,
+        "cpu_per_op_ratio": 1.0291380596755348,
+        "phase_ids": [
+          57,
+          59,
+          61,
+          63
+        ],
+        "minimum_phase_cpu_ns": 89980932,
+        "minimum_phase_wall_ns": 90085989
+      },
+      {
+        "process_index": 1,
+        "pid": 19,
+        "threads": 1,
+        "workload": "mixed50",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9953751624836011,
+        "cpu_per_op_ratio": 1.0046209658418757,
+        "phase_ids": [
+          25,
+          27,
+          29,
+          31
+        ],
+        "minimum_phase_cpu_ns": 97227122,
+        "minimum_phase_wall_ns": 97241740
+      },
+      {
+        "process_index": 2,
+        "pid": 21,
+        "threads": 1,
+        "workload": "read",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9829882689721099,
+        "cpu_per_op_ratio": 1.0169985763091838,
+        "phase_ids": [
+          33,
+          35,
+          37,
+          39
+        ],
+        "minimum_phase_cpu_ns": 85339448,
+        "minimum_phase_wall_ns": 85371688
+      },
+      {
+        "process_index": 2,
+        "pid": 23,
+        "threads": 4,
+        "workload": "changing_write",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.6891609314530511,
+        "cpu_per_op_ratio": 1.517958129137434,
+        "phase_ids": [
+          49,
+          51,
+          53,
+          55
+        ],
+        "minimum_phase_cpu_ns": 716679163,
+        "minimum_phase_wall_ns": 184218080
+      },
+      {
+        "process_index": 2,
+        "pid": 23,
+        "threads": 4,
+        "workload": "mixed50",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9447473382967676,
+        "cpu_per_op_ratio": 1.0410677801872232,
+        "phase_ids": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "minimum_phase_cpu_ns": 591878330,
+        "minimum_phase_wall_ns": 156133254
+      },
+      {
+        "process_index": 3,
+        "pid": 28,
+        "threads": 4,
+        "workload": "mixed50",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9577176369461973,
+        "cpu_per_op_ratio": 0.9656785914663628,
+        "phase_ids": [
+          57,
+          59,
+          61,
+          63
+        ],
+        "minimum_phase_cpu_ns": 924494644,
+        "minimum_phase_wall_ns": 282750904
+      },
+      {
+        "process_index": 3,
+        "pid": 28,
+        "threads": 4,
+        "workload": "tx2",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9748112248211809,
+        "cpu_per_op_ratio": 0.9433821086439927,
+        "phase_ids": [
+          9,
+          11,
+          13,
+          15
+        ],
+        "minimum_phase_cpu_ns": 1414976099,
+        "minimum_phase_wall_ns": 414083202
+      },
+      {
+        "process_index": 3,
+        "pid": 33,
+        "threads": 1,
+        "workload": "changing_write",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.8587797525745776,
+        "cpu_per_op_ratio": 1.1152534804681724,
+        "phase_ids": [
+          41,
+          43,
+          45,
+          47
+        ],
+        "minimum_phase_cpu_ns": 116509196,
+        "minimum_phase_wall_ns": 116509260
+      },
+      {
+        "process_index": 3,
+        "pid": 33,
+        "threads": 1,
+        "workload": "mixed50",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9247822571354393,
+        "cpu_per_op_ratio": 1.0812866641053476,
+        "phase_ids": [
+          57,
+          59,
+          61,
+          63
+        ],
+        "minimum_phase_cpu_ns": 102545810,
+        "minimum_phase_wall_ns": 102579207
+      },
+      {
+        "process_index": 4,
+        "pid": 35,
+        "threads": 1,
+        "workload": "read",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9960420164479429,
+        "cpu_per_op_ratio": 1.003999376841406,
+        "phase_ids": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "minimum_phase_cpu_ns": 81611764,
+        "minimum_phase_wall_ns": 81655465
+      },
+      {
+        "process_index": 4,
+        "pid": 35,
+        "threads": 1,
+        "workload": "mixed50",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.9894659487592988,
+        "cpu_per_op_ratio": 1.0107659324651195,
+        "phase_ids": [
+          33,
+          35,
+          37,
+          39
+        ],
+        "minimum_phase_cpu_ns": 100506362,
+        "minimum_phase_wall_ns": 100545110
+      },
+      {
+        "process_index": 4,
+        "pid": 37,
+        "threads": 4,
+        "workload": "read",
+        "pair": "A_vs_B",
+        "throughput_ratio": 0.961949744073272,
+        "cpu_per_op_ratio": 1.0645915723888426,
+        "phase_ids": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "minimum_phase_cpu_ns": 631512586,
+        "minimum_phase_wall_ns": 191350168
+      }
+    ],
+    "aggregated": [
+      {
+        "threads": 1,
+        "workload": "read",
+        "pair": "A_vs_B",
+        "throughput_ratio": {
+          "median": 0.9960420164479429,
+          "min": 0.9720238273867559,
+          "max": 1.052419502275368,
+          "favorable": 1,
+          "adverse": 4,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            0.9976732971205506,
+            0.9720238273867559,
+            0.9829882689721099,
+            1.052419502275368,
+            0.9960420164479429
+          ]
+        },
+        "cpu_per_op_ratio": {
+          "median": 1.003999376841406,
+          "min": 0.9501059588482005,
+          "max": 1.0291380596755348,
+          "favorable": 1,
+          "adverse": 4,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            1.0023030527552799,
+            1.0291380596755348,
+            1.0169985763091838,
+            0.9501059588482005,
+            1.003999376841406
+          ]
+        }
+      },
+      {
+        "threads": 1,
+        "workload": "read",
+        "pair": "A_vs_C",
+        "throughput_ratio": {
+          "median": 0.9859470719485767,
+          "min": 0.805932554251655,
+          "max": 1.2047118525774057,
+          "favorable": 1,
+          "adverse": 4,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            0.9521833301422091,
+            0.805932554251655,
+            0.9969352132719446,
+            0.9859470719485767,
+            1.2047118525774057
+          ]
+        },
+        "cpu_per_op_ratio": {
+          "median": 1.0143730744464168,
+          "min": 0.8927087379668868,
+          "max": 1.184361494536073,
+          "favorable": 1,
+          "adverse": 4,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            1.0496765219353368,
+            1.184361494536073,
+            1.0028462401706864,
+            1.0143730744464168,
+            0.8927087379668868
+          ]
+        }
+      },
+      {
+        "threads": 1,
+        "workload": "changing_write",
+        "pair": "A_vs_B",
+        "throughput_ratio": {
+          "median": 1.0087220190870898,
+          "min": 0.8587797525745776,
+          "max": 1.0426417975955562,
+          "favorable": 3,
+          "adverse": 2,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            0.9791667747397723,
+            1.0204619401947714,
+            1.0426417975955562,
+            0.8587797525745776,
+            1.0087220190870898
+          ]
+        },
+        "cpu_per_op_ratio": {
+          "median": 0.9914535547992799,
+          "min": 0.9587207071876189,
+          "max": 1.1152534804681724,
+          "favorable": 3,
+          "adverse": 2,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            1.0213045449824576,
+            0.9799680464568858,
+            0.9587207071876189,
+            1.1152534804681724,
+            0.9914535547992799
+          ]
+        }
+      },
+      {
+        "threads": 1,
+        "workload": "changing_write",
+        "pair": "A_vs_C",
+        "throughput_ratio": {
+          "median": 1.05609238951257,
+          "min": 1.0024326362125269,
+          "max": 1.5530488379057636,
+          "favorable": 5,
+          "adverse": 0,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            1.2844837854497024,
+            1.0032977639217577,
+            1.5530488379057636,
+            1.05609238951257,
+            1.0024326362125269
+          ]
+        },
+        "cpu_per_op_ratio": {
+          "median": 0.9467309105487495,
+          "min": 0.6662594971831302,
+          "max": 0.997616544838246,
+          "favorable": 5,
+          "adverse": 0,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            0.7785121848921067,
+            0.9972569361817262,
+            0.6662594971831302,
+            0.9467309105487495,
+            0.997616544838246
+          ]
+        }
+      },
+      {
+        "threads": 1,
+        "workload": "mixed50",
+        "pair": "A_vs_B",
+        "throughput_ratio": {
+          "median": 0.9953751624836011,
+          "min": 0.9247822571354393,
+          "max": 1.0851625433787586,
+          "favorable": 2,
+          "adverse": 3,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            1.0851625433787586,
+            0.9953751624836011,
+            1.0214525748017524,
+            0.9247822571354393,
+            0.9894659487592988
+          ]
+        },
+        "cpu_per_op_ratio": {
+          "median": 1.0046209658418757,
+          "min": 0.9746029261015587,
+          "max": 1.0812866641053476,
+          "favorable": 2,
+          "adverse": 3,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            0.9746029261015587,
+            1.0046209658418757,
+            0.979064710455625,
+            1.0812866641053476,
+            1.0107659324651195
+          ]
+        }
+      },
+      {
+        "threads": 1,
+        "workload": "mixed50",
+        "pair": "A_vs_C",
+        "throughput_ratio": {
+          "median": 0.9861678294505827,
+          "min": 0.9235491277594696,
+          "max": 1.0374578582435265,
+          "favorable": 1,
+          "adverse": 4,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            0.9861678294505827,
+            0.993095477377152,
+            1.0374578582435265,
+            0.9331004744200605,
+            0.9235491277594696
+          ]
+        },
+        "cpu_per_op_ratio": {
+          "median": 1.0141128292405388,
+          "min": 0.9640327466910305,
+          "max": 1.0717098597779833,
+          "favorable": 1,
+          "adverse": 4,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            1.0141128292405388,
+            1.0070797736812727,
+            0.9640327466910305,
+            1.0717098597779833,
+            1.027857933013373
+          ]
+        }
+      },
+      {
+        "threads": 1,
+        "workload": "tx2",
+        "pair": "A_vs_B",
+        "throughput_ratio": {
+          "median": 1.2454910087191358,
+          "min": 1.1578482466874067,
+          "max": 1.2663035247914431,
+          "favorable": 5,
+          "adverse": 0,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            1.1578482466874067,
+            1.2663035247914431,
+            1.2174637915262911,
+            1.2559714061381724,
+            1.2454910087191358
+          ]
+        },
+        "cpu_per_op_ratio": {
+          "median": 0.8046302322506839,
+          "min": 0.7895634847736736,
+          "max": 0.8634933414329626,
+          "favorable": 5,
+          "adverse": 0,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            0.8634933414329626,
+            0.7895634847736736,
+            0.8046302322506839,
+            0.8110990946166287,
+            0.8030965276599106
+          ]
+        }
+      },
+      {
+        "threads": 1,
+        "workload": "tx2",
+        "pair": "A_vs_C",
+        "throughput_ratio": {
+          "median": 0.9868490757505576,
+          "min": 0.9491867371029522,
+          "max": 1.0493506762086444,
+          "favorable": 2,
+          "adverse": 3,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            0.9584227298651881,
+            1.0493506762086444,
+            1.0259237681441622,
+            0.9868490757505576,
+            0.9491867371029522
+          ]
+        },
+        "cpu_per_op_ratio": {
+          "median": 1.013429179471389,
+          "min": 0.9698720679928733,
+          "max": 1.043230280015513,
+          "favorable": 2,
+          "adverse": 3,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            1.043230280015513,
+            0.9698720679928733,
+            0.9943809670601673,
+            1.013429179471389,
+            1.030862904145532
+          ]
+        }
+      },
+      {
+        "threads": 4,
+        "workload": "read",
+        "pair": "A_vs_B",
+        "throughput_ratio": {
+          "median": 1.0543830438057185,
+          "min": 0.8458373318314873,
+          "max": 1.1430714377624949,
+          "favorable": 3,
+          "adverse": 2,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            1.1430714377624949,
+            0.8458373318314873,
+            1.0543830438057185,
+            1.0612086288815363,
+            0.961949744073272
+          ]
+        },
+        "cpu_per_op_ratio": {
+          "median": 0.9305119015233521,
+          "min": 0.8776322483545115,
+          "max": 1.3221170671217364,
+          "favorable": 3,
+          "adverse": 2,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            0.9017691588310233,
+            1.3221170671217364,
+            0.8776322483545115,
+            0.9305119015233521,
+            1.0645915723888426
+          ]
+        }
+      },
+      {
+        "threads": 4,
+        "workload": "read",
+        "pair": "A_vs_C",
+        "throughput_ratio": {
+          "median": 1.0088305971722578,
+          "min": 0.8746138748692472,
+          "max": 1.5083610903716862,
+          "favorable": 3,
+          "adverse": 2,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            0.8746138748692472,
+            1.5083610903716862,
+            1.1359258228599471,
+            0.9216733120068591,
+            1.0088305971722578
+          ]
+        },
+        "cpu_per_op_ratio": {
+          "median": 1.0115086398482556,
+          "min": 0.6896827031814262,
+          "max": 1.1521469810756373,
+          "favorable": 2,
+          "adverse": 3,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            1.1521469810756373,
+            0.6896827031814262,
+            0.8094062972893825,
+            1.0244583162146308,
+            1.0115086398482556
+          ]
+        }
+      },
+      {
+        "threads": 4,
+        "workload": "changing_write",
+        "pair": "A_vs_B",
+        "throughput_ratio": {
+          "median": 1.0108399215342767,
+          "min": 0.6891609314530511,
+          "max": 1.1912278803389666,
+          "favorable": 3,
+          "adverse": 2,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            0.7170474924661439,
+            1.0108399215342767,
+            0.6891609314530511,
+            1.1912278803389666,
+            1.1538470586000813
+          ]
+        },
+        "cpu_per_op_ratio": {
+          "median": 0.9232315704365138,
+          "min": 0.8728850266061048,
+          "max": 1.517958129137434,
+          "favorable": 3,
+          "adverse": 2,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            1.274251727725969,
+            0.9232315704365138,
+            1.517958129137434,
+            0.8728850266061048,
+            0.8935413415105031
+          ]
+        }
+      },
+      {
+        "threads": 4,
+        "workload": "changing_write",
+        "pair": "A_vs_C",
+        "throughput_ratio": {
+          "median": 1.2553880214269497,
+          "min": 0.7781166360143819,
+          "max": 1.477162998123863,
+          "favorable": 4,
+          "adverse": 1,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            1.2553880214269497,
+            1.477162998123863,
+            0.7781166360143819,
+            1.0979934886034377,
+            1.29949063712599
+          ]
+        },
+        "cpu_per_op_ratio": {
+          "median": 0.8381932255807162,
+          "min": 0.7769789861284978,
+          "max": 1.1860107663775417,
+          "favorable": 4,
+          "adverse": 1,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            0.814488822025264,
+            0.7769789861284978,
+            1.1860107663775417,
+            0.9696548931773393,
+            0.8381932255807162
+          ]
+        }
+      },
+      {
+        "threads": 4,
+        "workload": "mixed50",
+        "pair": "A_vs_B",
+        "throughput_ratio": {
+          "median": 1.005130441102364,
+          "min": 0.9447473382967676,
+          "max": 1.224375157265535,
+          "favorable": 3,
+          "adverse": 2,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            1.005130441102364,
+            1.130435867159619,
+            0.9447473382967676,
+            0.9577176369461973,
+            1.224375157265535
+          ]
+        },
+        "cpu_per_op_ratio": {
+          "median": 0.9656785914663628,
+          "min": 0.8056731836922405,
+          "max": 1.0410677801872232,
+          "favorable": 3,
+          "adverse": 2,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            1.0365641338871523,
+            0.9627417215151363,
+            1.0410677801872232,
+            0.9656785914663628,
+            0.8056731836922405
+          ]
+        }
+      },
+      {
+        "threads": 4,
+        "workload": "mixed50",
+        "pair": "A_vs_C",
+        "throughput_ratio": {
+          "median": 1.3465439900657277,
+          "min": 0.9844756364745193,
+          "max": 1.4318139391567641,
+          "favorable": 4,
+          "adverse": 1,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            1.0090567450176802,
+            1.3465439900657277,
+            0.9844756364745193,
+            1.401443910865563,
+            1.4318139391567641
+          ]
+        },
+        "cpu_per_op_ratio": {
+          "median": 0.8279234337558021,
+          "min": 0.7095117001367266,
+          "max": 0.9994222494625984,
+          "favorable": 5,
+          "adverse": 0,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            0.9902387885530274,
+            0.8279234337558021,
+            0.9994222494625984,
+            0.7287701659491989,
+            0.7095117001367266
+          ]
+        }
+      },
+      {
+        "threads": 4,
+        "workload": "tx2",
+        "pair": "A_vs_B",
+        "throughput_ratio": {
+          "median": 1.2312902339981389,
+          "min": 0.9748112248211809,
+          "max": 1.3882895676486733,
+          "favorable": 4,
+          "adverse": 1,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            1.3882895676486733,
+            1.157950668751637,
+            1.2574921853163847,
+            0.9748112248211809,
+            1.2312902339981389
+          ]
+        },
+        "cpu_per_op_ratio": {
+          "median": 0.83190294778134,
+          "min": 0.714103065410156,
+          "max": 0.9433821086439927,
+          "favorable": 5,
+          "adverse": 0,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            0.714103065410156,
+            0.8777457594497002,
+            0.7902301628674366,
+            0.9433821086439927,
+            0.83190294778134
+          ]
+        }
+      },
+      {
+        "threads": 4,
+        "workload": "tx2",
+        "pair": "A_vs_C",
+        "throughput_ratio": {
+          "median": 0.9910093085975756,
+          "min": 0.7814955324436283,
+          "max": 1.734600149828733,
+          "favorable": 2,
+          "adverse": 3,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            0.7814955324436283,
+            0.9910093085975756,
+            1.1969729874532038,
+            0.9268570710887201,
+            1.734600149828733
+          ]
+        },
+        "cpu_per_op_ratio": {
+          "median": 1.027763060270454,
+          "min": 0.6276726938005734,
+          "max": 1.170729365481723,
+          "favorable": 2,
+          "adverse": 3,
+          "equal": 0,
+          "n": 5,
+          "values": [
+            1.170729365481723,
+            1.027763060270454,
+            0.8615767761504878,
+            1.0383214358440587,
+            0.6276726938005734
+          ]
+        }
+      }
+    ],
+    "process_count": 10,
+    "measured_phase_count": 320,
+    "warmup_phase_count": 320,
+    "all_measured_oracles_ok": true,
+    "all_phase_cpu_at_least_50ms": true,
+    "minimum_phase_cpu_ns": 79858960,
+    "minimum_phase_wall_ns": 79886388,
+    "timed_api_operations": 1677721600,
+    "warmup_api_operations": 3276800,
+    "full_state_keys_checked_after_measured_phases": 5242880,
+    "unique_route_fingerprints": 10,
+    "unique_bucket_fingerprints": 10
+  },
+  "call_counts": {
+    "status": "observed",
+    "positive_control": 1,
+    "cells": [
+      {
+        "api_calls": 10000,
+        "callback_results_verified": true,
+        "cell": "empty",
+        "checksum": 0,
+        "expected_clock_calls": 10000,
+        "label": "baseline",
+        "matches_expectation": true,
+        "monotonic_clock_calls": 10000
+      },
+      {
+        "api_calls": 10000,
+        "callback_results_verified": true,
+        "cell": "missing",
+        "checksum": 0,
+        "expected_clock_calls": 10000,
+        "label": "baseline",
+        "matches_expectation": true,
+        "monotonic_clock_calls": 10000
+      },
+      {
+        "api_calls": 10000,
+        "callback_results_verified": true,
+        "cell": "untimed",
+        "checksum": 330000,
+        "expected_clock_calls": 10000,
+        "label": "baseline",
+        "matches_expectation": true,
+        "monotonic_clock_calls": 10000
+      },
+      {
+        "api_calls": 10000,
+        "callback_results_verified": true,
+        "cell": "ttl_two_keys",
+        "checksum": 770000,
+        "expected_clock_calls": 10000,
+        "label": "baseline",
+        "matches_expectation": true,
+        "monotonic_clock_calls": 10000
+      },
+      {
+        "api_calls": 10000,
+        "callback_results_verified": true,
+        "cell": "empty",
+        "checksum": 0,
+        "expected_clock_calls": 0,
+        "label": "candidate",
+        "matches_expectation": true,
+        "monotonic_clock_calls": 0
+      },
+      {
+        "api_calls": 10000,
+        "callback_results_verified": true,
+        "cell": "missing",
+        "checksum": 0,
+        "expected_clock_calls": 0,
+        "label": "candidate",
+        "matches_expectation": true,
+        "monotonic_clock_calls": 0
+      },
+      {
+        "api_calls": 10000,
+        "callback_results_verified": true,
+        "cell": "untimed",
+        "checksum": 330000,
+        "expected_clock_calls": 0,
+        "label": "candidate",
+        "matches_expectation": true,
+        "monotonic_clock_calls": 0
+      },
+      {
+        "api_calls": 10000,
+        "callback_results_verified": true,
+        "cell": "ttl_two_keys",
+        "checksum": 770000,
+        "expected_clock_calls": 10000,
+        "label": "candidate",
+        "matches_expectation": true,
+        "monotonic_clock_calls": 10000
+      }
+    ],
+    "api_calls_total": 80000,
+    "warmup_calls_total": 1024,
+    "counted_monotonic_calls_excluding_positive_control": 50000,
+    "performance_measured": false,
+    "elf_sha256": "cced7d5d553a06d84cdb9b3d8d83e11bbfb50c43ab5cd8b58214652fb7229dcb",
+    "interposer_sha256": "e18b9041bc29a41af9ba5b40ac46a2fa6d9a64101fa67be78a261c764f0e951d"
+  },
+  "files": {
+    "transaction-clock-control/source-manifest.json": {
+      "bytes": 750,
+      "sha256": "70a133c69fc9e3fbd7f682f2ab76ea0c9b7a645998abd2b7b4132f1b6e58c638"
+    },
+    "transaction-clock-control/sources/baseline.rs": {
+      "bytes": 32788,
+      "sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+    },
+    "transaction-clock-control/sources/candidate.rs": {
+      "bytes": 35022,
+      "sha256": "08a7a773cfdcf80715d0385962c6bc7a077ed01e5281b3f614d3532dc18e503e"
+    },
+    "transaction-clock-count/source-manifest.json": {
+      "bytes": 774,
+      "sha256": "fb7d0370f6598189cae8b29e2b8ded4a8a9e426dfe5e4d96a56dca064783619c"
+    },
+    "transaction-clock-count/sources/baseline.rs": {
+      "bytes": 32788,
+      "sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+    },
+    "transaction-clock-count/sources/candidate.rs": {
+      "bytes": 35022,
+      "sha256": "08a7a773cfdcf80715d0385962c6bc7a077ed01e5281b3f614d3532dc18e503e"
+    },
+    "transaction-clock-control/results/fixed-five-processes/plan.json": {
+      "bytes": 11154,
+      "sha256": "8ac6c84a5fd6683e4119f7c30bdabe2ef1f3ae24261f1db6530c074e4e20f39f"
+    },
+    "transaction-clock-control/build-receipt.json": {
+      "bytes": 1250,
+      "sha256": "906c6ffe8012ac38125b4066a3ebe2d809a191b41963634c6e2fb2483841330f"
+    },
+    "transaction-clock-control/results/fixed-five-processes/summary.json": {
+      "bytes": 40577,
+      "sha256": "2a7409f3992cd20ed9f07443e61b8d4532b781e11e9d73374c9115188ff8d3d8"
+    },
+    "transaction-clock-control/target/release/transaction-clock-control": {
+      "bytes": 4043160,
+      "sha256": "f15a1853729fcc996503e5ad0ea1274948113b7e869e90cfd9bd9888d6228efc"
+    },
+    "transaction-clock-control/Cargo.toml": {
+      "bytes": 364,
+      "sha256": "af662a3f18cbf44213bc9d5f401130fa3d572457e1f5b3a9de38731f3cdf5460"
+    },
+    "transaction-clock-control/Cargo.lock": {
+      "bytes": 4836,
+      "sha256": "8150607d2aa387e4fe314b4ed7104cad798fa71a7a6e78b46b3d99d22a10f763"
+    },
+    "transaction-clock-control/src/main.rs": {
+      "bytes": 25816,
+      "sha256": "b63078257f7406bf9c2e8578d42e0395874fad66d1d5e9780e57d73eed983a45"
+    },
+    "transaction-clock-control/prepare.py": {
+      "bytes": 1551,
+      "sha256": "d273b5fff48529304faa5993300cc1c24d37fee6fdb9e8b8a8fb23f13ecb420c"
+    },
+    "transaction-clock-control/run.py": {
+      "bytes": 9820,
+      "sha256": "a73dcf8d04a7f07632fd1d167a98cd07e2e7aea210716569ede30e896b97f0ff"
+    },
+    "transaction-clock-control/README.md": {
+      "bytes": 5064,
+      "sha256": "c4e3570279e87363af01cce77ced7538a099898787fee6059c164e5e12b9371b"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-00-threads-1.jsonl": {
+      "bytes": 16015,
+      "sha256": "6da599796eabf7ca17a76df8a687b924161a64d3b8e939c06575cd55de231a56"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-00-threads-1-environment.json": {
+      "bytes": 4871,
+      "sha256": "d1c9a388bef06ec7d0e8b6fb47ffe84e6b0da6627851a137b4df23bcd90731f1"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-00-threads-1.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-00-threads-4.jsonl": {
+      "bytes": 18029,
+      "sha256": "43fbe6e10cb4a7f5db4ee833054ad6866b0cea9a899c520c999c79b7ad22bf10"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-00-threads-4-environment.json": {
+      "bytes": 4871,
+      "sha256": "f0c6d7f3221fb7df5874af7574d3697e0d616f62b9ab7cb8e2dada364ccedd4c"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-00-threads-4.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-01-threads-4.jsonl": {
+      "bytes": 18038,
+      "sha256": "e4faa4f0929b061c75a4935f18c6c2c6ea4d6c5d463b9cc50d64b7953b3dcc6f"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-01-threads-4-environment.json": {
+      "bytes": 4871,
+      "sha256": "c202449900dda7c8e649cc0a04cca77c26d6469c068c3684d7cd021cf40868d7"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-01-threads-4.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-01-threads-1.jsonl": {
+      "bytes": 16020,
+      "sha256": "fa6676dcf16a2823a1d9124e1df48098c7fc46a5712c2586b7c5e4ed00c1f89e"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-01-threads-1-environment.json": {
+      "bytes": 4871,
+      "sha256": "d94a8777e60b8add6b7b7e84e1ce1a60b3527a2c086f0192044ea4c981f0ee0d"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-01-threads-1.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-02-threads-1.jsonl": {
+      "bytes": 16016,
+      "sha256": "355c7e778dfecad3aaa023e4bd782f3459ccb47ad270a131f2311e13cb4f728d"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-02-threads-1-environment.json": {
+      "bytes": 4871,
+      "sha256": "2461d491c8ceea596e0270036df118fd85bdc0e673bc24e64e2aad049bedcdbf"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-02-threads-1.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-02-threads-4.jsonl": {
+      "bytes": 18017,
+      "sha256": "25a671ba3c74a0397362be6187256d5c49addc263ad613a73fd3b08f594b3df4"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-02-threads-4-environment.json": {
+      "bytes": 4871,
+      "sha256": "0f1f0c5e809cf2615ff7736a831541510950573ac8b0bf7ba1a32021927da2de"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-02-threads-4.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-03-threads-4.jsonl": {
+      "bytes": 18047,
+      "sha256": "8c1ed462bb1c4ee107c9ad64b36f5488e934888add42317229e6424f4a68ab1e"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-03-threads-4-environment.json": {
+      "bytes": 4871,
+      "sha256": "392d3590d30a38b30976bdc4c0fc9ed3174db7171c18094e2e86cbd220d5bd70"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-03-threads-4.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-03-threads-1.jsonl": {
+      "bytes": 16016,
+      "sha256": "1fcaf26d0f4095867d970959f989075cdbf6abb7c915b6692805984618f39505"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-03-threads-1-environment.json": {
+      "bytes": 4871,
+      "sha256": "3990b8559624b9de6c20bc4b8a59b7421efb93ebf2986831816e594ca5addca4"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-03-threads-1.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-04-threads-1.jsonl": {
+      "bytes": 16014,
+      "sha256": "52d5e0b519d9bbaf35cc88c08d607b43b3f37c75947f0016b425a192cccc4dcb"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-04-threads-1-environment.json": {
+      "bytes": 4871,
+      "sha256": "b350d87914d9c97eb10074ee8ae88be1e78a02c7c0e526e476cc438039bb95be"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-04-threads-1.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-04-threads-4.jsonl": {
+      "bytes": 18030,
+      "sha256": "1781558bdda4aa268250a9dcb4b91952e7499225149ef11387dd544b10a4934e"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-04-threads-4-environment.json": {
+      "bytes": 4871,
+      "sha256": "a4a28921fd56deb04fb723a9840dfe1780952c2f2139cbf0a5c474e51471344b"
+    },
+    "transaction-clock-control/results/fixed-five-processes/pid-04-threads-4.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "transaction-clock-count/result.json": {
+      "bytes": 2424,
+      "sha256": "6998b3588a3781744d395adb4e89cd57326da45569dd663c6baf624855cec2a2"
+    },
+    "transaction-clock-count/receipt.json": {
+      "bytes": 3962,
+      "sha256": "0003ff68c6f3c5b811140bcc6bd2802ffa9ccad456b6f48e4513bd6d89711667"
+    },
+    "transaction-clock-count/src/main.rs": {
+      "bytes": 5661,
+      "sha256": "a26f55566c70a098fb162aec5ff84bf060acbe77d2d8166221214ee1e9e40b69"
+    },
+    "transaction-clock-count/interpose.c": {
+      "bytes": 1003,
+      "sha256": "f1e94bcc61b22618ad82fd9db89a4242e8809bf2fb62fef8f0e8908d8ea6179e"
+    },
+    "transaction-clock-count/Cargo.toml": {
+      "bytes": 362,
+      "sha256": "a233059286b7545b925ef1f549b809fd735cb36320ae8634f373f15a40c85176"
+    },
+    "transaction-clock-count/Cargo.lock": {
+      "bytes": 4834,
+      "sha256": "7ba8218c02b153f8fd403469f6a16c33f5e6a344fc3f5d7dc8fff6a0be2ea4ca"
+    },
+    "transaction-clock-count/target/release/transaction-clock-count": {
+      "bytes": 3226424,
+      "sha256": "cced7d5d553a06d84cdb9b3d8d83e11bbfb50c43ab5cd8b58214652fb7229dcb"
+    },
+    "transaction-clock-count/target/libnazo_clock_count.so": {
+      "bytes": 15824,
+      "sha256": "e18b9041bc29a41af9ba5b40ac46a2fa6d9a64101fa67be78a261c764f0e951d"
+    },
+    "transaction-clock-count/run.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "a_a_numerical_correction_applied": false,
+  "benchmark_or_build_executed": false,
+  "reproduction": {
+    "prepare_auto_snapshot_fallback": false,
+    "direct_cargo_build_from_verified_snapshots": true,
+    "historical_git_objects_required_for_direct_build": false
+  },
+  "limitations": [
+    "descriptive fixed native-value mechanism control, not adoption",
+    "no RSS/PSS, latency, persistence, TTL-timing or competitor claim",
+    "success flags/checksums audited; raw full-state payload not retained",
+    "guest affinity does not establish exclusive hardware or absent cgroup throttling"
+  ]
+}

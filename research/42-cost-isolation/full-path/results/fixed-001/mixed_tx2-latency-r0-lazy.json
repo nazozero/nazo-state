@@ -1,0 +1,24 @@
+{
+  "id": "mixed_tx2-latency-r0-lazy",
+  "label": "lazy",
+  "round": 0,
+  "cell": "mixed_tx2",
+  "elf_sha256": "e197f8ffef1e6fa7e98d5d1241356f3a1950de056680e86c805377b65e55bd7d",
+  "command": [
+    "/workspace/scratch/47458dd4d978/full-build-final/lazy/target/release/full-path-control",
+    "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/full-path/results/fixed-001/data/mixed_tx2-latency-r0-lazy",
+    "lazy",
+    "tx2",
+    "1",
+    "1",
+    "64",
+    "1",
+    "2.0",
+    "latency"
+  ],
+  "started_utc": "2026-12-01T04:45:51.187419+00:00",
+  "finished_utc": "2026-12-01T04:45:53.199478+00:00",
+  "returncode": 0,
+  "stderr": "",
+  "stdout": "{\"cpu_ns_per_all_completed_op\":6007.727196371578,\"cpu_us_per_durable_write_including_readers\":67.31594514654478,\"final_and_clean_reopen_oracle\":true,\"label\":\"lazy\",\"memory_post\":{\"pss_kib\":1264,\"rss_kib\":1940},\"memory_pre\":{\"pss_kib\":1253,\"rss_kib\":1912},\"pass\":\"latency\",\"payload\":64,\"physical_power_loss_test\":false,\"process_cpu_seconds\":0.250348,\"reader_ops\":37952,\"reader_tp\":18971.51840563583,\"readers\":1,\"requested_seconds\":2.0,\"roles\":[{\"checksum\":0,\"count\":3719,\"id\":0,\"max_ns\":7626751,\"p50_ns\":468991,\"p95_ns\":908287,\"p999_ns\":null,\"p999_qualified\":false,\"p99_ns\":1972223,\"role\":\"writer\",\"samples\":3719,\"worker_wall_ns\":2000202418},{\"checksum\":108015724,\"count\":37952,\"id\":0,\"max_ns\":270532607,\"p50_ns\":40,\"p95_ns\":41,\"p999_ns\":null,\"p999_qualified\":false,\"p99_ns\":50,\"role\":\"reader\",\"samples\":37952,\"worker_wall_ns\":2000249202}],\"shards\":1,\"wall_seconds_with_drain\":2.000472455,\"work\":\"tx2\",\"writer_ops\":3719,\"writer_tp\":1859.0608387057246,\"writers\":1}\n"
+}

@@ -1,0 +1,20 @@
+{
+  "name": "clock4096",
+  "command": [
+    "taskset",
+    "-c",
+    "0",
+    "/workspace/scratch/47458dd4d978/nazo-state/research/42-cost-isolation/clock-control/target/release/clock-control",
+    "--ops",
+    "250000",
+    "--rounds",
+    "3",
+    "--bytes",
+    "4096",
+    "--cell",
+    "put"
+  ],
+  "started_utc": "2026-12-01T04:44:35.464327+00:00",
+  "finished_utc": "2026-12-01T04:44:54.239431+00:00",
+  "returncode": 0
+}

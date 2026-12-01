@@ -1,0 +1,244 @@
+{
+  "scope": "Read-only identity; only server --version was executed. No server build/download or workload run.",
+  "servers": [
+    {
+      "label": "redis",
+      "binary": "/workspace/scratch/aa65c106dd42/redis-8.12.0/src/redis-server",
+      "sha256": "c327d27f2655255a3678921a92b0c66bde8ebc53dd009230654bd94aff00ffac",
+      "version_output": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=300e8ffbbd451b33",
+      "source_commit": "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2",
+      "tracked_source_status": ""
+    },
+    {
+      "label": "valkey",
+      "binary": "/workspace/scratch/f24e11454917/toolchain/valkey-9.2.1/src/valkey-server",
+      "sha256": "8cc017f08079d4561883d5e6bf5302f85e22ec420c9456dd659776a881db4937",
+      "version_output": "Valkey server v=9.2.1 sha=00000000:1 malloc=jemalloc-5.3.0 bits=64 build=1c365ce4e70ce510",
+      "inherited_build_provenance": {
+        "version": "9.2.1",
+        "source_url": "https://github.com/valkey-io/valkey/archive/refs/tags/9.2.1.tar.gz",
+        "source_commit": "d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef",
+        "archive_sha256": "fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71",
+        "build": "make -j6 BUILD_TLS=no; defaults include jemalloc5.3.0 and -O3 -flto=auto",
+        "tcp_ping": "passed",
+        "unix_socket": "Operation not permitted; unavailable"
+      },
+      "provenance_file_sha256": "e896eab9e0efa5109458de23f21411a4cc4e0aa9ba255cbd624b21d362efd20b",
+      "archive": "/workspace/scratch/f24e11454917/toolchain/valkey-9.2.1.tar.gz",
+      "archive_sha256_verified": "fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71",
+      "boundary": "Version string reports sha=00000000:1; retain verbatim. Tag/archive provenance is inherited and its stored archive digest was rechecked; this is not a fresh reproducible server build."
+    }
+  ],
+  "kevy_packages": [
+    {
+      "name": "kevy-bytes",
+      "version": "7.0.0",
+      "registry": "registry+https://github.com/rust-lang/crates.io-index",
+      "crate_sha256": "ad087a29667bf7ff6cbc83799ebb72e9179a9f59a660a9b9219bdc54f746771a",
+      "source_root": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-bytes-7.0.0",
+      "source_files_verified_against_crate": 16,
+      "vcs": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-bytes"
+      }
+    },
+    {
+      "name": "kevy-compress",
+      "version": "7.0.0",
+      "registry": "registry+https://github.com/rust-lang/crates.io-index",
+      "crate_sha256": "d7a49770e08a866ec556c3223c3746c88566c9cf688c46337a3ae7f377ef6362",
+      "source_root": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-compress-7.0.0",
+      "source_files_verified_against_crate": 15,
+      "vcs": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-compress"
+      }
+    },
+    {
+      "name": "kevy-embedded",
+      "version": "7.0.0",
+      "registry": "registry+https://github.com/rust-lang/crates.io-index",
+      "crate_sha256": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4",
+      "source_root": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-embedded-7.0.0",
+      "source_files_verified_against_crate": 182,
+      "vcs": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-embedded"
+      }
+    },
+    {
+      "name": "kevy-hash",
+      "version": "7.0.0",
+      "registry": "registry+https://github.com/rust-lang/crates.io-index",
+      "crate_sha256": "2b5b7e95bc81e12bbff9582e9803f1e22d9587c62576232f1b697f401955a64a",
+      "source_root": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-hash-7.0.0",
+      "source_files_verified_against_crate": 13,
+      "vcs": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-hash"
+      }
+    },
+    {
+      "name": "kevy-madvise",
+      "version": "7.0.0",
+      "registry": "registry+https://github.com/rust-lang/crates.io-index",
+      "crate_sha256": "899b3adffe8bac8caa16e9711844860db8697acc443a4fc4219970989a5a1bf8",
+      "source_root": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-madvise-7.0.0",
+      "source_files_verified_against_crate": 11,
+      "vcs": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-madvise"
+      }
+    },
+    {
+      "name": "kevy-map",
+      "version": "7.0.0",
+      "registry": "registry+https://github.com/rust-lang/crates.io-index",
+      "crate_sha256": "71fad586f55231236e197fe00174c55f867b3ab7c3fa3469e11f0c252d011d78",
+      "source_root": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-map-7.0.0",
+      "source_files_verified_against_crate": 26,
+      "vcs": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-map"
+      }
+    },
+    {
+      "name": "kevy-persist",
+      "version": "7.0.0",
+      "registry": "registry+https://github.com/rust-lang/crates.io-index",
+      "crate_sha256": "91354c6a44bb324f965544e13781d2f908d599295e88497555053ee0d988ecf2",
+      "source_root": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-persist-7.0.0",
+      "source_files_verified_against_crate": 63,
+      "vcs": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-persist"
+      }
+    },
+    {
+      "name": "kevy-ranktree",
+      "version": "7.0.0",
+      "registry": "registry+https://github.com/rust-lang/crates.io-index",
+      "crate_sha256": "72ce16b2a4f1d3820d853f8ced0be92a9c2534733b024869f094e0354b6899ab",
+      "source_root": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-ranktree-7.0.0",
+      "source_files_verified_against_crate": 16,
+      "vcs": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-ranktree"
+      }
+    },
+    {
+      "name": "kevy-replicate",
+      "version": "7.0.0",
+      "registry": "registry+https://github.com/rust-lang/crates.io-index",
+      "crate_sha256": "0e26c344d803fc779fa3ce57bb74070724f28f989500bf5f318ad17b8006197a",
+      "source_root": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-replicate-7.0.0",
+      "source_files_verified_against_crate": 27,
+      "vcs": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-replicate"
+      }
+    },
+    {
+      "name": "kevy-resp",
+      "version": "7.0.0",
+      "registry": "registry+https://github.com/rust-lang/crates.io-index",
+      "crate_sha256": "adf184cf7bc9812853875d8002261973140eda4e71e19bd113747220502c0734",
+      "source_root": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-resp-7.0.0",
+      "source_files_verified_against_crate": 33,
+      "vcs": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-resp"
+      }
+    },
+    {
+      "name": "kevy-seg",
+      "version": "7.0.0",
+      "registry": "registry+https://github.com/rust-lang/crates.io-index",
+      "crate_sha256": "9ff1257dfa459b3b1837d74120c35cd238e134d9ebdcd2b2e5cf61e8e6fc0921",
+      "source_root": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-seg-7.0.0",
+      "source_files_verified_against_crate": 12,
+      "vcs": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-seg"
+      }
+    },
+    {
+      "name": "kevy-store",
+      "version": "7.0.0",
+      "registry": "registry+https://github.com/rust-lang/crates.io-index",
+      "crate_sha256": "f0b70990a204819675478dcd60d9018da883bff4ca337d9379ceb5c7094e409a",
+      "source_root": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-store-7.0.0",
+      "source_files_verified_against_crate": 107,
+      "vcs": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-store"
+      }
+    },
+    {
+      "name": "kevy-sys",
+      "version": "7.0.0",
+      "registry": "registry+https://github.com/rust-lang/crates.io-index",
+      "crate_sha256": "018868c8bc30eee3cd082fdb01bf2f087022b37cc3a7d26291ae069431bc9afb",
+      "source_root": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-sys-7.0.0",
+      "source_files_verified_against_crate": 26,
+      "vcs": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-sys"
+      }
+    },
+    {
+      "name": "kevy-verbs",
+      "version": "7.0.0",
+      "registry": "registry+https://github.com/rust-lang/crates.io-index",
+      "crate_sha256": "79e4ec9ef43175b46d31265eac7f175272e0742d09a4d129caf8e08b43b59053",
+      "source_root": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-verbs-7.0.0",
+      "source_files_verified_against_crate": 48,
+      "vcs": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-verbs"
+      }
+    },
+    {
+      "name": "kevy-vlog",
+      "version": "7.0.0",
+      "registry": "registry+https://github.com/rust-lang/crates.io-index",
+      "crate_sha256": "45976835f6b419fbed8679d21add4cb96e89f47e810fd1febc0587d68a3fc05e",
+      "source_root": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-vlog-7.0.0",
+      "source_files_verified_against_crate": 12,
+      "vcs": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-vlog"
+      }
+    }
+  ]
+}

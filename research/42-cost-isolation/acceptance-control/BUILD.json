@@ -1,0 +1,328 @@
+{
+  "schema": 1,
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "source_repository": "/workspace/scratch/47458dd4d978/nazo-state",
+  "harness_changes": "none; no path rewriting was necessary",
+  "profile": "exact acceptance/Cargo.toml: release debug=2, lto=thin, codegen-units=1",
+  "variants": [
+    {
+      "label": "baseline",
+      "commit": "af3f425c13d345e168eddb91dec60ee53baee237",
+      "root": "/workspace/scratch/47458dd4d978/acceptance-final-baseline",
+      "binary": "/workspace/scratch/47458dd4d978/acceptance-final-baseline/target/release/acceptance-closed",
+      "binary_sha256": "e51d39388704843ce70b7208358a52fd5f5003072d0095cec52aca1c9a9dba98",
+      "source_manifest_sha256": "4a6356594a61b69850dc9d3916d20c8b1881a1e1345f3c80ae0af45af1562349",
+      "files": {
+        "Cargo.lock": {
+          "bytes": 5796,
+          "sha256": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783"
+        },
+        "Cargo.toml": {
+          "bytes": 770,
+          "sha256": "ef5723207938fccd844b19c43125df16165ede39825e12e01dcc2b6d8f653f4d"
+        },
+        "README.md": {
+          "bytes": 7958,
+          "sha256": "33db586e96081452bb2ad5fe053fcb4c202b43d71b997aadf6cb991db31772c8"
+        },
+        "acceptance/.gitignore": {
+          "bytes": 41,
+          "sha256": "2996027352abedbadc0e55fb823993eb4f9b33272b6ec1705c95e2a63a75b333"
+        },
+        "acceptance/Cargo.lock": {
+          "bytes": 11143,
+          "sha256": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7"
+        },
+        "acceptance/Cargo.toml": {
+          "bytes": 739,
+          "sha256": "858f0a9a4844cee9916a9d781a7526029ff7f595f261b8cf994955df5a2f8888"
+        },
+        "acceptance/README.md": {
+          "bytes": 19790,
+          "sha256": "0a733b0894f26b4335db418e248e210060ede3c34770ddea2789798c452e1142"
+        },
+        "acceptance/SOURCE_ORIGINS.json": {
+          "bytes": 5395,
+          "sha256": "70184485a93ceef73473453b55384fa92fbc4f9c5ce8406678bcf3e99589c482"
+        },
+        "acceptance/VALIDATION.json": {
+          "bytes": 10028,
+          "sha256": "b8108b42a1f4182bf99e4b79e9b031b38ae34c67ed80e06e65993398fe72896f"
+        },
+        "acceptance/accept.py": {
+          "bytes": 26706,
+          "sha256": "444fbb946eb6e61b6450779986bb1f77f3ff9272e24e4667a5bd5b15b1a0619c"
+        },
+        "acceptance/build_references.py": {
+          "bytes": 2343,
+          "sha256": "2b7ddfe7fedac6445c1b1797d2a6c7a2d347f7848ba372af0db77c6fa5289f3b"
+        },
+        "acceptance/closed/config.rs": {
+          "bytes": 8935,
+          "sha256": "5f1f959a864ff9bd1eb172a35b8c9f3338a5b5dc2885cc5073e339e00acfd63b"
+        },
+        "acceptance/closed/engines.rs": {
+          "bytes": 22963,
+          "sha256": "90af4e94ca5ded159c2eac0c49e30e336e9f0fcc3eb93c279d9391950a610b29"
+        },
+        "acceptance/closed/kevy_reference.rs": {
+          "bytes": 8200,
+          "sha256": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f"
+        },
+        "acceptance/closed/main.rs": {
+          "bytes": 27674,
+          "sha256": "a96d33abdb636cfc98305c1f4ab75e1786ddf66c7a93af0e035275b74245a163"
+        },
+        "acceptance/closed/resources.rs": {
+          "bytes": 2874,
+          "sha256": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae"
+        },
+        "acceptance/closed/resp.rs": {
+          "bytes": 6724,
+          "sha256": "b2327535505a35f5969e6df00821b1d27d48f4543cb862042c6c1ede36732125"
+        },
+        "acceptance/crash.py": {
+          "bytes": 16563,
+          "sha256": "12af98cdb334ccc7929eed5dd95ab5ba198267a998d57b9bd5b053602414afef"
+        },
+        "acceptance/crash/main.rs": {
+          "bytes": 13762,
+          "sha256": "46977e35f074e98a56556f1ab8db3b62c4ae1b3077f0d1eff535d197f3fe343f"
+        },
+        "acceptance/criteria.json": {
+          "bytes": 2435,
+          "sha256": "b9ea5753e379a60e2a4f6dda4a394ef6c25b1f68d4139cf9a0de58ddd827dc32"
+        },
+        "acceptance/observer/main.rs": {
+          "bytes": 7499,
+          "sha256": "bd04bb71fd2a5bd9d3e23fee97c5a5d79bb72b69e05f066f7c1799eec3067dcf"
+        },
+        "acceptance/open/main.rs": {
+          "bytes": 48964,
+          "sha256": "e703677a1577e38e8395d3fbbe24765ed98f0a1cd9a2ebebbd795dc75a60483c"
+        },
+        "acceptance/open/resp.rs": {
+          "bytes": 6119,
+          "sha256": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8"
+        },
+        "acceptance/test_cleanup.py": {
+          "bytes": 937,
+          "sha256": "ce39a5a3060e59feb4cf8e364d36dc0c5a043e351291820ce426b120d7803128"
+        },
+        "acceptance/test_verify.py": {
+          "bytes": 3062,
+          "sha256": "ebaf67b466ff264e8e3b69dae638f8f8f578e5c8c340464cf2f0457e702d127c"
+        },
+        "acceptance/validation/functional-evidence.tar.gz": {
+          "bytes": 378322,
+          "sha256": "4b8564549dbb341b5c62213c74900f1c843dfe9a870cc9f6c9427efc9cbf753e"
+        },
+        "acceptance/verify.py": {
+          "bytes": 19844,
+          "sha256": "20cfacd6179f76ae1fbd87bf55128bdfc3873308c81afa575799bf8897629dc4"
+        },
+        "acceptance/versions.json": {
+          "bytes": 967,
+          "sha256": "cc97574204f69383fc9478024b2e125b03246de0e7b76cb82a7af6c785e113bb"
+        },
+        "rust-toolchain.toml": {
+          "bytes": 87,
+          "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
+        },
+        "src/commit.rs": {
+          "bytes": 16252,
+          "sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6"
+        },
+        "src/durable.rs": {
+          "bytes": 13348,
+          "sha256": "7cf74489d432d1c3deca29dc1b4f7b2cceb5c9db158c60ad18288f5e75cf16d2"
+        },
+        "src/journal.rs": {
+          "bytes": 20331,
+          "sha256": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9"
+        },
+        "src/lib.rs": {
+          "bytes": 974,
+          "sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637"
+        },
+        "src/store.rs": {
+          "bytes": 32788,
+          "sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+        }
+      },
+      "build_command": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "build",
+        "--release",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "/workspace/scratch/47458dd4d978/acceptance-final-baseline/acceptance/Cargo.toml",
+        "--target-dir",
+        "/workspace/scratch/47458dd4d978/acceptance-final-baseline/target",
+        "--bin",
+        "acceptance-closed"
+      ]
+    },
+    {
+      "label": "tiny",
+      "commit": "352140a095a9ea7e0bea85356b6a6bca3704480e",
+      "root": "/workspace/scratch/47458dd4d978/acceptance-final-tiny",
+      "binary": "/workspace/scratch/47458dd4d978/acceptance-final-tiny/target/release/acceptance-closed",
+      "binary_sha256": "de3bc443d10704f831b5d4274ba6ce9e2fcb504e88ec30e2c5de8de189af5ca3",
+      "source_manifest_sha256": "873a6fe77a33fe9f0589b59c12f27d619318a1f3080e77a92c4e8bc0b24c0c47",
+      "files": {
+        "Cargo.lock": {
+          "bytes": 5796,
+          "sha256": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783"
+        },
+        "Cargo.toml": {
+          "bytes": 770,
+          "sha256": "ef5723207938fccd844b19c43125df16165ede39825e12e01dcc2b6d8f653f4d"
+        },
+        "README.md": {
+          "bytes": 7958,
+          "sha256": "33db586e96081452bb2ad5fe053fcb4c202b43d71b997aadf6cb991db31772c8"
+        },
+        "acceptance/.gitignore": {
+          "bytes": 41,
+          "sha256": "2996027352abedbadc0e55fb823993eb4f9b33272b6ec1705c95e2a63a75b333"
+        },
+        "acceptance/Cargo.lock": {
+          "bytes": 11143,
+          "sha256": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7"
+        },
+        "acceptance/Cargo.toml": {
+          "bytes": 739,
+          "sha256": "858f0a9a4844cee9916a9d781a7526029ff7f595f261b8cf994955df5a2f8888"
+        },
+        "acceptance/README.md": {
+          "bytes": 19790,
+          "sha256": "0a733b0894f26b4335db418e248e210060ede3c34770ddea2789798c452e1142"
+        },
+        "acceptance/SOURCE_ORIGINS.json": {
+          "bytes": 5395,
+          "sha256": "70184485a93ceef73473453b55384fa92fbc4f9c5ce8406678bcf3e99589c482"
+        },
+        "acceptance/VALIDATION.json": {
+          "bytes": 10028,
+          "sha256": "b8108b42a1f4182bf99e4b79e9b031b38ae34c67ed80e06e65993398fe72896f"
+        },
+        "acceptance/accept.py": {
+          "bytes": 26706,
+          "sha256": "444fbb946eb6e61b6450779986bb1f77f3ff9272e24e4667a5bd5b15b1a0619c"
+        },
+        "acceptance/build_references.py": {
+          "bytes": 2343,
+          "sha256": "2b7ddfe7fedac6445c1b1797d2a6c7a2d347f7848ba372af0db77c6fa5289f3b"
+        },
+        "acceptance/closed/config.rs": {
+          "bytes": 8935,
+          "sha256": "5f1f959a864ff9bd1eb172a35b8c9f3338a5b5dc2885cc5073e339e00acfd63b"
+        },
+        "acceptance/closed/engines.rs": {
+          "bytes": 22963,
+          "sha256": "90af4e94ca5ded159c2eac0c49e30e336e9f0fcc3eb93c279d9391950a610b29"
+        },
+        "acceptance/closed/kevy_reference.rs": {
+          "bytes": 8200,
+          "sha256": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f"
+        },
+        "acceptance/closed/main.rs": {
+          "bytes": 27674,
+          "sha256": "a96d33abdb636cfc98305c1f4ab75e1786ddf66c7a93af0e035275b74245a163"
+        },
+        "acceptance/closed/resources.rs": {
+          "bytes": 2874,
+          "sha256": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae"
+        },
+        "acceptance/closed/resp.rs": {
+          "bytes": 6724,
+          "sha256": "b2327535505a35f5969e6df00821b1d27d48f4543cb862042c6c1ede36732125"
+        },
+        "acceptance/crash.py": {
+          "bytes": 16563,
+          "sha256": "12af98cdb334ccc7929eed5dd95ab5ba198267a998d57b9bd5b053602414afef"
+        },
+        "acceptance/crash/main.rs": {
+          "bytes": 13762,
+          "sha256": "46977e35f074e98a56556f1ab8db3b62c4ae1b3077f0d1eff535d197f3fe343f"
+        },
+        "acceptance/criteria.json": {
+          "bytes": 2435,
+          "sha256": "b9ea5753e379a60e2a4f6dda4a394ef6c25b1f68d4139cf9a0de58ddd827dc32"
+        },
+        "acceptance/observer/main.rs": {
+          "bytes": 7499,
+          "sha256": "bd04bb71fd2a5bd9d3e23fee97c5a5d79bb72b69e05f066f7c1799eec3067dcf"
+        },
+        "acceptance/open/main.rs": {
+          "bytes": 48964,
+          "sha256": "e703677a1577e38e8395d3fbbe24765ed98f0a1cd9a2ebebbd795dc75a60483c"
+        },
+        "acceptance/open/resp.rs": {
+          "bytes": 6119,
+          "sha256": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8"
+        },
+        "acceptance/test_cleanup.py": {
+          "bytes": 937,
+          "sha256": "ce39a5a3060e59feb4cf8e364d36dc0c5a043e351291820ce426b120d7803128"
+        },
+        "acceptance/test_verify.py": {
+          "bytes": 3062,
+          "sha256": "ebaf67b466ff264e8e3b69dae638f8f8f578e5c8c340464cf2f0457e702d127c"
+        },
+        "acceptance/validation/functional-evidence.tar.gz": {
+          "bytes": 378322,
+          "sha256": "4b8564549dbb341b5c62213c74900f1c843dfe9a870cc9f6c9427efc9cbf753e"
+        },
+        "acceptance/verify.py": {
+          "bytes": 19844,
+          "sha256": "20cfacd6179f76ae1fbd87bf55128bdfc3873308c81afa575799bf8897629dc4"
+        },
+        "acceptance/versions.json": {
+          "bytes": 967,
+          "sha256": "cc97574204f69383fc9478024b2e125b03246de0e7b76cb82a7af6c785e113bb"
+        },
+        "rust-toolchain.toml": {
+          "bytes": 87,
+          "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
+        },
+        "src/commit.rs": {
+          "bytes": 16252,
+          "sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6"
+        },
+        "src/durable.rs": {
+          "bytes": 13348,
+          "sha256": "7cf74489d432d1c3deca29dc1b4f7b2cceb5c9db158c60ad18288f5e75cf16d2"
+        },
+        "src/journal.rs": {
+          "bytes": 20331,
+          "sha256": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9"
+        },
+        "src/lib.rs": {
+          "bytes": 974,
+          "sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637"
+        },
+        "src/store.rs": {
+          "bytes": 35022,
+          "sha256": "08a7a773cfdcf80715d0385962c6bc7a077ed01e5281b3f614d3532dc18e503e"
+        }
+      },
+      "build_command": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "build",
+        "--release",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "/workspace/scratch/47458dd4d978/acceptance-final-tiny/acceptance/Cargo.toml",
+        "--target-dir",
+        "/workspace/scratch/47458dd4d978/acceptance-final-tiny/target",
+        "--bin",
+        "acceptance-closed"
+      ]
+    }
+  ],
+  "acceptance_source_equal": true
+}
