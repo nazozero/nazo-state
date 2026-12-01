@@ -1,0 +1,36 @@
+{
+  "suite": "observer",
+  "plan_sha256": "48cc2d08fc50d237a9486a851d290346cab3636fff0dae115b17debc395ed570",
+  "archives": [
+    {
+      "file": "observer-r0.tar.zst",
+      "sha256": "105e6dcdd40c00fc7f78cbc7e5ddef8d736ed510816e1c0c4845dadb09425d8d",
+      "bytes": 31020,
+      "files": 4
+    },
+    {
+      "file": "observer-r1.tar.zst",
+      "sha256": "ffd2b260979015b2f80d737495e80651e63760f6972adf52d34c80bede360101",
+      "bytes": 35237,
+      "files": 4
+    },
+    {
+      "file": "observer-r2.tar.zst",
+      "sha256": "36c1aadc6efb753deda42288e8b2aaeea75b9f8a64421888e32fa855796a6882",
+      "bytes": 37668,
+      "files": 4
+    },
+    {
+      "file": "observer-r3.tar.zst",
+      "sha256": "89a1b23fab6722b4548ef4c64b3a3133f3c7bc3c2d621bc3f34455f2f2b67a6d",
+      "bytes": 36000,
+      "files": 4
+    },
+    {
+      "file": "observer-audit.tar.zst",
+      "sha256": "cfdd3bbf63cab5583fc383db9f7a2b902ad71fc09e4a37b85ce7bdf5d90090fd",
+      "bytes": 12452,
+      "files": 2
+    }
+  ]
+}
