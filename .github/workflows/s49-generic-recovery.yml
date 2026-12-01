@@ -23,15 +23,25 @@ jobs:
           git diff --exit-code af3f425c13d345e168eddb91dec60ee53baee237 -- src Cargo.toml Cargo.lock
           cd research/49-local-image-publication
           sha256sum -c SHA256SUMS --quiet
-      - name: Compile and exercise public production APIs
-        run: sh research/49-generic-recovery-boundary/reproduce.sh "$RUNNER_TEMP/s49-verified"
+      - name: Build the same cost probe for independent I/O tracing
+        run: |
+          p="$RUNNER_TEMP/s49-verified"
+          mkdir -p "$p/src/examples"
+          git archive af3f425c13d345e168eddb91dec60ee53baee237 Cargo.lock Cargo.toml README.md rust-toolchain.toml src | tar xf - -C "$p/src"
+          cp research/49-generic-recovery-boundary/recovery_cost.rs "$p/src/examples/"
+          CARGO_TARGET_DIR="$p/target" cargo build --locked --manifest-path "$p/src/Cargo.toml" --features persistence --release --example recovery_cost
+      - name: Account WAL reads, writes and syncs
+        run: |
+          command -v strace || { sudo apt-get -qq update && sudo apt-get -qq install -y strace; }
+          p="$RUNNER_TEMP/s49-verified"
+          python3 research/49-generic-recovery-boundary/audit_io.py "$p/target/release/examples/recovery_cost" "$RUNNER_TEMP/s49-io" > "$p/io.json"
       - name: Record typed results and resource receipts
         if: always()
         run: |
           python3 - <<'PY'
           import json, os, pathlib, platform
           p=pathlib.Path(os.environ["RUNNER_TEMP"])/"s49-verified"
-          for name in ["rustc.txt","collision.txt","history.tsv","key_identity.txt","resource_order.txt","cost.json","elf.sha256"]:
+          for name in ["rustc.txt","collision.txt","history.tsv","key_identity.txt","resource_order.txt","cost.json","elf.sha256","io.json"]:
               if (p/name).is_file():
                   print("S49JSON "+json.dumps([name,(p/name).read_text()],separators=(",",":")))
           PY
