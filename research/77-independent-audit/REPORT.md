@@ -44,6 +44,6 @@
 
 ## 尚待 U 终态的正式矩阵
 
-原始 stock 计划共有 **1,274 行**。上海时间 12 月 2 日 01:29 的固定切片中，core 有 28/640、durable 有 34/160、observer 有 4/4 的有效收据。另有一项已开始尚无 receipt、1,207 项尚未开始。此切片共 66 份有效收据，形成的合格五对指标数为 0。已替代且未执行的初版 160 行持久化路径不重复计入。V 保存了两个未结束面板的 62 份逐行原件及孤立 attempt；加上 U 的 4 组 observer 归档重新读取，六份派生文件与现场逐字节相同。现有记录不足以判定原控制器或宿主状态。[逐行清单](performance/stock/attempt-inventory.csv) · [原始收据包](performance/stock/partial-originals.tar.zst) · [U/V 对接](https://github.com/nazozero/nazo-state/issues/51#issuecomment-7319348465)
+原始 stock 计划共有 **1,274 行**。上海时间 12 月 2 日 01:29 的固定切片中，core 有 28/640、durable 有 34/160、observer 有 4/4 的有效收据。另有一项已开始尚无 receipt、1,207 项尚未开始。此切片共 66 份有效收据，形成的合格五对指标数为 0。已替代且未执行的初版 160 行持久化路径不重复计入。V 保存了两个未结束面板的 62 份逐行原件及孤立 attempt；加上 U 的 4 组 observer 归档重新读取，六份派生文件与现场逐字节相同。现有记录不足以判定原控制器或宿主状态。[正式计划与证据缺口](performance/stock/REPORT.md) · [逐行清单](performance/stock/attempt-inventory.csv) · [原始收据包](performance/stock/partial-originals.tar.zst) · [U/V 对接](https://github.com/nazozero/nazo-state/issues/51#issuecomment-7319348465)
 
 **U 最终证据签署条件**是 U 固定同一 SHA 的最终报告、计划与终态收据。届时 V 复核不可变原件、完成量、同轮配对、角色资格、不利重复和语义范围，在 #77 固定追加 Checkpoint 并回链 #42、#51。明确失败或永久缺失的行依最终证据保留。当前这份裁决没有给未完成矩阵出具合格意见。
