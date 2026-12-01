@@ -1,0 +1,57 @@
+name: U51 same-request dispatch and sync intervals
+on:
+  push:
+    branches: [research/u51-service-49d1cd5-acceptance]
+    paths: ['.github/workflows/u51-service-trace-once.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  trace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.100.0'}
+      - name: Verify pinned source and build the final ELF
+        run: |
+          set -euo pipefail
+          sha=49d1cd59afd024985e770cdaa101c49a762d3615
+          git fetch --no-tags --depth=1 origin "$sha"
+          S=research/75-service
+          git diff --exit-code "$sha" HEAD -- src Cargo.toml Cargo.lock "$S"
+          mkdir bin results
+          cargo +1.100.0 build --locked --release --manifest-path "$S/Cargo.toml" --features bench
+          cp "$S/target/release/nazo-service-research" bin/final
+          { lscpu; uname -a; df -T .; rustc -Vv; } > results/environment.txt
+          sha256sum bin/final > results/binaries.sha256
+      - name: Collect correlated bounded TCP and scheduling intervals
+        run: |
+          python3 research/51-service-acceptance/diagnostic/diagnose.py --candidate bin/final --data-dir "$PWD" --out "$PWD/results/diagnostic" --server-core 0 --probe-core 2 --writer-core 3
+      - name: Emit strongest directly measured intervals per traced process
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("results/diagnostic")
+          if (p/"summary.json").is_file(): print("TRACE_RESULT",json.dumps(json.loads((p/"summary.json").read_text())))
+          for f in sorted(p.glob("*/attribution.json")):
+              data=json.loads(f.read_text())
+              rows=data.pop("same_request")
+              dur="client_send_begin_to_epoll_return_ns"
+              ov="client_send_begin_to_epoll_return_overlap_fdatasync_reactor_ns"
+              print("TRACE_PHASE", f.parent.name, json.dumps(data), "same_tid_matched",sum(r[ov]>0 for r in rows))
+              if rows: print("TRACE_SAMPLE",f.parent.name,json.dumps(max(rows,key=lambda r:r[ov])))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: u51-diagnostic-${{ github.run_id }}
+          path: |
+            results/
+            !results/**/*.so
+            !results/**/*.bin
+          retention-days: 90
