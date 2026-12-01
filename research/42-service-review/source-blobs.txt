@@ -1,0 +1,15 @@
+1d7652e4e535a43e7b28289daa201a9778159e4c  Cargo.lock
+0a166448f3f74382f50ee27da68c54a20ed12998  Cargo.toml
+242109784d2474a6f8b00353d10b589bf5a75ba2  src/commit.rs
+26204d2d09fd3a833d354798279479c8bbef0358  src/durable.rs
+e90bc5eb998ce7dfe36cc2cab5d7acecdeb3c8f1  src/journal.rs
+14fd08c659c9e408152fa2e2f889d0990c2bdec4  src/lib.rs
+dac2b1abf8fe36513eefbd36c7705104dda03f1f  src/store.rs
+930292ed9696d528c79a48dde935f8085cefda0b  research/75-service/Cargo.lock
+fa8dc363bd59eb686dd517982e71f0c210beb61e  research/75-service/Cargo.toml
+2467b8699152246dddf2ad6450c36ad9beee8502  research/75-service/src/engine.rs
+1b25b1435791cac58d8c29c38a8830aebe7ce69b  research/75-service/src/main.rs
+107f1e3b051674e5ad9a086ebb93da138bd258a0  research/75-service/src/reactor.rs
+379dac76d07c4577177934308c200da2e66af6e2  research/75-service/src/resp.rs
+bbf67b0268b3b62f89d177e8a14848995171be3e  research/75-service/src/bin/service-load.rs
+3f084f712ab748bd39bd114f35113fcb37391f49  research/75-service/server_harness.py
