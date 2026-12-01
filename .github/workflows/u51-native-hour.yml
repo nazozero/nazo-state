@@ -1,0 +1,46 @@
+name: U51 frozen native one-hour stability
+on:
+  push:
+    branches: [acceptance/u51-ce961375-fixed]
+    paths: ['.github/workflows/u51-native-hour.yml']
+permissions:
+  contents: read
+jobs:
+  retained-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: evidence, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: candidate, ref: ce9613752e4dcde5eaca050302e612e53300a7e2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.100.0'}
+      - name: Freeze production inputs and the native driver
+        run: |
+          set -euo pipefail
+          mkdir receipts
+          cd candidate
+          test "$(git rev-parse HEAD)" = ce9613752e4dcde5eaca050302e612e53300a7e2
+          python3 tools/source_manifest.py check | tee ../receipts/source-verification.json
+          test -z "$(git status --porcelain)"
+          sha256sum Cargo.lock docs/convergence/source-manifest.json > ../receipts/inputs.sha256
+          cp Cargo.lock ../receipts/frozen.Cargo.lock
+          cd ..
+          cp -a evidence/research/51-frozen/native-long native-long
+          rustc +1.100.0 -vV > receipts/toolchain.txt
+          cargo +1.100.0 -V >> receipts/toolchain.txt
+          sha256sum native-long/{Cargo.toml,Cargo.lock,main.rs,run.py} >> receipts/inputs.sha256
+          cp native-long/Cargo.lock receipts/harness.Cargo.lock
+          cargo +1.100.0 build --release --locked --manifest-path native-long/Cargo.toml --target-dir "$RUNNER_TEMP/build"
+          cargo +1.100.0 tree --locked --manifest-path native-long/Cargo.toml -e features > receipts/feature-tree.txt
+          lscpu -e > receipts/cpus.txt
+          cat /proc/self/status /proc/self/cgroup > receipts/affinity.txt
+      - name: Continuous mixed native API traffic and normal ownership release
+        run: python3 native-long/run.py --bin "$RUNNER_TEMP/build/release/u51-native-soak" --minutes 60 --out receipts/native-hour
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: u51-native-hour-${{ github.run_id }}-${{ github.run_attempt }}
+          path: receipts/
+          if-no-files-found: error
