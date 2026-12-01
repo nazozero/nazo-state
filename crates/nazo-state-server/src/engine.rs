@@ -26,6 +26,8 @@ pub trait Engine {
     ) -> io::Result<R>;
     fn put(&self, key: Vec<u8>, val: Vec<u8>, deadline: Option<Instant>) -> io::Result<()>;
     fn take(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>>;
+    fn replace_many(&self, entries: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()>;
+    fn remove_many(&self, keys: Vec<Vec<u8>>) -> io::Result<usize>;
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool>;
     fn sweep(&self) -> io::Result<()>;
     fn read_many_dyn<R>(
@@ -36,6 +38,14 @@ pub trait Engine {
 }
 
 impl Engine for Memory {
+    fn replace_many(&self, entries: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()> {
+        self.replace_many_owned(entries)
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))
+    }
+    fn remove_many(&self, keys: Vec<Vec<u8>>) -> io::Result<usize> {
+        self.remove_many_owned(keys)
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))
+    }
     fn read_many_dyn<R>(
         &self,
         keys: &[&[u8]],
@@ -74,6 +84,12 @@ impl Engine for Memory {
 }
 
 impl Engine for Sync {
+    fn replace_many(&self, entries: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()> {
+        self.replace_many_owned(entries)
+    }
+    fn remove_many(&self, keys: Vec<Vec<u8>>) -> io::Result<usize> {
+        self.remove_many_owned(keys)
+    }
     fn read_many_dyn<R>(
         &self,
         keys: &[&[u8]],
@@ -476,6 +492,11 @@ pub fn execute(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Resul
             }
             return Ok(false);
         }
+        if n > 2 && is(verb, b"DEL") {
+            let count = db.remove_many(args.tail(1).map(<[u8]>::to_vec).collect())?;
+            int(out, count as i64);
+            return Ok(false);
+        }
     } else if is(verb, b"EXISTS") {
         if n >= 2 {
             int(out, exists(db, args)?);
@@ -609,6 +630,16 @@ pub fn execute(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Resul
     } else if is(verb, b"MGET") {
         if n >= 2 {
             read_key_args(db, args, |values| crate::resp::bulk_array(out, values))?;
+            return Ok(false);
+        }
+    } else if is(verb, b"MSET") {
+        if n >= 3 && !n.is_multiple_of(2) {
+            let pairs = (1..n)
+                .step_by(2)
+                .map(|i| (args.at(i).to_vec(), args.at(i + 1).to_vec()))
+                .collect();
+            db.replace_many(pairs)?;
+            out.extend_from_slice(OK);
             return Ok(false);
         }
     } else if is(verb, b"QUIT") {

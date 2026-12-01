@@ -100,6 +100,38 @@ fn future_ms() -> u64 {
 }
 
 #[test]
+fn atomic_writes_keep_pipeline_order_and_the_last_duplicate_value() {
+    let directory = Directory::new();
+    for storage in [None, Some(directory.0.as_path())] {
+        let server = Server::start(storage);
+        let mut client = server.connect();
+        expect(
+            &mut client,
+            &[
+                &[b"SET", b"k", b"ttl", b"PX", b"60000"],
+                &[b"MSET", b"k", b"first", b"", b"\0", b"k", b"last"],
+                &[b"MSET", b"k", b"uncommitted", b"dangling"],
+                &[b"MGET", b"", b"k", b"dangling"],
+                &[b"PTTL", b"k"],
+                &[b"DEL", b"missing", b"k", b"k", b""],
+                &[b"MGET", b"k", b""],
+            ],
+            b"+OK\r\n+OK\r\n-ERR wrong number of arguments\r\n*3\r\n$1\r\n\0\r\n$4\r\nlast\r\n$-1\r\n:-1\r\n:2\r\n*2\r\n$-1\r\n$-1\r\n",
+        );
+        drop(client);
+        drop(server);
+        if storage.is_some() {
+            let reopened = Server::start(storage);
+            expect(
+                &mut reopened.connect(),
+                &[&[b"MGET", b"k", b"", b"dangling"]],
+                b"*3\r\n$-1\r\n$-1\r\n$-1\r\n",
+            );
+        }
+    }
+}
+
+#[test]
 fn ordered_replies_and_transaction_refusal_in_both_modes() {
     let directory = Directory::new();
     for storage in [None, Some(directory.0.as_path())] {

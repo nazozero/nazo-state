@@ -5,6 +5,7 @@ pub const MAX_FRAME: usize = 1024 * 1024 + 4096;
 const ARGS: usize = 64;
 // The first argument is the verb. All accepted key arrays fit one snapshot.
 const _: () = assert!(ARGS - 1 <= nazo_state::MAX_READ_KEYS);
+const _: () = assert!(ARGS - 1 <= nazo_state::MAX_WRITE_KEYS);
 
 pub enum Frame {
     Command(usize),

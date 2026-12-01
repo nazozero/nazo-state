@@ -8,6 +8,12 @@ struct PausedRead {
     snapshots: Cell<usize>,
 }
 impl Engine for PausedRead {
+    fn replace_many(&self, _: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()> {
+        unreachable!()
+    }
+    fn remove_many(&self, _: Vec<Vec<u8>>) -> io::Result<usize> {
+        unreachable!()
+    }
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Vec<u8>>) -> R) -> io::Result<R> {
         self.reads.set(self.reads.get() + 1);
         let result = self.inner.get(key, f)?;
