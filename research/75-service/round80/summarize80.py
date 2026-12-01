@@ -48,7 +48,7 @@ for site in ('a','b'):
 cold=rows('cold-a.jsonl');assert len(cold)==3 and all(r['independent_reads_before_release']==0 and r['correct'] for r in cold)
 out+=['- Corrected baseline, 3 controls held before the real fdatasync with 4 write connections and 32 cold reads: 0/32 cold reads completed before release in every round. This confirms the synchronous reactor boundary; it does not claim scheduler or cache causation. All requests complete correctly after release. The inherited round78 pool saturation counterexample remains valid.','',
 'Backpressure, limits, connection order, failure closure and recovery were retained. No new buffering, worker pool or default batching interface was introduced. Bounded-input/output and 10-second slow-client behavior inherit round77/78 and U evidence; no new long-duration/whole-matrix qualification is claimed.']
-(root/'TABLES.md').write_text('\n'.join(out)+'\n')
-(root/'summary.json').write_text(json.dumps(pairs,indent=2)+'\n')
+(root/'TABLES.md').write_text('\n'.join(out)+'\n', newline='\n')
+(root/'summary.json').write_text(json.dumps(pairs,indent=2)+'\n', newline='\n')
 print('\n'.join(out))
 
