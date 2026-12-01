@@ -16,7 +16,7 @@ def sha(b):
 
 for job in json.loads((ROOT/'archive-input.json').read_text()):
     name=job['destination']
-    if name not in ('host-resource','host-matched','host-trace','host-hour'):
+    if name not in ('host-resource','host-matched','host-trace','host-hour','host-lifecycle'):
         raise ValueError(f'Unknown receipt directory {name}')
     api=f"repos/{REPO}/actions/artifacts/{job['artifact']}"
     identity=json.loads(gh(api))
