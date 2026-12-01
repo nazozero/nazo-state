@@ -1,0 +1,56 @@
+{
+  "U_commit": "e392e6718ad9e5681f7cba0d76963df0f42d5d00",
+  "matched_raw_jsonl": 24,
+  "matched_archive_objects": [
+    {
+      "path": "research/51-frozen/receipts/w2/SHA256SUMS",
+      "git_blob": "9748f6c090a2ee6d633a463003dfe8de7782bcb0",
+      "sha256": "397b9822d5fc67e547bb636aeee88fb7efd8b8b2ae11929dc8c5c3efa8174504"
+    },
+    {
+      "path": "research/51-frozen/receipts/w2/actual-nazo-executables.tar.zst",
+      "git_blob": "0ca48e46ce86cf13a27ce2a707aaea2c5869ee8c",
+      "sha256": "11535e38fd5bbbcdbe1bb9537ddb3bde20c3310ecc45df2d4df3cec8f8af41c9"
+    },
+    {
+      "path": "research/51-frozen/receipts/w2/archive-manifest.json",
+      "git_blob": "7bd93a465de2f32dc379ee0134ef288a2c3e3989",
+      "sha256": "fa90a380327d1a8238d67e98e4389e3e7846b88b75fac2c0778e6c2af7aa9d12"
+    },
+    {
+      "path": "research/51-frozen/receipts/w2/tools-identities-and-audit.tar.zst",
+      "git_blob": "1ab05127cb0c2bcd1bc3a9951b7de51a8ce3320f",
+      "sha256": "19bbbfd2247039792d707e59e4fbb9819d3382f8a865251eb4853e341cc996a8"
+    },
+    {
+      "path": "research/51-frozen/receipts/w2/write-r1.tar.zst",
+      "git_blob": "0d0aaa6c138f8831c9741a229e447a6c26324874",
+      "sha256": "d78409d77da46c185a302c71a053cc989ae7cf0eefb16bb881ec1668bbb99245"
+    },
+    {
+      "path": "research/51-frozen/receipts/w2/write-r2.tar.zst",
+      "git_blob": "fc0caa2647dc5ef8a7ac34504c747704df72135e",
+      "sha256": "0a4677060943d40b02512660c1dc7d9cba7ee3d60405cc35bcb65d2b09e32f5a"
+    },
+    {
+      "path": "research/51-frozen/receipts/w2/write-r3.tar.zst",
+      "git_blob": "3923fe62ca64b58e67a07e2f2d8059b55b2f89b0",
+      "sha256": "51e37daef9258c7b6c94c7e6fd809a389dc2c396a743df40a0e4161b47e4cb5c"
+    },
+    {
+      "path": "research/51-frozen/receipts/w2/write-r4.tar.zst",
+      "git_blob": "bd91f0fb29e0993fc68d7e6612f5b4ddeeb6c29d",
+      "sha256": "d6156fcde6f972f9e3d5b982899e2182461dd69dbed5357fd193148572a64868"
+    },
+    {
+      "path": "research/51-frozen/receipts/w2/write-r5.tar.zst",
+      "git_blob": "d45d4e0dada9ce1cc97cab2f75de73c61b6c41a7",
+      "sha256": "75f697d96ddaef2fef37cadcc5fd12ecd49a992afe1b761c117e54ba34239cf8"
+    },
+    {
+      "path": "research/51-frozen/receipts/w2/write-r6.tar.zst",
+      "git_blob": "ed56f123fcecffc1784152287fcd2e0e8e0592a5",
+      "sha256": "5aae033cc561e2d9dfbb88fb0d6215b9dd327f8c4f0e108749390dd00e740406"
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "matching_raw_members": 168,
+  "objects": [
+    {
+      "name": "SHA256SUMS",
+      "matching_raw_members": 0,
+      "sha256": "642b107d83cd5f0b2c5b71a697377a98791e6da16f4bbb138c13b186ca1cb781",
+      "git_blob": "45dbf314df0f2be4f078fc467c391ee328b46e27"
+    },
+    {
+      "name": "archive-manifest.json",
+      "matching_raw_members": 0,
+      "sha256": "166e723e1b1fad4d6f160d285ece7b55877413a46cef19b9b8b6fa7bce2ac2fe",
+      "git_blob": "ad7ec1bb55614805b28b2501a4472617cbf6c57e"
+    },
+    {
+      "name": "reads-r1-memory.tar.zst",
+      "matching_raw_members": 14,
+      "sha256": "18c362acfaf2c9c4c5a59e155a1b47a2db8fdbf48babc107c8ed3f19b54393e7",
+      "git_blob": "547cb60d27c19cfc46fafcd29bb11e4ea4b35d00"
+    },
+    {
+      "name": "reads-r1-sync.tar.zst",
+      "matching_raw_members": 14,
+      "sha256": "a146b340c1d2f34b1b17ae1cb8a0515b8665e6ac9701521509e3810c30354876",
+      "git_blob": "72d380c6011a2d54dd912d48df004f0b18b55065"
+    },
+    {
+      "name": "reads-r2-memory.tar.zst",
+      "matching_raw_members": 14,
+      "sha256": "1221c4f946e39071c53414a03d3c86a9f9ef845462a1180f0e6bb129a4319ba0",
+      "git_blob": "d879e34e26c372be6b7571413021c9075a65298e"
+    },
+    {
+      "name": "reads-r2-sync.tar.zst",
+      "matching_raw_members": 14,
+      "sha256": "42d9930014ea55871a58ed591a4614de1aa29cdec38fd5085630cab7bba8293e",
+      "git_blob": "d60f01eb059b340f0de2876621174df60d49a2aa"
+    },
+    {
+      "name": "reads-r3-memory.tar.zst",
+      "matching_raw_members": 14,
+      "sha256": "2f535a15b84dc93bca4a23124e478534ebf5e229e9119abd14d0e4551d770350",
+      "git_blob": "fdf48ed086852beb48e5aa86834106b80b594573"
+    },
+    {
+      "name": "reads-r3-sync.tar.zst",
+      "matching_raw_members": 14,
+      "sha256": "8defede832a56b1cefd2040a1ac51b26987e364b44bf4e762abeb9b24cfad610",
+      "git_blob": "87ac27fd0d52db2ff8ee118c5b2ae5599a3ec344"
+    },
+    {
+      "name": "reads-r4-memory.tar.zst",
+      "matching_raw_members": 14,
+      "sha256": "fda8f69daad13087a049aac4cca28c3524f1a79a47ca1642c78107e98e59298b",
+      "git_blob": "7b3494dbec5abd887bdcb5f4d6c61c1a92d0e68b"
+    },
+    {
+      "name": "reads-r4-sync.tar.zst",
+      "matching_raw_members": 14,
+      "sha256": "3493e58e559cc1fd7c5459d71776ef221bc0819c24a96503c8d705123e7694de",
+      "git_blob": "4d9de86b9a249440f34ad89bf77f53ba04cf6022"
+    },
+    {
+      "name": "reads-r5-memory.tar.zst",
+      "matching_raw_members": 14,
+      "sha256": "39bb692dfde1bf06f61c9c1661f7bb4a84c6520005bc574e9b9fa0bcb11b6681",
+      "git_blob": "9d374b678d384001882795968d71d9c88a18d943"
+    },
+    {
+      "name": "reads-r5-sync.tar.zst",
+      "matching_raw_members": 14,
+      "sha256": "b7d7ae10e68004029e762a6aca129f9b7f461fd68e570d3b2111a8d9c8052068",
+      "git_blob": "edc85a443870baca8f65942007c5b9770f579da5"
+    },
+    {
+      "name": "reads-r6-memory.tar.zst",
+      "matching_raw_members": 14,
+      "sha256": "e4f76d0fbe8a23584ba1c9b421502e5d1d34f6a998f85441fc3fee1f0b4f5e5c",
+      "git_blob": "d917492e235f1782edaf818a81f5c4944e8443d7"
+    },
+    {
+      "name": "reads-r6-sync.tar.zst",
+      "matching_raw_members": 14,
+      "sha256": "bcd773afe99db93c5eaad6610ab92d20beea9f0a6b70826749452cbdb5709d35",
+      "git_blob": "601ba0c1b45b7c9dbadc8e0f6aa3252b86646e7f"
+    },
+    {
+      "name": "tools-identities-and-audit.tar.zst",
+      "matching_raw_members": 0,
+      "sha256": "3feba00c37daf8b7abc2964768244ef7a874d6a37f398aee852d1dd1fdc6652c",
+      "git_blob": "d1ba20d20c77c1cd0dfe221d16db9fe8bbd2210b"
+    }
+  ],
+  "U_commit_status_at_direct_review": "Immutable U publication to be linked when available. Local U packaging has 15 digested objects; all 168 measurement members matched the independently recalculated raw records."
+}

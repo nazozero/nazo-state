@@ -1,0 +1,65 @@
+[
+  {
+    "file": "WRITES-BASELINE.json",
+    "sha256": "19b011a5ac30a49d79c750ad7883f2cf7bf52070d00330215b325ac154fc2c36",
+    "six_ratios_and_median_values_checked": 252,
+    "case_role_denominators_checked": 4,
+    "client_process_cumulative_hwm_excluded": true
+  },
+  {
+    "file": "WRITES-REDIS.json",
+    "sha256": "3b8ce0c15b7a7732ebb51a011d13feb84766adceadf12937906a60bd56602de2",
+    "six_ratios_and_median_values_checked": 252,
+    "case_role_denominators_checked": 4,
+    "client_process_cumulative_hwm_excluded": true
+  },
+  {
+    "file": "WRITES-VALKEY.json",
+    "sha256": "67d5a8922e179e8bfb7d353765191d7f0f8728fb8cfbb5321901ed68adf98012",
+    "six_ratios_and_median_values_checked": 252,
+    "case_role_denominators_checked": 4,
+    "client_process_cumulative_hwm_excluded": true
+  },
+  {
+    "file": "READS-CAPACITY-BASELINE.json",
+    "sha256": "cf16cc925e6c4e8e4835267df1152172149c8a31188734ea394352142a6ba566",
+    "six_ratios_and_median_values_checked": 378,
+    "case_role_denominators_checked": 6,
+    "client_process_cumulative_hwm_excluded": true
+  },
+  {
+    "file": "READS-CAPACITY-REDIS.json",
+    "sha256": "e7358046c3b75a065a745aca538d68403ae518165e0da152dad7583b9c3ce004",
+    "six_ratios_and_median_values_checked": 378,
+    "case_role_denominators_checked": 6,
+    "client_process_cumulative_hwm_excluded": true
+  },
+  {
+    "file": "READS-CAPACITY-VALKEY.json",
+    "sha256": "ba31415fd3c79a357ceb1576d75bd8294c95575f3a329c75568d2f68af50a5d1",
+    "six_ratios_and_median_values_checked": 378,
+    "case_role_denominators_checked": 6,
+    "client_process_cumulative_hwm_excluded": true
+  },
+  {
+    "file": "READS-LATENCY-BASELINE.json",
+    "sha256": "594218c46538d33d05f72e5f030573056e487fa2ca50f02409e4f97ec24dd059",
+    "six_ratios_and_median_values_checked": 504,
+    "case_role_denominators_checked": 6,
+    "client_process_cumulative_hwm_excluded": true
+  },
+  {
+    "file": "READS-LATENCY-REDIS.json",
+    "sha256": "a61eb8107449ccd133c3170ac6bd92fb56bba347a71efcbc220ae53ff9bfd9c5",
+    "six_ratios_and_median_values_checked": 504,
+    "case_role_denominators_checked": 6,
+    "client_process_cumulative_hwm_excluded": true
+  },
+  {
+    "file": "READS-LATENCY-VALKEY.json",
+    "sha256": "52a78c34a32364fcc512812b94c8da6696a2cb682f37753ee165453d721e1fb0",
+    "six_ratios_and_median_values_checked": 504,
+    "case_role_denominators_checked": 6,
+    "client_process_cumulative_hwm_excluded": true
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "candidate": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+  "completed": {
+    "W2-internal_blocks": 12,
+    "W2-external_blocks": 12,
+    "W3_blocks": 24,
+    "W3_raw_RTT_files": 144,
+    "W3_raw_RTT_observations": 14400000,
+    "W2_W3_recomputed_numbers_compared_with_U": 3402,
+    "open_processes": 105,
+    "remote_pressure_processes": 60,
+    "short_resource_processes": 2,
+    "short_admission_processes": 6
+  },
+  "status": "Independent numeric audit complete for every assigned service block. W3 remote archival confirmation distinguished from checked local U objects."
+}

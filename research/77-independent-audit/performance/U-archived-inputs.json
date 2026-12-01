@@ -1,0 +1,343 @@
+{
+  "source_commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+  "files_verified": 56,
+  "complete_bytes_verified": 40775872,
+  "files": [
+    {
+      "path": "research/51-frozen/receipts/native/F-HANDOFF.md",
+      "size": 2589,
+      "git_blob": "1a23decc982392e4c787e1cd47f82426f2898af3",
+      "sha256": "9c7c2e9a069a4ba38b2cf662c7093d7d13566d37a0eb1aa1f5382e86c0bf42de"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/README.md",
+      "size": 8000,
+      "git_blob": "47605cb2b6dd19d9d6290fa213474de1fd841827",
+      "sha256": "201956e5b544e656fe1a4479a6c317dc6d7fcdd58bc689bbd5c85f34fb65b426"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/RESULTS.md",
+      "size": 5615,
+      "git_blob": "e0760db336476fff189b257e0d6beddce83056f1",
+      "sha256": "16a74eec1a000fbd820d26185be6d7a47add5fc1c046789eb19e36d0ea7ec80d"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/SHA256SUMS",
+      "size": 2062,
+      "git_blob": "674b9324338df709e2119d704f9635b5e6cf24bc",
+      "sha256": "a170092efae1aa963567b67b4f8894e2ddcd497d084e639594fc22f9b7e4cdc9"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/audit.json",
+      "size": 217,
+      "git_blob": "64faf111151bb05354a99c285d00aa81abbc6f1d",
+      "sha256": "9a3397d2887b5f5dfc3f888bac9588c92e81b6fd95d121ad661abf75f121ff59"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/elf.json",
+      "size": 162,
+      "git_blob": "7b179e9f319e7d80e206988b0cb1ca4404d87bfe",
+      "sha256": "2ef3f07e9ac504322d09f336fb1947329758b96b8288cbd411027459f7b75c68"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/environment.json.gz",
+      "size": 3498,
+      "git_blob": "c78a55e43058fe9868b1291f1d2ce132d05bdce8",
+      "sha256": "0e0c217b1ccf767aecca264b8af00c13c7eb60dea3fb8a4b6bb637b136d0972e"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/extra-elf.json",
+      "size": 162,
+      "git_blob": "edffb03bccf5ebee5aee731b1a654f0f3aa559a2",
+      "sha256": "a425491de42880a642e418b8997535c4a7e1d87cc4f4f2d21e2b29bf1f6ce0b1"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/extra-pairs.csv",
+      "size": 23542,
+      "git_blob": "4f3b0d3eeae3c9878ba42b057019924be2672a87",
+      "sha256": "57753bc2766c1a80d040ab834ec793859555521c5f2095978f310b8b924937b9"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/extra-plan.json",
+      "size": 36899,
+      "git_blob": "d6d1b3af45ed988fea86c47456760d0467b1ffbb",
+      "sha256": "0d75753bbca5915d38b4b67a2b523a5343f681926b84bd0be713d097754a8acd"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/extra-processes.csv",
+      "size": 20213,
+      "git_blob": "4cb0df0658f79eef03a2d2389efaf1ddd686f200",
+      "sha256": "79e48e16243f4e2891d52ab29f67cfb9bcd5ef5e7b5f8fe768fdd04e79ebd6ab"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/extra-raw-r1.tar.xz",
+      "size": 28352,
+      "git_blob": "7fd991607882bc95a81c52fe18a6f765836a83e2",
+      "sha256": "22b656cea05ab99bfe1f3d0192bd6cdf66a393480c04d842956f27c6c1eef12d"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/extra-raw-r2.tar.xz",
+      "size": 26400,
+      "git_blob": "698e5af3bc09146e5f9933f7a057b2f0ae233e0f",
+      "sha256": "ff6b50fcb4a69ddfb16201b50209bf4069c48240c3c8950e4a1e648e97c2647a"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/extra-raw-r3.tar.xz",
+      "size": 26544,
+      "git_blob": "5325c1385a296b9e452e9d61cb15845d731ed452",
+      "sha256": "ec243c970bb47f5a008c9ca22c143983a87871657835a87c916efd2497499e49"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/extra-raw-r4.tar.xz",
+      "size": 28368,
+      "git_blob": "07767dffd58e513535e97b7ad836e75ba9219205",
+      "sha256": "84386f6181c0cfc779a3871afb116514f2d3e2192d5472c0af115141768f5e7c"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/extra-raw-r5.tar.xz",
+      "size": 27932,
+      "git_blob": "2e5732f465fca27760f6d911ac001465a0a51e73",
+      "sha256": "efaaab0cae3c9457f8cabb9115efcf1796d3a8b4c1fcfdde03fecc9b17edaa09"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/identity.json",
+      "size": 18275,
+      "git_blob": "9144f4a43f5a80a217c2f40d76ef495510a6bdfe",
+      "sha256": "bb425975dfc1b178af6656149244ba86124d040ca1960dd5665f7ec9e09ec9fb"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/native-pairs.csv",
+      "size": 62184,
+      "git_blob": "744787b584d62d7aa6d781471d6927015b667a4a",
+      "sha256": "a2c0726cdc2734c59f49711da66160c84ef65f2cc5eb78e2ac75169a795ac0db"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/native-processes.csv",
+      "size": 72081,
+      "git_blob": "b2eeb892b9fa8c14d750e336ddb494eb36a9454f",
+      "sha256": "cdf1174a0e994bdccc2e368c41c61b0860da4272922ea9a513c5ccfff20edde4"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/plan.json",
+      "size": 88050,
+      "git_blob": "78ef834f98823095695b7c974cfc8d8d415ef51e",
+      "sha256": "0fa533e0b6a9ffd356e28c5c05866b5481b3b5139b8ce879b82b9d7e02f24b64"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/raw-r1.tar.xz",
+      "size": 366640,
+      "git_blob": "ea8afb613d5a60f65fdef16f257f309959d1392c",
+      "sha256": "f391216eb4ed55362ac84676efd71a74999d4489ccf692abb780d2aa58702271"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/raw-r2.tar.xz",
+      "size": 367620,
+      "git_blob": "fc23da94276d5d8fe68757488a8cee1dac162dc8",
+      "sha256": "5afcbea60524132e60c654341330c24aeb3018f51a0acd8a2e40e33bdd5bc0b2"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/raw-r3.tar.xz",
+      "size": 361172,
+      "git_blob": "63c85abbb37c921ed3ec5cd01f0489289075120f",
+      "sha256": "099f088142ab784a0bc8133eac83beacc72e207386dfa56315d93503b2014b6d"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/raw-r4.tar.xz",
+      "size": 357768,
+      "git_blob": "0b0b04a5179e07ffdb06cfd8bec1e55456f912c9",
+      "sha256": "1345a26c4eec4ca7e9f0a2e3d269252f2387a40449e743dc3a804f6e63537a00"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/raw-r5.tar.xz",
+      "size": 369968,
+      "git_blob": "1c44b00a2b923fd414fa4081af6ce4f5a3457964",
+      "sha256": "6ceeb26d07cb7eef7e9bf2e692073cc52ddebdbc3481ba37a57f524fc5a8668d"
+    },
+    {
+      "path": "research/51-frozen/receipts/native/reproduction-and-build-receipts.tar.xz",
+      "size": 20668,
+      "git_blob": "eb62f537c41c5274d6bfc7d11b6063dd493b1f75",
+      "sha256": "311a65061b8ca523ff1d9e6201e2dbb1dce40628abd5f6eb4577169befe61c93"
+    },
+    {
+      "path": "research/51-frozen/receipts/w1/SHA256SUMS",
+      "size": 1379,
+      "git_blob": "5444f3fe3a0b43c59f1d6ebd36292db7217afa46",
+      "sha256": "264653e9b4de7f0fff2b136ab685ceb7381051923e7a7f7741ba581179f57462"
+    },
+    {
+      "path": "research/51-frozen/receipts/w1/actual-nazo-executables.tar.zst",
+      "size": 1540157,
+      "git_blob": "6d692d4d7119247fd944d7e4b1c222524c96c7aa",
+      "sha256": "209ecc659ee359c1c522754b612a17814bafdd74ab4a052717adb544eb7bbb1d"
+    },
+    {
+      "path": "research/51-frozen/receipts/w1/archive-manifest.json",
+      "size": 28560,
+      "git_blob": "72f3400d4ee343e79b95c3df052dd9e438ca4355",
+      "sha256": "4670dde642ee6d657a6413cc1d11f8a9c4fd83a79cc77d62bf10713f3159b32a"
+    },
+    {
+      "path": "research/51-frozen/receipts/w1/latency-r1-memory.tar.zst",
+      "size": 1746739,
+      "git_blob": "082d26dc943dd0bb89e27943dba9fc310782a29a",
+      "sha256": "3dc1a86c9cce336129c4e3c4cc8242ff42ce3996609b0305a4c510e135f299c7"
+    },
+    {
+      "path": "research/51-frozen/receipts/w1/latency-r1-sync.tar.zst",
+      "size": 1682690,
+      "git_blob": "3514e5f316f789763d62785426b388d0db85e092",
+      "sha256": "681641c146534084a94d2315909cb6623260a37bbd9691d959a06ca2beb927b4"
+    },
+    {
+      "path": "research/51-frozen/receipts/w1/latency-r2-memory.tar.zst",
+      "size": 1586818,
+      "git_blob": "d93813b025e30642c748b6e7d558887870978e04",
+      "sha256": "0a0c6aba37d265f32bffcc7abde5710db7be87c601f3c1beb73c32ed3fddd621"
+    },
+    {
+      "path": "research/51-frozen/receipts/w1/latency-r2-sync.tar.zst",
+      "size": 1585944,
+      "git_blob": "d46e3edc7cbdbf1b5c5e169cdfce0fd9c71945f1",
+      "sha256": "37a2ede51f658353186c3c20fddba84fd69925649c714b6eb3ddeddeba9bd4a9"
+    },
+    {
+      "path": "research/51-frozen/receipts/w1/latency-r3-memory.tar.zst",
+      "size": 1599973,
+      "git_blob": "1917ffe75fbfc24e2a40f68a55644a9fc45895a9",
+      "sha256": "07311af08683df9071f0a144475e2a6a9031524f8a8a42a983ef0e8fe3bb2006"
+    },
+    {
+      "path": "research/51-frozen/receipts/w1/latency-r3-sync.tar.zst",
+      "size": 1573666,
+      "git_blob": "24ff9749d8a4c214576efa2d5e324f85544b25b1",
+      "sha256": "4d39c92d622db43be71deb7ecf2404ba2ec69e11d144ee06983cc6a2005d65f1"
+    },
+    {
+      "path": "research/51-frozen/receipts/w1/latency-r4-memory.tar.zst",
+      "size": 1609452,
+      "git_blob": "bbe23a4938d6b6d94193758ba497efc4722f2ab5",
+      "sha256": "dcaa52bc1749cbd63a1b92cb316410e5fbd165e019e5e80c97620fb54d6ee837"
+    },
+    {
+      "path": "research/51-frozen/receipts/w1/latency-r4-sync.tar.zst",
+      "size": 1622754,
+      "git_blob": "137c1536525deca8ead99701a2847f0ae6a6a9d5",
+      "sha256": "7940cba7baf496815d656c5873394345c3962f13b0df7e9a145e17669a9c4d62"
+    },
+    {
+      "path": "research/51-frozen/receipts/w1/latency-r5-memory.tar.zst",
+      "size": 1676210,
+      "git_blob": "34e89d9f8ebd055df4bd2545d2382e48e80555d6",
+      "sha256": "ea3e77467e518ea4c0a50519a3942d9d55ffe6cb8758074d0145a7adc4d4ce1c"
+    },
+    {
+      "path": "research/51-frozen/receipts/w1/latency-r5-sync.tar.zst",
+      "size": 1600345,
+      "git_blob": "7aaea0f070ca583105dcb157b6f7fa1811a02c91",
+      "sha256": "1f6844c0f10ed2ccf065f8c68e6f15f44d9f78818211792db76f24aea36c503d"
+    },
+    {
+      "path": "research/51-frozen/receipts/w1/latency-r6-memory.tar.zst",
+      "size": 1638114,
+      "git_blob": "c5eafa1fcef059cd3129c61b8797b227091f9926",
+      "sha256": "a02f701265aeddc988469158d7e4d4fb6c0cf1b00589969540c85cf0ebe55ff9"
+    },
+    {
+      "path": "research/51-frozen/receipts/w1/latency-r6-sync.tar.zst",
+      "size": 1621417,
+      "git_blob": "a5f1f3ddc29d4acc2fd83e59f3b0ce5e07b62c83",
+      "sha256": "aeb091a7c9c9b5546c8a42d62bd4deed17f94f2bfbb49d2aa8cc9ad943d04100"
+    },
+    {
+      "path": "research/51-frozen/receipts/w1/tools-identities-and-audit.tar.zst",
+      "size": 77360,
+      "git_blob": "0c5137252d65e20ea309ff79b1e7bc2f0f1086c3",
+      "sha256": "88388807d55dbb73d3eb18bfc8a5b0fa635e6321bae3829853ca13961f604f3e"
+    },
+    {
+      "path": "research/51-frozen/receipts/w2/SHA256SUMS",
+      "size": 785,
+      "git_blob": "9748f6c090a2ee6d633a463003dfe8de7782bcb0",
+      "sha256": "397b9822d5fc67e547bb636aeee88fb7efd8b8b2ae11929dc8c5c3efa8174504"
+    },
+    {
+      "path": "research/51-frozen/receipts/w2/actual-nazo-executables.tar.zst",
+      "size": 1539546,
+      "git_blob": "0ca48e46ce86cf13a27ce2a707aaea2c5869ee8c",
+      "sha256": "11535e38fd5bbbcdbe1bb9537ddb3bde20c3310ecc45df2d4df3cec8f8af41c9"
+    },
+    {
+      "path": "research/51-frozen/receipts/w2/archive-manifest.json",
+      "size": 11306,
+      "git_blob": "7bd93a465de2f32dc379ee0134ef288a2c3e3989",
+      "sha256": "fa90a380327d1a8238d67e98e4389e3e7846b88b75fac2c0778e6c2af7aa9d12"
+    },
+    {
+      "path": "research/51-frozen/receipts/w2/tools-identities-and-audit.tar.zst",
+      "size": 230339,
+      "git_blob": "1ab05127cb0c2bcd1bc3a9951b7de51a8ce3320f",
+      "sha256": "19bbbfd2247039792d707e59e4fbb9819d3382f8a865251eb4853e341cc996a8"
+    },
+    {
+      "path": "research/51-frozen/receipts/w2/write-r1.tar.zst",
+      "size": 3396,
+      "git_blob": "0d0aaa6c138f8831c9741a229e447a6c26324874",
+      "sha256": "d78409d77da46c185a302c71a053cc989ae7cf0eefb16bb881ec1668bbb99245"
+    },
+    {
+      "path": "research/51-frozen/receipts/w2/write-r2.tar.zst",
+      "size": 3352,
+      "git_blob": "fc0caa2647dc5ef8a7ac34504c747704df72135e",
+      "sha256": "0a4677060943d40b02512660c1dc7d9cba7ee3d60405cc35bcb65d2b09e32f5a"
+    },
+    {
+      "path": "research/51-frozen/receipts/w2/write-r3.tar.zst",
+      "size": 3380,
+      "git_blob": "3923fe62ca64b58e67a07e2f2d8059b55b2f89b0",
+      "sha256": "51e37daef9258c7b6c94c7e6fd809a389dc2c396a743df40a0e4161b47e4cb5c"
+    },
+    {
+      "path": "research/51-frozen/receipts/w2/write-r4.tar.zst",
+      "size": 3373,
+      "git_blob": "bd91f0fb29e0993fc68d7e6612f5b4ddeeb6c29d",
+      "sha256": "d6156fcde6f972f9e3d5b982899e2182461dd69dbed5357fd193148572a64868"
+    },
+    {
+      "path": "research/51-frozen/receipts/w2/write-r5.tar.zst",
+      "size": 3456,
+      "git_blob": "d45d4e0dada9ce1cc97cab2f75de73c61b6c41a7",
+      "sha256": "75f697d96ddaef2fef37cadcc5fd12ecd49a992afe1b761c117e54ba34239cf8"
+    },
+    {
+      "path": "research/51-frozen/receipts/w2/write-r6.tar.zst",
+      "size": 3409,
+      "git_blob": "ed56f123fcecffc1784152287fcd2e0e8e0592a5",
+      "sha256": "5aae033cc561e2d9dfbb88fb0d6215b9dd327f8c4f0e108749390dd00e740406"
+    },
+    {
+      "path": "research/51-frozen/receipts/open-memory.zip",
+      "size": 11982798,
+      "git_blob": "4e5322eb2198733a14ed1b16d8c519c207ce95a5",
+      "sha256": "b1e7e050cbab732b890120d487c89389d760f57d726966820131d616b900fe01"
+    },
+    {
+      "path": "research/51-frozen/receipts/open-sync.zip",
+      "size": 3066464,
+      "git_blob": "e402e9cbba8a46cbc55ad5d80a7e0ee41622e8bc",
+      "sha256": "ab42b6a4868261d0afafbf692f306094ac243ae43e66402ec7d6a9a5f0eb6930"
+    },
+    {
+      "path": "research/51-frozen/receipts/pressure-expiry.zip",
+      "size": 203750,
+      "git_blob": "ab4373762a123e12308f6549faab42c5e3e6483b",
+      "sha256": "8cba891b573475f6f3ed4725550ee5264c96c9fa456b69bd75d961bef826027c"
+    },
+    {
+      "path": "research/51-frozen/receipts/pressure-large.zip",
+      "size": 203959,
+      "git_blob": "4e248a70e2d84744c39e4b16852bad61609ed0fe",
+      "sha256": "2a426fa402a7e0128f36be8c6781073c904c8ad10894c4977fa2dc9942c5e509"
+    }
+  ]
+}

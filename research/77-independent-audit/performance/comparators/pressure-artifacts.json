@@ -1,0 +1,94 @@
+{
+  "large": {
+    "run_id": 46691705160,
+    "workflow_sha": "7aa3044f07860161ad622b77d0f9c613d63f3b44",
+    "id": 15513988592,
+    "artifact_sha256": "2a426fa402a7e0128f36be8c6781073c904c8ad10894c4977fa2dc9942c5e509",
+    "bytes": 203959,
+    "inputs": {
+      "driver/research/75-service/round77/study.py": "bf57b15c51ff9966864106642ffcfb9a5a3e2d6cbbd9210fd3ac34a33ac26d35",
+      "driver/research/75-service/server_harness.py": "1127fbb2f754ea5859781312b76ca7447bc00e75138a6acea970f66f08844767",
+      "/home/runner/work/nazo-state/nazo-state/evidence/research/51-frozen/pressure/run.py": "339024c1b874b246fd21ff057d1ee98c750010dbc1aec4e15e64e116bb0b1315",
+      "/home/runner/work/nazo-state/nazo-state/candidate/target/release/nazo-state-server": "3af94970e75f0dff4e2f6df5bd676f2e35bd339793f606632ebad028cfafe26c",
+      "/home/runner/work/_temp/refs/redis-source/src/redis-server": "f971cd48bf63d9ac04cd4fff6b8119da146936c694d4cdc29da6a62da1c48c5b",
+      "/home/runner/work/_temp/refs/valkey-source/src/valkey-server": "3c930b0c713affa3b3de5f2cf4f272fad0c999ce36dbfc9a8cd927806da0a21d"
+    },
+    "source_reference_configuration": {
+      "redis": {
+        "commit": "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2",
+        "source_tree": "be27259ef075808cd67dc84f89ef1cc4f6f85019",
+        "argv": [
+          "make",
+          "-j4",
+          "BUILD_TLS=no"
+        ],
+        "binary_sha256": "f971cd48bf63d9ac04cd4fff6b8119da146936c694d4cdc29da6a62da1c48c5b",
+        "version": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=e97b2aa882af9b1b"
+      },
+      "valkey": {
+        "commit": "d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef",
+        "source_tree": "8c2c66205ac30e6ae7beb012276d1a4c89b6a0fc",
+        "argv": [
+          "make",
+          "-j4",
+          "BUILD_TLS=no"
+        ],
+        "binary_sha256": "3c930b0c713affa3b3de5f2cf4f272fad0c999ce36dbfc9a8cd927806da0a21d",
+        "version": "Valkey server v=9.2.1 sha=d1a55172:0 malloc=jemalloc-5.3.0 bits=64 build=b71271292db3c532"
+      }
+    },
+    "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "guest_filesystem": "TARGET SOURCE         FSTYPE OPTIONS\n/      /dev/nvme0n1p1 ext4   rw,relatime,discard,journal_async_commit,nobarrier,errors=remount-ro,commit=30,data=writeback",
+    "identity_scope": "launch path files hashed at plan creation; pressure process records do not repeat /proc/PID/exe checks",
+    "U_archive_git_commit": "7290245c3cc4fc9dbad0f42b610b7f569a14b7c9",
+    "U_archive_git_blob_matches_downloaded_archive": "4e248a70e2d84744c39e4b16852bad61609ed0fe",
+    "U_pressure_summary_values_verified": 666
+  },
+  "expiry": {
+    "run_id": 46691705160,
+    "workflow_sha": "7aa3044f07860161ad622b77d0f9c613d63f3b44",
+    "id": 15513279332,
+    "artifact_sha256": "8cba891b573475f6f3ed4725550ee5264c96c9fa456b69bd75d961bef826027c",
+    "bytes": 203750,
+    "inputs": {
+      "driver/research/75-service/round77/study.py": "bf57b15c51ff9966864106642ffcfb9a5a3e2d6cbbd9210fd3ac34a33ac26d35",
+      "driver/research/75-service/server_harness.py": "1127fbb2f754ea5859781312b76ca7447bc00e75138a6acea970f66f08844767",
+      "/home/runner/work/nazo-state/nazo-state/evidence/research/51-frozen/pressure/run.py": "339024c1b874b246fd21ff057d1ee98c750010dbc1aec4e15e64e116bb0b1315",
+      "/home/runner/work/nazo-state/nazo-state/candidate/target/release/nazo-state-server": "3af94970e75f0dff4e2f6df5bd676f2e35bd339793f606632ebad028cfafe26c",
+      "/home/runner/work/_temp/refs/redis-source/src/redis-server": "bd478e35d9ce7770934c2c7ab08303c8778ba7dbbfe65b10238c4e91e7422280",
+      "/home/runner/work/_temp/refs/valkey-source/src/valkey-server": "942e19c70e11c80cacf642ab32ee660238e8f9b113a071ecdf9a038279e76922"
+    },
+    "source_reference_configuration": {
+      "redis": {
+        "commit": "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2",
+        "source_tree": "be27259ef075808cd67dc84f89ef1cc4f6f85019",
+        "argv": [
+          "make",
+          "-j4",
+          "BUILD_TLS=no"
+        ],
+        "binary_sha256": "bd478e35d9ce7770934c2c7ab08303c8778ba7dbbfe65b10238c4e91e7422280",
+        "version": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=9d17e8e40d3a85e8"
+      },
+      "valkey": {
+        "commit": "d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef",
+        "source_tree": "8c2c66205ac30e6ae7beb012276d1a4c89b6a0fc",
+        "argv": [
+          "make",
+          "-j4",
+          "BUILD_TLS=no"
+        ],
+        "binary_sha256": "942e19c70e11c80cacf642ab32ee660238e8f9b113a071ecdf9a038279e76922",
+        "version": "Valkey server v=9.2.1 sha=d1a55172:0 malloc=jemalloc-5.3.0 bits=64 build=2e37f4281a91c7c1"
+      }
+    },
+    "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "guest_filesystem": "TARGET SOURCE    FSTYPE OPTIONS\n/      /dev/sda1 ext4   rw,relatime,discard,journal_async_commit,nobarrier,errors=remount-ro,commit=30,data=writeback",
+    "identity_scope": "launch path files hashed at plan creation; pressure process records do not repeat /proc/PID/exe checks",
+    "U_archive_git_commit": "7290245c3cc4fc9dbad0f42b610b7f569a14b7c9",
+    "U_archive_git_blob_matches_downloaded_archive": "ab4373762a123e12308f6549faab42c5e3e6483b",
+    "U_pressure_summary_values_verified": 666
+  }
+}

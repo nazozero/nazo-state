@@ -1,0 +1,12 @@
+{
+  "memory": {
+    "U_published_paired_ratios_and_medians_equal": 360,
+    "matched_flags_and_role_stage_populations_checked": 640,
+    "U_rows": 60
+  },
+  "sync": {
+    "U_published_paired_ratios_and_medians_equal": 324,
+    "matched_flags_and_role_stage_populations_checked": 480,
+    "U_rows": 45
+  }
+}
