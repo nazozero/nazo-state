@@ -1,0 +1,74 @@
+{
+  "controls": {
+    "adopted_dirty_tail_dependency_lost_without_seal": true,
+    "bad_full_crc_vs_short_eof": true,
+    "corrupt_complete_size_rejected": true,
+    "equal_lane_owner_count_at_mark_and_trim_still_loses_live_suffix": true,
+    "equal_rank_even_identical_copy_rejected": true,
+    "independent_inflight_prefix_pairs": 224,
+    "lost_tombstone_resurrects_key": true,
+    "sole_live_suffix_tombstone_blocks_trim_to_nonempty_prefix": true,
+    "stale_receipt_loses_new_owner": true,
+    "unsealed_reset_mixed_bytes_rejected": true,
+    "valid_rollback_vs_direct_history_identical": true
+  },
+  "exploration": [
+    {
+      "append_transitions": 9530,
+      "complete_append_cuts": 9530,
+      "depth": 4,
+      "distinct_durable_images": 8793,
+      "distinct_images_at_each_depth": [
+        1,
+        10,
+        92,
+        850,
+        7850
+      ],
+      "incomplete_append_cuts": 131514,
+      "lanes": 2,
+      "obsolete_lane_prefix_cuts": 5538,
+      "quiescent_suffix_marks_final_depth_only": {
+        "at_eof_noop": 15700,
+        "blocked_nonempty_suffixes": 25238,
+        "blocked_sole_live_tombstone": 2856,
+        "candidate_marks": 46716,
+        "distinct_final_depth_images": 7850,
+        "eligible_nonempty_suffixes": 5778,
+        "eligible_prefix_cuts_including_both_ends": 108076,
+        "eligible_while_lane_still_owns_prefix": 968
+      },
+      "whole_lane_retirements": 328
+    },
+    {
+      "append_transitions": 43305,
+      "complete_append_cuts": 43305,
+      "depth": 4,
+      "distinct_durable_images": 38353,
+      "distinct_images_at_each_depth": [
+        1,
+        15,
+        201,
+        2670,
+        35505
+      ],
+      "incomplete_append_cuts": 597609,
+      "lanes": 3,
+      "obsolete_lane_prefix_cuts": 25854,
+      "quiescent_suffix_marks_final_depth_only": {
+        "at_eof_noop": 106515,
+        "blocked_nonempty_suffixes": 101910,
+        "blocked_sole_live_tombstone": 12342,
+        "candidate_marks": 247509,
+        "distinct_final_depth_images": 35505,
+        "eligible_nonempty_suffixes": 39084,
+        "eligible_prefix_cuts_including_both_ends": 680994,
+        "eligible_while_lane_still_owns_prefix": 4308
+      },
+      "whole_lane_retirements": 1620
+    }
+  ],
+  "limits": "bounded abstract image exploration; no physical crash or performance claim",
+  "model": "three keys; five finite operations; true EOF; one writer per lane",
+  "tie_scope": "oracle rejects all duplicate key/rank pairs, including obsolete ones; Rust rejects ties at the final maximum for a key"
+}

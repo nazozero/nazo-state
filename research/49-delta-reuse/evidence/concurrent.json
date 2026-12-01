@@ -1,0 +1,37 @@
+{
+  "independent_before_error": {
+    "B_and_copy_to_C_acked_and_read_while_A_held": true,
+    "disjoint_real_fdatasync_successes_before_release": 2,
+    "held_result": "io: Input/output error (os error 5)",
+    "held_syscall_entries": 1,
+    "post_eio_operations": {
+      "copy": "io: I/O failure: reopen required",
+      "read": "io: I/O failure: reopen required",
+      "retire": "io: I/O failure: reopen required",
+      "write": "io: I/O failure: reopen required"
+    },
+    "two_reopens_in_ABCD_order": [
+      [
+        "new-A",
+        "ack-B",
+        "ack-B",
+        null
+      ],
+      [
+        "new-A",
+        "ack-B",
+        "ack-B",
+        null
+      ]
+    ]
+  },
+  "kind": "Linux threads, kernel syscalls and one injected EIO; no power cut",
+  "shared_source": {
+    "dependent_lane_bytes_before_release": 0,
+    "dependent_observed_A_after_ack": "new-A",
+    "dependent_thread_wait_channel": "__futex_wait",
+    "disjoint_real_fdatasync_successes_before_release": 1,
+    "held_syscall_entries": 1,
+    "verified_on_reopen": true
+  }
+}

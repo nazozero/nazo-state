@@ -1,0 +1,36 @@
+{
+  "changed_keys_per_commit": 2,
+  "commits_per_case": 256,
+  "cross_top_split": {
+    "frame_bytes": 108,
+    "lane_lengths": [
+      9288,
+      9180,
+      9180
+    ],
+    "order_sha256_two_le_u64_per_tx": "ab0b22ca41983eec2bd3870bda5117584792545c01bfedd5db5fde6b064654f4",
+    "published_logical_bytes": 27648,
+    "reopened_sha256_sorted_key_value": "7380de90c7493501a2986f7e2cb9a44460b5e03c2c4e11cc29a0a3b2cd38f4b6",
+    "strict_reopen_canonical_lane_bytes": 27648,
+    "verified_values": 512
+  },
+  "hash_source": "https://github.com/nazozero/nazo-state/blob/22ae4b0ef3a8f327e535082b48f8435775c81d46/research/49-addressed-decisions/src/lib.rs",
+  "key_bytes": 8,
+  "lane_policy": "zero-based transaction ordinal modulo 3, identical in both arms",
+  "pairing_source": "https://github.com/nazozero/nazo-state/blob/22ae4b0ef3a8f327e535082b48f8435775c81d46/research/49-addressed-decisions/examples/shape.rs",
+  "same_leaf_round_robin": {
+    "frame_bytes": 108,
+    "lane_lengths": [
+      9288,
+      9180,
+      9180
+    ],
+    "order_sha256_two_le_u64_per_tx": "d526e63444d5e552c612c15bd04871e13fce42d401f4757388322aa825fd42ca",
+    "published_logical_bytes": 27648,
+    "reopened_sha256_sorted_key_value": "7380de90c7493501a2986f7e2cb9a44460b5e03c2c4e11cc29a0a3b2cd38f4b6",
+    "strict_reopen_canonical_lane_bytes": 27648,
+    "verified_values": 512
+  },
+  "scope": "delta arm only; logical file lengths, eager recovery; no cold persisted key lookup, timing, filesystem allocation or media-write measurement",
+  "value_bytes": 32
+}

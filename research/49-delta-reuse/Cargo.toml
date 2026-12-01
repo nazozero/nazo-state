@@ -1,0 +1,11 @@
+[package]
+name = "nazo-delta-reuse-probe"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[workspace]

@@ -1,0 +1,461 @@
+{
+  "all_lanes_pinned": {
+    "hot": {
+      "fdatasync_directory": 0,
+      "fdatasync_file": 96,
+      "fsync_directory": 0,
+      "fsync_file": 0,
+      "ftruncate": 0,
+      "read_bytes": 0,
+      "read_calls": 0,
+      "sync_errors": 0,
+      "truncate_errors": 0,
+      "unclassified_sync": 0,
+      "write_bytes": 6144,
+      "write_calls": 96
+    },
+    "hot_operations": 96,
+    "initial_logical_bytes": 192,
+    "logical_bytes_after_each_16_updates": [
+      1216,
+      2240,
+      3264,
+      4288,
+      5312,
+      6336
+    ],
+    "never_rewritten_keys": 3,
+    "refused_reclaim_calls": 18,
+    "strict_reopen": {
+      "fdatasync_directory": 0,
+      "fdatasync_file": 3,
+      "fsync_directory": 2,
+      "fsync_file": 0,
+      "ftruncate": 0,
+      "read_bytes": 6336,
+      "read_calls": 3,
+      "sync_errors": 0,
+      "truncate_errors": 0,
+      "unclassified_sync": 0,
+      "write_bytes": 0,
+      "write_calls": 0
+    }
+  },
+  "dense": {
+    "hot_commits_per_lane_before_switch": 16,
+    "hot_operations": 128,
+    "hot_written_bytes_per_operation": 64.0,
+    "phase_totals": {
+      "check_65_keys": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 0,
+        "fsync_directory": 0,
+        "fsync_file": 0,
+        "ftruncate": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 0,
+        "write_calls": 0
+      },
+      "close": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 0,
+        "fsync_directory": 0,
+        "fsync_file": 0,
+        "ftruncate": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 0,
+        "write_calls": 0
+      },
+      "create": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 3,
+        "fsync_directory": 2,
+        "fsync_file": 0,
+        "ftruncate": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 0,
+        "write_calls": 0
+      },
+      "empty_lane_reclaim": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 0,
+        "fsync_directory": 0,
+        "fsync_file": 0,
+        "ftruncate": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 0,
+        "write_calls": 0
+      },
+      "hot": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 128,
+        "fsync_directory": 0,
+        "fsync_file": 0,
+        "ftruncate": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 8192,
+        "write_calls": 128
+      },
+      "hot_lane_reclaim": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 7,
+        "fsync_directory": 0,
+        "fsync_file": 0,
+        "ftruncate": 7,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 0,
+        "write_calls": 0
+      },
+      "recheck_65_keys": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 0,
+        "fsync_directory": 0,
+        "fsync_file": 0,
+        "ftruncate": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 0,
+        "write_calls": 0
+      },
+      "reopen_after_seed_reclaim": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 3,
+        "fsync_directory": 2,
+        "fsync_file": 0,
+        "ftruncate": 0,
+        "read_bytes": 259892,
+        "read_calls": 3,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 0,
+        "write_calls": 0
+      },
+      "seed": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 1,
+        "fsync_directory": 0,
+        "fsync_file": 0,
+        "ftruncate": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 258868,
+        "write_calls": 1
+      },
+      "seed_lane_reclaim": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 0,
+        "fsync_directory": 0,
+        "fsync_file": 0,
+        "ftruncate": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 0,
+        "write_calls": 0
+      },
+      "strict_reopen": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 3,
+        "fsync_directory": 2,
+        "fsync_file": 0,
+        "ftruncate": 0,
+        "read_bytes": 259892,
+        "read_calls": 3,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 0,
+        "write_calls": 0
+      }
+    },
+    "reclaimed_hot_lanes": 7,
+    "sampled_file_high_water": {
+      "file_allocated_bytes": 270336,
+      "file_logical_bytes": 260916
+    },
+    "seed_lane_reclaimed": false,
+    "sizes": {
+      "final": {
+        "directory_allocated_bytes": 4096,
+        "file_allocated_bytes": 266240,
+        "file_lengths": {
+          "lane-0": 258868,
+          "lane-1": 0,
+          "lane-2": 1024
+        },
+        "file_logical_bytes": 259892
+      },
+      "post_hot_and_reclaim": {
+        "directory_allocated_bytes": 4096,
+        "file_allocated_bytes": 266240,
+        "file_lengths": {
+          "lane-0": 258868,
+          "lane-1": 0,
+          "lane-2": 1024
+        },
+        "file_logical_bytes": 259892
+      },
+      "seed": {
+        "directory_allocated_bytes": 4096,
+        "file_allocated_bytes": 262144,
+        "file_lengths": {
+          "lane-0": 258868,
+          "lane-1": 0,
+          "lane-2": 0
+        },
+        "file_logical_bytes": 258868
+      }
+    }
+  },
+  "filesystem": "ext2/ext3 (ef53)",
+  "instrumentation_control": {
+    "fdatasync_directory": 0,
+    "fdatasync_file": 1,
+    "fsync_directory": 1,
+    "fsync_file": 1,
+    "ftruncate": 1,
+    "read_bytes": 3,
+    "read_calls": 1,
+    "sync_errors": 0,
+    "truncate_errors": 0,
+    "unclassified_sync": 0,
+    "write_bytes": 3,
+    "write_calls": 1
+  },
+  "method": "Linux per-thread rchar/wchar/syscr/syscw; scope-local LD_PRELOAD sync/truncate counts. File allocation sampled via 512*st_blocks. No device byte or latency claim.",
+  "mount_type": "ext4",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.14",
+  "sparse": {
+    "hot_commits_per_lane_before_switch": 16,
+    "hot_operations": 128,
+    "hot_written_bytes_per_operation": 64.0,
+    "phase_totals": {
+      "check_65_keys": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 0,
+        "fsync_directory": 0,
+        "fsync_file": 0,
+        "ftruncate": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 0,
+        "write_calls": 0
+      },
+      "close": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 0,
+        "fsync_directory": 0,
+        "fsync_file": 0,
+        "ftruncate": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 0,
+        "write_calls": 0
+      },
+      "create": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 3,
+        "fsync_directory": 2,
+        "fsync_file": 0,
+        "ftruncate": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 0,
+        "write_calls": 0
+      },
+      "empty_lane_reclaim": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 0,
+        "fsync_directory": 0,
+        "fsync_file": 0,
+        "ftruncate": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 0,
+        "write_calls": 0
+      },
+      "hot": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 128,
+        "fsync_directory": 0,
+        "fsync_file": 0,
+        "ftruncate": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 8192,
+        "write_calls": 128
+      },
+      "hot_lane_reclaim": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 7,
+        "fsync_directory": 0,
+        "fsync_file": 0,
+        "ftruncate": 7,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 0,
+        "write_calls": 0
+      },
+      "recheck_65_keys": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 0,
+        "fsync_directory": 0,
+        "fsync_file": 0,
+        "ftruncate": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 0,
+        "write_calls": 0
+      },
+      "reopen_after_seed_reclaim": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 3,
+        "fsync_directory": 2,
+        "fsync_file": 0,
+        "ftruncate": 0,
+        "read_bytes": 1024,
+        "read_calls": 1,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 0,
+        "write_calls": 0
+      },
+      "seed": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 1,
+        "fsync_directory": 0,
+        "fsync_file": 0,
+        "ftruncate": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 64,
+        "write_calls": 1
+      },
+      "seed_lane_reclaim": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 1,
+        "fsync_directory": 0,
+        "fsync_file": 0,
+        "ftruncate": 1,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 0,
+        "write_calls": 0
+      },
+      "strict_reopen": {
+        "fdatasync_directory": 0,
+        "fdatasync_file": 3,
+        "fsync_directory": 2,
+        "fsync_file": 0,
+        "ftruncate": 0,
+        "read_bytes": 1088,
+        "read_calls": 2,
+        "sync_errors": 0,
+        "truncate_errors": 0,
+        "unclassified_sync": 0,
+        "write_bytes": 0,
+        "write_calls": 0
+      }
+    },
+    "reclaimed_hot_lanes": 7,
+    "sampled_file_high_water": {
+      "file_allocated_bytes": 12288,
+      "file_logical_bytes": 2112
+    },
+    "seed_lane_reclaimed": true,
+    "sizes": {
+      "final": {
+        "directory_allocated_bytes": 4096,
+        "file_allocated_bytes": 4096,
+        "file_lengths": {
+          "lane-0": 0,
+          "lane-1": 0,
+          "lane-2": 1024
+        },
+        "file_logical_bytes": 1024
+      },
+      "post_hot_and_reclaim": {
+        "directory_allocated_bytes": 4096,
+        "file_allocated_bytes": 8192,
+        "file_lengths": {
+          "lane-0": 64,
+          "lane-1": 0,
+          "lane-2": 1024
+        },
+        "file_logical_bytes": 1088
+      },
+      "seed": {
+        "directory_allocated_bytes": 4096,
+        "file_allocated_bytes": 4096,
+        "file_lengths": {
+          "lane-0": 64,
+          "lane-1": 0,
+          "lane-2": 0
+        },
+        "file_logical_bytes": 64
+      }
+    }
+  }
+}
