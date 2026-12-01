@@ -266,3 +266,28 @@ fn native_deadline_beyond_resp_millisecond_range_is_preserved() {
         })
         .unwrap();
 }
+
+#[test]
+fn pipe_separators_are_silent_across_turns_and_do_not_mask_bad_frames() {
+    let dir = Directory::new();
+    for storage in [None, Some(dir.0.as_path())] {
+        let server = Server::start(storage);
+        let mut conn = server.connect();
+        let binary = b"\0\r\n\xff";
+        let mut request = frame(&[b"SET", b"k", binary]);
+        request.extend(b"\r\n".repeat(129));
+        request.extend(frame(&[b"GET", b"k"]));
+        conn.write_all(&request).unwrap();
+        let mut result = vec![0; 15];
+        conn.read_exact(&mut result).unwrap();
+        assert_eq!(result, b"+OK\r\n$4\r\n\0\r\n\xff\r\n");
+        for bad in [b"\rX".as_slice(), b"\n", b"*1\r\n\r\n", b"*1\r\n$1\r\nX!!"] {
+            let mut peer = server.connect();
+            peer.write_all(bad).unwrap();
+            let mut output = Vec::new();
+            peer.read_to_end(&mut output).unwrap();
+            assert!(output.starts_with(b"-ERR Protocol error:"), "{output:?}");
+        }
+        expect(&mut conn, &[&[b"PING"]], b"+PONG\r\n");
+    }
+}

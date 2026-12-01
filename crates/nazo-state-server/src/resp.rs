@@ -6,6 +6,11 @@ const ARGS: usize = 64;
 // The first argument is the verb. All accepted EXISTS frames fit one snapshot.
 const _: () = assert!(ARGS - 1 <= nazo_state::MAX_READ_KEYS);
 
+pub enum Frame {
+    Command(usize),
+    EmptyLine(usize),
+}
+
 #[derive(Default)]
 pub struct Decoder {
     pub start: usize,
@@ -17,8 +22,15 @@ pub struct Decoder {
 }
 
 impl Decoder {
-    pub fn parse(&mut self, bytes: &[u8]) -> Result<Option<usize>, &'static str> {
+    pub fn parse(&mut self, bytes: &[u8]) -> Result<Option<Frame>, &'static str> {
         if self.argc == 0 {
+            if bytes.get(self.cursor) == Some(&b'\r') {
+                return match bytes.get(self.cursor + 1) {
+                    None => Ok(None),
+                    Some(b'\n') => Ok(Some(Frame::EmptyLine(self.cursor + 2))),
+                    _ => Err("expected multibulk command"),
+                };
+            }
             let Some((n, end)) = header(bytes, self.cursor, b'*')? else {
                 return Ok(None);
             };
@@ -57,7 +69,7 @@ impl Decoder {
             self.cursor = end + 2;
             self.bulk = None;
         }
-        Ok(Some(self.cursor))
+        Ok(Some(Frame::Command(self.cursor)))
     }
 
     pub fn command<'a>(&'a self, bytes: &'a [u8]) -> Args<'a> {
@@ -176,4 +188,19 @@ pub fn int(out: &mut Vec<u8>, value: i64) {
 pub fn error(out: &mut Vec<u8>, s: &str) {
     out.extend_from_slice(s.as_bytes());
     out.extend_from_slice(b"\r\n");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn split_blank_line_is_only_recognized_between_commands() {
+        let mut d = Decoder::default();
+        assert!(matches!(d.parse(b"\r"), Ok(None)));
+        assert!(matches!(d.parse(b"\r\n"), Ok(Some(Frame::EmptyLine(2)))));
+        d.consumed(2);
+        assert!(matches!(d.parse(b"\r\n*1\r\n"), Ok(None)));
+        assert!(d.parse(b"\r\n*1\r\n\r\n").is_err());
+    }
 }

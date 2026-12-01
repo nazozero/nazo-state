@@ -163,7 +163,14 @@ impl Connection {
                     break;
                 }
                 let end = match self.decoder.parse(&self.rx) {
-                    Ok(Some(end)) => end,
+                    Ok(Some(resp::Frame::Command(end))) => end,
+                    Ok(Some(resp::Frame::EmptyLine(end))) => {
+                        // The official CLI puts a blank line before its ECHO sentinel.
+                        self.decoder.consumed(end);
+                        self.partial = None;
+                        self.buffered = end < self.rx.len();
+                        continue;
+                    }
                     Ok(None) => {
                         if !self.closing && self.partial.is_none() {
                             self.partial = Some(Instant::now());
