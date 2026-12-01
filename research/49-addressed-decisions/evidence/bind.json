@@ -1,0 +1,134 @@
+{
+  "concrete_pair": {
+    "destination_home": 3,
+    "equals_genuine_destination_empty_encoding": true,
+    "mutated_folded_hex": "000102030405060708090a0b0c0d0e0f8be2cece",
+    "same_operation_accepted_by_explicit_address": false,
+    "source_folded_hex": "000102030405060708090a0b0c0d0e0f89e2cece",
+    "source_home": 1,
+    "tag_mask_hex_le": "02000000"
+  },
+  "crc32c_standard_check_123456789": "e3069283",
+  "explicit": {
+    "empty_home_relocation": {
+      "intact_wrong_home_rejected": 16002,
+      "intact_wrong_home_trials": 16002,
+      "wrong_home_plus_one_checksum_bit_accepted": 0,
+      "wrong_home_plus_one_checksum_bit_trials": 512064
+    },
+    "single_bit_faults_at_correct_home": {
+      "empty": {
+        "body": {
+          "rejected": 160,
+          "trials": 160
+        },
+        "checksum": {
+          "rejected": 32,
+          "trials": 32
+        }
+      },
+      "one_57_byte_row": {
+        "body": {
+          "rejected": 616,
+          "trials": 616
+        },
+        "checksum": {
+          "rejected": 32,
+          "trials": 32
+        }
+      }
+    }
+  },
+  "folded": {
+    "empty_home_relocation": {
+      "intact_wrong_home_rejected": 16002,
+      "intact_wrong_home_trials": 16002,
+      "wrong_home_plus_one_checksum_bit_accepted": 882,
+      "wrong_home_plus_one_checksum_bit_trials": 512064
+    },
+    "single_bit_faults_at_correct_home": {
+      "empty": {
+        "body": {
+          "rejected": 128,
+          "trials": 128
+        },
+        "checksum": {
+          "rejected": 32,
+          "trials": 32
+        }
+      },
+      "one_57_byte_row": {
+        "body": {
+          "rejected": 584,
+          "trials": 584
+        },
+        "checksum": {
+          "rejected": 32,
+          "trials": 32
+        }
+      }
+    }
+  },
+  "folded_bytes_saved_per_image": 4,
+  "parity_folded": {
+    "empty_home_relocation": {
+      "intact_wrong_home_rejected": 16002,
+      "intact_wrong_home_trials": 16002,
+      "wrong_home_plus_one_checksum_bit_accepted": 0,
+      "wrong_home_plus_one_checksum_bit_trials": 512064
+    },
+    "single_bit_faults_at_correct_home": {
+      "empty": {
+        "body": {
+          "rejected": 128,
+          "trials": 128
+        },
+        "checksum": {
+          "rejected": 32,
+          "trials": 32
+        }
+      },
+      "one_57_byte_row": {
+        "body": {
+          "rejected": 584,
+          "trials": 584
+        },
+        "checksum": {
+          "rejected": 32,
+          "trials": 32
+        }
+      }
+    },
+    "two_tag_bit_limit": {
+      "destination_home": 3,
+      "equals_genuine_destination_empty_encoding": true,
+      "mutated_hex": "000102030405060708090a0b0c0d0e0fed08c9d9",
+      "same_operation_accepted_by_explicit_address": false,
+      "source_hex": "000102030405060708090a0b0c0d0e0fe808c9d9",
+      "source_home": 1,
+      "tag_mask_hex_le": "05000000"
+    },
+    "wrong_home_body_cartesian_checksum_layer": {
+      "empty": {
+        "direct_checks_for_one_pair": 128,
+        "direct_destination": 3,
+        "direct_source": 1,
+        "single_bit_syndromes_odd": 128,
+        "wrong_home_plus_one_body_bit_accepted": 0,
+        "wrong_home_plus_one_body_bit_trials_by_syndrome": 2048256
+      },
+      "one_57_byte_row": {
+        "direct_checks_for_one_pair": 584,
+        "direct_destination": 101,
+        "direct_source": 1,
+        "single_bit_syndromes_odd": 584,
+        "wrong_home_plus_one_body_bit_accepted": 0,
+        "wrong_home_plus_one_body_bit_trials_by_syndrome": 9345168
+      }
+    }
+  },
+  "tested_home_ids": [
+    1,
+    127
+  ]
+}

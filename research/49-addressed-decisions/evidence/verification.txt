@@ -1,0 +1,63 @@
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+Python 3.12.14
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+   Compiling local_decision v0.1.0 (<crate>)
+    Finished `release` profile [optimized] target(s) in 2.66s
+     Running unittests src/lib.rs (target/release/build/local_decision/c826a73b87180761/out/local_decision-c826a73b87180761)
+
+running 4 tests
+test tests::crc_valid_but_wrong_identity_route_or_structure_rejected ... ok
+test tests::crc_and_all_byte_cuts ... ok
+test tests::revision_overflow_and_absent_selected_head_preserve_evidence ... ok
+test tests::wrong_home_plus_one_bit_is_detected_but_two_tag_bits_can_cancel_it ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/crash.rs (target/release/build/local_decision/e10bc66c0bd863fc/out/crash-e10bc66c0bd863fc)
+
+running 7 tests
+test child_worker ... ok
+test complete_rollback_is_indistinguishable_when_no_newer_witness_survives ... ok
+test corrupted_selected_extent_with_valid_old_stage_fails_and_preserves_bytes ... ok
+test hook_eio_returns_uncertain_error_and_fences_the_handle ... ok
+test observing_live_media_damage_fences_reads_and_gc_on_disjoint_paths ... ok
+test valid_and_malformed_abandoned_stage_do_not_replay ... ok
+test sigkill_commit_and_gc_then_reopen_and_collect ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/native.rs (target/release/build/local_decision/15eed95ce93bb62f/out/native-15eed95ce93bb62f)
+
+running 9 tests
+test expired_before_serialization_is_a_durable_delete ... ok
+test colliding_keys_keep_cold_member_and_expiry_shadows_older_values ... ok
+test canonical_codec_preserves_native_equivalence_across_distinct_representations ... ok
+test failed_disk_update_closes_warm_reads_until_verified_reopen ... ok
+test noncanonical_key_roundtrip_cannot_publish ... ok
+test original_nonclone_value_is_borrowed_then_moved_after_delete ... ok
+test invalid_typed_payload_refuses_open_and_live_discovery_poisons_handle ... ok
+test destructor_panic_after_commit_cannot_leave_a_partial_native_cache ... ok
+test preflight_error_or_panic_leaves_all_old_values_and_handle_usable ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/trace.rs (target/release/build/local_decision/063794024de080b1/out/trace-063794024de080b1)
+
+running 2 tests
+test open_file_keeps_previous_bytes_until_released ... ok
+test interleaved_local_rewrites_and_vacuum_match_reference ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running unittests examples/shape.rs (target/release/build/local_decision/b137c67d358e2ab5/out/shape-b137c67d358e2ab5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling local_decision v0.1.0 (<crate>)
+    Finished `release` profile [optimized] target(s) in 0.26s
+     Running `target/release/examples/shape <temporary-directory>/case`
+shape.json exactly reproduced
+model.json exactly reproduced
+bind.json exactly reproduced

@@ -1,0 +1,62 @@
+{
+  "acked_prefixes_of_two": 49,
+  "actions_per_crash": 14,
+  "distinct_image_reference_pairs_verified": 989,
+  "first_cut_outcomes": {
+    "after_ack": 686,
+    "after_dir_sync_before_ack": 686,
+    "after_file_sync": 686,
+    "after_rename_before_dir_sync": 1372,
+    "before_temp": 686,
+    "complete_unsynced_temp": 686,
+    "partial_temp": 686
+  },
+  "first_outcome_total": 5488,
+  "homes": 7,
+  "keys": 5,
+  "negative_and_guard_controls": {
+    "disjoint_cross_subtree_writes_share_root": true,
+    "drop_expired_versions_before_selecting_max_resurrects": "old",
+    "omit_one_level_loses_value": {
+      "0": "siblings",
+      "00": "new_hot",
+      "root": "remote"
+    },
+    "remove_max_tombstone_resurrects": "old",
+    "removing_conflict_order_merges_histories_with_different_winners": true,
+    "stale_only_vacuum_preserves_cold_member_and_colliding_key": true,
+    "whole_valid_local_head_rollback_equals_other_history": true
+  },
+  "point_home_bound": 3,
+  "schema": 1,
+  "second_cut_outcomes": {
+    "after_ack": 14686,
+    "after_dir_sync_before_ack": 14686,
+    "after_file_sync": 14686,
+    "after_rename_before_dir_sync": 29372,
+    "before_temp": 14686,
+    "complete_unsynced_temp": 14686,
+    "partial_temp": 14686
+  },
+  "second_edges_after_first_equivalence_reduction": 14686,
+  "second_outcome_total": 117488,
+  "single_home_lookup_path_intersections": {
+    "families_with_constructed_infeasible_touch_set": 1680,
+    "four_key_three_address_families": 2401,
+    "triangle_all_pairs_supported_triple_impossible": true
+  },
+  "structural_cost": {
+    "complete_root_member_writes": 65792,
+    "disjoint_cross_half_two_key_transactions": 256,
+    "logical_changes": 512,
+    "member_write_amplification": "257/2",
+    "root_probability_by_width_independent_uniform_top_bits": {
+      "1": "0",
+      "2": "1/2",
+      "4": "7/8",
+      "8": "127/128"
+    }
+  },
+  "tree_depth": 2,
+  "whole_home_replacements_per_step_at_most": 1
+}

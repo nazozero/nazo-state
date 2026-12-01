@@ -7,16 +7,16 @@
   "strict_open_homes": 127,
   "cross_top_split": {
     "published_member_writes": 65792,
-    "published_image_bytes": 3756288,
-    "strict_open_canonical_bytes": 32272,
-    "one_touched_key_path_bytes": 29352,
+    "published_image_bytes": 3755264,
+    "strict_open_canonical_bytes": 31764,
+    "one_touched_key_path_bytes": 29324,
     "reopened_values_verified": 512
   },
   "same_leaf_round_robin": {
     "published_member_writes": 1280,
-    "published_image_bytes": 79104,
-    "strict_open_canonical_bytes": 32272,
-    "one_touched_key_path_bytes": 624,
+    "published_image_bytes": 78080,
+    "strict_open_canonical_bytes": 31764,
+    "one_touched_key_path_bytes": 596,
     "reopened_values_verified": 512
   }
 }

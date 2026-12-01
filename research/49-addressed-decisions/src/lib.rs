@@ -46,7 +46,7 @@ fn common(mut a: u32, mut b: u32) -> u32 {
     a
 }
 
-/// IEEE CRC-32. For accidental corruption, without a collision-free or authenticity claim.
+/// CRC-32C (Castagnoli). For accidental corruption, without a collision-free or authenticity claim.
 fn crc(bytes: &[u8]) -> u32 {
     const TABLE: [u32; 256] = {
         let mut table = [0; 256];
@@ -55,7 +55,7 @@ fn crc(bytes: &[u8]) -> u32 {
             let mut word = i as u32;
             let mut j = 0;
             while j < 8 {
-                word = (word >> 1) ^ (0xedb88320 & 0u32.wrapping_sub(word & 1));
+                word = (word >> 1) ^ (0x82f63b78 & 0u32.wrapping_sub(word & 1));
                 j += 1;
             }
             table[i] = word;
@@ -68,17 +68,23 @@ fn crc(bytes: &[u8]) -> u32 {
     })
 }
 
-fn seal(bytes: &mut Vec<u8>) {
-    bytes.extend_from_slice(&crc(bytes).to_le_bytes());
+// Distinct 31-bit home addresses map to distinct even-parity 32-bit words.
+fn home_mask(home: u32) -> u32 {
+    debug_assert!(home <= 0x7fff_ffff);
+    (home << 1) | (home.count_ones() & 1)
 }
 
-fn checked(bytes: &[u8]) -> io::Result<&[u8]> {
+fn seal(bytes: &mut Vec<u8>, mask: u32) {
+    bytes.extend_from_slice(&(crc(bytes) ^ mask).to_le_bytes());
+}
+
+fn checked(bytes: &[u8], mask: u32) -> io::Result<&[u8]> {
     let n = bytes
         .len()
         .checked_sub(4)
         .ok_or_else(|| invalid("short checksum"))?;
     let (body, trailer) = bytes.split_at(n);
-    if crc(body).to_le_bytes() != trailer {
+    if (crc(body) ^ mask).to_le_bytes() != trailer {
         return Err(invalid("checksum mismatch"));
     }
     Ok(body)
@@ -104,7 +110,6 @@ fn len32(bytes: &[u8]) -> io::Result<[u8; 4]> {
 
 fn encode(id: &[u8; 16], home: u32, rows: &Rows) -> io::Result<Vec<u8>> {
     let mut out = id.to_vec();
-    out.extend(home.to_le_bytes());
     for (key, r) in rows {
         out.extend(r.revision.to_le_bytes());
         out.extend(len32(key)?);
@@ -126,13 +131,13 @@ fn encode(id: &[u8; 16], home: u32, rows: &Rows) -> io::Result<Vec<u8>> {
             (None, Some(_)) => return Err(invalid("tombstone with expiry")),
         }
     }
-    seal(&mut out);
+    seal(&mut out, home_mask(home));
     Ok(out)
 }
 
 fn decode(raw: &[u8], id: &[u8; 16], home: u32, leaves: u32) -> io::Result<Rows> {
-    let mut cur = checked(raw)?;
-    if take(&mut cur, 16)? != id || u32::from_le_bytes(word(&mut cur)?) != home {
+    let mut cur = checked(raw, home_mask(home))?;
+    if take(&mut cur, 16)? != id {
         return Err(invalid("foreign store or home"));
     }
     let mut rows = Rows::new();
@@ -208,7 +213,7 @@ mod tests {
 
     #[test]
     fn crc_and_all_byte_cuts() {
-        assert_eq!(crc(b"123456789"), 0xcbf43926);
+        assert_eq!(crc(b"123456789"), 0xe3069283);
         let id = [0x91; 16];
         let raw = encode(&id, 1, &sample()).unwrap();
         assert_eq!(decode(&raw, &id, 1, 4).unwrap(), sample());
@@ -225,6 +230,31 @@ mod tests {
     }
 
     #[test]
+    fn wrong_home_plus_one_bit_is_detected_but_two_tag_bits_can_cancel_it() {
+        let id = std::array::from_fn(|i| i as u8);
+        let leaves = 64;
+        for from in 1..2 * leaves {
+            let raw = encode(&id, from, &Rows::new()).unwrap();
+            assert_eq!(raw.len(), 20);
+            for to in 1..2 * leaves {
+                if from == to {
+                    continue;
+                }
+                assert!(decode(&raw, &id, to, leaves).is_err());
+                for bit in 0..raw.len() * 8 {
+                    let mut changed = raw.clone();
+                    changed[bit / 8] ^= 1 << (bit % 8);
+                    assert!(decode(&changed, &id, to, leaves).is_err());
+                }
+            }
+        }
+        let mut two_bits = encode(&id, 1, &Rows::new()).unwrap();
+        two_bits[16] ^= 0x05;
+        assert_eq!(two_bits, encode(&id, 3, &Rows::new()).unwrap());
+        assert!(decode(&two_bits, &id, 3, leaves).is_ok());
+    }
+
+    #[test]
     fn crc_valid_but_wrong_identity_route_or_structure_rejected() {
         let id = [4; 16];
         let raw = encode(&id, 1, &sample()).unwrap();
@@ -233,12 +263,12 @@ mod tests {
         let wrong = if leaf_for(b"", 4) == 4 { 5 } else { 4 };
         assert!(decode(&encode(&id, wrong, &sample()).unwrap(), &id, wrong, 4).is_err());
         let mut bad = raw[..raw.len() - 4].to_vec();
-        bad[20..28].fill(0);
-        seal(&mut bad);
+        bad[16..24].fill(0);
+        seal(&mut bad, home_mask(1));
         assert!(decode(&bad, &id, 1, 4).is_err());
         let mut duplicate = raw[..raw.len() - 4].to_vec();
-        duplicate.extend_from_slice(&raw[20..33]);
-        seal(&mut duplicate);
+        duplicate.extend_from_slice(&raw[16..29]);
+        seal(&mut duplicate, home_mask(1));
         assert!(decode(&duplicate, &id, 1, 4).is_err());
     }
 
@@ -252,8 +282,8 @@ mod tests {
     #[test]
     fn revision_overflow_and_absent_selected_head_preserve_evidence() -> io::Result<()> {
         let path = std::env::temp_dir().join(format!("nazo-home-format-{}", std::process::id()));
-        let scratch = Scratch(path.clone());
         let disk = Disk::create(&path, 1, 71)?;
+        let scratch = Scratch(path.clone());
         drop(disk);
         let config = fs::read(path.join("FORMAT"))?;
         let id = config[8..24].try_into().unwrap();

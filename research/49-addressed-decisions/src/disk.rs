@@ -24,11 +24,11 @@ fn geometry(leaves: u32) -> io::Result<()> {
 }
 
 fn format(id: &[u8; 16], leaves: u32, schema: u64) -> Vec<u8> {
-    let mut out = b"NZHOME\0\x01".to_vec();
+    let mut out = b"NZHOME\0\x02".to_vec();
     out.extend(id);
     out.extend(leaves.to_le_bytes());
     out.extend(schema.to_le_bytes());
-    seal(&mut out);
+    seal(&mut out, 0);
     out
 }
 
@@ -78,8 +78,8 @@ impl Disk {
         let directory = File::open(path)?;
         directory.try_lock()?;
         let raw = fs::read(path.join("FORMAT"))?;
-        let mut input = checked(&raw)?;
-        if take(&mut input, 8)? != b"NZHOME\0\x01" {
+        let mut input = checked(&raw, 0)?;
+        if take(&mut input, 8)? != b"NZHOME\0\x02" {
             return Err(invalid("unknown format"));
         }
         let id = word(&mut input)?;

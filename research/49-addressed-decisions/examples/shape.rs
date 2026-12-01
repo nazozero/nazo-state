@@ -36,7 +36,8 @@ struct Counts {
 fn exercise(dir: &Path, keys: &[Vec<[u8; 8]>], cross: bool) -> io::Result<Counts> {
     let mut disk = Disk::create(dir, LEAVES, SCHEMA)?;
     let empty = head_size(dir, 1)?;
-    assert_eq!(empty, 24);
+    // 16-byte store identity and a 4-byte checksum bound to the expected home.
+    assert_eq!(empty, 20);
     let mut published_bytes = 0;
     let mut member_writes = 0;
     for t in 0..TXS {
@@ -56,8 +57,14 @@ fn exercise(dir: &Path, keys: &[Vec<[u8; 8]>], cross: bool) -> io::Result<Counts
         disk.commit(changes)?;
         let length = head_size(dir, home)?;
         // Each row contains revision, key length, key, tag, value length and value.
-        assert_eq!((length - empty) % 57, 0);
-        member_writes += (length - empty) / 57;
+        let visits = if cross {
+            t + 1
+        } else {
+            t / LEAVES as usize + 1
+        };
+        let rows = 2 * visits as u64;
+        assert_eq!(length, empty + rows * 57);
+        member_writes += rows;
         published_bytes += length;
     }
     drop(disk);
@@ -82,8 +89,9 @@ fn exercise(dir: &Path, keys: &[Vec<[u8; 8]>], cross: bool) -> io::Result<Counts
         reads_verified += 1;
     }
     assert_eq!(member_writes, if cross { 65_792 } else { 1_280 });
-    assert_eq!(open_bytes, 32_272);
-    assert_eq!(point_bytes, if cross { 29_352 } else { 624 });
+    assert_eq!(published_bytes, empty * TXS as u64 + 57 * member_writes);
+    assert_eq!(open_bytes, 31_764);
+    assert_eq!(point_bytes, if cross { 29_324 } else { 596 });
     Ok(Counts {
         member_writes,
         published_bytes,
