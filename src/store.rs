@@ -47,6 +47,19 @@ impl<V> Change<V> {
     }
 }
 
+/// Maximum number of input positions in one dynamic atomic read, including repeats.
+pub const MAX_READ_KEYS: usize = 64;
+
+/// The submitted slice exceeds [`MAX_READ_KEYS`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TooManyKeys;
+impl fmt::Display for TooManyKeys {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "atomic read accepts at most {MAX_READ_KEYS} keys")
+    }
+}
+impl std::error::Error for TooManyKeys {}
+
 /// A transaction declared the same logical key more than once.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DuplicateKey;
@@ -91,6 +104,23 @@ impl<K, V> Record<K, V> {
 
 pub(crate) struct Table<K, V> {
     pub(crate) entries: HashTable<Record<K, V>>,
+}
+
+impl<K, V> Table<K, V> {
+    #[inline]
+    fn snapshot_value<Q>(&self, hash: u64, key: &Q, now: &mut Option<Instant>) -> Option<&V>
+    where
+        K: Borrow<Q>,
+        Q: Eq + ?Sized,
+    {
+        self.entries
+            .find(hash, |e| e.key.borrow() == key)
+            .filter(|e| {
+                e.expires_at
+                    .is_none_or(|deadline| *now.get_or_insert_with(Instant::now) < deadline)
+            })
+            .map(|e| &e.value)
+    }
 }
 
 // Infinity is distinct from the largest finite lower bound. Deadlines before
@@ -236,6 +266,107 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         Q: Eq + Hash + ?Sized,
     {
         self.prepare_read(key).read(read)
+    }
+
+    /// Borrow one atomic snapshot in input order. Missing and expired positions
+    /// yield `None`. Repeated keys retain their positions. An empty input calls
+    /// the closure with an empty slice. Over-limit input never calls the closure.
+    /// The callback holds shared locks on the touched shards and must not re-enter.
+    ///
+    /// ```compile_fail
+    /// use nazo_state::Store;
+    /// let db = Store::<String, String>::new();
+    /// let escaped = db.read_many_dyn(&["key"], |values| values[0]).unwrap();
+    /// println!("{escaped:?}");
+    /// ```
+    pub fn read_many_dyn<Q, R>(
+        &self,
+        keys: &[&Q],
+        read: impl FnOnce(&[Option<&V>]) -> R,
+    ) -> Result<R, TooManyKeys>
+    where
+        K: Borrow<Q>,
+        Q: Eq + Hash + ?Sized,
+    {
+        if keys.len() > MAX_READ_KEYS {
+            return Err(TooManyKeys);
+        }
+        let first = match *keys {
+            [] => return Ok(read(&[])),
+            [a] => return Ok(self.read(a, |v| read(&[v]))),
+            [a, b] => {
+                if a == b {
+                    return Ok(self.read(a, |v| read(&[v, v])));
+                }
+                let ha = self.hash_builder.hash_one(a);
+                let hb = self.hash_builder.hash_one(b);
+                let ia = self.shard_for(ha);
+                let ib = self.shard_for(hb);
+                let low = self.shards[ia.min(ib)].0.read();
+                let high = (ia != ib).then(|| self.shards[ia.max(ib)].0.read());
+                let upper = high.as_deref().unwrap_or(&low);
+                let (ta, tb) = if ia <= ib {
+                    (&*low, upper)
+                } else {
+                    (upper, &*low)
+                };
+                let mut now = None;
+                return Ok(read(&[
+                    ta.snapshot_value(ha, a, &mut now),
+                    tb.snapshot_value(hb, b, &mut now),
+                ]));
+            }
+            [first, ..] => first,
+        };
+        let mut unique = [first; MAX_READ_KEYS];
+        let mut positions = [0u8; MAX_READ_KEYS];
+        let mut n = 1;
+        for (i, &key) in keys.iter().enumerate().skip(1) {
+            let position = unique[..n]
+                .iter()
+                .position(|&seen| key == seen)
+                .unwrap_or_else(|| {
+                    unique[n] = key;
+                    n += 1;
+                    n - 1
+                });
+            positions[i] = position as u8;
+        }
+        if n == 1 {
+            return Ok(self.read(first, |value| read(&[value; MAX_READ_KEYS][..keys.len()])));
+        }
+        let mut hashes = [0; MAX_READ_KEYS];
+        // High bits order shards globally. The low byte identifies a distinct
+        // query. At most 65,536 shards and 64 queries fit in a u32.
+        let mut routes = [0u32; MAX_READ_KEYS];
+        let routes = &mut routes[..n];
+        for (i, &key) in unique[..n].iter().enumerate() {
+            hashes[i] = self.hash_builder.hash_one(key);
+            routes[i] = ((self.shard_for(hashes[i]) as u32) << 8) | i as u32;
+        }
+        routes.sort_unstable();
+        let groups = || routes.chunk_by(|a, b| a >> 8 == b >> 8);
+        let mut guards = [const { None }; MAX_READ_KEYS];
+        for (slot, group) in guards.iter_mut().zip(groups()) {
+            *slot = Some(self.shards[(group[0] >> 8) as usize].0.read());
+        }
+        let mut values = [None; MAX_READ_KEYS];
+        let mut now = None;
+        for (slot, group) in guards.iter().zip(groups()) {
+            let table = slot.as_ref().unwrap();
+            for &route in group {
+                let i = (route & 0xff) as usize;
+                values[i] = table.snapshot_value(hashes[i], unique[i], &mut now);
+            }
+        }
+        // The first appearance of each logical key is in increasing index order,
+        // so positions[i] <= i. Backward expansion cannot clobber a future source.
+        if n != keys.len() {
+            for i in (1..keys.len()).rev() {
+                values[i] = values[usize::from(positions[i])];
+            }
+        }
+        Ok(read(&values[..keys.len()]))
     }
 
     /// Hash and route a stable query once for repeated reads from this store.

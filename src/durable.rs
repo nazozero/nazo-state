@@ -176,6 +176,29 @@ where
         })
     }
 
+    /// Borrow an ordered dynamic snapshot. See [`Store::read_many_dyn`].
+    /// Checks durable health before the user callback and again after unlocking.
+    /// Reading appends no record and does not wait for an unrelated healthy commit.
+    pub fn read_many_dyn<Q, R>(
+        &self,
+        keys: &[&Q],
+        read: impl FnOnce(&[Option<&V>]) -> R,
+    ) -> io::Result<R>
+    where
+        K: Borrow<Q>,
+        Q: Eq + Hash + ?Sized,
+    {
+        let result = self
+            .inner
+            .read_many_dyn(keys, |values| {
+                self.healthy()?;
+                Ok::<R, io::Error>(read(values))
+            })
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))??;
+        self.healthy()?;
+        Ok(result)
+    }
+
     /// Prepare a stable repeated query while preserving the durable failure check.
     #[inline]
     pub fn prepare_read<'a, Q>(&'a self, key: &'a Q) -> DurablePreparedRead<'a, K, V, Q>

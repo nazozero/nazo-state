@@ -5,7 +5,7 @@ struct PausedRead {
     inner: Memory,
     until: Instant,
     reads: Cell<usize>,
-    transactions: Cell<usize>,
+    snapshots: Cell<usize>,
 }
 impl Engine for PausedRead {
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Vec<u8>>) -> R) -> io::Result<R> {
@@ -16,9 +16,13 @@ impl Engine for PausedRead {
         );
         Ok(result)
     }
-    fn exists_n<const N: usize>(&self, keys: [Vec<u8>; N], counts: [i64; N]) -> io::Result<i64> {
-        self.transactions.set(self.transactions.get() + 1);
-        self.inner.exists_n(keys, counts)
+    fn read_many_dyn<R>(
+        &self,
+        keys: &[&[u8]],
+        read: impl FnOnce(&[Option<&Vec<u8>>]) -> R,
+    ) -> io::Result<R> {
+        self.snapshots.set(self.snapshots.get() + 1);
+        Ok(self.inner.read_many_dyn(keys, read).unwrap())
     }
     fn update<R>(
         &self,
@@ -40,7 +44,7 @@ impl Engine for PausedRead {
         unreachable!()
     }
 }
-fn run(wire: &[u8], unique: bool) {
+fn run(wire: &[u8], distinct: bool) {
     let inner = Memory::with_shards(0, 64);
     let until = Instant::now() + Duration::from_millis(100);
     inner
@@ -53,15 +57,15 @@ fn run(wire: &[u8], unique: bool) {
         inner,
         until,
         reads: Cell::new(0),
-        transactions: Cell::new(0),
+        snapshots: Cell::new(0),
     };
     let mut decoder = crate::resp::Decoder::default();
     assert_eq!(decoder.parse(wire), Ok(Some(wire.len())));
     let mut reply = Vec::new();
     execute(&db, decoder.command(wire), &mut reply).unwrap();
     assert_eq!(reply, b":2\r\n");
-    assert_eq!(db.reads.get(), usize::from(!unique));
-    assert_eq!(db.transactions.get(), usize::from(unique));
+    assert_eq!(db.reads.get(), usize::from(!distinct));
+    assert_eq!(db.snapshots.get(), usize::from(distinct));
 }
 #[test]
 fn repeated_exists_cannot_cross_expiry_between_reads() {

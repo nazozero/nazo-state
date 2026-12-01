@@ -28,20 +28,21 @@ pub trait Engine {
     fn take(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>>;
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool>;
     fn sweep(&self) -> io::Result<()>;
-    fn exists_n<const N: usize>(&self, keys: [Vec<u8>; N], counts: [i64; N]) -> io::Result<i64>;
+    fn read_many_dyn<R>(
+        &self,
+        keys: &[&[u8]],
+        read: impl FnOnce(&[Option<&Vec<u8>>]) -> R,
+    ) -> io::Result<R>;
 }
 
 impl Engine for Memory {
-    fn exists_n<const N: usize>(&self, keys: [Vec<u8>; N], counts: [i64; N]) -> io::Result<i64> {
-        self.transaction(keys, |entries| {
-            let count = entries
-                .iter()
-                .zip(counts)
-                .filter_map(|(v, n)| v.is_some().then_some(n))
-                .sum();
-            (std::array::from_fn(|_| Change::Keep), count)
-        })
-        .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))
+    fn read_many_dyn<R>(
+        &self,
+        keys: &[&[u8]],
+        read: impl FnOnce(&[Option<&Vec<u8>>]) -> R,
+    ) -> io::Result<R> {
+        self.read_many_dyn(keys, read)
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))
     }
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Vec<u8>>) -> R) -> io::Result<R> {
         Ok(self.read(key, f))
@@ -73,15 +74,12 @@ impl Engine for Memory {
 }
 
 impl Engine for Sync {
-    fn exists_n<const N: usize>(&self, keys: [Vec<u8>; N], counts: [i64; N]) -> io::Result<i64> {
-        self.transaction(keys, |entries| {
-            let count = entries
-                .iter()
-                .zip(counts)
-                .filter_map(|(v, n)| v.is_some().then_some(n))
-                .sum();
-            (std::array::from_fn(|_| Change::Keep), count)
-        })
+    fn read_many_dyn<R>(
+        &self,
+        keys: &[&[u8]],
+        read: impl FnOnce(&[Option<&Vec<u8>>]) -> R,
+    ) -> io::Result<R> {
+        self.read_many_dyn(keys, read)
     }
     const MAY_BLOCK: bool = true;
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Vec<u8>>) -> R) -> io::Result<R> {
@@ -259,41 +257,19 @@ fn inspect(db: &impl Engine, key: &[u8]) -> io::Result<Option<Option<Instant>>> 
 }
 
 fn exists(db: &impl Engine, args: Args<'_>) -> io::Result<i64> {
-    if args.len() == 2 {
-        return db.get(args.at(1), |v| i64::from(v.is_some()));
+    let first = args.at(1);
+    if args.len() == 2 || args.tail(2).all(|key| key == first) {
+        let count = (args.len() - 1) as i64;
+        return db.get(first, |v| if v.is_some() { count } else { 0 });
     }
-    // Duplicates count separately, but each distinct key is read once.
-    let mut keys: Vec<&[u8]> = Vec::with_capacity(args.len() - 1);
-    let mut counts = Vec::with_capacity(args.len() - 1);
-    for key in args.tail(1) {
-        if let Some(i) = keys.iter().position(|k| *k == key) {
-            counts[i] += 1;
-        } else {
-            keys.push(key);
-            counts.push(1i64);
-        }
+    let mut keys = [b"".as_slice(); nazo_state::MAX_READ_KEYS];
+    let keys = &mut keys[..args.len() - 1];
+    for (slot, key) in keys.iter_mut().zip(args.tail(1)) {
+        *slot = key;
     }
-    if keys.len() == 1 {
-        return db.get(keys[0], |v| if v.is_some() { counts[0] } else { 0 });
-    }
-    // Existing public transactions lock all declared shards and capture one
-    // visibility instant. All-Keep performs no write, encoding or sync.
-    macro_rules! dispatch {
-        ($($n:literal),*) => {
-            match keys.len() {
-                $($n => db.exists_n::<$n>(
-                    std::array::from_fn(|i| keys[i].to_vec()),
-                    std::array::from_fn(|i| counts[i]),
-                ),)*
-                _ => unreachable!("RESP limits commands to 64 arguments"),
-            }
-        };
-    }
-    dispatch!(
-        2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
-        27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49,
-        50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63
-    )
+    db.read_many_dyn(keys, |values| {
+        values.iter().filter(|v| v.is_some()).count() as i64
+    })
 }
 
 fn expire(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>, unit: &[u8]) -> io::Result<()> {

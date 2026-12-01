@@ -17,7 +17,9 @@
 #![forbid(unsafe_code)]
 
 mod store;
-pub use store::{Change, DuplicateKey, EntryRef, PreparedRead, Store, SweepStats};
+pub use store::{
+    Change, DuplicateKey, EntryRef, MAX_READ_KEYS, PreparedRead, Store, SweepStats, TooManyKeys,
+};
 
 #[cfg(feature = "persistence")]
 mod commit;
