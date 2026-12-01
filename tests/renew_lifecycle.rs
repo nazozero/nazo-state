@@ -88,3 +88,34 @@ fn renewal_replay_transfers_exclusive_value_and_keeps_old_put_errors() {
     drop(Lease::acquire(lease).unwrap());
     fs::remove_dir_all(root).unwrap();
 }
+#[test]
+fn panic_decoding_a_tagged_renewal_releases_the_directory_and_preserves_the_wal() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static DECODES: AtomicUsize = AtomicUsize::new(0);
+
+    #[derive(Serialize)]
+    struct Panics(u8);
+    impl<'de> Deserialize<'de> for Panics {
+        fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+            let value = u8::deserialize(d)?;
+            if DECODES.fetch_add(1, Ordering::Relaxed) == 1 {
+                panic!("second decode");
+            }
+            Ok(Panics(value))
+        }
+    }
+
+    let root = std::env::temp_dir().join(format!("nazo-renew-panic-{}", std::process::id()));
+    let store = DurableStore::<u8, Panics>::open(&root).unwrap();
+    store.insert(1, Panics(7)).unwrap();
+    store.set_expiration_releasing_owner(&1, None).unwrap();
+    drop(store);
+    let path = root.join("state.wal");
+    let before = fs::read(&path).unwrap();
+    assert!(std::panic::catch_unwind(|| DurableStore::<u8, Panics>::open(&root)).is_err());
+    assert_eq!(before, fs::read(&path).unwrap());
+    let store = DurableStore::<u8, Panics>::open(&root).unwrap();
+    assert_eq!(store.read(&1, |v| v.unwrap().0).unwrap(), 7);
+    drop(store);
+    fs::remove_dir_all(root).unwrap();
+}

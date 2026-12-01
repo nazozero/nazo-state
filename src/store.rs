@@ -519,6 +519,8 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         update: impl FnOnce(Option<EntryRef<'_, V>>) -> (Change<V>, R),
         before_publish: impl FnOnce(&K, &Change<V>) -> Result<(), E>,
     ) -> Result<(R, Option<V>), E> {
+        // Staged user objects outlive the guard even if serialization unwinds.
+        let (change, result);
         let hash = self.hash_builder.hash_one(&key);
         let shard = &self.shards[self.shard_for(hash)];
         let mut table = shard.0.write();
@@ -526,17 +528,14 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         let current = index.map(|i| table.entries.get_bucket(i).unwrap());
         let live = current.is_some_and(Record::live);
         admit()?;
-        let (change, result) = update(current.filter(|_| live).map(|e| EntryRef {
+        (change, result) = update(current.filter(|_| live).map(|e| EntryRef {
             value: &e.value,
             expires_at: e.expires_at,
         }));
         if matches!(change, Change::Keep) {
             return Ok((result, None));
         }
-        if let Err(error) = before_publish(&key, &change) {
-            drop(table);
-            return Err(error);
-        }
+        before_publish(&key, &change)?;
         let mut retired_key = None;
         let previous = match change {
             Change::Keep => unreachable!(),
@@ -601,6 +600,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         update: impl FnOnce([Option<EntryRef<'_, V>>; N]) -> ([Change<V>; N], R),
         before_publish: impl FnOnce(&[K; N], &[Change<V>; N]) -> Result<(), E>,
     ) -> Result<R, TxError<E>> {
+        let (mut changes, result);
         let hashes = keys.each_ref().map(|k| self.hash_builder.hash_one(k));
         for i in 0..N {
             for j in 0..i {
@@ -638,7 +638,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
             })
         });
         admit().map_err(TxError::Commit)?;
-        let (mut changes, result) = update(entries);
+        (changes, result) = update(entries);
         if changes.iter().all(|c| matches!(c, Change::Keep)) {
             return Ok(result);
         }
@@ -891,6 +891,49 @@ mod tests {
         );
         assert!(result.is_err());
         assert_eq!(drops.get(), 2);
+    }
+
+    #[test]
+    fn persistence_unwind_unlocks_before_dropping_staged_objects() {
+        struct Probe(Box<dyn Fn()>);
+        impl Drop for Probe {
+            fn drop(&mut self) {
+                (self.0)();
+            }
+        }
+        let store = std::rc::Rc::new(Store::<u64, Probe>::with_shards(0, 1));
+        let unlocked = std::rc::Rc::new(Cell::new(0));
+        let probe = || {
+            let store = std::rc::Rc::downgrade(&store);
+            let unlocked = unlocked.clone();
+            Probe(Box::new(move || {
+                if store.upgrade().unwrap().shards[0].0.try_read().is_some() {
+                    unlocked.set(unlocked.get() + 1);
+                }
+            }))
+        };
+        for multi in [false, true] {
+            let panic = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                if multi {
+                    let _ = store.transact(
+                        [1, 2],
+                        || Ok::<_, ()>(()),
+                        |_| ([Change::set(probe()), Change::Keep], probe()),
+                        |_, _| panic!("codec"),
+                    );
+                } else {
+                    let _ = store.mutate(
+                        1,
+                        || Ok::<_, ()>(()),
+                        |_| (Change::set(probe()), probe()),
+                        |_, _| panic!("codec"),
+                    );
+                }
+            }));
+            assert!(panic.is_err());
+        }
+        assert_eq!(unlocked.get(), 4);
+        assert_eq!(store.resident_len(), 0);
     }
 
     #[test]
