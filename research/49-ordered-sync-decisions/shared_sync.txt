@@ -1,0 +1,13 @@
+PASS schedules=1554 groups=3732 crash_images=74406 public_views=43996 ambiguous_fence_images=19492
+REJECT EvaluateFromPublished: [IncrementX, IncrementX], initial=State(0, 0), splits=0, index=2, recovered state is not the complete-record prefix
+REJECT PublishOnPrepare: [IncrementX], initial=State(0, 0), splits=0, index=1, publication before successful confirmation
+REJECT AckOnPrepare: [IncrementX], initial=State(0, 0), splits=0, index=0, ACK without published durable decision
+REJECT RecoverTorn: [IncrementX], initial=State(0, 0), splits=0, index=0, recovered state is not the complete-record prefix
+REJECT ExposeHalfTransaction: [MoveXToY], initial=State(1, 0), splits=0, index=0, atomic public read differs from serial state
+REJECT same-connection pre-sent INCR x, INCR x: A=MISCONF+EOF success_ACKs=0, reference_reopen_x=1 shared_reopen_x=2
+ALLOW two independently attempted sessions after true sync then EIO: success_ACKs=0, ambiguous_attempts=2, reopen=(1,1)
+REJECT early TTL read: private_tick=1 deadline=2 earliest_B_tick=2, proposed_live=true serial_live=false
+WIRE complete frames then FIN: ordinary_error, success(1); observed reset before admission: no attempt; reset after submission/no ACK: reopen x in {0,1}, after confirmed sync: 1
+PANIC actual unwind: before submission external_effects=1 records=0; after sync/publication before ACK reopen_x=1; process abort uses crash cut
+ORDER witnesses: preadmitted=1 ACK_gated=0
+REJECT unconditional early callback: A_fence_success=false, required_effects=0, actual_effects=1
