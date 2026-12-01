@@ -1,8 +1,8 @@
 [
   {
-    "run": 46664127439,
-    "artifact": 15494889672,
-    "sha256": "a735344aaa06683eb93d1cfbfabdd67d08d24c46d47d849ac7c49aaa24556819",
-    "destination": "host-lifecycle"
+    "run": 46656984976,
+    "artifact": 15499726313,
+    "sha256": "76df66fe83982de70793c80801e5e23e7139f8e2afeed1ce8daf375d82b509cf",
+    "destination": "host-hour"
   }
 ]
