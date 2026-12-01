@@ -22,6 +22,10 @@ jobs:
           R=research/51-service-acceptance
           python3 "$R/archive.py"
           if [ -f "$R/results/host-resource/resource.jsonl" ]; then python3 "$R/check_resource.py" "$R/results/host-resource/resource.jsonl"; fi
+          if [ -f "$R/results/host-hour/hour/contract.json" ]; then
+            node "$R/hour-audit.mjs" "$R/results/host-hour" "$RUNNER_TEMP/hour-audit.json"
+            cp "$RUNNER_TEMP/hour-audit.json" "$R/results/host-hour/HOUR-AUDIT.json"
+          fi
           git add -- "$R/results/"
           if git diff --cached --quiet; then exit 0; fi
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'research(#51): retain original checksummed measurement receipts'
