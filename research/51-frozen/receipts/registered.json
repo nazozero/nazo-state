@@ -1,0 +1,241 @@
+{
+  "candidate": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+  "tree": "fe2861e3d4b7f3bc3c40deecf1aa9a2a5d17338b",
+  "draft_pr": 76,
+  "inputs": {
+    "docs/convergence/source-manifest.json": "8235451b8ba0bfc04b41f104421c16cefb4a236e0ec1db62c23ee90f6b078d99",
+    "Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "acceptance/Cargo.lock": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7",
+    "docs/convergence/INTEGRATION.md": "d1be1bb11e64c475e45aada41dc80960f916799fc32358ae14bb85a53d5c2a32",
+    "docs/convergence/HANDOFF.md": "865ff40bd0e00b47887f9941d5d0825befaf622f2785bcc6f7b28284e76f1dcc",
+    "acceptance/criteria.json": "b9ea5753e379a60e2a4f6dda4a394ef6c25b1f68d4139cf9a0de58ddd827dc32"
+  },
+  "local_compiler": {
+    "path": "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0"
+  },
+  "local_server_elf": "0fbfb64d49ff960214e28e863bb10d13472a161302a5a0a44e726d2b0b53f675",
+  "native_acceptance": {
+    "acceptance-closed": {
+      "path": "/dev/shm/u51-stock-target/release/acceptance-closed",
+      "sha256": "4746b50c86cf01d37e0e0ec7d299686d8c3eae49cab5689f6175171921a4a377"
+    },
+    "acceptance-open": {
+      "path": "/dev/shm/u51-stock-target/release/acceptance-open",
+      "sha256": "170d3a474cfa470fa4a4c6f69edeb984a759445a295086991c49339ad5dff1e7"
+    },
+    "acceptance-observer": {
+      "path": "/dev/shm/u51-stock-target/release/acceptance-observer",
+      "sha256": "ae3c0fa6b93071c3db3a379f9f910011aca01798765bd3193691921e85af9c9a"
+    },
+    "acceptance-crash": {
+      "path": "/dev/shm/u51-stock-target/release/acceptance-crash",
+      "sha256": "70c390cf625f0d7e9467bb2f1d72986d35c7d3ed95a114a7a6d66c86e423df14"
+    }
+  },
+  "kevy7": {
+    "crate_sha256": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4",
+    "source_files": 182,
+    "source_map_sha256": "8c601a9efaf79b15e8c24b8a5b841fe495f91409433378d76bffe989cbe136c1"
+  },
+  "references": {
+    "redis": {
+      "repository": "https://github.com/redis/redis",
+      "commit": "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2",
+      "source_tree": "be27259ef075808cd67dc84f89ef1cc4f6f85019",
+      "argv": [
+        "make",
+        "-j4",
+        "BUILD_TLS=no"
+      ],
+      "binary_sha256": "8b37c833d42eae10d024dc9e11a55c07010fa47a56a05ae7b32bead94b777d98",
+      "version": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=6c8cf4634cba68e0"
+    },
+    "valkey": {
+      "repository": "https://github.com/valkey-io/valkey",
+      "commit": "d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef",
+      "source_tree": "8c2c66205ac30e6ae7beb012276d1a4c89b6a0fc",
+      "argv": [
+        "make",
+        "-j4",
+        "BUILD_TLS=no"
+      ],
+      "binary_sha256": "e437c4d4acbf7923b3d2b8eb724c127e7c87d8609fd67cfccec564a985f10dc7",
+      "version": "Valkey server v=9.2.1 sha=d1a55172:0 malloc=jemalloc-5.3.0 bits=64 build=4f9c8499cb7cb84f"
+    }
+  },
+  "panels": [
+    {
+      "name": "core.json",
+      "uncompressed_sha256": "a00021418ad66d3ea9eaab9473ce0a4effa651eabdb3a983bf41041f894c982d",
+      "rows": 640,
+      "status_at_registration": "scheduled",
+      "scheduled_measurement_s": 3200
+    },
+    {
+      "name": "durable-volume.json",
+      "uncompressed_sha256": "a5173b7f43aaaa5bf83cad80892714073617b74f8e5356ff4f7ee24bdf8a7aae",
+      "rows": 160,
+      "status_at_registration": "scheduled",
+      "scheduled_measurement_s": 7600
+    },
+    {
+      "name": "durable.json",
+      "uncompressed_sha256": "31556af05e867a652a0a9587eb9d1d01fe6c27d455c1cf9ffa8137b73554295f",
+      "rows": 160,
+      "status_at_registration": "superseded before measurement (disk capacity preflight)",
+      "scheduled_measurement_s": 7600
+    },
+    {
+      "name": "observer.json",
+      "uncompressed_sha256": "48cc2d08fc50d237a9486a851d290346cab3636fff0dae115b17debc395ed570",
+      "rows": 4,
+      "status_at_registration": "scheduled",
+      "scheduled_measurement_s": 20
+    },
+    {
+      "name": "open.json",
+      "uncompressed_sha256": "85c95635dd5b146113cf69988b633f3ace19a55afb951a729962e8a92f8b62e6",
+      "rows": 150,
+      "status_at_registration": "scheduled",
+      "scheduled_measurement_s": 1500
+    },
+    {
+      "name": "pipeline.json",
+      "uncompressed_sha256": "fd2ff865163cc1ab4fc76e276f18471168c87ef333c5def2e9f8a7d22ee7cc03",
+      "rows": 120,
+      "status_at_registration": "scheduled",
+      "scheduled_measurement_s": 600
+    },
+    {
+      "name": "size.json",
+      "uncompressed_sha256": "ab3ca24287dc5d84b71298ed30425f957cee6088982b8271776ec3f15978585a",
+      "rows": 120,
+      "status_at_registration": "scheduled",
+      "scheduled_measurement_s": 600
+    },
+    {
+      "name": "tuning.json",
+      "uncompressed_sha256": "5f2513129d3f6e7ec84c513652fdd5953e07a489455151685c2831a931ae2fac",
+      "rows": 80,
+      "status_at_registration": "scheduled",
+      "scheduled_measurement_s": 400
+    }
+  ],
+  "ack_crash": {
+    "run": 46689672965,
+    "artifact_id": 15510228357,
+    "archive_sha256": "cfb2edf561adc11d5105ed1139da06771d14e5c490c2ad1fd602710c5eca9ed6",
+    "filesystem": "{\n   \"filesystems\": [\n      {\n         \"target\": \"/\",\n         \"source\": \"/dev/nvme0n1p1\",\n         \"fstype\": \"ext4\",\n         \"options\": \"rw,relatime,discard,journal_async_commit,nobarrier,errors=remount-ro,commit=30,data=writeback\"\n      }\n   ]\n}\n",
+    "cases": [
+      {
+        "engine": "nazo",
+        "requested_cut": 17,
+        "acknowledged_count": 17,
+        "verified": true,
+        "unacknowledged_values_recovered": [
+          17
+        ]
+      },
+      {
+        "engine": "nazo",
+        "requested_cut": 257,
+        "acknowledged_count": 257,
+        "verified": true,
+        "unacknowledged_values_recovered": [
+          1
+        ]
+      },
+      {
+        "engine": "nazo",
+        "requested_cut": 4097,
+        "acknowledged_count": 4097,
+        "verified": true,
+        "unacknowledged_values_recovered": [
+          1
+        ]
+      },
+      {
+        "engine": "kevy",
+        "requested_cut": 17,
+        "acknowledged_count": 17,
+        "verified": true,
+        "unacknowledged_values_recovered": [
+          17
+        ]
+      },
+      {
+        "engine": "kevy",
+        "requested_cut": 257,
+        "acknowledged_count": 257,
+        "verified": true,
+        "unacknowledged_values_recovered": [
+          1
+        ]
+      },
+      {
+        "engine": "kevy",
+        "requested_cut": 4097,
+        "acknowledged_count": 4097,
+        "verified": true,
+        "unacknowledged_values_recovered": [
+          1
+        ]
+      },
+      {
+        "engine": "redis",
+        "requested_cut": 17,
+        "acknowledged_count": 17,
+        "verified": true,
+        "unacknowledged_values_recovered": [
+          17
+        ]
+      },
+      {
+        "engine": "redis",
+        "requested_cut": 257,
+        "acknowledged_count": 257,
+        "verified": true,
+        "unacknowledged_values_recovered": [
+          1
+        ]
+      },
+      {
+        "engine": "redis",
+        "requested_cut": 4097,
+        "acknowledged_count": 4097,
+        "verified": true,
+        "unacknowledged_values_recovered": [
+          1
+        ]
+      },
+      {
+        "engine": "valkey",
+        "requested_cut": 17,
+        "acknowledged_count": 17,
+        "verified": true,
+        "unacknowledged_values_recovered": [
+          17
+        ]
+      },
+      {
+        "engine": "valkey",
+        "requested_cut": 257,
+        "acknowledged_count": 257,
+        "verified": true,
+        "unacknowledged_values_recovered": [
+          1
+        ]
+      },
+      {
+        "engine": "valkey",
+        "requested_cut": 4097,
+        "acknowledged_count": 4097,
+        "verified": true,
+        "unacknowledged_values_recovered": [
+          1
+        ]
+      }
+    ]
+  }
+}
