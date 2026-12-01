@@ -42,6 +42,8 @@ def main():
         data = {"schema": "nazo-final-source-v1",
                 "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
                 "upstream_main": "306d40af3cbf2fa591ddc7735064078ce2000903",
+                "native_base": "af3f425c13d345e168eddb91dec60ee53baee237",
+                "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
                 "inherited_f9": "0315067ab2db031e88f5e73a81ff8d7a663ae543",
                 "files": actual}
         DEFAULT.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")

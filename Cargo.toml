@@ -11,6 +11,7 @@ publish = false
 [features]
 default = []
 persistence = ["dep:crc32fast", "dep:serde", "dep:postcard"]
+fixed-clock = ["persistence"]
 
 [dependencies]
 hashbrown = { version = "0.17.2", default-features = false, features = ["inline-more"] }
@@ -25,4 +26,6 @@ lto = "thin"
 codegen-units = 1
 
 [workspace]
-members = ["."]
+resolver = "3"
+members = [".", "crates/nazo-state-server"]
+default-members = ["."]
