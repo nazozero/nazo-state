@@ -118,29 +118,28 @@ for path in sorted(args.plan_dir.glob('*.json.gz')):
     coverage[plan_name]={'suite':suite,'plan_sha256':intended,'counts':dict(counts)}
 summaries=defaultdict(list)
 for (cell,rep,seed),arms in groups.items():
-    if 'nazo' not in arms:continue
-    for ref in ('kevy','redis','valkey'):
-        if ref not in arms:continue
-        for metric,x in arms['nazo'].items():
+    for numerator,ref in [('nazo','kevy'),('redis','valkey')]:
+        if numerator not in arms or ref not in arms:continue
+        for metric,x in arms[numerator].items():
             y=arms[ref].get(metric)
             if y is None or not y:continue
             ratio=x/y
             reg=(metric=='throughput' and ratio<.95 or (metric in ('cpu','rss','pss') or metric.startswith(('rss_at_','pss_at_'))) and ratio>1.05 or metric.endswith(('p95','p99','p999')) and ratio>1.10)
-            all_pairs.append([*cell,ref,rep,seed,metric,ratio,reg])
-            summaries[(cell,ref,metric)].append((rep,ratio,reg))
+            all_pairs.append([*cell,numerator,ref,rep,seed,metric,ratio,reg])
+            summaries[(cell,numerator,ref,metric)].append((rep,ratio,reg))
 root=args.output_dir;root.mkdir(parents=True,exist_ok=True)
 def write_csv(name,header,rows):
     with (root/name).open('w') as f:
         w=csv.writer(f,lineterminator='\n');w.writerow(header);w.writerows(rows)
-write_csv('pairs.csv',['plan']+dims+['reference','rep','seed','metric','candidate_over_reference','crossed_review_line'],all_pairs)
+write_csv('pairs.csv',['plan']+dims+['numerator','denominator','rep','seed','metric','ratio','crossed_review_line'],all_pairs)
 write_csv('role-qualification.csv',['plan','id','population','sample_count','meets_count_for_p999','frozen_verifier_notes'],qualifications)
 write_csv('input-hashes.csv',['plan','id','receipt_sha256','stdout_sha256'],fingerprints)
 formal=[];partial=0
-for (cell,ref,metric),obs in sorted(summaries.items()):
+for (cell,numerator,ref,metric),obs in sorted(summaries.items()):
     if len({r[0] for r in obs})<5:partial+=1;continue
     ordered=sorted(obs)
-    formal.append([*cell,ref,metric,len(obs),statistics.median(r[1] for r in obs),min(r[1] for r in obs),max(r[1] for r in obs),sum(r[2] for r in obs)])
-write_csv('five-pair-metrics.csv',['plan']+dims+['reference','metric','pairs','median','min','max','adverse_repeats_over_review_line'],formal)
+    formal.append([*cell,numerator,ref,metric,len(obs),statistics.median(r[1] for r in obs),min(r[1] for r in obs),max(r[1] for r in obs),sum(r[2] for r in obs)])
+write_csv('five-pair-metrics.csv',['plan']+dims+['numerator','denominator','metric','pairs','median','min','max','adverse_repeats_over_review_line'],formal)
 out={'coverage':coverage,'raw_receipts_hashed':len(fingerprints),'partial_metric_comparisons':partial,'five_pair_metrics':len(formal),
      'role_sample_count_qualification_rows':dict(popcounts),'exceptions':exceptions,
      'semantic_scope':'Only stock Nazo/Kevy are same deployment embedded calls. Redis/Valkey stock rows use TCP, and neither timing pass nor transport can be substituted for frozen network comparisons. Observer is separate.'}

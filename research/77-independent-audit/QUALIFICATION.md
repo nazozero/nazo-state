@@ -28,4 +28,4 @@
 
 ## 未实现能力和运维条件
 
-当前服务未实现 MGET/MSET、多键 DEL、SCAN、高级数据类型、Pub/Sub、脚本、网络事务、RESP3、RDB/AOF 导入导出、周期或异步持久确认、远程 checkpoint、全局数据集 maxmemory/淘汰、ACL/AUTH、TLS、复制、故障转移及集群。原生事务不能替网络客户端提供 MULTI/WATCH。单线程内联 reactor 的 250 µs 检查在命令之间，长时间的同步写或 sweep 可使其余连接和维护计时器一起等待。每连接上限不限制数据集或内核缓冲。绝对期限在一次运行中按固定映射执行，重启重新采墙钟；墙钟倒退可能让未由 checkpoint 退役的旧 Put 再次可见。[冻结能力清单](https://github.com/nazozero/nazo-state/blob/ce9613752e4dcde5eaca050302e612e53300a7e2/docs/convergence/INTEGRATION.md)
+当前服务未实现 MGET/MSET、多键 DEL、SCAN、高级数据类型、Pub/Sub、脚本、网络事务、RESP3、RDB/AOF 导入导出、周期或异步持久确认、远程 checkpoint、全局数据集 maxmemory/淘汰、ACL/AUTH、TLS、复制、故障转移及集群。原生事务不能替网络客户端提供 MULTI/WATCH。单线程内联 reactor 的 250 µs 检查在命令之间，长时间的同步写或 sweep 可使其余连接和维护计时器一起等待。每连接上限不限制数据集或内核缓冲。绝对期限在一次运行中按固定映射执行，重启重新采墙钟；对新进程将墙钟后移一小时，已 sweep 且驻留为零的旧 Put 在原生和 TCP GET 中再次可见；成功 checkpoint 对照持续缺失。[四组实测](durability/rollback/REPORT.md)。[冻结能力清单](https://github.com/nazozero/nazo-state/blob/ce9613752e4dcde5eaca050302e612e53300a7e2/docs/convergence/INTEGRATION.md)

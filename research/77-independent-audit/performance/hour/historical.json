@@ -57,6 +57,20 @@
       "load_process": 35.740208333333335
     },
     "full_lifecycle_total_us_per_completed_op": 47.11301800920138,
+    "lifecycle_cpu_snapshot_crosscheck": {
+      "orchestrator": {
+        "observed_seconds_inside_lifecycle": 1.7,
+        "reported_full_lifecycle_seconds": 1.714593325
+      },
+      "server": {
+        "observed_seconds_inside_lifecycle": 1635.96,
+        "reported_full_lifecycle_seconds": 1635.9699999999993
+      },
+      "load": {
+        "observed_seconds_inside_lifecycle": 5060.72,
+        "reported_full_lifecycle_seconds": 5146.59
+      }
+    },
     "sample_minutes": 60,
     "interval_baseline_to_drained_seconds": 3601.030842386,
     "pss": {

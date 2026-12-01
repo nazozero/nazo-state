@@ -1,0 +1,46 @@
+{
+  "probe_sha256": "d20c91e72e8b34abd48cc3d44c6476c9cf912bece1f8e9dc075c4779884c1214",
+  "shim_sha256": "675b668a7912725da618f5c74c03fed2270fe40c9cad2967b0214b0e1047c51d",
+  "rows": [
+    {
+      "seed": "seed",
+      "pre_close": "swept=1 resident=0 deadline_ns=1796144648727387098",
+      "wall_offset_seconds": 0,
+      "child": "visible=false resident=0 effective_wall_s=1796144648",
+      "wire_get_present": false,
+      "wire_pttl_ms": -2,
+      "service_sha256": "2d3f644281d7459d0b7030b0cb8fb54a7c8324e1a7176865ebb27b65e3acb49f",
+      "wal_sha256": "7907feeb48f22be29918ded0b9c90c4c45042bf68893afc18827b2263833122c"
+    },
+    {
+      "seed": "seed",
+      "pre_close": "swept=1 resident=0 deadline_ns=1796144648727387098",
+      "wall_offset_seconds": -3600,
+      "child": "visible=true resident=1 effective_wall_s=1796141048",
+      "wire_get_present": true,
+      "wire_pttl_ms": 3599903,
+      "service_sha256": "2d3f644281d7459d0b7030b0cb8fb54a7c8324e1a7176865ebb27b65e3acb49f",
+      "wal_sha256": "7907feeb48f22be29918ded0b9c90c4c45042bf68893afc18827b2263833122c"
+    },
+    {
+      "seed": "seed-checkpoint",
+      "pre_close": "swept=1 resident=0 deadline_ns=1796144648994608959",
+      "wall_offset_seconds": 0,
+      "child": "visible=false resident=0 effective_wall_s=1796144649",
+      "wire_get_present": false,
+      "wire_pttl_ms": -2,
+      "service_sha256": "2d3f644281d7459d0b7030b0cb8fb54a7c8324e1a7176865ebb27b65e3acb49f",
+      "wal_sha256": "f2d9d5254d5d005b447db3196c9ee7158d6fda4c36a986c68651549c8c37ec18"
+    },
+    {
+      "seed": "seed-checkpoint",
+      "pre_close": "swept=1 resident=0 deadline_ns=1796144648994608959",
+      "wall_offset_seconds": -3600,
+      "child": "visible=false resident=0 effective_wall_s=1796141049",
+      "wire_get_present": false,
+      "wire_pttl_ms": -2,
+      "service_sha256": "2d3f644281d7459d0b7030b0cb8fb54a7c8324e1a7176865ebb27b65e3acb49f",
+      "wal_sha256": "f2d9d5254d5d005b447db3196c9ee7158d6fda4c36a986c68651549c8c37ec18"
+    }
+  ]
+}
