@@ -1,0 +1,3 @@
+"all-puts": live_keys=1 value=2 checkpoint_key=65
+"winner-only": live_keys=1 value=2 checkpoint_key=97
+two legal same-schema reopens, identical 60 bytes, live_keys=2,1

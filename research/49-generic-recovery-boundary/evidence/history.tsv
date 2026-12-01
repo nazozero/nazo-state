@@ -1,0 +1,13 @@
+case	open_and_first_reads	native_trace_through_close	input_bytes	post_open_bytes
+old_error	serde	try7	58	58
+winner_only_control	ok(0=9.1)	try9 new9.1 drop9.1	33	33
+genuine_equal_frames	ok(0=7.2)	try7 new7.1 try7 new7.2 drop7.1 drop7.2	58	58
+identical_winner_control	ok(0=7.1)	try7 new7.1 drop7.1	33	33
+prior_error_before_later_crc	serde	try7	58	58
+accept_prior_then_later_crc	crc	try7 new7.1 drop7.1	58	58
+current_crc_before_decode	crc		58	58
+overwritten_tx_member_error	serde	try3 new3.1 try4 new4.1 try5 drop4.1 drop3.1	87	87
+overwritten_tx_member_panic	panic5	try3 new3.1 try4 new4.1 try5 drop4.1 drop3.1	87	87
+torn_tx_no_partial_member	ok(0=3.1)	try3 new3.1 drop3.1	61	33
+expired_put_error	serde	try8	43	43
+expired_put_construct_drop	ok()	try8 new8.1 drop8.1	43	43

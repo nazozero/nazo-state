@@ -1,0 +1,4 @@
+two genuine production transactions: 569 bytes identical to archived new.wal
+old: first native read=1729, value decode attempts=129, sentinel attempts=1
+new: InvalidData before first native read, value decode attempts=129, sentinel attempts=2
+genuine: InvalidData before first native read, value decode attempts=129, sentinel attempts=2

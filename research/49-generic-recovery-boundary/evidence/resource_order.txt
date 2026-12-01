@@ -1,0 +1,2 @@
+4/4 coherent checkpoint cuts opened: A absent, B present, resource released
+2/2 mixed opens rejected: each Put appears once, partial vector released its resource, WAL preserved

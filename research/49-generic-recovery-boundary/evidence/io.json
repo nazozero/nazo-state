@@ -1,0 +1,42 @@
+{
+  "compact_open": {
+    "bytes": {
+      "reopen.compact/state.wal.read": 303006
+    },
+    "calls": {
+      "reopen...fsync": 1,
+      "reopen.compact.fsync": 1,
+      "reopen.compact/state.wal.fsync": 1,
+      "reopen.compact/state.wal.read": 2
+    }
+  },
+  "history_open": {
+    "bytes": {
+      "reopen.history/state.wal.read": 923272
+    },
+    "calls": {
+      "reopen...fsync": 1,
+      "reopen.history.fsync": 1,
+      "reopen.history/state.wal.fsync": 1,
+      "reopen.history/state.wal.read": 113
+    }
+  },
+  "seed": {
+    "bytes": {
+      "before_checkpoint.compact/state.wal.write": 923272,
+      "checkpoint_file.compact/checkpoint.tmp.write": 303006,
+      "fixture_copy.copy_file_range": 923272
+    },
+    "calls": {
+      "before_checkpoint...fsync": 1,
+      "before_checkpoint.compact.fsync": 1,
+      "before_checkpoint.compact/state.wal.fdatasync": 768,
+      "before_checkpoint.compact/state.wal.fsync": 1,
+      "before_checkpoint.compact/state.wal.write": 1537,
+      "checkpoint_file.compact/checkpoint.tmp.fsync": 1,
+      "checkpoint_file.compact/checkpoint.tmp.write": 3,
+      "checkpoint_rename": 1,
+      "checkpoint_rename.compact.fsync": 1
+    }
+  }
+}
