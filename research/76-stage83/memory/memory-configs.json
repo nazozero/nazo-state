@@ -1,0 +1,40 @@
+{
+  "candidate": {
+    "bind": "127.0.0.1",
+    "config_source": "pinned source and exact launch argv",
+    "connections": 128,
+    "exe": "/workspace/nazo-stage83-memory/build-new/release/nazo-state-server",
+    "io_threads": 1,
+    "mode": "Memory",
+    "shards": 64
+  },
+  "legacy": {
+    "bind": "127.0.0.1",
+    "config_source": "pinned source and exact launch argv",
+    "connections": 128,
+    "exe": "/workspace/nazo-stage83-memory/build-old/release/nazo-service-research",
+    "io_threads": 1,
+    "mode": "Memory",
+    "shards": 64
+  },
+  "valkey": {
+    "appendfsync": "always",
+    "appendonly": "no",
+    "auto-aof-rewrite-percentage": "0",
+    "hz": "10",
+    "io-threads": "1",
+    "maxmemory": "0",
+    "maxmemory-policy": "noeviction",
+    "no-appendfsync-on-rewrite": "no"
+  },
+  "redis": {
+    "appendfsync": "always",
+    "appendonly": "no",
+    "auto-aof-rewrite-percentage": "0",
+    "hz": "10",
+    "io-threads": "1",
+    "maxmemory": "0",
+    "maxmemory-policy": "noeviction",
+    "no-appendfsync-on-rewrite": "no"
+  }
+}

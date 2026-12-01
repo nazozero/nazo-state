@@ -1,0 +1,45 @@
+{
+  "schema": "c-stage83-freeze-v1",
+  "candidate": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+  "tree": "fe2861e3d4b7f3bc3c40deecf1aa9a2a5d17338b",
+  "draft": "https://github.com/nazozero/nazo-state/pull/76",
+  "base_native": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "base_service": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
+  "source_manifest": {
+    "files": 130,
+    "sha256": "8235451b8ba0bfc04b41f104421c16cefb4a236e0ec1db62c23ee90f6b078d99",
+    "verified": true
+  },
+  "locks": {
+    "root": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "acceptance": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7"
+  },
+  "criteria": "b9ea5753e379a60e2a4f6dda4a394ef6c25b1f68d4139cf9a0de58ddd827dc32",
+  "ci": {
+    "integration_branch": "https://github.com/nazozero/nazo-state/actions/runs/46682778644",
+    "pr": "https://github.com/nazozero/nazo-state/actions/runs/46682862218",
+    "conclusion": "success"
+  },
+  "other_independent_checkpoints": {
+    "u": "cf744dcf514630f6d3223ce84a2a931a357143cd",
+    "v": "43ab6b5fb549203276da8fa051780f8274ca4fb0",
+    "production_inputs": "same frozen candidate"
+  },
+  "toolchain": "Rust 1.100.0, Edition 2024",
+  "competitors": {
+    "kevy": {
+      "version": "7.0.0",
+      "commit": "e756b61f68c90f889757914eed4ebe608e1ea0dd",
+      "crate": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4"
+    },
+    "redis": {
+      "version": "8.12.0",
+      "commit": "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2"
+    },
+    "valkey": {
+      "version": "9.2.1",
+      "commit": "d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef"
+    }
+  },
+  "local_code_changes": "none in frozen candidate or historical baselines"
+}

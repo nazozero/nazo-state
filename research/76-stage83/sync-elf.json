@@ -1,0 +1,85 @@
+{
+  "arch": "x86_64",
+  "kernel": "5.4.241-1-tlinux4-0025.17",
+  "cpus": [
+    253,
+    254,
+    255,
+    256,
+    257,
+    258,
+    259,
+    260
+  ],
+  "quota_us": "800000",
+  "period_us": "100000",
+  "topology": {
+    "253": {
+      "physical_package_id": "0",
+      "core_id": "126",
+      "thread_siblings_list": "252-253"
+    },
+    "254": {
+      "physical_package_id": "0",
+      "core_id": "127",
+      "thread_siblings_list": "254-255"
+    },
+    "255": {
+      "physical_package_id": "0",
+      "core_id": "127",
+      "thread_siblings_list": "254-255"
+    },
+    "256": {
+      "physical_package_id": "0",
+      "core_id": "128",
+      "thread_siblings_list": "256-257"
+    },
+    "257": {
+      "physical_package_id": "0",
+      "core_id": "128",
+      "thread_siblings_list": "256-257"
+    },
+    "258": {
+      "physical_package_id": "0",
+      "core_id": "129",
+      "thread_siblings_list": "258-259"
+    },
+    "259": {
+      "physical_package_id": "0",
+      "core_id": "129",
+      "thread_siblings_list": "258-259"
+    },
+    "260": {
+      "physical_package_id": "0",
+      "core_id": "130",
+      "thread_siblings_list": "260-261"
+    }
+  },
+  "host_exclusivity": "unknown",
+  "executables": {
+    "candidate": {
+      "path": "repo/target/release/nazo-state-server",
+      "bytes": 4179088,
+      "elf_sha256": "4d7ccdc994dc9f651e8955d76fa62cd1082b8687295493f1fa2d06c66df128de",
+      "executable_loads": [
+        {
+          "va": 128384,
+          "bytes": 424416,
+          "sha256": "9131e5d88f6da47b378f20ac2825eb5b1c07cb1824d007a94b8cd4910ee07f57"
+        }
+      ]
+    },
+    "baseline": {
+      "path": "base/research/75-service/target/release/nazo-service-research",
+      "bytes": 1763888,
+      "elf_sha256": "072abd25bfd43a897f0af10a191fff66b69a5fb9138c9e1e993667da1d07c5ff",
+      "executable_loads": [
+        {
+          "va": 170192,
+          "bytes": 1360416,
+          "sha256": "78487efbd022c7c74cdfdb90398852666e1a0191a3967c015617041449167cb9"
+        }
+      ]
+    }
+  }
+}

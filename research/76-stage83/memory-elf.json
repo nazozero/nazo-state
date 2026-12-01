@@ -1,0 +1,97 @@
+{
+  "arch": "x86_64",
+  "kernel": "5.4.241-1-tlinux4-0025.17",
+  "cpus": [
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102
+  ],
+  "quota_us": "800000",
+  "period_us": "100000",
+  "topology": {
+    "95": {
+      "physical_package_id": "0",
+      "core_id": "47",
+      "thread_siblings_list": "94-95"
+    },
+    "96": {
+      "physical_package_id": "0",
+      "core_id": "48",
+      "thread_siblings_list": "96-97"
+    },
+    "97": {
+      "physical_package_id": "0",
+      "core_id": "48",
+      "thread_siblings_list": "96-97"
+    },
+    "98": {
+      "physical_package_id": "0",
+      "core_id": "49",
+      "thread_siblings_list": "98-99"
+    },
+    "99": {
+      "physical_package_id": "0",
+      "core_id": "49",
+      "thread_siblings_list": "98-99"
+    },
+    "100": {
+      "physical_package_id": "0",
+      "core_id": "50",
+      "thread_siblings_list": "100-101"
+    },
+    "101": {
+      "physical_package_id": "0",
+      "core_id": "50",
+      "thread_siblings_list": "100-101"
+    },
+    "102": {
+      "physical_package_id": "0",
+      "core_id": "51",
+      "thread_siblings_list": "102-103"
+    }
+  },
+  "host_exclusivity": "unknown",
+  "executables": {
+    "candidate": {
+      "path": "build-new/release/nazo-state-server",
+      "bytes": 4178808,
+      "elf_sha256": "c3f461db784facac3cbc1a5ade138e985349cd8f384ab8c57c5b1dece5786c34",
+      "executable_loads": [
+        {
+          "va": 128320,
+          "bytes": 424416,
+          "sha256": "c8f3d8b74877c783de9685cf331636ec7d8c66c4a77cee6bfe5325a3458fd35c"
+        }
+      ]
+    },
+    "baseline": {
+      "path": "build-old/release/nazo-service-research",
+      "bytes": 1763832,
+      "elf_sha256": "3f2380a46c1315fa329e99d569f7509a27463073f4ce99f354ec3674afa08cc9",
+      "executable_loads": [
+        {
+          "va": 170144,
+          "bytes": 1360416,
+          "sha256": "864e1fa218228019878dff13511ffdfaabb4e94a31457c23e79350c62cc4189c"
+        }
+      ]
+    },
+    "harness": {
+      "path": "build-harness/release/acceptance-closed",
+      "bytes": 32283368,
+      "elf_sha256": "56c501271e2a5f58976746261a83732dc16660e11f390e4c3f70ced4fbfec564",
+      "executable_loads": [
+        {
+          "va": 414416,
+          "bytes": 1747152,
+          "sha256": "98c6aa8113356ddb9dc56e54743e228d6af001ad588dc7c41ad7fb6c7d146777"
+        }
+      ]
+    }
+  }
+}

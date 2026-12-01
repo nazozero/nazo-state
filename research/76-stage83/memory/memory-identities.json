@@ -1,0 +1,63 @@
+{
+  "candidate": {
+    "head": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+    "tree": "fe2861e3d4b7f3bc3c40deecf1aa9a2a5d17338b",
+    "status": "",
+    "elf_sha256": "c3f461db784facac3cbc1a5ade138e985349cd8f384ab8c57c5b1dece5786c34",
+    "lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "elf_bytes": 4178808
+  },
+  "legacy": {
+    "head": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
+    "tree": "1011f71d3300c9307db2fc0ab66b858f6f6ebc7e",
+    "status": "",
+    "elf_sha256": "3f2380a46c1315fa329e99d569f7509a27463073f4ce99f354ec3674afa08cc9",
+    "lock_sha256": "c7e7de7646b15436b0fa4510b28eb9576de0be35e580add69d578b9f18609fa4",
+    "elf_bytes": 1763832
+  },
+  "source_manifest_sha256": "8235451b8ba0bfc04b41f104421c16cefb4a236e0ec1db62c23ee90f6b078d99",
+  "harness_elf_sha256": "56c501271e2a5f58976746261a83732dc16660e11f390e4c3f70ced4fbfec564",
+  "harness_lock_sha256": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7",
+  "reference_build_receipt_sha256": "0aa2977be6edd5c71b3c0f96d78ff57044c2c0bb8feb003fc697f5005980914b",
+  "reference_build_receipt_path": "/workspace/nazo-stage83-memory/refs-good/reference-build.json",
+  "reference_servers": {
+    "redis": {
+      "repository": "https://github.com/redis/redis",
+      "commit": "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2",
+      "source_tree": "be27259ef075808cd67dc84f89ef1cc4f6f85019",
+      "argv": [
+        "make",
+        "-j4",
+        "BUILD_TLS=no"
+      ],
+      "cc_version": "cc (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "binary": "/workspace/nazo-stage83-memory/refs-good/redis-source/src/redis-server",
+      "binary_sha256": "656ba442c9bab930a8bd0e83f068981394efb6de8d15a18365f6a03bebf6b36a",
+      "version": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=eeb00e87025de6eb",
+      "tracked_entries": 1961,
+      "tracked_sorted_json_sha256": "724bc96383b71b465797c2cbd9e6ba4568011d8ccf38e01daf0e1e3c49792563"
+    },
+    "valkey": {
+      "repository": "https://github.com/valkey-io/valkey",
+      "commit": "d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef",
+      "source_tree": "8c2c66205ac30e6ae7beb012276d1a4c89b6a0fc",
+      "argv": [
+        "make",
+        "-j4",
+        "BUILD_TLS=no"
+      ],
+      "cc_version": "cc (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "binary": "/workspace/nazo-stage83-memory/refs-good/valkey-source/src/valkey-server",
+      "binary_sha256": "171634a6efe3d4902db2fa758e9783d38222437425c69bf716c812f3e2adff4c",
+      "version": "Valkey server v=9.2.1 sha=d1a55172:0 malloc=jemalloc-5.3.0 bits=64 build=17894444231e5cf6",
+      "tracked_entries": 2061,
+      "tracked_sorted_json_sha256": "abbdb56834d1dc6968f742beb9b8503838c17f8e0ea4c905d174384bd388df6d"
+    }
+  },
+  "earlier_failed_capture": {
+    "plan_sha256": "028e110c5584358025ded29cabfd50d6fec5e19b13ee3fbbff626afebdf5e418",
+    "raw_stdout_sha256": "95d811ae643ebae2c8b0e06b107d547e8115fde3f26b524cf12de336c6450818",
+    "raw_file": "/workspace/nazo-stage83-memory/campaign/raw/get64-r1-throughput-candidate.json",
+    "reason": "runner referenced stale result variable after one candidate process; no accepted row; replacement plan changed metadata capture only"
+  }
+}

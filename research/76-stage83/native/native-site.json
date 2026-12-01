@@ -1,0 +1,115 @@
+{
+  "schema": "stage83-native-site-v1",
+  "uname": [
+    "Linux",
+    "dea6bf4bc69c",
+    "5.4.241-1-tlinux4-0025.17",
+    "#1 SMP Sat Oct 31 13:04:51 CST 2026",
+    "x86_64"
+  ],
+  "cpu_model": "AMD EPYC 9K65 192-Core Processor",
+  "cpu_allowlist": [
+    182,
+    184,
+    186,
+    188,
+    183
+  ],
+  "affinity": [
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188,
+    189
+  ],
+  "topology": {
+    "182": {
+      "topology/core_id": "91\n",
+      "topology/physical_package_id": "0\n",
+      "topology/thread_siblings_list": "182-183\n",
+      "cpufreq/scaling_governor": {
+        "unavailable": "[Errno 2] No such file or directory: '/sys/devices/system/cpu/cpu182/cpufreq/scaling_governor'"
+      }
+    },
+    "183": {
+      "topology/core_id": "91\n",
+      "topology/physical_package_id": "0\n",
+      "topology/thread_siblings_list": "182-183\n",
+      "cpufreq/scaling_governor": {
+        "unavailable": "[Errno 2] No such file or directory: '/sys/devices/system/cpu/cpu183/cpufreq/scaling_governor'"
+      }
+    },
+    "184": {
+      "topology/core_id": "92\n",
+      "topology/physical_package_id": "0\n",
+      "topology/thread_siblings_list": "184-185\n",
+      "cpufreq/scaling_governor": {
+        "unavailable": "[Errno 2] No such file or directory: '/sys/devices/system/cpu/cpu184/cpufreq/scaling_governor'"
+      }
+    },
+    "185": {
+      "topology/core_id": "92\n",
+      "topology/physical_package_id": "0\n",
+      "topology/thread_siblings_list": "184-185\n",
+      "cpufreq/scaling_governor": {
+        "unavailable": "[Errno 2] No such file or directory: '/sys/devices/system/cpu/cpu185/cpufreq/scaling_governor'"
+      }
+    },
+    "186": {
+      "topology/core_id": "93\n",
+      "topology/physical_package_id": "0\n",
+      "topology/thread_siblings_list": "186-187\n",
+      "cpufreq/scaling_governor": {
+        "unavailable": "[Errno 2] No such file or directory: '/sys/devices/system/cpu/cpu186/cpufreq/scaling_governor'"
+      }
+    },
+    "187": {
+      "topology/core_id": "93\n",
+      "topology/physical_package_id": "0\n",
+      "topology/thread_siblings_list": "186-187\n",
+      "cpufreq/scaling_governor": {
+        "unavailable": "[Errno 2] No such file or directory: '/sys/devices/system/cpu/cpu187/cpufreq/scaling_governor'"
+      }
+    },
+    "188": {
+      "topology/core_id": "94\n",
+      "topology/physical_package_id": "0\n",
+      "topology/thread_siblings_list": "188-189\n",
+      "cpufreq/scaling_governor": {
+        "unavailable": "[Errno 2] No such file or directory: '/sys/devices/system/cpu/cpu188/cpufreq/scaling_governor'"
+      }
+    },
+    "189": {
+      "topology/core_id": "94\n",
+      "topology/physical_package_id": "0\n",
+      "topology/thread_siblings_list": "188-189\n",
+      "cpufreq/scaling_governor": {
+        "unavailable": "[Errno 2] No such file or directory: '/sys/devices/system/cpu/cpu189/cpufreq/scaling_governor'"
+      }
+    }
+  },
+  "cgroup": {
+    "/sys/fs/cgroup/cpu/cpu.stat": "nr_periods 2949\nnr_throttled 0\nthrottled_time 0\nnr_burst 0\nburst_time 0\nnr_throttled_bt 0\nthrottled_time_bt 0\n",
+    "/sys/fs/cgroup/cpu/cpu.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=82931\n",
+    "/sys/fs/cgroup/cpu/cpu.cfs_quota_us": "800000\n",
+    "/sys/fs/cgroup/cpu/cpu.cfs_period_us": "100000\n",
+    "/sys/fs/cgroup/cpu/cpu.shares": "10\n",
+    "/sys/fs/cgroup/cpu,cpuacct/cpu.stat": "nr_periods 2949\nnr_throttled 0\nthrottled_time 0\nnr_burst 0\nburst_time 0\nnr_throttled_bt 0\nthrottled_time_bt 0\n",
+    "/sys/fs/cgroup/cpu,cpuacct/cpu.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=82931\n",
+    "/sys/fs/cgroup/cpu,cpuacct/cpu.cfs_quota_us": "800000\n",
+    "/sys/fs/cgroup/cpu,cpuacct/cpu.cfs_period_us": "100000\n",
+    "/sys/fs/cgroup/cpu,cpuacct/cpu.shares": "10\n",
+    "/sys/fs/cgroup/cpuset/cpuset.cpus": "182-189\n",
+    "/sys/fs/cgroup/cpuset/cpuset.cpu_exclusive": "0\n",
+    "/sys/fs/cgroup/memory/memory.max": "17179869184\n",
+    "/sys/fs/cgroup/memory/memory.limit_in_bytes": "17179869184\n"
+  },
+  "proc_cgroup": "12:memory:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n11:blkio:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n10:hugetlb:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n9:net_cls,net_prio:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n8:perf_event:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n7:misc:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n6:pids:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n5:cpuset:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n4:freezer:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n3:devices:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n2:cpu,cpuacct:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n1:name=systemd:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n0::/\n",
+  "guest_physical_exclusivity": "unknown",
+  "shutdown_storage": "/workspace git-clone-yyds overlay rw,relatime,lowerdir=/data/orange-ci/git/cnb.cool/2102708915376340992/cache/,upperdir=/yyds/cnb-rte-1k8p60glp-001~rd9/upper,workdir=/yyds/cnb-rte-1k8p60glp-001~rd9/work\nFilesystem     Type    1K-blocks    Used Available Use% Mounted on\ngit-clone-yyds overlay 536870912 1469604 535401308   1% /workspace\n",
+  "process_observability": "guest namespace only",
+  "qualified_steady_cpu": "phase process clock for all native threads"
+}

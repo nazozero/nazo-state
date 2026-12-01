@@ -1,0 +1,3 @@
+/workspace git-clone-yyds overlay rw,relatime,lowerdir=/data/orange-ci/git/cnb.cool/2102708915376340992/cache/,upperdir=/yyds/cnb-rte-1k8p60glp-001~rd9/upper,workdir=/yyds/cnb-rte-1k8p60glp-001~rd9/work
+Filesystem     Type    1K-blocks    Used Available Use% Mounted on
+git-clone-yyds overlay 536870912 1469604 535401308   1% /workspace

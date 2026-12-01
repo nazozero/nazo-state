@@ -1,0 +1,28 @@
+2026-12-01T16:30:11Z
+nr_periods 197761
+nr_throttled 4
+throttled_time 5775430
+nr_burst 0
+burst_time 0
+nr_throttled_bt 0
+throttled_time_bt 0
+cpu  945732 0 0 1607779749 0 0 0 0 0 0
+some avg10=0.06 avg60=0.19 avg300=0.52 total=67324219611
+some avg10=0.66 avg60=0.82 avg300=0.58 total=5711832621
+full avg10=0.63 avg60=0.73 avg300=0.55 total=4777492554
+some avg10=0.00 avg60=0.00 avg300=0.00 total=1297233737
+full avg10=0.00 avg60=0.00 avg300=0.00 total=303195321
+{
+  "passed": true,
+  "files": 130,
+  "failures": []
+}
+9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02  repo/Cargo.lock
+48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7  repo/acceptance/Cargo.lock
+8235451b8ba0bfc04b41f104421c16cefb4a236e0ec1db62c23ee90f6b078d99  repo/docs/convergence/source-manifest.json
+4d7ccdc994dc9f651e8955d76fa62cd1082b8687295493f1fa2d06c66df128de  repo/target/release/nazo-state-server
+c7e7de7646b15436b0fa4510b28eb9576de0be35e580add69d578b9f18609fa4  base/research/75-service/Cargo.lock
+072abd25bfd43a897f0af10a191fff66b69a5fb9138c9e1e993667da1d07c5ff  base/research/75-service/target/release/nazo-service-research
+f5bba93e97f7c7bc29a98cc0b57f950f62912be58881868319a8f23dd66a2d0b  refs/reference-build.json
+7107f9dce9c400311f4d008fcc2579477d5a4a5d777b7242430e5ef15a0cd0a0  refs/redis-source/src/redis-server
+fe92636e302da8fee3d1d21c1f6bc9bf7182c88ad073970ff7a3977a71cce067  refs/valkey-source/src/valkey-server

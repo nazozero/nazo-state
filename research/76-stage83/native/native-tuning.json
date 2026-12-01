@@ -1,0 +1,3362 @@
+{
+  "schema": "stage83-native-summary-v1",
+  "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+  "planned": 40,
+  "recorded": 40,
+  "missing": [],
+  "faults": [],
+  "raw": [
+    {
+      "id": "tune1-native-09-throughput-r0-kevy-7.0.0",
+      "cell": 90,
+      "rep": 0,
+      "arm": "kevy-7.0.0",
+      "engine": "kevy",
+      "work": "tx2",
+      "workers": 1,
+      "pass_name": "throughput",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "5313a11fe7b15e64f417be9f7d777b0864b473ff36835e72bd5198ee3fba47e6",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 1931392,
+      "throughput": 1931383.4130693455,
+      "cpu_ns_per_op": 518.4573830687918,
+      "rss_kib": 27988,
+      "pss_kib": 26095,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 62490,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000004446,
+      "peak_sample": {
+        "pss_kib": 26095,
+        "rss_kib": 27988
+      },
+      "workers_cpu_ns": 999996836,
+      "cpu_window_ns": 1000017926,
+      "artifact_sha256": "f2e57f1cfa587010449c22b72312479004779277927a01117c9108459762d5fd"
+    },
+    {
+      "id": "tune1-native-09-throughput-r0-candidate",
+      "cell": 90,
+      "rep": 0,
+      "arm": "candidate",
+      "engine": "nazo",
+      "work": "tx2",
+      "workers": 1,
+      "pass_name": "throughput",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "ffb52957e7752b64d4c8e0a1648988d715ffdbbb8da82f98e9b72379483d6764",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 8753472,
+      "throughput": 8753416.354532234,
+      "cpu_ns_per_op": 114.62714703377128,
+      "rss_kib": 23644,
+      "pss_kib": 21727,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 64048,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000006357,
+      "peak_sample": {
+        "pss_kib": 21727,
+        "rss_kib": 23644
+      },
+      "workers_cpu_ns": 999953978,
+      "cpu_window_ns": 1000019786,
+      "artifact_sha256": "363d233006723d084a6735167c00b13ad2dbefce6d73936d6f24e2bf87f71774"
+    },
+    {
+      "id": "tune1-native-09-latency-r0-candidate",
+      "cell": 90,
+      "rep": 0,
+      "arm": "candidate",
+      "engine": "nazo",
+      "work": "tx2",
+      "workers": 1,
+      "pass_name": "latency",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "3e2de6637aa0250ede2bf7887d7f66b6fd3600615abfd9b18a72448ad6b64dc8",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 5575616,
+      "throughput": 5575565.228903025,
+      "cpu_ns_per_op": 179.71617127147925,
+      "rss_kib": 23652,
+      "pss_kib": 21728,
+      "p95_ns": 150,
+      "p99_ns": 180,
+      "p999_ns": 310,
+      "read_p99_ns": null,
+      "write_p99_ns": 180,
+      "read_p999_ns": null,
+      "write_p999_ns": 310,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 5575616,
+          "p95_ns": 150,
+          "p99_ns": 180,
+          "p999_ns": 310
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 5575616,
+          "p95_ns": 150,
+          "p99_ns": 180,
+          "p999_ns": 310
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 63805,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000009106,
+      "peak_sample": {
+        "pss_kib": 21728,
+        "rss_kib": 23652
+      },
+      "workers_cpu_ns": 999980606,
+      "cpu_window_ns": 1000021016,
+      "artifact_sha256": "4620bfa8e113357f568aa3e708f678a9376e8e8f778041c8ed787ede97e69e64"
+    },
+    {
+      "id": "tune1-native-09-latency-r0-kevy-7.0.0",
+      "cell": 90,
+      "rep": 0,
+      "arm": "kevy-7.0.0",
+      "engine": "kevy",
+      "work": "tx2",
+      "workers": 1,
+      "pass_name": "latency",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "62ede8e8dfcd837f0e2a47d2d0ee86642e11fc09bb82bacc0da521d869088a8c",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 1622016,
+      "throughput": 1621974.4352831214,
+      "cpu_ns_per_op": 618.0336519491793,
+      "rss_kib": 28104,
+      "pss_kib": 26203,
+      "p95_ns": 660,
+      "p99_ns": 800,
+      "p999_ns": 1000,
+      "read_p99_ns": null,
+      "write_p99_ns": 800,
+      "read_p999_ns": null,
+      "write_p999_ns": 1000,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 1622016,
+          "p95_ns": 660,
+          "p99_ns": 800,
+          "p999_ns": 1000
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 1622016,
+          "p95_ns": 660,
+          "p99_ns": 800,
+          "p999_ns": 1000
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 62222,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000025626,
+      "peak_sample": {
+        "pss_kib": 26203,
+        "rss_kib": 28104
+      },
+      "workers_cpu_ns": 1000018755,
+      "cpu_window_ns": 1000039886,
+      "artifact_sha256": "c2d21442f4096fa8b1a7c43047e11ff5efc63477f52be1d9dfa51954442726de"
+    },
+    {
+      "id": "tune1-native-09-latency-r1-candidate",
+      "cell": 90,
+      "rep": 1,
+      "arm": "candidate",
+      "engine": "nazo",
+      "work": "tx2",
+      "workers": 1,
+      "pass_name": "latency",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "554928b6aaf20ad60c66574ec156bf7cc0fbe7ce88ee02be32bb52e1a8ad4b30",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 5547392,
+      "throughput": 5547369.000608124,
+      "cpu_ns_per_op": 180.61697893352408,
+      "rss_kib": 23620,
+      "pss_kib": 21727,
+      "p95_ns": 150,
+      "p99_ns": 220,
+      "p999_ns": 330,
+      "read_p99_ns": null,
+      "write_p99_ns": 220,
+      "read_p999_ns": null,
+      "write_p999_ns": 330,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 5547392,
+          "p95_ns": 150,
+          "p99_ns": 220,
+          "p999_ns": 330
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 5547392,
+          "p95_ns": 150,
+          "p99_ns": 220,
+          "p999_ns": 330
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 63815,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000004146,
+      "peak_sample": {
+        "pss_kib": 21727,
+        "rss_kib": 23620
+      },
+      "workers_cpu_ns": 999877718,
+      "cpu_window_ns": 1000018916,
+      "artifact_sha256": "539d7509aabd887a7a495a6d2cc3a8814a6330c17e040befc2aa9f0ef096deb7"
+    },
+    {
+      "id": "tune1-native-09-latency-r1-kevy-7.0.0",
+      "cell": 90,
+      "rep": 1,
+      "arm": "kevy-7.0.0",
+      "engine": "kevy",
+      "work": "tx2",
+      "workers": 1,
+      "pass_name": "latency",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "c8c12d477618bd34f0173a2bbd8aeaa5831400657dfb0f115dd177544a690be9",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 1630400,
+      "throughput": 1630385.0053491057,
+      "cpu_ns_per_op": 614.5590106722277,
+      "rss_kib": 27972,
+      "pss_kib": 26071,
+      "p95_ns": 760,
+      "p99_ns": 919,
+      "p999_ns": 1150,
+      "read_p99_ns": null,
+      "write_p99_ns": 919,
+      "read_p999_ns": null,
+      "write_p999_ns": 1150,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 1630400,
+          "p95_ns": 760,
+          "p99_ns": 919,
+          "p999_ns": 1150
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 1630400,
+          "p95_ns": 760,
+          "p99_ns": 919,
+          "p999_ns": 1150
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 62335,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000009197,
+      "peak_sample": {
+        "pss_kib": 26071,
+        "rss_kib": 27972
+      },
+      "workers_cpu_ns": 999935826,
+      "cpu_window_ns": 1000024196,
+      "artifact_sha256": "5f1fbcb24d9d16db1cffb83af47b06e83b7379266c1a7796baaccfd7e6477047"
+    },
+    {
+      "id": "tune1-native-09-throughput-r1-kevy-7.0.0",
+      "cell": 90,
+      "rep": 1,
+      "arm": "kevy-7.0.0",
+      "engine": "kevy",
+      "work": "tx2",
+      "workers": 1,
+      "pass_name": "throughput",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "ec81ea2f04c7810c840f467a4b19e2486bb56e574c65a53dc87d36b602ef16ce",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 1926336,
+      "throughput": 1926283.2660693082,
+      "cpu_ns_per_op": 519.8662917580318,
+      "rss_kib": 27988,
+      "pss_kib": 26079,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 62453,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000027376,
+      "peak_sample": {
+        "pss_kib": 26079,
+        "rss_kib": 27988
+      },
+      "workers_cpu_ns": 1000016834,
+      "cpu_window_ns": 1000042076,
+      "artifact_sha256": "4cc439cdd7b7cb6092ee85000ce446d2109a4af5158ed03ed393ec1baf8789fe"
+    },
+    {
+      "id": "tune1-native-09-throughput-r1-candidate",
+      "cell": 90,
+      "rep": 1,
+      "arm": "candidate",
+      "engine": "nazo",
+      "work": "tx2",
+      "workers": 1,
+      "pass_name": "throughput",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "25116409cea9fddfed5c649ed6c044406f53f46aee5b5a9abdd0a5d729dc4893",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 8463104,
+      "throughput": 8463039.884009838,
+      "cpu_ns_per_op": 118.69879538287607,
+      "rss_kib": 23572,
+      "pss_kib": 21663,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 64069,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000007576,
+      "peak_sample": {
+        "pss_kib": 21663,
+        "rss_kib": 23572
+      },
+      "workers_cpu_ns": 999938048,
+      "cpu_window_ns": 1000025545,
+      "artifact_sha256": "db34d84b79bf4f2c85ee264ff743a7259030e409d427320d02629bbdd27a9f9b"
+    },
+    {
+      "id": "tune1-native-09-throughput-r2-kevy-7.0.0",
+      "cell": 90,
+      "rep": 2,
+      "arm": "kevy-7.0.0",
+      "engine": "kevy",
+      "work": "tx2",
+      "workers": 1,
+      "pass_name": "throughput",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "96362793f4515ef0cd55ea105d16681a08aa2398e1ec1d13ee85698eccd7adae",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 1918848,
+      "throughput": 1918782.7863294412,
+      "cpu_ns_per_op": 522.0777195483957,
+      "rss_kib": 28088,
+      "pss_kib": 26203,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 62479,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000033987,
+      "peak_sample": {
+        "pss_kib": 26203,
+        "rss_kib": 28088
+      },
+      "workers_cpu_ns": 1000004434,
+      "cpu_window_ns": 1000045185,
+      "artifact_sha256": "189aab23006a1e1e9290f7d4ace87fdf34bf01f5db0ab8d1bc0ec0bf3c6b7f6e"
+    },
+    {
+      "id": "tune1-native-09-throughput-r2-candidate",
+      "cell": 90,
+      "rep": 2,
+      "arm": "candidate",
+      "engine": "nazo",
+      "work": "tx2",
+      "workers": 1,
+      "pass_name": "throughput",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "439d6e7014ab80b6f3505f7360f6e2274b3b0272e60c640221bef1fc197d8d2c",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 9083520,
+      "throughput": 9083434.007130256,
+      "cpu_ns_per_op": 110.4017933576411,
+      "rss_kib": 23552,
+      "pss_kib": 21723,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 64157,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000009467,
+      "peak_sample": {
+        "pss_kib": 21723,
+        "rss_kib": 23552
+      },
+      "workers_cpu_ns": 999953075,
+      "cpu_window_ns": 1000023076,
+      "artifact_sha256": "e3cd20ec968fefa631db910fbfa48a29b9e130af7d1cbb1c94f37b747a6d1706"
+    },
+    {
+      "id": "tune1-native-09-latency-r2-candidate",
+      "cell": 90,
+      "rep": 2,
+      "arm": "candidate",
+      "engine": "nazo",
+      "work": "tx2",
+      "workers": 1,
+      "pass_name": "latency",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "fe120d10e8ba1e32380e87479ce74ec94869852535ac5e369dc2b464d636a6e1",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 5461824,
+      "throughput": 5461790.7049238635,
+      "cpu_ns_per_op": 183.61818432816582,
+      "rss_kib": 23468,
+      "pss_kib": 21663,
+      "p95_ns": 150,
+      "p99_ns": 240,
+      "p999_ns": 389,
+      "read_p99_ns": null,
+      "write_p99_ns": 240,
+      "read_p999_ns": null,
+      "write_p999_ns": 389,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 5461824,
+          "p95_ns": 150,
+          "p99_ns": 240,
+          "p999_ns": 389
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 5461824,
+          "p95_ns": 150,
+          "p99_ns": 240,
+          "p999_ns": 389
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 63819,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000006096,
+      "peak_sample": {
+        "pss_kib": 21663,
+        "rss_kib": 23468
+      },
+      "workers_cpu_ns": 999970716,
+      "cpu_window_ns": 1000022146,
+      "artifact_sha256": "2b7e89930b208d5f6dede415391966b93cd4b2fa6ab76000ff5d0e7b018a3397"
+    },
+    {
+      "id": "tune1-native-09-latency-r2-kevy-7.0.0",
+      "cell": 90,
+      "rep": 2,
+      "arm": "kevy-7.0.0",
+      "engine": "kevy",
+      "work": "tx2",
+      "workers": 1,
+      "pass_name": "latency",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "ff7b6a81c2ca22d806e7721808898ee23ccc48964037833d26eeea38021444c5",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 1682688,
+      "throughput": 1682646.9501450043,
+      "cpu_ns_per_op": 595.8358370654572,
+      "rss_kib": 28084,
+      "pss_kib": 26143,
+      "p95_ns": 630,
+      "p99_ns": 740,
+      "p999_ns": 2051,
+      "read_p99_ns": null,
+      "write_p99_ns": 740,
+      "read_p999_ns": null,
+      "write_p999_ns": 2051,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 1682688,
+          "p95_ns": 630,
+          "p99_ns": 740,
+          "p999_ns": 2051
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 1682688,
+          "p95_ns": 630,
+          "p99_ns": 740,
+          "p999_ns": 2051
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 62295,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000024396,
+      "peak_sample": {
+        "pss_kib": 26143,
+        "rss_kib": 28084
+      },
+      "workers_cpu_ns": 999982055,
+      "cpu_window_ns": 1000039206,
+      "artifact_sha256": "8ebe1e1a09c1899b9c22709b5ebc25d54b23cf2188f277d95e35816c9eaf190a"
+    },
+    {
+      "id": "tune1-native-09-latency-r3-kevy-7.0.0",
+      "cell": 90,
+      "rep": 3,
+      "arm": "kevy-7.0.0",
+      "engine": "kevy",
+      "work": "tx2",
+      "workers": 1,
+      "pass_name": "latency",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "7e0cabd32e90159ab5b13138cac249b43fedf8a800152d49cd5d80a86db081f5",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 1649344,
+      "throughput": 1649288.6894545106,
+      "cpu_ns_per_op": 607.7267786465407,
+      "rss_kib": 28080,
+      "pss_kib": 26143,
+      "p95_ns": 720,
+      "p99_ns": 820,
+      "p999_ns": 1060,
+      "read_p99_ns": null,
+      "write_p99_ns": 820,
+      "read_p999_ns": null,
+      "write_p999_ns": 1060,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 1649344,
+          "p95_ns": 720,
+          "p99_ns": 820,
+          "p999_ns": 1060
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 1649344,
+          "p95_ns": 720,
+          "p99_ns": 820,
+          "p999_ns": 1060
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 62217,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000033536,
+      "peak_sample": {
+        "pss_kib": 26143,
+        "rss_kib": 28080
+      },
+      "workers_cpu_ns": 999922227,
+      "cpu_window_ns": 1000051766,
+      "artifact_sha256": "373df1b75aaa0692851ccc49884c05d60221ac70d8dbc9af3643fc965d35d847"
+    },
+    {
+      "id": "tune1-native-09-latency-r3-candidate",
+      "cell": 90,
+      "rep": 3,
+      "arm": "candidate",
+      "engine": "nazo",
+      "work": "tx2",
+      "workers": 1,
+      "pass_name": "latency",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "e61a381a4920054c505394efa94fcb2f6e4fcc3724de7a1461974b630d12ee85",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 5535872,
+      "throughput": 5535836.974759461,
+      "cpu_ns_per_op": 181.10630664870865,
+      "rss_kib": 23464,
+      "pss_kib": 21659,
+      "p95_ns": 150,
+      "p99_ns": 230,
+      "p999_ns": 370,
+      "read_p99_ns": null,
+      "write_p99_ns": 230,
+      "read_p999_ns": null,
+      "write_p999_ns": 370,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 5535872,
+          "p95_ns": 150,
+          "p99_ns": 230,
+          "p999_ns": 370
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 5535872,
+          "p95_ns": 150,
+          "p99_ns": 230,
+          "p999_ns": 370
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 63926,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000006327,
+      "peak_sample": {
+        "pss_kib": 21659,
+        "rss_kib": 23464
+      },
+      "workers_cpu_ns": 999900866,
+      "cpu_window_ns": 1000021086,
+      "artifact_sha256": "422c8af5d991a25572061012cfa29574e9fc35547659b07501bc0becfaa58073"
+    },
+    {
+      "id": "tune1-native-09-throughput-r3-candidate",
+      "cell": 90,
+      "rep": 3,
+      "arm": "candidate",
+      "engine": "nazo",
+      "work": "tx2",
+      "workers": 1,
+      "pass_name": "throughput",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "92d94a43b9e2525e862a1ef585875445224e098430039e4a0e4142346d735dae",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 9016320,
+      "throughput": 9016278.741508478,
+      "cpu_ns_per_op": 111.28192422185548,
+      "rss_kib": 23556,
+      "pss_kib": 21663,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 64051,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000004576,
+      "peak_sample": {
+        "pss_kib": 21663,
+        "rss_kib": 23556
+      },
+      "workers_cpu_ns": 999911457,
+      "cpu_window_ns": 1000017526,
+      "artifact_sha256": "968f01839a80da29a58c6b1df1974be4ab7addcce416b2b29e1d315641e54b9d"
+    },
+    {
+      "id": "tune1-native-09-throughput-r3-kevy-7.0.0",
+      "cell": 90,
+      "rep": 3,
+      "arm": "kevy-7.0.0",
+      "engine": "kevy",
+      "work": "tx2",
+      "workers": 1,
+      "pass_name": "throughput",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "ebb8b2a5a7421ad6aa29fc354405cc78aa61d2c15330d68d607b3f0df449a3b4",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 1890112,
+      "throughput": 1890065.4930484782,
+      "cpu_ns_per_op": 529.9297062819558,
+      "rss_kib": 28080,
+      "pss_kib": 26139,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 62554,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000024606,
+      "peak_sample": {
+        "pss_kib": 26139,
+        "rss_kib": 28080
+      },
+      "workers_cpu_ns": 999985235,
+      "cpu_window_ns": 1000036536,
+      "artifact_sha256": "bb747043c2ee567d0e45f64a26493bd44bc9642e2ab3ede719884d07da5b9032"
+    },
+    {
+      "id": "tune1-native-09-throughput-r4-candidate",
+      "cell": 90,
+      "rep": 4,
+      "arm": "candidate",
+      "engine": "nazo",
+      "work": "tx2",
+      "workers": 1,
+      "pass_name": "throughput",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "22b00e307ccfd44e23421ec71a0b2ead8894310171ed1c2def59b47c85c89ca5",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 9098944,
+      "throughput": 9098898.805769632,
+      "cpu_ns_per_op": 110.26530034694136,
+      "rss_kib": 23536,
+      "pss_kib": 21723,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 64160,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000004967,
+      "peak_sample": {
+        "pss_kib": 21723,
+        "rss_kib": 23536
+      },
+      "workers_cpu_ns": 999973126,
+      "cpu_window_ns": 1000017706,
+      "artifact_sha256": "652895095f358a9ad726388d8cd276c24c29888656280bc792ce1edfc9e914ed"
+    },
+    {
+      "id": "tune1-native-09-throughput-r4-kevy-7.0.0",
+      "cell": 90,
+      "rep": 4,
+      "arm": "kevy-7.0.0",
+      "engine": "kevy",
+      "work": "tx2",
+      "workers": 1,
+      "pass_name": "throughput",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "e1ec747f1194247ca8088b67eaecddac9b21406ceceadbf4163376eed710f475",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 1895296,
+      "throughput": 1895268.4674349735,
+      "cpu_ns_per_op": 528.4295988594921,
+      "rss_kib": 28004,
+      "pss_kib": 26143,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 62470,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000014527,
+      "peak_sample": {
+        "pss_kib": 26143,
+        "rss_kib": 28004
+      },
+      "workers_cpu_ns": 999969798,
+      "cpu_window_ns": 1000028336,
+      "artifact_sha256": "30fd0095ab19ca9dff2014de5776b12f696097c7c2af2fe2c4b7fc2011088c52"
+    },
+    {
+      "id": "tune1-native-09-latency-r4-kevy-7.0.0",
+      "cell": 90,
+      "rep": 4,
+      "arm": "kevy-7.0.0",
+      "engine": "kevy",
+      "work": "tx2",
+      "workers": 1,
+      "pass_name": "latency",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "a1bc98e76de17cbadb21d89322355c1c9a077fb51432adc6640208c85c54738d",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 1685504,
+      "throughput": 1685480.1909068234,
+      "cpu_ns_per_op": 594.531155072904,
+      "rss_kib": 27968,
+      "pss_kib": 26075,
+      "p95_ns": 630,
+      "p99_ns": 760,
+      "p999_ns": 989,
+      "read_p99_ns": null,
+      "write_p99_ns": 760,
+      "read_p999_ns": null,
+      "write_p999_ns": 989,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 1685504,
+          "p95_ns": 630,
+          "p99_ns": 760,
+          "p999_ns": 989
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 1685504,
+          "p95_ns": 630,
+          "p99_ns": 760,
+          "p999_ns": 989
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 62303,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000014126,
+      "peak_sample": {
+        "pss_kib": 26075,
+        "rss_kib": 27968
+      },
+      "workers_cpu_ns": 999960586,
+      "cpu_window_ns": 1000029196,
+      "artifact_sha256": "42aa54ce1c0b94fce0aef5c5a63e78ef64f0b4786d90ba6e1dbb42e48c77a01e"
+    },
+    {
+      "id": "tune1-native-09-latency-r4-candidate",
+      "cell": 90,
+      "rep": 4,
+      "arm": "candidate",
+      "engine": "nazo",
+      "work": "tx2",
+      "workers": 1,
+      "pass_name": "latency",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "11fc3874a028bc765ece4818bdae158ec662fe2375b3792fa8f3ddc0fb221f76",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 5432256,
+      "throughput": 5432183.0131890355,
+      "cpu_ns_per_op": 184.62651410390086,
+      "rss_kib": 23708,
+      "pss_kib": 21791,
+      "p95_ns": 150,
+      "p99_ns": 230,
+      "p999_ns": 350,
+      "read_p99_ns": null,
+      "write_p99_ns": 230,
+      "read_p999_ns": null,
+      "write_p999_ns": 350,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 5432256,
+          "p95_ns": 150,
+          "p99_ns": 230,
+          "p999_ns": 350
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 5432256,
+          "p95_ns": 150,
+          "p99_ns": 230,
+          "p999_ns": 350
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 63854,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000013436,
+      "peak_sample": {
+        "pss_kib": 21791,
+        "rss_kib": 23708
+      },
+      "workers_cpu_ns": 999747141,
+      "cpu_window_ns": 1000031785,
+      "artifact_sha256": "eea91463325ed08204ab52ec3adbc2ca33175eeff0513e8d778ef759216904b9"
+    },
+    {
+      "id": "tune1-native-10-throughput-r0-kevy-7.0.0",
+      "cell": 91,
+      "rep": 0,
+      "arm": "kevy-7.0.0",
+      "engine": "kevy",
+      "work": "tx2",
+      "workers": 4,
+      "pass_name": "throughput",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "7034441b2984e66dd8721b229a46c96cab07b101bbbe301f5c252e6faa5e51fa",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 1362496,
+      "throughput": 1362399.957614988,
+      "cpu_ns_per_op": 1504.1582881711213,
+      "rss_kib": 32208,
+      "pss_kib": 30299,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 61951,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000070495,
+      "peak_sample": {
+        "pss_kib": 30299,
+        "rss_kib": 32208
+      },
+      "workers_cpu_ns": 2045069371,
+      "cpu_window_ns": 1000076916,
+      "artifact_sha256": "c3e0548af4d093e92f6c47fcf98c0c838bef07602a50a59fa7b15b0186671a1d"
+    },
+    {
+      "id": "tune1-native-10-throughput-r0-candidate",
+      "cell": 91,
+      "rep": 0,
+      "arm": "candidate",
+      "engine": "nazo",
+      "work": "tx2",
+      "workers": 4,
+      "pass_name": "throughput",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "9b61e6361791221d4d6f65c838f9bf20119855e74f71b343c42e6da730bfb487",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 5180288,
+      "throughput": 5180230.4683604175,
+      "cpu_ns_per_op": 743.5968073589731,
+      "rss_kib": 27920,
+      "pss_kib": 25996,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 63704,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000011106,
+      "peak_sample": {
+        "pss_kib": 25996,
+        "rss_kib": 27920
+      },
+      "workers_cpu_ns": 3846317342,
+      "cpu_window_ns": 1000026886,
+      "artifact_sha256": "66a8669b9a3bbebe29e18593eabe45673792bc700475f8866f07dec70b6c4f7f"
+    },
+    {
+      "id": "tune1-native-10-latency-r0-candidate",
+      "cell": 91,
+      "rep": 0,
+      "arm": "candidate",
+      "engine": "nazo",
+      "work": "tx2",
+      "workers": 4,
+      "pass_name": "latency",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "2010645a27adf31c46048b3b9d05361b7b3ea5f77ffbc667670432e5646d5ca8",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 5773568,
+      "throughput": 5773453.824177173,
+      "cpu_ns_per_op": 671.4663752120006,
+      "rss_kib": 27956,
+      "pss_kib": 25999,
+      "p95_ns": 2071,
+      "p99_ns": 4659,
+      "p999_ns": 8123,
+      "read_p99_ns": null,
+      "write_p99_ns": 4659,
+      "read_p999_ns": null,
+      "write_p999_ns": 8123,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 5773568,
+          "p95_ns": 2071,
+          "p99_ns": 4659,
+          "p999_ns": 8123
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 5773568,
+          "p95_ns": 2071,
+          "p99_ns": 4659,
+          "p999_ns": 8123
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 63717,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000019776,
+      "peak_sample": {
+        "pss_kib": 25999,
+        "rss_kib": 27956
+      },
+      "workers_cpu_ns": 3873228037,
+      "cpu_window_ns": 1000026456,
+      "artifact_sha256": "6e0b63458522d08086900fa008f81547caa00312281667134cee72e6705abd96"
+    },
+    {
+      "id": "tune1-native-10-latency-r0-kevy-7.0.0",
+      "cell": 91,
+      "rep": 0,
+      "arm": "kevy-7.0.0",
+      "engine": "kevy",
+      "work": "tx2",
+      "workers": 4,
+      "pass_name": "latency",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "1d2ba227f060fca69cfea13df93fe462b6ca551889d1b04e7b1be27ecc729bda",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 947008,
+      "throughput": 946913.5501079445,
+      "cpu_ns_per_op": 1748.6922771507739,
+      "rss_kib": 32180,
+      "pss_kib": 30367,
+      "p95_ns": 8911,
+      "p99_ns": 10175,
+      "p999_ns": 15711,
+      "read_p99_ns": null,
+      "write_p99_ns": 10175,
+      "read_p999_ns": null,
+      "write_p999_ns": 15711,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 947008,
+          "p95_ns": 8911,
+          "p99_ns": 10175,
+          "p999_ns": 15711
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 947008,
+          "p95_ns": 8911,
+          "p99_ns": 10175,
+          "p999_ns": 15711
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 61291,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000099745,
+      "peak_sample": {
+        "pss_kib": 30367,
+        "rss_kib": 32180
+      },
+      "workers_cpu_ns": 1652697653,
+      "cpu_window_ns": 1000107325,
+      "artifact_sha256": "e14530256d25fb3ceca314d56f0dc578f41179c62a65af74b73995e4ca6e9330"
+    },
+    {
+      "id": "tune1-native-10-latency-r1-candidate",
+      "cell": 91,
+      "rep": 1,
+      "arm": "candidate",
+      "engine": "nazo",
+      "work": "tx2",
+      "workers": 4,
+      "pass_name": "latency",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "d22440f1b59b7a438127c5819505db4b0895cfd27536fdb117e591ac14b1a8e5",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 5565440,
+      "throughput": 5565373.120911206,
+      "cpu_ns_per_op": 697.8960608685028,
+      "rss_kib": 27688,
+      "pss_kib": 25995,
+      "p95_ns": 2111,
+      "p99_ns": 4643,
+      "p999_ns": 7963,
+      "read_p99_ns": null,
+      "write_p99_ns": 4643,
+      "read_p999_ns": null,
+      "write_p999_ns": 7963,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 5565440,
+          "p95_ns": 2111,
+          "p99_ns": 4643,
+          "p999_ns": 7963
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 5565440,
+          "p95_ns": 2111,
+          "p99_ns": 4643,
+          "p999_ns": 7963
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 63714,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000012017,
+      "peak_sample": {
+        "pss_kib": 25995,
+        "rss_kib": 27688
+      },
+      "workers_cpu_ns": 3877456109,
+      "cpu_window_ns": 1000022196,
+      "artifact_sha256": "9208d0670e02b03f6d25f73a86835f7b38f62ee62b6fa430b23f9b92c92d3af7"
+    },
+    {
+      "id": "tune1-native-10-latency-r1-kevy-7.0.0",
+      "cell": 91,
+      "rep": 1,
+      "arm": "kevy-7.0.0",
+      "engine": "kevy",
+      "work": "tx2",
+      "workers": 4,
+      "pass_name": "latency",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "a50f8d63484bdd6537d058106360cbb36326ec0e4939b35ca233c4b45b650bf7",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 940928,
+      "throughput": 940823.3945508769,
+      "cpu_ns_per_op": 1762.6592927407835,
+      "rss_kib": 32012,
+      "pss_kib": 30303,
+      "p95_ns": 8847,
+      "p99_ns": 10775,
+      "p999_ns": 16431,
+      "read_p99_ns": null,
+      "write_p99_ns": 10775,
+      "read_p999_ns": null,
+      "write_p999_ns": 16431,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 940928,
+          "p95_ns": 8847,
+          "p99_ns": 10775,
+          "p999_ns": 16431
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 940928,
+          "p95_ns": 8847,
+          "p99_ns": 10775,
+          "p999_ns": 16431
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 61340,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000111185,
+      "peak_sample": {
+        "pss_kib": 30303,
+        "rss_kib": 32012
+      },
+      "workers_cpu_ns": 1653572312,
+      "cpu_window_ns": 1000117085,
+      "artifact_sha256": "73880a3afed1b37ff91226ef5fa36e5a9a8aa2b11c7d1d45c6aba553fdeae32c"
+    },
+    {
+      "id": "tune1-native-10-throughput-r1-kevy-7.0.0",
+      "cell": 91,
+      "rep": 1,
+      "arm": "kevy-7.0.0",
+      "engine": "kevy",
+      "work": "tx2",
+      "workers": 4,
+      "pass_name": "throughput",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "1d1779fddb805fc910904b6366f579301f469199ea5352b89feb40681d8bce28",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 1356224,
+      "throughput": 1356096.3709900442,
+      "cpu_ns_per_op": 1496.9786709275163,
+      "rss_kib": 32132,
+      "pss_kib": 30303,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 61925,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000094115,
+      "peak_sample": {
+        "pss_kib": 30303,
+        "rss_kib": 32132
+      },
+      "workers_cpu_ns": 2026437989,
+      "cpu_window_ns": 1000100295,
+      "artifact_sha256": "6e9607ae27f6cef516afe5fd041de0f887146819a19886d64afd9a31ac27888d"
+    },
+    {
+      "id": "tune1-native-10-throughput-r1-candidate",
+      "cell": 91,
+      "rep": 1,
+      "arm": "candidate",
+      "engine": "nazo",
+      "work": "tx2",
+      "workers": 4,
+      "pass_name": "throughput",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "fde28413031bb9c82c8b8973082f3c363f59f58ac2a2b91e3ee225d5d02421d8",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 5307328,
+      "throughput": 5307223.415855367,
+      "cpu_ns_per_op": 728.237869790599,
+      "rss_kib": 27772,
+      "pss_kib": 25992,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 63760,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000019706,
+      "peak_sample": {
+        "pss_kib": 25992,
+        "rss_kib": 27772
+      },
+      "workers_cpu_ns": 3858330347,
+      "cpu_window_ns": 1000028226,
+      "artifact_sha256": "8445877db7af0b4977938be878a79cbe4666ca6ebf1e7cf08ecf831f987a36d7"
+    },
+    {
+      "id": "tune1-native-10-throughput-r2-candidate",
+      "cell": 91,
+      "rep": 2,
+      "arm": "candidate",
+      "engine": "nazo",
+      "work": "tx2",
+      "workers": 4,
+      "pass_name": "throughput",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "adabd63768f34df90501cf03d06308921a2f7ccc939547c6758d957cd28565c1",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 5339200,
+      "throughput": 5338977.225836274,
+      "cpu_ns_per_op": 724.6412632978723,
+      "rss_kib": 27624,
+      "pss_kib": 25995,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 63704,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000041726,
+      "peak_sample": {
+        "pss_kib": 25995,
+        "rss_kib": 27624
+      },
+      "workers_cpu_ns": 3863429511,
+      "cpu_window_ns": 1000047245,
+      "artifact_sha256": "fb19b4faf1d513915af4a80f26aaa72764897ae9ecfef84021beda3f4507f5e7"
+    },
+    {
+      "id": "tune1-native-10-throughput-r2-kevy-7.0.0",
+      "cell": 91,
+      "rep": 2,
+      "arm": "kevy-7.0.0",
+      "engine": "kevy",
+      "work": "tx2",
+      "workers": 4,
+      "pass_name": "throughput",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "2445899877cce0b15488a06ce52a1206d317eb9c34b2926628968dc720024c15",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 1386304,
+      "throughput": 1386188.594254774,
+      "cpu_ns_per_op": 1485.8292041283873,
+      "rss_kib": 32188,
+      "pss_kib": 30303,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 61839,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000083254,
+      "peak_sample": {
+        "pss_kib": 30303,
+        "rss_kib": 32188
+      },
+      "workers_cpu_ns": 2057551255,
+      "cpu_window_ns": 1000089734,
+      "artifact_sha256": "0fd06027b943ad979099fa784c27a5274afba919412a951423f1114b8bbede06"
+    },
+    {
+      "id": "tune1-native-10-latency-r2-kevy-7.0.0",
+      "cell": 91,
+      "rep": 2,
+      "arm": "kevy-7.0.0",
+      "engine": "kevy",
+      "work": "tx2",
+      "workers": 4,
+      "pass_name": "latency",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "c6ece4c861c81db62958b6a700928e05ed1e95961199625c2fc52d10bc731685",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 990080,
+      "throughput": 989978.1668858414,
+      "cpu_ns_per_op": 1658.8815600759535,
+      "rss_kib": 32196,
+      "pss_kib": 30303,
+      "p95_ns": 8083,
+      "p99_ns": 9815,
+      "p999_ns": 16007,
+      "read_p99_ns": null,
+      "write_p99_ns": 9815,
+      "read_p999_ns": null,
+      "write_p999_ns": 16007,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 990080,
+          "p95_ns": 8083,
+          "p99_ns": 9815,
+          "p999_ns": 16007
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 990080,
+          "p95_ns": 8083,
+          "p99_ns": 9815,
+          "p999_ns": 16007
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 61421,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000102864,
+      "peak_sample": {
+        "pss_kib": 30303,
+        "rss_kib": 32196
+      },
+      "workers_cpu_ns": 1638397541,
+      "cpu_window_ns": 1000108155,
+      "artifact_sha256": "97bbd05dfad51a0b16cac2e4129f82bf5f14c4ec4340068cefb01ffb14425b22"
+    },
+    {
+      "id": "tune1-native-10-latency-r2-candidate",
+      "cell": 91,
+      "rep": 2,
+      "arm": "candidate",
+      "engine": "nazo",
+      "work": "tx2",
+      "workers": 4,
+      "pass_name": "latency",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "ca73020be7924228b5ddba3d10c845bdd0cbf3f63769b1551000382bfbde2d7e",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 5534208,
+      "throughput": 5534082.3431263175,
+      "cpu_ns_per_op": 698.8699239349154,
+      "rss_kib": 27616,
+      "pss_kib": 25999,
+      "p95_ns": 2131,
+      "p99_ns": 4631,
+      "p999_ns": 7979,
+      "read_p99_ns": null,
+      "write_p99_ns": 4631,
+      "read_p999_ns": null,
+      "write_p999_ns": 7979,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 5534208,
+          "p95_ns": 2131,
+          "p99_ns": 4631,
+          "p999_ns": 7979
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 5534208,
+          "p95_ns": 2131,
+          "p99_ns": 4631,
+          "p999_ns": 7979
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 63678,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000022706,
+      "peak_sample": {
+        "pss_kib": 25999,
+        "rss_kib": 27616
+      },
+      "workers_cpu_ns": 3861581785,
+      "cpu_window_ns": 1000034956,
+      "artifact_sha256": "bae2a9cde1b840584deef95092e7c51fc1570fc72cf2b80123c7c43064b73c45"
+    },
+    {
+      "id": "tune1-native-10-latency-r3-kevy-7.0.0",
+      "cell": 91,
+      "rep": 3,
+      "arm": "kevy-7.0.0",
+      "engine": "kevy",
+      "work": "tx2",
+      "workers": 4,
+      "pass_name": "latency",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "b201167833aa27251364c7b57bba39f3171e30e98e3575cb4712b1b8dec68407",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 914240,
+      "throughput": 914142.0999518057,
+      "cpu_ns_per_op": 1806.8706608767939,
+      "rss_kib": 32172,
+      "pss_kib": 30271,
+      "p95_ns": 9327,
+      "p99_ns": 11415,
+      "p999_ns": 17263,
+      "read_p99_ns": null,
+      "write_p99_ns": 11415,
+      "read_p999_ns": null,
+      "write_p999_ns": 17263,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 914240,
+          "p95_ns": 9327,
+          "p99_ns": 11415,
+          "p999_ns": 17263
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 914240,
+          "p95_ns": 9327,
+          "p99_ns": 11415,
+          "p999_ns": 17263
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 61350,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000107095,
+      "peak_sample": {
+        "pss_kib": 30271,
+        "rss_kib": 32172
+      },
+      "workers_cpu_ns": 1647849810,
+      "cpu_window_ns": 1000112425,
+      "artifact_sha256": "1a506e9e1c2ec9f5bd9456c736f497d60d9b84b5b0ae98d044f98c05a9dc2c5b"
+    },
+    {
+      "id": "tune1-native-10-latency-r3-candidate",
+      "cell": 91,
+      "rep": 3,
+      "arm": "candidate",
+      "engine": "nazo",
+      "work": "tx2",
+      "workers": 4,
+      "pass_name": "latency",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "318ad466f22ec0c3fa69f4040fbe868614553e24ed28f320b388bd4e16f19b65",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 5569408,
+      "throughput": 5569349.4884142745,
+      "cpu_ns_per_op": 696.1725183358806,
+      "rss_kib": 27796,
+      "pss_kib": 25935,
+      "p95_ns": 2121,
+      "p99_ns": 4651,
+      "p999_ns": 8119,
+      "read_p99_ns": null,
+      "write_p99_ns": 4651,
+      "read_p999_ns": null,
+      "write_p999_ns": 8119,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 5569408,
+          "p95_ns": 2121,
+          "p99_ns": 4651,
+          "p999_ns": 8119
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 5569408,
+          "p95_ns": 2121,
+          "p99_ns": 4651,
+          "p999_ns": 8119
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 63691,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000010506,
+      "peak_sample": {
+        "pss_kib": 25935,
+        "rss_kib": 27796
+      },
+      "workers_cpu_ns": 3872551260,
+      "cpu_window_ns": 1000024007,
+      "artifact_sha256": "6e0b6dc7120b489c306be655cc0ece458668467fdc120a86538e34eb4dffebf8"
+    },
+    {
+      "id": "tune1-native-10-throughput-r3-candidate",
+      "cell": 91,
+      "rep": 3,
+      "arm": "candidate",
+      "engine": "nazo",
+      "work": "tx2",
+      "workers": 4,
+      "pass_name": "throughput",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "a434fefc41c8bc627638e48ef8eb5d4bc3581aa87a6f545d288b8bdc223a6c2b",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 5311040,
+      "throughput": 5310917.020405476,
+      "cpu_ns_per_op": 727.0930906187865,
+      "rss_kib": 27772,
+      "pss_kib": 25992,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 63779,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000023156,
+      "peak_sample": {
+        "pss_kib": 25992,
+        "rss_kib": 27772
+      },
+      "workers_cpu_ns": 3855595516,
+      "cpu_window_ns": 1000031716,
+      "artifact_sha256": "bc0c59936c180aeeb6d8985943a36f2efb6cad1f34ea249f88652b3381e4c5c8"
+    },
+    {
+      "id": "tune1-native-10-throughput-r3-kevy-7.0.0",
+      "cell": 91,
+      "rep": 3,
+      "arm": "kevy-7.0.0",
+      "engine": "kevy",
+      "work": "tx2",
+      "workers": 4,
+      "pass_name": "throughput",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "714f3da3b4bddefc8eb8dda83ddcac236a28be4c8cdde17d09dfb75a06410ce6",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 1382464,
+      "throughput": 1382266.4409511937,
+      "cpu_ns_per_op": 1493.342725741864,
+      "rss_kib": 32332,
+      "pss_kib": 30431,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 61941,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000142924,
+      "peak_sample": {
+        "pss_kib": 30431,
+        "rss_kib": 32332
+      },
+      "workers_cpu_ns": 2060072645,
+      "cpu_window_ns": 1000150823,
+      "artifact_sha256": "5aa28d87eac7a1face27812143489449dc10a76b5910f9666f0a9301951dafd8"
+    },
+    {
+      "id": "tune1-native-10-throughput-r4-candidate",
+      "cell": 91,
+      "rep": 4,
+      "arm": "candidate",
+      "engine": "nazo",
+      "work": "tx2",
+      "workers": 4,
+      "pass_name": "throughput",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "5c5f2533232bf7a32d5337582a099fe7863bf26757d3a92cf3d3414920f0640b",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 5338816,
+      "throughput": 5338717.196360847,
+      "cpu_ns_per_op": 724.7370741003249,
+      "rss_kib": 27528,
+      "pss_kib": 25995,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 63726,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000018507,
+      "peak_sample": {
+        "pss_kib": 25995,
+        "rss_kib": 27528
+      },
+      "workers_cpu_ns": 3864107441,
+      "cpu_window_ns": 1000024386,
+      "artifact_sha256": "9e32b7cc5af9d54b377f20906bf409938da58b57016b091889df5c82f813ac81"
+    },
+    {
+      "id": "tune1-native-10-throughput-r4-kevy-7.0.0",
+      "cell": 91,
+      "rep": 4,
+      "arm": "kevy-7.0.0",
+      "engine": "kevy",
+      "work": "tx2",
+      "workers": 4,
+      "pass_name": "throughput",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "0cd5154308b87f72ad84b9d02abbc383293ea8570e856330415b208558826b37",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 1387840,
+      "throughput": 1387735.2051759812,
+      "cpu_ns_per_op": 1493.9707041157483,
+      "rss_kib": 32228,
+      "pss_kib": 30367,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 61941,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000075515,
+      "peak_sample": {
+        "pss_kib": 30367,
+        "rss_kib": 32228
+      },
+      "workers_cpu_ns": 2069711323,
+      "cpu_window_ns": 1000093294,
+      "artifact_sha256": "8d5f51cff519e8fe26edcb8908fb93f78e08ad206d218de5a03f5228d2be3d18"
+    },
+    {
+      "id": "tune1-native-10-latency-r4-kevy-7.0.0",
+      "cell": 91,
+      "rep": 4,
+      "arm": "kevy-7.0.0",
+      "engine": "kevy",
+      "work": "tx2",
+      "workers": 4,
+      "pass_name": "latency",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "e5f76b2dbfdeaefbdf3b06549ae6d66f8ac830ac89f4744dc1260beb6dde3346",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 986368,
+      "throughput": 986274.2497011946,
+      "cpu_ns_per_op": 1686.4629550025954,
+      "rss_kib": 32408,
+      "pss_kib": 30428,
+      "p95_ns": 8503,
+      "p99_ns": 9655,
+      "p999_ns": 15591,
+      "read_p99_ns": null,
+      "write_p99_ns": 9655,
+      "read_p999_ns": null,
+      "write_p999_ns": 15591,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 986368,
+          "p95_ns": 8503,
+          "p99_ns": 9655,
+          "p999_ns": 15591
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 986368,
+          "p95_ns": 8503,
+          "p99_ns": 9655,
+          "p999_ns": 15591
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 61463,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000095055,
+      "peak_sample": {
+        "pss_kib": 30428,
+        "rss_kib": 32408
+      },
+      "workers_cpu_ns": 1660484403,
+      "cpu_window_ns": 1000103264,
+      "artifact_sha256": "befa86002f81ffd17ad2a3af3de98396d3f61200e183ddb3c5d99a6a765e2666"
+    },
+    {
+      "id": "tune1-native-10-latency-r4-candidate",
+      "cell": 91,
+      "rep": 4,
+      "arm": "candidate",
+      "engine": "nazo",
+      "work": "tx2",
+      "workers": 4,
+      "pass_name": "latency",
+      "payload": 64,
+      "durability": "memory",
+      "keys": 65536,
+      "seconds": 1.0,
+      "plan_sha256": "c5db0421a432fe58a61a6aba96ced0bdaf517bc766fa922b222960942a9588c6",
+      "receipt_sha256": "c9a2d71cea02f120918b887b04f5cbd602371b1282e8a26ca923028a00299401",
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "status": "recorded",
+      "operations": 5643072,
+      "throughput": 5642949.570566118,
+      "cpu_ns_per_op": 689.1392177877582,
+      "rss_kib": 27508,
+      "pss_kib": 25995,
+      "p95_ns": 2091,
+      "p99_ns": 4679,
+      "p999_ns": 8163,
+      "read_p99_ns": null,
+      "write_p99_ns": 4679,
+      "read_p999_ns": null,
+      "write_p999_ns": 8163,
+      "notes": [],
+      "roles": {
+        "latency": {
+          "samples": 5643072,
+          "p95_ns": 2091,
+          "p99_ns": 4679,
+          "p999_ns": 8163
+        },
+        "read_latency": {
+          "samples": 0,
+          "p95_ns": null,
+          "p99_ns": null,
+          "p999_ns": null
+        },
+        "write_latency": {
+          "samples": 5643072,
+          "p95_ns": 2091,
+          "p99_ns": 4679,
+          "p999_ns": 8163
+        }
+      },
+      "errors": 0,
+      "oracle": {
+        "changed_keys": 63808,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "clean_reopen_oracle": null,
+      "measure_seconds": 1.000021696,
+      "peak_sample": {
+        "pss_kib": 25995,
+        "rss_kib": 27508
+      },
+      "workers_cpu_ns": 3883546043,
+      "cpu_window_ns": 1000030636,
+      "artifact_sha256": "fd7a2475eaccad34ef0af080e54239b819e9cb26975d23dd84711d8a68decca0"
+    }
+  ],
+  "pairs": [
+    {
+      "cell": 90,
+      "pass_name": "throughput",
+      "work": "tx2",
+      "workers": 1,
+      "payload": 64,
+      "durability": "memory",
+      "rep": 0,
+      "ref": "kevy-7.0.0",
+      "throughput": 4.5322002329000775,
+      "cpu_ns_per_op": 0.22109270844072812,
+      "rss_kib": 0.84479062455338,
+      "pss_kib": 0.8326116114198122,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null
+    },
+    {
+      "cell": 90,
+      "pass_name": "throughput",
+      "work": "tx2",
+      "workers": 1,
+      "payload": 64,
+      "durability": "memory",
+      "rep": 1,
+      "ref": "kevy-7.0.0",
+      "throughput": 4.393455538488458,
+      "cpu_ns_per_op": 0.22832562384737884,
+      "rss_kib": 0.8422180934686294,
+      "pss_kib": 0.8306683538479236,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null
+    },
+    {
+      "cell": 90,
+      "pass_name": "throughput",
+      "work": "tx2",
+      "workers": 1,
+      "payload": 64,
+      "durability": "memory",
+      "rep": 2,
+      "ref": "kevy-7.0.0",
+      "throughput": 4.7339563768479085,
+      "cpu_ns_per_op": 0.2114662036394507,
+      "rss_kib": 0.8385075477072059,
+      "pss_kib": 0.8290272106247376,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null
+    },
+    {
+      "cell": 90,
+      "pass_name": "throughput",
+      "work": "tx2",
+      "workers": 1,
+      "payload": 64,
+      "durability": "memory",
+      "rep": 3,
+      "ref": "kevy-7.0.0",
+      "throughput": 4.770352548453844,
+      "cpu_ns_per_op": 0.2099937461566771,
+      "rss_kib": 0.8388888888888889,
+      "pss_kib": 0.8287616205669689,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null
+    },
+    {
+      "cell": 90,
+      "pass_name": "throughput",
+      "work": "tx2",
+      "workers": 1,
+      "payload": 64,
+      "durability": "memory",
+      "rep": 4,
+      "ref": "kevy-7.0.0",
+      "throughput": 4.800849569393162,
+      "cpu_ns_per_op": 0.20866601830201525,
+      "rss_kib": 0.8404513640908442,
+      "pss_kib": 0.8309298856290402,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null
+    },
+    {
+      "cell": 90,
+      "pass_name": "latency",
+      "work": "tx2",
+      "workers": 1,
+      "payload": 64,
+      "durability": "memory",
+      "rep": 0,
+      "ref": "kevy-7.0.0",
+      "throughput": 3.437517329260366,
+      "cpu_ns_per_op": 0.29078703191109934,
+      "rss_kib": 0.8415883859948762,
+      "pss_kib": 0.8292180284700225,
+      "p95_ns": 0.22727272727272727,
+      "p99_ns": 0.225,
+      "p999_ns": 0.31,
+      "read_p99_ns": null,
+      "write_p99_ns": 0.225,
+      "read_p999_ns": null,
+      "write_p999_ns": 0.31
+    },
+    {
+      "cell": 90,
+      "pass_name": "latency",
+      "work": "tx2",
+      "workers": 1,
+      "payload": 64,
+      "durability": "memory",
+      "rep": 1,
+      "ref": "kevy-7.0.0",
+      "throughput": 3.402490198577541,
+      "cpu_ns_per_op": 0.2938968850785516,
+      "rss_kib": 0.8444158444158444,
+      "pss_kib": 0.8333780829273906,
+      "p95_ns": 0.19736842105263158,
+      "p99_ns": 0.23939064200217627,
+      "p999_ns": 0.28695652173913044,
+      "read_p99_ns": null,
+      "write_p99_ns": 0.23939064200217627,
+      "read_p999_ns": null,
+      "write_p999_ns": 0.28695652173913044
+    },
+    {
+      "cell": 90,
+      "pass_name": "latency",
+      "work": "tx2",
+      "workers": 1,
+      "payload": 64,
+      "durability": "memory",
+      "rep": 2,
+      "ref": "kevy-7.0.0",
+      "throughput": 3.2459516860938575,
+      "cpu_ns_per_op": 0.3081690843446094,
+      "rss_kib": 0.8356359492949722,
+      "pss_kib": 0.8286348162031901,
+      "p95_ns": 0.23809523809523808,
+      "p99_ns": 0.32432432432432434,
+      "p999_ns": 0.18966357874207704,
+      "read_p99_ns": null,
+      "write_p99_ns": 0.32432432432432434,
+      "read_p999_ns": null,
+      "write_p999_ns": 0.18966357874207704
+    },
+    {
+      "cell": 90,
+      "pass_name": "latency",
+      "work": "tx2",
+      "workers": 1,
+      "payload": 64,
+      "durability": "memory",
+      "rep": 3,
+      "ref": "kevy-7.0.0",
+      "throughput": 3.3564996899302066,
+      "cpu_ns_per_op": 0.29800613205172205,
+      "rss_kib": 0.8356125356125356,
+      "pss_kib": 0.8284818115748002,
+      "p95_ns": 0.20833333333333334,
+      "p99_ns": 0.2804878048780488,
+      "p999_ns": 0.3490566037735849,
+      "read_p99_ns": null,
+      "write_p99_ns": 0.2804878048780488,
+      "read_p999_ns": null,
+      "write_p999_ns": 0.3490566037735849
+    },
+    {
+      "cell": 90,
+      "pass_name": "latency",
+      "work": "tx2",
+      "workers": 1,
+      "payload": 64,
+      "durability": "memory",
+      "rep": 4,
+      "ref": "kevy-7.0.0",
+      "throughput": 3.2229290160131803,
+      "cpu_ns_per_op": 0.3105413610852087,
+      "rss_kib": 0.8476830663615561,
+      "pss_kib": 0.8357046979865772,
+      "p95_ns": 0.23809523809523808,
+      "p99_ns": 0.3026315789473684,
+      "p999_ns": 0.3538928210313448,
+      "read_p99_ns": null,
+      "write_p99_ns": 0.3026315789473684,
+      "read_p999_ns": null,
+      "write_p999_ns": 0.3538928210313448
+    },
+    {
+      "cell": 91,
+      "pass_name": "throughput",
+      "work": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "durability": "memory",
+      "rep": 0,
+      "ref": "kevy-7.0.0",
+      "throughput": 3.802283198414736,
+      "cpu_ns_per_op": 0.4943607419556216,
+      "rss_kib": 0.8668653750620964,
+      "pss_kib": 0.8579821116208456,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null
+    },
+    {
+      "cell": 91,
+      "pass_name": "throughput",
+      "work": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "durability": "memory",
+      "rep": 1,
+      "ref": "kevy-7.0.0",
+      "throughput": 3.9136034351162863,
+      "cpu_ns_per_op": 0.48647177406969233,
+      "rss_kib": 0.8643097223951202,
+      "pss_kib": 0.8577368577368577,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null
+    },
+    {
+      "cell": 91,
+      "pass_name": "throughput",
+      "work": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "durability": "memory",
+      "rep": 2,
+      "ref": "kevy-7.0.0",
+      "throughput": 3.8515518364270993,
+      "cpu_ns_per_op": 0.4877015886378133,
+      "rss_kib": 0.8582080278364608,
+      "pss_kib": 0.8578358578358578,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null
+    },
+    {
+      "cell": 91,
+      "pass_name": "throughput",
+      "work": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "durability": "memory",
+      "rep": 3,
+      "ref": "kevy-7.0.0",
+      "throughput": 3.842180395228881,
+      "cpu_ns_per_op": 0.48688963228958754,
+      "rss_kib": 0.8589632562167512,
+      "pss_kib": 0.854129013177352,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null
+    },
+    {
+      "cell": 91,
+      "pass_name": "throughput",
+      "work": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "durability": "memory",
+      "rep": 4,
+      "ref": "kevy-7.0.0",
+      "throughput": 3.847071960449281,
+      "cpu_ns_per_op": 0.4851079556672314,
+      "rss_kib": 0.8541640809234207,
+      "pss_kib": 0.856027925050219,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "read_p99_ns": null,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null
+    },
+    {
+      "cell": 91,
+      "pass_name": "latency",
+      "work": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "durability": "memory",
+      "rep": 0,
+      "ref": "kevy-7.0.0",
+      "throughput": 6.097128743715856,
+      "cpu_ns_per_op": 0.3839820098628514,
+      "rss_kib": 0.8687383467992542,
+      "pss_kib": 0.8561596469852142,
+      "p95_ns": 0.232409381663113,
+      "p99_ns": 0.4578869778869779,
+      "p999_ns": 0.5170262873146203,
+      "read_p99_ns": null,
+      "write_p99_ns": 0.4578869778869779,
+      "read_p999_ns": null,
+      "write_p999_ns": 0.5170262873146203
+    },
+    {
+      "cell": 91,
+      "pass_name": "latency",
+      "work": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "durability": "memory",
+      "rep": 1,
+      "ref": "kevy-7.0.0",
+      "throughput": 5.915428074115824,
+      "cpu_ns_per_op": 0.39593361220893375,
+      "rss_kib": 0.86492565288017,
+      "pss_kib": 0.8578358578358578,
+      "p95_ns": 0.23861195885610942,
+      "p99_ns": 0.4309048723897912,
+      "p999_ns": 0.4846327064694784,
+      "read_p99_ns": null,
+      "write_p99_ns": 0.4309048723897912,
+      "read_p999_ns": null,
+      "write_p999_ns": 0.4846327064694784
+    },
+    {
+      "cell": 91,
+      "pass_name": "latency",
+      "work": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "durability": "memory",
+      "rep": 2,
+      "ref": "kevy-7.0.0",
+      "throughput": 5.590105447006768,
+      "cpu_ns_per_op": 0.4212898260819277,
+      "rss_kib": 0.8577463038886818,
+      "pss_kib": 0.857967857967858,
+      "p95_ns": 0.26363973772114313,
+      "p99_ns": 0.4718288334182374,
+      "p999_ns": 0.49846941962891234,
+      "read_p99_ns": null,
+      "write_p99_ns": 0.4718288334182374,
+      "read_p999_ns": null,
+      "write_p999_ns": 0.49846941962891234
+    },
+    {
+      "cell": 91,
+      "pass_name": "latency",
+      "work": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "durability": "memory",
+      "rep": 3,
+      "ref": "kevy-7.0.0",
+      "throughput": 6.09243299122521,
+      "cpu_ns_per_op": 0.3852918382094151,
+      "rss_kib": 0.8639811015790128,
+      "pss_kib": 0.856760595949919,
+      "p95_ns": 0.22740431006754583,
+      "p99_ns": 0.40744634253175643,
+      "p999_ns": 0.47031222846550425,
+      "read_p99_ns": null,
+      "write_p99_ns": 0.40744634253175643,
+      "read_p999_ns": null,
+      "write_p999_ns": 0.47031222846550425
+    },
+    {
+      "cell": 91,
+      "pass_name": "latency",
+      "work": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "durability": "memory",
+      "rep": 4,
+      "ref": "kevy-7.0.0",
+      "throughput": 5.7214811927572145,
+      "cpu_ns_per_op": 0.40862991727363357,
+      "rss_kib": 0.8488027647494446,
+      "pss_kib": 0.854311818062311,
+      "p95_ns": 0.24591320710337528,
+      "p99_ns": 0.4846193682030036,
+      "p999_ns": 0.5235712911294977,
+      "read_p99_ns": null,
+      "write_p99_ns": 0.4846193682030036,
+      "read_p999_ns": null,
+      "write_p999_ns": 0.5235712911294977
+    }
+  ],
+  "summary": [
+    {
+      "cell": 90,
+      "pass_name": "throughput",
+      "work": "tx2",
+      "workers": 1,
+      "payload": 64,
+      "durability": "memory",
+      "ref": "kevy-7.0.0",
+      "pair_count": 5,
+      "metrics": {
+        "throughput": {
+          "median": 4.7339563768479085,
+          "min": 4.393455538488458,
+          "max": 4.800849569393162,
+          "n": 5,
+          "favorable": 5
+        },
+        "cpu_ns_per_op": {
+          "median": 0.2114662036394507,
+          "min": 0.20866601830201525,
+          "max": 0.22832562384737884,
+          "n": 5,
+          "favorable": 5
+        },
+        "rss_kib": {
+          "median": 0.8404513640908442,
+          "min": 0.8385075477072059,
+          "max": 0.84479062455338,
+          "n": 5,
+          "favorable": 5
+        },
+        "pss_kib": {
+          "median": 0.8306683538479236,
+          "min": 0.8287616205669689,
+          "max": 0.8326116114198122,
+          "n": 5,
+          "favorable": 5
+        },
+        "p95_ns": null,
+        "p99_ns": null,
+        "p999_ns": null,
+        "read_p99_ns": null,
+        "write_p99_ns": null,
+        "read_p999_ns": null,
+        "write_p999_ns": null
+      }
+    },
+    {
+      "cell": 90,
+      "pass_name": "latency",
+      "work": "tx2",
+      "workers": 1,
+      "payload": 64,
+      "durability": "memory",
+      "ref": "kevy-7.0.0",
+      "pair_count": 5,
+      "metrics": {
+        "throughput": {
+          "median": 3.3564996899302066,
+          "min": 3.2229290160131803,
+          "max": 3.437517329260366,
+          "n": 5,
+          "favorable": 5
+        },
+        "cpu_ns_per_op": {
+          "median": 0.29800613205172205,
+          "min": 0.29078703191109934,
+          "max": 0.3105413610852087,
+          "n": 5,
+          "favorable": 5
+        },
+        "rss_kib": {
+          "median": 0.8415883859948762,
+          "min": 0.8356125356125356,
+          "max": 0.8476830663615561,
+          "n": 5,
+          "favorable": 5
+        },
+        "pss_kib": {
+          "median": 0.8292180284700225,
+          "min": 0.8284818115748002,
+          "max": 0.8357046979865772,
+          "n": 5,
+          "favorable": 5
+        },
+        "p95_ns": {
+          "median": 0.22727272727272727,
+          "min": 0.19736842105263158,
+          "max": 0.23809523809523808,
+          "n": 5,
+          "favorable": 5
+        },
+        "p99_ns": {
+          "median": 0.2804878048780488,
+          "min": 0.225,
+          "max": 0.32432432432432434,
+          "n": 5,
+          "favorable": 5
+        },
+        "p999_ns": {
+          "median": 0.31,
+          "min": 0.18966357874207704,
+          "max": 0.3538928210313448,
+          "n": 5,
+          "favorable": 5
+        },
+        "read_p99_ns": null,
+        "write_p99_ns": {
+          "median": 0.2804878048780488,
+          "min": 0.225,
+          "max": 0.32432432432432434,
+          "n": 5,
+          "favorable": 5
+        },
+        "read_p999_ns": null,
+        "write_p999_ns": {
+          "median": 0.31,
+          "min": 0.18966357874207704,
+          "max": 0.3538928210313448,
+          "n": 5,
+          "favorable": 5
+        }
+      }
+    },
+    {
+      "cell": 91,
+      "pass_name": "throughput",
+      "work": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "durability": "memory",
+      "ref": "kevy-7.0.0",
+      "pair_count": 5,
+      "metrics": {
+        "throughput": {
+          "median": 3.847071960449281,
+          "min": 3.802283198414736,
+          "max": 3.9136034351162863,
+          "n": 5,
+          "favorable": 5
+        },
+        "cpu_ns_per_op": {
+          "median": 0.48688963228958754,
+          "min": 0.4851079556672314,
+          "max": 0.4943607419556216,
+          "n": 5,
+          "favorable": 5
+        },
+        "rss_kib": {
+          "median": 0.8589632562167512,
+          "min": 0.8541640809234207,
+          "max": 0.8668653750620964,
+          "n": 5,
+          "favorable": 5
+        },
+        "pss_kib": {
+          "median": 0.8577368577368577,
+          "min": 0.854129013177352,
+          "max": 0.8579821116208456,
+          "n": 5,
+          "favorable": 5
+        },
+        "p95_ns": null,
+        "p99_ns": null,
+        "p999_ns": null,
+        "read_p99_ns": null,
+        "write_p99_ns": null,
+        "read_p999_ns": null,
+        "write_p999_ns": null
+      }
+    },
+    {
+      "cell": 91,
+      "pass_name": "latency",
+      "work": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "durability": "memory",
+      "ref": "kevy-7.0.0",
+      "pair_count": 5,
+      "metrics": {
+        "throughput": {
+          "median": 5.915428074115824,
+          "min": 5.590105447006768,
+          "max": 6.097128743715856,
+          "n": 5,
+          "favorable": 5
+        },
+        "cpu_ns_per_op": {
+          "median": 0.39593361220893375,
+          "min": 0.3839820098628514,
+          "max": 0.4212898260819277,
+          "n": 5,
+          "favorable": 5
+        },
+        "rss_kib": {
+          "median": 0.8639811015790128,
+          "min": 0.8488027647494446,
+          "max": 0.8687383467992542,
+          "n": 5,
+          "favorable": 5
+        },
+        "pss_kib": {
+          "median": 0.856760595949919,
+          "min": 0.854311818062311,
+          "max": 0.857967857967858,
+          "n": 5,
+          "favorable": 5
+        },
+        "p95_ns": {
+          "median": 0.23861195885610942,
+          "min": 0.22740431006754583,
+          "max": 0.26363973772114313,
+          "n": 5,
+          "favorable": 5
+        },
+        "p99_ns": {
+          "median": 0.4578869778869779,
+          "min": 0.40744634253175643,
+          "max": 0.4846193682030036,
+          "n": 5,
+          "favorable": 5
+        },
+        "p999_ns": {
+          "median": 0.49846941962891234,
+          "min": 0.47031222846550425,
+          "max": 0.5235712911294977,
+          "n": 5,
+          "favorable": 5
+        },
+        "read_p99_ns": null,
+        "write_p99_ns": {
+          "median": 0.4578869778869779,
+          "min": 0.40744634253175643,
+          "max": 0.4846193682030036,
+          "n": 5,
+          "favorable": 5
+        },
+        "read_p999_ns": null,
+        "write_p999_ns": {
+          "median": 0.49846941962891234,
+          "min": 0.47031222846550425,
+          "max": 0.5235712911294977,
+          "n": 5,
+          "favorable": 5
+        }
+      }
+    }
+  ]
+}

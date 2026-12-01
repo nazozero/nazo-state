@@ -1,0 +1,37 @@
+{
+  "kernel": {
+    "system": "Linux",
+    "node": "8c8d4fc4073d",
+    "release": "5.4.241-1-tlinux4-0025.17",
+    "version": "#1 SMP Sat Oct 31 13:04:51 CST 2026",
+    "machine": "x86_64",
+    "processor": ""
+  },
+  "cpu_allowlist": "95,96,98,100,102",
+  "inherited_affinity": [
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102
+  ],
+  "topology": "# The following is the parsable format, which can be fed to other\n# programs. Each different item in every column has an unique ID\n# starting usually from zero.\n# CPU,Core,Socket,Node\n0,0,0,0\n1,0,0,0\n2,1,0,0\n3,1,0,0\n4,2,0,0\n5,2,0,0\n6,3,0,0\n7,3,0,0",
+  "cgroup": "12:devices:/cnb-hom-1k8p664ne-001/e3456de845be0012594c8829c47e43ba871e5da8c1425bb35d3cdfc2e133a9fd\n11:hugetlb:/cnb-hom-1k8p664ne-001/e3456de845be0012594c8829c47e43ba871e5da8c1425bb35d3cdfc2e133a9fd\n10:cpuset:/cnb-hom-1k8p664ne-001/e3456de845be0012594c8829c47e43ba871e5da8c1425bb35d3cdfc2e133a9fd\n9:memory:/cnb-hom-1k8p664ne-001/e3456de845be0012594c8829c47e43ba871e5da8c1425bb35d3cdfc2e133a9fd\n8:perf_event:/cnb-hom-1k8p664ne-001/e3456de845be0012594c8829c47e43ba871e5da8c1425bb35d3cdfc2e133a9fd\n7:net_cls,net_prio:/cnb-hom-1k8p664ne-001/e3456de845be0012594c8829c47e43ba871e5da8c1425bb35d3cdfc2e133a9fd\n6:freezer:/cnb-hom-1k8p664ne-001/e3456de845be0012594c8829c47e43ba871e5da8c1425bb35d3cdfc2e133a9fd\n5:misc:/cnb-hom-1k8p664ne-001/e3456de845be0012594c8829c47e43ba871e5da8c1425bb35d3cdfc2e133a9fd\n4:cpu,cpuacct:/cnb-hom-1k8p664ne-001/e3456de845be0012594c8829c47e43ba871e5da8c1425bb35d3cdfc2e133a9fd\n3:pids:/cnb-hom-1k8p664ne-001/e3456de845be0012594c8829c47e43ba871e5da8c1425bb35d3cdfc2e133a9fd\n2:blkio:/cnb-hom-1k8p664ne-001/e3456de845be0012594c8829c47e43ba871e5da8c1425bb35d3cdfc2e133a9fd\n1:name=systemd:/cnb-hom-1k8p664ne-001/e3456de845be0012594c8829c47e43ba871e5da8c1425bb35d3cdfc2e133a9fd\n",
+  "cgroup_cpu": {
+    "cpu.stat": "nr_periods 4355\nnr_throttled 0\nthrottled_time 0\nnr_burst 0\nburst_time 0\nnr_throttled_bt 0\nthrottled_time_bt 0",
+    "cpu.cfs_quota_us": "800000",
+    "cpu.cfs_period_us": "100000",
+    "cpu.shares": "10"
+  },
+  "memory_kib": 16777216,
+  "storage": "git-clone-yyds overlay rw,relatime,lowerdir=/data/orange-ci/git/cnb.cool/2087734913880735744/cache/,upperdir=/yyds/cnb-hom-1k8p664ne-001~gol/upper,workdir=/yyds/cnb-hom-1k8p664ne-001~gol/work",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "cc": "cc (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+  "ticks": "100",
+  "python": "3.12.16",
+  "physical_exclusivity": "unverified, guest timing lock only",
+  "ancestor_cgroups": "unobservable ancestors unknown"
+}

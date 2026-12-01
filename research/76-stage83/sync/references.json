@@ -1,0 +1,39 @@
+{
+  "schema": "official-reference-build-v1",
+  "servers": {
+    "redis": {
+      "repository": "https://github.com/redis/redis",
+      "commit": "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2",
+      "source_tree": "be27259ef075808cd67dc84f89ef1cc4f6f85019",
+      "argv": [
+        "make",
+        "-j4",
+        "BUILD_TLS=no"
+      ],
+      "cc_version": "cc (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "binary": "/workspace/nazo-stage83-sync/refs/redis-source/src/redis-server",
+      "binary_sha256": "7107f9dce9c400311f4d008fcc2579477d5a4a5d777b7242430e5ef15a0cd0a0",
+      "version": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=99247e93cf8f2ccd",
+      "checked_tracked_source_files": 1961,
+      "tracked_manifest_sha256": "724bc96383b71b465797c2cbd9e6ba4568011d8ccf38e01daf0e1e3c49792563"
+    },
+    "valkey": {
+      "repository": "https://github.com/valkey-io/valkey",
+      "commit": "d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef",
+      "source_tree": "8c2c66205ac30e6ae7beb012276d1a4c89b6a0fc",
+      "argv": [
+        "make",
+        "-j4",
+        "BUILD_TLS=no"
+      ],
+      "cc_version": "cc (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "binary": "/workspace/nazo-stage83-sync/refs/valkey-source/src/valkey-server",
+      "binary_sha256": "fe92636e302da8fee3d1d21c1f6bc9bf7182c88ad073970ff7a3977a71cce067",
+      "version": "Valkey server v=9.2.1 sha=d1a55172:0 malloc=jemalloc-5.3.0 bits=64 build=8b3ebebaac87fb89",
+      "checked_tracked_source_files": 2061,
+      "tracked_manifest_sha256": "abbdb56834d1dc6968f742beb9b8503838c17f8e0ea4c905d174384bd388df6d"
+    }
+  },
+  "full_receipt_sha256": "f5bba93e97f7c7bc29a98cc0b57f950f62912be58881868319a8f23dd66a2d0b",
+  "full_receipt_remote": "/workspace/nazo-stage83-sync/refs/reference-build.json"
+}

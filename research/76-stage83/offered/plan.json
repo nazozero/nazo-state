@@ -1,0 +1,72 @@
+{
+  "candidate": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+  "base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
+  "inherited": "5eed12dba91802e6edf3b2e85395a4883484f672",
+  "script": "8909be417705fa1d1c8a04017a984eacdc73da894978bbf795402de6763b90d2",
+  "panel82": "0fcee45e61a4b4ca8159c0fa0e787e298b2dd765a7f1a82d321d8208b23acc7a",
+  "elf": {
+    "candidate": "4d7ccdc994dc9f651e8955d76fa62cd1082b8687295493f1fa2d06c66df128de",
+    "fc14d56a": "072abd25bfd43a897f0af10a191fff66b69a5fb9138c9e1e993667da1d07c5ff"
+  },
+  "cpus": [
+    253,
+    254,
+    256,
+    258,
+    260
+  ],
+  "parameters": {
+    "core": 253,
+    "client": 254,
+    "writer": 256,
+    "reads": 120000,
+    "rate": 15000,
+    "writes": 320,
+    "preload": null
+  },
+  "bursts": [
+    1
+  ],
+  "jobs": [
+    [
+      0,
+      "candidate"
+    ],
+    [
+      0,
+      "fc14d56a"
+    ],
+    [
+      1,
+      "fc14d56a"
+    ],
+    [
+      1,
+      "candidate"
+    ],
+    [
+      2,
+      "candidate"
+    ],
+    [
+      2,
+      "fc14d56a"
+    ],
+    [
+      3,
+      "fc14d56a"
+    ],
+    [
+      3,
+      "candidate"
+    ],
+    [
+      4,
+      "candidate"
+    ],
+    [
+      4,
+      "fc14d56a"
+    ]
+  ]
+}

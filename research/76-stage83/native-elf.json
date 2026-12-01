@@ -1,0 +1,85 @@
+{
+  "arch": "x86_64",
+  "kernel": "5.4.241-1-tlinux4-0025.17",
+  "cpus": [
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188,
+    189
+  ],
+  "quota_us": "800000",
+  "period_us": "100000",
+  "topology": {
+    "182": {
+      "physical_package_id": "0",
+      "core_id": "91",
+      "thread_siblings_list": "182-183"
+    },
+    "183": {
+      "physical_package_id": "0",
+      "core_id": "91",
+      "thread_siblings_list": "182-183"
+    },
+    "184": {
+      "physical_package_id": "0",
+      "core_id": "92",
+      "thread_siblings_list": "184-185"
+    },
+    "185": {
+      "physical_package_id": "0",
+      "core_id": "92",
+      "thread_siblings_list": "184-185"
+    },
+    "186": {
+      "physical_package_id": "0",
+      "core_id": "93",
+      "thread_siblings_list": "186-187"
+    },
+    "187": {
+      "physical_package_id": "0",
+      "core_id": "93",
+      "thread_siblings_list": "186-187"
+    },
+    "188": {
+      "physical_package_id": "0",
+      "core_id": "94",
+      "thread_siblings_list": "188-189"
+    },
+    "189": {
+      "physical_package_id": "0",
+      "core_id": "94",
+      "thread_siblings_list": "188-189"
+    }
+  },
+  "host_exclusivity": "unknown",
+  "executables": {
+    "candidate": {
+      "path": "build-active/release/acceptance-closed",
+      "bytes": 32140336,
+      "elf_sha256": "002c07e1cdd440e770a03aaf0948b9aa8aed76fecdd5dae31de2d564216a6295",
+      "executable_loads": [
+        {
+          "va": 412464,
+          "bytes": 1736256,
+          "sha256": "19635359fc00037f06e8428ca8dbef17275fb4c4fdd688eee664b82b2576a2fd"
+        }
+      ]
+    },
+    "baseline": {
+      "path": "build-base/release/acceptance-closed",
+      "bytes": 32143016,
+      "elf_sha256": "ba6e7d9707fba84ea07cc42ad95203de3a9c7ed74f0b1a79bb4941c5b2646e30",
+      "executable_loads": [
+        {
+          "va": 412464,
+          "bytes": 1736224,
+          "sha256": "0484a4ada3f4a2e52e5d52aa1bd1d605be9d1d5c48316ca3d94ebb053936a04b"
+        }
+      ]
+    }
+  }
+}

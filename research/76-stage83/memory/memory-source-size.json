@@ -1,0 +1,13 @@
+{
+  "candidate": {
+    "text": 547858,
+    "data": 16848,
+    "bss": 2808
+  },
+  "legacy": {
+    "text": 1525692,
+    "data": 16824,
+    "bss": 3952
+  },
+  "read_paths": "Both services use Engine::get; per-key mutation, reactor and WAL do not become a dynamic read for GET. The new EXISTS branch directly tests x1 or all-same positions, then uses bounded borrowed read_many_dyn for distinct keys; the old branch copies distinct keys into Vec and dispatches a fixed-arity all-Keep transaction. These are code paths, not proven runtime causes of tail differences."
+}

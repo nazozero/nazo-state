@@ -1,0 +1,22 @@
+{
+  "plan_sha256": "25a1ca6aacf035b39f27e9f86729ccb780811784dfe5df1c3d0f35ddd57fb176",
+  "accepted": 480,
+  "attempted": 480,
+  "planned": 480,
+  "per_cell": {
+    "get64": 40,
+    "exists1": 40,
+    "exists2": 40,
+    "get4k_p32": 40,
+    "miss64": 40,
+    "changing64": 40,
+    "mix20_64": 40,
+    "mix50_4k": 40,
+    "getdel_ttlset": 40,
+    "ttl_read": 40,
+    "ttl_renew": 40,
+    "incr": 40
+  },
+  "complete": true,
+  "source_and_raw_hashed": true
+}

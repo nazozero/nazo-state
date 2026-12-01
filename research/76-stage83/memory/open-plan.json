@@ -1,0 +1,88 @@
+{
+  "source_commit": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
+  "read_only": true,
+  "keys": 8192,
+  "rate": 60000,
+  "duration_ms": 2500,
+  "value_bytes": 64,
+  "total_cpus": [
+    95,
+    96,
+    98,
+    100,
+    102
+  ],
+  "server_cpu": 95,
+  "producer_cpu": 96,
+  "worker_cpus": [
+    98,
+    100
+  ],
+  "controller_cpu": 102,
+  "reps": 5,
+  "orders": [
+    [
+      0,
+      1,
+      3,
+      2
+    ],
+    [
+      1,
+      2,
+      0,
+      3
+    ],
+    [
+      2,
+      3,
+      1,
+      0
+    ],
+    [
+      3,
+      0,
+      2,
+      1
+    ],
+    [
+      3,
+      2,
+      1,
+      0
+    ]
+  ],
+  "programs": {
+    "candidate": {
+      "path": "/workspace/nazo-stage83-memory/build-new/release/nazo-state-server",
+      "sha256": "c3f461db784facac3cbc1a5ade138e985349cd8f384ab8c57c5b1dece5786c34",
+      "launch_as": "nazo"
+    },
+    "legacy": {
+      "path": "/workspace/nazo-stage83-memory/build-old/release/nazo-service-research",
+      "sha256": "3f2380a46c1315fa329e99d569f7509a27463073f4ce99f354ec3674afa08cc9",
+      "launch_as": "nazo"
+    },
+    "redis": {
+      "path": "/workspace/nazo-stage83-memory/refs-good/redis-source/src/redis-server",
+      "sha256": "656ba442c9bab930a8bd0e83f068981394efb6de8d15a18365f6a03bebf6b36a",
+      "launch_as": "redis"
+    },
+    "valkey": {
+      "path": "/workspace/nazo-stage83-memory/refs-good/valkey-source/src/valkey-server",
+      "sha256": "171634a6efe3d4902db2fa758e9783d38222437425c69bf716c812f3e2adff4c",
+      "launch_as": "valkey"
+    }
+  },
+  "load_exe": "/workspace/nazo-stage83-memory/build-old/release/service-load",
+  "load_elf_sha256": "2f34fd38eff5f0d6b3bb10ecb6a782c1d99eb01261f4ace7ff29814fc8645dad",
+  "dependencies": {
+    "memory_open.py": "fa5d306a49cd49ae15078eb2f8bd4e322a2e7aa7ff03c28b3b43ee71d9403779",
+    "legacy/research/75-service/bench76.py": "557a08e58ea60260885dfe7f334d2875e64f2e53e53753d46a54b8d10eb164f7",
+    "legacy/research/75-direct-replacement/panel75.py": "2af4b7119e03098ca406f3996c4cc115a2c929b8ad57faf98510f1eb1301bf5a",
+    "legacy/research/75-service/server_harness.py": "1127fbb2f754ea5859781312b76ca7447bc00e75138a6acea970f66f08844767",
+    "legacy/research/75-service/src/bin/service-load.rs": "c1ff1ed5da5b6623288e99f468ce7464376bdafdd6edc9e8443b64914af3e53e",
+    "legacy/research/75-service/Cargo.lock": "c7e7de7646b15436b0fa4510b28eb9576de0be35e580add69d578b9f18609fa4"
+  },
+  "contract": "Memory, loopback RESP2, independent producer spinning to scheduled due timestamps, bounded user FIFO and two independent TCP workers, no scheduled rate adaptation"
+}

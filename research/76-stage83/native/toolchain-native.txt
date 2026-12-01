@@ -1,0 +1,15 @@
+2026-12-02T00:35:36+08:00
+gcc (Debian 14.2.0-19) 14.2.0
+GNU ld (GNU Binutils for Debian) 2.44
+ELF scope active
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Type:                              DYN (Position-Independent Executable file)
+  Machine:                           Advanced Micro Devices X86-64
+    Build ID: 73bbf4dc999e37751e15ffafdf0000360b21e653
+ELF scope base
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Type:                              DYN (Position-Independent Executable file)
+  Machine:                           Advanced Micro Devices X86-64
+    Build ID: 3e1b656db362ca0d8abb0bbb20c8ddf14445ff83
