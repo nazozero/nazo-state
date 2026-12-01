@@ -1,0 +1,51 @@
+{
+  "kevy_registry_version": "7.0.0",
+  "registry_vcs_sha": "e756b61f68c90f889757914eed4ebe608e1ea0dd",
+  "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5\n",
+  "results": [
+    {
+      "mode": "init",
+      "exit_code": 0,
+      "stdout": "initialized keys: \"atomic-probe-key-1\", \"atomic-probe-key-0\"\n",
+      "stderr": ""
+    },
+    {
+      "mode": "txn",
+      "exit_code": 88,
+      "stdout": "transaction starting; no ACK has been returned\n",
+      "stderr": "kevy: AOF /workspace/scratch/5c0e8ea9238d/kevy-probe/data/aof-0.aof replayed 1 commands from 62 bytes in 0 ms (clean)\nkevy: AOF /workspace/scratch/5c0e8ea9238d/kevy-probe/data/aof-1.aof replayed 1 commands from 62 bytes in 0 ms (clean)\ninjected process crash after successful shard0 fdatasync, before shard1 commit\n"
+    },
+    {
+      "mode": "inspect",
+      "exit_code": 0,
+      "stdout": "recovered shard0=1, shard1=0\ncounterexample confirmed: cross-shard transaction partially recovered\n",
+      "stderr": "kevy: AOF /workspace/scratch/5c0e8ea9238d/kevy-probe/data/aof-0.aof replayed 4 commands from 180 bytes in 0 ms (clean)\nkevy: AOF /workspace/scratch/5c0e8ea9238d/kevy-probe/data/aof-1.aof replayed 1 commands from 62 bytes in 0 ms (clean)\n"
+    }
+  ],
+  "files_before_recovery": {
+    "LOCK": {
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "dump-1.rdb": {
+      "size": 26,
+      "sha256": "7c08488844614fa25e2cc7386fee467db58c4a6d5ecd5187bb4fbf0b1208ed30"
+    },
+    "shards.meta": {
+      "size": 11,
+      "sha256": "251c9e8093401aed2716849d33d618c465ecbc50fdeda20e829b86458404be4a"
+    },
+    "dump-0.rdb": {
+      "size": 26,
+      "sha256": "303c73d3b4ed5ef3f89700db14b6532c6c2ab74ad5e246fce99c1c21599e8948"
+    },
+    "aof-0.aof": {
+      "size": 180,
+      "sha256": "fe39753efb51181ed82710f3de4aa3a65c1a9c67fcd82d3aed5c03ce313d9c50"
+    },
+    "aof-1.aof": {
+      "size": 62,
+      "sha256": "fa3937bf28dd0915e605c0e2086ac0eb5b136ca950b02e56ad89517273e61bd8"
+    }
+  }
+}

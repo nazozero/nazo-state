@@ -22,12 +22,13 @@ def main():
     ap.add_argument('--binary', type=Path, required=True)
     ap.add_argument('--out', type=Path, required=True)
     ap.add_argument('--modes', default='reverse,error-race,write-short,write-eintr,write-zero,write-eio,sync-eio')
+    ap.add_argument('--lock', type=Path, default=Path('/tmp/nazo-state-round5-timing.lock'))
     args = ap.parse_args()
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
     binary = args.binary.resolve()
     library = out / 'interpose.so'
-    with open('/tmp/nazo-state-round5-timing.lock', 'a') as lock:
+    with args.lock.open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         command = ['cc', '-std=c11', '-O2', '-shared', '-fPIC', '-Wall', '-Wextra', '-Werror',
                    str(HERE / 'interpose.c'), '-o', str(library)]
@@ -35,6 +36,7 @@ def main():
         identity = dict(binary=str(binary), binary_sha256=digest(binary),
                         controller_sha256=digest(HERE / 'interpose.c'),
                         runner_sha256=digest(Path(__file__)), library_sha256=digest(library),
+                        coordination_lock=str(args.lock),
                         compile_command=command, power_loss_test=False,
                         error_scope='synthetic errno after real fsync, or synthetic partial write/error')
         (out / 'identity.json').write_text(json.dumps(identity, indent=2))

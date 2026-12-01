@@ -1,0 +1,15 @@
+[package]
+name = "kevy-cross-shard-crash-probe"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+kevy-embedded = { version = "=7.0.0", default-features = false, features = ["core", "persist"] }
+kevy-hash = "=7.0.0"
+
+[[bin]]
+name = "kevy-cross-shard-crash-probe"
+path = "probe.rs"
+
+[workspace]

@@ -1,0 +1,26 @@
+{
+  "schema": "nazo-parallel-batched-evidence-v1",
+  "archives": [
+    {
+      "file": "evidence-data.tar.xz",
+      "bytes": 6086212,
+      "sha256": "0f4a8fb36da57bcb23ea0fac5ca868b22c3956679e3b723eb1daf59c270f6855",
+      "files": 1624,
+      "uncompressed_bytes": 65279764,
+      "verified": true
+    },
+    {
+      "file": "evidence-binaries.tar.xz",
+      "bytes": 42228572,
+      "sha256": "9122ded6f97714a0f61bc3f13d88e840364dc11838957a4de796f25e6074dcd7",
+      "files": 19,
+      "uncompressed_bytes": 275117864,
+      "verified": true
+    }
+  ],
+  "packer_sha256": "1041452cf50a827cee88a8587c1c6a33d152851d879a84e3aaa4d68613e0f727",
+  "omitted": "large generated performance WAL/snapshot images and Cargo target intermediates",
+  "prior_evidence": "canonical #64/#66/PR65 archives are referenced; independent inheritance receipts included",
+  "unavailable_historical_binaries": [],
+  "binary_note": "exact measured/actor bytes, not stripped; Kevy semantic 1.100.1 is explicitly separate"
+}

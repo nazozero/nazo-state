@@ -1,5 +1,10 @@
 # Parallel persistence and natural batching: single-ELF experiment
 
+Completed research is summarized in [REPORT.zh_CN.md](REPORT.zh_CN.md).
+This directory preserves both successful protocol checks and unfavorable
+performance results. The explicit parallel implementation is a research
+candidate; neither S3 nor S4 is proposed as the default persistence path.
+
 This client inherits the reviewed v2 common-stop harness from PR #65
 `83c20d4ec35ec9aa86bb55a57e8fddd558936b3b`. `inheritance.json` binds the original
 three source files. It compiles serial Nazo, explicit parallel Nazo and official
@@ -15,6 +20,9 @@ selected by `--engine nazo_parallel`. The official Kevy control retains
 ## Changes to the inherited client
 
 - Added the explicit parallel open mode without changing measured API adapters.
+- Added 2 to the allowed caller counts for the later S4 admission boundary.
+  The measured worker loop is unchanged. The earlier `screen-v2`/`diag-v2`
+  executable and their source receipts remain separate, immutable cohorts.
 - Added `mixed20`: four reads and one changing write per five requests, offset
   by worker identity. `mixed50` remains available for inherited comparisons.
 - Enabled the same common-stop protocol for the independent throughput pass.
@@ -171,3 +179,57 @@ PR65/#66 external syscall probes can use the retained CPU endpoints, but
 frame parsing and DWARF stack classification must match the new lane files
 and coordinator. The 20-byte WAL frame header and two-write frame path remain
 recognizable when the payload ends in the new 8-byte LSN.
+
+## Original baseline and two candidates in adjacent processes
+
+`adjacent.py` accepts explicitly named builds so S3 and S4 cannot be merged
+under the same `nazo_parallel` engine name. For example:
+
+```sh
+python3 research/parallel-batched/adjacent.py \
+  --variant base:nazo:/absolute/build/base/build.json \
+  --variant s3:nazo_parallel:/absolute/build/s3/build.json \
+  --variant s4:nazo_parallel:/absolute/build/s4/build.json \
+  --variant kevy:kevy:/absolute/build/base/build.json \
+  --cases changing_write:4:4096,mixed20:4:4096,changing_write:2:4096 \
+  --operations 2000 --keys 1024 --out /persistent/path/adjacent
+```
+
+The default only prepares a plan. Add `--execute` once to run it; an exclusive
+attempt marker prevents even a first-process failure from being overwritten.
+The same Rust compiler, harness source and build flags are checked across
+variants. A case/repetition holds the shared lock for all adjacent variants.
+Order rotates by repetition; three rounds of four variants are not completely
+position-balanced. Official Kevy is omitted from `mixed_tx` because its
+unacknowledged cross-shard crash recovery does not match Nazo's contract.
+
+The command below only recomputes retained data and never runs a benchmark:
+
+```sh
+python3 research/parallel-batched/adjacent.py --audit /persistent/path/adjacent
+```
+
+The 57-process qualified latency characterization is separately preregistered
+in [LATENCY_PLAN.zh_CN.md](LATENCY_PLAN.zh_CN.md). Each active role/boundary in
+each process must have at least 100,000 observations. Clocked throughput and
+CPU from those processes do not replace the unclocked acceptance comparison.
+
+## Ordinary Store and lifecycle costs
+
+`memory_guard.py` builds the unchanged `acceptance-closed` client against the
+fixed baseline and S3. It requires byte-identical ordinary `src/store.rs` and
+client inputs, then runs five fixed ordinary-memory guard cases with separate
+throughput/latency passes. Build receipts pin the actual compiler passed to
+Cargo. All unfavorable rounds remain. The F `tx2/64` case updates two scalar
+integers; 64 is a configuration field, not a pair of 64-byte transaction values.
+
+Open/recovery and checkpoint are measured by the separate
+[`parallel-cold`](../parallel-cold/README.md) probe. It uses equal acknowledged
+histories, fresh processes, full-value checks, warm file cache, and separate
+timing/memory passes. It explicitly distinguishes a sampled PSS maximum from
+an exact peak and preserves the pre-open RSS high-water history.
+
+The checkpoint control encoding retains a second complete snapshot buffer.
+Its targeted memory follow-up is fixed in
+[CHECKPOINT_MEMORY_PLAN.md](../parallel-cold/CHECKPOINT_MEMORY_PLAN.md); the
+bounded-memory replay result cannot be used to hide that different phase.

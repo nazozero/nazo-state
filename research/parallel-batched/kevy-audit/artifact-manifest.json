@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "scope": "text sources, documentation and small receipts only",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 7948,
+      "sha256": "9365e402a940b73e47109c134227ecfd9e361264c4351ef574f80552754cdd36"
+    },
+    {
+      "path": "REVIEW.zh_CN.md",
+      "bytes": 22811,
+      "sha256": "a1fe3441f30f199d18c1da17e60e52fd91110b78e6f7da48ac4a465c887b4a70"
+    },
+    {
+      "path": "SEMANTICS.zh_CN.md",
+      "bytes": 7424,
+      "sha256": "b597db2bf71328f8fa8974b05c92037ddc666e661364c9dd7503cb808f13d8a8"
+    },
+    {
+      "path": "SOURCE_MAP.zh_CN.md",
+      "bytes": 5808,
+      "sha256": "f5b3e87ab119db9d6ac262c012a82bd8c13ddf7058752a180f1434f93d4a25a6"
+    },
+    {
+      "path": "probe/Cargo.lock",
+      "bytes": 3714,
+      "sha256": "eefe22c2e267b98035653e3ef25101dbc8ad403b063fb46842e2c2a8719f8d3d"
+    },
+    {
+      "path": "probe/Cargo.toml",
+      "bytes": 311,
+      "sha256": "9dd00d9a4b30efbad42c3ba88e802662b386881b854bbbc8837210d5dc1ce1bd"
+    },
+    {
+      "path": "probe/README.md",
+      "bytes": 2550,
+      "sha256": "173782efd522b3f84c3701d917338d215b529e62d91a9b8e4e99eff86f645f33"
+    },
+    {
+      "path": "probe/build-command.json",
+      "bytes": 3426,
+      "sha256": "bc35467af7cbda88e4ef88d007aafc3e394777d893824eef726cddad3bf93006"
+    },
+    {
+      "path": "probe/build.py",
+      "bytes": 878,
+      "sha256": "15c3452897117cfbe1f6a5500ca9df8552d1db7c98c7c99c3a553ddbbf756a0b"
+    },
+    {
+      "path": "probe/crash_after_sync.c",
+      "bytes": 875,
+      "sha256": "ea045a9cab8bc93164db5c387e904b0c4e853559ab797b2545abfd0f6b91b550"
+    },
+    {
+      "path": "probe/probe.rs",
+      "bytes": 2085,
+      "sha256": "ffd6d2ce18e774f1e9d5016f604b39585e89b9fec649a8247e47a4a25a69632e"
+    },
+    {
+      "path": "probe/results.json",
+      "bytes": 2204,
+      "sha256": "07971f2bdd35f693dfc07d0fc3cb883e91b7adb12aa67c442913fbccc8472cb5"
+    },
+    {
+      "path": "probe/run.py",
+      "bytes": 1662,
+      "sha256": "098521b6579942329f39c98f024bb7f2a698d2dee7b7f91a517a77cf052a85a4"
+    },
+    {
+      "path": "probe/source-fingerprints.json",
+      "bytes": 3016,
+      "sha256": "d23272eec0a35e78e939cbd9d78dd08619ed7fd6867521a7ab802dd5c768855a"
+    },
+    {
+      "path": "source-manifest.json",
+      "bytes": 10104,
+      "sha256": "90272f8561d67d64f0c7a549c5515e9814deafae0de21b3d54e95e574b7b5891"
+    }
+  ]
+}

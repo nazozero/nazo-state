@@ -1,0 +1,33 @@
+{
+  "s4_commit": "45b515461e7272e7afa7be01894d1e2a0b1ee658",
+  "patch_sha256": "0a0b856a8eb9d8333231a770ffa5a2ad21d034b9ee245647f8966506411140e2",
+  "applies_to": "primary S3 research files with the finalization --lock argument; file hashes below are authoritative",
+  "files": [
+    {
+      "path": "src/parallel_commit.rs",
+      "s3_sha256": "9bdae98f7c85b0bc784ed6890e0bfc3f0a38292725c324f7da3266b130e39147",
+      "s4_sha256": "cc74c44c7e1d78560d0410048c9435255bd4949a7bd17f3d3c75ee71e027fe71"
+    },
+    {
+      "path": "tests/parallel_durability.rs",
+      "s3_sha256": "9f9ee41cfca91245cbddafc9428cdac8cf03661b55927de276102d7574179d40",
+      "s4_sha256": "4d33f6e33cf27ae738bd41b7e3e1880dcad8877bfaa54550ea44ac1abd73cbe7"
+    },
+    {
+      "path": "research/parallel-faults/interpose.c",
+      "s3_sha256": "8323cf6f77e0e293643d456357b36579f4cb7d7f2c3e460795190d9f362b1bfc",
+      "s4_sha256": "f667ad049c792d39686c36a0731f8ccd740f0e230033eb37cc2862b33037cb9e"
+    },
+    {
+      "path": "research/parallel-faults/run.py",
+      "s3_sha256": "6c735b0c59b3943dd559e3a3adae005495e67cd6937f5039f63185ef8e1a534a",
+      "s4_sha256": "98689f00d197beab8d4a7d42bb72892bb487e8e2e33680ed0580f8ba6a3543ab"
+    },
+    {
+      "path": "research/parallel-faults/S4_SCHEDULES.zh_CN.md",
+      "s3_sha256": null,
+      "s4_sha256": "731b3f6fee85dad29bd9aa15e0e42e3f18fd20edb3425ff9776a737215c8def7"
+    }
+  ],
+  "git_apply_check_passed": true
+}

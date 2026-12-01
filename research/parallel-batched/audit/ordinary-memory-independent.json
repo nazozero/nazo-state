@@ -1,0 +1,1598 @@
+{
+  "schema": "ordinary-store-independent-audit-v1",
+  "data_valid": true,
+  "run_count": 60,
+  "throughput_runs": 30,
+  "latency_runs": 30,
+  "verifier_error_count": 0,
+  "original_f_verifier_sha256": "20cfacd6179f76ae1fbd87bf55128bdfc3873308c81afa575799bf8897629dc4",
+  "auditor_sha256": "443851a531b7949d7bf494b095fbdd008337272566e3cf5bd16b919197c8ca29",
+  "plan_sha256": "11abb20680f585f6e483d6986cd56f51838022a318711aa19e34785f4362b0a0",
+  "rows_sha256": "3c59675ba46587fe52c4b627477eea4408b148230491730fdebb1fc05b756616",
+  "pairs_sha256": "a0d6145f20adfdadffe1fa5aff19d38b8c03f18911ad3fb139c2b19eb62ab346",
+  "builds": {
+    "base": {
+      "git_head": "af3f425c13d345e168eddb91dec60ee53baee237",
+      "binary_sha256": "6e944b8bfdba39d55d4e2dad752e58a322b90ae9935cc84e15d3a5cb598bc17d",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n"
+    },
+    "s3": {
+      "git_head": "828c736c8e73a80f69ba1bb2c41c1189484290e5",
+      "binary_sha256": "b370dafabf59fb2e3475143c2414c13d1a6e0ebc171802c82ef97517aa7f0440",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n"
+    }
+  },
+  "core_client_identical_files": 9,
+  "active_role_latency_populations": 36,
+  "qualified_active_role_populations": 36,
+  "minimum_active_role_samples": 2251269,
+  "every_process_populations": [
+    {
+      "id": "000-r0-base-read-t4-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 20108352,
+      "qualified_p999": true
+    },
+    {
+      "id": "000-r0-base-read-t4-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 20108352,
+      "qualified_p999": true
+    },
+    {
+      "id": "000-r0-base-read-t4-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "001-r0-s3-read-t4-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 16888640,
+      "qualified_p999": true
+    },
+    {
+      "id": "001-r0-s3-read-t4-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 16888640,
+      "qualified_p999": true
+    },
+    {
+      "id": "001-r0-s3-read-t4-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "002-r2-base-mixed20-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "002-r2-base-mixed20-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "002-r2-base-mixed20-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "003-r2-s3-mixed20-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "003-r2-s3-mixed20-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "003-r2-s3-mixed20-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "004-r0-base-read-t1-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "004-r0-base-read-t1-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "004-r0-base-read-t1-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "005-r0-s3-read-t1-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "005-r0-s3-read-t1-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "005-r0-s3-read-t1-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "006-r2-base-read-t1-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "006-r2-base-read-t1-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "006-r2-base-read-t1-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "007-r2-s3-read-t1-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "007-r2-s3-read-t1-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "007-r2-s3-read-t1-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "008-r2-base-read-t1-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 6535872,
+      "qualified_p999": true
+    },
+    {
+      "id": "008-r2-base-read-t1-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 6535872,
+      "qualified_p999": true
+    },
+    {
+      "id": "008-r2-base-read-t1-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "009-r2-s3-read-t1-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 6798144,
+      "qualified_p999": true
+    },
+    {
+      "id": "009-r2-s3-read-t1-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 6798144,
+      "qualified_p999": true
+    },
+    {
+      "id": "009-r2-s3-read-t1-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "010-r1-s3-mixed20-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "010-r1-s3-mixed20-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "010-r1-s3-mixed20-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "011-r1-base-mixed20-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "011-r1-base-mixed20-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "011-r1-base-mixed20-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "012-r1-s3-read-t4-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 18121216,
+      "qualified_p999": true
+    },
+    {
+      "id": "012-r1-s3-read-t4-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 18121216,
+      "qualified_p999": true
+    },
+    {
+      "id": "012-r1-s3-read-t4-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "013-r1-base-read-t4-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 21021184,
+      "qualified_p999": true
+    },
+    {
+      "id": "013-r1-base-read-t4-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 21021184,
+      "qualified_p999": true
+    },
+    {
+      "id": "013-r1-base-read-t4-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "014-r0-base-mixed20-t4-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 17318208,
+      "qualified_p999": true
+    },
+    {
+      "id": "014-r0-base-mixed20-t4-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 13851214,
+      "qualified_p999": true
+    },
+    {
+      "id": "014-r0-base-mixed20-t4-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 3466994,
+      "qualified_p999": true
+    },
+    {
+      "id": "015-r0-s3-mixed20-t4-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 14070592,
+      "qualified_p999": true
+    },
+    {
+      "id": "015-r0-s3-mixed20-t4-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 11253522,
+      "qualified_p999": true
+    },
+    {
+      "id": "015-r0-s3-mixed20-t4-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 2817070,
+      "qualified_p999": true
+    },
+    {
+      "id": "016-r0-base-read-t1-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 7194432,
+      "qualified_p999": true
+    },
+    {
+      "id": "016-r0-base-read-t1-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 7194432,
+      "qualified_p999": true
+    },
+    {
+      "id": "016-r0-base-read-t1-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "017-r0-s3-read-t1-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 6758400,
+      "qualified_p999": true
+    },
+    {
+      "id": "017-r0-s3-read-t1-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 6758400,
+      "qualified_p999": true
+    },
+    {
+      "id": "017-r0-s3-read-t1-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "018-r2-base-read-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "018-r2-base-read-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "018-r2-base-read-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "019-r2-s3-read-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "019-r2-s3-read-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "019-r2-s3-read-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "020-r0-base-changing_write-t4-s4096-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 3559424,
+      "qualified_p999": true
+    },
+    {
+      "id": "020-r0-base-changing_write-t4-s4096-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "020-r0-base-changing_write-t4-s4096-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 3559424,
+      "qualified_p999": true
+    },
+    {
+      "id": "021-r0-s3-changing_write-t4-s4096-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 3506624,
+      "qualified_p999": true
+    },
+    {
+      "id": "021-r0-s3-changing_write-t4-s4096-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "021-r0-s3-changing_write-t4-s4096-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 3506624,
+      "qualified_p999": true
+    },
+    {
+      "id": "022-r1-s3-mixed20-t4-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 14905664,
+      "qualified_p999": true
+    },
+    {
+      "id": "022-r1-s3-mixed20-t4-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 11925416,
+      "qualified_p999": true
+    },
+    {
+      "id": "022-r1-s3-mixed20-t4-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 2980248,
+      "qualified_p999": true
+    },
+    {
+      "id": "023-r1-base-mixed20-t4-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 16288064,
+      "qualified_p999": true
+    },
+    {
+      "id": "023-r1-base-mixed20-t4-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 13031888,
+      "qualified_p999": true
+    },
+    {
+      "id": "023-r1-base-mixed20-t4-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 3256176,
+      "qualified_p999": true
+    },
+    {
+      "id": "024-r1-s3-changing_write-t4-s4096-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 3736192,
+      "qualified_p999": true
+    },
+    {
+      "id": "024-r1-s3-changing_write-t4-s4096-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "024-r1-s3-changing_write-t4-s4096-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 3736192,
+      "qualified_p999": true
+    },
+    {
+      "id": "025-r1-base-changing_write-t4-s4096-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 4094080,
+      "qualified_p999": true
+    },
+    {
+      "id": "025-r1-base-changing_write-t4-s4096-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "025-r1-base-changing_write-t4-s4096-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 4094080,
+      "qualified_p999": true
+    },
+    {
+      "id": "026-r2-base-tx2-t4-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 9339328,
+      "qualified_p999": true
+    },
+    {
+      "id": "026-r2-base-tx2-t4-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "026-r2-base-tx2-t4-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 9339328,
+      "qualified_p999": true
+    },
+    {
+      "id": "027-r2-s3-tx2-t4-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 13010496,
+      "qualified_p999": true
+    },
+    {
+      "id": "027-r2-s3-tx2-t4-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "027-r2-s3-tx2-t4-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 13010496,
+      "qualified_p999": true
+    },
+    {
+      "id": "028-r1-s3-tx2-t4-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 10071424,
+      "qualified_p999": true
+    },
+    {
+      "id": "028-r1-s3-tx2-t4-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "028-r1-s3-tx2-t4-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 10071424,
+      "qualified_p999": true
+    },
+    {
+      "id": "029-r1-base-tx2-t4-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 9029248,
+      "qualified_p999": true
+    },
+    {
+      "id": "029-r1-base-tx2-t4-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "029-r1-base-tx2-t4-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 9029248,
+      "qualified_p999": true
+    },
+    {
+      "id": "030-r2-base-mixed20-t4-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 11853376,
+      "qualified_p999": true
+    },
+    {
+      "id": "030-r2-base-mixed20-t4-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 9480551,
+      "qualified_p999": true
+    },
+    {
+      "id": "030-r2-base-mixed20-t4-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 2372825,
+      "qualified_p999": true
+    },
+    {
+      "id": "031-r2-s3-mixed20-t4-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 11242816,
+      "qualified_p999": true
+    },
+    {
+      "id": "031-r2-s3-mixed20-t4-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 8991547,
+      "qualified_p999": true
+    },
+    {
+      "id": "031-r2-s3-mixed20-t4-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 2251269,
+      "qualified_p999": true
+    },
+    {
+      "id": "032-r1-s3-read-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "032-r1-s3-read-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "032-r1-s3-read-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "033-r1-base-read-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "033-r1-base-read-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "033-r1-base-read-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "034-r2-base-changing_write-t4-s4096-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "034-r2-base-changing_write-t4-s4096-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "034-r2-base-changing_write-t4-s4096-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "035-r2-s3-changing_write-t4-s4096-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "035-r2-s3-changing_write-t4-s4096-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "035-r2-s3-changing_write-t4-s4096-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "036-r1-s3-read-t1-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 7296704,
+      "qualified_p999": true
+    },
+    {
+      "id": "036-r1-s3-read-t1-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 7296704,
+      "qualified_p999": true
+    },
+    {
+      "id": "036-r1-s3-read-t1-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "037-r1-base-read-t1-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 5740160,
+      "qualified_p999": true
+    },
+    {
+      "id": "037-r1-base-read-t1-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 5740160,
+      "qualified_p999": true
+    },
+    {
+      "id": "037-r1-base-read-t1-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "038-r1-s3-tx2-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "038-r1-s3-tx2-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "038-r1-s3-tx2-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "039-r1-base-tx2-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "039-r1-base-tx2-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "039-r1-base-tx2-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "040-r0-base-read-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "040-r0-base-read-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "040-r0-base-read-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "041-r0-s3-read-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "041-r0-s3-read-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "041-r0-s3-read-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "042-r0-base-changing_write-t4-s4096-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "042-r0-base-changing_write-t4-s4096-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "042-r0-base-changing_write-t4-s4096-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "043-r0-s3-changing_write-t4-s4096-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "043-r0-s3-changing_write-t4-s4096-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "043-r0-s3-changing_write-t4-s4096-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "044-r2-base-read-t4-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 18493440,
+      "qualified_p999": true
+    },
+    {
+      "id": "044-r2-base-read-t4-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 18493440,
+      "qualified_p999": true
+    },
+    {
+      "id": "044-r2-base-read-t4-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "045-r2-s3-read-t4-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 18623168,
+      "qualified_p999": true
+    },
+    {
+      "id": "045-r2-s3-read-t4-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 18623168,
+      "qualified_p999": true
+    },
+    {
+      "id": "045-r2-s3-read-t4-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "046-r2-base-changing_write-t4-s4096-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 3341696,
+      "qualified_p999": true
+    },
+    {
+      "id": "046-r2-base-changing_write-t4-s4096-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "046-r2-base-changing_write-t4-s4096-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 3341696,
+      "qualified_p999": true
+    },
+    {
+      "id": "047-r2-s3-changing_write-t4-s4096-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 2542080,
+      "qualified_p999": true
+    },
+    {
+      "id": "047-r2-s3-changing_write-t4-s4096-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "047-r2-s3-changing_write-t4-s4096-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 2542080,
+      "qualified_p999": true
+    },
+    {
+      "id": "048-r0-base-tx2-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "048-r0-base-tx2-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "048-r0-base-tx2-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "049-r0-s3-tx2-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "049-r0-s3-tx2-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "049-r0-s3-tx2-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "050-r1-s3-changing_write-t4-s4096-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "050-r1-s3-changing_write-t4-s4096-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "050-r1-s3-changing_write-t4-s4096-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "051-r1-base-changing_write-t4-s4096-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "051-r1-base-changing_write-t4-s4096-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "051-r1-base-changing_write-t4-s4096-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "052-r0-base-tx2-t4-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 10104768,
+      "qualified_p999": true
+    },
+    {
+      "id": "052-r0-base-tx2-t4-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "052-r0-base-tx2-t4-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 10104768,
+      "qualified_p999": true
+    },
+    {
+      "id": "053-r0-s3-tx2-t4-s64-latency",
+      "phase": "latency",
+      "role": "all",
+      "samples": 10906944,
+      "qualified_p999": true
+    },
+    {
+      "id": "053-r0-s3-tx2-t4-s64-latency",
+      "phase": "latency",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "053-r0-s3-tx2-t4-s64-latency",
+      "phase": "latency",
+      "role": "write",
+      "samples": 10906944,
+      "qualified_p999": true
+    },
+    {
+      "id": "054-r1-s3-read-t1-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "054-r1-s3-read-t1-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "054-r1-s3-read-t1-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "055-r1-base-read-t1-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "055-r1-base-read-t1-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "055-r1-base-read-t1-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "056-r0-base-mixed20-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "056-r0-base-mixed20-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "056-r0-base-mixed20-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "057-r0-s3-mixed20-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "057-r0-s3-mixed20-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "057-r0-s3-mixed20-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "058-r2-base-tx2-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "058-r2-base-tx2-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "058-r2-base-tx2-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "059-r2-s3-tx2-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "all",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "059-r2-s3-tx2-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "read",
+      "samples": 0,
+      "qualified_p999": false
+    },
+    {
+      "id": "059-r2-s3-tx2-t4-s64-throughput",
+      "phase": "throughput",
+      "role": "write",
+      "samples": 0,
+      "qualified_p999": false
+    }
+  ],
+  "every_process_verification": [
+    {
+      "id": "000-r0-base-read-t4-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "001-r0-s3-read-t4-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "002-r2-base-mixed20-t4-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "003-r2-s3-mixed20-t4-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "004-r0-base-read-t1-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "005-r0-s3-read-t1-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "006-r2-base-read-t1-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "007-r2-s3-read-t1-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "008-r2-base-read-t1-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "009-r2-s3-read-t1-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "010-r1-s3-mixed20-t4-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "011-r1-base-mixed20-t4-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "012-r1-s3-read-t4-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "013-r1-base-read-t4-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "014-r0-base-mixed20-t4-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "015-r0-s3-mixed20-t4-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "016-r0-base-read-t1-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "017-r0-s3-read-t1-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "018-r2-base-read-t4-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "019-r2-s3-read-t4-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "020-r0-base-changing_write-t4-s4096-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "021-r0-s3-changing_write-t4-s4096-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "022-r1-s3-mixed20-t4-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "023-r1-base-mixed20-t4-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "024-r1-s3-changing_write-t4-s4096-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "025-r1-base-changing_write-t4-s4096-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "026-r2-base-tx2-t4-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "027-r2-s3-tx2-t4-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "028-r1-s3-tx2-t4-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "029-r1-base-tx2-t4-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "030-r2-base-mixed20-t4-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "031-r2-s3-mixed20-t4-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "032-r1-s3-read-t4-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "033-r1-base-read-t4-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "034-r2-base-changing_write-t4-s4096-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "035-r2-s3-changing_write-t4-s4096-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "036-r1-s3-read-t1-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "037-r1-base-read-t1-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "038-r1-s3-tx2-t4-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "039-r1-base-tx2-t4-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "040-r0-base-read-t4-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "041-r0-s3-read-t4-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "042-r0-base-changing_write-t4-s4096-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "043-r0-s3-changing_write-t4-s4096-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "044-r2-base-read-t4-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "045-r2-s3-read-t4-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "046-r2-base-changing_write-t4-s4096-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "047-r2-s3-changing_write-t4-s4096-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "048-r0-base-tx2-t4-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "049-r0-s3-tx2-t4-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "050-r1-s3-changing_write-t4-s4096-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "051-r1-base-changing_write-t4-s4096-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "052-r0-base-tx2-t4-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "053-r0-s3-tx2-t4-s64-latency",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "054-r1-s3-read-t1-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "055-r1-base-read-t1-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "056-r0-base-mixed20-t4-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "057-r0-s3-mixed20-t4-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "058-r2-base-tx2-t4-s64-throughput",
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "id": "059-r2-s3-tx2-t4-s64-throughput",
+      "errors": [],
+      "blockers": []
+    }
+  ],
+  "changing_write_4k_throughput_lower_and_cpu_higher_in_all_repetitions": true,
+  "performance_clearance": false,
+  "interpretation": "Data validation is not a no-regression verdict; retain all paired variability.",
+  "tx2_semantics": "F scalar two-key +1/-1; payload=64 is a configuration field, not two 64-byte values.",
+  "measurement_scope": "Original F time-based ordinary Store guard; separate throughput and latency processes; no automatic reruns."
+}

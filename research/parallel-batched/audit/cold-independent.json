@@ -1,0 +1,6709 @@
+{
+  "schema": "parallel-cold-independent-audit-v1",
+  "data_valid": true,
+  "experiment_rerun": false,
+  "database_images_opened_or_scanned": false,
+  "measured_processes": 144,
+  "preparations": 16,
+  "full_value_oracle_success_receipts": 160,
+  "equal_ack_history": true,
+  "all_clean_open_inventories_unchanged": true,
+  "warm_cache": true,
+  "memory_and_primary_timing_separate": true,
+  "raw_memory_samples": 1271,
+  "maximum_memory_sample_gap_ns": 15124683,
+  "pss_peak_is_sampled_lower_bound": true,
+  "rss_hwm_includes_process_startup": true,
+  "checkpoint_memory_measured": false,
+  "static_checkpoint_copy": {
+    "commit": "828c736c8e73a80f69ba1bb2c41c1189484290e5",
+    "durable_snapshot": "src/durable.rs:307-327: live tables retained; full serialized snapshot Vec borrowed into checkpoint",
+    "extra_control_copy": "src/parallel_journal.rs:223-224,245-252: new Vec of 40+payload.len(), copies the whole snapshot",
+    "lifetime": "extra Vec remains alive through control Journal::checkpoint write/sync/rename/directory sync",
+    "peak_rss_pss_implication": "open/memory observations do not measure or exclude checkpoint temporary memory"
+  },
+  "variants": {
+    "base": "serial",
+    "s3": "parallel"
+  },
+  "cases": [
+    {
+      "payload": 64,
+      "acknowledged": 4096,
+      "image": "wal"
+    },
+    {
+      "payload": 64,
+      "acknowledged": 4096,
+      "image": "snapshot"
+    },
+    {
+      "payload": 64,
+      "acknowledged": 32768,
+      "image": "wal"
+    },
+    {
+      "payload": 64,
+      "acknowledged": 32768,
+      "image": "snapshot"
+    },
+    {
+      "payload": 4096,
+      "acknowledged": 4096,
+      "image": "wal"
+    },
+    {
+      "payload": 4096,
+      "acknowledged": 4096,
+      "image": "snapshot"
+    },
+    {
+      "payload": 4096,
+      "acknowledged": 32768,
+      "image": "wal"
+    },
+    {
+      "payload": 4096,
+      "acknowledged": 32768,
+      "image": "snapshot"
+    }
+  ],
+  "key_count": 1024,
+  "builds": {
+    "base": {
+      "argv": [
+        "/workspace/scratch/f24e11454917/toolchain/cargo/bin/cargo",
+        "+1.100.0",
+        "build",
+        "--release",
+        "--locked",
+        "--offline",
+        "-j4",
+        "--manifest-path",
+        "/workspace/scratch/5c0e8ea9238d/baseline/research/parallel-cold/Cargo.toml",
+        "--target-dir",
+        "/workspace/scratch/5c0e8ea9238d/build/cold-base"
+      ],
+      "start_utc_ns": 1796088404818704553,
+      "end_utc_ns": 1796088413600734590,
+      "source": "/workspace/scratch/5c0e8ea9238d/baseline",
+      "source_files": {
+        "Cargo.toml": "ef5723207938fccd844b19c43125df16165ede39825e12e01dcc2b6d8f653f4d",
+        "Cargo.lock": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783",
+        "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+        "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+        "src/durable.rs": "7cf74489d432d1c3deca29dc1b4f7b2cceb5c9db158c60ad18288f5e75cf16d2",
+        "src/journal.rs": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9",
+        "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+        "src/store.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+        "research/parallel-cold/Cargo.toml": "89816eccfbfcf6edb77cd0c67652c4136c8e212dd34e7292502cb16ca1285b25",
+        "research/parallel-cold/Cargo.lock": "b9e8d3c7301c14ac4c1d242d6091f370e77d91c06eb9b6a7fde2bcc43acad2a7",
+        "research/parallel-cold/main.rs": "4a35668dfc3ae55025324b01ab6cef5814c983c5ae106da28159b9de56dbf055"
+      },
+      "binary": "/workspace/scratch/5c0e8ea9238d/build/cold-base/release/parallel-cold-probe",
+      "binary_sha256": "4c87da9e5ea48b77320825d62daedca442dbbcc9cef5b3b159dffb658c734a6d",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+      "compiler_path": "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "git_head": "af3f425c13d345e168eddb91dec60ee53baee237",
+      "engines": [
+        "serial"
+      ],
+      "harness_features": [],
+      "inherited_rustc_environment": null,
+      "build_environment": {
+        "RUSTFLAGS": null,
+        "CARGO_ENCODED_RUSTFLAGS": null,
+        "RUSTC": "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "RUSTC_WRAPPER": null,
+        "RUSTC_WORKSPACE_WRAPPER": null,
+        "CARGO_PROFILE_RELEASE_LTO": null,
+        "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": null,
+        "CARGO_PROFILE_RELEASE_OPT_LEVEL": null,
+        "CARGO_PROFILE_RELEASE_DEBUG": null
+      },
+      "build_script_sha256": "32ad926799befcf4f9cdb6792b1c44f680b7f334fdb8eb2eea7354145151fe00",
+      "source_unchanged_during_build": true
+    },
+    "s3": {
+      "argv": [
+        "/workspace/scratch/f24e11454917/toolchain/cargo/bin/cargo",
+        "+1.100.0",
+        "build",
+        "--release",
+        "--locked",
+        "--offline",
+        "-j4",
+        "--manifest-path",
+        "/workspace/scratch/5c0e8ea9238d/nazo-state/research/parallel-cold/Cargo.toml",
+        "--target-dir",
+        "/workspace/scratch/5c0e8ea9238d/build/cold-s3",
+        "--features",
+        "parallel"
+      ],
+      "start_utc_ns": 1796088423377501983,
+      "end_utc_ns": 1796088432349794729,
+      "source": "/workspace/scratch/5c0e8ea9238d/nazo-state",
+      "source_files": {
+        "Cargo.toml": "ef5723207938fccd844b19c43125df16165ede39825e12e01dcc2b6d8f653f4d",
+        "Cargo.lock": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783",
+        "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+        "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+        "src/durable.rs": "cafa8e0e4cc8123ce1f26534f69e89375f41f63a96369e73dbaf2875eba8ba23",
+        "src/journal.rs": "32c6cf209949cb339242c34ac88bae6ba8a466b7aca1027a2ab55fa94e12e511",
+        "src/lib.rs": "63680e5a9d02265dc48f2a1893a2c568c2b50d4aac1d5605adf21ef502f52ea9",
+        "src/parallel_commit.rs": "9bdae98f7c85b0bc784ed6890e0bfc3f0a38292725c324f7da3266b130e39147",
+        "src/parallel_journal.rs": "81cf0feebf760ad95d6caf9531f641401b7d63588617043df646da21c2d6d442",
+        "src/store.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+        "research/parallel-cold/Cargo.toml": "89816eccfbfcf6edb77cd0c67652c4136c8e212dd34e7292502cb16ca1285b25",
+        "research/parallel-cold/Cargo.lock": "b9e8d3c7301c14ac4c1d242d6091f370e77d91c06eb9b6a7fde2bcc43acad2a7",
+        "research/parallel-cold/main.rs": "4a35668dfc3ae55025324b01ab6cef5814c983c5ae106da28159b9de56dbf055"
+      },
+      "binary": "/workspace/scratch/5c0e8ea9238d/build/cold-s3/release/parallel-cold-probe",
+      "binary_sha256": "27fc921090bd60aa006f0fa83aca459706a717e7373921e1605c44f4c986d0e5",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+      "compiler_path": "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "git_head": "828c736c8e73a80f69ba1bb2c41c1189484290e5",
+      "engines": [
+        "serial",
+        "parallel"
+      ],
+      "harness_features": [
+        "parallel"
+      ],
+      "inherited_rustc_environment": null,
+      "build_environment": {
+        "RUSTFLAGS": null,
+        "CARGO_ENCODED_RUSTFLAGS": null,
+        "RUSTC": "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "RUSTC_WRAPPER": null,
+        "RUSTC_WORKSPACE_WRAPPER": null,
+        "CARGO_PROFILE_RELEASE_LTO": null,
+        "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": null,
+        "CARGO_PROFILE_RELEASE_OPT_LEVEL": null,
+        "CARGO_PROFILE_RELEASE_DEBUG": null
+      },
+      "build_script_sha256": "32ad926799befcf4f9cdb6792b1c44f680b7f334fdb8eb2eea7354145151fe00",
+      "source_unchanged_during_build": true
+    }
+  },
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "runner_sha256": "a037c838a7d15541bcbe032cc8c3d517f204ed9f8a7f47b1951d3624758df837",
+    "process_affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "requested_child_affinity": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "filesystem": "ext2/ext3"
+  },
+  "paired_by_repetition": [
+    {
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "denominator": "base",
+      "numerator": "s3",
+      "absolute_per_rep": {
+        "base": {
+          "open_wall_ns": [
+            2148403,
+            1705082,
+            1745502
+          ],
+          "checkpoint_wall_ns": [
+            1491810,
+            1528002,
+            1677742
+          ],
+          "rss_hwm_kib": [
+            1564,
+            1536,
+            1544
+          ],
+          "pss_sampled_peak_kib": [
+            935,
+            911,
+            919
+          ]
+        },
+        "s3": {
+          "open_wall_ns": [
+            3084066,
+            2135154,
+            2158638
+          ],
+          "checkpoint_wall_ns": [
+            3833301,
+            3343528,
+            2372061
+          ],
+          "rss_hwm_kib": [
+            1604,
+            1604,
+            1592
+          ],
+          "pss_sampled_peak_kib": [
+            975,
+            975,
+            967
+          ]
+        }
+      },
+      "ratios": {
+        "open_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.4355155899521646,
+            1.2522295115425535,
+            1.2366860650976053
+          ],
+          "median": 1.2522295115425535,
+          "minimum": 1.2366860650976053,
+          "maximum": 1.4355155899521646
+        },
+        "checkpoint_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            2.56956381844873,
+            2.188169910772368,
+            1.413841341517349
+          ],
+          "median": 2.188169910772368,
+          "minimum": 1.413841341517349,
+          "maximum": 2.56956381844873
+        },
+        "rss_hwm_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.0255754475703325,
+            1.0442708333333333,
+            1.0310880829015545
+          ],
+          "median": 1.0310880829015545,
+          "minimum": 1.0255754475703325,
+          "maximum": 1.0442708333333333
+        },
+        "pss_sampled_peak_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.0427807486631016,
+            1.070252469813392,
+            1.0522306855277475
+          ],
+          "median": 1.0522306855277475,
+          "minimum": 1.0427807486631016,
+          "maximum": 1.070252469813392
+        }
+      }
+    },
+    {
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "denominator": "base",
+      "numerator": "s3",
+      "absolute_per_rep": {
+        "base": {
+          "open_wall_ns": [
+            939423,
+            880021,
+            908874
+          ],
+          "checkpoint_wall_ns": [
+            868645,
+            1808205,
+            1060206
+          ],
+          "rss_hwm_kib": [
+            1688,
+            1712,
+            1680
+          ],
+          "pss_sampled_peak_kib": [
+            1063,
+            1083,
+            1055
+          ]
+        },
+        "s3": {
+          "open_wall_ns": [
+            1211548,
+            1087075,
+            1032195
+          ],
+          "checkpoint_wall_ns": [
+            2404549,
+            2521120,
+            2598965
+          ],
+          "rss_hwm_kib": [
+            1728,
+            1716,
+            1692
+          ],
+          "pss_sampled_peak_kib": [
+            1099,
+            1091,
+            1067
+          ]
+        }
+      },
+      "ratios": {
+        "open_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.289672490454247,
+            1.2352830216551651,
+            1.1356854745542286
+          ],
+          "median": 1.2352830216551651,
+          "minimum": 1.1356854745542286,
+          "maximum": 1.289672490454247
+        },
+        "checkpoint_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            2.768160756120164,
+            1.3942666898941216,
+            2.4513773738311233
+          ],
+          "median": 2.4513773738311233,
+          "minimum": 1.3942666898941216,
+          "maximum": 2.768160756120164
+        },
+        "rss_hwm_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.0236966824644549,
+            1.0023364485981308,
+            1.0071428571428571
+          ],
+          "median": 1.0071428571428571,
+          "minimum": 1.0023364485981308,
+          "maximum": 1.0236966824644549
+        },
+        "pss_sampled_peak_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.0338664158043274,
+            1.0073868882733148,
+            1.0113744075829383
+          ],
+          "median": 1.0113744075829383,
+          "minimum": 1.0073868882733148,
+          "maximum": 1.0338664158043274
+        }
+      }
+    },
+    {
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "denominator": "base",
+      "numerator": "s3",
+      "absolute_per_rep": {
+        "base": {
+          "open_wall_ns": [
+            6269140,
+            6638594,
+            6158597
+          ],
+          "checkpoint_wall_ns": [
+            1196031,
+            1479498,
+            1328235
+          ],
+          "rss_hwm_kib": [
+            1528,
+            1560,
+            1560
+          ],
+          "pss_sampled_peak_kib": [
+            903,
+            931,
+            931
+          ]
+        },
+        "s3": {
+          "open_wall_ns": [
+            9189118,
+            8630466,
+            9041561
+          ],
+          "checkpoint_wall_ns": [
+            3540718,
+            3349978,
+            3116278
+          ],
+          "rss_hwm_kib": [
+            1600,
+            1604,
+            1568
+          ],
+          "pss_sampled_peak_kib": [
+            971,
+            975,
+            943
+          ]
+        }
+      },
+      "ratios": {
+        "open_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.4657701056285233,
+            1.3000442563591026,
+            1.4681202553113963
+          ],
+          "median": 1.4657701056285233,
+          "minimum": 1.3000442563591026,
+          "maximum": 1.4681202553113963
+        },
+        "checkpoint_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            2.96038982267182,
+            2.264266663422323,
+            2.346179704645639
+          ],
+          "median": 2.346179704645639,
+          "minimum": 2.264266663422323,
+          "maximum": 2.96038982267182
+        },
+        "rss_hwm_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.0471204188481675,
+            1.028205128205128,
+            1.005128205128205
+          ],
+          "median": 1.028205128205128,
+          "minimum": 1.005128205128205,
+          "maximum": 1.0471204188481675
+        },
+        "pss_sampled_peak_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.0753045404208195,
+            1.0472610096670247,
+            1.0128893662728249
+          ],
+          "median": 1.0472610096670247,
+          "minimum": 1.0128893662728249,
+          "maximum": 1.0753045404208195
+        }
+      }
+    },
+    {
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "denominator": "base",
+      "numerator": "s3",
+      "absolute_per_rep": {
+        "base": {
+          "open_wall_ns": [
+            1080085,
+            1030833,
+            843738
+          ],
+          "checkpoint_wall_ns": [
+            1108838,
+            1000940,
+            1060357
+          ],
+          "rss_hwm_kib": [
+            1704,
+            1708,
+            1708
+          ],
+          "pss_sampled_peak_kib": [
+            1071,
+            1075,
+            1075
+          ]
+        },
+        "s3": {
+          "open_wall_ns": [
+            1545619,
+            1088758,
+            1083000
+          ],
+          "checkpoint_wall_ns": [
+            6187443,
+            2016400,
+            2677681
+          ],
+          "rss_hwm_kib": [
+            1732,
+            1736,
+            1732
+          ],
+          "pss_sampled_peak_kib": [
+            1099,
+            1103,
+            1099
+          ]
+        }
+      },
+      "ratios": {
+        "open_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.4310160774383498,
+            1.0561924191406367,
+            1.2835738108275319
+          ],
+          "median": 1.2835738108275319,
+          "minimum": 1.0561924191406367,
+          "maximum": 1.4310160774383498
+        },
+        "checkpoint_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            5.5801144982405,
+            2.0145063640178233,
+            2.5252636612008974
+          ],
+          "median": 2.5252636612008974,
+          "minimum": 2.0145063640178233,
+          "maximum": 5.5801144982405
+        },
+        "rss_hwm_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.016431924882629,
+            1.0163934426229508,
+            1.0140515222482436
+          ],
+          "median": 1.0163934426229508,
+          "minimum": 1.0140515222482436,
+          "maximum": 1.016431924882629
+        },
+        "pss_sampled_peak_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.026143790849673,
+            1.026046511627907,
+            1.022325581395349
+          ],
+          "median": 1.026046511627907,
+          "minimum": 1.022325581395349,
+          "maximum": 1.026143790849673
+        }
+      }
+    },
+    {
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "denominator": "base",
+      "numerator": "s3",
+      "absolute_per_rep": {
+        "base": {
+          "open_wall_ns": [
+            23686462,
+            21409097,
+            21417160
+          ],
+          "checkpoint_wall_ns": [
+            26835386,
+            20792151,
+            16610972
+          ],
+          "rss_hwm_kib": [
+            5580,
+            5612,
+            5604
+          ],
+          "pss_sampled_peak_kib": [
+            4951,
+            4983,
+            4975
+          ]
+        },
+        "s3": {
+          "open_wall_ns": [
+            25998687,
+            24983968,
+            26078344
+          ],
+          "checkpoint_wall_ns": [
+            38172203,
+            25348793,
+            17654414
+          ],
+          "rss_hwm_kib": [
+            5668,
+            5628,
+            5664
+          ],
+          "pss_sampled_peak_kib": [
+            5035,
+            4999,
+            5031
+          ]
+        }
+      },
+      "ratios": {
+        "open_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.0976179979939595,
+            1.166979065020818,
+            1.217637819393421
+          ],
+          "median": 1.166979065020818,
+          "minimum": 1.0976179979939595,
+          "maximum": 1.217637819393421
+        },
+        "checkpoint_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.4224577578276683,
+            1.2191520252041264,
+            1.0628164324158755
+          ],
+          "median": 1.2191520252041264,
+          "minimum": 1.0628164324158755,
+          "maximum": 1.4224577578276683
+        },
+        "rss_hwm_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.0157706093189964,
+            1.0028510334996437,
+            1.0107066381156318
+          ],
+          "median": 1.0107066381156318,
+          "minimum": 1.0028510334996437,
+          "maximum": 1.0157706093189964
+        },
+        "pss_sampled_peak_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.016966269440517,
+            1.003210917118202,
+            1.0112562814070352
+          ],
+          "median": 1.0112562814070352,
+          "minimum": 1.003210917118202,
+          "maximum": 1.016966269440517
+        }
+      }
+    },
+    {
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "denominator": "base",
+      "numerator": "s3",
+      "absolute_per_rep": {
+        "base": {
+          "open_wall_ns": [
+            8720926,
+            7273661,
+            7516357
+          ],
+          "checkpoint_wall_ns": [
+            24537602,
+            16653545,
+            14445453
+          ],
+          "rss_hwm_kib": [
+            9652,
+            9656,
+            9704
+          ],
+          "pss_sampled_peak_kib": [
+            8879,
+            8267,
+            8943
+          ]
+        },
+        "s3": {
+          "open_wall_ns": [
+            10335156,
+            10765719,
+            9778990
+          ],
+          "checkpoint_wall_ns": [
+            21465164,
+            14474655,
+            16183403
+          ],
+          "rss_hwm_kib": [
+            9644,
+            9620,
+            9612
+          ],
+          "pss_sampled_peak_kib": [
+            8851,
+            8247,
+            8435
+          ]
+        }
+      },
+      "ratios": {
+        "open_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.1850984631677874,
+            1.4800963366315807,
+            1.301027878266027
+          ],
+          "median": 1.301027878266027,
+          "minimum": 1.1850984631677874,
+          "maximum": 1.4800963366315807
+        },
+        "checkpoint_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            0.8747865418959848,
+            0.8691635924963724,
+            1.1203112148854037
+          ],
+          "median": 0.8747865418959848,
+          "minimum": 0.8691635924963724,
+          "maximum": 1.1203112148854037
+        },
+        "rss_hwm_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            0.9991711562370493,
+            0.996271748135874,
+            0.9905193734542457
+          ],
+          "median": 0.996271748135874,
+          "minimum": 0.9905193734542457,
+          "maximum": 0.9991711562370493
+        },
+        "pss_sampled_peak_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            0.9968464917220408,
+            0.9975807427119874,
+            0.9431957955943195
+          ],
+          "median": 0.9968464917220408,
+          "minimum": 0.9431957955943195,
+          "maximum": 0.9975807427119874
+        }
+      }
+    },
+    {
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "denominator": "base",
+      "numerator": "s3",
+      "absolute_per_rep": {
+        "base": {
+          "open_wall_ns": [
+            165262495,
+            166176211,
+            158416418
+          ],
+          "checkpoint_wall_ns": [
+            23008657,
+            21639729,
+            19719760
+          ],
+          "rss_hwm_kib": [
+            5616,
+            5588,
+            5596
+          ],
+          "pss_sampled_peak_kib": [
+            4986,
+            4962,
+            4970
+          ]
+        },
+        "s3": {
+          "open_wall_ns": [
+            203952230,
+            184282752,
+            218472036
+          ],
+          "checkpoint_wall_ns": [
+            39735090,
+            34579244,
+            40759185
+          ],
+          "rss_hwm_kib": [
+            5660,
+            5616,
+            5660
+          ],
+          "pss_sampled_peak_kib": [
+            5030,
+            4990,
+            5030
+          ]
+        }
+      },
+      "ratios": {
+        "open_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.2341108005176855,
+            1.1089598859610537,
+            1.3790997092233206
+          ],
+          "median": 1.2341108005176855,
+          "minimum": 1.1089598859610537,
+          "maximum": 1.3790997092233206
+        },
+        "checkpoint_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.7269625949919631,
+            1.5979518042947765,
+            2.0669209462995495
+          ],
+          "median": 1.7269625949919631,
+          "minimum": 1.5979518042947765,
+          "maximum": 2.0669209462995495
+        },
+        "rss_hwm_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.0078347578347577,
+            1.0050107372942019,
+            1.0114367405289493
+          ],
+          "median": 1.0078347578347577,
+          "minimum": 1.0050107372942019,
+          "maximum": 1.0114367405289493
+        },
+        "pss_sampled_peak_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.00882470918572,
+            1.0056428859330915,
+            1.012072434607646
+          ],
+          "median": 1.00882470918572,
+          "minimum": 1.0056428859330915,
+          "maximum": 1.012072434607646
+        }
+      }
+    },
+    {
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "denominator": "base",
+      "numerator": "s3",
+      "absolute_per_rep": {
+        "base": {
+          "open_wall_ns": [
+            10053547,
+            8518674,
+            7593745
+          ],
+          "checkpoint_wall_ns": [
+            16378682,
+            17036045,
+            18464273
+          ],
+          "rss_hwm_kib": [
+            9688,
+            9692,
+            9652
+          ],
+          "pss_sampled_peak_kib": [
+            8234,
+            8286,
+            8386
+          ]
+        },
+        "s3": {
+          "open_wall_ns": [
+            33611106,
+            9749470,
+            9167396
+          ],
+          "checkpoint_wall_ns": [
+            17601486,
+            15475685,
+            16937351
+          ],
+          "rss_hwm_kib": [
+            9644,
+            9680,
+            9640
+          ],
+          "pss_sampled_peak_kib": [
+            8190,
+            8106,
+            8482
+          ]
+        }
+      },
+      "ratios": {
+        "open_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            3.343208720265594,
+            1.1444821107134748,
+            1.2072298977645417
+          ],
+          "median": 1.2072298977645417,
+          "minimum": 1.1444821107134748,
+          "maximum": 3.343208720265594
+        },
+        "checkpoint_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.074658266153528,
+            0.9084083189496154,
+            0.9173039740042839
+          ],
+          "median": 0.9173039740042839,
+          "minimum": 0.9084083189496154,
+          "maximum": 1.074658266153528
+        },
+        "rss_hwm_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            0.9954582989265071,
+            0.9987618654560462,
+            0.998756734355574
+          ],
+          "median": 0.998756734355574,
+          "minimum": 0.9954582989265071,
+          "maximum": 0.9987618654560462
+        },
+        "pss_sampled_peak_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            0.9946563031333495,
+            0.9782766111513396,
+            1.0114476508466492
+          ],
+          "median": 0.9946563031333495,
+          "minimum": 0.9782766111513396,
+          "maximum": 1.0114476508466492
+        }
+      }
+    }
+  ],
+  "history_growth_by_repetition": [
+    {
+      "variant": "base",
+      "payload": 64,
+      "image": "wal",
+      "ack_counts": [
+        4096,
+        32768
+      ],
+      "live_keys": 1024,
+      "history_multiplier": 8,
+      "ratios": {
+        "open_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            2.9180465676132457,
+            3.8934162697160604,
+            3.528266939825907
+          ],
+          "median": 3.528266939825907,
+          "minimum": 2.9180465676132457,
+          "maximum": 3.8934162697160604
+        },
+        "checkpoint_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            0.8017314537374063,
+            0.9682565860515889,
+            0.7916801272186069
+          ],
+          "median": 0.8017314537374063,
+          "minimum": 0.7916801272186069,
+          "maximum": 0.9682565860515889
+        },
+        "rss_hwm_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            0.9769820971867008,
+            1.015625,
+            1.0103626943005182
+          ],
+          "median": 1.0103626943005182,
+          "minimum": 0.9769820971867008,
+          "maximum": 1.015625
+        },
+        "pss_sampled_peak_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            0.9657754010695188,
+            1.021953896816685,
+            1.0130576713819368
+          ],
+          "median": 1.0130576713819368,
+          "minimum": 0.9657754010695188,
+          "maximum": 1.021953896816685
+        }
+      }
+    },
+    {
+      "variant": "base",
+      "payload": 64,
+      "image": "snapshot",
+      "ack_counts": [
+        4096,
+        32768
+      ],
+      "live_keys": 1024,
+      "history_multiplier": 8,
+      "ratios": {
+        "open_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.1497323356996796,
+            1.1713731831399479,
+            0.9283333003254577
+          ],
+          "median": 1.1497323356996796,
+          "minimum": 0.9283333003254577,
+          "maximum": 1.1713731831399479
+        },
+        "checkpoint_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.2765145715453379,
+            0.5535544918855992,
+            1.0001424251513384
+          ],
+          "median": 1.0001424251513384,
+          "minimum": 0.5535544918855992,
+          "maximum": 1.2765145715453379
+        },
+        "rss_hwm_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.009478672985782,
+            0.9976635514018691,
+            1.0166666666666666
+          ],
+          "median": 1.009478672985782,
+          "minimum": 0.9976635514018691,
+          "maximum": 1.0166666666666666
+        },
+        "pss_sampled_peak_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.0075258701787395,
+            0.9926131117266851,
+            1.018957345971564
+          ],
+          "median": 1.0075258701787395,
+          "minimum": 0.9926131117266851,
+          "maximum": 1.018957345971564
+        }
+      }
+    },
+    {
+      "variant": "base",
+      "payload": 4096,
+      "image": "wal",
+      "ack_counts": [
+        4096,
+        32768
+      ],
+      "live_keys": 1024,
+      "history_multiplier": 8,
+      "ratios": {
+        "open_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            6.977086531538564,
+            7.761943953077517,
+            7.396705165390743
+          ],
+          "median": 7.396705165390743,
+          "minimum": 6.977086531538564,
+          "maximum": 7.761943953077517
+        },
+        "checkpoint_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            0.85739988983203,
+            1.040764324960895,
+            1.1871526843823468
+          ],
+          "median": 1.040764324960895,
+          "minimum": 0.85739988983203,
+          "maximum": 1.1871526843823468
+        },
+        "rss_hwm_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.0064516129032257,
+            0.9957234497505346,
+            0.9985724482512491
+          ],
+          "median": 0.9985724482512491,
+          "minimum": 0.9957234497505346,
+          "maximum": 1.0064516129032257
+        },
+        "pss_sampled_peak_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.0070692789335487,
+            0.9957856712823601,
+            0.9989949748743718
+          ],
+          "median": 0.9989949748743718,
+          "minimum": 0.9957856712823601,
+          "maximum": 1.0070692789335487
+        }
+      }
+    },
+    {
+      "variant": "base",
+      "payload": 4096,
+      "image": "snapshot",
+      "ack_counts": [
+        4096,
+        32768
+      ],
+      "live_keys": 1024,
+      "history_multiplier": 8,
+      "ratios": {
+        "open_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.1528072821624675,
+            1.1711673117567618,
+            1.0102959452298501
+          ],
+          "median": 1.1528072821624675,
+          "minimum": 1.0102959452298501,
+          "maximum": 1.1711673117567618
+        },
+        "checkpoint_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            0.6674931804664531,
+            1.0229680827715661,
+            1.27820657476093
+          ],
+          "median": 1.0229680827715661,
+          "minimum": 0.6674931804664531,
+          "maximum": 1.27820657476093
+        },
+        "rss_hwm_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.0037297969332781,
+            1.003728251864126,
+            0.994641384995878
+          ],
+          "median": 1.003728251864126,
+          "minimum": 0.994641384995878,
+          "maximum": 1.0037297969332781
+        },
+        "pss_sampled_peak_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            0.9273566843112964,
+            1.0022982944236118,
+            0.9377166498937717
+          ],
+          "median": 0.9377166498937717,
+          "minimum": 0.9273566843112964,
+          "maximum": 1.0022982944236118
+        }
+      }
+    },
+    {
+      "variant": "s3",
+      "payload": 64,
+      "image": "wal",
+      "ack_counts": [
+        4096,
+        32768
+      ],
+      "live_keys": 1024,
+      "history_multiplier": 8,
+      "ratios": {
+        "open_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            2.9795464818197797,
+            4.042081273762923,
+            4.188548983201445
+          ],
+          "median": 4.042081273762923,
+          "minimum": 2.9795464818197797,
+          "maximum": 4.188548983201445
+        },
+        "checkpoint_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            0.9236733562013523,
+            1.0019291000404362,
+            1.3137427747431454
+          ],
+          "median": 1.0019291000404362,
+          "minimum": 0.9236733562013523,
+          "maximum": 1.3137427747431454
+        },
+        "rss_hwm_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            0.9975062344139651,
+            1.0,
+            0.9849246231155779
+          ],
+          "median": 0.9975062344139651,
+          "minimum": 0.9849246231155779,
+          "maximum": 1.0
+        },
+        "pss_sampled_peak_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            0.9958974358974358,
+            1.0,
+            0.9751809720785936
+          ],
+          "median": 0.9958974358974358,
+          "minimum": 0.9751809720785936,
+          "maximum": 1.0
+        }
+      }
+    },
+    {
+      "variant": "s3",
+      "payload": 64,
+      "image": "snapshot",
+      "ack_counts": [
+        4096,
+        32768
+      ],
+      "live_keys": 1024,
+      "history_multiplier": 8,
+      "ratios": {
+        "open_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.2757389719598398,
+            1.001548191247154,
+            1.0492203508058071
+          ],
+          "median": 1.0492203508058071,
+          "minimum": 1.001548191247154,
+          "maximum": 1.2757389719598398
+        },
+        "checkpoint_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            2.573223918497814,
+            0.7998032620422669,
+            1.030287441346844
+          ],
+          "median": 1.030287441346844,
+          "minimum": 0.7998032620422669,
+          "maximum": 2.573223918497814
+        },
+        "rss_hwm_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.0023148148148149,
+            1.0116550116550116,
+            1.0236406619385343
+          ],
+          "median": 1.0116550116550116,
+          "minimum": 1.0023148148148149,
+          "maximum": 1.0236406619385343
+        },
+        "pss_sampled_peak_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.0,
+            1.0109990834097158,
+            1.0299906279287723
+          ],
+          "median": 1.0109990834097158,
+          "minimum": 1.0,
+          "maximum": 1.0299906279287723
+        }
+      }
+    },
+    {
+      "variant": "s3",
+      "payload": 4096,
+      "image": "wal",
+      "ack_counts": [
+        4096,
+        32768
+      ],
+      "live_keys": 1024,
+      "history_multiplier": 8,
+      "ratios": {
+        "open_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            7.844712696452709,
+            7.376040187051152,
+            8.377527192677572
+          ],
+          "median": 7.844712696452709,
+          "minimum": 7.376040187051152,
+          "maximum": 8.377527192677572
+        },
+        "checkpoint_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.0409430652980651,
+            1.3641376928676643,
+            2.308724888857823
+          ],
+          "median": 1.3641376928676643,
+          "minimum": 1.0409430652980651,
+          "maximum": 2.308724888857823
+        },
+        "rss_hwm_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            0.9985885673959068,
+            0.997867803837953,
+            0.9992937853107344
+          ],
+          "median": 0.9985885673959068,
+          "minimum": 0.997867803837953,
+          "maximum": 0.9992937853107344
+        },
+        "pss_sampled_peak_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            0.9990069513406157,
+            0.9981996399279855,
+            0.9998012323593719
+          ],
+          "median": 0.9990069513406157,
+          "minimum": 0.9981996399279855,
+          "maximum": 0.9998012323593719
+        }
+      }
+    },
+    {
+      "variant": "s3",
+      "payload": 4096,
+      "image": "snapshot",
+      "ack_counts": [
+        4096,
+        32768
+      ],
+      "live_keys": 1024,
+      "history_multiplier": 8,
+      "ratios": {
+        "open_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            3.2521140464643206,
+            0.905603239319176,
+            0.9374583673774081
+          ],
+          "median": 0.9374583673774081,
+          "minimum": 0.905603239319176,
+          "maximum": 3.2521140464643206
+        },
+        "checkpoint_wall_ns": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            0.8200024001680117,
+            1.069157434149553,
+            1.0465877294163657
+          ],
+          "median": 1.0465877294163657,
+          "minimum": 0.8200024001680117,
+          "maximum": 1.069157434149553
+        },
+        "rss_hwm_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            1.0,
+            1.0062370062370063,
+            1.0029130253849354
+          ],
+          "median": 1.0029130253849354,
+          "minimum": 1.0,
+          "maximum": 1.0062370062370063
+        },
+        "pss_sampled_peak_kib": {
+          "repetitions": [
+            0,
+            1,
+            2
+          ],
+          "per_rep": [
+            0.9253191729748051,
+            0.9829028737722808,
+            1.0055720213396562
+          ],
+          "median": 0.9829028737722808,
+          "minimum": 0.9253191729748051,
+          "maximum": 1.0055720213396562
+        }
+      }
+    }
+  ],
+  "file_inventories": [
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "before": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "state.wal",
+            "bytes": 425992,
+            "allocated_bytes": 434176
+          }
+        ],
+        "file_count": 2,
+        "directory_count": 1,
+        "bytes": 425992,
+        "allocated_bytes": 434176
+      },
+      "after_checkpoint": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "state.wal",
+            "bytes": 85022,
+            "allocated_bytes": 86016
+          }
+        ],
+        "file_count": 2,
+        "directory_count": 1,
+        "bytes": 85022,
+        "allocated_bytes": 86016
+      },
+      "after_checkpoint_per_rep": [
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85022,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 85022,
+          "allocated_bytes": 86016
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85022,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 85022,
+          "allocated_bytes": 86016
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85022,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 85022,
+          "allocated_bytes": 86016
+        }
+      ]
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "before": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/state.wal",
+            "bytes": 244908,
+            "allocated_bytes": 249856
+          },
+          {
+            "path": "lane-1/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-1/state.wal",
+            "bytes": 213996,
+            "allocated_bytes": 221184
+          },
+          {
+            "path": "state.wal",
+            "bytes": 68,
+            "allocated_bytes": 4096
+          }
+        ],
+        "file_count": 6,
+        "directory_count": 3,
+        "bytes": 458972,
+        "allocated_bytes": 475136
+      },
+      "after_checkpoint": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "lane-1/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-1/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "state.wal",
+            "bytes": 85062,
+            "allocated_bytes": 86016
+          }
+        ],
+        "file_count": 6,
+        "directory_count": 3,
+        "bytes": 85214,
+        "allocated_bytes": 94208
+      },
+      "after_checkpoint_per_rep": [
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85062,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 85214,
+          "allocated_bytes": 94208
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85062,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 85214,
+          "allocated_bytes": 94208
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85062,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 85214,
+          "allocated_bytes": 94208
+        }
+      ]
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "before": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "state.wal",
+            "bytes": 85022,
+            "allocated_bytes": 86016
+          }
+        ],
+        "file_count": 2,
+        "directory_count": 1,
+        "bytes": 85022,
+        "allocated_bytes": 86016
+      },
+      "after_checkpoint": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "state.wal",
+            "bytes": 85022,
+            "allocated_bytes": 86016
+          }
+        ],
+        "file_count": 2,
+        "directory_count": 1,
+        "bytes": 85022,
+        "allocated_bytes": 86016
+      },
+      "after_checkpoint_per_rep": [
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85022,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 85022,
+          "allocated_bytes": 86016
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85022,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 85022,
+          "allocated_bytes": 86016
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85022,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 85022,
+          "allocated_bytes": 86016
+        }
+      ]
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "before": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "lane-1/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-1/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "state.wal",
+            "bytes": 85062,
+            "allocated_bytes": 86016
+          }
+        ],
+        "file_count": 6,
+        "directory_count": 3,
+        "bytes": 85214,
+        "allocated_bytes": 94208
+      },
+      "after_checkpoint": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "lane-1/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-1/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "state.wal",
+            "bytes": 85062,
+            "allocated_bytes": 86016
+          }
+        ],
+        "file_count": 6,
+        "directory_count": 3,
+        "bytes": 85214,
+        "allocated_bytes": 94208
+      },
+      "after_checkpoint_per_rep": [
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85062,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 85214,
+          "allocated_bytes": 94208
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85062,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 85214,
+          "allocated_bytes": 94208
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85062,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 85214,
+          "allocated_bytes": 94208
+        }
+      ]
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "before": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "state.wal",
+            "bytes": 3407880,
+            "allocated_bytes": 3416064
+          }
+        ],
+        "file_count": 2,
+        "directory_count": 1,
+        "bytes": 3407880,
+        "allocated_bytes": 3416064
+      },
+      "after_checkpoint": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "state.wal",
+            "bytes": 85022,
+            "allocated_bytes": 86016
+          }
+        ],
+        "file_count": 2,
+        "directory_count": 1,
+        "bytes": 85022,
+        "allocated_bytes": 86016
+      },
+      "after_checkpoint_per_rep": [
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85022,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 85022,
+          "allocated_bytes": 86016
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85022,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 85022,
+          "allocated_bytes": 86016
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85022,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 85022,
+          "allocated_bytes": 86016
+        }
+      ]
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "before": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/state.wal",
+            "bytes": 1888060,
+            "allocated_bytes": 1892352
+          },
+          {
+            "path": "lane-1/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-1/state.wal",
+            "bytes": 1782108,
+            "allocated_bytes": 1789952
+          },
+          {
+            "path": "state.wal",
+            "bytes": 68,
+            "allocated_bytes": 4096
+          }
+        ],
+        "file_count": 6,
+        "directory_count": 3,
+        "bytes": 3670236,
+        "allocated_bytes": 3686400
+      },
+      "after_checkpoint": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "lane-1/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-1/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "state.wal",
+            "bytes": 85062,
+            "allocated_bytes": 86016
+          }
+        ],
+        "file_count": 6,
+        "directory_count": 3,
+        "bytes": 85214,
+        "allocated_bytes": 94208
+      },
+      "after_checkpoint_per_rep": [
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85062,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 85214,
+          "allocated_bytes": 94208
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85062,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 85214,
+          "allocated_bytes": 94208
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85062,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 85214,
+          "allocated_bytes": 94208
+        }
+      ]
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "before": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "state.wal",
+            "bytes": 85022,
+            "allocated_bytes": 86016
+          }
+        ],
+        "file_count": 2,
+        "directory_count": 1,
+        "bytes": 85022,
+        "allocated_bytes": 86016
+      },
+      "after_checkpoint": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "state.wal",
+            "bytes": 85022,
+            "allocated_bytes": 86016
+          }
+        ],
+        "file_count": 2,
+        "directory_count": 1,
+        "bytes": 85022,
+        "allocated_bytes": 86016
+      },
+      "after_checkpoint_per_rep": [
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85022,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 85022,
+          "allocated_bytes": 86016
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85022,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 85022,
+          "allocated_bytes": 86016
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85022,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 85022,
+          "allocated_bytes": 86016
+        }
+      ]
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "before": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "lane-1/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-1/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "state.wal",
+            "bytes": 85062,
+            "allocated_bytes": 86016
+          }
+        ],
+        "file_count": 6,
+        "directory_count": 3,
+        "bytes": 85214,
+        "allocated_bytes": 94208
+      },
+      "after_checkpoint": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "lane-1/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-1/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "state.wal",
+            "bytes": 85062,
+            "allocated_bytes": 86016
+          }
+        ],
+        "file_count": 6,
+        "directory_count": 3,
+        "bytes": 85214,
+        "allocated_bytes": 94208
+      },
+      "after_checkpoint_per_rep": [
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85062,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 85214,
+          "allocated_bytes": 94208
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85062,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 85214,
+          "allocated_bytes": 94208
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 85062,
+              "allocated_bytes": 86016
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 85214,
+          "allocated_bytes": 94208
+        }
+      ]
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "before": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "state.wal",
+            "bytes": 16945160,
+            "allocated_bytes": 16949248
+          }
+        ],
+        "file_count": 2,
+        "directory_count": 1,
+        "bytes": 16945160,
+        "allocated_bytes": 16949248
+      },
+      "after_checkpoint": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "state.wal",
+            "bytes": 4214814,
+            "allocated_bytes": 4218880
+          }
+        ],
+        "file_count": 2,
+        "directory_count": 1,
+        "bytes": 4214814,
+        "allocated_bytes": 4218880
+      },
+      "after_checkpoint_per_rep": [
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214814,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 4214814,
+          "allocated_bytes": 4218880
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214814,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 4214814,
+          "allocated_bytes": 4218880
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214814,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 4214814,
+          "allocated_bytes": 4218880
+        }
+      ]
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "before": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/state.wal",
+            "bytes": 8654836,
+            "allocated_bytes": 8654848
+          },
+          {
+            "path": "lane-1/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-1/state.wal",
+            "bytes": 8323236,
+            "allocated_bytes": 8327168
+          },
+          {
+            "path": "state.wal",
+            "bytes": 68,
+            "allocated_bytes": 4096
+          }
+        ],
+        "file_count": 6,
+        "directory_count": 3,
+        "bytes": 16978140,
+        "allocated_bytes": 16986112
+      },
+      "after_checkpoint": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "lane-1/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-1/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "state.wal",
+            "bytes": 4214854,
+            "allocated_bytes": 4218880
+          }
+        ],
+        "file_count": 6,
+        "directory_count": 3,
+        "bytes": 4215006,
+        "allocated_bytes": 4227072
+      },
+      "after_checkpoint_per_rep": [
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214854,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 4215006,
+          "allocated_bytes": 4227072
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214854,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 4215006,
+          "allocated_bytes": 4227072
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214854,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 4215006,
+          "allocated_bytes": 4227072
+        }
+      ]
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "before": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "state.wal",
+            "bytes": 4214814,
+            "allocated_bytes": 4218880
+          }
+        ],
+        "file_count": 2,
+        "directory_count": 1,
+        "bytes": 4214814,
+        "allocated_bytes": 4218880
+      },
+      "after_checkpoint": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "state.wal",
+            "bytes": 4214814,
+            "allocated_bytes": 4218880
+          }
+        ],
+        "file_count": 2,
+        "directory_count": 1,
+        "bytes": 4214814,
+        "allocated_bytes": 4218880
+      },
+      "after_checkpoint_per_rep": [
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214814,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 4214814,
+          "allocated_bytes": 4218880
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214814,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 4214814,
+          "allocated_bytes": 4218880
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214814,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 4214814,
+          "allocated_bytes": 4218880
+        }
+      ]
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "before": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "lane-1/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-1/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "state.wal",
+            "bytes": 4214854,
+            "allocated_bytes": 4218880
+          }
+        ],
+        "file_count": 6,
+        "directory_count": 3,
+        "bytes": 4215006,
+        "allocated_bytes": 4227072
+      },
+      "after_checkpoint": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "lane-1/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-1/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "state.wal",
+            "bytes": 4214854,
+            "allocated_bytes": 4218880
+          }
+        ],
+        "file_count": 6,
+        "directory_count": 3,
+        "bytes": 4215006,
+        "allocated_bytes": 4227072
+      },
+      "after_checkpoint_per_rep": [
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214854,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 4215006,
+          "allocated_bytes": 4227072
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214854,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 4215006,
+          "allocated_bytes": 4227072
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214854,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 4215006,
+          "allocated_bytes": 4227072
+        }
+      ]
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "before": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "state.wal",
+            "bytes": 135561224,
+            "allocated_bytes": 135569408
+          }
+        ],
+        "file_count": 2,
+        "directory_count": 1,
+        "bytes": 135561224,
+        "allocated_bytes": 135569408
+      },
+      "after_checkpoint": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "state.wal",
+            "bytes": 4214814,
+            "allocated_bytes": 4218880
+          }
+        ],
+        "file_count": 2,
+        "directory_count": 1,
+        "bytes": 4214814,
+        "allocated_bytes": 4218880
+      },
+      "after_checkpoint_per_rep": [
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214814,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 4214814,
+          "allocated_bytes": 4218880
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214814,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 4214814,
+          "allocated_bytes": 4218880
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214814,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 4214814,
+          "allocated_bytes": 4218880
+        }
+      ]
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "before": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/state.wal",
+            "bytes": 68243356,
+            "allocated_bytes": 68247552
+          },
+          {
+            "path": "lane-1/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-1/state.wal",
+            "bytes": 67580156,
+            "allocated_bytes": 67588096
+          },
+          {
+            "path": "state.wal",
+            "bytes": 68,
+            "allocated_bytes": 4096
+          }
+        ],
+        "file_count": 6,
+        "directory_count": 3,
+        "bytes": 135823580,
+        "allocated_bytes": 135839744
+      },
+      "after_checkpoint": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "lane-1/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-1/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "state.wal",
+            "bytes": 4214854,
+            "allocated_bytes": 4218880
+          }
+        ],
+        "file_count": 6,
+        "directory_count": 3,
+        "bytes": 4215006,
+        "allocated_bytes": 4227072
+      },
+      "after_checkpoint_per_rep": [
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214854,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 4215006,
+          "allocated_bytes": 4227072
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214854,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 4215006,
+          "allocated_bytes": 4227072
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214854,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 4215006,
+          "allocated_bytes": 4227072
+        }
+      ]
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "before": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "state.wal",
+            "bytes": 4214814,
+            "allocated_bytes": 4218880
+          }
+        ],
+        "file_count": 2,
+        "directory_count": 1,
+        "bytes": 4214814,
+        "allocated_bytes": 4218880
+      },
+      "after_checkpoint": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "state.wal",
+            "bytes": 4214814,
+            "allocated_bytes": 4218880
+          }
+        ],
+        "file_count": 2,
+        "directory_count": 1,
+        "bytes": 4214814,
+        "allocated_bytes": 4218880
+      },
+      "after_checkpoint_per_rep": [
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214814,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 4214814,
+          "allocated_bytes": 4218880
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214814,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 4214814,
+          "allocated_bytes": 4218880
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214814,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 2,
+          "directory_count": 1,
+          "bytes": 4214814,
+          "allocated_bytes": 4218880
+        }
+      ]
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "before": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "lane-1/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-1/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "state.wal",
+            "bytes": 4214854,
+            "allocated_bytes": 4218880
+          }
+        ],
+        "file_count": 6,
+        "directory_count": 3,
+        "bytes": 4215006,
+        "allocated_bytes": 4227072
+      },
+      "after_checkpoint": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "lane-1/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-1/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "state.wal",
+            "bytes": 4214854,
+            "allocated_bytes": 4218880
+          }
+        ],
+        "file_count": 6,
+        "directory_count": 3,
+        "bytes": 4215006,
+        "allocated_bytes": 4227072
+      },
+      "after_checkpoint_per_rep": [
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214854,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 4215006,
+          "allocated_bytes": 4227072
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214854,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 4215006,
+          "allocated_bytes": 4227072
+        },
+        {
+          "files": [
+            {
+              "path": ".lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-0/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "lane-1/.lock",
+              "bytes": 0,
+              "allocated_bytes": 0
+            },
+            {
+              "path": "lane-1/state.wal",
+              "bytes": 76,
+              "allocated_bytes": 4096
+            },
+            {
+              "path": "state.wal",
+              "bytes": 4214854,
+              "allocated_bytes": 4218880
+            }
+          ],
+          "file_count": 6,
+          "directory_count": 3,
+          "bytes": 4215006,
+          "allocated_bytes": 4227072
+        }
+      ]
+    }
+  ],
+  "observation_checks": [
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 64,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 4096,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 0,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 1,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "wal"
+      },
+      "round": 2,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 0,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 1,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "s3",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": false,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "open",
+      "memory": true,
+      "passed": true
+    },
+    {
+      "variant": "base",
+      "case": {
+        "payload": 4096,
+        "acknowledged": 32768,
+        "image": "snapshot"
+      },
+      "round": 2,
+      "phase": "checkpoint",
+      "memory": false,
+      "passed": true
+    }
+  ],
+  "input_fingerprints": [
+    {
+      "path": "p64-n4096-wal/base-prepared.json",
+      "sha256": "f2c47c2a05b99c5f371f6eff59960b501c5b82b7334c74b5421bf07e964f98a8"
+    },
+    {
+      "path": "p64-n4096-wal/s3-prepared.json",
+      "sha256": "191e511829c668fa44beb463c05b29b9fa88db17a4914e4f0b1427726220717f"
+    },
+    {
+      "path": "p64-n4096-snapshot/base-prepared.json",
+      "sha256": "96386f7c3da20151eb26883a4b2da254d7281f7d194ead03e1cff658c6321345"
+    },
+    {
+      "path": "p64-n4096-snapshot/s3-prepared.json",
+      "sha256": "a4d5094b484e3dd9a0a0d8614e921080b6cec31ee4ba9ab953c3c1ca38fd06b3"
+    },
+    {
+      "path": "p64-n32768-wal/base-prepared.json",
+      "sha256": "24af6aaed9e7fad7bba29329e1e2c54e140918d768e6f9799c0c901d202d3d3e"
+    },
+    {
+      "path": "p64-n32768-wal/s3-prepared.json",
+      "sha256": "5abb09a7377ff08f26600e1c6d02b127eb7e3a2395c1b8b882c9401cb7a67355"
+    },
+    {
+      "path": "p64-n32768-snapshot/base-prepared.json",
+      "sha256": "75cdeaee0c276d735879d5efdbbcf9ddb8ccf988e7a6a7bb8c4e85d0cf6e333b"
+    },
+    {
+      "path": "p64-n32768-snapshot/s3-prepared.json",
+      "sha256": "7861b36e2dc935e6936c347fad29be85f1b6c9763cd1a84835b54552df216800"
+    },
+    {
+      "path": "p4096-n4096-wal/base-prepared.json",
+      "sha256": "105ec5145a4a8a9da79305bf7ca9e840e7a696edd5a74d3fe79649bf2e05cdcd"
+    },
+    {
+      "path": "p4096-n4096-wal/s3-prepared.json",
+      "sha256": "2e6a8e2cf4f81e70e19fa627f5c76a19197c5729caa334ecac4589c6940d0b1c"
+    },
+    {
+      "path": "p4096-n4096-snapshot/base-prepared.json",
+      "sha256": "6ce383d7cbbf34c276f1d89af11e535230573ad9cdfbad487d0b2f64c9aa7407"
+    },
+    {
+      "path": "p4096-n4096-snapshot/s3-prepared.json",
+      "sha256": "72ff2393b72bd1a4d42330c9ea60a68e77cc3bf33d9020061e1a7962f61f8b0a"
+    },
+    {
+      "path": "p4096-n32768-wal/base-prepared.json",
+      "sha256": "a74761bcd92d433126f75fdae976825007fe7fef9d99afcdffa14aad37b3ab5e"
+    },
+    {
+      "path": "p4096-n32768-wal/s3-prepared.json",
+      "sha256": "ce382ca8de39c1abb06c674a6dea67bb6080f80de28c7853bef8a881982e04ea"
+    },
+    {
+      "path": "p4096-n32768-snapshot/base-prepared.json",
+      "sha256": "48516325ecfdbc208c5469a3c85773ffddc79e55dadf945ee59a7b8821f39b47"
+    },
+    {
+      "path": "p4096-n32768-snapshot/s3-prepared.json",
+      "sha256": "46f5c69976280d092fcc389df8af562d34fc96adb971a80b4d0ef8a08b1918df"
+    },
+    {
+      "path": "p64-n4096-wal/s3-r0-open-time/receipt.json",
+      "sha256": "4695bc64ae6729baa629696cc04a853fe33787129b78c5496338e85cd8de5635"
+    },
+    {
+      "path": "p64-n4096-wal/s3-r0-open-memory/memory_samples.jsonl",
+      "sha256": "d5eb99ce2c9c803ddbfd3143cf6e5fbef7460f2b2b4ca42e7da28124500a218c"
+    },
+    {
+      "path": "p64-n4096-wal/s3-r0-open-memory/receipt.json",
+      "sha256": "e1135d1942c7c3eabca3c5ac0baaf16bb53b646f89ed03e8365a610a97a70c0d"
+    },
+    {
+      "path": "p64-n4096-wal/s3-r0-checkpoint-time/receipt.json",
+      "sha256": "aadc8de4f89c4e939136434f6cfc35b705297bda2dc69ad46d0abbc2923c1ad0"
+    },
+    {
+      "path": "p64-n4096-wal/base-r0-open-time/receipt.json",
+      "sha256": "d7f76743def2c20c69709c39889edf31900828ea61859be8057b930ca4a74c7a"
+    },
+    {
+      "path": "p64-n4096-wal/base-r0-open-memory/memory_samples.jsonl",
+      "sha256": "e128ece8aac307feb64809e36b15dcaea679cfaef8eea807041912ad6cf34f9b"
+    },
+    {
+      "path": "p64-n4096-wal/base-r0-open-memory/receipt.json",
+      "sha256": "ac1925a21816436df1b5f3b12d2c5b1fcf74a44a67e2a959cd6a0839ac69f4d1"
+    },
+    {
+      "path": "p64-n4096-wal/base-r0-checkpoint-time/receipt.json",
+      "sha256": "d860c6025f95833f548a318a14f39c3f46366f2dc1fdf354dc5d2ccbbc0218f6"
+    },
+    {
+      "path": "p64-n4096-wal/base-r1-open-time/receipt.json",
+      "sha256": "6582a433c2dbafeb308172962f048aad66cc639321239544823520960823cb2a"
+    },
+    {
+      "path": "p64-n4096-wal/base-r1-open-memory/memory_samples.jsonl",
+      "sha256": "ec5cd058d41cbb5e21c834800f1daf959f09f5b15f1eee809f50a819b98177d9"
+    },
+    {
+      "path": "p64-n4096-wal/base-r1-open-memory/receipt.json",
+      "sha256": "d77ae72533e0e7b42bacd12c1031b80460bbcd598c299d79aeec435ed7d1774b"
+    },
+    {
+      "path": "p64-n4096-wal/base-r1-checkpoint-time/receipt.json",
+      "sha256": "7c05cb515e01d3f4ef006a4f66a1167130faa1c4b5dfda4f713f046e69865e75"
+    },
+    {
+      "path": "p64-n4096-wal/s3-r1-open-time/receipt.json",
+      "sha256": "f186d677284757bb2e4423c37c6e383ca00b196b1a178a8710465f3be03d8e7f"
+    },
+    {
+      "path": "p64-n4096-wal/s3-r1-open-memory/memory_samples.jsonl",
+      "sha256": "e4b6ab51a1b4884db7c99801826ea40f59b8560c538aa6189dbc305e40bc4626"
+    },
+    {
+      "path": "p64-n4096-wal/s3-r1-open-memory/receipt.json",
+      "sha256": "84836d1ef618ea3a646df9df19da98d25c5c039e4c23282125ae3e30db3a1c33"
+    },
+    {
+      "path": "p64-n4096-wal/s3-r1-checkpoint-time/receipt.json",
+      "sha256": "d93aa24584e92186d8f24f9e82bfc0df0169b01ca89f2d9931be7f24f42abf49"
+    },
+    {
+      "path": "p64-n4096-wal/s3-r2-open-time/receipt.json",
+      "sha256": "537cac7ec4f49f7770e123e5e9fb2a05febd0f33abad0be7a0536e31d8e5cf32"
+    },
+    {
+      "path": "p64-n4096-wal/s3-r2-open-memory/memory_samples.jsonl",
+      "sha256": "c6d63ae0561d5d3f1f9cab137902a0e0151c414d2573d1d7bba59150aee54929"
+    },
+    {
+      "path": "p64-n4096-wal/s3-r2-open-memory/receipt.json",
+      "sha256": "1d881da7f470b22e3cde049c29cfde1d28d88535e6e691b5627facd8ed517d5f"
+    },
+    {
+      "path": "p64-n4096-wal/s3-r2-checkpoint-time/receipt.json",
+      "sha256": "a600aa853d26fd057b4ab2594379b9725924a70c8e04c3f79d1376adbdd54900"
+    },
+    {
+      "path": "p64-n4096-wal/base-r2-open-time/receipt.json",
+      "sha256": "789deb9436f07fd2582d1ef7f363c7e2fb473a773785c865b504386e62c4ec4e"
+    },
+    {
+      "path": "p64-n4096-wal/base-r2-open-memory/memory_samples.jsonl",
+      "sha256": "c3709774a972cb494398a6d27cb6e6087b97c646009179655820e873c284696c"
+    },
+    {
+      "path": "p64-n4096-wal/base-r2-open-memory/receipt.json",
+      "sha256": "f7cd99fa50a659f602365a7e0e23c3873272b25695f1ddb9c515060b0b4850eb"
+    },
+    {
+      "path": "p64-n4096-wal/base-r2-checkpoint-time/receipt.json",
+      "sha256": "c1f5ec7c2843232b2f2327b57d48cb5ea90b58b92587c38ca5805a87fcae6285"
+    },
+    {
+      "path": "p64-n4096-snapshot/s3-r0-open-time/receipt.json",
+      "sha256": "0b646581066a4bc1f02a1027b7ae58c795e08de5b63f2736b6843a3edd5927fc"
+    },
+    {
+      "path": "p64-n4096-snapshot/s3-r0-open-memory/memory_samples.jsonl",
+      "sha256": "76431d793a507021a9842b099a33905b868d2162af2736e50e6af0ff50590945"
+    },
+    {
+      "path": "p64-n4096-snapshot/s3-r0-open-memory/receipt.json",
+      "sha256": "1fd8737bdfcf5c9c434b5bd33edc95c251286a3963aaae1af66f9d7c0e99ae8d"
+    },
+    {
+      "path": "p64-n4096-snapshot/s3-r0-checkpoint-time/receipt.json",
+      "sha256": "a4e52f9f5064bc199dfba37a5b865363d9aba223a85bd787fc2bc19ee5351c94"
+    },
+    {
+      "path": "p64-n4096-snapshot/base-r0-open-time/receipt.json",
+      "sha256": "453437b06d37e3abb8c3d80f3b5dcc158e1710eae40ab35e6a780a15492d9e76"
+    },
+    {
+      "path": "p64-n4096-snapshot/base-r0-open-memory/memory_samples.jsonl",
+      "sha256": "3523ca99b8253bc52eacd5690b2d1a0c6b5f347535d6986921ba8e7a2449a825"
+    },
+    {
+      "path": "p64-n4096-snapshot/base-r0-open-memory/receipt.json",
+      "sha256": "59ca74faf9e7306a8f5bad150cd9b52f0d78d68a0a5356e319d8de2f716eb711"
+    },
+    {
+      "path": "p64-n4096-snapshot/base-r0-checkpoint-time/receipt.json",
+      "sha256": "72a5ec1030098654570ac4da4b4faca0c88c3ed02454cdfa8607fb7aec7a76d8"
+    },
+    {
+      "path": "p64-n4096-snapshot/base-r1-open-time/receipt.json",
+      "sha256": "44f94bd7d6f03803db4bb2b4dd61fc91706c63005f67c3034b302d4f1c6e2e3f"
+    },
+    {
+      "path": "p64-n4096-snapshot/base-r1-open-memory/memory_samples.jsonl",
+      "sha256": "d7d44a9d0af7a87444f271a0c603d796a8ce17ecf316aade59f7510e13fb5a07"
+    },
+    {
+      "path": "p64-n4096-snapshot/base-r1-open-memory/receipt.json",
+      "sha256": "7a496d3fb114aa84283e9b545db9348f2b0aaaf54852510064d4fda0aa29cc52"
+    },
+    {
+      "path": "p64-n4096-snapshot/base-r1-checkpoint-time/receipt.json",
+      "sha256": "ea2aa1223df271b746fb57b1f80ff866c41e357489f64f3a07b3c5819d4c6845"
+    },
+    {
+      "path": "p64-n4096-snapshot/s3-r1-open-time/receipt.json",
+      "sha256": "43ec90d20edb0e373b7345e774cb895e07551a28d4d4ab7913064595473a01a5"
+    },
+    {
+      "path": "p64-n4096-snapshot/s3-r1-open-memory/memory_samples.jsonl",
+      "sha256": "cc4a3b8a57641d7f9f5de6e64383dabe22e0828b7c1c7d7c4ed34748e47add32"
+    },
+    {
+      "path": "p64-n4096-snapshot/s3-r1-open-memory/receipt.json",
+      "sha256": "4b1f3b47b969d998897120df635fb85772813a7d8a2cd9ba7b4622e2b0937278"
+    },
+    {
+      "path": "p64-n4096-snapshot/s3-r1-checkpoint-time/receipt.json",
+      "sha256": "76cd05624f6ecb6ce7ec7832a26b3bf82de169e18e235ac628ba324d9be60583"
+    },
+    {
+      "path": "p64-n4096-snapshot/s3-r2-open-time/receipt.json",
+      "sha256": "e7b255bf7968857a417678bb7cdd95f8e8c327a508c18f85cbe0a5c885f045da"
+    },
+    {
+      "path": "p64-n4096-snapshot/s3-r2-open-memory/memory_samples.jsonl",
+      "sha256": "6c3acd6f4bc824d3b62199e6d31664ae96bc9e3783ed0ea012be6ba31882a6e2"
+    },
+    {
+      "path": "p64-n4096-snapshot/s3-r2-open-memory/receipt.json",
+      "sha256": "b01472e2e80afa80b7dea0afd45851dd1bd03d79811822da817a35f7d6c82838"
+    },
+    {
+      "path": "p64-n4096-snapshot/s3-r2-checkpoint-time/receipt.json",
+      "sha256": "de353ce21b553cfd69eb74397bf8afb3d486110d02341f081d9186a173bafc95"
+    },
+    {
+      "path": "p64-n4096-snapshot/base-r2-open-time/receipt.json",
+      "sha256": "fe1731add404d67003cf9bf273385826346c93733ed478b928e9edf41a430fb7"
+    },
+    {
+      "path": "p64-n4096-snapshot/base-r2-open-memory/memory_samples.jsonl",
+      "sha256": "67d4ee815717cf8968f80eef29025fcd808a305229ad1b0d7e85fa7f8318b77f"
+    },
+    {
+      "path": "p64-n4096-snapshot/base-r2-open-memory/receipt.json",
+      "sha256": "bb9495e64bbcc3a0dc69092d1e91a11ba992247d181a84459b15f322b2d3cb72"
+    },
+    {
+      "path": "p64-n4096-snapshot/base-r2-checkpoint-time/receipt.json",
+      "sha256": "f1754c4ef3b32aa009932b393a92d1dab82ba294f84d9fb0ed864847b7bdcc3c"
+    },
+    {
+      "path": "p64-n32768-wal/s3-r0-open-time/receipt.json",
+      "sha256": "0304b24fd88e7f30e33d716aebb2e5895ab7d9b5e4b93f01ce33f9b785371b29"
+    },
+    {
+      "path": "p64-n32768-wal/s3-r0-open-memory/memory_samples.jsonl",
+      "sha256": "4a740f3ccd927c818a496aae2186867fd0e4b85072200c3f282fcdd5cee09538"
+    },
+    {
+      "path": "p64-n32768-wal/s3-r0-open-memory/receipt.json",
+      "sha256": "37c0f526abecdf3b0631cb82f44042c6ccb12178d2f0f9a950695f9571fc4df8"
+    },
+    {
+      "path": "p64-n32768-wal/s3-r0-checkpoint-time/receipt.json",
+      "sha256": "806d9e0fecdd7dbec6f0459c8dcdcfda718691a54b708d6a4e77cf1fcf175440"
+    },
+    {
+      "path": "p64-n32768-wal/base-r0-open-time/receipt.json",
+      "sha256": "87c66550a165f80acb2a17e02421ff535d76fe926a6e7cb0eb79674ebb8611ae"
+    },
+    {
+      "path": "p64-n32768-wal/base-r0-open-memory/memory_samples.jsonl",
+      "sha256": "75a07f0fc07f6ebae284f6508a0698d0b65a3919592c6cbf31928c922b1c01eb"
+    },
+    {
+      "path": "p64-n32768-wal/base-r0-open-memory/receipt.json",
+      "sha256": "8d04221219128ffc632372db9bbad4c827e0104c3cd1f7fbb70bd5131ad0a44c"
+    },
+    {
+      "path": "p64-n32768-wal/base-r0-checkpoint-time/receipt.json",
+      "sha256": "d455a4e3181aee445f87fd501aa637e4454166fc64909cd927a50edf00b00ff1"
+    },
+    {
+      "path": "p64-n32768-wal/base-r1-open-time/receipt.json",
+      "sha256": "e8dca50b0b3b2b94a11a6df8bfdc45032c708910f466687ebe92630a4db8a403"
+    },
+    {
+      "path": "p64-n32768-wal/base-r1-open-memory/memory_samples.jsonl",
+      "sha256": "7e2459334c5798e4841da61fdd9c85825a35f5394021c7773c86189cfd67946f"
+    },
+    {
+      "path": "p64-n32768-wal/base-r1-open-memory/receipt.json",
+      "sha256": "87f45f93025665f4ba2f32b81f20a4be7ff19aa4f6ae0a4a4bc0900b442463ee"
+    },
+    {
+      "path": "p64-n32768-wal/base-r1-checkpoint-time/receipt.json",
+      "sha256": "94f9ee77578a71f99afc61359f610bee195e72f3d8dc9e8d3b93e28ba4927498"
+    },
+    {
+      "path": "p64-n32768-wal/s3-r1-open-time/receipt.json",
+      "sha256": "5f3474160f7a3c5991839805306506c13e85da9be4bf00debb0fc035429b28cf"
+    },
+    {
+      "path": "p64-n32768-wal/s3-r1-open-memory/memory_samples.jsonl",
+      "sha256": "139bf31bf4b87eba3e4cc6ffa18f15a4b5e10c06ada025f5f1bfa7661bfb862d"
+    },
+    {
+      "path": "p64-n32768-wal/s3-r1-open-memory/receipt.json",
+      "sha256": "52dd78ba1205bd5739e065525670bca00396793f9b8b3033b8d2f97c75c81c1f"
+    },
+    {
+      "path": "p64-n32768-wal/s3-r1-checkpoint-time/receipt.json",
+      "sha256": "565dbf6a7b930765449abcc9b56066a23ea979b2d0a4116e1c170e6c2822f642"
+    },
+    {
+      "path": "p64-n32768-wal/s3-r2-open-time/receipt.json",
+      "sha256": "a732891d74873841b0f5096ba932702b041ead19358c6d19a9e439635253c5d1"
+    },
+    {
+      "path": "p64-n32768-wal/s3-r2-open-memory/memory_samples.jsonl",
+      "sha256": "811ead2a54c8f621477fbbd23a923262588f9b825d911ad1d6233503b29d84cb"
+    },
+    {
+      "path": "p64-n32768-wal/s3-r2-open-memory/receipt.json",
+      "sha256": "5743e484c3ff7b49395a41dabade537126e0732e5c8fbd2bba2b7aa4824bbfc0"
+    },
+    {
+      "path": "p64-n32768-wal/s3-r2-checkpoint-time/receipt.json",
+      "sha256": "7549991fa15c04217c6bcae19abd66e0c70606835d674e4a3881b64e61ac5847"
+    },
+    {
+      "path": "p64-n32768-wal/base-r2-open-time/receipt.json",
+      "sha256": "0e9e8b9c3dceaff49c6750108b1769135aaaecccfd6ceff7d8009abbc92698e4"
+    },
+    {
+      "path": "p64-n32768-wal/base-r2-open-memory/memory_samples.jsonl",
+      "sha256": "7f42b8b305df3c7b077b63cb2f6ff4e182599eac2ae906d8ff5b072581f0d49a"
+    },
+    {
+      "path": "p64-n32768-wal/base-r2-open-memory/receipt.json",
+      "sha256": "2b5af35a9f6a1dc1b51bae8cc015011310e59df846bf4345e11353e33da5b083"
+    },
+    {
+      "path": "p64-n32768-wal/base-r2-checkpoint-time/receipt.json",
+      "sha256": "11416cdfd7efd6c0881fc011a2f34cf2045828ac1493974145733dc13c55401e"
+    },
+    {
+      "path": "p64-n32768-snapshot/s3-r0-open-time/receipt.json",
+      "sha256": "1d4ec8bf98deaaa902c0d6927bf59187596342a86c39cb0171b9499b9312f023"
+    },
+    {
+      "path": "p64-n32768-snapshot/s3-r0-open-memory/memory_samples.jsonl",
+      "sha256": "282664c1bd55f9fe25085296f343547eb2f874481357274ef42848110c75aec3"
+    },
+    {
+      "path": "p64-n32768-snapshot/s3-r0-open-memory/receipt.json",
+      "sha256": "132d90b7f62bcac3085ffa71c061dd45eda7d7a911b82afb49f880b878024da5"
+    },
+    {
+      "path": "p64-n32768-snapshot/s3-r0-checkpoint-time/receipt.json",
+      "sha256": "f086a595d542b50a0883a72f5c99a043cb1ee7059459e9e25a64f2f21a4e2ad3"
+    },
+    {
+      "path": "p64-n32768-snapshot/base-r0-open-time/receipt.json",
+      "sha256": "b2fe56d6de1075887308252af700bba406fab5e98016d5436e6929506d95cd86"
+    },
+    {
+      "path": "p64-n32768-snapshot/base-r0-open-memory/memory_samples.jsonl",
+      "sha256": "5aeeab338d7c3071a8e809cf4f1d5c30c8758c3a791b3d7c729014a455b1794a"
+    },
+    {
+      "path": "p64-n32768-snapshot/base-r0-open-memory/receipt.json",
+      "sha256": "74a30fb8810e4485a745dbc80e718d5b703125b087e45a217c63f3e36461ce96"
+    },
+    {
+      "path": "p64-n32768-snapshot/base-r0-checkpoint-time/receipt.json",
+      "sha256": "ee26a8660eaf3051431193f36271403455fc8a9f50f9843c33b4c9c0e46f325f"
+    },
+    {
+      "path": "p64-n32768-snapshot/base-r1-open-time/receipt.json",
+      "sha256": "deeae081fc9c0d4ed28e21e2e91293603dddd37e251eb664f9c72ec1a08869bd"
+    },
+    {
+      "path": "p64-n32768-snapshot/base-r1-open-memory/memory_samples.jsonl",
+      "sha256": "4175ecddce4a06c98b9b6dcd294890ec630c910648052566d1b68fde7e0e88ae"
+    },
+    {
+      "path": "p64-n32768-snapshot/base-r1-open-memory/receipt.json",
+      "sha256": "619315aae4c0b496f14c4645795c68b2facccbf86846f7ac665b728de9064ae4"
+    },
+    {
+      "path": "p64-n32768-snapshot/base-r1-checkpoint-time/receipt.json",
+      "sha256": "38f13819bb3b580c01ac8dad92ef5f11f36bd773e41c201806ec5bd4d2026b7d"
+    },
+    {
+      "path": "p64-n32768-snapshot/s3-r1-open-time/receipt.json",
+      "sha256": "2bf71785e2ff1242fe94a789c4b4eff2940f028d1642c7b115dd910397e816e2"
+    },
+    {
+      "path": "p64-n32768-snapshot/s3-r1-open-memory/memory_samples.jsonl",
+      "sha256": "dc460dabd3acfa9a15366456e11910daad6f7a032e70bfdd231b8f9a53c5bf7c"
+    },
+    {
+      "path": "p64-n32768-snapshot/s3-r1-open-memory/receipt.json",
+      "sha256": "6712872873949ec26ca9b7acbdf73a369629fdd985cb29114d325338e442ce93"
+    },
+    {
+      "path": "p64-n32768-snapshot/s3-r1-checkpoint-time/receipt.json",
+      "sha256": "9800c2145332a204d904a43cfeabb7456cec1da8f32173cdbdbd84ae07e485a2"
+    },
+    {
+      "path": "p64-n32768-snapshot/s3-r2-open-time/receipt.json",
+      "sha256": "6293bb509e5f0c154c43d49a290377656c9f3385c6be3e82a81963674d5b064b"
+    },
+    {
+      "path": "p64-n32768-snapshot/s3-r2-open-memory/memory_samples.jsonl",
+      "sha256": "d2e92604332f56989467b329bcef92b35d3a6a6f7a944f68645b0d31c22a4ee1"
+    },
+    {
+      "path": "p64-n32768-snapshot/s3-r2-open-memory/receipt.json",
+      "sha256": "a796b7b4315ff7ac1ceba3aac4db5dcf526eb2de9775750242c190b15e86c869"
+    },
+    {
+      "path": "p64-n32768-snapshot/s3-r2-checkpoint-time/receipt.json",
+      "sha256": "a050d9f00a73def155265dca90302b791b8fc2a55ef336a7da5dd756754a583f"
+    },
+    {
+      "path": "p64-n32768-snapshot/base-r2-open-time/receipt.json",
+      "sha256": "d5d299f7909805d92bebf509c2dc05668f5fad116aab9a6ccdc5730cd083530f"
+    },
+    {
+      "path": "p64-n32768-snapshot/base-r2-open-memory/memory_samples.jsonl",
+      "sha256": "e332e4e90eef701128d33f9935dec12f93eab6470bd89586ca9a4536a557dafa"
+    },
+    {
+      "path": "p64-n32768-snapshot/base-r2-open-memory/receipt.json",
+      "sha256": "367f56ef6d6a2c71295cfb0d8dd389540b4ccb7a3fb6e7f92b2f4df8f1c3f4e5"
+    },
+    {
+      "path": "p64-n32768-snapshot/base-r2-checkpoint-time/receipt.json",
+      "sha256": "83cf7f5298c83569baaec5652cec2dc808c9e58e7b4868b70dd96512ffd43b53"
+    },
+    {
+      "path": "p4096-n4096-wal/s3-r0-open-time/receipt.json",
+      "sha256": "5c397c0090dec028aae2ec143f94694b9d97abfd5e1cbf6655d8f5cec05a18ca"
+    },
+    {
+      "path": "p4096-n4096-wal/s3-r0-open-memory/memory_samples.jsonl",
+      "sha256": "1712d1e21e95c94d4f6c9d34fac3492c8a39e7d46d9ab4e54a8ceb93395172b5"
+    },
+    {
+      "path": "p4096-n4096-wal/s3-r0-open-memory/receipt.json",
+      "sha256": "ddeb2c0734f1778173204791770fa2d53b8804662eb916d53603a1ee0198b2bb"
+    },
+    {
+      "path": "p4096-n4096-wal/s3-r0-checkpoint-time/receipt.json",
+      "sha256": "47f0ae54fb7b8526bf855c93bbeb02fe1bfc6d9a4090c117fb81b6dd89cc2c6d"
+    },
+    {
+      "path": "p4096-n4096-wal/base-r0-open-time/receipt.json",
+      "sha256": "1a19bff8c84e67ddfe3355bd2211dab07975f9cac84b9c68067c797ab26c2ac1"
+    },
+    {
+      "path": "p4096-n4096-wal/base-r0-open-memory/memory_samples.jsonl",
+      "sha256": "b1239799d02e51caedb83b77f6719f5a2dd6928e9744593e9e98985caed1b9f9"
+    },
+    {
+      "path": "p4096-n4096-wal/base-r0-open-memory/receipt.json",
+      "sha256": "31c6b686cf5aa25c8f64e95c5eae34e464e4e6d0d32b4235cea405197a5dae00"
+    },
+    {
+      "path": "p4096-n4096-wal/base-r0-checkpoint-time/receipt.json",
+      "sha256": "a6a44212df0052b6ed6746fdf8f0838642ab926c549c1c610f54d41da9e0cc90"
+    },
+    {
+      "path": "p4096-n4096-wal/base-r1-open-time/receipt.json",
+      "sha256": "6b0e33fff4fc81e976e192b428260ecde6ebfb76ce9ee6277fc0a199e0edea85"
+    },
+    {
+      "path": "p4096-n4096-wal/base-r1-open-memory/memory_samples.jsonl",
+      "sha256": "06ea0b42688920cb80d80d5f231b4edcc5b147f19260c99aec1b3ff7439926ce"
+    },
+    {
+      "path": "p4096-n4096-wal/base-r1-open-memory/receipt.json",
+      "sha256": "254c5b37262b2d5ac0a387c607c9649b2aaebf4d42ee718b61a701c59200b8d3"
+    },
+    {
+      "path": "p4096-n4096-wal/base-r1-checkpoint-time/receipt.json",
+      "sha256": "c4085da92ec7a7edfd9c7315f0b96040be945418b55cdd0a7616528b98d5b1a8"
+    },
+    {
+      "path": "p4096-n4096-wal/s3-r1-open-time/receipt.json",
+      "sha256": "ebe82e6df55fe11b6c52b43c2972ba7dced8ac3790ae941e088f3ac610286610"
+    },
+    {
+      "path": "p4096-n4096-wal/s3-r1-open-memory/memory_samples.jsonl",
+      "sha256": "3107aea6c88b0b64c0576e1aade9e8a62eafb9c9954e4791e43785adfb3395d0"
+    },
+    {
+      "path": "p4096-n4096-wal/s3-r1-open-memory/receipt.json",
+      "sha256": "d10c689c49a969bd419dae33c5e0465afad1b1b8ba50ee97f252d653c6d06f2f"
+    },
+    {
+      "path": "p4096-n4096-wal/s3-r1-checkpoint-time/receipt.json",
+      "sha256": "bea6a21499138e545a5da9fce745a1298515bbe9c64e66c7d85db8ddda649b78"
+    },
+    {
+      "path": "p4096-n4096-wal/s3-r2-open-time/receipt.json",
+      "sha256": "a4933d03a2361d058502c3cf8c89c2c8caefafe9b167aedb827079e38170981b"
+    },
+    {
+      "path": "p4096-n4096-wal/s3-r2-open-memory/memory_samples.jsonl",
+      "sha256": "85ff2b90d1486d1adabc7caaf99dd3d9a47d28c6a78d0ecd59f6d4bf008f473e"
+    },
+    {
+      "path": "p4096-n4096-wal/s3-r2-open-memory/receipt.json",
+      "sha256": "d1a26fb9809e9cec27e029a82e5f9ae1f0791921193d8e0b36e8deaddcb6f2c6"
+    },
+    {
+      "path": "p4096-n4096-wal/s3-r2-checkpoint-time/receipt.json",
+      "sha256": "6c998c1b2bfcb9773f533468e272a13b446e0355819386b7381054949eb56e1a"
+    },
+    {
+      "path": "p4096-n4096-wal/base-r2-open-time/receipt.json",
+      "sha256": "bed40be4985909d0f3d7b15cc911423a4b79a684c5b44bd80f032ad0596c4f49"
+    },
+    {
+      "path": "p4096-n4096-wal/base-r2-open-memory/memory_samples.jsonl",
+      "sha256": "5373e7b230e6df922834cbe8d8c10f87d48dc9a32e82ecd90cda82f6e0b14af1"
+    },
+    {
+      "path": "p4096-n4096-wal/base-r2-open-memory/receipt.json",
+      "sha256": "33a4ee0fb4c54bd012568580a15dba99b1ed98f6923a8ff4a812c6772b7a843c"
+    },
+    {
+      "path": "p4096-n4096-wal/base-r2-checkpoint-time/receipt.json",
+      "sha256": "ee5593a5a77a7ac730c8fe40d8339cd455b102ac609386645a3f5fc5d4d40087"
+    },
+    {
+      "path": "p4096-n4096-snapshot/s3-r0-open-time/receipt.json",
+      "sha256": "8873dd7c67d68e2faf0eb7166a70cc4e7e3be072f55d3a422ddaa0e6366e3069"
+    },
+    {
+      "path": "p4096-n4096-snapshot/s3-r0-open-memory/memory_samples.jsonl",
+      "sha256": "036e87381662d38dcedf0f11b01e31e901af85311f9ece7b418cdd4726f6294f"
+    },
+    {
+      "path": "p4096-n4096-snapshot/s3-r0-open-memory/receipt.json",
+      "sha256": "c3ceb79de427165d3b688eeac725c302daaf9f7ec537a8ac5f029d116b42cefe"
+    },
+    {
+      "path": "p4096-n4096-snapshot/s3-r0-checkpoint-time/receipt.json",
+      "sha256": "554a7010d975750794ab406d409ae506cb1d70ce3c63f7bcba68a36f61e0d6b5"
+    },
+    {
+      "path": "p4096-n4096-snapshot/base-r0-open-time/receipt.json",
+      "sha256": "4e7459a5e69179f80f14cb3a2a1fb088f8a77388204b962f0327c3b43f60012a"
+    },
+    {
+      "path": "p4096-n4096-snapshot/base-r0-open-memory/memory_samples.jsonl",
+      "sha256": "87889ae996b7af324f0253b7f284b32821de44d90c3ea041489bec88cf88bb39"
+    },
+    {
+      "path": "p4096-n4096-snapshot/base-r0-open-memory/receipt.json",
+      "sha256": "c6160b5e280bcdee07bd97470cd80e5933710012c9e051da4f211961de7bd790"
+    },
+    {
+      "path": "p4096-n4096-snapshot/base-r0-checkpoint-time/receipt.json",
+      "sha256": "0bf36d0e08f12a86bf850f7583835473b7c1968c68774465af0fdc0cf24b6ea4"
+    },
+    {
+      "path": "p4096-n4096-snapshot/base-r1-open-time/receipt.json",
+      "sha256": "8f33de45622732d043af89fd08ccc6f17928cabad21b170d0f23ab0e288a0a81"
+    },
+    {
+      "path": "p4096-n4096-snapshot/base-r1-open-memory/memory_samples.jsonl",
+      "sha256": "d3e5ea1dcb875f3afe9abde0d068c52c11330f7ef2ce3aab60dfe021ec368893"
+    },
+    {
+      "path": "p4096-n4096-snapshot/base-r1-open-memory/receipt.json",
+      "sha256": "28349f5f71e858c453a9955727b4cf1b2c22ebea8a6a3991653300b8a7c8c26f"
+    },
+    {
+      "path": "p4096-n4096-snapshot/base-r1-checkpoint-time/receipt.json",
+      "sha256": "45f6edd35e69f4bf4b69673a4cbb8dfcad77740d0262ce65790ac39b091918cc"
+    },
+    {
+      "path": "p4096-n4096-snapshot/s3-r1-open-time/receipt.json",
+      "sha256": "b7e2cda426ae5ff0be83975561bbe1e48674b67df23c8f4c2edf0ebace3a5273"
+    },
+    {
+      "path": "p4096-n4096-snapshot/s3-r1-open-memory/memory_samples.jsonl",
+      "sha256": "0690c8f5d1b90df4b598279a68f0d33b1c9ce3014ba7da4e0ea121bc839daf3f"
+    },
+    {
+      "path": "p4096-n4096-snapshot/s3-r1-open-memory/receipt.json",
+      "sha256": "d081c55db10e79d2712632bb9ac90b77f1c67af5500d873a4f94e376188cbd85"
+    },
+    {
+      "path": "p4096-n4096-snapshot/s3-r1-checkpoint-time/receipt.json",
+      "sha256": "58e6259ed85871d71ae48adf01c70bc21b5501eae76131b104561a74ac08d000"
+    },
+    {
+      "path": "p4096-n4096-snapshot/s3-r2-open-time/receipt.json",
+      "sha256": "fdba67a4708e18ec5a29f5212160480594432e8fdf12d36007473dbcd92d0d4a"
+    },
+    {
+      "path": "p4096-n4096-snapshot/s3-r2-open-memory/memory_samples.jsonl",
+      "sha256": "0542cfbdc91c06bbfcda26e3789e0ae8cbc38af1af116ef8828f69e6c0fc5709"
+    },
+    {
+      "path": "p4096-n4096-snapshot/s3-r2-open-memory/receipt.json",
+      "sha256": "7eb2567c9640460640fbb0286fad23a9f3deefef8e628d238ccb6d45d907ab9e"
+    },
+    {
+      "path": "p4096-n4096-snapshot/s3-r2-checkpoint-time/receipt.json",
+      "sha256": "b0da5d64aaf29a4f482a93a5f3b6c3b592a68180ef71c1bfa94a8fdc4e087037"
+    },
+    {
+      "path": "p4096-n4096-snapshot/base-r2-open-time/receipt.json",
+      "sha256": "4df547343d44d7b5ad715a27cd69438c32023c7fca12c477578f8aca2fbd5e60"
+    },
+    {
+      "path": "p4096-n4096-snapshot/base-r2-open-memory/memory_samples.jsonl",
+      "sha256": "23053f9a97031ef2762d0bd4f26b64d08217e22488dfdf3509f6f4f489e2ed70"
+    },
+    {
+      "path": "p4096-n4096-snapshot/base-r2-open-memory/receipt.json",
+      "sha256": "8adb28a2855bbc42696dda03164439abebd0db9ea7deb9a4ebf881575af9d20d"
+    },
+    {
+      "path": "p4096-n4096-snapshot/base-r2-checkpoint-time/receipt.json",
+      "sha256": "4814b507d52148d3129a6802ca7ea493aee672fe165fe34aa1f12db375e1e1fe"
+    },
+    {
+      "path": "p4096-n32768-wal/s3-r0-open-time/receipt.json",
+      "sha256": "d06519cb040c8cf47f0d05db97246ea1ef78c383191feea04e0f4fc796e04a83"
+    },
+    {
+      "path": "p4096-n32768-wal/s3-r0-open-memory/memory_samples.jsonl",
+      "sha256": "a4d3578cb57c78a3e76918760727f96623aa346370ea8b5a05ecd5a0aca8fe90"
+    },
+    {
+      "path": "p4096-n32768-wal/s3-r0-open-memory/receipt.json",
+      "sha256": "9d795eeef29de46fa582b52033f6f81741dd0ef56a8bfdb232e66e2347ef3604"
+    },
+    {
+      "path": "p4096-n32768-wal/s3-r0-checkpoint-time/receipt.json",
+      "sha256": "c2f84231eaa347f6d6f7da5e0b237eb07967a45dc32e4aa8f864052fc5af8491"
+    },
+    {
+      "path": "p4096-n32768-wal/base-r0-open-time/receipt.json",
+      "sha256": "73f629a7f81c2b2d33e944054e6bdd78f0c73d3b4f9beb8bfddca13cae0dbd91"
+    },
+    {
+      "path": "p4096-n32768-wal/base-r0-open-memory/memory_samples.jsonl",
+      "sha256": "34dbe1b1341a1852f47cc3f2f8a165bf875f5661a047bd1ba0cee2b7a6b90958"
+    },
+    {
+      "path": "p4096-n32768-wal/base-r0-open-memory/receipt.json",
+      "sha256": "bb5535a0cc016225a2a92d5b5bb67ab41164cc8f3136338805e88b433f8ab1fb"
+    },
+    {
+      "path": "p4096-n32768-wal/base-r0-checkpoint-time/receipt.json",
+      "sha256": "104f44db6397aeccb08e9ee1935eb47c172c83ae5b60d988e4cb7e3993c410da"
+    },
+    {
+      "path": "p4096-n32768-wal/base-r1-open-time/receipt.json",
+      "sha256": "30c0dfea8370aca708e41c84340494be2f8cd20482fdc86f5cf6c5674298023b"
+    },
+    {
+      "path": "p4096-n32768-wal/base-r1-open-memory/memory_samples.jsonl",
+      "sha256": "1fd54b46c945c42f8083d4144dc5d72b79ab12d21eabfc0e9419f43a5e4bd146"
+    },
+    {
+      "path": "p4096-n32768-wal/base-r1-open-memory/receipt.json",
+      "sha256": "3a34b563d7a9d3d8c3791d072124166b8daab849614987db965a397e7f257927"
+    },
+    {
+      "path": "p4096-n32768-wal/base-r1-checkpoint-time/receipt.json",
+      "sha256": "4032d0ea669bb4c3b50fc752c958e4e2e76ad398375ec321541e4898bc110469"
+    },
+    {
+      "path": "p4096-n32768-wal/s3-r1-open-time/receipt.json",
+      "sha256": "b9e233ad37a4a237c08affced473e2c75d43fd17456b123567baab75d7f974a7"
+    },
+    {
+      "path": "p4096-n32768-wal/s3-r1-open-memory/memory_samples.jsonl",
+      "sha256": "a5a22984a204488ccd0823fdcf8863d0af66463a663a3116395dddac779e33e8"
+    },
+    {
+      "path": "p4096-n32768-wal/s3-r1-open-memory/receipt.json",
+      "sha256": "f2d48c4c762a87669f1ae3bf34c881fe174a123f859aae587e1aefce164de116"
+    },
+    {
+      "path": "p4096-n32768-wal/s3-r1-checkpoint-time/receipt.json",
+      "sha256": "3686b2489383e16c3655e638b7c20f1a1420b88b9beaf3f9e653d78ece6f8bf8"
+    },
+    {
+      "path": "p4096-n32768-wal/s3-r2-open-time/receipt.json",
+      "sha256": "e4324bb33e7271e608efb3d9f04a3117959175894a1a4bfbe9a15028facd8092"
+    },
+    {
+      "path": "p4096-n32768-wal/s3-r2-open-memory/memory_samples.jsonl",
+      "sha256": "f647403432deab307411e3231e574de800f94553b67a0bb8888da6b78cddd851"
+    },
+    {
+      "path": "p4096-n32768-wal/s3-r2-open-memory/receipt.json",
+      "sha256": "d2080a80c3b765fdf1cf627d61534d91a295ff760794e9ce76bbfea4ba5e0879"
+    },
+    {
+      "path": "p4096-n32768-wal/s3-r2-checkpoint-time/receipt.json",
+      "sha256": "2621357591efae8d21d4abe7b26344021453a96ce801784ecd7f58da7bfc24d1"
+    },
+    {
+      "path": "p4096-n32768-wal/base-r2-open-time/receipt.json",
+      "sha256": "23d6264f36dc9d9529cc15f1d5510e100bc4f672858d3fb85887c12218fff9c4"
+    },
+    {
+      "path": "p4096-n32768-wal/base-r2-open-memory/memory_samples.jsonl",
+      "sha256": "281ee6621dc6cb54cd037a3781b9ccd18cd57f0913df15349d6480984e6644cc"
+    },
+    {
+      "path": "p4096-n32768-wal/base-r2-open-memory/receipt.json",
+      "sha256": "7d2a1579b74954861b037d8a33d0e0991cec70fce0aa6a16dfa8e93e08574fad"
+    },
+    {
+      "path": "p4096-n32768-wal/base-r2-checkpoint-time/receipt.json",
+      "sha256": "7926d91aca9c317f19b1c6de570ea1b40dc84c51a35284a8f51e747fb5a77f9b"
+    },
+    {
+      "path": "p4096-n32768-snapshot/s3-r0-open-time/receipt.json",
+      "sha256": "733baee5ead9d11a6a2d0488ec3a5ae75ae8c3f0a019cb715f6eb7413da22306"
+    },
+    {
+      "path": "p4096-n32768-snapshot/s3-r0-open-memory/memory_samples.jsonl",
+      "sha256": "0dbaf98f14d12b378b198436fe58d39bdadde9618a39a83515eb56aba2d7d30a"
+    },
+    {
+      "path": "p4096-n32768-snapshot/s3-r0-open-memory/receipt.json",
+      "sha256": "ad570d7d5095830cd7b63d724e6e1061fd51fda61c0e2b4513c42754e355c508"
+    },
+    {
+      "path": "p4096-n32768-snapshot/s3-r0-checkpoint-time/receipt.json",
+      "sha256": "eb0d821bd672a572385745e88e7eebfc71186c441d9a832f88f7798508393114"
+    },
+    {
+      "path": "p4096-n32768-snapshot/base-r0-open-time/receipt.json",
+      "sha256": "8eda637f1b890f7d8ceb60e63095d02ab9454089a5a58cd789c4bbe371c7f37d"
+    },
+    {
+      "path": "p4096-n32768-snapshot/base-r0-open-memory/memory_samples.jsonl",
+      "sha256": "e13f09b58f29738202c5f40693310f63cf05dcc7f88003ff831928240dc3d0cb"
+    },
+    {
+      "path": "p4096-n32768-snapshot/base-r0-open-memory/receipt.json",
+      "sha256": "63b355433341f258c00bd78e3b18a51c399af262568391fba981936ee41c7f3c"
+    },
+    {
+      "path": "p4096-n32768-snapshot/base-r0-checkpoint-time/receipt.json",
+      "sha256": "e0860a4fe8a3a937f0a4a05f16c9bedd20ec490374495ad3f2bccd5b168ecf45"
+    },
+    {
+      "path": "p4096-n32768-snapshot/base-r1-open-time/receipt.json",
+      "sha256": "de1d15c5efd8cf7f13e51f759eb41527e5cd6ba27c5a08c8f33c1f0edaa5b27d"
+    },
+    {
+      "path": "p4096-n32768-snapshot/base-r1-open-memory/memory_samples.jsonl",
+      "sha256": "85878dcf007d9e2517dff559481ad91d2308bf2af91b3e3d35acb4b99b8e8a76"
+    },
+    {
+      "path": "p4096-n32768-snapshot/base-r1-open-memory/receipt.json",
+      "sha256": "6e279253a28319bcde8cec56f7fcd6f18212d9e120d694f1765ef0cad230fd03"
+    },
+    {
+      "path": "p4096-n32768-snapshot/base-r1-checkpoint-time/receipt.json",
+      "sha256": "115476898371dc4e724c77c37110afe58b16868c20a3fa2746cb6e0bc2c1628c"
+    },
+    {
+      "path": "p4096-n32768-snapshot/s3-r1-open-time/receipt.json",
+      "sha256": "2ed721b4e55bffd73774e4524287e8c09d43c5dd7cfd26420761f762e7fa19aa"
+    },
+    {
+      "path": "p4096-n32768-snapshot/s3-r1-open-memory/memory_samples.jsonl",
+      "sha256": "8ed42565c138936aae27f21e72cc4a1193d0088217a682d5aa57986d89e42c77"
+    },
+    {
+      "path": "p4096-n32768-snapshot/s3-r1-open-memory/receipt.json",
+      "sha256": "e828f4296f25e0fcd3070a939a251ccf530c1b84f3ad4cbb285b1fd8a588aff8"
+    },
+    {
+      "path": "p4096-n32768-snapshot/s3-r1-checkpoint-time/receipt.json",
+      "sha256": "c1eee0df19a153ef2ff968f6edbb1d2e6e47534fda382306a3116ea05f9705a3"
+    },
+    {
+      "path": "p4096-n32768-snapshot/s3-r2-open-time/receipt.json",
+      "sha256": "d8728d68e6e872c9a5588a41598d4924fce8ae1816674e6176a6491ef8bc7eeb"
+    },
+    {
+      "path": "p4096-n32768-snapshot/s3-r2-open-memory/memory_samples.jsonl",
+      "sha256": "b3876c8ee81aae744f010cf3a186f8c37cbf470aa96614089b5acbbec53814ef"
+    },
+    {
+      "path": "p4096-n32768-snapshot/s3-r2-open-memory/receipt.json",
+      "sha256": "4ca7f1d25f6b2f3c78f3261ae5a078eaedb73758f5a497755127ef80af90b884"
+    },
+    {
+      "path": "p4096-n32768-snapshot/s3-r2-checkpoint-time/receipt.json",
+      "sha256": "e9a869cbb4c34e25bff78fea98d75ee9cc057b733257c1064733231a03e1a5b8"
+    },
+    {
+      "path": "p4096-n32768-snapshot/base-r2-open-time/receipt.json",
+      "sha256": "ba72a0163fa2ba96a3f4d86bc8c6d4b41c91ea113705c7cad052c0295a40a359"
+    },
+    {
+      "path": "p4096-n32768-snapshot/base-r2-open-memory/memory_samples.jsonl",
+      "sha256": "03257dfda77b46b927a636ed9b132be3741a21eea985186ad80e0f56ba24bd7a"
+    },
+    {
+      "path": "p4096-n32768-snapshot/base-r2-open-memory/receipt.json",
+      "sha256": "12772dff2a147e85178c26514c403b61b14991539ad5e239835866c8a9d99394"
+    },
+    {
+      "path": "p4096-n32768-snapshot/base-r2-checkpoint-time/receipt.json",
+      "sha256": "3ffbfe31bdf966afcfaf2ac6ea6b9864f9b1b676d9eae0419be542d3d5da60e1"
+    }
+  ],
+  "primary_file_fingerprints": {
+    "plan.json": "485561381fba3c939af129e37db743c5cbf8205c2a0de87f0b6b0c60ca51baa1",
+    "environment.json": "122a970e2324bf4400998405c0c8b546c01317c81e7b43f436ee21222d18c157",
+    "observations.json": "40f0bb2da6976f57aed2c242d58a0c28f9fbbe6ddcae842ef63ba3ba9fa976d2",
+    "summary.json": "02248b74cd5847087ed2c567c49f8e3a8cd845f7940355551b84aab0466d1d48"
+  },
+  "auditor_sha256": "bf3542ae39032f6aeb888f202e2193f147c9b24b49956d0216824ae38a5809c0",
+  "qualification": "Receipt/sample validation only; the probe performed full-byte oracles. Warm lifecycle cost, not cold-media latency or hot throughput."
+}
