@@ -1,5 +1,5 @@
 use hashbrown::HashTable;
-use parking_lot::{RwLock, RwLockWriteGuard};
+use parking_lot::RwLock;
 use std::borrow::Borrow;
 use std::collections::hash_map::RandomState;
 use std::convert::Infallible;
@@ -91,6 +91,33 @@ impl<K, V> Record<K, V> {
 
 pub(crate) struct Table<K, V> {
     pub(crate) entries: HashTable<Record<K, V>>,
+}
+
+// The two slots follow ascending shard order. If both keys share one shard,
+// only slot zero is populated; both positions then resolve to that slot.
+enum TransactionGuards<G> {
+    Pair([Option<G>; 2]),
+    General(Vec<(usize, G)>),
+}
+
+impl<G> std::ops::Index<usize> for TransactionGuards<G> {
+    type Output = G;
+
+    fn index(&self, slot: usize) -> &G {
+        match self {
+            Self::Pair(guards) => guards[slot].as_ref().unwrap(),
+            Self::General(guards) => &guards[slot].1,
+        }
+    }
+}
+
+impl<G> std::ops::IndexMut<usize> for TransactionGuards<G> {
+    fn index_mut(&mut self, slot: usize) -> &mut G {
+        match self {
+            Self::Pair(guards) => guards[slot].as_mut().unwrap(),
+            Self::General(guards) => &mut guards[slot].1,
+        }
+    }
 }
 
 // Infinity is distinct from the largest finite lower bound. Deadlines before
@@ -458,27 +485,35 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
             }
         }
         let shard_ids = hashes.map(|h| self.shard_for(h));
-        let mut order = shard_ids;
-        order.sort_unstable();
-        let mut locked: Vec<(usize, RwLockWriteGuard<'_, Table<K, V>>)> = Vec::with_capacity(N);
-        for id in order {
-            if locked.last().is_none_or(|(last, _)| *last != id) {
-                locked.push((id, self.shards[id].0.write()));
+        let (mut locked, positions) = if N == 2 {
+            let low = shard_ids[0].min(shard_ids[1]);
+            let high = shard_ids[0].max(shard_ids[1]);
+            let first = self.shards[low].0.write();
+            let second = (low != high).then(|| self.shards[high].0.write());
+            let positions = shard_ids.map(|id| usize::from(id != low));
+            (TransactionGuards::Pair([Some(first), second]), positions)
+        } else {
+            let mut order = shard_ids;
+            order.sort_unstable();
+            let mut guards = Vec::with_capacity(N);
+            for id in order {
+                if guards.last().is_none_or(|(last, _)| *last != id) {
+                    guards.push((id, self.shards[id].0.write()));
+                }
             }
-        }
-        let positions =
-            shard_ids.map(|id| locked.binary_search_by_key(&id, |(id, _)| *id).unwrap());
+            let positions =
+                shard_ids.map(|id| guards.binary_search_by_key(&id, |(id, _)| *id).unwrap());
+            (TransactionGuards::General(guards), positions)
+        };
         let now = Instant::now();
         let indices: [_; N] = std::array::from_fn(|i| {
             locked[positions[i]]
-                .1
                 .entries
                 .find_bucket_index(hashes[i], |e| e.key == keys[i])
         });
         let entries = std::array::from_fn(|i| {
             indices[i].and_then(|index| {
                 locked[positions[i]]
-                    .1
                     .entries
                     .get_bucket(index)
                     .unwrap()
@@ -507,7 +542,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
                 continue;
             }
             let position = positions[i];
-            let table = &mut locked[position].1;
+            let table = &mut locked[position];
             let index = if stable[position] {
                 indices[i]
             } else {
