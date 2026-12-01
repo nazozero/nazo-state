@@ -226,10 +226,41 @@ where
     /// Change a live entry's deadline without replacing its native value.
     ///
     /// `None` cancels expiration; absent or expired entries return false. A complete
-    /// synced renewal includes a full value image. During recovery, its prior
-    /// owner is dropped before decoding that image. An elapsed new deadline uses
+    /// synced Put preserves the value for recovery; an elapsed new deadline uses
     /// Delete. Publication follows sync and never relies on an older incarnation.
     pub fn set_expiration<Q>(&self, key: &Q, expires_at: Option<Instant>) -> io::Result<bool>
+    where
+        K: Borrow<Q>,
+        Q: Eq + Hash + ?Sized,
+    {
+        self.change_deadline::<Q, false>(key, expires_at)
+    }
+
+    /// Renew a value whose decoder must reacquire an exclusively owned resource.
+    /// Recovery of this operation drops the previous value for the same key before
+    /// decoding the complete new image. A decoder requiring coexistence with its
+    /// predecessor should use [`Self::set_expiration`]. Both paths keep the live
+    /// value in place, serialize before publishing, and use the same sync boundary.
+    /// Older readers reject a journal containing the new operation. A successful
+    /// explicit checkpoint writes only ordinary Puts. Historical Puts keep their
+    /// original recovery order.
+    pub fn set_expiration_releasing_owner<Q>(
+        &self,
+        key: &Q,
+        expires_at: Option<Instant>,
+    ) -> io::Result<bool>
+    where
+        K: Borrow<Q>,
+        Q: Eq + Hash + ?Sized,
+    {
+        self.change_deadline::<Q, true>(key, expires_at)
+    }
+
+    fn change_deadline<Q, const RELEASE_OWNER: bool>(
+        &self,
+        key: &Q,
+        expires_at: Option<Instant>,
+    ) -> io::Result<bool>
     where
         K: Borrow<Q>,
         Q: Eq + Hash + ?Sized,
@@ -238,15 +269,23 @@ where
         let result = self
             .inner
             .change_expiration(key, expires_at, |key, value, expires_at| {
-                self.healthy()?;
                 let (wall, monotonic) = self.times()?;
                 if expires_at.is_some_and(|deadline| deadline <= monotonic) {
                     self.append(&[Operation::Delete { key }])
                 } else {
                     let deadline = absolute_deadline(expires_at, wall, monotonic)?;
-                    let bytes =
-                        postcard::to_stdvec(&(RENEW, key, value, deadline)).map_err(codec_error)?;
-                    self.journal.append(bytes)
+                    if RELEASE_OWNER {
+                        self.healthy()?;
+                        let bytes = postcard::to_stdvec(&(RENEW, key, value, deadline))
+                            .map_err(codec_error)?;
+                        self.journal.append(bytes)
+                    } else {
+                        self.append(&[Operation::Put {
+                            key,
+                            value,
+                            expires_at: deadline,
+                        }])
+                    }
                 }
             })?;
         self.healthy()?;

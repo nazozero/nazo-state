@@ -43,9 +43,9 @@ fn renewal_replay_transfers_exclusive_value_and_keeps_old_put_errors() {
             .insert(1, Lease::acquire(lease.clone()).unwrap())
             .unwrap();
         store
-            .set_expiration(&1, Some(Instant::now() + Duration::from_secs(3600)))
+            .set_expiration_releasing_owner(&1, Some(Instant::now() + Duration::from_secs(3600)))
             .unwrap();
-        store.set_expiration(&1, None).unwrap();
+        store.set_expiration_releasing_owner(&1, None).unwrap();
     }
     let original = fs::read(&wal).unwrap();
     for _ in 0..2 {
