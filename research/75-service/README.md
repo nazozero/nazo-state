@@ -1,8 +1,8 @@
 # #75 独立 RESP2 服务候选
 
-当前工作是 [服务基础架构收敛研究](round77/README.md)。原生核心固定 `af3f425`，继承服务候选 `48e6661`，使用 Rust 1.100.0、Edition 2024；不合并 main。
+最新研究是 [有界持久执行、完成回传与自然合批](round78/README.md)。候选已实现并实测，保留为研究补丁；以下默认服务仍为已接收的 `49d1cd59`，没有默认启用执行池。原生核心固定 `af3f425`，使用 Rust 1.100.0、Edition 2024；不合并 main。
 
-[新 Checkpoint](CHECKPOINT.md) · [新增逐轮对照表](round77/TABLES.md) · [源码身份、环境及证据](round77/evidence/) · [复现命令](round77/README.md#最小复现)
+[新 Checkpoint](CHECKPOINT.md) · [新增逐轮对照表](round78/TABLES.md) · [源码身份、环境及证据](round78/evidence/) · [复现命令](round78/README.md#最小复现) · [默认服务已接收成果](round77/README.md)
 
 一个 Linux、loopback、单库、level-triggered epoll reactor，使用公开 `Store<Vec<u8>, Vec<u8>>` / `DurableStore<Vec<u8>, Vec<u8>>`。参数借用接收缓冲；普通 GET 在 core guard 内形成独立回复字节，socket 发送前释放 guard。SET 交付拥有的键值；默认安全哈希，64 分片，既有 TTL 扫除与持久化合同。
 

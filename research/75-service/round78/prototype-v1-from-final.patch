@@ -1,0 +1,96 @@
+--- a/research/75-service/src/durable_reactor.rs
++++ b/research/75-service/src/durable_reactor.rs
+@@ -52,11 +52,7 @@
+ }
+ 
+ enum Work {
+-    Command {
+-        index: usize,
+-        request: Arc<Owned>,
+-        out: Vec<u8>,
+-    },
++    Command { index: usize, request: Arc<Owned> },
+     Sweep,
+ }
+ struct Completion {
+@@ -67,8 +63,8 @@
+     failed: bool,
+ }
+ 
+-fn run(db: &Sync, args: Args<'_>, mut out: Vec<u8>) -> (Vec<u8>, bool, bool) {
+-    out.clear();
++fn run(db: &Sync, args: Args<'_>) -> (Vec<u8>, bool, bool) {
++    let mut out = Vec::new();
+     match execute(db, args, &mut out) {
+         Ok(close) => (out, close, false),
+         Err(e) => {
+@@ -149,12 +145,8 @@
+                     // speculative ACK. The process fails closed, as main did before.
+                     let done =
+                         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match work {
+-                            Work::Command {
+-                                index,
+-                                request,
+-                                out,
+-                            } => {
+-                                let (out, close, failed) = run(&db, request.args(), out);
++                            Work::Command { index, request } => {
++                                let (out, close, failed) = run(&db, request.args());
+                                 Completion {
+                                     worker,
+                                     index: Some(index),
+@@ -214,9 +206,6 @@
+     let mut sweep_active = false;
+     let mut maintenance_failed = false;
+     let mut progress = false;
+-    let reuse = true;
+-    #[cfg(feature = "study")]
+-    let reuse = std::env::var("NAZO78_REUSE").as_deref() != Ok("0") && reuse;
+     println!("{}", listener.local_addr()?);
+     io::stdout().flush()?;
+     loop {
+@@ -324,9 +313,6 @@
+                 if mask & (libc::POLLIN | libc::POLLHUP) != 0 && !peer.buffered && !peer.closing {
+                     peer.receive()?;
+                     if peer.closing {
+-                        if !peer.tx.is_empty() {
+-                            return Ok(true); // size error, not a TCP read EOF
+-                        }
+                         eof[index] = true;
+                         peer.closing = false;
+                     }
+@@ -355,7 +341,7 @@
+                 let args = peer.decoder.command(&peer.rx);
+                 if keys(args).next().is_none() {
+                     // These verbs cannot enter storage, even on error paths.
+-                    let (out, close, _) = run(&db, args, std::mem::take(&mut peer.tx));
++                    let (out, close, _) = run(&db, args);
+                     peer.tx = out;
+                     peer.closing |= close;
+                     peer.decoder.consumed(end);
+@@ -375,24 +361,13 @@
+                     return Ok(true);
+                 }
+                 let request = Arc::new(args.owned());
+-                // Transfer the existing connection reply allocation and return
+-                // it with completion; avoid a fresh cross-thread allocation.
+-                let out = if reuse {
+-                    std::mem::take(&mut peer.tx)
+-                } else {
+-                    Vec::new()
+-                };
+                 let worker = idle.pop().unwrap();
+                 active[worker] = Some((index, Arc::clone(&request)));
+                 busy[index] = true;
+                 peer.decoder.consumed(end);
+                 peer.buffered = end < peer.rx.len();
+                 senders[worker]
+-                    .send(Work::Command {
+-                        index,
+-                        request,
+-                        out,
+-                    })
++                    .send(Work::Command { index, request })
+                     .map_err(|_| io::Error::other("executor stopped"))?;
+                 progress = true;
+                 Ok(true)

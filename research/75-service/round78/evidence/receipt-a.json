@@ -1,0 +1,60 @@
+{
+  "parent": "49d1cd59afd024985e770cdaa101c49a762d3615",
+  "core": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "source_sha256": {
+    "Cargo.toml": "1642472947dcfe84e09333d5629059a51dbfc7fe16d9df84dff57df070ac1924",
+    "Cargo.lock": "c7e7de7646b15436b0fa4510b28eb9576de0be35e580add69d578b9f18609fa4",
+    "src/bin/service-load.rs": "c1ff1ed5da5b6623288e99f468ce7464376bdafdd6edc9e8443b64914af3e53e",
+    "src/durable_reactor.rs": "6a86f8c9f5aa3b08b4b2fc360eeedfa31743adc35445ea2016f0b3fd4b01f104",
+    "src/engine.rs": "0070ea163581f268b44ac1b2adb12397aa24cde539e121cf0ac76ccf6cd46546",
+    "src/main.rs": "738fee3d73c76d9d04e5a5c9122608572be4e3b328caf61a0169f66dfea6910c",
+    "src/reactor.rs": "2143c6e8e5d174dba263a3c99e849be44e305a23199f98153439f7f463d8332c",
+    "src/resp.rs": "e7e2b5cfcbeb43f9423ffff1bf0582466df3b0ec676a00154e6d85a903c0e66a"
+  },
+  "core_source_sha256": {
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "7cf74489d432d1c3deca29dc1b4f7b2cceb5c9db158c60ad18288f5e75cf16d2",
+    "src/journal.rs": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+  },
+  "binary_sha256": {
+    "final-study": "55397b2e396c807ba0255f7dd73d921ea8f5cb5f64a68f159b83c213484eeac5",
+    "final-service": "6967f647784fd451c9e9ba163d9027fe8452fe4fd70eaea6148446a19ce4456b",
+    "final-gate.so": "97694e9dda56b4b09410e9ee05a3d9dbf49f6fe6fd7fc702ebefbdb540693304"
+  },
+  "kernel": "5.4.241-1-tlinux4-0025.17",
+  "host": "013e67707ff8",
+  "allowed_cpus": [
+    361,
+    362,
+    363,
+    364,
+    365,
+    366,
+    367,
+    368
+  ],
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "build": "cargo +1.100.0 build --locked --offline --release --bin nazo-service-research; study adds --features study; default target; no RUSTFLAGS",
+  "check": "cargo +1.100.0 check --locked --offline --all-features --all-targets",
+  "filesystem": "overlayfs",
+  "vendors": {
+    "redis": {
+      "git": "ae4a1d6f48515efcbdd7445d80537e6ae461bc54",
+      "binary_sha256": "d0d2a285d5cf5b3b829cf2dad9068c74585e3c10faa5635a27fd0606680dd633",
+      "version": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=eb4ee64aba58e4ab"
+    },
+    "valkey": {
+      "git": "ae4a1d6f48515efcbdd7445d80537e6ae461bc54",
+      "binary_sha256": "27bac30ceaa305d35eddd590682e170bdd292045a26ce23b9673b59a63ec8944",
+      "version": "Valkey server v=9.2.1 sha=d1a55172:0 malloc=jemalloc-5.3.0 bits=64 build=58ab76130e7e6d47"
+    }
+  },
+  "cpu_model": "AMD EPYC 9K65 192-Core Processor",
+  "cgroup": {
+    "/sys/fs/cgroup/cpu/cpu.cfs_quota_us": "800000",
+    "/sys/fs/cgroup/cpu/cpu.cfs_period_us": "100000",
+    "/sys/fs/cgroup/memory/memory.limit_in_bytes": "17179869184"
+  }
+}

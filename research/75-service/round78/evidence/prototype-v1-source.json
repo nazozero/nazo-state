@@ -1,0 +1,10 @@
+{
+  "research/75-service/src/durable_reactor.rs": "39a0e1272628b0bf26ef0d6b9f95344f2d62f1f0884b21ea132aadeeaa2b8ffc",
+  "research/75-service/src/engine.rs": "0070ea163581f268b44ac1b2adb12397aa24cde539e121cf0ac76ccf6cd46546",
+  "research/75-service/src/main.rs": "738fee3d73c76d9d04e5a5c9122608572be4e3b328caf61a0169f66dfea6910c",
+  "research/75-service/src/reactor.rs": "2143c6e8e5d174dba263a3c99e849be44e305a23199f98153439f7f463d8332c",
+  "research/75-service/src/resp.rs": "e7e2b5cfcbeb43f9423ffff1bf0582466df3b0ec676a00154e6d85a903c0e66a",
+  "research/75-service/src/bin/service-load.rs": "c1ff1ed5da5b6623288e99f468ce7464376bdafdd6edc9e8443b64914af3e53e",
+  "research/75-service/Cargo.toml": "1642472947dcfe84e09333d5629059a51dbfc7fe16d9df84dff57df070ac1924",
+  "research/75-service/Cargo.lock": "c7e7de7646b15436b0fa4510b28eb9576de0be35e580add69d578b9f18609fa4"
+}

@@ -1,0 +1,521 @@
+diff --git a/research/75-service/src/durable_reactor.rs b/research/75-service/src/durable_reactor.rs
+new file mode 100644
+index 0000000..9208d67
+--- /dev/null
++++ b/research/75-service/src/durable_reactor.rs
+@@ -0,0 +1,454 @@
++//! Research candidate: one network owner, bounded synchronous executors.
++//! No public core call, fsync, or shard-lock acquisition runs on the reactor.
++use super::*;
++use resp::{Args, Owned};
++use std::collections::VecDeque;
++use std::os::fd::{FromRawFd, OwnedFd};
++use std::sync::{Arc, mpsc};
++
++const EXECUTORS: usize = 4;
++
++// Exact byte keys, not guessed core shard numbers or a second key hash.
++// Admission is exclusive even for reads, preserving multi-key EXISTS and the
++// two-call conditional TTL operations. Sweep only reclaims logically dead data.
++fn keys(args: Args<'_>) -> impl Iterator<Item = &[u8]> {
++    let verb = args.at(0);
++    let storage = [
++        b"GET".as_slice(),
++        b"SET",
++        b"STRLEN",
++        b"DEL",
++        b"GETDEL",
++        b"EXISTS",
++        b"TTL",
++        b"PTTL",
++        b"PERSIST",
++        b"EXPIRE",
++        b"PEXPIRE",
++        b"EXPIREAT",
++        b"PEXPIREAT",
++        b"GETEX",
++        b"GETSET",
++        b"SETEX",
++        b"PSETEX",
++        b"INCR",
++        b"DECR",
++        b"INCRBY",
++        b"DECRBY",
++    ]
++    .iter()
++    .any(|v| verb.eq_ignore_ascii_case(v));
++    args.tail(1).take(if !storage {
++        0
++    } else if verb.eq_ignore_ascii_case(b"EXISTS") {
++        63
++    } else {
++        1
++    })
++}
++
++fn overlaps(a: Args<'_>, b: Args<'_>) -> bool {
++    keys(a).any(|key| keys(b).any(|other| key == other))
++}
++
++enum Work {
++    Command {
++        index: usize,
++        request: Arc<Owned>,
++        out: Vec<u8>,
++    },
++    Sweep,
++}
++struct Completion {
++    worker: usize,
++    index: Option<usize>,
++    out: Vec<u8>,
++    close: bool,
++    failed: bool,
++}
++
++fn run(db: &Sync, args: Args<'_>, mut out: Vec<u8>) -> (Vec<u8>, bool, bool) {
++    out.clear();
++    match execute(db, args, &mut out) {
++        Ok(close) => (out, close, false),
++        Err(e) => {
++            out.clear();
++            error(&mut out, "-MISCONF storage operation failed");
++            eprintln!("storage: {e}");
++            (out, true, true)
++        }
++    }
++}
++
++fn interest(epoll: &OwnedFd, operation: i32, fd: i32, index: usize, mask: u32) -> io::Result<()> {
++    let mut event = libc::epoll_event {
++        events: mask,
++        u64: index as u64,
++    };
++    if unsafe { libc::epoll_ctl(epoll.as_raw_fd(), operation, fd, &mut event) } < 0 {
++        return Err(io::Error::last_os_error());
++    }
++    Ok(())
++}
++
++fn enqueue(index: usize, ready: &mut VecDeque<usize>, queued: &mut [bool]) {
++    if !queued[index] {
++        queued[index] = true;
++        ready.push_back(index);
++    }
++}
++
++pub(super) fn serve(listener: TcpListener, db: Sync, limit: usize) -> io::Result<()> {
++    #[cfg(feature = "study")]
++    if std::env::var("NAZO78_EXECUTION").as_deref() == Ok("inline") {
++        return reactor::serve(listener, db, limit);
++    }
++    let workers = EXECUTORS;
++    #[cfg(feature = "study")]
++    let workers = std::env::var("NAZO78_WORKERS").map_or(workers, |s| s.parse().expect("workers"));
++    assert!((1..=16).contains(&workers));
++    listener.set_nonblocking(true)?;
++    let fd = unsafe { libc::epoll_create1(libc::EPOLL_CLOEXEC) };
++    if fd < 0 {
++        return Err(io::Error::last_os_error());
++    }
++    let epoll = unsafe { OwnedFd::from_raw_fd(fd) };
++    let fd = unsafe { libc::eventfd(0, libc::EFD_CLOEXEC | libc::EFD_NONBLOCK) };
++    if fd < 0 {
++        return Err(io::Error::last_os_error());
++    }
++    let wake = Arc::new(unsafe { OwnedFd::from_raw_fd(fd) });
++    interest(
++        &epoll,
++        libc::EPOLL_CTL_ADD,
++        listener.as_raw_fd(),
++        limit,
++        libc::EPOLLIN as u32,
++    )?;
++    interest(
++        &epoll,
++        libc::EPOLL_CTL_ADD,
++        wake.as_raw_fd(),
++        limit + 1,
++        libc::EPOLLIN as u32,
++    )?;
++    let db = Arc::new(db);
++    let (done_tx, done_rx) = mpsc::sync_channel(workers);
++    let mut senders = Vec::with_capacity(workers);
++    for worker in 0..workers {
++        let (tx, rx) = mpsc::sync_channel::<Work>(1);
++        senders.push(tx);
++        let db = Arc::clone(&db);
++        let wake = Arc::clone(&wake);
++        let done_tx = done_tx.clone();
++        std::thread::Builder::new()
++            .name(format!("sync-{worker}"))
++            .spawn(move || {
++                while let Ok(work) = rx.recv() {
++                    // A panic must not strand an occupied connection or emit a
++                    // speculative ACK. The process fails closed, as main did before.
++                    let done =
++                        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match work {
++                            Work::Command {
++                                index,
++                                request,
++                                out,
++                            } => {
++                                let (out, close, failed) = run(&db, request.args(), out);
++                                Completion {
++                                    worker,
++                                    index: Some(index),
++                                    out,
++                                    close,
++                                    failed,
++                                }
++                            }
++                            Work::Sweep => {
++                                let failed = db.sweep(8).is_err();
++                                Completion {
++                                    worker,
++                                    index: None,
++                                    out: Vec::new(),
++                                    close: false,
++                                    failed,
++                                }
++                            }
++                        }))
++                        .unwrap_or_else(|_| std::process::abort());
++                    if done_tx.send(done).is_err() {
++                        return;
++                    }
++                    let value: u64 = 1;
++                    loop {
++                        let n = unsafe {
++                            libc::write(wake.as_raw_fd(), (&value as *const u64).cast(), 8)
++                        };
++                        if n == 8 {
++                            break;
++                        }
++                        let error = io::Error::last_os_error();
++                        if error.kind() == io::ErrorKind::Interrupted {
++                            continue;
++                        }
++                        if error.kind() == io::ErrorKind::WouldBlock {
++                            break;
++                        }
++                        std::process::abort();
++                    }
++                }
++            })?;
++    }
++    drop(done_tx);
++    let mut active: Vec<Option<(usize, Arc<Owned>)>> = (0..workers).map(|_| None).collect();
++    let mut idle: Vec<_> = (0..workers).rev().collect();
++    let mut peers: Vec<Option<Connection>> = (0..limit).map(|_| None).collect();
++    let mut busy = vec![false; limit];
++    let mut eof = vec![false; limit];
++    let mut free: Vec<_> = (0..limit).rev().collect();
++    let mut ready = VecDeque::with_capacity(limit);
++    let mut queued = vec![false; limit];
++    let mut masks = vec![0i16; limit];
++    let mut events = vec![libc::epoll_event { events: 0, u64: 0 }; limit + 2];
++    let mut next_sweep = Instant::now() + MAINTENANCE;
++    let mut sweep_due = false;
++    let mut sweep_active = false;
++    let mut maintenance_failed = false;
++    let mut progress = false;
++    let reuse = true;
++    #[cfg(feature = "study")]
++    let reuse = std::env::var("NAZO78_REUSE").as_deref() != Ok("0") && reuse;
++    println!("{}", listener.local_addr()?);
++    io::stdout().flush()?;
++    loop {
++        let now = Instant::now();
++        if now >= next_sweep {
++            sweep_due = !maintenance_failed;
++            for (index, slot) in peers.iter_mut().enumerate() {
++                if !busy[index] && slot.as_ref().is_some_and(|p| p.pending_timed_out(now)) {
++                    *slot = None;
++                    free.push(index);
++                }
++            }
++            next_sweep = now + MAINTENANCE;
++        }
++        let timeout = if progress {
++            0
++        } else {
++            next_sweep.saturating_duration_since(now).as_millis().max(1) as i32
++        };
++        progress = false;
++        let count = unsafe {
++            libc::epoll_wait(
++                epoll.as_raw_fd(),
++                events.as_mut_ptr(),
++                events.len() as i32,
++                timeout,
++            )
++        };
++        if count < 0 {
++            let e = io::Error::last_os_error();
++            if e.kind() == io::ErrorKind::Interrupted {
++                continue;
++            }
++            return Err(e);
++        }
++        let mut accepting = false;
++        for event in &events[..count as usize] {
++            let index = event.u64 as usize;
++            if index == limit {
++                accepting = true;
++            } else if index == limit + 1 {
++                let mut value = 0u64;
++                // Drain once. Completion-before-wake order plus level-triggered
++                // eventfd means a concurrent completion cannot lose its wakeup.
++                unsafe {
++                    libc::read(wake.as_raw_fd(), (&mut value as *mut u64).cast(), 8);
++                }
++            } else {
++                masks[index] |= event.events as i16;
++                enqueue(index, &mut ready, &mut queued);
++            }
++        }
++        while let Ok(done) = done_rx.try_recv() {
++            idle.push(done.worker);
++            active[done.worker] = None;
++            if let Some(index) = done.index {
++                busy[index] = false;
++                let peer = peers[index].as_mut().expect("in-flight slot retained");
++                peer.tx = done.out;
++                peer.closing |= done.close;
++                enqueue(index, &mut ready, &mut queued);
++            } else {
++                sweep_active = false;
++                maintenance_failed |= done.failed;
++            }
++            progress = true;
++        }
++        // An overdue sweep takes the next free slot; sustained request pressure
++        // cannot indefinitely defer physical reclamation. Ticks coalesce.
++        if sweep_due
++            && !sweep_active
++            && let Some(worker) = idle.pop()
++        {
++            senders[worker]
++                .send(Work::Sweep)
++                .map_err(|_| io::Error::other("executor stopped"))?;
++            sweep_due = false;
++            sweep_active = true;
++            progress = true;
++        }
++        // One visit per queued connection, rotating conflicts to the back.
++        for _ in 0..ready.len() {
++            let index = ready.pop_front().unwrap();
++            queued[index] = false;
++            if busy[index] {
++                continue;
++            }
++            let mask = std::mem::take(&mut masks[index]);
++            let Some(peer) = peers[index].as_mut() else {
++                continue;
++            };
++            let result = (|| -> io::Result<bool> {
++                if mask & (libc::POLLERR | libc::POLLNVAL) != 0 {
++                    return Ok(false);
++                }
++                if !peer.tx.is_empty() {
++                    peer.flush()?;
++                    if !peer.tx.is_empty() {
++                        return Ok(true);
++                    }
++                    if peer.closing {
++                        return Ok(false);
++                    }
++                }
++                if mask & (libc::POLLIN | libc::POLLHUP) != 0 && !peer.buffered && !peer.closing {
++                    peer.receive()?;
++                    if peer.closing {
++                        if !peer.tx.is_empty() {
++                            return Ok(true); // size error, not a TCP read EOF
++                        }
++                        eof[index] = true;
++                        peer.closing = false;
++                    }
++                }
++                peer.buffered = false;
++                if peer.decoder.start == peer.rx.len() {
++                    peer.rx.clear();
++                    peer.decoder.consumed(0);
++                    return Ok(!peer.closing && !eof[index]);
++                }
++                let end = match peer.decoder.parse(&peer.rx) {
++                    Ok(Some(end)) => end,
++                    Ok(None) => {
++                        if peer.closing || eof[index] {
++                            return Ok(false);
++                        }
++                        peer.partial.get_or_insert_with(Instant::now);
++                        return Ok(true);
++                    }
++                    Err(why) => {
++                        peer.protocol_error(why);
++                        return Ok(true);
++                    }
++                };
++                peer.partial = None;
++                let args = peer.decoder.command(&peer.rx);
++                if keys(args).next().is_none() {
++                    // These verbs cannot enter storage, even on error paths.
++                    let (out, close, _) = run(&db, args, std::mem::take(&mut peer.tx));
++                    peer.tx = out;
++                    peer.closing |= close;
++                    peer.decoder.consumed(end);
++                    peer.buffered = end < peer.rx.len() && !peer.closing;
++                    peer.flush()?;
++                    progress = true;
++                    return Ok(!peer.closing || !peer.tx.is_empty());
++                }
++                if idle.is_empty()
++                    || active
++                        .iter()
++                        .flatten()
++                        .any(|(_, request)| overlaps(args, request.args()))
++                {
++                    peer.buffered = true;
++                    enqueue(index, &mut ready, &mut queued);
++                    return Ok(true);
++                }
++                let request = Arc::new(args.owned());
++                // Transfer the existing connection reply allocation and return
++                // it with completion; avoid a fresh cross-thread allocation.
++                let out = if reuse {
++                    std::mem::take(&mut peer.tx)
++                } else {
++                    Vec::new()
++                };
++                let worker = idle.pop().unwrap();
++                active[worker] = Some((index, Arc::clone(&request)));
++                busy[index] = true;
++                peer.decoder.consumed(end);
++                peer.buffered = end < peer.rx.len();
++                senders[worker]
++                    .send(Work::Command {
++                        index,
++                        request,
++                        out,
++                    })
++                    .map_err(|_| io::Error::other("executor stopped"))?;
++                progress = true;
++                Ok(true)
++            })();
++            if !matches!(result, Ok(true)) {
++                peers[index] = None;
++                free.push(index);
++                continue;
++            }
++            let peer = peers[index].as_ref().unwrap();
++            if !busy[index] && !queued[index] {
++                if peer.ready_work() {
++                    enqueue(index, &mut ready, &mut queued);
++                    progress = true;
++                } else {
++                    interest(
++                        &epoll,
++                        libc::EPOLL_CTL_MOD,
++                        peer.socket.as_raw_fd(),
++                        index,
++                        peer.interests() as u32 | libc::EPOLLONESHOT as u32,
++                    )?;
++                }
++            }
++        }
++        // Old event tokens and local queued references are consumed before reuse.
++        if accepting {
++            for _ in 0..16 {
++                match listener.accept() {
++                    Ok((socket, _)) => {
++                        if let Some(index) = free.pop() {
++                            // A timed-out pending entry may still be queued.
++                            ready.retain(|&i| i != index);
++                            queued[index] = false;
++                            masks[index] = 0;
++                            eof[index] = false;
++                            match Connection::new(socket) {
++                                Ok(peer) => {
++                                    interest(
++                                        &epoll,
++                                        libc::EPOLL_CTL_ADD,
++                                        peer.socket.as_raw_fd(),
++                                        index,
++                                        libc::EPOLLIN as u32 | libc::EPOLLONESHOT as u32,
++                                    )?;
++                                    peers[index] = Some(peer);
++                                }
++                                Err(_) => free.push(index),
++                            }
++                        }
++                    }
++                    Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
++                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
++                    Err(e) => return Err(e),
++                }
++            }
++        }
++    }
++}
+diff --git a/research/75-service/src/main.rs b/research/75-service/src/main.rs
+index 1b25b14..ac278e6 100644
+--- a/research/75-service/src/main.rs
++++ b/research/75-service/src/main.rs
+@@ -1,3 +1,4 @@
++mod durable_reactor;
+ mod engine;
+ mod reactor;
+ mod resp;
+@@ -372,7 +373,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
+     }
+     let socket = TcpListener::bind(address)?;
+     match durable {
+-        Some(path) => serve(socket, Sync::open_with_shards(path, 64)?, clients)?,
++        Some(path) => durable_reactor::serve(socket, Sync::open_with_shards(path, 64)?, clients)?,
+         None => serve(socket, Memory::with_shards(0, 64), clients)?,
+     }
+     Ok(())
+diff --git a/research/75-service/src/resp.rs b/research/75-service/src/resp.rs
+index 379dac7..afca5d5 100644
+--- a/research/75-service/src/resp.rs
++++ b/research/75-service/src/resp.rs
+@@ -130,6 +130,16 @@ pub struct Args<'a> {
+ }
+ 
+ impl<'a> Args<'a> {
++    pub fn owned(self) -> Owned {
++        let mut bytes = Vec::new();
++        let mut spans = Vec::with_capacity(self.len());
++        for arg in self.tail(0) {
++            let start = bytes.len();
++            bytes.extend_from_slice(arg);
++            spans.push((start, bytes.len()));
++        }
++        Owned { bytes, spans }
++    }
+     pub fn get(self, index: usize) -> Option<&'a [u8]> {
+         let &(a, b) = self.spans.get(index)?;
+         Some(&self.bytes[a..b])
+@@ -147,6 +157,21 @@ impl<'a> Args<'a> {
+     }
+ }
+ 
++/// Only admitted Sync work is copied; at most one command per execution slot.
++pub struct Owned {
++    bytes: Vec<u8>,
++    spans: Vec<(usize, usize)>,
++}
++
++impl Owned {
++    pub fn args(&self) -> Args<'_> {
++        Args {
++            bytes: &self.bytes,
++            spans: &self.spans,
++        }
++    }
++}
++
+ pub const NIL: &[u8] = b"$-1\r\n";
+ pub const OK: &[u8] = b"+OK\r\n";
+ 
