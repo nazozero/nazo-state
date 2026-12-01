@@ -33,7 +33,9 @@ enum Operation<K, V> {
 /// Callbacks must not re-enter this store. Hashing, equality and destructors must
 /// not panic or re-enter. Interior mutability and external aliases are outside
 /// transaction isolation and rollback: only mutations through this API enter
-/// the journal. Serialization must not mutate stored values.
+/// the journal. Serialization must not mutate stored values. Write callback
+/// admission checks journal health under the acquired shard locks. An admitted
+/// callback can overlap a later I/O failure on another shard.
 pub struct DurableStore<K, V> {
     inner: Store<K, V>,
     journal: Committer,
@@ -292,16 +294,21 @@ where
         self.healthy()?;
         let result = self
             .inner
-            .transact(keys, update, |keys, changes| {
-                let (wall, monotonic) = self.times()?;
-                let mut operations = Vec::with_capacity(N);
-                for (key, change) in keys.iter().zip(changes) {
-                    if let Some(operation) = encode_operation(key, change, wall, monotonic)? {
-                        operations.push(operation);
+            .transact(
+                keys,
+                || self.healthy(),
+                update,
+                |keys, changes| {
+                    let (wall, monotonic) = self.times()?;
+                    let mut operations = Vec::with_capacity(N);
+                    for (key, change) in keys.iter().zip(changes) {
+                        if let Some(operation) = encode_operation(key, change, wall, monotonic)? {
+                            operations.push(operation);
+                        }
                     }
-                }
-                self.append(&operations)
-            })
+                    self.append(&operations)
+                },
+            )
             .map_err(|error| match error {
                 TxError::Duplicate => {
                     io::Error::new(io::ErrorKind::InvalidInput, crate::DuplicateKey)
@@ -321,6 +328,7 @@ where
         // This is the same global order used by transactions. The journal is
         // always acquired AFTER shard locks, including ordinary writes.
         let tables: Vec<_> = self.inner.shards.iter().map(|s| s.0.write()).collect();
+        self.healthy()?;
         let (wall, monotonic) = self.times()?;
         let mut operations = Vec::new();
         for table in &tables {
@@ -370,11 +378,16 @@ where
         update: impl FnOnce(Option<EntryRef<'_, V>>) -> (Change<V>, R),
     ) -> io::Result<(R, Option<V>)> {
         self.healthy()?;
-        let result = self.inner.mutate(key, update, |key, change| {
-            let (wall, monotonic) = self.times()?;
-            let operation = encode_operation(key, change, wall, monotonic)?.unwrap();
-            self.append(&[operation])
-        })?;
+        let result = self.inner.mutate(
+            key,
+            || self.healthy(),
+            update,
+            |key, change| {
+                let (wall, monotonic) = self.times()?;
+                let operation = encode_operation(key, change, wall, monotonic)?.unwrap();
+                self.append(&[operation])
+            },
+        )?;
         self.healthy()?;
         Ok(result)
     }
@@ -382,6 +395,7 @@ where
     fn append(&self, operations: &[Operation<&K, &V>]) -> io::Result<()> {
         // Serialize before taking the global journal lock. Serialization failure
         // has not modified the journal and does not poison the store.
+        self.healthy()?;
         let bytes = postcard::to_stdvec(operations).map_err(codec_error)?;
         self.journal.append(bytes)
     }
@@ -438,4 +452,42 @@ fn codec_error(error: postcard::Error) -> io::Error {
 }
 fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn failure_during_an_admitted_update_suppresses_serialization() {
+        #[derive(Deserialize)]
+        struct Probe;
+        impl Serialize for Probe {
+            fn serialize<S: serde::Serializer>(&self, _: S) -> Result<S::Ok, S::Error> {
+                panic!("serialization started after known I/O failure");
+            }
+        }
+
+        let dir = std::env::temp_dir().join(format!("nazo-fail-encode-{}", std::process::id()));
+        let mut journal = Journal::open(&dir, |_| Ok(())).unwrap();
+        journal.fail_writes();
+        let store = DurableStore {
+            inner: Store::with_shards(0, 2),
+            journal: Committer::new(journal),
+            #[cfg(feature = "fixed-clock")]
+            clock: None,
+        };
+        let original = std::fs::read(dir.join("state.wal")).unwrap();
+        let error = store
+            .update(1u8, |_| {
+                std::thread::scope(|s| s.spawn(|| store.journal.append(vec![0])).join().unwrap())
+                    .unwrap_err();
+                (Change::set(Probe), ())
+            })
+            .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::Other);
+        assert_eq!(std::fs::read(dir.join("state.wal")).unwrap(), original);
+        drop(store);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }
