@@ -1,0 +1,19 @@
+--- a/src/store.rs
++++ b/src/store.rs
+@@ -358,11 +358,12 @@
+         let removed = table
+             .entries
+             .find_entry(hash, |e| e.key.borrow() == key)
+-            .ok()
+-            .map(|e| e.remove().0);
+-        let live = removed.as_ref().is_some_and(Record::live);
++            .ok()?
++            .remove()
++            .0;
++        let live = removed.live();
+         drop(table);
+-        removed.and_then(|e| live.then_some(e.value))
++        live.then_some(removed.value)
+     }
+ 
+     #[inline]

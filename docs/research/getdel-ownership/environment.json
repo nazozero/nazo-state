@@ -1,0 +1,139 @@
+{
+  "captured_utc": "2026-12-01T07:28:50.181734+00:00",
+  "arch": "x86_64",
+  "kernel": "6.18.64",
+  "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+  "cpu_logical_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "guest_topology": [
+    [
+      "0",
+      "0",
+      "0"
+    ],
+    [
+      "1",
+      "0",
+      "1"
+    ],
+    [
+      "2",
+      "0",
+      "2"
+    ],
+    [
+      "3",
+      "0",
+      "3"
+    ],
+    [
+      "4",
+      "0",
+      "4"
+    ],
+    [
+      "5",
+      "0",
+      "5"
+    ],
+    [
+      "6",
+      "0",
+      "6"
+    ],
+    [
+      "7",
+      "0",
+      "7"
+    ],
+    [
+      "8",
+      "0",
+      "8"
+    ]
+  ],
+  "user_hz": 100,
+  "cpu_description": "guest topology; physical isolation and actual host contention unverified",
+  "cgroup_membership": "0::/",
+  "sysfs_present": false,
+  "cpu_max": null,
+  "cpu_stat": null,
+  "cgroup_limits_qualified": false,
+  "perf_paranoid": "2",
+  "perf_event_open": {
+    "cycles": {
+      "open": false,
+      "errno": 2,
+      "reason": "No such file or directory"
+    },
+    "instructions": {
+      "open": false,
+      "errno": 2,
+      "reason": "No such file or directory"
+    },
+    "cache_misses": {
+      "open": false,
+      "errno": 2,
+      "reason": "No such file or directory"
+    },
+    "task_clock": {
+      "open": true
+    }
+  },
+  "clocks": {
+    "CLOCK_MONOTONIC": {
+      "resolution_ns": 1,
+      "sample_ns": 24918396126133
+    },
+    "CLOCK_MONOTONIC_RAW": {
+      "resolution_ns": 1,
+      "sample_ns": 24918401360849
+    },
+    "CLOCK_PROCESS_CPUTIME_ID": {
+      "resolution_ns": 1,
+      "sample_ns": 30123252
+    },
+    "CLOCK_THREAD_CPUTIME_ID": {
+      "resolution_ns": 1,
+      "sample_ns": 30125586
+    }
+  },
+  "rustc": [
+    "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "binary: rustc",
+    "commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "commit-date: 2026-11-09",
+    "host: x86_64-unknown-linux-gnu",
+    "release: 1.100.0",
+    "LLVM version: 23.1.5"
+  ],
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+  "glibc": [
+    "glibc",
+    "2.41"
+  ],
+  "allocation_probe_allocator": "TLS counter wrapper around std::alloc::System, glibc",
+  "smaps_rollup": {
+    "path": "/proc/self/smaps_rollup",
+    "qualification_process_only": {
+      "Rss": "10196 kB",
+      "Pss": "7854 kB"
+    }
+  },
+  "timing_lock_sample": {
+    "/tmp/nazo-state-round5-timing.lock": "exclusive holder observed"
+  },
+  "visible_proc_count": 2,
+  "loadavg_at_capture": "1.76 1.25 0.80 2/390 24",
+  "contention_scope": "One instant and one shared advisory lock. Process namespace omits other sessions. Neither shared machine isolation nor absence of competing runs can be certified.",
+  "qualification_process_seccomp": "2"
+}

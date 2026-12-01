@@ -1,0 +1,87 @@
+{
+  "source": {
+    "repo": "https://github.com/nazozero/nazo-state",
+    "baseline": "af3f425c13d345e168eddb91dec60ee53baee237",
+    "source_manifest_extracted_paths": [
+      "src",
+      "acceptance",
+      "Cargo.toml",
+      "Cargo.lock",
+      "rust-toolchain.toml"
+    ],
+    "methods": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303669906",
+    "published_hashes": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303668546"
+  },
+  "rustc": [
+    "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "binary: rustc",
+    "commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "commit-date: 2026-11-09",
+    "host: x86_64-unknown-linux-gnu",
+    "release: 1.100.0",
+    "LLVM version: 23.1.5"
+  ],
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+  "profile": {
+    "opt-level": 3,
+    "lto": "thin",
+    "codegen-units": 1,
+    "debug": 2,
+    "target": "x86_64-unknown-linux-gnu",
+    "extra_rustflags": null,
+    "release": true,
+    "offline": true,
+    "locked": true
+  },
+  "linkage": {
+    "nazo-state": {
+      "features": [
+        "persistence"
+      ],
+      "path": ".."
+    },
+    "kevy-embedded": {
+      "version": "7.0.0",
+      "default-features": false,
+      "features": [
+        "core",
+        "persist"
+      ],
+      "crates_io_checksum": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4"
+    },
+    "DT_NEEDED": [
+      "libgcc_s.so.1",
+      "libm.so.6",
+      "libc.so.6"
+    ]
+  },
+  "identities_sha256": {
+    "stock": "980728b25af9809954fcc45d3f6627b78bf6ba4c0ef6468d7992e00e8f5bbd0b",
+    "direct": "374dbc94e257cd2abd01f013a0e02adab3b5dd3ff6f33292eab326bba7d587b8",
+    "lifetime-stock": "131e0858e437ad8dc9cd45f4c7086f5008b8eec8ec58203604ecd5b9e542f1f6",
+    "src/src/store.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+    "src/Cargo.lock": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783",
+    "src/acceptance/Cargo.lock": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7",
+    "src/acceptance/interfaces/main.rs": "5fc5aee9544af37508920569fb871873cef4d980bf2b8b1b8fafcbbdf2157d09",
+    "src/acceptance/interfaces/adapter.rs": "917aa6de8413799f909f6245385419be881506a0eaf7359b2aac7f2aba667577",
+    "src/acceptance/interfaces/wire.rs": "db24546c9f408813a42787085eeb1257088c739a37e38ff5326556b69ed6fffc",
+    "src/acceptance/lifetime/main.rs": "e2534875aee09611655391d64effac01066a6cdf4ce67c2e0271eed66b1b19ac"
+  },
+  "candidate_store_rs_sha256": "33407ab403350c61c2966557e805e30e1efc2e8893ce96de837c1d9894ad110e",
+  "stock_rebuild_sha256": "980728b25af9809954fcc45d3f6627b78bf6ba4c0ef6468d7992e00e8f5bbd0b",
+  "symbol": {
+    "demangled": "<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>",
+    "method": "GNU nm -SC to identify symbol, objdump --no-show-raw-insn -d limited to symbol interval. Static instruction counts include every success, failure and unwind branch.",
+    "stock": {
+      "virtual_address": "0x6c110",
+      "bytes": 702,
+      "static_instructions": 192
+    },
+    "direct": {
+      "virtual_address": "0x6c130",
+      "bytes": 681,
+      "static_instructions": 189
+    },
+    "observed_path": "On the stock live-hit path, compare Vec capacity against the outer Option niche before the TTL test, then test the separate discriminator register after the unlock. The early-return build omits both tests. Both builds still test entry TTL and execute an atomic unlock. Instruction counts do not measure time."
+  }
+}

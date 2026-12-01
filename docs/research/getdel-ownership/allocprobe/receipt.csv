@@ -1,0 +1,9 @@
+engine,value_bytes,op,calls,resident_pointer_matches,api_alloc,api_realloc,api_free,api_freed_bytes,drop_alloc,drop_realloc,drop_free,drop_freed_bytes
+nazo,64,getdel_hit,4096,4096,0,0,0,0,0,0,4096,262144
+nazo,64,del_hit,4096,NA,0,0,4096,262144,0,0,0,0
+nazo,64,getdel_miss,4096,NA,0,0,0,0,0,0,0,0
+nazo,16,getdel_hit,4096,4096,0,0,0,0,0,0,4096,65536
+kevy,64,getdel_hit,4096,4096,0,0,0,0,0,0,4096,262144
+kevy,64,del_hit,4096,NA,0,0,4096,262144,0,0,0,0
+kevy,64,getdel_miss,4096,NA,0,0,0,0,0,0,0,0
+kevy,16,getdel_hit,4096,0,4096,0,0,0,0,0,4096,65536

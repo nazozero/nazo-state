@@ -1,0 +1,17 @@
+[package]
+name = "getdel-ownership-probe"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[dependencies]
+nazo-state = { path = "../../../..", features = ["persistence"] }
+kevy-embedded = { version = "=7.0.0", default-features = false, features = ["core", "persist"] }
+
+[profile.release]
+debug = 2
+lto = "thin"
+codegen-units = 1
+
+[workspace]
