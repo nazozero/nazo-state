@@ -21,6 +21,10 @@ enum Operation<K, V> {
     },
 }
 
+// A singleton Postcard operation vector with reserved opcode 2. Ordinary Put
+// and Delete remain 0 and 1. Old readers reject the new opcode.
+const RENEW: [u8; 2] = [1, 2];
+
 /// A typed store whose successful mutations are synced before becoming visible.
 ///
 /// Native values use Serde/Postcard only on the persistence path. Memory-only
@@ -33,7 +37,9 @@ enum Operation<K, V> {
 /// Callbacks must not re-enter this store. Hashing, equality and destructors must
 /// not panic or re-enter. Interior mutability and external aliases are outside
 /// transaction isolation and rollback: only mutations through this API enter
-/// the journal. Serialization must not mutate stored values.
+/// the journal. Serialization must not mutate stored values. Write callback
+/// admission checks journal health under the acquired shard locks. An admitted
+/// callback can overlap a later I/O failure on another shard.
 pub struct DurableStore<K, V> {
     inner: Store<K, V>,
     journal: Committer,
@@ -109,8 +115,19 @@ where
         monotonic: Instant,
         #[cfg(feature = "fixed-clock")] clock: Option<crate::FixedClock>,
     ) -> io::Result<Self> {
-        let inner = Store::with_shards(0, shards);
+        let mut inner = Store::with_shards(0, shards);
         let journal = Journal::open(path.as_ref(), |bytes| {
+            if let Some(body) = bytes.strip_prefix(&RENEW) {
+                let (key, rest) = postcard::take_from_bytes::<K>(body).map_err(codec_error)?;
+                let key = inner.retire_for_renewal(key);
+                let ((value, expires_at), rest) =
+                    postcard::take_from_bytes::<(V, Option<SystemTime>)>(rest)
+                        .map_err(codec_error)?;
+                if !rest.is_empty() {
+                    return Err(invalid("journal payload contains trailing bytes"));
+                }
+                return restore_put(&inner, key, value, expires_at, wall, monotonic);
+            }
             let (operations, remaining): (Vec<Operation<K, V>>, _) =
                 postcard::take_from_bytes(bytes).map_err(codec_error)?;
             if !remaining.is_empty() {
@@ -122,23 +139,7 @@ where
                         key,
                         value,
                         expires_at,
-                    } => {
-                        match expires_at {
-                            None => {
-                                inner.insert(key, value);
-                            }
-                            Some(deadline) => match deadline.duration_since(wall) {
-                                Ok(remaining) if !remaining.is_zero() => {
-                                    let deadline = monotonic.checked_add(remaining)
-                                        .ok_or_else(|| invalid("recovered deadline exceeds the monotonic clock range"))?;
-                                    inner.insert_until(key, value, deadline);
-                                }
-                                _ => {
-                                    inner.remove(&key);
-                                }
-                            },
-                        }
-                    }
+                    } => restore_put(&inner, key, value, expires_at, wall, monotonic)?,
                     Operation::Delete { key } => {
                         inner.remove(&key);
                     }
@@ -225,7 +226,8 @@ where
     /// Change a live entry's deadline without replacing its native value.
     ///
     /// `None` cancels expiration; absent or expired entries return false. A complete
-    /// synced Put preserves the value for recovery; an elapsed new deadline uses
+    /// synced renewal includes a full value image. During recovery, its prior
+    /// owner is dropped before decoding that image. An elapsed new deadline uses
     /// Delete. Publication follows sync and never relies on an older incarnation.
     pub fn set_expiration<Q>(&self, key: &Q, expires_at: Option<Instant>) -> io::Result<bool>
     where
@@ -236,17 +238,16 @@ where
         let result = self
             .inner
             .change_expiration(key, expires_at, |key, value, expires_at| {
+                self.healthy()?;
                 let (wall, monotonic) = self.times()?;
-                let operation = if expires_at.is_some_and(|deadline| deadline <= monotonic) {
-                    Operation::Delete { key }
+                if expires_at.is_some_and(|deadline| deadline <= monotonic) {
+                    self.append(&[Operation::Delete { key }])
                 } else {
-                    Operation::Put {
-                        key,
-                        value,
-                        expires_at: absolute_deadline(expires_at, wall, monotonic)?,
-                    }
-                };
-                self.append(&[operation])
+                    let deadline = absolute_deadline(expires_at, wall, monotonic)?;
+                    let bytes =
+                        postcard::to_stdvec(&(RENEW, key, value, deadline)).map_err(codec_error)?;
+                    self.journal.append(bytes)
+                }
             })?;
         self.healthy()?;
         Ok(result)
@@ -292,16 +293,21 @@ where
         self.healthy()?;
         let result = self
             .inner
-            .transact(keys, update, |keys, changes| {
-                let (wall, monotonic) = self.times()?;
-                let mut operations = Vec::with_capacity(N);
-                for (key, change) in keys.iter().zip(changes) {
-                    if let Some(operation) = encode_operation(key, change, wall, monotonic)? {
-                        operations.push(operation);
+            .transact(
+                keys,
+                || self.healthy(),
+                update,
+                |keys, changes| {
+                    let (wall, monotonic) = self.times()?;
+                    let mut operations = Vec::with_capacity(N);
+                    for (key, change) in keys.iter().zip(changes) {
+                        if let Some(operation) = encode_operation(key, change, wall, monotonic)? {
+                            operations.push(operation);
+                        }
                     }
-                }
-                self.append(&operations)
-            })
+                    self.append(&operations)
+                },
+            )
             .map_err(|error| match error {
                 TxError::Duplicate => {
                     io::Error::new(io::ErrorKind::InvalidInput, crate::DuplicateKey)
@@ -321,6 +327,7 @@ where
         // This is the same global order used by transactions. The journal is
         // always acquired AFTER shard locks, including ordinary writes.
         let tables: Vec<_> = self.inner.shards.iter().map(|s| s.0.write()).collect();
+        self.healthy()?;
         let (wall, monotonic) = self.times()?;
         let mut operations = Vec::new();
         for table in &tables {
@@ -370,11 +377,16 @@ where
         update: impl FnOnce(Option<EntryRef<'_, V>>) -> (Change<V>, R),
     ) -> io::Result<(R, Option<V>)> {
         self.healthy()?;
-        let result = self.inner.mutate(key, update, |key, change| {
-            let (wall, monotonic) = self.times()?;
-            let operation = encode_operation(key, change, wall, monotonic)?.unwrap();
-            self.append(&[operation])
-        })?;
+        let result = self.inner.mutate(
+            key,
+            || self.healthy(),
+            update,
+            |key, change| {
+                let (wall, monotonic) = self.times()?;
+                let operation = encode_operation(key, change, wall, monotonic)?.unwrap();
+                self.append(&[operation])
+            },
+        )?;
         self.healthy()?;
         Ok(result)
     }
@@ -395,6 +407,33 @@ where
             Ok(())
         }
     }
+}
+
+fn restore_put<K: Eq + Hash, V>(
+    inner: &Store<K, V>,
+    key: K,
+    value: V,
+    expires_at: Option<SystemTime>,
+    wall: SystemTime,
+    monotonic: Instant,
+) -> io::Result<()> {
+    match expires_at {
+        None => {
+            inner.insert(key, value);
+        }
+        Some(deadline) => match deadline.duration_since(wall) {
+            Ok(remaining) if !remaining.is_zero() => {
+                let deadline = monotonic.checked_add(remaining).ok_or_else(|| {
+                    invalid("recovered deadline exceeds the monotonic clock range")
+                })?;
+                inner.insert_until(key, value, deadline);
+            }
+            _ => {
+                inner.remove(&key);
+            }
+        },
+    }
+    Ok(())
 }
 
 fn encode_operation<'a, K, V>(

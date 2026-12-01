@@ -390,6 +390,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
     pub fn insert(&self, key: K, value: V) -> Option<V> {
         self.mutate(
             key,
+            || Ok(()),
             |_| (Change::set(value), ()),
             |_, _| Ok::<_, Infallible>(()),
         )
@@ -402,6 +403,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
     pub fn insert_until(&self, key: K, value: V, deadline: Instant) -> Option<V> {
         self.mutate(
             key,
+            || Ok(()),
             |_| (Change::until(value, deadline), ()),
             |_, _| Ok::<_, Infallible>(()),
         )
@@ -458,7 +460,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         key: K,
         update: impl FnOnce(Option<EntryRef<'_, V>>) -> (Change<V>, R),
     ) -> R {
-        self.mutate(key, update, |_, _| Ok::<_, Infallible>(()))
+        self.mutate(key, || Ok(()), update, |_, _| Ok::<_, Infallible>(()))
             .unwrap()
             .0
     }
@@ -475,6 +477,19 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
             }
         })
         .is_none()
+    }
+
+    // Only called during private recovery. Keep the first native key representative,
+    // but release its value before decoding the next image of the same resource.
+    #[cfg(feature = "persistence")]
+    pub(crate) fn retire_for_renewal(&mut self, key: K) -> K {
+        let hash = self.hash_builder.hash_one(&key);
+        let id = self.shard_for(hash);
+        let entries = &mut self.shards[id].0.get_mut().entries;
+        match entries.find_entry(hash, |record| record.key == key) {
+            Ok(entry) => entry.remove().0.key,
+            Err(_) => key,
+        }
     }
 
     /// Atomically take the live value. Exactly one competing remover can obtain it.
@@ -500,6 +515,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
     pub(crate) fn mutate<R, E>(
         &self,
         key: K,
+        admit: impl FnOnce() -> Result<(), E>,
         update: impl FnOnce(Option<EntryRef<'_, V>>) -> (Change<V>, R),
         before_publish: impl FnOnce(&K, &Change<V>) -> Result<(), E>,
     ) -> Result<(R, Option<V>), E> {
@@ -509,6 +525,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         let index = table.entries.find_bucket_index(hash, |e| e.key == key);
         let current = index.map(|i| table.entries.get_bucket(i).unwrap());
         let live = current.is_some_and(Record::live);
+        admit()?;
         let (change, result) = update(current.filter(|_| live).map(|e| EntryRef {
             value: &e.value,
             expires_at: e.expires_at,
@@ -516,7 +533,10 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         if matches!(change, Change::Keep) {
             return Ok((result, None));
         }
-        before_publish(&key, &change)?;
+        if let Err(error) = before_publish(&key, &change) {
+            drop(table);
+            return Err(error);
+        }
         let mut retired_key = None;
         let previous = match change {
             Change::Keep => unreachable!(),
@@ -567,7 +587,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         keys: [K; N],
         update: impl FnOnce([Option<EntryRef<'_, V>>; N]) -> ([Change<V>; N], R),
     ) -> Result<R, DuplicateKey> {
-        match self.transact(keys, update, |_, _| Ok::<_, Infallible>(())) {
+        match self.transact(keys, || Ok(()), update, |_, _| Ok::<_, Infallible>(())) {
             Ok(r) => Ok(r),
             Err(TxError::Duplicate) => Err(DuplicateKey),
             Err(TxError::Commit(e)) => match e {},
@@ -577,6 +597,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
     pub(crate) fn transact<const N: usize, R, E>(
         &self,
         keys: [K; N],
+        admit: impl FnOnce() -> Result<(), E>,
         update: impl FnOnce([Option<EntryRef<'_, V>>; N]) -> ([Change<V>; N], R),
         before_publish: impl FnOnce(&[K; N], &[Change<V>; N]) -> Result<(), E>,
     ) -> Result<R, TxError<E>> {
@@ -616,6 +637,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
                     .at(now)
             })
         });
+        admit().map_err(TxError::Commit)?;
         let (mut changes, result) = update(entries);
         if changes.iter().all(|c| matches!(c, Change::Keep)) {
             return Ok(result);
@@ -820,12 +842,18 @@ mod tests {
         store.insert(1, 7);
         let past = Instant::now() - Duration::from_secs(1);
         assert_eq!(
-            store.mutate(1, |_| (Change::until(8, past), ()), |_, _| Err(())),
+            store.mutate(
+                1,
+                || Ok(()),
+                |_| (Change::until(8, past), ()),
+                |_, _| Err(())
+            ),
             Err(())
         );
         assert!(matches!(
             store.transact(
                 [1, 2],
+                || Ok(()),
                 |_| ([Change::until(8, past), Change::until(9, past)], ()),
                 |_, _| Err(())
             ),
@@ -835,6 +863,34 @@ mod tests {
         assert_eq!(store.sweep(1).examined, 0);
         assert_eq!(store.read(&1, |v| v.copied()), Some(7));
         assert_eq!(store.read(&2, |v| v.copied()), None);
+    }
+
+    #[test]
+    fn rejected_single_write_unlocks_before_dropping_changes_and_result() {
+        struct Probe<'a>(Box<dyn Fn() + 'a>);
+        impl Drop for Probe<'_> {
+            fn drop(&mut self) {
+                (self.0)();
+            }
+        }
+        let store = std::rc::Rc::new(Store::<u64, Probe>::with_shards(0, 1));
+        let drops = std::rc::Rc::new(Cell::new(0));
+        let probe = || {
+            let store = std::rc::Rc::downgrade(&store);
+            let drops = drops.clone();
+            Probe(Box::new(move || {
+                assert!(store.upgrade().unwrap().shards[0].0.try_read().is_some());
+                drops.set(drops.get() + 1);
+            }))
+        };
+        let result = store.mutate(
+            1,
+            || Ok(()),
+            |_| (Change::set(probe()), probe()),
+            |_, _| Err(()),
+        );
+        assert!(result.is_err());
+        assert_eq!(drops.get(), 2);
     }
 
     #[test]
@@ -861,6 +917,7 @@ mod tests {
         };
         let rejected = store.transact(
             [1, 2],
+            || Ok(()),
             |_| ([Change::set(probe()), Change::Delete], probe()),
             |_, _| Err(()),
         );
@@ -877,6 +934,7 @@ mod tests {
         let commits = Cell::new(0);
         let result = store.transact(
             [1, 2, 3],
+            || Ok(()),
             |entries| {
                 callbacks.set(callbacks.get() + 1);
                 assert_eq!(
