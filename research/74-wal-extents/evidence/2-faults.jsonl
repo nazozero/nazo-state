@@ -1,0 +1,11 @@
+{"complete_corrupt": "InvalidData: journal frame checksum mismatch", "short_recovery": "Some(1) Some(1)", "prefilled_equal_sha256": "f8b1d23257618bafc2c6ec5f0438d364431c2accf79e566af6b00c02b7482618", "complete_length": 322, "partial_length": 196, "full_prefill_length": 4096, "unretired_stale_generation": "Some(2) Some(2)", "durable_new_prefix": "Some(1) Some(1)", "site": 2}
+{"site": 2, "reservation": 0, "fault": "short-header", "returncode": 101, "ack1": true, "ack2": false, "before": 165, "after": 172, "recovered": "Some(1) Some(1)"}
+{"site": 2, "reservation": 0, "fault": "short-payload", "returncode": 101, "ack1": true, "ack2": false, "before": 165, "after": 192, "recovered": "Some(1) Some(1)"}
+{"site": 2, "reservation": 0, "fault": "pre-sync-eio", "returncode": 101, "ack1": true, "ack2": false, "before": 165, "after": 322, "recovered": "Some(2) Some(2)"}
+{"site": 2, "reservation": 0, "fault": "post-sync-eio", "returncode": 101, "ack1": true, "ack2": false, "before": 165, "after": 322, "recovered": "Some(2) Some(2)"}
+{"site": 2, "reservation": 0, "fault": "post-sync-kill", "returncode": -9, "ack1": true, "ack2": false, "before": 165, "after": 322, "recovered": "Some(2) Some(2)"}
+{"site": 2, "reservation": 262144, "fault": "short-header", "returncode": 101, "ack1": true, "ack2": false, "before": 165, "after": 172, "recovered": "Some(1) Some(1)"}
+{"site": 2, "reservation": 262144, "fault": "short-payload", "returncode": 101, "ack1": true, "ack2": false, "before": 165, "after": 192, "recovered": "Some(1) Some(1)"}
+{"site": 2, "reservation": 262144, "fault": "pre-sync-eio", "returncode": 101, "ack1": true, "ack2": false, "before": 165, "after": 322, "recovered": "Some(2) Some(2)"}
+{"site": 2, "reservation": 262144, "fault": "post-sync-eio", "returncode": 101, "ack1": true, "ack2": false, "before": 165, "after": 322, "recovered": "Some(2) Some(2)"}
+{"site": 2, "reservation": 262144, "fault": "post-sync-kill", "returncode": -9, "ack1": true, "ack2": false, "before": 165, "after": 322, "recovered": "Some(2) Some(2)"}

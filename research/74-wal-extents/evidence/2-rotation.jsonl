@@ -1,0 +1,9 @@
+{"site": 2, "reservation": 0, "scenario": "before-rename", "rc": -9, "frames": 256, "recovered": "Some(0) Some(1)"}
+{"site": 2, "reservation": 0, "scenario": "after-rename", "rc": -9, "frames": 1, "recovered": "Some(0) Some(1)"}
+{"site": 2, "reservation": 0, "scenario": "directory-eio", "rc": 101, "frames": 1, "recovered": "Some(0) Some(1)"}
+{"site": 2, "reservation": 0, "scenario": "after-directory-sync", "rc": -9, "frames": 1, "recovered": "Some(0) Some(1)"}
+{"site": 2, "reservation": 262144, "scenario": "before-rename", "rc": -9, "frames": 256, "recovered": "Some(0) Some(1)"}
+{"site": 2, "reservation": 262144, "scenario": "after-rename", "rc": -9, "frames": 1, "recovered": "Some(0) Some(1)"}
+{"site": 2, "reservation": 262144, "scenario": "directory-eio", "rc": 101, "frames": 1, "recovered": "Some(0) Some(1)"}
+{"site": 2, "reservation": 262144, "scenario": "after-directory-sync", "rc": -9, "frames": 1, "recovered": "Some(0) Some(1)"}
+{"site": 2, "reservation": 262144, "scenario": "replacement-enospc", "rc": 101, "frames": 256, "recovered": "Some(0) Some(1)"}

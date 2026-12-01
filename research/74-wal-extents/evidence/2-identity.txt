@@ -1,0 +1,13 @@
+Linux 5.4.241-1-tlinux4-0025.17
+Architecture:                    x86_64
+Model name:                      AMD EPYC 9K65 192-Core Processor
+Thread(s) per core:              2
+Hypervisor vendor:               KVM
+overlay   0:5560
+fs_block=4096
+800000
+100000
+119758f8f381373a7608173e8a572db7bd9d2eddbe526ab980f768c3cd88ac26
+test result: ok. 28 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.54s
+test result: ok. 28 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.64s
+af3f425c13d345e168eddb91dec60ee53baee237
