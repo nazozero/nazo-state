@@ -1,0 +1,12 @@
+{
+  "base": {
+    "store_sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+    "elf_sha256": "52c06d62496e2114abc2903cdee87fd88f41b091c2659e980d324d3c191f8912",
+    "open_driver_sha256": "e703677a1577e38e8395d3fbbe24765ed98f0a1cd9a2ebebbd795dc75a60483c"
+  },
+  "scalar": {
+    "store_sha256": "bacdc25ff3f26b81cfabc3b9359e7dcaae1f1bd2ed6223fbbfb7cc46269d26ac",
+    "elf_sha256": "7a1aa2d2b2a47ae0017a0d2750276aca1c8b515dc8c7eabd5df179ebae4894cc",
+    "open_driver_sha256": "e703677a1577e38e8395d3fbbe24765ed98f0a1cd9a2ebebbd795dc75a60483c"
+  }
+}

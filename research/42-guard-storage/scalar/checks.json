@@ -1,0 +1,181 @@
+{
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "tests": {
+    "all": {
+      "passed": 82,
+      "failed": 0,
+      "ignored": 5,
+      "suite_totals": [
+        [
+          28,
+          0,
+          2
+        ],
+        [
+          2,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          0
+        ],
+        [
+          18,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0
+        ],
+        [
+          8,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ]
+      ],
+      "log_sha256": "4c3b533c8a9a121e4f9c203e44f3962abfeb84379e8101edae380bad88c20c5e"
+    },
+    "memory": {
+      "passed": 43,
+      "failed": 0,
+      "ignored": 0,
+      "suite_totals": [
+        [
+          7,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          18,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ]
+      ],
+      "log_sha256": "734009dbc40ffeb6e9e31218916a333a946e7255d547a44cef478d3cbb582921"
+    }
+  },
+  "clippy": "--all-features --all-targets -- -D warnings passed",
+  "fmt": "passed",
+  "incremental": 0,
+  "profile_test_debug": 0,
+  "engine_sha256": "bacdc25ff3f26b81cfabc3b9359e7dcaae1f1bd2ed6223fbbfb7cc46269d26ac",
+  "lock_sha256": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783",
+  "retirement_tests_sha256": "5b623d2db079b8b61af852b006a0ee596a4ea6eea8293a20838677ef5efa4469",
+  "count_source_sha256": "6f63c6b9d959510c0d345dc14843f98fb918d26c078f0de12694ea3a183e3c53",
+  "count_elf_sha256": "bbf587b109f38ad41b166b540b6ac34c151bb5ce20041cbc5e4b7630d8b74569",
+  "count_csv_sha256": "67e309cfd36615461bbba5b4900f2b19fd922af0f35b54db305360e39c8cc27a"
+}

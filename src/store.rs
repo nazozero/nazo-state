@@ -1,6 +1,5 @@
 use hashbrown::HashTable;
 use parking_lot::{RwLock, RwLockWriteGuard};
-use smallvec::SmallVec;
 use std::borrow::Borrow;
 use std::collections::hash_map::RandomState;
 use std::convert::Infallible;
@@ -461,8 +460,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         let shard_ids = hashes.map(|h| self.shard_for(h));
         let mut order = shard_ids;
         order.sort_unstable();
-        let mut locked: SmallVec<[(usize, RwLockWriteGuard<'_, Table<K, V>>); 2]> =
-            SmallVec::with_capacity(N);
+        let mut locked: Vec<(usize, RwLockWriteGuard<'_, Table<K, V>>)> = Vec::with_capacity(N);
         for id in order {
             if locked.last().is_none_or(|(last, _)| *last != id) {
                 locked.push((id, self.shards[id].0.write()));

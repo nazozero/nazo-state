@@ -15,11 +15,15 @@ for variant in base fixed; do
     mkdir "$tree"
     git -C "$repo" archive "$base" Cargo.toml Cargo.lock README.md src | tar -x -C "$tree"
     cp "$here/drop_probe.rs" "$tree/src/durable_rejected_tx_probe.rs"
+    cp "$here/public_reader.rs" "$tree/src/public_reader.rs"
     cat >> "$tree/src/durable.rs" <<'RS'
 
 #[cfg(test)]
 #[path = "durable_rejected_tx_probe.rs"]
 mod rejected_tx_probe;
+#[cfg(test)]
+#[path = "public_reader.rs"]
+mod rejected_tx_public_reader;
 RS
     if [ "$variant" = base ]; then
         export NAZO_EXPECT_REJECTED_MASK=0
@@ -28,6 +32,6 @@ RS
         export NAZO_EXPECT_REJECTED_MASK=3
     fi
     cargo +1.100.0 test --manifest-path "$tree/Cargo.toml" --locked \
-        --features persistence --lib durable::rejected_tx_probe::failed_public_transaction_observes_locks_in_native_drop \
-        -- --exact --nocapture
+        --features persistence --lib durable::rejected_tx_ \
+        -- --nocapture --test-threads=1
 done

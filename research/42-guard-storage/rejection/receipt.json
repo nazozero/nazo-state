@@ -6,14 +6,15 @@
   "files_sha256": {
     "drop_probe.rs": "b4b5e55a0f51f54753ddf6b840d6e4d131b2f21b8332501a4c85eaf33f09b9dd",
     "failure-unlock.patch": "73b11627b17fd668fe148c9cbcd863ab265000f608ef66b1d921935d40f05a96",
-    "reproduce.sh": "598307e46485c6ce7d670c3137a9220168c48d1d3d96ddbfd9beba5a7e3a2672"
+    "public_reader.rs": "c4bd636f965f6f8234437fda86a173112826752f694d1561bb4f9da6235f849c",
+    "reproduce.sh": "8e33c775b3e8bbcd086a916fb7898fdee2559d7381d4348591cf16df53a0ad69"
   },
   "observation": "same-thread try_read of each actual shard during native Drop; mask bit 1 means acquisition succeeded",
-  "verified_log_sha256": "101700a83487ae4ea1215c614fc03628e44cc2cf0a24489fb067f96339e8e93c",
+  "verified_log_sha256": "8f99cd9d380b0f12073facacb229d755afc39cf3ace2c7a2d5e251839e22e2e9",
   "variants": {
     "base": {
       "store_rs_sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
-      "elf_sha256": "5a72650f7ee2c0976ef0f77a5ef141de8addf44385bd8b87f59709625d280699",
+      "elf_sha256": "e74f9d1609fedb713c7d6c656ccf50907d878bff5db408221f775f494d9ca1c2",
       "masks": {
         "rejected_value": 0,
         "discarded_result": 0,
@@ -22,11 +23,21 @@
       "declared_distinct_shards": 2,
       "unchanged_wal_length_and_memory_after_rejection": true,
       "successful_replacement_and_clean_reopen_verified": true,
-      "test_executions": 1
+      "tests_executed": 2,
+      "external_public_reader": {
+        "physical_shards": 4,
+        "disjoint_completed_before_release": true,
+        "declared_completed_before_release": false,
+        "declared_completed_eventually": true,
+        "writer_rejected": true,
+        "forced_hold_observation_window_ms": 500,
+        "destructor_failsafe_ms": 5000,
+        "reopen_preserved": true
+      }
     },
     "fixed": {
       "store_rs_sha256": "0f1018bd55e54236e7c801525fba64e83c69344e3b292ee4c901b19072e970b3",
-      "elf_sha256": "46aa6ec66d23aacf0a58ffaf3408cdad5948df664175aaa3ec923901f76bd3a4",
+      "elf_sha256": "f420d8f5ff0101452c03146075a66478a9f3955c35f2d387ca5eb00121443823",
       "masks": {
         "rejected_value": 3,
         "discarded_result": 3,
@@ -35,7 +46,17 @@
       "declared_distinct_shards": 2,
       "unchanged_wal_length_and_memory_after_rejection": true,
       "successful_replacement_and_clean_reopen_verified": true,
-      "test_executions": 1
+      "tests_executed": 2,
+      "external_public_reader": {
+        "physical_shards": 4,
+        "disjoint_completed_before_release": true,
+        "declared_completed_before_release": true,
+        "declared_completed_eventually": true,
+        "writer_rejected": true,
+        "forced_hold_observation_window_ms": 500,
+        "destructor_failsafe_ms": 5000,
+        "reopen_preserved": true
+      }
     }
   },
   "excluded": "First trial reused a single Cargo target across two source copies. Second invocation did not recompile; it ran the baseline ELF. This receipt uses two fresh target directories and separately hashed binaries."

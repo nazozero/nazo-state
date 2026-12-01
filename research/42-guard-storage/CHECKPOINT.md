@@ -1,13 +1,18 @@
-# #42 finite guard storage — source checkpoint
+# #42 双键原生事务最终检查点
 
-Parent research evidence: 72ad24732422f5c180f4133f5d61220ea9541e38.
-Production reference: af3f425c13d345e168eddb91dec60ee53baee237.
-The engine and acceptance source at the parent match this reference.
+生产基线为 af3f425c13d345e168eddb91dec60ee53baee237。归档继承 72ad24732422f5c180f4133f5d61220ea9541e38。这次的两个 guard 候选和一个独立错误处理补丁都有单独固定的源码提交。最终研究分支的顶层引擎、测试和验收驱动恢复为基线内容；重现候选须选用下面的候选版本。
 
-One independent candidate replaces the transaction's guard Vec with two inline slots, retaining capacity N for larger arities. The direct smallvec dependency was already locked transitively. This branch contains experimental engine source. The code still obtains the original sorted locks, uses the same observation time, and executes the original callback and before-publish hook. No adoption decision is made at this checkpoint.
+| 项目 | Git 源码提交 | 结论 |
+|---|---|---|
+| 两个内联 SmallVec 槽 | cd2a4fef84d331b29ee299ef1dbe50933e780de3 | 消除 guard 堆分配；完整公开事务的吞吐和尾部未通过 |
+| 直接获取和定位双键 guard | 4842068432dce32514ca9ddf5b4f9d364fd854a9 | 非逐笔计时公开事务五轮吞吐和 CPU/op 均改善；普通改值写 CPU/op 和 tx2 P99.9 尚未通过 |
+| 持久化返回错误时提前释放 guard | f65cb176e60cd5606b6dc28b0423d1c6422a6fa8 | 已证实能让其他读者在被拒值析构结束前读取；独立审查 |
+| 中间证据归档 | 63290d05e21018819271996360729467c783f76e | 第一面板、实际 ELF、分配计数、同 ELF 与组件控制 |
 
-Planned measurements: count allocations on deterministic native inputs and in the actual public acceptance executable, check same-process model controls, then run paired public throughput/latency with ordinary operations and official tx2 references. Each tail population must pass its original sample gate. Retain counterexamples, fallbacks and the implications for large N and deletions.
+[中文研究报告](REPORT.zh_CN.md) 给出完整采用决策、五轮实测、官方竞品和开放到达混合负载。[分配与生命周期推导](MECHANISM.zh_CN.md) 给出独立计数和同 ELF 对照条件。[直接映射](scalar/STRUCTURE.md)、[拒绝路径](rejection/README.md)、[测试源码差异](boundary-test.patch) 和 [SHA-256 清单](SHA256SUMS) 对应可重建输入。
 
-## First measured checkpoint
+130 个合格闭环进程及 10 个开放到达进程已完成。首个闭环面板另保留 34 个被整组替换的原测记录。开放负载的进程 CPU 指标 10/10 均未通过预热计量门槛。全部结果限定于各自合同、负载、平台与计时边界。未合并生产分支，未补传 ELF、WAL 或大型原始日志。
 
-Source checkpoint cd2a4fef84d331b29ee299ef1dbe50933e780de3 has complete tree 8dae422435df9d78adf7c20030291b81e86b2c8e. The real executable and deterministic all-size allocation controls both confirm the guard allocation disappears for N=2. The first 5-round public gate rejected generic inline slots. See PUBLIC.md, allocation/, component/, MECHANISM.zh_CN.md and the independent error-only patch under rejection/. Source and binaries used for these experiments remain separate from the original production reference. A second independent two-key direct mapping is recorded as a patch against af3 in scalar/guards.patch.
+## 本机原始收据与独立复现
+
+本次原始闭环输出在 /workspace/scratch/06b6b1dda5ff/bench-work/ 的 raw、replacement 和 scalar-raw 对应子目录（实际路径见各 plan 或运行收据）。开放到达的 10 个完整 JSON 在 /workspace/scratch/06b6b1dda5ff/openwork/。这些路径属于运行环境，异机应依靠源码提交、脚本、版本和精简数据重新运行。公开保留逐进程数值、原始输出散列、独立审查以及每个合格分位的秩见证。清单按最终 Git 中的文本字节计算。

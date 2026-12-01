@@ -1,0 +1,27 @@
+{
+  "original_rows": 50,
+  "replacement_rows": 0,
+  "accepted_rows": 50,
+  "measured_accepted_operations": 1489688704,
+  "aggregate_and_write_qualified_processes": 10,
+  "empty_read_populations": 10,
+  "minimum_accepted_samples": 41422528,
+  "maximum_accepted_samples": 55672960,
+  "paired_comparison_cells": 23,
+  "all_original_and_replacement_hashes_and_histograms_checked": true,
+  "binaries": {
+    "base": "0eb4c1a37cffba5a1a6f3e3bce9ba9942dc3c1761026ff65b9ad1fa0a2eadf6b",
+    "candidate": "9366d1b3411769134c9688cf6fc9ebaeab786964801bce91acc78114206a06ce",
+    "redis": "c327d27f2655255a3678921a92b0c66bde8ebc53dd009230654bd94aff00ffac",
+    "valkey": "8cc017f08079d4561883d5e6bf5302f85e22ec420c9456dd659776a881db4937"
+  },
+  "input_hashes": {
+    "public/plan.json": "1e72d50197ffedb9f6871fac378926a4451d1fb5cb05c9762ebd5613262f3b80",
+    "public/rows.jsonl": "963dbd93393ebb2478803435fdd6aa4ddabd3ec5d5f1f6d22e76e2629d12f26d",
+    "public/summary.json": "24e2e082b5683660c1ab28a3b9e0abfa85f6079b64d8f4dcfc5efb441ed256de"
+  },
+  "reviewer_sha256": "de3a601749c8fb6398c0a8d7dfa41f6f9ebb96d1f28d7ad7e4bcc7bf902a09af",
+  "utc": "2026-12-01T06:18:16.231987+00:00",
+  "threshold_witness_rows": 10,
+  "threshold_witness_csv_sha256": "1f42817fa48e54501c908bfc87ae9aa43d13baebd92292103c7e4db752c5c5b9"
+}

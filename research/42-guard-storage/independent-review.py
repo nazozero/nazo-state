@@ -3,6 +3,7 @@
 import argparse
 import bisect
 import collections
+import csv
 import datetime as dt
 import hashlib
 import itertools
@@ -52,6 +53,7 @@ def panel(inputs, raw_dir):
     for binary in plan['binaries'].values():
         assert sha(Path(binary['path'])) == binary['sha256']
     checked = {}
+    witnesses = {}
     for row in rows:
         rnd, work, mode, engine = key(row)
         path = raw_dir / f'{work}-{mode}-r{rnd}-{engine}.json'
@@ -77,10 +79,20 @@ def panel(inputs, raw_dir):
             assert work == 'tx2' and counts == [row['operations'], 0, row['operations']]
             assert m['latency_hdr'] == m['write_latency_hdr'] and m['transactions'] == row['operations']
             assert counts[0] >= 100000
+            buckets = m['latency_hdr']['recorded_buckets']
+            sums = list(itertools.accumulate(n for _, n in buckets))
+            thresholds = []
+            for quantile in (.95, .99, .999):
+                rank = math.ceil(quantile * counts[0])
+                pos = bisect.bisect_left(sums, rank)
+                below = sums[pos-1] if pos > 0 else 0
+                assert below < rank <= sums[pos]
+                thresholds.extend((rank, below, buckets[pos][0], sums[pos]))
+            witnesses[key(row)] = [row['sha256'], counts[0], *thresholds]
         else:
             assert counts == [0, 0, 0]
         checked[key(row)] = row
-    return plan, checked
+    return plan, checked, witnesses
 
 
 def main():
@@ -90,12 +102,13 @@ def main():
     for name in ('replacement','replacement-raw','cutoff-receipt'):
         cli.add_argument('--'+name, type=Path)
     args = cli.parse_args()
-    plan, rows = panel(args.panel, args.raw)
+    plan, rows, original_witnesses = panel(args.panel, args.raw)
+    replacements = {}
     totals = {'original_rows': len(rows), 'replacement_rows': 0}
     selected = dict(rows)
     files = [args.panel / name for name in ('plan.json','rows.jsonl','summary.json')]
     if args.replacement:
-        redo_plan, redo = panel(args.replacement, args.replacement_raw)
+        redo_plan, redo, replacements = panel(args.replacement, args.replacement_raw)
         rec = read(args.cutoff_receipt)
         cutoff = dt.datetime.fromisoformat(rec['conservative_cutoff'])
         independently_selected = [g for g in plan['plan'] if dt.datetime.fromisoformat(rows[tuple(g[0])]['started']) < cutoff]
@@ -137,6 +150,16 @@ def main():
                    binaries={n:v['sha256'] for n,v in plan['binaries'].items()},
                    input_hashes={p.parent.name+'/'+p.name:sha(p) for p in files},
                    reviewer_sha256=sha(Path(__file__)), utc=dt.datetime.now(dt.timezone.utc).isoformat())
+    witness_path = args.output.with_suffix('.csv')
+    with witness_path.open('w',newline='') as stream:
+        writer = csv.writer(stream,lineterminator='\n')
+        writer.writerow(['source', 'accepted', 'round', 'engine', 'raw_sha256', 'aggregate_equals_write_n',
+                         *[q + '_' + col for q in ('p95','p99','p999') for col in ('rank','count_below','upper_ns','count_through')]])
+        for source, populations in [('original', original_witnesses), ('replacement', replacements)]:
+            for k, record in populations.items():
+                writer.writerow([source, int(record[0] == selected[k]['sha256']), k[0], k[3], *record])
+    receipt['threshold_witness_rows'] = len(original_witnesses) + len(replacements)
+    receipt['threshold_witness_csv_sha256'] = sha(witness_path)
     args.output.write_text(json.dumps(receipt,indent=2)+'\n')
 
 

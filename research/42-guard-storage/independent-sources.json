@@ -1,0 +1,26 @@
+{
+  "verified_sources": {
+    "g1/base": {
+      "files": 33,
+      "sha256": "03687103de452d5f8d27c2d3c1fb0f3966710aa5f18346fa13dd18a3f9373114",
+      "elf": "0eb4c1a37cffba5a1a6f3e3bce9ba9942dc3c1761026ff65b9ad1fa0a2eadf6b"
+    },
+    "g1/candidate": {
+      "files": 33,
+      "sha256": "29a27b95121d56c2fb88c838bf71114f12e9e3cab1c3694ee84a5bfb3c716b21",
+      "elf": "70f69d4dd8006066a60dca51845ba0469ae3e836438720d865148cf12011f37c"
+    },
+    "g2/base": {
+      "files": 33,
+      "sha256": "03687103de452d5f8d27c2d3c1fb0f3966710aa5f18346fa13dd18a3f9373114",
+      "elf": "0eb4c1a37cffba5a1a6f3e3bce9ba9942dc3c1761026ff65b9ad1fa0a2eadf6b"
+    },
+    "g2/candidate": {
+      "files": 33,
+      "sha256": "00c138cf5c9859bf74adee69cf5a61d8f09d88a3fd43c75ee334d74b0f88f7d4",
+      "elf": "9366d1b3411769134c9688cf6fc9ebaeab786964801bce91acc78114206a06ce"
+    }
+  },
+  "kevy_7.0.0_crate_sha256": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4",
+  "script_sha256": "e1c54ff9cb306aaffbc8c8433f68d7e9c7952e36baa5914050eba78310976587"
+}

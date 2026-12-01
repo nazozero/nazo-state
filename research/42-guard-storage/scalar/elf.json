@@ -1,0 +1,88 @@
+{
+  "base2": {
+    "elf_sha256": "0eb4c1a37cffba5a1a6f3e3bce9ba9942dc3c1761026ff65b9ad1fa0a2eadf6b",
+    "start": "0x9be00",
+    "worker_bytes": 12022,
+    "worker_sha256": "51f23a8fdcd5e6d666607812b21606041810aa1afddb5831600902f04a0e657d",
+    "text_sha256": "fc318576320d87a34f27f6cd72c2024736bb2811768ff27d5dbc5af88a856671",
+    "prologue_sub_rsp": 1672,
+    "calls": {
+      "malloc": [
+        {
+          "call": "9c0b0",
+          "locations": []
+        },
+        {
+          "call": "9c8cc",
+          "locations": [
+            "engines.rs:26"
+          ]
+        },
+        {
+          "call": "9cb7b",
+          "locations": [
+            "store.rs:463",
+            "store.rs:439",
+            "engines.rs:97"
+          ]
+        },
+        {
+          "call": "9d846",
+          "locations": [
+            "engines.rs:123"
+          ]
+        },
+        {
+          "call": "9de99",
+          "locations": [
+            "engines.rs:116",
+            "store.rs:156",
+            "store.rs:238",
+            "engines.rs:112"
+          ]
+        }
+      ],
+      "smallvec_reserve": [],
+      "smallvec_drop": []
+    }
+  },
+  "scalar": {
+    "elf_sha256": "9366d1b3411769134c9688cf6fc9ebaeab786964801bce91acc78114206a06ce",
+    "start": "0x9bee0",
+    "worker_bytes": 11573,
+    "worker_sha256": "766f78365d818ff400962d61d83fcd2d1b784b98a14dfc9f114a00f36a59b461",
+    "text_sha256": "65ed122fb5c3cec33147fabfb702c914fa69d33379f73e9f6426990f9de888be",
+    "prologue_sub_rsp": 1624,
+    "calls": {
+      "malloc": [
+        {
+          "call": "9c185",
+          "locations": []
+        },
+        {
+          "call": "9c9b9",
+          "locations": [
+            "engines.rs:26"
+          ]
+        },
+        {
+          "call": "9d85b",
+          "locations": [
+            "engines.rs:123"
+          ]
+        },
+        {
+          "call": "9de75",
+          "locations": [
+            "engines.rs:116",
+            "store.rs:183",
+            "store.rs:265",
+            "engines.rs:112"
+          ]
+        }
+      ],
+      "smallvec_reserve": [],
+      "smallvec_drop": []
+    }
+  }
+}

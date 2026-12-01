@@ -1,0 +1,202 @@
+{
+  "base": {
+    "elf_sha256": "0eb4c1a37cffba5a1a6f3e3bce9ba9942dc3c1761026ff65b9ad1fa0a2eadf6b",
+    "runs": [
+      {
+        "workers": 1,
+        "verify_keys": 1024,
+        "tx_including_warmup": 903104,
+        "total_process_malloc32": 903145,
+        "sites": [
+          {
+            "module": "acceptance-closed",
+            "pc": "9cb80",
+            "count": 903104,
+            "inline_chain": [
+              "std::sys::alloc::unix::alloc",
+              "unix.rs:31",
+              "__rustc::__rdl_alloc",
+              "alloc.rs:479",
+              "alloc::alloc::alloc",
+              "alloc.rs:158",
+              "<alloc::alloc::Global>::alloc_impl_runtime",
+              "alloc.rs:335",
+              "<alloc::alloc::Global>::alloc_impl",
+              "alloc.rs:457",
+              "<alloc::alloc::Global as core::alloc::Allocator>::allocate",
+              "alloc.rs:575",
+              "<alloc::raw_vec::RawVecInner>::try_allocate_in",
+              "mod.rs:485",
+              "<alloc::raw_vec::RawVecInner>::with_capacity_in",
+              "mod.rs:453",
+              "<alloc::raw_vec::RawVec<(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<[u8; 16], i64>>)>>::with_capacity_in",
+              "mod.rs:187",
+              "<alloc::vec::Vec<(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<[u8; 16], i64>>)>>::with_capacity_in",
+              "mod.rs:936",
+              "<alloc::vec::Vec<(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<[u8; 16], i64>>)>>::with_capacity",
+              "mod.rs:532",
+              "<nazo_state::store::Store<[u8; 16], i64>>::transact::<2, u64, !, <acceptance_closed::engines::NazoWorker as acceptance_closed::engines::Worker>::apply::{closure#0}, <nazo_state::store::Store<[u8; 16], i64>>::transaction<2, u64, <acceptance_closed::engines::NazoWorker as acceptance_closed::engines::Worker>::apply::{closure#0}>::{closure#0}>",
+              "store.rs:463",
+              "<nazo_state::store::Store<[u8; 16], i64>>::transaction::<2, u64, <acceptance_closed::engines::NazoWorker as acceptance_closed::engines::Worker>::apply::{closure#0}>",
+              "store.rs:439",
+              "<acceptance_closed::engines::NazoWorker as acceptance_closed::engines::Worker>::apply",
+              "engines.rs:97",
+              "acceptance_closed::phase::<acceptance_closed::engines::Nazo>::{closure#0}::{closure#0}",
+              "main.rs:200",
+              "std::sys::backtrace::__rust_begin_short_backtrace::<acceptance_closed::phase<acceptance_closed::engines::Nazo>::{closure#0}::{closure#0}, ()>",
+              "backtrace.rs:166"
+            ]
+          },
+          {
+            "module": "acceptance-closed",
+            "pc": "1ef360",
+            "count": 21
+          },
+          {
+            "module": "acceptance-closed",
+            "pc": "aadb5",
+            "count": 12
+          },
+          {
+            "module": "acceptance-closed",
+            "pc": "a6706",
+            "count": 6
+          },
+          {
+            "module": "acceptance-closed",
+            "pc": "c34c7",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "workers": 4,
+        "verify_keys": 1024,
+        "tx_including_warmup": 1247040,
+        "total_process_malloc32": 1247095,
+        "sites": [
+          {
+            "module": "acceptance-closed",
+            "pc": "9cb80",
+            "count": 1247040,
+            "inline_chain": [
+              "std::sys::alloc::unix::alloc",
+              "unix.rs:31",
+              "__rustc::__rdl_alloc",
+              "alloc.rs:479",
+              "alloc::alloc::alloc",
+              "alloc.rs:158",
+              "<alloc::alloc::Global>::alloc_impl_runtime",
+              "alloc.rs:335",
+              "<alloc::alloc::Global>::alloc_impl",
+              "alloc.rs:457",
+              "<alloc::alloc::Global as core::alloc::Allocator>::allocate",
+              "alloc.rs:575",
+              "<alloc::raw_vec::RawVecInner>::try_allocate_in",
+              "mod.rs:485",
+              "<alloc::raw_vec::RawVecInner>::with_capacity_in",
+              "mod.rs:453",
+              "<alloc::raw_vec::RawVec<(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<[u8; 16], i64>>)>>::with_capacity_in",
+              "mod.rs:187",
+              "<alloc::vec::Vec<(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<[u8; 16], i64>>)>>::with_capacity_in",
+              "mod.rs:936",
+              "<alloc::vec::Vec<(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<[u8; 16], i64>>)>>::with_capacity",
+              "mod.rs:532",
+              "<nazo_state::store::Store<[u8; 16], i64>>::transact::<2, u64, !, <acceptance_closed::engines::NazoWorker as acceptance_closed::engines::Worker>::apply::{closure#0}, <nazo_state::store::Store<[u8; 16], i64>>::transaction<2, u64, <acceptance_closed::engines::NazoWorker as acceptance_closed::engines::Worker>::apply::{closure#0}>::{closure#0}>",
+              "store.rs:463",
+              "<nazo_state::store::Store<[u8; 16], i64>>::transaction::<2, u64, <acceptance_closed::engines::NazoWorker as acceptance_closed::engines::Worker>::apply::{closure#0}>",
+              "store.rs:439",
+              "<acceptance_closed::engines::NazoWorker as acceptance_closed::engines::Worker>::apply",
+              "engines.rs:97",
+              "acceptance_closed::phase::<acceptance_closed::engines::Nazo>::{closure#0}::{closure#0}",
+              "main.rs:200",
+              "std::sys::backtrace::__rust_begin_short_backtrace::<acceptance_closed::phase<acceptance_closed::engines::Nazo>::{closure#0}::{closure#0}, ()>",
+              "backtrace.rs:166"
+            ]
+          },
+          {
+            "module": "acceptance-closed",
+            "pc": "aadb5",
+            "count": 30
+          },
+          {
+            "module": "acceptance-closed",
+            "pc": "1ef360",
+            "count": 21
+          },
+          {
+            "module": "acceptance-closed",
+            "pc": "c34c7",
+            "count": 2
+          },
+          {
+            "module": "acceptance-closed",
+            "pc": "1c1943",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  "candidate": {
+    "elf_sha256": "9366d1b3411769134c9688cf6fc9ebaeab786964801bce91acc78114206a06ce",
+    "runs": [
+      {
+        "workers": 1,
+        "verify_keys": 1024,
+        "tx_including_warmup": 930048,
+        "total_process_malloc32": 41,
+        "sites": [
+          {
+            "module": "acceptance-closed",
+            "pc": "1ef280",
+            "count": 21
+          },
+          {
+            "module": "acceptance-closed",
+            "pc": "aacd5",
+            "count": 12
+          },
+          {
+            "module": "acceptance-closed",
+            "pc": "a6626",
+            "count": 6
+          },
+          {
+            "module": "acceptance-closed",
+            "pc": "c33e7",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "workers": 4,
+        "verify_keys": 1024,
+        "tx_including_warmup": 2108608,
+        "total_process_malloc32": 54,
+        "sites": [
+          {
+            "module": "acceptance-closed",
+            "pc": "aacd5",
+            "count": 30
+          },
+          {
+            "module": "acceptance-closed",
+            "pc": "1ef280",
+            "count": 21
+          },
+          {
+            "module": "acceptance-closed",
+            "pc": "c33e7",
+            "count": 2
+          },
+          {
+            "module": "acceptance-closed",
+            "pc": "1c1863",
+            "count": 1
+          }
+        ]
+      }
+    ]
+  }
+}

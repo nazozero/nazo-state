@@ -1,0 +1,822 @@
+[
+  {
+    "round": 0,
+    "engine": "base",
+    "raw_sha256": "d75e9c4393ebc13fbb8723ced96430ee67981abc4902daf1d84a61ac16f309cb",
+    "oracle": true,
+    "completed": 750000,
+    "reads": 600134,
+    "tx": {
+      "start_to_finish": {
+        "samples": 149866,
+        "p95_ns": 1863,
+        "p99_ns": 67775,
+        "p999_ns": 350207
+      },
+      "arrival_to_start": {
+        "samples": 149866,
+        "p95_ns": 14712831,
+        "p99_ns": 34242559,
+        "p999_ns": 41582591
+      },
+      "arrival_to_finish": {
+        "samples": 149866,
+        "p95_ns": 14721023,
+        "p99_ns": 34275327,
+        "p999_ns": 41582591
+      }
+    },
+    "ops_s": 249993.4530047904,
+    "cpu_ns_op": 5058.292,
+    "cpu_qualified": false,
+    "before": {
+      "lifetime_rss_peak_kib": 42408,
+      "pss_kib": 41745,
+      "rss_kib": 42408
+    },
+    "after": {
+      "lifetime_rss_peak_kib": 42432,
+      "pss_kib": 41752,
+      "rss_kib": 42432
+    },
+    "drain_ns": 78566,
+    "all": {
+      "start_to_finish": {
+        "samples": 750000,
+        "p95_ns": 1522,
+        "p99_ns": 49919,
+        "p999_ns": 249983
+      },
+      "arrival_to_start": {
+        "samples": 750000,
+        "p95_ns": 14811135,
+        "p99_ns": 34209791,
+        "p999_ns": 41517055
+      },
+      "arrival_to_finish": {
+        "samples": 750000,
+        "p95_ns": 14827519,
+        "p99_ns": 34242559,
+        "p999_ns": 41549823
+      }
+    },
+    "read": {
+      "start_to_finish": {
+        "samples": 600134,
+        "p95_ns": 1072,
+        "p99_ns": 44927,
+        "p999_ns": 228607
+      },
+      "arrival_to_start": {
+        "samples": 600134,
+        "p95_ns": 14843903,
+        "p99_ns": 34209791,
+        "p999_ns": 41517055
+      },
+      "arrival_to_finish": {
+        "samples": 600134,
+        "p95_ns": 14860287,
+        "p99_ns": 34242559,
+        "p999_ns": 41517055
+      }
+    }
+  },
+  {
+    "round": 0,
+    "engine": "scalar",
+    "raw_sha256": "c63e3517788f8b94d1ee847467aabe4e36977b1af3bbea0499828825f3cb9b65",
+    "oracle": true,
+    "completed": 750000,
+    "reads": 600134,
+    "tx": {
+      "start_to_finish": {
+        "samples": 149866,
+        "p95_ns": 2033,
+        "p99_ns": 111039,
+        "p999_ns": 497151
+      },
+      "arrival_to_start": {
+        "samples": 149866,
+        "p95_ns": 41910271,
+        "p99_ns": 60489727,
+        "p999_ns": 76218367
+      },
+      "arrival_to_finish": {
+        "samples": 149866,
+        "p95_ns": 41943039,
+        "p99_ns": 60522495,
+        "p999_ns": 76218367
+      }
+    },
+    "ops_s": 249053.86139922487,
+    "cpu_ns_op": 5955.898666666667,
+    "cpu_qualified": false,
+    "before": {
+      "lifetime_rss_peak_kib": 42332,
+      "pss_kib": 41669,
+      "rss_kib": 42332
+    },
+    "after": {
+      "lifetime_rss_peak_kib": 42364,
+      "pss_kib": 41684,
+      "rss_kib": 42364
+    },
+    "drain_ns": 11396795,
+    "all": {
+      "start_to_finish": {
+        "samples": 750000,
+        "p95_ns": 1632,
+        "p99_ns": 80575,
+        "p999_ns": 332543
+      },
+      "arrival_to_start": {
+        "samples": 750000,
+        "p95_ns": 41746431,
+        "p99_ns": 60227583,
+        "p999_ns": 75890687
+      },
+      "arrival_to_finish": {
+        "samples": 750000,
+        "p95_ns": 41746431,
+        "p99_ns": 60260351,
+        "p999_ns": 75890687
+      }
+    },
+    "read": {
+      "start_to_finish": {
+        "samples": 600134,
+        "p95_ns": 1172,
+        "p99_ns": 74367,
+        "p999_ns": 293631
+      },
+      "arrival_to_start": {
+        "samples": 600134,
+        "p95_ns": 41713663,
+        "p99_ns": 60162047,
+        "p999_ns": 75890687
+      },
+      "arrival_to_finish": {
+        "samples": 600134,
+        "p95_ns": 41713663,
+        "p99_ns": 60162047,
+        "p999_ns": 75890687
+      }
+    }
+  },
+  {
+    "round": 1,
+    "engine": "scalar",
+    "raw_sha256": "e1cae698a3896b306811e9f734e1ec2fe7ef07eabd939dc4fb998a37a0f0c1f7",
+    "oracle": true,
+    "completed": 750000,
+    "reads": 600132,
+    "tx": {
+      "start_to_finish": {
+        "samples": 149868,
+        "p95_ns": 1652,
+        "p99_ns": 46207,
+        "p999_ns": 308479
+      },
+      "arrival_to_start": {
+        "samples": 149868,
+        "p95_ns": 11739135,
+        "p99_ns": 26951679,
+        "p999_ns": 42926079
+      },
+      "arrival_to_finish": {
+        "samples": 149868,
+        "p95_ns": 11763711,
+        "p99_ns": 26951679,
+        "p999_ns": 42958847
+      }
+    },
+    "ops_s": 249995.63640949834,
+    "cpu_ns_op": 4595.7,
+    "cpu_qualified": false,
+    "before": {
+      "lifetime_rss_peak_kib": 42328,
+      "pss_kib": 41665,
+      "rss_kib": 42328
+    },
+    "after": {
+      "lifetime_rss_peak_kib": 42368,
+      "pss_kib": 41688,
+      "rss_kib": 42368
+    },
+    "drain_ns": 52364,
+    "all": {
+      "start_to_finish": {
+        "samples": 750000,
+        "p95_ns": 1352,
+        "p99_ns": 27535,
+        "p999_ns": 229119
+      },
+      "arrival_to_start": {
+        "samples": 750000,
+        "p95_ns": 11886591,
+        "p99_ns": 27131903,
+        "p999_ns": 42926079
+      },
+      "arrival_to_finish": {
+        "samples": 750000,
+        "p95_ns": 11902975,
+        "p99_ns": 27148287,
+        "p999_ns": 42958847
+      }
+    },
+    "read": {
+      "start_to_finish": {
+        "samples": 600132,
+        "p95_ns": 971,
+        "p99_ns": 20591,
+        "p999_ns": 210303
+      },
+      "arrival_to_start": {
+        "samples": 600132,
+        "p95_ns": 11927551,
+        "p99_ns": 27181055,
+        "p999_ns": 42926079
+      },
+      "arrival_to_finish": {
+        "samples": 600132,
+        "p95_ns": 11943935,
+        "p99_ns": 27197439,
+        "p999_ns": 42958847
+      }
+    }
+  },
+  {
+    "round": 1,
+    "engine": "base",
+    "raw_sha256": "7af727ca1a4ba8a06a14e7a91c84c2dd6561418dd5c82e33249fd87e62905c2e",
+    "oracle": true,
+    "completed": 750000,
+    "reads": 600132,
+    "tx": {
+      "start_to_finish": {
+        "samples": 149868,
+        "p95_ns": 1632,
+        "p99_ns": 51679,
+        "p999_ns": 315647
+      },
+      "arrival_to_start": {
+        "samples": 149868,
+        "p95_ns": 12582911,
+        "p99_ns": 29605887,
+        "p999_ns": 46202879
+      },
+      "arrival_to_finish": {
+        "samples": 149868,
+        "p95_ns": 12607487,
+        "p99_ns": 29622271,
+        "p999_ns": 46202879
+      }
+    },
+    "ops_s": 249995.08692988826,
+    "cpu_ns_op": 4722.7,
+    "cpu_qualified": false,
+    "before": {
+      "lifetime_rss_peak_kib": 42328,
+      "pss_kib": 41665,
+      "rss_kib": 42328
+    },
+    "after": {
+      "lifetime_rss_peak_kib": 42432,
+      "pss_kib": 41752,
+      "rss_kib": 42432
+    },
+    "drain_ns": 58958,
+    "all": {
+      "start_to_finish": {
+        "samples": 750000,
+        "p95_ns": 1322,
+        "p99_ns": 35327,
+        "p999_ns": 227199
+      },
+      "arrival_to_start": {
+        "samples": 750000,
+        "p95_ns": 12722175,
+        "p99_ns": 29278207,
+        "p999_ns": 46170111
+      },
+      "arrival_to_finish": {
+        "samples": 750000,
+        "p95_ns": 12730367,
+        "p99_ns": 29278207,
+        "p999_ns": 46170111
+      }
+    },
+    "read": {
+      "start_to_finish": {
+        "samples": 600132,
+        "p95_ns": 922,
+        "p99_ns": 30367,
+        "p999_ns": 207743
+      },
+      "arrival_to_start": {
+        "samples": 600132,
+        "p95_ns": 12746751,
+        "p99_ns": 29147135,
+        "p999_ns": 46137343
+      },
+      "arrival_to_finish": {
+        "samples": 600132,
+        "p95_ns": 12763135,
+        "p99_ns": 29163519,
+        "p999_ns": 46170111
+      }
+    }
+  },
+  {
+    "round": 2,
+    "engine": "base",
+    "raw_sha256": "bd60af5b4b984a68d941382ae4e9d6c578f42342febf276c628fd659c77e0de9",
+    "oracle": true,
+    "completed": 750000,
+    "reads": 600129,
+    "tx": {
+      "start_to_finish": {
+        "samples": 149871,
+        "p95_ns": 1713,
+        "p99_ns": 18863,
+        "p999_ns": 201215
+      },
+      "arrival_to_start": {
+        "samples": 149871,
+        "p95_ns": 144383,
+        "p99_ns": 23756799,
+        "p999_ns": 32030719
+      },
+      "arrival_to_finish": {
+        "samples": 149871,
+        "p95_ns": 151679,
+        "p99_ns": 23756799,
+        "p999_ns": 32047103
+      }
+    },
+    "ops_s": 249996.53663131368,
+    "cpu_ns_op": 4241.012,
+    "cpu_qualified": false,
+    "before": {
+      "lifetime_rss_peak_kib": 42400,
+      "pss_kib": 41737,
+      "rss_kib": 42400
+    },
+    "after": {
+      "lifetime_rss_peak_kib": 42432,
+      "pss_kib": 41752,
+      "rss_kib": 42432
+    },
+    "drain_ns": 41561,
+    "all": {
+      "start_to_finish": {
+        "samples": 750000,
+        "p95_ns": 1392,
+        "p99_ns": 2465,
+        "p999_ns": 149375
+      },
+      "arrival_to_start": {
+        "samples": 750000,
+        "p95_ns": 153215,
+        "p99_ns": 24117247,
+        "p999_ns": 32112639
+      },
+      "arrival_to_finish": {
+        "samples": 750000,
+        "p95_ns": 157695,
+        "p99_ns": 24133631,
+        "p999_ns": 32129023
+      }
+    },
+    "read": {
+      "start_to_finish": {
+        "samples": 600129,
+        "p95_ns": 1001,
+        "p99_ns": 1513,
+        "p999_ns": 136447
+      },
+      "arrival_to_start": {
+        "samples": 600129,
+        "p95_ns": 156031,
+        "p99_ns": 24231935,
+        "p999_ns": 32145407
+      },
+      "arrival_to_finish": {
+        "samples": 600129,
+        "p95_ns": 159103,
+        "p99_ns": 24248319,
+        "p999_ns": 32161791
+      }
+    }
+  },
+  {
+    "round": 2,
+    "engine": "scalar",
+    "raw_sha256": "2c680f6d051bb29623dac1ee15b30dfbd3c5ec46e77dcd73d01d445808691927",
+    "oracle": true,
+    "completed": 750000,
+    "reads": 600129,
+    "tx": {
+      "start_to_finish": {
+        "samples": 149871,
+        "p95_ns": 1602,
+        "p99_ns": 2323,
+        "p999_ns": 57535
+      },
+      "arrival_to_start": {
+        "samples": 149871,
+        "p95_ns": 64863,
+        "p99_ns": 130367,
+        "p999_ns": 2494463
+      },
+      "arrival_to_finish": {
+        "samples": 149871,
+        "p95_ns": 66303,
+        "p99_ns": 140031,
+        "p999_ns": 2504703
+      }
+    },
+    "ops_s": 249995.59524427552,
+    "cpu_ns_op": 3502.632,
+    "cpu_qualified": false,
+    "before": {
+      "lifetime_rss_peak_kib": 42264,
+      "pss_kib": 41601,
+      "rss_kib": 42264
+    },
+    "after": {
+      "lifetime_rss_peak_kib": 42432,
+      "pss_kib": 41752,
+      "rss_kib": 42432
+    },
+    "drain_ns": 52858,
+    "all": {
+      "start_to_finish": {
+        "samples": 750000,
+        "p95_ns": 1242,
+        "p99_ns": 1773,
+        "p999_ns": 48895
+      },
+      "arrival_to_start": {
+        "samples": 750000,
+        "p95_ns": 64895,
+        "p99_ns": 141439,
+        "p999_ns": 2537471
+      },
+      "arrival_to_finish": {
+        "samples": 750000,
+        "p95_ns": 65855,
+        "p99_ns": 145663,
+        "p999_ns": 2543615
+      }
+    },
+    "read": {
+      "start_to_finish": {
+        "samples": 600129,
+        "p95_ns": 951,
+        "p99_ns": 1282,
+        "p999_ns": 45887
+      },
+      "arrival_to_start": {
+        "samples": 600129,
+        "p95_ns": 64895,
+        "p99_ns": 143743,
+        "p999_ns": 2549759
+      },
+      "arrival_to_finish": {
+        "samples": 600129,
+        "p95_ns": 65727,
+        "p99_ns": 147327,
+        "p999_ns": 2549759
+      }
+    }
+  },
+  {
+    "round": 3,
+    "engine": "scalar",
+    "raw_sha256": "4d44d9d44cf44865da6561680694dcdfbb1cb61c8849fa5c1767889dc1b3ac4e",
+    "oracle": true,
+    "completed": 750000,
+    "reads": 600129,
+    "tx": {
+      "start_to_finish": {
+        "samples": 149871,
+        "p95_ns": 1672,
+        "p99_ns": 2505,
+        "p999_ns": 116991
+      },
+      "arrival_to_start": {
+        "samples": 149871,
+        "p95_ns": 70399,
+        "p99_ns": 11460607,
+        "p999_ns": 24330239
+      },
+      "arrival_to_finish": {
+        "samples": 149871,
+        "p95_ns": 73343,
+        "p99_ns": 11501567,
+        "p999_ns": 24346623
+      }
+    },
+    "ops_s": 249996.91153815485,
+    "cpu_ns_op": 3946.654666666667,
+    "cpu_qualified": false,
+    "before": {
+      "lifetime_rss_peak_kib": 42408,
+      "pss_kib": 41745,
+      "rss_kib": 42408
+    },
+    "after": {
+      "lifetime_rss_peak_kib": 42432,
+      "pss_kib": 41752,
+      "rss_kib": 42432
+    },
+    "drain_ns": 37062,
+    "all": {
+      "start_to_finish": {
+        "samples": 750000,
+        "p95_ns": 1342,
+        "p99_ns": 1853,
+        "p999_ns": 87423
+      },
+      "arrival_to_start": {
+        "samples": 750000,
+        "p95_ns": 70271,
+        "p99_ns": 11116543,
+        "p999_ns": 24264703
+      },
+      "arrival_to_finish": {
+        "samples": 750000,
+        "p95_ns": 72255,
+        "p99_ns": 11124735,
+        "p999_ns": 24281087
+      }
+    },
+    "read": {
+      "start_to_finish": {
+        "samples": 600129,
+        "p95_ns": 991,
+        "p99_ns": 1282,
+        "p999_ns": 79551
+      },
+      "arrival_to_start": {
+        "samples": 600129,
+        "p95_ns": 70271,
+        "p99_ns": 11018239,
+        "p999_ns": 24231935
+      },
+      "arrival_to_finish": {
+        "samples": 600129,
+        "p95_ns": 71935,
+        "p99_ns": 11034623,
+        "p999_ns": 24248319
+      }
+    }
+  },
+  {
+    "round": 3,
+    "engine": "base",
+    "raw_sha256": "bc9a80026aab00c27d5ded01c80b3fe57dce7959994889ac872c07f64d101697",
+    "oracle": true,
+    "completed": 750000,
+    "reads": 600129,
+    "tx": {
+      "start_to_finish": {
+        "samples": 149871,
+        "p95_ns": 1632,
+        "p99_ns": 2033,
+        "p999_ns": 70847
+      },
+      "arrival_to_start": {
+        "samples": 149871,
+        "p95_ns": 66367,
+        "p99_ns": 1893375,
+        "p999_ns": 20938751
+      },
+      "arrival_to_finish": {
+        "samples": 149871,
+        "p95_ns": 67775,
+        "p99_ns": 1898495,
+        "p999_ns": 20955135
+      }
+    },
+    "ops_s": 249996.19764116596,
+    "cpu_ns_op": 3662.792,
+    "cpu_qualified": false,
+    "before": {
+      "lifetime_rss_peak_kib": 42340,
+      "pss_kib": 41677,
+      "rss_kib": 42340
+    },
+    "after": {
+      "lifetime_rss_peak_kib": 42364,
+      "pss_kib": 41684,
+      "rss_kib": 42364
+    },
+    "drain_ns": 45629,
+    "all": {
+      "start_to_finish": {
+        "samples": 750000,
+        "p95_ns": 1302,
+        "p99_ns": 1703,
+        "p999_ns": 57951
+      },
+      "arrival_to_start": {
+        "samples": 750000,
+        "p95_ns": 66303,
+        "p99_ns": 1832959,
+        "p999_ns": 20430847
+      },
+      "arrival_to_finish": {
+        "samples": 750000,
+        "p95_ns": 67263,
+        "p99_ns": 1840127,
+        "p999_ns": 20447231
+      }
+    },
+    "read": {
+      "start_to_finish": {
+        "samples": 600129,
+        "p95_ns": 952,
+        "p99_ns": 1202,
+        "p999_ns": 52287
+      },
+      "arrival_to_start": {
+        "samples": 600129,
+        "p95_ns": 66303,
+        "p99_ns": 1814527,
+        "p999_ns": 20299775
+      },
+      "arrival_to_finish": {
+        "samples": 600129,
+        "p95_ns": 67071,
+        "p99_ns": 1821695,
+        "p999_ns": 20299775
+      }
+    }
+  },
+  {
+    "round": 4,
+    "engine": "base",
+    "raw_sha256": "8fdd55ea21d9d0c9dfb63194d6055f8c98decfd5715652f83f8b0c823d16f26a",
+    "oracle": true,
+    "completed": 750000,
+    "reads": 600132,
+    "tx": {
+      "start_to_finish": {
+        "samples": 149868,
+        "p95_ns": 1762,
+        "p99_ns": 2275,
+        "p999_ns": 109759
+      },
+      "arrival_to_start": {
+        "samples": 149868,
+        "p95_ns": 67391,
+        "p99_ns": 10485759,
+        "p999_ns": 19267583
+      },
+      "arrival_to_finish": {
+        "samples": 149868,
+        "p95_ns": 69183,
+        "p99_ns": 10502143,
+        "p999_ns": 19316735
+      }
+    },
+    "ops_s": 249995.5836613509,
+    "cpu_ns_op": 3863.6,
+    "cpu_qualified": false,
+    "before": {
+      "lifetime_rss_peak_kib": 42408,
+      "pss_kib": 41745,
+      "rss_kib": 42408
+    },
+    "after": {
+      "lifetime_rss_peak_kib": 42432,
+      "pss_kib": 41752,
+      "rss_kib": 42432
+    },
+    "drain_ns": 52997,
+    "all": {
+      "start_to_finish": {
+        "samples": 750000,
+        "p95_ns": 1442,
+        "p99_ns": 1873,
+        "p999_ns": 85055
+      },
+      "arrival_to_start": {
+        "samples": 750000,
+        "p95_ns": 67519,
+        "p99_ns": 10461183,
+        "p999_ns": 19300351
+      },
+      "arrival_to_finish": {
+        "samples": 750000,
+        "p95_ns": 68671,
+        "p99_ns": 10477567,
+        "p999_ns": 19316735
+      }
+    },
+    "read": {
+      "start_to_finish": {
+        "samples": 600132,
+        "p95_ns": 1052,
+        "p99_ns": 1322,
+        "p999_ns": 79871
+      },
+      "arrival_to_start": {
+        "samples": 600132,
+        "p95_ns": 67583,
+        "p99_ns": 10452991,
+        "p999_ns": 19300351
+      },
+      "arrival_to_finish": {
+        "samples": 600132,
+        "p95_ns": 68543,
+        "p99_ns": 10477567,
+        "p999_ns": 19316735
+      }
+    }
+  },
+  {
+    "round": 4,
+    "engine": "scalar",
+    "raw_sha256": "133a30a94a00b6bc93a38d198d98b79e9f3c10a1db65579866d3c3d1596489fe",
+    "oracle": true,
+    "completed": 750000,
+    "reads": 600132,
+    "tx": {
+      "start_to_finish": {
+        "samples": 149868,
+        "p95_ns": 1532,
+        "p99_ns": 2013,
+        "p999_ns": 59327
+      },
+      "arrival_to_start": {
+        "samples": 149868,
+        "p95_ns": 64959,
+        "p99_ns": 103103,
+        "p999_ns": 1231871
+      },
+      "arrival_to_finish": {
+        "samples": 149868,
+        "p95_ns": 66303,
+        "p99_ns": 110463,
+        "p999_ns": 1233919
+      }
+    },
+    "ops_s": 249995.5355797256,
+    "cpu_ns_op": 3454.016,
+    "cpu_qualified": false,
+    "before": {
+      "lifetime_rss_peak_kib": 42404,
+      "pss_kib": 41741,
+      "rss_kib": 42404
+    },
+    "after": {
+      "lifetime_rss_peak_kib": 42428,
+      "pss_kib": 41748,
+      "rss_kib": 42428
+    },
+    "drain_ns": 53574,
+    "all": {
+      "start_to_finish": {
+        "samples": 750000,
+        "p95_ns": 1182,
+        "p99_ns": 1642,
+        "p999_ns": 50271
+      },
+      "arrival_to_start": {
+        "samples": 750000,
+        "p95_ns": 64927,
+        "p99_ns": 101631,
+        "p999_ns": 1300479
+      },
+      "arrival_to_finish": {
+        "samples": 750000,
+        "p95_ns": 65791,
+        "p99_ns": 107263,
+        "p999_ns": 1303551
+      }
+    },
+    "read": {
+      "start_to_finish": {
+        "samples": 600132,
+        "p95_ns": 901,
+        "p99_ns": 1152,
+        "p999_ns": 47007
+      },
+      "arrival_to_start": {
+        "samples": 600132,
+        "p95_ns": 64927,
+        "p99_ns": 101183,
+        "p999_ns": 1327103
+      },
+      "arrival_to_finish": {
+        "samples": 600132,
+        "p95_ns": 65663,
+        "p99_ns": 106495,
+        "p999_ns": 1328127
+      }
+    }
+  }
+]
