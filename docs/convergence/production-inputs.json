@@ -4,7 +4,8 @@
   "inherited_f9": "0315067ab2db031e88f5e73a81ff8d7a663ae543",
   "current_changes": [
     "journal open resynchronizes parent directory chain after failed creation",
-    "postcard default-features=false removes unused heapless chain; locked versions unchanged"
+    "postcard default-features=false removes unused heapless chain; locked versions unchanged",
+    "transaction releases all shard guards before dropping staged changes and callback result on commit error"
   ],
   "inputs": [
     {
@@ -52,8 +53,8 @@
     {
       "path": "src/store.rs",
       "f9_sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
-      "final_sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
-      "matches_f9": true
+      "final_sha256": "f0a06434f79b2bcf31ba13dc3f07dc88a058766e71fc257f6f1a84735f6ecef5",
+      "matches_f9": false
     }
   ]
 }

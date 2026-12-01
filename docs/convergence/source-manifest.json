@@ -297,8 +297,8 @@
       "sha256": "c5cd9462285d4343b521f98aada3a758007430b763a4e7b39b732cf68693ffcc"
     },
     "docs/convergence/production-inputs.json": {
-      "bytes": 2322,
-      "sha256": "c08c0793eae46a1371c5d3ceee17162e3c08d85a0a871d3b016cd3845e2abcb5"
+      "bytes": 2435,
+      "sha256": "b4c23ba617aa4f168b5a7c6cb3881f0fef7c7b4d1f7d7024873dcf78511d38bc"
     },
     "docs/convergence/validation/all-debug.log": {
       "bytes": 10561,
@@ -341,8 +341,8 @@
       "sha256": "746f93c6a4d766bd13f2e72445188a3b708911a004a1631f2e898095f33b091e"
     },
     "docs/semantics.md": {
-      "bytes": 7040,
-      "sha256": "d2d4d2ef8041c3cec5580ae25378bc1a213621e7bfa1be47874c90d738df8c23"
+      "bytes": 7184,
+      "sha256": "9850a56372d81a90b1c71000cb4ce3edf2160dbf575e894e9ec326d5b3c3b656"
     },
     "rust-toolchain.toml": {
       "bytes": 87,
@@ -365,8 +365,8 @@
       "sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637"
     },
     "src/store.rs": {
-      "bytes": 32788,
-      "sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+      "bytes": 33894,
+      "sha256": "f0a06434f79b2bcf31ba13dc3f07dc88a058766e71fc257f6f1a84735f6ecef5"
     },
     "tests/crash.rs": {
       "bytes": 9668,
