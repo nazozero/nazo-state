@@ -1,0 +1,19 @@
+{
+  "artifact": 15499726313,
+  "destination": "host-hour",
+  "files": {
+    "binaries.sha256": "6a189a1173b17b24c9f5969eafcd672ed01ab451814e0899ef27f7b7ce8e56d4",
+    "environment.txt": "ca4d33cb98b680a3ff30b22d98ccc29ee927a3d0a90bdb9b7bb618a98a49ebd3",
+    "hour-admission.jsonl": "525a7868a6d2145fb9d459abfcf49025290a179f3a96e8566c143924042cacdc",
+    "hour/contract.json": "99889bc2d3aabfb2f8e01f9af16245dd13b780be10da74817e8b1226a7a9b55e",
+    "hour/driver.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "hour/driver.json": "6e2e0aa578e6a97ba06b03eeadc9472015dc2560f4e42abf7e323489a893d5dd",
+    "hour/samples.jsonl": "8e5e6b21a9ba3c571dcf72530fd257436f3bb27069a8a8ef4fa4d81b1ae296c5",
+    "hour/service.log": "9e980dd66e9be64541ce09bb7df066c2b33b2c0c7abfd01f0ae1d01a41e0c2fa",
+    "hour/summary.json": "c8e1ea1bf708a093819c3907f1255f4ebed733c0359a5cefaa44bdc0f33c91fe",
+    "progress.log": "d68b8f96339a03c06baa5391189b065bdfa074a00ded3c6b162b2c36a5621593"
+  },
+  "measurement_commit": "76834e6c952a43f7b3e05f91bdfdcc2275a8d9d4",
+  "run": 46656984976,
+  "sha256": "76df66fe83982de70793c80801e5e23e7139f8e2afeed1ce8daf375d82b509cf"
+}

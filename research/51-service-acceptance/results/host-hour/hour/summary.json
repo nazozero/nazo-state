@@ -1,0 +1,27 @@
+{
+  "additional_cutoff_9999": true,
+  "baseline_server_fd": 5,
+  "delivery_gate": true,
+  "fd_queue_recovery_gate": true,
+  "load_process_lifecycle_cpu_s": 5146.59,
+  "orchestrator_lifecycle_cpu_s": 1.714593325,
+  "pss_drift": {
+    "load": {
+      "late_KiB": 72963.0,
+      "pass_gate": true,
+      "warm_KiB": 72769.0
+    },
+    "server": {
+      "late_KiB": 10207.0,
+      "pass_gate": true,
+      "warm_KiB": 10207.0
+    }
+  },
+  "recovery_server_fd": 5,
+  "selected_rate": 40000,
+  "sentinel_errors": [],
+  "sentinel_ok": 3601,
+  "sentinel_skipped": 0,
+  "server_port": 57203,
+  "service_lifecycle_cpu_s": 1635.9699999999993
+}

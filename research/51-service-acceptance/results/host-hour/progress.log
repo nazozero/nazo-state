@@ -1,0 +1,90 @@
+allowed [0, 1, 2, 3] server 0 producer 1 workers [2, 3]
+admission 40000 0 199998 200000 0
+admission 40000 1 199999 200000 0
+minute=1 sentinel_count=60 server_pss_KiB=10207
+minute=2 sentinel_count=60 server_pss_KiB=10207
+minute=3 sentinel_count=60 server_pss_KiB=10207
+minute=4 sentinel_count=60 server_pss_KiB=10206
+minute=5 sentinel_count=60 server_pss_KiB=10207
+minute=6 sentinel_count=60 server_pss_KiB=10207
+minute=7 sentinel_count=60 server_pss_KiB=10207
+minute=8 sentinel_count=60 server_pss_KiB=10207
+minute=9 sentinel_count=60 server_pss_KiB=10207
+minute=10 sentinel_count=60 server_pss_KiB=10207
+minute=11 sentinel_count=60 server_pss_KiB=10207
+minute=12 sentinel_count=60 server_pss_KiB=10207
+minute=13 sentinel_count=60 server_pss_KiB=10207
+minute=14 sentinel_count=60 server_pss_KiB=10207
+minute=15 sentinel_count=60 server_pss_KiB=10207
+minute=16 sentinel_count=60 server_pss_KiB=10207
+minute=17 sentinel_count=60 server_pss_KiB=10207
+minute=18 sentinel_count=60 server_pss_KiB=10207
+minute=19 sentinel_count=60 server_pss_KiB=10207
+minute=20 sentinel_count=60 server_pss_KiB=10207
+minute=21 sentinel_count=60 server_pss_KiB=10207
+minute=22 sentinel_count=60 server_pss_KiB=10207
+minute=23 sentinel_count=60 server_pss_KiB=10207
+minute=24 sentinel_count=60 server_pss_KiB=10207
+minute=25 sentinel_count=60 server_pss_KiB=10207
+minute=26 sentinel_count=60 server_pss_KiB=10207
+minute=27 sentinel_count=60 server_pss_KiB=10207
+minute=28 sentinel_count=60 server_pss_KiB=10207
+minute=29 sentinel_count=60 server_pss_KiB=10207
+minute=30 sentinel_count=60 server_pss_KiB=10207
+minute=31 sentinel_count=60 server_pss_KiB=10207
+minute=32 sentinel_count=60 server_pss_KiB=10207
+minute=33 sentinel_count=60 server_pss_KiB=10207
+minute=34 sentinel_count=60 server_pss_KiB=10207
+minute=35 sentinel_count=60 server_pss_KiB=10207
+minute=36 sentinel_count=60 server_pss_KiB=10207
+minute=37 sentinel_count=60 server_pss_KiB=10207
+minute=38 sentinel_count=60 server_pss_KiB=10207
+minute=39 sentinel_count=60 server_pss_KiB=10207
+minute=40 sentinel_count=60 server_pss_KiB=10207
+minute=41 sentinel_count=60 server_pss_KiB=10207
+minute=42 sentinel_count=60 server_pss_KiB=10207
+minute=43 sentinel_count=60 server_pss_KiB=10207
+minute=44 sentinel_count=60 server_pss_KiB=10207
+minute=45 sentinel_count=60 server_pss_KiB=10207
+minute=46 sentinel_count=60 server_pss_KiB=10207
+minute=47 sentinel_count=60 server_pss_KiB=10207
+minute=48 sentinel_count=60 server_pss_KiB=10207
+minute=49 sentinel_count=60 server_pss_KiB=10207
+minute=50 sentinel_count=60 server_pss_KiB=10207
+minute=51 sentinel_count=60 server_pss_KiB=10207
+minute=52 sentinel_count=60 server_pss_KiB=10207
+minute=53 sentinel_count=60 server_pss_KiB=10207
+minute=54 sentinel_count=60 server_pss_KiB=10207
+minute=55 sentinel_count=60 server_pss_KiB=10207
+minute=56 sentinel_count=60 server_pss_KiB=10207
+minute=57 sentinel_count=60 server_pss_KiB=10207
+minute=58 sentinel_count=60 server_pss_KiB=10207
+minute=59 sentinel_count=60 server_pss_KiB=10207
+minute=60 sentinel_count=60 server_pss_KiB=10207
+{
+  "delivery_gate": true,
+  "additional_cutoff_9999": true,
+  "baseline_server_fd": 5,
+  "recovery_server_fd": 5,
+  "fd_queue_recovery_gate": true,
+  "pss_drift": {
+    "server": {
+      "warm_KiB": 10207.0,
+      "late_KiB": 10207.0,
+      "pass_gate": true
+    },
+    "load": {
+      "warm_KiB": 72769.0,
+      "late_KiB": 72963.0,
+      "pass_gate": true
+    }
+  },
+  "sentinel_ok": 3601,
+  "sentinel_errors": [],
+  "sentinel_skipped": 0,
+  "load_process_lifecycle_cpu_s": 5146.59,
+  "selected_rate": 40000,
+  "server_port": 57203,
+  "orchestrator_lifecycle_cpu_s": 1.714593325,
+  "service_lifecycle_cpu_s": 1635.9699999999993
+}

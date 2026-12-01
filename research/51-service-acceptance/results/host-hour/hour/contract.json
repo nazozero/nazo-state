@@ -1,0 +1,50 @@
+{
+  "accounting": "separate full service/driver/observer process CPU; CPU charged as softirq outside these PIDs is not assigned; SO_MEMINFO components overlap and buffer limits are settings",
+  "active_load": 64,
+  "additional_connections": "one driver setup/oracle control, one 1 Hz PING sentinel; localhost",
+  "allowed_cpus_before_pinning": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "argv": [
+    "/home/runner/work/nazo-state/nazo-state/research/51-service-acceptance/hour.py",
+    "--candidate",
+    "/home/runner/work/nazo-state/nazo-state/bin/final",
+    "--load",
+    "/home/runner/work/nazo-state/nazo-state/bin/load",
+    "--server-core",
+    "0",
+    "--producer",
+    "1",
+    "--workers",
+    "2,3",
+    "--rate",
+    "40000",
+    "--out",
+    "/home/runner/work/nazo-state/nazo-state/results/hour"
+  ],
+  "candidate_sha256": "031c569e1f23e4cc95ddfa7ac217e933602a753af7249a05b357382194f820c6",
+  "clock_ticks_per_second": 100,
+  "cpu_note": "server and client setup/cleanup, verification and the final 65s recovery are charged through full-lifecycle accounting; the main Rust measurement is reported separately",
+  "dataset": "8192 binary keys, 64-byte values, private per-client key slices, 80/20 GET/SET, seed 0x7700",
+  "delivery_gate": "3600 s offered in the pinned Rust driver; zero dropped/errors, all completed, 8192-key oracle, cutoff >= 99.9%",
+  "idle_extra": 384,
+  "latency_gate": "report P95/P99/P99.9 for the five original driver stages; no numerical SLA proposed without user target; no per-minute driver quantiles inferred from sentinel",
+  "load_sha256": "27f292595edabb0ae4e65d3d64edf7dcb99940fe9904c7fe03d432befc59e385",
+  "observation_sha256": "21425baa339d5111ea49d398fd0a354c763581b28c446fc3cdec95f2cb3d1ec6",
+  "observer_has_dedicated_cpu": false,
+  "orchestrator_affinity": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "per_minute": "sentinel samples, process/resource deltas including observer, TCP inventory; main HDR emitted only at completion",
+  "rate": 40000,
+  "resource_gate": "listener-only server FD baseline recovered by +65s; port payload queues empty; median process PSS late (50-59min) minus warm (10-19min) <= max(5%,1MiB server / 8MiB load); no invalid or skipped sentinel",
+  "runner_sha256": "ed2b717299844112e65647b7631abe57ee96128a75a47859426f7f43c94646df",
+  "seconds": 3600,
+  "source": "49d1cd59afd024985e770cdaa101c49a762d3615"
+}
