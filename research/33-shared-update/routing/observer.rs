@@ -1,3 +1,4 @@
+
 // Out-of-band placement receipt for the #33 research harness.
 impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
     pub fn research_lock_address(&self, key: &K) -> (usize, usize) {

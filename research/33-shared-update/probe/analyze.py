@@ -6,6 +6,7 @@ from pathlib import Path
 import statistics
 import struct
 import sys
+import tarfile
 
 root = Path(sys.argv[1])
 rows = list(csv.DictReader((root / "runs.csv").open()))
@@ -23,7 +24,13 @@ for r in rows:
                 involuntary_per_million=int(r["involuntary_switches"])*1e6/calls,
                 worker_cpu_wall_fraction=int(r["worker_cpu_ns"])/int(r["worker_wall_ns"]))
     if mode != "0":
-        data = gzip.decompress((root / f"{rep}-{layout}-{op}-{mode}.bin.gz").read_bytes())
+        name = f"{rep}-{layout}-{op}-{mode}.bin"
+        raw = root / (name + ".gz")
+        if raw.exists():
+            data = gzip.decompress(raw.read_bytes())
+        else:
+            with tarfile.open(root / f"samples-{rep}.tar.xz", "r:xz") as archive:
+                data = archive.extractfile(name).read()
         samples = list(struct.iter_unpack("<QQQB", data))
         assert len(samples) == calls // 64
         ordered = sorted(samples, key=lambda t: sum(t[:3]))

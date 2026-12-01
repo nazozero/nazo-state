@@ -28,3 +28,12 @@ python3 summarize.py raw .
 ```
 
 The command file records exact CLI, seed, position and variant for each completed process. A six-position Williams cycle balances treatment order. Where fewer than six rounds run, ordering is partially balanced. Engine execution order alternates by repeat. No special counter path, production synchronization change or main update is introduced.
+The recorded run used the matching Rust 1.100.0 release compiler and U’s cached locked release dependencies to avoid rebuilding them under guest I/O pressure. build-cached.sh records the direct compiler/linker flags and rlib selection. It expects the baseline with observer and harness in $R33_BUILD_ROOT/base plus U’s copied release target in $R33_BUILD_ROOT/warmtarget. build.sh is the ordinary source rebuild. The observed Nazo per-key selection is intentionally randomized anew on each execution.
+
+To recompute the published route metrics and 64-byte line receipts from the 44 process outputs:
+```sh
+mkdir -p /tmp/r33-routes-raw /tmp/r33-routes-summary
+tar -xJf raw.tar.xz -C /tmp/r33-routes-raw
+python3 summarize.py /tmp/r33-routes-raw /tmp/r33-routes-summary
+python3 footprint.py /tmp/r33-routes-raw /tmp/r33-routes-summary/footprint.csv
+```

@@ -1,0 +1,13 @@
+{"file": "raw/audit-0.jsonl", "argv": ["/dev/shm/n33-panel/direct/r33-split", "2,3,4,5", "32768", "412", "audit"]}
+{"file": "raw/plain-0.jsonl", "argv": ["/dev/shm/n33-panel/direct/r33-split", "2,3,4,5", "524288", "412", "plain"]}
+{"file": "raw/samples-0.jsonl", "argv": ["/dev/shm/n33-panel/direct/r33-split", "2,3,4,5", "524288", "412", "samples"]}
+{"file": "raw/samples-1.jsonl", "argv": ["/dev/shm/n33-panel/direct/r33-split", "2,3,4,5", "524288", "413", "samples"]}
+{"file": "raw/plain-1.jsonl", "argv": ["/dev/shm/n33-panel/direct/r33-split", "2,3,4,5", "524288", "413", "plain"]}
+{"file": "raw/plain-2.jsonl", "argv": ["/dev/shm/n33-panel/direct/r33-split", "2,3,4,5", "524288", "414", "plain"]}
+{"file": "raw/samples-2.jsonl", "argv": ["/dev/shm/n33-panel/direct/r33-split", "2,3,4,5", "524288", "414", "samples"]}
+{"file": "raw/samples-3.jsonl", "argv": ["/dev/shm/n33-panel/direct/r33-split", "2,3,4,5", "524288", "415", "samples"]}
+{"file": "raw/plain-3.jsonl", "argv": ["/dev/shm/n33-panel/direct/r33-split", "2,3,4,5", "524288", "415", "plain"]}
+{"file": "raw/plain-4.jsonl", "argv": ["/dev/shm/n33-panel/direct/r33-split", "2,3,4,5", "524288", "416", "plain"]}
+{"file": "raw/samples-4.jsonl", "argv": ["/dev/shm/n33-panel/direct/r33-split", "2,3,4,5", "524288", "416", "samples"]}
+{"file": "raw/samples-5.jsonl", "argv": ["/dev/shm/n33-panel/direct/r33-split", "2,3,4,5", "524288", "417", "samples"]}
+{"file": "raw/plain-5.jsonl", "argv": ["/dev/shm/n33-panel/direct/r33-split", "2,3,4,5", "524288", "417", "plain"]}

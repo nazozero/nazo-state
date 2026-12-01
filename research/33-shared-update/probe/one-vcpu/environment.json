@@ -1,0 +1,83 @@
+{
+  "kernel": {
+    "system": "Linux",
+    "node": "e6f5f30ec7fd",
+    "release": "6.18.64",
+    "version": "#1 SMP Fri Nov 20 00:21:14 UTC 2026",
+    "machine": "x86_64",
+    "processor": ""
+  },
+  "cpus": "2,2,2,2",
+  "cpuinfo": "processor\t: 0\nvendor_id\t: AuthenticAMD\ncpu family\t: 25\nmodel\t\t: 17\nmodel name\t: AMD EPYC 9V74 80-Core Processor\nstepping\t: 1\nmicrocode\t: 0x1000065\ncpu MHz\t\t: 2596.138\ncache size\t: 1024 KB\nphysical id\t: 0\nsiblings\t: 9\ncore id\t\t: 0\ncpu cores\t: 9\napicid\t\t: 0\ninitial apicid\t: 0\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid extd_apicid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext cpuid_fault vmmcall fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx512_bf16 clzero xsaveerptr arat npt nrip_save tsc_scale vmcb_clean flushbyasid pausefilter pfthreshold v_vmsave_vmload avx512vbmi umip avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid fsrm arch_capabilities\nbugs\t\t: sysret_ss_attrs null_seg spectre_v1 spectre_v2 spec_store_bypass srso spectre_v2_user tsa\nbogomips\t: 5192.27\nTLB size\t: 3584 4K pages\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 46 bits physical, 48 bits virtual\npower management:",
+  "runs": [
+    {
+      "argv": [
+        "/dev/shm/r33-diagnostic/target/release/examples/r33",
+        "0",
+        "262144",
+        "2,2,2,2",
+        "<raw_directory>"
+      ],
+      "before": {
+        "stat": "cpu  1573024 708 1104815 35808137 522973 0 139484 168400 0 0\ncpu0 271395 708 145069 3835915 76753 0 31165 24408 0 0\ncpu1 282085 0 154969 3798478 89254 0 26441 25965 0 0\ncpu2 268503 0 145681 3845244 68587 0 18877 23510 0 0\ncpu3 255897 0 141974 3842866 73291 0 24457 26099 0 0\ncpu4 103202 0 108062 4079284 57160 0 10733 13602 0 0\ncpu5 103134 0 104315 4092621 49122 0 8334 13066 0 0\ncpu6 97857 0 102605 4099176 43930 0 7557 13141 0 0\ncpu7 94909 0 102551 4089918 34024 0 5028 16752 0 0\ncpu8 96038 0 99586 4124630 30848 0 6888 11854 0 0",
+        "loadavg": "24.76 32.33 21.56 13/460 19",
+        "uptime": "43659.52 358081.37",
+        "self/cgroup": "0::/",
+        "sys/kernel/perf_event_paranoid": "2"
+      },
+      "after": {
+        "stat": "cpu  1573332 708 1104910 35808206 523025 0 139491 168422 0 0\ncpu0 271413 708 145080 3835942 76756 0 31165 24410 0 0\ncpu1 282126 0 154976 3798482 89258 0 26441 25971 0 0\ncpu2 268552 0 145688 3845244 68588 0 18877 23515 0 0\ncpu3 255923 0 141987 3842877 73299 0 24458 26101 0 0\ncpu4 103240 0 108072 4079289 57169 0 10734 13602 0 0\ncpu5 103166 0 104330 4092624 49132 0 8334 13067 0 0\ncpu6 97877 0 102619 4099190 43939 0 7559 13144 0 0\ncpu7 94963 0 102555 4089918 34025 0 5028 16753 0 0\ncpu8 96068 0 99600 4124636 30857 0 6890 11855 0 0",
+        "loadavg": "24.76 32.33 21.56 9/451 68",
+        "uptime": "43660.13 358082.06",
+        "self/cgroup": "0::/",
+        "sys/kernel/perf_event_paranoid": "2"
+      }
+    },
+    {
+      "argv": [
+        "/dev/shm/r33-diagnostic/target/release/examples/r33",
+        "1",
+        "262144",
+        "2,2,2,2",
+        "<raw_directory>"
+      ],
+      "before": {
+        "stat": "cpu  1573359 708 1104916 35808212 523026 0 139491 168423 0 0\ncpu0 271418 708 145080 3835942 76756 0 31165 24410 0 0\ncpu1 282126 0 154978 3798484 89258 0 26441 25971 0 0\ncpu2 268555 0 145689 3845244 68588 0 18877 23515 0 0\ncpu3 255927 0 141987 3842877 73299 0 24458 26101 0 0\ncpu4 103241 0 108072 4079292 57169 0 10734 13602 0 0\ncpu5 103170 0 104330 4092624 49132 0 8334 13067 0 0\ncpu6 97881 0 102619 4099190 43939 0 7559 13145 0 0\ncpu7 94965 0 102556 4089918 34025 0 5029 16753 0 0\ncpu8 96071 0 99601 4124636 30857 0 6890 11855 0 0",
+        "loadavg": "24.76 32.33 21.56 7/451 68",
+        "uptime": "43660.18 358082.12",
+        "self/cgroup": "0::/",
+        "sys/kernel/perf_event_paranoid": "2"
+      },
+      "after": {
+        "stat": "cpu  1573589 708 1104949 35808378 523029 0 139493 168431 0 0\ncpu0 271422 708 145085 3835981 76756 0 31166 24410 0 0\ncpu1 282170 0 154980 3798484 89259 0 26441 25972 0 0\ncpu2 268601 0 145689 3845244 68588 0 18878 23517 0 0\ncpu3 255962 0 141992 3842887 73299 0 24458 26101 0 0\ncpu4 103261 0 108077 4079314 57170 0 10734 13603 0 0\ncpu5 103216 0 104332 4092624 49132 0 8334 13068 0 0\ncpu6 97903 0 102621 4099214 43939 0 7559 13146 0 0\ncpu7 94970 0 102562 4089955 34025 0 5029 16754 0 0\ncpu8 96079 0 99606 4124671 30857 0 6890 11856 0 0",
+        "loadavg": "23.58 31.96 21.50 6/440 117",
+        "uptime": "43660.67 358083.78",
+        "self/cgroup": "0::/",
+        "sys/kernel/perf_event_paranoid": "2"
+      }
+    },
+    {
+      "argv": [
+        "/dev/shm/r33-diagnostic/target/release/examples/r33",
+        "2",
+        "262144",
+        "2,2,2,2",
+        "<raw_directory>"
+      ],
+      "before": {
+        "stat": "cpu  1573617 708 1104951 35808403 523029 0 139493 168432 0 0\ncpu0 271427 708 145086 3835981 76756 0 31166 24410 0 0\ncpu1 282176 0 154980 3798484 89259 0 26441 25972 0 0\ncpu2 268607 0 145689 3845244 68588 0 18878 23517 0 0\ncpu3 255962 0 141992 3842893 73299 0 24458 26101 0 0\ncpu4 103261 0 108077 4079320 57170 0 10734 13603 0 0\ncpu5 103222 0 104332 4092624 49132 0 8334 13068 0 0\ncpu6 97908 0 102621 4099214 43939 0 7559 13146 0 0\ncpu7 94970 0 102562 4089962 34025 0 5029 16754 0 0\ncpu8 96079 0 99606 4124677 30857 0 6890 11856 0 0",
+        "loadavg": "23.58 31.96 21.50 6/440 117",
+        "uptime": "43660.73 358084.03",
+        "self/cgroup": "0::/",
+        "sys/kernel/perf_event_paranoid": "2"
+      },
+      "after": {
+        "stat": "cpu  1573853 708 1104982 35808565 523030 0 139493 168441 0 0\ncpu0 271439 708 145090 3836013 76756 0 31166 24410 0 0\ncpu1 282221 0 154984 3798484 89259 0 26441 25973 0 0\ncpu2 268656 0 145690 3845244 68588 0 18878 23518 0 0\ncpu3 255971 0 141997 3842927 73299 0 24458 26102 0 0\ncpu4 103268 0 108078 4079359 57170 0 10734 13603 0 0\ncpu5 103263 0 104338 4092625 49132 0 8334 13070 0 0\ncpu6 97954 0 102622 4099214 43939 0 7559 13149 0 0\ncpu7 94997 0 102568 4089976 34025 0 5029 16756 0 0\ncpu8 96080 0 99612 4124718 30857 0 6890 11856 0 0",
+        "loadavg": "23.58 31.96 21.50 10/445 166",
+        "uptime": "43661.22 358085.65",
+        "self/cgroup": "0::/",
+        "sys/kernel/perf_event_paranoid": "2"
+      }
+    }
+  ]
+}

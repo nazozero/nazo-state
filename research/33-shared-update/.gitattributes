@@ -1,0 +1,3 @@
+# Preserve the recorder's bytes so archival hashes survive every Git checkout.
+*.csv -text whitespace=cr-at-eol
+*.xz -text

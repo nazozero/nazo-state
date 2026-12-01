@@ -180,7 +180,7 @@ fn quantiles(mut v: Vec<u64>) -> Value {
         return Value::Null;
     }
     v.sort_unstable();
-    let q = |p| v[(v.len() * p).div_ceil(1000) - 1];
+    let q = |p: usize| v[(v.len() * p).div_ceil(1000) - 1];
     json!({"n":v.len(),"p95_ns":q(950_usize),"p99_ns":q(990),"p999_ns":q(999)})
 }
 fn run<const SAMPLE: bool, const AUDIT: bool, const OPEN: bool>(
