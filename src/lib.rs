@@ -27,3 +27,12 @@ mod durable;
 mod journal;
 #[cfg(feature = "persistence")]
 pub use durable::{DurablePreparedRead, DurableStore};
+
+#[cfg(feature = "persistence")]
+mod async_commit;
+#[cfg(feature = "persistence")]
+mod async_store;
+#[cfg(feature = "persistence")]
+pub use async_commit::{AsyncOptions, AsyncStatus, AsyncSyncPolicy};
+#[cfg(feature = "persistence")]
+pub use async_store::{Accepted, AsyncPreparedRead, AsyncStore, Receipt};

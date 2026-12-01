@@ -1,0 +1,93 @@
+{
+  "base": "925a0e7b12674ee8a19c16886a885c6c44a4b1a5",
+  "lock": "/tmp/nazo-state-round5-timing.lock",
+  "target_dir": "/workspace/scratch/aa65c106dd42/target-explicit-correctness",
+  "test_directory": "/workspace/scratch/aa65c106dd42/explicit-test-data",
+  "source_before": {
+    "src/async_commit.rs": "1793566218d9c5678125c51f2f3e357ed80b6bbf27dba67f503b270b8daf7f04",
+    "src/async_store.rs": "a3493c93524f44d10f5830ae9c285891d02a65d196daed43da00e8fd91ba1460",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "b201f5b660a54430ee4032ea0d4c97fa6b90ce7fc757de0d9dd7c9123a7649db",
+    "src/journal.rs": "5632e84c1604b11daeb19038ad0c8a45d716baaedf8c190b1faf9352f99b6f23",
+    "src/lib.rs": "6ac145f28971d4d02cc05fefb1e6f38eaf6a75bbf7e146367c6bcb8c9156c050",
+    "src/store.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+  },
+  "commands": [
+    {
+      "label": "release",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--release",
+        "--all-features"
+      ],
+      "start_ns": 1796095953474665172,
+      "end_ns": 1796096035590247023,
+      "returncode": 0,
+      "log_sha256": "88f7f304fa2e523544293b8f9336f1282144e1cc2a62522e69bf939603aee5cc"
+    },
+    {
+      "label": "memory",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--no-default-features"
+      ],
+      "start_ns": 1796096035590946971,
+      "end_ns": 1796096041246613271,
+      "returncode": 0,
+      "log_sha256": "22f37eb97895019483313a554d138305f976e8f51113bad93ab1b75020f8b38d"
+    },
+    {
+      "label": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--offline",
+        "--all-features",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "start_ns": 1796096041247097137,
+      "end_ns": 1796096044632686601,
+      "returncode": 0,
+      "log_sha256": "1bf236c565362d27b1e607ddfd7ae273738c270a575d404e7e10b7cdece4e049"
+    },
+    {
+      "label": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "start_ns": 1796096044633143332,
+      "end_ns": 1796096044798999110,
+      "returncode": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "source_after": {
+    "src/async_commit.rs": "1793566218d9c5678125c51f2f3e357ed80b6bbf27dba67f503b270b8daf7f04",
+    "src/async_store.rs": "a3493c93524f44d10f5830ae9c285891d02a65d196daed43da00e8fd91ba1460",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "b201f5b660a54430ee4032ea0d4c97fa6b90ce7fc757de0d9dd7c9123a7649db",
+    "src/journal.rs": "5632e84c1604b11daeb19038ad0c8a45d716baaedf8c190b1faf9352f99b6f23",
+    "src/lib.rs": "6ac145f28971d4d02cc05fefb1e6f38eaf6a75bbf7e146367c6bcb8c9156c050",
+    "src/store.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+  },
+  "debug_log_sha256": "c0ee63d3fda2a5d4533176469d6083eda1f37a494044d694516aa46d5dbd1872",
+  "debug_command": [
+    "cargo",
+    "test",
+    "--offline",
+    "--all-features"
+  ],
+  "debug_returncode": 0,
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n"
+}

@@ -1,0 +1,502 @@
+[
+  {
+    "confirmation": "async",
+    "threads": 4,
+    "bytes": 64,
+    "pass": "latency",
+    "n": 3,
+    "cpu_qualified_n": 3,
+    "throughput_ratio": {
+      "n": 3,
+      "median": 1.3389878896650356,
+      "min": 1.1900737813396807,
+      "max": 1.5126244299959448
+    },
+    "drain_throughput_ratio": {
+      "n": 3,
+      "median": 1.2963510008238894,
+      "min": 1.1541031771081,
+      "max": 1.4569707093396969
+    },
+    "cpu_ns_ratio": {
+      "n": 3,
+      "median": 0.7152252177025512,
+      "min": 0.6098612599209259,
+      "max": 0.742956530423051
+    },
+    "drain_cpu_ns_ratio": {
+      "n": 3,
+      "median": 0.7164594026624347,
+      "min": 0.6114397526815034,
+      "max": 0.7446468549125922
+    },
+    "p95_ns_ratio": {
+      "n": 3,
+      "median": 2.3256735340729002,
+      "min": 1.1833130328867234,
+      "max": 3.978513356562137
+    },
+    "p99_ns_ratio": {
+      "n": 3,
+      "median": 1.9106352087114338,
+      "min": 1.373690429302875,
+      "max": 9.608261461643213
+    },
+    "p999_ns_ratio": {
+      "n": 3,
+      "median": 1.7782692792868555,
+      "min": 1.686100493774504,
+      "max": 2.416329081691706
+    }
+  },
+  {
+    "confirmation": "async",
+    "threads": 4,
+    "bytes": 64,
+    "pass": "throughput",
+    "n": 3,
+    "cpu_qualified_n": 3,
+    "throughput_ratio": {
+      "n": 3,
+      "median": 1.5162697427808072,
+      "min": 1.4747782270447771,
+      "max": 1.893522705812786
+    },
+    "drain_throughput_ratio": {
+      "n": 3,
+      "median": 1.4674342298972831,
+      "min": 1.4287233364072816,
+      "max": 1.811163924623933
+    },
+    "cpu_ns_ratio": {
+      "n": 3,
+      "median": 0.6060117604629678,
+      "min": 0.5389321781676057,
+      "max": 0.7104211622897022
+    },
+    "drain_cpu_ns_ratio": {
+      "n": 3,
+      "median": 0.6074619276456564,
+      "min": 0.5404053402448995,
+      "max": 0.7119449060359521
+    },
+    "p95_ns_ratio": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    },
+    "p99_ns_ratio": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    },
+    "p999_ns_ratio": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    }
+  },
+  {
+    "confirmation": "write",
+    "threads": 1,
+    "bytes": 64,
+    "pass": "latency",
+    "n": 3,
+    "cpu_qualified_n": 3,
+    "throughput_ratio": {
+      "n": 3,
+      "median": 23.929365229059936,
+      "min": 22.215593983526293,
+      "max": 27.550541877704163
+    },
+    "drain_throughput_ratio": {
+      "n": 3,
+      "median": 23.839773050257463,
+      "min": 22.152157881884115,
+      "max": 27.453230360922444
+    },
+    "cpu_ns_ratio": {
+      "n": 3,
+      "median": 0.26748155696461107,
+      "min": 0.250470313436447,
+      "max": 0.3191106004102266
+    },
+    "drain_cpu_ns_ratio": {
+      "n": 3,
+      "median": 0.26773121597914074,
+      "min": 0.2507472626553907,
+      "max": 0.31925936306735714
+    },
+    "p95_ns_ratio": {
+      "n": 3,
+      "median": 0.04183961610287097,
+      "min": 0.03131855077913768,
+      "max": 0.046676314583412044
+    },
+    "p99_ns_ratio": {
+      "n": 3,
+      "median": 0.0528384953601793,
+      "min": 0.0393489057208856,
+      "max": 0.06608030689491749
+    },
+    "p999_ns_ratio": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    }
+  },
+  {
+    "confirmation": "write",
+    "threads": 1,
+    "bytes": 64,
+    "pass": "throughput",
+    "n": 3,
+    "cpu_qualified_n": 3,
+    "throughput_ratio": {
+      "n": 3,
+      "median": 24.47924264759925,
+      "min": 21.286446584461444,
+      "max": 25.88983039219735
+    },
+    "drain_throughput_ratio": {
+      "n": 3,
+      "median": 24.39247325803174,
+      "min": 21.22505339528949,
+      "max": 25.828743652057042
+    },
+    "cpu_ns_ratio": {
+      "n": 3,
+      "median": 0.27495220946797916,
+      "min": 0.27130770800356513,
+      "max": 0.3296496738087971
+    },
+    "drain_cpu_ns_ratio": {
+      "n": 3,
+      "median": 0.2752624216879331,
+      "min": 0.2714061564559986,
+      "max": 0.32979158139270565
+    },
+    "p95_ns_ratio": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    },
+    "p99_ns_ratio": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    },
+    "p999_ns_ratio": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    }
+  },
+  {
+    "confirmation": "write",
+    "threads": 1,
+    "bytes": 4096,
+    "pass": "latency",
+    "n": 3,
+    "cpu_qualified_n": 3,
+    "throughput_ratio": {
+      "n": 3,
+      "median": 14.59663412699963,
+      "min": 14.239809208550701,
+      "max": 15.872069615895837
+    },
+    "drain_throughput_ratio": {
+      "n": 3,
+      "median": 14.063446011441174,
+      "min": 13.66761418985189,
+      "max": 15.285967796780751
+    },
+    "cpu_ns_ratio": {
+      "n": 3,
+      "median": 0.35872755502479164,
+      "min": 0.29258397712192247,
+      "max": 0.3600801896299896
+    },
+    "drain_cpu_ns_ratio": {
+      "n": 3,
+      "median": 0.3622401122744138,
+      "min": 0.29567858598811614,
+      "max": 0.3632826212095211
+    },
+    "p95_ns_ratio": {
+      "n": 3,
+      "median": 0.07725225191619903,
+      "min": 0.07267604650089612,
+      "max": 0.07755120681387437
+    },
+    "p99_ns_ratio": {
+      "n": 3,
+      "median": 0.08921624453673276,
+      "min": 0.0639730223755921,
+      "max": 0.1023570454400345
+    },
+    "p999_ns_ratio": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    }
+  },
+  {
+    "confirmation": "write",
+    "threads": 1,
+    "bytes": 4096,
+    "pass": "throughput",
+    "n": 3,
+    "cpu_qualified_n": 3,
+    "throughput_ratio": {
+      "n": 3,
+      "median": 13.929429515091021,
+      "min": 9.925490672998448,
+      "max": 18.364841362035477
+    },
+    "drain_throughput_ratio": {
+      "n": 3,
+      "median": 13.370937243700237,
+      "min": 9.658376942653392,
+      "max": 17.5018490263016
+    },
+    "cpu_ns_ratio": {
+      "n": 3,
+      "median": 0.38583102268504815,
+      "min": 0.27907661800796857,
+      "max": 0.5038229169919267
+    },
+    "drain_cpu_ns_ratio": {
+      "n": 3,
+      "median": 0.3899421120662908,
+      "min": 0.2824106107032542,
+      "max": 0.5069721301643336
+    },
+    "p95_ns_ratio": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    },
+    "p99_ns_ratio": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    },
+    "p999_ns_ratio": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    }
+  },
+  {
+    "confirmation": "write",
+    "threads": 4,
+    "bytes": 64,
+    "pass": "latency",
+    "n": 3,
+    "cpu_qualified_n": 3,
+    "throughput_ratio": {
+      "n": 3,
+      "median": 17.897226793730436,
+      "min": 17.422512711637843,
+      "max": 18.815577285836653
+    },
+    "drain_throughput_ratio": {
+      "n": 3,
+      "median": 17.76074754840537,
+      "min": 17.308766350756912,
+      "max": 18.678581955519732
+    },
+    "cpu_ns_ratio": {
+      "n": 3,
+      "median": 0.36252043762371594,
+      "min": 0.32443929882299294,
+      "max": 0.37793371027683115
+    },
+    "drain_cpu_ns_ratio": {
+      "n": 3,
+      "median": 0.3630150566574129,
+      "min": 0.32469813455609536,
+      "max": 0.3783868835545173
+    },
+    "p95_ns_ratio": {
+      "n": 3,
+      "median": 0.06743938212888381,
+      "min": 0.06610961197955485,
+      "max": 0.07008784425819112
+    },
+    "p99_ns_ratio": {
+      "n": 3,
+      "median": 0.07462607226911651,
+      "min": 0.06766031456404895,
+      "max": 0.08499356246753233
+    },
+    "p999_ns_ratio": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    }
+  },
+  {
+    "confirmation": "write",
+    "threads": 4,
+    "bytes": 64,
+    "pass": "throughput",
+    "n": 3,
+    "cpu_qualified_n": 3,
+    "throughput_ratio": {
+      "n": 3,
+      "median": 18.029680398779206,
+      "min": 17.25042752839285,
+      "max": 18.605849474193274
+    },
+    "drain_throughput_ratio": {
+      "n": 3,
+      "median": 17.885105628659417,
+      "min": 17.1127424287775,
+      "max": 18.48491569917784
+    },
+    "cpu_ns_ratio": {
+      "n": 3,
+      "median": 0.3621772667762434,
+      "min": 0.3279350349360717,
+      "max": 0.39489431851542806
+    },
+    "drain_cpu_ns_ratio": {
+      "n": 3,
+      "median": 0.3625744437776609,
+      "min": 0.32847898971843165,
+      "max": 0.3951120680443321
+    },
+    "p95_ns_ratio": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    },
+    "p99_ns_ratio": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    },
+    "p999_ns_ratio": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    }
+  },
+  {
+    "confirmation": "write",
+    "threads": 4,
+    "bytes": 4096,
+    "pass": "latency",
+    "n": 3,
+    "cpu_qualified_n": 3,
+    "throughput_ratio": {
+      "n": 3,
+      "median": 9.826482379097026,
+      "min": 9.262768176616524,
+      "max": 9.91418989494905
+    },
+    "drain_throughput_ratio": {
+      "n": 3,
+      "median": 9.02385570264733,
+      "min": 8.487257464631835,
+      "max": 9.198661829847968
+    },
+    "cpu_ns_ratio": {
+      "n": 3,
+      "median": 0.5885599316343486,
+      "min": 0.5272476936821417,
+      "max": 0.6100288305994656
+    },
+    "drain_cpu_ns_ratio": {
+      "n": 3,
+      "median": 0.59344919404203,
+      "min": 0.531299657455926,
+      "max": 0.6156648239358455
+    },
+    "p95_ns_ratio": {
+      "n": 3,
+      "median": 0.12558482258808237,
+      "min": 0.12037459752333844,
+      "max": 0.12980979095864142
+    },
+    "p99_ns_ratio": {
+      "n": 3,
+      "median": 0.10891186090437412,
+      "min": 0.09523364765068902,
+      "max": 0.12499937123414162
+    },
+    "p999_ns_ratio": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    }
+  },
+  {
+    "confirmation": "write",
+    "threads": 4,
+    "bytes": 4096,
+    "pass": "throughput",
+    "n": 3,
+    "cpu_qualified_n": 3,
+    "throughput_ratio": {
+      "n": 3,
+      "median": 8.065571560072865,
+      "min": 8.06355184273885,
+      "max": 8.560334410847673
+    },
+    "drain_throughput_ratio": {
+      "n": 3,
+      "median": 7.5086515647962875,
+      "min": 7.430970393453324,
+      "max": 7.966842643247724
+    },
+    "cpu_ns_ratio": {
+      "n": 3,
+      "median": 0.6422245957813263,
+      "min": 0.61729039206617,
+      "max": 0.6761421586293385
+    },
+    "drain_cpu_ns_ratio": {
+      "n": 3,
+      "median": 0.648571346796107,
+      "min": 0.6221987849236851,
+      "max": 0.681515944277622
+    },
+    "p95_ns_ratio": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    },
+    "p99_ns_ratio": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    },
+    "p999_ns_ratio": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    }
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "archive": "a2-evidence.tar.zst",
+  "bytes": 939996,
+  "sha256": "b0f21ac8f54f5826407fb8c779ac904a97a756353e862df5b8aa0104872c3121",
+  "files": 389,
+  "uncompressed_file_bytes": 14336701,
+  "all_file_sizes_modes_and_sha256_verified": true,
+  "method": "independent zstd decode and tar member stream; no trusting compressed-byte hash alone",
+  "compression_log": "/*stdin*\\            :  6.22%   (  14.4 MiB =>    918 KiB, /workspace/scratch/aa65c106dd42/nazo-state/research/optional-durability/artifacts/a2-evidence.tar.zst) \n"
+}

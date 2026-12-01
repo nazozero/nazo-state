@@ -1,0 +1,10 @@
+{
+  "archive": "rust-executables.tar.zst",
+  "bytes": 24167000,
+  "sha256": "0cfbcaf09c8fa78149749f1750545f17b112e7939f4a46ad3544764bbdac738d",
+  "files": 20,
+  "uncompressed_file_bytes": 194092710,
+  "all_file_sizes_modes_and_sha256_verified": true,
+  "method": "independent zstd decode and tar member stream; no trusting compressed-byte hash alone",
+  "compression_log": "/*stdin*\\            : 12.45%   (   185 MiB =>   23.0 MiB, /workspace/scratch/aa65c106dd42/nazo-state/research/optional-durability/artifacts/rust-executables.tar.zst) \n"
+}
