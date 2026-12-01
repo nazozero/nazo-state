@@ -33,11 +33,12 @@ for site,name in ((1,'XFS'),(2,'overlay')):
     d=group(p,lambda r:(r['kind'],r['size'],r['mode'],r['lanes']))
     print('四调用者、两窗口。stock 是公开引擎对照，raw 是只接受字节的同步机制。各臂 3 轮。')
     print(f'观测到节流的样本 {sum(r["throttled"]>0 for r in p)} 个。\\n'.replace('\\n','\n'))
-    table('层级','值 B','模式','通道','窗口 op/s','全程 op/s','CPU µs/op','RSS / PSS MiB','窗口 P99 ms','创建/回收/重开 ms','结束实际分配 MiB')
+    table('层级','值 B','模式','raw 通道','窗口 op/s','全程 op/s','CPU µs/op','RSS / PSS MiB','窗口 P99 ms','创建/回收/重开 ms','结束实际分配 MiB')
     for k,a in sorted(d.items()):
         assert len(a)==3
         fi=lambda name:m(r[name]/1e6 for r in a)
-        line(*k,f'{median(map(rate,a)):.0f}',f'{median(rate(r,wall) for r in a):.0f}',m(map(cpu,a)),
+        kind,n,mode,lanes=k
+        line(kind,n,mode,lanes if kind=="raw" else "·",f'{median(map(rate,a)):.0f}',f'{median(rate(r,wall) for r in a):.0f}',m(map(cpu,a)),
             ' / '.join(m(memory(r,v) for r in a) for v in ('rss_kib','pss_kib')),m(w['p99']/1e6 for r in a for w in keys(r)),
             '/'.join(map(fi,('open_ns','gc_ns','reopen_ns'))),m(r['end'][1]/2**20 for r in a))
     print('\n保持向量与帧不变，单一同步写 / 分离同步。\n')
