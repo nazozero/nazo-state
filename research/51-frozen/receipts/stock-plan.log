@@ -1,0 +1,7 @@
+{"plan": "/dev/shm/u51-stock-evidence/observer/plan.json", "jobs": 4, "measurement_seconds": 20, "status": "pending"}
+{"plan": "/dev/shm/u51-stock-evidence/core/plan.json", "jobs": 640, "measurement_seconds": 3200, "status": "pending"}
+{"plan": "/dev/shm/u51-stock-evidence/size/plan.json", "jobs": 120, "measurement_seconds": 600, "status": "pending"}
+{"plan": "/dev/shm/u51-stock-evidence/tuning/plan.json", "jobs": 80, "measurement_seconds": 400, "status": "pending"}
+{"plan": "/dev/shm/u51-stock-evidence/pipeline/plan.json", "jobs": 120, "measurement_seconds": 600, "status": "pending"}
+{"plan": "/dev/shm/u51-stock-evidence/open/plan.json", "jobs": 150, "measurement_seconds": 1500, "status": "pending"}
+{"plan": "/workspace/scratch/0bdb84996802/control/stock-durable/plan.json", "jobs": 160, "measurement_seconds": 7600, "status": "pending"}

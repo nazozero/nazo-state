@@ -1,0 +1,317 @@
+{
+  "schema": "acceptance-build-v1",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+  "argv": [
+    "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+    "build",
+    "--release",
+    "--locked",
+    "--manifest-path",
+    "/workspace/scratch/395ff70a44ac/nazo-state/acceptance/Cargo.toml",
+    "--target-dir",
+    "/dev/shm/u51-stock-target"
+  ],
+  "actual_rustc": {
+    "path": "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0"
+  },
+  "actual_cargo": {
+    "path": "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+    "sha256": "84d55d77232a921da96bcf2e1f78532ef5c5221803aae4448d9e220d48ebd808"
+  },
+  "cargo_configuration": "none; ancestor and CARGO_HOME paths checked",
+  "sources": {
+    "Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "Cargo.toml": "16af64e5a21df83fbae242834de29ea0abfbea5eaad0f6396d1cfd27b2404650",
+    "acceptance/Cargo.lock": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7",
+    "acceptance/Cargo.toml": "858f0a9a4844cee9916a9d781a7526029ff7f595f261b8cf994955df5a2f8888",
+    "acceptance/accept.py": "444fbb946eb6e61b6450779986bb1f77f3ff9272e24e4667a5bd5b15b1a0619c",
+    "acceptance/build_references.py": "2b7ddfe7fedac6445c1b1797d2a6c7a2d347f7848ba372af0db77c6fa5289f3b",
+    "acceptance/closed/config.rs": "5f1f959a864ff9bd1eb172a35b8c9f3338a5b5dc2885cc5073e339e00acfd63b",
+    "acceptance/closed/engines.rs": "90af4e94ca5ded159c2eac0c49e30e336e9f0fcc3eb93c279d9391950a610b29",
+    "acceptance/closed/kevy_reference.rs": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f",
+    "acceptance/closed/main.rs": "a96d33abdb636cfc98305c1f4ab75e1786ddf66c7a93af0e035275b74245a163",
+    "acceptance/closed/resources.rs": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae",
+    "acceptance/closed/resp.rs": "b2327535505a35f5969e6df00821b1d27d48f4543cb862042c6c1ede36732125",
+    "acceptance/crash/main.rs": "46977e35f074e98a56556f1ab8db3b62c4ae1b3077f0d1eff535d197f3fe343f",
+    "acceptance/crash.py": "12af98cdb334ccc7929eed5dd95ab5ba198267a998d57b9bd5b053602414afef",
+    "acceptance/criteria.json": "b9ea5753e379a60e2a4f6dda4a394ef6c25b1f68d4139cf9a0de58ddd827dc32",
+    "acceptance/observer/main.rs": "bd04bb71fd2a5bd9d3e23fee97c5a5d79bb72b69e05f066f7c1799eec3067dcf",
+    "acceptance/open/main.rs": "e703677a1577e38e8395d3fbbe24765ed98f0a1cd9a2ebebbd795dc75a60483c",
+    "acceptance/open/resp.rs": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8",
+    "acceptance/test_cleanup.py": "ce39a5a3060e59feb4cf8e364d36dc0c5a043e351291820ce426b120d7803128",
+    "acceptance/test_verify.py": "ebaf67b466ff264e8e3b69dae638f8f8f578e5c8c340464cf2f0457e702d127c",
+    "acceptance/verify.py": "20cfacd6179f76ae1fbd87bf55128bdfc3873308c81afa575799bf8897629dc4",
+    "acceptance/versions.json": "cc97574204f69383fc9478024b2e125b03246de0e7b76cb82a7af6c785e113bb",
+    "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+    "src/clock.rs": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "49c8ef13545df81298c53d27360fcccec56f2acaff3bf947eb423f432fda95e6",
+    "src/journal.rs": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9",
+    "src/lib.rs": "4b5ff6e192ed0d32b5fb4f91e7af671f750a84345042bfc71ca1f87574fcf5f8",
+    "src/store.rs": "4842b2ad071132ff92dd116d78d83efd90da1fe8d0dbab44764c1155aae76d5a"
+  },
+  "registry": {
+    "autocfg-1.5.1": {
+      "crate_sha256": "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53",
+      "source_files": 23,
+      "source_map_sha256": "4938ab821f47cb988f1bd28e67eb6fb8c735cb8b132255dd618eaac73aec6fcb"
+    },
+    "bitflags-2.13.2": {
+      "crate_sha256": "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06",
+      "source_files": 64,
+      "source_map_sha256": "277f557b171703127e148654a19999c1f53cd53b4ed236849c95e97c24ff618f"
+    },
+    "byteorder-1.5.0": {
+      "crate_sha256": "1fd0f2584146f6f2ef48085050886acf353beff7305ebd1ae69500e27c67f64b",
+      "source_files": 14,
+      "source_map_sha256": "b7c18a52dd3706921a0cbf8066bc56c334a1c2a52ab5bb552cc44341e30e175e"
+    },
+    "cfg-if-1.0.5": {
+      "crate_sha256": "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600",
+      "source_files": 14,
+      "source_map_sha256": "47d8b1410c68992107fcd6f530df78102e88a5d7d8735388db6c2fc726a36eb9"
+    },
+    "cobs-0.3.0": {
+      "crate_sha256": "0fa961b519f0b462e3a3b4a34b64d119eeaca1d59af726fe450bbba07a9fc0a1",
+      "source_files": 14,
+      "source_map_sha256": "7dafae25a987424ff1f11582467cf7f3fcb9e5096bae7a647fc1ba196cfad795"
+    },
+    "crc32fast-1.5.6": {
+      "crate_sha256": "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945",
+      "source_files": 21,
+      "source_map_sha256": "f6d18a6aaa09657e626b52e46419aab964649db0bda31569c0de6189c787d7ce"
+    },
+    "embedded-io-0.4.0": {
+      "crate_sha256": "ef1a6892d9eef45c8fa6b9e0086428a2cca8491aca8f787c534a3d6d0bcb3ced",
+      "source_files": 19,
+      "source_map_sha256": "c1f0b2611aceb6e6389fabb80789e0ccd944d7cbb31bd5315b6e546465d5d3e5"
+    },
+    "embedded-io-0.6.1": {
+      "crate_sha256": "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d",
+      "source_files": 13,
+      "source_map_sha256": "0feb244729c01aa7f365b3366fa1bb55d5e1683b1ec520f2d00f40fbcfb51967"
+    },
+    "hashbrown-0.17.2": {
+      "crate_sha256": "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc",
+      "source_files": 52,
+      "source_map_sha256": "765da1047b53d9df17a14312541a3c30252a1f4e6afca4c08d685ac6693bdb52"
+    },
+    "hdrhistogram-7.6.0": {
+      "crate_sha256": "f49d1053f4708f0af3cf9fc5bffc7e68a914a3c45becb231c80068c9c3f78bea",
+      "source_files": 61,
+      "source_map_sha256": "b25246aeadca7f173f95f85aea5661efba86354f4d0bf3de32dda8937127e3ab"
+    },
+    "itoa-1.0.19": {
+      "crate_sha256": "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4",
+      "source_files": 14,
+      "source_map_sha256": "54ad2827596165cc178efddd420b6d2e45cb7eec4e3c6fd845a589e0c36b7dc5"
+    },
+    "kevy-bytes-7.0.0": {
+      "crate_sha256": "ad087a29667bf7ff6cbc83799ebb72e9179a9f59a660a9b9219bdc54f746771a",
+      "source_files": 16,
+      "source_map_sha256": "a0aabe45953d7b7b660cc5bc798239bacfdd51e8a62431815ecacf518e42bf73"
+    },
+    "kevy-compress-7.0.0": {
+      "crate_sha256": "d7a49770e08a866ec556c3223c3746c88566c9cf688c46337a3ae7f377ef6362",
+      "source_files": 15,
+      "source_map_sha256": "8465217070d0dd84b97fad7acb0396b7e08b89dca9b3c1a0660a685eddb08114"
+    },
+    "kevy-embedded-7.0.0": {
+      "crate_sha256": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4",
+      "source_files": 182,
+      "source_map_sha256": "8c601a9efaf79b15e8c24b8a5b841fe495f91409433378d76bffe989cbe136c1"
+    },
+    "kevy-hash-7.0.0": {
+      "crate_sha256": "2b5b7e95bc81e12bbff9582e9803f1e22d9587c62576232f1b697f401955a64a",
+      "source_files": 13,
+      "source_map_sha256": "c5a2746c313622bf0fa74fba2e116d88077d34c90dfaa741a441655220e05e28"
+    },
+    "kevy-madvise-7.0.0": {
+      "crate_sha256": "899b3adffe8bac8caa16e9711844860db8697acc443a4fc4219970989a5a1bf8",
+      "source_files": 11,
+      "source_map_sha256": "2a35fdb8e1556075e106d011f6d3f88bbd755c802f18be93f8b0c72e8a8d2d81"
+    },
+    "kevy-map-7.0.0": {
+      "crate_sha256": "71fad586f55231236e197fe00174c55f867b3ab7c3fa3469e11f0c252d011d78",
+      "source_files": 26,
+      "source_map_sha256": "1cd583d1b21a1390ccffdd3b68b783d9e0422b7f90c48393d40136a023d70f28"
+    },
+    "kevy-persist-7.0.0": {
+      "crate_sha256": "91354c6a44bb324f965544e13781d2f908d599295e88497555053ee0d988ecf2",
+      "source_files": 63,
+      "source_map_sha256": "b0d4a36771fd123a5473fdb8646d99ee276fa7577f4e3f2e19e41d42b9304f29"
+    },
+    "kevy-ranktree-7.0.0": {
+      "crate_sha256": "72ce16b2a4f1d3820d853f8ced0be92a9c2534733b024869f094e0354b6899ab",
+      "source_files": 16,
+      "source_map_sha256": "1220bca65e8079662e836fb6b40d802ceb5d25b0cb080e56c4a99992d71fc112"
+    },
+    "kevy-replicate-7.0.0": {
+      "crate_sha256": "0e26c344d803fc779fa3ce57bb74070724f28f989500bf5f318ad17b8006197a",
+      "source_files": 27,
+      "source_map_sha256": "27a48a56567721135360ce674f581bc8525a88bfcf63072b37a5d131683df23c"
+    },
+    "kevy-resp-7.0.0": {
+      "crate_sha256": "adf184cf7bc9812853875d8002261973140eda4e71e19bd113747220502c0734",
+      "source_files": 33,
+      "source_map_sha256": "2d8606e6442f7402e06db482ec0fa039bda36c6dce2c161b5ae085eeea2649df"
+    },
+    "kevy-seg-7.0.0": {
+      "crate_sha256": "9ff1257dfa459b3b1837d74120c35cd238e134d9ebdcd2b2e5cf61e8e6fc0921",
+      "source_files": 12,
+      "source_map_sha256": "583156c74b2f1ec3fa73bfa9d6d346573e90706ff3a54f06e528f9b994a048d1"
+    },
+    "kevy-store-7.0.0": {
+      "crate_sha256": "f0b70990a204819675478dcd60d9018da883bff4ca337d9379ceb5c7094e409a",
+      "source_files": 107,
+      "source_map_sha256": "afeacc9615747b080650831121174fd67f66dfffa0c2aa7851e95043fef51429"
+    },
+    "kevy-sys-7.0.0": {
+      "crate_sha256": "018868c8bc30eee3cd082fdb01bf2f087022b37cc3a7d26291ae069431bc9afb",
+      "source_files": 26,
+      "source_map_sha256": "34e4a9ef01e6d9f98fe364ce4d2d25d22e7c4326bfe4d6fddc54df44e35dbe34"
+    },
+    "kevy-verbs-7.0.0": {
+      "crate_sha256": "79e4ec9ef43175b46d31265eac7f175272e0742d09a4d129caf8e08b43b59053",
+      "source_files": 48,
+      "source_map_sha256": "d37d2d0a0a0c560f5724fecf86522172371ce3d05c1ec5a7a9740ca38d5fb73c"
+    },
+    "kevy-vlog-7.0.0": {
+      "crate_sha256": "45976835f6b419fbed8679d21add4cb96e89f47e810fd1febc0587d68a3fc05e",
+      "source_files": 12,
+      "source_map_sha256": "84ed5023c12582bd14eaefe98b40e8e9d31ccb69308c842b96d57c88dadd7919"
+    },
+    "libc-0.2.191": {
+      "crate_sha256": "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
+      "source_files": 452,
+      "source_map_sha256": "3e5890ac1c4f49b74e491ac043e921910c83825c5ba6341783c05cf989851532"
+    },
+    "lock_api-0.5.0": {
+      "crate_sha256": "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af",
+      "source_files": 14,
+      "source_map_sha256": "473d9e7bbf0aac04c1b39e9119d459540e8f14d8712c7a6645d1a67382197ee4"
+    },
+    "memchr-2.8.3": {
+      "crate_sha256": "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98",
+      "source_files": 59,
+      "source_map_sha256": "63c74d6b01c49b56723d51eb724bb892fa4fe2275d890eaf4b7de27fcf958be6"
+    },
+    "num-traits-0.2.19": {
+      "crate_sha256": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841",
+      "source_files": 29,
+      "source_map_sha256": "862a2ec3b8e9aadcbc703204bb470ebf4001a8223d9e5c16fbcd1e9b1974d5da"
+    },
+    "parking_lot-0.13.0": {
+      "crate_sha256": "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226",
+      "source_files": 31,
+      "source_map_sha256": "e897bb2cccdb42ff03e47557fff9be495796b197410756ca2187c426d52095d5"
+    },
+    "parking_lot_core-0.10.0": {
+      "crate_sha256": "9cfff060068cc18aa7815010fcaf80c68c7fb9e85fc7f5c0f9bf142c21d19826",
+      "source_files": 23,
+      "source_map_sha256": "9a42a9e2554ae5c918e898b5ffe4e436ca9507263d94b8994840ff1a681fb83e"
+    },
+    "postcard-1.2.0": {
+      "crate_sha256": "5431b3dcfdf6d1985c87d11f267a171c0dec0a8cd544c6727b747d36365f1fca",
+      "source_files": 27,
+      "source_map_sha256": "7c047d01bdcb43bc08d83454865744399383b2b2d51de5ad06ae9db47cda3668"
+    },
+    "proc-macro2-1.0.107": {
+      "crate_sha256": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
+      "source_files": 33,
+      "source_map_sha256": "d331ba91d673fa35f4ba4b932a30893a0eb27faa039cd67f2098560388ca3f8a"
+    },
+    "quote-1.0.47": {
+      "crate_sha256": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001",
+      "source_files": 35,
+      "source_map_sha256": "b9ccffd36857f964075e27ba0ff251ec77c4d57d279d8cda45f452c4c2bbc597"
+    },
+    "redox_syscall-0.9.5": {
+      "crate_sha256": "580c875845b41ecb1564ad1ae4703044cef774145e3d7a94dc2b3fa7c97868fd",
+      "source_files": 24,
+      "source_map_sha256": "b6687a8d7b89746cbb3f6802fb3e8a1e265a6c886b64e4c87166fdabc59d0141"
+    },
+    "scopeguard-1.2.0": {
+      "crate_sha256": "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49",
+      "source_files": 11,
+      "source_map_sha256": "d65e7115b329483e3163416eb32e112b67bab5a63a650ebafc4fd4cd0c62d27d"
+    },
+    "serde-1.0.229": {
+      "crate_sha256": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba",
+      "source_files": 33,
+      "source_map_sha256": "e140598641e3cb181c3a4ded4269f3997ccd0d55005600fa46d084232b934b97"
+    },
+    "serde_core-1.0.229": {
+      "crate_sha256": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48",
+      "source_files": 27,
+      "source_map_sha256": "14fdf37537a22775708f0a9a84a748b842ab628f3b1d031e36a63013ed59725c"
+    },
+    "serde_derive-1.0.229": {
+      "crate_sha256": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348",
+      "source_files": 36,
+      "source_map_sha256": "48d102d9a6d82d8fd0e2d56513371ae6356564f4b01c75185cd918abd0c3d2a9"
+    },
+    "serde_json-1.0.154": {
+      "crate_sha256": "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6",
+      "source_files": 90,
+      "source_map_sha256": "e507ef14c6ed9ad094ead60db59558deaf7763028b58798983cb7d20bc8b2846"
+    },
+    "smallvec-1.16.6": {
+      "crate_sha256": "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59",
+      "source_files": 12,
+      "source_map_sha256": "9a8975eb7836e7c7c7658d0adc32fae6a218faf81ef16c92571560b6a9c7d18d"
+    },
+    "syn-3.0.10": {
+      "crate_sha256": "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79",
+      "source_files": 104,
+      "source_map_sha256": "44b2fc78535855f5c54889af4936a072c8033947793a3105de496cecbae5b07c"
+    },
+    "thiserror-2.0.21": {
+      "crate_sha256": "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e",
+      "source_files": 105,
+      "source_map_sha256": "bf26d7be15488c1678dcea78e255b744d35850a65361d8a117826ca6f36d50ed"
+    },
+    "thiserror-impl-2.0.21": {
+      "crate_sha256": "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524",
+      "source_files": 17,
+      "source_map_sha256": "41bfa02be9c85a0284c0c43e4bc8d6e150f4de49d4cec6a9d4b4511eb63ea562"
+    },
+    "unicode-ident-1.0.27": {
+      "crate_sha256": "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563",
+      "source_files": 26,
+      "source_map_sha256": "9c0930bee925044827612532d4e50b0c436dad72ef9b708f06150e7be4bcffe8"
+    },
+    "windows-link-0.2.1": {
+      "crate_sha256": "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5",
+      "source_files": 8,
+      "source_map_sha256": "6e7a757dc834ecb8dff27b0c3c35690dbb399d68a3209aff3a2b7e1ec1304e00"
+    },
+    "zmij-1.0.23": {
+      "crate_sha256": "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b",
+      "source_files": 17,
+      "source_map_sha256": "0a36ce0620ee20d3bba8280157442c01504f712c788217572adbeeafc0d56e65"
+    }
+  },
+  "git_head": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+  "git_status": "",
+  "binaries": {
+    "acceptance-closed": {
+      "path": "/dev/shm/u51-stock-target/release/acceptance-closed",
+      "sha256": "4746b50c86cf01d37e0e0ec7d299686d8c3eae49cab5689f6175171921a4a377"
+    },
+    "acceptance-open": {
+      "path": "/dev/shm/u51-stock-target/release/acceptance-open",
+      "sha256": "170d3a474cfa470fa4a4c6f69edeb984a759445a295086991c49339ad5dff1e7"
+    },
+    "acceptance-observer": {
+      "path": "/dev/shm/u51-stock-target/release/acceptance-observer",
+      "sha256": "ae3c0fa6b93071c3db3a379f9f910011aca01798765bd3193691921e85af9c9a"
+    },
+    "acceptance-crash": {
+      "path": "/dev/shm/u51-stock-target/release/acceptance-crash",
+      "sha256": "70c390cf625f0d7e9467bb2f1d72986d35c7d3ed95a114a7a6d66c86e423df14"
+    }
+  }
+}

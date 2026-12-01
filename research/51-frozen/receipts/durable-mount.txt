@@ -1,0 +1,4 @@
+TARGET                   SOURCE   FSTYPE OPTIONS
+/workspace/library-files /dev/vdc ext4   rw,nosuid,nodev,relatime
+Filesystem       1B-blocks  Used   Available Use% Mounted on
+/dev/vdc       20957446144 28672 19866898432   1% /workspace/library-files
