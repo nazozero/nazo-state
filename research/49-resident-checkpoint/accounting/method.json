@@ -1,0 +1,11 @@
+{
+  "source": "452fce722bee35989c339fbfa8753c9589f42863:research/49-survivor-projection/production-control/count.c",
+  "source_sha256": "41992416b3b49934abca81f8e32c75ce38e12f7352f2e797099ae857af29e385",
+  "account_c_sha256": "522e7b6cf66184743ab4db39cdc15d1c43f877ac3d71fd95c9480296c693a4f4",
+  "elf_sha256": {
+    "baseline": "74926cc29d0af878eff9b4a095692837d76dbdbf530d39eb0ff15843b74e4cc2",
+    "candidate": "9d478e0f03f4bb2b7024010bedda8eb9afae568103cbdcb125cff69b02d05778"
+  },
+  "filesystem": "ext2/ext3",
+  "measurement": "One separate untimed process per arm/case. read/write successes count libc calls and returned bytes for state.wal and checkpoint.tmp. Directory fsync includes namespace ancestry at open. Coexisting sizes are sampled by stat on old+new WAL at replacement fsync; no media-write or filesystem upper bound. RSS/PSS are self smaps_rollup observations after this fsync, with getrusage(RUSAGE_SELF) HWM at that point. mallinfo2 arena in-use and mmap bytes are process-wide allocator diagnostics, including fragmentation. A memory value of -1 means inaccessible; a blank is no sample outside checkpoint. No concurrent load or timing inference."
+}

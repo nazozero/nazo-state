@@ -1,0 +1,134 @@
+{
+  "encoding": "frame slots are keep, null (delete), or 0/1 (absolute put)",
+  "scope": {
+    "shards": 2,
+    "keys_per_shard": 1,
+    "seeds": [
+      [
+        null,
+        null
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "atomic_frames": 15,
+    "max_frames": 3
+  },
+  "checks": {
+    "histories": 7232,
+    "anchored_recoveries": 208952,
+    "mixed_cuts": 138660,
+    "delete_then_put_histories": 3720,
+    "crash_between_captures": 54900
+  },
+  "counterexamples": {
+    "anchor_advanced_past_older_shard": {
+      "initial": [
+        0,
+        0
+      ],
+      "frames": [
+        [
+          1,
+          1
+        ]
+      ],
+      "cuts": [
+        0,
+        1
+      ],
+      "end": 1,
+      "incorrect_anchor": 1,
+      "recovered": [
+        0,
+        1
+      ],
+      "expected": [
+        1,
+        1
+      ]
+    },
+    "expose_before_replay": {
+      "observable_torn_image": [
+        0,
+        1
+      ],
+      "valid_atomic_states": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    "delete_reinsert_delete": {
+      "initial": [
+        0,
+        0
+      ],
+      "frames": [
+        [
+          null,
+          "keep"
+        ],
+        [
+          1,
+          "keep"
+        ],
+        [
+          null,
+          "keep"
+        ]
+      ],
+      "expected": [
+        null,
+        0
+      ],
+      "omit_last_delete": [
+        1,
+        0
+      ],
+      "swap_last_two_frames": [
+        1,
+        0
+      ]
+    },
+    "relative_increment_replayed_twice": {
+      "initial": [
+        0,
+        0
+      ],
+      "frames": [
+        "increment both"
+      ],
+      "cuts": [
+        0,
+        1
+      ],
+      "before_replay": [
+        0,
+        1
+      ],
+      "recovered": [
+        1,
+        2
+      ],
+      "expected": [
+        1,
+        1
+      ]
+    }
+  },
+  "excluded": [
+    "TTL and clocks",
+    "side effects and relative operation support",
+    "real locking and concurrent implementation",
+    "durable naming, file faults and media corruption",
+    "storage, memory, latency and recovery-time bounds"
+  ]
+}

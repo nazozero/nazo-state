@@ -1,0 +1,4 @@
+# Keep the byte-exact CSV receipts written by Python's CSV writer.
+*.csv -text whitespace=cr-at-eol
+*.xz binary
+*.gz binary

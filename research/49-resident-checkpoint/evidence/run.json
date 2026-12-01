@@ -1,0 +1,45 @@
+{
+  "command": [
+    "study/run.py",
+    "--baseline",
+    "/dev/shm/s49-fixed/baseline-bin",
+    "--candidate",
+    "/dev/shm/s49-fixed/candidate-bin",
+    "--work-dir",
+    "/workspace/scratch/776f070d743e/bench",
+    "--output-dir",
+    "/workspace/scratch/776f070d743e/out",
+    "--reps",
+    "6"
+  ],
+  "kernel": {
+    "system": "Linux",
+    "node": "e6f5f30ec7fd",
+    "release": "6.18.64",
+    "version": "#1 SMP Fri Nov 20 00:21:14 UTC 2026",
+    "machine": "x86_64",
+    "processor": ""
+  },
+  "work_dir": "/workspace/scratch/776f070d743e/bench",
+  "work_device": 65040,
+  "cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "binaries": {
+    "baseline": {
+      "path": "/dev/shm/s49-fixed/baseline-bin",
+      "sha256": "74926cc29d0af878eff9b4a095692837d76dbdbf530d39eb0ff15843b74e4cc2"
+    },
+    "candidate": {
+      "path": "/dev/shm/s49-fixed/candidate-bin",
+      "sha256": "9d478e0f03f4bb2b7024010bedda8eb9afae568103cbdcb125cff69b02d05778"
+    }
+  },
+  "design": "Within each case alternate which binary leads successive pairs, offset by case index. One child at a time; full lifecycle; no retry.",
+  "metrics": "wall: spawn to child exit observed by waitid; CPU/RSS/block counters: Linux wait4; proc_io: endpoint /proc/PID/io if readable (otherwise blank); final files: stat sizes after successful or failed exit. Phase times sum per run, WAL lengths are observed maxima across phase rows and omit temporary files. Ratios are medians of within-pair ratios with positive baseline. No tail pooling."
+}

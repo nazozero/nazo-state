@@ -1,0 +1,218 @@
+diff --git a/src/durable.rs b/src/durable.rs
+index 26204d2..388731f 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -2,6 +2,7 @@ use crate::commit::Committer;
+ use crate::journal::Journal;
+ use crate::store::TxError;
+ use crate::{Change, EntryRef, PreparedRead, Store, SweepStats};
++use postcard::ser_flavors::{AllocVec, Flavor};
+ use serde::{Deserialize, Serialize, de::DeserializeOwned};
+ use std::borrow::Borrow;
+ use std::hash::Hash;
+@@ -259,7 +260,17 @@ where
+         let tables: Vec<_> = self.inner.shards.iter().map(|s| s.0.write()).collect();
+         let wall = SystemTime::now();
+         let monotonic = Instant::now();
+-        let mut operations = Vec::new();
++        // Postcard encodes a sequence as its element count followed by the elements.
++        // Leave room for the count until the expiry filter has seen every record.
++        const COUNT_BYTES: usize = usize::BITS.div_ceil(7) as usize;
++        let mut serializer = postcard::Serializer {
++            output: AllocVec::new(),
++        };
++        serializer
++            .output
++            .try_extend(&[0; COUNT_BYTES])
++            .map_err(codec_error)?;
++        let mut count = 0usize;
+         for table in &tables {
+             for record in &table.entries {
+                 if record
+@@ -268,15 +279,23 @@ where
+                 {
+                     continue;
+                 }
+-                operations.push(Operation::Put {
++                Operation::Put {
+                     key: &record.key,
+                     value: &record.value,
+                     expires_at: absolute_deadline(record.expires_at, wall, monotonic)?,
+-                });
++                }
++                .serialize(&mut serializer)
++                .map_err(codec_error)?;
++                count += 1;
+             }
+         }
+-        let bytes = postcard::to_stdvec(&operations).map_err(codec_error)?;
+-        self.journal.checkpoint(&bytes)
++        let mut bytes = serializer.output.finalize().map_err(codec_error)?;
++        let width = postcard::to_slice(&count, &mut bytes[..COUNT_BYTES])
++            .map_err(codec_error)?
++            .len();
++        let start = COUNT_BYTES - width;
++        bytes.copy_within(..width, start);
++        self.journal.checkpoint(&bytes[start..])
+     }
+ 
+     /// Reclaim expired resident data; logical expiry was already in the journal.
+diff --git a/tests/checkpoint_encoding.rs b/tests/checkpoint_encoding.rs
+new file mode 100644
+index 0000000..da00e67
+--- /dev/null
++++ b/tests/checkpoint_encoding.rs
+@@ -0,0 +1,153 @@
++#![cfg(feature = "persistence")]
++
++use nazo_state::DurableStore;
++use serde::{Deserialize, Serialize, Serializer};
++use std::cell::{Cell, RefCell};
++use std::path::PathBuf;
++use std::time::{Duration, Instant, SystemTime};
++
++struct Directory(PathBuf);
++
++impl Directory {
++    fn new(name: &str) -> Self {
++        let base = std::env::var_os("NAZO_TEST_DIRECTORY")
++            .map(PathBuf::from)
++            .unwrap_or_else(std::env::temp_dir);
++        let path = base.join(format!(
++            "nazo-checkpoint-encoding-{}-{name}",
++            std::process::id()
++        ));
++        std::fs::create_dir(&path).unwrap();
++        Self(path)
++    }
++}
++
++impl Drop for Directory {
++    fn drop(&mut self) {
++        let _ = std::fs::remove_dir_all(&self.0);
++    }
++}
++
++// The original encoder writes a Vec of Operation::Put (variant zero).
++#[derive(Serialize)]
++enum LegacyOperation {
++    Put {
++        key: u32,
++        value: u32,
++        expires_at: Option<SystemTime>,
++    },
++}
++
++fn legacy_frame(keys: impl IntoIterator<Item = u32>) -> Vec<u8> {
++    let operations: Vec<_> = keys
++        .into_iter()
++        .map(|key| LegacyOperation::Put {
++            key,
++            value: key,
++            expires_at: None,
++        })
++        .collect();
++    let payload = postcard::to_stdvec(&operations).unwrap();
++    let len = payload.len() as u64;
++    let mut frame = b"NZSTATE1".to_vec();
++    frame.extend(len.to_le_bytes());
++    frame.extend((!len).to_le_bytes());
++    frame.extend(crc32fast::hash(&payload).to_le_bytes());
++    frame.extend(payload);
++    frame
++}
++
++thread_local! {
++    static ORDER: RefCell<Option<Vec<u32>>> = const { RefCell::new(None) };
++}
++
++#[derive(Deserialize)]
++struct Observed(u32);
++
++impl Serialize for Observed {
++    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
++        ORDER.with_borrow_mut(|order| {
++            if let Some(order) = order {
++                order.push(self.0);
++            }
++        });
++        self.0.serialize(serializer)
++    }
++}
++
++#[test]
++fn checkpoint_matches_original_frame_for_the_same_resident_order() {
++    for count in [0u32, 1, 127, 128, 16_383, 16_384] {
++        let dir = Directory::new(&count.to_string());
++        let wal = dir.0.join("state.wal");
++        std::fs::write(&wal, legacy_frame(0..count)).unwrap();
++        let store = DurableStore::<u32, Observed>::open_with_shards(&dir.0, 16).unwrap();
++        store
++            .insert_until(
++                count,
++                Observed(count),
++                Instant::now() - Duration::from_secs(1),
++            )
++            .unwrap();
++        assert_eq!(store.resident_len().unwrap(), count as usize + 1);
++
++        ORDER.set(Some(Vec::new()));
++        store.checkpoint().unwrap();
++        let mut order = ORDER.take().unwrap();
++        assert_eq!(
++            std::fs::read(&wal).unwrap(),
++            legacy_frame(order.iter().copied())
++        );
++        order.sort_unstable();
++        assert!(order.into_iter().eq(0..count));
++
++        drop(store);
++        let reopened = DurableStore::<u32, Observed>::open_with_shards(&dir.0, 1).unwrap();
++        assert_eq!(reopened.resident_len().unwrap(), count as usize);
++        for key in 0..count {
++            assert_eq!(reopened.read(&key, |v| v.unwrap().0).unwrap(), key);
++        }
++    }
++}
++
++thread_local! {
++    static FAULT: Cell<u8> = const { Cell::new(0) };
++}
++
++#[derive(Deserialize)]
++struct Fallible(u32);
++
++impl Serialize for Fallible {
++    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
++        match FAULT.get() {
++            1 => Err(serde::ser::Error::custom("test codec failure")),
++            2 => panic!("test codec unwind"),
++            _ => self.0.serialize(serializer),
++        }
++    }
++}
++
++#[test]
++fn encoder_error_and_unwind_leave_the_checkpoint_unpublished_and_store_usable() {
++    let dir = Directory::new("codec");
++    let wal = dir.0.join("state.wal");
++    let store = DurableStore::<u32, Fallible>::open(&dir.0).unwrap();
++    store.insert(7, Fallible(7)).unwrap();
++    let before = std::fs::read(&wal).unwrap();
++    FAULT.set(1);
++    assert_eq!(
++        store.checkpoint().unwrap_err().kind(),
++        std::io::ErrorKind::InvalidData
++    );
++    FAULT.set(2);
++    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| store.checkpoint())).is_err());
++    FAULT.set(0);
++    assert_eq!(std::fs::read(&wal).unwrap(), before);
++    assert!(!dir.0.join("checkpoint.tmp").exists());
++    store.insert(8, Fallible(8)).unwrap();
++    store.checkpoint().unwrap();
++    drop(store);
++    let reopened = DurableStore::<u32, Fallible>::open(&dir.0).unwrap();
++    assert_eq!(reopened.read(&7, |v| v.unwrap().0).unwrap(), 7);
++    assert_eq!(reopened.read(&8, |v| v.unwrap().0).unwrap(), 8);
++}
