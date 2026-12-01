@@ -1,0 +1,10 @@
+{
+  "purpose": "Function-only smoke on tmpfs. Timing values describe instrumentation, not durable media.",
+  "source": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "toolchain": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "elf_sha256": "486e196c39c09f2a0e7b279e48f61759eb8c3697984d6945ef192b368c6a6efa",
+  "local_csv_sha256": "060c76da5c498297d598f62650fa0e29c85aaf7124542523e9be631303f9f022",
+  "local_driver_json_sha256": "221dda4b283af3d7398172cb55811b750432e87b7ca3b78c2b66e3f278c41f08",
+  "workload": "4 callers, 256 shards, 128 keys, 4096 B, pipeline 1, changing_write, 0.01 s warmup + 0.02 s measurement, seed 1123090432",
+  "qualification": "unqualified tmpfs; trace schema, membership identities, operation count and full-payload oracles only"
+}

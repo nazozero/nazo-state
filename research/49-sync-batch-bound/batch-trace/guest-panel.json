@@ -1,0 +1,776 @@
+{
+  "platform": {
+    "system": "Linux",
+    "node": "e6f5f30ec7fd",
+    "release": "6.18.64",
+    "version": "#1 SMP Fri Nov 20 00:21:14 UTC 2026",
+    "machine": "x86_64",
+    "processor": ""
+  },
+  "mount": "/workspace /dev/vdb ext4 rw,nosuid,nodev,relatime",
+  "cpus": "0-3",
+  "source": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "rustc": "1.100.0 (0ef1bc386)",
+  "baseline_sha256": "6e944b8bfdba39d55d4e2dad752e58a322b90ae9935cc84e15d3a5cb598bc17d",
+  "instrumented_sha256": "486e196c39c09f2a0e7b279e48f61759eb8c3697984d6945ef192b368c6a6efa",
+  "rounds": 3,
+  "arms": [
+    "quiet",
+    "off",
+    "on"
+  ],
+  "n_per_cell": 1,
+  "order": "rotated by round",
+  "lock": "/tmp/nazo-state-round5-timing.lock",
+  "runs": [
+    {
+      "round": 0,
+      "arm": "quiet",
+      "seed": 1123090432,
+      "start_ns": 1796110398725377019,
+      "end_ns": 1796110405815675220,
+      "argv": [
+        "taskset",
+        "-c",
+        "0-3",
+        "/workspace/scratch/5c0e8ea9238d/build/acceptance-baseline/release/acceptance-closed",
+        "--engine",
+        "nazo",
+        "--mode",
+        "durable",
+        "--workload",
+        "changing_write",
+        "--pass",
+        "throughput",
+        "--threads",
+        "4",
+        "--shards",
+        "256",
+        "--keys",
+        "1024",
+        "--payload",
+        "4096",
+        "--pipeline",
+        "1",
+        "--seed",
+        "1123090432",
+        "--seconds",
+        "5",
+        "--warmup",
+        "1",
+        "--directory",
+        "/workspace/scratch/c09240fa9148/guest-batch-wal"
+      ],
+      "driver_sha256": "5ecef02828f358949f867d17eb3b53067e0c01c23c96d25c9ea189cb85fe12d8",
+      "live_reopen": "passed",
+      "ops": 20928,
+      "ops_s": 4121.2265046401635,
+      "cpu_ns_op": 77256.29568042813
+    },
+    {
+      "round": 0,
+      "arm": "off",
+      "seed": 1123090432,
+      "start_ns": 1796110405816554833,
+      "end_ns": 1796110412562039965,
+      "argv": [
+        "taskset",
+        "-c",
+        "0-3",
+        "/tmp/nazo49-batch-target/release/acceptance-closed",
+        "--engine",
+        "nazo",
+        "--mode",
+        "durable",
+        "--workload",
+        "changing_write",
+        "--pass",
+        "throughput",
+        "--threads",
+        "4",
+        "--shards",
+        "256",
+        "--keys",
+        "1024",
+        "--payload",
+        "4096",
+        "--pipeline",
+        "1",
+        "--seed",
+        "1123090432",
+        "--seconds",
+        "5",
+        "--warmup",
+        "1",
+        "--directory",
+        "/workspace/scratch/c09240fa9148/guest-batch-wal"
+      ],
+      "driver_sha256": "0c053bf30ef78169309030c816bd20555d82028f3145abb7a3bc99519f1d278b",
+      "live_reopen": "passed",
+      "ops": 19648,
+      "ops_s": 3895.375523582047,
+      "cpu_ns_op": 83519.24165309446
+    },
+    {
+      "round": 0,
+      "arm": "on",
+      "seed": 1123090432,
+      "start_ns": 1796110412563288128,
+      "end_ns": 1796110419450142990,
+      "argv": [
+        "taskset",
+        "-c",
+        "0-3",
+        "/tmp/nazo49-batch-target/release/acceptance-closed",
+        "--engine",
+        "nazo",
+        "--mode",
+        "durable",
+        "--workload",
+        "changing_write",
+        "--pass",
+        "throughput",
+        "--threads",
+        "4",
+        "--shards",
+        "256",
+        "--keys",
+        "1024",
+        "--payload",
+        "4096",
+        "--pipeline",
+        "1",
+        "--seed",
+        "1123090432",
+        "--seconds",
+        "5",
+        "--warmup",
+        "1",
+        "--directory",
+        "/workspace/scratch/c09240fa9148/guest-batch-wal"
+      ],
+      "driver_sha256": "fcffee46f3151286852f8fdd80b46d991505c02f09922ce2b47a3bf7f0069a2e",
+      "live_reopen": "passed",
+      "ops": 20672,
+      "ops_s": 4101.306789291692,
+      "cpu_ns_op": 68847.13752902477,
+      "trace": {
+        "ops": 20672,
+        "batches": 8533,
+        "batch_size_counts": {
+          "1": 1439,
+          "3": 2833,
+          "2": 3155,
+          "4": 1106
+        },
+        "adjacent_intersection_counts": {
+          "0": 989,
+          "1": 7543
+        },
+        "adjacent_batch_size_sums": {
+          "4": 1131,
+          "5": 7324,
+          "3": 44,
+          "2": 33
+        },
+        "enqueue_before_equal_after_previous_sync_return": [
+          13124,
+          0,
+          7547
+        ],
+        "enqueue_to_cut_ns": {
+          "n": 20672,
+          "mean": 340460.77476780186,
+          "min": 30,
+          "p50": 371456,
+          "p95": 755625,
+          "max": 55192814
+        },
+        "oldest_at_cut_ns": {
+          "n": 8533,
+          "mean": 471936.87987812026,
+          "min": 30,
+          "p50": 445680,
+          "p95": 845016,
+          "max": 55192814
+        },
+        "sync_return_to_next_cut_ns": {
+          "n": 8532,
+          "mean": 20615.752930145336,
+          "min": 1613,
+          "p50": 16594,
+          "p95": 40004,
+          "max": 1440636
+        },
+        "sync_return_to_next_sync_start_ns": {
+          "n": 8532,
+          "mean": 65887.61228316925,
+          "min": 8193,
+          "p50": 45286,
+          "p95": 168548,
+          "max": 4908556
+        },
+        "sync_interval_ns": {
+          "n": 8533,
+          "mean": 524797.1187155748,
+          "min": 243238,
+          "p50": 450602,
+          "p95": 846403,
+          "max": 55187056
+        },
+        "sync_interval_ns_by_batch_size": {
+          "1": {
+            "n": 1439,
+            "mean": 547227.2710215427,
+            "min": 259611,
+            "p50": 450852,
+            "p95": 949495,
+            "max": 24355746
+          },
+          "3": {
+            "n": 2833,
+            "mean": 531441.0416519591,
+            "min": 248144,
+            "p50": 450452,
+            "p95": 842047,
+            "max": 55187056
+          },
+          "2": {
+            "n": 3155,
+            "mean": 512003.52044374007,
+            "min": 243238,
+            "p50": 449441,
+            "p95": 844445,
+            "max": 7308857
+          },
+          "4": {
+            "n": 1106,
+            "mean": 515090.5904159132,
+            "min": 271719,
+            "p50": 454357,
+            "p95": 786200,
+            "max": 5339243
+          }
+        },
+        "live_and_reopen_oracles": "passed"
+      },
+      "trace_sha256": "723de6d5f9960d61419ae3d68bd3d35f575706b7e1034ae38da00e9a8728a131"
+    },
+    {
+      "round": 1,
+      "arm": "off",
+      "seed": 1123090433,
+      "start_ns": 1796110419618847842,
+      "end_ns": 1796110426326839673,
+      "argv": [
+        "taskset",
+        "-c",
+        "0-3",
+        "/tmp/nazo49-batch-target/release/acceptance-closed",
+        "--engine",
+        "nazo",
+        "--mode",
+        "durable",
+        "--workload",
+        "changing_write",
+        "--pass",
+        "throughput",
+        "--threads",
+        "4",
+        "--shards",
+        "256",
+        "--keys",
+        "1024",
+        "--payload",
+        "4096",
+        "--pipeline",
+        "1",
+        "--seed",
+        "1123090433",
+        "--seconds",
+        "5",
+        "--warmup",
+        "1",
+        "--directory",
+        "/workspace/scratch/c09240fa9148/guest-batch-wal"
+      ],
+      "driver_sha256": "e13c2de4207e60191a9b80430ffa623ea6c11b8f3803538999df17871f38c8b4",
+      "live_reopen": "passed",
+      "ops": 27584,
+      "ops_s": 5483.598938258671,
+      "cpu_ns_op": 50122.84897041763
+    },
+    {
+      "round": 1,
+      "arm": "on",
+      "seed": 1123090433,
+      "start_ns": 1796110426327766304,
+      "end_ns": 1796110433438183830,
+      "argv": [
+        "taskset",
+        "-c",
+        "0-3",
+        "/tmp/nazo49-batch-target/release/acceptance-closed",
+        "--engine",
+        "nazo",
+        "--mode",
+        "durable",
+        "--workload",
+        "changing_write",
+        "--pass",
+        "throughput",
+        "--threads",
+        "4",
+        "--shards",
+        "256",
+        "--keys",
+        "1024",
+        "--payload",
+        "4096",
+        "--pipeline",
+        "1",
+        "--seed",
+        "1123090433",
+        "--seconds",
+        "5",
+        "--warmup",
+        "1",
+        "--directory",
+        "/workspace/scratch/c09240fa9148/guest-batch-wal"
+      ],
+      "driver_sha256": "348d4493bc15f8deb2f136a8451223a4139a878471bc040d083fa56ec122deb9",
+      "live_reopen": "passed",
+      "ops": 23808,
+      "ops_s": 4697.3044447810435,
+      "cpu_ns_op": 69130.67972950269,
+      "trace": {
+        "ops": 23808,
+        "batches": 9826,
+        "batch_size_counts": {
+          "1": 1369,
+          "4": 1007,
+          "3": 3511,
+          "2": 3939
+        },
+        "adjacent_intersection_counts": {
+          "1": 8721,
+          "0": 1104
+        },
+        "adjacent_batch_size_sums": {
+          "5": 8451,
+          "4": 1255,
+          "3": 101,
+          "2": 18
+        },
+        "enqueue_before_equal_after_previous_sync_return": [
+          15079,
+          0,
+          8728
+        ],
+        "enqueue_to_cut_ns": {
+          "n": 23808,
+          "mean": 294705.33782762097,
+          "min": 30,
+          "p50": 321272,
+          "p95": 684006,
+          "max": 16732548
+        },
+        "oldest_at_cut_ns": {
+          "n": 9826,
+          "mean": 418860.99786281295,
+          "min": 30,
+          "p50": 393608,
+          "p95": 774918,
+          "max": 16732548
+        },
+        "sync_return_to_next_cut_ns": {
+          "n": 9825,
+          "mean": 20794.327328244275,
+          "min": 1672,
+          "p50": 15072,
+          "p95": 39929,
+          "max": 4761294
+        },
+        "sync_return_to_next_sync_start_ns": {
+          "n": 9825,
+          "mean": 63837.16071246819,
+          "min": 12899,
+          "p50": 36454,
+          "p95": 182368,
+          "max": 4793701
+        },
+        "sync_interval_ns": {
+          "n": 9826,
+          "mean": 451977.97710156726,
+          "min": 236718,
+          "p50": 399347,
+          "p95": 741389,
+          "max": 14792709
+        },
+        "sync_interval_ns_by_batch_size": {
+          "1": {
+            "n": 1369,
+            "mean": 470667.1672753835,
+            "min": 246142,
+            "p50": 423672,
+            "p95": 799905,
+            "max": 6143334
+          },
+          "4": {
+            "n": 1007,
+            "mean": 449533.22840119165,
+            "min": 249246,
+            "p50": 423322,
+            "p95": 671687,
+            "max": 3224486
+          },
+          "3": {
+            "n": 3511,
+            "mean": 429559.0256337226,
+            "min": 236718,
+            "p50": 389853,
+            "p95": 688341,
+            "max": 5429285
+          },
+          "2": {
+            "n": 3939,
+            "mean": 466090.51815181517,
+            "min": 238801,
+            "p50": 393007,
+            "p95": 797632,
+            "max": 14792709
+          }
+        },
+        "live_and_reopen_oracles": "passed"
+      },
+      "trace_sha256": "1e4a4f00f2b8fa5a535d81640ca61230466b9a0c699ad4aa9e3194b402cd9594"
+    },
+    {
+      "round": 1,
+      "arm": "quiet",
+      "seed": 1123090433,
+      "start_ns": 1796110433597771110,
+      "end_ns": 1796110440323436851,
+      "argv": [
+        "taskset",
+        "-c",
+        "0-3",
+        "/workspace/scratch/5c0e8ea9238d/build/acceptance-baseline/release/acceptance-closed",
+        "--engine",
+        "nazo",
+        "--mode",
+        "durable",
+        "--workload",
+        "changing_write",
+        "--pass",
+        "throughput",
+        "--threads",
+        "4",
+        "--shards",
+        "256",
+        "--keys",
+        "1024",
+        "--payload",
+        "4096",
+        "--pipeline",
+        "1",
+        "--seed",
+        "1123090433",
+        "--seconds",
+        "5",
+        "--warmup",
+        "1",
+        "--directory",
+        "/workspace/scratch/c09240fa9148/guest-batch-wal"
+      ],
+      "driver_sha256": "70a2b76293d55f08ab62c46126e09da2b235f07a68989ce0ce7fbdef3ecc4a63",
+      "live_reopen": "passed",
+      "ops": 21504,
+      "ops_s": 4255.078103288298,
+      "cpu_ns_op": 63064.87258184524
+    },
+    {
+      "round": 2,
+      "arm": "on",
+      "seed": 1123090434,
+      "start_ns": 1796110440324421177,
+      "end_ns": 1796110447030571764,
+      "argv": [
+        "taskset",
+        "-c",
+        "0-3",
+        "/tmp/nazo49-batch-target/release/acceptance-closed",
+        "--engine",
+        "nazo",
+        "--mode",
+        "durable",
+        "--workload",
+        "changing_write",
+        "--pass",
+        "throughput",
+        "--threads",
+        "4",
+        "--shards",
+        "256",
+        "--keys",
+        "1024",
+        "--payload",
+        "4096",
+        "--pipeline",
+        "1",
+        "--seed",
+        "1123090434",
+        "--seconds",
+        "5",
+        "--warmup",
+        "1",
+        "--directory",
+        "/workspace/scratch/c09240fa9148/guest-batch-wal"
+      ],
+      "driver_sha256": "6310a13337b7b5dd9b1d14f52935b476b3254fe330932bad52892184e17240bf",
+      "live_reopen": "passed",
+      "ops": 24512,
+      "ops_s": 4870.803843621895,
+      "cpu_ns_op": 56663.55385117493,
+      "trace": {
+        "ops": 24512,
+        "batches": 10112,
+        "batch_size_counts": {
+          "1": 1587,
+          "4": 1193,
+          "3": 3489,
+          "2": 3843
+        },
+        "adjacent_intersection_counts": {
+          "1": 9112,
+          "0": 999
+        },
+        "adjacent_batch_size_sums": {
+          "5": 8738,
+          "4": 1256,
+          "3": 74,
+          "2": 43
+        },
+        "enqueue_before_equal_after_previous_sync_return": [
+          15392,
+          0,
+          9119
+        ],
+        "enqueue_to_cut_ns": {
+          "n": 24512,
+          "mean": 285200.89515339426,
+          "min": 30,
+          "p50": 316951,
+          "p95": 618869,
+          "max": 14816159
+        },
+        "oldest_at_cut_ns": {
+          "n": 10112,
+          "mean": 403127.82278481015,
+          "min": 30,
+          "p50": 387038,
+          "p95": 677104,
+          "max": 14816159
+        },
+        "sync_return_to_next_cut_ns": {
+          "n": 10111,
+          "mean": 17373.47552170903,
+          "min": 2564,
+          "p50": 15112,
+          "p95": 31005,
+          "max": 1296174
+        },
+        "sync_return_to_next_sync_start_ns": {
+          "n": 10111,
+          "mean": 58182.491148254376,
+          "min": 14702,
+          "p50": 42443,
+          "p95": 138178,
+          "max": 5329439
+        },
+        "sync_interval_ns": {
+          "n": 10112,
+          "mean": 439487.5371835443,
+          "min": 249396,
+          "p50": 385557,
+          "p95": 652940,
+          "max": 14799870
+        },
+        "sync_interval_ns_by_batch_size": {
+          "1": {
+            "n": 1587,
+            "mean": 445596.8059231254,
+            "min": 250097,
+            "p50": 379878,
+            "p95": 633671,
+            "max": 14799870
+          },
+          "4": {
+            "n": 1193,
+            "mean": 427601.6211232188,
+            "min": 258029,
+            "p50": 382011,
+            "p95": 630856,
+            "max": 2767666
+          },
+          "3": {
+            "n": 3489,
+            "mean": 432067.74347950704,
+            "min": 250498,
+            "p50": 386087,
+            "p95": 631498,
+            "max": 5123837
+          },
+          "2": {
+            "n": 3843,
+            "mean": 447390.7764767109,
+            "min": 249396,
+            "p50": 389462,
+            "p95": 689613,
+            "max": 4294819
+          }
+        },
+        "live_and_reopen_oracles": "passed"
+      },
+      "trace_sha256": "5f6e81052dfcd3f493ff165a6698e7c3c267bb708826a800ba445f0133e98b19"
+    },
+    {
+      "round": 2,
+      "arm": "quiet",
+      "seed": 1123090434,
+      "start_ns": 1796110447214397604,
+      "end_ns": 1796110453976232006,
+      "argv": [
+        "taskset",
+        "-c",
+        "0-3",
+        "/workspace/scratch/5c0e8ea9238d/build/acceptance-baseline/release/acceptance-closed",
+        "--engine",
+        "nazo",
+        "--mode",
+        "durable",
+        "--workload",
+        "changing_write",
+        "--pass",
+        "throughput",
+        "--threads",
+        "4",
+        "--shards",
+        "256",
+        "--keys",
+        "1024",
+        "--payload",
+        "4096",
+        "--pipeline",
+        "1",
+        "--seed",
+        "1123090434",
+        "--seconds",
+        "5",
+        "--warmup",
+        "1",
+        "--directory",
+        "/workspace/scratch/c09240fa9148/guest-batch-wal"
+      ],
+      "driver_sha256": "1a1a97b6ba80655749b6e0f46b6a7f2fe35da4ca1e3c2103011d657b8b7eed32",
+      "live_reopen": "passed",
+      "ops": 21568,
+      "ops_s": 4293.159376946471,
+      "cpu_ns_op": 58788.560320845696
+    },
+    {
+      "round": 2,
+      "arm": "off",
+      "seed": 1123090434,
+      "start_ns": 1796110453977325282,
+      "end_ns": 1796110461230921533,
+      "argv": [
+        "taskset",
+        "-c",
+        "0-3",
+        "/tmp/nazo49-batch-target/release/acceptance-closed",
+        "--engine",
+        "nazo",
+        "--mode",
+        "durable",
+        "--workload",
+        "changing_write",
+        "--pass",
+        "throughput",
+        "--threads",
+        "4",
+        "--shards",
+        "256",
+        "--keys",
+        "1024",
+        "--payload",
+        "4096",
+        "--pipeline",
+        "1",
+        "--seed",
+        "1123090434",
+        "--seconds",
+        "5",
+        "--warmup",
+        "1",
+        "--directory",
+        "/workspace/scratch/c09240fa9148/guest-batch-wal"
+      ],
+      "driver_sha256": "afad8fcccb6d32dbb61ba8eac2e2c015e6600e8b1735bfbdeabcdc56d4eaff17",
+      "live_reopen": "passed",
+      "ops": 22912,
+      "ops_s": 4556.399810294834,
+      "cpu_ns_op": 49963.573935055865
+    }
+  ],
+  "paired": {
+    "on/quiet_ops_s": {
+      "all": [
+        0.9951665565272758,
+        1.1039290773889663,
+        1.1345499703032866
+      ],
+      "median": 1.1039290773889663
+    },
+    "on/quiet_cpu_ns_op": {
+      "all": [
+        0.8911524546013961,
+        1.0961836106112048,
+        0.9638534017830461
+      ],
+      "median": 0.9638534017830461
+    },
+    "off/quiet_ops_s": {
+      "all": [
+        0.9451981149777071,
+        1.2887187509016533,
+        1.0613162499305102
+      ],
+      "median": 1.0613162499305102
+    },
+    "off/quiet_cpu_ns_op": {
+      "all": [
+        1.0810671275072923,
+        0.7947823712062286,
+        0.8498859924851638
+      ],
+      "median": 0.8498859924851638
+    },
+    "on/off_ops_s": {
+      "all": [
+        1.0528655746956788,
+        0.8566097735573424,
+        1.069002731634017
+      ],
+      "median": 1.0528655746956788
+    },
+    "on/off_cpu_ns_op": {
+      "all": [
+        0.824326660136454,
+        1.3792248674911403,
+        1.1340972910550373
+      ],
+      "median": 1.1340972910550373
+    }
+  }
+}

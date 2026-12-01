@@ -1,0 +1,205 @@
+diff --git a/acceptance/closed/main.rs b/acceptance/closed/main.rs
+index 8c3d745..c71046b 100644
+--- a/acceptance/closed/main.rs
++++ b/acceptance/closed/main.rs
+@@ -88,6 +88,29 @@ fn phase<B: Backend>(
+     initial_delta: &[i64],
+     ticks: f64,
+ ) -> Result<(Value, Vec<i64>)> {
++    let trace_path = timed
++        .then(|| std::env::var_os("NAZO_BATCH_TRACE"))
++        .flatten();
++    if trace_path.is_some()
++        && (c.engine != "nazo"
++            || c.mode != "durable"
++            || c.workload != Work::ChangingWrite
++            || c.pipeline != 1
++            || c.pass != "throughput")
++    {
++        return Err(
++            "batch trace requires Nazo durable changing_write throughput and pipeline 1".into(),
++        );
++    }
++    let trace_capacity = trace_path
++        .as_ref()
++        .map(|_| -> Result<usize> {
++            std::env::var("NAZO_TRACE_EVENTS")
++                .unwrap_or_else(|_| "65536".into())
++                .parse::<usize>()
++                .map_err(|e| e.to_string())
++        })
++        .transpose()?;
+     let mut workers = Vec::new();
+     for _ in 0..c.threads {
+         workers.push(b.worker(c)?);
+@@ -145,6 +168,9 @@ fn phase<B: Backend>(
+                     error: None,
+                 };
+                 let mut batch = Vec::with_capacity(c.pipeline);
++                if let Some(capacity) = trace_capacity {
++                    nazo_state::batch_trace::begin(index, capacity);
++                }
+                 ready.wait();
+                 go.wait();
+                 let started: Instant = *start.get().unwrap();
+@@ -199,6 +225,9 @@ fn phase<B: Backend>(
+                     } else {
+                         w.apply(d, i, write, version, full, c)
+                     };
++                    if trace_capacity.is_some() && outcome.is_ok() {
++                        nazo_state::batch_trace::event('A', 0, 0);
++                    }
+                     if let Some(entered) = entered {
+                         let ns = entered.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64;
+                         result.latency.record(ns).unwrap();
+@@ -259,6 +288,9 @@ fn phase<B: Backend>(
+                 result.worker_cpu_ns = cpu_ns(libc::CLOCK_THREAD_CPUTIME_ID) - cpu_start;
+                 result.elapsed = started.elapsed().as_secs_f64();
+                 let _ = tx.send(result);
++                if trace_capacity.is_some() {
++                    nazo_state::batch_trace::end();
++                }
+             }));
+         }
+         let maintenance_counter = &maintenance_count;
+@@ -343,6 +375,9 @@ fn phase<B: Backend>(
+             cpu_window_ns,
+         ))
+     })?;
++    if let Some(path) = trace_path {
++        nazo_state::batch_trace::save(std::path::Path::new(&path)).map_err(|e| e.to_string())?;
++    }
+     let mut operations = 0u64;
+     let mut checksum = 0u64;
+     let mut wall = seconds.max(maintenance_end_seconds);
+diff --git a/src/batch_trace.rs b/src/batch_trace.rs
+new file mode 100644
+index 0000000..635524e
+--- /dev/null
++++ b/src/batch_trace.rs
+@@ -0,0 +1,77 @@
++//! Research-only, per-worker trace for the synchronous changing-write driver.
++use std::cell::RefCell;
++use std::io::{self, BufWriter, Write};
++use std::sync::{Mutex, OnceLock};
++use std::time::Instant;
++
++struct Event {
++    ns: u64,
++    kind: char,
++    ticket: u64,
++    count: usize,
++}
++struct Trace {
++    worker: usize,
++    events: Vec<Event>,
++    dropped: usize,
++}
++thread_local! { static LOCAL: RefCell<Option<Trace>> = const { RefCell::new(None) }; }
++static EPOCH: OnceLock<Instant> = OnceLock::new();
++static FINISHED: Mutex<Vec<Trace>> = Mutex::new(Vec::new());
++
++pub fn begin(worker: usize, capacity: usize) {
++    EPOCH.get_or_init(Instant::now);
++    LOCAL.with_borrow_mut(|slot| {
++        assert!(slot.is_none());
++        *slot = Some(Trace {
++            worker,
++            events: Vec::with_capacity(capacity),
++            dropped: 0,
++        });
++    });
++}
++
++pub fn event(kind: char, ticket: u64, count: usize) {
++    LOCAL.with_borrow_mut(|slot| {
++        if let Some(trace) = slot {
++            if trace.events.len() == trace.events.capacity() {
++                trace.dropped += 1;
++            } else {
++                let ns = EPOCH.get().unwrap().elapsed().as_nanos() as u64;
++                trace.events.push(Event {
++                    ns,
++                    kind,
++                    ticket,
++                    count,
++                });
++            }
++        }
++    });
++}
++
++pub fn end() {
++    if let Some(trace) = LOCAL.with_borrow_mut(Option::take) {
++        FINISHED.lock().unwrap().push(trace);
++    }
++}
++
++pub fn save(path: &std::path::Path) -> io::Result<()> {
++    let mut traces = FINISHED.lock().unwrap();
++    if traces.iter().any(|trace| trace.dropped > 0) {
++        return Err(io::Error::other(
++            "trace overflow; use shorter measurement or increase NAZO_TRACE_EVENTS",
++        ));
++    }
++    let mut out = BufWriter::new(std::fs::File::create_new(path)?);
++    writeln!(out, "worker,ns,kind,ticket,count")?;
++    for trace in traces.drain(..) {
++        for e in trace.events {
++            writeln!(
++                out,
++                "{},{},{},{},{}",
++                trace.worker, e.ns, e.kind, e.ticket, e.count
++            )?;
++        }
++    }
++    out.flush()
++}
+diff --git a/src/commit.rs b/src/commit.rs
+index 2421097..69531e8 100644
+--- a/src/commit.rs
++++ b/src/commit.rs
+@@ -44,6 +44,7 @@ impl Committer {
+             io::Error::other("commit ticket space exhausted; close and reopen the store")
+         })?;
+         state.pending.push(payload);
++        crate::batch_trace::event('E', ticket, state.pending.len());
+         state.next_ticket = ticket;
+ 
+         loop {
+@@ -56,6 +57,7 @@ impl Committer {
+                 // entire queue commits exactly through its last issued ticket.
+                 let completed = state.next_ticket;
+                 let batch = std::mem::take(&mut state.pending);
++                crate::batch_trace::event('C', completed, batch.len());
+                 drop(state);
+                 let mut leader = Leadership {
+                     owner: self,
+diff --git a/src/journal.rs b/src/journal.rs
+index e90bc5e..407ecd8 100644
+--- a/src/journal.rs
++++ b/src/journal.rs
+@@ -110,7 +110,9 @@ impl Journal {
+         for payload in payloads {
+             write_frame(&mut self.file, payload)?;
+         }
++        crate::batch_trace::event('S', 0, 0);
+         self.file.sync_data()?;
++        crate::batch_trace::event('D', 0, 0);
+         #[cfg(test)]
+         {
+             self.syncs += 1;
+diff --git a/src/lib.rs b/src/lib.rs
+index 14fd08c..15bfe5e 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -22,6 +22,9 @@ pub use store::{Change, DuplicateKey, EntryRef, PreparedRead, Store, SweepStats}
+ #[cfg(feature = "persistence")]
+ mod commit;
+ #[cfg(feature = "persistence")]
++#[doc(hidden)]
++pub mod batch_trace;
++#[cfg(feature = "persistence")]
+ mod durable;
+ #[cfg(feature = "persistence")]
+ mod journal;

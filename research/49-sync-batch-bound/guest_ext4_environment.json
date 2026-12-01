@@ -1,0 +1,34 @@
+{
+  "created_utc": "2026-12-01T07:25:10Z",
+  "binary_sha256": "ffcd33e480d2bb4608b2aa4aef4a85f38016268c5180ded80255ae93a956cf41",
+  "source_sha256": "d3bb265c15d3f61a63d312fe8b31c9336c22bf208dae8c63b6b6388bcd8ac92b",
+  "runner_sha256": "7273e4367a9a53faacfe667487f480ce95ca60c0bfba3ae7342c1a8e3d84eafc",
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "physical_exclusivity": "unknown",
+  "device_power_loss": "not tested",
+  "mount": {
+    "target": "/workspace",
+    "source": "/dev/vdb",
+    "fstype": "ext4",
+    "options": "rw,nosuid,nodev,relatime"
+  },
+  "parameters": {
+    "cpus": "0,1,2,3",
+    "repetitions": 5,
+    "count": 256,
+    "workers": "4",
+    "sizes": "4096",
+    "modes": "same_serial,same_parallel,split_serial,split_parallel",
+    "timed": 1
+  }
+}
