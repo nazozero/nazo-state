@@ -150,11 +150,12 @@ impl<'a> Args<'a> {
 pub const NIL: &[u8] = b"$-1\r\n";
 pub const OK: &[u8] = b"+OK\r\n";
 
-pub fn bulk(out: &mut Vec<u8>, value: Option<&[u8]>) {
+/// False means the reply was rejected; a mutating caller must keep its state.
+pub fn bulk(out: &mut Vec<u8>, value: Option<&[u8]>) -> bool {
     if let Some(value) = value {
         if value.len() > MAX_BULK {
             error(out, "-ERR value exceeds service limit");
-            return;
+            return false;
         }
         out.push(b'$');
         write!(out, "{}\r\n", value.len()).unwrap();
@@ -163,6 +164,7 @@ pub fn bulk(out: &mut Vec<u8>, value: Option<&[u8]>) {
     } else {
         out.extend_from_slice(NIL);
     }
+    true
 }
 
 pub fn int(out: &mut Vec<u8>, value: i64) {

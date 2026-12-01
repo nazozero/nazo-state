@@ -1,10 +1,20 @@
 use crate::resp::{Args, NIL, OK, bulk, error, int};
-use nazo_state::{Change, DurableStore, EntryRef, Store};
+use nazo_state::{Change, DurableStore, EntryRef, FixedClock, Store};
 use std::io;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::sync::OnceLock;
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
 pub type Memory = Store<Vec<u8>, Vec<u8>>;
 pub type Sync = DurableStore<Vec<u8>, Vec<u8>>;
+
+#[cfg(test)]
+#[path = "engine_tests.rs"]
+mod tests;
+
+pub fn clock() -> FixedClock {
+    static CLOCK: OnceLock<FixedClock> = OnceLock::new();
+    *CLOCK.get_or_init(FixedClock::new)
+}
 
 pub trait Engine {
     const MAY_BLOCK: bool = false;
@@ -18,9 +28,21 @@ pub trait Engine {
     fn take(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>>;
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool>;
     fn sweep(&self) -> io::Result<()>;
+    fn exists_n<const N: usize>(&self, keys: [Vec<u8>; N], counts: [i64; N]) -> io::Result<i64>;
 }
 
 impl Engine for Memory {
+    fn exists_n<const N: usize>(&self, keys: [Vec<u8>; N], counts: [i64; N]) -> io::Result<i64> {
+        self.transaction(keys, |entries| {
+            let count = entries
+                .iter()
+                .zip(counts)
+                .filter_map(|(v, n)| v.is_some().then_some(n))
+                .sum();
+            (std::array::from_fn(|_| Change::Keep), count)
+        })
+        .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))
+    }
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Vec<u8>>) -> R) -> io::Result<R> {
         Ok(self.read(key, f))
     }
@@ -51,6 +73,16 @@ impl Engine for Memory {
 }
 
 impl Engine for Sync {
+    fn exists_n<const N: usize>(&self, keys: [Vec<u8>; N], counts: [i64; N]) -> io::Result<i64> {
+        self.transaction(keys, |entries| {
+            let count = entries
+                .iter()
+                .zip(counts)
+                .filter_map(|(v, n)| v.is_some().then_some(n))
+                .sum();
+            (std::array::from_fn(|_| Change::Keep), count)
+        })
+    }
     const MAY_BLOCK: bool = true;
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Vec<u8>>) -> R) -> io::Result<R> {
         self.read(key, f)
@@ -115,17 +147,27 @@ fn deadline(unit: &[u8], value: &[u8], now: Instant, set: bool) -> Syntax<Instan
     let millis = value
         .checked_mul(if seconds { 1000 } else { 1 })
         .ok_or(TIME)?;
-    let wall_ms = SystemTime::now()
+    let wall_ms = clock()
+        .to_wall(now)
+        .ok_or(TIME)?
         .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_millis() as i64;
-    let delta = if epoch {
-        millis.saturating_sub(wall_ms)
-    } else {
-        wall_ms.checked_add(millis).ok_or(TIME)?;
+        .map_err(|_| TIME)?
+        .as_millis();
+    let wall_ms = i64::try_from(wall_ms).map_err(|_| TIME)?;
+    let target = if epoch {
         millis
+    } else {
+        wall_ms.checked_add(millis).ok_or(TIME)?
     };
-    now.checked_add(Duration::from_millis(delta.max(0) as u64))
+    if target <= wall_ms {
+        return Ok(now);
+    }
+    clock()
+        .to_instant(
+            UNIX_EPOCH
+                .checked_add(Duration::from_millis(target as u64))
+                .ok_or(TIME)?,
+        )
         .ok_or(TIME)
 }
 
@@ -185,7 +227,9 @@ fn store(
     db.update(key.to_vec(), |old| {
         let accepted = !(opt.nx && old.is_some() || opt.xx && old.is_none());
         if opt.get {
-            bulk(out, old.map(|old| old.value.as_slice()));
+            if !bulk(out, old.map(|old| old.value.as_slice())) {
+                return (Change::Keep, ());
+            }
         } else {
             out.extend_from_slice(if accepted { OK } else { NIL });
         }
@@ -212,6 +256,44 @@ fn inspect(db: &impl Engine, key: &[u8]) -> io::Result<Option<Option<Instant>>> 
     db.update(key.to_vec(), |old| {
         (Change::Keep, old.map(|entry| entry.expires_at))
     })
+}
+
+fn exists(db: &impl Engine, args: Args<'_>) -> io::Result<i64> {
+    if args.len() == 2 {
+        return db.get(args.at(1), |v| i64::from(v.is_some()));
+    }
+    // Duplicates count separately, but each distinct key is read once.
+    let mut keys: Vec<&[u8]> = Vec::with_capacity(args.len() - 1);
+    let mut counts = Vec::with_capacity(args.len() - 1);
+    for key in args.tail(1) {
+        if let Some(i) = keys.iter().position(|k| *k == key) {
+            counts[i] += 1;
+        } else {
+            keys.push(key);
+            counts.push(1i64);
+        }
+    }
+    if keys.len() == 1 {
+        return db.get(keys[0], |v| if v.is_some() { counts[0] } else { 0 });
+    }
+    // Existing public transactions lock all declared shards and capture one
+    // visibility instant. All-Keep performs no write, encoding or sync.
+    macro_rules! dispatch {
+        ($($n:literal),*) => {
+            match keys.len() {
+                $($n => db.exists_n::<$n>(
+                    std::array::from_fn(|i| keys[i].to_vec()),
+                    std::array::from_fn(|i| counts[i]),
+                ),)*
+                _ => unreachable!("RESP limits commands to 64 arguments"),
+            }
+        };
+    }
+    dispatch!(
+        2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
+        27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49,
+        50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63
+    )
 }
 
 fn expire(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>, unit: &[u8]) -> io::Result<()> {
@@ -267,7 +349,11 @@ fn expire(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>, unit: &[u8]) -> i
 
 fn getex(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
     let at = match args.len() {
-        2 => return db.get(args.at(1), |value| bulk(out, value.map(Vec::as_slice))),
+        2 => {
+            return db.get(args.at(1), |value| {
+                bulk(out, value.map(Vec::as_slice));
+            });
+        }
         3 if is(args.at(2), b"PERSIST") => None,
         4 if matches_time(args.at(2)) => {
             match deadline(args.at(2), args.at(3), Instant::now(), true) {
@@ -285,7 +371,9 @@ fn getex(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> 
     };
     let key = args.at(1);
     db.update(key.to_vec(), |entry| {
-        bulk(out, entry.map(|entry| entry.value.as_slice()));
+        if !bulk(out, entry.map(|entry| entry.value.as_slice())) {
+            return (Change::Keep, ());
+        }
         let change = match entry {
             None => Change::Keep,
             Some(entry) if at.is_none() && entry.expires_at.is_none() => Change::Keep,
@@ -366,7 +454,9 @@ pub fn execute(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Resul
     } else if is(verb, b"PING") {
         match n {
             1 => out.extend_from_slice(b"+PONG\r\n"),
-            2 => bulk(out, Some(unary())),
+            2 => {
+                bulk(out, Some(unary()));
+            }
             _ => error(out, ARITY),
         }
         return Ok(false);
@@ -384,6 +474,16 @@ pub fn execute(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Resul
         }
     } else if is(verb, b"DEL") || is(verb, b"GETDEL") {
         if exact(2) {
+            // A single executing thread owns this service. Preflight does not
+            // race another command or maintenance; expiry can only remove.
+            if is(verb, b"GETDEL")
+                && db.get(unary(), |v| {
+                    v.is_some_and(|v| v.len() > crate::resp::MAX_BULK)
+                })?
+            {
+                error(out, "-ERR value exceeds service limit");
+                return Ok(false);
+            }
             let value = db.take(unary())?;
             if is(verb, b"DEL") {
                 int(out, i64::from(value.is_some()));
@@ -394,11 +494,7 @@ pub fn execute(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Resul
         }
     } else if is(verb, b"EXISTS") {
         if n >= 2 {
-            let mut found = 0;
-            for key in args.tail(1) {
-                found += db.get(key, |value| i64::from(value.is_some()))?;
-            }
-            int(out, found);
+            int(out, exists(db, args)?);
             return Ok(false);
         }
     } else if is(verb, b"TTL") || is(verb, b"PTTL") {

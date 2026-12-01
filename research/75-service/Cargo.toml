@@ -7,7 +7,7 @@ publish = false
 
 [dependencies]
 libc = "=0.2.191"
-nazo-state = { path = "../..", features = ["persistence"] }
+nazo-state = { path = "../..", features = ["persistence", "fixed-clock"] }
 
 hdrhistogram = { version = "=7.6.0", default-features = false, optional = true }
 serde_json = { version = "1", optional = true }
@@ -15,6 +15,11 @@ serde_json = { version = "1", optional = true }
 [features]
 bench = ["dep:hdrhistogram", "dep:serde_json"]
 study = [] # test-only timing/maintenance ablations; absent from deployed build
+
+[[bin]]
+name = "native79"
+path = "src/bin/native79.rs"
+required-features = ["study"]
 
 [[bin]]
 name = "service-load"

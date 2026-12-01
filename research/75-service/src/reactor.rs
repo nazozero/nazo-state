@@ -2,6 +2,32 @@
 use super::*;
 use std::os::fd::{FromRawFd, OwnedFd};
 
+/// Linux may return a pending connection's network error from accept.
+pub(super) fn accept_retry(e: &io::Error) -> bool {
+    matches!(
+        e.raw_os_error(),
+        Some(
+            libc::EINTR
+                | libc::ECONNABORTED
+                | libc::ENETDOWN
+                | libc::EPROTO
+                | libc::ENOPROTOOPT
+                | libc::EHOSTDOWN
+                | libc::ENONET
+                | libc::EHOSTUNREACH
+                | libc::EOPNOTSUPP
+                | libc::ENETUNREACH
+        )
+    )
+}
+
+pub(super) fn resource_pressure(e: &io::Error) -> bool {
+    matches!(
+        e.raw_os_error(),
+        Some(libc::EMFILE | libc::ENFILE | libc::ENOBUFS | libc::ENOMEM | libc::ENOSPC)
+    )
+}
+
 fn interest(epoll: &OwnedFd, operation: i32, fd: i32, index: usize, mask: i16) -> io::Result<()> {
     let mut event = libc::epoll_event {
         events: mask as u32,
@@ -52,10 +78,24 @@ pub(super) fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io:
     let turn = sync_turn();
     let mut next_sweep = Instant::now() + MAINTENANCE;
     let mut maintenance_failed = false;
+    let mut accept_resume: Option<Instant> = None;
     println!("{}", listener.local_addr()?);
     io::stdout().flush()?;
     loop {
         let now = Instant::now();
+        if accept_resume.is_some_and(|at| now >= at) {
+            match interest(
+                &epoll,
+                libc::EPOLL_CTL_ADD,
+                listener.as_raw_fd(),
+                limit,
+                libc::POLLIN,
+            ) {
+                Ok(()) => accept_resume = None,
+                Err(e) if resource_pressure(&e) => accept_resume = Some(now + MAINTENANCE),
+                Err(e) => return Err(e),
+            }
+        }
         if now >= next_sweep {
             #[cfg(feature = "study")]
             let sweep_start = Instant::now();
@@ -75,7 +115,8 @@ pub(super) fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io:
             next_sweep = now + MAINTENANCE;
         }
         let timeout = if ready.is_empty() {
-            next_sweep
+            accept_resume
+                .map_or(next_sweep, |at| at.min(next_sweep))
                 .saturating_duration_since(Instant::now())
                 .as_millis()
                 .max(1) as i32
@@ -126,13 +167,20 @@ pub(super) fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io:
                 continue;
             }
             if peer.interests() != before {
-                interest(
+                if let Err(e) = interest(
                     &epoll,
                     libc::EPOLL_CTL_MOD,
                     peer.socket.as_raw_fd(),
                     index,
                     peer.interests(),
-                )?;
+                ) {
+                    if !resource_pressure(&e) {
+                        return Err(e);
+                    }
+                    peers[index] = None;
+                    free.push(index);
+                    continue;
+                }
             }
             if peer.ready_work() {
                 schedule(index, 0, &mut pending, &mut queued, &mut ready);
@@ -140,28 +188,47 @@ pub(super) fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io:
         }
         // All old event tokens and locally queued entries for closed peers have
         // been consumed before a slot is reused. No fd/slot ABA in this loop.
-        if accepting {
+        if accepting && accept_resume.is_none() {
             for _ in 0..16 {
                 match listener.accept() {
                     Ok((socket, _)) => {
                         if let Some(index) = free.pop() {
                             match Connection::new(socket) {
                                 Ok(peer) => {
-                                    interest(
+                                    if let Err(e) = interest(
                                         &epoll,
                                         libc::EPOLL_CTL_ADD,
                                         peer.socket.as_raw_fd(),
                                         index,
                                         peer.interests(),
-                                    )?;
+                                    ) {
+                                        free.push(index);
+                                        if !resource_pressure(&e) {
+                                            return Err(e);
+                                        }
+                                        interest(
+                                            &epoll,
+                                            libc::EPOLL_CTL_DEL,
+                                            listener.as_raw_fd(),
+                                            limit,
+                                            0,
+                                        )?;
+                                        accept_resume = Some(Instant::now() + MAINTENANCE);
+                                        break;
+                                    }
                                     peers[index] = Some(peer);
                                 }
                                 Err(_) => free.push(index),
                             }
                         }
                     }
-                    Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                    Err(e) if accept_retry(&e) => continue,
                     Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
+                    Err(e) if resource_pressure(&e) => {
+                        interest(&epoll, libc::EPOLL_CTL_DEL, listener.as_raw_fd(), limit, 0)?;
+                        accept_resume = Some(Instant::now() + MAINTENANCE);
+                        break;
+                    }
                     Err(e) => return Err(e),
                 }
             }

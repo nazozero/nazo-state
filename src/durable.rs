@@ -37,6 +37,8 @@ enum Operation<K, V> {
 pub struct DurableStore<K, V> {
     inner: Store<K, V>,
     journal: Committer,
+    #[cfg(feature = "fixed-clock")]
+    clock: Option<crate::FixedClock>,
 }
 
 /// A prehashed durable-store read which still checks journal health on every call.
@@ -75,9 +77,39 @@ where
     }
 
     pub fn open_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
-        let inner = Store::with_shards(0, shards);
         let wall = SystemTime::now();
         let monotonic = Instant::now();
+        Self::open_at(
+            path,
+            shards,
+            wall,
+            monotonic,
+            #[cfg(feature = "fixed-clock")]
+            None,
+        )
+    }
+
+    /// Open using the caller's exact, lifetime-fixed deadline correspondence.
+    /// The journal format is unchanged. Use this same clock for input deadlines;
+    /// it deliberately does not follow later wall-clock steps within this process.
+    #[cfg(feature = "fixed-clock")]
+    pub fn open_with_shards_and_clock(
+        path: impl AsRef<Path>,
+        shards: usize,
+        clock: crate::FixedClock,
+    ) -> io::Result<Self> {
+        let (wall, monotonic) = clock.sample().ok_or_else(|| invalid("clock range"))?;
+        Self::open_at(path, shards, wall, monotonic, Some(clock))
+    }
+
+    fn open_at(
+        path: impl AsRef<Path>,
+        shards: usize,
+        wall: SystemTime,
+        monotonic: Instant,
+        #[cfg(feature = "fixed-clock")] clock: Option<crate::FixedClock>,
+    ) -> io::Result<Self> {
+        let inner = Store::with_shards(0, shards);
         let journal = Journal::open(path.as_ref(), |bytes| {
             let (operations, remaining): (Vec<Operation<K, V>>, _) =
                 postcard::take_from_bytes(bytes).map_err(codec_error)?;
@@ -117,7 +149,18 @@ where
         Ok(Self {
             inner,
             journal: Committer::new(journal),
+            #[cfg(feature = "fixed-clock")]
+            clock,
         })
+    }
+
+    #[inline]
+    fn times(&self) -> io::Result<(SystemTime, Instant)> {
+        #[cfg(feature = "fixed-clock")]
+        if let Some(clock) = self.clock {
+            return clock.sample().ok_or_else(|| invalid("clock range"));
+        }
+        Ok((SystemTime::now(), Instant::now()))
     }
 
     /// Borrow a value without decoding or copying it.
@@ -170,8 +213,7 @@ where
         let result = self
             .inner
             .change_expiration(key, expires_at, |key, value, expires_at| {
-                let wall = SystemTime::now();
-                let monotonic = Instant::now();
+                let (wall, monotonic) = self.times()?;
                 let operation = if expires_at.is_some_and(|deadline| deadline <= monotonic) {
                     Operation::Delete { key }
                 } else {
@@ -228,8 +270,7 @@ where
         let result = self
             .inner
             .transact(keys, update, |keys, changes| {
-                let wall = SystemTime::now();
-                let monotonic = Instant::now();
+                let (wall, monotonic) = self.times()?;
                 let mut operations = Vec::with_capacity(N);
                 for (key, change) in keys.iter().zip(changes) {
                     if let Some(operation) = encode_operation(key, change, wall, monotonic)? {
@@ -257,8 +298,7 @@ where
         // This is the same global order used by transactions. The journal is
         // always acquired AFTER shard locks, including ordinary writes.
         let tables: Vec<_> = self.inner.shards.iter().map(|s| s.0.write()).collect();
-        let wall = SystemTime::now();
-        let monotonic = Instant::now();
+        let (wall, monotonic) = self.times()?;
         let mut operations = Vec::new();
         for table in &tables {
             for record in &table.entries {
@@ -308,8 +348,7 @@ where
     ) -> io::Result<(R, Option<V>)> {
         self.healthy()?;
         let result = self.inner.mutate(key, update, |key, change| {
-            let wall = SystemTime::now();
-            let monotonic = Instant::now();
+            let (wall, monotonic) = self.times()?;
             let operation = encode_operation(key, change, wall, monotonic)?.unwrap();
             self.append(&[operation])
         })?;

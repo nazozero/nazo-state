@@ -260,8 +260,12 @@ fn serve_poll(listener: TcpListener, db: impl Engine, limit: usize) -> io::Resul
     let mut indexes = Vec::with_capacity(limit);
     let mut next_sweep = Instant::now() + MAINTENANCE;
     let mut maintenance_failed = false;
+    let mut accept_resume: Option<Instant> = None;
     loop {
         let now = Instant::now();
+        if accept_resume.is_some_and(|at| now >= at) {
+            accept_resume = None;
+        }
         if now >= next_sweep {
             #[cfg(feature = "study")]
             let sweep_start = Instant::now();
@@ -277,7 +281,11 @@ fn serve_poll(listener: TcpListener, db: impl Engine, limit: usize) -> io::Resul
         events.clear();
         indexes.clear();
         events.push(libc::pollfd {
-            fd: listener.as_raw_fd(),
+            fd: if accept_resume.is_none() {
+                listener.as_raw_fd()
+            } else {
+                -1
+            },
             events: libc::POLLIN,
             revents: 0,
         });
@@ -301,7 +309,11 @@ fn serve_poll(listener: TcpListener, db: impl Engine, limit: usize) -> io::Resul
         let delay = if local {
             0
         } else {
-            next_sweep.saturating_duration_since(now).as_millis().max(1) as i32
+            accept_resume
+                .map_or(next_sweep, |at| at.min(next_sweep))
+                .saturating_duration_since(now)
+                .as_millis()
+                .max(1) as i32
         };
         // poll borrows this contiguous array for the duration of this call.
         let ready = unsafe { libc::poll(events.as_mut_ptr(), events.len() as libc::nfds_t, delay) };
@@ -332,8 +344,12 @@ fn serve_poll(listener: TcpListener, db: impl Engine, limit: usize) -> io::Resul
                             drop(socket);
                         }
                     }
-                    Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                    Err(e) if reactor::accept_retry(&e) => continue,
                     Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
+                    Err(e) if reactor::resource_pressure(&e) => {
+                        accept_resume = Some(Instant::now() + MAINTENANCE);
+                        break;
+                    }
                     Err(e) => return Err(e),
                 }
             }
@@ -372,7 +388,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let socket = TcpListener::bind(address)?;
     match durable {
-        Some(path) => serve(socket, Sync::open_with_shards(path, 64)?, clients)?,
+        Some(path) => serve(
+            socket,
+            Sync::open_with_shards_and_clock(path, 64, engine::clock())?,
+            clients,
+        )?,
         None => serve(socket, Memory::with_shards(0, 64), clients)?,
     }
     Ok(())

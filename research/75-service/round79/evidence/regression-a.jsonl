@@ -1,0 +1,18 @@
+{"panel": "ttl_exists", "sync": false, "adjacent_and_equal": 288, "exists_distinct": 1200, "exists_duplicates": 40, "returns": [63], "correct": true}
+{"panel": "ttl_exists", "sync": true, "adjacent_and_equal": 288, "exists_distinct": 1200, "exists_duplicates": 40, "returns": [0], "exact_reopen_comparisons": 4, "correct": true}
+{"panel": "native_oversize", "rejected_commands": 7, "unchanged_value_deadline": true, "journal_unchanged": true, "correct": true}
+{"panel": "admission", "syscall": "accept", "errno": 103, "existing_live": true, "slot_reused": true, "correct": true}
+{"panel": "admission", "syscall": "accept", "errno": 100, "existing_live": true, "slot_reused": true, "correct": true}
+{"panel": "admission", "syscall": "accept", "errno": 71, "existing_live": true, "slot_reused": true, "correct": true}
+{"panel": "admission", "syscall": "accept", "errno": 92, "existing_live": true, "slot_reused": true, "correct": true}
+{"panel": "admission", "syscall": "accept", "errno": 112, "existing_live": true, "slot_reused": true, "correct": true}
+{"panel": "admission", "syscall": "accept", "errno": 64, "existing_live": true, "slot_reused": true, "correct": true}
+{"panel": "admission", "syscall": "accept", "errno": 113, "existing_live": true, "slot_reused": true, "correct": true}
+{"panel": "admission", "syscall": "accept", "errno": 95, "existing_live": true, "slot_reused": true, "correct": true}
+{"panel": "admission", "syscall": "accept", "errno": 101, "existing_live": true, "slot_reused": true, "correct": true}
+{"panel": "admission", "syscall": "accept", "errno": 24, "existing_live": true, "slot_reused": true, "correct": true}
+{"panel": "admission", "syscall": "accept", "errno": 23, "existing_live": true, "slot_reused": true, "correct": true}
+{"panel": "admission", "syscall": "accept", "errno": 105, "existing_live": true, "slot_reused": true, "correct": true}
+{"panel": "admission", "syscall": "accept", "errno": 12, "existing_live": true, "slot_reused": true, "correct": true}
+{"panel": "admission", "syscall": "epoll", "errno": 28, "existing_live": true, "slot_reused": true, "correct": true}
+{"panel": "admission", "syscall": "epoll", "errno": 12, "existing_live": true, "slot_reused": true, "correct": true}
