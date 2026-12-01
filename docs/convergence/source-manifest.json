@@ -336,6 +336,262 @@
       "bytes": 5421,
       "sha256": "732e8d6d0cf6c51e942f934c7ce49529a7ee78571b0fdbd215bd8b39ac12f882"
     },
+    "docs/research/getdel-ownership/CHECKPOINT.zh-CN.md": {
+      "bytes": 12823,
+      "sha256": "5eb04d5c3263bd72f216385c586506d4a76314c5760a8ab4fd4f8c6ddc59ca74"
+    },
+    "docs/research/getdel-ownership/SHA256SUMS": {
+      "bytes": 5266,
+      "sha256": "46856d31e009428646bfb78dd76ab27484aef383af6ef78f7d56bb8ad99176a5"
+    },
+    "docs/research/getdel-ownership/allocprobe/Cargo.lock": {
+      "bytes": 9402,
+      "sha256": "9c26ae48fd227b9a15f43adc6331852957b7d2d863713725d8a8c9c7ea36c398"
+    },
+    "docs/research/getdel-ownership/allocprobe/Cargo.toml": {
+      "bytes": 368,
+      "sha256": "b31c26c83060a1a260811b4071ce7d35bafcc6a24678ce85c0a7ece823d6554f"
+    },
+    "docs/research/getdel-ownership/allocprobe/README.md": {
+      "bytes": 1852,
+      "sha256": "79d371d44ed6466ef6de29536e4c8a47aa0b87685ac41e93811b914a168c4504"
+    },
+    "docs/research/getdel-ownership/allocprobe/hashes.sha256": {
+      "bytes": 467,
+      "sha256": "45f8afaf3d75e4755fbdde1d1d312a6587f2a12ff0b700bbae8fd4df20aef281"
+    },
+    "docs/research/getdel-ownership/allocprobe/measured-elf.sha256": {
+      "bytes": 89,
+      "sha256": "42ba7ca76a072cc49aeaf5bc6db3948023657b132bdeb2729a6e4bbaead3bc9d"
+    },
+    "docs/research/getdel-ownership/allocprobe/receipt.csv": {
+      "bytes": 545,
+      "sha256": "1c58621caabbdd28701af5951f186ec56d5365d2ac5a4c89842c34dbc36d1cc5"
+    },
+    "docs/research/getdel-ownership/allocprobe/repeats.sha256": {
+      "bytes": 340,
+      "sha256": "bcad55c6f62632b11258863b177aeb3f51560a0a7fce6a453cb83e7d5aca914a"
+    },
+    "docs/research/getdel-ownership/allocprobe/src/main.rs": {
+      "bytes": 5189,
+      "sha256": "ab57f08798582263039ac233ca77d77e2c8f84bad591c2f13080e2917b22f2c1"
+    },
+    "docs/research/getdel-ownership/arena/README.md": {
+      "bytes": 2807,
+      "sha256": "fcbc86494737cfbbf133e2d36cec96db5541861b10162784ba5b91ed131a5123"
+    },
+    "docs/research/getdel-ownership/arena/count.c": {
+      "bytes": 458,
+      "sha256": "4e557450326f6720ec16adbe4bb056dc2d69c3b9f83b8e08fb133c220401d5d2"
+    },
+    "docs/research/getdel-ownership/arena/official-comparison.md": {
+      "bytes": 2322,
+      "sha256": "c12d8b8217f89ec20c6d2b3f10a35a244c5165a08b7e534e5c22047c73fc6e91"
+    },
+    "docs/research/getdel-ownership/arena/official-rows.csv": {
+      "bytes": 4800,
+      "sha256": "f9316d6d16997b96ec2e981c9fa5e604f3cd027278fe3d34314ea350fcf2c95a"
+    },
+    "docs/research/getdel-ownership/arena/official-run.py": {
+      "bytes": 2953,
+      "sha256": "d306060021452a555b521c7d43f2edcf94234745af551f49b177fdc088d71c8a"
+    },
+    "docs/research/getdel-ownership/arena/official-summary.py": {
+      "bytes": 1213,
+      "sha256": "62a5f84deca186b0f91cf3b56e4b26588feccbeac814aba90a43fee50e5d7dae"
+    },
+    "docs/research/getdel-ownership/arena/rows.csv": {
+      "bytes": 17205,
+      "sha256": "9bf77b64b29f9c0096e13648a19fae05710b8644b577280485a647e3dd579048"
+    },
+    "docs/research/getdel-ownership/arena/run.py": {
+      "bytes": 3119,
+      "sha256": "71a7adb87db16947416751653264c9eca168f3041fba11b286d499756a1c68ac"
+    },
+    "docs/research/getdel-ownership/arena/summarize.py": {
+      "bytes": 1894,
+      "sha256": "4e98dd2db8f931f015f2b1b6a0a2f47645679055aeb010d8272811da1b3fc6d8"
+    },
+    "docs/research/getdel-ownership/assembly-correctness.md": {
+      "bytes": 2543,
+      "sha256": "f637b5a176750ba6a71a350a8f5964491aa15fb67674cc1b3d55fa281c43fdc7"
+    },
+    "docs/research/getdel-ownership/audit73.json": {
+      "bytes": 2386,
+      "sha256": "c3aad60e8716aedf4b4cb8774145965a5b3f0409a76c2902b6a1c19138d2a73c"
+    },
+    "docs/research/getdel-ownership/audit73.py": {
+      "bytes": 2799,
+      "sha256": "10dc5ec33fabe2370514f1ac5d014be123d44f45628aa4b0a9a74f50f6ab84a0"
+    },
+    "docs/research/getdel-ownership/build-identity.json": {
+      "bytes": 5101,
+      "sha256": "6f306e0747bebd52a4cdd21ff09d357316bdb8f119016ae202411ff67cc93014"
+    },
+    "docs/research/getdel-ownership/build-origin.sh": {
+      "bytes": 557,
+      "sha256": "c20ff643eb4e9cce3468b9284c14603e63841caf38156db29e370cc35dc0e5fd"
+    },
+    "docs/research/getdel-ownership/build-reclaim.sh": {
+      "bytes": 787,
+      "sha256": "ee674d05bc334732a58aab7ae121575e544459f9527bd282ea7cff19c2e45fea"
+    },
+    "docs/research/getdel-ownership/build.sh": {
+      "bytes": 3161,
+      "sha256": "548c50f07a99fbdb5c4d73110dc3a9ec6f4e6019ca1f3a9b366f9dcc228e5f01"
+    },
+    "docs/research/getdel-ownership/candidate.patch": {
+      "bytes": 525,
+      "sha256": "6aa270ce672f040940ce32be7d192ee4cc8941ad6958eef889f5c770db1895f1"
+    },
+    "docs/research/getdel-ownership/environment.json": {
+      "bytes": 2751,
+      "sha256": "0afb2b43d21344f6bca67c82b088172612386fd0e864fe6b65a91627fb0229e3"
+    },
+    "docs/research/getdel-ownership/heritage.md": {
+      "bytes": 5171,
+      "sha256": "a22f3628a8479fc16eb6ec70e39b416730b83e873121868b00f6d25add2d3882"
+    },
+    "docs/research/getdel-ownership/interfaces-absolute.csv": {
+      "bytes": 5995,
+      "sha256": "d096a80bf9d86a474e2582bc77f745289790b7d7509804c7ebca0dc833cffd64"
+    },
+    "docs/research/getdel-ownership/interfaces-paired.csv": {
+      "bytes": 16647,
+      "sha256": "672866e8899e2d4e2c9cc96593a13bbd5dbca4b80acb1a05500588b6fa8e69fd"
+    },
+    "docs/research/getdel-ownership/lifecycle-absolute.csv": {
+      "bytes": 3269,
+      "sha256": "29cbba05727113989c96a30a953156e45323a291380dda4cd80cfe91f4183816"
+    },
+    "docs/research/getdel-ownership/lifecycle-summary.py": {
+      "bytes": 1741,
+      "sha256": "37009d059f295d759553e6ff47cab5d95134ace5ac0f1c227d8635b468de57fc"
+    },
+    "docs/research/getdel-ownership/lifetime.csv": {
+      "bytes": 34091,
+      "sha256": "e4fc56a1fd1fcf0455637d10b02066ae8561407423b9910f13b4166f9192168d"
+    },
+    "docs/research/getdel-ownership/lifetime.rs": {
+      "bytes": 7349,
+      "sha256": "e2534875aee09611655391d64effac01066a6cdf4ce67c2e0271eed66b1b19ac"
+    },
+    "docs/research/getdel-ownership/make-origin.py": {
+      "bytes": 2022,
+      "sha256": "b22cc5e66ca8c65d3b3942753c5fa91c1009e525452ff61126606a4a44133c62"
+    },
+    "docs/research/getdel-ownership/make-reclaim.py": {
+      "bytes": 3557,
+      "sha256": "373e67959b84aba3bba8b6e36c38ac0162bee67bfb5fb0054db41b71c8b7c58a"
+    },
+    "docs/research/getdel-ownership/native.csv": {
+      "bytes": 2336,
+      "sha256": "bfb0ece7a06b2f959cba1b1edc6e2d767c3ab022ff9c9d579d1a891ebb02ca50"
+    },
+    "docs/research/getdel-ownership/open/README.md": {
+      "bytes": 5595,
+      "sha256": "b319f93bf67a62a93b2d9bdbc17fcf00c6be28b8887015f17c0871ba5f457a39"
+    },
+    "docs/research/getdel-ownership/open/build.sh": {
+      "bytes": 1030,
+      "sha256": "4c9f66128caaa6ca54d442b39c793095c46d5d224732f48bc3b5527124c02af1"
+    },
+    "docs/research/getdel-ownership/open/gen-open.py": {
+      "bytes": 8709,
+      "sha256": "7224e41dc73cf7a98163895f4dc25ada752ffa258c206f2e39610e582755d950"
+    },
+    "docs/research/getdel-ownership/open/rows.csv": {
+      "bytes": 10759,
+      "sha256": "4092377a6dd051cbaa217e75a8347c8d0b928c4b1de834fe3c4feabcb766a910"
+    },
+    "docs/research/getdel-ownership/open/run.py": {
+      "bytes": 5149,
+      "sha256": "ff0f7d6823ba60ea37b85fb76216f956105c9750079222c5e87908918d3fca6b"
+    },
+    "docs/research/getdel-ownership/open/summarize.py": {
+      "bytes": 1707,
+      "sha256": "e43e69b581d2fb40fcee0853b32bcf9fe67726a2b5d8f44b36a82c2aaeb644d3"
+    },
+    "docs/research/getdel-ownership/origin-audit.md": {
+      "bytes": 2585,
+      "sha256": "3c0987e204c691a62264a7c06b307ae0f3139283ab6ec51296ea9119d503e908"
+    },
+    "docs/research/getdel-ownership/origin.csv": {
+      "bytes": 11583,
+      "sha256": "9db8570d22722e8928569099cb47f8c79e90fc9d446edb197b2d3496382ca332"
+    },
+    "docs/research/getdel-ownership/panel.csv": {
+      "bytes": 62012,
+      "sha256": "d0fe03dc53e0ec3f73017faaa8df18f5131e9b9faaaa1860553c13d7bda91ba6"
+    },
+    "docs/research/getdel-ownership/prepare-switchback.py": {
+      "bytes": 847,
+      "sha256": "3b19b9c25050a1f70429d3967bee7f6803bf0dd7ba328fd116517cda0de67e5a"
+    },
+    "docs/research/getdel-ownership/primary.csv": {
+      "bytes": 27319,
+      "sha256": "502cac2fdc8c08318dd29ec423f450f6743d535a7cf5733c41b21401dfa4eb5b"
+    },
+    "docs/research/getdel-ownership/reclaim.csv": {
+      "bytes": 22845,
+      "sha256": "cc48848465c23a96a0486c57c936dca8fa2b7603588022bdb1c24493753493d4"
+    },
+    "docs/research/getdel-ownership/run-reclaim.py": {
+      "bytes": 1473,
+      "sha256": "e2fe09a01aafd61c1dc60c1e4ea0b08953f2f4e4350c6dcbb2fa4d23235af7d0"
+    },
+    "docs/research/getdel-ownership/run.py": {
+      "bytes": 5109,
+      "sha256": "5279a65a12968bc81b1e62a6480c3dd073fa8df3461bcb60c3508fbfa1f56d3c"
+    },
+    "docs/research/getdel-ownership/sampling/README.md": {
+      "bytes": 4043,
+      "sha256": "a0c9c9b755216aae3a491a3502712c6113ff36be4855a4a9e17213edfac02c05"
+    },
+    "docs/research/getdel-ownership/sampling/SHA256SUMS": {
+      "bytes": 454,
+      "sha256": "771e837cf6f6f9f54c1c32f66e312811c90dfbf41b0d87fc1a7cdb77d6d86499"
+    },
+    "docs/research/getdel-ownership/sampling/analyze.py": {
+      "bytes": 5093,
+      "sha256": "c396a13f0625051b4aa9613dea4866e696dfb80a4db9a7a306bed758f9dbc32f"
+    },
+    "docs/research/getdel-ownership/sampling/cells.csv": {
+      "bytes": 1490,
+      "sha256": "3fe68dc30dd75455e462b0809d5f7f62ffec90e78d9439b4082db3b39ae3f626"
+    },
+    "docs/research/getdel-ownership/sampling/clock_ips.c": {
+      "bytes": 4184,
+      "sha256": "1338b63c605537144a4cf56aced62e59f2481bd05f300f82cb55e83fd41c9f87"
+    },
+    "docs/research/getdel-ownership/sampling/run.py": {
+      "bytes": 1709,
+      "sha256": "b80c7b6e010269664bcdac845ad0f2535e262cffdbe5d2a6fe17367ffde8b58c"
+    },
+    "docs/research/getdel-ownership/sampling/top.csv": {
+      "bytes": 5523,
+      "sha256": "ead2042a2b5313b4a6da5f6e39fcb36aff6c68e17ca3f88129f6909d66f46ecb"
+    },
+    "docs/research/getdel-ownership/summarize.py": {
+      "bytes": 2034,
+      "sha256": "ac1e4a23abf9103dadd000196969e3fbd7f6683c8f9b6b5daa536c327235f798"
+    },
+    "docs/research/getdel-ownership/switchback-summary.py": {
+      "bytes": 1746,
+      "sha256": "f1ae83cc1a2662bc1e50f4c62c426264a90811b11b3902765a5545c10f3abcb9"
+    },
+    "docs/research/getdel-ownership/switchback.csv": {
+      "bytes": 2482,
+      "sha256": "6f9e5bf602420c3236e012a40dc7d635aee89547d8aa783e093ecde080d1e55a"
+    },
+    "docs/research/getdel-ownership/switchback.md": {
+      "bytes": 2869,
+      "sha256": "166fb9381f5bcc614dce7138c269fc993f8f4267969599f69d5afb385bbbbf99"
+    },
+    "docs/research/getdel-ownership/switchback.rs": {
+      "bytes": 5673,
+      "sha256": "a3c6008e6617a7b3cd1b62ec99e3cfc40002d26a0ad72f1f89707be0f857faf5"
+    },
     "docs/results.md": {
       "bytes": 3823,
       "sha256": "746f93c6a4d766bd13f2e72445188a3b708911a004a1631f2e898095f33b091e"
