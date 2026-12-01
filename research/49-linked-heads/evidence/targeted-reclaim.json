@@ -1,0 +1,40 @@
+{
+  "program": "native::reclaim_tests::reclaim_cost_receipt",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "kernel": "6.18.64",
+  "filesystem": "tmpfs",
+  "pinned_cpu": 0,
+  "elf_sha256": "a4c010660ede1710e427ba895fc025213021064ba2ab0c3ab5fab7f389f30777",
+  "reclaim_rs_sha256": "c4540137948a71a27d008b211eff87bae32780b6a2ce69e38ac2a1eb6fccaf44",
+  "peak_process_rss_kib": 2672,
+  "results": [
+    {
+      "case": "skip_all_live",
+      "samples": 1024,
+      "read_B": 65633,
+      "written_B": 0,
+      "heads_checked": 3,
+      "heads_replaced": 0,
+      "CPU_ns_total": 14354151,
+      "p50_ns": 12288,
+      "p95_ns": 16534,
+      "p99_ns": 49543,
+      "p999_ns": 113747,
+      "max_ns": 116722
+    },
+    {
+      "case": "reclaim_two_survivors",
+      "samples": 1024,
+      "read_B": 65633,
+      "written_B": 68,
+      "heads_checked": 3,
+      "heads_replaced": 2,
+      "CPU_ns_total": 24484461,
+      "p50_ns": 20350,
+      "p95_ns": 41841,
+      "p99_ns": 88420,
+      "p999_ns": 124783,
+      "max_ns": 180465
+    }
+  ]
+}

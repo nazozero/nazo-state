@@ -1,0 +1,135 @@
+{
+  "method": "release, fixed resident data, nearest rank; encode and decode each include drop",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+  "cpu_pin": 0,
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "sha256": {
+    "cost_binary": "c32c5b8afc2686ac798759bccc302d0f423bbf88d8769d0756168a5c98dfbaea",
+    "format_rs": "ca18a73d11fe58e41f2e2186be295c5bec6fe09686864185953832ea7c9680bc",
+    "example_rs": "15e8ff02bab7ef6105de85d9128070535eded33c109f80255d2cf7513b2cf0f7",
+    "cost_py": "555621042140b2a7355811a0fee8fe7dcf087c87294ced6b0feefa0c836c4e1d"
+  },
+  "samples_per_case": 5000,
+  "warmup_pairs": 100,
+  "codec": {
+    "sparse": {
+      "process_user_ms": 2.357,
+      "process_sys_ms": 0.0,
+      "image_bytes": 89,
+      "warm_rss_kib": 1172,
+      "sample_rss_kib": 1244,
+      "peak_rss_kib": 1244,
+      "encode_ns": {
+        "p50": 120,
+        "p95": 131,
+        "p99": 220,
+        "p999": 331,
+        "max": 60619
+      },
+      "decode_ns": {
+        "p50": 90,
+        "p95": 110,
+        "p99": 160,
+        "p999": 180,
+        "max": 21131
+      }
+    },
+    "dense": {
+      "process_user_ms": 219.599,
+      "process_sys_ms": 0.0,
+      "image_bytes": 12584,
+      "warm_rss_kib": 1304,
+      "sample_rss_kib": 1380,
+      "peak_rss_kib": 1380,
+      "encode_ns": {
+        "p50": 5958,
+        "p95": 6650,
+        "p99": 43554,
+        "p999": 182769,
+        "max": 909616
+      },
+      "decode_ns": {
+        "p50": 28382,
+        "p95": 73898,
+        "p99": 135509,
+        "p999": 909006,
+        "max": 935324
+      }
+    },
+    "mixed": {
+      "process_user_ms": 165.857,
+      "process_sys_ms": 7.184,
+      "image_bytes": 263337,
+      "warm_rss_kib": 2200,
+      "sample_rss_kib": 2204,
+      "peak_rss_kib": 2204,
+      "encode_ns": {
+        "p50": 11457,
+        "p95": 13109,
+        "p99": 53118,
+        "p999": 170280,
+        "max": 920292
+      },
+      "decode_ns": {
+        "p50": 17365,
+        "p95": 22603,
+        "p99": 80128,
+        "p999": 209117,
+        "max": 906913
+      }
+    }
+  },
+  "logical_inode_accounting_B64": {
+    "initial": {
+      "commits": 0,
+      "cumulative_app_write_B": 0,
+      "cumulative_retired_inode_B": 0,
+      "stale_component_B": 0,
+      "canonical_names_probed": 64,
+      "work_name_unlink_attempts": 64,
+      "distinct_objs_read": 64,
+      "clean_reopen_read_B": 2584
+    },
+    "joint_large_hot_small_cold": {
+      "commits": 1,
+      "cumulative_app_write_B": 263337,
+      "cumulative_retired_inode_B": 80,
+      "stale_component_B": 0,
+      "canonical_names_probed": 64,
+      "work_name_unlink_attempts": 64,
+      "distinct_objs_read": 63,
+      "clean_reopen_read_B": 265841
+    },
+    "shrink_hot_only": {
+      "commits": 2,
+      "cumulative_app_write_B": 263426,
+      "cumulative_retired_inode_B": 80,
+      "stale_component_B": 263248,
+      "canonical_names_probed": 64,
+      "work_name_unlink_attempts": 64,
+      "distinct_objs_read": 64,
+      "clean_reopen_read_B": 265930
+    },
+    "after_1000_hot_only_updates": {
+      "commits": 1002,
+      "cumulative_app_write_B": 352426,
+      "cumulative_retired_inode_B": 89080,
+      "stale_component_B": 263248,
+      "canonical_names_probed": 64,
+      "work_name_unlink_attempts": 64,
+      "distinct_objs_read": 64,
+      "clean_reopen_read_B": 265930
+    },
+    "update_cold": {
+      "commits": 1003,
+      "cumulative_app_write_B": 352515,
+      "cumulative_retired_inode_B": 352417,
+      "stale_component_B": 0,
+      "canonical_names_probed": 64,
+      "work_name_unlink_attempts": 64,
+      "distinct_objs_read": 64,
+      "clean_reopen_read_B": 2682
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "scope": "four buckets, seven operations, three foreground rounds, one or two disjoint calls per round",
+  "normalized_state_counts_by_depth": [
+    1,
+    15,
+    195,
+    1987
+  ],
+  "outcomes": {
+    "first_crash_outcomes": 17433,
+    "one_call_may_already_be_acked": 11217,
+    "repair_subset_checks_including_repeated_inputs": 25527,
+    "rounds_with_normal_form_entry": 3798,
+    "sigkill_then_power_cut_before_reopen_fence": 81700,
+    "two_disjoint_active_calls": 2321
+  },
+  "disjoint_ACK_chain": {
+    "initial_cuts": 4,
+    "restart_then_power_loss": 13
+  },
+  "negative_controls": [
+    "point-local lookup before repair sees a partial transaction",
+    "admit successor before repair erases cold dependent value",
+    "reset empty-bucket generation resurrects old value",
+    "whole accepted image rollback equals never-committed history",
+    "reject conflicting owners claiming the same local generation",
+    "reject canonical home outside the object's participant list",
+    "unfenced open exposes process-visible state that power loss erases"
+  ]
+}

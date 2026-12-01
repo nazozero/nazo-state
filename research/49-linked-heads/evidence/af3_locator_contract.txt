@@ -1,0 +1,8 @@
+Positive control at af3f425c13d345e168eddb91dec60ee53baee237. Copy af3_locator_contract.rs to examples/locator_contract.rs in that checkout. Run with Rust 1.100.0:
+
+cargo run --locked --features persistence --example locator_contract
+
+write salt=1 serde(A)=55 serde(a)=23 hash=56
+recover salt=2 serde(A)=55 serde(a)=23 hash=9
+
+Each row names a separate process. The same specified FNV hasher is used across both. Serde names two different buckets for the equal pair. The lawful process-specific Hash input changes bucket on reopen. af3 read and replaced the logical key and rejected its duplicate transaction before callback. The new engine's independent test native::tests::equal_alias_and_changed_hash_survive_reopen exercises its actual native routing and its recovered exception map.

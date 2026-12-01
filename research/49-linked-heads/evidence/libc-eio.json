@@ -1,0 +1,63 @@
+[
+  {
+    "stage": "partial-write",
+    "observed": [
+      "short-write-7",
+      "write-EIO"
+    ],
+    "failed_mutation_errno": "EIO",
+    "typed_poison_checked": true,
+    "consecutive_verified_reopens": 2,
+    "recovered": "old"
+  },
+  {
+    "stage": "file-fsync",
+    "observed": [
+      "file-fsync-EIO"
+    ],
+    "failed_mutation_errno": "EIO",
+    "typed_poison_checked": true,
+    "consecutive_verified_reopens": 2,
+    "recovered": "old"
+  },
+  {
+    "stage": "link",
+    "observed": [
+      "link-EIO"
+    ],
+    "failed_mutation_errno": "EIO",
+    "typed_poison_checked": true,
+    "consecutive_verified_reopens": 2,
+    "recovered": "old"
+  },
+  {
+    "stage": "rename-first",
+    "observed": [
+      "rename-first-EIO"
+    ],
+    "failed_mutation_errno": "EIO",
+    "typed_poison_checked": true,
+    "consecutive_verified_reopens": 2,
+    "recovered": "old"
+  },
+  {
+    "stage": "rename-later",
+    "observed": [
+      "rename-later-EIO"
+    ],
+    "failed_mutation_errno": "EIO",
+    "typed_poison_checked": true,
+    "consecutive_verified_reopens": 2,
+    "recovered": "new"
+  },
+  {
+    "stage": "dir-fsync",
+    "observed": [
+      "dir-fsync-EIO"
+    ],
+    "failed_mutation_errno": "EIO",
+    "typed_poison_checked": true,
+    "consecutive_verified_reopens": 2,
+    "recovered": "new"
+  }
+]
