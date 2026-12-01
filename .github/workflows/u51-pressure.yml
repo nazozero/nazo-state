@@ -1,0 +1,47 @@
+name: U51 expiry and large-response controls
+on:
+  push:
+    branches: [acceptance/u51-ce961375-fixed]
+    paths: ['.github/workflows/u51-pressure.yml']
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 145
+    strategy:
+      fail-fast: false
+      matrix: {family: [expiry, large]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: evidence, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          ref: ce9613752e4dcde5eaca050302e612e53300a7e2
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 49d1cd59afd024985e770cdaa101c49a762d3615
+          path: driver
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.100.0'}
+      - name: Build verified inputs and the common observer
+        run: |
+          mkdir receipts
+          (cd candidate && python3 tools/source_manifest.py check && cargo +1.100.0 build --release --workspace --locked)
+          python3 candidate/acceptance/build_references.py --output "$RUNNER_TEMP/refs"
+          cp "$RUNNER_TEMP/refs/reference-build.json" receipts/
+          cp candidate/Cargo.lock receipts/Cargo.lock
+          rustc +1.100.0 -vV > receipts/compiler
+          lscpu -e > receipts/cpus
+          findmnt -T "$RUNNER_TEMP" > receipts/filesystem
+      - name: Sample all preregistered interference controls
+        run: |
+          python3 evidence/research/51-frozen/pressure/run.py --family ${{ matrix.family }} --out receipts/run --candidate candidate/target/release/nazo-state-server --ref "$RUNNER_TEMP/refs" --source driver/research/75-service
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: u51-pressure-${{ matrix.family }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: receipts/
