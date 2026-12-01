@@ -25,6 +25,28 @@ for area in a.root:
             else:
                 good+=1;row.update(status='recorded',**v['metrics'])
                 row['qualification_notes']=v.get('blockers',[])
+                if r['pass_name']!='observer':
+                    out=json.loads((folder/'stdout.jsonl').read_text().splitlines()[-1])
+                    if r['pass_name']=='open':
+                        measurement=out['metrics']
+                        for role in ('read','write'):
+                            dist=measurement[role+'_latency']['arrival_to_finish'] or {}
+                            row[role+'_p95_ns']=dist.get('p95_ns')
+                            row[role+'_tail_samples']=dist.get('samples',0)
+                        row['offered']=measurement['offered']
+                        row['completed']=measurement['completed']
+                    else:
+                        measurement=out['result']['measurement']
+                        for role in ('read','write'):
+                            dist=measurement[role+'_latency']
+                            row[role+'_p95_ns']=dist['p95_ns']
+                            row[role+'_tail_samples']=dist['samples']
+                        for who in ('client','server'):
+                            info=measurement.get(who+'_after') or {}
+                            row[who+'_cpu_ns']=measurement.get(who+'_cpu_ns')
+                            row[who+'_final_rss_kib']=info.get('rss_kib')
+                            row[who+'_final_pss_kib']=info.get('pss_kib')
+                            row[who+'_lifetime_peak_rss_kib']=info.get('lifetime_rss_peak_kib')
         rows.append(row)
     inventory.append(dict(suite=plan['suite'],registered=len(plan['rows']),recorded=good,failed=fail,missing=missing,sha256=registered))
 group=defaultdict(dict)
@@ -35,7 +57,7 @@ for k,g in group.items():
     for pair in [('nazo','kevy'),('redis','valkey')]:
         if not any(e==pair[0] for _,e in g) or not any(e==pair[1] for _,e in g):continue
         base=dict(zip(keys,k));base.update(numerator=pair[0],denominator=pair[1])
-        for metric in ['throughput','cpu_ns_per_op','rss_kib','pss_kib','p95_ns','p99_ns','p999_ns','read_p99_ns','write_p99_ns','read_p999_ns','write_p999_ns','deadline_fraction','drain_ns']:
+        for metric in ['throughput','cpu_ns_per_op','rss_kib','pss_kib','p95_ns','p99_ns','p999_ns','read_p95_ns','write_p95_ns','read_p99_ns','write_p99_ns','read_p999_ns','write_p999_ns','deadline_fraction','drain_ns']:
             values=[]
             for rep in range(5):
                 x,y=(g.get((rep,arm),{}) for arm in pair)
