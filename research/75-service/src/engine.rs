@@ -7,6 +7,7 @@ pub type Memory = Store<Vec<u8>, Vec<u8>>;
 pub type Sync = DurableStore<Vec<u8>, Vec<u8>>;
 
 pub trait Engine {
+    const MAY_BLOCK: bool = false;
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Vec<u8>>) -> R) -> io::Result<R>;
     fn update<R>(
         &self,
@@ -50,6 +51,7 @@ impl Engine for Memory {
 }
 
 impl Engine for Sync {
+    const MAY_BLOCK: bool = true;
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Vec<u8>>) -> R) -> io::Result<R> {
         self.read(key, f)
     }
@@ -492,6 +494,14 @@ pub fn execute(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Resul
             }
             return Ok(false);
         }
+    } else if is(verb, b"MULTI") || is(verb, b"WATCH") {
+        // Unsupported transaction entry must not reinterpret already-pipelined
+        // transaction commands as independent writes. No transaction is started.
+        error(
+            out,
+            "-ERR transactions are not supported; closing connection",
+        );
+        return Ok(true);
     } else if is(verb, b"CLIENT") {
         if exact(4)
             && is(unary(), b"SETINFO")

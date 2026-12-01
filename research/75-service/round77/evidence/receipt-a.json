@@ -1,0 +1,39 @@
+{
+  "parent": "48e666153c42611b50ded1d9c625835c86e2167a",
+  "core": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "source_sha256": {
+    "Cargo.toml": "1642472947dcfe84e09333d5629059a51dbfc7fe16d9df84dff57df070ac1924",
+    "Cargo.lock": "c7e7de7646b15436b0fa4510b28eb9576de0be35e580add69d578b9f18609fa4",
+    "src/main.rs": "79ac78547b5f0516f476fb63a01c031ce723541bb8970cb157e4b6d15807b99f",
+    "src/engine.rs": "0070ea163581f268b44ac1b2adb12397aa24cde539e121cf0ac76ccf6cd46546",
+    "src/resp.rs": "6a34b1f4f36d26a48f36d9e2c4b1256644c21b62c89e949b7b688442b57a35a9",
+    "src/reactor.rs": "2143c6e8e5d174dba263a3c99e849be44e305a23199f98153439f7f463d8332c",
+    "src/bin/service-load.rs": "c1ff1ed5da5b6623288e99f468ce7464376bdafdd6edc9e8443b64914af3e53e"
+  },
+  "binary_sha256": {
+    "baseline": "fda65feb04a3f8f75d368fb9dfc2c694e45d2ff87fa31549abd28101457e5bc2",
+    "epoll-final": "d036890d0157da8e7ae73c29cf87abd3409a42d5202c4463c6aec0a808821063",
+    "study-epoll": "d3ff533042ad8cf76757e6fdee3d8840ef0a1233a7be6eb6bee20eedb3de0215"
+  },
+  "kernel": "5.4.241-1-tlinux4-0025.17",
+  "hostname": "013e67707ff8",
+  "allowed_cpus": [
+    361,
+    362,
+    363,
+    364,
+    365,
+    366,
+    367,
+    368
+  ],
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "build": "cargo +1.100.0 build --locked --offline --release --bin nazo-service-research; study adds --features study; no RUSTFLAGS",
+  "mount": "overlay",
+  "cgroup": {
+    "/sys/fs/cgroup/cpu/cpu.cfs_quota_us": "800000",
+    "/sys/fs/cgroup/cpu/cpu.cfs_period_us": "100000",
+    "/sys/fs/cgroup/memory/memory.limit_in_bytes": "17179869184"
+  },
+  "compile_check": "cargo check --locked --offline --all-features --all-targets: exit 0"
+}

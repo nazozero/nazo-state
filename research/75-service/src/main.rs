@@ -1,4 +1,5 @@
 mod engine;
+mod reactor;
 mod resp;
 
 use engine::{Engine, Memory, Sync, execute};
@@ -14,6 +15,42 @@ const REPLY_BATCH: usize = 32 * 1024;
 const COMMAND_BUDGET: usize = 64;
 const MAINTENANCE: Duration = Duration::from_millis(50);
 const WAIT_LIMIT: Duration = Duration::from_secs(10);
+const SYNC_TURN: Duration = Duration::from_micros(250);
+
+// Only between complete commands: a core call, sync and publication remain
+// indivisible. Memory-only instantiations compile out the clock reads.
+fn sync_turn() -> Option<Duration> {
+    #[cfg(feature = "study")]
+    if let Ok(us) = std::env::var("NAZO77_TURN_US") {
+        let us: u64 = us.parse().expect("NAZO77_TURN_US");
+        return (us > 0).then(|| Duration::from_micros(us));
+    }
+    Some(SYNC_TURN)
+}
+
+#[cfg(feature = "study")]
+fn observe(kind: &str, start: Instant) {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static COUNT: AtomicUsize = AtomicUsize::new(0);
+    let duration = start.elapsed();
+    if duration >= Duration::from_micros(200)
+        && std::env::var_os("NAZO77_TRACE").is_some()
+        && COUNT.fetch_add(1, Ordering::Relaxed) < 512
+    {
+        let mut now = libc::timespec {
+            tv_sec: 0,
+            tv_nsec: 0,
+        };
+        unsafe {
+            libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut now);
+        }
+        eprintln!(
+            "span,{kind},{},{},",
+            now.tv_sec as u64 * 1_000_000_000 + now.tv_nsec as u64,
+            duration.as_nanos()
+        );
+    }
+}
 
 struct Connection {
     socket: TcpStream,
@@ -135,7 +172,7 @@ impl Connection {
         Ok(())
     }
 
-    fn step(&mut self, db: &impl Engine, events: i16) -> io::Result<bool> {
+    fn step<E: Engine>(&mut self, db: &E, events: i16, turn: Option<Duration>) -> io::Result<bool> {
         if events & (libc::POLLERR | libc::POLLNVAL) != 0 {
             return Ok(false);
         }
@@ -151,6 +188,11 @@ impl Connection {
 
         self.buffered = false;
         let eof = self.closing;
+        let turn_start = if E::MAY_BLOCK && turn.is_some() {
+            Some(Instant::now())
+        } else {
+            None
+        };
         if !eof || self.decoder.start < self.rx.len() {
             for _ in 0..COMMAND_BUDGET {
                 if self.decoder.start == self.rx.len() {
@@ -173,6 +215,8 @@ impl Connection {
                 };
                 self.partial = None;
                 let reply = self.tx.len();
+                #[cfg(feature = "study")]
+                let command_start = Instant::now();
                 let quit = match execute(db, self.decoder.command(&self.rx), &mut self.tx) {
                     Ok(quit) => quit,
                     Err(e) => {
@@ -182,13 +226,17 @@ impl Connection {
                         true
                     }
                 };
+                #[cfg(feature = "study")]
+                observe("command", command_start);
                 self.decoder.consumed(end);
                 if quit {
                     self.closing = true;
                     break;
                 }
                 self.buffered = end < self.rx.len();
-                if self.tx.len() >= REPLY_BATCH {
+                if self.tx.len() >= REPLY_BATCH
+                    || turn_start.is_some_and(|start| start.elapsed() >= turn.unwrap())
+                {
                     break;
                 }
             }
@@ -200,7 +248,9 @@ impl Connection {
     }
 }
 
-fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io::Result<()> {
+#[cfg(feature = "study")]
+fn serve_poll(listener: TcpListener, db: impl Engine, limit: usize) -> io::Result<()> {
+    let turn = sync_turn();
     listener.set_nonblocking(true)?;
     println!("{}", listener.local_addr()?);
     io::stdout().flush()?;
@@ -213,10 +263,14 @@ fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io::Result<()>
     loop {
         let now = Instant::now();
         if now >= next_sweep {
+            #[cfg(feature = "study")]
+            let sweep_start = Instant::now();
             if !maintenance_failed && let Err(e) = db.sweep() {
                 eprintln!("maintenance: {e}");
                 maintenance_failed = true;
             }
+            #[cfg(feature = "study")]
+            observe("sweep", sweep_start);
             next_sweep = now + MAINTENANCE;
         }
         let mut local = false;
@@ -261,7 +315,7 @@ fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io::Result<()>
         for (event, &index) in events[1..].iter().zip(&indexes) {
             let peer = peers[index].as_mut().unwrap();
             if (event.revents != 0 || peer.ready_work())
-                && !matches!(peer.step(&db, event.revents), Ok(true))
+                && !matches!(peer.step(&db, event.revents, turn), Ok(true))
             {
                 peers[index] = None;
             }
@@ -285,6 +339,14 @@ fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io::Result<()>
             }
         }
     }
+}
+
+fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io::Result<()> {
+    #[cfg(feature = "study")]
+    if std::env::var("NAZO77_REACTOR").as_deref() == Ok("poll") {
+        return serve_poll(listener, db, limit);
+    }
+    reactor::serve(listener, db, limit)
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

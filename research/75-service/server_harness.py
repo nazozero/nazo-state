@@ -14,12 +14,12 @@ def frame(*args):
 
 
 @contextlib.contextmanager
-def server(arm, binary, core, limit=128, directory=None, sync=False):
+def server(arm, binary, core, limit=128, directory=None, sync=False, env=None, log_path=None):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     addr = ("127.0.0.1", port)
-    with tempfile.TemporaryDirectory(prefix="nazo75-service-") as tmp, tempfile.TemporaryFile() as log:
+    with tempfile.TemporaryDirectory(prefix="nazo75-service-") as tmp, (open(log_path, "w+b") if log_path else tempfile.TemporaryFile()) as log:
         root = Path(directory) if directory is not None else Path(tmp)
         if arm == "nazo":
             command = [binary, f"127.0.0.1:{port}", str(limit)]
@@ -34,7 +34,7 @@ def server(arm, binary, core, limit=128, directory=None, sync=False):
                 "--client-output-buffer-limit", "normal 1mb 0 0",
                 "--client-query-buffer-limit", "1048576", "--auto-aof-rewrite-percentage", "0",
             ]
-        with subprocess.Popen(["taskset", "-c", str(core), *command], stdout=log, stderr=log) as process:
+        with subprocess.Popen(["taskset", "-c", str(core), *command], stdout=log, stderr=log, env=env) as process:
             try:
                 deadline = time.monotonic() + 7
                 while True:

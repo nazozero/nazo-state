@@ -1,0 +1,1 @@
+{"injected": "EIO after successful fdatasync", "reply": "b'-MISCONF storage operation failed\\r\\n'", "subsequent_read": "b'-MISCONF storage operation failed\\r\\n'", "confirmed_survives": true, "unacknowledged_recovered": "b'1'", "later_pipeline_write_absent": true}

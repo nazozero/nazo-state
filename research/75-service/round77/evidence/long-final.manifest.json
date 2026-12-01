@@ -1,0 +1,53 @@
+{
+  "argv": [
+    "/workspace/nazo-replacement-20261201/round77/study.py",
+    "--baseline",
+    "/workspace/nazo-replacement-20261201/round77/baseline",
+    "--redis",
+    "/workspace/nazo-interface-study-20261201/references/redis-source/src/redis-server",
+    "--valkey",
+    "/workspace/nazo-interface-study-20261201/references/valkey-source/src/valkey-server",
+    "--load",
+    "/workspace/nazo-replacement-20261201/service-target/release/service-load",
+    "--server-core",
+    "253",
+    "--probe",
+    "254",
+    "--aggressor",
+    "256",
+    "--producer",
+    "255",
+    "--workers",
+    "254,256,258,260",
+    "--candidate",
+    "/workspace/nazo-replacement-20261201/round77/epoll-final",
+    "--panel",
+    "long",
+    "--arms",
+    "candidate",
+    "--rounds",
+    "1",
+    "--seconds",
+    "600",
+    "--rate",
+    "40000",
+    "--output",
+    "/workspace/nazo-replacement-20261201/round77/long-final.jsonl"
+  ],
+  "kernel": "5.4.241-1-tlinux4-0025.17",
+  "affinity": [
+    253,
+    254,
+    255,
+    256,
+    257,
+    258,
+    259,
+    260
+  ],
+  "clock_ticks": 100,
+  "elf_sha256": {
+    "candidate": "783a69a242fee9c067ab21cc77a7d943dd1a0e4fc3f05d58535709df7e2b4b7e"
+  },
+  "load_sha256": "5935bafc940fb3b21a9711fda654af44c3e53addbc2861c238ed71945feee3a1"
+}
