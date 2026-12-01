@@ -1,0 +1,41 @@
+name: U51 retain verified receipts
+on:
+  push:
+    branches: [acceptance/u51-ce961375-fixed]
+    paths: ['research/51-frozen/receipts/remote-archives.json']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  retain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the originating run and archive bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, re, subprocess, zipfile
+          from pathlib import Path
+          root=Path('research/51-frozen/receipts')
+          for row in json.loads((root/'remote-archives.json').read_text()):
+              assert re.fullmatch(r'[a-z0-9-]+[.]zip',row['name'])
+              out=root/row['name']
+              api=f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts/{int(row['id'])}"
+              meta=json.loads(subprocess.check_output(['gh','api',api]))
+              assert meta['workflow_run']['id']==row['run'] and meta['workflow_run']['head_branch']=='acceptance/u51-ce961375-fixed'
+              assert meta['digest']=='sha256:'+row['sha256']
+              if not out.exists():
+                  with out.open('xb') as f: subprocess.run(['gh','api',api+'/zip'],stdout=f,check=True)
+              assert out.stat().st_size==meta['size_in_bytes'] and out.stat().st_size<100000000
+              with out.open('rb') as f: assert hashlib.file_digest(f,'sha256').hexdigest()==row['sha256']
+              with zipfile.ZipFile(out) as z: assert z.testzip() is None
+              subprocess.run(['git','add','--',str(out)],check=True)
+              print(row['name'],row['sha256'],flush=True)
+          PY
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'U51: retain content-verified raw Actions archives [skip ci]'
+            git push origin HEAD:refs/heads/acceptance/u51-ce961375-fixed
+          fi
