@@ -1,0 +1,530 @@
+{
+  "local-memory/admission-20000-1": {
+    "source": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+    "mode": "memory",
+    "rate": 20000,
+    "seconds": 5,
+    "live_elf_verified": true,
+    "service_elf": "0fbfb64d49ff960214e28e863bb10d13472a161302a5a0a44e726d2b0b53f675",
+    "offered": 100000,
+    "completed": 100000,
+    "cutoff": 99999,
+    "completed_during_drain": 1,
+    "rejected": 0,
+    "errors": 0,
+    "live_oracle_keys": 8192,
+    "window_ns": 5000001475,
+    "drain_ns": 1475,
+    "throughput_completed_per_s": 19999.99410000174,
+    "stages": {
+      "producer_lateness": {
+        "count": 100000,
+        "p95": 8887,
+        "p99": 3985407,
+        "p999": 13287423
+      },
+      "user_fifo": {
+        "count": 100000,
+        "p95": 261631,
+        "p99": 25395199,
+        "p999": 73727999
+      },
+      "encode": {
+        "count": 100000,
+        "p95": 441,
+        "p99": 651,
+        "p999": 5659
+      },
+      "tcp_request_wall": {
+        "count": 100000,
+        "p95": 148095,
+        "p99": 996351,
+        "p999": 9396223
+      },
+      "due_to_reply": {
+        "count": 100000,
+        "p95": 1139711,
+        "p99": 30654463,
+        "p999": 73990143
+      }
+    },
+    "stage_evidence": "reported HDR summaries with count; no lossless bins or per-request timestamps in driver.json",
+    "phase_server_us_per_completed_op": 12.9,
+    "phase_driver_us_per_completed_op": 65.93075585,
+    "full_lifecycle_us_per_completed_op": {
+      "orchestrator": 1.39056766,
+      "service": 15.299999999999994,
+      "load_process": 68.2
+    },
+    "full_lifecycle_total_us_per_completed_op": 84.89056766,
+    "lifecycle_cpu_snapshot_crosscheck": {
+      "orchestrator": {
+        "observed_seconds_inside_lifecycle": 0.1,
+        "reported_full_lifecycle_seconds": 0.139056766
+      },
+      "server": {
+        "observed_seconds_inside_lifecycle": 1.51,
+        "reported_full_lifecycle_seconds": 1.5299999999999994
+      }
+    },
+    "sample_minutes": 0,
+    "interval_baseline_to_drained_seconds": 6.084769742,
+    "pss": {},
+    "fd_before_after": [
+      5,
+      5
+    ],
+    "recovery_gate": true,
+    "delivery_gate": true,
+    "sentinel_errors": [],
+    "sentinel_skipped": 0,
+    "sentinel_ok": 6,
+    "hour_qualified": false,
+    "sha256": {
+      "contract.json": "a3a3a737689f6d1490b86c3221c0566c4fb362fc0ecb008a6df8616d1ace9e49",
+      "driver.json": "71f20c1f4c5bc9730c24483d02648b2310b5650d18e1fb3c37eecbe3df8697fb",
+      "samples.jsonl": "44786da82c27eeb4247964ebae9751601b29764d6d43cdede6cc318e4eac0117",
+      "summary.json": "e47b3bc6245868c0a78c1e1936ce59294262c438a6ac3a63bafcce3d59ab2ff8"
+    }
+  },
+  "local-memory/admission-20000-2": {
+    "source": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+    "mode": "memory",
+    "rate": 20000,
+    "seconds": 5,
+    "live_elf_verified": true,
+    "service_elf": "0fbfb64d49ff960214e28e863bb10d13472a161302a5a0a44e726d2b0b53f675",
+    "offered": 100000,
+    "completed": 100000,
+    "cutoff": 99999,
+    "completed_during_drain": 1,
+    "rejected": 0,
+    "errors": 0,
+    "live_oracle_keys": 8192,
+    "window_ns": 5000796068,
+    "drain_ns": 796068,
+    "throughput_completed_per_s": 19996.816234898703,
+    "stages": {
+      "producer_lateness": {
+        "count": 100000,
+        "p95": 23103,
+        "p99": 4960255,
+        "p999": 9723903
+      },
+      "user_fifo": {
+        "count": 100000,
+        "p95": 93782015,
+        "p99": 266731519,
+        "p999": 334757887
+      },
+      "encode": {
+        "count": 100000,
+        "p95": 530,
+        "p99": 791,
+        "p999": 8919
+      },
+      "tcp_request_wall": {
+        "count": 100000,
+        "p95": 208511,
+        "p99": 2099199,
+        "p999": 37191679
+      },
+      "due_to_reply": {
+        "count": 100000,
+        "p95": 97320959,
+        "p99": 270532607,
+        "p999": 342622207
+      }
+    },
+    "stage_evidence": "reported HDR summaries with count; no lossless bins or per-request timestamps in driver.json",
+    "phase_server_us_per_completed_op": 13.8,
+    "phase_driver_us_per_completed_op": 71.57428738,
+    "full_lifecycle_us_per_completed_op": {
+      "orchestrator": 1.5692667799999998,
+      "service": 16.4,
+      "load_process": 76.1
+    },
+    "full_lifecycle_total_us_per_completed_op": 94.06926677999999,
+    "lifecycle_cpu_snapshot_crosscheck": {
+      "orchestrator": {
+        "observed_seconds_inside_lifecycle": 0.1,
+        "reported_full_lifecycle_seconds": 0.156926678
+      },
+      "server": {
+        "observed_seconds_inside_lifecycle": 1.6,
+        "reported_full_lifecycle_seconds": 1.6399999999999997
+      }
+    },
+    "sample_minutes": 0,
+    "interval_baseline_to_drained_seconds": 6.055739523,
+    "pss": {},
+    "fd_before_after": [
+      5,
+      5
+    ],
+    "recovery_gate": true,
+    "delivery_gate": true,
+    "sentinel_errors": [],
+    "sentinel_skipped": 0,
+    "sentinel_ok": 6,
+    "hour_qualified": false,
+    "sha256": {
+      "contract.json": "c1a72209daee813ffbb008f81331f89e9ecb29c2bcc5fcab369731d75c22d577",
+      "driver.json": "8a548a27fb2ce8c95c146d37e212e4af05f3d2a82259f766876beaa8871a2d1a",
+      "samples.jsonl": "81fbef579f7b75da74fe1421e565cd2e4bdb09ef507ff46e1cf907eb827d9f3d",
+      "summary.json": "44120749198819fd606909e748fd50f1d3ea4c1defa2c290cf360075af051850"
+    }
+  },
+  "local-memory/admission-40000-1": {
+    "source": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+    "mode": "memory",
+    "rate": 40000,
+    "seconds": 5,
+    "live_elf_verified": true,
+    "service_elf": "0fbfb64d49ff960214e28e863bb10d13472a161302a5a0a44e726d2b0b53f675",
+    "offered": 200000,
+    "completed": 200000,
+    "cutoff": 198642,
+    "completed_during_drain": 1358,
+    "rejected": 0,
+    "errors": 0,
+    "live_oracle_keys": 8192,
+    "window_ns": 5023256736,
+    "drain_ns": 23256736,
+    "throughput_completed_per_s": 39814.807506585705,
+    "stages": {
+      "producer_lateness": {
+        "count": 200000,
+        "p95": 87359,
+        "p99": 7012351,
+        "p999": 13156351
+      },
+      "user_fifo": {
+        "count": 200000,
+        "p95": 76283903,
+        "p99": 138280959,
+        "p999": 176685055
+      },
+      "encode": {
+        "count": 200000,
+        "p95": 431,
+        "p99": 681,
+        "p999": 11479
+      },
+      "tcp_request_wall": {
+        "count": 200000,
+        "p95": 668671,
+        "p99": 2447359,
+        "p999": 25853951
+      },
+      "due_to_reply": {
+        "count": 200000,
+        "p95": 78970879,
+        "p99": 142082047,
+        "p999": 179961855
+      }
+    },
+    "stage_evidence": "reported HDR summaries with count; no lossless bins or per-request timestamps in driver.json",
+    "phase_server_us_per_completed_op": 13.25,
+    "phase_driver_us_per_completed_op": 42.702776629999995,
+    "full_lifecycle_us_per_completed_op": {
+      "orchestrator": 0.6150772549999999,
+      "service": 14.299999999999997,
+      "load_process": 43.85
+    },
+    "full_lifecycle_total_us_per_completed_op": 58.765077255,
+    "lifecycle_cpu_snapshot_crosscheck": {
+      "orchestrator": {
+        "observed_seconds_inside_lifecycle": 0.07,
+        "reported_full_lifecycle_seconds": 0.12301545099999998
+      },
+      "server": {
+        "observed_seconds_inside_lifecycle": 2.85,
+        "reported_full_lifecycle_seconds": 2.8599999999999994
+      }
+    },
+    "sample_minutes": 0,
+    "interval_baseline_to_drained_seconds": 6.066114909,
+    "pss": {},
+    "fd_before_after": [
+      5,
+      5
+    ],
+    "recovery_gate": true,
+    "delivery_gate": false,
+    "sentinel_errors": [],
+    "sentinel_skipped": 0,
+    "sentinel_ok": 6,
+    "hour_qualified": false,
+    "sha256": {
+      "contract.json": "f30b1746f327aae24699b61b8aca4250029863f8dc1d4f8a4db545511744c14c",
+      "driver.json": "7aa8e95974b8f0ced97cc95fdb478e71e4866bf5644b5a3a43aeecdf1084f6d6",
+      "samples.jsonl": "3b432f2bdff3a7612b5a9e9df64dfa9aefd2f0bb470cac0e649104e04c8115e4",
+      "summary.json": "6eb6cbb4a747d583e67d74a0f020c465eacc6b1412d74d8cd7cfab7e572fbf45"
+    }
+  },
+  "local-memory/admission-40000-2": {
+    "source": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+    "mode": "memory",
+    "rate": 40000,
+    "seconds": 5,
+    "live_elf_verified": true,
+    "service_elf": "0fbfb64d49ff960214e28e863bb10d13472a161302a5a0a44e726d2b0b53f675",
+    "offered": 200000,
+    "completed": 200000,
+    "cutoff": 199947,
+    "completed_during_drain": 53,
+    "rejected": 0,
+    "errors": 0,
+    "live_oracle_keys": 8192,
+    "window_ns": 5001928441,
+    "drain_ns": 1928441,
+    "throughput_completed_per_s": 39984.57841992146,
+    "stages": {
+      "producer_lateness": {
+        "count": 200000,
+        "p95": 18399,
+        "p99": 2592767,
+        "p999": 14663679
+      },
+      "user_fifo": {
+        "count": 200000,
+        "p95": 1054719,
+        "p99": 47316991,
+        "p999": 109903871
+      },
+      "encode": {
+        "count": 200000,
+        "p95": 391,
+        "p99": 581,
+        "p999": 10479
+      },
+      "tcp_request_wall": {
+        "count": 200000,
+        "p95": 357119,
+        "p99": 1083391,
+        "p999": 5808127
+      },
+      "due_to_reply": {
+        "count": 200000,
+        "p95": 2844671,
+        "p99": 47808511,
+        "p999": 110624767
+      }
+    },
+    "stage_evidence": "reported HDR summaries with count; no lossless bins or per-request timestamps in driver.json",
+    "phase_server_us_per_completed_op": 11.6,
+    "phase_driver_us_per_completed_op": 39.53100662,
+    "full_lifecycle_us_per_completed_op": {
+      "orchestrator": 0.370757645,
+      "service": 12.650000000000004,
+      "load_process": 40.65
+    },
+    "full_lifecycle_total_us_per_completed_op": 53.670757645,
+    "lifecycle_cpu_snapshot_crosscheck": {
+      "orchestrator": {
+        "observed_seconds_inside_lifecycle": 0.07,
+        "reported_full_lifecycle_seconds": 0.07415152900000001
+      },
+      "server": {
+        "observed_seconds_inside_lifecycle": 2.52,
+        "reported_full_lifecycle_seconds": 2.530000000000001
+      }
+    },
+    "sample_minutes": 0,
+    "interval_baseline_to_drained_seconds": 6.051516194,
+    "pss": {},
+    "fd_before_after": [
+      5,
+      5
+    ],
+    "recovery_gate": true,
+    "delivery_gate": true,
+    "sentinel_errors": [],
+    "sentinel_skipped": 0,
+    "sentinel_ok": 6,
+    "hour_qualified": false,
+    "sha256": {
+      "contract.json": "93d14a0b40b9ba61759371ff56af62030fe350efce5704781b88c840ae7c6356",
+      "driver.json": "8ab78d30143606cff4fb285bc0e589d43b2048368bafecd4f89bdaee314b9020",
+      "samples.jsonl": "84e3110049fa42762d684ae93f9bca91ffa200281850f0ce31f099d1f3c31e22",
+      "summary.json": "1b795997fddccd74337ccb44862785258104cd77122f2d41f498e5ed577817b5"
+    }
+  },
+  "local-sync/admission-250-1": {
+    "source": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+    "mode": "sync",
+    "rate": 250,
+    "seconds": 30,
+    "live_elf_verified": true,
+    "service_elf": "0fbfb64d49ff960214e28e863bb10d13472a161302a5a0a44e726d2b0b53f675",
+    "offered": 7500,
+    "completed": 7500,
+    "cutoff": 7500,
+    "completed_during_drain": 0,
+    "rejected": 0,
+    "errors": 0,
+    "live_oracle_keys": 8192,
+    "window_ns": 30000000000,
+    "drain_ns": 0,
+    "throughput_completed_per_s": 250.0,
+    "stages": {
+      "producer_lateness": {
+        "count": 7500,
+        "p95": 49375,
+        "p99": 2177023,
+        "p999": null
+      },
+      "user_fifo": {
+        "count": 7500,
+        "p95": 398335,
+        "p99": 1511423,
+        "p999": null
+      },
+      "encode": {
+        "count": 7500,
+        "p95": 2635,
+        "p99": 77055,
+        "p999": null
+      },
+      "tcp_request_wall": {
+        "count": 7500,
+        "p95": 1431551,
+        "p99": 4968447,
+        "p999": null
+      },
+      "due_to_reply": {
+        "count": 7500,
+        "p95": 2117631,
+        "p99": 8740863,
+        "p999": null
+      }
+    },
+    "stage_evidence": "reported HDR summaries with count; no lossless bins or per-request timestamps in driver.json",
+    "phase_server_us_per_completed_op": 140.0,
+    "phase_driver_us_per_completed_op": 4167.076463333334,
+    "full_lifecycle_us_per_completed_op": {
+      "orchestrator": 26.622767733333337,
+      "service": 235.99999999999994,
+      "load_process": 4220.000000000001
+    },
+    "full_lifecycle_total_us_per_completed_op": 4482.6227677333345,
+    "lifecycle_cpu_snapshot_crosscheck": {
+      "orchestrator": {
+        "observed_seconds_inside_lifecycle": 0.14,
+        "reported_full_lifecycle_seconds": 0.19967075800000003
+      },
+      "server": {
+        "observed_seconds_inside_lifecycle": 1.73,
+        "reported_full_lifecycle_seconds": 1.7699999999999996
+      }
+    },
+    "sample_minutes": 0,
+    "interval_baseline_to_drained_seconds": 36.058465214,
+    "pss": {},
+    "fd_before_after": [
+      8,
+      8
+    ],
+    "recovery_gate": true,
+    "delivery_gate": true,
+    "sentinel_errors": [],
+    "sentinel_skipped": 0,
+    "sentinel_ok": 36,
+    "hour_qualified": false,
+    "sha256": {
+      "contract.json": "4fd423565698c8d586bcc1c14dc8617903faaf1d6a7d34d3918133e2f12d06ed",
+      "driver.json": "c4203fe8f287ad9fcc839bcc7d81c78b6a823873e1b74f1e20f1298d76fe622d",
+      "samples.jsonl": "4d4847189335996dd79ed6a569f3952279d7f6dcfebc104f002c8981977964fd",
+      "summary.json": "15334fac2b489c831bbb809dbedf23c9280681451022dd48f987744dd8abe273"
+    }
+  },
+  "local-sync/admission-250-2": {
+    "source": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+    "mode": "sync",
+    "rate": 250,
+    "seconds": 30,
+    "live_elf_verified": true,
+    "service_elf": "0fbfb64d49ff960214e28e863bb10d13472a161302a5a0a44e726d2b0b53f675",
+    "offered": 7500,
+    "completed": 7500,
+    "cutoff": 7500,
+    "completed_during_drain": 0,
+    "rejected": 0,
+    "errors": 0,
+    "live_oracle_keys": 8192,
+    "window_ns": 30000000000,
+    "drain_ns": 0,
+    "throughput_completed_per_s": 250.0,
+    "stages": {
+      "producer_lateness": {
+        "count": 7500,
+        "p95": 70655,
+        "p99": 1391615,
+        "p999": null
+      },
+      "user_fifo": {
+        "count": 7500,
+        "p95": 331519,
+        "p99": 2091007,
+        "p999": null
+      },
+      "encode": {
+        "count": 7500,
+        "p95": 3555,
+        "p99": 87039,
+        "p999": null
+      },
+      "tcp_request_wall": {
+        "count": 7500,
+        "p95": 1658879,
+        "p99": 11960319,
+        "p999": null
+      },
+      "due_to_reply": {
+        "count": 7500,
+        "p95": 2451455,
+        "p99": 13942783,
+        "p999": null
+      }
+    },
+    "stage_evidence": "reported HDR summaries with count; no lossless bins or per-request timestamps in driver.json",
+    "phase_server_us_per_completed_op": 136.0,
+    "phase_driver_us_per_completed_op": 4171.6769263999995,
+    "full_lifecycle_us_per_completed_op": {
+      "orchestrator": 22.336062,
+      "service": 230.66666666666674,
+      "load_process": 4226.666666666667
+    },
+    "full_lifecycle_total_us_per_completed_op": 4479.669395333333,
+    "lifecycle_cpu_snapshot_crosscheck": {
+      "orchestrator": {
+        "observed_seconds_inside_lifecycle": 0.13,
+        "reported_full_lifecycle_seconds": 0.167520465
+      },
+      "server": {
+        "observed_seconds_inside_lifecycle": 1.72,
+        "reported_full_lifecycle_seconds": 1.7300000000000004
+      }
+    },
+    "sample_minutes": 0,
+    "interval_baseline_to_drained_seconds": 35.111738377,
+    "pss": {},
+    "fd_before_after": [
+      8,
+      8
+    ],
+    "recovery_gate": true,
+    "delivery_gate": true,
+    "sentinel_errors": [],
+    "sentinel_skipped": 0,
+    "sentinel_ok": 35,
+    "hour_qualified": false,
+    "sha256": {
+      "contract.json": "79eb07fcfeba4a3daabb9d5d02a3d846d65c630692c49b85667d382681a02a06",
+      "driver.json": "e88a309ef38487b695e7e4e902f17b65357894ef76eba72a42060c4651d1f777",
+      "samples.jsonl": "0da919d135cc651bfc62978ccbba430b3b2ad445513f7afe1ee5e0dc8047a2c4",
+      "summary.json": "5a1b6a72b6299b960629b9a608191bae007249f54e1806505c39adcba5dc8648"
+    }
+  }
+}
