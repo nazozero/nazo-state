@@ -77,3 +77,48 @@ fn repeated_exists_cannot_cross_expiry_between_reads() {
 fn distinct_exists_uses_one_atomic_visibility_instant() {
     run(b"*3\r\n$6\r\nEXISTS\r\n$1\r\nk\r\n$1\r\nj\r\n", true);
 }
+
+#[test]
+fn mget_serializes_one_snapshot_in_argument_order() {
+    let until = Instant::now() + Duration::from_secs(20);
+    let db = PausedRead {
+        inner: Memory::with_shards(0, 4),
+        until,
+        reads: Cell::new(0),
+        snapshots: Cell::new(0),
+    };
+    db.inner.insert(b"a".to_vec(), vec![0, 255]);
+    db.inner.insert(b"b".to_vec(), Vec::new());
+    let wire = b"*5\r\n$4\r\nmget\r\n$1\r\na\r\n$1\r\nx\r\n$1\r\nb\r\n$1\r\na\r\n";
+    let mut decoder = crate::resp::Decoder::default();
+    assert!(matches!(
+        decoder.parse(wire),
+        Ok(Some(crate::resp::Frame::Command(_)))
+    ));
+    let mut out = Vec::new();
+    assert!(!execute(&db, decoder.command(wire), &mut out).unwrap());
+    assert_eq!(
+        out,
+        b"*4\r\n$2\r\n\0\xff\r\n$-1\r\n$0\r\n\r\n$2\r\n\0\xff\r\n"
+    );
+    assert_eq!((db.reads.get(), db.snapshots.get()), (0, 1));
+}
+
+#[test]
+fn mget_checks_the_entire_reply_before_appending() {
+    use crate::resp::{MAX_BULK, MAX_FRAME, bulk_array};
+    let large = vec![0; MAX_BULK];
+    // Three bulk headers, their CRLFs, and the array header occupy 35 bytes.
+    let mut last = vec![1; MAX_FRAME - 2 * MAX_BULK - 35];
+    let mut out = Vec::from(OK);
+    bulk_array(&mut out, &[Some(&large), Some(&large), Some(&last)]);
+    assert_eq!(out.len(), OK.len() + MAX_FRAME);
+    last.push(1);
+    out.truncate(OK.len());
+    bulk_array(&mut out, &[Some(&large), Some(&large), Some(&last)]);
+    assert_eq!(out, b"+OK\r\n-ERR array reply exceeds service limit\r\n");
+    out.truncate(OK.len());
+    let native = vec![0; MAX_BULK + 1];
+    bulk_array(&mut out, &[None, Some(&native)]);
+    assert_eq!(out, b"+OK\r\n-ERR value exceeds service limit\r\n");
+}
