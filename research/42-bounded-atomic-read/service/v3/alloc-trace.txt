@@ -1,0 +1,53 @@
+round=1 case=get1 start_warmup
+round=1 case=get1 start_diagnostic
+round=1 case=get1 end
+round=1 case=exists1 start_warmup
+round=1 case=exists1 start_diagnostic
+round=1 case=exists1 end
+round=1 case=two start_warmup
+round=1 case=two start_diagnostic
+round=1 case=two end
+round=1 case=eight start_warmup
+round=1 case=eight start_diagnostic
+round=1 case=eight end
+round=1 case=sixty_three start_warmup
+realloc 65536 caller stack
+/workspace/scratch/0e6332bf11c4/fbench/v3/run/cand 0x47e18
+/workspace/scratch/0e6332bf11c4/fbench/v3/run/cand 0x4408d
+/workspace/scratch/0e6332bf11c4/fbench/v3/run/cand 0x46112
+/workspace/scratch/0e6332bf11c4/fbench/v3/run/cand 0x3f854
+/workspace/scratch/0e6332bf11c4/fbench/v3/run/cand 0x459f4
+/workspace/scratch/0e6332bf11c4/fbench/v3/run/cand 0x43303
+/workspace/scratch/0e6332bf11c4/fbench/v3/run/cand 0x452c1
+/workspace/scratch/0e6332bf11c4/fbench/v3/run/cand 0x7b7d7
+/workspace/scratch/0e6332bf11c4/fbench/v3/run/cand 0x4e0d5
+/lib/x86_64-linux-gnu/libc.so.6 0x29ca8
+/lib/x86_64-linux-gnu/libc.so.6 0x29d65
+/workspace/scratch/0e6332bf11c4/fbench/v3/run/cand 0x1f491
+round=1 case=sixty_three start_diagnostic
+round=1 case=sixty_three end
+round=2 case=get1 start_warmup
+round=2 case=get1 start_diagnostic
+round=2 case=get1 end
+round=2 case=exists1 start_warmup
+round=2 case=exists1 start_diagnostic
+round=2 case=exists1 end
+round=2 case=two start_warmup
+round=2 case=two start_diagnostic
+round=2 case=two end
+round=2 case=eight start_warmup
+round=2 case=eight start_diagnostic
+round=2 case=eight end
+round=2 case=sixty_three start_warmup
+round=2 case=sixty_three start_diagnostic
+round=2 case=sixty_three end
+symbol 0x47e17 <alloc::raw_vec::RawVecInner>::finish_grow nazo_service_research.7e58a834d0677bc-cgu.0:?
+symbol 0x4408c <alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global> nazo_service_research.7e58a834d0677bc-cgu.0:?
+symbol 0x46111 <nazo_service_research::Connection>::receive nazo_service_research.7e58a834d0677bc-cgu.0:?
+symbol 0x3f853 nazo_service_research::reactor::serve::<nazo_state::durable::DurableStore<alloc::vec::Vec<u8>, alloc::vec::Vec<u8>>> nazo_service_research.7e58a834d0677bc-cgu.0:?
+symbol 0x459f3 nazo_service_research::main nazo_service_research.7e58a834d0677bc-cgu.0:?
+symbol 0x43302 std::sys::backtrace::__rust_begin_short_backtrace::<fn() -> core::result::Result<(), alloc::boxed::Box<dyn core::error::Error>>, core::result::Result<(), alloc::boxed::Box<dyn core::error::Error>>> nazo_service_research.7e58a834d0677bc-cgu.0:?
+symbol 0x452c0 std::rt::lang_start::<core::result::Result<(), alloc::boxed::Box<dyn core::error::Error>>>::{closure#0} nazo_service_research.7e58a834d0677bc-cgu.0:?
+symbol 0x7b7d6 std::rt::lang_start_internal ??:?
+symbol 0x4e0d4 main ??:?
+symbol 0x1f490 _start ??:?

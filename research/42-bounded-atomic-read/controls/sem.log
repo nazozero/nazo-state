@@ -1,0 +1,64 @@
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+pid 8's current affinity list: 4
+   Compiling nazo-state v0.1.0 (/workspace/scratch/0e6332bf11c4/pair)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.48s
+     Running tests/read_many.rs (/tmp/nazo-f82/sem/debug/build/nazo-state/77c43052adfd6ecc/out/read_many-77c43052adfd6ecc)
+
+running 12 tests
+test active_callback_permits_shared_readers_and_unrelated_writers ... ok
+test all_arities_preserve_positions_at_both_store_shard_extremes ... ok
+test borrowed_unsized_queries_and_panicking_callback_release_guards ... ok
+test comparison_after_waiting_for_writer_cannot_revive_older_ttl_state ... ok
+test duplicate_runs_hash_and_lookup_once_per_distinct_key_then_expand_in_original_order ... ok
+test full_hash_collisions_distinguish_keys_and_return_shared_non_clone_borrows ... ok
+test general_read_after_waiting_for_writer_cannot_revive_older_ttl_state ... ok
+test general_read_equal_exclusive_deadlines_cannot_split_during_lookup ... ok
+test pair_preserves_input_order_on_one_or_two_shards_and_holds_every_guard_through_callback ... ok
+test readers_never_see_torn_epochs_during_reverse_order_cross_shard_transactions ... ok
+test records_with_equal_exclusive_deadlines_cannot_split_during_lookup ... ok
+test sync_borrows_skip_journal_writes_and_respect_failure_and_reopen ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+
+   Compiling nazo-state v0.1.0 (/workspace/scratch/0e6332bf11c4/pair)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+     Running tests/read_many.rs (/tmp/nazo-f82/sem/debug/build/nazo-state/d2910100b57113ca/out/read_many-d2910100b57113ca)
+
+running 11 tests
+test active_callback_permits_shared_readers_and_unrelated_writers ... ok
+test all_arities_preserve_positions_at_both_store_shard_extremes ... ok
+test borrowed_unsized_queries_and_panicking_callback_release_guards ... ok
+test comparison_after_waiting_for_writer_cannot_revive_older_ttl_state ... ok
+test duplicate_runs_hash_and_lookup_once_per_distinct_key_then_expand_in_original_order ... ok
+test full_hash_collisions_distinguish_keys_and_return_shared_non_clone_borrows ... ok
+test general_read_after_waiting_for_writer_cannot_revive_older_ttl_state ... ok
+test general_read_equal_exclusive_deadlines_cannot_split_during_lookup ... ok
+test pair_preserves_input_order_on_one_or_two_shards_and_holds_every_guard_through_callback ... ok
+test readers_never_see_torn_epochs_during_reverse_order_cross_shard_transactions ... ok
+test records_with_equal_exclusive_deadlines_cannot_split_during_lookup ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+   Doc-tests nazo_state
+
+running 1 test
+test src/lib.rs - (line 6) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test src/store.rs - store::Store<K,V,S>::read (line 255) - compile fail ... ok
+test src/store.rs - store::Store<K,V,S>::read_many_dyn (line 276) - compile fail ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+all doctests ran in 0.38s; merged doctests compilation took 0.31s

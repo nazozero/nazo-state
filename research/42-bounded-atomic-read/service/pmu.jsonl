@@ -1,0 +1,3 @@
+{"event": "cycles", "errno": 2, "error": "ENOENT"}
+{"event": "instructions", "errno": 2, "error": "ENOENT"}
+{"event": "L1I_read_miss", "errno": 2, "error": "ENOENT"}

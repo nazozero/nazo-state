@@ -1,0 +1,37 @@
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -47,6 +47,7 @@
+ #[derive(Copy, Clone)]
+ enum Method {
+     Dynamic,
++    StaticP10,
+     Transaction,
+     Normalized,
+     Single,
+@@ -55,6 +56,7 @@
+     fn name(self) -> &'static str {
+         match self {
+             Self::Dynamic => "dynamic",
++            Self::StaticP10 => "static_p10",
+             Self::Transaction => "transaction",
+             Self::Normalized => "normalize_transaction",
+             Self::Single => "single",
+@@ -151,7 +153,7 @@
+ fn scenario<const N: usize, const U: usize>(shards: usize, round: usize) {
+     let (store, requests, unique, weights) = fixture::<N, U>(shards);
+     let refs: Vec<[&u64; N]> = requests.iter().map(|keys| keys.each_ref()).collect();
+-    let mut methods = vec![Method::Dynamic, Method::Transaction];
++    let mut methods = vec![Method::Dynamic, Method::StaticP10, Method::Transaction];
+     if N == 1 {
+         methods.push(Method::Single);
+     }
+@@ -166,6 +168,9 @@
+             let g = i % GROUPS;
+             match method {
+                 Method::Dynamic => read_dynamic(&store, &refs[g]),
++                Method::StaticP10 => store.static_read_many(*black_box(&refs[g]), |entries| {
++                    entries.iter().filter(|e| e.is_some()).count()
++                }),
+                 Method::Transaction => read_transaction(&store, &unique[g], &weights),
+                 Method::Normalized => normalize_transaction(&store, &requests[g]),
+                 Method::Single => {

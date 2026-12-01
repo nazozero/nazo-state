@@ -1,0 +1,5 @@
+release/research/42-bounded-atomic-read/service/v1: 256 timing rows / 5767168 replies, 64 alloc rows / 253952 replies, 0 long-panel replies
+release/research/42-bounded-atomic-read/service/v2: 256 timing rows / 5767168 replies, 64 alloc rows / 253952 replies, 0 long-panel replies
+release/research/42-bounded-atomic-read/service/v3: 256 timing rows / 5767168 replies, 64 alloc rows / 253952 replies, 25165824 long-panel replies
+release/research/42-bounded-atomic-read/service/pair: 256 timing rows / 5767168 replies, 64 alloc rows / 253952 replies, 25165824 long-panel replies
+release/research/42-bounded-atomic-read/service/finish: 256 timing rows / 5767168 replies, 64 alloc rows / 253952 replies, 31457280 long-panel replies

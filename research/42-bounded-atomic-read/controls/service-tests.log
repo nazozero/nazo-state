@@ -1,0 +1,44 @@
+   Compiling nazo-state v0.1.0 (/workspace/scratch/0e6332bf11c4/finish)
+   Compiling nazo-service-research v0.1.0 (/workspace/scratch/0e6332bf11c4/finish/research/75-service)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.48s
+     Running unittests src/bin/journal80.rs (/tmp/nazo-f82/test-all/debug/build/nazo-service-research/3ec4cf2799aee657/out/journal80-3ec4cf2799aee657)
+
+running 15 tests
+test journal::tests::abandoned_checkpoint_does_not_replace_committed_wal ... ok
+test journal::tests::append_failure_poisons_the_handle ... ok
+test journal::tests::append_replays_each_frame_including_empty_payload ... ok
+test journal::tests::batch_keeps_frame_boundaries_and_uses_one_sync ... ok
+test journal::tests::checkpoint_failure_poisons_the_handle ... ok
+test journal::tests::checkpoint_replaces_history_and_preserves_directory_lock ... ok
+test journal::tests::crash_writer_subprocess ... ignored, subprocess entrypoint for acknowledged_frames_survive_process_kill
+test journal::tests::creates_nested_directory ... ok
+test journal::tests::dropping_journal_releases_lock_with_duplicated_descriptor ... ok
+test journal::tests::failed_checkpoint_rename_does_not_allow_later_writes ... ok
+test journal::tests::rejected_replay_releases_lock_and_preserves_wal ... ok
+test journal::tests::rejects_complete_corrupt_frames_without_truncating ... ok
+test journal::tests::acknowledged_frames_survive_process_kill ... ok
+test journal::tests::rejects_incomplete_or_unknown_file_header ... ok
+test journal::tests::truncates_only_incomplete_tail_and_can_append_again ... ok
+
+test result: ok. 14 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/bin/native79.rs (/tmp/nazo-f82/test-all/debug/build/nazo-service-research/a4df46e745d05a23/out/native79-a4df46e745d05a23)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (/tmp/nazo-f82/test-all/debug/build/nazo-service-research/e56bd0605efcf0c5/out/nazo_service_research-e56bd0605efcf0c5)
+
+running 2 tests
+test engine::tests::distinct_exists_uses_one_atomic_visibility_instant ... ok
+test engine::tests::repeated_exists_cannot_cross_expiry_between_reads ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running unittests src/bin/service-load.rs (/tmp/nazo-f82/test-all/debug/build/nazo-service-research/250283369dc2e939/out/service_load-250283369dc2e939)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

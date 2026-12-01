@@ -1,0 +1,10 @@
+{
+  "logical_cpu": 3,
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "harness_sha256": "c6985eee651a6051cd3833620a2ccfaf9c1d5d350e9db6f9c4d89735a1fccd8c",
+  "store_sha256": "edb00057d48aca227e0c68f462dc017b36918ee1f4ece1ae13eba1fa2948eea5",
+  "p10_core_patch_sha256": "97aae4d5652b76fa796d4364e04ef3babcd2b3cda34e5648a84e77e2551a5e0c",
+  "store_with_p10_sha256": "59c56762269f01a1344a4b84acb3d1ec55afc056067edc297ba8b776e3958bb5",
+  "timing_elf_sha256": "c38884b80d4b29343ac11857c3cabc76fbfc991cb2dad70f0a22efc3be6bf44f",
+  "allocation_elf_sha256": "8886ae13b9c2de5c0fc91c4bc14492ab2105a441427307c9f04d8933d1794241"
+}

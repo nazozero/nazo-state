@@ -1,0 +1,266 @@
+logical CPUs: [4]
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+
+per-key-clock
+--- candidate/src/store.rs
++++ per-key-clock/src/store.rs
+@@ -108,7 +108,7 @@
+ 
+ impl<K, V> Table<K, V> {
+     #[inline]
+-    fn snapshot_value<Q>(&self, hash: u64, key: &Q, now: &mut Option<Instant>) -> Option<&V>
++    fn snapshot_value<Q>(&self, hash: u64, key: &Q, _now: &mut Option<Instant>) -> Option<&V>
+     where
+         K: Borrow<Q>,
+         Q: Eq + ?Sized,
+@@ -117,7 +117,7 @@
+             .find(hash, |e| e.key.borrow() == key)
+             .filter(|e| {
+                 e.expires_at
+-                    .is_none_or(|deadline| *now.get_or_insert_with(Instant::now) < deadline)
++                    .is_none_or(|deadline| Instant::now() < deadline)
+             })
+             .map(|e| &e.value)
+     }
+
+cargo +1.100.0 test --offline --locked --manifest-path /tmp/nazo-read-many-controls-0dvqkgc9/candidate/Cargo.toml --features persistence --test read_many --target-dir /tmp/nazo-f82/sem-negative records_with_equal_exclusive_deadlines_cannot_split_during_lookup -- --exact
+   Compiling nazo-state v0.1.0 (/tmp/nazo-read-many-controls-0dvqkgc9/candidate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.71s
+     Running tests/read_many.rs (/tmp/nazo-f82/sem-negative/debug/build/nazo-state/77c43052adfd6ecc/out/read_many-77c43052adfd6ecc)
+
+running 1 test
+test records_with_equal_exclusive_deadlines_cannot_split_during_lookup ... FAILED
+
+failures:
+
+---- records_with_equal_exclusive_deadlines_cannot_split_during_lookup stdout ----
+
+thread 'records_with_equal_exclusive_deadlines_cannot_split_during_lookup' (267) panicked at tests/read_many.rs:369:5:
+assertion failed: matches!(values, (Some(0), Some(1)) | (None, None))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    records_with_equal_exclusive_deadlines_cannot_split_during_lookup
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.09s
+
+error: test failed, to rerun pass `--test read_many`
+
+per-key-clock-general
+--- candidate/src/store.rs
++++ per-key-clock-general/src/store.rs
+@@ -108,7 +108,7 @@
+ 
+ impl<K, V> Table<K, V> {
+     #[inline]
+-    fn snapshot_value<Q>(&self, hash: u64, key: &Q, now: &mut Option<Instant>) -> Option<&V>
++    fn snapshot_value<Q>(&self, hash: u64, key: &Q, _now: &mut Option<Instant>) -> Option<&V>
+     where
+         K: Borrow<Q>,
+         Q: Eq + ?Sized,
+@@ -117,7 +117,7 @@
+             .find(hash, |e| e.key.borrow() == key)
+             .filter(|e| {
+                 e.expires_at
+-                    .is_none_or(|deadline| *now.get_or_insert_with(Instant::now) < deadline)
++                    .is_none_or(|deadline| Instant::now() < deadline)
+             })
+             .map(|e| &e.value)
+     }
+
+cargo +1.100.0 test --offline --locked --manifest-path /tmp/nazo-read-many-controls-0dvqkgc9/candidate/Cargo.toml --features persistence --test read_many --target-dir /tmp/nazo-f82/sem-negative general_read_equal_exclusive_deadlines_cannot_split_during_lookup -- --exact
+   Compiling nazo-state v0.1.0 (/tmp/nazo-read-many-controls-0dvqkgc9/candidate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.70s
+     Running tests/read_many.rs (/tmp/nazo-f82/sem-negative/debug/build/nazo-state/77c43052adfd6ecc/out/read_many-77c43052adfd6ecc)
+
+running 1 test
+test general_read_equal_exclusive_deadlines_cannot_split_during_lookup ... FAILED
+
+failures:
+
+---- general_read_equal_exclusive_deadlines_cannot_split_during_lookup stdout ----
+
+thread 'general_read_equal_exclusive_deadlines_cannot_split_during_lookup' (526) panicked at tests/read_many.rs:369:5:
+assertion failed: matches!(values, (Some(0), Some(1)) | (None, None))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    general_read_equal_exclusive_deadlines_cannot_split_during_lookup
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.09s
+
+error: test failed, to rerun pass `--test read_many`
+
+clock-before-locks-general
+--- candidate/src/store.rs
++++ clock-before-locks-general/src/store.rs
+@@ -346,12 +346,12 @@
+         }
+         routes.sort_unstable();
+         let groups = || routes.chunk_by(|a, b| a >> 8 == b >> 8);
++        let mut now = Some(Instant::now());
+         let mut guards = [const { None }; MAX_READ_KEYS];
+         for (slot, group) in guards.iter_mut().zip(groups()) {
+             *slot = Some(self.shards[(group[0] >> 8) as usize].0.read());
+         }
+         let mut values = [None; MAX_READ_KEYS];
+-        let mut now = None;
+         for (slot, group) in guards.iter().zip(groups()) {
+             let table = slot.as_ref().unwrap();
+             for &route in group {
+
+cargo +1.100.0 test --offline --locked --manifest-path /tmp/nazo-read-many-controls-0dvqkgc9/candidate/Cargo.toml --features persistence --test read_many --target-dir /tmp/nazo-f82/sem-negative general_read_after_waiting_for_writer_cannot_revive_older_ttl_state -- --exact
+   Compiling nazo-state v0.1.0 (/tmp/nazo-read-many-controls-0dvqkgc9/candidate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.83s
+     Running tests/read_many.rs (/tmp/nazo-f82/sem-negative/debug/build/nazo-state/77c43052adfd6ecc/out/read_many-77c43052adfd6ecc)
+
+running 1 test
+test general_read_after_waiting_for_writer_cannot_revive_older_ttl_state ... FAILED
+
+failures:
+
+---- general_read_after_waiting_for_writer_cannot_revive_older_ttl_state stdout ----
+
+thread 'general_read_after_waiting_for_writer_cannot_revive_older_ttl_state' (785) panicked at tests/read_many.rs:411:17:
+assertion `left == right` failed
+  left: [Some(42), Some(1), Some(42)]
+ right: [None, Some(1), None]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    general_read_after_waiting_for_writer_cannot_revive_older_ttl_state
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.08s
+
+error: test failed, to rerun pass `--test read_many`
+
+clock-before-locks-pair
+--- candidate/src/store.rs
++++ clock-before-locks-pair/src/store.rs
+@@ -302,6 +302,7 @@
+                 let hb = self.hash_builder.hash_one(b);
+                 let ia = self.shard_for(ha);
+                 let ib = self.shard_for(hb);
++                let mut now = Some(Instant::now());
+                 let low = self.shards[ia.min(ib)].0.read();
+                 let high = (ia != ib).then(|| self.shards[ia.max(ib)].0.read());
+                 let upper = high.as_deref().unwrap_or(&low);
+@@ -310,7 +311,6 @@
+                 } else {
+                     (upper, &*low)
+                 };
+-                let mut now = None;
+                 return Ok(read(&[
+                     ta.snapshot_value(ha, a, &mut now),
+                     tb.snapshot_value(hb, b, &mut now),
+
+cargo +1.100.0 test --offline --locked --manifest-path /tmp/nazo-read-many-controls-0dvqkgc9/candidate/Cargo.toml --features persistence --test read_many --target-dir /tmp/nazo-f82/sem-negative comparison_after_waiting_for_writer_cannot_revive_older_ttl_state -- --exact
+   Compiling nazo-state v0.1.0 (/tmp/nazo-read-many-controls-0dvqkgc9/candidate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.01s
+     Running tests/read_many.rs (/tmp/nazo-f82/sem-negative/debug/build/nazo-state/77c43052adfd6ecc/out/read_many-77c43052adfd6ecc)
+
+running 1 test
+test comparison_after_waiting_for_writer_cannot_revive_older_ttl_state ... FAILED
+
+failures:
+
+---- comparison_after_waiting_for_writer_cannot_revive_older_ttl_state stdout ----
+
+thread 'comparison_after_waiting_for_writer_cannot_revive_older_ttl_state' (1045) panicked at tests/read_many.rs:411:17:
+assertion `left == right` failed
+  left: [Some(42), Some(1)]
+ right: [None, Some(1)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    comparison_after_waiting_for_writer_cannot_revive_older_ttl_state
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.08s
+
+error: test failed, to rerun pass `--test read_many`
+
+omit-final-health
+--- candidate/src/durable.rs
++++ omit-final-health/src/durable.rs
+@@ -195,7 +195,6 @@
+                 Ok::<R, io::Error>(read(values))
+             })
+             .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))??;
+-        self.healthy()?;
+         Ok(result)
+     }
+ 
+
+cargo +1.100.0 test --offline --locked --manifest-path /tmp/nazo-read-many-controls-0dvqkgc9/candidate/Cargo.toml --features persistence --test read_many --target-dir /tmp/nazo-f82/sem-negative sync_borrows_skip_journal_writes_and_respect_failure_and_reopen -- --exact
+   Compiling nazo-state v0.1.0 (/tmp/nazo-read-many-controls-0dvqkgc9/candidate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.50s
+     Running tests/read_many.rs (/tmp/nazo-f82/sem-negative/debug/build/nazo-state/77c43052adfd6ecc/out/read_many-77c43052adfd6ecc)
+
+running 1 test
+test sync_borrows_skip_journal_writes_and_respect_failure_and_reopen ... FAILED
+
+failures:
+
+---- sync_borrows_skip_journal_writes_and_respect_failure_and_reopen stdout ----
+
+thread 'sync_borrows_skip_journal_writes_and_respect_failure_and_reopen' (1305) panicked at tests/read_many.rs:478:5:
+assertion failed: completion.is_err()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    sync_borrows_skip_journal_writes_and_respect_failure_and_reopen
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test read_many`
+
+forward-expansion
+--- candidate/src/store.rs
++++ forward-expansion/src/store.rs
+@@ -362,7 +362,7 @@
+         // The first appearance of each logical key is in increasing index order,
+         // so positions[i] <= i. Backward expansion cannot clobber a future source.
+         if n != keys.len() {
+-            for i in (1..keys.len()).rev() {
++            for i in 1..keys.len() {
+                 values[i] = values[usize::from(positions[i])];
+             }
+         }
+
+cargo +1.100.0 test --offline --locked --manifest-path /tmp/nazo-read-many-controls-0dvqkgc9/candidate/Cargo.toml --features persistence --test read_many --target-dir /tmp/nazo-f82/sem-negative duplicate_runs_hash_and_lookup_once_per_distinct_key_then_expand_in_original_order -- --exact
+   Compiling nazo-state v0.1.0 (/tmp/nazo-read-many-controls-0dvqkgc9/candidate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.21s
+     Running tests/read_many.rs (/tmp/nazo-f82/sem-negative/debug/build/nazo-state/77c43052adfd6ecc/out/read_many-77c43052adfd6ecc)
+
+running 1 test
+test duplicate_runs_hash_and_lookup_once_per_distinct_key_then_expand_in_original_order ... FAILED
+
+failures:
+
+---- duplicate_runs_hash_and_lookup_once_per_distinct_key_then_expand_in_original_order stdout ----
+
+thread 'duplicate_runs_hash_and_lookup_once_per_distinct_key_then_expand_in_original_order' (1564) panicked at tests/read_many.rs:131:17:
+assertion `left == right` failed
+  left: [1, 1, 1, 1, 1]
+ right: [1, 1, 2, 2, 3]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    duplicate_runs_hash_and_lookup_once_per_distinct_key_then_expand_in_original_order
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test read_many`
+All 6 targeted negative controls fired.

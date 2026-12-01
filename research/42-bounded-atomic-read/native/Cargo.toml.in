@@ -1,0 +1,18 @@
+[package]
+name = "f82-native-reads"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+
+[dependencies]
+nazo-state = { path = @ROOT@ }
+
+[features]
+count-alloc = []
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+debug = 1
+
+[workspace]

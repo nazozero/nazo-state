@@ -1,0 +1,6 @@
+{"label": "cand", "round": 0, "wall_s": 22.000667148000502, "user_s": 19.592975, "sys_s": 2.337199, "maxrss_kib": 280420}
+{"label": "base", "round": 1, "wall_s": 42.35187844300526, "user_s": 39.882081, "sys_s": 2.301991, "maxrss_kib": 497440}
+{"label": "base", "round": 2, "wall_s": 47.88689750299818, "user_s": 44.990303, "sys_s": 2.689167, "maxrss_kib": 496932}
+{"label": "cand", "round": 3, "wall_s": 21.646315637000953, "user_s": 19.352715, "sys_s": 2.168321, "maxrss_kib": 280432}
+{"label": "cand", "round": 4, "wall_s": 19.037502892999328, "user_s": 16.944677, "sys_s": 1.922375, "maxrss_kib": 280636}
+{"label": "base", "round": 5, "wall_s": 48.34295297299832, "user_s": 45.838195999999996, "sys_s": 2.311551, "maxrss_kib": 495144}
