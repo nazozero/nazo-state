@@ -1,0 +1,16 @@
+{
+  "hot-cold": {
+    "bytes_read": 261387,
+    "copied": 1323,
+    "final_retained_component_bytes": 5460,
+    "projected": 63,
+    "visited": 63
+  },
+  "wide": {
+    "bytes_read": 58086,
+    "copied": 1323,
+    "final_retained_component_bytes": 1344,
+    "projected": 6,
+    "visited": 63
+  }
+}

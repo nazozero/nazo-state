@@ -103,9 +103,18 @@ class Store:
             raise
 
     def close(self):
-        os.close(self.dirfd)
+        # Close also works on a poisoned handle. Fence admitted operations before
+        # releasing exclusivity; a closed file descriptor number may be reused.
+        with contextlib.ExitStack() as stack:
+            for lock in self.locks:
+                stack.enter_context(lock)
+            fd, self.dirfd = self.dirfd, None
+            if fd is not None:
+                os.close(fd)
 
     def healthy(self):
+        if self.dirfd is None:
+            raise OSError("store is closed")
         if self.failed:
             raise OSError("uncertain storage error, reopen required")
 
@@ -118,11 +127,16 @@ class Store:
             yield
 
     def transaction(self, keys, transform, hook=lambda stage: None):
+        # Freeze the declaration before user code receives control.
+        keys = tuple(keys)
+        if any(type(k) is not int or not 0 <= k < (1 << 64) for k in keys):
+            raise ValueError("keys must be u64 integers")
         if len(set(keys)) != len(keys):
             raise ValueError("keys must be distinct")
         with self.locked([k % len(self.locks) for k in keys]):
             cur = [self.state.get(k, (0, None, None)) for k in keys]
             updates, result = transform(tuple(row[1] for row in cur))
+            updates = tuple(updates)
             if len(updates) != len(cur):
                 raise ValueError("change arity")
             changes = []
@@ -172,14 +186,21 @@ class Store:
         # Explicit single-object maintenance. Use the latest owners, including deletes.
         # All declared-key operations are excluded during selector changes and removal.
         with self.locked(range(len(self.locks))):
-            return self._project_locked(name, hook)
+            try:
+                return self._project_locked(name, hook)
+            except BaseException:
+                self.failed = True
+                raise
 
-    def _project_locked(self, name, hook):
+    def _project_locked(self, name, hook, checked=None):
         src = self.path / name
-        raw = src.read_bytes()
-        if hashlib.sha256(raw).hexdigest() + ".obj" != name:
-            raise ValueError("invalid source digest")
-        entries = list(decode(memoryview(raw)))
+        if checked is None:
+            raw = src.read_bytes()
+            if hashlib.sha256(raw).hexdigest() + ".obj" != name:
+                raise ValueError("invalid source digest")
+            entries = list(decode(memoryview(raw)))
+        else:
+            raw, entries = checked
         live = [row for row in entries if self.state[row[0]][2] == name]
         if not live or len(live) == len(entries):
             return 0  # ordinary collect handles an already-redundant source
@@ -209,16 +230,19 @@ class Store:
                 current[owner] = current.get(owner, 0) + ENTRY.size + (0 if value is None else len(value))
             copied = projected = inspected = 0
             try:
+                # First remove only the nonowners in this stable snapshot. A later
+                # projection can reinstate one of these names as a current owner.
+                # Never apply this old deletion set after any ownership transfer.
                 for path in sorted(self.path.glob("*.obj")):
                     inspected += 1
                     if path.name not in current:
                         path.unlink()
                         hook("gc-unlinked")
-                    elif weighted:
-                        live = current[path.name]
-                        weight = path.stat().st_size - HEADER.size
+                if weighted:
+                    for name, live in sorted(current.items()):
+                        weight = (self.path / name).stat().st_size - HEADER.size
                         if weight - live >= live:
-                            n = self._project_locked(path.name, hook)
+                            n = self._project_locked(name, hook)
                             if n:
                                 projected += 1
                                 copied += n - HEADER.size

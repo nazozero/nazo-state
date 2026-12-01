@@ -1,0 +1,117 @@
+{
+  "store_sha256": "890a212521ca340c84bbae09bb677b761d5ba975032a44c412594ff2b3720053",
+  "experiment_sha256": "2f4f3586acaa1ab0357f161bd49d687b47a8cf34176b8462c7aac142564f2f9a",
+  "crash": "SIGKILL at each named userspace boundary, guest kernel remains alive",
+  "failed_cases": 0,
+  "total_cases": 18,
+  "data": [
+    {
+      "order": "S<T",
+      "cut": "created",
+      "overlap_at_restart": false,
+      "verified_collection_restart_cycles": 3
+    },
+    {
+      "order": "S<T",
+      "cut": "written",
+      "overlap_at_restart": false,
+      "verified_collection_restart_cycles": 3
+    },
+    {
+      "order": "S<T",
+      "cut": "file-synced",
+      "overlap_at_restart": false,
+      "verified_collection_restart_cycles": 3
+    },
+    {
+      "order": "S<T",
+      "cut": "linked",
+      "overlap_at_restart": true,
+      "verified_collection_restart_cycles": 3
+    },
+    {
+      "order": "S<T",
+      "cut": "temp-unlinked",
+      "overlap_at_restart": true,
+      "verified_collection_restart_cycles": 3
+    },
+    {
+      "order": "S<T",
+      "cut": "dir-synced",
+      "overlap_at_restart": true,
+      "verified_collection_restart_cycles": 3
+    },
+    {
+      "order": "S<T",
+      "cut": "reassigned",
+      "overlap_at_restart": true,
+      "verified_collection_restart_cycles": 3
+    },
+    {
+      "order": "S<T",
+      "cut": "old-unlinked",
+      "overlap_at_restart": false,
+      "verified_collection_restart_cycles": 3
+    },
+    {
+      "order": "S<T",
+      "cut": "retired",
+      "overlap_at_restart": false,
+      "verified_collection_restart_cycles": 3
+    },
+    {
+      "order": "T<S",
+      "cut": "created",
+      "overlap_at_restart": false,
+      "verified_collection_restart_cycles": 3
+    },
+    {
+      "order": "T<S",
+      "cut": "written",
+      "overlap_at_restart": false,
+      "verified_collection_restart_cycles": 3
+    },
+    {
+      "order": "T<S",
+      "cut": "file-synced",
+      "overlap_at_restart": false,
+      "verified_collection_restart_cycles": 3
+    },
+    {
+      "order": "T<S",
+      "cut": "linked",
+      "overlap_at_restart": true,
+      "verified_collection_restart_cycles": 3
+    },
+    {
+      "order": "T<S",
+      "cut": "temp-unlinked",
+      "overlap_at_restart": true,
+      "verified_collection_restart_cycles": 3
+    },
+    {
+      "order": "T<S",
+      "cut": "dir-synced",
+      "overlap_at_restart": true,
+      "verified_collection_restart_cycles": 3
+    },
+    {
+      "order": "T<S",
+      "cut": "reassigned",
+      "overlap_at_restart": true,
+      "verified_collection_restart_cycles": 3
+    },
+    {
+      "order": "T<S",
+      "cut": "old-unlinked",
+      "overlap_at_restart": false,
+      "verified_collection_restart_cycles": 3
+    },
+    {
+      "order": "T<S",
+      "cut": "retired",
+      "overlap_at_restart": false,
+      "verified_collection_restart_cycles": 3
+    }
+  ]
+}

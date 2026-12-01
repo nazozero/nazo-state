@@ -1,0 +1,10 @@
+{
+  "closed_handle_cannot_mutate_or_close_reopened_store": true,
+  "concurrent_shared_previous_owner": true,
+  "declared_set_frozen_and_maintenance_corruption_poisons": true,
+  "full_sweep_project_source_read_bytes": {
+    "hot-cold": 261387,
+    "wide": 2718
+  },
+  "overlap_retries": 36
+}
