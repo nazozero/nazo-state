@@ -1,0 +1,44 @@
+{
+  "baseline": {
+    "size": "text\t   data\t    bss\t    dec\t    hex\tfilename\n 521932\t  16280\t    600\t 538812\t  838bc\tround77/epoll-final",
+    "symbols": {
+      "::transact": {
+        "symbols": 0,
+        "bytes": 0
+      },
+      "::exists_n": {
+        "symbols": 0,
+        "bytes": 0
+      },
+      "engine::execute": {
+        "symbols": 2,
+        "bytes": 1457
+      },
+      "engine::exists": {
+        "symbols": 0,
+        "bytes": 0
+      }
+    }
+  },
+  "fixed": {
+    "size": "text\t   data\t    bss\t    dec\t    hex\tfilename\n1525536\t  16840\t   4096\t1546472\t 1798e8\tround79/fixed-service",
+    "symbols": {
+      "::transact": {
+        "symbols": 0,
+        "bytes": 0
+      },
+      "::exists_n": {
+        "symbols": 124,
+        "bytes": 846531
+      },
+      "engine::execute": {
+        "symbols": 5,
+        "bytes": 2760
+      },
+      "engine::exists": {
+        "symbols": 121,
+        "bytes": 80787
+      }
+    }
+  }
+}

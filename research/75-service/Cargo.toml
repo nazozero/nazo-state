@@ -11,10 +11,17 @@ nazo-state = { path = "../..", features = ["persistence", "fixed-clock"] }
 
 hdrhistogram = { version = "=7.6.0", default-features = false, optional = true }
 serde_json = { version = "1", optional = true }
+crc32fast = { version = "1.5", optional = true }
 
 [features]
 bench = ["dep:hdrhistogram", "dep:serde_json"]
 study = [] # test-only timing/maintenance ablations; absent from deployed build
+journal-study = ["dep:crc32fast"]
+
+[[bin]]
+name = "journal80"
+path = "src/bin/journal80.rs"
+required-features = ["journal-study"]
 
 [[bin]]
 name = "native79"
