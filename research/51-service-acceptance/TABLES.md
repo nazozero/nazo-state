@@ -1,6 +1,6 @@
 # U 独立短窗验收
 
-固定服务候选 `49d1cd59afd024985e770cdaa101c49a762d3615`，使用 Rust 1.100.0。44 个定向进程位于 AMD EPYC 7763 的四 vCPU Azure guest；8 个 Valkey 对照进程另在 EPYC 9V45 四 vCPU guest 内配对。两边各 1 个服务 vCPU、1 个负载生成 vCPU、2 个负载工作 vCPU。本文的轮号在各自面板内有效。 [定向环境](results/host-directed/environment.txt) · [Valkey 环境](results/host-valkey/environment.txt)
+固定服务候选 `49d1cd59afd024985e770cdaa101c49a762d3615`，使用 Rust 1.100.0。44 个定向进程位于 AMD EPYC 7763 的四 vCPU Azure guest；8 个 Valkey 对照进程另在 EPYC 9V45 四 vCPU guest 内配对。两组开放负载面板各分配 1 个服务 vCPU、1 个生产者 vCPU 和 2 个负载工作 vCPU。Sync 面板的独立 GET 探针与写入端各占 1 个 vCPU。本文的轮号在各自面板内有效。 [定向环境](results/host-directed/environment.txt) · [Valkey 环境](results/host-valkey/environment.txt)
 
 ## 开放负载与资源
 

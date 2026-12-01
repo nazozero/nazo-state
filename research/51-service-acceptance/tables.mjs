@@ -25,7 +25,7 @@ function renderTables(data) {
  const md=[],write=s=>md.push(s),group=(ar,fn)=>{let groups=new Map();for(const r of ar){const key=fn(r);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r)}return [...groups].map(([k,v])=>[k,v.sort((a,b)=>a.rep-b.rep)])};
  const tab=(cols,rr)=>{write("| "+cols.join(" | ")+" |");write("|"+cols.map(()=>"---").join("|")+"|");for(const row of rr)write("| "+row.join(" | ")+" |");write("")};
  write("# U 独立短窗验收");
- write("");write("固定服务候选 `49d1cd59afd024985e770cdaa101c49a762d3615`，使用 Rust 1.100.0。44 个定向进程位于 AMD EPYC 7763 的四 vCPU Azure guest；8 个 Valkey 对照进程另在 EPYC 9V45 四 vCPU guest 内配对。两边各 1 个服务 vCPU、1 个负载生成 vCPU、2 个负载工作 vCPU。本文的轮号在各自面板内有效。 [定向环境](results/host-directed/environment.txt) · [Valkey 环境](results/host-valkey/environment.txt)");
+ write("");write("固定服务候选 `49d1cd59afd024985e770cdaa101c49a762d3615`，使用 Rust 1.100.0。44 个定向进程位于 AMD EPYC 7763 的四 vCPU Azure guest；8 个 Valkey 对照进程另在 EPYC 9V45 四 vCPU guest 内配对。两组开放负载面板各分配 1 个服务 vCPU、1 个生产者 vCPU 和 2 个负载工作 vCPU。Sync 面板的独立 GET 探针与写入端各占 1 个 vCPU。本文的轮号在各自面板内有效。 [定向环境](results/host-directed/environment.txt) · [Valkey 环境](results/host-valkey/environment.txt)");
  write("");write("## 开放负载与资源");write("");
  write("同一负载器发出 80/20 GET/SET，8,192 键、64 B 值。吞吐用完成数除以含排空的墙钟。截止率以全部计划请求为分母，分位数以成功受理并完成的请求为总体。CPU 按完成请求分摊，分开给出服务进程与 Rust 负载进程，后者含生成器。两者之和不含 Python 空闲连接控制进程及未记入两 PID 的内核工作。RSS/PSS 是各自进程 0.5 秒抽样峰值；两峰不保证同一时刻。下表用各轮中位数，方括号为轮间范围。");write("");
  const g=[...group(data.scale,r=>`同 ELF · ${r.active}/${r.idle} · ${r.arm==="poller"?"poll":"epoll"}`),...group(data.saturation,r=>`正式 · ${r.rate/1000}k/s`),...group(data.valkey,r=>`对照 · ${r.arm==="candidate"?"Nazo":"Valkey"}`)];
