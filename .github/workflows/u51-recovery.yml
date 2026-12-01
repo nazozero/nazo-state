@@ -1,0 +1,38 @@
+name: U51 acknowledged-write recovery
+on:
+  push:
+    branches: [acceptance/u51-ce961375-fixed]
+    paths: ['.github/workflows/u51-recovery.yml']
+permissions:
+  contents: read
+env:
+  FROZEN: ce9613752e4dcde5eaca050302e612e53300a7e2
+  DRIVER: 49d1cd59afd024985e770cdaa101c49a762d3615
+jobs:
+  ack-crash:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.FROZEN }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.100.0'}
+      - name: Verify all four engines on the real guest volume
+        run: |
+          test "$(git rev-parse HEAD)" = "$FROZEN"
+          python3 tools/source_manifest.py check
+          mkdir results
+          unset CARGO_INCREMENTAL CARGO_REGISTRIES_CRATES_IO_PROTOCOL CARGO_HTTP_MULTIPLEXING RUSTUP_TOOLCHAIN RUSTFLAGS
+          python3 acceptance/accept.py build --target-dir "$RUNNER_TEMP/build"
+          cp "$RUNNER_TEMP/build/acceptance-build.json" results/
+          python3 acceptance/build_references.py --output "$RUNNER_TEMP/ref"
+          cp "$RUNNER_TEMP/ref/reference-build.json" results/
+          findmnt -T "$RUNNER_TEMP" > results/filesystem.txt
+          python3 acceptance/crash.py --build results/acceptance-build.json --binary "$RUNNER_TEMP/build/release/acceptance-crash" --reference-build results/reference-build.json --redis "$RUNNER_TEMP/ref/redis-source/src/redis-server" --valkey "$RUNNER_TEMP/ref/valkey-source/src/valkey-server" --data-root "$RUNNER_TEMP/crash-data" --out results/crash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: u51-ack-crash-${{ github.run_id }}-${{ github.run_attempt }}
+          path: results/
