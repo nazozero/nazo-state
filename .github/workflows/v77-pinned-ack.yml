@@ -23,20 +23,30 @@ jobs:
           git rev-parse HEAD HEAD^{tree} > "$RUNNER_TEMP/v77/identity.txt"
           python3 tools/source_manifest.py check
           findmnt -T "$RUNNER_TEMP" >> "$RUNNER_TEMP/v77/identity.txt"
-          python3 acceptance/accept.py build --target-dir "$RUNNER_TEMP/v77-build"
+          env -i HOME="$HOME" PATH="$PATH" LANG=C.UTF-8 \
+            python3 acceptance/accept.py build --target-dir "$RUNNER_TEMP/v77-build"
           cp "$RUNNER_TEMP/v77-build/acceptance-build.json" "$RUNNER_TEMP/v77/"
       - name: Verify fixed RustSec database against both manifests
         run: |
           git init -q "$RUNNER_TEMP/rustsec"
           git -C "$RUNNER_TEMP/rustsec" fetch -q --depth=1 https://github.com/RustSec/advisory-db 05e4504a7e156a2c313ce29dd5b4c15cd76ce1dc
           git -C "$RUNNER_TEMP/rustsec" checkout -q --detach FETCH_HEAD
-          cargo +1.100.0 build --manifest-path acceptance/Cargo.toml --locked -p semver --target-dir "$RUNNER_TEMP/v77-semver"
-          lib=$(find "$RUNNER_TEMP/v77-semver/debug/deps" -name 'libsemver-*.rlib' -print -quit)
-          rustc +1.100.0 --edition 2024 --extern "semver=$lib" docs/convergence/evidence/rustsec-matcher.rs -o "$RUNNER_TEMP/matcher"
+          mkdir -p "$RUNNER_TEMP/matcher-src/src"
+          cp docs/convergence/evidence/rustsec-matcher.rs "$RUNNER_TEMP/matcher-src/src/main.rs"
+          cat > "$RUNNER_TEMP/matcher-src/Cargo.toml" <<'TOML'
+          [package]
+          name = "v77-matcher"
+          version = "0.1.0"
+          edition = "2024"
+          [dependencies]
+          semver = "=1.0.28"
+          TOML
+          cargo +1.100.0 build --manifest-path "$RUNNER_TEMP/matcher-src/Cargo.toml" --target-dir "$RUNNER_TEMP/v77-semver"
+          cp "$RUNNER_TEMP/v77-semver/debug/v77-matcher" "$RUNNER_TEMP/matcher"
           python3 docs/convergence/evidence/rustsec-review-driver.py --database "$RUNNER_TEMP/rustsec" --before-lock Cargo.lock --after-lock acceptance/Cargo.lock --matcher "$RUNNER_TEMP/matcher" --matcher-source docs/convergence/evidence/rustsec-matcher.rs --output-dir "$RUNNER_TEMP/v77/rustsec"
       - name: Build official Redis and Valkey
         if: ${{ !cancelled() }}
-        run: python3 acceptance/build_references.py --output "$RUNNER_TEMP/v77-refs"
+        run: env -i HOME="$HOME" PATH="$PATH" LANG=C.UTF-8 python3 acceptance/build_references.py --output "$RUNNER_TEMP/v77-refs"
       - name: Run the twelve ACK-crash cases
         if: ${{ !cancelled() }}
         run: |
@@ -59,6 +69,19 @@ jobs:
               assert len(lines) == record["acknowledged_count"]
               assert record["kill"]["owner_returncode"] == -signal.SIGKILL and record["verified"]
               rows.append([path.parent.name,len(lines),record["kill"]["observed_ack_count_at_signal"]])
+          import base64
+          for entry in sorted(root.glob("crash/*/receipt.json")):
+              # Expose immutable, lossless per-case evidence separately from the archive.
+              data = gzip.compress(entry.read_bytes(), mtime=0)
+              print("V77_CASE",entry.parent.name,base64.b64encode(data).decode())
+          if (root/"acceptance-build.json").exists():
+              print("V77_BUILD",base64.b64encode(gzip.compress((root/"acceptance-build.json").read_bytes(),mtime=0)).decode())
+          if (root/"reference-build.json").exists():
+              refs=json.loads((root/"reference-build.json").read_bytes())
+              for engine,r in refs["servers"].items():
+                  r["tracked_file_count"]=len(r.pop("tracked_sha256"))
+              refs["full_file_sha256"]=hashlib.sha256((root/"reference-build.json").read_bytes()).hexdigest()
+              print("V77_REFS",json.dumps(refs))
           print("V77_LEDGER",json.dumps(rows))
           assert len(rows) == 12
           (root/"ledger.json").write_text(json.dumps(rows)+"\n")
