@@ -489,7 +489,10 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         if changes.iter().all(|c| matches!(c, Change::Keep)) {
             return Ok(result);
         }
-        before_publish(&keys, &changes).map_err(TxError::Commit)?;
+        if let Err(error) = before_publish(&keys, &changes) {
+            drop(locked);
+            return Err(TxError::Commit(error));
+        }
         // Reuse the staged changes to hold replaced values until every change
         // has published and all locks have been released. Only actual deletions
         // need separate storage for their removed records.
@@ -701,6 +704,37 @@ mod tests {
         assert_eq!(store.sweep(1).examined, 0);
         assert_eq!(store.read(&1, |v| v.copied()), Some(7));
         assert_eq!(store.read(&2, |v| v.copied()), None);
+    }
+
+    #[test]
+    fn rejected_transaction_unlocks_before_dropping_changes_and_result() {
+        use std::rc::Rc;
+
+        struct Probe(Box<dyn Fn()>);
+        impl Drop for Probe {
+            fn drop(&mut self) {
+                (self.0)();
+            }
+        }
+
+        let store = Rc::new(Store::<u64, Probe>::with_shards(0, 1));
+        let unlocked_drops = Rc::new(Cell::new(0));
+        let probe = || {
+            let store = Rc::downgrade(&store);
+            let unlocked_drops = Rc::clone(&unlocked_drops);
+            Probe(Box::new(move || {
+                if store.upgrade().unwrap().shards[0].0.try_read().is_some() {
+                    unlocked_drops.set(unlocked_drops.get() + 1);
+                }
+            }))
+        };
+        let rejected = store.transact(
+            [1, 2],
+            |_| ([Change::set(probe()), Change::Delete], probe()),
+            |_, _| Err(()),
+        );
+        assert!(matches!(rejected, Err(TxError::Commit(()))));
+        assert_eq!(unlocked_drops.get(), 2);
     }
 
     #[test]

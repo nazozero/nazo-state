@@ -33,9 +33,11 @@ The engine does not implement a Redis-compatible service or distributed consensu
   shard lock is released. The call still waits for that destruction before
   returning `false` or `Ok(false)`; it does not enqueue deferred reclamation.
 * Successful publication retires replaced values and removed records after all
-  affected locks are released, before returning. Pre-publication encoding errors
-  and callback unwinding may destroy staged values while guards remain alive;
-  the non-reentrant/non-panicking destructor requirement applies on these paths.
+  affected locks are released, before returning. If a transaction's publication
+  hook returns an error, the transaction releases all its shard guards before
+  destroying its staged changes and callback result. Single-key mutation errors
+  and unwinding through user code can still destroy values under a guard.
+  Destructors must obey the same non-reentrancy and panic requirements.
 * `resident_len` observes shards separately and counts expired residents until
   reclamation. It is not a globally atomic live-entry count. Explicit
   `shrink_to_fit` also observes and locks shards separately, can move resident
