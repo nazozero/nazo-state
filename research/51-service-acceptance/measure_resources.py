@@ -181,10 +181,10 @@ def main():
                 # TIME_WAIT sockets may outlive both application FD sets.
                 deadline = time.monotonic() + a.time_wait_seconds
                 while True:
-                    counts = observe.transport(addr[1])
-                    remaining = sum(v for k, v in counts.items() if "_state_" in k and "_0a_" not in k)
+                    residual_counts = observe.transport(addr[1])
+                    remaining = sum(v for k, v in residual_counts.items() if "_state_" in k and "_0a_" not in k)
                     if remaining == 0 or time.monotonic() >= deadline:
-                        log("post_close_residual_tcp", {"count": remaining, "detail": counts})
+                        log("post_close_residual_tcp", {"count": remaining, "detail": residual_counts})
                         break
                     time.sleep(min(1, max(0, deadline - time.monotonic())))
                 snap("same_server_before_exit")
@@ -193,6 +193,7 @@ def main():
                 cpu_s["server"] = usage["user_s"] + usage["system_s"]
                 server.returncode = usage["exit"]
                 log("server_lifetime_including_teardown", usage)
+                assert counts['verified_large_get'] == a.cycles * a.readers * a.requests
                 total = sum(counts.values())
                 log("lifetime_accounting", {"completed_count": counts, "all_completed": total,
                     "cpu_ns_per_completed": {role: cpu * 1e9 / total for role, cpu in cpu_s.items()},

@@ -1,0 +1,41 @@
+name: U51 equal-work CPU and mixed active connections
+on:
+  push:
+    branches: [research/u51-service-49d1cd5-acceptance]
+    paths: ['.github/workflows/u51-service-matched-once.yml']
+permissions:
+  contents: read
+jobs:
+  measured:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.100.0'}
+      - name: Build and verify the same-ELF pair
+        run: |
+          set -euo pipefail
+          sha=49d1cd59afd024985e770cdaa101c49a762d3615
+          git fetch --no-tags --depth=1 origin "$sha"
+          S=research/75-service
+          git diff --exit-code "$sha" HEAD -- src Cargo.toml Cargo.lock "$S"
+          mkdir bin results
+          cargo +1.100.0 build --locked --release --manifest-path "$S/Cargo.toml" --features bench
+          cp "$S/target/release/service-load" bin/load
+          cargo +1.100.0 build --locked --release --manifest-path "$S/Cargo.toml" --features study --bin nazo-service-research
+          cp "$S/target/release/nazo-service-research" bin/study
+          { lscpu; uname -a; df -T .; getconf CLK_TCK; rustc -Vv; } > results/environment.txt
+          sha256sum bin/* > results/binaries.sha256
+      - name: Compare equal offered work and the mixed connection ratio
+        run: python3 research/51-service-acceptance/matched.py
+      - name: Export measurements
+        if: always()
+        run: python3 research/51-service-acceptance/export.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: u51-matched-${{ github.run_id }}
+          path: results/
+          retention-days: 90
