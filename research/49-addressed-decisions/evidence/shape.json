@@ -1,0 +1,22 @@
+{
+  "commits_per_case": 256,
+  "leaves": 64,
+  "key_bytes": 8,
+  "value_bytes": 32,
+  "point_homes": 7,
+  "strict_open_homes": 127,
+  "cross_top_split": {
+    "published_member_writes": 65792,
+    "published_image_bytes": 3756288,
+    "strict_open_canonical_bytes": 32272,
+    "one_touched_key_path_bytes": 29352,
+    "reopened_values_verified": 512
+  },
+  "same_leaf_round_robin": {
+    "published_member_writes": 1280,
+    "published_image_bytes": 79104,
+    "strict_open_canonical_bytes": 32272,
+    "one_touched_key_path_bytes": 624,
+    "reopened_values_verified": 512
+  }
+}
