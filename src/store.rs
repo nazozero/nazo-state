@@ -489,7 +489,10 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         if changes.iter().all(|c| matches!(c, Change::Keep)) {
             return Ok(result);
         }
-        before_publish(&keys, &changes).map_err(TxError::Commit)?;
+        if let Err(error) = before_publish(&keys, &changes) {
+            drop(locked);
+            return Err(TxError::Commit(error));
+        }
         // Reuse the staged changes to hold replaced values until every change
         // has published and all locks have been released. Only actual deletions
         // need separate storage for their removed records.
