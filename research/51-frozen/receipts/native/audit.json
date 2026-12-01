@@ -1,0 +1,11 @@
+{
+ "planned": 540,
+ "native_valid": 360,
+ "extra_valid": 180,
+ "absent": 0,
+ "failures": [],
+ "regular_complete_pairs": 320,
+ "regular_metric_warnings": 21,
+ "extra_complete_pairs": 116,
+ "extra_metric_warnings": 24
+}

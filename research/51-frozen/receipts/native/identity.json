@@ -1,0 +1,474 @@
+{
+ "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+ "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+ "tools": {
+  "cargo": {
+   "path": "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+   "sha256": "84d55d77232a921da96bcf2e1f78532ef5c5221803aae4448d9e220d48ebd808"
+  },
+  "rustc": {
+   "path": "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+   "sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0"
+  }
+ },
+ "trees": {
+  "af3": {
+   "commit": "af3f425c13d345e168eddb91dec60ee53baee237",
+   "git_status": "",
+   "manifest_check": {
+    "passed": true,
+    "files": 107,
+    "failures": []
+   },
+   "manifest_sha256": "17e7875116e06fa8460788e68b5cf6c40cfd2f58d514e89214353899b6ee9346",
+   "lock_sha256": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783",
+   "acceptance_lock_sha256": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7",
+   "fixed_driver_sha256": "cfd25eaa7f9ccb29ddde11fe7cf1ae68559936611d0e0817553ca405f9c03d48",
+   "edition": "2024",
+   "production": {
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "7cf74489d432d1c3deca29dc1b4f7b2cceb5c9db158c60ad18288f5e75cf16d2",
+    "src/journal.rs": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+   },
+   "linux_registry": {
+    "host_target": "x86_64-unknown-linux-gnu",
+    "packages": {
+     "autocfg-1.5.1": {
+      "archive_sha256": "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53",
+      "files_checked": 23
+     },
+     "byteorder-1.5.0": {
+      "archive_sha256": "1fd0f2584146f6f2ef48085050886acf353beff7305ebd1ae69500e27c67f64b",
+      "files_checked": 14
+     },
+     "cfg-if-1.0.5": {
+      "archive_sha256": "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600",
+      "files_checked": 14
+     },
+     "cobs-0.3.0": {
+      "archive_sha256": "0fa961b519f0b462e3a3b4a34b64d119eeaca1d59af726fe450bbba07a9fc0a1",
+      "files_checked": 14
+     },
+     "crc32fast-1.5.6": {
+      "archive_sha256": "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945",
+      "files_checked": 21
+     },
+     "embedded-io-0.4.0": {
+      "archive_sha256": "ef1a6892d9eef45c8fa6b9e0086428a2cca8491aca8f787c534a3d6d0bcb3ced",
+      "files_checked": 19
+     },
+     "embedded-io-0.6.1": {
+      "archive_sha256": "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d",
+      "files_checked": 13
+     },
+     "hashbrown-0.17.2": {
+      "archive_sha256": "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc",
+      "files_checked": 52
+     },
+     "hdrhistogram-7.6.0": {
+      "archive_sha256": "f49d1053f4708f0af3cf9fc5bffc7e68a914a3c45becb231c80068c9c3f78bea",
+      "files_checked": 61
+     },
+     "itoa-1.0.19": {
+      "archive_sha256": "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4",
+      "files_checked": 14
+     },
+     "kevy-bytes-7.0.0": {
+      "archive_sha256": "ad087a29667bf7ff6cbc83799ebb72e9179a9f59a660a9b9219bdc54f746771a",
+      "files_checked": 16
+     },
+     "kevy-compress-7.0.0": {
+      "archive_sha256": "d7a49770e08a866ec556c3223c3746c88566c9cf688c46337a3ae7f377ef6362",
+      "files_checked": 15
+     },
+     "kevy-embedded-7.0.0": {
+      "archive_sha256": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4",
+      "files_checked": 182
+     },
+     "kevy-hash-7.0.0": {
+      "archive_sha256": "2b5b7e95bc81e12bbff9582e9803f1e22d9587c62576232f1b697f401955a64a",
+      "files_checked": 13
+     },
+     "kevy-madvise-7.0.0": {
+      "archive_sha256": "899b3adffe8bac8caa16e9711844860db8697acc443a4fc4219970989a5a1bf8",
+      "files_checked": 11
+     },
+     "kevy-map-7.0.0": {
+      "archive_sha256": "71fad586f55231236e197fe00174c55f867b3ab7c3fa3469e11f0c252d011d78",
+      "files_checked": 26
+     },
+     "kevy-persist-7.0.0": {
+      "archive_sha256": "91354c6a44bb324f965544e13781d2f908d599295e88497555053ee0d988ecf2",
+      "files_checked": 63
+     },
+     "kevy-ranktree-7.0.0": {
+      "archive_sha256": "72ce16b2a4f1d3820d853f8ced0be92a9c2534733b024869f094e0354b6899ab",
+      "files_checked": 16
+     },
+     "kevy-replicate-7.0.0": {
+      "archive_sha256": "0e26c344d803fc779fa3ce57bb74070724f28f989500bf5f318ad17b8006197a",
+      "files_checked": 27
+     },
+     "kevy-resp-7.0.0": {
+      "archive_sha256": "adf184cf7bc9812853875d8002261973140eda4e71e19bd113747220502c0734",
+      "files_checked": 33
+     },
+     "kevy-seg-7.0.0": {
+      "archive_sha256": "9ff1257dfa459b3b1837d74120c35cd238e134d9ebdcd2b2e5cf61e8e6fc0921",
+      "files_checked": 12
+     },
+     "kevy-store-7.0.0": {
+      "archive_sha256": "f0b70990a204819675478dcd60d9018da883bff4ca337d9379ceb5c7094e409a",
+      "files_checked": 107
+     },
+     "kevy-sys-7.0.0": {
+      "archive_sha256": "018868c8bc30eee3cd082fdb01bf2f087022b37cc3a7d26291ae069431bc9afb",
+      "files_checked": 26
+     },
+     "kevy-verbs-7.0.0": {
+      "archive_sha256": "79e4ec9ef43175b46d31265eac7f175272e0742d09a4d129caf8e08b43b59053",
+      "files_checked": 48
+     },
+     "kevy-vlog-7.0.0": {
+      "archive_sha256": "45976835f6b419fbed8679d21add4cb96e89f47e810fd1febc0587d68a3fc05e",
+      "files_checked": 12
+     },
+     "libc-0.2.191": {
+      "archive_sha256": "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
+      "files_checked": 452
+     },
+     "lock_api-0.5.0": {
+      "archive_sha256": "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af",
+      "files_checked": 14
+     },
+     "memchr-2.8.3": {
+      "archive_sha256": "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98",
+      "files_checked": 59
+     },
+     "num-traits-0.2.19": {
+      "archive_sha256": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841",
+      "files_checked": 29
+     },
+     "parking_lot-0.13.0": {
+      "archive_sha256": "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226",
+      "files_checked": 31
+     },
+     "parking_lot_core-0.10.0": {
+      "archive_sha256": "9cfff060068cc18aa7815010fcaf80c68c7fb9e85fc7f5c0f9bf142c21d19826",
+      "files_checked": 23
+     },
+     "postcard-1.2.0": {
+      "archive_sha256": "5431b3dcfdf6d1985c87d11f267a171c0dec0a8cd544c6727b747d36365f1fca",
+      "files_checked": 27
+     },
+     "proc-macro2-1.0.107": {
+      "archive_sha256": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
+      "files_checked": 33
+     },
+     "quote-1.0.47": {
+      "archive_sha256": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001",
+      "files_checked": 35
+     },
+     "scopeguard-1.2.0": {
+      "archive_sha256": "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49",
+      "files_checked": 11
+     },
+     "serde-1.0.229": {
+      "archive_sha256": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba",
+      "files_checked": 33
+     },
+     "serde_core-1.0.229": {
+      "archive_sha256": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48",
+      "files_checked": 27
+     },
+     "serde_derive-1.0.229": {
+      "archive_sha256": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348",
+      "files_checked": 36
+     },
+     "serde_json-1.0.154": {
+      "archive_sha256": "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6",
+      "files_checked": 90
+     },
+     "smallvec-1.16.6": {
+      "archive_sha256": "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59",
+      "files_checked": 12
+     },
+     "syn-3.0.10": {
+      "archive_sha256": "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79",
+      "files_checked": 104
+     },
+     "thiserror-2.0.21": {
+      "archive_sha256": "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e",
+      "files_checked": 105
+     },
+     "thiserror-impl-2.0.21": {
+      "archive_sha256": "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524",
+      "files_checked": 17
+     },
+     "unicode-ident-1.0.27": {
+      "archive_sha256": "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563",
+      "files_checked": 26
+     },
+     "zmij-1.0.23": {
+      "archive_sha256": "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b",
+      "files_checked": 17
+     }
+    },
+    "metadata_argv": [
+     "cargo",
+     "+1.100.0",
+     "metadata",
+     "--locked",
+     "--offline",
+     "--filter-platform",
+     "x86_64-unknown-linux-gnu",
+     "--format-version",
+     "1",
+     "--manifest-path",
+     "/dev/shm/u51-independent-native/build/stages/af3/acceptance/Cargo.toml"
+    ]
+   }
+  },
+  "candidate": {
+   "commit": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+   "git_status": "",
+   "manifest_check": {
+    "passed": true,
+    "files": 130,
+    "failures": []
+   },
+   "manifest_sha256": "8235451b8ba0bfc04b41f104421c16cefb4a236e0ec1db62c23ee90f6b078d99",
+   "lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+   "acceptance_lock_sha256": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7",
+   "fixed_driver_sha256": "cfd25eaa7f9ccb29ddde11fe7cf1ae68559936611d0e0817553ca405f9c03d48",
+   "edition": "2024",
+   "production": {
+    "src/clock.rs": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "49c8ef13545df81298c53d27360fcccec56f2acaff3bf947eb423f432fda95e6",
+    "src/journal.rs": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9",
+    "src/lib.rs": "4b5ff6e192ed0d32b5fb4f91e7af671f750a84345042bfc71ca1f87574fcf5f8",
+    "src/store.rs": "4842b2ad071132ff92dd116d78d83efd90da1fe8d0dbab44764c1155aae76d5a"
+   },
+   "linux_registry": {
+    "host_target": "x86_64-unknown-linux-gnu",
+    "packages": {
+     "autocfg-1.5.1": {
+      "archive_sha256": "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53",
+      "files_checked": 23
+     },
+     "byteorder-1.5.0": {
+      "archive_sha256": "1fd0f2584146f6f2ef48085050886acf353beff7305ebd1ae69500e27c67f64b",
+      "files_checked": 14
+     },
+     "cfg-if-1.0.5": {
+      "archive_sha256": "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600",
+      "files_checked": 14
+     },
+     "cobs-0.3.0": {
+      "archive_sha256": "0fa961b519f0b462e3a3b4a34b64d119eeaca1d59af726fe450bbba07a9fc0a1",
+      "files_checked": 14
+     },
+     "crc32fast-1.5.6": {
+      "archive_sha256": "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945",
+      "files_checked": 21
+     },
+     "embedded-io-0.4.0": {
+      "archive_sha256": "ef1a6892d9eef45c8fa6b9e0086428a2cca8491aca8f787c534a3d6d0bcb3ced",
+      "files_checked": 19
+     },
+     "embedded-io-0.6.1": {
+      "archive_sha256": "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d",
+      "files_checked": 13
+     },
+     "hashbrown-0.17.2": {
+      "archive_sha256": "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc",
+      "files_checked": 52
+     },
+     "hdrhistogram-7.6.0": {
+      "archive_sha256": "f49d1053f4708f0af3cf9fc5bffc7e68a914a3c45becb231c80068c9c3f78bea",
+      "files_checked": 61
+     },
+     "itoa-1.0.19": {
+      "archive_sha256": "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4",
+      "files_checked": 14
+     },
+     "kevy-bytes-7.0.0": {
+      "archive_sha256": "ad087a29667bf7ff6cbc83799ebb72e9179a9f59a660a9b9219bdc54f746771a",
+      "files_checked": 16
+     },
+     "kevy-compress-7.0.0": {
+      "archive_sha256": "d7a49770e08a866ec556c3223c3746c88566c9cf688c46337a3ae7f377ef6362",
+      "files_checked": 15
+     },
+     "kevy-embedded-7.0.0": {
+      "archive_sha256": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4",
+      "files_checked": 182
+     },
+     "kevy-hash-7.0.0": {
+      "archive_sha256": "2b5b7e95bc81e12bbff9582e9803f1e22d9587c62576232f1b697f401955a64a",
+      "files_checked": 13
+     },
+     "kevy-madvise-7.0.0": {
+      "archive_sha256": "899b3adffe8bac8caa16e9711844860db8697acc443a4fc4219970989a5a1bf8",
+      "files_checked": 11
+     },
+     "kevy-map-7.0.0": {
+      "archive_sha256": "71fad586f55231236e197fe00174c55f867b3ab7c3fa3469e11f0c252d011d78",
+      "files_checked": 26
+     },
+     "kevy-persist-7.0.0": {
+      "archive_sha256": "91354c6a44bb324f965544e13781d2f908d599295e88497555053ee0d988ecf2",
+      "files_checked": 63
+     },
+     "kevy-ranktree-7.0.0": {
+      "archive_sha256": "72ce16b2a4f1d3820d853f8ced0be92a9c2534733b024869f094e0354b6899ab",
+      "files_checked": 16
+     },
+     "kevy-replicate-7.0.0": {
+      "archive_sha256": "0e26c344d803fc779fa3ce57bb74070724f28f989500bf5f318ad17b8006197a",
+      "files_checked": 27
+     },
+     "kevy-resp-7.0.0": {
+      "archive_sha256": "adf184cf7bc9812853875d8002261973140eda4e71e19bd113747220502c0734",
+      "files_checked": 33
+     },
+     "kevy-seg-7.0.0": {
+      "archive_sha256": "9ff1257dfa459b3b1837d74120c35cd238e134d9ebdcd2b2e5cf61e8e6fc0921",
+      "files_checked": 12
+     },
+     "kevy-store-7.0.0": {
+      "archive_sha256": "f0b70990a204819675478dcd60d9018da883bff4ca337d9379ceb5c7094e409a",
+      "files_checked": 107
+     },
+     "kevy-sys-7.0.0": {
+      "archive_sha256": "018868c8bc30eee3cd082fdb01bf2f087022b37cc3a7d26291ae069431bc9afb",
+      "files_checked": 26
+     },
+     "kevy-verbs-7.0.0": {
+      "archive_sha256": "79e4ec9ef43175b46d31265eac7f175272e0742d09a4d129caf8e08b43b59053",
+      "files_checked": 48
+     },
+     "kevy-vlog-7.0.0": {
+      "archive_sha256": "45976835f6b419fbed8679d21add4cb96e89f47e810fd1febc0587d68a3fc05e",
+      "files_checked": 12
+     },
+     "libc-0.2.191": {
+      "archive_sha256": "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
+      "files_checked": 452
+     },
+     "lock_api-0.5.0": {
+      "archive_sha256": "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af",
+      "files_checked": 14
+     },
+     "memchr-2.8.3": {
+      "archive_sha256": "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98",
+      "files_checked": 59
+     },
+     "num-traits-0.2.19": {
+      "archive_sha256": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841",
+      "files_checked": 29
+     },
+     "parking_lot-0.13.0": {
+      "archive_sha256": "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226",
+      "files_checked": 31
+     },
+     "parking_lot_core-0.10.0": {
+      "archive_sha256": "9cfff060068cc18aa7815010fcaf80c68c7fb9e85fc7f5c0f9bf142c21d19826",
+      "files_checked": 23
+     },
+     "postcard-1.2.0": {
+      "archive_sha256": "5431b3dcfdf6d1985c87d11f267a171c0dec0a8cd544c6727b747d36365f1fca",
+      "files_checked": 27
+     },
+     "proc-macro2-1.0.107": {
+      "archive_sha256": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
+      "files_checked": 33
+     },
+     "quote-1.0.47": {
+      "archive_sha256": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001",
+      "files_checked": 35
+     },
+     "scopeguard-1.2.0": {
+      "archive_sha256": "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49",
+      "files_checked": 11
+     },
+     "serde-1.0.229": {
+      "archive_sha256": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba",
+      "files_checked": 33
+     },
+     "serde_core-1.0.229": {
+      "archive_sha256": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48",
+      "files_checked": 27
+     },
+     "serde_derive-1.0.229": {
+      "archive_sha256": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348",
+      "files_checked": 36
+     },
+     "serde_json-1.0.154": {
+      "archive_sha256": "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6",
+      "files_checked": 90
+     },
+     "smallvec-1.16.6": {
+      "archive_sha256": "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59",
+      "files_checked": 12
+     },
+     "syn-3.0.10": {
+      "archive_sha256": "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79",
+      "files_checked": 104
+     },
+     "thiserror-2.0.21": {
+      "archive_sha256": "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e",
+      "files_checked": 105
+     },
+     "thiserror-impl-2.0.21": {
+      "archive_sha256": "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524",
+      "files_checked": 17
+     },
+     "unicode-ident-1.0.27": {
+      "archive_sha256": "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563",
+      "files_checked": 26
+     },
+     "zmij-1.0.23": {
+      "archive_sha256": "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b",
+      "files_checked": 17
+     }
+    },
+    "metadata_argv": [
+     "cargo",
+     "+1.100.0",
+     "metadata",
+     "--locked",
+     "--offline",
+     "--filter-platform",
+     "x86_64-unknown-linux-gnu",
+     "--format-version",
+     "1",
+     "--manifest-path",
+     "/dev/shm/u51-independent-native/build/stages/candidate/acceptance/Cargo.toml"
+    ]
+   }
+  }
+ },
+ "binaries": {
+  "af3": {
+   "sha256": "58d190e6c84d2fffdc1f72615a909f166daed9581616793d74c78e4872a8247e",
+   "size": 32305216
+  },
+  "candidate": {
+   "sha256": "6e97f58db39d7721a569276d95b325277f56b15975e9e40299ca6ac07f17c6c4",
+   "size": 32306720
+  },
+  "extra-af3": {
+   "sha256": "3af30a4b85b918883d944d65d0ded23cecc64f419c0a1d7fc6a9acea5c878a42",
+   "size": 5448160
+  },
+  "extra-candidate": {
+   "sha256": "d763277e9e48abb345df328cc961389c582de320fb26af79317246c52e758cc1",
+   "size": 6282912
+  }
+ },
+ "locked_archive_verification": "Linux target registry sources verified; the original all-platform build preflight attempted first and requires three uncached foreign-target crates. The supplemental runner uses original locked Linux dependencies; limits and original failure retained."
+}

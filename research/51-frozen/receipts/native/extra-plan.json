@@ -1,0 +1,2290 @@
+{
+ "rows": [
+  {
+   "id": "0-8dup-latency-candidate-dynamic",
+   "rep": 0,
+   "case": "8dup",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "8dup",
+    "dynamic",
+    "latency",
+    "0"
+   ]
+  },
+  {
+   "id": "0-8dup-latency-candidate-static",
+   "rep": 0,
+   "case": "8dup",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "8dup",
+    "static",
+    "latency",
+    "0"
+   ]
+  },
+  {
+   "id": "0-8dup-latency-af3-static",
+   "rep": 0,
+   "case": "8dup",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "8dup",
+    "static",
+    "latency",
+    "0"
+   ]
+  },
+  {
+   "id": "0-1-throughput-candidate-static",
+   "rep": 0,
+   "case": "1",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "1",
+    "static",
+    "throughput",
+    "0"
+   ]
+  },
+  {
+   "id": "0-1-throughput-af3-static",
+   "rep": 0,
+   "case": "1",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "1",
+    "static",
+    "throughput",
+    "0"
+   ]
+  },
+  {
+   "id": "0-1-throughput-candidate-dynamic",
+   "rep": 0,
+   "case": "1",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "1",
+    "dynamic",
+    "throughput",
+    "0"
+   ]
+  },
+  {
+   "id": "0-2-latency-af3-static",
+   "rep": 0,
+   "case": "2",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "2",
+    "static",
+    "latency",
+    "0"
+   ]
+  },
+  {
+   "id": "0-2-latency-candidate-dynamic",
+   "rep": 0,
+   "case": "2",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "2",
+    "dynamic",
+    "latency",
+    "0"
+   ]
+  },
+  {
+   "id": "0-2-latency-candidate-static",
+   "rep": 0,
+   "case": "2",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "2",
+    "static",
+    "latency",
+    "0"
+   ]
+  },
+  {
+   "id": "0-8dup-throughput-candidate-dynamic",
+   "rep": 0,
+   "case": "8dup",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "8dup",
+    "dynamic",
+    "throughput",
+    "0"
+   ]
+  },
+  {
+   "id": "0-8dup-throughput-candidate-static",
+   "rep": 0,
+   "case": "8dup",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "8dup",
+    "static",
+    "throughput",
+    "0"
+   ]
+  },
+  {
+   "id": "0-8dup-throughput-af3-static",
+   "rep": 0,
+   "case": "8dup",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "8dup",
+    "static",
+    "throughput",
+    "0"
+   ]
+  },
+  {
+   "id": "0-renew-first-sweep-candidate",
+   "rep": 0,
+   "case": "renew",
+   "observer": "first-sweep",
+   "arm": "candidate",
+   "argv": [
+    "sweep",
+    "renew"
+   ]
+  },
+  {
+   "id": "0-renew-first-sweep-af3",
+   "rep": 0,
+   "case": "renew",
+   "observer": "first-sweep",
+   "arm": "af3",
+   "argv": [
+    "sweep",
+    "renew"
+   ]
+  },
+  {
+   "id": "0-1-latency-af3-static",
+   "rep": 0,
+   "case": "1",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "1",
+    "static",
+    "latency",
+    "0"
+   ]
+  },
+  {
+   "id": "0-1-latency-candidate-dynamic",
+   "rep": 0,
+   "case": "1",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "1",
+    "dynamic",
+    "latency",
+    "0"
+   ]
+  },
+  {
+   "id": "0-1-latency-candidate-static",
+   "rep": 0,
+   "case": "1",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "1",
+    "static",
+    "latency",
+    "0"
+   ]
+  },
+  {
+   "id": "0-8-throughput-candidate-dynamic",
+   "rep": 0,
+   "case": "8",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "8",
+    "dynamic",
+    "throughput",
+    "0"
+   ]
+  },
+  {
+   "id": "0-8-throughput-candidate-static",
+   "rep": 0,
+   "case": "8",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "8",
+    "static",
+    "throughput",
+    "0"
+   ]
+  },
+  {
+   "id": "0-8-throughput-af3-static",
+   "rep": 0,
+   "case": "8",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "8",
+    "static",
+    "throughput",
+    "0"
+   ]
+  },
+  {
+   "id": "0-direct-first-sweep-af3",
+   "rep": 0,
+   "case": "direct",
+   "observer": "first-sweep",
+   "arm": "af3",
+   "argv": [
+    "sweep",
+    "direct"
+   ]
+  },
+  {
+   "id": "0-direct-first-sweep-candidate",
+   "rep": 0,
+   "case": "direct",
+   "observer": "first-sweep",
+   "arm": "candidate",
+   "argv": [
+    "sweep",
+    "direct"
+   ]
+  },
+  {
+   "id": "0-8-latency-af3-static",
+   "rep": 0,
+   "case": "8",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "8",
+    "static",
+    "latency",
+    "0"
+   ]
+  },
+  {
+   "id": "0-8-latency-candidate-dynamic",
+   "rep": 0,
+   "case": "8",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "8",
+    "dynamic",
+    "latency",
+    "0"
+   ]
+  },
+  {
+   "id": "0-8-latency-candidate-static",
+   "rep": 0,
+   "case": "8",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "8",
+    "static",
+    "latency",
+    "0"
+   ]
+  },
+  {
+   "id": "0-batch-first-sweep-af3",
+   "rep": 0,
+   "case": "batch",
+   "observer": "first-sweep",
+   "arm": "af3",
+   "argv": [
+    "sweep",
+    "batch"
+   ]
+  },
+  {
+   "id": "0-batch-first-sweep-candidate",
+   "rep": 0,
+   "case": "batch",
+   "observer": "first-sweep",
+   "arm": "candidate",
+   "argv": [
+    "sweep",
+    "batch"
+   ]
+  },
+  {
+   "id": "0-2-throughput-candidate-static",
+   "rep": 0,
+   "case": "2",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "2",
+    "static",
+    "throughput",
+    "0"
+   ]
+  },
+  {
+   "id": "0-2-throughput-af3-static",
+   "rep": 0,
+   "case": "2",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "2",
+    "static",
+    "throughput",
+    "0"
+   ]
+  },
+  {
+   "id": "0-2-throughput-candidate-dynamic",
+   "rep": 0,
+   "case": "2",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "2",
+    "dynamic",
+    "throughput",
+    "0"
+   ]
+  },
+  {
+   "id": "0-64-latency-af3-static",
+   "rep": 0,
+   "case": "64",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "64",
+    "static",
+    "latency",
+    "0"
+   ]
+  },
+  {
+   "id": "0-64-latency-candidate-dynamic",
+   "rep": 0,
+   "case": "64",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "64",
+    "dynamic",
+    "latency",
+    "0"
+   ]
+  },
+  {
+   "id": "0-64-latency-candidate-static",
+   "rep": 0,
+   "case": "64",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "64",
+    "static",
+    "latency",
+    "0"
+   ]
+  },
+  {
+   "id": "0-64-throughput-candidate-dynamic",
+   "rep": 0,
+   "case": "64",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "64",
+    "dynamic",
+    "throughput",
+    "0"
+   ]
+  },
+  {
+   "id": "0-64-throughput-candidate-static",
+   "rep": 0,
+   "case": "64",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "64",
+    "static",
+    "throughput",
+    "0"
+   ]
+  },
+  {
+   "id": "0-64-throughput-af3-static",
+   "rep": 0,
+   "case": "64",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "64",
+    "static",
+    "throughput",
+    "0"
+   ]
+  },
+  {
+   "id": "1-batch-first-sweep-candidate",
+   "rep": 1,
+   "case": "batch",
+   "observer": "first-sweep",
+   "arm": "candidate",
+   "argv": [
+    "sweep",
+    "batch"
+   ]
+  },
+  {
+   "id": "1-batch-first-sweep-af3",
+   "rep": 1,
+   "case": "batch",
+   "observer": "first-sweep",
+   "arm": "af3",
+   "argv": [
+    "sweep",
+    "batch"
+   ]
+  },
+  {
+   "id": "1-8-latency-candidate-static",
+   "rep": 1,
+   "case": "8",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "8",
+    "static",
+    "latency",
+    "1"
+   ]
+  },
+  {
+   "id": "1-8-latency-candidate-dynamic",
+   "rep": 1,
+   "case": "8",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "8",
+    "dynamic",
+    "latency",
+    "1"
+   ]
+  },
+  {
+   "id": "1-8-latency-af3-static",
+   "rep": 1,
+   "case": "8",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "8",
+    "static",
+    "latency",
+    "1"
+   ]
+  },
+  {
+   "id": "1-1-throughput-af3-static",
+   "rep": 1,
+   "case": "1",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "1",
+    "static",
+    "throughput",
+    "1"
+   ]
+  },
+  {
+   "id": "1-1-throughput-candidate-static",
+   "rep": 1,
+   "case": "1",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "1",
+    "static",
+    "throughput",
+    "1"
+   ]
+  },
+  {
+   "id": "1-1-throughput-candidate-dynamic",
+   "rep": 1,
+   "case": "1",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "1",
+    "dynamic",
+    "throughput",
+    "1"
+   ]
+  },
+  {
+   "id": "1-8dup-throughput-candidate-dynamic",
+   "rep": 1,
+   "case": "8dup",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "8dup",
+    "dynamic",
+    "throughput",
+    "1"
+   ]
+  },
+  {
+   "id": "1-8dup-throughput-af3-static",
+   "rep": 1,
+   "case": "8dup",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "8dup",
+    "static",
+    "throughput",
+    "1"
+   ]
+  },
+  {
+   "id": "1-8dup-throughput-candidate-static",
+   "rep": 1,
+   "case": "8dup",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "8dup",
+    "static",
+    "throughput",
+    "1"
+   ]
+  },
+  {
+   "id": "1-64-latency-candidate-static",
+   "rep": 1,
+   "case": "64",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "64",
+    "static",
+    "latency",
+    "1"
+   ]
+  },
+  {
+   "id": "1-64-latency-candidate-dynamic",
+   "rep": 1,
+   "case": "64",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "64",
+    "dynamic",
+    "latency",
+    "1"
+   ]
+  },
+  {
+   "id": "1-64-latency-af3-static",
+   "rep": 1,
+   "case": "64",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "64",
+    "static",
+    "latency",
+    "1"
+   ]
+  },
+  {
+   "id": "1-2-latency-af3-static",
+   "rep": 1,
+   "case": "2",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "2",
+    "static",
+    "latency",
+    "1"
+   ]
+  },
+  {
+   "id": "1-2-latency-candidate-static",
+   "rep": 1,
+   "case": "2",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "2",
+    "static",
+    "latency",
+    "1"
+   ]
+  },
+  {
+   "id": "1-2-latency-candidate-dynamic",
+   "rep": 1,
+   "case": "2",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "2",
+    "dynamic",
+    "latency",
+    "1"
+   ]
+  },
+  {
+   "id": "1-8-throughput-candidate-dynamic",
+   "rep": 1,
+   "case": "8",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "8",
+    "dynamic",
+    "throughput",
+    "1"
+   ]
+  },
+  {
+   "id": "1-8-throughput-af3-static",
+   "rep": 1,
+   "case": "8",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "8",
+    "static",
+    "throughput",
+    "1"
+   ]
+  },
+  {
+   "id": "1-8-throughput-candidate-static",
+   "rep": 1,
+   "case": "8",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "8",
+    "static",
+    "throughput",
+    "1"
+   ]
+  },
+  {
+   "id": "1-64-throughput-candidate-static",
+   "rep": 1,
+   "case": "64",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "64",
+    "static",
+    "throughput",
+    "1"
+   ]
+  },
+  {
+   "id": "1-64-throughput-candidate-dynamic",
+   "rep": 1,
+   "case": "64",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "64",
+    "dynamic",
+    "throughput",
+    "1"
+   ]
+  },
+  {
+   "id": "1-64-throughput-af3-static",
+   "rep": 1,
+   "case": "64",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "64",
+    "static",
+    "throughput",
+    "1"
+   ]
+  },
+  {
+   "id": "1-2-throughput-af3-static",
+   "rep": 1,
+   "case": "2",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "2",
+    "static",
+    "throughput",
+    "1"
+   ]
+  },
+  {
+   "id": "1-2-throughput-candidate-static",
+   "rep": 1,
+   "case": "2",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "2",
+    "static",
+    "throughput",
+    "1"
+   ]
+  },
+  {
+   "id": "1-2-throughput-candidate-dynamic",
+   "rep": 1,
+   "case": "2",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "2",
+    "dynamic",
+    "throughput",
+    "1"
+   ]
+  },
+  {
+   "id": "1-direct-first-sweep-af3",
+   "rep": 1,
+   "case": "direct",
+   "observer": "first-sweep",
+   "arm": "af3",
+   "argv": [
+    "sweep",
+    "direct"
+   ]
+  },
+  {
+   "id": "1-direct-first-sweep-candidate",
+   "rep": 1,
+   "case": "direct",
+   "observer": "first-sweep",
+   "arm": "candidate",
+   "argv": [
+    "sweep",
+    "direct"
+   ]
+  },
+  {
+   "id": "1-8dup-latency-candidate-static",
+   "rep": 1,
+   "case": "8dup",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "8dup",
+    "static",
+    "latency",
+    "1"
+   ]
+  },
+  {
+   "id": "1-8dup-latency-candidate-dynamic",
+   "rep": 1,
+   "case": "8dup",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "8dup",
+    "dynamic",
+    "latency",
+    "1"
+   ]
+  },
+  {
+   "id": "1-8dup-latency-af3-static",
+   "rep": 1,
+   "case": "8dup",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "8dup",
+    "static",
+    "latency",
+    "1"
+   ]
+  },
+  {
+   "id": "1-renew-first-sweep-af3",
+   "rep": 1,
+   "case": "renew",
+   "observer": "first-sweep",
+   "arm": "af3",
+   "argv": [
+    "sweep",
+    "renew"
+   ]
+  },
+  {
+   "id": "1-renew-first-sweep-candidate",
+   "rep": 1,
+   "case": "renew",
+   "observer": "first-sweep",
+   "arm": "candidate",
+   "argv": [
+    "sweep",
+    "renew"
+   ]
+  },
+  {
+   "id": "1-1-latency-candidate-dynamic",
+   "rep": 1,
+   "case": "1",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "1",
+    "dynamic",
+    "latency",
+    "1"
+   ]
+  },
+  {
+   "id": "1-1-latency-af3-static",
+   "rep": 1,
+   "case": "1",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "1",
+    "static",
+    "latency",
+    "1"
+   ]
+  },
+  {
+   "id": "1-1-latency-candidate-static",
+   "rep": 1,
+   "case": "1",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "1",
+    "static",
+    "latency",
+    "1"
+   ]
+  },
+  {
+   "id": "2-8dup-latency-af3-static",
+   "rep": 2,
+   "case": "8dup",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "8dup",
+    "static",
+    "latency",
+    "2"
+   ]
+  },
+  {
+   "id": "2-8dup-latency-candidate-dynamic",
+   "rep": 2,
+   "case": "8dup",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "8dup",
+    "dynamic",
+    "latency",
+    "2"
+   ]
+  },
+  {
+   "id": "2-8dup-latency-candidate-static",
+   "rep": 2,
+   "case": "8dup",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "8dup",
+    "static",
+    "latency",
+    "2"
+   ]
+  },
+  {
+   "id": "2-2-throughput-candidate-dynamic",
+   "rep": 2,
+   "case": "2",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "2",
+    "dynamic",
+    "throughput",
+    "2"
+   ]
+  },
+  {
+   "id": "2-2-throughput-candidate-static",
+   "rep": 2,
+   "case": "2",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "2",
+    "static",
+    "throughput",
+    "2"
+   ]
+  },
+  {
+   "id": "2-2-throughput-af3-static",
+   "rep": 2,
+   "case": "2",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "2",
+    "static",
+    "throughput",
+    "2"
+   ]
+  },
+  {
+   "id": "2-batch-first-sweep-candidate",
+   "rep": 2,
+   "case": "batch",
+   "observer": "first-sweep",
+   "arm": "candidate",
+   "argv": [
+    "sweep",
+    "batch"
+   ]
+  },
+  {
+   "id": "2-batch-first-sweep-af3",
+   "rep": 2,
+   "case": "batch",
+   "observer": "first-sweep",
+   "arm": "af3",
+   "argv": [
+    "sweep",
+    "batch"
+   ]
+  },
+  {
+   "id": "2-1-throughput-af3-static",
+   "rep": 2,
+   "case": "1",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "1",
+    "static",
+    "throughput",
+    "2"
+   ]
+  },
+  {
+   "id": "2-1-throughput-candidate-dynamic",
+   "rep": 2,
+   "case": "1",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "1",
+    "dynamic",
+    "throughput",
+    "2"
+   ]
+  },
+  {
+   "id": "2-1-throughput-candidate-static",
+   "rep": 2,
+   "case": "1",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "1",
+    "static",
+    "throughput",
+    "2"
+   ]
+  },
+  {
+   "id": "2-8-latency-candidate-dynamic",
+   "rep": 2,
+   "case": "8",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "8",
+    "dynamic",
+    "latency",
+    "2"
+   ]
+  },
+  {
+   "id": "2-8-latency-candidate-static",
+   "rep": 2,
+   "case": "8",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "8",
+    "static",
+    "latency",
+    "2"
+   ]
+  },
+  {
+   "id": "2-8-latency-af3-static",
+   "rep": 2,
+   "case": "8",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "8",
+    "static",
+    "latency",
+    "2"
+   ]
+  },
+  {
+   "id": "2-64-latency-candidate-static",
+   "rep": 2,
+   "case": "64",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "64",
+    "static",
+    "latency",
+    "2"
+   ]
+  },
+  {
+   "id": "2-64-latency-af3-static",
+   "rep": 2,
+   "case": "64",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "64",
+    "static",
+    "latency",
+    "2"
+   ]
+  },
+  {
+   "id": "2-64-latency-candidate-dynamic",
+   "rep": 2,
+   "case": "64",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "64",
+    "dynamic",
+    "latency",
+    "2"
+   ]
+  },
+  {
+   "id": "2-renew-first-sweep-candidate",
+   "rep": 2,
+   "case": "renew",
+   "observer": "first-sweep",
+   "arm": "candidate",
+   "argv": [
+    "sweep",
+    "renew"
+   ]
+  },
+  {
+   "id": "2-renew-first-sweep-af3",
+   "rep": 2,
+   "case": "renew",
+   "observer": "first-sweep",
+   "arm": "af3",
+   "argv": [
+    "sweep",
+    "renew"
+   ]
+  },
+  {
+   "id": "2-64-throughput-candidate-dynamic",
+   "rep": 2,
+   "case": "64",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "64",
+    "dynamic",
+    "throughput",
+    "2"
+   ]
+  },
+  {
+   "id": "2-64-throughput-candidate-static",
+   "rep": 2,
+   "case": "64",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "64",
+    "static",
+    "throughput",
+    "2"
+   ]
+  },
+  {
+   "id": "2-64-throughput-af3-static",
+   "rep": 2,
+   "case": "64",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "64",
+    "static",
+    "throughput",
+    "2"
+   ]
+  },
+  {
+   "id": "2-8-throughput-candidate-static",
+   "rep": 2,
+   "case": "8",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "8",
+    "static",
+    "throughput",
+    "2"
+   ]
+  },
+  {
+   "id": "2-8-throughput-af3-static",
+   "rep": 2,
+   "case": "8",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "8",
+    "static",
+    "throughput",
+    "2"
+   ]
+  },
+  {
+   "id": "2-8-throughput-candidate-dynamic",
+   "rep": 2,
+   "case": "8",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "8",
+    "dynamic",
+    "throughput",
+    "2"
+   ]
+  },
+  {
+   "id": "2-8dup-throughput-af3-static",
+   "rep": 2,
+   "case": "8dup",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "8dup",
+    "static",
+    "throughput",
+    "2"
+   ]
+  },
+  {
+   "id": "2-8dup-throughput-candidate-dynamic",
+   "rep": 2,
+   "case": "8dup",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "8dup",
+    "dynamic",
+    "throughput",
+    "2"
+   ]
+  },
+  {
+   "id": "2-8dup-throughput-candidate-static",
+   "rep": 2,
+   "case": "8dup",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "8dup",
+    "static",
+    "throughput",
+    "2"
+   ]
+  },
+  {
+   "id": "2-2-latency-candidate-dynamic",
+   "rep": 2,
+   "case": "2",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "2",
+    "dynamic",
+    "latency",
+    "2"
+   ]
+  },
+  {
+   "id": "2-2-latency-candidate-static",
+   "rep": 2,
+   "case": "2",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "2",
+    "static",
+    "latency",
+    "2"
+   ]
+  },
+  {
+   "id": "2-2-latency-af3-static",
+   "rep": 2,
+   "case": "2",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "2",
+    "static",
+    "latency",
+    "2"
+   ]
+  },
+  {
+   "id": "2-1-latency-candidate-static",
+   "rep": 2,
+   "case": "1",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "1",
+    "static",
+    "latency",
+    "2"
+   ]
+  },
+  {
+   "id": "2-1-latency-af3-static",
+   "rep": 2,
+   "case": "1",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "1",
+    "static",
+    "latency",
+    "2"
+   ]
+  },
+  {
+   "id": "2-1-latency-candidate-dynamic",
+   "rep": 2,
+   "case": "1",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "1",
+    "dynamic",
+    "latency",
+    "2"
+   ]
+  },
+  {
+   "id": "2-direct-first-sweep-candidate",
+   "rep": 2,
+   "case": "direct",
+   "observer": "first-sweep",
+   "arm": "candidate",
+   "argv": [
+    "sweep",
+    "direct"
+   ]
+  },
+  {
+   "id": "2-direct-first-sweep-af3",
+   "rep": 2,
+   "case": "direct",
+   "observer": "first-sweep",
+   "arm": "af3",
+   "argv": [
+    "sweep",
+    "direct"
+   ]
+  },
+  {
+   "id": "3-64-latency-af3-static",
+   "rep": 3,
+   "case": "64",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "64",
+    "static",
+    "latency",
+    "3"
+   ]
+  },
+  {
+   "id": "3-64-latency-candidate-static",
+   "rep": 3,
+   "case": "64",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "64",
+    "static",
+    "latency",
+    "3"
+   ]
+  },
+  {
+   "id": "3-64-latency-candidate-dynamic",
+   "rep": 3,
+   "case": "64",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "64",
+    "dynamic",
+    "latency",
+    "3"
+   ]
+  },
+  {
+   "id": "3-1-latency-candidate-dynamic",
+   "rep": 3,
+   "case": "1",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "1",
+    "dynamic",
+    "latency",
+    "3"
+   ]
+  },
+  {
+   "id": "3-1-latency-af3-static",
+   "rep": 3,
+   "case": "1",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "1",
+    "static",
+    "latency",
+    "3"
+   ]
+  },
+  {
+   "id": "3-1-latency-candidate-static",
+   "rep": 3,
+   "case": "1",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "1",
+    "static",
+    "latency",
+    "3"
+   ]
+  },
+  {
+   "id": "3-2-throughput-candidate-static",
+   "rep": 3,
+   "case": "2",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "2",
+    "static",
+    "throughput",
+    "3"
+   ]
+  },
+  {
+   "id": "3-2-throughput-candidate-dynamic",
+   "rep": 3,
+   "case": "2",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "2",
+    "dynamic",
+    "throughput",
+    "3"
+   ]
+  },
+  {
+   "id": "3-2-throughput-af3-static",
+   "rep": 3,
+   "case": "2",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "2",
+    "static",
+    "throughput",
+    "3"
+   ]
+  },
+  {
+   "id": "3-8-latency-af3-static",
+   "rep": 3,
+   "case": "8",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "8",
+    "static",
+    "latency",
+    "3"
+   ]
+  },
+  {
+   "id": "3-8-latency-candidate-static",
+   "rep": 3,
+   "case": "8",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "8",
+    "static",
+    "latency",
+    "3"
+   ]
+  },
+  {
+   "id": "3-8-latency-candidate-dynamic",
+   "rep": 3,
+   "case": "8",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "8",
+    "dynamic",
+    "latency",
+    "3"
+   ]
+  },
+  {
+   "id": "3-direct-first-sweep-candidate",
+   "rep": 3,
+   "case": "direct",
+   "observer": "first-sweep",
+   "arm": "candidate",
+   "argv": [
+    "sweep",
+    "direct"
+   ]
+  },
+  {
+   "id": "3-direct-first-sweep-af3",
+   "rep": 3,
+   "case": "direct",
+   "observer": "first-sweep",
+   "arm": "af3",
+   "argv": [
+    "sweep",
+    "direct"
+   ]
+  },
+  {
+   "id": "3-1-throughput-candidate-static",
+   "rep": 3,
+   "case": "1",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "1",
+    "static",
+    "throughput",
+    "3"
+   ]
+  },
+  {
+   "id": "3-1-throughput-candidate-dynamic",
+   "rep": 3,
+   "case": "1",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "1",
+    "dynamic",
+    "throughput",
+    "3"
+   ]
+  },
+  {
+   "id": "3-1-throughput-af3-static",
+   "rep": 3,
+   "case": "1",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "1",
+    "static",
+    "throughput",
+    "3"
+   ]
+  },
+  {
+   "id": "3-64-throughput-af3-static",
+   "rep": 3,
+   "case": "64",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "64",
+    "static",
+    "throughput",
+    "3"
+   ]
+  },
+  {
+   "id": "3-64-throughput-candidate-static",
+   "rep": 3,
+   "case": "64",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "64",
+    "static",
+    "throughput",
+    "3"
+   ]
+  },
+  {
+   "id": "3-64-throughput-candidate-dynamic",
+   "rep": 3,
+   "case": "64",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "64",
+    "dynamic",
+    "throughput",
+    "3"
+   ]
+  },
+  {
+   "id": "3-8-throughput-candidate-dynamic",
+   "rep": 3,
+   "case": "8",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "8",
+    "dynamic",
+    "throughput",
+    "3"
+   ]
+  },
+  {
+   "id": "3-8-throughput-af3-static",
+   "rep": 3,
+   "case": "8",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "8",
+    "static",
+    "throughput",
+    "3"
+   ]
+  },
+  {
+   "id": "3-8-throughput-candidate-static",
+   "rep": 3,
+   "case": "8",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "8",
+    "static",
+    "throughput",
+    "3"
+   ]
+  },
+  {
+   "id": "3-renew-first-sweep-candidate",
+   "rep": 3,
+   "case": "renew",
+   "observer": "first-sweep",
+   "arm": "candidate",
+   "argv": [
+    "sweep",
+    "renew"
+   ]
+  },
+  {
+   "id": "3-renew-first-sweep-af3",
+   "rep": 3,
+   "case": "renew",
+   "observer": "first-sweep",
+   "arm": "af3",
+   "argv": [
+    "sweep",
+    "renew"
+   ]
+  },
+  {
+   "id": "3-8dup-latency-af3-static",
+   "rep": 3,
+   "case": "8dup",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "8dup",
+    "static",
+    "latency",
+    "3"
+   ]
+  },
+  {
+   "id": "3-8dup-latency-candidate-static",
+   "rep": 3,
+   "case": "8dup",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "8dup",
+    "static",
+    "latency",
+    "3"
+   ]
+  },
+  {
+   "id": "3-8dup-latency-candidate-dynamic",
+   "rep": 3,
+   "case": "8dup",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "8dup",
+    "dynamic",
+    "latency",
+    "3"
+   ]
+  },
+  {
+   "id": "3-batch-first-sweep-candidate",
+   "rep": 3,
+   "case": "batch",
+   "observer": "first-sweep",
+   "arm": "candidate",
+   "argv": [
+    "sweep",
+    "batch"
+   ]
+  },
+  {
+   "id": "3-batch-first-sweep-af3",
+   "rep": 3,
+   "case": "batch",
+   "observer": "first-sweep",
+   "arm": "af3",
+   "argv": [
+    "sweep",
+    "batch"
+   ]
+  },
+  {
+   "id": "3-8dup-throughput-candidate-static",
+   "rep": 3,
+   "case": "8dup",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "8dup",
+    "static",
+    "throughput",
+    "3"
+   ]
+  },
+  {
+   "id": "3-8dup-throughput-candidate-dynamic",
+   "rep": 3,
+   "case": "8dup",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "8dup",
+    "dynamic",
+    "throughput",
+    "3"
+   ]
+  },
+  {
+   "id": "3-8dup-throughput-af3-static",
+   "rep": 3,
+   "case": "8dup",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "8dup",
+    "static",
+    "throughput",
+    "3"
+   ]
+  },
+  {
+   "id": "3-2-latency-af3-static",
+   "rep": 3,
+   "case": "2",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "2",
+    "static",
+    "latency",
+    "3"
+   ]
+  },
+  {
+   "id": "3-2-latency-candidate-static",
+   "rep": 3,
+   "case": "2",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "2",
+    "static",
+    "latency",
+    "3"
+   ]
+  },
+  {
+   "id": "3-2-latency-candidate-dynamic",
+   "rep": 3,
+   "case": "2",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "2",
+    "dynamic",
+    "latency",
+    "3"
+   ]
+  },
+  {
+   "id": "4-64-latency-candidate-static",
+   "rep": 4,
+   "case": "64",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "64",
+    "static",
+    "latency",
+    "4"
+   ]
+  },
+  {
+   "id": "4-64-latency-af3-static",
+   "rep": 4,
+   "case": "64",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "64",
+    "static",
+    "latency",
+    "4"
+   ]
+  },
+  {
+   "id": "4-64-latency-candidate-dynamic",
+   "rep": 4,
+   "case": "64",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "64",
+    "dynamic",
+    "latency",
+    "4"
+   ]
+  },
+  {
+   "id": "4-renew-first-sweep-af3",
+   "rep": 4,
+   "case": "renew",
+   "observer": "first-sweep",
+   "arm": "af3",
+   "argv": [
+    "sweep",
+    "renew"
+   ]
+  },
+  {
+   "id": "4-renew-first-sweep-candidate",
+   "rep": 4,
+   "case": "renew",
+   "observer": "first-sweep",
+   "arm": "candidate",
+   "argv": [
+    "sweep",
+    "renew"
+   ]
+  },
+  {
+   "id": "4-batch-first-sweep-candidate",
+   "rep": 4,
+   "case": "batch",
+   "observer": "first-sweep",
+   "arm": "candidate",
+   "argv": [
+    "sweep",
+    "batch"
+   ]
+  },
+  {
+   "id": "4-batch-first-sweep-af3",
+   "rep": 4,
+   "case": "batch",
+   "observer": "first-sweep",
+   "arm": "af3",
+   "argv": [
+    "sweep",
+    "batch"
+   ]
+  },
+  {
+   "id": "4-1-latency-candidate-static",
+   "rep": 4,
+   "case": "1",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "1",
+    "static",
+    "latency",
+    "4"
+   ]
+  },
+  {
+   "id": "4-1-latency-af3-static",
+   "rep": 4,
+   "case": "1",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "1",
+    "static",
+    "latency",
+    "4"
+   ]
+  },
+  {
+   "id": "4-1-latency-candidate-dynamic",
+   "rep": 4,
+   "case": "1",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "1",
+    "dynamic",
+    "latency",
+    "4"
+   ]
+  },
+  {
+   "id": "4-1-throughput-af3-static",
+   "rep": 4,
+   "case": "1",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "1",
+    "static",
+    "throughput",
+    "4"
+   ]
+  },
+  {
+   "id": "4-1-throughput-candidate-dynamic",
+   "rep": 4,
+   "case": "1",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "1",
+    "dynamic",
+    "throughput",
+    "4"
+   ]
+  },
+  {
+   "id": "4-1-throughput-candidate-static",
+   "rep": 4,
+   "case": "1",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "1",
+    "static",
+    "throughput",
+    "4"
+   ]
+  },
+  {
+   "id": "4-8dup-throughput-candidate-dynamic",
+   "rep": 4,
+   "case": "8dup",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "8dup",
+    "dynamic",
+    "throughput",
+    "4"
+   ]
+  },
+  {
+   "id": "4-8dup-throughput-candidate-static",
+   "rep": 4,
+   "case": "8dup",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "8dup",
+    "static",
+    "throughput",
+    "4"
+   ]
+  },
+  {
+   "id": "4-8dup-throughput-af3-static",
+   "rep": 4,
+   "case": "8dup",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "8dup",
+    "static",
+    "throughput",
+    "4"
+   ]
+  },
+  {
+   "id": "4-64-throughput-candidate-static",
+   "rep": 4,
+   "case": "64",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "64",
+    "static",
+    "throughput",
+    "4"
+   ]
+  },
+  {
+   "id": "4-64-throughput-af3-static",
+   "rep": 4,
+   "case": "64",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "64",
+    "static",
+    "throughput",
+    "4"
+   ]
+  },
+  {
+   "id": "4-64-throughput-candidate-dynamic",
+   "rep": 4,
+   "case": "64",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "64",
+    "dynamic",
+    "throughput",
+    "4"
+   ]
+  },
+  {
+   "id": "4-direct-first-sweep-af3",
+   "rep": 4,
+   "case": "direct",
+   "observer": "first-sweep",
+   "arm": "af3",
+   "argv": [
+    "sweep",
+    "direct"
+   ]
+  },
+  {
+   "id": "4-direct-first-sweep-candidate",
+   "rep": 4,
+   "case": "direct",
+   "observer": "first-sweep",
+   "arm": "candidate",
+   "argv": [
+    "sweep",
+    "direct"
+   ]
+  },
+  {
+   "id": "4-2-throughput-candidate-dynamic",
+   "rep": 4,
+   "case": "2",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "2",
+    "dynamic",
+    "throughput",
+    "4"
+   ]
+  },
+  {
+   "id": "4-2-throughput-candidate-static",
+   "rep": 4,
+   "case": "2",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "2",
+    "static",
+    "throughput",
+    "4"
+   ]
+  },
+  {
+   "id": "4-2-throughput-af3-static",
+   "rep": 4,
+   "case": "2",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "2",
+    "static",
+    "throughput",
+    "4"
+   ]
+  },
+  {
+   "id": "4-8dup-latency-candidate-static",
+   "rep": 4,
+   "case": "8dup",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "8dup",
+    "static",
+    "latency",
+    "4"
+   ]
+  },
+  {
+   "id": "4-8dup-latency-af3-static",
+   "rep": 4,
+   "case": "8dup",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "8dup",
+    "static",
+    "latency",
+    "4"
+   ]
+  },
+  {
+   "id": "4-8dup-latency-candidate-dynamic",
+   "rep": 4,
+   "case": "8dup",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "8dup",
+    "dynamic",
+    "latency",
+    "4"
+   ]
+  },
+  {
+   "id": "4-8-throughput-af3-static",
+   "rep": 4,
+   "case": "8",
+   "observer": "throughput",
+   "arm": "af3-static",
+   "argv": [
+    "8",
+    "static",
+    "throughput",
+    "4"
+   ]
+  },
+  {
+   "id": "4-8-throughput-candidate-dynamic",
+   "rep": 4,
+   "case": "8",
+   "observer": "throughput",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "8",
+    "dynamic",
+    "throughput",
+    "4"
+   ]
+  },
+  {
+   "id": "4-8-throughput-candidate-static",
+   "rep": 4,
+   "case": "8",
+   "observer": "throughput",
+   "arm": "candidate-static",
+   "argv": [
+    "8",
+    "static",
+    "throughput",
+    "4"
+   ]
+  },
+  {
+   "id": "4-2-latency-candidate-dynamic",
+   "rep": 4,
+   "case": "2",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "2",
+    "dynamic",
+    "latency",
+    "4"
+   ]
+  },
+  {
+   "id": "4-2-latency-candidate-static",
+   "rep": 4,
+   "case": "2",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "2",
+    "static",
+    "latency",
+    "4"
+   ]
+  },
+  {
+   "id": "4-2-latency-af3-static",
+   "rep": 4,
+   "case": "2",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "2",
+    "static",
+    "latency",
+    "4"
+   ]
+  },
+  {
+   "id": "4-8-latency-candidate-static",
+   "rep": 4,
+   "case": "8",
+   "observer": "latency",
+   "arm": "candidate-static",
+   "argv": [
+    "8",
+    "static",
+    "latency",
+    "4"
+   ]
+  },
+  {
+   "id": "4-8-latency-af3-static",
+   "rep": 4,
+   "case": "8",
+   "observer": "latency",
+   "arm": "af3-static",
+   "argv": [
+    "8",
+    "static",
+    "latency",
+    "4"
+   ]
+  },
+  {
+   "id": "4-8-latency-candidate-dynamic",
+   "rep": 4,
+   "case": "8",
+   "observer": "latency",
+   "arm": "candidate-dynamic",
+   "argv": [
+    "8",
+    "dynamic",
+    "latency",
+    "4"
+   ]
+  }
+ ],
+ "scope": "same observation count, known fixture for dynamic and predeclared inputs for static; both arms reuse public native adapters in the timed loop. No equivalence to arbitrary run-time Key without normalization; Kevy has no matched Rust borrow API in this suite. Static counts duplicates using precomputed weights. No wire-path inference.",
+ "metrics": "Fixed 102400 operations per snapshot arm, separate throughput / full timing, 5 processes per cell; 3200 groups\u00d732 per repeat. Raw integer-ns distributions and current RSS/PSS endpoints plus getrusage maximum RSS; no sampled peak PSS claim. Sweeps are single-event independent rounds, no role-tail claim; store drops synchronously and final endpoints may retain allocator pages.",
+ "scope_sweep": "131072 records, 256 randomly seeded shards per process; direct far deadlines, 1,310 renewals from near to far, simultaneous expiration of every record. No native expiry data transferred to official Kevy.",
+ "cpu": "identical process mask 0..4 and sole caller bound to CPU0",
+ "cpu_note": "single executable via taskset -c 0; unused CPUs from the five-CPU budget do no work",
+ "thresholds": "same criteria as acceptance/criteria.json."
+}
