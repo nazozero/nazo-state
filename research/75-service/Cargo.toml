@@ -1,0 +1,28 @@
+[package]
+name = "nazo-service-research"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[dependencies]
+libc = "=0.2.191"
+nazo-state = { path = "../..", features = ["persistence"] }
+
+hdrhistogram = { version = "=7.6.0", default-features = false, optional = true }
+serde_json = { version = "1", optional = true }
+
+[features]
+bench = ["dep:hdrhistogram", "dep:serde_json"]
+
+[[bin]]
+name = "service-load"
+path = "src/bin/service-load.rs"
+required-features = ["bench"]
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+[workspace]
+

@@ -1,0 +1,78 @@
+{
+  "kernel": "5.4.241-1-tlinux4-0025.17",
+  "arch": "x86_64",
+  "available": [
+    253,
+    254,
+    255,
+    256,
+    257,
+    258,
+    259,
+    260
+  ],
+  "cores": [
+    254,
+    256,
+    258,
+    260
+  ],
+  "server": 253,
+  "producer": 255,
+  "siblings": {
+    "254": "254-255",
+    "256": "256-257",
+    "258": "258-259",
+    "260": "260-261",
+    "253": "252-253",
+    "255": "254-255"
+  },
+  "quota": {
+    "/sys/fs/cgroup/cpu/cpu.cfs_quota_us": "800000",
+    "/sys/fs/cgroup/cpu/cpu.cfs_period_us": "100000",
+    "/proc/self/cgroup": "12:freezer:/cnb-igu-1k8o5ad6q-001/d6f24bf29f9ade9696411d2ee49b40132c1940f3bcd2e95569ac34d6217f291a\n11:pids:/cnb-igu-1k8o5ad6q-001/d6f24bf29f9ade9696411d2ee49b40132c1940f3bcd2e95569ac34d6217f291a\n10:devices:/cnb-igu-1k8o5ad6q-001/d6f24bf29f9ade9696411d2ee49b40132c1940f3bcd2e95569ac34d6217f291a\n9:misc:/cnb-igu-1k8o5ad6q-001/d6f24bf29f9ade9696411d2ee49b40132c1940f3bcd2e95569ac34d6217f291a\n8:blkio:/cnb-igu-1k8o5ad6q-001/d6f24bf29f9ade9696411d2ee49b40132c1940f3bcd2e95569ac34d6217f291a\n7:cpuset:/cnb-igu-1k8o5ad6q-001/d6f24bf29f9ade9696411d2ee49b40132c1940f3bcd2e95569ac34d6217f291a\n6:cpu,cpuacct:/cnb-igu-1k8o5ad6q-001/d6f24bf29f9ade9696411d2ee49b40132c1940f3bcd2e95569ac34d6217f291a\n5:perf_event:/cnb-igu-1k8o5ad6q-001/d6f24bf29f9ade9696411d2ee49b40132c1940f3bcd2e95569ac34d6217f291a\n4:hugetlb:/cnb-igu-1k8o5ad6q-001/d6f24bf29f9ade9696411d2ee49b40132c1940f3bcd2e95569ac34d6217f291a\n3:net_cls,net_prio:/cnb-igu-1k8o5ad6q-001/d6f24bf29f9ade9696411d2ee49b40132c1940f3bcd2e95569ac34d6217f291a\n2:memory:/cnb-igu-1k8o5ad6q-001/d6f24bf29f9ade9696411d2ee49b40132c1940f3bcd2e95569ac34d6217f291a\n1:name=systemd:/cnb-igu-1k8o5ad6q-001/d6f24bf29f9ade9696411d2ee49b40132c1940f3bcd2e95569ac34d6217f291a"
+  },
+  "clock_ticks": 100,
+  "hashes": {
+    "nazo": "5dd6d5dd91f6562c276b07f1ce85d26f5c64e57497457ead4acdb2343baa5a8d",
+    "redis": "d0d2a285d5cf5b3b829cf2dad9068c74585e3c10faa5635a27fd0606680dd633",
+    "valkey": "27bac30ceaa305d35eddd590682e170bdd292045a26ce23b9673b59a63ec8944",
+    "client": "5f7b40833637b4991f06b204f153e8a0a0938561aee9fc450838d80a62ae8442",
+    "load": "5935bafc940fb3b21a9711fda654af44c3e53addbc2861c238ed71945feee3a1"
+  },
+  "versions": {
+    "redis": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=eb4ee64aba58e4ab",
+    "valkey": "Valkey server v=9.2.1 sha=d1a55172:0 malloc=jemalloc-5.3.0 bits=64 build=58ab76130e7e6d47"
+  },
+  "cases": [
+    [
+      "read",
+      64,
+      0
+    ],
+    [
+      "pipe_get4",
+      64,
+      0
+    ]
+  ],
+  "arm_orders": [
+    [
+      0,
+      1,
+      2
+    ],
+    [
+      1,
+      2,
+      0
+    ],
+    [
+      2,
+      0,
+      1
+    ]
+  ],
+  "panel": "closed",
+  "key_count": 8192
+}

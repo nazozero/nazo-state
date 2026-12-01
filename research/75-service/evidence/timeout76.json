@@ -1,0 +1,1 @@
+{"attempted_reply_bytes": 134217728, "base_kib": {"Pss": 1755, "Rss": 3436}, "healthy_connection": true, "partial_request_timed_out": true, "post_kib": {"Pss": 1839, "Rss": 3520}, "slow_kib": {"Pss": 5967, "Rss": 7648}, "slow_readers": 8, "stalled_output_timed_out": true, "unexecuted_sentinels": 8}

@@ -1,0 +1,20 @@
+{
+  "commit": "935e64f96a953401197db04cac0bb3d5e3f98419",
+  "toolchain": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "file_sha256": {
+    "Cargo.toml": "29cbb726528ca55809b7b1df8f2ada97df59c1ca2168d4a495de38349fe664ef",
+    "Cargo.lock": "c7e7de7646b15436b0fa4510b28eb9576de0be35e580add69d578b9f18609fa4",
+    "src/main.rs": "24a16112f801f614c5c161945fa08f83fa919112700602f5e8ee4414cb2a0281",
+    "src/engine.rs": "816568c7e5e9c0732f30839b91fd69b62c6cb0eda3807a656b86c8130e1870d5",
+    "src/resp.rs": "6a34b1f4f36d26a48f36d9e2c4b1256644c21b62c89e949b7b688442b57a35a9",
+    "src/bin/service-load.rs": "c1ff1ed5da5b6623288e99f468ce7464376bdafdd6edc9e8443b64914af3e53e"
+  },
+  "binary_sha256": {
+    "service-load": "5935bafc940fb3b21a9711fda654af44c3e53addbc2861c238ed71945feee3a1",
+    "nazo-service-research": "5dd6d5dd91f6562c276b07f1ce85d26f5c64e57497457ead4acdb2343baa5a8d"
+  },
+  "mount_type": "overlay",
+  "os": "Linux-5.4.241-1-tlinux4-0025.17-x86_64-with-glibc2.41",
+  "cpu_model": "AMD EPYC 9K65 192-Core Processor",
+  "virtualization": "kvm"
+}

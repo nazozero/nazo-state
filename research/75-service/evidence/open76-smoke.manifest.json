@@ -1,0 +1,73 @@
+{
+  "kernel": "5.4.241-1-tlinux4-0025.17",
+  "arch": "x86_64",
+  "available": [
+    361,
+    362,
+    363,
+    364,
+    365,
+    366,
+    367,
+    368
+  ],
+  "cores": [
+    362,
+    364,
+    366,
+    368
+  ],
+  "server": 361,
+  "producer": 363,
+  "siblings": {
+    "362": "362-363",
+    "364": "364-365",
+    "366": "366-367",
+    "368": "368-369",
+    "361": "360-361",
+    "363": "362-363"
+  },
+  "quota": {
+    "/sys/fs/cgroup/cpu/cpu.cfs_quota_us": "800000",
+    "/sys/fs/cgroup/cpu/cpu.cfs_period_us": "100000",
+    "/proc/self/cgroup": "12:pids:/cnb-icf-1k8n9hdl0-001/b422378ce25c815a8b6927f7816aa4175d61a473c76ed463a026febdc0258968\n11:freezer:/cnb-icf-1k8n9hdl0-001/b422378ce25c815a8b6927f7816aa4175d61a473c76ed463a026febdc0258968\n10:memory:/cnb-icf-1k8n9hdl0-001/b422378ce25c815a8b6927f7816aa4175d61a473c76ed463a026febdc0258968\n9:net_cls,net_prio:/cnb-icf-1k8n9hdl0-001/b422378ce25c815a8b6927f7816aa4175d61a473c76ed463a026febdc0258968\n8:cpuset:/cnb-icf-1k8n9hdl0-001/b422378ce25c815a8b6927f7816aa4175d61a473c76ed463a026febdc0258968\n7:blkio:/cnb-icf-1k8n9hdl0-001/b422378ce25c815a8b6927f7816aa4175d61a473c76ed463a026febdc0258968\n6:misc:/cnb-icf-1k8n9hdl0-001/b422378ce25c815a8b6927f7816aa4175d61a473c76ed463a026febdc0258968\n5:hugetlb:/cnb-icf-1k8n9hdl0-001/b422378ce25c815a8b6927f7816aa4175d61a473c76ed463a026febdc0258968\n4:devices:/cnb-icf-1k8n9hdl0-001/b422378ce25c815a8b6927f7816aa4175d61a473c76ed463a026febdc0258968\n3:perf_event:/cnb-icf-1k8n9hdl0-001/b422378ce25c815a8b6927f7816aa4175d61a473c76ed463a026febdc0258968\n2:cpu,cpuacct:/cnb-icf-1k8n9hdl0-001/b422378ce25c815a8b6927f7816aa4175d61a473c76ed463a026febdc0258968\n1:name=systemd:/cnb-icf-1k8n9hdl0-001/b422378ce25c815a8b6927f7816aa4175d61a473c76ed463a026febdc0258968"
+  },
+  "clock_ticks": 100,
+  "hashes": {
+    "nazo": "fda65feb04a3f8f75d368fb9dfc2c694e45d2ff87fa31549abd28101457e5bc2",
+    "redis": "d0d2a285d5cf5b3b829cf2dad9068c74585e3c10faa5635a27fd0606680dd633",
+    "valkey": "27bac30ceaa305d35eddd590682e170bdd292045a26ce23b9673b59a63ec8944",
+    "client": "1659ab8bda033173c4e5922b8d619f30ec18b2a857f4e1239f81e6b449b79b24",
+    "load": "f7287c1cb0844379bc2acf9f984d76988e959613fbf2f5bb3c35e0a148146a32"
+  },
+  "versions": {
+    "redis": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=eb4ee64aba58e4ab",
+    "valkey": "Valkey server v=9.2.1 sha=d1a55172:0 malloc=jemalloc-5.3.0 bits=64 build=58ab76130e7e6d47"
+  },
+  "cases": [
+    [
+      "read",
+      64,
+      80000
+    ]
+  ],
+  "arm_orders": [
+    [
+      0,
+      1,
+      2
+    ],
+    [
+      1,
+      2,
+      0
+    ],
+    [
+      2,
+      0,
+      1
+    ]
+  ],
+  "panel": "open",
+  "key_count": 8192
+}
