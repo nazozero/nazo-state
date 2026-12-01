@@ -344,6 +344,158 @@
       "bytes": 7184,
       "sha256": "9850a56372d81a90b1c71000cb4ce3edf2160dbf575e894e9ec326d5b3c3b656"
     },
+    "research/42-reviewed-finite-keys/.gitattributes": {
+      "bytes": 72,
+      "sha256": "e2b12db8fb234f14232d15cd4d5f339c9e1652042ca3b3c760f0ef72af14411a"
+    },
+    "research/42-reviewed-finite-keys/CHECKPOINT.md": {
+      "bytes": 2553,
+      "sha256": "48d2e5b171dd2b522e6cd40ba2634fa68d215c00cd1c3c54b62e0eb2ef84ef12"
+    },
+    "research/42-reviewed-finite-keys/REPORT.zh-CN.md": {
+      "bytes": 11892,
+      "sha256": "a5ca750516e2028cf41c20f215178611013a7380dc88ae289379d5706b8dae0b"
+    },
+    "research/42-reviewed-finite-keys/SHA256SUMS": {
+      "bytes": 3254,
+      "sha256": "911d54d3d8c648fa02462363c3960046a6690d99ac550a1e690e0a993d7c1223"
+    },
+    "research/42-reviewed-finite-keys/boundary-test.patch": {
+      "bytes": 1599,
+      "sha256": "ea7f99828a8eb6b09ff7d9f167c272cdb686bdbdee632822d283b6c5a0156fa1"
+    },
+    "research/42-reviewed-finite-keys/build.py": {
+      "bytes": 6566,
+      "sha256": "63bf158c03dc10094f31198fff7a3a4d815723f54bbeb0c198e6ab5f1a787778"
+    },
+    "research/42-reviewed-finite-keys/candidate-validation.json": {
+      "bytes": 3312,
+      "sha256": "cef7edd4d8bfdee2d619095dc0f99f146337821791b96b87293c9d2a6158c25f"
+    },
+    "research/42-reviewed-finite-keys/check-variants.sh": {
+      "bytes": 1551,
+      "sha256": "45c5f8831d8a2b787a2f574c441c7f91d20ddb3314926dac4b49b45d795d2289"
+    },
+    "research/42-reviewed-finite-keys/clock-boundary.json": {
+      "bytes": 1850,
+      "sha256": "55e2abf5c9dbd0e8914182db5f2cddcd5ad18bacebe1d9bb2aa9de5ad4318986"
+    },
+    "research/42-reviewed-finite-keys/clock_boundary.rs": {
+      "bytes": 2592,
+      "sha256": "064128bdea049496b79f7ec44f33497b86f7446037345b1aa425acb98dd17db0"
+    },
+    "research/42-reviewed-finite-keys/codegen/audit.py": {
+      "bytes": 4948,
+      "sha256": "5c47dcae51076c7f5b100e099259d6dfc11111f0cc930b93dc57bf799f965adf"
+    },
+    "research/42-reviewed-finite-keys/codegen/receipt.json": {
+      "bytes": 3827,
+      "sha256": "7e81dce1e53e88cdaa3661ae8895e65793e4c3a145a030dc97191d03baccd19f"
+    },
+    "research/42-reviewed-finite-keys/heritage-receipt.json": {
+      "bytes": 6042,
+      "sha256": "e77333078f8d55315a05d43d84ec8c9dda39cc52d200dfc6beb7707c38775d72"
+    },
+    "research/42-reviewed-finite-keys/independent-panel.json": {
+      "bytes": 6807,
+      "sha256": "bf49e2b9541bb1edbbd95389df1a61a6282161fd6e270879f5f5397a4a56253b"
+    },
+    "research/42-reviewed-finite-keys/independent-panel.py": {
+      "bytes": 9016,
+      "sha256": "9d28ca5b4940768ef77f666e06ee97cbe2c07fa1157c7fedaeb7659d6bf9a883"
+    },
+    "research/42-reviewed-finite-keys/panel/check.py": {
+      "bytes": 3276,
+      "sha256": "00a88f1d66cb2ccc605bc1309f1a7afc9b4dc42cecc7391619f6800ffd7bb4d9"
+    },
+    "research/42-reviewed-finite-keys/panel/results/absolute.csv": {
+      "bytes": 9086,
+      "sha256": "1c884089b3aea1fb517d022a55ed7b3e538fb4a86cde96e8927307791ad716d8"
+    },
+    "research/42-reviewed-finite-keys/panel/results/interaction.csv": {
+      "bytes": 684,
+      "sha256": "14c939b6cba34b315341fa71df3e08e81efc0dae0a6be41ccf452d82a81ddf1c"
+    },
+    "research/42-reviewed-finite-keys/panel/results/paired.csv": {
+      "bytes": 24838,
+      "sha256": "628e1b3d9ced09924d0d1a0e79ef02652bd4d0341001da003633a33881e62f5d"
+    },
+    "research/42-reviewed-finite-keys/panel/results/plan.json": {
+      "bytes": 60336,
+      "sha256": "352eb1d4b161d124bb3c0b7a4c74a6a657b57e4ddcf7451ad4cdd2a093062141"
+    },
+    "research/42-reviewed-finite-keys/panel/results/rows.csv": {
+      "bytes": 32095,
+      "sha256": "42b715ca0927579bcfcd43d00667e9087ca6133fab334b87e7274a16cbe7757f"
+    },
+    "research/42-reviewed-finite-keys/panel/results/summary.json": {
+      "bytes": 384,
+      "sha256": "580016fc7684fec6cef4cda62a0544fdeadce609ed0a24bff75c4f345dfa4ec3"
+    },
+    "research/42-reviewed-finite-keys/panel/results/verification.json": {
+      "bytes": 393,
+      "sha256": "92a67f73f6260fcef7ca5c550b2d88df911a0dc4032c137b4d9e172c71eb3015"
+    },
+    "research/42-reviewed-finite-keys/panel/run.py": {
+      "bytes": 13385,
+      "sha256": "30baf2f2fc045d6c29194cb05d5e7211eec2216237ed5c14a3ba86531697c277"
+    },
+    "research/42-reviewed-finite-keys/prepare-receipt.json": {
+      "bytes": 3612,
+      "sha256": "7e7bc0c46476806b2d97c08019dcecf2c40ed550a436a515b9639d5d95a7bc9b"
+    },
+    "research/42-reviewed-finite-keys/reference/README.md": {
+      "bytes": 3536,
+      "sha256": "25e417d8d601c03824a1102d7f5c07f5d00cc56b31c8b1592a59030c8fc76f9b"
+    },
+    "research/42-reviewed-finite-keys/reference/metadata.json": {
+      "bytes": 4651,
+      "sha256": "9b3bab61c21d9cdefd4f2c32d38d14182c2682fb11100bbb0a7639b0dd31a578"
+    },
+    "research/42-reviewed-finite-keys/reference/reference.py": {
+      "bytes": 7193,
+      "sha256": "3fc5d1a3514766935853bcacd2eda9007ffad2e66f20f62359416c7354da101c"
+    },
+    "research/42-reviewed-finite-keys/reference/rows.csv": {
+      "bytes": 2002,
+      "sha256": "b909d26f13c32bea7c4a3c0e123ebb1ee3f91c34a96eba67f8229e55ab409eb2"
+    },
+    "research/42-reviewed-finite-keys/reference/source.json": {
+      "bytes": 1692,
+      "sha256": "b2eb4465ece248fad194c8266ca24927a192758668a5b82107a654d6b85965dc"
+    },
+    "research/42-reviewed-finite-keys/review/REVIEW.md": {
+      "bytes": 4293,
+      "sha256": "2fc83bacf3d0e35796be962c7147200701e993c619e0b4ec27fa5e1cbf56e92e"
+    },
+    "research/42-reviewed-finite-keys/review/borrow/escape_durable.rs": {
+      "bytes": 256,
+      "sha256": "958ecb9a6d949d4b9d041fa09db9f5e1023cc14d2fdc38ad5665c3f0bdf8e0db"
+    },
+    "research/42-reviewed-finite-keys/review/borrow/escape_memory.rs": {
+      "bytes": 263,
+      "sha256": "b108e0f5293a4f9754c2e02142a1801dc64682d11d31199d2c6101c3f9438e9c"
+    },
+    "research/42-reviewed-finite-keys/review/borrow/owned_or_external.rs": {
+      "bytes": 567,
+      "sha256": "c7eb2bc43d1282c9cdbd2d85821d21aa28fe30ef41ea8974d1eb870afcf3e0dc"
+    },
+    "research/42-reviewed-finite-keys/review/receipt.json": {
+      "bytes": 2931,
+      "sha256": "01fdc82a2011a48c9ffb69c7afe31c358d79c9ed09c1e210e451d4b61c1a5ae7"
+    },
+    "research/42-reviewed-finite-keys/review/reject_progress.rs": {
+      "bytes": 4535,
+      "sha256": "ed9147a59f058c8445e7c8ccbebbbc62b9fd45266916eeb59c70a82671693913"
+    },
+    "research/42-reviewed-finite-keys/review/reproduce.sh": {
+      "bytes": 4265,
+      "sha256": "465a01d88752ce9c9f4c5a524d8753c430f3adab963b2b5d8138bc319b1b1662"
+    },
+    "research/42-reviewed-finite-keys/variants-correctness.json": {
+      "bytes": 20497,
+      "sha256": "70bb80681b1131b3f0f1a4af9d287c78d17f00a734085ef461f4e6ac3c80fa49"
+    },
     "rust-toolchain.toml": {
       "bytes": 87,
       "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"

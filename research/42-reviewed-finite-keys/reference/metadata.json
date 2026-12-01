@@ -1,0 +1,93 @@
+{
+  "contract": "prevalidated atomic two-key +1/-1 successful memory operations; server via loopback TCP; pipeline=1",
+  "pairing": "one descriptive row per engine/pass, throughput order forward, full-timing order reversed",
+  "sha256": {
+    "closed": "e5a376e5127de01765d0f10a98f3ccdd2ce4c22dd36fc52ea1413d65326de24f",
+    "redis": "c327d27f2655255a3678921a92b0c66bde8ebc53dd009230654bd94aff00ffac",
+    "valkey": "8cc017f08079d4561883d5e6bf5302f85e22ec420c9456dd659776a881db4937",
+    "versions": "cc97574204f69383fc9478024b2e125b03246de0e7b76cb82a7af6c785e113bb"
+  },
+  "source_pins": {
+    "redis": {
+      "version": "8.12.0",
+      "repository": "https://github.com/redis/redis",
+      "commit": "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2",
+      "build": "make -j4 BUILD_TLS=no",
+      "allocator": "default jemalloc"
+    },
+    "valkey": {
+      "version": "9.2.1",
+      "repository": "https://github.com/valkey-io/valkey",
+      "commit": "d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef",
+      "archive_sha256": "fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71",
+      "build": "make -j4 BUILD_TLS=no",
+      "allocator": "default jemalloc"
+    },
+    "kevy": {
+      "package": "kevy-embedded",
+      "version": "7.0.0",
+      "repository": "https://github.com/goliajp/kevy",
+      "commit": "e756b61f68c90f889757914eed4ebe608e1ea0dd",
+      "crate_sha256": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4",
+      "features": [
+        "core",
+        "persist"
+      ],
+      "default_features": false,
+      "modifications": "none"
+    }
+  },
+  "source_checks": {
+    "redis_git": "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2",
+    "valkey_archive": "fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71",
+    "kevy_crate": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4"
+  },
+  "kernel": "6.18.64",
+  "architecture": "x86_64",
+  "available_cpus": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "cpu_affinity": "0,1,2,3",
+  "proc_clock_ticks_s": 100,
+  "configs": {
+    "nazo": null,
+    "kevy": {
+      "api": "get_with / set (copies input to Vec)",
+      "durability": "AppendFsync::Always when durable",
+      "transaction": "successful prevalidated atomic_all_shards; no generic panic/crash equivalence"
+    },
+    "redis": {
+      "appendfsync": "always",
+      "appendonly": "no",
+      "auto-aof-rewrite-percentage": "0",
+      "hz": "10",
+      "io-threads": "1",
+      "maxmemory": "0",
+      "maxmemory-policy": "noeviction",
+      "no-appendfsync-on-rewrite": "no",
+      "server_info": "# Server\r\nredis_version:8.12.0\r\nredis_git_sha1:215f2e33\r\nredis_git_dirty:0\r\nredis_build_id:300e8ffbbd451b33\r\nredis_mode:standalone\r\nos:Linux 6.18.64 x86_64\r\narch_bits:64\r\nmonotonic_clock:POSIX clock_gettime\r\nmultiplexing_api:epoll\r\natomicvar_api:c11-builtin\r\ngcc_version:14.2.0\r\nprocess_id:85\r\nprocess_supervised:no\r\nrun_id:11e3aefb3b2e7518a8717a1983d58345ccdb0c0c\r\ntcp_port:40243\r\nserver_time_usec:1796107773970349\r\nuptime_in_seconds:0\r\nuptime_in_days:0\r\nhz:10\r\nconfigured_hz:10\r\nlru_clock:945661\r\nexecutable:/workspace/scratch/aa65c106dd42/redis-8.12.0/src/redis-server\r\nconfig_file:\r\nio_threads_active:0\r\nlistener0:name=tcp,bind=127.0.0.1,port=40243\r\n"
+    },
+    "valkey": {
+      "appendfsync": "always",
+      "appendonly": "no",
+      "auto-aof-rewrite-percentage": "0",
+      "hz": "10",
+      "io-threads": "1",
+      "maxmemory": "0",
+      "maxmemory-policy": "noeviction",
+      "no-appendfsync-on-rewrite": "no",
+      "server_info": "# Server\r\nredis_version:7.2.4\r\nserver_name:valkey\r\nvalkey_version:9.2.1\r\nvalkey_release_stage:ga\r\nredis_git_sha1:00000000\r\nredis_git_dirty:1\r\nredis_build_id:1c365ce4e70ce510\r\nserver_mode:standalone\r\nos:Linux 6.18.64 x86_64\r\narch_bits:64\r\nmonotonic_clock:POSIX clock_gettime\r\nmultiplexing_api:epoll\r\ngcc_version:14.2.0\r\nprocess_id:67\r\nprocess_supervised:no\r\nrun_id:6f9302932700e880cec700ec69f76ebc80cb40ea\r\ntcp_port:35911\r\nserver_time_usec:1796107768549607\r\nuptime_in_seconds:0\r\nuptime_in_days:0\r\nhz:10\r\nconfigured_hz:10\r\nclients_hz:10\r\nlru_clock:945656\r\nexecutable:/workspace/scratch/f24e11454917/toolchain/valkey-9.2.1/src/valkey-server\r\nconfig_file:\r\nio_threads_active:0\r\navailability_zone:\r\nlistener0:name=tcp,bind=127.0.0.1,port=35911\r\n"
+    }
+  },
+  "failures": [],
+  "redis_version": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=300e8ffbbd451b33",
+  "valkey_version": "Valkey server v=9.2.1 sha=00000000:1 malloc=jemalloc-5.3.0 bits=64 build=1c365ce4e70ce510"
+}

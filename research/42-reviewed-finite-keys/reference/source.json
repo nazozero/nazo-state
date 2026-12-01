@@ -1,0 +1,23 @@
+{
+  "measured_elf_sha256": "e5a376e5127de01765d0f10a98f3ccdd2ce4c22dd36fc52ea1413d65326de24f",
+  "nazo_runtime_change": "f65cb176e60cd5606b6dc28b0423d1c6422a6fa8",
+  "reviewed_store_source_sha256": "f0a06434f79b2bcf31ba13dc3f07dc88a058766e71fc257f6f1a84735f6ecef5",
+  "release_closed_text_sha256": "8723db213ef2301724b5f709968850d456c19985e57380b56b1bda81f99a7405",
+  "standalone_fix_closed_text_sha256": "8723db213ef2301724b5f709968850d456c19985e57380b56b1bda81f99a7405",
+  "driver_sources": {
+    "acceptance/closed/config.rs": "5f1f959a864ff9bd1eb172a35b8c9f3338a5b5dc2885cc5073e339e00acfd63b",
+    "acceptance/closed/engines.rs": "90af4e94ca5ded159c2eac0c49e30e336e9f0fcc3eb93c279d9391950a610b29",
+    "acceptance/closed/kevy_reference.rs": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f",
+    "acceptance/closed/main.rs": "a96d33abdb636cfc98305c1f4ab75e1786ddf66c7a93af0e035275b74245a163",
+    "acceptance/closed/resources.rs": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae",
+    "acceptance/closed/resp.rs": "b2327535505a35f5969e6df00821b1d27d48f4543cb862042c6c1ede36732125"
+  },
+  "redis_clean_tracked_files": true,
+  "valkey_pinned_archive_members_checked_against_build_source": {
+    "src/server.c": "9cf2f24afd95472f700cd5af9e27cfa9cd4bb80655e4fc99e158e8e0a7f8d4bb",
+    "src/modules/lua/script_lua.c": "aadc48ac63987ce232d1dbae07e92a4885a6b4633fa816727d5cfa5f34374ad5",
+    "src/Makefile": "062b7141d4a47c38623cc8e21eafab0cacacd5d39bd1c0cffab30e63e5d851e6",
+    "src/t_string.c": "9c721d0a10204b175ab910c47c362d18d13424846ea12d9730be83e3eb66f48c",
+    "src/version.h": "b60adfed5c442651f2d931e7542c5f7e09a3252279ad1e6a12e50297b4a2bae9"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "purpose": "public API TTL timing semantic witness, not a performance benchmark",
+  "sources": {
+    "eager": "af3f425c13d345e168eddb91dec60ee53baee237",
+    "lazy": "2e2dd3d9e9b04fa280e543924f0751f81a061ef5",
+    "lazy_local_same_tree": "352140a095a9ea7e0bea85356b6a6bca3704480e"
+  },
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "edition": 2024,
+  "engine_store_sha256": {
+    "eager": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+    "lazy": "08a7a773cfdcf80715d0385962c6bc7a077ed01e5281b3f614d3532dc18e503e"
+  },
+  "fixture_sha256": "064128bdea049496b79f7ec44f33497b86f7446037345b1aa425acb98dd17db0",
+  "entry_conditions": "Equal-key comparison starts before the shared exclusive deadline and returns on or after it. Distinct declared keys, one shard, read-only transaction. Eq truth and Hash identity are stable, no panic or reentry. Both records share exactly the same deadline.",
+  "observations": [
+    "eager observation=[Some(9), Some(7)] eq_enter_before_deadline_us=249989 eq_exit_after_deadline_us=114",
+    "lazy observation=[None, None] eq_enter_before_deadline_us=249989 eq_exit_after_deadline_us=102",
+    "lazy observation=[None, None] eq_enter_before_deadline_us=249993 eq_exit_after_deadline_us=114",
+    "eager observation=[Some(9), Some(7)] eq_enter_before_deadline_us=249989 eq_exit_after_deadline_us=100",
+    "eager observation=[Some(9), Some(7)] eq_enter_before_deadline_us=249992 eq_exit_after_deadline_us=93",
+    "lazy observation=[None, None] eq_enter_before_deadline_us=249989 eq_exit_after_deadline_us=109"
+  ],
+  "result": "3/3 baselines returned both live; 3/3 lazy returned both absent. No fractured pair."
+}

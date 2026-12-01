@@ -1,0 +1,446 @@
+{
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "base": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "edge_sha256": "ea7f99828a8eb6b09ff7d9f167c272cdb686bdbdee632822d283b6c5a0156fa1",
+  "builds": {
+    "D": {
+      "store_sha256": "1c3186a8d2f8557e70fc499292ee94b3a393149a31babc0aa37efaeb45fa6867",
+      "tests_transaction_retirement_sha256": "5b623d2db079b8b61af852b006a0ee596a4ea6eea8293a20838677ef5efa4469",
+      "phases": {
+        "all": {
+          "command": "cargo +1.100.0 test --all-features --offline --locked",
+          "status": "passed",
+          "log_sha256": "6d73ddd608659ce7f72284ba39578ce6407e213db7ac1e2f3c8c8f1916695e87",
+          "passed": 82,
+          "failed": 0,
+          "ignored": 5,
+          "test_elfs": {
+            "nazo_state-c9cb5d3405a31874": {
+              "sha256": "74894bfbedf7e30c696865b0431491b529189b89682814a707049ea6242936f6",
+              "bytes": 2902712
+            },
+            "crash-a8ae36de820d5542": {
+              "sha256": "272c507071cd981a2c87ec0bf23ed633a301f61173058a25da61d1c25ef417e7",
+              "bytes": 2522792
+            },
+            "directory_sync_retry-b6c93aef8065f3e2": {
+              "sha256": "54f40081ed94f255ce3f386d4b56e4bc469a9b1ac1ff6b536a7301241c2ddcb2",
+              "bytes": 1768640
+            },
+            "durable_rejected_drop-43fbbe2aff570f7f": {
+              "sha256": "7ad955f069ce9b7ab659a4383f132b5ee3008da9d70b9ddb9ecd44e9af0bc833",
+              "bytes": 2038216
+            },
+            "linearizability-e549e7fc545cb4f0": {
+              "sha256": "d3dd327064120b17cd6e600ea3efcd2c48bdaf606cfcea4eaff4bc4583ffd06d",
+              "bytes": 1639016
+            },
+            "native_lifecycle-56c1c027cb16e27a": {
+              "sha256": "c25279865081e658c34db46eae6a422e81430cb6f7cc52dcd32bdedfc2f41ecd",
+              "bytes": 1733680
+            },
+            "persistence-24e7eb908774bd5d": {
+              "sha256": "7a20d2c455f266ba5a238e04a9757d982f097d6b0f8816a5a8fa586bdde3bab9",
+              "bytes": 2304960
+            },
+            "state-940e26d0eb75ee98": {
+              "sha256": "35638e90f92a3fdd917975170084140c7d7b890ca67c3ce93150226267c6d582",
+              "bytes": 3445704
+            },
+            "storage_capacity-07a1e8ab4f60870a": {
+              "sha256": "98cb74ce44458eaf241ce71fb0d225d9105d080be722002f7e9d0da7ec1fc544",
+              "bytes": 2182656
+            },
+            "storage_reclaim-8dce9d6220ac7499": {
+              "sha256": "22b859dc09ec4519032ea4ba4093ff32a30118c4a16cbe5de3111bb39489c362",
+              "bytes": 2004448
+            },
+            "transaction_retirement-a8468bf3079ce8ea": {
+              "sha256": "29d009c38d22bcb08c3c4f9a96809f4f33fb462130775da43691dc00feccd4c4",
+              "bytes": 3153696
+            },
+            "ttl-7a75a36ad9e12e70": {
+              "sha256": "1d3e83086e1c4fd343dca1593e748337be1eeba890dcb155db3e5793cdc5d5b9",
+              "bytes": 1706048
+            },
+            "ttl_durable-d89a5f76bb79160e": {
+              "sha256": "52e9e6cbedce52c7c28e4f4ea9e17cf8a8931e82b57ea9b0a3d30eb3095483d7",
+              "bytes": 2402216
+            }
+          }
+        },
+        "memory": {
+          "command": "cargo +1.100.0 test --no-default-features --offline --locked",
+          "status": "passed",
+          "log_sha256": "0ca03c33e02d6417aead8e1b61dabd37b9052f850a6c2a83c025a2554e6f392c",
+          "passed": 43,
+          "failed": 0,
+          "ignored": 0,
+          "test_elfs": {
+            "nazo_state-3d96287fc5f84724": {
+              "sha256": "5dbed9d344e2a8ec620a1c22de5fd2e8eb0c0d13c8d2a899cab42ea815fa717c",
+              "bytes": 1991424
+            },
+            "crash-86a01e86811ccbe0": {
+              "sha256": "3b82aa6d2fce4188ca0c81a2a3b128482e71c32d1ff13e4f292708694095c2e7",
+              "bytes": 1073312
+            },
+            "directory_sync_retry-ec7c09d27a509b92": {
+              "sha256": "27962c6aa90a2018779d3fdc3c81e0a767b8b1becf245698b9e4ec3e16d28b4f",
+              "bytes": 1073456
+            },
+            "durable_rejected_drop-f2de4d8037d2c1b4": {
+              "sha256": "9eb2ddaf28c66974245b8e3b01bc7415032bc79f151454e2cf9b705c7d1b4756",
+              "bytes": 1073464
+            },
+            "linearizability-640cd78bfd861203": {
+              "sha256": "c81944253c1a5e493a788599563bd8ad5df0af0ff76318741d8dde4fe33054a9",
+              "bytes": 1628344
+            },
+            "native_lifecycle-54a1ef693baf69f5": {
+              "sha256": "b5a77f4dfcbb71aa28f79f070ede1164fb931f2580ee97f01fdd1bbf40b764fe",
+              "bytes": 1722336
+            },
+            "persistence-edaa2773073f2cf8": {
+              "sha256": "8ef3e152d95337529828aea0aa733a3234942592f8a80abe28fa2ea61a05e3b2",
+              "bytes": 1073376
+            },
+            "state-299f19e3f1f71b0e": {
+              "sha256": "412f32849253ba49df2a319916271d18f8f2e7236707421b05884f85336a35e6",
+              "bytes": 3434168
+            },
+            "storage_capacity-f4895bafdb9229bd": {
+              "sha256": "d4c90aced1b070dfb9140d1802cab291ca029255e0e865d070ad836e5a7b4a52",
+              "bytes": 1073416
+            },
+            "storage_reclaim-678fc1761a8394b3": {
+              "sha256": "4201e3b311ec5525f8196851bca966257a151ce9554fd26c351978c00900e65e",
+              "bytes": 1992760
+            },
+            "transaction_retirement-4c6d7fa5ab8a9302": {
+              "sha256": "24c60fb246c8e8c5f8a1bb1eb12873cd643bee5c2e107f11157aa8420edc707c",
+              "bytes": 2524112
+            },
+            "ttl-8e5668ba6be3b93e": {
+              "sha256": "ca6beaa16ebdb69f902d69f9d785f32589f175ba16def7c8c92b7ac489eb5ae0",
+              "bytes": 1693360
+            },
+            "ttl_durable-954329198ffd1c30": {
+              "sha256": "1a0c427c06411219f023a0cc9263fbb509fef3ae207b24eaaf44f19a842f20c6",
+              "bytes": 1073376
+            }
+          }
+        },
+        "fmt": {
+          "command": "cargo +1.100.0 fmt --check",
+          "status": "passed",
+          "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "clippy": {
+          "command": "cargo +1.100.0 clippy --offline --locked --all-features --all-targets -- -D warnings",
+          "status": "passed",
+          "log_sha256": "5ac9ddcc0c1d57addda9fff811bf6d629fa69a0cb90538e12ec1bf0ebd1d47dc"
+        },
+        "edge_clock": {
+          "command": "cargo +1.100.0 run --locked --offline --no-default-features --example clock_boundary -- eager",
+          "status": "passed",
+          "log_sha256": "d09af381f88817422c0d60236251f1afa4d12edb8098775123844bb7cf540b6e",
+          "observation": "eager observation=[Some(9), Some(7)] eq_enter_before_deadline_us=249990 eq_exit_after_deadline_us=139"
+        }
+      }
+    },
+    "L": {
+      "store_sha256": "0cb304d94d92d803e80dfda26a15e127b486d20771aa913e72bbf3ee0d269171",
+      "tests_transaction_retirement_sha256": "5b623d2db079b8b61af852b006a0ee596a4ea6eea8293a20838677ef5efa4469",
+      "phases": {
+        "all": {
+          "command": "cargo +1.100.0 test --all-features --offline --locked",
+          "status": "passed",
+          "log_sha256": "e1a4d7e29a79e7b210c2f91b69753b81ff6e37e4254f2d849323d2c551a5fda7",
+          "passed": 84,
+          "failed": 0,
+          "ignored": 5,
+          "test_elfs": {
+            "nazo_state-c9cb5d3405a31874": {
+              "sha256": "1c1b4609020c860116f853574e27ca4cb3066b7e0390fe8a1e2794b28f6f13ae",
+              "bytes": 2910328
+            },
+            "crash-a8ae36de820d5542": {
+              "sha256": "28342dc13ff38fa81766d934b9512f838280126440b08be7a38da660f312b6f4",
+              "bytes": 2525992
+            },
+            "directory_sync_retry-b6c93aef8065f3e2": {
+              "sha256": "7c70043a666a2c2774e86ef7362785a7bace166bd321ef6e31554ed44942e09d",
+              "bytes": 1768624
+            },
+            "durable_rejected_drop-43fbbe2aff570f7f": {
+              "sha256": "6aff9eb39af517c1ce458b40c7747597fdfc2ca576518e22eae0bd58a56cb7c4",
+              "bytes": 2038216
+            },
+            "linearizability-e549e7fc545cb4f0": {
+              "sha256": "a667c82a0b0068ade1109c9593b2fa42223129242cd484a20b58be91eed36554",
+              "bytes": 1643752
+            },
+            "native_lifecycle-56c1c027cb16e27a": {
+              "sha256": "fb5aa2d1e754a57c3d10dec38ea53644aac4c8600a580e70da6cbebdfd1e8cf9",
+              "bytes": 1733680
+            },
+            "persistence-24e7eb908774bd5d": {
+              "sha256": "50ff4822f756983766caabbcb776baa075db41a432d7b3dea88c43388658789f",
+              "bytes": 2311888
+            },
+            "state-940e26d0eb75ee98": {
+              "sha256": "dadd2f6e11d3fd667c63d2f9b7cc2b617460c97106fdd04bafde402807e6c878",
+              "bytes": 3449272
+            },
+            "storage_capacity-07a1e8ab4f60870a": {
+              "sha256": "c936a6fce7cbd065f56c0d009e521625321914cf49de1960f1cef35b44af1ead",
+              "bytes": 2188408
+            },
+            "storage_reclaim-8dce9d6220ac7499": {
+              "sha256": "074d99ea3446f7b1718fbf3c3211e424847253d623d07aca8d8aee7f0dfd8f8d",
+              "bytes": 2004448
+            },
+            "transaction_retirement-a8468bf3079ce8ea": {
+              "sha256": "70b288807198cb7585bfc900a85b4e70d14da8aa34f67f16e2c5e1388a7bcf59",
+              "bytes": 3152704
+            },
+            "ttl-7a75a36ad9e12e70": {
+              "sha256": "042415ce9967e2f6cb6e7763fea8d49cd6917f5c3c70d8e9aafc36f1dbe838c5",
+              "bytes": 1706048
+            },
+            "ttl_durable-d89a5f76bb79160e": {
+              "sha256": "a982f898760ab882784681bb0129eef28c6c501876061481d7c6a333fed872b1",
+              "bytes": 2408296
+            }
+          }
+        },
+        "memory": {
+          "command": "cargo +1.100.0 test --no-default-features --offline --locked",
+          "status": "passed",
+          "log_sha256": "76460ab56edf7f33ab6772b111fa031167e581e580cf909c173fac6b5cf7367b",
+          "passed": 45,
+          "failed": 0,
+          "ignored": 0,
+          "test_elfs": {
+            "nazo_state-3d96287fc5f84724": {
+              "sha256": "19d6a63082c53542a081de3f50a19517fabccbf244c4b218ef4f11f5a719525f",
+              "bytes": 1999184
+            },
+            "crash-86a01e86811ccbe0": {
+              "sha256": "3b82aa6d2fce4188ca0c81a2a3b128482e71c32d1ff13e4f292708694095c2e7",
+              "bytes": 1073312
+            },
+            "directory_sync_retry-ec7c09d27a509b92": {
+              "sha256": "27962c6aa90a2018779d3fdc3c81e0a767b8b1becf245698b9e4ec3e16d28b4f",
+              "bytes": 1073456
+            },
+            "durable_rejected_drop-f2de4d8037d2c1b4": {
+              "sha256": "9eb2ddaf28c66974245b8e3b01bc7415032bc79f151454e2cf9b705c7d1b4756",
+              "bytes": 1073464
+            },
+            "linearizability-640cd78bfd861203": {
+              "sha256": "c05fd40bf53dc1c1a0d855d4c49188f5dbb46dcf980599bfdbd27f04436c8602",
+              "bytes": 1632968
+            },
+            "native_lifecycle-54a1ef693baf69f5": {
+              "sha256": "58966a79672b55804846e4567887a2aac859c045a722cd9d6f0ec8d84466218d",
+              "bytes": 1722336
+            },
+            "persistence-edaa2773073f2cf8": {
+              "sha256": "8ef3e152d95337529828aea0aa733a3234942592f8a80abe28fa2ea61a05e3b2",
+              "bytes": 1073376
+            },
+            "state-299f19e3f1f71b0e": {
+              "sha256": "c6b983a70fc490ad62352b8459ba73783a99e6fe3f0fe5b7b177be987e0b2375",
+              "bytes": 3437752
+            },
+            "storage_capacity-f4895bafdb9229bd": {
+              "sha256": "d4c90aced1b070dfb9140d1802cab291ca029255e0e865d070ad836e5a7b4a52",
+              "bytes": 1073416
+            },
+            "storage_reclaim-678fc1761a8394b3": {
+              "sha256": "660cd8ce6e461f7c629e3a4675efa942f9667b0f2d6c569f3b018454898b4512",
+              "bytes": 1992760
+            },
+            "transaction_retirement-4c6d7fa5ab8a9302": {
+              "sha256": "43a07a0150f4cf8c260fc2ffa890a0bd3b6bc685c6d6cf46162242edf1d1ca40",
+              "bytes": 2523144
+            },
+            "ttl-8e5668ba6be3b93e": {
+              "sha256": "8fc9f6536304e1ea8bf70e4268e41821726cc99e188e11151a3c9b2d677c6d75",
+              "bytes": 1693360
+            },
+            "ttl_durable-954329198ffd1c30": {
+              "sha256": "1a0c427c06411219f023a0cc9263fbb509fef3ae207b24eaaf44f19a842f20c6",
+              "bytes": 1073376
+            }
+          }
+        },
+        "fmt": {
+          "command": "cargo +1.100.0 fmt --check",
+          "status": "passed",
+          "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "clippy": {
+          "command": "cargo +1.100.0 clippy --offline --locked --all-features --all-targets -- -D warnings",
+          "status": "passed",
+          "log_sha256": "e44e4ca8cd62e4c30fba7f933f4927c3493e2d099e87f456f051d0e646815516"
+        },
+        "edge_clock": {
+          "command": "cargo +1.100.0 run --locked --offline --no-default-features --example clock_boundary -- lazy",
+          "status": "passed",
+          "log_sha256": "64706c3520d03e6a46f251f51036000865ad75e554157e6b55a60498f3fa6269",
+          "observation": "lazy observation=[None, None] eq_enter_before_deadline_us=249989 eq_exit_after_deadline_us=159"
+        }
+      }
+    },
+    "DL": {
+      "store_sha256": "efd3f062a27033f980435421afb53f2b95dac986dc147b0dcf63b8022914d46a",
+      "tests_transaction_retirement_sha256": "5b623d2db079b8b61af852b006a0ee596a4ea6eea8293a20838677ef5efa4469",
+      "phases": {
+        "all": {
+          "command": "cargo +1.100.0 test --all-features --offline --locked",
+          "status": "passed",
+          "log_sha256": "dedcf34efc8f5d72c2af6dd1a335ea9202022b20d2985180c8aec58e098a498c",
+          "passed": 84,
+          "failed": 0,
+          "ignored": 5,
+          "test_elfs": {
+            "nazo_state-c9cb5d3405a31874": {
+              "sha256": "4e8227cb19f248d270a305f4e77ad1e656a4973ba657c977aaea5d34f2c304cb",
+              "bytes": 2911560
+            },
+            "crash-a8ae36de820d5542": {
+              "sha256": "a8543d718fc2b62e2827c2f084a47b3e356946a38399a834e0587826fc9b0f52",
+              "bytes": 2523312
+            },
+            "directory_sync_retry-b6c93aef8065f3e2": {
+              "sha256": "54f40081ed94f255ce3f386d4b56e4bc469a9b1ac1ff6b536a7301241c2ddcb2",
+              "bytes": 1768640
+            },
+            "durable_rejected_drop-43fbbe2aff570f7f": {
+              "sha256": "7ad955f069ce9b7ab659a4383f132b5ee3008da9d70b9ddb9ecd44e9af0bc833",
+              "bytes": 2038216
+            },
+            "linearizability-e549e7fc545cb4f0": {
+              "sha256": "6154d4e0bf9a107d5fdf0dcba4e73c1ba16cd8449e3e2c86a9437fd4662cc331",
+              "bytes": 1639728
+            },
+            "native_lifecycle-56c1c027cb16e27a": {
+              "sha256": "c25279865081e658c34db46eae6a422e81430cb6f7cc52dcd32bdedfc2f41ecd",
+              "bytes": 1733680
+            },
+            "persistence-24e7eb908774bd5d": {
+              "sha256": "525842eb97ac7ccb6ef78eb01d5849a4da0b760ca8dafe1a15609563d4e65bf2",
+              "bytes": 2305416
+            },
+            "state-940e26d0eb75ee98": {
+              "sha256": "1a98bc98b333c542065825cf1ef12709eeb75b056b6e6c5ba9b82aad749ea2cd",
+              "bytes": 3445832
+            },
+            "storage_capacity-07a1e8ab4f60870a": {
+              "sha256": "37f39d7b6e99defb2cd5aca8d2148570629f13aed58a56af5909eb194c6a3e57",
+              "bytes": 2183136
+            },
+            "storage_reclaim-8dce9d6220ac7499": {
+              "sha256": "ce6dd8b1b431475d0ca89144b08ac955adc69cb65458eba772f573aa8a201345",
+              "bytes": 2004448
+            },
+            "transaction_retirement-a8468bf3079ce8ea": {
+              "sha256": "0ff413645319d6e22defa8a5ff97d02bfdfce608be6b28f86d693e3100582c64",
+              "bytes": 3153728
+            },
+            "ttl-7a75a36ad9e12e70": {
+              "sha256": "1ff667101e5b97af17ce9e09327c314e16110631344f047136cd6653bde38152",
+              "bytes": 1706048
+            },
+            "ttl_durable-d89a5f76bb79160e": {
+              "sha256": "d796de2d101b0ef9563c79ae630b04ae08cfd7860a453ad7466b1efd56788d52",
+              "bytes": 2402904
+            }
+          }
+        },
+        "memory": {
+          "command": "cargo +1.100.0 test --no-default-features --offline --locked",
+          "status": "passed",
+          "log_sha256": "c79ade8da88ad0da378c6f7f9639e7f74c9084c13c39df3e3667852e733013c7",
+          "passed": 45,
+          "failed": 0,
+          "ignored": 0,
+          "test_elfs": {
+            "nazo_state-3d96287fc5f84724": {
+              "sha256": "ef453a400c38dadb139474c4d625f00f039c3b7b7d253a146ce311af8e7143ff",
+              "bytes": 2000416
+            },
+            "crash-86a01e86811ccbe0": {
+              "sha256": "3b82aa6d2fce4188ca0c81a2a3b128482e71c32d1ff13e4f292708694095c2e7",
+              "bytes": 1073312
+            },
+            "directory_sync_retry-ec7c09d27a509b92": {
+              "sha256": "27962c6aa90a2018779d3fdc3c81e0a767b8b1becf245698b9e4ec3e16d28b4f",
+              "bytes": 1073456
+            },
+            "durable_rejected_drop-f2de4d8037d2c1b4": {
+              "sha256": "9eb2ddaf28c66974245b8e3b01bc7415032bc79f151454e2cf9b705c7d1b4756",
+              "bytes": 1073464
+            },
+            "linearizability-640cd78bfd861203": {
+              "sha256": "8fec07bb5bde04efb283033f75163327adf534f5a46d56ec3ed66eaf0d5fad2b",
+              "bytes": 1629248
+            },
+            "native_lifecycle-54a1ef693baf69f5": {
+              "sha256": "b5a77f4dfcbb71aa28f79f070ede1164fb931f2580ee97f01fdd1bbf40b764fe",
+              "bytes": 1722336
+            },
+            "persistence-edaa2773073f2cf8": {
+              "sha256": "8ef3e152d95337529828aea0aa733a3234942592f8a80abe28fa2ea61a05e3b2",
+              "bytes": 1073376
+            },
+            "state-299f19e3f1f71b0e": {
+              "sha256": "9f671ef730a5aca545730238502443cb1df9b893ea4180f938679f1b33c5eb73",
+              "bytes": 3434304
+            },
+            "storage_capacity-f4895bafdb9229bd": {
+              "sha256": "d4c90aced1b070dfb9140d1802cab291ca029255e0e865d070ad836e5a7b4a52",
+              "bytes": 1073416
+            },
+            "storage_reclaim-678fc1761a8394b3": {
+              "sha256": "ce0d32fe8eeed1a3367ab78de4c25cd7cbaca216cbf8e67e358e486de48a4d16",
+              "bytes": 1992760
+            },
+            "transaction_retirement-4c6d7fa5ab8a9302": {
+              "sha256": "02a5bde26698c3cc22822899ad09a882e75c3c1115f20e01167726d29df8c90e",
+              "bytes": 2524368
+            },
+            "ttl-8e5668ba6be3b93e": {
+              "sha256": "8a22d81600f6c223601e177f8dc5371513e3db3a55c507cea4e70addfcafdbb2",
+              "bytes": 1693360
+            },
+            "ttl_durable-954329198ffd1c30": {
+              "sha256": "1a0c427c06411219f023a0cc9263fbb509fef3ae207b24eaaf44f19a842f20c6",
+              "bytes": 1073376
+            }
+          }
+        },
+        "fmt": {
+          "command": "cargo +1.100.0 fmt --check",
+          "status": "passed",
+          "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "clippy": {
+          "command": "cargo +1.100.0 clippy --offline --locked --all-features --all-targets -- -D warnings",
+          "status": "passed",
+          "log_sha256": "4b3202d8007c5f83aa1d13d60eb22402d471f9915d164b06d68dc04cb0537f2d"
+        },
+        "edge_clock": {
+          "command": "cargo +1.100.0 run --locked --offline --no-default-features --example clock_boundary -- lazy",
+          "status": "passed",
+          "log_sha256": "3f95caad0dba400782a90f133b01f12e1365d3d460d0e472112cbfd77d4995a5",
+          "observation": "lazy observation=[None, None] eq_enter_before_deadline_us=249990 eq_exit_after_deadline_us=83"
+        }
+      }
+    }
+  },
+  "method": "Each arm uses a distinct target directory, different local crate paths, and fresh compilation. Historical guard-storage boundary test was applied to all three original test suites. No benchmark process runs as part of this check."
+}

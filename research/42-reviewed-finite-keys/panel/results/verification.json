@@ -1,0 +1,13 @@
+{
+  "processes": 76,
+  "cells": {
+    "tx2-untimed": 20,
+    "tx2-sampled": 20,
+    "changing-write": 16,
+    "tx20-open": 20
+  },
+  "operations": 1612547968,
+  "eligible_process_role_boundary_tail_distributions": 200,
+  "pairwise_summaries_checked": 270,
+  "independent_verification": "full schedule, every stdout SHA, qualified per-process tails, all paired median/range/count reductions"
+}

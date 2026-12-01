@@ -1,0 +1,11 @@
+{
+  "processes": 76,
+  "operations": 1612547968,
+  "open_cpu_qualified": 0,
+  "open_processes": 20,
+  "zero_error_oracles": 76,
+  "independent_rounds": 4,
+  "formal_minimum": 5,
+  "ratios": "Per-round ratio, then median; resource/tail rows with no eligible denominator omitted.",
+  "intervention": "(DL/D)/(L/B) per round; an interaction contrast, without mechanistic attribution."
+}

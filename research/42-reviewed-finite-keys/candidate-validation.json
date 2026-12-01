@@ -1,0 +1,82 @@
+{
+  "candidate": "46ddc7ba67f33c03ac85a4b2b96e7930ac35e6b7",
+  "tree": "de7aa0b7dab8a80b257a248253d3e5502fa2b72a",
+  "runtime_patch": "f65cb176e60cd5606b6dc28b0423d1c6422a6fa8",
+  "toolchain": "Rust 1.100.0 (0ef1bc386), LLVM 23.1.5, Edition 2024",
+  "github_ci": "https://github.com/nazozero/nazo-state/actions/runs/46593060737",
+  "ci_conclusion": "success",
+  "tests": {
+    "debug": {
+      "exit_code": 0,
+      "stdout_stderr_sha256": "c19c1f533ce5e605661e0c85e4664eac71d1d6b30b87c4b0b21906302f0d80c1",
+      "passed": 82,
+      "failed": 0,
+      "ignored": 5
+    },
+    "release": {
+      "exit_code": 0,
+      "stdout_stderr_sha256": "97d93d0521bdc0fe74d0824bb02aa53c5a1143bbecb3304ca88222c6acaf422c",
+      "passed": 82,
+      "failed": 0,
+      "ignored": 5
+    },
+    "memory": {
+      "exit_code": 0,
+      "stdout_stderr_sha256": "8a9a3e0a0eac09f97cbf86e8bb9d0b4eb8aa6fc01c9a76dfaa571c3f5e5b9532",
+      "passed": 43,
+      "failed": 0,
+      "ignored": 0
+    },
+    "accept-test": {
+      "exit_code": 0,
+      "stdout_stderr_sha256": "121bc3c1889092f28588bbfbed2c3929c0baf536be2bee7ef378b30836803f3d",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 3
+    },
+    "fmt": {
+      "exit_code": 0,
+      "stdout_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "accept-fmt": {
+      "exit_code": 0,
+      "stdout_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "clippy": {
+      "exit_code": 0,
+      "stdout_stderr_sha256": "77eb4b7fae9ccc0818f899cb5e4c065b3eb2536ea7f0b496980eadff12c686ab"
+    },
+    "accept-clippy": {
+      "exit_code": 0,
+      "stdout_stderr_sha256": "18e6fb42a770967018f00e2c6879a1f471d4747f90e11b60d9f8069e8ad341d4"
+    },
+    "dir-run": {
+      "exit_code": 0,
+      "stdout_stderr_sha256": "e53050bc426f3d2c02dcbb6b12a65e63e6d353dca8bb9a0f15182f2b5461b238"
+    },
+    "accept-python": {
+      "exit_code": 0,
+      "stdout_stderr_sha256": "378835dfcd1a3745d724bbc79aa32b8ce02046db20c8d9d4d5c73615d1fe5954",
+      "passed": 11,
+      "failed": 0
+    }
+  },
+  "formal_coverage": "repository candidate correctness workflow; simulator or process kill does not demonstrate power loss",
+  "directory_sync_events": [
+    "injected-eio",
+    "successful-resync",
+    "ack",
+    "successful-resync"
+  ],
+  "elf_and_text_checks": {
+    "reviewed-open": "af8d7a08a52c09d7b1ed1c7be08cd5bdd6b54dae1d73c486bb2df98cef2cc55c",
+    "B-open": "772e612759c26b6b8a572383766616666f8a3e8d29d3ddd4538c959dd2d5fa58",
+    "reviewed-open-text": "5e636890b0b50ca45f62b48fcf63ac31e0d41c5b4961c5f748b3bf65a13b4bd9",
+    "B-open-text": "5e636890b0b50ca45f62b48fcf63ac31e0d41c5b4961c5f748b3bf65a13b4bd9",
+    "reviewed-closed": "e5a376e5127de01765d0f10a98f3ccdd2ce4c22dd36fc52ea1413d65326de24f",
+    "B-closed": "cbb5cd6b607a9a65b9c9b645f51b35826883389dcecf738ba21b83c2af866934",
+    "reviewed-closed-text": "8723db213ef2301724b5f709968850d456c19985e57380b56b1bda81f99a7405",
+    "B-closed-text": "8723db213ef2301724b5f709968850d456c19985e57380b56b1bda81f99a7405"
+  },
+  "note": "With the same build paths, both .text sections match their pure f65cb176 versions byte for byte. Whole-file hashes differ. The timed baseline B is the actual reviewed executable with the regression test in its source tree."
+}

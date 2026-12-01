@@ -1,0 +1,248 @@
+{
+  "source_issue": 70,
+  "source_comment_id": 7303068334,
+  "archive_commit": "60071c05752e5b44dabace4fad2276133a038c9c",
+  "archive_manifest_sha256": "3a6b0010dd5972bf06955324cc0ab955f8871bdc07d2b038d43ac716e1c61ff6",
+  "archive_digests_checked": 69,
+  "units": {
+    "tps": "operations/s",
+    "cpu": "ns/operation",
+    "quantiles": "ns"
+  },
+  "inputs": {
+    "public": {
+      "data_rows": 72,
+      "csv_sha256_no_final_lf": "3aaec5e053b56e67b776c0d1e3374d0025a7a78f4048d2e0c6cb42400e7fb652"
+    },
+    "fixed": {
+      "data_rows": 48,
+      "csv_sha256_no_final_lf": "1ebaa7ef4f902c59fb1b1373b65a2369579ae7753f47f2dc4d6de4c006608470"
+    },
+    "layout": {
+      "data_rows": 32,
+      "csv_sha256_no_final_lf": "4ed23d0f62955acf37928f1e6d86454b63e5d8a521f1a8072a17b275c52d067c"
+    },
+    "component": {
+      "data_rows": 10,
+      "csv_sha256_no_final_lf": "779dbaabff55d4467203537ab08b0b01394c9b7216df6ceaf7af32e735c2e490"
+    },
+    "slot": {
+      "data_rows": 20,
+      "csv_sha256_no_final_lf": "46c410bb7b537dd746beadfaf6461e08b8c3fc6aacbee8356850f78f055a93de"
+    },
+    "profile": {
+      "data_rows": 8,
+      "csv_sha256_no_final_lf": "1b41158c5bf0ec684c4a578587bd556e7f5dd80a92b0217b484ded024f0091dd"
+    },
+    "correctness": {
+      "data_rows": 3,
+      "csv_sha256_no_final_lf": "2185c94cbdb4960824a13d0e64c182349dadbb42cb3ebfc4868dd4eb06ca1254"
+    }
+  },
+  "historical": {
+    "tx2/throughput/ops_s": 1.235524,
+    "tx2/throughput/cpu_ns_op": 0.811617,
+    "tx2/latency/ops_s": 0.996987,
+    "tx2/latency/p999_ns": 1.105263,
+    "changing_write/throughput/cpu_ns_op": 1.068899
+  },
+  "panels": {
+    "public": {
+      "changing_write/throughput/cpu": {
+        "median": 1.028779,
+        "min": 0.978243,
+        "max": 1.117721,
+        "pairs": 6
+      },
+      "changing_write/throughput/tps": {
+        "median": 0.956035,
+        "min": 0.910569,
+        "max": 1.041654,
+        "pairs": 6
+      },
+      "read/throughput/cpu": {
+        "median": 0.984012,
+        "min": 0.969308,
+        "max": 0.989967,
+        "pairs": 6
+      },
+      "read/throughput/tps": {
+        "median": 1.017192,
+        "min": 1.010578,
+        "max": 1.06236,
+        "pairs": 6
+      },
+      "tx2/latency/cpu": {
+        "median": 0.987472,
+        "min": 0.976864,
+        "max": 0.994438,
+        "pairs": 6
+      },
+      "tx2/latency/p95": {
+        "median": 1.0,
+        "min": 0.917391,
+        "max": 1.0,
+        "pairs": 6
+      },
+      "tx2/latency/p99": {
+        "median": 0.967742,
+        "min": 0.909375,
+        "max": 0.970874,
+        "pairs": 6
+      },
+      "tx2/latency/p999": {
+        "median": 0.977525,
+        "min": 0.934783,
+        "max": 1.023256,
+        "pairs": 6
+      },
+      "tx2/latency/tps": {
+        "median": 1.009696,
+        "min": 1.003565,
+        "max": 1.02354,
+        "pairs": 6
+      },
+      "tx2/sampled/cpu": {
+        "median": 0.959361,
+        "min": 0.953564,
+        "max": 0.966773,
+        "pairs": 6
+      },
+      "tx2/sampled/p95": {
+        "median": 0.978261,
+        "min": 0.956522,
+        "max": 1.004348,
+        "pairs": 6
+      },
+      "tx2/sampled/p99": {
+        "median": 0.998485,
+        "min": 0.969697,
+        "max": 1.0,
+        "pairs": 6
+      },
+      "tx2/sampled/p999": {
+        "median": 0.998936,
+        "min": 0.978723,
+        "max": 1.083333,
+        "pairs": 6
+      },
+      "tx2/sampled/tps": {
+        "median": 1.041913,
+        "min": 1.032488,
+        "max": 1.047537,
+        "pairs": 6
+      },
+      "tx2/throughput/cpu": {
+        "median": 0.962484,
+        "min": 0.956538,
+        "max": 0.978276,
+        "pairs": 6
+      },
+      "tx2/throughput/tps": {
+        "median": 1.037184,
+        "min": 1.026209,
+        "max": 1.050706,
+        "pairs": 6
+      },
+      "write_aa/throughput/cpu": {
+        "median": 1.003504,
+        "min": 0.955116,
+        "max": 1.06184,
+        "pairs": 6
+      },
+      "write_aa/throughput/tps": {
+        "median": 0.994611,
+        "min": 0.948569,
+        "max": 1.042616,
+        "pairs": 6
+      }
+    },
+    "fixed": {
+      "changing_write/throughput/cpu": {
+        "median": 1.01403,
+        "min": 0.975144,
+        "max": 1.096136,
+        "pairs": 6
+      },
+      "changing_write/throughput/tps": {
+        "median": 1.010708,
+        "min": 0.923364,
+        "max": 1.063827,
+        "pairs": 6
+      },
+      "tx2/latency/cpu": {
+        "median": 0.980907,
+        "min": 0.974001,
+        "max": 0.987962,
+        "pairs": 6
+      },
+      "tx2/latency/p95": {
+        "median": 1.0,
+        "min": 1.0,
+        "max": 1.0,
+        "pairs": 6
+      },
+      "tx2/latency/p99": {
+        "median": 1.0,
+        "min": 0.935484,
+        "max": 1.0,
+        "pairs": 6
+      },
+      "tx2/latency/p999": {
+        "median": 0.988889,
+        "min": 0.928074,
+        "max": 1.0,
+        "pairs": 6
+      },
+      "tx2/latency/tps": {
+        "median": 1.013495,
+        "min": 1.000219,
+        "max": 1.033784,
+        "pairs": 6
+      },
+      "tx2/sampled/cpu": {
+        "median": 0.940311,
+        "min": 0.913183,
+        "max": 0.942817,
+        "pairs": 6
+      },
+      "tx2/sampled/p95": {
+        "median": 0.956522,
+        "min": 0.88,
+        "max": 0.960699,
+        "pairs": 6
+      },
+      "tx2/sampled/p99": {
+        "median": 0.969697,
+        "min": 0.941176,
+        "max": 0.969697,
+        "pairs": 6
+      },
+      "tx2/sampled/p999": {
+        "median": 0.977903,
+        "min": 0.938776,
+        "max": 1.0,
+        "pairs": 6
+      },
+      "tx2/sampled/tps": {
+        "median": 1.064322,
+        "min": 1.054369,
+        "max": 1.085106,
+        "pairs": 6
+      },
+      "tx2/throughput/cpu": {
+        "median": 0.928479,
+        "min": 0.91729,
+        "max": 0.943453,
+        "pairs": 6
+      },
+      "tx2/throughput/tps": {
+        "median": 1.075332,
+        "min": 1.064773,
+        "max": 1.105741,
+        "pairs": 6
+      }
+    }
+  },
+  "memory_note": "Issue 70 public/fixed CSV tables do not report RSS/PSS."
+}

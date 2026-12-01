@@ -1,0 +1,70 @@
+{
+  "method": "Prepared and verified both variants of B; no Cargo compilation performed in reproduction-script check. The base came from git; text-only inputs for missing objects were keyed by full commit, checked by SHA-256, and verified against GitHub-reported blob IDs. Existing correctness results were collected in separate workspaces.",
+  "git_pinned_inputs": {
+    "base": {
+      "commit": "af3f425c13d345e168eddb91dec60ee53baee237",
+      "remote_store_blob": "dac2b1abf8fe36513eefbd36c7705104dda03f1f"
+    },
+    "pure_error": {
+      "commit": "f65cb176e60cd5606b6dc28b0423d1c6422a6fa8",
+      "remote_store_blob": "3af9c7b95ea995fcd6aa976996799a51524b0bfb"
+    },
+    "direct": {
+      "commit": "4842068432dce32514ca9ddf5b4f9d364fd854a9",
+      "remote_store_blob": "2aec24144eb121578460497c983e70507d789214"
+    },
+    "lazy": {
+      "commit": "2e2dd3d9e9b04fa280e543924f0751f81a061ef5",
+      "remote_store_blob": "5e8f7cbad174ce54586319077e88c36f475f3a47"
+    },
+    "B": {
+      "commit": "46ddc7ba67f33c03ac85a4b2b96e7930ac35e6b7",
+      "remote_store_blob": "178fe17afd9cfed475028d9e747a4342b3412430"
+    }
+  },
+  "pure_source_preparation": {
+    "base": "af3f425c13d345e168eddb91dec60ee53baee237",
+    "pure_error": "f65cb176e60cd5606b6dc28b0423d1c6422a6fa8",
+    "direct": "4842068432dce32514ca9ddf5b4f9d364fd854a9",
+    "lazy": "2e2dd3d9e9b04fa280e543924f0751f81a061ef5",
+    "B": "f65cb176e60cd5606b6dc28b0423d1c6422a6fa8",
+    "src_store_sha256": {
+      "A": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+      "B": "0f1018bd55e54236e7c801525fba64e83c69344e3b292ee4c901b19072e970b3",
+      "D": "1c3186a8d2f8557e70fc499292ee94b3a393149a31babc0aa37efaeb45fa6867",
+      "L": "0cb304d94d92d803e80dfda26a15e127b486d20771aa913e72bbf3ee0d269171",
+      "DL": "efd3f062a27033f980435421afb53f2b95dac986dc147b0dcf63b8022914d46a"
+    }
+  },
+  "reviewed_source_preparation": {
+    "base": "af3f425c13d345e168eddb91dec60ee53baee237",
+    "pure_error": "f65cb176e60cd5606b6dc28b0423d1c6422a6fa8",
+    "direct": "4842068432dce32514ca9ddf5b4f9d364fd854a9",
+    "lazy": "2e2dd3d9e9b04fa280e543924f0751f81a061ef5",
+    "B": "46ddc7ba67f33c03ac85a4b2b96e7930ac35e6b7",
+    "src_store_sha256": {
+      "A": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+      "B": "f0a06434f79b2bcf31ba13dc3f07dc88a058766e71fc257f6f1a84735f6ecef5",
+      "D": "1c3186a8d2f8557e70fc499292ee94b3a393149a31babc0aa37efaeb45fa6867",
+      "L": "0cb304d94d92d803e80dfda26a15e127b486d20771aa913e72bbf3ee0d269171",
+      "DL": "efd3f062a27033f980435421afb53f2b95dac986dc147b0dcf63b8022914d46a"
+    }
+  },
+  "checks": {
+    "D": {
+      "src/store.rs": "1c3186a8d2f8557e70fc499292ee94b3a393149a31babc0aa37efaeb45fa6867",
+      "tests/transaction_retirement.rs": "5b623d2db079b8b61af852b006a0ee596a4ea6eea8293a20838677ef5efa4469",
+      "examples/clock_boundary.rs": "064128bdea049496b79f7ec44f33497b86f7446037345b1aa425acb98dd17db0"
+    },
+    "L": {
+      "src/store.rs": "0cb304d94d92d803e80dfda26a15e127b486d20771aa913e72bbf3ee0d269171",
+      "tests/transaction_retirement.rs": "5b623d2db079b8b61af852b006a0ee596a4ea6eea8293a20838677ef5efa4469",
+      "examples/clock_boundary.rs": "064128bdea049496b79f7ec44f33497b86f7446037345b1aa425acb98dd17db0"
+    },
+    "DL": {
+      "src/store.rs": "efd3f062a27033f980435421afb53f2b95dac986dc147b0dcf63b8022914d46a",
+      "tests/transaction_retirement.rs": "5b623d2db079b8b61af852b006a0ee596a4ea6eea8293a20838677ef5efa4469",
+      "examples/clock_boundary.rs": "064128bdea049496b79f7ec44f33497b86f7446037345b1aa425acb98dd17db0"
+    }
+  }
+}

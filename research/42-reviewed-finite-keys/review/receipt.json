@@ -1,0 +1,59 @@
+{
+  "rustc": "1.100.0 (0ef1bc386 2026-11-09)",
+  "cargo": "1.100.0 (3acc79c0c 2026-11-05)",
+  "llvm": "23.1.5",
+  "method": "Independent locked builds, separate targets; exact candidate runtime source hash verified against pinned evidence. Counts only include the schema-matched final fixture.",
+  "inputs_sha256": {
+    "borrow/escape_durable.rs": "958ecb9a6d949d4b9d041fa09db9f5e1023cc14d2fdc38ad5665c3f0bdf8e0db",
+    "borrow/escape_memory.rs": "b108e0f5293a4f9754c2e02142a1801dc64682d11d31199d2c6101c3f9438e9c",
+    "borrow/owned_or_external.rs": "c7eb2bc43d1282c9cdbd2d85821d21aa28fe30ef41ea8974d1eb870afcf3e0dc",
+    "reject_progress.rs": "ed9147a59f058c8445e7c8ccbebbbc62b9fd45266916eeb59c70a82671693913",
+    "reproduce.sh": "465a01d88752ce9c9f4c5a524d8753c430f3adab963b2b5d8138bc319b1b1662"
+  },
+  "observations": [
+    {
+      "arm": "base",
+      "commit": "af3f425c13d345e168eddb91dec60ee53baee237",
+      "clean_store_rs_sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+      "value_drop_competing_commit_and_checkpoint_before_release": false,
+      "result_drop_competing_commit_and_checkpoint_before_release": false,
+      "baseline_wait_window_ms": 250,
+      "wal_bytes_before_competing_write_identical": true,
+      "old_live_ttl_and_both_original_values_seen_by_writer": true,
+      "reopen_after_competing_transaction_and_checkpoint": "key 1 = 31 and no TTL; key 2 absent",
+      "escaping_resident_string": {
+        "memory": "rejected on lifetime",
+        "durable": "rejected on lifetime"
+      },
+      "owned_rc_and_external_str": "accepted, ran",
+      "nonblocking_unlocked_drops": 0,
+      "expected_drops": 2
+    },
+    {
+      "arm": "fix",
+      "commit": "f65cb176e60cd5606b6dc28b0423d1c6422a6fa8",
+      "clean_store_rs_sha256": "0f1018bd55e54236e7c801525fba64e83c69344e3b292ee4c901b19072e970b3",
+      "value_drop_competing_commit_and_checkpoint_before_release": true,
+      "result_drop_competing_commit_and_checkpoint_before_release": true,
+      "baseline_wait_window_ms": null,
+      "wal_bytes_before_competing_write_identical": true,
+      "old_live_ttl_and_both_original_values_seen_by_writer": true,
+      "reopen_after_competing_transaction_and_checkpoint": "key 1 = 31 and no TTL; key 2 absent",
+      "escaping_resident_string": {
+        "memory": "rejected on lifetime",
+        "durable": "rejected on lifetime"
+      },
+      "owned_rc_and_external_str": "accepted, ran",
+      "nonblocking_unlocked_drops": 2,
+      "expected_drops": 2
+    }
+  ],
+  "inherited": {
+    "source": "https://github.com/nazozero/nazo-state/issues/70",
+    "cases": [
+      "Serializer panic unwinds with guards held through staged/result cleanup.",
+      "User callback and single destructor panic controls; unsupported double panic not tested.",
+      "fdatasync success followed by injected EIO: reported failure, fail closed, reopened complete transaction."
+    ]
+  }
+}
