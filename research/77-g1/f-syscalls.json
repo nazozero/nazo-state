@@ -1,0 +1,277 @@
+{
+  "test_elf_sha256": "538344acaa06822b33c9af92289f89c0dcf71c4792b4faebe2d724774c14b261",
+  "probe_c_sha256": "58851ee84bb19aee86ca915a1e947e1264e3ac0b9b3c5fdd204215ce606b5b46",
+  "driver_sha256": "e720c6a432101e46c29f4fb2948cdacf43fbe0647b9848ceefe33b84dedd413d",
+  "filesystem": "/dev/vdb ext4 rw,nosuid,nodev,relatime",
+  "cases": [
+    {
+      "operation": "put",
+      "phase": "enospc-header",
+      "child_status": 0,
+      "events": [
+        "header-enospc"
+      ],
+      "writer_output": "\nrunning 1 test\ntest owned_many_fault_worker ... POISON 28\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s\n\n",
+      "before_reopen": {
+        "bytes": 41,
+        "sha256": "917e29a4964778b78349d637509420a1541e2fb7e926995c89b411d4f26b79f2",
+        "complete": 1,
+        "tail_bytes": 0
+      },
+      "after_reopen": {
+        "bytes": 41,
+        "sha256": "917e29a4964778b78349d637509420a1541e2fb7e926995c89b411d4f26b79f2",
+        "complete": 1,
+        "tail_bytes": 0
+      },
+      "reopen_output": "\nrunning 1 test\ntest owned_many_fault_worker ... RECOVERED 1 complete frame(s) [Some(10), Some(11), Some(12), None]\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s\n\n"
+    },
+    {
+      "operation": "put",
+      "phase": "enospc-partial",
+      "child_status": 0,
+      "events": [
+        "payload-partial",
+        "payload-enospc"
+      ],
+      "writer_output": "\nrunning 1 test\ntest owned_many_fault_worker ... POISON 28\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s\n\n",
+      "before_reopen": {
+        "bytes": 67,
+        "sha256": "fdbeedf83b363a808aa1fa1006c69a2b97ed78a2dabb42e2cd9e054e44ab4ebc",
+        "complete": 1,
+        "tail_bytes": 26
+      },
+      "after_reopen": {
+        "bytes": 41,
+        "sha256": "917e29a4964778b78349d637509420a1541e2fb7e926995c89b411d4f26b79f2",
+        "complete": 1,
+        "tail_bytes": 0
+      },
+      "reopen_output": "\nrunning 1 test\ntest owned_many_fault_worker ... RECOVERED 1 complete frame(s) [Some(10), Some(11), Some(12), None]\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s\n\n"
+    },
+    {
+      "operation": "put",
+      "phase": "eio-postsync",
+      "child_status": 0,
+      "events": [
+        "real-sync-ok",
+        "postsync-eio"
+      ],
+      "writer_output": "\nrunning 1 test\ntest owned_many_fault_worker ... POISON 5\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s\n\n",
+      "before_reopen": {
+        "bytes": 74,
+        "sha256": "83da3ff96ecc2c45684a364f5b9e679b5c57e752445b5538c8e0266d400db202",
+        "complete": 2,
+        "tail_bytes": 0
+      },
+      "after_reopen": {
+        "bytes": 74,
+        "sha256": "83da3ff96ecc2c45684a364f5b9e679b5c57e752445b5538c8e0266d400db202",
+        "complete": 2,
+        "tail_bytes": 0
+      },
+      "reopen_output": "\nrunning 1 test\ntest owned_many_fault_worker ... RECOVERED 2 complete frame(s) [Some(20), Some(21), Some(22), None]\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.01s\n\n"
+    },
+    {
+      "operation": "put",
+      "phase": "kill-partial",
+      "child_status": -9,
+      "events": [
+        "payload-partial"
+      ],
+      "writer_output": "\nrunning 1 test\ntest owned_many_fault_worker ... ",
+      "before_reopen": {
+        "bytes": 67,
+        "sha256": "fdbeedf83b363a808aa1fa1006c69a2b97ed78a2dabb42e2cd9e054e44ab4ebc",
+        "complete": 1,
+        "tail_bytes": 26
+      },
+      "after_reopen": {
+        "bytes": 41,
+        "sha256": "917e29a4964778b78349d637509420a1541e2fb7e926995c89b411d4f26b79f2",
+        "complete": 1,
+        "tail_bytes": 0
+      },
+      "reopen_output": "\nrunning 1 test\ntest owned_many_fault_worker ... RECOVERED 1 complete frame(s) [Some(10), Some(11), Some(12), None]\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s\n\n"
+    },
+    {
+      "operation": "put",
+      "phase": "kill-postsync",
+      "child_status": -9,
+      "events": [
+        "real-sync-ok"
+      ],
+      "writer_output": "\nrunning 1 test\ntest owned_many_fault_worker ... ",
+      "before_reopen": {
+        "bytes": 74,
+        "sha256": "83da3ff96ecc2c45684a364f5b9e679b5c57e752445b5538c8e0266d400db202",
+        "complete": 2,
+        "tail_bytes": 0
+      },
+      "after_reopen": {
+        "bytes": 74,
+        "sha256": "83da3ff96ecc2c45684a364f5b9e679b5c57e752445b5538c8e0266d400db202",
+        "complete": 2,
+        "tail_bytes": 0
+      },
+      "reopen_output": "\nrunning 1 test\ntest owned_many_fault_worker ... RECOVERED 2 complete frame(s) [Some(20), Some(21), Some(22), None]\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s\n\n"
+    },
+    {
+      "operation": "put",
+      "phase": "ack",
+      "child_status": -9,
+      "events": [
+        "real-sync-ok"
+      ],
+      "writer_output": "\nrunning 1 test\ntest owned_many_fault_worker ... OWNED-ACK\n",
+      "before_reopen": {
+        "bytes": 74,
+        "sha256": "83da3ff96ecc2c45684a364f5b9e679b5c57e752445b5538c8e0266d400db202",
+        "complete": 2,
+        "tail_bytes": 0
+      },
+      "after_reopen": {
+        "bytes": 74,
+        "sha256": "83da3ff96ecc2c45684a364f5b9e679b5c57e752445b5538c8e0266d400db202",
+        "complete": 2,
+        "tail_bytes": 0
+      },
+      "reopen_output": "\nrunning 1 test\ntest owned_many_fault_worker ... RECOVERED 2 complete frame(s) [Some(20), Some(21), Some(22), None]\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s\n\n"
+    },
+    {
+      "operation": "delete",
+      "phase": "enospc-header",
+      "child_status": 0,
+      "events": [
+        "header-enospc"
+      ],
+      "writer_output": "\nrunning 1 test\ntest owned_many_fault_worker ... POISON 28\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s\n\n",
+      "before_reopen": {
+        "bytes": 41,
+        "sha256": "917e29a4964778b78349d637509420a1541e2fb7e926995c89b411d4f26b79f2",
+        "complete": 1,
+        "tail_bytes": 0
+      },
+      "after_reopen": {
+        "bytes": 41,
+        "sha256": "917e29a4964778b78349d637509420a1541e2fb7e926995c89b411d4f26b79f2",
+        "complete": 1,
+        "tail_bytes": 0
+      },
+      "reopen_output": "\nrunning 1 test\ntest owned_many_fault_worker ... RECOVERED 1 complete frame(s) [Some(10), Some(11), Some(12), None]\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s\n\n"
+    },
+    {
+      "operation": "delete",
+      "phase": "enospc-partial",
+      "child_status": 0,
+      "events": [
+        "payload-partial",
+        "payload-enospc"
+      ],
+      "writer_output": "\nrunning 1 test\ntest owned_many_fault_worker ... POISON 28\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s\n\n",
+      "before_reopen": {
+        "bytes": 64,
+        "sha256": "9082a22ca16b3c74640da419dfdfa59c77ee2ff1696bf14f9cd770238f00e2b9",
+        "complete": 1,
+        "tail_bytes": 23
+      },
+      "after_reopen": {
+        "bytes": 41,
+        "sha256": "917e29a4964778b78349d637509420a1541e2fb7e926995c89b411d4f26b79f2",
+        "complete": 1,
+        "tail_bytes": 0
+      },
+      "reopen_output": "\nrunning 1 test\ntest owned_many_fault_worker ... RECOVERED 1 complete frame(s) [Some(10), Some(11), Some(12), None]\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s\n\n"
+    },
+    {
+      "operation": "delete",
+      "phase": "eio-postsync",
+      "child_status": 0,
+      "events": [
+        "real-sync-ok",
+        "postsync-eio"
+      ],
+      "writer_output": "\nrunning 1 test\ntest owned_many_fault_worker ... POISON 5\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s\n\n",
+      "before_reopen": {
+        "bytes": 68,
+        "sha256": "d10d8c99067d9960cfb543d5353000a1c26bde0425d924baed5c05b13216a1af",
+        "complete": 2,
+        "tail_bytes": 0
+      },
+      "after_reopen": {
+        "bytes": 68,
+        "sha256": "d10d8c99067d9960cfb543d5353000a1c26bde0425d924baed5c05b13216a1af",
+        "complete": 2,
+        "tail_bytes": 0
+      },
+      "reopen_output": "\nrunning 1 test\ntest owned_many_fault_worker ... RECOVERED 2 complete frame(s) [None, None, None, None]\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s\n\n"
+    },
+    {
+      "operation": "delete",
+      "phase": "kill-partial",
+      "child_status": -9,
+      "events": [
+        "payload-partial"
+      ],
+      "writer_output": "\nrunning 1 test\ntest owned_many_fault_worker ... ",
+      "before_reopen": {
+        "bytes": 64,
+        "sha256": "9082a22ca16b3c74640da419dfdfa59c77ee2ff1696bf14f9cd770238f00e2b9",
+        "complete": 1,
+        "tail_bytes": 23
+      },
+      "after_reopen": {
+        "bytes": 41,
+        "sha256": "917e29a4964778b78349d637509420a1541e2fb7e926995c89b411d4f26b79f2",
+        "complete": 1,
+        "tail_bytes": 0
+      },
+      "reopen_output": "\nrunning 1 test\ntest owned_many_fault_worker ... RECOVERED 1 complete frame(s) [Some(10), Some(11), Some(12), None]\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s\n\n"
+    },
+    {
+      "operation": "delete",
+      "phase": "kill-postsync",
+      "child_status": -9,
+      "events": [
+        "real-sync-ok"
+      ],
+      "writer_output": "\nrunning 1 test\ntest owned_many_fault_worker ... ",
+      "before_reopen": {
+        "bytes": 68,
+        "sha256": "d10d8c99067d9960cfb543d5353000a1c26bde0425d924baed5c05b13216a1af",
+        "complete": 2,
+        "tail_bytes": 0
+      },
+      "after_reopen": {
+        "bytes": 68,
+        "sha256": "d10d8c99067d9960cfb543d5353000a1c26bde0425d924baed5c05b13216a1af",
+        "complete": 2,
+        "tail_bytes": 0
+      },
+      "reopen_output": "\nrunning 1 test\ntest owned_many_fault_worker ... RECOVERED 2 complete frame(s) [None, None, None, None]\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s\n\n"
+    },
+    {
+      "operation": "delete",
+      "phase": "ack",
+      "child_status": -9,
+      "events": [
+        "real-sync-ok"
+      ],
+      "writer_output": "\nrunning 1 test\ntest owned_many_fault_worker ... OWNED-ACK\n",
+      "before_reopen": {
+        "bytes": 68,
+        "sha256": "d10d8c99067d9960cfb543d5353000a1c26bde0425d924baed5c05b13216a1af",
+        "complete": 2,
+        "tail_bytes": 0
+      },
+      "after_reopen": {
+        "bytes": 68,
+        "sha256": "d10d8c99067d9960cfb543d5353000a1c26bde0425d924baed5c05b13216a1af",
+        "complete": 2,
+        "tail_bytes": 0
+      },
+      "reopen_output": "\nrunning 1 test\ntest owned_many_fault_worker ... RECOVERED 2 complete frame(s) [None, None, None, None]\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s\n\n"
+    }
+  ],
+  "probe_elf_sha256": "48627a08c689db0a7dfe5cb9f01217c980632d63ce1f9d62d8c633e2d9fb74d3"
+}

@@ -1,0 +1,54 @@
+{
+  "F_pull": 83,
+  "F_CI": {
+    "id": 46712096763,
+    "head": "c0e4b1f21f1eb214c9b0a956e886fdca0f468d61",
+    "conclusion": "success"
+  },
+  "C_candidate_tree": "1f9235205e413e8b4a4ac539a1f8f5a77a0c9d0e",
+  "C_evidence_tree": "beb72fb378f88d1cc98a4f1fdb297e4dfd4e9753",
+  "verified_original_paths": 138,
+  "original_paths_changed": [
+    ".gitattributes",
+    "README.md",
+    "docs/convergence/source-manifest.json"
+  ],
+  "added_paths": 69,
+  "added_outside_research_or_docs": [],
+  "production_service_and_manifest_files": [
+    "Cargo.lock",
+    "Cargo.toml",
+    "acceptance/Cargo.lock",
+    "acceptance/Cargo.toml",
+    "crates/nazo-state-server/Cargo.toml",
+    "crates/nazo-state-server/src/engine.rs",
+    "crates/nazo-state-server/src/engine_tests.rs",
+    "crates/nazo-state-server/src/main.rs",
+    "crates/nazo-state-server/src/reactor.rs",
+    "crates/nazo-state-server/src/resp.rs",
+    "crates/nazo-state-server/tests/linux/admission.py",
+    "crates/nazo-state-server/tests/linux/admission_probe.c",
+    "crates/nazo-state-server/tests/tcp.rs",
+    "src/clock.rs",
+    "src/commit.rs",
+    "src/durable.rs",
+    "src/journal.rs",
+    "src/lib.rs",
+    "src/store.rs",
+    "src/store/batch.rs"
+  ],
+  "changed_among_them": [],
+  "corrected_manifest_commit": "556fae46c7b09687ffa3b601453de0dc793d1991",
+  "corrected_manifest_delta": [
+    "docs/convergence/source-manifest.json"
+  ],
+  "corrected_manifest_CI": {
+    "id": 46712566253,
+    "conclusion": "success"
+  },
+  "official_evidence_CI": {
+    "head": "8529bbace6ad1b7e3a16c861f1477c2ae316d866",
+    "conclusion": "success",
+    "url": "https://github.com/nazozero/nazo-state/actions/runs/46714641232"
+  }
+}

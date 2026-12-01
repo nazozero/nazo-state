@@ -1,0 +1,41 @@
+batch batch exit=0
+ACK batch; duplicate loser released
+batch lease exit=0
+both OS resources independently available
+batch open exit=0
+construct first
+construct second
+open both first second
+reuse reuse exit=0
+ACK batch; duplicate loser released
+ACK remove two owners
+ACK reuse both leases on swapped keys
+reuse lease exit=0
+both OS resources independently available
+reuse open exit=0
+construct first
+construct second
+construct second
+construct first
+open both second first
+renew renew exit=0
+ACK batch; duplicate loser released
+ACK TTL
+renew lease exit=0
+both OS resources independently available
+renew open exit=3
+construct first
+construct second
+construct first
+lease construction error WouldBlock operation would block
+open InvalidData Serde Deserialization Error
+checkpoint checkpoint exit=0
+ACK batch; duplicate loser released
+ACK TTL
+ACK checkpoint
+checkpoint lease exit=0
+both OS resources independently available
+checkpoint open exit=0
+construct second
+construct first
+open both first second

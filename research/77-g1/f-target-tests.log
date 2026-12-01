@@ -1,0 +1,47 @@
+   Compiling nazo-state v0.1.0 (/dev/shm/v77-g1/f)
+    Finished `release` profile [optimized + debuginfo] target(s) in 25.01s
+     Running tests/native_lifecycle.rs (../target-f/release/build/nazo-state/fc36dc3154d76b07/out/native_lifecycle-fc36dc3154d76b07)
+
+running 3 tests
+test accepted_and_expired_candidates_keep_native_ownership_without_cloning ... ok
+test owned_remove_follows_last_borrow_and_another_shard_progresses ... ok
+test rejected_candidate_drop_does_not_keep_its_shard_locked ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/owned_many.rs (../target-f/release/build/nazo-state/2a9a20c5b6306653/out/owned_many-2a9a20c5b6306653)
+
+running 5 tests
+test collision_growth_mixed_overwrite_keeps_the_owned_allocation ... ok
+test replacement_and_deletion_release_all_locks_before_retired_or_unused_values_drop ... ok
+test limits_apply_to_positions_and_collision_equality_preserves_last_value ... ok
+test same_and_cross_shard_snapshots_observe_one_epoch_or_all_deleted ... ok
+test replace_clears_deadline_delete_retires_expired_and_counts_only_live ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/owned_many_durable.rs (../target-f/release/build/nazo-state/8dee4c97db5314df/out/owned_many_durable-8dee4c97db5314df)
+
+running 4 tests
+test owned_many_fault_worker ... ignored
+test serialization_error_or_unwind_of_put_or_delete_preserves_full_wal_and_healthy_handle ... ok
+test rejected_values_and_keys_drop_after_unlock_on_serialization_error_or_panic ... ok
+test old_format_one_frame_per_operation_and_expired_resident_receives_a_tombstone ... ok
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/ttl_durable.rs (../target-f/release/build/nazo-state/51c1f7c64a21a2d1/out/ttl_durable-51c1f7c64a21a2d1)
+
+running 9 tests
+test deadline_ack_writer ... ignored, subprocess entrypoint for acknowledged_deadline_changes_survive_process_kill
+test absent_and_expired_deadline_changes_do_not_append_or_serialize ... ok
+test durable_deadline_changes_preserve_native_identity_and_serialize_full_puts ... ok
+test mixed_transaction_encoding_failure_does_not_publish_any_change ... ok
+test failed_journal_rejects_deadline_changes_even_for_absent_keys ... ok
+test shortening_to_the_past_and_expired_replacement_never_replay_an_older_incarnation ... ok
+test serialization_failure_leaves_value_deadline_and_wal_unchanged_without_poisoning ... ok
+test acknowledged_deadline_changes_survive_process_kill ... ok
+test renewal_cancellation_and_shortening_recover_after_the_original_deadline ... ok
+
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.02s
+

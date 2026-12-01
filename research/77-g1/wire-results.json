@@ -1,0 +1,425 @@
+{
+  "service_sha256": "76535ca1bfbdee9b0421121cfce4ca859cbb0ef49531810789b59a5fe8069424",
+  "shim_sha256": "8a4916a76ce3727cbffddbf0b6bbda3931de8c669257d66f12f41043226581a4",
+  "filesystem": "/dev/vdb ext4 rw,nosuid,nodev,relatime",
+  "ordinary": [
+    {
+      "mode": "memory",
+      "read_snapshots": 960,
+      "distinct_snapshots_per_reader": [
+        70,
+        71,
+        60
+      ],
+      "generations": 96,
+      "atomic_deletes": 32,
+      "checked_bounds": "31 pairs, 32 pairs rejected, 63 keys, 64 keys rejected",
+      "after_restart_checked": false
+    },
+    {
+      "mode": "sync",
+      "read_snapshots": 960,
+      "distinct_snapshots_per_reader": [
+        95,
+        97,
+        95
+      ],
+      "generations": 96,
+      "atomic_deletes": 32,
+      "checked_bounds": "31 pairs, 32 pairs rejected, 63 keys, 64 keys rejected",
+      "after_restart_checked": true
+    }
+  ],
+  "faults": [
+    {
+      "command": "MSET",
+      "cut": "short",
+      "events": [
+        "partial-payload"
+      ],
+      "wire": [
+        "-MISCONF storage operation failed",
+        "EOF"
+      ],
+      "quiet_at_hold": null,
+      "recovered": "old",
+      "keys": [
+        "6f6c6441",
+        "6f6c6442",
+        "6b656570",
+        null
+      ],
+      "ttl_ms": [
+        2306294222875,
+        2306294222875
+      ],
+      "wal": [
+        {
+          "complete": 3,
+          "tail": 0,
+          "sha256": "a0c878bcc058b1c66ccd0d4f3eab12e99879cc9406f1ad3996521e4c3b682321"
+        },
+        {
+          "complete": 3,
+          "tail": 43,
+          "sha256": "039059f0e94d51fb780a37b93144051ee74b6a7c6d97659c40230b7260d2b654"
+        },
+        {
+          "complete": 3,
+          "tail": 0,
+          "sha256": "a0c878bcc058b1c66ccd0d4f3eab12e99879cc9406f1ad3996521e4c3b682321"
+        }
+      ]
+    },
+    {
+      "command": "MSET",
+      "cut": "error-after",
+      "events": [
+        "real-sync-ok"
+      ],
+      "wire": [
+        "-MISCONF storage operation failed",
+        "EOF"
+      ],
+      "quiet_at_hold": null,
+      "recovered": "new",
+      "keys": [
+        "6e657741",
+        "6e657742",
+        "6b656570",
+        null
+      ],
+      "ttl_ms": [
+        -1,
+        -1
+      ],
+      "wal": [
+        {
+          "complete": 3,
+          "tail": 0,
+          "sha256": "a0c878bcc058b1c66ccd0d4f3eab12e99879cc9406f1ad3996521e4c3b682321"
+        },
+        {
+          "complete": 4,
+          "tail": 0,
+          "sha256": "e11d9fa77b743561b84c663e1ef212114e3b824057845891745c8b3735d2f79e"
+        },
+        {
+          "complete": 4,
+          "tail": 0,
+          "sha256": "e11d9fa77b743561b84c663e1ef212114e3b824057845891745c8b3735d2f79e"
+        }
+      ]
+    },
+    {
+      "command": "MSET",
+      "cut": "kill-before",
+      "events": [
+        "before-sync"
+      ],
+      "wire": [],
+      "quiet_at_hold": true,
+      "recovered": "new",
+      "keys": [
+        "6e657741",
+        "6e657742",
+        "6b656570",
+        null
+      ],
+      "ttl_ms": [
+        -1,
+        -1
+      ],
+      "wal": [
+        {
+          "complete": 3,
+          "tail": 0,
+          "sha256": "a0c878bcc058b1c66ccd0d4f3eab12e99879cc9406f1ad3996521e4c3b682321"
+        },
+        {
+          "complete": 4,
+          "tail": 0,
+          "sha256": "e11d9fa77b743561b84c663e1ef212114e3b824057845891745c8b3735d2f79e"
+        },
+        {
+          "complete": 4,
+          "tail": 0,
+          "sha256": "e11d9fa77b743561b84c663e1ef212114e3b824057845891745c8b3735d2f79e"
+        }
+      ]
+    },
+    {
+      "command": "MSET",
+      "cut": "kill-after",
+      "events": [
+        "real-sync-ok"
+      ],
+      "wire": [],
+      "quiet_at_hold": true,
+      "recovered": "new",
+      "keys": [
+        "6e657741",
+        "6e657742",
+        "6b656570",
+        null
+      ],
+      "ttl_ms": [
+        -1,
+        -1
+      ],
+      "wal": [
+        {
+          "complete": 3,
+          "tail": 0,
+          "sha256": "a0c878bcc058b1c66ccd0d4f3eab12e99879cc9406f1ad3996521e4c3b682321"
+        },
+        {
+          "complete": 4,
+          "tail": 0,
+          "sha256": "e11d9fa77b743561b84c663e1ef212114e3b824057845891745c8b3735d2f79e"
+        },
+        {
+          "complete": 4,
+          "tail": 0,
+          "sha256": "e11d9fa77b743561b84c663e1ef212114e3b824057845891745c8b3735d2f79e"
+        }
+      ]
+    },
+    {
+      "command": "MSET",
+      "cut": "hold-before",
+      "events": [
+        "before-sync",
+        "real-sync-ok"
+      ],
+      "wire": [
+        "ACK",
+        "complete suffix read"
+      ],
+      "quiet_at_hold": true,
+      "recovered": "new",
+      "keys": [
+        "6e657741",
+        "6e657742",
+        "6b656570",
+        null
+      ],
+      "ttl_ms": [
+        -1,
+        -1
+      ],
+      "wal": [
+        {
+          "complete": 3,
+          "tail": 0,
+          "sha256": "a0c878bcc058b1c66ccd0d4f3eab12e99879cc9406f1ad3996521e4c3b682321"
+        },
+        {
+          "complete": 4,
+          "tail": 0,
+          "sha256": "e11d9fa77b743561b84c663e1ef212114e3b824057845891745c8b3735d2f79e"
+        },
+        {
+          "complete": 4,
+          "tail": 0,
+          "sha256": "e11d9fa77b743561b84c663e1ef212114e3b824057845891745c8b3735d2f79e"
+        }
+      ]
+    },
+    {
+      "command": "DEL",
+      "cut": "short",
+      "events": [
+        "partial-payload"
+      ],
+      "wire": [
+        "-MISCONF storage operation failed",
+        "EOF"
+      ],
+      "quiet_at_hold": null,
+      "recovered": "old",
+      "keys": [
+        "6f6c6441",
+        "6f6c6442",
+        "6b656570",
+        null
+      ],
+      "ttl_ms": [
+        2306294222596,
+        2306294222596
+      ],
+      "wal": [
+        {
+          "complete": 3,
+          "tail": 0,
+          "sha256": "a0c878bcc058b1c66ccd0d4f3eab12e99879cc9406f1ad3996521e4c3b682321"
+        },
+        {
+          "complete": 3,
+          "tail": 48,
+          "sha256": "6cd578daa9426776abb7e8748bb44b96338e907b588634a5b91fad935c71aaad"
+        },
+        {
+          "complete": 3,
+          "tail": 0,
+          "sha256": "a0c878bcc058b1c66ccd0d4f3eab12e99879cc9406f1ad3996521e4c3b682321"
+        }
+      ]
+    },
+    {
+      "command": "DEL",
+      "cut": "error-after",
+      "events": [
+        "real-sync-ok"
+      ],
+      "wire": [
+        "-MISCONF storage operation failed",
+        "EOF"
+      ],
+      "quiet_at_hold": null,
+      "recovered": "new",
+      "keys": [
+        null,
+        null,
+        "6b656570",
+        null
+      ],
+      "ttl_ms": [
+        -2,
+        -2
+      ],
+      "wal": [
+        {
+          "complete": 3,
+          "tail": 0,
+          "sha256": "a0c878bcc058b1c66ccd0d4f3eab12e99879cc9406f1ad3996521e4c3b682321"
+        },
+        {
+          "complete": 4,
+          "tail": 0,
+          "sha256": "26a8e98eef42b501713e9e48ea5eafe446243534764ab0ac2344c58cdea47ffe"
+        },
+        {
+          "complete": 4,
+          "tail": 0,
+          "sha256": "26a8e98eef42b501713e9e48ea5eafe446243534764ab0ac2344c58cdea47ffe"
+        }
+      ]
+    },
+    {
+      "command": "DEL",
+      "cut": "kill-before",
+      "events": [
+        "before-sync"
+      ],
+      "wire": [],
+      "quiet_at_hold": true,
+      "recovered": "new",
+      "keys": [
+        null,
+        null,
+        "6b656570",
+        null
+      ],
+      "ttl_ms": [
+        -2,
+        -2
+      ],
+      "wal": [
+        {
+          "complete": 3,
+          "tail": 0,
+          "sha256": "a0c878bcc058b1c66ccd0d4f3eab12e99879cc9406f1ad3996521e4c3b682321"
+        },
+        {
+          "complete": 4,
+          "tail": 0,
+          "sha256": "26a8e98eef42b501713e9e48ea5eafe446243534764ab0ac2344c58cdea47ffe"
+        },
+        {
+          "complete": 4,
+          "tail": 0,
+          "sha256": "26a8e98eef42b501713e9e48ea5eafe446243534764ab0ac2344c58cdea47ffe"
+        }
+      ]
+    },
+    {
+      "command": "DEL",
+      "cut": "kill-after",
+      "events": [
+        "real-sync-ok"
+      ],
+      "wire": [],
+      "quiet_at_hold": true,
+      "recovered": "new",
+      "keys": [
+        null,
+        null,
+        "6b656570",
+        null
+      ],
+      "ttl_ms": [
+        -2,
+        -2
+      ],
+      "wal": [
+        {
+          "complete": 3,
+          "tail": 0,
+          "sha256": "a0c878bcc058b1c66ccd0d4f3eab12e99879cc9406f1ad3996521e4c3b682321"
+        },
+        {
+          "complete": 4,
+          "tail": 0,
+          "sha256": "26a8e98eef42b501713e9e48ea5eafe446243534764ab0ac2344c58cdea47ffe"
+        },
+        {
+          "complete": 4,
+          "tail": 0,
+          "sha256": "26a8e98eef42b501713e9e48ea5eafe446243534764ab0ac2344c58cdea47ffe"
+        }
+      ]
+    },
+    {
+      "command": "DEL",
+      "cut": "hold-before",
+      "events": [
+        "before-sync",
+        "real-sync-ok"
+      ],
+      "wire": [
+        "ACK",
+        "complete suffix read"
+      ],
+      "quiet_at_hold": true,
+      "recovered": "new",
+      "keys": [
+        null,
+        null,
+        "6b656570",
+        null
+      ],
+      "ttl_ms": [
+        -2,
+        -2
+      ],
+      "wal": [
+        {
+          "complete": 3,
+          "tail": 0,
+          "sha256": "a0c878bcc058b1c66ccd0d4f3eab12e99879cc9406f1ad3996521e4c3b682321"
+        },
+        {
+          "complete": 4,
+          "tail": 0,
+          "sha256": "26a8e98eef42b501713e9e48ea5eafe446243534764ab0ac2344c58cdea47ffe"
+        },
+        {
+          "complete": 4,
+          "tail": 0,
+          "sha256": "26a8e98eef42b501713e9e48ea5eafe446243534764ab0ac2344c58cdea47ffe"
+        }
+      ]
+    }
+  ]
+}

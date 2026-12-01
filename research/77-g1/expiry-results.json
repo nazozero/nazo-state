@@ -1,0 +1,34 @@
+[
+  {
+    "mode": "memory",
+    "common_deadline_16_keys": [
+      16,
+      0,
+      0,
+      16,
+      0,
+      0,
+      16,
+      0,
+      0
+    ],
+    "split_control_detected": true,
+    "checked_tombstones": null
+  },
+  {
+    "mode": "sync",
+    "common_deadline_16_keys": [
+      16,
+      0,
+      0,
+      16,
+      0,
+      0,
+      16,
+      0,
+      0
+    ],
+    "split_control_detected": true,
+    "checked_tombstones": 17
+  }
+]

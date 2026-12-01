@@ -1,0 +1,70 @@
+{
+  "F": {
+    "commit": "c0e4b1f21f1eb214c9b0a956e886fdca0f468d61",
+    "tree": "728260d52c519299f9ed5c2f1de06ee32a287cb3",
+    "parent": "ed12cff7f682729ae020bfb4974e022b6c8030c6",
+    "dirty": "",
+    "manifest_sha256": "adfd4fd55b808b72a16736e7d33a2797d28885d3ff56d071c496e3b09715c772",
+    "tracked_inputs": 137,
+    "frozen_manifest_mismatches": [],
+    "locks": {
+      "Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+      "acceptance/Cargo.lock": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7"
+    },
+    "delta": [
+      ".github/workflows/ci.yml",
+      "docs/convergence/21001/CONTRACT.md",
+      "docs/convergence/source-manifest.json",
+      "examples/bounded_write.rs",
+      "src/durable.rs",
+      "src/lib.rs",
+      "src/store.rs",
+      "src/store/batch.rs",
+      "tests/owned_many.rs",
+      "tests/owned_many_durable.rs",
+      "tools/acceptance/check_owned_many_faults.py",
+      "tools/acceptance/owned_many_wal_probe.c"
+    ]
+  },
+  "C": {
+    "commit": "726dd6b3df635eb7407cbf7cc44fd8f9c6a06f63",
+    "tree": "1f9235205e413e8b4a4ac539a1f8f5a77a0c9d0e",
+    "parent": "c0e4b1f21f1eb214c9b0a956e886fdca0f468d61",
+    "dirty": "",
+    "manifest_sha256": "adfd4fd55b808b72a16736e7d33a2797d28885d3ff56d071c496e3b09715c772",
+    "tracked_inputs": 137,
+    "frozen_manifest_mismatches": [
+      "crates/nazo-state-server/src/engine.rs",
+      "crates/nazo-state-server/src/engine_tests.rs",
+      "crates/nazo-state-server/src/resp.rs",
+      "crates/nazo-state-server/tests/tcp.rs"
+    ],
+    "locks": {
+      "Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+      "acceptance/Cargo.lock": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7"
+    },
+    "delta": [
+      "crates/nazo-state-server/src/engine.rs",
+      "crates/nazo-state-server/src/engine_tests.rs",
+      "crates/nazo-state-server/src/resp.rs",
+      "crates/nazo-state-server/tests/tcp.rs"
+    ]
+  },
+  "corrected_manifest_sha256": "55ec12a41646498723dc72860f8a15eaf0de6da41b1e24c07a3a19ffb4514cc9",
+  "corrected_paths_equal": 137,
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+  "elf_and_rlib_sha256": {
+    "libnazo_state.rlib": "20899cbe26c13459b5a39eb321c8fbba9c8a1d5eafcfce4311923670d48da020",
+    "nazo-state-server": "76535ca1bfbdee9b0421121cfce4ca859cbb0ef49531810789b59a5fe8069424",
+    "resource": "3933c8f6e65e768d13c6e48144aaa19195fb43b8bea7c5bdd948cb71a69492f5",
+    "native": "dd86b23cd947d763e6569d6648815d37990d2d4630c1439cc6c2ae284781f69d",
+    "gate.so": "8a4916a76ce3727cbffddbf0b6bbda3931de8c669257d66f12f41043226581a4"
+  },
+  "author_fault_driver_test_ELF": {
+    "owned_many_durable-8dee4c97db5314df": "538344acaa06822b33c9af92289f89c0dcf71c4792b4faebe2d724774c14b261"
+  },
+  "core_default_tree": "nazo-state v0.1.0 (/dev/shm/v77-g1/f)\n\u251c\u2500\u2500 hashbrown v0.17.2\n\u2514\u2500\u2500 parking_lot v0.13.0\n    \u251c\u2500\u2500 lock_api v0.5.0\n    \u2502   \u2514\u2500\u2500 scopeguard v1.2.0\n    \u2514\u2500\u2500 parking_lot_core v0.10.0\n        \u251c\u2500\u2500 libc v0.2.191\n        \u2514\u2500\u2500 smallvec v1.16.6",
+  "server_tree": "nazo-state-server v0.1.0 (/dev/shm/v77-g1/c/crates/nazo-state-server)\n\u251c\u2500\u2500 libc v0.2.191\n\u2514\u2500\u2500 nazo-state v0.1.0 (/dev/shm/v77-g1/c)\n    \u251c\u2500\u2500 crc32fast v1.5.6\n    \u2502   \u2514\u2500\u2500 cfg-if v1.0.5\n    \u251c\u2500\u2500 hashbrown v0.17.2\n    \u251c\u2500\u2500 parking_lot v0.13.0\n    \u2502   \u251c\u2500\u2500 lock_api v0.5.0\n    \u2502   \u2502   \u2514\u2500\u2500 scopeguard v1.2.0\n    \u2502   \u2514\u2500\u2500 parking_lot_core v0.10.0\n    \u2502       \u251c\u2500\u2500 libc v0.2.191\n    \u2502       \u2514\u2500\u2500 smallvec v1.16.6\n    \u251c\u2500\u2500 postcard v1.2.0\n    \u2502   \u251c\u2500\u2500 cobs v0.3.0\n    \u2502   \u2502   \u2514\u2500\u2500 thiserror v2.0.21\n    \u2502   \u2502       \u2514\u2500\u2500 thiserror-impl v2.0.21 (proc-macro)\n    \u2502   \u2502           \u251c\u2500\u2500 proc-macro2 v1.0.107\n    \u2502   \u2502           \u2502   \u2514\u2500\u2500 unicode-ident v1.0.27\n    \u2502   \u2502           \u251c\u2500\u2500 quote v1.0.47\n    \u2502   \u2502           \u2502   \u2514\u2500\u2500 proc-macro2 v1.0.107 (*)\n    \u2502   \u2502           \u2514\u2500\u2500 syn v3.0.10\n    \u2502   \u2502               \u251c\u2500\u2500 proc-macro2 v1.0.107 (*)\n    \u2502   \u2502               \u251c\u2500\u2500 quote v1.0.47 (*)\n    \u2502   \u2502               \u2514\u2500\u2500 unicode-ident v1.0.27\n    \u2502   \u2514\u2500\u2500 serde v1.0.229\n    \u2502       \u251c\u2500\u2500 serde_core v1.0.229\n    \u2502       \u2514\u2500\u2500 serde_derive v1.0.229 (proc-macro)\n    \u2502           \u251c\u2500\u2500 proc-macro2 v1.0.107 (*)\n    \u2502           \u251c\u2500\u2500 quote v1.0.47 (*)\n    \u2502           \u2514\u2500\u2500 syn v3.0.10 (*)\n    \u2514\u2500\u2500 serde v1.0.229 (*)",
+  "host": "Linux 6.18.64 x86_64"
+}

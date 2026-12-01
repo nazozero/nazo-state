@@ -1,0 +1,34 @@
+[
+  {
+    "mode": "memory",
+    "finish": "read",
+    "observed_server_send_queue_bytes": 1441792,
+    "independent_new_connection_read_old": true,
+    "final": "new",
+    "reopened": false
+  },
+  {
+    "mode": "memory",
+    "finish": "close",
+    "observed_server_send_queue_bytes": 1433595,
+    "independent_new_connection_read_old": true,
+    "final": "old",
+    "reopened": false
+  },
+  {
+    "mode": "sync",
+    "finish": "read",
+    "observed_server_send_queue_bytes": 811008,
+    "independent_new_connection_read_old": true,
+    "final": "new",
+    "reopened": true
+  },
+  {
+    "mode": "sync",
+    "finish": "close",
+    "observed_server_send_queue_bytes": 589824,
+    "independent_new_connection_read_old": true,
+    "final": "old",
+    "reopened": true
+  }
+]

@@ -1,0 +1,43 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling libc v0.2.191
+   Compiling thiserror-impl v2.0.21
+   Compiling thiserror v2.0.21
+   Compiling serde_core v1.0.229
+   Compiling serde_derive v1.0.229
+   Compiling crc32fast v1.5.6
+   Compiling parking_lot_core v0.10.0
+   Compiling serde v1.0.229
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling parking_lot v0.13.0
+   Compiling nazo-state v0.1.0 (/dev/shm/v77-g1/c)
+   Compiling nazo-state-server v0.1.0 (/dev/shm/v77-g1/c/crates/nazo-state-server)
+    Finished `release` profile [optimized + debuginfo] target(s) in 23.48s
+   Compiling nazo-state-server v0.1.0 (/dev/shm/v77-g1/c/crates/nazo-state-server)
+    Finished `release` profile [optimized + debuginfo] target(s) in 24.15s
+     Running unittests src/main.rs (../target-c/release/build/nazo-state-server/9a0cb76ffc26988a/out/nazo_state_server-9a0cb76ffc26988a)
+
+running 6 tests
+test engine::tests::distinct_exists_uses_one_atomic_visibility_instant ... ok
+test engine::tests::mget_serializes_one_snapshot_in_argument_order ... ok
+test resp::tests::split_blank_line_is_only_recognized_between_commands ... ok
+test tests::empty_lines_yield_after_each_command_budget ... ok
+test engine::tests::mget_checks_the_entire_reply_before_appending ... ok
+test engine::tests::repeated_exists_cannot_cross_expiry_between_reads ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/tcp.rs (../target-c/release/build/nazo-state-server/b7eb93657216588e/out/tcp-b7eb93657216588e)
+
+running 6 tests
+test native_deadline_beyond_resp_millisecond_range_is_preserved ... ok
+test pipe_separators_are_silent_across_turns_and_do_not_mask_bad_frames ... ok
+test ordered_replies_and_transaction_refusal_in_both_modes ... ok
+test atomic_writes_keep_pipeline_order_and_the_last_duplicate_value ... ok
+test exact_absolute_deadline_survives_reopen ... ok
+test rejected_oversized_return_preserves_native_bytes_and_expiration ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

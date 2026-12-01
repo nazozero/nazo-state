@@ -1,0 +1,12 @@
+2a8ac582b8530cf4633e18049403ab6555179132026a91fe3e8690ec053490d1  /dev/shm/v77-g1/target-f/release/build/nazo-state/5a30e542b228e096/out/directory_sync_retry-5a30e542b228e096
+7746f4a7d94cca60f66c67c4354bc7fa90a7d89050b2b2c61483b5e910d6d2a3  /workspace/scratch/d436b06ca721/g1-tempdata/tmp.GeFoZmArlr/probe.so
+
+running 1 test
+test retry_open_after_parent_sync_failure ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+injected-eio
+successful-resync
+ack
+successful-resync

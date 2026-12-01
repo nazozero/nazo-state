@@ -1,0 +1,43 @@
+9a575498b370de07e51ae6eec7c7b5deb56974ca86226db293ee9dcce1467836  /dev/shm/v77-g1/docs/convergence/21001/receipts/core-audit/eq_unwind.rs
+d65998562f1f1aa55c2da6c1201a31d60402ed80690b4d662226ac9537afae6b  /tmp/tmp.fUFVPR2Yvd/driver
+
+thread 'main' (67) panicked at /dev/shm/v77-g1/docs/convergence/21001/receipts/core-audit/eq_unwind.rs:64:21:
+second resident key equality
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+{"first_resident_matches":1,"second_resident_panics":1,"input_drops_observing_both_values_on_another_thread":2,"resident_count":2,"values":[11,22],"both_exact_original_deadlines":true}
+adccd79b8858cfb08802b68288c024040c0f125369182ae91e42296a48392577  /dev/shm/v77-g1/docs/convergence/21001/receipts/sync-concurrency/sync_atomicity.rs
+f61c129041cf171139ce0df534f2e3994c9e861b5679bdf437463bd673b6fa0c  /tmp/tmp.fUFVPR2Yvd/driver
+block 1 0 0 256
+block 1 1 30 226
+block 1 2 0 256
+block 1 3 0 256
+block 1 4 148 108
+block 1 5 0 256
+block 1 6 0 256
+block 1 7 106 150
+block 1 8 0 256
+block 1 9 1 255
+block 1 10 0 256
+block 1 11 0 256
+block 1 12 0 256
+block 1 13 0 256
+block 1 14 0 256
+block 1 15 0 256
+passed 1 0 1 129
+block 16 0 0 256
+block 16 1 0 256
+block 16 2 0 256
+block 16 3 0 256
+block 16 4 0 256
+block 16 5 0 256
+block 16 6 0 256
+block 16 7 0 256
+block 16 8 0 256
+block 16 9 0 256
+block 16 10 0 256
+block 16 11 0 256
+block 16 12 0 256
+block 16 13 0 256
+block 16 14 0 256
+block 16 15 0 256
+passed 16 0 1 129

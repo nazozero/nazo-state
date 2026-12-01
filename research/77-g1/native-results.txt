@@ -1,0 +1,3 @@
+sequences=1365 operations_each=2 inputs_0_to_5 alphabet=4 colliding=true created=14694 destroyed=14694
+remove=false complete_state_visible_during_retirement=true method_still_waiting=true
+remove=true complete_state_visible_during_retirement=true method_still_waiting=true

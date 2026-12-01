@@ -1,0 +1,14 @@
+{
+  "F_memory_processes": 324,
+  "F_memory_metric_rows": 99,
+  "F_memory_samples_per_latency_process": 131072,
+  "F_sync_processes": 24,
+  "F_sync_ops": 49152,
+  "F_sync_delete_p99": 1.1804125060885777,
+  "C_TCP_processes": 228,
+  "C_metric_rows": 330,
+  "C_sync_controls": 36,
+  "C_new_command_count": 6000000,
+  "C_timing_unit": "request or complete pipeline",
+  "C_raw_basis": "archived rounds, role sample counts, plan and per-process hashes"
+}
