@@ -1,0 +1,81 @@
+{
+  "89df60b5": {
+    "commit": "89df60b57653f0ac139e5770e752e524cf85a49d",
+    "blobs": {
+      "src": "1300625ca34b515688313e2a218ef29bccdd4b49",
+      "crates": "43652f452657a2b61044893a8826f2da5d7b9447",
+      "Cargo.lock": "bc381d4cc69f87caa66ff128457a6ae4e76f3700",
+      "acceptance": "a0d3e2d0fe9b8e2bc91786578d2700d093fe85cc",
+      "rust-toolchain.toml": "87cd0e8bf775c8a63f40ba57bba6088064a387fc"
+    }
+  },
+  "569d3af3": {
+    "commit": "569d3af3accc79f5dab7edb7f7f10b6504cebc5c",
+    "blobs": {
+      "src": "1300625ca34b515688313e2a218ef29bccdd4b49",
+      "crates": "85382288c938ce5cdbc978801b252c3ce2f49e7d",
+      "Cargo.lock": "bc381d4cc69f87caa66ff128457a6ae4e76f3700",
+      "acceptance": "a0d3e2d0fe9b8e2bc91786578d2700d093fe85cc",
+      "rust-toolchain.toml": "87cd0e8bf775c8a63f40ba57bba6088064a387fc"
+    }
+  },
+  "5dbc22cd": {
+    "commit": "5dbc22cd578c70971c2499f60a16648e2ecfaa9a",
+    "blobs": {
+      "src": "1300625ca34b515688313e2a218ef29bccdd4b49",
+      "crates": "85382288c938ce5cdbc978801b252c3ce2f49e7d",
+      "Cargo.lock": "bc381d4cc69f87caa66ff128457a6ae4e76f3700",
+      "acceptance": "a0d3e2d0fe9b8e2bc91786578d2700d093fe85cc",
+      "rust-toolchain.toml": "87cd0e8bf775c8a63f40ba57bba6088064a387fc"
+    }
+  },
+  "ce961375": {
+    "commit": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+    "blobs": {
+      "src": "66c18876c1d8d71faaecd14650393de5ef6c89b0",
+      "crates": "9643657ba559d384a330b00ba5c044da4dda4e33",
+      "Cargo.lock": "bc381d4cc69f87caa66ff128457a6ae4e76f3700",
+      "acceptance": "a0d3e2d0fe9b8e2bc91786578d2700d093fe85cc",
+      "rust-toolchain.toml": "87cd0e8bf775c8a63f40ba57bba6088064a387fc"
+    },
+    "root_lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "acceptance_lock_sha256": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7"
+  },
+  "c0e4b1f2": {
+    "commit": "c0e4b1f21f1eb214c9b0a956e886fdca0f468d61",
+    "blobs": {
+      "src": "0b993361c6288dc6db38ab780f3c525146b61e66",
+      "crates": "85382288c938ce5cdbc978801b252c3ce2f49e7d",
+      "Cargo.lock": "bc381d4cc69f87caa66ff128457a6ae4e76f3700",
+      "acceptance": "a0d3e2d0fe9b8e2bc91786578d2700d093fe85cc",
+      "rust-toolchain.toml": "87cd0e8bf775c8a63f40ba57bba6088064a387fc"
+    },
+    "root_lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "acceptance_lock_sha256": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7"
+  },
+  "726dd6b3": {
+    "commit": "726dd6b3df635eb7407cbf7cc44fd8f9c6a06f63",
+    "blobs": {
+      "src": "0b993361c6288dc6db38ab780f3c525146b61e66",
+      "crates": "ac644f6627989bf8c44cecf13470adb6e495fbfc",
+      "Cargo.lock": "bc381d4cc69f87caa66ff128457a6ae4e76f3700",
+      "acceptance": "a0d3e2d0fe9b8e2bc91786578d2700d093fe85cc",
+      "rust-toolchain.toml": "87cd0e8bf775c8a63f40ba57bba6088064a387fc"
+    },
+    "root_lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "acceptance_lock_sha256": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7"
+  },
+  "556fae46": {
+    "commit": "556fae46c7b09687ffa3b601453de0dc793d1991",
+    "blobs": {
+      "src": "0b993361c6288dc6db38ab780f3c525146b61e66",
+      "crates": "ac644f6627989bf8c44cecf13470adb6e495fbfc",
+      "Cargo.lock": "bc381d4cc69f87caa66ff128457a6ae4e76f3700",
+      "acceptance": "a0d3e2d0fe9b8e2bc91786578d2700d093fe85cc",
+      "rust-toolchain.toml": "87cd0e8bf775c8a63f40ba57bba6088064a387fc"
+    },
+    "root_lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "acceptance_lock_sha256": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7",
+    "manifest_sha256": "55ec12a41646498723dc72860f8a15eaf0de6da41b1e24c07a3a19ffb4514cc9"
+  }
+}

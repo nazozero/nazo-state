@@ -1,0 +1,3 @@
+{"arm": "baseline", "backend": "memory", "mset": "ERR unknown command", "multidel": "ERR wrong number of arguments", "preserved_after_errors": 14, "single_del": 1}
+{"arm": "redis", "backend": "memory", "changed_values": 14, "missing_del": 0, "mset_ack": 7, "multidel_ack": 7, "nil_values": 14}
+{"arm": "valkey", "backend": "memory", "changed_values": 14, "missing_del": 0, "mset_ack": 7, "multidel_ack": 7, "nil_values": 14}

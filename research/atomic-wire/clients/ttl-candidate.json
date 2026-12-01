@@ -1,0 +1,69 @@
+[
+  {
+    "arm": "candidate",
+    "multi": false,
+    "reply_counts": [
+      0,
+      0
+    ],
+    "appended_delete_keys": [
+      [
+        "expired"
+      ],
+      [
+        "unknown"
+      ]
+    ],
+    "wal_before": {
+      "records": 1,
+      "bytes": 55,
+      "valid_bytes": 55,
+      "sha256": "575c93f35a28e01f1ebe898fab6e24d2f21216f58c86bc711ed707d40bca5a52",
+      "partial_bytes": 0
+    },
+    "wal_after": {
+      "records": 3,
+      "bytes": 115,
+      "valid_bytes": 115,
+      "sha256": "5410db81370bb06230b32b321c7c0b539ee4de68c24d5e8c4323da6b9dcab6bf",
+      "partial_bytes": 0
+    },
+    "reopened": [
+      null,
+      null
+    ],
+    "expired_residency": "unobservable through wire"
+  },
+  {
+    "arm": "candidate",
+    "multi": true,
+    "reply_counts": [
+      0
+    ],
+    "appended_delete_keys": [
+      [
+        "expired",
+        "unknown"
+      ]
+    ],
+    "wal_before": {
+      "records": 1,
+      "bytes": 55,
+      "valid_bytes": 55,
+      "sha256": "6322ba48403ca8f7fa56340c0b670cc3c1b5b79ef46f283e5ba342f06b2aef88",
+      "partial_bytes": 0
+    },
+    "wal_after": {
+      "records": 2,
+      "bytes": 94,
+      "valid_bytes": 94,
+      "sha256": "8cf5eb132125e7e3045e651f2e3e9922f7636af2f593786b02bb5f24a712025b",
+      "partial_bytes": 0
+    },
+    "reopened": [
+      null,
+      null
+    ],
+    "expired_residency": "unobservable through wire"
+  }
+]

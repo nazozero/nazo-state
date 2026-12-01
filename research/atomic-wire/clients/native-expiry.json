@@ -1,0 +1,37 @@
+{
+  "memory_residents": [
+    2,
+    1,
+    0
+  ],
+  "sync_residents": [
+    2,
+    1,
+    0
+  ],
+  "delete_replies": [
+    0,
+    1
+  ],
+  "reopen_residents": 0,
+  "before_delete": 85,
+  "after_expired_delete": 124,
+  "after_live_delete": 160,
+  "physical_native_no_background_sweep": true,
+  "expired_frame": [
+    "expired",
+    "missing"
+  ],
+  "live_frame": [
+    "live",
+    "missing"
+  ],
+  "wal": {
+    "records": 4,
+    "bytes": 160,
+    "valid_bytes": 160,
+    "sha256": "8518354376237c32dcdb086d8e5317d25ec7f4a6d8cef9a9293363d98e7e6fba",
+    "partial_bytes": 0
+  },
+  "fixture_elf": "fa3428f448be00216b462f589476f70af626a623fdc0ee55c0021ef3de85978f"
+}

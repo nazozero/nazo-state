@@ -1,0 +1,121 @@
+{
+  "runs": [
+    {
+      "arm": "redis",
+      "config": {
+        "directory": "/work/atomic82/run-pilot",
+        "engine": "redis",
+        "fixed_batches": 128,
+        "fixed_warmup_batches": 32,
+        "io_threads": 1,
+        "keys": 128,
+        "maintenance_ms": 100,
+        "mode": "memory",
+        "pass": "verify",
+        "payload": 64,
+        "pipeline": 1,
+        "sample_every": 16,
+        "seconds": 1.0,
+        "seed": 8480001,
+        "server": "/work/multi81/refs/redis-source/src/redis-server",
+        "shards": 256,
+        "threads": 4,
+        "ttl_ms": 3600000,
+        "warmup": 0.35,
+        "wire_arity": 0,
+        "wire_del": 0,
+        "wire_extra": "",
+        "wire_mget": 0,
+        "wire_mset": 2,
+        "workload": "changing_write"
+      },
+      "measured_operations": 512,
+      "warmup_operations": 128,
+      "oracle": {
+        "changed_keys": 60,
+        "kind": "exact_key_and_version_full_payload",
+        "passed": true,
+        "verified_keys": 256
+      },
+      "pilot_raw_sha256": "2899cc0c2944cedf99fce23ceca5ddf0ae8fdf512aceff5071d3eb7ba5ff9477"
+    },
+    {
+      "arm": "valkey",
+      "config": {
+        "directory": "/work/atomic82/run-pilot",
+        "engine": "valkey",
+        "fixed_batches": 128,
+        "fixed_warmup_batches": 32,
+        "io_threads": 1,
+        "keys": 640,
+        "maintenance_ms": 100,
+        "mode": "memory",
+        "pass": "verify",
+        "payload": 64,
+        "pipeline": 1,
+        "sample_every": 16,
+        "seconds": 1.0,
+        "seed": 8480001,
+        "server": "/work/multi81/refs/valkey-source/src/valkey-server",
+        "shards": 256,
+        "threads": 4,
+        "ttl_ms": 3600000,
+        "warmup": 0.35,
+        "wire_arity": 0,
+        "wire_del": 2,
+        "wire_extra": "",
+        "wire_mget": 0,
+        "wire_mset": 0,
+        "workload": "write"
+      },
+      "measured_operations": 512,
+      "warmup_operations": 128,
+      "oracle": {
+        "changed_keys": 640,
+        "kind": "exact_key_and_version_full_payload",
+        "passed": true,
+        "verified_keys": 1280
+      },
+      "pilot_raw_sha256": "9b2a0ef6b365b10d70d40d1ecde84c663ea821da630d0af8c530db60f0b30927"
+    },
+    {
+      "arm": "nazo-wire",
+      "config": {
+        "directory": "/work/atomic82/run-pilot",
+        "engine": "nazo-wire",
+        "fixed_batches": 128,
+        "fixed_warmup_batches": 32,
+        "io_threads": 1,
+        "keys": 640,
+        "maintenance_ms": 100,
+        "mode": "memory",
+        "pass": "verify",
+        "payload": 64,
+        "pipeline": 1,
+        "sample_every": 16,
+        "seconds": 1.0,
+        "seed": 8480001,
+        "server": "build-baseline/release/nazo-state-server",
+        "shards": 256,
+        "threads": 4,
+        "ttl_ms": 3600000,
+        "warmup": 0.35,
+        "wire_arity": 0,
+        "wire_del": 1,
+        "wire_extra": "",
+        "wire_mget": 0,
+        "wire_mset": 0,
+        "workload": "write"
+      },
+      "measured_operations": 512,
+      "warmup_operations": 128,
+      "oracle": {
+        "changed_keys": 640,
+        "kind": "exact_key_and_version_full_payload",
+        "passed": true,
+        "verified_keys": 640
+      },
+      "pilot_raw_sha256": "d679324011af1560244e1838fdccb019fb6ddf1ab6f0e978faf0d50e7b5d4e26"
+    }
+  ]
+}

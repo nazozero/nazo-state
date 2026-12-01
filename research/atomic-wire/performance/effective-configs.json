@@ -1,0 +1,67 @@
+{
+  "new_memory/candidate": {
+    "bind": "127.0.0.1",
+    "config_source": "pinned source and exact launch argv",
+    "connections": 128,
+    "exe": "/work/atomic82/build-candidate/release/nazo-state-server",
+    "io_threads": 1,
+    "mode": "Memory",
+    "shards": 64
+  },
+  "new_memory/redis": {
+    "appendfsync": "always",
+    "appendonly": "no",
+    "auto-aof-rewrite-percentage": "0",
+    "hz": "10",
+    "io-threads": "1",
+    "maxmemory": "0",
+    "maxmemory-policy": "noeviction",
+    "no-appendfsync-on-rewrite": "no"
+  },
+  "new_memory/valkey": {
+    "appendfsync": "always",
+    "appendonly": "no",
+    "auto-aof-rewrite-percentage": "0",
+    "hz": "10",
+    "io-threads": "1",
+    "maxmemory": "0",
+    "maxmemory-policy": "noeviction",
+    "no-appendfsync-on-rewrite": "no"
+  },
+  "cumulative/cumulative_baseline": {
+    "bind": "127.0.0.1",
+    "config_source": "pinned source and exact launch argv",
+    "connections": 128,
+    "exe": "/work/atomic82/build-cumulative_baseline/release/nazo-state-server",
+    "io_threads": 1,
+    "mode": "Memory",
+    "shards": 64
+  },
+  "cumulative/candidate": {
+    "bind": "127.0.0.1",
+    "config_source": "pinned source and exact launch argv",
+    "connections": 128,
+    "exe": "/work/atomic82/build-candidate/release/nazo-state-server",
+    "io_threads": 1,
+    "mode": "Memory",
+    "shards": 64
+  },
+  "ordinary/parent": {
+    "bind": "127.0.0.1",
+    "config_source": "pinned source and exact launch argv",
+    "connections": 128,
+    "exe": "/work/atomic82/build-parent/release/nazo-state-server",
+    "io_threads": 1,
+    "mode": "Memory",
+    "shards": 64
+  },
+  "ordinary/candidate": {
+    "bind": "127.0.0.1",
+    "config_source": "pinned source and exact launch argv",
+    "connections": 128,
+    "exe": "/work/atomic82/build-candidate/release/nazo-state-server",
+    "io_threads": 1,
+    "mode": "Memory",
+    "shards": 64
+  }
+}

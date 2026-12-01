@@ -1,0 +1,63 @@
+{
+  "source_sha256": {
+    "src/journal.rs": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9",
+    "tests/directory_sync_retry.rs": "d6df46a4063a97d0c748032aa582aff86e8fa63cf8143ec217dd4ae68ff76710",
+    "tools/acceptance/directory_sync_probe.c": "1a29adce2ddbb58370037b876dc402f7bb604bec346ad74f1d5f70f984188b78",
+    "Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02"
+  },
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "claim": "parent-directory resync after failed open; not physical power-loss certification",
+  "compile": {
+    "command": [
+      "cc",
+      "-shared",
+      "-fPIC",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "/workspace/nazo-atomic-wire-21002/candidate-source/tools/acceptance/directory_sync_probe.c",
+      "-ldl",
+      "-o",
+      "/tmp/nazo-directory-sync-y7iievck/fsync_probe.so"
+    ],
+    "code": 0,
+    "stderr": ""
+  },
+  "build": {
+    "command": [
+      "cargo",
+      "+1.100.0",
+      "test",
+      "--locked",
+      "--all-features",
+      "--test",
+      "directory_sync_retry",
+      "--no-run",
+      "--message-format=json"
+    ],
+    "code": 0,
+    "stderr": "   Compiling proc-macro2 v1.0.107\n   Compiling quote v1.0.47\n   Compiling unicode-ident v1.0.27\n   Compiling serde_core v1.0.229\n   Compiling thiserror v2.0.21\n   Compiling libc v0.2.191\n   Compiling serde v1.0.229\n   Compiling scopeguard v1.2.0\n   Compiling smallvec v1.16.6\n   Compiling crc32fast v1.5.6\n   Compiling lock_api v0.5.0\n   Compiling cfg-if v1.0.5\n   Compiling hashbrown v0.17.2\n   Compiling syn v3.0.10\n   Compiling parking_lot_core v0.10.0\n   Compiling parking_lot v0.13.0\n   Compiling thiserror-impl v2.0.21\n   Compiling serde_derive v1.0.229\n   Compiling cobs v0.3.0\n   Compiling postcard v1.2.0\n   Compiling nazo-state v0.1.0 (/workspace/nazo-atomic-wire-21002/candidate-source)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.25s\n"
+  },
+  "elf_sha256": "65a8a5aa4a029da0ad408944a8f818e02d11921120dfbe37480e038c5ec20e61",
+  "execution": {
+    "command": [
+      "/workspace/nazo-atomic-wire-21002/candidate-source/target/debug/build/nazo-state/9d2ca4c80c2821c7/out/directory_sync_retry-9d2ca4c80c2821c7",
+      "--ignored",
+      "--exact",
+      "retry_open_after_parent_sync_failure",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "code": 0,
+    "stdout": "\nrunning 1 test\ntest retry_open_after_parent_sync_failure ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n",
+    "stderr": "",
+    "parent_sync_events": [
+      "injected-eio",
+      "successful-resync",
+      "ack",
+      "successful-resync"
+    ]
+  },
+  "passed": true
+}

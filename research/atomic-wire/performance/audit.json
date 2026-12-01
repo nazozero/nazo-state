@@ -1,0 +1,86 @@
+{
+  "plan_sha256": "b73b1d1e317b5769f42fc743ac8a2c5722b1521f526f9ea8f197b3bd343f2244",
+  "ordinary_processes": 144,
+  "new_memory_processes": 60,
+  "cumulative_processes": 24,
+  "mget_commands_measured": 2400000,
+  "new_memory_commands_measured": 6000000,
+  "deletion_targets_final_nil": 8744064,
+  "verified_positions_measured": 4800000,
+  "verified_positions_setup_warmup_measurement": 4996992,
+  "raw_stdout_and_stderr_verified": true,
+  "paired_guard_breaches": [],
+  "server_elfs": {
+    "parent": "7004b81cb221c66a20aabbf633abdda1fdf6ac6d31b9a6d43d9a0d73b07d40c1",
+    "cumulative_baseline": "4d7a1dbae4ed1b03145739a83948c28f6e10f27cac68f49509e3271009970377",
+    "candidate": "229ea9c3e2b2d8bc69fe61552c6f838fc1d02f88d51f77d856f88f26f1f07a3d",
+    "redis": "426b4dd298eac826b978def535fbb8255d3d35c02115a0a2ef1e1db626239fcb",
+    "valkey": "1c214416c18dfe7abe51fc6739ba746d34459a5ec2ba2398b24ecf053e452aeb"
+  },
+  "client_elfs": {
+    "ordinary": "f53f98e2bd4b3bce6469ebddd12805fb7ba135047990cefaa156759a08480a79",
+    "mget": "e93a9fbf04800911b76832532682538b65ce668e0c8609d49cead3a1d172be67",
+    "atomic": "ab649a90211018d08e992f2bc2e3d8a711c2718d0f1b03730a06b7b816bfd866"
+  },
+  "reference_build_json_sha256": "a618afc3a9542bb4feb5382d83fbfe0f318c900b28f94e68f4b381a203bcd5ae",
+  "references": {
+    "redis": {
+      "repository": "https://github.com/redis/redis",
+      "commit": "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2",
+      "source_tree": "be27259ef075808cd67dc84f89ef1cc4f6f85019",
+      "argv": [
+        "make",
+        "-j4",
+        "BUILD_TLS=no"
+      ],
+      "cc_version": "cc (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "binary": "/work/multi81/refs/redis-source/src/redis-server",
+      "binary_sha256": "426b4dd298eac826b978def535fbb8255d3d35c02115a0a2ef1e1db626239fcb",
+      "version": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=a1472a848e81f794",
+      "tracked_files": 1961,
+      "tracked_file_map_sha256": "724bc96383b71b465797c2cbd9e6ba4568011d8ccf38e01daf0e1e3c49792563"
+    },
+    "valkey": {
+      "repository": "https://github.com/valkey-io/valkey",
+      "commit": "d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef",
+      "source_tree": "8c2c66205ac30e6ae7beb012276d1a4c89b6a0fc",
+      "argv": [
+        "make",
+        "-j4",
+        "BUILD_TLS=no"
+      ],
+      "cc_version": "cc (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "binary": "/work/multi81/refs/valkey-source/src/valkey-server",
+      "binary_sha256": "1c214416c18dfe7abe51fc6739ba746d34459a5ec2ba2398b24ecf053e452aeb",
+      "version": "Valkey server v=9.2.1 sha=d1a55172:0 malloc=jemalloc-5.3.0 bits=64 build=78f4872d8498c385",
+      "tracked_files": 2061,
+      "tracked_file_map_sha256": "abbdb56834d1dc6968f742beb9b8503838c17f8e0ea4c905d174384bd388df6d"
+    }
+  },
+  "source": {
+    "old_negative_control": {
+      "commit": "5dbc22cd578c70971c2499f60a16648e2ecfaa9a",
+      "archive_sha256": "4bb671ff36460e35d3454906da799c8aaee2165b552b530591a215ceccd4407d",
+      "cargo_lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+      "server_engine_source_sha256": "006bfe05e5f00d8d644b9a642ec9ee2e26a1ab42d78d2fb5778adf85b1eaab79"
+    },
+    "parent": {
+      "commit": "c0e4b1f21f1eb214c9b0a956e886fdca0f468d61",
+      "archive_sha256": "3ccb61f8fdde867478b6debd73e611d668342fd792f422506e8608d043ba1ed6",
+      "cargo_lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+      "server_engine_source_sha256": "006bfe05e5f00d8d644b9a642ec9ee2e26a1ab42d78d2fb5778adf85b1eaab79"
+    },
+    "cumulative_baseline": {
+      "commit": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+      "archive_sha256": "5ed9351b8e6e3b3d96fc3421dda32bc527c3fd1bbc1b62c20cf0eff3670d865d",
+      "cargo_lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+      "server_engine_source_sha256": "ed1f3560f8ce4a5864df989d5c25578f1f2b8d0e11ce25f24e23d9fe7143124a"
+    },
+    "candidate": {
+      "commit": "726dd6b3df635eb7407cbf7cc44fd8f9c6a06f63",
+      "archive_sha256": "dbbb13de919b7115469c511c0234baf7f37e02255eda216980b2d9c4daf64abb",
+      "cargo_lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+      "server_engine_source_sha256": "63676e52be840a3b7ffa046fe5c1726a496c09bf1906b32acc78a079c0bfd4cb"
+    }
+  }
+}

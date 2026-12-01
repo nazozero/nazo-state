@@ -185,6 +185,18 @@ network dependency. Its default features are empty. The server selects
 for absolute deadlines throughout the process lifetime. The one-thread inline
 reactor waits for an executing Sync mutation before serving another connection.
 
+This research candidate exposes three atomic multi-key String commands:
+
+| Command | Limits and behavior |
+|---|---|
+| `MGET key [key ...]` | 1–63 positions in one snapshot. Preserves order, duplicate and nil slots. The encoded reply has a 1 MiB + 4 KiB limit, with a 512 KiB limit per value. |
+| `MSET key value [key value ...]` | 1–31 complete pairs. The last value for each key wins and replacement clears its TTL. |
+| `DEL key [key ...]` | 1–63 positions. Counts distinct live keys at one instant, and removes expired resident entries. |
+
+The existing input frame and bulk limits apply to all three commands. In Sync
+mode each successful multi-key write is acknowledged after its transaction
+record is synced. [Service requirements and qualification](research/atomic-wire/README.md)
+
 [Command and resource limits, known limitations and compatibility roadmap](docs/convergence/INTEGRATION.md#scope-and-direct-replacement-roadmap)
 
 ## Candidate and acceptance

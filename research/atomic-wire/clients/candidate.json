@@ -1,0 +1,437 @@
+{
+  "clients": [
+    {
+      "mode": "memory",
+      "server_elf": "9a756919d6d49221f8850dc9a1e15c121c57bdc58dbd2184229a0ef30976d686",
+      "cli": [
+        {
+          "cli": "redis",
+          "cli_elf": "338a78801d2e1fc09124bf0536d28f23c26ba514e2454795668282c2aa17cab2",
+          "del_duplicate": "2",
+          "pipe": {
+            "exit": 0,
+            "errors": 0,
+            "replies": 3,
+            "success": true,
+            "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 3\n",
+            "stderr": ""
+          },
+          "odd_error": {
+            "exit": 0,
+            "response": "ERR wrong number of arguments"
+          },
+          "binary_and_empty_exact": true
+        },
+        {
+          "cli": "valkey",
+          "cli_elf": "68db846d490473223d9900b0df114d4b659727be47a35c5621c504ae866afeca",
+          "del_duplicate": "2",
+          "pipe": {
+            "exit": 0,
+            "errors": 0,
+            "replies": 3,
+            "success": true,
+            "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 3\n",
+            "stderr": ""
+          },
+          "odd_error": {
+            "exit": 0,
+            "response": "ERR wrong number of arguments"
+          },
+          "binary_and_empty_exact": true
+        }
+      ],
+      "redis_py": "6.4.0",
+      "semantics": {
+        "last_value_and_ttl_clear": true,
+        "odd_error": "wrong number of arguments",
+        "pipeline_suffix_state_exact": true,
+        "expired_missing_repeat_removed": 1,
+        "standard_mset_and_multi_del": true
+      },
+      "size_bounds": {
+        "mset31": "ok",
+        "mset32": [
+          "-",
+          "ERR Protocol error: invalid or oversized multibulk count"
+        ],
+        "del63": "ok",
+        "del64": [
+          "-",
+          "ERR Protocol error: invalid or oversized multibulk count"
+        ],
+        "frame_exact": {
+          "bytes": 1052672,
+          "sha256": "b01c2a5fd9b39897602664bfb2a6295ac045ebcee936f35549faea11a885c5a6",
+          "success": true
+        },
+        "frame_excess": {
+          "frame_bytes": 1052673,
+          "user_bytes_sent": 1048671,
+          "response": [
+            "-",
+            "ERR Protocol error: frame size exceeds limit"
+          ]
+        }
+      },
+      "fragmented_commands": {
+        "cuts": [
+          1,
+          3,
+          5,
+          10,
+          98,
+          99
+        ],
+        "prefix_invisible_before_complete": true,
+        "del_pipeline_exact": true
+      }
+    },
+    {
+      "mode": "sync",
+      "server_elf": "9a756919d6d49221f8850dc9a1e15c121c57bdc58dbd2184229a0ef30976d686",
+      "cli": [
+        {
+          "cli": "redis",
+          "cli_elf": "338a78801d2e1fc09124bf0536d28f23c26ba514e2454795668282c2aa17cab2",
+          "del_duplicate": "2",
+          "pipe": {
+            "exit": 0,
+            "errors": 0,
+            "replies": 3,
+            "success": true,
+            "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 3\n",
+            "stderr": ""
+          },
+          "odd_error": {
+            "exit": 0,
+            "response": "ERR wrong number of arguments"
+          },
+          "binary_and_empty_exact": true
+        },
+        {
+          "cli": "valkey",
+          "cli_elf": "68db846d490473223d9900b0df114d4b659727be47a35c5621c504ae866afeca",
+          "del_duplicate": "2",
+          "pipe": {
+            "exit": 0,
+            "errors": 0,
+            "replies": 3,
+            "success": true,
+            "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 3\n",
+            "stderr": ""
+          },
+          "odd_error": {
+            "exit": 0,
+            "response": "ERR wrong number of arguments"
+          },
+          "binary_and_empty_exact": true
+        }
+      ],
+      "redis_py": "6.4.0",
+      "semantics": {
+        "last_value_and_ttl_clear": true,
+        "odd_error": "wrong number of arguments",
+        "pipeline_suffix_state_exact": true,
+        "expired_missing_repeat_removed": 1,
+        "standard_mset_and_multi_del": true
+      },
+      "size_bounds": {
+        "mset31": "ok",
+        "mset32": [
+          "-",
+          "ERR Protocol error: invalid or oversized multibulk count"
+        ],
+        "del63": "ok",
+        "del64": [
+          "-",
+          "ERR Protocol error: invalid or oversized multibulk count"
+        ],
+        "frame_exact": {
+          "bytes": 1052672,
+          "sha256": "b01c2a5fd9b39897602664bfb2a6295ac045ebcee936f35549faea11a885c5a6",
+          "success": true
+        },
+        "frame_excess": {
+          "frame_bytes": 1052673,
+          "user_bytes_sent": 1048671,
+          "response": [
+            "-",
+            "ERR Protocol error: frame size exceeds limit"
+          ]
+        }
+      },
+      "fragmented_commands": {
+        "cuts": [
+          1,
+          3,
+          5,
+          10,
+          98,
+          99
+        ],
+        "prefix_invisible_before_complete": true,
+        "del_pipeline_exact": true
+      },
+      "ack_reopen": {
+        "signaled": "SIGKILL",
+        "exact": true,
+        "mset_record_delta": 1,
+        "del_record_delta": 1,
+        "final_wal": {
+          "records": 48,
+          "bytes": 1057682,
+          "valid_bytes": 1057682,
+          "sha256": "f5cdf0e4dd622821b3800f79ccac7ef68a527538c0b0f291204a32895ed313d6",
+          "partial_bytes": 0
+        },
+        "expected_hex": [
+          "737461746500",
+          "",
+          null,
+          null
+        ]
+      }
+    }
+  ],
+  "faults": [
+    {
+      "arm": "candidate",
+      "operation": "mset",
+      "fault": "eio-after-sync",
+      "signal": "SIGKILL",
+      "events": [
+        "sync-real,0,0",
+        "sync-reported,-1,5"
+      ],
+      "reply": [
+        "-",
+        "MISCONF storage operation failed"
+      ],
+      "wal_before": {
+        "records": 2,
+        "bytes": 70,
+        "valid_bytes": 70,
+        "sha256": "39ba327041b397fdea6356a061739ff10c9448ac1e81b3742abce9eb31e967ff",
+        "partial_bytes": 0
+      },
+      "wal_after_signal": {
+        "records": 3,
+        "bytes": 111,
+        "valid_bytes": 111,
+        "sha256": "636238ac0aaf0379308e4151f8c8d21eb1bff73777d1d4505db9dbc9a7ec813d",
+        "partial_bytes": 0
+      },
+      "wal_reopen": {
+        "records": 3,
+        "bytes": 111,
+        "valid_bytes": 111,
+        "sha256": "636238ac0aaf0379308e4151f8c8d21eb1bff73777d1d4505db9dbc9a7ec813d",
+        "partial_bytes": 0
+      },
+      "reopened_hex": [
+        "6e65772d61",
+        "6e65772d62",
+        null
+      ],
+      "suffix_absent": true
+    },
+    {
+      "arm": "candidate",
+      "operation": "mset",
+      "fault": "enospc-payload",
+      "signal": "SIGKILL",
+      "events": [
+        "wal-header,20,0",
+        "dev-full-payload,-1,28"
+      ],
+      "reply": [
+        "-",
+        "MISCONF storage operation failed"
+      ],
+      "wal_before": {
+        "records": 2,
+        "bytes": 70,
+        "valid_bytes": 70,
+        "sha256": "39ba327041b397fdea6356a061739ff10c9448ac1e81b3742abce9eb31e967ff",
+        "partial_bytes": 0
+      },
+      "wal_after_signal": {
+        "records": 2,
+        "bytes": 90,
+        "valid_bytes": 70,
+        "sha256": "c246401776deda94c2f523335a9bb26b21e37e4389b5279d2741a0c370945269",
+        "partial_bytes": 20
+      },
+      "wal_reopen": {
+        "records": 2,
+        "bytes": 70,
+        "valid_bytes": 70,
+        "sha256": "39ba327041b397fdea6356a061739ff10c9448ac1e81b3742abce9eb31e967ff",
+        "partial_bytes": 0
+      },
+      "reopened_hex": [
+        "6f6c642d61",
+        "6f6c642d62",
+        null
+      ],
+      "suffix_absent": true
+    },
+    {
+      "arm": "candidate",
+      "operation": "mset",
+      "fault": "hold-sync",
+      "signal": "SIGKILL",
+      "events": [
+        "at-sync-entry,0,0"
+      ],
+      "reply": null,
+      "wal_before": {
+        "records": 2,
+        "bytes": 70,
+        "valid_bytes": 70,
+        "sha256": "39ba327041b397fdea6356a061739ff10c9448ac1e81b3742abce9eb31e967ff",
+        "partial_bytes": 0
+      },
+      "wal_after_signal": {
+        "records": 3,
+        "bytes": 111,
+        "valid_bytes": 111,
+        "sha256": "636238ac0aaf0379308e4151f8c8d21eb1bff73777d1d4505db9dbc9a7ec813d",
+        "partial_bytes": 0
+      },
+      "wal_reopen": {
+        "records": 3,
+        "bytes": 111,
+        "valid_bytes": 111,
+        "sha256": "636238ac0aaf0379308e4151f8c8d21eb1bff73777d1d4505db9dbc9a7ec813d",
+        "partial_bytes": 0
+      },
+      "reopened_hex": [
+        "6e65772d61",
+        "6e65772d62",
+        null
+      ],
+      "suffix_absent": true
+    },
+    {
+      "arm": "candidate",
+      "operation": "del",
+      "fault": "eio-after-sync",
+      "signal": "SIGKILL",
+      "events": [
+        "sync-real,0,0",
+        "sync-reported,-1,5"
+      ],
+      "reply": [
+        "-",
+        "MISCONF storage operation failed"
+      ],
+      "wal_before": {
+        "records": 2,
+        "bytes": 70,
+        "valid_bytes": 70,
+        "sha256": "39ba327041b397fdea6356a061739ff10c9448ac1e81b3742abce9eb31e967ff",
+        "partial_bytes": 0
+      },
+      "wal_after_signal": {
+        "records": 3,
+        "bytes": 106,
+        "valid_bytes": 106,
+        "sha256": "b9f9e2c4a4afaac73f32c86289083f2dd9564ecd2f669485f4ac933be41634c1",
+        "partial_bytes": 0
+      },
+      "wal_reopen": {
+        "records": 3,
+        "bytes": 106,
+        "valid_bytes": 106,
+        "sha256": "b9f9e2c4a4afaac73f32c86289083f2dd9564ecd2f669485f4ac933be41634c1",
+        "partial_bytes": 0
+      },
+      "reopened_hex": [
+        null,
+        null,
+        null
+      ],
+      "suffix_absent": true
+    },
+    {
+      "arm": "candidate",
+      "operation": "del",
+      "fault": "enospc-payload",
+      "signal": "SIGKILL",
+      "events": [
+        "wal-header,20,0",
+        "dev-full-payload,-1,28"
+      ],
+      "reply": [
+        "-",
+        "MISCONF storage operation failed"
+      ],
+      "wal_before": {
+        "records": 2,
+        "bytes": 70,
+        "valid_bytes": 70,
+        "sha256": "39ba327041b397fdea6356a061739ff10c9448ac1e81b3742abce9eb31e967ff",
+        "partial_bytes": 0
+      },
+      "wal_after_signal": {
+        "records": 2,
+        "bytes": 90,
+        "valid_bytes": 70,
+        "sha256": "777b4e249a351ebd46f0b158f2ae4cc0e6fe3a12491df3357ebec4728c9b1537",
+        "partial_bytes": 20
+      },
+      "wal_reopen": {
+        "records": 2,
+        "bytes": 70,
+        "valid_bytes": 70,
+        "sha256": "39ba327041b397fdea6356a061739ff10c9448ac1e81b3742abce9eb31e967ff",
+        "partial_bytes": 0
+      },
+      "reopened_hex": [
+        "6f6c642d61",
+        "6f6c642d62",
+        null
+      ],
+      "suffix_absent": true
+    },
+    {
+      "arm": "candidate",
+      "operation": "del",
+      "fault": "hold-sync",
+      "signal": "SIGKILL",
+      "events": [
+        "at-sync-entry,0,0"
+      ],
+      "reply": null,
+      "wal_before": {
+        "records": 2,
+        "bytes": 70,
+        "valid_bytes": 70,
+        "sha256": "39ba327041b397fdea6356a061739ff10c9448ac1e81b3742abce9eb31e967ff",
+        "partial_bytes": 0
+      },
+      "wal_after_signal": {
+        "records": 3,
+        "bytes": 106,
+        "valid_bytes": 106,
+        "sha256": "b9f9e2c4a4afaac73f32c86289083f2dd9564ecd2f669485f4ac933be41634c1",
+        "partial_bytes": 0
+      },
+      "wal_reopen": {
+        "records": 3,
+        "bytes": 106,
+        "valid_bytes": 106,
+        "sha256": "b9f9e2c4a4afaac73f32c86289083f2dd9564ecd2f669485f4ac933be41634c1",
+        "partial_bytes": 0
+      },
+      "reopened_hex": [
+        null,
+        null,
+        null
+      ],
+      "suffix_absent": true
+    }
+  ]
+}

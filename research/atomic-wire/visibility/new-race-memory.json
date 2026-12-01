@@ -1,0 +1,21 @@
+{
+  "cycles": 500,
+  "successful_atomic_writes": 1000,
+  "partial_mset_detected": true,
+  "partial_del_detected": true,
+  "readers": [
+    {
+      "reads": 999,
+      "absent": 502,
+      "live_generations": 119
+    },
+    {
+      "reads": 658,
+      "absent": 336,
+      "live_generations": 31
+    }
+  ],
+  "arm": "candidate",
+  "mode": "memory",
+  "elf": "9a756919d6d49221f8850dc9a1e15c121c57bdc58dbd2184229a0ef30976d686"
+}

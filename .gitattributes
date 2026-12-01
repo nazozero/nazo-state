@@ -6,3 +6,6 @@ docs/convergence/evidence/f10-paired-tables.md -text
 docs/convergence/evidence/f11-paired-tables.md -text whitespace=-blank-at-eof
 docs/convergence/evidence/CNB62_REASSESSMENT.zh_CN.md -text
 docs/convergence/evidence/U12_MEASUREMENT_CONTRACT.md -text
+
+# Preserve exact measured CSV artifacts.
+research/atomic-wire/performance/*.csv -text whitespace=cr-at-eol

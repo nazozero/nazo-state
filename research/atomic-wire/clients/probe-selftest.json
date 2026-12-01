@@ -1,0 +1,121 @@
+[
+  {
+    "arm": "frozen",
+    "operation": "single",
+    "fault": "eio-after-sync",
+    "signal": "SIGKILL",
+    "events": [
+      "sync-real,0,0",
+      "sync-reported,-1,5"
+    ],
+    "reply": [
+      "-",
+      "MISCONF storage operation failed"
+    ],
+    "wal_before": {
+      "records": 2,
+      "bytes": 70,
+      "valid_bytes": 70,
+      "sha256": "39ba327041b397fdea6356a061739ff10c9448ac1e81b3742abce9eb31e967ff",
+      "partial_bytes": 0
+    },
+    "wal_after_signal": {
+      "records": 3,
+      "bytes": 101,
+      "valid_bytes": 101,
+      "sha256": "bf5441fa53aabba109304f10876e966c9f833d83460196a55485661ee37a418e",
+      "partial_bytes": 0
+    },
+    "wal_reopen": {
+      "records": 3,
+      "bytes": 101,
+      "valid_bytes": 101,
+      "sha256": "bf5441fa53aabba109304f10876e966c9f833d83460196a55485661ee37a418e",
+      "partial_bytes": 0
+    },
+    "reopened_hex": [
+      "6e65772d61",
+      "6f6c642d62",
+      null
+    ],
+    "suffix_absent": true
+  },
+  {
+    "arm": "frozen",
+    "operation": "single",
+    "fault": "enospc-payload",
+    "signal": "SIGKILL",
+    "events": [
+      "wal-header,20,0",
+      "dev-full-payload,-1,28"
+    ],
+    "reply": [
+      "-",
+      "MISCONF storage operation failed"
+    ],
+    "wal_before": {
+      "records": 2,
+      "bytes": 70,
+      "valid_bytes": 70,
+      "sha256": "39ba327041b397fdea6356a061739ff10c9448ac1e81b3742abce9eb31e967ff",
+      "partial_bytes": 0
+    },
+    "wal_after_signal": {
+      "records": 2,
+      "bytes": 90,
+      "valid_bytes": 70,
+      "sha256": "05219473dae0c4e20ba72dba3705c8d60f9f181cab98760c62767ebb0e2c0020",
+      "partial_bytes": 20
+    },
+    "wal_reopen": {
+      "records": 2,
+      "bytes": 70,
+      "valid_bytes": 70,
+      "sha256": "39ba327041b397fdea6356a061739ff10c9448ac1e81b3742abce9eb31e967ff",
+      "partial_bytes": 0
+    },
+    "reopened_hex": [
+      "6f6c642d61",
+      "6f6c642d62",
+      null
+    ],
+    "suffix_absent": true
+  },
+  {
+    "arm": "frozen",
+    "operation": "single",
+    "fault": "hold-sync",
+    "signal": "SIGKILL",
+    "events": [
+      "at-sync-entry,0,0"
+    ],
+    "reply": null,
+    "wal_before": {
+      "records": 2,
+      "bytes": 70,
+      "valid_bytes": 70,
+      "sha256": "39ba327041b397fdea6356a061739ff10c9448ac1e81b3742abce9eb31e967ff",
+      "partial_bytes": 0
+    },
+    "wal_after_signal": {
+      "records": 3,
+      "bytes": 101,
+      "valid_bytes": 101,
+      "sha256": "bf5441fa53aabba109304f10876e966c9f833d83460196a55485661ee37a418e",
+      "partial_bytes": 0
+    },
+    "wal_reopen": {
+      "records": 3,
+      "bytes": 101,
+      "valid_bytes": 101,
+      "sha256": "bf5441fa53aabba109304f10876e966c9f833d83460196a55485661ee37a418e",
+      "partial_bytes": 0
+    },
+    "reopened_hex": [
+      "6e65772d61",
+      "6f6c642d62",
+      null
+    ],
+    "suffix_absent": true
+  }
+]

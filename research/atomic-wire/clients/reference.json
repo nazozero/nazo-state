@@ -1,0 +1,248 @@
+{
+  "positive": [
+    {
+      "arm": "redis",
+      "server_elf": "7107f9dce9c400311f4d008fcc2579477d5a4a5d777b7242430e5ef15a0cd0a0",
+      "cli": [
+        {
+          "cli": "redis",
+          "cli_elf": "338a78801d2e1fc09124bf0536d28f23c26ba514e2454795668282c2aa17cab2",
+          "del_duplicate": "2",
+          "pipe": {
+            "exit": 0,
+            "errors": 0,
+            "replies": 3,
+            "success": true,
+            "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 3\n",
+            "stderr": ""
+          },
+          "odd_error": {
+            "exit": 0,
+            "response": "ERR wrong number of arguments for 'mset' command"
+          },
+          "binary_and_empty_exact": true
+        }
+      ],
+      "redis_py": "6.4.0",
+      "semantics": {
+        "last_value_and_ttl_clear": true,
+        "odd_error": "wrong number of arguments for 'mset' command",
+        "pipeline_suffix_state_exact": true,
+        "expired_missing_repeat_removed": 1,
+        "standard_mset_and_multi_del": true
+      },
+      "size_bounds": {
+        "mset31": "ok",
+        "mset32": "ok",
+        "del63": "ok",
+        "del64": "ok",
+        "frame_exact": {
+          "bytes": 1052672,
+          "sha256": "b01c2a5fd9b39897602664bfb2a6295ac045ebcee936f35549faea11a885c5a6",
+          "success": true
+        },
+        "frame_excess": {
+          "frame_bytes": 1052673,
+          "accepted": true
+        }
+      },
+      "fragmented_commands": {
+        "cuts": [
+          1,
+          3,
+          5,
+          10,
+          98,
+          99
+        ],
+        "prefix_invisible_before_complete": true,
+        "del_pipeline_exact": true
+      },
+      "ack_reopen": {
+        "mode": "AOF always",
+        "signaled": "SIGKILL",
+        "read_back": [
+          "a",
+          "b",
+          null,
+          null
+        ],
+        "aof_settings": {
+          "appendonly": "yes",
+          "appendfsync": "always",
+          "no-appendfsync-on-rewrite": "no",
+          "auto-aof-rewrite-percentage": "0",
+          "maxmemory": "0",
+          "maxmemory-policy": "noeviction",
+          "io-threads": "1",
+          "hz": "20"
+        }
+      }
+    },
+    {
+      "arm": "valkey",
+      "server_elf": "fe92636e302da8fee3d1d21c1f6bc9bf7182c88ad073970ff7a3977a71cce067",
+      "cli": [
+        {
+          "cli": "valkey",
+          "cli_elf": "68db846d490473223d9900b0df114d4b659727be47a35c5621c504ae866afeca",
+          "del_duplicate": "2",
+          "pipe": {
+            "exit": 0,
+            "errors": 0,
+            "replies": 3,
+            "success": true,
+            "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 3\n",
+            "stderr": ""
+          },
+          "odd_error": {
+            "exit": 0,
+            "response": "ERR wrong number of arguments for 'mset' command"
+          },
+          "binary_and_empty_exact": true
+        }
+      ],
+      "redis_py": "6.4.0",
+      "semantics": {
+        "last_value_and_ttl_clear": true,
+        "odd_error": "wrong number of arguments for 'mset' command",
+        "pipeline_suffix_state_exact": true,
+        "expired_missing_repeat_removed": 1,
+        "standard_mset_and_multi_del": true
+      },
+      "size_bounds": {
+        "mset31": "ok",
+        "mset32": "ok",
+        "del63": "ok",
+        "del64": "ok",
+        "frame_exact": {
+          "bytes": 1052672,
+          "sha256": "b01c2a5fd9b39897602664bfb2a6295ac045ebcee936f35549faea11a885c5a6",
+          "success": true
+        },
+        "frame_excess": {
+          "frame_bytes": 1052673,
+          "accepted": true
+        }
+      },
+      "fragmented_commands": {
+        "cuts": [
+          1,
+          3,
+          5,
+          10,
+          98,
+          99
+        ],
+        "prefix_invisible_before_complete": true,
+        "del_pipeline_exact": true
+      },
+      "ack_reopen": {
+        "mode": "AOF always",
+        "signaled": "SIGKILL",
+        "read_back": [
+          "a",
+          "b",
+          null,
+          null
+        ],
+        "aof_settings": {
+          "appendonly": "yes",
+          "appendfsync": "always",
+          "no-appendfsync-on-rewrite": "no",
+          "auto-aof-rewrite-percentage": "0",
+          "maxmemory": "0",
+          "maxmemory-policy": "noeviction",
+          "io-threads": "1",
+          "hz": "20"
+        }
+      }
+    }
+  ],
+  "negative_predecessor": [
+    {
+      "mode": "memory",
+      "old_elf": "e1bdfc42bcd3cbe904af65b8e4472b70b6508f861bef5328b95719be1ec9f736",
+      "cli": [
+        {
+          "client": "redis",
+          "client_elf": "338a78801d2e1fc09124bf0536d28f23c26ba514e2454795668282c2aa17cab2",
+          "mset": {
+            "exit": 0,
+            "response": "ERR unknown command"
+          },
+          "del_multi": {
+            "exit": 0,
+            "response": "ERR wrong number of arguments"
+          }
+        },
+        {
+          "client": "valkey",
+          "client_elf": "68db846d490473223d9900b0df114d4b659727be47a35c5621c504ae866afeca",
+          "mset": {
+            "exit": 0,
+            "response": "ERR unknown command"
+          },
+          "del_multi": {
+            "exit": 0,
+            "response": "ERR wrong number of arguments"
+          }
+        }
+      ],
+      "mset31": "unknown command",
+      "del63": "wrong number of arguments",
+      "mset32": [
+        "-",
+        "ERR Protocol error: invalid or oversized multibulk count"
+      ],
+      "del64": [
+        "-",
+        "ERR Protocol error: invalid or oversized multibulk count"
+      ],
+      "state_preserved": true,
+      "wal_unchanged": false
+    },
+    {
+      "mode": "sync",
+      "old_elf": "e1bdfc42bcd3cbe904af65b8e4472b70b6508f861bef5328b95719be1ec9f736",
+      "cli": [
+        {
+          "client": "redis",
+          "client_elf": "338a78801d2e1fc09124bf0536d28f23c26ba514e2454795668282c2aa17cab2",
+          "mset": {
+            "exit": 0,
+            "response": "ERR unknown command"
+          },
+          "del_multi": {
+            "exit": 0,
+            "response": "ERR wrong number of arguments"
+          }
+        },
+        {
+          "client": "valkey",
+          "client_elf": "68db846d490473223d9900b0df114d4b659727be47a35c5621c504ae866afeca",
+          "mset": {
+            "exit": 0,
+            "response": "ERR unknown command"
+          },
+          "del_multi": {
+            "exit": 0,
+            "response": "ERR wrong number of arguments"
+          }
+        }
+      ],
+      "mset31": "unknown command",
+      "del63": "wrong number of arguments",
+      "mset32": [
+        "-",
+        "ERR Protocol error: invalid or oversized multibulk count"
+      ],
+      "del64": [
+        "-",
+        "ERR Protocol error: invalid or oversized multibulk count"
+      ],
+      "state_preserved": true,
+      "wal_unchanged": true
+    }
+  ]
+}

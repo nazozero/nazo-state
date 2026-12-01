@@ -1,0 +1,7 @@
+no-default: passed=64 failed=0 ignored=0
+persistence: passed=108 failed=0 ignored=6
+all-debug: passed=121 failed=0 ignored=6
+all-release: passed=121 failed=0 ignored=6
+acceptance-test: passed=19 failed=0 ignored=3
+passed 26 Linux admission controls
+Ran 11 tests in 0.018s

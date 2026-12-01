@@ -1,0 +1,42 @@
+{
+  "elf": "e1bdfc42bcd3cbe904af65b8e4472b70b6508f861bef5328b95719be1ec9f736",
+  "predecessor": true,
+  "rows": [
+    {
+      "mode": "memory",
+      "disconnect": false,
+      "observed_kernel_tx_bytes": 1982464,
+      "checked_queued_array_replies": 16,
+      "independent_ping": true,
+      "state_verified": true,
+      "reopen": false
+    },
+    {
+      "mode": "memory",
+      "disconnect": true,
+      "observed_kernel_tx_bytes": 1982464,
+      "checked_queued_array_replies": 0,
+      "independent_ping": true,
+      "state_verified": true,
+      "reopen": false
+    },
+    {
+      "mode": "sync",
+      "disconnect": false,
+      "observed_kernel_tx_bytes": 1982464,
+      "checked_queued_array_replies": 16,
+      "independent_ping": true,
+      "state_verified": true,
+      "reopen": true
+    },
+    {
+      "mode": "sync",
+      "disconnect": true,
+      "observed_kernel_tx_bytes": 1982464,
+      "checked_queued_array_replies": 0,
+      "independent_ping": true,
+      "state_verified": true,
+      "reopen": true
+    }
+  ]
+}

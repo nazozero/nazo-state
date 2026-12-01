@@ -1,0 +1,650 @@
+{
+  "candidates": {
+    "candidate": {
+      "elf_sha256": "229ea9c3e2b2d8bc69fe61552c6f838fc1d02f88d51f77d856f88f26f1f07a3d"
+    },
+    "redis": {
+      "elf_sha256": "426b4dd298eac826b978def535fbb8255d3d35c02115a0a2ef1e1db626239fcb"
+    },
+    "valkey": {
+      "elf_sha256": "1c214416c18dfe7abe51fc6739ba746d34459a5ec2ba2398b24ecf053e452aeb"
+    }
+  },
+  "counter_elf_sha256": "a18b17affc95f4b4009048da5eaefee091f3b806f5a674d1f7a009447288e7ef",
+  "counter_source_sha256": "6051fe7e7cac5afe843ebfdc9178ad5e4798aa412522e2b3d168410592106520",
+  "driver_source_sha256": "303e882d273e92ad01ed914dfa87b0954e3fb45e2954889d457247f09e955e1a",
+  "wire_oracle_source_sha256": "4dfb5deee2b460a25f7edf197b70c2e977edf6fc5ea2e70406933780e37a7fbe",
+  "server_launcher_sha256": "1127fbb2f754ea5859781312b76ca7447bc00e75138a6acea970f66f08844767",
+  "storage_fstype": "overlayfs",
+  "rounds_sha256": "bd49d8867f63a2ae5411f663ecd9b62239a045a27896d3095608e089a62d6945",
+  "max_clients": 128,
+  "server_affinity": "4",
+  "client_affinity": "9",
+  "semantics": "ACK-to-ACK serial loopback writes. Fsync/fdatasync wrappers invoke the actual system calls. Reopen after stopping the process with SIGTERM. No durable timing comparison.",
+  "rounds": [
+    {
+      "acks": 16,
+      "affected_keys": 32,
+      "arm": "candidate",
+      "cell": "mset2",
+      "contract": "Sync-before-publish",
+      "effective": {},
+      "fdatasync_calls": 16,
+      "fsync_calls": 0,
+      "rep": 1,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 16
+    },
+    {
+      "acks": 16,
+      "affected_keys": 32,
+      "arm": "redis",
+      "cell": "mset2",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 16,
+      "fsync_calls": 0,
+      "rep": 1,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 16
+    },
+    {
+      "acks": 16,
+      "affected_keys": 32,
+      "arm": "valkey",
+      "cell": "mset2",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 16,
+      "fsync_calls": 0,
+      "rep": 1,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 16
+    },
+    {
+      "acks": 32,
+      "affected_keys": 32,
+      "arm": "candidate",
+      "cell": "set2_split",
+      "contract": "Sync-before-publish",
+      "effective": {},
+      "fdatasync_calls": 32,
+      "fsync_calls": 0,
+      "rep": 1,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 32
+    },
+    {
+      "acks": 32,
+      "affected_keys": 32,
+      "arm": "redis",
+      "cell": "set2_split",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 32,
+      "fsync_calls": 0,
+      "rep": 1,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 32
+    },
+    {
+      "acks": 32,
+      "affected_keys": 32,
+      "arm": "valkey",
+      "cell": "set2_split",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 32,
+      "fsync_calls": 0,
+      "rep": 1,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 32
+    },
+    {
+      "acks": 16,
+      "affected_keys": 32,
+      "arm": "candidate",
+      "cell": "del2",
+      "contract": "Sync-before-publish",
+      "effective": {},
+      "fdatasync_calls": 16,
+      "fsync_calls": 0,
+      "rep": 1,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 16
+    },
+    {
+      "acks": 16,
+      "affected_keys": 32,
+      "arm": "redis",
+      "cell": "del2",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 16,
+      "fsync_calls": 0,
+      "rep": 1,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 16
+    },
+    {
+      "acks": 16,
+      "affected_keys": 32,
+      "arm": "valkey",
+      "cell": "del2",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 16,
+      "fsync_calls": 0,
+      "rep": 1,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 16
+    },
+    {
+      "acks": 32,
+      "affected_keys": 32,
+      "arm": "candidate",
+      "cell": "del2_split",
+      "contract": "Sync-before-publish",
+      "effective": {},
+      "fdatasync_calls": 32,
+      "fsync_calls": 0,
+      "rep": 1,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 32
+    },
+    {
+      "acks": 32,
+      "affected_keys": 32,
+      "arm": "redis",
+      "cell": "del2_split",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 32,
+      "fsync_calls": 0,
+      "rep": 1,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 32
+    },
+    {
+      "acks": 32,
+      "affected_keys": 32,
+      "arm": "valkey",
+      "cell": "del2_split",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 32,
+      "fsync_calls": 0,
+      "rep": 1,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 32
+    },
+    {
+      "acks": 16,
+      "affected_keys": 32,
+      "arm": "candidate",
+      "cell": "mset2",
+      "contract": "Sync-before-publish",
+      "effective": {},
+      "fdatasync_calls": 16,
+      "fsync_calls": 0,
+      "rep": 2,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 16
+    },
+    {
+      "acks": 16,
+      "affected_keys": 32,
+      "arm": "redis",
+      "cell": "mset2",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 16,
+      "fsync_calls": 0,
+      "rep": 2,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 16
+    },
+    {
+      "acks": 16,
+      "affected_keys": 32,
+      "arm": "valkey",
+      "cell": "mset2",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 16,
+      "fsync_calls": 0,
+      "rep": 2,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 16
+    },
+    {
+      "acks": 32,
+      "affected_keys": 32,
+      "arm": "candidate",
+      "cell": "set2_split",
+      "contract": "Sync-before-publish",
+      "effective": {},
+      "fdatasync_calls": 32,
+      "fsync_calls": 0,
+      "rep": 2,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 32
+    },
+    {
+      "acks": 32,
+      "affected_keys": 32,
+      "arm": "redis",
+      "cell": "set2_split",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 32,
+      "fsync_calls": 0,
+      "rep": 2,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 32
+    },
+    {
+      "acks": 32,
+      "affected_keys": 32,
+      "arm": "valkey",
+      "cell": "set2_split",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 32,
+      "fsync_calls": 0,
+      "rep": 2,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 32
+    },
+    {
+      "acks": 16,
+      "affected_keys": 32,
+      "arm": "candidate",
+      "cell": "del2",
+      "contract": "Sync-before-publish",
+      "effective": {},
+      "fdatasync_calls": 16,
+      "fsync_calls": 0,
+      "rep": 2,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 16
+    },
+    {
+      "acks": 16,
+      "affected_keys": 32,
+      "arm": "redis",
+      "cell": "del2",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 16,
+      "fsync_calls": 0,
+      "rep": 2,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 16
+    },
+    {
+      "acks": 16,
+      "affected_keys": 32,
+      "arm": "valkey",
+      "cell": "del2",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 16,
+      "fsync_calls": 0,
+      "rep": 2,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 16
+    },
+    {
+      "acks": 32,
+      "affected_keys": 32,
+      "arm": "candidate",
+      "cell": "del2_split",
+      "contract": "Sync-before-publish",
+      "effective": {},
+      "fdatasync_calls": 32,
+      "fsync_calls": 0,
+      "rep": 2,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 32
+    },
+    {
+      "acks": 32,
+      "affected_keys": 32,
+      "arm": "redis",
+      "cell": "del2_split",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 32,
+      "fsync_calls": 0,
+      "rep": 2,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 32
+    },
+    {
+      "acks": 32,
+      "affected_keys": 32,
+      "arm": "valkey",
+      "cell": "del2_split",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 32,
+      "fsync_calls": 0,
+      "rep": 2,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 32
+    },
+    {
+      "acks": 16,
+      "affected_keys": 32,
+      "arm": "candidate",
+      "cell": "mset2",
+      "contract": "Sync-before-publish",
+      "effective": {},
+      "fdatasync_calls": 16,
+      "fsync_calls": 0,
+      "rep": 3,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 16
+    },
+    {
+      "acks": 16,
+      "affected_keys": 32,
+      "arm": "redis",
+      "cell": "mset2",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 16,
+      "fsync_calls": 0,
+      "rep": 3,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 16
+    },
+    {
+      "acks": 16,
+      "affected_keys": 32,
+      "arm": "valkey",
+      "cell": "mset2",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 16,
+      "fsync_calls": 0,
+      "rep": 3,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 16
+    },
+    {
+      "acks": 32,
+      "affected_keys": 32,
+      "arm": "candidate",
+      "cell": "set2_split",
+      "contract": "Sync-before-publish",
+      "effective": {},
+      "fdatasync_calls": 32,
+      "fsync_calls": 0,
+      "rep": 3,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 32
+    },
+    {
+      "acks": 32,
+      "affected_keys": 32,
+      "arm": "redis",
+      "cell": "set2_split",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 32,
+      "fsync_calls": 0,
+      "rep": 3,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 32
+    },
+    {
+      "acks": 32,
+      "affected_keys": 32,
+      "arm": "valkey",
+      "cell": "set2_split",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 32,
+      "fsync_calls": 0,
+      "rep": 3,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 32
+    },
+    {
+      "acks": 16,
+      "affected_keys": 32,
+      "arm": "candidate",
+      "cell": "del2",
+      "contract": "Sync-before-publish",
+      "effective": {},
+      "fdatasync_calls": 16,
+      "fsync_calls": 0,
+      "rep": 3,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 16
+    },
+    {
+      "acks": 16,
+      "affected_keys": 32,
+      "arm": "redis",
+      "cell": "del2",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 16,
+      "fsync_calls": 0,
+      "rep": 3,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 16
+    },
+    {
+      "acks": 16,
+      "affected_keys": 32,
+      "arm": "valkey",
+      "cell": "del2",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 16,
+      "fsync_calls": 0,
+      "rep": 3,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 16
+    },
+    {
+      "acks": 32,
+      "affected_keys": 32,
+      "arm": "candidate",
+      "cell": "del2_split",
+      "contract": "Sync-before-publish",
+      "effective": {},
+      "fdatasync_calls": 32,
+      "fsync_calls": 0,
+      "rep": 3,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 32
+    },
+    {
+      "acks": 32,
+      "affected_keys": 32,
+      "arm": "redis",
+      "cell": "del2_split",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 32,
+      "fsync_calls": 0,
+      "rep": 3,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 32
+    },
+    {
+      "acks": 32,
+      "affected_keys": 32,
+      "arm": "valkey",
+      "cell": "del2_split",
+      "contract": "AOF appendfsync always",
+      "effective": {
+        "appendfsync": "always",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "io-threads": "1"
+      },
+      "fdatasync_calls": 32,
+      "fsync_calls": 0,
+      "rep": 3,
+      "sync_errors": 0,
+      "verified_after_reopen": 32,
+      "total_sync_calls": 32
+    }
+  ]
+}

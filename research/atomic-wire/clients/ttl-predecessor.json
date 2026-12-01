@@ -1,0 +1,37 @@
+[
+  {
+    "arm": "frozen",
+    "multi": false,
+    "reply_counts": [
+      0,
+      0
+    ],
+    "appended_delete_keys": [
+      [
+        "expired"
+      ],
+      [
+        "unknown"
+      ]
+    ],
+    "wal_before": {
+      "records": 1,
+      "bytes": 54,
+      "valid_bytes": 54,
+      "sha256": "a5da6ab4c381f2a27042dcd54976fb042355209a7492dbce4ef4b6e11f66f3c0",
+      "partial_bytes": 0
+    },
+    "wal_after": {
+      "records": 3,
+      "bytes": 114,
+      "valid_bytes": 114,
+      "sha256": "bb639b82e29ee85d207c4db149fa568665e338a0caa59c70493fbbebbd0bd039",
+      "partial_bytes": 0
+    },
+    "reopened": [
+      null,
+      null
+    ],
+    "expired_residency": "unobservable through wire"
+  }
+]

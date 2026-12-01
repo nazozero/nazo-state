@@ -1,0 +1,29 @@
+2026-12-01T18:19:52Z
+Linux 39e26b153aba 5.4.241-1-tlinux4-0025.17 #1 SMP Sat Oct 31 13:04:51 CST 2026 x86_64 GNU/Linux
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+Python 3.12.16
+pid 166003's current affinity list: 253-260
+overlay git-clone-yyds
+800000
+100000
+726dd6b3df635eb7407cbf7cc44fd8f9c6a06f63
+556fae46c7b09687ffa3b601453de0dc793d1991
+dbbb13de919b7115469c511c0234baf7f37e02255eda216980b2d9c4daf64abb  candidate.tar
+bbd165e9241a7a694cadd910647f2a4c63ad480d1fe193f875618093757e33c3  final-manifest.tar
+9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02  candidate-source/Cargo.lock
+9a756919d6d49221f8850dc9a1e15c121c57bdc58dbd2184229a0ef30976d686  candidate-source/target/release/nazo-state-server
+bba6919100078471b6caadd1af41bd5ee8c9279306bb600b41c0d1aec2711c4a  fault.so
+fa3428f448be00216b462f589476f70af626a623fdc0ee55c0021ef3de85978f  native-source/target/release/examples/native-expiry
+55ec12a41646498723dc72860f8a15eaf0de6da41b1e24c07a3a19ffb4514cc9  final-manifest-check/docs/convergence/source-manifest.json
+changed from 726dd6b3 to 556fae46: docs/convergence/source-manifest.json
+fa156a538362b93b1f9cb1499046d2119d325177 crates/nazo-state-server/src/engine.rs
+4823c81cb59d16f18f33bbd3864d655fdc0ee92d crates/nazo-state-server/src/engine_tests.rs
+ae44b0cb1fe8aebc4c2585997bcca37255dd014c crates/nazo-state-server/src/resp.rs
+ef74032e850ac3233718af5743a163484d12342a crates/nazo-state-server/tests/tcp.rs
