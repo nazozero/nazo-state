@@ -1,6 +1,6 @@
 # Nazo-State 对三个引擎的替代范围
 
-目标是在相同应用语义和部署形态下逐项超越官方实现。当前可直接接入 Rust 进程的范围是原生键值、命中回调、替换、TTL、声明键事务和可选强同步持久化。现有 Redis/Valkey 客户端依赖命令、响应、连接和故障边界。将某项业务迁到嵌入式库需要改动应用调用方；现有 RESP 客户端原样连接属于另一项交付。通用核心可以服务两种宿主，本轮只验证嵌入式应用路径。没有引入服务端或网络依赖。[Nazo 公开合同](https://github.com/nazozero/nazo-state/blob/af3f425c13d345e168eddb91dec60ee53baee237/README.md) · [四引擎部署验收](https://github.com/nazozero/nazo-state/issues/71)
+目标是在相同应用语义和部署形态下逐项超越官方实现。当前可直接接入 Rust 进程的范围是原生键值、命中回调、替换、TTL、声明键事务和可选强同步持久化。现有 Redis/Valkey 客户端依赖命令、响应、连接和故障边界。将某项业务迁到嵌入式库需要改动应用调用方；现有 RESP 客户端原样连接属于另一项交付。通用核心可以服务两种宿主，F 实测嵌入式路径；C 另在 #75 验证了固定命令夹具的同 TCP 服务路径。没有引入服务端或网络依赖。[Nazo 公开合同](https://github.com/nazozero/nazo-state/blob/af3f425c13d345e168eddb91dec60ee53baee237/README.md) · [四引擎部署验收](https://github.com/nazozero/nazo-state/issues/71)
 
 | 现有用户依赖的能力 | 在固定 Nazo 基线上可以承诺什么 | 替代验收的边界 |
 |---|---|---|
@@ -23,3 +23,11 @@
 ## 固定版本
 
 Nazo-State 为 af3f425c13d345e168eddb91dec60ee53baee237；Kevy Embedded 7.0.0 为 e756b61f68c90f889757914eed4ebe608e1ea0dd。Redis 8.12.0 为 215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2，Valkey 9.2.1 为 d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef。本次读取的两份 src/t_string.c SHA-256 依次为 fb94b8503fd95ae378108701d14a7099b14d5a70f62350f8402b52b8c33fe5e9、9c721d0a10204b175ab910c47c362d18d13424846ea12d9730be83e3eb66f48c。以上是源码审查，没有增加 Redis 或 Valkey 性能进程。[验收版本清单](https://github.com/nazozero/nazo-state/blob/af3f425c13d345e168eddb91dec60ee53baee237/acceptance/versions.json) · [C 的版本与环境](https://github.com/nazozero/nazo-state/issues/73#issuecomment-7304072358)
+
+## 独立服务端测量补充
+
+C 的 935e64f9 以同一 TCP/RESP2 客户端、四连接和单核服务预算分开比较：两台 64 B 普通 GET 的 Nazo/同桥接 Kevy 吞吐分别为 1.004×/0.996×，对官方 Redis 为 0.919×/0.813×，对官方 Valkey 为 0.974×/0.839×。第一台的 64 B 混合端到端 P99.9 相对官方 Redis/Valkey 为 1.735×/1.594×。相同基本命令可比较，固定键形和命令子集仍不涵盖两服务的完整能力。
+
+C 的同一夹具一次处理一个 GET，回复来自同样的存储调用。仅当接收缓冲已有完整的下一条命令时合并输出，部分下一帧仍及时回复。在 Pipeline4 中应用 write_all/命令从 1 降为 0.25，四轮配对的吞吐、CPU/命令、整批 P99.9 分别为 2.407×、0.435×、0.449×。单请求三项区间均跨 1。该机制可归入未来独立服务的有界输出与背压验证，嵌入式调用不需要发送层。write_all 调用数不等于系统调用或数据包数。开放容量、慢消费者和实际命令兼容性仍须另验。[C 的同部署结果](https://github.com/nazozero/nazo-state/blob/935e64f96a953401197db04cac0bb3d5e3f98419/research/75-direct-replacement/RESULTS.md)
+
+用 C 原始 flush.jsonl 的 32 行按工作、rep、采样开关配对再次计算，Pipeline4 合并/立即的三项未舍入比值中位为 2.406935、0.434845、0.449076；单 GET 为 1.017476、0.988069、0.995593。分母按同轮同工作量选取，客户端+服务端 CPU 与计时组的整批请求尾部分开处理。[原始 32 行](https://github.com/nazozero/nazo-state/blob/935e64f96a953401197db04cac0bb3d5e3f98419/research/75-direct-replacement/evidence/flush.jsonl)
