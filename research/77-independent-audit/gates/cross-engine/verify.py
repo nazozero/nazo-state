@@ -28,6 +28,8 @@ def expected_payload(index,seq):
 
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('archive',type=Path)
+p.add_argument('--run',type=int,required=True)
+p.add_argument('--artifact',type=int,required=True)
 args=p.parse_args()
 z=zipfile.ZipFile(args.archive)
 get=lambda k:json.loads(z.read(k))
@@ -79,10 +81,10 @@ for engine in ('nazo','kevy','redis','valkey'):
         if engine in ('redis','valkey'):
             assert cfg['appendfsync']=='always' and cfg['appendonly']=='yes' and cfg['auto-aof-rewrite-percentage']=='0'
         cells.append(dict(engine=engine,cut=cut,ack_count=n,keys=32,unacknowledged_keys=advanced))
-out=dict(frozen=b['git_head'],run=46689634924,artifact=15508759999,
+out=dict(frozen=b['git_head'],run=args.run,artifact=args.artifact,
          artifact_sha256=hashlib.sha256(args.archive.read_bytes()).hexdigest(),
          helper=b['binaries']['acceptance-crash']['sha256'],official_servers={k:{kk:v[kk] for kk in ('commit','source_tree','binary_sha256')} for k,v in refs['servers'].items()},
-         registry_archives=len(b['registry']), filesystem=z.read('identity.txt').decode().splitlines()[-1],
+         registry_archives=len(b['registry']), filesystem=z.read('identity.txt' if 'identity.txt' in z.namelist() else 'filesystem.txt').decode().splitlines()[-1],
          complete_ack_records=sum(c['ack_count'] for c in cells),per_key_recovery_records=sum(c['keys'] for c in cells),cases=cells,
-         fixed_rustsec=get('rustsec/rustsec-lock-review.json')['summary'])
+         fixed_rustsec=get('rustsec/rustsec-lock-review.json')['summary'] if 'rustsec/rustsec-lock-review.json' in z.namelist() else None)
 print(json.dumps(out,indent=2))

@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/d436b06ca721/audit/service/official_clients.py", line 50, in <module>
+    piped=subprocess.run(base+['--pipe','--pipe-timeout','3'],input=commands,capture_output=True,timeout=7,check=True)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/dev/shm/u51-fixed-references/official/redis-source/src/redis-cli', '-h', '127.0.0.1', '-p', '44353', '--raw', '--pipe', '--pipe-timeout', '3']' returned non-zero exit status 1.
