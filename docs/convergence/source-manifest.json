@@ -1,8 +1,8 @@
 {
   "files": {
     ".gitattributes": {
-      "bytes": 414,
-      "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
+      "bytes": 602,
+      "sha256": "3c703dab0325ed78f40c69bedf01ac0a9faf432a7e200c6974c13e085c6c1ba1"
     },
     ".github/workflows/ci.yml": {
       "bytes": 2127,
@@ -133,20 +133,20 @@
       "sha256": "ed1f3560f8ce4a5864df989d5c25578f1f2b8d0e11ce25f24e23d9fe7143124a"
     },
     "crates/nazo-state-server/src/engine_tests.rs": {
-      "bytes": 2400,
-      "sha256": "907fb0b5932203875184c15017acc888e5e38b2f971c9a8125ab4c8dc730f0ec"
+      "bytes": 2460,
+      "sha256": "777cc3978ba726440e300f363ee5e34c38d024be54a2e739a2c368dfd39ae7d6"
     },
     "crates/nazo-state-server/src/main.rs": {
-      "bytes": 7679,
-      "sha256": "74aa5594afb90c8fef2b582c046326da18fff2d5bf07153af6017aef929e3ec8"
+      "bytes": 9370,
+      "sha256": "f9b08457ef36726ebc329af09d289fc0876ab0eb9780ba0c0d7ace32372c6d17"
     },
     "crates/nazo-state-server/src/reactor.rs": {
       "bytes": 8608,
       "sha256": "6e47559cb6e449f7583877b6933b7bc4e07096d350fa6f6ed5a93a595fa7b870"
     },
     "crates/nazo-state-server/src/resp.rs": {
-      "bytes": 5191,
-      "sha256": "570787b5edf8fbb336d253e7ee6241a73f130a2fec8c16962da3da9660b3968e"
+      "bytes": 6030,
+      "sha256": "4f3e4fe17b626a236776ed6431dc90ceb7b272cbc4b59fc359149ea7a2fd747b"
     },
     "crates/nazo-state-server/tests/linux/admission.py": {
       "bytes": 4747,
@@ -157,8 +157,8 @@
       "sha256": "d2dccaeb96ce9b97d4f398e67a90002c770698434b7e1dddaee8b84b017f3377"
     },
     "crates/nazo-state-server/tests/tcp.rs": {
-      "bytes": 8665,
-      "sha256": "e0650c93e4ce94d015495784dede8ad752933ed1bdaad60269a20903b73bc87d"
+      "bytes": 9709,
+      "sha256": "82cf6db45c2de4db54fe72278429e9f349c942bbcd72dcbecc9948f5753dacb7"
     },
     "docs/convergence/ACCEPTANCE_REVIEW.md": {
       "bytes": 11487,
@@ -427,6 +427,198 @@
     "docs/semantics.md": {
       "bytes": 8149,
       "sha256": "9846bf136b793c0829cc95b3711aa3811566e2cc2cb3034675d20236268bba07"
+    },
+    "research/cli-pipe/README.md": {
+      "bytes": 4731,
+      "sha256": "8b755632c49391697f11eb880ee53dcb26d9872790f7ccc797b5b404efd32f16"
+    },
+    "research/cli-pipe/admission/README.md": {
+      "bytes": 2074,
+      "sha256": "f1e3924774764e513a25f260d679a49c97d91d6e5e75e4c524b73926534590df"
+    },
+    "research/cli-pipe/admission/admission.py": {
+      "bytes": 4458,
+      "sha256": "d861887a016a4fe8b69cfacfbf1679a29bf8fb100de7139a0d3870c3ec74136f"
+    },
+    "research/cli-pipe/admission/checks.json": {
+      "bytes": 5489,
+      "sha256": "fbe72d7eecf747f45a799d6f2232f33a0b94df105918375c6fb7ef6e3f4b5863"
+    },
+    "research/cli-pipe/admission/cost.json": {
+      "bytes": 6411,
+      "sha256": "8d30cdaa58ca091585b41cd6305fc6ad11271c3e8a99c991570ccd32fbff456a"
+    },
+    "research/cli-pipe/admission/elf.txt": {
+      "bytes": 624,
+      "sha256": "13bc8bc5437f8930ac43421e5a47239cb0a11f3771818c07e1f0726deaba864e"
+    },
+    "research/cli-pipe/admission/ordinary_cost.rs": {
+      "bytes": 2072,
+      "sha256": "e415f99c3fabf3be7447dedacc452445a31a707df5572d9a755f8d889ae90880"
+    },
+    "research/cli-pipe/clients/README.md": {
+      "bytes": 6388,
+      "sha256": "816f9e81b8840526daf818da66b89fd0376b8510baff7e779b5dbc35ca2beb04"
+    },
+    "research/cli-pipe/clients/SHA256SUMS": {
+      "bytes": 822,
+      "sha256": "b456e35265249634e3fde1b9d0350426f68fc67726ac0f922944da9d730490c9"
+    },
+    "research/cli-pipe/clients/eio.json": {
+      "bytes": 1386,
+      "sha256": "5b5acf634e2218ad6591f2836f094b6bead9fa1b6bb6b175363a8ce916fea135"
+    },
+    "research/cli-pipe/clients/environment.txt": {
+      "bytes": 2599,
+      "sha256": "332601002dfe9d1f3fca2abafdf15c0cd3fba8218a8c1aabec4c5348f851de45"
+    },
+    "research/cli-pipe/clients/framing.json": {
+      "bytes": 4474,
+      "sha256": "0a9c6210d10c2927c4dc99fd0bb74f77873f5f47807e73812ecdeb40ac78f5d2"
+    },
+    "research/cli-pipe/clients/official-pipe.json": {
+      "bytes": 12405,
+      "sha256": "4bb8d6c835c149840cfd3eb437ffe63a2b8607513f5e4a001e9f3c41cfa40926"
+    },
+    "research/cli-pipe/clients/official-pipe.py": {
+      "bytes": 7390,
+      "sha256": "ab43b85fefe094604cca8d8b43d22f7f7f4a3071a3de1276e01f9124c6089ea1"
+    },
+    "research/cli-pipe/clients/release-test-summary.txt": {
+      "bytes": 765,
+      "sha256": "02a16648f5dc087b93d9b806d01d8d91793c9ac6ab6a5b48519b625017acae4c"
+    },
+    "research/cli-pipe/clients/semantics.json": {
+      "bytes": 22161,
+      "sha256": "d432d1e7e1b4c94e9d53db3fe35a68471d0f9d131201c8f5a03237e2cee671e3"
+    },
+    "research/cli-pipe/clients/service-controls.py": {
+      "bytes": 9861,
+      "sha256": "b31e4c8d97c940ed095362859c3fe0f1fee786541133e8300a5fa9a0fc8e627d"
+    },
+    "research/cli-pipe/clients/source-commit.txt": {
+      "bytes": 41,
+      "sha256": "a7271ae1134ee79ef9c65c866cd2856ee67553b9d7c9222137bdc3b611049ed7"
+    },
+    "research/cli-pipe/identity.json": {
+      "bytes": 697,
+      "sha256": "d2388f06f370c9e83b3c77a217fec627fa3da6e882e2904abc8299f179a27783"
+    },
+    "research/cli-pipe/performance/README.md": {
+      "bytes": 3910,
+      "sha256": "e8a6f4a2c8ebed60166c08693058a20c4b63c4c47b528fa76de02dde0af30cd3"
+    },
+    "research/cli-pipe/performance/REPRODUCE.md": {
+      "bytes": 3986,
+      "sha256": "4ef9f88d66ea4c3f2f4c7c7949a61674f6110afdd21edac2f491e61a55d7ee57"
+    },
+    "research/cli-pipe/performance/SHA256SUMS": {
+      "bytes": 2114,
+      "sha256": "0544c86d0c1e2ff0e0753dbb2ed91b6aba10fee04c74a96e3772948cad484c59"
+    },
+    "research/cli-pipe/performance/audit.json": {
+      "bytes": 567,
+      "sha256": "21fe2da2929605cc23dd84a6133d92cbeafda840511836f5162e36d4949b86f8"
+    },
+    "research/cli-pipe/performance/calls.csv": {
+      "bytes": 6315,
+      "sha256": "40f29b1424c073505873c53bde25076f841371adbd5c7ab4eacdf609c65eb0ee"
+    },
+    "research/cli-pipe/performance/cost82.c": {
+      "bytes": 2500,
+      "sha256": "fa7a2a1e1fe6844673153c5084cca17d0e1c395027c429ae6aaccf72a7917198"
+    },
+    "research/cli-pipe/performance/diag-plan.json": {
+      "bytes": 985,
+      "sha256": "655061bceaa934057a164e4ea8e4307db9fa82cef1f4347ce09d5b0042df6b7a"
+    },
+    "research/cli-pipe/performance/diag-v1-checksums.txt": {
+      "bytes": 180,
+      "sha256": "55c41bae772be9655f1dfd3c12222ea648017d458df617c80dd207d88aac55c3"
+    },
+    "research/cli-pipe/performance/diagnostics.py": {
+      "bytes": 4883,
+      "sha256": "af7a17362d1bcff80b000146b6443cf7e103f6585958cee0ff584388bd51c80a"
+    },
+    "research/cli-pipe/performance/elf-size.txt": {
+      "bytes": 212,
+      "sha256": "f5bd7c9a79e6f326f759691d3ba317a1e76daa700cb66259371d2c0d55d6422d"
+    },
+    "research/cli-pipe/performance/initial-diag-plan.json": {
+      "bytes": 985,
+      "sha256": "4a05b0dfec1b5ae26336b35d391c49a8cb5803a71798f072469237beec879d99"
+    },
+    "research/cli-pipe/performance/initial-diag.log": {
+      "bytes": 521,
+      "sha256": "d8a0f018f6b61dfebe7a943898242d213b2bcc7845b669923b79457b921b93d9"
+    },
+    "research/cli-pipe/performance/initial-parser_probe.rs": {
+      "bytes": 6959,
+      "sha256": "9339245d7497bdfcdf282fc7b0ac0724d9b98ce838373089636656642bc6d471"
+    },
+    "research/cli-pipe/performance/memory_panel.py": {
+      "bytes": 11248,
+      "sha256": "7cd6abc745f4bfbd98fd6948ce7a187dd11c7bac6519090a4e244182f51b2886"
+    },
+    "research/cli-pipe/performance/network-medians.csv": {
+      "bytes": 3299,
+      "sha256": "c4690caa9a922395b115b2d5f81018c90458a2f1504cb299176b7d88d6836665"
+    },
+    "research/cli-pipe/performance/network-ratios.csv": {
+      "bytes": 20304,
+      "sha256": "8b44e9005df548bf58900c69da814a95101c3f3ba0affe944219227aac22bfc6"
+    },
+    "research/cli-pipe/performance/network.csv": {
+      "bytes": 58555,
+      "sha256": "1d1459a7a37d50b81069e994454495999a9d0e6cac7ec573f1a1c1a6bbea8b71"
+    },
+    "research/cli-pipe/performance/network.py": {
+      "bytes": 6725,
+      "sha256": "26eda04d3c7981ad0e8d7ded6d3d6f7677fcce8513ebb58a9e66c63868fcd8e6"
+    },
+    "research/cli-pipe/performance/parse-medians.csv": {
+      "bytes": 414,
+      "sha256": "9ec322360d20dbdcb5fb2354fb0fd8896268dde5753d43be1feeaeef1ede79ed"
+    },
+    "research/cli-pipe/performance/parse-ratios.csv": {
+      "bytes": 2058,
+      "sha256": "a284a8e56bdd4387eb2d212ab30c5d65139db482f2d9adaf1964768261eca342"
+    },
+    "research/cli-pipe/performance/parse.csv": {
+      "bytes": 6432,
+      "sha256": "d12a5a099d0b380b221b1a3e1eb83cfd804d7cab502f9d6aefcacbcc1e2f3e1d"
+    },
+    "research/cli-pipe/performance/parser_probe.rs": {
+      "bytes": 7213,
+      "sha256": "f8be4fb16c3f6785909bf0e9c7d8d70c64e9c5d49b6db3ed9bb904fc3d081564"
+    },
+    "research/cli-pipe/performance/patch_fixed.py": {
+      "bytes": 3562,
+      "sha256": "8159b6c770a2416c607227f680244648523361498fc7466eba3c729f6e41b504"
+    },
+    "research/cli-pipe/performance/patch_harness.py": {
+      "bytes": 7475,
+      "sha256": "8d48574433cef19c50417313310c59df0db3e189ffdf8459915bbbd487e09e25"
+    },
+    "research/cli-pipe/performance/plan.json.gz": {
+      "bytes": 4216,
+      "sha256": "9ebeb3de9ea7fbc88a2d51f105f4714eff7aa717aaae33257d1a608c254fcf27"
+    },
+    "research/cli-pipe/performance/startup-helper.txt": {
+      "bytes": 117,
+      "sha256": "3938d63f46691a9c30adeeea234bf7154829d273a54b85df7f834d43fa18da01"
+    },
+    "research/cli-pipe/performance/summarize.py": {
+      "bytes": 6768,
+      "sha256": "2adf8b100ee2bef3450cf4b1ac68f4862a904e3c9b540b252a8a9e1b2e3ed985"
+    },
+    "research/cli-pipe/slow-reader.json": {
+      "bytes": 1014,
+      "sha256": "9c6c2156158e0d6ed3590f9e7853b49a4614717feb0a082b29c72f5940d0de4b"
+    },
+    "research/cli-pipe/slow_reader.py": {
+      "bytes": 3128,
+      "sha256": "e599acd6acb1af3335ae75a32c1bb4dfe60f4cf7d50b4402690c75b893183b3b"
     },
     "rust-toolchain.toml": {
       "bytes": 87,

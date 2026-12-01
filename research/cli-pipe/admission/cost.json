@@ -1,0 +1,362 @@
+[
+  {
+    "round": 1,
+    "order": 1,
+    "arm": "old",
+    "operation": "get",
+    "n": 25000000,
+    "wall_ns": 296253419,
+    "cpu_ns": 296242603,
+    "checksum": 523776
+  },
+  {
+    "round": 1,
+    "order": 2,
+    "arm": "new",
+    "operation": "get",
+    "n": 25000000,
+    "wall_ns": 299404697,
+    "cpu_ns": 299394957,
+    "checksum": 523776
+  },
+  {
+    "round": 1,
+    "order": 1,
+    "arm": "old",
+    "operation": "update",
+    "n": 25000000,
+    "wall_ns": 279718330,
+    "cpu_ns": 279680981,
+    "checksum": 25523776
+  },
+  {
+    "round": 1,
+    "order": 2,
+    "arm": "new",
+    "operation": "update",
+    "n": 25000000,
+    "wall_ns": 282111701,
+    "cpu_ns": 282093143,
+    "checksum": 25523776
+  },
+  {
+    "round": 1,
+    "order": 1,
+    "arm": "old",
+    "operation": "tx2",
+    "n": 5000000,
+    "wall_ns": 262921975,
+    "cpu_ns": 262887346,
+    "checksum": 10523776
+  },
+  {
+    "round": 1,
+    "order": 2,
+    "arm": "new",
+    "operation": "tx2",
+    "n": 5000000,
+    "wall_ns": 260551212,
+    "cpu_ns": 260509328,
+    "checksum": 10523776
+  },
+  {
+    "round": 2,
+    "order": 1,
+    "arm": "new",
+    "operation": "get",
+    "n": 25000000,
+    "wall_ns": 295396591,
+    "cpu_ns": 295355393,
+    "checksum": 523776
+  },
+  {
+    "round": 2,
+    "order": 2,
+    "arm": "old",
+    "operation": "get",
+    "n": 25000000,
+    "wall_ns": 297590907,
+    "cpu_ns": 297562838,
+    "checksum": 523776
+  },
+  {
+    "round": 2,
+    "order": 1,
+    "arm": "new",
+    "operation": "update",
+    "n": 25000000,
+    "wall_ns": 272765673,
+    "cpu_ns": 272730512,
+    "checksum": 25523776
+  },
+  {
+    "round": 2,
+    "order": 2,
+    "arm": "old",
+    "operation": "update",
+    "n": 25000000,
+    "wall_ns": 287426942,
+    "cpu_ns": 287397421,
+    "checksum": 25523776
+  },
+  {
+    "round": 2,
+    "order": 1,
+    "arm": "new",
+    "operation": "tx2",
+    "n": 5000000,
+    "wall_ns": 262187216,
+    "cpu_ns": 262153093,
+    "checksum": 10523776
+  },
+  {
+    "round": 2,
+    "order": 2,
+    "arm": "old",
+    "operation": "tx2",
+    "n": 5000000,
+    "wall_ns": 266705838,
+    "cpu_ns": 266678209,
+    "checksum": 10523776
+  },
+  {
+    "round": 3,
+    "order": 1,
+    "arm": "old",
+    "operation": "get",
+    "n": 25000000,
+    "wall_ns": 290288715,
+    "cpu_ns": 290249823,
+    "checksum": 523776
+  },
+  {
+    "round": 3,
+    "order": 2,
+    "arm": "new",
+    "operation": "get",
+    "n": 25000000,
+    "wall_ns": 291262851,
+    "cpu_ns": 291222260,
+    "checksum": 523776
+  },
+  {
+    "round": 3,
+    "order": 1,
+    "arm": "old",
+    "operation": "update",
+    "n": 25000000,
+    "wall_ns": 269124633,
+    "cpu_ns": 269090240,
+    "checksum": 25523776
+  },
+  {
+    "round": 3,
+    "order": 2,
+    "arm": "new",
+    "operation": "update",
+    "n": 25000000,
+    "wall_ns": 268676627,
+    "cpu_ns": 268648792,
+    "checksum": 25523776
+  },
+  {
+    "round": 3,
+    "order": 1,
+    "arm": "old",
+    "operation": "tx2",
+    "n": 5000000,
+    "wall_ns": 264511528,
+    "cpu_ns": 264485870,
+    "checksum": 10523776
+  },
+  {
+    "round": 3,
+    "order": 2,
+    "arm": "new",
+    "operation": "tx2",
+    "n": 5000000,
+    "wall_ns": 262242374,
+    "cpu_ns": 262208042,
+    "checksum": 10523776
+  },
+  {
+    "round": 4,
+    "order": 1,
+    "arm": "new",
+    "operation": "get",
+    "n": 25000000,
+    "wall_ns": 295174073,
+    "cpu_ns": 295136641,
+    "checksum": 523776
+  },
+  {
+    "round": 4,
+    "order": 2,
+    "arm": "old",
+    "operation": "get",
+    "n": 25000000,
+    "wall_ns": 290548974,
+    "cpu_ns": 290500758,
+    "checksum": 523776
+  },
+  {
+    "round": 4,
+    "order": 1,
+    "arm": "new",
+    "operation": "update",
+    "n": 25000000,
+    "wall_ns": 286780788,
+    "cpu_ns": 286749320,
+    "checksum": 25523776
+  },
+  {
+    "round": 4,
+    "order": 2,
+    "arm": "old",
+    "operation": "update",
+    "n": 25000000,
+    "wall_ns": 274126709,
+    "cpu_ns": 274105811,
+    "checksum": 25523776
+  },
+  {
+    "round": 4,
+    "order": 1,
+    "arm": "new",
+    "operation": "tx2",
+    "n": 5000000,
+    "wall_ns": 263414213,
+    "cpu_ns": 263376104,
+    "checksum": 10523776
+  },
+  {
+    "round": 4,
+    "order": 2,
+    "arm": "old",
+    "operation": "tx2",
+    "n": 5000000,
+    "wall_ns": 262920235,
+    "cpu_ns": 262901426,
+    "checksum": 10523776
+  },
+  {
+    "round": 5,
+    "order": 1,
+    "arm": "old",
+    "operation": "get",
+    "n": 25000000,
+    "wall_ns": 291987196,
+    "cpu_ns": 291948993,
+    "checksum": 523776
+  },
+  {
+    "round": 5,
+    "order": 2,
+    "arm": "new",
+    "operation": "get",
+    "n": 25000000,
+    "wall_ns": 290942781,
+    "cpu_ns": 290913916,
+    "checksum": 523776
+  },
+  {
+    "round": 5,
+    "order": 1,
+    "arm": "old",
+    "operation": "update",
+    "n": 25000000,
+    "wall_ns": 271457019,
+    "cpu_ns": 271413153,
+    "checksum": 25523776
+  },
+  {
+    "round": 5,
+    "order": 2,
+    "arm": "new",
+    "operation": "update",
+    "n": 25000000,
+    "wall_ns": 270212944,
+    "cpu_ns": 270173882,
+    "checksum": 25523776
+  },
+  {
+    "round": 5,
+    "order": 1,
+    "arm": "old",
+    "operation": "tx2",
+    "n": 5000000,
+    "wall_ns": 260219767,
+    "cpu_ns": 260179687,
+    "checksum": 10523776
+  },
+  {
+    "round": 5,
+    "order": 2,
+    "arm": "new",
+    "operation": "tx2",
+    "n": 5000000,
+    "wall_ns": 265875219,
+    "cpu_ns": 265857129,
+    "checksum": 10523776
+  },
+  {
+    "round": 6,
+    "order": 1,
+    "arm": "new",
+    "operation": "get",
+    "n": 25000000,
+    "wall_ns": 296651931,
+    "cpu_ns": 296619606,
+    "checksum": 523776
+  },
+  {
+    "round": 6,
+    "order": 2,
+    "arm": "old",
+    "operation": "get",
+    "n": 25000000,
+    "wall_ns": 296490365,
+    "cpu_ns": 296452207,
+    "checksum": 523776
+  },
+  {
+    "round": 6,
+    "order": 1,
+    "arm": "new",
+    "operation": "update",
+    "n": 25000000,
+    "wall_ns": 268231033,
+    "cpu_ns": 268201588,
+    "checksum": 25523776
+  },
+  {
+    "round": 6,
+    "order": 2,
+    "arm": "old",
+    "operation": "update",
+    "n": 25000000,
+    "wall_ns": 282782249,
+    "cpu_ns": 282760920,
+    "checksum": 25523776
+  },
+  {
+    "round": 6,
+    "order": 1,
+    "arm": "new",
+    "operation": "tx2",
+    "n": 5000000,
+    "wall_ns": 262431350,
+    "cpu_ns": 262408250,
+    "checksum": 10523776
+  },
+  {
+    "round": 6,
+    "order": 2,
+    "arm": "old",
+    "operation": "tx2",
+    "n": 5000000,
+    "wall_ns": 261015780,
+    "cpu_ns": 260987777,
+    "checksum": 10523776
+  }
+]

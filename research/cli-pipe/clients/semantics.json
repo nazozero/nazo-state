@@ -1,0 +1,1166 @@
+[
+  {
+    "arm": "frozen",
+    "mode": "memory",
+    "elf_sha256": "4d7ccdc994dc9f651e8955d76fa62cd1082b8687295493f1fa2d06c66df128de",
+    "cases": [
+      {
+        "case": "set_repeat_px",
+        "argv": [
+          "SET",
+          "absent",
+          "new",
+          "PX",
+          "60000",
+          "PX",
+          "120000"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_repeat_px",
+        "argv": [
+          "GETEX",
+          "live",
+          "PX",
+          "60000",
+          "PX",
+          "120000"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_repeat_persist",
+        "argv": [
+          "GETEX",
+          "live",
+          "PERSIST",
+          "PERSIST"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_repeat_persist",
+        "argv": [
+          "GETEX",
+          "absent",
+          "PERSIST",
+          "PERSIST"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_bad_option",
+        "argv": [
+          "GETEX",
+          "absent",
+          "WRONG"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_bad_px",
+        "argv": [
+          "GETEX",
+          "absent",
+          "PX",
+          "no"
+        ],
+        "reply": [
+          "error",
+          "ERR value is not an integer or out of range"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_px_without_value",
+        "argv": [
+          "GETEX",
+          "absent",
+          "PX"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_present_bad_px",
+        "argv": [
+          "GETEX",
+          "live",
+          "PX",
+          "no"
+        ],
+        "reply": [
+          "error",
+          "ERR value is not an integer or out of range"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      }
+    ]
+  },
+  {
+    "arm": "candidate",
+    "mode": "memory",
+    "elf_sha256": "c4bb4870d39889bc1567a4f12f6ec8ceff085ac8ccc8fff912383cf441d0e1fb",
+    "cases": [
+      {
+        "case": "set_repeat_px",
+        "argv": [
+          "SET",
+          "absent",
+          "new",
+          "PX",
+          "60000",
+          "PX",
+          "120000"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_repeat_px",
+        "argv": [
+          "GETEX",
+          "live",
+          "PX",
+          "60000",
+          "PX",
+          "120000"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_repeat_persist",
+        "argv": [
+          "GETEX",
+          "live",
+          "PERSIST",
+          "PERSIST"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_repeat_persist",
+        "argv": [
+          "GETEX",
+          "absent",
+          "PERSIST",
+          "PERSIST"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_bad_option",
+        "argv": [
+          "GETEX",
+          "absent",
+          "WRONG"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_bad_px",
+        "argv": [
+          "GETEX",
+          "absent",
+          "PX",
+          "no"
+        ],
+        "reply": [
+          "error",
+          "ERR value is not an integer or out of range"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_px_without_value",
+        "argv": [
+          "GETEX",
+          "absent",
+          "PX"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_present_bad_px",
+        "argv": [
+          "GETEX",
+          "live",
+          "PX",
+          "no"
+        ],
+        "reply": [
+          "error",
+          "ERR value is not an integer or out of range"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      }
+    ]
+  },
+  {
+    "arm": "redis",
+    "mode": "memory",
+    "elf_sha256": "7107f9dce9c400311f4d008fcc2579477d5a4a5d777b7242430e5ef15a0cd0a0",
+    "cases": [
+      {
+        "case": "set_repeat_px",
+        "argv": [
+          "SET",
+          "absent",
+          "new",
+          "PX",
+          "60000",
+          "PX",
+          "120000"
+        ],
+        "reply": [
+          "ok",
+          "OK"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "bulk",
+          "6e6577"
+        ],
+        "missing_ttl": "expiry"
+      },
+      {
+        "case": "getex_repeat_px",
+        "argv": [
+          "GETEX",
+          "live",
+          "PX",
+          "60000",
+          "PX",
+          "120000"
+        ],
+        "reply": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_repeat_persist",
+        "argv": [
+          "GETEX",
+          "live",
+          "PERSIST",
+          "PERSIST"
+        ],
+        "reply": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "no expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_repeat_persist",
+        "argv": [
+          "GETEX",
+          "absent",
+          "PERSIST",
+          "PERSIST"
+        ],
+        "reply": [
+          "nil",
+          null
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_bad_option",
+        "argv": [
+          "GETEX",
+          "absent",
+          "WRONG"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_bad_px",
+        "argv": [
+          "GETEX",
+          "absent",
+          "PX",
+          "no"
+        ],
+        "reply": [
+          "nil",
+          null
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_px_without_value",
+        "argv": [
+          "GETEX",
+          "absent",
+          "PX"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_present_bad_px",
+        "argv": [
+          "GETEX",
+          "live",
+          "PX",
+          "no"
+        ],
+        "reply": [
+          "error",
+          "ERR value is not an integer or out of range"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      }
+    ]
+  },
+  {
+    "arm": "valkey",
+    "mode": "memory",
+    "elf_sha256": "fe92636e302da8fee3d1d21c1f6bc9bf7182c88ad073970ff7a3977a71cce067",
+    "cases": [
+      {
+        "case": "set_repeat_px",
+        "argv": [
+          "SET",
+          "absent",
+          "new",
+          "PX",
+          "60000",
+          "PX",
+          "120000"
+        ],
+        "reply": [
+          "ok",
+          "OK"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "bulk",
+          "6e6577"
+        ],
+        "missing_ttl": "expiry"
+      },
+      {
+        "case": "getex_repeat_px",
+        "argv": [
+          "GETEX",
+          "live",
+          "PX",
+          "60000",
+          "PX",
+          "120000"
+        ],
+        "reply": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_repeat_persist",
+        "argv": [
+          "GETEX",
+          "live",
+          "PERSIST",
+          "PERSIST"
+        ],
+        "reply": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "no expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_repeat_persist",
+        "argv": [
+          "GETEX",
+          "absent",
+          "PERSIST",
+          "PERSIST"
+        ],
+        "reply": [
+          "nil",
+          null
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_bad_option",
+        "argv": [
+          "GETEX",
+          "absent",
+          "WRONG"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_bad_px",
+        "argv": [
+          "GETEX",
+          "absent",
+          "PX",
+          "no"
+        ],
+        "reply": [
+          "error",
+          "ERR value is not an integer or out of range"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_px_without_value",
+        "argv": [
+          "GETEX",
+          "absent",
+          "PX"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_present_bad_px",
+        "argv": [
+          "GETEX",
+          "live",
+          "PX",
+          "no"
+        ],
+        "reply": [
+          "error",
+          "ERR value is not an integer or out of range"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      }
+    ]
+  },
+  {
+    "arm": "frozen",
+    "mode": "sync",
+    "elf_sha256": "4d7ccdc994dc9f651e8955d76fa62cd1082b8687295493f1fa2d06c66df128de",
+    "cases": [
+      {
+        "case": "set_repeat_px",
+        "argv": [
+          "SET",
+          "absent",
+          "new",
+          "PX",
+          "60000",
+          "PX",
+          "120000"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_repeat_px",
+        "argv": [
+          "GETEX",
+          "live",
+          "PX",
+          "60000",
+          "PX",
+          "120000"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_repeat_persist",
+        "argv": [
+          "GETEX",
+          "live",
+          "PERSIST",
+          "PERSIST"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_repeat_persist",
+        "argv": [
+          "GETEX",
+          "absent",
+          "PERSIST",
+          "PERSIST"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_bad_option",
+        "argv": [
+          "GETEX",
+          "absent",
+          "WRONG"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_bad_px",
+        "argv": [
+          "GETEX",
+          "absent",
+          "PX",
+          "no"
+        ],
+        "reply": [
+          "error",
+          "ERR value is not an integer or out of range"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_px_without_value",
+        "argv": [
+          "GETEX",
+          "absent",
+          "PX"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_present_bad_px",
+        "argv": [
+          "GETEX",
+          "live",
+          "PX",
+          "no"
+        ],
+        "reply": [
+          "error",
+          "ERR value is not an integer or out of range"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      }
+    ]
+  },
+  {
+    "arm": "candidate",
+    "mode": "sync",
+    "elf_sha256": "c4bb4870d39889bc1567a4f12f6ec8ceff085ac8ccc8fff912383cf441d0e1fb",
+    "cases": [
+      {
+        "case": "set_repeat_px",
+        "argv": [
+          "SET",
+          "absent",
+          "new",
+          "PX",
+          "60000",
+          "PX",
+          "120000"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_repeat_px",
+        "argv": [
+          "GETEX",
+          "live",
+          "PX",
+          "60000",
+          "PX",
+          "120000"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_repeat_persist",
+        "argv": [
+          "GETEX",
+          "live",
+          "PERSIST",
+          "PERSIST"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_repeat_persist",
+        "argv": [
+          "GETEX",
+          "absent",
+          "PERSIST",
+          "PERSIST"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_bad_option",
+        "argv": [
+          "GETEX",
+          "absent",
+          "WRONG"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_bad_px",
+        "argv": [
+          "GETEX",
+          "absent",
+          "PX",
+          "no"
+        ],
+        "reply": [
+          "error",
+          "ERR value is not an integer or out of range"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_missing_px_without_value",
+        "argv": [
+          "GETEX",
+          "absent",
+          "PX"
+        ],
+        "reply": [
+          "error",
+          "ERR syntax error"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      },
+      {
+        "case": "getex_present_bad_px",
+        "argv": [
+          "GETEX",
+          "live",
+          "PX",
+          "no"
+        ],
+        "reply": [
+          "error",
+          "ERR value is not an integer or out of range"
+        ],
+        "live": [
+          "bulk",
+          "6f6c64"
+        ],
+        "live_ttl": "expiry",
+        "missing": [
+          "nil",
+          null
+        ],
+        "missing_ttl": "missing"
+      }
+    ]
+  }
+]

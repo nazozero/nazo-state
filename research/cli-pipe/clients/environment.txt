@@ -1,0 +1,39 @@
+2026-12-01T17:36:18Z
+Linux 39e26b153aba 5.4.241-1-tlinux4-0025.17 #1 SMP Sat Oct 31 13:04:51 CST 2026 x86_64 GNU/Linux
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+Python 3.12.16
+pid 142381's current affinity list: 253-260
+800000
+100000
+overlay git-clone-yyds
+0d1eb1797eabfb53162427b5aeb8112b48b63e57
+0167e784a9f7f05874a87f07f7341904417eb46ba2da7067823a7536b7584734  frozen-source.tar
+9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02  source/Cargo.lock
+c4bb4870d39889bc1567a4f12f6ec8ceff085ac8ccc8fff912383cf441d0e1fb  source/target/release/nazo-state-server
+ce9613752e4dcde5eaca050302e612e53300a7e2
+9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02  /workspace/nazo-stage83-sync/repo/Cargo.lock
+4d7ccdc994dc9f651e8955d76fa62cd1082b8687295493f1fa2d06c66df128de  /workspace/nazo-stage83-sync/repo/target/release/nazo-state-server
+f5bba93e97f7c7bc29a98cc0b57f950f62912be58881868319a8f23dd66a2d0b  /workspace/nazo-stage83-sync/refs/reference-build.json
+215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2
+be27259ef075808cd67dc84f89ef1cc4f6f85019
+0e2ddc7da01340d414f430cd72784b37cb700eee4a82c96b73f49a3118c0dd21  /workspace/nazo-stage83-sync/refs/redis-source/src/redis-cli.c
+338a78801d2e1fc09124bf0536d28f23c26ba514e2454795668282c2aa17cab2  /workspace/nazo-stage83-sync/refs/redis-source/src/redis-cli
+7107f9dce9c400311f4d008fcc2579477d5a4a5d777b7242430e5ef15a0cd0a0  /workspace/nazo-stage83-sync/refs/redis-source/src/redis-server
+redis-cli 8.12.0 (git:215f2e33)
+Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=99247e93cf8f2ccd
+d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef
+8c2c66205ac30e6ae7beb012276d1a4c89b6a0fc
+6938d6caa8f36c52bd6fa3f352a23d68cfeed910bd13fda4be524538a61b4f18  /workspace/nazo-stage83-sync/refs/valkey-source/src/valkey-cli.c
+68db846d490473223d9900b0df114d4b659727be47a35c5621c504ae866afeca  /workspace/nazo-stage83-sync/refs/valkey-source/src/valkey-cli
+fe92636e302da8fee3d1d21c1f6bc9bf7182c88ad073970ff7a3977a71cce067  /workspace/nazo-stage83-sync/refs/valkey-source/src/valkey-server
+valkey-cli 9.2.1 (git:d1a55172)
+Valkey server v=9.2.1 sha=d1a55172:0 malloc=jemalloc-5.3.0 bits=64 build=8b3ebebaac87fb89
+160121a819e3d6845f72d29baa0802904236af633fefb73d68d205757a59cd05  /workspace/nazo-next-sync/barrier.so
+d81237eb082253bb1456571e7ba74dc41a82c2b7fa28e51df8b7060d43136f82  /workspace/nazo-next-sync/static/research/75-service/round80/barrier80.c

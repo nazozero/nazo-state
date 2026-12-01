@@ -1,0 +1,42 @@
+[
+  {
+    "mode": "memory",
+    "disconnect": false,
+    "server_kernel_tx_queue_bytes": 1032192,
+    "independent_ping": true,
+    "suffix_absent_before_drain": true,
+    "bulk_replies_checked": 32,
+    "suffix_committed": true,
+    "reopened": false
+  },
+  {
+    "mode": "memory",
+    "disconnect": true,
+    "server_kernel_tx_queue_bytes": 2031616,
+    "independent_ping": true,
+    "suffix_absent_before_drain": true,
+    "bulk_replies_checked": 0,
+    "suffix_committed": false,
+    "reopened": false
+  },
+  {
+    "mode": "sync",
+    "disconnect": false,
+    "server_kernel_tx_queue_bytes": 802816,
+    "independent_ping": true,
+    "suffix_absent_before_drain": true,
+    "bulk_replies_checked": 32,
+    "suffix_committed": true,
+    "reopened": true
+  },
+  {
+    "mode": "sync",
+    "disconnect": true,
+    "server_kernel_tx_queue_bytes": 2490368,
+    "independent_ping": true,
+    "suffix_absent_before_drain": true,
+    "bulk_replies_checked": 0,
+    "suffix_committed": false,
+    "reopened": true
+  }
+]

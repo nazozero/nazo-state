@@ -1,0 +1,31 @@
+{
+  "schema": "cli-crlf-parse-and-call-controls-v1",
+  "repetitions": 6,
+  "parse": {
+    "ops": 3200000,
+    "warm_frames": 32768,
+    "batch": 32,
+    "modes": [
+      "throughput",
+      "latency"
+    ],
+    "image": "c267df26cf192cc7b4ff8fba110b736a8c1ce6af5f4ffdc6943d34ed2a4b0c80"
+  },
+  "syscalls": {
+    "commands": 8192,
+    "depths": [
+      1,
+      32
+    ],
+    "interposer": "71da864c166fb2ee9c9af71e88582e3b31e51f59d73a05d07860b85aee51e0ec",
+    "server_elfs": {
+      "baseline": "3968b17fa49c2fce614dbf9abbb636081bfd68ba1a22eb4697a3194b78e4dd1c",
+      "candidate": "1296bab432bb9c0107cd2b176744738690cfa0ff7a428e4d396fc97ea4148cb2"
+    }
+  },
+  "sources": {
+    "/work/pipe80/diagnostics.py": "af7a17362d1bcff80b000146b6443cf7e103f6585958cee0ff584388bd51c80a",
+    "/work/pipe80/parser_probe.rs": "f8be4fb16c3f6785909bf0e9c7d8d70c64e9c5d49b6db3ed9bb904fc3d081564",
+    "/work/pipe80/cost82.c": "fa7a2a1e1fe6844673153c5084cca17d0e1c395027c429ae6aaccf72a7917198"
+  }
+}

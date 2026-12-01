@@ -1,0 +1,372 @@
+[
+  {
+    "client": "redis",
+    "client_version": "redis-cli 8.12.0 (git:215f2e33)",
+    "client_elf_sha256": "338a78801d2e1fc09124bf0536d28f23c26ba514e2454795668282c2aa17cab2",
+    "server": "frozen",
+    "server_elf_sha256": "4d7ccdc994dc9f651e8955d76fa62cd1082b8687295493f1fa2d06c66df128de",
+    "mode": "memory",
+    "three_commands": {
+      "exit": 1,
+      "errors": null,
+      "replies": null,
+      "success": false,
+      "stdout": "All data transferred. Waiting for the last reply...\n",
+      "stderr": "ERR Protocol error: expected multibulk command\n"
+    },
+    "empty": {
+      "exit": 1,
+      "errors": null,
+      "replies": null,
+      "success": false,
+      "stdout": "All data transferred. Waiting for the last reply...\n",
+      "stderr": "ERR Protocol error: expected multibulk command\n"
+    },
+    "binary_ttl": {
+      "exit": 1,
+      "errors": null,
+      "replies": null,
+      "success": false,
+      "stdout": "All data transferred. Waiting for the last reply...\n",
+      "stderr": "ERR Protocol error: expected multibulk command\n"
+    },
+    "counter": 12,
+    "payload_hex": "6100620d0aff",
+    "initial_pttl_ms": 119996,
+    "reopen_pttl_ms": null,
+    "ordinary_get_set_getdel_exists": true
+  },
+  {
+    "client": "redis",
+    "client_version": "redis-cli 8.12.0 (git:215f2e33)",
+    "client_elf_sha256": "338a78801d2e1fc09124bf0536d28f23c26ba514e2454795668282c2aa17cab2",
+    "server": "candidate",
+    "server_elf_sha256": "c4bb4870d39889bc1567a4f12f6ec8ceff085ac8ccc8fff912383cf441d0e1fb",
+    "mode": "memory",
+    "three_commands": {
+      "exit": 0,
+      "errors": 0,
+      "replies": 3,
+      "success": true,
+      "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 3\n",
+      "stderr": ""
+    },
+    "empty": {
+      "exit": 0,
+      "errors": 0,
+      "replies": 0,
+      "success": true,
+      "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 0\n",
+      "stderr": ""
+    },
+    "binary_ttl": {
+      "exit": 0,
+      "errors": 0,
+      "replies": 2,
+      "success": true,
+      "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 2\n",
+      "stderr": ""
+    },
+    "counter": 12,
+    "payload_hex": "6100620d0aff",
+    "initial_pttl_ms": 119995,
+    "reopen_pttl_ms": null,
+    "ordinary_get_set_getdel_exists": true
+  },
+  {
+    "client": "redis",
+    "client_version": "redis-cli 8.12.0 (git:215f2e33)",
+    "client_elf_sha256": "338a78801d2e1fc09124bf0536d28f23c26ba514e2454795668282c2aa17cab2",
+    "server": "frozen",
+    "server_elf_sha256": "4d7ccdc994dc9f651e8955d76fa62cd1082b8687295493f1fa2d06c66df128de",
+    "mode": "sync",
+    "three_commands": {
+      "exit": 1,
+      "errors": null,
+      "replies": null,
+      "success": false,
+      "stdout": "All data transferred. Waiting for the last reply...\n",
+      "stderr": "ERR Protocol error: expected multibulk command\n"
+    },
+    "empty": {
+      "exit": 1,
+      "errors": null,
+      "replies": null,
+      "success": false,
+      "stdout": "All data transferred. Waiting for the last reply...\n",
+      "stderr": "ERR Protocol error: expected multibulk command\n"
+    },
+    "binary_ttl": {
+      "exit": 1,
+      "errors": null,
+      "replies": null,
+      "success": false,
+      "stdout": "All data transferred. Waiting for the last reply...\n",
+      "stderr": "ERR Protocol error: expected multibulk command\n"
+    },
+    "counter": 12,
+    "payload_hex": "6100620d0aff",
+    "initial_pttl_ms": 119993,
+    "reopen_pttl_ms": 119948,
+    "ordinary_get_set_getdel_exists": true
+  },
+  {
+    "client": "redis",
+    "client_version": "redis-cli 8.12.0 (git:215f2e33)",
+    "client_elf_sha256": "338a78801d2e1fc09124bf0536d28f23c26ba514e2454795668282c2aa17cab2",
+    "server": "candidate",
+    "server_elf_sha256": "c4bb4870d39889bc1567a4f12f6ec8ceff085ac8ccc8fff912383cf441d0e1fb",
+    "mode": "sync",
+    "three_commands": {
+      "exit": 0,
+      "errors": 0,
+      "replies": 3,
+      "success": true,
+      "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 3\n",
+      "stderr": ""
+    },
+    "empty": {
+      "exit": 0,
+      "errors": 0,
+      "replies": 0,
+      "success": true,
+      "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 0\n",
+      "stderr": ""
+    },
+    "binary_ttl": {
+      "exit": 0,
+      "errors": 0,
+      "replies": 2,
+      "success": true,
+      "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 2\n",
+      "stderr": ""
+    },
+    "counter": 12,
+    "payload_hex": "6100620d0aff",
+    "initial_pttl_ms": 119994,
+    "reopen_pttl_ms": 119949,
+    "ordinary_get_set_getdel_exists": true
+  },
+  {
+    "client": "redis",
+    "client_version": "redis-cli 8.12.0 (git:215f2e33)",
+    "client_elf_sha256": "338a78801d2e1fc09124bf0536d28f23c26ba514e2454795668282c2aa17cab2",
+    "server": "redis",
+    "server_elf_sha256": "7107f9dce9c400311f4d008fcc2579477d5a4a5d777b7242430e5ef15a0cd0a0",
+    "mode": "memory",
+    "three_commands": {
+      "exit": 0,
+      "errors": 0,
+      "replies": 3,
+      "success": true,
+      "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 3\n",
+      "stderr": ""
+    },
+    "empty": {
+      "exit": 0,
+      "errors": 0,
+      "replies": 0,
+      "success": true,
+      "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 0\n",
+      "stderr": ""
+    },
+    "binary_ttl": {
+      "exit": 0,
+      "errors": 0,
+      "replies": 2,
+      "success": true,
+      "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 2\n",
+      "stderr": ""
+    },
+    "counter": 12,
+    "payload_hex": "6100620d0aff",
+    "initial_pttl_ms": 119995,
+    "reopen_pttl_ms": null,
+    "ordinary_get_set_getdel_exists": true
+  },
+  {
+    "client": "valkey",
+    "client_version": "valkey-cli 9.2.1 (git:d1a55172)",
+    "client_elf_sha256": "68db846d490473223d9900b0df114d4b659727be47a35c5621c504ae866afeca",
+    "server": "frozen",
+    "server_elf_sha256": "4d7ccdc994dc9f651e8955d76fa62cd1082b8687295493f1fa2d06c66df128de",
+    "mode": "memory",
+    "three_commands": {
+      "exit": 1,
+      "errors": null,
+      "replies": null,
+      "success": false,
+      "stdout": "All data transferred. Waiting for the last reply...\n",
+      "stderr": "ERR Protocol error: expected multibulk command\n"
+    },
+    "empty": {
+      "exit": 1,
+      "errors": null,
+      "replies": null,
+      "success": false,
+      "stdout": "All data transferred. Waiting for the last reply...\n",
+      "stderr": "ERR Protocol error: expected multibulk command\n"
+    },
+    "binary_ttl": {
+      "exit": 1,
+      "errors": null,
+      "replies": null,
+      "success": false,
+      "stdout": "All data transferred. Waiting for the last reply...\n",
+      "stderr": "ERR Protocol error: expected multibulk command\n"
+    },
+    "counter": 12,
+    "payload_hex": "6100620d0aff",
+    "initial_pttl_ms": 119995,
+    "reopen_pttl_ms": null,
+    "ordinary_get_set_getdel_exists": true
+  },
+  {
+    "client": "valkey",
+    "client_version": "valkey-cli 9.2.1 (git:d1a55172)",
+    "client_elf_sha256": "68db846d490473223d9900b0df114d4b659727be47a35c5621c504ae866afeca",
+    "server": "candidate",
+    "server_elf_sha256": "c4bb4870d39889bc1567a4f12f6ec8ceff085ac8ccc8fff912383cf441d0e1fb",
+    "mode": "memory",
+    "three_commands": {
+      "exit": 0,
+      "errors": 0,
+      "replies": 3,
+      "success": true,
+      "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 3\n",
+      "stderr": ""
+    },
+    "empty": {
+      "exit": 0,
+      "errors": 0,
+      "replies": 0,
+      "success": true,
+      "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 0\n",
+      "stderr": ""
+    },
+    "binary_ttl": {
+      "exit": 0,
+      "errors": 0,
+      "replies": 2,
+      "success": true,
+      "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 2\n",
+      "stderr": ""
+    },
+    "counter": 12,
+    "payload_hex": "6100620d0aff",
+    "initial_pttl_ms": 119996,
+    "reopen_pttl_ms": null,
+    "ordinary_get_set_getdel_exists": true
+  },
+  {
+    "client": "valkey",
+    "client_version": "valkey-cli 9.2.1 (git:d1a55172)",
+    "client_elf_sha256": "68db846d490473223d9900b0df114d4b659727be47a35c5621c504ae866afeca",
+    "server": "frozen",
+    "server_elf_sha256": "4d7ccdc994dc9f651e8955d76fa62cd1082b8687295493f1fa2d06c66df128de",
+    "mode": "sync",
+    "three_commands": {
+      "exit": 1,
+      "errors": null,
+      "replies": null,
+      "success": false,
+      "stdout": "All data transferred. Waiting for the last reply...\n",
+      "stderr": "ERR Protocol error: expected multibulk command\n"
+    },
+    "empty": {
+      "exit": 1,
+      "errors": null,
+      "replies": null,
+      "success": false,
+      "stdout": "All data transferred. Waiting for the last reply...\n",
+      "stderr": "ERR Protocol error: expected multibulk command\n"
+    },
+    "binary_ttl": {
+      "exit": 1,
+      "errors": null,
+      "replies": null,
+      "success": false,
+      "stdout": "All data transferred. Waiting for the last reply...\n",
+      "stderr": "ERR Protocol error: expected multibulk command\n"
+    },
+    "counter": 12,
+    "payload_hex": "6100620d0aff",
+    "initial_pttl_ms": 119994,
+    "reopen_pttl_ms": 119947,
+    "ordinary_get_set_getdel_exists": true
+  },
+  {
+    "client": "valkey",
+    "client_version": "valkey-cli 9.2.1 (git:d1a55172)",
+    "client_elf_sha256": "68db846d490473223d9900b0df114d4b659727be47a35c5621c504ae866afeca",
+    "server": "candidate",
+    "server_elf_sha256": "c4bb4870d39889bc1567a4f12f6ec8ceff085ac8ccc8fff912383cf441d0e1fb",
+    "mode": "sync",
+    "three_commands": {
+      "exit": 0,
+      "errors": 0,
+      "replies": 3,
+      "success": true,
+      "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 3\n",
+      "stderr": ""
+    },
+    "empty": {
+      "exit": 0,
+      "errors": 0,
+      "replies": 0,
+      "success": true,
+      "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 0\n",
+      "stderr": ""
+    },
+    "binary_ttl": {
+      "exit": 0,
+      "errors": 0,
+      "replies": 2,
+      "success": true,
+      "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 2\n",
+      "stderr": ""
+    },
+    "counter": 12,
+    "payload_hex": "6100620d0aff",
+    "initial_pttl_ms": 119994,
+    "reopen_pttl_ms": 119951,
+    "ordinary_get_set_getdel_exists": true
+  },
+  {
+    "client": "valkey",
+    "client_version": "valkey-cli 9.2.1 (git:d1a55172)",
+    "client_elf_sha256": "68db846d490473223d9900b0df114d4b659727be47a35c5621c504ae866afeca",
+    "server": "valkey",
+    "server_elf_sha256": "fe92636e302da8fee3d1d21c1f6bc9bf7182c88ad073970ff7a3977a71cce067",
+    "mode": "memory",
+    "three_commands": {
+      "exit": 0,
+      "errors": 0,
+      "replies": 3,
+      "success": true,
+      "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 3\n",
+      "stderr": ""
+    },
+    "empty": {
+      "exit": 0,
+      "errors": 0,
+      "replies": 0,
+      "success": true,
+      "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 0\n",
+      "stderr": ""
+    },
+    "binary_ttl": {
+      "exit": 0,
+      "errors": 0,
+      "replies": 2,
+      "success": true,
+      "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 2\n",
+      "stderr": ""
+    },
+    "counter": 12,
+    "payload_hex": "6100620d0aff",
+    "initial_pttl_ms": 119997,
+    "reopen_pttl_ms": null,
+    "ordinary_get_set_getdel_exists": true
+  }
+]

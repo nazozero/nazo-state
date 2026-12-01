@@ -1,0 +1,20 @@
+{
+  "base": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+  "admission": "4ed294efbf535da721e2e5f7d038c04b1f92aa15",
+  "service": "0d1eb1797eabfb53162427b5aeb8112b48b63e57",
+  "service_extra_unit_test": "8622c556e8aab5a47d66270866b0119ac9ea99e4",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "kernel": "6.6.114.1-microsoft-standard-WSL2",
+  "tests": {
+    "isolated-core": {
+      "passed": 105,
+      "ignored": 5,
+      "failed": 0
+    },
+    "pipe": {
+      "passed": 9,
+      "ignored": 0,
+      "failed": 0
+    }
+  }
+}

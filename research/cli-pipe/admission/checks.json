@@ -1,0 +1,32 @@
+{
+  "old": {
+    "update": "mode=update checkpoint_error=Is a directory (os error 21) caller_error=journal commit failed; close and reopen the store callbacks_after_poison=1\nreopened=(Some(7), None); WAL unchanged",
+    "transaction": "mode=transaction checkpoint_error=Is a directory (os error 21) caller_error=journal commit failed; close and reopen the store callbacks_after_poison=1\nreopened=(Some(7), None); WAL unchanged",
+    "read": "mode=read checkpoint_error=Is a directory (os error 21) caller_error=persistence I/O failed; close and reopen the store callbacks_after_poison=0\nreopened=(Some(7), None); WAL unchanged",
+    "read_many": "mode=read_many checkpoint_error=Is a directory (os error 21) caller_error=persistence I/O failed; close and reopen the store callbacks_after_poison=0\nreopened=(Some(7), None); WAL unchanged",
+    "history": "case\topen_and_first_reads\tnative_trace_through_close\tinput_bytes\tpost_open_bytes\nold_error\tserde\ttry7\t58\t58\nwinner_only_control\tok(0=9.1)\ttry9 new9.1 drop9.1\t33\t33\ngenuine_equal_frames\tok(0=7.2)\ttry7 new7.1 try7 new7.2 drop7.1 drop7.2\t58\t58\nidentical_winner_control\tok(0=7.1)\ttry7 new7.1 drop7.1\t33\t33\nprior_error_before_later_crc\tserde\ttry7\t58\t58\naccept_prior_then_later_crc\tcrc\ttry7 new7.1 drop7.1\t58\t58\ncurrent_crc_before_decode\tcrc\t\t58\t58\noverwritten_tx_member_error\tserde\ttry3 new3.1 try4 new4.1 try5 drop4.1 drop3.1\t87\t87\noverwritten_tx_member_panic\tpanic5\ttry3 new3.1 try4 new4.1 try5 drop4.1 drop3.1\t87\t87\ntorn_tx_no_partial_member\tok(0=3.1)\ttry3 new3.1 drop3.1\t61\t33\nexpired_put_error\tserde\ttry8\t43\t43\nexpired_put_construct_drop\tok()\ttry8 new8.1 drop8.1\t43\t43\n\nthread 'main' (36740) panicked at examples/history.rs:59:61:\nuser panic at 5\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "resource_order": "4/4 coherent checkpoint cuts opened: A absent, B present, resource released\n2/2 mixed opens rejected: each Put appears once, partial vector released its resource, WAL preserved",
+    "key_identity": "\"all-puts\": live_keys=1 value=2 checkpoint_key=65\n\"winner-only\": live_keys=1 value=2 checkpoint_key=97\ntwo legal same-schema reopens, identical 60 bytes, live_keys=2,1",
+    "initial_old": "DECODE acquired\nOPEN ok live",
+    "initial_new": "DECODE acquired\nOPEN ok live",
+    "renew_old": "DECODE acquired\nDECODE error=WouldBlock operation would block\nOPEN InvalidData: Serde Deserialization Error",
+    "renew_new": "DECODE acquired\nDECODE error=WouldBlock operation would block\nOPEN InvalidData: Serde Deserialization Error",
+    "checkpoint-after_old": "DECODE acquired\nOPEN ok live",
+    "checkpoint-after_new": "DECODE acquired\nOPEN ok live"
+  },
+  "new": {
+    "update": "mode=update checkpoint_error=Is a directory (os error 21) caller_error=persistence I/O failed; close and reopen the store callbacks_after_poison=0\nreopened=(Some(7), None); WAL unchanged",
+    "transaction": "mode=transaction checkpoint_error=Is a directory (os error 21) caller_error=persistence I/O failed; close and reopen the store callbacks_after_poison=0\nreopened=(Some(7), None); WAL unchanged",
+    "read": "mode=read checkpoint_error=Is a directory (os error 21) caller_error=persistence I/O failed; close and reopen the store callbacks_after_poison=0\nreopened=(Some(7), None); WAL unchanged",
+    "read_many": "mode=read_many checkpoint_error=Is a directory (os error 21) caller_error=persistence I/O failed; close and reopen the store callbacks_after_poison=0\nreopened=(Some(7), None); WAL unchanged",
+    "history": "case\topen_and_first_reads\tnative_trace_through_close\tinput_bytes\tpost_open_bytes\nold_error\tserde\ttry7\t58\t58\nwinner_only_control\tok(0=9.1)\ttry9 new9.1 drop9.1\t33\t33\ngenuine_equal_frames\tok(0=7.2)\ttry7 new7.1 try7 new7.2 drop7.1 drop7.2\t58\t58\nidentical_winner_control\tok(0=7.1)\ttry7 new7.1 drop7.1\t33\t33\nprior_error_before_later_crc\tserde\ttry7\t58\t58\naccept_prior_then_later_crc\tcrc\ttry7 new7.1 drop7.1\t58\t58\ncurrent_crc_before_decode\tcrc\t\t58\t58\noverwritten_tx_member_error\tserde\ttry3 new3.1 try4 new4.1 try5 drop4.1 drop3.1\t87\t87\noverwritten_tx_member_panic\tpanic5\ttry3 new3.1 try4 new4.1 try5 drop4.1 drop3.1\t87\t87\ntorn_tx_no_partial_member\tok(0=3.1)\ttry3 new3.1 drop3.1\t61\t33\nexpired_put_error\tserde\ttry8\t42\t42\nexpired_put_construct_drop\tok()\ttry8 new8.1 drop8.1\t42\t42\n\nthread 'main' (36766) panicked at examples/history.rs:59:61:\nuser panic at 5\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "resource_order": "4/4 coherent checkpoint cuts opened: A absent, B present, resource released\n2/2 mixed opens rejected: each Put appears once, partial vector released its resource, WAL preserved",
+    "key_identity": "\"all-puts\": live_keys=1 value=2 checkpoint_key=65\n\"winner-only\": live_keys=1 value=2 checkpoint_key=97\ntwo legal same-schema reopens, identical 60 bytes, live_keys=2,1",
+    "initial_old": "DECODE acquired\nOPEN ok live",
+    "initial_new": "DECODE acquired\nOPEN ok live",
+    "renew_old": "DECODE acquired\nDECODE error=WouldBlock operation would block\nOPEN InvalidData: Serde Deserialization Error",
+    "renew_new": "DECODE acquired\nDECODE error=WouldBlock operation would block\nOPEN InvalidData: Serde Deserialization Error",
+    "checkpoint-after_old": "DECODE acquired\nOPEN ok live",
+    "checkpoint-after_new": "DECODE acquired\nOPEN ok live"
+  }
+}

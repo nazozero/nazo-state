@@ -1,0 +1,212 @@
+[
+  {
+    "mode": "memory",
+    "elf_sha256": "c4bb4870d39889bc1567a4f12f6ec8ceff085ac8ccc8fff912383cf441d0e1fb",
+    "split": [
+      {
+        "cut": "in_crlf",
+        "byte_offset": 1,
+        "one_reply": true
+      },
+      {
+        "cut": "after_crlf",
+        "byte_offset": 2,
+        "one_reply": true
+      },
+      {
+        "cut": "array_marker",
+        "byte_offset": 3,
+        "one_reply": true
+      },
+      {
+        "cut": "in_array_header_crlf",
+        "byte_offset": 5,
+        "one_reply": true
+      },
+      {
+        "cut": "bulk_marker",
+        "byte_offset": 7,
+        "one_reply": true
+      },
+      {
+        "cut": "in_bulk_header_crlf",
+        "byte_offset": 9,
+        "one_reply": true
+      },
+      {
+        "cut": "in_body_crlf",
+        "byte_offset": 22,
+        "one_reply": true
+      },
+      {
+        "cut": "in_final_terminator",
+        "byte_offset": 28,
+        "one_reply": true
+      }
+    ],
+    "rejected": [
+      {
+        "wire_hex": "0d58",
+        "reply": [
+          "error",
+          "ERR Protocol error: expected multibulk command"
+        ],
+        "eof": true
+      },
+      {
+        "wire_hex": "0a",
+        "reply": [
+          "error",
+          "ERR Protocol error: expected multibulk command"
+        ],
+        "eof": true
+      },
+      {
+        "wire_hex": "2a310d0a0d0a",
+        "reply": [
+          "error",
+          "ERR Protocol error: expected multibulk command"
+        ],
+        "eof": true
+      },
+      {
+        "wire_hex": "2a310d0a24310d0a582121",
+        "reply": [
+          "error",
+          "ERR Protocol error: bad bulk terminator"
+        ],
+        "eof": true
+      }
+    ],
+    "budget": [
+      {
+        "blank_lines": 4097,
+        "answered_peers": 2,
+        "client_wall_ms": 10.113
+      },
+      {
+        "blank_lines": 32769,
+        "answered_peers": 2,
+        "client_wall_ms": 10.358
+      }
+    ],
+    "halfclose": [
+      {
+        "tail": "complete",
+        "expected_prefix_and_fin": true
+      },
+      {
+        "tail": "partial_cr",
+        "expected_prefix_and_fin": true
+      }
+    ],
+    "slow_partial_cr_eof_ms": 10048.414,
+    "healthy_peer_live_during_and_after": true,
+    "sync_reopen": false
+  },
+  {
+    "mode": "sync",
+    "elf_sha256": "c4bb4870d39889bc1567a4f12f6ec8ceff085ac8ccc8fff912383cf441d0e1fb",
+    "split": [
+      {
+        "cut": "in_crlf",
+        "byte_offset": 1,
+        "one_reply": true
+      },
+      {
+        "cut": "after_crlf",
+        "byte_offset": 2,
+        "one_reply": true
+      },
+      {
+        "cut": "array_marker",
+        "byte_offset": 3,
+        "one_reply": true
+      },
+      {
+        "cut": "in_array_header_crlf",
+        "byte_offset": 5,
+        "one_reply": true
+      },
+      {
+        "cut": "bulk_marker",
+        "byte_offset": 7,
+        "one_reply": true
+      },
+      {
+        "cut": "in_bulk_header_crlf",
+        "byte_offset": 9,
+        "one_reply": true
+      },
+      {
+        "cut": "in_body_crlf",
+        "byte_offset": 22,
+        "one_reply": true
+      },
+      {
+        "cut": "in_final_terminator",
+        "byte_offset": 28,
+        "one_reply": true
+      }
+    ],
+    "rejected": [
+      {
+        "wire_hex": "0d58",
+        "reply": [
+          "error",
+          "ERR Protocol error: expected multibulk command"
+        ],
+        "eof": true
+      },
+      {
+        "wire_hex": "0a",
+        "reply": [
+          "error",
+          "ERR Protocol error: expected multibulk command"
+        ],
+        "eof": true
+      },
+      {
+        "wire_hex": "2a310d0a0d0a",
+        "reply": [
+          "error",
+          "ERR Protocol error: expected multibulk command"
+        ],
+        "eof": true
+      },
+      {
+        "wire_hex": "2a310d0a24310d0a582121",
+        "reply": [
+          "error",
+          "ERR Protocol error: bad bulk terminator"
+        ],
+        "eof": true
+      }
+    ],
+    "budget": [
+      {
+        "blank_lines": 4097,
+        "answered_peers": 2,
+        "client_wall_ms": 10.113
+      },
+      {
+        "blank_lines": 32769,
+        "answered_peers": 2,
+        "client_wall_ms": 10.467
+      }
+    ],
+    "halfclose": [
+      {
+        "tail": "complete",
+        "expected_prefix_and_fin": true
+      },
+      {
+        "tail": "partial_cr",
+        "expected_prefix_and_fin": true
+      }
+    ],
+    "slow_partial_cr_eof_ms": 10049.258,
+    "healthy_peer_live_during_and_after": true,
+    "sync_reopen": true
+  }
+]

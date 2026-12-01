@@ -1,0 +1,13 @@
+{
+  "network_rows": 96,
+  "parser_rows": 24,
+  "call_count_rows": 24,
+  "network_plan_sha256": "0685a7413d7ff894dd942dd474f1d996fe43eb88602c2124ca3a833750350c96",
+  "diag_plan_sha256": "655061bceaa934057a164e4ea8e4307db9fa82cef1f4347ce09d5b0042df6b7a",
+  "closed_raw_receipts_verified": true,
+  "server_elfs": {
+    "baseline": "3968b17fa49c2fce614dbf9abbb636081bfd68ba1a22eb4697a3194b78e4dd1c",
+    "candidate": "1296bab432bb9c0107cd2b176744738690cfa0ff7a428e4d396fc97ea4148cb2"
+  },
+  "harness": "f53f98e2bd4b3bce6469ebddd12805fb7ba135047990cefaa156759a08480a79"
+}
