@@ -1,0 +1,35 @@
+{
+  "kernel": "Linux 6.18.64 x86_64",
+  "python": "3.12.14",
+  "machine": "x86_64",
+  "guest_cpuinfo": {
+    "vendor_id": "AuthenticAMD",
+    "cpu family": "25",
+    "model": "17",
+    "model name": "AMD EPYC 9V74 80-Core Processor",
+    "stepping": "1",
+    "microcode": "0x1000065",
+    "cache size": "1024 KB"
+  },
+  "guest_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "storage_for_sync": "/dev/vdb ext4 rw,nosuid,nodev,relatime",
+  "page_bytes": 4096,
+  "proc_stat_clock_ticks_per_second": 100,
+  "cgroup": "0::/",
+  "visible_cpu_max": null,
+  "visible_cpuset_effective": null,
+  "visible_memory_max": null,
+  "physical_exclusivity": "unknown",
+  "hidden_quota_ancestors": "unknown",
+  "pmu": "unmeasured"
+}

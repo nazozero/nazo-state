@@ -1,0 +1,52 @@
+{
+  "driver_sha256": "e415f99c3fabf3be7447dedacc452445a31a707df5572d9a755f8d889ae90880",
+  "driver_source": "bbdb8121e89a28ead95422bfda134c0030f6f1a7:research/cli-pipe/admission/ordinary_cost.rs",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+  "host_kernel": "6.18.64",
+  "arch": "x86_64",
+  "arms": {
+    "baseline": {
+      "source": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+      "tree": "fe2861e3d4b7f3bc3c40deecf1aa9a2a5d17338b",
+      "lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+      "elf_sha256": "4fb8ec9091caa69c9c866d0aa829734a0c66b23a0b9653d4809f258339f083a2",
+      "elf_bytes": 2564264,
+      "rustflags": null,
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "build",
+        "--offline",
+        "--release",
+        "--locked",
+        "--features",
+        "persistence",
+        "--example",
+        "ordinary_cost",
+        "-j2"
+      ]
+    },
+    "candidate": {
+      "source": "89df60b57653f0ac139e5770e752e524cf85a49d",
+      "tree": "b878a1a309fb492fa0ac369b4ddd365b45660c65",
+      "lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+      "elf_sha256": "6d91075250c27f903768a863f6a183d7602927fbbab568076610fbbb27f70790",
+      "elf_bytes": 2574224,
+      "rustflags": null,
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "build",
+        "--offline",
+        "--release",
+        "--locked",
+        "--features",
+        "persistence",
+        "--example",
+        "ordinary_cost",
+        "-j2"
+      ]
+    }
+  }
+}
