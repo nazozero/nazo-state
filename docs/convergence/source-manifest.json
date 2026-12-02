@@ -461,20 +461,20 @@
       "sha256": "e51bef4a07800e773f9bbbb3a1a3c3053d364d7fca05d41972f72a7415da8c29"
     },
     "research/native-cost/.gitattributes": {
-      "bytes": 9,
-      "sha256": "8b9c3028d6467ff3be7c793141927841d70f47f52d0590677438f488ca154992"
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
     },
     "research/native-cost/REPORT.md": {
-      "bytes": 13244,
-      "sha256": "9a796b477d8e43e1db5147a0d80cbba6abe82ce36b89a86692fad130dabdd2f9"
+      "bytes": 13243,
+      "sha256": "a0f1f63d6e9655fb0c57b5730fd440077f020784ee81879988786826f32640e3"
     },
     "research/native-cost/REPRODUCE.md": {
-      "bytes": 2913,
-      "sha256": "70a0df0770eaf776c6d8f7e591ce7e4f902ff75196def865b45bf9bcde77d160"
+      "bytes": 2912,
+      "sha256": "2408edbd7c604f5c6f73e9a4239c63ebb4a10865fe4bdb0aed293c4014251a7f"
     },
     "research/native-cost/analyze.py": {
-      "bytes": 1860,
-      "sha256": "214306d4304764b8d015a3b665cde4280ed4ee336eb84176892f054e547420d9"
+      "bytes": 1859,
+      "sha256": "1b250bee823687c7aa8647023f4bdaefb182ae9255ae081905fc3e0e02ee4d5a"
     },
     "research/native-cost/guard.csv": {
       "bytes": 294,
@@ -489,8 +489,8 @@
       "sha256": "0f46d8f3dbe8a4b71a4947b29049eea243d75a063400c237cb1085f6e7c1b4ac"
     },
     "research/native-cost/pinned.py": {
-      "bytes": 789,
-      "sha256": "2e0a0a3cee2c3bf6f36cff17b5e319f944c89e8a66d9a3082f5a8f7d7841cc6f"
+      "bytes": 788,
+      "sha256": "004042e29ef53457c76885f251925f65ef584421f678cdc36b6f23c00b97b951"
     },
     "research/native-cost/probe.rs": {
       "bytes": 7677,
