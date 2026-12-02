@@ -1,0 +1,7 @@
+Rust 1.100.0, Edition 2024, production API baseline 726dd6b3
+three arms: real public Store, exact absolute deadline mirror, relative deadline mirror
+four workloads: 64K/256/64B all-no-TTL reads, all-TTL reads, first expiry, renewal (four workers)
+each reader 2,097,152 ops, setters 65,536 ops total each phase, no per-operation timing
+all live TTLs use seeded, varied, exact nanosecond deadlines; four workers pinned to 0,1,2,3
+six processes per workload per arm, all six arm permutations, rotate cell order
+independent single-caller allocations and exact far control with ±2^55 seconds
