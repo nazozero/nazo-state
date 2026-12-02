@@ -1,0 +1,1797 @@
+{
+  "schema": "u51-fixed-evidence-index-v1",
+  "source_candidate": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+  "source_commits": {
+    "u": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+    "v": "a0800737975af809189f9620e4658f8a5fffaacc",
+    "c": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac"
+  },
+  "panels": {
+    "U_NATIVE": {
+      "fixed_files": [
+        "u:research/51-frozen/receipts/native/F-HANDOFF.md",
+        "u:research/51-frozen/receipts/native/README.md",
+        "u:research/51-frozen/receipts/native/RESULTS.md",
+        "u:research/51-frozen/receipts/native/SHA256SUMS",
+        "u:research/51-frozen/receipts/native/audit.json",
+        "u:research/51-frozen/receipts/native/elf.json",
+        "u:research/51-frozen/receipts/native/environment.json.gz",
+        "u:research/51-frozen/receipts/native/extra-elf.json",
+        "u:research/51-frozen/receipts/native/extra-pairs.csv",
+        "u:research/51-frozen/receipts/native/extra-plan.json",
+        "u:research/51-frozen/receipts/native/extra-processes.csv",
+        "u:research/51-frozen/receipts/native/extra-raw-r1.tar.xz",
+        "u:research/51-frozen/receipts/native/extra-raw-r2.tar.xz",
+        "u:research/51-frozen/receipts/native/extra-raw-r3.tar.xz",
+        "u:research/51-frozen/receipts/native/extra-raw-r4.tar.xz",
+        "u:research/51-frozen/receipts/native/extra-raw-r5.tar.xz",
+        "u:research/51-frozen/receipts/native/identity.json",
+        "u:research/51-frozen/receipts/native/native-pairs.csv",
+        "u:research/51-frozen/receipts/native/native-processes.csv",
+        "u:research/51-frozen/receipts/native/plan.json",
+        "u:research/51-frozen/receipts/native/raw-r1.tar.xz",
+        "u:research/51-frozen/receipts/native/raw-r2.tar.xz",
+        "u:research/51-frozen/receipts/native/raw-r3.tar.xz",
+        "u:research/51-frozen/receipts/native/raw-r4.tar.xz",
+        "u:research/51-frozen/receipts/native/raw-r5.tar.xz",
+        "u:research/51-frozen/receipts/native/reproduction-and-build-receipts.tar.xz",
+        "v:research/77-independent-audit/performance/native/CELL-RESULTS.md",
+        "v:research/77-independent-audit/performance/native/REPORT.md",
+        "v:research/77-independent-audit/performance/native/archive-check.json",
+        "v:research/77-independent-audit/performance/native/archive-members.json",
+        "v:research/77-independent-audit/performance/native/independent-native.tar.gz",
+        "v:research/77-independent-audit/performance/native/summary.json",
+        "v:research/77-independent-audit/performance/native/verify.py",
+        "v:research/77-independent-audit/performance/native/verify_archive.py"
+      ],
+      "archive_members_by_filename": {
+        "independent-native.tar.gz": [
+          "pairs.csv",
+          "processes.csv",
+          "summary.json"
+        ]
+      },
+      "repetition_and_eligibility": "360 ordinary and 180 extra processes. U native-pairs.csv and extra-pairs.csv retain r1..r5. V pairs.csv separates adverse rounds from threshold breaches. Missing role pairs remain absent."
+    },
+    "W1": {
+      "fixed_files": [
+        "u:research/51-frozen/receipts/w1/SHA256SUMS",
+        "u:research/51-frozen/receipts/w1/actual-nazo-executables.tar.zst",
+        "u:research/51-frozen/receipts/w1/archive-manifest.json",
+        "u:research/51-frozen/receipts/w1/latency-r1-memory.tar.zst",
+        "u:research/51-frozen/receipts/w1/latency-r1-sync.tar.zst",
+        "u:research/51-frozen/receipts/w1/latency-r2-memory.tar.zst",
+        "u:research/51-frozen/receipts/w1/latency-r2-sync.tar.zst",
+        "u:research/51-frozen/receipts/w1/latency-r3-memory.tar.zst",
+        "u:research/51-frozen/receipts/w1/latency-r3-sync.tar.zst",
+        "u:research/51-frozen/receipts/w1/latency-r4-memory.tar.zst",
+        "u:research/51-frozen/receipts/w1/latency-r4-sync.tar.zst",
+        "u:research/51-frozen/receipts/w1/latency-r5-memory.tar.zst",
+        "u:research/51-frozen/receipts/w1/latency-r5-sync.tar.zst",
+        "u:research/51-frozen/receipts/w1/latency-r6-memory.tar.zst",
+        "u:research/51-frozen/receipts/w1/latency-r6-sync.tar.zst",
+        "u:research/51-frozen/receipts/w1/tools-identities-and-audit.tar.zst",
+        "u:research/51-frozen/wire/CAPACITY-AUDIT.md",
+        "u:research/51-frozen/wire/LATENCY-AUDIT.md",
+        "v:research/77-independent-audit/performance/wire/REPORT.md",
+        "v:research/77-independent-audit/performance/wire/audit.tar.gz",
+        "v:research/77-independent-audit/performance/wire/report-files.json",
+        "v:research/77-independent-audit/performance/wire/verification.json",
+        "v:research/77-independent-audit/performance/wire/verify.py"
+      ],
+      "archive_members_by_filename": {
+        "audit.tar.gz": [
+          "paired.csv",
+          "summary.csv",
+          "inputs.json",
+          "verification.json"
+        ]
+      },
+      "repetition_and_eligibility": "Six capacity/RTT pairs, with order strata and role/observer restrictions. U W1 archive-manifest.json indexes individual source members."
+    },
+    "W2": {
+      "fixed_files": [
+        "u:research/51-frozen/receipts/w2/SHA256SUMS",
+        "u:research/51-frozen/receipts/w2/actual-nazo-executables.tar.zst",
+        "u:research/51-frozen/receipts/w2/archive-manifest.json",
+        "u:research/51-frozen/receipts/w2/tools-identities-and-audit.tar.zst",
+        "u:research/51-frozen/receipts/w2/write-r1.tar.zst",
+        "u:research/51-frozen/receipts/w2/write-r2.tar.zst",
+        "u:research/51-frozen/receipts/w2/write-r3.tar.zst",
+        "u:research/51-frozen/receipts/w2/write-r4.tar.zst",
+        "u:research/51-frozen/receipts/w2/write-r5.tar.zst",
+        "u:research/51-frozen/receipts/w2/write-r6.tar.zst",
+        "u:research/51-frozen/wire/W2-PRE-REG.md",
+        "u:research/51-frozen/wire/W2-REVIEW.md",
+        "v:research/77-independent-audit/performance/comparators/paired-controls.tar.gz",
+        "v:research/77-independent-audit/performance/comparators/archive-members.json",
+        "v:research/77-independent-audit/performance/comparators/full-cell-summary.csv",
+        "v:research/77-independent-audit/performance/comparators/w2-archive.json"
+      ],
+      "archive_members_by_filename": {
+        "paired-controls.tar.gz": [
+          "paired.csv",
+          "blocks.json",
+          "w2-archive.json",
+          "w2-distinct-reopen.json",
+          "u-aggregate-crosscheck.json"
+        ]
+      },
+      "repetition_and_eligibility": "Six ratios in each eligible internal/external memory/sync workload. No request-tail samples. Original even-cycle replacement oracle retained. U W2 archive-manifest.json indexes payloads."
+    },
+    "W3": {
+      "fixed_files": [
+        "v:research/77-independent-audit/performance/comparators/w3-raw/SHA256SUMS",
+        "v:research/77-independent-audit/performance/comparators/w3-raw/archive-manifest.json",
+        "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r1-memory.tar.zst",
+        "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r1-sync.tar.zst",
+        "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r2-memory.tar.zst",
+        "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r2-sync.tar.zst",
+        "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r3-memory.tar.zst",
+        "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r3-sync.tar.zst",
+        "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r4-memory.tar.zst",
+        "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r4-sync.tar.zst",
+        "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r5-memory.tar.zst",
+        "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r5-sync.tar.zst",
+        "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r6-memory.tar.zst",
+        "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r6-sync.tar.zst",
+        "v:research/77-independent-audit/performance/comparators/w3-raw/tools-identities-and-audit.tar.zst",
+        "v:research/77-independent-audit/performance/comparators/paired-controls.tar.gz",
+        "v:research/77-independent-audit/performance/comparators/archive-members.json",
+        "v:research/77-independent-audit/performance/comparators/full-cell-summary.csv",
+        "v:research/77-independent-audit/performance/comparators/w3-archive.json"
+      ],
+      "archive_members_by_filename": {
+        "paired-controls.tar.gz": [
+          "paired.csv",
+          "blocks.json",
+          "sample-identities.json",
+          "w3-archive.json"
+        ]
+      },
+      "repetition_and_eligibility": "Six repetitions for capacity and one-at-a-time read RTT, 144 independent 100k windows. Original per-archive member paths and checksums in w3-raw/archive-manifest.json."
+    },
+    "OPEN": {
+      "fixed_files": [
+        "u:research/51-frozen/open/RESULTS.zh_CN.md",
+        "u:research/51-frozen/open/audit.py",
+        "u:research/51-frozen/open/memory-curves.png",
+        "u:research/51-frozen/open/minimal_arrival.py",
+        "u:research/51-frozen/open/plot_memory.py",
+        "u:research/51-frozen/open/run.py",
+        "u:research/51-frozen/open/service-load.rs",
+        "u:research/51-frozen/open/verify_arrivals.py",
+        "u:research/51-frozen/receipts/open-memory.zip",
+        "u:research/51-frozen/receipts/open-sync.zip",
+        "v:research/77-independent-audit/performance/comparators/paired-controls.tar.gz",
+        "v:research/77-independent-audit/performance/comparators/archive-members.json",
+        "v:research/77-independent-audit/performance/comparators/open-u-crosscheck.json"
+      ],
+      "archive_members_by_filename": {
+        "paired-controls.tar.gz": [
+          "open-artifacts.json",
+          "open-memory.json",
+          "open-sync.json",
+          "open-u-crosscheck.json"
+        ]
+      },
+      "repetition_and_eligibility": "60 memory, 45 sync processes. Includes rejected, cutoff and drain counts, per-role sample qualification and zero-drop eligibility per rate/round. Source archives bind HDR bins."
+    },
+    "PRESSURE": {
+      "fixed_files": [
+        "u:research/51-frozen/pressure/RESULTS.zh_CN.md",
+        "u:research/51-frozen/pressure/audit.py",
+        "u:research/51-frozen/pressure/expiry.json",
+        "u:research/51-frozen/pressure/large.json",
+        "u:research/51-frozen/pressure/run.py",
+        "u:research/51-frozen/receipts/pressure-expiry.zip",
+        "u:research/51-frozen/receipts/pressure-large.zip",
+        "v:research/77-independent-audit/performance/comparators/paired-controls.tar.gz",
+        "v:research/77-independent-audit/performance/comparators/archive-members.json",
+        "v:research/77-independent-audit/performance/comparators/pressure-artifacts.json"
+      ],
+      "archive_members_by_filename": {
+        "paired-controls.tar.gz": [
+          "pressure-expiry.json",
+          "pressure-large.json",
+          "pressure-artifacts.json"
+        ]
+      },
+      "repetition_and_eligibility": "60 processes. All five repetitions, per-driver summaries and retained extremes. Both background and foreground completed work needed for equal-work claims."
+    },
+    "RESOURCE": {
+      "fixed_files": [
+        "u:research/51-frozen/receipts/service-local.tar.zst",
+        "u:research/51-frozen/long/LOCAL.md",
+        "v:research/77-independent-audit/performance/comparators/paired-controls.tar.gz",
+        "v:research/77-independent-audit/performance/comparators/archive-members.json"
+      ],
+      "archive_members_by_filename": {
+        "paired-controls.tar.gz": [
+          "resource-review.json",
+          "short-resource-archive.json"
+        ]
+      },
+      "repetition_and_eligibility": "Keep local rejected admissions, short windows and lifecycle-specific observations."
+    },
+    "HOURS": {
+      "fixed_files": [
+        "v:research/77-independent-audit/performance/hour/REPORT.md",
+        "v:research/77-independent-audit/performance/hour/archive_verify.py",
+        "v:research/77-independent-audit/performance/hour/historical.json",
+        "v:research/77-independent-audit/performance/hour/local-admission.json",
+        "v:research/77-independent-audit/performance/hour/memory-action-index.json",
+        "v:research/77-independent-audit/performance/hour/memory-original.zip",
+        "v:research/77-independent-audit/performance/hour/remote-memory.json",
+        "v:research/77-independent-audit/performance/hour/remote-sync.json",
+        "v:research/77-independent-audit/performance/hour/sync-action-index.json",
+        "v:research/77-independent-audit/performance/hour/sync-original.zip",
+        "v:research/77-independent-audit/performance/hour/verify.py",
+        "v:research/77-independent-audit/performance/native-hour/REPORT.md",
+        "v:research/77-independent-audit/performance/native-hour/artifact.json",
+        "v:research/77-independent-audit/performance/native-hour/minutes.csv",
+        "v:research/77-independent-audit/performance/native-hour/original.zip",
+        "v:research/77-independent-audit/performance/native-hour/pins.json",
+        "v:research/77-independent-audit/performance/native-hour/run-completed.json",
+        "v:research/77-independent-audit/performance/native-hour/verification.json",
+        "v:research/77-independent-audit/performance/native-hour/verify.py",
+        "v:research/77-independent-audit/performance/native-hour/write_report.py"
+      ],
+      "archive_members_by_filename": {},
+      "repetition_and_eligibility": "Each run has its own identity, one observed trajectory and 60 scheduled windows. Paired multi-round metrics unavailable."
+    },
+    "C": {
+      "fixed_files": [
+        "c:research/76-stage83/DATA.md",
+        "c:research/76-stage83/KEY-TABLES.md",
+        "c:research/76-stage83/README.md",
+        "c:research/76-stage83/REPRODUCE-SUPPLEMENTS.md",
+        "c:research/76-stage83/REVIEW.md",
+        "c:research/76-stage83/SHA256SUMS",
+        "c:research/76-stage83/combine83.py",
+        "c:research/76-stage83/dyn/Cargo.lock",
+        "c:research/76-stage83/dyn/Cargo.toml.in",
+        "c:research/76-stage83/dyn/DYNAMIC.md",
+        "c:research/76-stage83/dyn/adapt-dyn83.py",
+        "c:research/76-stage83/dyn/affinity.txt",
+        "c:research/76-stage83/dyn/build.sh",
+        "c:research/76-stage83/dyn/compiler.txt",
+        "c:research/76-stage83/dyn/dyn83.jsonl",
+        "c:research/76-stage83/dyn/manifest.sha256",
+        "c:research/76-stage83/dyn/original.rs",
+        "c:research/76-stage83/dyn/run.sh",
+        "c:research/76-stage83/dyn/summarize-dyn83.py",
+        "c:research/76-stage83/elf-identity.py",
+        "c:research/76-stage83/history-breaches.csv",
+        "c:research/76-stage83/key-tables83.py",
+        "c:research/76-stage83/memory-elf.json",
+        "c:research/76-stage83/memory/MEMORY_OPEN.md",
+        "c:research/76-stage83/memory/MEMORY_TABLES.md",
+        "c:research/76-stage83/memory/REPRODUCE_MEMORY.md",
+        "c:research/76-stage83/memory/SHA256SUMS",
+        "c:research/76-stage83/memory/audit_memory.py",
+        "c:research/76-stage83/memory/export_memory.py",
+        "c:research/76-stage83/memory/memory-audit.json",
+        "c:research/76-stage83/memory/memory-cgroup-cpu-final.txt",
+        "c:research/76-stage83/memory/memory-configs.json",
+        "c:research/76-stage83/memory/memory-environment.json",
+        "c:research/76-stage83/memory/memory-identities.json",
+        "c:research/76-stage83/memory/memory-medians.csv",
+        "c:research/76-stage83/memory/memory-open-rounds.csv",
+        "c:research/76-stage83/memory/memory-pairs.csv",
+        "c:research/76-stage83/memory/memory-plan.json.gz",
+        "c:research/76-stage83/memory/memory-rounds.csv",
+        "c:research/76-stage83/memory/memory-source-size.json",
+        "c:research/76-stage83/memory/memory_open.py",
+        "c:research/76-stage83/memory/memory_panel.py",
+        "c:research/76-stage83/memory/open-plan.json",
+        "c:research/76-stage83/memory/open-rounds.jsonl",
+        "c:research/76-stage83/memory/patch_harness.py",
+        "c:research/76-stage83/memory/summarize_memory.py",
+        "c:research/76-stage83/memory/summarize_memory_open.py",
+        "c:research/76-stage83/native-elf.json",
+        "c:research/76-stage83/native/NATIVE_METHOD.md",
+        "c:research/76-stage83/native/NATIVE_REGRESSION.md",
+        "c:research/76-stage83/native/collect_native.py",
+        "c:research/76-stage83/native/fs-native.txt",
+        "c:research/76-stage83/native/if-input/adapter.rs",
+        "c:research/76-stage83/native/if-input/iface.rs",
+        "c:research/76-stage83/native/if-input/wire.rs",
+        "c:research/76-stage83/native/input-sha256.txt",
+        "c:research/76-stage83/native/interface-plan.json.gz",
+        "c:research/76-stage83/native/interface-projection.sha256",
+        "c:research/76-stage83/native/interface-receipts-project.json.gz",
+        "c:research/76-stage83/native/interface-rows.jsonl",
+        "c:research/76-stage83/native/native-absolute.tsv",
+        "c:research/76-stage83/native/native-paired.tsv",
+        "c:research/76-stage83/native/native-plan.json.gz",
+        "c:research/76-stage83/native/native-projection.sha256",
+        "c:research/76-stage83/native/native-receipts-project.json.gz",
+        "c:research/76-stage83/native/native-site.json",
+        "c:research/76-stage83/native/native-summary.json.gz",
+        "c:research/76-stage83/native/native-tune1-plan.json.gz",
+        "c:research/76-stage83/native/native-tune1.sha256",
+        "c:research/76-stage83/native/native-tuning.json",
+        "c:research/76-stage83/native/run_if.sh",
+        "c:research/76-stage83/native/stage_if.py",
+        "c:research/76-stage83/native/stage_native.py",
+        "c:research/76-stage83/native/stage_tune1.py",
+        "c:research/76-stage83/native/toolchain-native.txt",
+        "c:research/76-stage83/offered/OFFERED.md",
+        "c:research/76-stage83/offered/offered83.py",
+        "c:research/76-stage83/offered/plan.json",
+        "c:research/76-stage83/offered/rows.jsonl",
+        "c:research/76-stage83/offered/summarize.py",
+        "c:research/76-stage83/paired-metrics.csv",
+        "c:research/76-stage83/seven-metrics.csv",
+        "c:research/76-stage83/source-identity.json",
+        "c:research/76-stage83/sync-elf.json",
+        "c:research/76-stage83/sync/README.md",
+        "c:research/76-stage83/sync/SHA256SUMS",
+        "c:research/76-stage83/sync/SUMMARY.md",
+        "c:research/76-stage83/sync/env-after.txt",
+        "c:research/76-stage83/sync/env-before.txt",
+        "c:research/76-stage83/sync/input-audit.json",
+        "c:research/76-stage83/sync/input-audit83.py",
+        "c:research/76-stage83/sync/pipeline-tail-plan.json",
+        "c:research/76-stage83/sync/pipeline-tail.jsonl",
+        "c:research/76-stage83/sync/plan-pipeline83.py",
+        "c:research/76-stage83/sync/reads-plan.json",
+        "c:research/76-stage83/sync/reads-v2-plan.json",
+        "c:research/76-stage83/sync/reads-v2.jsonl",
+        "c:research/76-stage83/sync/references.json",
+        "c:research/76-stage83/sync/summarize83.py",
+        "c:research/76-stage83/sync/sync-plan.json",
+        "c:research/76-stage83/sync/sync.jsonl",
+        "c:research/76-stage83/sync/verification.txt",
+        "c:research/76-stage83/sync/verify83.py",
+        "c:research/76-stage83/sync/wire-ratios.csv",
+        "c:research/76-stage83/sync/wire-rounds.csv",
+        "c:research/76-stage83/sync/wire83.py",
+        "v:research/77-independent-audit/performance/c83/REPORT.md",
+        "v:research/77-independent-audit/performance/c83/results.json",
+        "v:research/77-independent-audit/performance/c83/verify.py"
+      ],
+      "archive_members_by_filename": {},
+      "repetition_and_eligibility": "C seven-metrics.csv, paired-metrics.csv and history-breaches.csv retain independent cells, exact values, historical alerts and qualifications. C raw inputs and fixture/oracle limits follow C README, DATA and REVIEW."
+    }
+  },
+  "objects": {
+    "u:research/51-frozen/receipts/native/F-HANDOFF.md": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/F-HANDOFF.md",
+      "git_blob": "1a23decc982392e4c787e1cd47f82426f2898af3",
+      "bytes": 2589
+    },
+    "u:research/51-frozen/receipts/native/README.md": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/README.md",
+      "git_blob": "47605cb2b6dd19d9d6290fa213474de1fd841827",
+      "bytes": 8000
+    },
+    "u:research/51-frozen/receipts/native/RESULTS.md": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/RESULTS.md",
+      "git_blob": "e0760db336476fff189b257e0d6beddce83056f1",
+      "bytes": 5615
+    },
+    "u:research/51-frozen/receipts/native/SHA256SUMS": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/SHA256SUMS",
+      "git_blob": "674b9324338df709e2119d704f9635b5e6cf24bc",
+      "bytes": 2062
+    },
+    "u:research/51-frozen/receipts/native/audit.json": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/audit.json",
+      "git_blob": "64faf111151bb05354a99c285d00aa81abbc6f1d",
+      "bytes": 217
+    },
+    "u:research/51-frozen/receipts/native/elf.json": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/elf.json",
+      "git_blob": "7b179e9f319e7d80e206988b0cb1ca4404d87bfe",
+      "bytes": 162
+    },
+    "u:research/51-frozen/receipts/native/environment.json.gz": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/environment.json.gz",
+      "git_blob": "c78a55e43058fe9868b1291f1d2ce132d05bdce8",
+      "bytes": 3498
+    },
+    "u:research/51-frozen/receipts/native/extra-elf.json": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/extra-elf.json",
+      "git_blob": "edffb03bccf5ebee5aee731b1a654f0f3aa559a2",
+      "bytes": 162
+    },
+    "u:research/51-frozen/receipts/native/extra-pairs.csv": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/extra-pairs.csv",
+      "git_blob": "4f3b0d3eeae3c9878ba42b057019924be2672a87",
+      "bytes": 23542
+    },
+    "u:research/51-frozen/receipts/native/extra-plan.json": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/extra-plan.json",
+      "git_blob": "d6d1b3af45ed988fea86c47456760d0467b1ffbb",
+      "bytes": 36899
+    },
+    "u:research/51-frozen/receipts/native/extra-processes.csv": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/extra-processes.csv",
+      "git_blob": "4cb0df0658f79eef03a2d2389efaf1ddd686f200",
+      "bytes": 20213
+    },
+    "u:research/51-frozen/receipts/native/extra-raw-r1.tar.xz": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/extra-raw-r1.tar.xz",
+      "git_blob": "7fd991607882bc95a81c52fe18a6f765836a83e2",
+      "bytes": 28352
+    },
+    "u:research/51-frozen/receipts/native/extra-raw-r2.tar.xz": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/extra-raw-r2.tar.xz",
+      "git_blob": "698e5af3bc09146e5f9933f7a057b2f0ae233e0f",
+      "bytes": 26400
+    },
+    "u:research/51-frozen/receipts/native/extra-raw-r3.tar.xz": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/extra-raw-r3.tar.xz",
+      "git_blob": "5325c1385a296b9e452e9d61cb15845d731ed452",
+      "bytes": 26544
+    },
+    "u:research/51-frozen/receipts/native/extra-raw-r4.tar.xz": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/extra-raw-r4.tar.xz",
+      "git_blob": "07767dffd58e513535e97b7ad836e75ba9219205",
+      "bytes": 28368
+    },
+    "u:research/51-frozen/receipts/native/extra-raw-r5.tar.xz": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/extra-raw-r5.tar.xz",
+      "git_blob": "2e5732f465fca27760f6d911ac001465a0a51e73",
+      "bytes": 27932
+    },
+    "u:research/51-frozen/receipts/native/identity.json": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/identity.json",
+      "git_blob": "9144f4a43f5a80a217c2f40d76ef495510a6bdfe",
+      "bytes": 18275
+    },
+    "u:research/51-frozen/receipts/native/native-pairs.csv": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/native-pairs.csv",
+      "git_blob": "744787b584d62d7aa6d781471d6927015b667a4a",
+      "bytes": 62184
+    },
+    "u:research/51-frozen/receipts/native/native-processes.csv": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/native-processes.csv",
+      "git_blob": "b2eeb892b9fa8c14d750e336ddb494eb36a9454f",
+      "bytes": 72081
+    },
+    "u:research/51-frozen/receipts/native/plan.json": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/plan.json",
+      "git_blob": "78ef834f98823095695b7c974cfc8d8d415ef51e",
+      "bytes": 88050
+    },
+    "u:research/51-frozen/receipts/native/raw-r1.tar.xz": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/raw-r1.tar.xz",
+      "git_blob": "ea8afb613d5a60f65fdef16f257f309959d1392c",
+      "bytes": 366640
+    },
+    "u:research/51-frozen/receipts/native/raw-r2.tar.xz": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/raw-r2.tar.xz",
+      "git_blob": "fc23da94276d5d8fe68757488a8cee1dac162dc8",
+      "bytes": 367620
+    },
+    "u:research/51-frozen/receipts/native/raw-r3.tar.xz": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/raw-r3.tar.xz",
+      "git_blob": "63c85abbb37c921ed3ec5cd01f0489289075120f",
+      "bytes": 361172
+    },
+    "u:research/51-frozen/receipts/native/raw-r4.tar.xz": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/raw-r4.tar.xz",
+      "git_blob": "0b0b04a5179e07ffdb06cfd8bec1e55456f912c9",
+      "bytes": 357768
+    },
+    "u:research/51-frozen/receipts/native/raw-r5.tar.xz": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/raw-r5.tar.xz",
+      "git_blob": "1c44b00a2b923fd414fa4081af6ce4f5a3457964",
+      "bytes": 369968
+    },
+    "u:research/51-frozen/receipts/native/reproduction-and-build-receipts.tar.xz": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/native/reproduction-and-build-receipts.tar.xz",
+      "git_blob": "eb62f537c41c5274d6bfc7d11b6063dd493b1f75",
+      "bytes": 20668
+    },
+    "v:research/77-independent-audit/performance/native/CELL-RESULTS.md": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/native/CELL-RESULTS.md",
+      "git_blob": "dcd66f079f645941c90ab9b3ae8651b6ca2c86a8",
+      "bytes": 4465
+    },
+    "v:research/77-independent-audit/performance/native/REPORT.md": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/native/REPORT.md",
+      "git_blob": "9abab4bb53215d6691734ae9c2cc396241c2ea87",
+      "bytes": 6457
+    },
+    "v:research/77-independent-audit/performance/native/archive-check.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/native/archive-check.json",
+      "git_blob": "34c9ea33ec1b6e277fb16235fb5d6824d3509045",
+      "bytes": 2519
+    },
+    "v:research/77-independent-audit/performance/native/archive-members.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/native/archive-members.json",
+      "git_blob": "ad31f5f33d7ecd5566cc8dd3ffa1e51ac6768a1c",
+      "bytes": 936
+    },
+    "v:research/77-independent-audit/performance/native/independent-native.tar.gz": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/native/independent-native.tar.gz",
+      "git_blob": "fa83bb41f539a9f8277001f129f1ab234e4355f3",
+      "bytes": 68555
+    },
+    "v:research/77-independent-audit/performance/native/summary.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/native/summary.json",
+      "git_blob": "788c4e3769818142067564e286dda4974b1f328c",
+      "bytes": 1683
+    },
+    "v:research/77-independent-audit/performance/native/verify.py": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/native/verify.py",
+      "git_blob": "e27f445571302dc18ae629eda261148e8fce6ff0",
+      "bytes": 13754
+    },
+    "v:research/77-independent-audit/performance/native/verify_archive.py": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/native/verify_archive.py",
+      "git_blob": "453c300a8c2a9986414b910615e1ec6fb8dd51db",
+      "bytes": 2086
+    },
+    "u:research/51-frozen/receipts/w1/SHA256SUMS": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w1/SHA256SUMS",
+      "git_blob": "5444f3fe3a0b43c59f1d6ebd36292db7217afa46",
+      "bytes": 1379
+    },
+    "u:research/51-frozen/receipts/w1/actual-nazo-executables.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w1/actual-nazo-executables.tar.zst",
+      "git_blob": "6d692d4d7119247fd944d7e4b1c222524c96c7aa",
+      "bytes": 1540157
+    },
+    "u:research/51-frozen/receipts/w1/archive-manifest.json": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w1/archive-manifest.json",
+      "git_blob": "72f3400d4ee343e79b95c3df052dd9e438ca4355",
+      "bytes": 28560
+    },
+    "u:research/51-frozen/receipts/w1/latency-r1-memory.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w1/latency-r1-memory.tar.zst",
+      "git_blob": "082d26dc943dd0bb89e27943dba9fc310782a29a",
+      "bytes": 1746739
+    },
+    "u:research/51-frozen/receipts/w1/latency-r1-sync.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w1/latency-r1-sync.tar.zst",
+      "git_blob": "3514e5f316f789763d62785426b388d0db85e092",
+      "bytes": 1682690
+    },
+    "u:research/51-frozen/receipts/w1/latency-r2-memory.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w1/latency-r2-memory.tar.zst",
+      "git_blob": "d93813b025e30642c748b6e7d558887870978e04",
+      "bytes": 1586818
+    },
+    "u:research/51-frozen/receipts/w1/latency-r2-sync.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w1/latency-r2-sync.tar.zst",
+      "git_blob": "d46e3edc7cbdbf1b5c5e169cdfce0fd9c71945f1",
+      "bytes": 1585944
+    },
+    "u:research/51-frozen/receipts/w1/latency-r3-memory.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w1/latency-r3-memory.tar.zst",
+      "git_blob": "1917ffe75fbfc24e2a40f68a55644a9fc45895a9",
+      "bytes": 1599973
+    },
+    "u:research/51-frozen/receipts/w1/latency-r3-sync.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w1/latency-r3-sync.tar.zst",
+      "git_blob": "24ff9749d8a4c214576efa2d5e324f85544b25b1",
+      "bytes": 1573666
+    },
+    "u:research/51-frozen/receipts/w1/latency-r4-memory.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w1/latency-r4-memory.tar.zst",
+      "git_blob": "bbe23a4938d6b6d94193758ba497efc4722f2ab5",
+      "bytes": 1609452
+    },
+    "u:research/51-frozen/receipts/w1/latency-r4-sync.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w1/latency-r4-sync.tar.zst",
+      "git_blob": "137c1536525deca8ead99701a2847f0ae6a6a9d5",
+      "bytes": 1622754
+    },
+    "u:research/51-frozen/receipts/w1/latency-r5-memory.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w1/latency-r5-memory.tar.zst",
+      "git_blob": "34e89d9f8ebd055df4bd2545d2382e48e80555d6",
+      "bytes": 1676210
+    },
+    "u:research/51-frozen/receipts/w1/latency-r5-sync.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w1/latency-r5-sync.tar.zst",
+      "git_blob": "7aaea0f070ca583105dcb157b6f7fa1811a02c91",
+      "bytes": 1600345
+    },
+    "u:research/51-frozen/receipts/w1/latency-r6-memory.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w1/latency-r6-memory.tar.zst",
+      "git_blob": "c5eafa1fcef059cd3129c61b8797b227091f9926",
+      "bytes": 1638114
+    },
+    "u:research/51-frozen/receipts/w1/latency-r6-sync.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w1/latency-r6-sync.tar.zst",
+      "git_blob": "a5f1f3ddc29d4acc2fd83e59f3b0ce5e07b62c83",
+      "bytes": 1621417
+    },
+    "u:research/51-frozen/receipts/w1/tools-identities-and-audit.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w1/tools-identities-and-audit.tar.zst",
+      "git_blob": "0c5137252d65e20ea309ff79b1e7bc2f0f1086c3",
+      "bytes": 77360
+    },
+    "u:research/51-frozen/wire/CAPACITY-AUDIT.md": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/wire/CAPACITY-AUDIT.md",
+      "git_blob": "b781fe841c1eaa099051d5f75ee7a950abfe64ae",
+      "bytes": 873
+    },
+    "u:research/51-frozen/wire/LATENCY-AUDIT.md": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/wire/LATENCY-AUDIT.md",
+      "git_blob": "a57e8431a713dcc8704a59bc1ebf6d0b97848bf6",
+      "bytes": 953
+    },
+    "v:research/77-independent-audit/performance/wire/REPORT.md": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/wire/REPORT.md",
+      "git_blob": "225c9f4021f1685b316cd232f9614d4c541e2e9c",
+      "bytes": 6579
+    },
+    "v:research/77-independent-audit/performance/wire/audit.tar.gz": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/wire/audit.tar.gz",
+      "git_blob": "8b0a239a88a861bda658e18d50c5eb4be48a6d07",
+      "bytes": 45591
+    },
+    "v:research/77-independent-audit/performance/wire/report-files.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/wire/report-files.json",
+      "git_blob": "f56727ff242c3f6633bdf03623bc055053ee4093",
+      "bytes": 836
+    },
+    "v:research/77-independent-audit/performance/wire/verification.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/wire/verification.json",
+      "git_blob": "5f5a53042aebacdf51256d955636a6cecf8419e8",
+      "bytes": 2229
+    },
+    "v:research/77-independent-audit/performance/wire/verify.py": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/wire/verify.py",
+      "git_blob": "f8c496bfda46cc41c8816dffea97924591e8bcd2",
+      "bytes": 10781
+    },
+    "u:research/51-frozen/receipts/w2/SHA256SUMS": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w2/SHA256SUMS",
+      "git_blob": "9748f6c090a2ee6d633a463003dfe8de7782bcb0",
+      "bytes": 785
+    },
+    "u:research/51-frozen/receipts/w2/actual-nazo-executables.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w2/actual-nazo-executables.tar.zst",
+      "git_blob": "0ca48e46ce86cf13a27ce2a707aaea2c5869ee8c",
+      "bytes": 1539546
+    },
+    "u:research/51-frozen/receipts/w2/archive-manifest.json": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w2/archive-manifest.json",
+      "git_blob": "7bd93a465de2f32dc379ee0134ef288a2c3e3989",
+      "bytes": 11306
+    },
+    "u:research/51-frozen/receipts/w2/tools-identities-and-audit.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w2/tools-identities-and-audit.tar.zst",
+      "git_blob": "1ab05127cb0c2bcd1bc3a9951b7de51a8ce3320f",
+      "bytes": 230339
+    },
+    "u:research/51-frozen/receipts/w2/write-r1.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w2/write-r1.tar.zst",
+      "git_blob": "0d0aaa6c138f8831c9741a229e447a6c26324874",
+      "bytes": 3396
+    },
+    "u:research/51-frozen/receipts/w2/write-r2.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w2/write-r2.tar.zst",
+      "git_blob": "fc0caa2647dc5ef8a7ac34504c747704df72135e",
+      "bytes": 3352
+    },
+    "u:research/51-frozen/receipts/w2/write-r3.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w2/write-r3.tar.zst",
+      "git_blob": "3923fe62ca64b58e67a07e2f2d8059b55b2f89b0",
+      "bytes": 3380
+    },
+    "u:research/51-frozen/receipts/w2/write-r4.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w2/write-r4.tar.zst",
+      "git_blob": "bd91f0fb29e0993fc68d7e6612f5b4ddeeb6c29d",
+      "bytes": 3373
+    },
+    "u:research/51-frozen/receipts/w2/write-r5.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w2/write-r5.tar.zst",
+      "git_blob": "d45d4e0dada9ce1cc97cab2f75de73c61b6c41a7",
+      "bytes": 3456
+    },
+    "u:research/51-frozen/receipts/w2/write-r6.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/w2/write-r6.tar.zst",
+      "git_blob": "ed56f123fcecffc1784152287fcd2e0e8e0592a5",
+      "bytes": 3409
+    },
+    "u:research/51-frozen/wire/W2-PRE-REG.md": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/wire/W2-PRE-REG.md",
+      "git_blob": "e738a87c7cfea62f13095c90f2b987893d65f84a",
+      "bytes": 1770
+    },
+    "u:research/51-frozen/wire/W2-REVIEW.md": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/wire/W2-REVIEW.md",
+      "git_blob": "16649e9fc50c269f4ea1c81ab2c2822273ecc6a2",
+      "bytes": 2800
+    },
+    "v:research/77-independent-audit/performance/comparators/paired-controls.tar.gz": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/paired-controls.tar.gz",
+      "git_blob": "de794a22f9f4b561bfc1efa73266f01413d30c21",
+      "bytes": 81718
+    },
+    "v:research/77-independent-audit/performance/comparators/archive-members.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/archive-members.json",
+      "git_blob": "0ebbd9283e4feddbc2d35d48f0def1180eb1cb46",
+      "bytes": 2574
+    },
+    "v:research/77-independent-audit/performance/comparators/full-cell-summary.csv": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/full-cell-summary.csv",
+      "git_blob": "f442c7f41744457e28ddda2be8b60057e04e7d46",
+      "bytes": 4510
+    },
+    "v:research/77-independent-audit/performance/comparators/w2-archive.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/w2-archive.json",
+      "git_blob": "b0b76ba598f9ba22e3fa53797277433fdc04425e",
+      "bytes": 2385
+    },
+    "v:research/77-independent-audit/performance/comparators/w3-raw/SHA256SUMS": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/w3-raw/SHA256SUMS",
+      "git_blob": "45dbf314df0f2be4f078fc467c391ee328b46e27",
+      "bytes": 1257
+    },
+    "v:research/77-independent-audit/performance/comparators/w3-raw/archive-manifest.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/w3-raw/archive-manifest.json",
+      "git_blob": "ad7ec1bb55614805b28b2501a4472617cbf6c57e",
+      "bytes": 39050
+    },
+    "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r1-memory.tar.zst": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/w3-raw/reads-r1-memory.tar.zst",
+      "git_blob": "547cb60d27c19cfc46fafcd29bb11e4ea4b35d00",
+      "bytes": 2422967
+    },
+    "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r1-sync.tar.zst": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/w3-raw/reads-r1-sync.tar.zst",
+      "git_blob": "72d380c6011a2d54dd912d48df004f0b18b55065",
+      "bytes": 2413323
+    },
+    "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r2-memory.tar.zst": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/w3-raw/reads-r2-memory.tar.zst",
+      "git_blob": "d879e34e26c372be6b7571413021c9075a65298e",
+      "bytes": 2416265
+    },
+    "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r2-sync.tar.zst": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/w3-raw/reads-r2-sync.tar.zst",
+      "git_blob": "d60f01eb059b340f0de2876621174df60d49a2aa",
+      "bytes": 2385899
+    },
+    "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r3-memory.tar.zst": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/w3-raw/reads-r3-memory.tar.zst",
+      "git_blob": "fdf48ed086852beb48e5aa86834106b80b594573",
+      "bytes": 2423489
+    },
+    "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r3-sync.tar.zst": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/w3-raw/reads-r3-sync.tar.zst",
+      "git_blob": "87ac27fd0d52db2ff8ee118c5b2ae5599a3ec344",
+      "bytes": 2394019
+    },
+    "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r4-memory.tar.zst": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/w3-raw/reads-r4-memory.tar.zst",
+      "git_blob": "7b3494dbec5abd887bdcb5f4d6c61c1a92d0e68b",
+      "bytes": 2370524
+    },
+    "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r4-sync.tar.zst": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/w3-raw/reads-r4-sync.tar.zst",
+      "git_blob": "4d9de86b9a249440f34ad89bf77f53ba04cf6022",
+      "bytes": 2301863
+    },
+    "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r5-memory.tar.zst": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/w3-raw/reads-r5-memory.tar.zst",
+      "git_blob": "9d374b678d384001882795968d71d9c88a18d943",
+      "bytes": 2341579
+    },
+    "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r5-sync.tar.zst": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/w3-raw/reads-r5-sync.tar.zst",
+      "git_blob": "edc85a443870baca8f65942007c5b9770f579da5",
+      "bytes": 2365831
+    },
+    "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r6-memory.tar.zst": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/w3-raw/reads-r6-memory.tar.zst",
+      "git_blob": "d917492e235f1782edaf818a81f5c4944e8443d7",
+      "bytes": 2340162
+    },
+    "v:research/77-independent-audit/performance/comparators/w3-raw/reads-r6-sync.tar.zst": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/w3-raw/reads-r6-sync.tar.zst",
+      "git_blob": "601ba0c1b45b7c9dbadc8e0f6aa3252b86646e7f",
+      "bytes": 2334313
+    },
+    "v:research/77-independent-audit/performance/comparators/w3-raw/tools-identities-and-audit.tar.zst": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/w3-raw/tools-identities-and-audit.tar.zst",
+      "git_blob": "d1ba20d20c77c1cd0dfe221d16db9fe8bbd2210b",
+      "bytes": 266215
+    },
+    "v:research/77-independent-audit/performance/comparators/w3-archive.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/w3-archive.json",
+      "git_blob": "ac7823087aff591667dffbab800a64efef79ca96",
+      "bytes": 4037
+    },
+    "u:research/51-frozen/open/RESULTS.zh_CN.md": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/open/RESULTS.zh_CN.md",
+      "git_blob": "fcba98b3cf88575243fe09e76e869963a2658133",
+      "bytes": 4090
+    },
+    "u:research/51-frozen/open/audit.py": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/open/audit.py",
+      "git_blob": "cc1aaedbd846d6d5913a8953b249074992252233",
+      "bytes": 3374
+    },
+    "u:research/51-frozen/open/memory-curves.png": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/open/memory-curves.png",
+      "git_blob": "0cd9b5976238dc86a5339bbd1fbc7a3ab1751259",
+      "bytes": 119952
+    },
+    "u:research/51-frozen/open/minimal_arrival.py": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/open/minimal_arrival.py",
+      "git_blob": "8d3f7e04e649bf6214c217a61ba1ac37b9435aca",
+      "bytes": 1878
+    },
+    "u:research/51-frozen/open/plot_memory.py": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/open/plot_memory.py",
+      "git_blob": "ca6e1def19dcd56f631731aae42aab35c8e28338",
+      "bytes": 2620
+    },
+    "u:research/51-frozen/open/run.py": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/open/run.py",
+      "git_blob": "bdc6ab37fc3d72191e7699ebabf91dd573ae1802",
+      "bytes": 7346
+    },
+    "u:research/51-frozen/open/service-load.rs": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/open/service-load.rs",
+      "git_blob": "1a6a2ff89b88ea2c94235ddea5d9d2f4c0eaeeb1",
+      "bytes": 13141
+    },
+    "u:research/51-frozen/open/verify_arrivals.py": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/open/verify_arrivals.py",
+      "git_blob": "1b375aba873224dce81c04e9751e979756c3a2dd",
+      "bytes": 3485
+    },
+    "u:research/51-frozen/receipts/open-memory.zip": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/open-memory.zip",
+      "git_blob": "4e5322eb2198733a14ed1b16d8c519c207ce95a5",
+      "bytes": 11982798
+    },
+    "u:research/51-frozen/receipts/open-sync.zip": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/open-sync.zip",
+      "git_blob": "e402e9cbba8a46cbc55ad5d80a7e0ee41622e8bc",
+      "bytes": 3066464
+    },
+    "v:research/77-independent-audit/performance/comparators/open-u-crosscheck.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/open-u-crosscheck.json",
+      "git_blob": "c94d640b4e0b75288f41182a20665eef12a8297a",
+      "bytes": 307
+    },
+    "u:research/51-frozen/pressure/RESULTS.zh_CN.md": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/pressure/RESULTS.zh_CN.md",
+      "git_blob": "feafe6a897f5febd977682ce4d00607802551793",
+      "bytes": 1893
+    },
+    "u:research/51-frozen/pressure/audit.py": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/pressure/audit.py",
+      "git_blob": "e75ffec39e843689e2e4e9b8c87dac07018dc4be",
+      "bytes": 2039
+    },
+    "u:research/51-frozen/pressure/expiry.json": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/pressure/expiry.json",
+      "git_blob": "8cbd57a26cd87dfb019a8a850ff6c328ab3e0b95",
+      "bytes": 27766
+    },
+    "u:research/51-frozen/pressure/large.json": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/pressure/large.json",
+      "git_blob": "ea5f51d9dc0c73f77c025357f5262cd010431bab",
+      "bytes": 27616
+    },
+    "u:research/51-frozen/pressure/run.py": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/pressure/run.py",
+      "git_blob": "640598c284c1db8a0d47325b6a0773e21ff43363",
+      "bytes": 2819
+    },
+    "u:research/51-frozen/receipts/pressure-expiry.zip": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/pressure-expiry.zip",
+      "git_blob": "ab4373762a123e12308f6549faab42c5e3e6483b",
+      "bytes": 203750
+    },
+    "u:research/51-frozen/receipts/pressure-large.zip": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/pressure-large.zip",
+      "git_blob": "4e248a70e2d84744c39e4b16852bad61609ed0fe",
+      "bytes": 203959
+    },
+    "v:research/77-independent-audit/performance/comparators/pressure-artifacts.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/comparators/pressure-artifacts.json",
+      "git_blob": "487b651f0e54ed699da33deda902bbba3bb73523",
+      "bytes": 5770
+    },
+    "u:research/51-frozen/receipts/service-local.tar.zst": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/receipts/service-local.tar.zst",
+      "git_blob": "c2b5e1662ef70d2a344d460f3e6e46a824b7a29c",
+      "bytes": 42594
+    },
+    "u:research/51-frozen/long/LOCAL.md": {
+      "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+      "path": "research/51-frozen/long/LOCAL.md",
+      "git_blob": "5be61575e2b21db6af928bad5b8626929d7ea95d",
+      "bytes": 5131
+    },
+    "v:research/77-independent-audit/performance/hour/REPORT.md": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/hour/REPORT.md",
+      "git_blob": "bd9153e231222d8e03006d634cefcddf7f3f3515",
+      "bytes": 3102
+    },
+    "v:research/77-independent-audit/performance/hour/archive_verify.py": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/hour/archive_verify.py",
+      "git_blob": "636ba97bcdf85c680f0a048cda7371d5e7105f5b",
+      "bytes": 3905
+    },
+    "v:research/77-independent-audit/performance/hour/historical.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/hour/historical.json",
+      "git_blob": "4a9017caa1adfa10513436933751121f6a6ab3f0",
+      "bytes": 3109
+    },
+    "v:research/77-independent-audit/performance/hour/local-admission.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/hour/local-admission.json",
+      "git_blob": "62437b0134e73fc74c15ddea2ed5fa145e04846f",
+      "bytes": 15973
+    },
+    "v:research/77-independent-audit/performance/hour/memory-action-index.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/hour/memory-action-index.json",
+      "git_blob": "e3e56a0d79560326c4a01e5df12d3512092a4aa4",
+      "bytes": 356
+    },
+    "v:research/77-independent-audit/performance/hour/memory-original.zip": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/hour/memory-original.zip",
+      "git_blob": "26fbbab864f7a5e01d78c75dff98f7c8a1f200db",
+      "bytes": 29549
+    },
+    "v:research/77-independent-audit/performance/hour/remote-memory.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/hour/remote-memory.json",
+      "git_blob": "4de8be87dce65d010c8e73e274a1bba49fe60444",
+      "bytes": 9846
+    },
+    "v:research/77-independent-audit/performance/hour/remote-sync.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/hour/remote-sync.json",
+      "git_blob": "ade5011cbf4308b405153beb153a2025951544c5",
+      "bytes": 9790
+    },
+    "v:research/77-independent-audit/performance/hour/sync-action-index.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/hour/sync-action-index.json",
+      "git_blob": "5128d424b2eddb7404280c11b48f52e11a68e4e3",
+      "bytes": 354
+    },
+    "v:research/77-independent-audit/performance/hour/sync-original.zip": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/hour/sync-original.zip",
+      "git_blob": "060f59c377336dbe42c4329b06fb0b80c87430d3",
+      "bytes": 29330
+    },
+    "v:research/77-independent-audit/performance/hour/verify.py": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/hour/verify.py",
+      "git_blob": "894a639ecdb4835ca55a65c888097ff21e868935",
+      "bytes": 6641
+    },
+    "v:research/77-independent-audit/performance/native-hour/REPORT.md": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/native-hour/REPORT.md",
+      "git_blob": "acf47b3a2a75e96b6b28aed39e03cfc34d580528",
+      "bytes": 5383
+    },
+    "v:research/77-independent-audit/performance/native-hour/artifact.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/native-hour/artifact.json",
+      "git_blob": "913b3f891ecc50fe58e9778e8dfbec6721cda26e",
+      "bytes": 802
+    },
+    "v:research/77-independent-audit/performance/native-hour/minutes.csv": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/native-hour/minutes.csv",
+      "git_blob": "21256d80d4b8d44205c475df5a03014025212e23",
+      "bytes": 30549
+    },
+    "v:research/77-independent-audit/performance/native-hour/original.zip": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/native-hour/original.zip",
+      "git_blob": "d589a5133147518634dd25aa772c474af35d2392",
+      "bytes": 24727
+    },
+    "v:research/77-independent-audit/performance/native-hour/pins.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/native-hour/pins.json",
+      "git_blob": "1489cf8747e932e59f554cab1537bfbab69dbd07",
+      "bytes": 1656
+    },
+    "v:research/77-independent-audit/performance/native-hour/run-completed.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/native-hour/run-completed.json",
+      "git_blob": "dd0905039f0f2df002d7adad6242be3be864eda4",
+      "bytes": 378
+    },
+    "v:research/77-independent-audit/performance/native-hour/verification.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/native-hour/verification.json",
+      "git_blob": "9cfa1323de493f5dd10eba587a41edbe0f5c484f",
+      "bytes": 8194
+    },
+    "v:research/77-independent-audit/performance/native-hour/verify.py": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/native-hour/verify.py",
+      "git_blob": "e46a20ee1491f96731865797aacd77f782a86fcb",
+      "bytes": 12384
+    },
+    "v:research/77-independent-audit/performance/native-hour/write_report.py": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/native-hour/write_report.py",
+      "git_blob": "1354f84505340df794e636902546a57958a3ada4",
+      "bytes": 6310
+    },
+    "c:research/76-stage83/DATA.md": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/DATA.md",
+      "git_blob": "90db242a5cdd272c2a927115d54d7c608f6b0361",
+      "bytes": 1720
+    },
+    "c:research/76-stage83/KEY-TABLES.md": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/KEY-TABLES.md",
+      "git_blob": "b1c6127f6c7138b3bacb97e3bcc1c6939ba9d0bc",
+      "bytes": 3391
+    },
+    "c:research/76-stage83/README.md": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/README.md",
+      "git_blob": "db8a9a8b89a8efd86f947df3fd9f9557465295bb",
+      "bytes": 8697
+    },
+    "c:research/76-stage83/REPRODUCE-SUPPLEMENTS.md": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/REPRODUCE-SUPPLEMENTS.md",
+      "git_blob": "72865213086fcafcd9bb34ff4e9aaea741cf9a1c",
+      "bytes": 2243
+    },
+    "c:research/76-stage83/REVIEW.md": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/REVIEW.md",
+      "git_blob": "d7a23f5b984d68245d7c966a2373cdb1a194a2c7",
+      "bytes": 2205
+    },
+    "c:research/76-stage83/SHA256SUMS": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/SHA256SUMS",
+      "git_blob": "3a4d1cdf419ebf26e2b8d6d551b7621394300db4",
+      "bytes": 9101
+    },
+    "c:research/76-stage83/combine83.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/combine83.py",
+      "git_blob": "61e5f0d37190a294e23b6f9ee6f5f6519fde4683",
+      "bytes": 8841
+    },
+    "c:research/76-stage83/dyn/Cargo.lock": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/dyn/Cargo.lock",
+      "git_blob": "aed25aba5bee652a3d1ac22ee4501908a8732baf",
+      "bytes": 2435
+    },
+    "c:research/76-stage83/dyn/Cargo.toml.in": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/dyn/Cargo.toml.in",
+      "git_blob": "a5600ae2fcef89f22dd15ce7856a662fd54fe558",
+      "bytes": 243
+    },
+    "c:research/76-stage83/dyn/DYNAMIC.md": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/dyn/DYNAMIC.md",
+      "git_blob": "3c62c553647767ebb11a2a5bd78252b5fa281068",
+      "bytes": 2296
+    },
+    "c:research/76-stage83/dyn/adapt-dyn83.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/dyn/adapt-dyn83.py",
+      "git_blob": "9488ce0723e73e276b3dc075bef26cacb7172809",
+      "bytes": 1593
+    },
+    "c:research/76-stage83/dyn/affinity.txt": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/dyn/affinity.txt",
+      "git_blob": "c9c0c9f7559905fa1f4e4d3883551ed07e262a84",
+      "bytes": 59
+    },
+    "c:research/76-stage83/dyn/build.sh": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/dyn/build.sh",
+      "git_blob": "f21a402f08f26b825211ba604a9ad418c8d68fbc",
+      "bytes": 732
+    },
+    "c:research/76-stage83/dyn/compiler.txt": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/dyn/compiler.txt",
+      "git_blob": "0977a0ef1320523b284ff1edc39cfe4f5690030b",
+      "bytes": 198
+    },
+    "c:research/76-stage83/dyn/dyn83.jsonl": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/dyn/dyn83.jsonl",
+      "git_blob": "8aed7d97b6ec1e8c1ba02607c8765588814ccafb",
+      "bytes": 14184
+    },
+    "c:research/76-stage83/dyn/manifest.sha256": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/dyn/manifest.sha256",
+      "git_blob": "f77659164cebdd72a776460ba08325fb473457ff",
+      "bytes": 352
+    },
+    "c:research/76-stage83/dyn/original.rs": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/dyn/original.rs",
+      "git_blob": "9d621b517ddea4721b8f2171d6e27edb0a287a33",
+      "bytes": 7569
+    },
+    "c:research/76-stage83/dyn/run.sh": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/dyn/run.sh",
+      "git_blob": "3413a2cb34169270582f0678c5f80722e31da17c",
+      "bytes": 457
+    },
+    "c:research/76-stage83/dyn/summarize-dyn83.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/dyn/summarize-dyn83.py",
+      "git_blob": "1bf668ae6a7d10be752a309aa64460dc7dc38f91",
+      "bytes": 2441
+    },
+    "c:research/76-stage83/elf-identity.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/elf-identity.py",
+      "git_blob": "addc5047d6d655700d5dfd5c28a0de99961c8722",
+      "bytes": 1393
+    },
+    "c:research/76-stage83/history-breaches.csv": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/history-breaches.csv",
+      "git_blob": "1862c26e5d3db0bd6153445de74bb411bb09f30d",
+      "bytes": 6850
+    },
+    "c:research/76-stage83/key-tables83.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/key-tables83.py",
+      "git_blob": "9c5dfb3b80ea0dcccdde10d7c8dfb92d210f407c",
+      "bytes": 4621
+    },
+    "c:research/76-stage83/memory-elf.json": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory-elf.json",
+      "git_blob": "9a5ac99e392ed2410706f7c75d7e7799b1ebfd84",
+      "bytes": 2356
+    },
+    "c:research/76-stage83/memory/MEMORY_OPEN.md": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/MEMORY_OPEN.md",
+      "git_blob": "d5a980e992638beb67fabad6600cfb02777e05b5",
+      "bytes": 3964
+    },
+    "c:research/76-stage83/memory/MEMORY_TABLES.md": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/MEMORY_TABLES.md",
+      "git_blob": "d9ce95bdf6a7bd2b27518e7e11a6c7fb30b420fa",
+      "bytes": 12831
+    },
+    "c:research/76-stage83/memory/REPRODUCE_MEMORY.md": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/REPRODUCE_MEMORY.md",
+      "git_blob": "113ed922aec4278a78a192e11f3f0f875b0878db",
+      "bytes": 6073
+    },
+    "c:research/76-stage83/memory/SHA256SUMS": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/SHA256SUMS",
+      "git_blob": "a42db46a4411d7a16ddc8196fa952a0dd11019ed",
+      "bytes": 2009
+    },
+    "c:research/76-stage83/memory/audit_memory.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/audit_memory.py",
+      "git_blob": "d70863fe01c0b5c98d4f147272eb9d5eb06cfa07",
+      "bytes": 2472
+    },
+    "c:research/76-stage83/memory/export_memory.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/export_memory.py",
+      "git_blob": "eb0a4b8b4d6098edc30767641cceca37c0fe6e58",
+      "bytes": 2264
+    },
+    "c:research/76-stage83/memory/memory-audit.json": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/memory-audit.json",
+      "git_blob": "9ecc56bc6fd39f342caca3814a2dddb0607e6f53",
+      "bytes": 456
+    },
+    "c:research/76-stage83/memory/memory-cgroup-cpu-final.txt": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/memory-cgroup-cpu-final.txt",
+      "git_blob": "7c9a2690a67df0f2476e803298340845334682e7",
+      "bytes": 111
+    },
+    "c:research/76-stage83/memory/memory-configs.json": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/memory-configs.json",
+      "git_blob": "6ca1719c634638590ec7d825604e8259d9bd4156",
+      "bytes": 1045
+    },
+    "c:research/76-stage83/memory/memory-environment.json": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/memory-environment.json",
+      "git_blob": "f8f0ce37687e7e8ef544d4dd368ff144cd2f799d",
+      "bytes": 2956
+    },
+    "c:research/76-stage83/memory/memory-identities.json": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/memory-identities.json",
+      "git_blob": "ed7cb61d15c939f950c18473b0147693150cf3db",
+      "bytes": 3605
+    },
+    "c:research/76-stage83/memory/memory-medians.csv": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/memory-medians.csv",
+      "git_blob": "ae8357d8f2c5fd7f48652b04026bdde62fc270ac",
+      "bytes": 20486
+    },
+    "c:research/76-stage83/memory/memory-open-rounds.csv": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/memory-open-rounds.csv",
+      "git_blob": "fdd587ba37c523c6378d801aae6d257e0eafc5d0",
+      "bytes": 8017
+    },
+    "c:research/76-stage83/memory/memory-pairs.csv": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/memory-pairs.csv",
+      "git_blob": "3b82f01065a5507c2437278b5773acb3881955e6",
+      "bytes": 180715
+    },
+    "c:research/76-stage83/memory/memory-plan.json.gz": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/memory-plan.json.gz",
+      "git_blob": "81fac27bf7b64961fae89ea96eb6f7d9f4553fa5",
+      "bytes": 8675
+    },
+    "c:research/76-stage83/memory/memory-rounds.csv": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/memory-rounds.csv",
+      "git_blob": "0ef2cdae2cfd04f72860284bbbf2f8d746548dbf",
+      "bytes": 334259
+    },
+    "c:research/76-stage83/memory/memory-source-size.json": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/memory-source-size.json",
+      "git_blob": "4d6f4f9ba9459181a89b08eb00ee433ea86cf590",
+      "bytes": 565
+    },
+    "c:research/76-stage83/memory/memory_open.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/memory_open.py",
+      "git_blob": "32005ed40450aa68ba54ad1cdcac7072206190a1",
+      "bytes": 5084
+    },
+    "c:research/76-stage83/memory/memory_panel.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/memory_panel.py",
+      "git_blob": "7ce0ad09e7380e0ea39368552002bedb65d04852",
+      "bytes": 11248
+    },
+    "c:research/76-stage83/memory/open-plan.json": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/open-plan.json",
+      "git_blob": "1e3aef3e8fa48badbaaf7d703febb10ee27ed805",
+      "bytes": 2571
+    },
+    "c:research/76-stage83/memory/open-rounds.jsonl": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/open-rounds.jsonl",
+      "git_blob": "a54ee6fa5e02f0faeb09df4e288e21b124e71db3",
+      "bytes": 20939
+    },
+    "c:research/76-stage83/memory/patch_harness.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/patch_harness.py",
+      "git_blob": "5ff24b26472185581555ce2d2a80858fd31b71b9",
+      "bytes": 7475
+    },
+    "c:research/76-stage83/memory/summarize_memory.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/summarize_memory.py",
+      "git_blob": "c3cd336221d12226f14636af206dd84b785ce51e",
+      "bytes": 6086
+    },
+    "c:research/76-stage83/memory/summarize_memory_open.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/memory/summarize_memory_open.py",
+      "git_blob": "7fad3c51222da93654f9a4af5ebc54a9fc9ecf01",
+      "bytes": 5355
+    },
+    "c:research/76-stage83/native-elf.json": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native-elf.json",
+      "git_blob": "3aad2e926ff2918e977834918ce303cf4cd55af7",
+      "bytes": 1990
+    },
+    "c:research/76-stage83/native/NATIVE_METHOD.md": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/NATIVE_METHOD.md",
+      "git_blob": "a10eb33d9f99f2965b13b00ed45d93f773810ea6",
+      "bytes": 6374
+    },
+    "c:research/76-stage83/native/NATIVE_REGRESSION.md": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/NATIVE_REGRESSION.md",
+      "git_blob": "dd2c855ec9b29ead41f50411a178b23402821d78",
+      "bytes": 2799
+    },
+    "c:research/76-stage83/native/collect_native.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/collect_native.py",
+      "git_blob": "6e62d189efecac88e75d1ff06a0572db80469997",
+      "bytes": 6028
+    },
+    "c:research/76-stage83/native/fs-native.txt": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/fs-native.txt",
+      "git_blob": "dd5af7fda965365940241ce985ea9718c5d7b733",
+      "bytes": 337
+    },
+    "c:research/76-stage83/native/if-input/adapter.rs": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/if-input/adapter.rs",
+      "git_blob": "dd5b80d2955ada8ba2a6164b67a4889316783bd3",
+      "bytes": 8942
+    },
+    "c:research/76-stage83/native/if-input/iface.rs": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/if-input/iface.rs",
+      "git_blob": "e375ce16f820dabc19d84caee4c22cf21f726020",
+      "bytes": 11185
+    },
+    "c:research/76-stage83/native/if-input/wire.rs": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/if-input/wire.rs",
+      "git_blob": "5ac83439b44ede4bcdd59b01dd5b8c7e76c65748",
+      "bytes": 3122
+    },
+    "c:research/76-stage83/native/input-sha256.txt": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/input-sha256.txt",
+      "git_blob": "32dd9197d096ca69c12873a896d7789e758fd039",
+      "bytes": 868
+    },
+    "c:research/76-stage83/native/interface-plan.json.gz": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/interface-plan.json.gz",
+      "git_blob": "0123fc2eb8b16e9ff16896614db4327ec9f555cc",
+      "bytes": 5355
+    },
+    "c:research/76-stage83/native/interface-projection.sha256": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/interface-projection.sha256",
+      "git_blob": "a1fd3d6481639deb359cd668ad8c0e25e246a7d2",
+      "bytes": 684
+    },
+    "c:research/76-stage83/native/interface-receipts-project.json.gz": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/interface-receipts-project.json.gz",
+      "git_blob": "694b41679632c787b6ca59bd705f16a73f637c5a",
+      "bytes": 11481
+    },
+    "c:research/76-stage83/native/interface-rows.jsonl": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/interface-rows.jsonl",
+      "git_blob": "6b37bfa2e83721faa22a5bbcb671c6455b4bd071",
+      "bytes": 168190
+    },
+    "c:research/76-stage83/native/native-absolute.tsv": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/native-absolute.tsv",
+      "git_blob": "0c27c0607dc28e8a82db605636e8a30c89c5b9ee",
+      "bytes": 21220
+    },
+    "c:research/76-stage83/native/native-paired.tsv": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/native-paired.tsv",
+      "git_blob": "e790551fc229913251521aa3793fc2a3128730a8",
+      "bytes": 12703
+    },
+    "c:research/76-stage83/native/native-plan.json.gz": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/native-plan.json.gz",
+      "git_blob": "f764414464bd64f0c18412bf0894effd2cefb5bb",
+      "bytes": 27532
+    },
+    "c:research/76-stage83/native/native-projection.sha256": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/native-projection.sha256",
+      "git_blob": "f58cedf985bde09b6d636a5b695e5d7e8ed197c9",
+      "bytes": 773
+    },
+    "c:research/76-stage83/native/native-receipts-project.json.gz": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/native-receipts-project.json.gz",
+      "git_blob": "2f50934ef120e8addc272ae3de4fb0d4b8e787cf",
+      "bytes": 38675
+    },
+    "c:research/76-stage83/native/native-site.json": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/native-site.json",
+      "git_blob": "1197f36adf038f7e42a880ef1109412c9c1b0961",
+      "bytes": 5803
+    },
+    "c:research/76-stage83/native/native-summary.json.gz": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/native-summary.json.gz",
+      "git_blob": "441cb7a8d2533fbe992a37d40c453ddeb743e19e",
+      "bytes": 119341
+    },
+    "c:research/76-stage83/native/native-tune1-plan.json.gz": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/native-tune1-plan.json.gz",
+      "git_blob": "7b914387480b1c73ed0b42c4623eb2dc4719fdde",
+      "bytes": 17088
+    },
+    "c:research/76-stage83/native/native-tune1.sha256": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/native-tune1.sha256",
+      "git_blob": "e5706b931d32267c30ebe1eef3423f04b3550e72",
+      "bytes": 258
+    },
+    "c:research/76-stage83/native/native-tuning.json": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/native-tuning.json",
+      "git_blob": "07e1d4105fc22bf628da3d2f2f6027b9e12d046e",
+      "bytes": 94201
+    },
+    "c:research/76-stage83/native/run_if.sh": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/run_if.sh",
+      "git_blob": "2b1f9d411ffad8391f05983e69bd832ddb364e86",
+      "bytes": 939
+    },
+    "c:research/76-stage83/native/stage_if.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/stage_if.py",
+      "git_blob": "054cca145526cb992a8ef719988eb9321e032e53",
+      "bytes": 7546
+    },
+    "c:research/76-stage83/native/stage_native.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/stage_native.py",
+      "git_blob": "d94eedabbe63b6b5cbb4d415ffed63349e14c237",
+      "bytes": 10641
+    },
+    "c:research/76-stage83/native/stage_tune1.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/stage_tune1.py",
+      "git_blob": "68d5dc16a322b6843b22ec6ad1b70f1d8ddd8acc",
+      "bytes": 1360
+    },
+    "c:research/76-stage83/native/toolchain-native.txt": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/native/toolchain-native.txt",
+      "git_blob": "fe91c94133fe11ddfee27fb1cbc92d8ddc48bd8a",
+      "bytes": 750
+    },
+    "c:research/76-stage83/offered/OFFERED.md": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/offered/OFFERED.md",
+      "git_blob": "7516ac68f6e413056e0679ecea4283e8c4a1178d",
+      "bytes": 1893
+    },
+    "c:research/76-stage83/offered/offered83.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/offered/offered83.py",
+      "git_blob": "bbaf469cb131a2681bb0f1b508c4e2895d8a45b9",
+      "bytes": 2152
+    },
+    "c:research/76-stage83/offered/plan.json": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/offered/plan.json",
+      "git_blob": "f142d4d314010ff9e7bfb7ef6b5b6acbf4a14c72",
+      "bytes": 1174
+    },
+    "c:research/76-stage83/offered/rows.jsonl": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/offered/rows.jsonl",
+      "git_blob": "64bae1a85b119587b316ad8649a8ff6affddf041",
+      "bytes": 17402
+    },
+    "c:research/76-stage83/offered/summarize.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/offered/summarize.py",
+      "git_blob": "4ddeaa38f7861d315d098e7f118812dc30408667",
+      "bytes": 1259
+    },
+    "c:research/76-stage83/paired-metrics.csv": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/paired-metrics.csv",
+      "git_blob": "b740725451cb8fd623ac3209ecf7085eab408200",
+      "bytes": 369713
+    },
+    "c:research/76-stage83/seven-metrics.csv": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/seven-metrics.csv",
+      "git_blob": "ed09bc84869c1053922289318c5190bc1ce9a051",
+      "bytes": 361812
+    },
+    "c:research/76-stage83/source-identity.json": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/source-identity.json",
+      "git_blob": "9076afaa93b9697da86508a442efe8e3f3824c7b",
+      "bytes": 1708
+    },
+    "c:research/76-stage83/sync-elf.json": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync-elf.json",
+      "git_blob": "ab108b39760d5daeb858e35c5ad9984024cab885",
+      "bytes": 2019
+    },
+    "c:research/76-stage83/sync/README.md": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/README.md",
+      "git_blob": "480428fce6fcd1bde8071adfe4bf8226dd180fa9",
+      "bytes": 8682
+    },
+    "c:research/76-stage83/sync/SHA256SUMS": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/SHA256SUMS",
+      "git_blob": "54de3b7e94cc5b0a28ac3ca4bb132c9119bed4cf",
+      "bytes": 1711
+    },
+    "c:research/76-stage83/sync/SUMMARY.md": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/SUMMARY.md",
+      "git_blob": "008b6c5edad43b36981d2be12a8aeaefa858162e",
+      "bytes": 10224
+    },
+    "c:research/76-stage83/sync/env-after.txt": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/env-after.txt",
+      "git_blob": "dbacb03dd35169ac599d37b5af4725e8ecae2c2f",
+      "bytes": 1427
+    },
+    "c:research/76-stage83/sync/env-before.txt": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/env-before.txt",
+      "git_blob": "df80e92cf643d9a04e206c34e4e1ed6e65170d55",
+      "bytes": 3419
+    },
+    "c:research/76-stage83/sync/input-audit.json": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/input-audit.json",
+      "git_blob": "0b9a723c3462dba85670f8445fd57872ffd86a22",
+      "bytes": 13236
+    },
+    "c:research/76-stage83/sync/input-audit83.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/input-audit83.py",
+      "git_blob": "45fb198ea8bb6ce626e67785e862c4e7771b621c",
+      "bytes": 2400
+    },
+    "c:research/76-stage83/sync/pipeline-tail-plan.json": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/pipeline-tail-plan.json",
+      "git_blob": "884cc1227782e00a03fb4687b7fdba890420cabb",
+      "bytes": 9466
+    },
+    "c:research/76-stage83/sync/pipeline-tail.jsonl": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/pipeline-tail.jsonl",
+      "git_blob": "6dd96c2900e9627a767b9100fa36868df5562828",
+      "bytes": 25978
+    },
+    "c:research/76-stage83/sync/plan-pipeline83.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/plan-pipeline83.py",
+      "git_blob": "f9a8fa1380eac7551fcb630c84a7c718fb0cfc0c",
+      "bytes": 760
+    },
+    "c:research/76-stage83/sync/reads-plan.json": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/reads-plan.json",
+      "git_blob": "4bfec6ba7e1ad3bfd9b4e5f388366f64f024e958",
+      "bytes": 26089
+    },
+    "c:research/76-stage83/sync/reads-v2-plan.json": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/reads-v2-plan.json",
+      "git_blob": "165f69a978c3fc1e8ae18b834e21579023d99944",
+      "bytes": 26314
+    },
+    "c:research/76-stage83/sync/reads-v2.jsonl": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/reads-v2.jsonl",
+      "git_blob": "c938d25e2f05478b03e5afe0855856ef9679d72a",
+      "bytes": 103315
+    },
+    "c:research/76-stage83/sync/references.json": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/references.json",
+      "git_blob": "62d755c13d5f1cf2fd5fe044764149bb4f46ab75",
+      "bytes": 2177
+    },
+    "c:research/76-stage83/sync/summarize83.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/summarize83.py",
+      "git_blob": "b2ee453c69efb6c9680dfcc7c51736ffe6a971f3",
+      "bytes": 7436
+    },
+    "c:research/76-stage83/sync/sync-plan.json": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/sync-plan.json",
+      "git_blob": "e5a4e1265b890ffc7547a43fdc5662ac044f5167",
+      "bytes": 27874
+    },
+    "c:research/76-stage83/sync/sync.jsonl": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/sync.jsonl",
+      "git_blob": "0773afe7e7872fb0ec32656973cff5438c05670f",
+      "bytes": 128359
+    },
+    "c:research/76-stage83/sync/verification.txt": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/verification.txt",
+      "git_blob": "e76243d8bc007016a0801f9978d4e0d096b6a192",
+      "bytes": 64
+    },
+    "c:research/76-stage83/sync/verify83.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/verify83.py",
+      "git_blob": "6dcf2d31b397b9aadd29b50b8c3568776d48d144",
+      "bytes": 2412
+    },
+    "c:research/76-stage83/sync/wire-ratios.csv": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/wire-ratios.csv",
+      "git_blob": "ac815636e7630d580a2714fe65adb3f0775a551f",
+      "bytes": 53488
+    },
+    "c:research/76-stage83/sync/wire-rounds.csv": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/wire-rounds.csv",
+      "git_blob": "66893e49119969ab7555a54d772ccc78d31c9c75",
+      "bytes": 67849
+    },
+    "c:research/76-stage83/sync/wire83.py": {
+      "commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac",
+      "path": "research/76-stage83/sync/wire83.py",
+      "git_blob": "4cf1fcfb7d5a035d0c80a9f73b64cc4790ad72b6",
+      "bytes": 17852
+    },
+    "v:research/77-independent-audit/performance/c83/REPORT.md": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/c83/REPORT.md",
+      "git_blob": "b2f04dccb48a783ebc6a3c25bdc3271cd7a08e00",
+      "bytes": 2101
+    },
+    "v:research/77-independent-audit/performance/c83/results.json": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/c83/results.json",
+      "git_blob": "6c69ab8915df7ecc2f25058364a4ebc9283974a6",
+      "bytes": 16218
+    },
+    "v:research/77-independent-audit/performance/c83/verify.py": {
+      "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+      "path": "research/77-independent-audit/performance/c83/verify.py",
+      "git_blob": "a3d810a8c41745518ffe237143cb0f459d760701",
+      "bytes": 5456
+    }
+  },
+  "retrieval": "https://github.com/nazozero/nazo-state/blob/{commit}/{path}",
+  "qualification": "Different panels are independently priced at their actual contract; no supplemental process belongs to the original Stock denominator."
+}

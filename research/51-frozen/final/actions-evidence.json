@@ -1,0 +1,380 @@
+[
+  {
+    "id": 46693669954,
+    "name": "U51 retain verified receipts",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "d6b9bbf5584e5bbca06abb3ca29b075fea09e5ae",
+    "run_attempt": 1,
+    "event": "push",
+    "created_at": "2026-12-01T16:38:41Z",
+    "updated_at": "2026-12-01T16:38:55Z",
+    "path": ".github/workflows/u51-retain.yml",
+    "head_branch": "acceptance/u51-ce961375-fixed",
+    "jobs": [
+      {
+        "id": 142807642368,
+        "name": "retain",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-01T16:38:43Z",
+        "completed_at": "2026-12-01T16:38:54Z",
+        "run_attempt": 1
+      }
+    ],
+    "artifacts": []
+  },
+  {
+    "id": 46692463629,
+    "name": "U51 frozen native one-hour stability",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "9f45cfcdff2004b317a128bdcd929823a0515a39",
+    "run_attempt": 1,
+    "event": "push",
+    "created_at": "2026-12-01T16:32:43Z",
+    "updated_at": "2026-12-01T17:33:30Z",
+    "path": ".github/workflows/u51-native-hour.yml",
+    "head_branch": "acceptance/u51-ce961375-fixed",
+    "jobs": [
+      {
+        "id": 142803296046,
+        "name": "retained-native",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-01T16:32:47Z",
+        "completed_at": "2026-12-01T17:33:29Z",
+        "run_attempt": 1
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 15518085376,
+        "name": "u51-native-hour-46692463629-1",
+        "size_in_bytes": 24727,
+        "expired": false,
+        "created_at": "2026-12-01T17:33:26Z",
+        "expires_at": "2027-03-01T16:32:44Z",
+        "digest": "sha256:1d0e2067b5fc2118d9d8075cc8be5fb6b3952d82eca0af529e541f72abc9c300",
+        "members_verified_crc32": 14,
+        "verified_bytes": 24727,
+        "verified_sha256": "1d0e2067b5fc2118d9d8075cc8be5fb6b3952d82eca0af529e541f72abc9c300",
+        "verified_git_blob": "d589a5133147518634dd25aa772c474af35d2392",
+        "identical_preserved_originals": [
+          {
+            "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+            "path": "research/77-independent-audit/performance/native-hour/original.zip"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 46691705160,
+    "name": "U51 expiry and large-response controls",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "7aa3044f07860161ad622b77d0f9c613d63f3b44",
+    "run_attempt": 1,
+    "event": "push",
+    "created_at": "2026-12-01T16:29:04Z",
+    "updated_at": "2026-12-01T17:02:17Z",
+    "path": ".github/workflows/u51-pressure.yml",
+    "head_branch": "acceptance/u51-ce961375-fixed",
+    "jobs": [
+      {
+        "id": 142800606552,
+        "name": "controls (expiry)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-01T16:29:07Z",
+        "completed_at": "2026-12-01T17:02:17Z",
+        "run_attempt": 1
+      },
+      {
+        "id": 142800606676,
+        "name": "controls (large)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-01T16:29:07Z",
+        "completed_at": "2026-12-01T16:58:50Z",
+        "run_attempt": 1
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 15513988592,
+        "name": "u51-pressure-large-46691705160-1",
+        "size_in_bytes": 203959,
+        "expired": false,
+        "created_at": "2026-12-01T16:58:45Z",
+        "expires_at": "2027-03-01T16:29:04Z",
+        "digest": "sha256:2a426fa402a7e0128f36be8c6781073c904c8ad10894c4977fa2dc9942c5e509",
+        "members_verified_crc32": 36,
+        "verified_bytes": 203959,
+        "verified_sha256": "2a426fa402a7e0128f36be8c6781073c904c8ad10894c4977fa2dc9942c5e509",
+        "verified_git_blob": "4e248a70e2d84744c39e4b16852bad61609ed0fe",
+        "identical_preserved_originals": [
+          {
+            "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+            "path": "research/51-frozen/receipts/pressure-large.zip"
+          }
+        ]
+      },
+      {
+        "id": 15513279332,
+        "name": "u51-pressure-expiry-46691705160-1",
+        "size_in_bytes": 203750,
+        "expired": false,
+        "created_at": "2026-12-01T17:02:13Z",
+        "expires_at": "2027-03-01T16:29:04Z",
+        "digest": "sha256:8cba891b573475f6f3ed4725550ee5264c96c9fa456b69bd75d961bef826027c",
+        "members_verified_crc32": 36,
+        "verified_bytes": 203750,
+        "verified_sha256": "8cba891b573475f6f3ed4725550ee5264c96c9fa456b69bd75d961bef826027c",
+        "verified_git_blob": "ab4373762a123e12308f6549faab42c5e3e6483b",
+        "identical_preserved_originals": [
+          {
+            "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+            "path": "research/51-frozen/receipts/pressure-expiry.zip"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 46690363562,
+    "name": "U51 matched TCP arrival curves",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "cf744dcf514630f6d3223ce84a2a931a357143cd",
+    "run_attempt": 1,
+    "event": "push",
+    "created_at": "2026-12-01T16:22:25Z",
+    "updated_at": "2026-12-01T16:34:23Z",
+    "path": ".github/workflows/u51-arrivals.yml",
+    "head_branch": "acceptance/u51-ce961375-fixed",
+    "jobs": [
+      {
+        "id": 142795746745,
+        "name": "curves (sync)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-01T16:22:28Z",
+        "completed_at": "2026-12-01T16:34:23Z",
+        "run_attempt": 1
+      },
+      {
+        "id": 142795747705,
+        "name": "curves (memory)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-01T16:22:28Z",
+        "completed_at": "2026-12-01T16:33:21Z",
+        "run_attempt": 1
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 15513690033,
+        "name": "u51-wire-sync-46690363562-1",
+        "size_in_bytes": 3066464,
+        "expired": false,
+        "created_at": "2026-12-01T16:34:18Z",
+        "expires_at": "2027-03-01T16:22:25Z",
+        "digest": "sha256:ab42b6a4868261d0afafbf692f306094ac243ae43e66402ec7d6a9a5f0eb6930",
+        "members_verified_crc32": 187,
+        "verified_bytes": 3066464,
+        "verified_sha256": "ab42b6a4868261d0afafbf692f306094ac243ae43e66402ec7d6a9a5f0eb6930",
+        "verified_git_blob": "e402e9cbba8a46cbc55ad5d80a7e0ee41622e8bc",
+        "identical_preserved_originals": [
+          {
+            "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+            "path": "research/51-frozen/receipts/open-sync.zip"
+          }
+        ]
+      },
+      {
+        "id": 15512855712,
+        "name": "u51-wire-memory-46690363562-1",
+        "size_in_bytes": 11982798,
+        "expired": false,
+        "created_at": "2026-12-01T16:33:17Z",
+        "expires_at": "2027-03-01T16:22:25Z",
+        "digest": "sha256:b1e7e050cbab732b890120d487c89389d760f57d726966820131d616b900fe01",
+        "members_verified_crc32": 247,
+        "verified_bytes": 11982798,
+        "verified_sha256": "b1e7e050cbab732b890120d487c89389d760f57d726966820131d616b900fe01",
+        "verified_git_blob": "4e5322eb2198733a14ed1b16d8c519c207ce95a5",
+        "identical_preserved_originals": [
+          {
+            "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+            "path": "research/51-frozen/receipts/open-memory.zip"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 46689672965,
+    "name": "U51 acknowledged-write recovery",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "f98372fcf08f093345856764ab842c2b0ee7f3ce",
+    "run_attempt": 1,
+    "event": "push",
+    "created_at": "2026-12-01T16:19:00Z",
+    "updated_at": "2026-12-01T16:23:29Z",
+    "path": ".github/workflows/u51-recovery.yml",
+    "head_branch": "acceptance/u51-ce961375-fixed",
+    "jobs": [
+      {
+        "id": 142793272975,
+        "name": "ack-crash",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-01T16:19:03Z",
+        "completed_at": "2026-12-01T16:23:29Z",
+        "run_attempt": 1
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 15510228357,
+        "name": "u51-ack-crash-46689672965-1",
+        "size_in_bytes": 461645,
+        "expired": false,
+        "created_at": "2026-12-01T16:23:27Z",
+        "expires_at": "2027-03-01T16:19:00Z",
+        "digest": "sha256:cfb2edf561adc11d5105ed1139da06771d14e5c490c2ad1fd602710c5eca9ed6",
+        "members_verified_crc32": 88,
+        "verified_bytes": 461645,
+        "verified_sha256": "cfb2edf561adc11d5105ed1139da06771d14e5c490c2ad1fd602710c5eca9ed6",
+        "verified_git_blob": "0c59ff88d36ed2fc9a2b99a30e9f60087469b177",
+        "identical_preserved_originals": [
+          {
+            "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+            "path": "research/51-frozen/receipts/ack-crash.zip"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 46689187599,
+    "name": "U51 frozen candidate acceptance",
+    "status": "completed",
+    "conclusion": "failure",
+    "head_sha": "d0811ce14ca8db29097233968648e91de735cdc3",
+    "run_attempt": 1,
+    "event": "push",
+    "created_at": "2026-12-01T16:16:36Z",
+    "updated_at": "2026-12-01T17:19:26Z",
+    "path": ".github/workflows/u51-acceptance.yml",
+    "head_branch": "acceptance/u51-ce961375-fixed",
+    "jobs": [
+      {
+        "id": 142791523937,
+        "name": "resources",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-01T16:16:38Z",
+        "completed_at": "2026-12-01T16:16:41Z",
+        "run_attempt": 1
+      },
+      {
+        "id": 142791523977,
+        "name": "ack-crash",
+        "status": "completed",
+        "conclusion": "failure",
+        "started_at": "2026-12-01T16:16:39Z",
+        "completed_at": "2026-12-01T16:16:54Z",
+        "run_attempt": 1
+      },
+      {
+        "id": 142791524065,
+        "name": "One hour memory",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-01T16:16:38Z",
+        "completed_at": "2026-12-01T17:18:40Z",
+        "run_attempt": 1
+      },
+      {
+        "id": 142791524215,
+        "name": "One hour sync",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-01T16:16:39Z",
+        "completed_at": "2026-12-01T17:19:25Z",
+        "run_attempt": 1
+      },
+      {
+        "id": 142791583542,
+        "name": "contract",
+        "status": "completed",
+        "conclusion": "skipped",
+        "started_at": "2026-12-01T16:16:42Z",
+        "completed_at": "2026-12-01T16:16:41Z",
+        "run_attempt": 1
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 15517521983,
+        "name": "u51-soak-sync-46689187599-1",
+        "size_in_bytes": 29330,
+        "expired": false,
+        "created_at": "2026-12-01T17:19:23Z",
+        "expires_at": "2027-03-01T16:16:36Z",
+        "digest": "sha256:3b65580db04ea603385ca3ea617c960b44ea5fd3d9abad4abac21590e4dbd71e",
+        "members_verified_crc32": 27,
+        "verified_bytes": 29330,
+        "verified_sha256": "3b65580db04ea603385ca3ea617c960b44ea5fd3d9abad4abac21590e4dbd71e",
+        "verified_git_blob": "060f59c377336dbe42c4329b06fb0b80c87430d3",
+        "identical_preserved_originals": [
+          {
+            "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+            "path": "research/77-independent-audit/performance/hour/sync-original.zip"
+          }
+        ]
+      },
+      {
+        "id": 15516516531,
+        "name": "u51-soak-memory-46689187599-1",
+        "size_in_bytes": 29549,
+        "expired": false,
+        "created_at": "2026-12-01T17:18:37Z",
+        "expires_at": "2027-03-01T16:16:36Z",
+        "digest": "sha256:6a3e9bbe5fa15aed7f4738183643c20535519642a0860702416d5a84965de3e9",
+        "members_verified_crc32": 27,
+        "verified_bytes": 29549,
+        "verified_sha256": "6a3e9bbe5fa15aed7f4738183643c20535519642a0860702416d5a84965de3e9",
+        "verified_git_blob": "26fbbab864f7a5e01d78c75dff98f7c8a1f200db",
+        "identical_preserved_originals": [
+          {
+            "commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+            "path": "research/77-independent-audit/performance/hour/memory-original.zip"
+          }
+        ]
+      }
+    ],
+    "job_log_evidence": [
+      {
+        "job_id": 142791523937,
+        "exact_line": "2026-12-01T16:16:39.5400360Z Allowed logical CPUs: [0, 1, 2, 3]",
+        "source": "https://github.com/nazozero/nazo-state/actions/runs/46689187599/job/142791523937",
+        "interpretation": "Four available logical CPUs. The contract job required at least five and was skipped."
+      },
+      {
+        "job_id": 142791523977,
+        "exact_lines": [
+          "2026-12-01T16:16:50.9071901Z RuntimeError: CARGO_INCREMENTAL must be unset for the fixed build",
+          "2026-12-01T16:16:51.0883078Z ##[warning]No files were found with the provided path: results/. No artifacts will be uploaded."
+        ],
+        "source": "https://github.com/nazozero/nazo-state/actions/runs/46689187599/job/142791523977",
+        "interpretation": "First ACK job stopped before the experiment. Dedicated recovery run 46689672965 subsequently completed and archived 12 cases."
+      }
+    ]
+  }
+]

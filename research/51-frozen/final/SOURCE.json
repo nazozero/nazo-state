@@ -1,0 +1,153 @@
+{
+  "schema": "u51-final-input-identity-v1",
+  "candidate": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+  "candidate_tree": "fe2861e3d4b7f3bc3c40deecf1aa9a2a5d17338b",
+  "archive_commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+  "V_audit_commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+  "verification": {
+    "source": "GitHub file API at immutable refs; decoded bytes, checked length, SHA-256 and Git blob object ID for every manifest entry; compared original bytes and object IDs at both commits. The full-file executable hashes below are taken from the original per-panel receipts. No binary rebuilt or downloaded.",
+    "manifest_git_blob": "064c40a902a66f1658fd962cbbb99e579c4f0a29",
+    "manifest_sha256": "8235451b8ba0bfc04b41f104421c16cefb4a236e0ec1db62c23ee90f6b078d99",
+    "candidate_manifest_entries_verified": 130,
+    "candidate_bytes_verified": 1448727,
+    "same_bytes_and_git_blob_on_U": 129,
+    "U_changed_manifest_entries": [
+      {
+        "path": ".github/workflows/ci.yml",
+        "candidate_git_blob": "6ef78194dc8eb12a3a70d4808ac37c847959f66c",
+        "candidate_bytes": 2127,
+        "candidate_sha256": "5ab8ee615873498cb06b825f1511f5b8a711300ccc36f8866af35612e40cc228",
+        "U_bytes": 2349,
+        "U_sha256": "64bf797fef21420b5d5aee1469b0a0d7b20302d8f0593b7a455772eb5acae5a9",
+        "U_git_blob": "870badab5db40df4849e824449fa3319b028853b"
+      }
+    ],
+    "U_manifest_blob_matches_candidate": true,
+    "locks": {
+      "Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+      "acceptance/Cargo.lock": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7"
+    },
+    "criteria_sha256": "b9ea5753e379a60e2a4f6dda4a394ef6c25b1f68d4139cf9a0de58ddd827dc32",
+    "U_build_inputs_checked_against_candidate": 29,
+    "registered_build_receipt_identical_across_eight_plan_files": true,
+    "per_path_tuples_digest": {
+      "order": "lexical path; compact UTF-8 JSON array of [path,candidate size,SHA256,Git blob,U size,SHA256,Git blob]",
+      "sha256": "f630331ca0f371eed40e10ee0c45adea1744185687e6ff2f7252e4071bff8f60"
+    }
+  },
+  "toolchain": {
+    "rustc_vv": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "rustc_sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0",
+    "cargo_version": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "cargo_sha256": "84d55d77232a921da96bcf2e1f78532ef5c5221803aae4448d9e220d48ebd808",
+    "edition": "2024"
+  },
+  "stock_registered_ELF": {
+    "acceptance-closed": "4746b50c86cf01d37e0e0ec7d299686d8c3eae49cab5689f6175171921a4a377",
+    "acceptance-open": "170d3a474cfa470fa4a4c6f69edeb984a759445a295086991c49339ad5dff1e7",
+    "acceptance-observer": "ae3c0fa6b93071c3db3a379f9f910011aca01798765bd3193691921e85af9c9a",
+    "acceptance-crash": "70c390cf625f0d7e9467bb2f1d72986d35c7d3ed95a114a7a6d66c86e423df14"
+  },
+  "stock_servers_and_wire_W2_W3": {
+    "redis": {
+      "elf_sha256": "8b37c833d42eae10d024dc9e11a55c07010fa47a56a05ae7b32bead94b777d98",
+      "version_output": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=6c8cf4634cba68e0",
+      "commit": "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2",
+      "source_tree": "be27259ef075808cd67dc84f89ef1cc4f6f85019",
+      "sources": [
+        "Stock registered plans with server arms",
+        "U W2 and V W3 reference-build/reference-build.json"
+      ]
+    },
+    "valkey": {
+      "elf_sha256": "e437c4d4acbf7923b3d2b8eb724c127e7c87d8609fd67cfccec564a985f10dc7",
+      "version_output": "Valkey server v=9.2.1 sha=d1a55172:0 malloc=jemalloc-5.3.0 bits=64 build=4f9c8499cb7cb84f",
+      "commit": "d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef",
+      "source_tree": "8c2c66205ac30e6ae7beb012276d1a4c89b6a0fc",
+      "sources": [
+        "Stock registered plans with server arms",
+        "U W2 and V W3 reference-build/reference-build.json"
+      ]
+    }
+  },
+  "embedded_kevy": {
+    "version": "7.0.0",
+    "commit": "e756b61f68c90f889757914eed4ebe608e1ea0dd",
+    "crate_sha256": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4",
+    "source_files": 182,
+    "source_map_sha256": "8c601a9efaf79b15e8c24b8a5b841fe495f91409433378d76bffe989cbe136c1",
+    "linkage": "embedded in corresponding measured driver; no standalone server ELF"
+  },
+  "native_supplement": {
+    "af3": {
+      "sha256": "58d190e6c84d2fffdc1f72615a909f166daed9581616793d74c78e4872a8247e",
+      "size": 32305216
+    },
+    "candidate": {
+      "sha256": "6e97f58db39d7721a569276d95b325277f56b15975e9e40299ca6ac07f17c6c4",
+      "size": 32306720
+    },
+    "extra-af3": {
+      "sha256": "3af30a4b85b918883d944d65d0ded23cecc64f419c0a1d7fc6a9acea5c878a42",
+      "size": 5448160
+    },
+    "extra-candidate": {
+      "sha256": "d763277e9e48abb345df328cc961389c582de320fb26af79317246c52e758cc1",
+      "size": 6282912
+    }
+  },
+  "F_and_V_service_ELF": {
+    "f": {
+      "bytes": 4179104,
+      "sha256": "0fbfb64d49ff960214e28e863bb10d13472a161302a5a0a44e726d2b0b53f675",
+      "executable_segment": {
+        "size": 424416,
+        "sha256": "c6a92288d84e738abf522ddd8fce141dd39b5cb1a04b000ceaf377bd3e6c1b5a"
+      }
+    },
+    "v": {
+      "bytes": 4179072,
+      "sha256": "2d3f644281d7459d0b7030b0cb8fb54a7c8324e1a7176865ebb27b65e3acb49f",
+      "executable_segment": {
+        "size": 424416,
+        "sha256": "c6a92288d84e738abf522ddd8fce141dd39b5cb1a04b000ceaf377bd3e6c1b5a"
+      }
+    },
+    "service": {
+      "bytes": 4179080,
+      "sha256": "4087f304778ed6dad099d6120bb31bbf9b789e1f1b5b4d89023dff196fa8ae7c",
+      "executable_segment": {
+        "size": 424416,
+        "sha256": "c6a92288d84e738abf522ddd8fce141dd39b5cb1a04b000ceaf377bd3e6c1b5a"
+      }
+    }
+  },
+  "wire_service": {
+    "candidate_F_ELF": "0fbfb64d49ff960214e28e863bb10d13472a161302a5a0a44e726d2b0b53f675",
+    "W1_comparison_profile": "d7277dd6 static build",
+    "W1_baseline_sha256": "bde85466bac3e14e9865801c20334cf1f10995bb6bb246d8d546db33b6913812",
+    "W2_W3_comparison_profile": "direct fc14d56a build",
+    "W2_W3_baseline_sha256": "d7be8885f0ff03ee5726b43792f45dd200b08f628e1fa184f2fbfd52d5cc2d7c",
+    "W1_capacity_binding": "at controller startup; latency pass additionally checked running process executable"
+  },
+  "service_hour_contracts": {
+    "sync-hour": {
+      "candidate_sha256": "3af94970e75f0dff4e2f6df5bd676f2e35bd339793f606632ebad028cfafe26c",
+      "load_sha256": "3cdbd9a9c05c9cea5a80a73b131ef79d74e14c2062207a4406c001ab7c56ca93",
+      "observation_sha256": "21425baa339d5111ea49d398fd0a354c763581b28c446fc3cdec95f2cb3d1ec6",
+      "runner_sha256": "6c1c7919e0e900a9437c86f6e6230de4ef8c1637ca869d46f47c8bb0c78f4c72"
+    },
+    "memory-hour": {
+      "candidate_sha256": "3af94970e75f0dff4e2f6df5bd676f2e35bd339793f606632ebad028cfafe26c",
+      "load_sha256": "3cdbd9a9c05c9cea5a80a73b131ef79d74e14c2062207a4406c001ab7c56ca93",
+      "observation_sha256": "21425baa339d5111ea49d398fd0a354c763581b28c446fc3cdec95f2cb3d1ec6",
+      "runner_sha256": "6c1c7919e0e900a9437c86f6e6230de4ef8c1637ca869d46f47c8bb0c78f4c72"
+    }
+  },
+  "native_hour_actual_driver_elf": "a4aa7ad639da473aeee98eb4a01f06fab3e4abf1590654c6eb777ce2ba561b78",
+  "source_paths": {
+    "U": "research/51-frozen/receipts/{acceptance-build.json,native/identity.json,native/elf.json,native/extra-elf.json,plans/*.json.gz,w1/tools-identities-and-audit.tar.zst,w2/tools-identities-and-audit.tar.zst}",
+    "V": "research/77-independent-audit/{identity/verified.json,performance/wire/REPORT.md,performance/comparators/w3-raw/tools-identities-and-audit.tar.zst,performance/hour/{memory,sync}-original.zip,performance/native-hour/verification.json}",
+    "C_comparator_source": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac:research/76-stage83/source-identity.json"
+  }
+}

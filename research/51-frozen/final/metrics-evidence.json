@@ -1,0 +1,156 @@
+[
+  {
+    "git_blob": "744787b584d62d7aa6d781471d6927015b667a4a",
+    "path": "research/51-frozen/receipts/native/native-pairs.csv",
+    "sha256": "a2c0726cdc2734c59f49711da66160c84ef65f2cc5eb78e2ac75169a795ac0db",
+    "size": 62184,
+    "source_commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf"
+  },
+  {
+    "git_blob": "4f3b0d3eeae3c9878ba42b057019924be2672a87",
+    "path": "research/51-frozen/receipts/native/extra-pairs.csv",
+    "sha256": "57753bc2766c1a80d040ab834ec793859555521c5f2095978f310b8b924937b9",
+    "size": 23542,
+    "source_commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf"
+  },
+  {
+    "git_blob": "b740725451cb8fd623ac3209ecf7085eab408200",
+    "path": "research/76-stage83/paired-metrics.csv",
+    "sha256": "4934c918859335487770d77abd45c9b06f77a5da30928be3b833e7a246ec7b56",
+    "size": 369713,
+    "source_commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac"
+  },
+  {
+    "git_blob": "ed09bc84869c1053922289318c5190bc1ce9a051",
+    "path": "research/76-stage83/seven-metrics.csv",
+    "sha256": "f8bb3148c489c558a69559b5b2acc633b3fa6540abc06c029f2cdab45f7f8b4c",
+    "size": 361812,
+    "source_commit": "fb75e2202e91c40a1806a00727cfdf7045f4d9ac"
+  },
+  {
+    "git_blob": "26fbbab864f7a5e01d78c75dff98f7c8a1f200db",
+    "path": "research/77-independent-audit/performance/hour/memory-original.zip",
+    "sha256": "6a3e9bbe5fa15aed7f4738183643c20535519642a0860702416d5a84965de3e9",
+    "size": 29549,
+    "source_commit": "a0800737975af809189f9620e4658f8a5fffaacc"
+  },
+  {
+    "git_blob": "060f59c377336dbe42c4329b06fb0b80c87430d3",
+    "path": "research/77-independent-audit/performance/hour/sync-original.zip",
+    "sha256": "3b65580db04ea603385ca3ea617c960b44ea5fd3d9abad4abac21590e4dbd71e",
+    "size": 29330,
+    "source_commit": "a0800737975af809189f9620e4658f8a5fffaacc"
+  },
+  {
+    "git_blob": "4de8be87dce65d010c8e73e274a1bba49fe60444",
+    "path": "research/77-independent-audit/performance/hour/remote-memory.json",
+    "sha256": "17eee04eb1d079719084e8bf895e908d220407819d00c904b156c047a33a540d",
+    "size": 9846,
+    "source_commit": "a0800737975af809189f9620e4658f8a5fffaacc"
+  },
+  {
+    "git_blob": "ade5011cbf4308b405153beb153a2025951544c5",
+    "path": "research/77-independent-audit/performance/hour/remote-sync.json",
+    "sha256": "95a90348400fbe54ece265a54cdc13f2b5dde684140098ec239ba6a33d5c5b9e",
+    "size": 9790,
+    "source_commit": "a0800737975af809189f9620e4658f8a5fffaacc"
+  },
+  {
+    "git_blob": "fa83bb41f539a9f8277001f129f1ab234e4355f3",
+    "path": "research/77-independent-audit/performance/native/independent-native.tar.gz",
+    "sha256": "7f75252fe9dff60923cf6a2a60d4c65d6a5f6c77516b2a188bba61800b3004f6",
+    "size": 68555,
+    "source_commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+    "verified_members": {
+      "CELL-RESULTS.md": "b24663071652cc21f1ea7cc4ac6b034c163f364330e0d33df807bf900878a4e3",
+      "REPORT.md": "0e47b9c5b919f3aa569931e074261476969ca300bf5232672868f33cf74ab321",
+      "archive-check.json": "65df2ee2148a2799347c024204256eef67c9a38c40ce79e56f1cce4a0ffb9daf",
+      "build-check.json": "8db645d07826582dc1e3448c114bbee78b9339bf8d5a3ac6da3734e29633f1e8",
+      "pairs.csv": "2946b87a3684e609e8bf6e4e61b583e9d7d58184ef54b2c53389fa74149717f4",
+      "processes.csv": "977fbebeb300bde0d2d89dd7213b6b21ae35a502a31a5d23e05614a29c2e0009",
+      "summary.json": "45994192ebd724e5e8a6a7e6fc8f090cd0da2b5373be2e3962c9f2c4181921ad",
+      "verify.py": "037a042bcc9d34f9ee08b9d07c51c77596027e9321a856b9ceb763c3a421fa3d",
+      "verify_archive.py": "2c79c168af8d632942f6febdcc9a3d3578b7245a8fb381eb7beec7f04b68345f"
+    }
+  },
+  {
+    "git_blob": "8b0a239a88a861bda658e18d50c5eb4be48a6d07",
+    "path": "research/77-independent-audit/performance/wire/audit.tar.gz",
+    "sha256": "3a15c37ea0a754fcab0293d7d2c542c65393fd0c3538e230dfbae73efb091420",
+    "size": 45591,
+    "source_commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+    "verified_members": {
+      "REPORT.md": "622048c48a32f6e1ce7d7e4cd8ee4f88c063a405ad8f037caa265dd84008d8cf",
+      "W2-ORACLE.md": "c13b8bac8dbe8b655ba6e4550df1f3a1bcab33c11a7b5e3bed85affcab9e2575",
+      "inputs.json": "c02ff34f8a83d5e4e8457da72b45bb0156ef20a627e571e0d5517296d7092914",
+      "paired.csv": "ca77a8361ce16f40caa9749f692659b7cd69ffa56e54f609146adb99ac7ebfa2",
+      "summary.csv": "3e7a16ec4e3988959089c4e8d2b6186958e8de67e1697450aba10c6b4300374c",
+      "verification.json": "cde2c2350da2070a9b9744de8403b6abe9a296c23dad327c020c7cfcceed8893",
+      "verify.py": "868a6b1aa2152efea29563853a574e4481a3eaaca2d6b4e9968ebfd6c8e65cff",
+      "write_report.py": "0f92eaa2350d043e1a5aab66c6c799f5e9f134e94e34781a2430672aacfa5eae"
+    }
+  },
+  {
+    "git_blob": "de794a22f9f4b561bfc1efa73266f01413d30c21",
+    "path": "research/77-independent-audit/performance/comparators/paired-controls.tar.gz",
+    "sha256": "f819bf90b6b3f093db3078e8ad048233625b3ddb951a7cbba896658e46165bbf",
+    "size": 81718,
+    "source_commit": "a0800737975af809189f9620e4658f8a5fffaacc",
+    "verified_members": {
+      "FINAL-STATUS.json": "3c4c8b3b036f0b5cdaba61287cf11e9dea6f6552576fe0cb88d39235da15f621",
+      "README.md": "2071067067742f3c26ec26d6d75ec758392343fb8629a19c636063fd761c3610",
+      "blocks.json": "7c7216acda1225b1448557e96108d17a57ac86cddef953d993b06e4cfa93b879",
+      "full-cell-summary.csv": "90f16e86723bf2119b1d09106ffabacee8336cc2ebb599a3b8f771549ea6a1f1",
+      "open-artifacts.json": "7d8e077bc3e94b66adea68836c006ac13624355e5a6c7cce8e932fd0029a6f9a",
+      "open-memory.json": "44dd3f367164fc8f3bc3f200fbe0ce6d1b516f8c5b1df26aed2a9374e04341a8",
+      "open-sync.json": "6f67fee6a953724335a81986cfafa98e8a9e50efbd31e0cf0399edccd9dccc5d",
+      "open-u-crosscheck.json": "15df10e26a01d3dd7dd5aaa9c682d9ff8a0851abfc397f0bf8526b6faf7b6b08",
+      "open_review.py": "9bdb9eb86b07a744da5b8ccb81aa94329c58689650f7b1dc0aa4ed115618ac52",
+      "paired.csv": "8e5d37b1c8b3d356fc32978c6d08dc1c077dde012f0251d8ffb8d5fdee797ea2",
+      "pressure-artifacts.json": "56fdf335aac1d22210832c21e0ccc786fe1f1313d57ffe8a90cd5b2c371e5b5a",
+      "pressure-expiry.json": "12e09cb199a2b2b2247a933ddb165c39af987fba409040ed3bd8c53e671b37fa",
+      "pressure-large.json": "5af295d4919cad36a1e821f3bbd41f57c60cbf137e7425ea4456a886bdc7bf86",
+      "pressure_review.py": "edd97b2bb7ce6bd42c4c5f5a35a97fea1b328bb8738f644a04c4981a39040da0",
+      "references.json": "0f5c9e3565ff323282eb6101e0d1031ce75723be4d362ed34423256d6a2eca26",
+      "resource-review.json": "6a6dfd11af3571cdfc30e00548d65ba49c1589bb0de33191bb672cb5ca44bd5f",
+      "resource_review.py": "98620adf1f869ac549bc61df0738aef85ebfb55340c3e440bcd5b0eb9e48d3e2",
+      "sample-identities.json": "324d68908569bce77247e9fddbc9b1217e73abb4c92f49d80cd82a34086a71cf",
+      "short-resource-archive.json": "2d8f1d4c8f9b554559dffcb4e1f19fa605cc28c9b066dbca063297f713d03900",
+      "summarize.py": "fe12bf41854d3eb70936b65b3f54205f9ff2b31fb08029eb10337fafd32ed7a1",
+      "u-aggregate-crosscheck.json": "0c3671fa7823364ddde96e499dfeebaac7feabd7e73ac00f5e255215c4c7a5dd",
+      "u_summary_crosscheck.py": "b3e8cee51a043674b9777a18d625dd921ea0b66a5a010a6e617db844e93ea6eb",
+      "w2-archive.json": "78d0bd677d1bf62aa677a91766bfe05a567b6c6aa006c89698d028577ce11917",
+      "w2-distinct-reopen.json": "e97491861c19339f8e2b12cbf84e2d9c7f5a78179f346f4f70e3169f20cdd431",
+      "w3-archive.json": "109ad04f287df76fe97955d169a6d567d83adda8b98a0bbf43ae101ed3df633d",
+      "wire_review.py": "367b1480c717db23bab187abab5f6e3fb531495a2b08adf92d8c18e6f3f22a14"
+    }
+  },
+  {
+    "git_blob": "ad31f5f33d7ecd5566cc8dd3ffa1e51ac6768a1c",
+    "path": "research/77-independent-audit/performance/native/archive-members.json",
+    "sha256": "9bb901954986b9136c9e471b60fe414a72680e5a8a348639c1cb7a637f1152b9",
+    "size": 936,
+    "source_commit": "a0800737975af809189f9620e4658f8a5fffaacc"
+  },
+  {
+    "git_blob": "f56727ff242c3f6633bdf03623bc055053ee4093",
+    "path": "research/77-independent-audit/performance/wire/report-files.json",
+    "sha256": "3e23935f6b9d34042df0da1f5e6ba021ba616bc8db73fdb0882804e16299c687",
+    "size": 836,
+    "source_commit": "a0800737975af809189f9620e4658f8a5fffaacc"
+  },
+  {
+    "git_blob": "0ebbd9283e4feddbc2d35d48f0def1180eb1cb46",
+    "path": "research/77-independent-audit/performance/comparators/archive-members.json",
+    "sha256": "4cb9d5b716cf97f450f05d975338676f05cb9408a0ca8df094ba845f1dfff75f",
+    "size": 2574,
+    "source_commit": "a0800737975af809189f9620e4658f8a5fffaacc"
+  },
+  {
+    "git_blob": "49a89facd8ddd3512613647e5df025fa8449732a",
+    "path": "research/77-independent-audit/performance/stock/pairs.csv",
+    "sha256": "8023f6257e5403db14e73f21d24697f60db4999849bb242ec9715ed1c9ae9d81",
+    "size": 4133,
+    "source_commit": "a0800737975af809189f9620e4658f8a5fffaacc"
+  }
+]

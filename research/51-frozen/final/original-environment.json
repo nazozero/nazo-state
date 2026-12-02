@@ -1,0 +1,46 @@
+{
+  "candidate": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+  "observed_utc": "2026-12-02T00:11:59.533955+00:00",
+  "origin_paths_from_pinned_receipts": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf:research/51-frozen/receipts/{registered.json,stock-plan.log,plans/core.json.gz,plans/durable-volume.json.gz}",
+  "orig_path_present": {
+    "/workspace/scratch/0bdb84996802/control": false,
+    "/workspace/scratch/0bdb84996802/control/stock-durable/plan.json": false,
+    "/dev/shm/u51-stock-target/release": false,
+    "/dev/shm/u51-stock-evidence": false,
+    "/dev/shm/u51-fixed-references/official": false,
+    "/workspace/library-files/u51-sync-ce961375.RB1nhahR/campaign": false,
+    "/workspace/library-files/u51-sync-ce961375.RB1nhahR/campaign/plan.json": false,
+    "/workspace/library-files/u51-sync-ce961375.RB1nhahR/campaign/runs/durable-0034-r1-redis-changing_write-latency/receipt.json": false,
+    "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc": false,
+    "/dev/shm/u51-stock-evidence/observer/plan.json": false,
+    "/dev/shm/u51-stock-evidence/core/plan.json": false,
+    "/dev/shm/u51-stock-evidence/size/plan.json": false,
+    "/dev/shm/u51-stock-evidence/tuning/plan.json": false,
+    "/dev/shm/u51-stock-evidence/pipeline/plan.json": false,
+    "/dev/shm/u51-stock-evidence/open/plan.json": false,
+    "/dev/shm/u51-stock-target/release/acceptance-closed": false,
+    "/dev/shm/u51-stock-target/release/acceptance-open": false,
+    "/dev/shm/u51-stock-target/release/acceptance-observer": false,
+    "/dev/shm/u51-stock-target/release/acceptance-crash": false,
+    "/dev/shm/u51-fixed-references/official/redis-source/src/redis-server": false,
+    "/dev/shm/u51-fixed-references/official/valkey-source/src/valkey-server": false
+  },
+  "visible_matching_original_workload_or_controller_processes": {},
+  "current_cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "current_volume_mounts": {
+    "/dev/shm": "tmpfs tmpfs rw,nosuid,nodev,relatime,mode=755,uid=1000,gid=1000\ntmpfs tmpfs rw,nosuid,nodev,relatime,mode=755,uid=1000,gid=1000",
+    "/workspace": "/dev/vdb ext4 rw,nosuid,nodev,relatime",
+    "/workspace/library-files": "/dev/vdc ext4 rw,nosuid,nodev,relatime"
+  },
+  "limits": "Mount names may be reused by a different guest. A missing live path cannot establish how far a previous controller ran. The original acceptance plan forbids a retry of the same ID. No new benchmark was run."
+}

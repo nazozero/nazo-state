@@ -1,0 +1,58 @@
+[
+  {
+    "suite": "core",
+    "registered": 640,
+    "recorded": 28,
+    "failed": 0,
+    "missing": 612,
+    "sha256": "a00021418ad66d3ea9eaab9473ce0a4effa651eabdb3a983bf41041f894c982d"
+  },
+  {
+    "suite": "durable",
+    "registered": 160,
+    "recorded": 34,
+    "failed": 0,
+    "missing": 126,
+    "sha256": "a5173b7f43aaaa5bf83cad80892714073617b74f8e5356ff4f7ee24bdf8a7aae"
+  },
+  {
+    "suite": "observer",
+    "registered": 4,
+    "recorded": 4,
+    "failed": 0,
+    "missing": 0,
+    "sha256": "48cc2d08fc50d237a9486a851d290346cab3636fff0dae115b17debc395ed570"
+  },
+  {
+    "suite": "open",
+    "registered": 150,
+    "recorded": 0,
+    "failed": 0,
+    "missing": 150,
+    "sha256": "85c95635dd5b146113cf69988b633f3ace19a55afb951a729962e8a92f8b62e6"
+  },
+  {
+    "suite": "pipeline",
+    "registered": 120,
+    "recorded": 0,
+    "failed": 0,
+    "missing": 120,
+    "sha256": "fd2ff865163cc1ab4fc76e276f18471168c87ef333c5def2e9f8a7d22ee7cc03"
+  },
+  {
+    "suite": "size",
+    "registered": 120,
+    "recorded": 0,
+    "failed": 0,
+    "missing": 120,
+    "sha256": "ab3ca24287dc5d84b71298ed30425f957cee6088982b8271776ec3f15978585a"
+  },
+  {
+    "suite": "tuning",
+    "registered": 80,
+    "recorded": 0,
+    "failed": 0,
+    "missing": 80,
+    "sha256": "5f2513129d3f6e7ec84c513652fdd5953e07a489455151685c2831a931ae2fac"
+  }
+]
