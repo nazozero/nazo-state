@@ -1,0 +1,36 @@
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+Linux 6.6.114.1-microsoft-standard-WSL2 x86_64
+ldd (Debian GLIBC 2.41-12+deb13u4) 2.41
+Architecture:                            x86_64
+CPU(s):                                  28
+Model name:                              Intel(R) Core(TM) i7-14700F
+Thread(s) per core:                      2
+Hypervisor vendor:                       Microsoft
+CPU 0 siblings 0-1
+CPU 1 siblings 0-1
+CPU 2 siblings 2-3
+CPU 3 siblings 2-3
+0-3
+max 100000
+usage_usec 48853214
+user_usec 44618198
+system_usec 4235015
+nr_periods 0
+nr_throttled 0
+throttled_usec 0
+nr_bursts 0
+burst_usec 0
+2
+13b629415f1cf930fdf7014472974db3e0c957b2c1ec4e8b00dc8419cf959066  /tmp/c78-target/release/native-read
+48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7  /tmp/nazo-native-read/source/acceptance/Cargo.lock
+56f827f35d7088f8292eb5a30020f22984866304ac69513717c0528e8a0e2cad  /tmp/nazo-native-read/source/acceptance/observer/native_read.rs
+a39399b342bbf9f9241cf6c4cac26852afd2b3a8726f7da0923de11203aaefe4  /tmp/nazo-native-read/source/src/store.rs
+    Build ID: f59da619d019544e517872582fd0534701a909a8
+577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4  /usr/local/cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/kevy-embedded-7.0.0.crate

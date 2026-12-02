@@ -1,0 +1,5 @@
+70d7c25a4d310acd78d6f91cf585df903ad517d2130799c17738e7f97079a0c8  /tmp/c78-target/release/native-read
+129d5d20479c6b02e173a8acf1a320794978e7653339608874849d49eafc7700  /tmp/nazo-native-read/solo-source/acceptance/observer/native_read.rs
+48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7  /tmp/nazo-native-read/solo-source/acceptance/Cargo.lock
+2c6aa158dab316182f109125436c27074cb3df7bc9381aba4b1a4c6d82475c0c  /tmp/nazo-native-read/solo-source/src/store.rs
+    Build ID: 95622e5d6bb6b8fc42e42a2e2082fc56f5d7e963

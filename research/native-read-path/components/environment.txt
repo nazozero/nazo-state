@@ -1,0 +1,4 @@
+69018755c3eb97b6950528514ce0c2f5fc2a610bc33c8ad43152dc20be2be676  /tmp/c78-target/release/native-read
+49affa865d3fdae5a6341c4001e1307e7875ee040947ed7ed9a2c4a71f0c8a7c  /tmp/nazo-native-read/component-source/acceptance/observer/native_read.rs
+154e45c0987d6b1c65acfb7803f6c2d639dd397843c6b5c411bf15b744a2399d  /tmp/nazo-native-read/component-source/src/store.rs
+    Build ID: 6053ec89d716093230d90a94d907b0835b04ab72
