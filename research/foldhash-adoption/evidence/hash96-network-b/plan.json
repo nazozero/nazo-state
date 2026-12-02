@@ -1,0 +1,56 @@
+{
+  "cells": [
+    [
+      "read",
+      4,
+      8192,
+      64
+    ],
+    [
+      "miss",
+      4,
+      8192,
+      64
+    ],
+    [
+      "mix20",
+      4,
+      8192,
+      64
+    ],
+    [
+      "mix50",
+      4,
+      8192,
+      64
+    ],
+    [
+      "pipe_get32",
+      4,
+      8192,
+      4096
+    ],
+    [
+      "read",
+      1,
+      8192,
+      64
+    ]
+  ],
+  "rounds": 6,
+  "server_sha256": "bb478ca4f8e7d0473c7b3d7a0c0064db285e85139d5460a62d5f7447b0141a37",
+  "client_sha256": "e6923b23f179be4f5536a9eed5931777c4c66eeb4e292ce213da29223d1eb440",
+  "cpus": [
+    206,
+    207,
+    208,
+    209,
+    210,
+    211,
+    212,
+    213
+  ],
+  "client_source_commit": "c5cf16b6aa1ae3959829f1d9129e2046ac71b90d",
+  "server_base": "1be418ac11b1df90e8291968b74f0a56ea16e70f",
+  "order": "AB/BA balanced; no active batching delay"
+}

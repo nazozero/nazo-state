@@ -1,0 +1,44 @@
+{
+  "cells": [
+    [
+      "bytes",
+      "read",
+      4,
+      65536,
+      64
+    ],
+    [
+      "bytes",
+      "mixed50",
+      4,
+      65536,
+      64
+    ],
+    [
+      "bytes",
+      "hot",
+      4,
+      65536,
+      64
+    ],
+    [
+      "stream",
+      "read",
+      4,
+      65536,
+      64
+    ],
+    [
+      "prefix",
+      "read",
+      4,
+      65536,
+      64
+    ]
+  ],
+  "rounds": 6,
+  "per_thread_speed": 1048576,
+  "per_thread_tail": 131072,
+  "order": "cyclic + reversal, six independent seeds; std/fold/kevy one ELF",
+  "scope": "Memory only; generic native comparison limited to std/fold; official Kevy for bytes"
+}

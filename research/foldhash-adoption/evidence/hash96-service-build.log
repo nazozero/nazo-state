@@ -1,0 +1,40 @@
+    Updating crates.io index
+     Locking 27 packages to highest Rust 1.100 compatible versions
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling thiserror v2.0.21
+   Compiling libc v0.2.191
+   Compiling serde_core v1.0.229
+   Compiling serde v1.0.229
+   Compiling scopeguard v1.2.0
+   Compiling smallvec v1.16.6
+   Compiling crc32fast v1.5.6
+   Compiling lock_api v0.5.0
+   Compiling cfg-if v1.0.5
+   Compiling hashbrown v0.17.2
+   Compiling foldhash v0.2.0
+   Compiling syn v3.0.10
+   Compiling parking_lot_core v0.10.0
+   Compiling parking_lot v0.13.0
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling nazo-state v0.1.0 (/root/hash96)
+   Compiling hash-research-server v0.0.0 (/root/hash96/research/foldhash-adoption/service)
+    Finished `release` profile [optimized + debuginfo] target(s) in 8.14s
+     Running unittests src/main.rs (research/foldhash-adoption/service/target/release/build/hash-research-server/5613ada403dde786/out/hash_research_server-5613ada403dde786)
+
+running 6 tests
+test engine::tests::distinct_exists_uses_one_atomic_visibility_instant ... ok
+test engine::tests::mget_serializes_one_snapshot_in_argument_order ... ok
+test resp::tests::split_blank_line_is_only_recognized_between_commands ... ok
+test tests::empty_lines_yield_after_each_command_budget ... ok
+test engine::tests::mget_checks_the_entire_reply_before_appending ... ok
+test engine::tests::repeated_exists_cannot_cross_expiry_between_reads ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+   Compiling hash-research-server v0.0.0 (/root/hash96/research/foldhash-adoption/service)
+    Finished `release` profile [optimized + debuginfo] target(s) in 9.77s

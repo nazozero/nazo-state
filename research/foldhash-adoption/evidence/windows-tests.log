@@ -1,0 +1,23 @@
+   Compiling num-traits v0.2.19
+   Compiling parking_lot_core v0.10.0
+   Compiling serde_core v1.0.229
+   Compiling zmij v1.0.23
+   Compiling libc v0.2.191
+   Compiling serde_json v1.0.154
+   Compiling parking_lot v0.13.0
+   Compiling nazo-state v0.1.0 (D:\self\nazo-foldhash-adoption)
+   Compiling hdrhistogram v7.6.0
+   Compiling hash-adoption v0.0.0 (D:\self\nazo-foldhash-adoption\research\foldhash-adoption\harness)
+    Finished `release` profile [optimized + debuginfo] target(s) in 8.60s
+     Running unittests src\lib.rs (research\foldhash-adoption\harness\target\release\build\hash-adoption/fa6f717962177755\out\hash_adoption-fa6f717962177755.exe)
+
+running 6 tests
+test tests::borrowed_string_bytes_and_ordered_hash_stream ... ok
+test tests::upstream_width_counterexample_is_not_dictionary_corruption ... ok
+test tests::std_same_control ... ok
+test tests::fold_nonclone_collisions_lifetime ... ok
+test tests::randomized_stream_model ... ok
+test tests::concurrent_atomic_and_dynamic_reads ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

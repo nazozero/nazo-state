@@ -1,0 +1,378 @@
+{
+  "absolute": [
+    {
+      "work": "read",
+      "threads": 4,
+      "keys": 8192,
+      "bytes": 64,
+      "arm": "std",
+      "command_s": 347226.13167151075,
+      "cpu_ns_command": 6752.255506515503,
+      "server_cpu_ns_command": 2851.4862060546875,
+      "client_cpu_ns_command": 3900.7693004608154,
+      "memory": {
+        "rss_kib": 9796.0,
+        "pss_kib": 6235.0
+      },
+      "p50_ns": 8363.0,
+      "p95_ns": 16983.0,
+      "p99_ns": 20343.0,
+      "p999_ns": 25647.0
+    },
+    {
+      "work": "read",
+      "threads": 4,
+      "keys": 8192,
+      "bytes": 64,
+      "arm": "fold",
+      "command_s": 352560.6015427123,
+      "cpu_ns_command": 6744.228933334351,
+      "server_cpu_ns_command": 2803.802490234375,
+      "client_cpu_ns_command": 3921.3529567718506,
+      "memory": {
+        "rss_kib": 9572.0,
+        "pss_kib": 6168.5
+      },
+      "p50_ns": 8339.0,
+      "p95_ns": 17079.0,
+      "p99_ns": 19511.0,
+      "p999_ns": 25895.0
+    },
+    {
+      "work": "miss",
+      "threads": 4,
+      "keys": 8192,
+      "bytes": 64,
+      "arm": "std",
+      "command_s": 359778.4746533652,
+      "cpu_ns_command": 6642.202466011047,
+      "server_cpu_ns_command": 2746.58203125,
+      "client_cpu_ns_command": 3886.3013668060303,
+      "memory": {
+        "rss_kib": 9664.0,
+        "pss_kib": 6200.0
+      },
+      "p50_ns": 8017.0,
+      "p95_ns": 16203.0,
+      "p99_ns": 18959.0,
+      "p999_ns": 25239.0
+    },
+    {
+      "work": "miss",
+      "threads": 4,
+      "keys": 8192,
+      "bytes": 64,
+      "arm": "fold",
+      "command_s": 359909.72772612364,
+      "cpu_ns_command": 6644.878376960754,
+      "server_cpu_ns_command": 2737.0452880859375,
+      "client_cpu_ns_command": 3906.5025033950806,
+      "memory": {
+        "rss_kib": 9684.0,
+        "pss_kib": 6168.5
+      },
+      "p50_ns": 8027.0,
+      "p95_ns": 16299.0,
+      "p99_ns": 19119.0,
+      "p999_ns": 25223.0
+    },
+    {
+      "work": "mix20",
+      "threads": 4,
+      "keys": 8192,
+      "bytes": 64,
+      "arm": "std",
+      "command_s": 350460.369259779,
+      "cpu_ns_command": 6802.572501182556,
+      "server_cpu_ns_command": 2832.4127197265625,
+      "client_cpu_ns_command": 3963.8274154663086,
+      "memory": {
+        "rss_kib": 9770.0,
+        "pss_kib": 6210.0
+      },
+      "p50_ns": 8379.0,
+      "p95_ns": 17047.0,
+      "p99_ns": 19511.0,
+      "p999_ns": 25791.0
+    },
+    {
+      "work": "mix20",
+      "threads": 4,
+      "keys": 8192,
+      "bytes": 64,
+      "arm": "fold",
+      "command_s": 354398.73149124725,
+      "cpu_ns_command": 6767.481885910034,
+      "server_cpu_ns_command": 2803.802490234375,
+      "client_cpu_ns_command": 3960.8010835647583,
+      "memory": {
+        "rss_kib": 9698.0,
+        "pss_kib": 6187.5
+      },
+      "p50_ns": 8347.0,
+      "p95_ns": 17071.0,
+      "p99_ns": 19703.0,
+      "p999_ns": 26031.0
+    },
+    {
+      "work": "mix50",
+      "threads": 4,
+      "keys": 8192,
+      "bytes": 64,
+      "arm": "std",
+      "command_s": 343955.1456691978,
+      "cpu_ns_command": 6836.8802127838135,
+      "server_cpu_ns_command": 2870.5596923828125,
+      "client_cpu_ns_command": 3975.5121717453003,
+      "memory": {
+        "rss_kib": 9730.0,
+        "pss_kib": 6188.5
+      },
+      "p50_ns": 8363.0,
+      "p95_ns": 16927.0,
+      "p99_ns": 20359.0,
+      "p999_ns": 26391.0
+    },
+    {
+      "work": "mix50",
+      "threads": 4,
+      "keys": 8192,
+      "bytes": 64,
+      "arm": "fold",
+      "command_s": 346005.50674343866,
+      "cpu_ns_command": 6842.743006706238,
+      "server_cpu_ns_command": 2861.02294921875,
+      "client_cpu_ns_command": 3989.9927711486816,
+      "memory": {
+        "rss_kib": 9616.0,
+        "pss_kib": 6175.5
+      },
+      "p50_ns": 8319.0,
+      "p95_ns": 16903.0,
+      "p99_ns": 20087.0,
+      "p999_ns": 25671.0
+    },
+    {
+      "work": "pipe_get32",
+      "threads": 4,
+      "keys": 8192,
+      "bytes": 4096,
+      "arm": "std",
+      "command_s": 1431392.4434426525,
+      "cpu_ns_command": 1252.9607286453247,
+      "server_cpu_ns_command": 700.9506225585938,
+      "client_cpu_ns_command": 550.907705783844,
+      "memory": {
+        "rss_kib": 46366.0,
+        "pss_kib": 43049.0
+      },
+      "p50_ns": 87135.0,
+      "p95_ns": 109503.0,
+      "p99_ns": 127807.0,
+      "p999_ns": 159103.0
+    },
+    {
+      "work": "pipe_get32",
+      "threads": 4,
+      "keys": 8192,
+      "bytes": 4096,
+      "arm": "fold",
+      "command_s": 1436027.1505229233,
+      "cpu_ns_command": 1245.0300583839417,
+      "server_cpu_ns_command": 696.1822509765625,
+      "client_cpu_ns_command": 548.1678237915039,
+      "memory": {
+        "rss_kib": 46342.0,
+        "pss_kib": 42997.0
+      },
+      "p50_ns": 85471.0,
+      "p95_ns": 108223.0,
+      "p99_ns": 127071.0,
+      "p999_ns": 159679.0
+    },
+    {
+      "work": "read",
+      "threads": 1,
+      "keys": 8192,
+      "bytes": 64,
+      "arm": "std",
+      "command_s": 162871.98856248418,
+      "cpu_ns_command": 8316.383568763733,
+      "server_cpu_ns_command": 4320.1446533203125,
+      "client_cpu_ns_command": 4001.7232036590576,
+      "memory": {
+        "rss_kib": 8144.0,
+        "pss_kib": 4658.0
+      },
+      "p50_ns": 6011.0,
+      "p95_ns": 6387.0,
+      "p99_ns": 7727.0,
+      "p999_ns": 14799.0
+    },
+    {
+      "work": "read",
+      "threads": 1,
+      "keys": 8192,
+      "bytes": 64,
+      "arm": "fold",
+      "command_s": 163814.38954760606,
+      "cpu_ns_command": 8236.229015350342,
+      "server_cpu_ns_command": 4253.387451171875,
+      "client_cpu_ns_command": 3976.962812423706,
+      "memory": {
+        "rss_kib": 8014.0,
+        "pss_kib": 4633.5
+      },
+      "p50_ns": 5997.0,
+      "p95_ns": 6547.0,
+      "p99_ns": 7973.0,
+      "p999_ns": 14979.0
+    }
+  ],
+  "paired": [
+    {
+      "work": "read",
+      "threads": 4,
+      "keys": 8192,
+      "bytes": 64,
+      "throughput": {
+        "median": 1.0184168930705617,
+        "min": 0.9882028066809642,
+        "max": 1.0426264215559546,
+        "wins": 4
+      },
+      "cpu": {
+        "median": 0.9961770098403893,
+        "min": 0.9678662821652334,
+        "max": 1.0103558387529519,
+        "wins": 3
+      },
+      "p999": {
+        "median": 1.0031057106254124,
+        "min": 0.900105762341783,
+        "max": 1.174818876052477,
+        "wins": 2
+      }
+    },
+    {
+      "work": "miss",
+      "threads": 4,
+      "keys": 8192,
+      "bytes": 64,
+      "throughput": {
+        "median": 0.9863166792193523,
+        "min": 0.9821853305105566,
+        "max": 1.0333418632334452,
+        "wins": 2
+      },
+      "cpu": {
+        "median": 1.0004221288126918,
+        "min": 0.984338522620544,
+        "max": 1.0147036513897507,
+        "wins": 3
+      },
+      "p999": {
+        "median": 1.0070317393401322,
+        "min": 0.9857137311231026,
+        "max": 1.098932692686385,
+        "wins": 2
+      }
+    },
+    {
+      "work": "mix20",
+      "threads": 4,
+      "keys": 8192,
+      "bytes": 64,
+      "throughput": {
+        "median": 1.0147790689653515,
+        "min": 0.9809197595895834,
+        "max": 1.0213098067063495,
+        "wins": 4
+      },
+      "cpu": {
+        "median": 0.9917427864683128,
+        "min": 0.9846257287695522,
+        "max": 1.0096229679488593,
+        "wins": 4
+      },
+      "p999": {
+        "median": 1.00649143314606,
+        "min": 1.0036856451798672,
+        "max": 1.0404640520252098,
+        "wins": 0
+      }
+    },
+    {
+      "work": "mix50",
+      "threads": 4,
+      "keys": 8192,
+      "bytes": 64,
+      "throughput": {
+        "median": 1.0082839056747723,
+        "min": 0.9775709977729842,
+        "max": 1.0524299828486035,
+        "wins": 4
+      },
+      "cpu": {
+        "median": 0.9991964696453064,
+        "min": 0.9935794632592191,
+        "max": 1.0139235525938963,
+        "wins": 3
+      },
+      "p999": {
+        "median": 0.9672685457864455,
+        "min": 0.8811730001735207,
+        "max": 1.037713612256924,
+        "wins": 4
+      }
+    },
+    {
+      "work": "pipe_get32",
+      "threads": 4,
+      "keys": 8192,
+      "bytes": 4096,
+      "throughput": {
+        "median": 1.0125122543420333,
+        "min": 0.9834025360143223,
+        "max": 1.1106683141301783,
+        "wins": 4
+      },
+      "cpu": {
+        "median": 0.990822140789398,
+        "min": 0.9349149709499038,
+        "max": 1.0063954092208438,
+        "wins": 5
+      },
+      "p999": {
+        "median": 0.9984520412125317,
+        "min": 0.9866219861908588,
+        "max": 1.0404724419822537,
+        "wins": 3
+      }
+    },
+    {
+      "work": "read",
+      "threads": 1,
+      "keys": 8192,
+      "bytes": 64,
+      "throughput": {
+        "median": 1.006386490721786,
+        "min": 0.9919037052462295,
+        "max": 1.018843609166778,
+        "wins": 4
+      },
+      "cpu": {
+        "median": 0.9896806269877987,
+        "min": 0.9813715491545721,
+        "max": 1.0118049282029535,
+        "wins": 4
+      },
+      "p999": {
+        "median": 1.0156571588156398,
+        "min": 0.9759855913548129,
+        "max": 1.5448771952563023,
+        "wins": 2
+      }
+    }
+  ]
+}

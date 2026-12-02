@@ -1,0 +1,35 @@
+   Compiling kevy-hash v7.0.0
+   Compiling kevy-sys v7.0.0
+   Compiling kevy-madvise v7.0.0
+   Compiling kevy-compress v7.0.0
+   Compiling libc v0.2.191
+   Compiling kevy-ranktree v7.0.0
+   Compiling autocfg v1.5.1
+   Compiling serde_core v1.0.229
+   Compiling kevy-bytes v7.0.0
+   Compiling kevy-map v7.0.0
+   Compiling scopeguard v1.2.0
+   Compiling smallvec v1.16.6
+   Compiling kevy-vlog v7.0.0
+   Compiling kevy-seg v7.0.0
+   Compiling num-traits v0.2.19
+   Compiling kevy-resp v7.0.0
+   Compiling zmij v1.0.23
+   Compiling kevy-store v7.0.0
+   Compiling lock_api v0.5.0
+   Compiling serde_json v1.0.154
+   Compiling kevy-replicate v7.0.0
+   Compiling hashbrown v0.17.2
+   Compiling byteorder v1.5.1
+   Compiling itoa v1.0.19
+   Compiling parking_lot_core v0.10.0
+   Compiling memchr v2.8.3
+   Compiling foldhash v0.2.0
+   Compiling hdrhistogram v7.6.0
+   Compiling parking_lot v0.13.0
+   Compiling nazo-state v0.1.0 (/root/hash96)
+   Compiling kevy-verbs v7.0.0
+   Compiling kevy-persist v7.0.0
+   Compiling kevy-embedded v7.0.0
+   Compiling hash-adoption v0.0.0 (/root/hash96/research/foldhash-adoption/harness)
+    Finished `release` profile [optimized + debuginfo] target(s) in 23.76s

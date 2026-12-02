@@ -1,0 +1,14 @@
+   Compiling hash-adoption v0.0.0 (/root/hash96/research/foldhash-adoption/harness)
+    Finished `release` profile [optimized + debuginfo] target(s) in 5.27s
+     Running unittests src/lib.rs (research/foldhash-adoption/harness/target/release/build/hash-adoption/9e6bd8790e59fda2/out/hash_adoption-9e6bd8790e59fda2)
+
+running 6 tests
+test tests::borrowed_string_bytes_and_ordered_hash_stream ... ok
+test tests::upstream_width_counterexample_is_not_dictionary_corruption ... ok
+test tests::fold_nonclone_collisions_lifetime ... ok
+test tests::std_same_control ... ok
+test tests::randomized_stream_model ... ok
+test tests::concurrent_atomic_and_dynamic_reads ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

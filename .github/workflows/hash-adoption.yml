@@ -1,0 +1,26 @@
+name: Hash adoption research controls
+on:
+  push:
+    branches: [research/c-foldhash-adoption]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generic:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - run: cargo test --lib --release --locked --manifest-path research/foldhash-adoption/harness/Cargo.toml
+      - if: runner.os == 'Linux'
+        run: |
+          cargo test --release --locked --manifest-path research/foldhash-adoption/service/Cargo.toml
+          cargo build --release --locked --manifest-path research/foldhash-adoption/service/Cargo.toml
+          python3 research/foldhash-adoption/resp-control.py

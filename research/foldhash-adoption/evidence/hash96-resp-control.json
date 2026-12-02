@@ -1,0 +1,1 @@
+{"commands_per_arm": 965, "arms": 2, "exact_responses_equal": true, "oracle": true, "coverage": "binary variable-length keys; value ownership; NX; duplicate multi-key reads; GETDEL; absolute expired TTL; renew/cancel; Pipeline32; integer error leaves value unchanged"}

@@ -1,0 +1,15 @@
+[package]
+name = "hash-research-server"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+[dependencies]
+libc = "=0.2.191"
+foldhash = "=0.2.0"
+nazo-state = { path = "../../..", features = ["fixed-clock"] }
+[profile.release]
+debug = 2
+lto = "thin"
+codegen-units = 1
+[workspace]

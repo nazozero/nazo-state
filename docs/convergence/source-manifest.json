@@ -8,6 +8,10 @@
       "bytes": 3478,
       "sha256": "38392fe59a17dd9cc95c88653391ec1d7ac61372e5ec25c845417d2a65c48207"
     },
+    ".github/workflows/hash-adoption.yml": {
+      "bytes": 875,
+      "sha256": "13cd40f15f5d49f2ca8c3f81bb327173da2190f44465440a3da88f6d49b02ec5"
+    },
     ".gitignore": {
       "bytes": 105,
       "sha256": "a29a2a8aab9f30f528ddf425ed9cc3d8ba30a799e19fe67b662e56e3f77ff03f"
@@ -459,6 +463,234 @@
     "research/doc1-92/CHECKPOINT.md": {
       "bytes": 2855,
       "sha256": "e51bef4a07800e773f9bbbb3a1a3c3053d364d7fca05d41972f72a7415da8c29"
+    },
+    "research/foldhash-adoption/.gitattributes": {
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    "research/foldhash-adoption/.gitignore": {
+      "bytes": 24,
+      "sha256": "9065d9ec84d71c1656a9951e5e50931b7ca94b3d0504e2defe4608d823569c22"
+    },
+    "research/foldhash-adoption/NATIVE.csv": {
+      "bytes": 13648,
+      "sha256": "ec7eeb04bb1f7ad43324816051afb095b7f2382d50b43e7dda6c2835a7c1d964"
+    },
+    "research/foldhash-adoption/REPORT.md": {
+      "bytes": 11235,
+      "sha256": "8e70be73a9341bd13cddeb3c57aec705fd7d83263033ef9038003c5e054cf6e5"
+    },
+    "research/foldhash-adoption/REPRODUCE.md": {
+      "bytes": 4217,
+      "sha256": "7dbbbb23e2413873db6018b559682916e0f76ea9eaf4d57ec5654d101cf6e0f2"
+    },
+    "research/foldhash-adoption/TABLES.md": {
+      "bytes": 16766,
+      "sha256": "b710c1079e1e47f8284c077a510b8de35284b2ab8d45e4a63e3892d47fc7d51a"
+    },
+    "research/foldhash-adoption/evidence/hash96-alloc-a/environment.json": {
+      "bytes": 12251,
+      "sha256": "5cccf63c97d3f06b3547bc06b772d2c5806c7c23f591470934eb1df597c51455"
+    },
+    "research/foldhash-adoption/evidence/hash96-alloc-a/plan.json": {
+      "bytes": 786,
+      "sha256": "d25a3c6086d8d01b2bd26f9c81e9e54e0385c6f9c8684b776f5f08c45614ba95"
+    },
+    "research/foldhash-adoption/evidence/hash96-alloc-a/rows.jsonl.gz": {
+      "bytes": 2316,
+      "sha256": "c3627f4c1eb2bd1e7385cec9dcd6e3053817f7056b94f67981664567d615c78f"
+    },
+    "research/foldhash-adoption/evidence/hash96-alloc-build.log": {
+      "bytes": 1194,
+      "sha256": "7fdd7e22cc6e742fede5aac0be3ca8f97373aee84ece67889c0447d9b7a1022c"
+    },
+    "research/foldhash-adoption/evidence/hash96-confirm-c/environment.json": {
+      "bytes": 12239,
+      "sha256": "4fb1b8ba6eca3e44d3c7f2903d62ba1e5ddb7df9fffd686a6376fd92f84c77d8"
+    },
+    "research/foldhash-adoption/evidence/hash96-confirm-c/plan.json": {
+      "bytes": 639,
+      "sha256": "10a1ddb810bcf7c67b85f9270062d076ecf0d31872ceb72d9dee6c4cf9f82a5b"
+    },
+    "research/foldhash-adoption/evidence/hash96-confirm-c/rows.jsonl.gz": {
+      "bytes": 118521,
+      "sha256": "afceccc8b0083855a347cf342c581e9cebd280cfe13cb96a6aa9a2b7f11408f6"
+    },
+    "research/foldhash-adoption/evidence/hash96-confirm.log": {
+      "bytes": 174,
+      "sha256": "c4ca38b70c1b31084100c15e3854f316ab6a9779616bbcdc431b0dbe70a474fa"
+    },
+    "research/foldhash-adoption/evidence/hash96-identity-a.json": {
+      "bytes": 45301,
+      "sha256": "a2abe854a08058e4caba7154e7820c9ea7f476cd9ef3e83721cbe49c9f85f699"
+    },
+    "research/foldhash-adoption/evidence/hash96-identity-b.json": {
+      "bytes": 45091,
+      "sha256": "25ef590dbcffcf6484bde717513c5dc777d9c60b4ef9e04ce03b90150dde18dd"
+    },
+    "research/foldhash-adoption/evidence/hash96-native-build.log": {
+      "bytes": 159,
+      "sha256": "badd7c3931c3440b1b4930d6fd6a19119f981ee55984a7d2822682328641570a"
+    },
+    "research/foldhash-adoption/evidence/hash96-network-b/plan.json": {
+      "bytes": 834,
+      "sha256": "5c89014ec8c1c490e4ed6e60608c6e122ba44942f0158b354ee73ff5200af016"
+    },
+    "research/foldhash-adoption/evidence/hash96-network-b/raw.jsonl.gz": {
+      "bytes": 796982,
+      "sha256": "82ac3a2bb18498564fa56835aa59ce0261eaf5679615585bb78a188084c7d50a"
+    },
+    "research/foldhash-adoption/evidence/hash96-network-b/rows.jsonl": {
+      "bytes": 192885,
+      "sha256": "fac2703ff043bf626db96bc609d15001485de9b17ee2efbcc4fbb834d51c336c"
+    },
+    "research/foldhash-adoption/evidence/hash96-resp-control.json": {
+      "bytes": 269,
+      "sha256": "1aa7b83ab1a6b09eca59b835e5dc8738bce9f639bca539827394235d384c45cb"
+    },
+    "research/foldhash-adoption/evidence/hash96-results-a/environment.json": {
+      "bytes": 12251,
+      "sha256": "194d557244766e8f34ab7f8f19922aaf1f54165b2521be6754d19883ec7a6b72"
+    },
+    "research/foldhash-adoption/evidence/hash96-results-a/plan.json": {
+      "bytes": 1981,
+      "sha256": "72bffbc832493fa8858d43d6fc847d5d439e33e9275c012d2b660991d3cddd58"
+    },
+    "research/foldhash-adoption/evidence/hash96-results-a/rows.jsonl.gz": {
+      "bytes": 530604,
+      "sha256": "e7bf984d3bd510f2074308c6625c2620ff13354b301bcd92f45ade82b06d8598"
+    },
+    "research/foldhash-adoption/evidence/hash96-run-a.log": {
+      "bytes": 827,
+      "sha256": "4cf4ca7315a4315f2343907c54992a5c7cff51b8c5bc8fe3c43c37b169afc031"
+    },
+    "research/foldhash-adoption/evidence/hash96-service-build.log": {
+      "bytes": 1844,
+      "sha256": "c1a8a16c6feab22ef15674d508e025af3f6e43e39b3afd2ee6b941a613179cc7"
+    },
+    "research/foldhash-adoption/evidence/hash96-tests-linux.log": {
+      "bytes": 759,
+      "sha256": "96f2aa06ff300da89b4ecee2d6fca2ebfcb1748ebe41eac3666a7d235e48b1da"
+    },
+    "research/foldhash-adoption/evidence/native-measured.Cargo.toml": {
+      "bytes": 476,
+      "sha256": "e7c38989fe064c1b82a7454e7b6b5d3185c9883ac8af878243285d6ffc862e46"
+    },
+    "research/foldhash-adoption/evidence/windows-tests.log": {
+      "bytes": 1123,
+      "sha256": "3135f937655acea8dc814bb147353619d53594cdb954f628d9eff2f4265cf1c1"
+    },
+    "research/foldhash-adoption/harness/Cargo.lock": {
+      "bytes": 9494,
+      "sha256": "f5f40c0f0eefe38d5fde857f7520a52aec32c764d8da76a8dd8631e82e5f75a9"
+    },
+    "research/foldhash-adoption/harness/Cargo.toml": {
+      "bytes": 526,
+      "sha256": "bcc69646298f5b8ceb07b9cb4d08ef17037d14afc8bbc6e6335bb9d298aca138"
+    },
+    "research/foldhash-adoption/harness/examples/layout.rs": {
+      "bytes": 307,
+      "sha256": "08bd1edd9abc2972898b17c5459fe6cb3f102bb5aec0af6738e332c718593c24"
+    },
+    "research/foldhash-adoption/harness/src/lib.rs": {
+      "bytes": 5009,
+      "sha256": "3a1d5af9b6c8dce7f40cb25b83b1947fb149c0517c563174a46714373a0c5ec9"
+    },
+    "research/foldhash-adoption/harness/src/main.rs": {
+      "bytes": 9782,
+      "sha256": "1546ed81837ac41e95f8a7f21cf9c61de30745becb608884e059d8e4ce6e5807"
+    },
+    "research/foldhash-adoption/identity.py": {
+      "bytes": 1927,
+      "sha256": "6b2dabee76a3c8f55c7bd2ae765c967374cb1104ff2ebd1e5db221d13b728834"
+    },
+    "research/foldhash-adoption/inherited/prior-text.tar.gz": {
+      "bytes": 1214947,
+      "sha256": "befcdd4ddb9b1f854ec622d469a513f06fe15f72ea648f76ab949ef4e9820f4f"
+    },
+    "research/foldhash-adoption/inherited/round1.md": {
+      "bytes": 54175,
+      "sha256": "71075975121305bf49cec8276f77241aa059c518443a0411c28bb7366ee6b8bf"
+    },
+    "research/foldhash-adoption/inherited/round2-SHA256SUMS": {
+      "bytes": 14076,
+      "sha256": "0e1729d079e0985c584609eae0bddbe8ddb7a89f7fdbcbf617242ad6b9e20132"
+    },
+    "research/foldhash-adoption/inherited/round2.md": {
+      "bytes": 60432,
+      "sha256": "da02e8f491b9abfdde1a437ab1e09d36ceabdf01c505c4128164f3d026af346e"
+    },
+    "research/foldhash-adoption/inherited/verification.txt": {
+      "bytes": 354,
+      "sha256": "da747018f50a15cfde158648949c6d24827bf617b35c214a345005d5f74502db"
+    },
+    "research/foldhash-adoption/make-service.py": {
+      "bytes": 1678,
+      "sha256": "99413a274a6059104eee05c062f86e1559bd03dd4e7186f96d135223ba5fb28c"
+    },
+    "research/foldhash-adoption/native-summary.json": {
+      "bytes": 89003,
+      "sha256": "adcee3e0e3923ce0b02bcd172be8e53f7afde8a4b39e70a4c41040faec2d5a64"
+    },
+    "research/foldhash-adoption/network-summary.json": {
+      "bytes": 9465,
+      "sha256": "f31916e4c52d125d03e49c670467019120666e120d2afbea78cc2571a260bb78"
+    },
+    "research/foldhash-adoption/report-tables.py": {
+      "bytes": 3080,
+      "sha256": "b0961104140d46160f3ac9b0cbdd2c6e6c893a67e2479853c9f02d97b984c413"
+    },
+    "research/foldhash-adoption/resp-control.py": {
+      "bytes": 2437,
+      "sha256": "eaaca2aa35d44b602fe7b7d43f1f70fd703155f1dd24b95c75028d36e4a05827"
+    },
+    "research/foldhash-adoption/run-native-v1.py": {
+      "bytes": 3523,
+      "sha256": "bd966b9df5d95a720e90f60619c1a896e2895f2c7bd1f333170041a752f85f65"
+    },
+    "research/foldhash-adoption/run-native.py": {
+      "bytes": 3566,
+      "sha256": "3fdda9a9a382c3f9c2975e39d1301112b349dc28762a850bfabde1c77d83fee9"
+    },
+    "research/foldhash-adoption/run-network.py": {
+      "bytes": 2825,
+      "sha256": "404a4d6e672dfae0133d30460a44cef134de3f484ff60ec2e75acb52def6f702"
+    },
+    "research/foldhash-adoption/service/Cargo.lock": {
+      "bytes": 6105,
+      "sha256": "c3a10a66db42b690e68614db3f6b2dd373c75cc4170d09af2ef5f857d6ba010f"
+    },
+    "research/foldhash-adoption/service/Cargo.toml": {
+      "bytes": 316,
+      "sha256": "27ff6285ea5334226c3b305c078a01969941188ae9ebbe2b5e696d431df9730b"
+    },
+    "research/foldhash-adoption/service/src/engine.rs": {
+      "bytes": 22590,
+      "sha256": "237db41381ef8ab477790dea6a27ec921faab013b947825c6ba099ee32d3acc1"
+    },
+    "research/foldhash-adoption/service/src/engine_tests.rs": {
+      "bytes": 4366,
+      "sha256": "a5909171c4bb5d056fdbb83019715edac5f4d9d73c0d9c803bac7f6065a137e8"
+    },
+    "research/foldhash-adoption/service/src/main.rs": {
+      "bytes": 10386,
+      "sha256": "2fd9b57cdc488796f080c21ef4c6eb14864c09a38343d4024a54c01155cf03cb"
+    },
+    "research/foldhash-adoption/service/src/reactor.rs": {
+      "bytes": 8608,
+      "sha256": "6e47559cb6e449f7583877b6933b7bc4e07096d350fa6f6ed5a93a595fa7b870"
+    },
+    "research/foldhash-adoption/service/src/resp.rs": {
+      "bytes": 6944,
+      "sha256": "fe8fc23ce984402f943729e918f17cba3f065083a392282b03cc28dc17ec0e46"
+    },
+    "research/foldhash-adoption/summarize-network.py": {
+      "bytes": 1844,
+      "sha256": "23e21e25259c4395588a37b5db0921e9fa03c6b91c2defef20cc5490b380bce8"
+    },
+    "research/foldhash-adoption/summarize.py": {
+      "bytes": 2301,
+      "sha256": "777cb3fbd468bfbb483f6d208da9fff9fb4895ff73454ef48ebebcbd00c74e35"
     },
     "research/write-contract/CHECKPOINT.md": {
       "bytes": 6383,

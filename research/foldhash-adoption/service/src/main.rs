@@ -1,0 +1,298 @@
+mod engine;
+mod reactor;
+mod resp;
+
+use engine::{Engine, Memory, Sync, execute};
+use resp::{Decoder, MAX_FRAME, error};
+use std::io::{self, Read, Write};
+use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::os::fd::AsRawFd;
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+
+const RECEIVE: usize = 16 * 1024;
+const REPLY_BATCH: usize = 32 * 1024;
+const COMMAND_BUDGET: usize = 64;
+const MAINTENANCE: Duration = Duration::from_millis(50);
+const WAIT_LIMIT: Duration = Duration::from_secs(10);
+const SYNC_TURN: Duration = Duration::from_micros(250);
+
+struct Connection {
+    socket: TcpStream,
+    rx: Vec<u8>,
+    tx: Vec<u8>,
+    decoder: Decoder,
+    sent: usize,
+    closing: bool,
+    buffered: bool,
+    blocked: Option<Instant>,
+    partial: Option<Instant>,
+}
+
+impl Connection {
+    fn new(socket: TcpStream) -> io::Result<Self> {
+        socket.set_nonblocking(true)?;
+        socket.set_nodelay(true)?;
+        Ok(Self {
+            socket,
+            rx: Vec::new(),
+            tx: Vec::new(),
+            decoder: Decoder::default(),
+            sent: 0,
+            closing: false,
+            buffered: false,
+            blocked: None,
+            partial: None,
+        })
+    }
+
+    fn ready_work(&self) -> bool {
+        self.buffered && self.tx.is_empty()
+    }
+
+    fn interests(&self) -> i16 {
+        if self.tx.is_empty() {
+            libc::POLLIN
+        } else {
+            libc::POLLOUT
+        }
+    }
+
+    fn pending_timed_out(&self, now: Instant) -> bool {
+        self.blocked
+            .into_iter()
+            .chain(self.partial)
+            .any(|start| now.duration_since(start) >= WAIT_LIMIT)
+    }
+
+    fn receive(&mut self) -> io::Result<()> {
+        if self.rx.len() + RECEIVE > MAX_FRAME && self.decoder.start > 0 {
+            self.decoder.compact(&mut self.rx);
+        }
+        let len = self.rx.len();
+        let end = (len + RECEIVE).min(MAX_FRAME);
+        if len == end {
+            self.protocol_error("frame size exceeds limit");
+            return Ok(());
+        }
+        self.rx.resize(end, 0);
+        let result = self.socket.read(&mut self.rx[len..]);
+        let n = match result {
+            Ok(0) => {
+                self.closing = true;
+                0
+            }
+            Ok(n) => n,
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
+                ) =>
+            {
+                0
+            }
+            Err(e) => return Err(e),
+        };
+        self.rx.truncate(len + n);
+        Ok(())
+    }
+
+    fn protocol_error(&mut self, why: &str) {
+        self.tx.extend_from_slice(b"-ERR Protocol error: ");
+        error(&mut self.tx, why);
+        self.closing = true;
+        self.buffered = false;
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        if self.tx.is_empty() {
+            return Ok(());
+        }
+        // One send attempt per event. Once a reply is pending, only output
+        // readiness is registered and no further request can be executed.
+        match self.socket.write(&self.tx[self.sent..]) {
+            Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+            Ok(n) => {
+                self.sent += n;
+                if self.sent == self.tx.len() {
+                    self.tx.clear();
+                    self.sent = 0;
+                    self.blocked = None;
+                } else {
+                    self.blocked = Some(Instant::now());
+                }
+            }
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
+                ) =>
+            {
+                if self.blocked.is_none() {
+                    self.blocked = Some(Instant::now());
+                }
+            }
+            Err(e) => return Err(e),
+        }
+        Ok(())
+    }
+
+    fn step<E: Engine>(&mut self, db: &E, events: i16) -> io::Result<bool> {
+        if events & (libc::POLLERR | libc::POLLNVAL) != 0 {
+            return Ok(false);
+        }
+        if !self.tx.is_empty() {
+            self.flush()?;
+            if !self.tx.is_empty() || self.closing {
+                return Ok(!self.tx.is_empty());
+            }
+        }
+        if events & (libc::POLLIN | libc::POLLHUP) != 0 && !self.buffered && !self.closing {
+            self.receive()?;
+        }
+
+        self.buffered = false;
+        let eof = self.closing;
+        // Yield only between complete commands. Memory mode skips the clock read.
+        let turn_start = E::MAY_BLOCK.then(Instant::now);
+        if !eof || self.decoder.start < self.rx.len() {
+            for _ in 0..COMMAND_BUDGET {
+                if self.decoder.start == self.rx.len() {
+                    self.rx.clear();
+                    self.decoder.consumed(0);
+                    break;
+                }
+                let end = match self.decoder.parse(&self.rx) {
+                    Ok(Some(resp::Frame::Command(end))) => end,
+                    Ok(Some(resp::Frame::EmptyLine(end))) => {
+                        // The official CLI puts a blank line before its ECHO sentinel.
+                        self.decoder.consumed(end);
+                        self.partial = None;
+                        self.buffered = end < self.rx.len();
+                        continue;
+                    }
+                    Ok(None) => {
+                        if !self.closing && self.partial.is_none() {
+                            self.partial = Some(Instant::now());
+                        }
+                        break;
+                    }
+                    Err(why) => {
+                        self.protocol_error(why);
+                        break;
+                    }
+                };
+                self.partial = None;
+                let reply = self.tx.len();
+                let quit = match execute(db, self.decoder.command(&self.rx), &mut self.tx) {
+                    Ok(quit) => quit,
+                    Err(e) => {
+                        self.tx.truncate(reply);
+                        error(&mut self.tx, "-MISCONF storage operation failed");
+                        eprintln!("storage: {e}");
+                        true
+                    }
+                };
+                self.decoder.consumed(end);
+                if quit {
+                    self.closing = true;
+                    break;
+                }
+                self.buffered = end < self.rx.len();
+                if self.tx.len() >= REPLY_BATCH
+                    || turn_start.is_some_and(|start| start.elapsed() >= SYNC_TURN)
+                {
+                    break;
+                }
+            }
+            // An incomplete frame waits for input instead of spinning.
+            self.buffered = self.buffered && self.partial.is_none() && !self.closing;
+        }
+        self.flush()?;
+        Ok(!self.closing || !self.tx.is_empty())
+    }
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut args = std::env::args_os().skip(1);
+    let address: SocketAddr = args
+        .next()
+        .ok_or("usage: nazo-state-server LOOPBACK:PORT CONNECTION_LIMIT [DURABLE_DIRECTORY [sync|write]]")?
+        .to_str()
+        .ok_or("address encoding")?
+        .parse()?;
+    let clients: usize = args
+        .next()
+        .ok_or("connection limit")?
+        .to_str()
+        .ok_or("connection limit encoding")?
+        .parse()?;
+    if !address.ip().is_loopback() || !(1..=512).contains(&clients) {
+        return Err("address must be loopback, connection limit 1..=512".into());
+    }
+    let durable = args.next().map(PathBuf::from);
+    let policy = args.next();
+    if args.next().is_some() || policy.as_ref().is_some_and(|p| p != "sync" && p != "write") {
+        return Err("persistence mode must be sync or write".into());
+    }
+    let socket = TcpListener::bind(address)?;
+    match durable {
+        Some(path) if policy.as_deref() == Some(std::ffi::OsStr::new("write")) => reactor::serve(
+            socket,
+            nazo_state::WriteStore::<Vec<u8>, Vec<u8>>::open_with_shards_and_clock(
+                path,
+                64,
+                engine::clock(),
+            )?,
+            clients,
+        )?,
+        Some(path) => reactor::serve(
+            socket,
+            Sync::open_with_shards_and_clock(path, 64, engine::clock())?,
+            clients,
+        )?,
+        None => {
+            if std::env::var("HASH_RESEARCH").as_deref() == Ok("fold") {
+                reactor::serve(socket, Memory::with_hasher_and_shards(0, 64, foldhash::fast::RandomState::default()), clients)?;
+            } else {
+                reactor::serve(socket, Memory::with_shards(0, 64), clients)?;
+            }
+        },
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_lines_yield_after_each_command_budget() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut peer = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+        let (stream, _) = listener.accept().unwrap();
+        let mut connection = Connection::new(stream).unwrap();
+        let db = Memory::new();
+        connection.rx = b"\r\n".repeat(COMMAND_BUDGET * 2 + 1);
+        connection
+            .rx
+            .extend_from_slice(b"*3\r\n$3\r\nSET\r\n$1\r\nk\r\n$1\r\nv\r\n");
+        connection.buffered = true;
+        for turns in 1..=2 {
+            assert!(connection.step(&db, 0).unwrap());
+            assert_eq!(connection.decoder.start, turns * COMMAND_BUDGET * 2);
+            assert!(connection.ready_work());
+            assert_eq!(db.resident_len(), 0);
+        }
+        assert!(connection.step(&db, 0).unwrap());
+        let mut response = [0; 5];
+        peer.read_exact(&mut response).unwrap();
+        assert_eq!(&response, b"+OK\r\n");
+        assert_eq!(
+            db.read(b"k".as_slice(), |v| v.cloned()),
+            Some(b"v".to_vec())
+        );
+        assert!(!connection.ready_work());
+    }
+}
