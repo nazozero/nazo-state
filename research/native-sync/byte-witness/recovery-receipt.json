@@ -1,0 +1,115 @@
+{
+  "elf_sha256": "e1621f16b572934b17aa37c1422328fcc627a7c638f08d43f8b57526d89a7ff7",
+  "files": {
+    "lane-0/state.wal": {
+      "sha256": "5f5ef44f11e9a3a898be5512e0088ac03e0557bc8b476af6667db740836ad9a7",
+      "bytes": 1065548
+    },
+    "lane-1/state.wal": {
+      "sha256": "1b91f0785ff6900e82fcbf4cca00e79142c401be5d365dd3ae4db06fe23ad4f3",
+      "bytes": 1065548
+    },
+    "lane-2/state.wal": {
+      "sha256": "b9b790c5273aa0ec120953fff6ef17e54a08fcf1748693fb4994d71486e5188c",
+      "bytes": 1065548
+    },
+    "lane-3/state.wal": {
+      "sha256": "d63580ffbc442a354041a3180ab046651b2e1a20a414a40f2a6e3c23c6b43f8e",
+      "bytes": 1065548
+    },
+    "state.wal": {
+      "sha256": "f297f3b22ba2cb9f6ce7b556eab434ac40610d364f310c58a799003fa0629c58",
+      "bytes": 68
+    }
+  },
+  "history_ops": 1024,
+  "input_value_bytes": 4096,
+  "runner_sha256": "7ec4f45857b4e9ef422397924382f20e85074554ad0328c99a3c4f8ecfc23c1b",
+  "same_image_unchanged": true,
+  "rows": [
+    {
+      "rep": 0,
+      "codec": "vec",
+      "open_cpu_ns": 3654108,
+      "open_wall_ns": 10674859,
+      "verified_keys": 128
+    },
+    {
+      "rep": 0,
+      "codec": "bulk",
+      "open_cpu_ns": 1412860,
+      "open_wall_ns": 4800542,
+      "verified_keys": 128
+    },
+    {
+      "rep": 1,
+      "codec": "bulk",
+      "open_cpu_ns": 1346470,
+      "open_wall_ns": 4331392,
+      "verified_keys": 128
+    },
+    {
+      "rep": 1,
+      "codec": "vec",
+      "open_cpu_ns": 4139283,
+      "open_wall_ns": 7299426,
+      "verified_keys": 128
+    },
+    {
+      "rep": 2,
+      "codec": "vec",
+      "open_cpu_ns": 3192823,
+      "open_wall_ns": 6245875,
+      "verified_keys": 128
+    },
+    {
+      "rep": 2,
+      "codec": "bulk",
+      "open_cpu_ns": 1353467,
+      "open_wall_ns": 4562596,
+      "verified_keys": 128
+    },
+    {
+      "rep": 3,
+      "codec": "bulk",
+      "open_cpu_ns": 1511658,
+      "open_wall_ns": 4597790,
+      "verified_keys": 128
+    },
+    {
+      "rep": 3,
+      "codec": "vec",
+      "open_cpu_ns": 4047245,
+      "open_wall_ns": 6990696,
+      "verified_keys": 128
+    },
+    {
+      "rep": 4,
+      "codec": "vec",
+      "open_cpu_ns": 3254876,
+      "open_wall_ns": 6265440,
+      "verified_keys": 128
+    },
+    {
+      "rep": 4,
+      "codec": "bulk",
+      "open_cpu_ns": 1341624,
+      "open_wall_ns": 4456318,
+      "verified_keys": 128
+    },
+    {
+      "rep": 5,
+      "codec": "bulk",
+      "open_cpu_ns": 1424614,
+      "open_wall_ns": 5001682,
+      "verified_keys": 128
+    },
+    {
+      "rep": 5,
+      "codec": "vec",
+      "open_cpu_ns": 3192788,
+      "open_wall_ns": 6172738,
+      "verified_keys": 128
+    }
+  ]
+}

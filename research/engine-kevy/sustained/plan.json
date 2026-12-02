@@ -1,0 +1,70 @@
+{
+  "registered_utc": "2026-12-02T00:49:32.000841+00:00",
+  "engine_source": "63c27c6d0ec4bc9d240355889f85066121b46ede",
+  "official_kevy_source": "e756b61f68c90f889757914eed4ebe608e1ea0dd",
+  "mode": "Memory; no persistence; fixed paced bursts",
+  "comparison": "one sequential process per arm; no statistically paired claim",
+  "inputs": {
+    "source.tar": "c7ccbebd8481fc6e0ae5d6086f880b2c4c2e30154248a31cd71649441c64df9d",
+    "build.sh": "49b22a30f75a19dc52349041b492fcb6c296c696e10eee038445e4a9772ed5ec",
+    "run.py": "6bb71db95d58a233995c03741fc1361ebf1fad96477a0264c65cff333e3270c1",
+    "sustained.rs": "808c7150bbcbbe17b15293ebfb72041fae6dae44d4222b5522c55696247cf60d",
+    "src/Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "src/acceptance/Cargo.lock": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7",
+    "src/acceptance/closed/kevy_reference.rs": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f",
+    "src/acceptance/closed/resources.rs": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae",
+    "src/src/store.rs": "868236dac55724b96eedcf96c30e5993d068067ecf4868fa5424fb69b3336f2a",
+    "src/src/store/batch.rs": "bebf6eecbf25ebadb90c4019546f6ac3c8f4fc631bf48af4bc5a13f7436ff6bd"
+  },
+  "elf": "0b92c15ed93983ef838960f30ead4be93ecfe3954466cd1527c69a86ffcf647c",
+  "official_kevy_crate_sha256": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4",
+  "cpus": "4-8",
+  "external_observer_cpu": 9,
+  "environment": {
+    "kernel": "Linux b9cfed72e123 6.6.114.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Mon Dec  1 20:46:23 UTC 2025 x86_64 GNU/Linux",
+    "topology": "# The following is the parsable format, which can be fed to other\n# programs. Each different item in every column has an unique ID\n# starting usually from zero.\n# CPU,Core,Socket,Node\n0,0,0,0\n1,0,0,0\n2,1,0,0\n3,1,0,0\n4,2,0,0\n5,2,0,0\n6,3,0,0\n7,3,0,0\n8,4,0,0\n9,4,0,0\n10,5,0,0\n11,5,0,0\n12,6,0,0\n13,6,0,0\n14,7,0,0\n15,7,0,0\n16,8,0,0\n17,8,0,0\n18,9,0,0\n19,9,0,0\n20,10,0,0\n21,10,0,0\n22,11,0,0\n23,11,0,0\n24,12,0,0\n25,12,0,0\n26,13,0,0\n27,13,0,0",
+    "cpu_max": "max 100000",
+    "memory_max": "8589934592",
+    "clk_tck": "100",
+    "physical_isolation": "unverified host, sequential same guest cpus"
+  },
+  "planned": {
+    "seconds": 3600,
+    "callers": 4,
+    "cycles": 60,
+    "keys": 208192,
+    "hot_ttl_keys": 8192,
+    "hot_immortal_keys": 256,
+    "payload_bytes": 64,
+    "shards": 64,
+    "read_batches_per_caller_per_second": 100,
+    "reads_per_batch": 640,
+    "per_minute_read_ops": 15360000,
+    "read_ops": 921600000,
+    "writes": 491520,
+    "expirations": 491520,
+    "borrowed_checks": "every present read full bytes; targeted absence outside boundary; full cohort probes",
+    "sampled_latency": "one uniformly selected read per 64 commands, independent of key selection; same observer in each arm",
+    "maintenance": "597 calls per cycle at 10Hz; pause at 45.0-45.2s for full logical absence oracle at 45.25s",
+    "expiry": "cohort deadline at each cycle 45s; same external absolute schedule, Kevy receives checked remaining duration",
+    "refill": "at cycle 53s, exact same cohort bytes, all keys verified; cutoff 54.5s"
+  },
+  "commands": {
+    "nazo": [
+      "taskset",
+      "-c",
+      "4-8",
+      "/work/sustained86/target/release/sustained-ttl",
+      "nazo",
+      "60"
+    ],
+    "kevy": [
+      "taskset",
+      "-c",
+      "4-8",
+      "/work/sustained86/target/release/sustained-ttl",
+      "kevy",
+      "60"
+    ]
+  }
+}

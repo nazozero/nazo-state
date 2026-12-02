@@ -1,0 +1,91 @@
+{
+  "elf_sha256": "7901f464c2da543f45f6b3487f630d593f359a66e32528edc8a03fa4b01a6fb5",
+  "runner_sha256": "7ffb280254b96b45815185df7073ca8b5014222c5d825727046f7677f033610b",
+  "policies": {
+    "vec-layout": {
+      "files": {
+        "state.wal": {
+          "appended_sha256": "36235428feccc16d679eff34b38e5f0ae27a8c6002bd7342f712e82089aff9da",
+          "bytes": 33469
+        }
+      },
+      "steps": [
+        "verified vec-layout:seed",
+        "verified vec-layout:append",
+        "verified vec-layout:append",
+        "verified vec-layout:cross-checkpoint",
+        "verified vec-layout:read",
+        "verified vec-layout:cross-checkpoint",
+        "verified vec-layout:read"
+      ],
+      "verified_lengths": [
+        0,
+        1,
+        64,
+        127,
+        128,
+        4096,
+        8192,
+        16384
+      ],
+      "bidirectional_cross_checkpoint_and_suffix": true,
+      "witness": null
+    },
+    "v2-layout": {
+      "files": {
+        "lane-0/state.wal": {
+          "appended_sha256": "575cad3d7b71f26587c65051e09733145eb7114f94f64f1061e95e087f2a0d29",
+          "bytes": 29667
+        },
+        "lane-1/state.wal": {
+          "appended_sha256": "8406537a34616e1aa585ef107a36508db3b7678f8196b72c192359d5f5ec2ea6",
+          "bytes": 205
+        },
+        "lane-2/state.wal": {
+          "appended_sha256": "f112c08f1508eff2cdc81b843e94d02dc552d508091230ac38c0cfb0b23c749b",
+          "bytes": 76
+        },
+        "lane-3/state.wal": {
+          "appended_sha256": "f014a3ff18de24683a90581f0c5c396f2aa712d7d6b87fd03f0c254005f26461",
+          "bytes": 76
+        },
+        "state.wal": {
+          "appended_sha256": "bd48171875cdd7bb69f91016b00eae9e21fbd0d7c36fe1caba9a9a7a03357b28",
+          "bytes": 4189
+        }
+      },
+      "steps": [
+        "verified v2-layout:seed",
+        "verified v2-layout:append",
+        "verified v2-layout:append",
+        "verified v2-layout:cross-checkpoint",
+        "verified v2-layout:read",
+        "verified v2-layout:cross-checkpoint",
+        "verified v2-layout:read"
+      ],
+      "verified_lengths": [
+        0,
+        1,
+        64,
+        127,
+        128,
+        4096,
+        8192,
+        16384
+      ],
+      "bidirectional_cross_checkpoint_and_suffix": true,
+      "witness": {
+        "a_lane": 0,
+        "b_lane": 1,
+        "a_seq": 11,
+        "b_seq": 12,
+        "b_witness": [
+          11,
+          2,
+          2,
+          2
+        ]
+      }
+    }
+  }
+}

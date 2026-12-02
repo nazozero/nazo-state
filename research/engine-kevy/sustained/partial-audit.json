@@ -1,0 +1,27 @@
+{
+  "status": "stopped early; Nazo exposure only",
+  "paired_windows": 0,
+  "pid": 14673,
+  "start_epoch_ms": 1796172575372,
+  "stopped_utc": "2026-12-02T01:38:58.092516+00:00",
+  "complete_minutes": 49,
+  "verified_reads": 752640000,
+  "verified_reclaimed_and_refilled": 401408,
+  "total_api_samples": 11760000,
+  "late_batch_wake_over_5ms": 10,
+  "batches_overrun_time_slot": 5,
+  "pss_kib_range": [
+    53747,
+    56079
+  ],
+  "continuity_receipt_count": 198,
+  "completed_nazo_jsonl_sha256": "75d35d771560e2a53b2a24470beef3e663aa90321e7e91fe2634a1ddb9e6c391",
+  "progress_jsonl_sha256": "9d1ad3dafabafed2c1688dbc77cb80ddc44853bcbbdbd0f17b1ea0f61f0c2449",
+  "omitted_partial_line_bytes": {
+    "nazo": 0,
+    "progress": 0
+  },
+  "immutable_plan_sha256": "916d80b1a68a15630baa33bb014e0c8756eb417e619b485d13e2ee3c16da1d6c",
+  "kevy_launched": false,
+  "end_oracle_executed": false
+}

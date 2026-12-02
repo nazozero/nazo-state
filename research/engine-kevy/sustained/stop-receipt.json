@@ -1,0 +1,50 @@
+{
+  "reason": "user cancelled sustained stage",
+  "requested_utc": "2026-12-02T01:38:58.074198+00:00",
+  "launcher_frozen_utc": "2026-12-02T01:38:58.081559+00:00",
+  "verified_stopped_utc": "2026-12-02T01:38:58.092516+00:00",
+  "launcher": {
+    "pid": 14667,
+    "state": "T",
+    "ppid": 14661,
+    "start_ticks": 2999104,
+    "argv": [
+      "python3",
+      "run.py"
+    ],
+    "cwd": "/work/sustained86",
+    "exe": "/usr/bin/python3.13"
+  },
+  "workers_at_stop": [
+    {
+      "pid": 14673,
+      "state": "S",
+      "ppid": 14667,
+      "start_ticks": 2999141,
+      "argv": [
+        "/work/sustained86/target/release/sustained-ttl",
+        "nazo",
+        "60"
+      ],
+      "cwd": "/work/sustained86",
+      "exe": "/work/sustained86/target/release/sustained-ttl"
+    }
+  ],
+  "remaining_live_workers": [],
+  "remaining_live_launchers": [],
+  "kevy_started": false,
+  "complete_minutes": 49,
+  "accepted_paired_windows": 0,
+  "verified_reads": 752640000,
+  "verified_reclaimed_and_refilled": 401408,
+  "final_hour_oracle": false,
+  "signals": {
+    "launcher": [
+      "SIGSTOP",
+      "SIGKILL"
+    ],
+    "workers": [
+      "SIGTERM"
+    ]
+  }
+}
