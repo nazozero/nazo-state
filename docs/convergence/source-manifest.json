@@ -453,12 +453,12 @@
       "sha256": "b22ef78700d7526d4e0abd621c463abedd0b31dc05517289aa75e337d9a3547c"
     },
     "research/final-signoff-92/REPORT.md": {
-      "bytes": 18851,
-      "sha256": "36515cae4c623b6552a763906e68174d8b43ab9b7f53d149e3020413075b8f6f"
+      "bytes": 18850,
+      "sha256": "7778c1c85c13c39832053a8c92b0320f6efeee1a6841fdd5385d923c5f4f5430"
     },
     "research/final-signoff-92/REPRODUCE.md": {
-      "bytes": 1524,
-      "sha256": "8eb96d0c26e822d3c6bb3c2f56c894f39205fca7285126533346bff386811a20"
+      "bytes": 1523,
+      "sha256": "63fa28debae678c64dad7379f46771bb985b1fb20b9adacd375540185a42235b"
     },
     "research/final-signoff-92/audit.py": {
       "bytes": 9396,

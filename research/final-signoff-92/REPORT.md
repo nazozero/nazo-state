@@ -138,4 +138,3 @@ Change和用户结果在guard之前声明，受支持的编码失败/回调展�
 | 本终审CI | 仅运行离线源码/事件核验并保留JSON，不再次运行引擎/性能矩阵；最终run与head固定在#91/#92终审评论 |
 
 C证据分支CI原始ZIP SHA `84244c30a3593489c0efa3e636cd688e1bab063b809de74d1e189ea5afad92e2`，本轮验证head、成功终态、19故障及5RESP收据。此前清单CRLF失败也保留，不算候选失败。本轮程序与终态可由[REPRODUCE.md](REPRODUCE.md)复算，不需新容器或修改冻结源码。
-
