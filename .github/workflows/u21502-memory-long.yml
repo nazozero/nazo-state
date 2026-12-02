@@ -1,0 +1,36 @@
+name: U21502 long-window Memory control
+on:
+  push:
+    branches: [acceptance/u21502-ce422b49]
+    paths: ['.github/workflows/u21502-memory-long.yml']
+permissions:
+  contents: read
+jobs:
+  targeted:
+    # GitHub exposes unpublished release assets only to a push-capable identity.
+    # Used for two GET requests only. Checkout does not persist credentials.
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: evidence, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: author, ref: 3c439011f05ada6fac7a11abcede1ac4f17c712d, persist-credentials: false}
+      - name: Get exact measured original release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh api -H 'Accept: application/octet-stream' repos/nazozero/nazo-state/releases/assets/821485873 > "$RUNNER_TEMP/original.tgz"
+          gh api -H 'Accept: application/octet-stream' repos/nazozero/nazo-state/releases/assets/821556653 > "$RUNNER_TEMP/ci.zip"
+          command -v strace || { sudo apt-get -qq update && sudo apt-get -y install strace; }
+      - name: Same-host measured ELF checks and targeted panel
+        run: python3 evidence/research/u21502/panel.py author "$RUNNER_TEMP/original.tgz" "$RUNNER_TEMP/ci.zip" "$RUNNER_TEMP/u21502-results" memory-long
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: u21502-long-memory-receipts
+          path: ${{ runner.temp }}/u21502-results/
+          if-no-files-found: warn

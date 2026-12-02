@@ -84,6 +84,13 @@ for rep in range(6):
         row("write",rep,"B1",candidate,"write",obs,4,4096,102400)
 row("allocation",0,"B1",candidate,"write","alloc",4,4096,4096)
 row("syscalls",0,"B1",candidate,"write","trace",4,4096,4096)
+if sys.argv[5:] == ["memory-long"]:
+    rows.clear()
+    for rep in range(6):
+        for arm in (("A","B1") if rep%2==0 else ("B1","A")):
+            row("memory-long",rep,arm,main if arm=="A" else candidate,"memory","throughput",4,4096,1048576)
+elif sys.argv[5:]:
+    raise ValueError("unknown group")
 save("plan.json",rows)
 for r in rows:
     with tempfile.TemporaryDirectory(dir=out.parent, prefix="u21502-run-") as temp:
