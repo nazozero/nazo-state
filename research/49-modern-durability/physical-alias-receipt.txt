@@ -1,0 +1,3 @@
+histories=13824; boundary=ok; truncated_ref=reject; changed_ref_fields=reject; wrong_anchor_control=reject
+stable 4KiB prefix: frames=65 old=268060 candidate=6365 references=64
+distinguishable first byte: frames=65 old=268060 candidate=268125 references=0

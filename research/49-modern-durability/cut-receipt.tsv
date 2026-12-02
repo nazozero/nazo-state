@@ -1,0 +1,7 @@
+workload	states	prefix_checks	error_state_checks	independent_ack_checks	durable_or_present_before_publication_checks
+local4	141597	374969	283808	131868	285108
+local-cross-samecut	3707	6343	3712	354	3314
+three-overlapping-cross	12183	23435	15224	4986	14094
+disjoint-cross-and-locals	11035	21115	13664	5076	12626
+ordered-client-independent	2763	4985	2764	1857	2898
+controls	cut beyond EOF rejected; cut regression rejected; equal-cut reorder/omission yield wrong states; erased suffix indistinguishable; changed-home histories collide; B ACK while A held then A EIO, suffix absent; B final health check after A EIO returns error

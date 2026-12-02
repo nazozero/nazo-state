@@ -1,0 +1,3 @@
+histories=1000 prefix_checkpoint_clock_comparisons=50000
+expired-original-before-reopen+persistent-renewal: full=65 delta=65 early-filter=missing
+invalid-two-key-frame=atomic-reject reordered-deadline=wrong-incarnation

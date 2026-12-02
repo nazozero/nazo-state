@@ -1,0 +1,7 @@
+complete stable histories=33750; prefix recoveries across both lane orders=405000; all matched
+missing OPEN: identical files require opposite last values 11 and 22
+visible but unstable old tail: early OPEN makes recovery fail closed after an independent new ACK
+unstable OPEN: admitting new writes early recovers stale value 11 instead of 22
+old prefixes synced, then OPEN synced: both crash-side prefix outcomes and new writes matched
+read-only opens, repeated zero-write opens, equal-cut cross-order, regressing cut rejection: passed
+scope: two logical keys/lanes, frame-index cuts, one registered file generation, prefix-preserving persistence; no physical fsync/CRC/Serde/checkpoint/reclamation/RTO or benchmark
