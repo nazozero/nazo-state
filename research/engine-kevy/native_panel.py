@@ -21,7 +21,7 @@ def closed(args, case, arm, repeat, observer):
     cmd = ["taskset", "-c", args.mask, str(exe), "--engine", engine, "--mode", "memory",
            "--workload", op, "--threads", str(threads), "--shards", "256",
            "--keys", str(keys), "--payload", str(size), "--fixed-batches", str(n // threads),
-           "--fixed-warmup-batches", str(32768 // threads), "--warmup", "0.1", "--seconds", "1",
+           "--fixed-warmup-batches", str(32768 // threads), "--warmup", "0.001", "--seconds", "0.001",
            "--ttl-ms", "600000", "--pass", observer, "--seed", str(918273 + repeat)]
     return dict(case=case, arm=arm, repeat=repeat, observer=observer, n=n, cmd=cmd)
 
@@ -59,10 +59,12 @@ def main():
             m, oracle = report["measurement"], report["oracle"]
             assert m["operations"] == j["n"] and oracle["passed"] and m["errors"] == 0
             assert report["warmup"]["operations"] == 32768
+            measured_wall = max(m["maintenance_completion_seconds"], *(w["elapsed_seconds"] for w in m["workers"]))
+            assert measured_wall > .001 and m["elapsed_seconds"] == measured_wall
             row = {k:v for k,v in j.items() if k != "cmd"}
             row.update({k:m[k] for k in ("operations_per_second","total_cpu_ns_per_operation",
                         "client_sampled_peak","latency","read_latency","write_latency","maintenance_calls",
-                        "maintenance_completion_seconds","read_operations","write_operations")})
+                        "maintenance_completion_seconds","read_operations","write_operations","elapsed_seconds")})
             row["oracle"] = oracle
             print(json.dumps(row,separators=(",",":")),file=log,flush=True)
 
