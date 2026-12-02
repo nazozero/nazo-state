@@ -1,0 +1,56 @@
+{
+  "n": 2048,
+  "permutations": [
+    [
+      "old-dynamic",
+      "new-dynamic",
+      "new-static"
+    ],
+    [
+      "old-dynamic",
+      "new-static",
+      "new-dynamic"
+    ],
+    [
+      "new-dynamic",
+      "old-dynamic",
+      "new-static"
+    ],
+    [
+      "new-dynamic",
+      "new-static",
+      "old-dynamic"
+    ],
+    [
+      "new-static",
+      "old-dynamic",
+      "new-dynamic"
+    ],
+    [
+      "new-static",
+      "new-dynamic",
+      "old-dynamic"
+    ]
+  ],
+  "workloads": [
+    "replace",
+    "remove"
+  ],
+  "source": [
+    "726dd6b3df635eb7407cbf7cc44fd8f9c6a06f63",
+    "63c27c6d0ec4bc9d240355889f85066121b46ede"
+  ],
+  "elf_sha256": {
+    "old-dynamic": "49caab6f2d6a1ed97c68859d195e58824e8d33840ce875a68fabdc237ca84cd5",
+    "new-dynamic": "fd3e68cbc40d102c607187ded53234d770a3de96cbc945284e23162668bdfda6",
+    "new-static": "fd3e68cbc40d102c607187ded53234d770a3de96cbc945284e23162668bdfda6"
+  },
+  "cpu": 20,
+  "fs": "/dev/sdd[/data/docker/volumes/nazo-eng86-guest-volume/_data] ext4 rw,relatime",
+  "lock": "/tmp/nazo-state-round5-timing.lock",
+  "driver": "fd4f24bb39057943bd42ea6600fdbb18ad3b059b7f9f6ba9e94733af60058e04",
+  "example": "be031f040438de95fee831375ccf076d5d42b9e8946759196b5ffa9433619aa5",
+  "cpu_quota_ancestors": "unknown",
+  "physical_exclusivity": "unknown",
+  "lock_scope": "complete triple"
+}
