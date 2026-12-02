@@ -1,0 +1,2 @@
+b823a65a8239a4e0fd93f505d6051a0d2a2711c81a269479ab81cb3202e70f6b  candidate-formatted-data/state.wal
+b823a65a8239a4e0fd93f505d6051a0d2a2711c81a269479ab81cb3202e70f6b  parent-formatted-data/state.wal

@@ -1,0 +1,8 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.01s
+     Running tests/wide_wal.rs (/tmp/nazo-engine-index-qa/target/release/build/nazo-state/63e133ccb3b48481/out/wide_wal-63e133ccb3b48481)
+
+running 1 test
+test maximum_width_wal_preserves_first_order_and_last_submitted_owner ... frames=3 bytes=825 replay_keys=35
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s

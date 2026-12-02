@@ -1,0 +1,36 @@
+   Compiling nazo-state v0.1.0 (/tmp/nazo-engine-index-qa/source)
+    Finished `release` profile [optimized + debuginfo] target(s) in 6.05s
+     Running tests/wide_wal.rs (/tmp/nazo-engine-index-qa/target/release/build/nazo-state/63e133ccb3b48481/out/wide_wal-63e133ccb3b48481)
+
+running 1 test
+test maximum_width_wal_preserves_first_order_and_last_submitted_owner ... frames=3 bytes=825 replay_keys=35
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/wrap_owners.rs (/tmp/nazo-engine-index-qa/target/release/build/nazo-state/82031d9e6085914d/out/wrap_owners-82031d9e6085914d)
+
+running 2 tests
+test user_hash_or_equality_unwind_after_prior_swaps_keeps_every_resident ...
+thread 'user_hash_or_equality_unwind_after_prior_swaps_keeps_every_resident' (7628) panicked at tests/wrap_owners.rs:48:13:
+probe Hash
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+wide_before_lock deleting=false eq_fault=false residents_intact=true all_dropped_once=true
+
+thread 'user_hash_or_equality_unwind_after_prior_swaps_keeps_every_resident' (7628) panicked at tests/wrap_owners.rs:37:17:
+probe Eq
+wide_before_lock deleting=false eq_fault=true residents_intact=true all_dropped_once=true
+
+thread 'user_hash_or_equality_unwind_after_prior_swaps_keeps_every_resident' (7628) panicked at tests/wrap_owners.rs:48:13:
+probe Hash
+wide_before_lock deleting=true eq_fault=false residents_intact=true all_dropped_once=true
+
+thread 'user_hash_or_equality_unwind_after_prior_swaps_keeps_every_resident' (7628) panicked at tests/wrap_owners.rs:37:17:
+probe Eq
+wide_before_lock deleting=true eq_fault=true residents_intact=true all_dropped_once=true
+ok
+test wraps_at_slot_127_and_preserves_owned_objects ... start_slot=127 full_hash_collision=false largest_batch=64 owners=704 all_dropped_once=true
+start_slot=127 full_hash_collision=true largest_batch=64 owners=704 all_dropped_once=true
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

@@ -1,0 +1,22 @@
+
+running 5 tests
+test collision_growth_mixed_overwrite_keeps_the_owned_allocation ... ok
+test limits_apply_to_positions_and_collision_equality_preserves_last_value ... ok
+test replace_clears_deadline_delete_retires_expired_and_counts_only_live ... ok
+test replacement_and_deletion_release_all_locks_before_retired_or_unused_values_drop ... ok
+test same_and_cross_shard_snapshots_observe_one_epoch_or_all_deleted ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+
+running 4 tests
+test old_format_one_frame_per_operation_and_expired_resident_receives_a_tombstone ... ok
+test owned_many_fault_worker ... ignored
+test rejected_values_and_keys_drop_after_unlock_on_serialization_error_or_panic ... ok
+test serialization_error_or_unwind_of_put_or_delete_preserves_full_wal_and_healthy_handle ... ok
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running tests/owned_many.rs (/tmp/nazo-engine-index-qa/inherited-target/debug/build/nazo-state/62df4982c6de5ef2/out/owned_many-62df4982c6de5ef2)
+     Running tests/owned_many_durable.rs (/tmp/nazo-engine-index-qa/inherited-target/debug/build/nazo-state/4556753e5b96644f/out/owned_many_durable-4556753e5b96644f)

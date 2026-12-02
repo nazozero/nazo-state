@@ -1,0 +1,4 @@
+
+thread 'main' (6979) panicked at src/bin/eq_unwind.rs:64:21:
+second resident key equality
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
