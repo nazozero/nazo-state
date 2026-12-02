@@ -70,8 +70,14 @@ impl<K, V> PersistentStore<K, V, false> {
 
 /// Shared implementation of the instance-level Write and Sync contracts.
 ///
+/// Before publication, [`WriteStore`] completes transaction-frame writes to the OS;
+/// [`DurableStore`] additionally synchronizes them. A successful Write mutation
+/// alone does not confirm stable storage; use its explicit prefix barrier or a
+/// checkpoint when that guarantee is required. Memory-only [`Store`] mutations
+/// provide no persistence guarantee.
+///
 /// Native values use Serde/Postcard only on the persistence path. Memory-only
-/// stores do not require Serde. One journal serializes durable commits while
+/// stores do not require Serde. One journal serializes persistent commits while
 /// unrelated memory reads remain independent. An I/O failure requires reopening.
 ///
 /// Persisted deadlines are absolute UTC timestamps. A trustworthy wall clock is
@@ -285,8 +291,9 @@ where
     /// Change a live entry's deadline without replacing its native value.
     ///
     /// `None` cancels expiration; absent or expired entries return false. A complete
-    /// synced Put preserves the value for recovery; an elapsed new deadline uses
-    /// Delete. Publication follows sync and never relies on an older incarnation.
+    /// Put records the value for recovery; an elapsed new deadline uses Delete.
+    /// Publication follows the instance's Write or Sync contract and never relies
+    /// on an older incarnation.
     pub fn set_expiration<Q>(&self, key: &Q, expires_at: Option<Instant>) -> io::Result<bool>
     where
         K: Borrow<Q>,
@@ -337,14 +344,16 @@ where
         .map(|unused| unused.is_none())
     }
 
-    /// Take a value with a durable deletion. The key is owned for serialization.
+    /// Take a value with a journaled deletion under the instance's Write or Sync
+    /// contract. The key is owned for serialization.
     pub fn remove(&self, key: K) -> io::Result<Option<V>> {
         self.change(key, |_| (Change::Delete, ()))
             .map(|(_, old)| old)
     }
 
     /// Atomically replace owned values, as in [`Store::replace_many_owned`].
-    /// A nonempty batch syncs one ordinary transaction frame before publication.
+    /// A nonempty batch writes one ordinary transaction frame under the instance's
+    /// Write or Sync contract before publication.
     /// Empty input checks journal health and appends no frame.
     pub fn replace_many_owned(&self, entries: Vec<(K, V)>) -> io::Result<()> {
         self.healthy()?;
@@ -363,8 +372,9 @@ where
     }
 
     /// Atomically remove owned keys, as in [`Store::remove_many_owned`].
-    /// One synced frame contains one tombstone per distinct submitted key,
-    /// including missing and expired keys. Empty input only checks health.
+    /// One frame contains one tombstone per distinct submitted key, including
+    /// missing and expired keys. Publication follows the instance's Write or Sync
+    /// contract. Empty input only checks health.
     pub fn remove_many_owned(&self, keys: Vec<K>) -> io::Result<usize> {
         self.healthy()?;
         let live = self.inner.remove_batch(keys, |items| {
@@ -378,7 +388,8 @@ where
         Ok(live)
     }
 
-    /// Commit all declared changes in a single checksummed, synced record.
+    /// Commit all declared changes in a single checksummed record under the
+    /// instance's Write or Sync contract before publication.
     pub fn transaction<const N: usize, R>(
         &self,
         keys: [K; N],

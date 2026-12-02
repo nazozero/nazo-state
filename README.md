@@ -142,7 +142,8 @@ state.checkpoint()?;
 Persistent keys and values require Serde. Opening the store replays its journal
 into native memory before serving reads. Allow RAM for the full live dataset,
 table capacity and temporary replay allocations. Journal size alone does not
-predict peak memory. Each journaled mutation syncs one complete record before publication.
+predict peak memory. Each `DurableStore` journaled mutation syncs one complete
+record before publication.
 Concurrent callers can share one sync through caller-driven group commit: each
 waits until its own complete record has been synchronized. No background writer,
 flush timer or enqueue-only acknowledgment is used.
@@ -172,8 +173,10 @@ configuration, see [Reliability contracts](docs/RELIABILITY.md). Existing
 
 `set_expiration(&key, deadline)` changes a live entry's deadline without replacing
 its native value; `None` cancels expiration. Missing or expired entries return
-false and are never revived. Durable expiration changes sync a complete record
-before publication.
+false and are never revived. `WriteStore` writes the complete record to the OS
+before publication; `DurableStore` additionally synchronizes it. Memory-only
+`Store` performs no persistence I/O. Write success alone does not confirm stable
+storage; use an explicit prefix barrier or checkpoint when needed.
 
 `shrink_to_fit()` releases spare table capacity one shard at a time. It is explicit
 maintenance: records may move, that shard is blocked during the operation, and
