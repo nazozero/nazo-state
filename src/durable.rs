@@ -1,5 +1,7 @@
 use crate::commit::Committer;
 use crate::journal::Journal;
+#[cfg(feature = "worker-wal")]
+use crate::partitioned_commit::PartitionedCommitter;
 use crate::store::TxError;
 use crate::{Change, EntryRef, PreparedRead, Store, SweepStats, TooManyWriteKeys};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -21,6 +23,45 @@ enum Operation<K, V> {
     },
 }
 
+enum Format {
+    Serial,
+    #[cfg(feature = "worker-wal")]
+    Worker,
+}
+
+enum Persistence {
+    Serial(Committer),
+    #[cfg(feature = "worker-wal")]
+    Partitioned(Box<PartitionedCommitter>),
+}
+
+impl Persistence {
+    #[inline]
+    fn is_failed(&self) -> bool {
+        match self {
+            Self::Serial(journal) => journal.is_failed(),
+            #[cfg(feature = "worker-wal")]
+            Self::Partitioned(journal) => journal.is_failed(),
+        }
+    }
+
+    fn append(&self, bytes: Vec<u8>) -> io::Result<()> {
+        match self {
+            Self::Serial(journal) => journal.append(bytes),
+            #[cfg(feature = "worker-wal")]
+            Self::Partitioned(journal) => journal.append(bytes),
+        }
+    }
+
+    fn checkpoint(&self, bytes: &[u8]) -> io::Result<()> {
+        match self {
+            Self::Serial(journal) => journal.checkpoint(bytes),
+            #[cfg(feature = "worker-wal")]
+            Self::Partitioned(journal) => journal.checkpoint(bytes),
+        }
+    }
+}
+
 /// A typed store whose successful mutations are synced before becoming visible.
 ///
 /// Native values use Serde/Postcard only on the persistence path. Memory-only
@@ -38,7 +79,7 @@ enum Operation<K, V> {
 /// callback can overlap a later I/O failure on another shard.
 pub struct DurableStore<K, V> {
     inner: Store<K, V>,
-    journal: Committer,
+    journal: Persistence,
     #[cfg(feature = "fixed-clock")]
     clock: Option<crate::FixedClock>,
 }
@@ -49,7 +90,7 @@ pub struct DurableStore<K, V> {
 /// Read callbacks execute under a shard read lock and must not re-enter the store.
 pub struct DurablePreparedRead<'a, K, V, Q: ?Sized> {
     prepared: PreparedRead<'a, K, V, Q>,
-    journal: &'a Committer,
+    journal: &'a Persistence,
 }
 impl<K, V, Q: Eq + ?Sized> DurablePreparedRead<'_, K, V, Q>
 where
@@ -86,6 +127,22 @@ where
             shards,
             wall,
             monotonic,
+            Format::Serial,
+            #[cfg(feature = "fixed-clock")]
+            None,
+        )
+    }
+
+    /// Experimental four-lane format. A calling thread uses one journal.
+    /// Each complete transaction remains a single record. Reopen explicitly.
+    #[cfg(feature = "worker-wal")]
+    pub fn open_partitioned_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
+        Self::open_at(
+            path,
+            shards,
+            SystemTime::now(),
+            Instant::now(),
+            Format::Worker,
             #[cfg(feature = "fixed-clock")]
             None,
         )
@@ -101,7 +158,7 @@ where
         clock: crate::FixedClock,
     ) -> io::Result<Self> {
         let (wall, monotonic) = clock.sample().ok_or_else(|| invalid("clock range"))?;
-        Self::open_at(path, shards, wall, monotonic, Some(clock))
+        Self::open_at(path, shards, wall, monotonic, Format::Serial, Some(clock))
     }
 
     fn open_at(
@@ -109,10 +166,11 @@ where
         shards: usize,
         wall: SystemTime,
         monotonic: Instant,
+        format: Format,
         #[cfg(feature = "fixed-clock")] clock: Option<crate::FixedClock>,
     ) -> io::Result<Self> {
         let inner = Store::with_shards(0, shards);
-        let journal = Journal::open(path.as_ref(), |bytes| {
+        let replay = |bytes: &[u8]| {
             let (operations, remaining): (Vec<Operation<K, V>>, _) =
                 postcard::take_from_bytes(bytes).map_err(codec_error)?;
             if !remaining.is_empty() {
@@ -147,10 +205,15 @@ where
                 }
             }
             Ok(())
-        })?;
+        };
+        let journal = match format {
+            Format::Serial => Persistence::Serial(Committer::new(Journal::open(path.as_ref(), replay)?)),
+            #[cfg(feature = "worker-wal")]
+            Format::Worker => Persistence::Partitioned(Box::new(PartitionedCommitter::open(path.as_ref(), replay)?)),
+        };
         Ok(Self {
             inner,
-            journal: Committer::new(journal),
+            journal,
             #[cfg(feature = "fixed-clock")]
             clock,
         })
@@ -514,7 +577,7 @@ mod tests {
         journal.fail_writes();
         let store = DurableStore {
             inner: Store::with_shards(0, 2),
-            journal: Committer::new(journal),
+            journal: Persistence::Serial(Committer::new(journal)),
             #[cfg(feature = "fixed-clock")]
             clock: None,
         };

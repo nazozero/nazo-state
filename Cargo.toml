@@ -12,6 +12,7 @@ publish = false
 default = []
 persistence = ["dep:crc32fast", "dep:serde", "dep:postcard"]
 fixed-clock = ["persistence"]
+worker-wal = ["persistence"]
 
 [dependencies]
 hashbrown = { version = "0.17.2", default-features = false, features = ["inline-more"] }

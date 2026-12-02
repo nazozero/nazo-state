@@ -28,6 +28,10 @@ mod commit;
 mod durable;
 #[cfg(feature = "persistence")]
 mod journal;
+#[cfg(feature = "worker-wal")]
+mod parallel_journal;
+#[cfg(feature = "worker-wal")]
+mod partitioned_commit;
 #[cfg(feature = "persistence")]
 pub use durable::{DurablePreparedRead, DurableStore};
 
