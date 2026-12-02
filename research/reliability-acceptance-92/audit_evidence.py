@@ -106,7 +106,7 @@ def main():
         "This audit rechecks existing evidence; it is not another independent benchmark execution or independent author identity."
     ]
     OUT.mkdir(exist_ok=True)
-    (OUT / "evidence-audit.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    (OUT / "evidence-audit.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps({"verified_processes": total, "manifest_files": len(frozen["files"]), "paired_review_breaches": sum(p["review_threshold_breached"] for p in receipt["pairs"]), "archive_sha256": receipt["archive"]["sha256"]}))
 
 

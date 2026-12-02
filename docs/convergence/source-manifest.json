@@ -452,13 +452,21 @@
       "bytes": 13770,
       "sha256": "b22ef78700d7526d4e0abd621c463abedd0b31dc05517289aa75e337d9a3547c"
     },
+    "research/reliability-acceptance-92/CONTRACT-MAPPING.md": {
+      "bytes": 6733,
+      "sha256": "28a5ef42ea56063b0aeb36968e6a2de8b6adc085bd83e493464a1efb007a65e0"
+    },
+    "research/reliability-acceptance-92/REPORT.md": {
+      "bytes": 10874,
+      "sha256": "c6ed9c84db3beed8638388d4300b2fcddbb925416f565bd368f32c85415eb495"
+    },
     "research/reliability-acceptance-92/REPRODUCE.md": {
       "bytes": 5775,
       "sha256": "56bb8b469e1e97fd3277fa065f6c41f125980285a08b031e394a4657c2d720e9"
     },
     "research/reliability-acceptance-92/audit_evidence.py": {
-      "bytes": 7508,
-      "sha256": "e70922c033b8f2538a551865d4790328df6c5ca20c4fa21e53dcab62b170179c"
+      "bytes": 7522,
+      "sha256": "63cde6827a473d0c5e76508a83e5e4334d6b87e5a3a3ee29f87334ea18db645b"
     },
     "research/reliability-acceptance-92/control/Cargo.lock": {
       "bytes": 5909,
@@ -513,8 +521,8 @@
       "sha256": "7081f274d5f1b1f70a173e03fc3eeebc08514384db07b7e880a3a9afd1f75902"
     },
     "research/reliability-acceptance-92/results/evidence-audit.json": {
-      "bytes": 28913,
-      "sha256": "01e22a484cbbd64879abb4317ead7b5e62ca390256af50adfcb2879dc8ef2620"
+      "bytes": 27657,
+      "sha256": "274d9b7c0f6166a3ce56137ea4ae5ede605d22812337f8db483cdb979caaf69c"
     },
     "research/reliability-acceptance-92/results/official-source-review.json": {
       "bytes": 3739,
