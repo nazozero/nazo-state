@@ -741,6 +741,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
                     }
                     false
                 })
+                .map(|Record { key, value, .. }| (key, value))
                 .collect();
             shard.1.store(
                 next.map_or(NO_EXPIRY, |deadline| {
