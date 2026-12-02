@@ -1,0 +1,6 @@
+Native matrix invariants: 384 process rows; 96 writing cohorts; 104448 acknowledged inserts; matched shared source digest and all size deltas checked.
+Native codec tests: 2 passed in codec/Cargo.toml; early errors and finite transcripts are inside those tests.
+Callback control: an independent release build on Rust 1.100.0 reproduced every TSV byte.
+Short-frame model: an independent release build reproduced every stdout byte.
+Snapshot reference second run: 90 rows matched all logical counts and sizes, exact five common encoded/source/corpus digest rows reproduced, fresh adversarial sixth case identified separately. Public original open plus all-key verification passed for every output selected for restoration. Original measured timing values are not asserted on a rerun.
+Benchmark accounting: no binary, raw OS-random corpus, full WAL, or device trace is included.

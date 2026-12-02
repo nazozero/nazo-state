@@ -1,0 +1,6 @@
+v1 populate mixed_frames=1 rejected_transaction_delta_bytes=0 healthy_retry_frames=1
+v1 phase=reopen_and_checkpoint checked_keys=10 resident=7 active_deadlines=2 persisted_without_ttl=1 checkpoint_frames=1
+v1 phase=reopen_checkpoint checked_keys=10 resident=7 active_deadlines=2 persisted_without_ttl=1 checkpoint_frames=1
+f12 populate mixed_frames=1 rejected_transaction_delta_bytes=0 healthy_retry_frames=1
+f12 phase=reopen_and_checkpoint checked_keys=10 resident=7 active_deadlines=2 persisted_without_ttl=1 checkpoint_frames=1
+f12 phase=reopen_checkpoint checked_keys=10 resident=7 active_deadlines=2 persisted_without_ttl=1 checkpoint_frames=1
