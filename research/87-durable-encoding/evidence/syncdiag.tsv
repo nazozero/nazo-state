@@ -1,0 +1,21 @@
+# perf_event_open cycles No such file or directory
+# perf_event_open instructions No such file or directory
+# perf_event_open cache-misses No such file or directory
+# perf_event_open branch-misses No such file or directory
+width	threads	format	value	stage	fdatasync	sync_ok	fdatasync_wall_ns	fsync_including_open	logical_B	allocated_B
+32	1	v1	seq	write	512	512	368073788	8	29192	32768
+32	1	v1	seq	checkpoint	0	0	0	10	2333	4096
+32	1	v1	bulk	write	512	512	427087131	8	29192	32768
+32	1	v1	bulk	checkpoint	0	0	0	10	2333	4096
+32	1	f12	seq	write	512	512	412649789	8	25096	28672
+32	1	f12	seq	checkpoint	0	0	0	10	2325	4096
+32	1	f12	bulk	write	512	512	639403285	8	25096	28672
+32	1	f12	bulk	checkpoint	0	0	0	10	2325	4096
+4096	4	v1	seq	write	233	233	200802024	8	2110472	2117632
+4096	4	v1	seq	checkpoint	0	0	0	10	262493	266240
+4096	4	v1	bulk	write	232	232	306769269	8	2110472	2113536
+4096	4	v1	bulk	checkpoint	0	0	0	10	262493	266240
+4096	4	f12	seq	write	227	227	329483240	8	2106376	2113536
+4096	4	f12	seq	checkpoint	0	0	0	10	262485	266240
+4096	4	f12	bulk	write	240	240	244066795	8	2106376	2109440
+4096	4	f12	bulk	checkpoint	0	0	0	10	262485	266240

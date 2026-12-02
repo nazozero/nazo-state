@@ -1,0 +1,2 @@
+v1 real_open_prefixes=60 verified_whole_tx=2 complete_corruption=4 exact_roundtrip=1 dual_schema=1 post_ack_kill=1 post_sync_EIO_poison=1 false_short_pair=1 missing_whole_tail=1
+f12 real_open_prefixes=44 verified_whole_tx=2 complete_corruption=4 exact_roundtrip=1 dual_schema=1 post_ack_kill=1 post_sync_EIO_poison=1 false_short_pair=1 missing_whole_tail=1
