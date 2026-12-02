@@ -1,0 +1,200 @@
+{
+  "schema": "v77-final-stock-evidence-signoff-v1",
+  "date": "2026-12-02",
+  "candidate": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+  "u_final": "fff6756337cc5f4d91c8997403ef7134c0d4d9d7",
+  "u_final_report_sha256": "236f71bc30e5e02d774b822ca6d03f70526bce1f19efbe47bda461b7c0b271c6",
+  "u_previous": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+  "v_original": "a0800737975af809189f9620e4658f8a5fffaacc",
+  "decision": "signed as incomplete evidence, not full stock qualification",
+  "pr": {
+    "number": 76,
+    "head": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+    "open": true,
+    "draft": true,
+    "merged": false
+  },
+  "tree_checks": {
+    "u_final_tree": "b1ff5b513bf359842f3e150b06a21479e8078088",
+    "prior_v_tree": "da246b663736cfde1fbc28a958ccc637ab5820a9",
+    "u_final_parent": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+    "changed_prior_u_blobs": 0,
+    "final_added_files": 19,
+    "candidate_original_changed_paths_in_u_and_v": [
+      ".github/workflows/ci.yml"
+    ],
+    "source_and_elf_identity_matches": 8
+  },
+  "plans": {
+    "checks": 28217,
+    "discrepancies": 0,
+    "active_unique_ids": 1274,
+    "registered_cpu_allowlist": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "excluded_superseded": 160,
+    "blobs": {
+      "observer": "801b8706192b2b09b3a5e451a114b3b984946622",
+      "open": "0e898473529ce9baa6073748ef5e3a83a2ef2477",
+      "tuning": "2c7d425f6e20a468b2cbfd14fc0f82364dbb9f59",
+      "core": "4fabea551ed4d3d40d16bb0dfc0e7ce8c603a555",
+      "size": "aa3fbb587d3a40bd9431b78cc9271609a59efc0b",
+      "pipeline": "938acf5ee251647e6047b2c5ddcf418f8d86144c",
+      "durable-volume": "ba0f239d2e81aa1bb3f59e10ab6ebbe6b9c17c71",
+      "durable": "265fcd7b3a0e8516cbff3d97e374af788beea223"
+    }
+  },
+  "final_export": {
+    "checks": 8941,
+    "discrepancies": 0,
+    "valid_receipts": 66,
+    "receipt_and_stdout_hash_matches": 66,
+    "non_observer_processes_recomputed": 62,
+    "observer_phases": 32,
+    "role_mode_count_rows": 218,
+    "open_windows": 0,
+    "paired_values": 28,
+    "adverse_values": 8,
+    "five_pair_metrics": 0,
+    "physical_outcomes": {
+      "completed": 66,
+      "unknown_after_start": 1,
+      "unknown_including_start": 1207
+    },
+    "terminal_receipts_missing": 1208,
+    "only_attempt": "durable-0034-r1-redis-changing_write-latency",
+    "suite_counts": {
+      "core": [
+        640,
+        28,
+        0,
+        612
+      ],
+      "durable-volume": [
+        160,
+        34,
+        1,
+        125
+      ],
+      "observer": [
+        4,
+        4,
+        0,
+        0
+      ],
+      "open": [
+        150,
+        0,
+        0,
+        150
+      ],
+      "pipeline": [
+        120,
+        0,
+        0,
+        120
+      ],
+      "size": [
+        120,
+        0,
+        0,
+        120
+      ],
+      "tuning": [
+        80,
+        0,
+        0,
+        80
+      ]
+    },
+    "suite_count_order": [
+      "planned",
+      "valid",
+      "attempt_only",
+      "neither"
+    ],
+    "u_export_blobs": {
+      "processes": "fe2b785a02a6f88fe1ef99fb7eca272fae11f4f2",
+      "pairs": "b9be3d539d59bde170bf69335705c28ff6c48d6c",
+      "observer": "4721bda26e89aa74240c1a4fbc70282452fee88a",
+      "windows": "9dfb37bf14a0936d9ac0d7531ec69187d20be02a"
+    },
+    "role_count_gate_pass": {
+      "core": {
+        "all": 9,
+        "read": 7,
+        "write": 4
+      },
+      "durable-volume": {
+        "all": 19,
+        "read": 0,
+        "write": 19
+      },
+      "observer": 16
+    }
+  },
+  "archive_bytes_sha256_matches": [
+    [
+      "partial-originals.tar.zst",
+      797554,
+      "5fb4398d7f7c1e104929837231ada0009732bea3",
+      "4f5148b1b51e94fec0898fa33237da175ed531a17980c204537fbce163d1cb73"
+    ],
+    [
+      "observer-r0.tar.zst",
+      31020,
+      "7ea0d9f6319b4388dce720531534effd448d3164",
+      "105e6dcdd40c00fc7f78cbc7e5ddef8d736ed510816e1c0c4845dadb09425d8d"
+    ],
+    [
+      "observer-r1.tar.zst",
+      35237,
+      "e2b42021c39a53816f3e14de7c4bc8883e00400c",
+      "ffd2b260979015b2f80d737495e80651e63760f6972adf52d34c80bede360101"
+    ],
+    [
+      "observer-r2.tar.zst",
+      37668,
+      "5e137c96c71d83e3f34d1f6e6790a8ac4aee9833",
+      "36c1aadc6efb753deda42288e8b2aaeea75b9f8a64421888e32fa855796a6882"
+    ],
+    [
+      "observer-r3.tar.zst",
+      36000,
+      "daf7da34c7d22af255569fcb598c648b03b449d5",
+      "89a1b23fab6722b4548ef4c64b3a3133f3c7bc3c2d621bc3f34455f2f2b67a6d"
+    ],
+    [
+      "observer-audit.tar.zst",
+      12452,
+      "01a30c1eade9309c31c8f5c8ccbf36894f598b05",
+      "cfdd3bbf63cab5583fc383db9f7a2b902ad71fc09e4a37b85ce7bdf5d90090fd"
+    ]
+  ],
+  "adverse_pairs_ref": "a0800737975af809189f9620e4658f8a5fffaacc:research/77-independent-audit/performance/stock/pairs.csv",
+  "all_terminal_rows_ref": "fff6756337cc5f4d91c8997403ef7134c0d4d9d7:research/51-frozen/final/stock/stock-processes.csv",
+  "actions": {
+    "eight_archived_blob_matches": 8,
+    "original_contract_run": 46689187599,
+    "contract": "skipped",
+    "initial_ack": "failure",
+    "original_host_paths_missing_reported_by_u": 21
+  },
+  "method": {
+    "new": "Git bytes and SHA-256, gzip plan decoding, independent CSV crosschecks and arithmetic, tree/identity comparisons",
+    "reused": "V original verify.py replay.log, observer-archive.json, input-hashes.csv, pairs.csv and role-qualification.csv; same original archives byte-hash verified",
+    "not_newly_executed": "Python verify.py/archive_check.py/u_crosscheck.py in this environment; Git clone unavailable, no local archive extraction; U's 26324-field original process/archival self-check attributed to U",
+    "new_performance_processes": 0
+  },
+  "five_decisions": [
+    "limited native Memory function pass; generic Sync fail",
+    "limited loopback RESP2 bytes behavior pass; full compatibility not established",
+    "stock incomplete, broad no-regression and superiority rejected",
+    "complete replacement of all three competitors rejected",
+    "residual recovery, clock, reactor, physical-host/power-loss risks retained"
+  ]
+}
