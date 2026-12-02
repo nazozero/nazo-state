@@ -7,6 +7,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
+#include <sys/uio.h>
 #include <unistd.h>
 
 /* Restrict injection to the armed test child's exact WAL inode. */
@@ -49,6 +50,13 @@ ssize_t write(int fd, const void *data, size_t len) {
         }
     }
     return syscall(SYS_write, fd, data, len);
+}
+
+/* Fault-only legal short write preserves the existing frame-boundary controls. */
+ssize_t writev(int fd, const struct iovec *iov, int count) {
+    if (target(fd) && count > 0)
+        return write(fd, iov[0].iov_base, iov[0].iov_len);
+    return syscall(SYS_writev, fd, iov, count);
 }
 
 int fdatasync(int fd) {
