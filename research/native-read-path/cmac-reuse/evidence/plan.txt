@@ -1,0 +1,7 @@
+source 726dd6b3df635eb7407cbf7cc44fd8f9c6a06f63
+stock RandomState; cmac unmodified cmac 0.8.0; reuse cached CMAC subkeys, borrowed expanded key
+six orders stock/cmac/reuse; cmac/reuse/stock; reuse/stock/cmac; reuse/cmac/stock; cmac/stock/reuse; stock/reuse/cmac
+uniform hit: 65536 keys, 256 shards, 64B, CPUs 0,1,2,3
+hot hit: 65536 keys with 64-key hotset, 256 shards, 64B, CPU 0
+2097152 ops each worker per phase, none and 1:16 independent sampling; flip observer order in blocks 2,3
+old/new CMAC store pair use the same OS-drawn key per process to match routing

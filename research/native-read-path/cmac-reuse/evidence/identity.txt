@@ -1,0 +1,26 @@
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+Linux 6.6.114.1-microsoft-standard-WSL2 x86_64
+    Build ID: 5bbc07c456bf5e0e41685dbe178a8cbfaca7fa10
+20543bcc895588106bfee6965f2b2360d9cca7303073a238aeca51995cb229ee  /tmp/nazo-native-read/cmac-target/release/native-read
+2c6aa158dab316182f109125436c27074cb3df7bc9381aba4b1a4c6d82475c0c  /tmp/nazo-native-read/reuse-source/src/store.rs
+714000b184dd1b16f20da63a30634ddd1842b8aba3ceeccd61f22ab720e36df9  /tmp/nazo-native-read/reuse-source/acceptance/Cargo.lock
+74305752b27868a24035c898d206225da9a717daf62def69493377c3652edb0b  /tmp/nazo-native-read/reuse-source/acceptance/observer/native_read.rs
+c57c9352743309a959130ef02fbe161b774c8379acaebbfd6e30804c320052e1  /tmp/nazo-native-read/reuse-source/acceptance/observer/reuse_key.rs
+9382afa70ce9b46caaa71657f8280371fe027aebcb5ca2453b7a226de5b36717  /tmp/nazo-native-read/reuse-source/study-vendor/cmac-0.8.0/src/block_api.rs
+0a3363204193a5eb7edcce0c3552e6d6523da9b2837df1cf479713d7eb98f929  /tmp/nazo-native-read/reuse-source/study-vendor/cmac-0.8.0/src/lib.rs
+0-3
+max 100000
+usage_usec 584484358
+user_usec 562230109
+system_usec 22254249
+nr_periods 0
+nr_throttled 0
+throttled_usec 0
+nr_bursts 0
+burst_usec 0

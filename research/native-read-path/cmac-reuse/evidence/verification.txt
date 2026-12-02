@@ -1,0 +1,2 @@
+kat=4 differential_streams=33535 actual_hash_bytes=24 setup_aes=1 old_per_hash_aes=3 reuse_per_hash_aes=2
+aes_hw=true value=274877906944

@@ -1,0 +1,76 @@
+--- a/src/block_api.rs
++++ b/src/block_api.rs
+@@ -22,0 +23 @@
++    subkeys: [Block<C>; 2],
+@@ -43 +44,5 @@
+-        Self { cipher, state }
++        let mut zero = Default::default();
++        cipher.encrypt_block(&mut zero);
++        let key1 = C::dbl(zero);
++        let key2 = C::dbl(key1.clone());
++        Self { cipher, state, subkeys: [key1, key2] }
+@@ -73 +78 @@
+-        let Self { cipher, state } = self;
++        let Self { cipher, state, .. } = self;
+@@ -88 +93 @@
+-        let Self { state, cipher } = self;
++        let Self { state, cipher, subkeys } = self;
+@@ -92,4 +96,0 @@
+-        let mut subkey = Default::default();
+-        cipher.encrypt_block(&mut subkey);
+-        let key1 = C::dbl(subkey);
+-
+@@ -98 +99 @@
+-            xor(state, &key1);
++            xor(state, &subkeys[0]);
+@@ -101,2 +102 @@
+-            let key2 = C::dbl(key1);
+-            xor(state, &key2);
++            xor(state, &subkeys[1]);
+@@ -127,0 +128 @@
++            self.subkeys.zeroize();
+@@ -154,0 +156,30 @@
++    }
++}
++
++/// Borrow an already expanded block-cipher key.
++#[derive(Clone, Copy)]
++#[allow(missing_debug_implementations)]
++pub struct CipherRef<'a, C>(&'a C);
++
++impl<C: BlockSizeUser> BlockSizeUser for CipherRef<'_, C> {
++    type BlockSize = C::BlockSize;
++}
++
++impl<C: BlockCipherEncrypt> BlockCipherEncrypt for CipherRef<'_, C> {
++    #[inline]
++    fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = Self::BlockSize>) {
++        self.0.encrypt_with_backend(f);
++    }
++}
++
++impl<C: CmacCipher> CmacCore<C>
++where
++    Block<C>: Dbl,
++{
++    #[inline]
++    pub(crate) fn fresh_borrowed(&self) -> CmacCore<CipherRef<'_, C>> {
++        CmacCore {
++            cipher: CipherRef(&self.cipher),
++            state: Default::default(),
++            subkeys: self.subkeys.clone(),
++        }
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -29,0 +30,11 @@
++
++impl<C: CmacCipher> Cmac<C>
++where
++    cipher::Block<C>: dbl::Dbl,
++{
++    /// Start a fresh message with this key, regardless of current message state.
++    #[inline]
++    pub fn fresh_borrowed(&self) -> Cmac<block_api::CipherRef<'_, C>> {
++        Cmac::compose(self.core.fresh_borrowed(), Default::default())
++    }
++}
