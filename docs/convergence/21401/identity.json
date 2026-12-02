@@ -1,0 +1,226 @@
+{
+  "commits": {
+    "direct_control": {
+      "sha": "726dd6b3df635eb7407cbf7cc44fd8f9c6a06f63",
+      "parents": [
+        "c0e4b1f21f1eb214c9b0a956e886fdca0f468d61"
+      ],
+      "tree": "1f9235205e413e8b4a4ac539a1f8f5a77a0c9d0e",
+      "production": {
+        "src": "0b993361c6288dc6db38ab780f3c525146b61e66",
+        "crates": "ac644f6627989bf8c44cecf13470adb6e495fbfc",
+        "Cargo.toml": "5224581869eea8291d66f34957d5ed26a4d2c2a4",
+        "Cargo.lock": "bc381d4cc69f87caa66ff128457a6ae4e76f3700"
+      },
+      "acceptance_tree": "a0d3e2d0fe9b8e2bc91786578d2700d093fe85cc",
+      "rust_toolchain_blob": "87cd0e8bf775c8a63f40ba57bba6088064a387fc"
+    },
+    "pr_base": {
+      "sha": "8529bbace6ad1b7e3a16c861f1477c2ae316d866",
+      "parents": [
+        "556fae46c7b09687ffa3b601453de0dc793d1991"
+      ],
+      "tree": "beb72fb378f88d1cc98a4f1fdb297e4dfd4e9753",
+      "production": {
+        "src": "0b993361c6288dc6db38ab780f3c525146b61e66",
+        "crates": "ac644f6627989bf8c44cecf13470adb6e495fbfc",
+        "Cargo.toml": "5224581869eea8291d66f34957d5ed26a4d2c2a4",
+        "Cargo.lock": "bc381d4cc69f87caa66ff128457a6ae4e76f3700"
+      },
+      "acceptance_tree": "a0d3e2d0fe9b8e2bc91786578d2700d093fe85cc",
+      "rust_toolchain_blob": "87cd0e8bf775c8a63f40ba57bba6088064a387fc"
+    },
+    "draft": {
+      "sha": "72ea102a234ff3d11a4771ef25be9a549d0eed10",
+      "parents": [
+        "7aa71d9a93af9bd1d1abdfd78326e453e0559ef4"
+      ],
+      "tree": "98ed79f9e00914da8931ccaa16237da59299565b",
+      "production": {
+        "src": "7eb53e379066900991aad321a2d07653fa4d9a4b",
+        "crates": "ac644f6627989bf8c44cecf13470adb6e495fbfc",
+        "Cargo.toml": "5224581869eea8291d66f34957d5ed26a4d2c2a4",
+        "Cargo.lock": "bc381d4cc69f87caa66ff128457a6ae4e76f3700"
+      },
+      "acceptance_tree": "a0d3e2d0fe9b8e2bc91786578d2700d093fe85cc",
+      "rust_toolchain_blob": "87cd0e8bf775c8a63f40ba57bba6088064a387fc"
+    },
+    "measured_combination": {
+      "sha": "63c27c6d0ec4bc9d240355889f85066121b46ede",
+      "parents": [
+        "8ff969f9733c4b9620e33d86e15807dd17ad4e3b"
+      ],
+      "tree": "222b58b26a462cdf3101d1b6006252be3fea0bb8",
+      "production": {
+        "src": "7eb53e379066900991aad321a2d07653fa4d9a4b",
+        "crates": "ac644f6627989bf8c44cecf13470adb6e495fbfc",
+        "Cargo.toml": "5224581869eea8291d66f34957d5ed26a4d2c2a4",
+        "Cargo.lock": "bc381d4cc69f87caa66ff128457a6ae4e76f3700"
+      },
+      "acceptance_tree": "a0d3e2d0fe9b8e2bc91786578d2700d093fe85cc",
+      "rust_toolchain_blob": "87cd0e8bf775c8a63f40ba57bba6088064a387fc"
+    },
+    "engineering_evidence": {
+      "sha": "1756e09dbb55aa1af71165dbf1ad9f0662a22722",
+      "parents": [
+        "dedf46fbe09ec78b519a021a079ec08267f540ab"
+      ],
+      "tree": "d6afb017485e54d4a37f1ef8b74c53b708c2ab79",
+      "production": {
+        "src": "7eb53e379066900991aad321a2d07653fa4d9a4b",
+        "crates": "ac644f6627989bf8c44cecf13470adb6e495fbfc",
+        "Cargo.toml": "5224581869eea8291d66f34957d5ed26a4d2c2a4",
+        "Cargo.lock": "bc381d4cc69f87caa66ff128457a6ae4e76f3700"
+      },
+      "acceptance_tree": "a0d3e2d0fe9b8e2bc91786578d2700d093fe85cc",
+      "rust_toolchain_blob": "87cd0e8bf775c8a63f40ba57bba6088064a387fc"
+    },
+    "measured_batch": {
+      "sha": "22eaa49923faa7a34523a95a8ee98c4964da17a1",
+      "parents": [
+        "2e725f98cb84be82e27a05c4b59621288e55a550"
+      ],
+      "tree": "8d7fa99c490f21ed90ac7914bd55bf853f331f99",
+      "production": {
+        "src": "0e2de7b33aed6152248fdb3bcfe3ccaa4541637d",
+        "crates": "ac644f6627989bf8c44cecf13470adb6e495fbfc",
+        "Cargo.toml": "5224581869eea8291d66f34957d5ed26a4d2c2a4",
+        "Cargo.lock": "bc381d4cc69f87caa66ff128457a6ae4e76f3700"
+      },
+      "acceptance_tree": "a0d3e2d0fe9b8e2bc91786578d2700d093fe85cc",
+      "rust_toolchain_blob": "87cd0e8bf775c8a63f40ba57bba6088064a387fc"
+    },
+    "sweep_projection": {
+      "sha": "75dc6a2240a608556b527d9fc4fec6ce69036890",
+      "parents": [
+        "726dd6b3df635eb7407cbf7cc44fd8f9c6a06f63"
+      ],
+      "tree": "12c2d8431881f9a68d41f616cf81df2e6b7bb287",
+      "production": {
+        "src": "6214a92be8e9a48efe454eb745aaee09d2fc3a12",
+        "crates": "ac644f6627989bf8c44cecf13470adb6e495fbfc",
+        "Cargo.toml": "5224581869eea8291d66f34957d5ed26a4d2c2a4",
+        "Cargo.lock": "bc381d4cc69f87caa66ff128457a6ae4e76f3700"
+      },
+      "acceptance_tree": "a0d3e2d0fe9b8e2bc91786578d2700d093fe85cc",
+      "rust_toolchain_blob": "87cd0e8bf775c8a63f40ba57bba6088064a387fc"
+    }
+  },
+  "control_to_draft_production": [
+    "src/durable.rs",
+    "src/store.rs",
+    "src/store/batch.rs"
+  ],
+  "pr_base_to_head": [
+    "docs/convergence/source-manifest.json",
+    "src/durable.rs",
+    "src/store.rs",
+    "src/store/batch.rs"
+  ],
+  "source_manifests": {
+    "direct_control": {
+      "files_checked": 137,
+      "files_declared": 137,
+      "sha256": "adfd4fd55b808b72a16736e7d33a2797d28885d3ff56d071c496e3b09715c772",
+      "blob": "3bf2383a58a1d529bb1a87cc13f9e4e2d7343d83",
+      "mismatches": [
+        {
+          "path": "crates/nazo-state-server/src/engine.rs",
+          "expected": {
+            "bytes": 19589,
+            "sha256": "006bfe05e5f00d8d644b9a642ec9ee2e26a1ab42d78d2fb5778adf85b1eaab79"
+          },
+          "actual": {
+            "sha256": "63676e52be840a3b7ffa046fe5c1726a496c09bf1906b32acc78a079c0bfd4cb",
+            "bytes": 20917
+          }
+        },
+        {
+          "path": "crates/nazo-state-server/src/engine_tests.rs",
+          "expected": {
+            "bytes": 4167,
+            "sha256": "f3fe811b47baf9680ba727cdc825593fcf566e0d3ee99d1deac3ace1aed59f5b"
+          },
+          "actual": {
+            "sha256": "a5909171c4bb5d056fdbb83019715edac5f4d9d73c0d9c803bac7f6065a137e8",
+            "bytes": 4366
+          }
+        },
+        {
+          "path": "crates/nazo-state-server/src/resp.rs",
+          "expected": {
+            "bytes": 6881,
+            "sha256": "7ccb1122dd711f31b64468b6399ba8f761ef0d99b009a187e5e710aa0a746693"
+          },
+          "actual": {
+            "sha256": "fe8fc23ce984402f943729e918f17cba3f065083a392282b03cc28dc17ec0e46",
+            "bytes": 6944
+          }
+        },
+        {
+          "path": "crates/nazo-state-server/tests/tcp.rs",
+          "expected": {
+            "bytes": 9709,
+            "sha256": "82cf6db45c2de4db54fe72278429e9f349c942bbcd72dcbecc9948f5753dacb7"
+          },
+          "actual": {
+            "sha256": "3e99543435870d9823bc6201e748d35d76ce9b7be91ac291d79429cb1c83d6de",
+            "bytes": 10886
+          }
+        }
+      ]
+    },
+    "pr_base": {
+      "files_checked": 206,
+      "files_declared": 206,
+      "sha256": "9b1d423c187436781519bf280f590414d0edc2e583c9f088c047a5e42e72ee90",
+      "blob": "def7b30c7b5be3f29bfdd2d8138117b55184c2b5",
+      "mismatches": []
+    },
+    "draft": {
+      "files_checked": 206,
+      "files_declared": 206,
+      "sha256": "56d47170870dc75d6a5f3a9e22a7b16b3148cc87533665408abe1e2b70575397",
+      "blob": "94cd43c7a75357b6f8f72aa15395d3fa6632ce84",
+      "mismatches": []
+    },
+    "engineering_evidence": {
+      "files_checked": 572,
+      "files_declared": 572,
+      "sha256": "e279ac7d3e8892cdb21ddf1ce65f6c902cec740362f6dd94b54dee8049f28f35",
+      "blob": "9e1cfd8acf2584463548df1500be1689091cef95",
+      "mismatches": []
+    },
+    "sweep_projection": {
+      "files_checked": 137,
+      "files_declared": 137,
+      "sha256": "74370f40d1adcb438be88c07f2597b8c67ef3c1c8f6fd02de146f49d3aae4509",
+      "blob": "cab0a1290f71abc42329acaf6a3501c166d650ae",
+      "mismatches": []
+    }
+  },
+  "root_lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+  "sweep_rs_sha256": "868236dac55724b96eedcf96c30e5993d068067ecf4868fa5424fb69b3336f2a",
+  "batch_file_blobs": {
+    "direct_control": {
+      "src/store.rs": "4c42c052ed7a450cf696aad851aea2b0e9adba6e",
+      "src/store/batch.rs": "7f24835a8ba228a87c997953c82675d99e999890",
+      "src/durable.rs": "e47c7435288fa1fe6071a0d3fae27a1e6e3fdeb9"
+    },
+    "draft": {
+      "src/store.rs": "9f96dae0a8c596e5f77e3d75034a9d5860ed7f26",
+      "src/store/batch.rs": "876fba51a574df11004f7f66ab5cd4e45221cae4",
+      "src/durable.rs": "789f0fbd2a27805a4532d730747067c73b1a9172"
+    },
+    "measured_batch": {
+      "src/store.rs": "4c42c052ed7a450cf696aad851aea2b0e9adba6e",
+      "src/store/batch.rs": "876fba51a574df11004f7f66ab5cd4e45221cae4",
+      "src/durable.rs": "789f0fbd2a27805a4532d730747067c73b1a9172"
+    },
+    "sweep_projection": {
+      "src/store.rs": "9f96dae0a8c596e5f77e3d75034a9d5860ed7f26",
+      "src/store/batch.rs": "7f24835a8ba228a87c997953c82675d99e999890",
+      "src/durable.rs": "e47c7435288fa1fe6071a0d3fae27a1e6e3fdeb9"
+    }
+  }
+}

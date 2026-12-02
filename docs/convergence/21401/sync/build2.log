@@ -1,0 +1,50 @@
+be031f040438de95fee831375ccf076d5d42b9e8946759196b5ffa9433619aa5  /tmp/f21401-sync/build2/base/src/examples/sync_cost.rs
+9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02  /tmp/f21401-sync/build2/base/src/Cargo.lock
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.229
+   Compiling thiserror v2.0.21
+   Compiling libc v0.2.191
+   Compiling syn v3.0.10
+   Compiling serde v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling smallvec v1.16.6
+   Compiling crc32fast v1.5.6
+   Compiling scopeguard v1.2.0
+   Compiling lock_api v0.5.0
+   Compiling parking_lot_core v0.10.0
+   Compiling cobs v0.3.0
+   Compiling cfg-if v1.0.5
+   Compiling parking_lot v0.13.0
+   Compiling postcard v1.2.0
+   Compiling hashbrown v0.17.2
+   Compiling nazo-state v0.1.0 (/tmp/f21401-sync/build2/base/src)
+    Finished `release` profile [optimized + debuginfo] target(s) in 13.57s
+009539b717b151f9eb85fa91217a0593925bb6d40dd932319916fe7bf296e797  /tmp/f21401-sync/build2/base/target/release/examples/sync_cost
+be031f040438de95fee831375ccf076d5d42b9e8946759196b5ffa9433619aa5  /tmp/f21401-sync/build2/sweep/src/examples/sync_cost.rs
+9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02  /tmp/f21401-sync/build2/sweep/src/Cargo.lock
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.229
+   Compiling thiserror v2.0.21
+   Compiling libc v0.2.191
+   Compiling syn v3.0.10
+   Compiling serde v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling crc32fast v1.5.6
+   Compiling scopeguard v1.2.0
+   Compiling smallvec v1.16.6
+   Compiling parking_lot_core v0.10.0
+   Compiling lock_api v0.5.0
+   Compiling cobs v0.3.0
+   Compiling cfg-if v1.0.5
+   Compiling postcard v1.2.0
+   Compiling parking_lot v0.13.0
+   Compiling hashbrown v0.17.2
+   Compiling nazo-state v0.1.0 (/tmp/f21401-sync/build2/sweep/src)
+    Finished `release` profile [optimized + debuginfo] target(s) in 14.06s
+6bdeb5d24090a144838dcac84ee8219bf575bada68969d57820125b7eb35c5d0  /tmp/f21401-sync/build2/sweep/target/release/examples/sync_cost

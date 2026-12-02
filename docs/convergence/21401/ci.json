@@ -1,0 +1,378 @@
+[
+  {
+    "id": 46790625893,
+    "head_sha": "72ea102a234ff3d11a4771ef25be9a549d0eed10",
+    "event": "pull_request",
+    "conclusion": "success",
+    "status": "completed",
+    "html_url": "https://github.com/nazozero/nazo-state/actions/runs/46790625893",
+    "job": {
+      "name": "correctness",
+      "id": 143151849870,
+      "steps": [
+        [
+          "Set up job",
+          "success"
+        ],
+        [
+          "Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Run dtolnay/rust-toolchain@stable",
+          "success"
+        ],
+        [
+          "Run Swatinem/rust-cache@v2",
+          "success"
+        ],
+        [
+          "Check frozen source identity",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 fmt --all -- --check",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 test -p nazo-state --features persistence --locked",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 test --workspace --all-features --locked",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 test --workspace --all-features --release --locked",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 build --release --workspace --locked",
+          "success"
+        ],
+        [
+          "Verify Linux admission under injected syscall failures",
+          "success"
+        ],
+        [
+          "Verify directory-sync failure and retry",
+          "success"
+        ],
+        [
+          "Verify bounded durable batches under WAL faults",
+          "success"
+        ],
+        [
+          "Check acceptance tools",
+          "success"
+        ],
+        [
+          "Retain correctness receipt",
+          "success"
+        ],
+        [
+          "Post Run Swatinem/rust-cache@v2",
+          "success"
+        ],
+        [
+          "Post Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Complete job",
+          "success"
+        ]
+      ]
+    }
+  },
+  {
+    "id": 46790086275,
+    "head_sha": "72ea102a234ff3d11a4771ef25be9a549d0eed10",
+    "event": "push",
+    "conclusion": "success",
+    "status": "completed",
+    "html_url": "https://github.com/nazozero/nazo-state/actions/runs/46790086275",
+    "job": {
+      "name": "correctness",
+      "id": 143149998153,
+      "steps": [
+        [
+          "Set up job",
+          "success"
+        ],
+        [
+          "Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Run dtolnay/rust-toolchain@stable",
+          "success"
+        ],
+        [
+          "Run Swatinem/rust-cache@v2",
+          "success"
+        ],
+        [
+          "Check frozen source identity",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 fmt --all -- --check",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 test -p nazo-state --features persistence --locked",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 test --workspace --all-features --locked",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 test --workspace --all-features --release --locked",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 build --release --workspace --locked",
+          "success"
+        ],
+        [
+          "Verify Linux admission under injected syscall failures",
+          "success"
+        ],
+        [
+          "Verify directory-sync failure and retry",
+          "success"
+        ],
+        [
+          "Verify bounded durable batches under WAL faults",
+          "success"
+        ],
+        [
+          "Check acceptance tools",
+          "success"
+        ],
+        [
+          "Retain correctness receipt",
+          "success"
+        ],
+        [
+          "Post Run Swatinem/rust-cache@v2",
+          "success"
+        ],
+        [
+          "Post Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Complete job",
+          "success"
+        ]
+      ]
+    }
+  },
+  {
+    "id": 46791737621,
+    "head_sha": "1756e09dbb55aa1af71165dbf1ad9f0662a22722",
+    "event": "push",
+    "conclusion": "success",
+    "status": "completed",
+    "html_url": "https://github.com/nazozero/nazo-state/actions/runs/46791737621",
+    "job": {
+      "name": "correctness",
+      "id": 143155605979,
+      "steps": [
+        [
+          "Set up job",
+          "success"
+        ],
+        [
+          "Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Run dtolnay/rust-toolchain@stable",
+          "success"
+        ],
+        [
+          "Run Swatinem/rust-cache@v2",
+          "success"
+        ],
+        [
+          "Check frozen source identity",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 fmt --all -- --check",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 test -p nazo-state --features persistence --locked",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 test --workspace --all-features --locked",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 test --workspace --all-features --release --locked",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 build --release --workspace --locked",
+          "success"
+        ],
+        [
+          "Verify Linux admission under injected syscall failures",
+          "success"
+        ],
+        [
+          "Verify directory-sync failure and retry",
+          "success"
+        ],
+        [
+          "Verify bounded durable batches under WAL faults",
+          "success"
+        ],
+        [
+          "Check acceptance tools",
+          "success"
+        ],
+        [
+          "Retain correctness receipt",
+          "success"
+        ],
+        [
+          "Post Run Swatinem/rust-cache@v2",
+          "success"
+        ],
+        [
+          "Post Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Complete job",
+          "success"
+        ]
+      ]
+    }
+  },
+  {
+    "id": 46793234597,
+    "head_sha": "75dc6a2240a608556b527d9fc4fec6ce69036890",
+    "event": "push",
+    "conclusion": "success",
+    "status": "completed",
+    "html_url": "https://github.com/nazozero/nazo-state/actions/runs/46793234597",
+    "job": {
+      "name": "correctness",
+      "id": 143160733764,
+      "steps": [
+        [
+          "Set up job",
+          "success"
+        ],
+        [
+          "Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Run dtolnay/rust-toolchain@stable",
+          "success"
+        ],
+        [
+          "Run Swatinem/rust-cache@v2",
+          "success"
+        ],
+        [
+          "Check frozen source identity",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 fmt --all -- --check",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 test -p nazo-state --features persistence --locked",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 test --workspace --all-features --locked",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 test --workspace --all-features --release --locked",
+          "success"
+        ],
+        [
+          "Run cargo +1.100.0 build --release --workspace --locked",
+          "success"
+        ],
+        [
+          "Verify Linux admission under injected syscall failures",
+          "success"
+        ],
+        [
+          "Verify directory-sync failure and retry",
+          "success"
+        ],
+        [
+          "Verify bounded durable batches under WAL faults",
+          "success"
+        ],
+        [
+          "Check acceptance tools",
+          "success"
+        ],
+        [
+          "Retain correctness receipt",
+          "success"
+        ],
+        [
+          "Post Run Swatinem/rust-cache@v2",
+          "success"
+        ],
+        [
+          "Post Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Complete job",
+          "success"
+        ]
+      ]
+    }
+  }
+]

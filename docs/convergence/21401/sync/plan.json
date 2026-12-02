@@ -1,0 +1,63 @@
+{
+  "source": [
+    "726dd6b3df635eb7407cbf7cc44fd8f9c6a06f63",
+    "75dc6a2240a608556b527d9fc4fec6ce69036890"
+  ],
+  "example_sha256": "be031f040438de95fee831375ccf076d5d42b9e8946759196b5ffa9433619aa5",
+  "driver_sha256": "2106bc7d4e5fdb845698287a895a377bf07f4ad22b70c95598ca43cd97533621",
+  "binary_sha256": {
+    "base": "009539b717b151f9eb85fa91217a0593925bb6d40dd932319916fe7bf296e797",
+    "sweep": "6bdeb5d24090a144838dcac84ee8219bf575bada68969d57820125b7eb35c5d0"
+  },
+  "workload": "replace",
+  "api": "dynamic",
+  "calls": 2048,
+  "order": [
+    [
+      "base",
+      "sweep"
+    ],
+    [
+      "sweep",
+      "base"
+    ],
+    [
+      "base",
+      "sweep"
+    ],
+    [
+      "sweep",
+      "base"
+    ],
+    [
+      "base",
+      "sweep"
+    ],
+    [
+      "sweep",
+      "base"
+    ]
+  ],
+  "cpu": 6,
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "filesystem": "/dev/vdb ext4 rw,nosuid,nodev,relatime",
+  "kernel": "6.18.64",
+  "lock": "/tmp/f21401-public-timing.lock",
+  "host_exclusive": "unknown",
+  "boundaries": {
+    "throughput_min": 0.95,
+    "cpu_rss_pss_max": 1.05,
+    "p95_p99_max": 1.1
+  },
+  "evidence_scope": "fixed-work isolated subset control; preserve adverse pairs; no Sync p99.9"
+}

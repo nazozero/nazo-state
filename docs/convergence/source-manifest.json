@@ -164,6 +164,346 @@
       "bytes": 3746,
       "sha256": "d5bfe95499e81fc45be193c7b341b4dfb2ea0762e143b8118358daf973658271"
     },
+    "docs/convergence/21401/.gitattributes": {
+      "bytes": 70,
+      "sha256": "6c74077e18fa88c3670419ce7109ba9a0f8243d001a7c976db72e4bdda61ae44"
+    },
+    "docs/convergence/21401/GATES.md": {
+      "bytes": 1532,
+      "sha256": "f431f3efa61a1c8faba4f7e8ab58f868e2f593278c36847a25c41c3baff64060"
+    },
+    "docs/convergence/21401/README.md": {
+      "bytes": 13403,
+      "sha256": "f4936949bf36ea591be682d35c61f7aca59f0c5fc8080c758d53f1d974ca5c69"
+    },
+    "docs/convergence/21401/ci.json": {
+      "bytes": 9123,
+      "sha256": "92e66bd37a8aada3e4ad49ed3a3760f95190ebf7e24d3c835b853e4f93fc7b64"
+    },
+    "docs/convergence/21401/identity.json": {
+      "bytes": 8787,
+      "sha256": "9a23ffe257212cc13b687d056469b497cee5706198fb21ed0791dc6964ed22c6"
+    },
+    "docs/convergence/21401/inherited-receipt.json": {
+      "bytes": 11381,
+      "sha256": "a08319e3c151a4217267b4e8e01ca397ead5933b29b58e2c6d1547f532e42bce"
+    },
+    "docs/convergence/21401/memory-sweep/RESULTS.md": {
+      "bytes": 5120,
+      "sha256": "803c02f8425d7826a7a3631d77b9133ad9366073a015d45aff827d3719a6a68e"
+    },
+    "docs/convergence/21401/memory-sweep/SHA256SUMS": {
+      "bytes": 6026,
+      "sha256": "1a4305f436315d73f71ee75979dc9b0fe9ac389671c6d39e98fe9af8534323a7"
+    },
+    "docs/convergence/21401/memory-sweep/base-build.log": {
+      "bytes": 1530,
+      "sha256": "bea2fa02040a44ce4a9471977f2be667da60cb7a7391d486c6616c7cab3ea5c1"
+    },
+    "docs/convergence/21401/memory-sweep/base-elf.sha256": {
+      "bytes": 103,
+      "sha256": "d4e249e27696a63f33da74df58cf167c01a912c557e94bfe74987f310522a97f"
+    },
+    "docs/convergence/21401/memory-sweep/build.sh": {
+      "bytes": 889,
+      "sha256": "6db89ede2b0f9948d1181ed7f3eb34ff4d409b885095002475dbf38ae479b621"
+    },
+    "docs/convergence/21401/memory-sweep/candidate-build.log": {
+      "bytes": 1540,
+      "sha256": "1ef92cf0b2ec9b465a9e9a44f93ec075263142627880b8f23c272c8133199312"
+    },
+    "docs/convergence/21401/memory-sweep/candidate-elf.sha256": {
+      "bytes": 108,
+      "sha256": "d438053b5ff8566635dfacaec413562153a567339dab2e589aae1507ea2c745a"
+    },
+    "docs/convergence/21401/memory-sweep/cargo.txt": {
+      "bytes": 37,
+      "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c"
+    },
+    "docs/convergence/21401/memory-sweep/identity.py": {
+      "bytes": 2084,
+      "sha256": "668e27955b7d5f7cf244290a9c1cb564671a1731c72646aed7811aac7fa8a99c"
+    },
+    "docs/convergence/21401/memory-sweep/input-identity.json": {
+      "bytes": 6307,
+      "sha256": "2837a20afbec5229ca9bace56a7011c1acfc521ca974a886bbdb241fe7415b74"
+    },
+    "docs/convergence/21401/memory-sweep/measure.py": {
+      "bytes": 5431,
+      "sha256": "1b2492b7b2e6de66bc9b69271b0272b0fb69e4a492f9debabd406eeb7ba63c52"
+    },
+    "docs/convergence/21401/memory-sweep/paired.csv": {
+      "bytes": 3136,
+      "sha256": "f612c3a19069b57666dd3ee91d3deb8f54cdb7f5893ff4b4c5abac96fe747f6b"
+    },
+    "docs/convergence/21401/memory-sweep/plan.json": {
+      "bytes": 22352,
+      "sha256": "0b6caed4de98e4ade3b0fa5226236244a0e81b81e1df995b3d6d644a573088d9"
+    },
+    "docs/convergence/21401/memory-sweep/prepare.sh": {
+      "bytes": 994,
+      "sha256": "e698ae31770afacd9a0b0c956c110d494509043802b7004063a073857f7671e7"
+    },
+    "docs/convergence/21401/memory-sweep/raw/1-latency-base.json.gz": {
+      "bytes": 59412,
+      "sha256": "df0d53e84acc28cf14238d8c2f81a691709b3575460a475fa3b6596f81566b67"
+    },
+    "docs/convergence/21401/memory-sweep/raw/1-latency-base.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/1-latency-candidate.json.gz": {
+      "bytes": 62265,
+      "sha256": "a275a2a3a7cf1e94ab6b62ac85c2efe99177ecd61202eda3767784877c60fd3b"
+    },
+    "docs/convergence/21401/memory-sweep/raw/1-latency-candidate.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/1-throughput-base.json.gz": {
+      "bytes": 2159,
+      "sha256": "469feb511d6ab6e69571d94fcb18ff798b62e81961696080f7e3d1178b908261"
+    },
+    "docs/convergence/21401/memory-sweep/raw/1-throughput-base.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/1-throughput-candidate.json.gz": {
+      "bytes": 2169,
+      "sha256": "4f742fd0822e23285324d348fb7fbf113e9c73b42376a0317935b5ca840c9c3a"
+    },
+    "docs/convergence/21401/memory-sweep/raw/1-throughput-candidate.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/2-latency-base.json.gz": {
+      "bytes": 64749,
+      "sha256": "84b40f7dbf8e48bd1fffcf9aca99a643edb66c6325c99dcd44732573763379fd"
+    },
+    "docs/convergence/21401/memory-sweep/raw/2-latency-base.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/2-latency-candidate.json.gz": {
+      "bytes": 61464,
+      "sha256": "81c512c6c203904bbf427485e8a96a0ae71729cce737e8308e216eedeecdfaef"
+    },
+    "docs/convergence/21401/memory-sweep/raw/2-latency-candidate.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/2-throughput-base.json.gz": {
+      "bytes": 2159,
+      "sha256": "e0977891b8dcea0a4469f0b6343f35715e13ccc1508cdfe800ef12a2c6823704"
+    },
+    "docs/convergence/21401/memory-sweep/raw/2-throughput-base.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/2-throughput-candidate.json.gz": {
+      "bytes": 2177,
+      "sha256": "08ad93f000bb58b78d0a5922f318ca0f20052494d49e65402b3ee0dbe883c863"
+    },
+    "docs/convergence/21401/memory-sweep/raw/2-throughput-candidate.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/3-latency-base.json.gz": {
+      "bytes": 59069,
+      "sha256": "139abb80f9bae800ef6b505de61304b8b1ca7671c82392908bb4cdf776e0cfb7"
+    },
+    "docs/convergence/21401/memory-sweep/raw/3-latency-base.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/3-latency-candidate.json.gz": {
+      "bytes": 61877,
+      "sha256": "e020e11901275721e319bd794cdfa48b6bcaa7f13061b8aaedebeb46bf7cfec9"
+    },
+    "docs/convergence/21401/memory-sweep/raw/3-latency-candidate.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/3-throughput-base.json.gz": {
+      "bytes": 2171,
+      "sha256": "d3304f355db3df0ef9a67b22db414f4d6d53d0c0ad54c7c19231d5c017a3da75"
+    },
+    "docs/convergence/21401/memory-sweep/raw/3-throughput-base.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/3-throughput-candidate.json.gz": {
+      "bytes": 2151,
+      "sha256": "b9bbe31cb81493d2fe3d61857b6b7794875d8b2386305340b1e78ec6d93250bb"
+    },
+    "docs/convergence/21401/memory-sweep/raw/3-throughput-candidate.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/4-latency-base.json.gz": {
+      "bytes": 60523,
+      "sha256": "a3c61fe8143419c903fd0eab9ba7d78edf33cfa6eb2df756bc5535e478904fff"
+    },
+    "docs/convergence/21401/memory-sweep/raw/4-latency-base.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/4-latency-candidate.json.gz": {
+      "bytes": 59193,
+      "sha256": "1945b90dbd5829d43b410763d3c01041b61c443fb50db09d6e3fa5b465b9daa6"
+    },
+    "docs/convergence/21401/memory-sweep/raw/4-latency-candidate.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/4-throughput-base.json.gz": {
+      "bytes": 2165,
+      "sha256": "3a52ad344d5622aa5b7cc0d322139c2b97ec5b10d8f4a2741f738be80d1576e5"
+    },
+    "docs/convergence/21401/memory-sweep/raw/4-throughput-base.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/4-throughput-candidate.json.gz": {
+      "bytes": 2174,
+      "sha256": "85a9a840e263f7d8b665cf98ddce2558bcfeeeda76a58c67d62623a70f1e66c6"
+    },
+    "docs/convergence/21401/memory-sweep/raw/4-throughput-candidate.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/5-latency-base.json.gz": {
+      "bytes": 58910,
+      "sha256": "a09458fcd8188d024e8262f49f0752646583945b8cd2ad328dd6c0e9f510eab7"
+    },
+    "docs/convergence/21401/memory-sweep/raw/5-latency-base.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/5-latency-candidate.json.gz": {
+      "bytes": 57896,
+      "sha256": "e93e0d498da3322fc53a7d76a2d8d44e5527d9bf13c2c30b172c1f572d5e998f"
+    },
+    "docs/convergence/21401/memory-sweep/raw/5-latency-candidate.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/5-throughput-base.json.gz": {
+      "bytes": 2162,
+      "sha256": "1174d3a5409594f04e950792a36c19e22ed42727fc38c55011653ab0ef83e4f3"
+    },
+    "docs/convergence/21401/memory-sweep/raw/5-throughput-base.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/5-throughput-candidate.json.gz": {
+      "bytes": 2142,
+      "sha256": "2dfbff0e30ff783269c229e46f41c9bbae13174c58437b40ad4c3ec8594acb6e"
+    },
+    "docs/convergence/21401/memory-sweep/raw/5-throughput-candidate.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/6-latency-base.json.gz": {
+      "bytes": 65777,
+      "sha256": "2bf2d9d5a58978489c0fa4cf8754e0c16f9cfbcff506f7c3ac745d9a6960c97f"
+    },
+    "docs/convergence/21401/memory-sweep/raw/6-latency-base.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/6-latency-candidate.json.gz": {
+      "bytes": 57160,
+      "sha256": "3e7ea10c6cb38964bb615795b5c17b4f6328de5a22ae3cf433c172459cae10a8"
+    },
+    "docs/convergence/21401/memory-sweep/raw/6-latency-candidate.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/6-throughput-base.json.gz": {
+      "bytes": 2167,
+      "sha256": "eb1fb8f9ac690f91feae9396ccdebca68d1f3248a539bb47d95f7fc58b9f4fa4"
+    },
+    "docs/convergence/21401/memory-sweep/raw/6-throughput-base.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/raw/6-throughput-candidate.json.gz": {
+      "bytes": 2158,
+      "sha256": "92f2d19d791f19c2542c495cc9d45f2830d9e4b44fce8e47a12ffd082a3ed38e"
+    },
+    "docs/convergence/21401/memory-sweep/raw/6-throughput-candidate.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/21401/memory-sweep/reduce.py": {
+      "bytes": 4099,
+      "sha256": "4e0f4bdc5238fe95414d6c4fc75a67fd33f9c45c4f27be3f1ff10d8fed94bd54"
+    },
+    "docs/convergence/21401/memory-sweep/rounds.jsonl": {
+      "bytes": 36367,
+      "sha256": "da9e5984ff7348ce040424fe2cb29de9e3113b96bc9321c6b6f7b8733a2733f1"
+    },
+    "docs/convergence/21401/memory-sweep/rustc.txt": {
+      "bytes": 198,
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6"
+    },
+    "docs/convergence/21401/sync/README.md": {
+      "bytes": 2804,
+      "sha256": "6ed3bd893788905a422dba84966635eede74980455bb71aeebc2966fba7a8490"
+    },
+    "docs/convergence/21401/sync/batch-only/batch-build.log": {
+      "bytes": 755,
+      "sha256": "daeb5b4159b13c89b3b6660b626efff348e88e1a3fa8f48d9ff12ee99bc4480d"
+    },
+    "docs/convergence/21401/sync/batch-only/plan.json": {
+      "bytes": 1254,
+      "sha256": "20668615dd8c999054d63cdf2a5af54ef19ca4218a3e9646163c9345f6bd3510"
+    },
+    "docs/convergence/21401/sync/batch-only/records.json.gz": {
+      "bytes": 86782,
+      "sha256": "e64596fda9a9e1c0042d88d12cb3128f89b5f2f1d51da2882d81c7672d1765df"
+    },
+    "docs/convergence/21401/sync/batch-only/summary.json": {
+      "bytes": 3606,
+      "sha256": "7b05223c0ce7a367b7f9e47acfc8b67e09cefcaf0489c1ded47bf55e224cd192"
+    },
+    "docs/convergence/21401/sync/batch_control.py": {
+      "bytes": 1004,
+      "sha256": "dbfeaca9719ced73ceea8cafe6a9861fbdbe10bb4d82cf1f1e5477e9ecd60318"
+    },
+    "docs/convergence/21401/sync/build.sh": {
+      "bytes": 1288,
+      "sha256": "19b3a923b12880179e3e4aa2a965e5a3af7f3f55441b7a3b15c8199a63a7fd2f"
+    },
+    "docs/convergence/21401/sync/build2.log": {
+      "bytes": 2234,
+      "sha256": "6b010a8e062ae8af8072d9624027a199c90814127b638918230b71e1c6783d79"
+    },
+    "docs/convergence/21401/sync/control.py": {
+      "bytes": 6149,
+      "sha256": "2106bc7d4e5fdb845698287a895a377bf07f4ad22b70c95598ca43cd97533621"
+    },
+    "docs/convergence/21401/sync/plan.json": {
+      "bytes": 1254,
+      "sha256": "1036657d9c91dac4c2c54202f530b6c505b38e4b5e03245d45c78c93c29f1898"
+    },
+    "docs/convergence/21401/sync/records.json.gz": {
+      "bytes": 89527,
+      "sha256": "148953788faa60244b7dacf4744fecff02c50503a5a9da1eb61e6ffaa06b1e22"
+    },
+    "docs/convergence/21401/sync/summary.json": {
+      "bytes": 3600,
+      "sha256": "f27ddd6bb75f38e8cb59132812c0d48684f44b80be7dd7db1723d0e2cb7319d5"
+    },
+    "docs/convergence/21401/verify_evidence.py": {
+      "bytes": 4517,
+      "sha256": "0dae90dd5cbb9f32c1369598e3a2516bb9cb4d129f451511b886dce288818e55"
+    },
+    "docs/convergence/21401/verify_source.py": {
+      "bytes": 5069,
+      "sha256": "df6e3a8a1c5b5bce7d2f81356d81bb91cb9655f02f9a6cd5b69c620afc7b6985"
+    },
     "docs/convergence/ACCEPTANCE_REVIEW.md": {
       "bytes": 11487,
       "sha256": "ee58f1a171d8b976427f067ef2a5ed143c319120e53a449f9bcabfa6e6231ecf"

@@ -1,0 +1,377 @@
+{
+  "evidence": "1756e09dbb55aa1af71165dbf1ad9f0662a22722",
+  "native_table_rows": 630,
+  "recomputed_csv_sha256": "af645c1c38964127665ccde82d2bc53b3791c4e801007158ca11553246255244",
+  "plans": {
+    "route": {
+      "source": null,
+      "ELF": {
+        "/eng/base-common": "23cb089bf13899da814e6a690b20fb102b259a9ab6cc5a08aa095f2920388a90",
+        "/eng/base-count": "00c2aa7ea4766f310803342b0ff011f2cb7e5cc33a4a09f3cc90e37e79843884",
+        "/eng/route-common": "fa6fe3438ab88d2037c3c3acd42107fafe2617b4b24ee44d71d42b99c73bfc6d",
+        "/eng/route-count": "4bf71c4375d7f4c3ee366999c753bb2c0a0edbcb8ea1be701406658410de7436"
+      },
+      "jobs": 144,
+      "plan_blob": "83b05f4deea2c9b4bc6fdbe8c888640eb2ad3184"
+    },
+    "combined": {
+      "source": null,
+      "ELF": {
+        "/eng/base-common": "23cb089bf13899da814e6a690b20fb102b259a9ab6cc5a08aa095f2920388a90",
+        "/eng/base-count": "00c2aa7ea4766f310803342b0ff011f2cb7e5cc33a4a09f3cc90e37e79843884",
+        "/eng/combined-common": "004484bdfcfd07ad40c01d2227f2eb957fe03d3a5597366abbed77deb13283e8",
+        "/eng/combined-count": "a599949aefee77de7922c0d119d9c7c6f5e84c2f8f95258a59fa7efba1c2f9d7"
+      },
+      "jobs": 144,
+      "plan_blob": "1882dd4d42fa2250ed99f4aebe889606cd64bd5b"
+    },
+    "indexed": {
+      "source": null,
+      "ELF": {
+        "/eng/base-common": "23cb089bf13899da814e6a690b20fb102b259a9ab6cc5a08aa095f2920388a90",
+        "/eng/base-count": "00c2aa7ea4766f310803342b0ff011f2cb7e5cc33a4a09f3cc90e37e79843884",
+        "/eng/indexed-common": "f58adf95a0b3e2e0814b5eb620313c5e3ae27757a4deae574610aca3cbcbfb20",
+        "/eng/indexed-count": "6650120a0106ba469949bcfb9ff06625e19de4ccab0e690bde51ec15d3a67877"
+      },
+      "jobs": 144,
+      "plan_blob": "cfa5b6618bf81e76c926ec06cc98e39be520cec7"
+    },
+    "cross": {
+      "source": null,
+      "ELF": {
+        "f85": "ad3de6f27573a64a83d11b03a132a66affd372437b1833f2428cb5300e79b586",
+        "indexed": "f58adf95a0b3e2e0814b5eb620313c5e3ae27757a4deae574610aca3cbcbfb20"
+      },
+      "jobs": 144,
+      "plan_blob": "f276cb6d7dc45d97ee6ac34f555e9afbcd924c9e"
+    },
+    "combination": {
+      "source": "b73fea077ad3a5fae93e59690359bf5171f24b67196fc8def6e4c34fcf72c1b7",
+      "ELF": {
+        "base": "de482b9a386b87f3025a72f87b5c89d86625b0dd07cc097eaeea649d50f828e4",
+        "final1": "f0774755ab68a33c6571f538a7455a9a0ec523b7a95545c24037f54f507778dd",
+        "kevy": "de482b9a386b87f3025a72f87b5c89d86625b0dd07cc097eaeea649d50f828e4"
+      },
+      "jobs": 396,
+      "plan_blob": "187dec27fef7947ac53f1eb716e09c66ec37ba26"
+    },
+    "epyc/memory": {
+      "source": null,
+      "ELF": {
+        "parent": "643cda7d2c232f0dddabbf8e940ab0310139c9217798e7cc22962b1bb8cbfa58",
+        "lazy": "7a6b54ef1c55ab69a2e8802eefbc273ebc1464b6505265ee8099c9f2ccecb0f6"
+      },
+      "jobs": 216,
+      "plan_blob": "cca629a77ba3eda8cda9c44e0fe986042bf60825"
+    }
+  },
+  "selected_native_review_flags": [
+    {
+      "panel": "combined",
+      "work": "delete-64",
+      "candidate": "combined",
+      "reference": "base",
+      "observer": "latency",
+      "metric": "p999",
+      "ratio_median": "1.189798",
+      "ratio_min": "1.032127",
+      "ratio_max": "1.537613",
+      "favorable": "0",
+      "pairs": "6"
+    },
+    {
+      "panel": "combined",
+      "work": "delete-64",
+      "candidate": "combined",
+      "reference": "base",
+      "observer": "throughput",
+      "metric": "cpu_ns_op",
+      "ratio_median": "1.107215",
+      "ratio_min": "1.089984",
+      "ratio_max": "1.122251",
+      "favorable": "0",
+      "pairs": "6"
+    },
+    {
+      "panel": "combined",
+      "work": "delete-64",
+      "candidate": "combined",
+      "reference": "base",
+      "observer": "throughput",
+      "metric": "ops_per_s",
+      "ratio_median": "0.904017",
+      "ratio_min": "0.891499",
+      "ratio_max": "0.918511",
+      "favorable": "0",
+      "pairs": "6"
+    },
+    {
+      "panel": "combined",
+      "work": "replace-64",
+      "candidate": "combined",
+      "reference": "base",
+      "observer": "throughput",
+      "metric": "cpu_ns_op",
+      "ratio_median": "1.065275",
+      "ratio_min": "1.059158",
+      "ratio_max": "1.072742",
+      "favorable": "0",
+      "pairs": "6"
+    },
+    {
+      "panel": "combined",
+      "work": "replace-64",
+      "candidate": "combined",
+      "reference": "base",
+      "observer": "throughput",
+      "metric": "ops_per_s",
+      "ratio_median": "0.939047",
+      "ratio_min": "0.932773",
+      "ratio_max": "0.94462",
+      "favorable": "0",
+      "pairs": "6"
+    },
+    {
+      "panel": "cross",
+      "work": "replace-2",
+      "candidate": "indexed-dynamic",
+      "reference": "f85-dynamic",
+      "observer": "throughput",
+      "metric": "cpu_ns_op",
+      "ratio_median": "1.060895",
+      "ratio_min": "1.008848",
+      "ratio_max": "1.087277",
+      "favorable": "0",
+      "pairs": "6"
+    },
+    {
+      "panel": "cross",
+      "work": "replace-2",
+      "candidate": "indexed-dynamic",
+      "reference": "f85-dynamic",
+      "observer": "throughput",
+      "metric": "ops_per_s",
+      "ratio_median": "0.940985",
+      "ratio_min": "0.922321",
+      "ratio_max": "0.989",
+      "favorable": "0",
+      "pairs": "6"
+    },
+    {
+      "panel": "cross",
+      "work": "delete-2",
+      "candidate": "indexed-dynamic",
+      "reference": "indexed-static",
+      "observer": "latency",
+      "metric": "p999",
+      "ratio_median": "1.151325",
+      "ratio_min": "0.77619",
+      "ratio_max": "1.682927",
+      "favorable": "2",
+      "pairs": "6"
+    },
+    {
+      "panel": "cross",
+      "work": "delete-2",
+      "candidate": "indexed-dynamic",
+      "reference": "indexed-static",
+      "observer": "throughput",
+      "metric": "cpu_ns_op",
+      "ratio_median": "1.089595",
+      "ratio_min": "1.079767",
+      "ratio_max": "1.138182",
+      "favorable": "0",
+      "pairs": "6"
+    },
+    {
+      "panel": "cross",
+      "work": "delete-2",
+      "candidate": "indexed-dynamic",
+      "reference": "indexed-static",
+      "observer": "throughput",
+      "metric": "ops_per_s",
+      "ratio_median": "0.917038",
+      "ratio_min": "0.87828",
+      "ratio_max": "0.929186",
+      "favorable": "0",
+      "pairs": "6"
+    },
+    {
+      "panel": "combination",
+      "work": "changing_write-4-4096-65536",
+      "candidate": "final1",
+      "reference": "base",
+      "observer": "throughput",
+      "metric": "ops_per_s",
+      "ratio_median": "0.945511",
+      "ratio_min": "0.825966",
+      "ratio_max": "1.168817",
+      "favorable": "1",
+      "pairs": "6"
+    }
+  ],
+  "sensitivity_flags": [
+    {
+      "cell": "changing_write_4x4096_65536_256",
+      "reference": "base-a",
+      "metric": "p99",
+      "ratio_median": "1.1430962995127494",
+      "ratio_min": "0.8496738389640736",
+      "ratio_max": "1.579398518088043",
+      "favorable": "1",
+      "pairs": "6"
+    },
+    {
+      "cell": "changing_write_4x4096_65536_256",
+      "reference": "base-b",
+      "metric": "p99",
+      "ratio_median": "1.2422613779285934",
+      "ratio_min": "0.8935189925258523",
+      "ratio_max": "1.432090633645106",
+      "favorable": "2",
+      "pairs": "6"
+    },
+    {
+      "cell": "changing_write_4x4096_65536_256",
+      "reference": "base-b",
+      "metric": "p999",
+      "ratio_median": "1.2092425514533085",
+      "ratio_min": "0.9631487616343272",
+      "ratio_max": "1.4508515576476742",
+      "favorable": "2",
+      "pairs": "6"
+    }
+  ],
+  "sync_plan": {
+    "n": 2048,
+    "permutations": [
+      [
+        "old-dynamic",
+        "new-dynamic",
+        "new-static"
+      ],
+      [
+        "old-dynamic",
+        "new-static",
+        "new-dynamic"
+      ],
+      [
+        "new-dynamic",
+        "old-dynamic",
+        "new-static"
+      ],
+      [
+        "new-dynamic",
+        "new-static",
+        "old-dynamic"
+      ],
+      [
+        "new-static",
+        "old-dynamic",
+        "new-dynamic"
+      ],
+      [
+        "new-static",
+        "new-dynamic",
+        "old-dynamic"
+      ]
+    ],
+    "workloads": [
+      "replace",
+      "remove"
+    ],
+    "source": [
+      "726dd6b3df635eb7407cbf7cc44fd8f9c6a06f63",
+      "63c27c6d0ec4bc9d240355889f85066121b46ede"
+    ],
+    "elf_sha256": {
+      "old-dynamic": "49caab6f2d6a1ed97c68859d195e58824e8d33840ce875a68fabdc237ca84cd5",
+      "new-dynamic": "fd3e68cbc40d102c607187ded53234d770a3de96cbc945284e23162668bdfda6",
+      "new-static": "fd3e68cbc40d102c607187ded53234d770a3de96cbc945284e23162668bdfda6"
+    },
+    "cpu": 20,
+    "fs": "/dev/sdd[/data/docker/volumes/nazo-eng86-guest-volume/_data] ext4 rw,relatime",
+    "lock": "/tmp/nazo-state-round5-timing.lock",
+    "driver": "fd4f24bb39057943bd42ea6600fdbb18ad3b059b7f9f6ba9e94733af60058e04",
+    "example": "be031f040438de95fee831375ccf076d5d42b9e8946759196b5ffa9433619aa5",
+    "cpu_quota_ancestors": "unknown",
+    "physical_exclusivity": "unknown",
+    "lock_scope": "complete triple"
+  },
+  "sync_verified_transitions": {
+    "elf_sha256": "fd3e68cbc40d102c607187ded53234d770a3de96cbc945284e23162668bdfda6",
+    "cases": [
+      {
+        "workload": "replace",
+        "api": "static",
+        "acknowledged_batches": 32,
+        "successful_wal_fdatasync": 32
+      },
+      {
+        "workload": "replace",
+        "api": "dynamic",
+        "acknowledged_batches": 32,
+        "successful_wal_fdatasync": 32
+      },
+      {
+        "workload": "remove",
+        "api": "static",
+        "acknowledged_batches": 32,
+        "successful_wal_fdatasync": 32
+      },
+      {
+        "workload": "remove",
+        "api": "dynamic",
+        "acknowledged_batches": 32,
+        "successful_wal_fdatasync": 32
+      }
+    ]
+  },
+  "sweep": {
+    "release_src_git_blob": "9f96dae0a8c596e5f77e3d75034a9d5860ed7f26",
+    "candidate": "38e1bab85e940893082c2969a5b15e54d23e75d7",
+    "source_sha256": "868236dac55724b96eedcf96c30e5993d068067ecf4868fa5424fb69b3336f2a",
+    "passed": 122,
+    "ignored": 6,
+    "suites": 20,
+    "command": "cargo +1.100.0 test --offline --locked --release -j4 --workspace --all-features",
+    "test_only_added_module": "src/store/drop_order.rs"
+  },
+  "ttl_pairs": {
+    "initial-pairs.csv": {
+      "rows": 55,
+      "sha256": "96dbda445b70740e45331653fd2b0c5cdeba122181d52c2edbc53ad57556b72c"
+    },
+    "followup-pairs.csv": {
+      "rows": 29,
+      "sha256": "4858d33c45c72a34901326411486f8fee5eafbf9587e5aba8594b68c011a1f2a"
+    }
+  },
+  "sustained": {
+    "status": "stopped early; Nazo exposure only",
+    "paired_windows": 0,
+    "pid": 14673,
+    "start_epoch_ms": 1796172575372,
+    "stopped_utc": "2026-12-02T01:38:58.092516+00:00",
+    "complete_minutes": 49,
+    "verified_reads": 752640000,
+    "verified_reclaimed_and_refilled": 401408,
+    "total_api_samples": 11760000,
+    "late_batch_wake_over_5ms": 10,
+    "batches_overrun_time_slot": 5,
+    "pss_kib_range": [
+      53747,
+      56079
+    ],
+    "continuity_receipt_count": 198,
+    "completed_nazo_jsonl_sha256": "75d35d771560e2a53b2a24470beef3e663aa90321e7e91fe2634a1ddb9e6c391",
+    "progress_jsonl_sha256": "9d1ad3dafabafed2c1688dbc77cb80ddc44853bcbbdbd0f17b1ea0f61f0c2449",
+    "omitted_partial_line_bytes": {
+      "nazo": 0,
+      "progress": 0
+    },
+    "immutable_plan_sha256": "916d80b1a68a15630baa33bb014e0c8756eb417e619b485d13e2ee3c16da1d6c",
+    "kevy_launched": false,
+    "end_oracle_executed": false
+  }
+}

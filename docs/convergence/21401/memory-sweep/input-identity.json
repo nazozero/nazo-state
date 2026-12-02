@@ -1,0 +1,90 @@
+{
+  "arms": {
+    "base": "726dd6b3df635eb7407cbf7cc44fd8f9c6a06f63",
+    "candidate": "75dc6a2240a608556b527d9fc4fec6ce69036890"
+  },
+  "historical_observer": "1756e09dbb55aa1af71165dbf1ad9f0662a22722",
+  "source_diff": [
+    "src/store.rs"
+  ],
+  "per_arm_production_blobs": {
+    "base": {
+      "Cargo.lock": "bc381d4cc69f87caa66ff128457a6ae4e76f3700",
+      "Cargo.toml": "5224581869eea8291d66f34957d5ed26a4d2c2a4",
+      "README.md": "bb0f14d971569026d88a4aabfb5ac6c44f275d8e",
+      "crates/nazo-state-server/Cargo.toml": "59f0cb85a97e2075506f6745ead0b8644162fd10",
+      "crates/nazo-state-server/src/engine.rs": "fa156a538362b93b1f9cb1499046d2119d325177",
+      "crates/nazo-state-server/src/engine_tests.rs": "4823c81cb59d16f18f33bbd3864d655fdc0ee92d",
+      "crates/nazo-state-server/src/main.rs": "5d9f7b3006509eee745e37d45fce0d0115412370",
+      "crates/nazo-state-server/src/reactor.rs": "68e5e04b2a481593491680ca36fcf2b5c0eee629",
+      "crates/nazo-state-server/src/resp.rs": "ae44b0cb1fe8aebc4c2585997bcca37255dd014c",
+      "crates/nazo-state-server/tests/linux/admission.py": "e6bc4aa115f65aaeff3f70c8c47755f8988c6d15",
+      "crates/nazo-state-server/tests/linux/admission_probe.c": "9afbecaf8128e68a5286c76701705efa24d34f60",
+      "crates/nazo-state-server/tests/tcp.rs": "ef74032e850ac3233718af5743a163484d12342a",
+      "rust-toolchain.toml": "87cd0e8bf775c8a63f40ba57bba6088064a387fc",
+      "src/clock.rs": "ce2cdbd93be340a14bd9a91a4fdedddcd540a2c2",
+      "src/commit.rs": "242109784d2474a6f8b00353d10b589bf5a75ba2",
+      "src/durable.rs": "e47c7435288fa1fe6071a0d3fae27a1e6e3fdeb9",
+      "src/journal.rs": "e90bc5eb998ce7dfe36cc2cab5d7acecdeb3c8f1",
+      "src/lib.rs": "1999c5d1fce6fcab6eb680d357e523396a394ace",
+      "src/store.rs": "4c42c052ed7a450cf696aad851aea2b0e9adba6e",
+      "src/store/batch.rs": "7f24835a8ba228a87c997953c82675d99e999890"
+    },
+    "candidate": {
+      "Cargo.lock": "bc381d4cc69f87caa66ff128457a6ae4e76f3700",
+      "Cargo.toml": "5224581869eea8291d66f34957d5ed26a4d2c2a4",
+      "README.md": "bb0f14d971569026d88a4aabfb5ac6c44f275d8e",
+      "crates/nazo-state-server/Cargo.toml": "59f0cb85a97e2075506f6745ead0b8644162fd10",
+      "crates/nazo-state-server/src/engine.rs": "fa156a538362b93b1f9cb1499046d2119d325177",
+      "crates/nazo-state-server/src/engine_tests.rs": "4823c81cb59d16f18f33bbd3864d655fdc0ee92d",
+      "crates/nazo-state-server/src/main.rs": "5d9f7b3006509eee745e37d45fce0d0115412370",
+      "crates/nazo-state-server/src/reactor.rs": "68e5e04b2a481593491680ca36fcf2b5c0eee629",
+      "crates/nazo-state-server/src/resp.rs": "ae44b0cb1fe8aebc4c2585997bcca37255dd014c",
+      "crates/nazo-state-server/tests/linux/admission.py": "e6bc4aa115f65aaeff3f70c8c47755f8988c6d15",
+      "crates/nazo-state-server/tests/linux/admission_probe.c": "9afbecaf8128e68a5286c76701705efa24d34f60",
+      "crates/nazo-state-server/tests/tcp.rs": "ef74032e850ac3233718af5743a163484d12342a",
+      "rust-toolchain.toml": "87cd0e8bf775c8a63f40ba57bba6088064a387fc",
+      "src/clock.rs": "ce2cdbd93be340a14bd9a91a4fdedddcd540a2c2",
+      "src/commit.rs": "242109784d2474a6f8b00353d10b589bf5a75ba2",
+      "src/durable.rs": "e47c7435288fa1fe6071a0d3fae27a1e6e3fdeb9",
+      "src/journal.rs": "e90bc5eb998ce7dfe36cc2cab5d7acecdeb3c8f1",
+      "src/lib.rs": "1999c5d1fce6fcab6eb680d357e523396a394ace",
+      "src/store.rs": "9f96dae0a8c596e5f77e3d75034a9d5860ed7f26",
+      "src/store/batch.rs": "7f24835a8ba228a87c997953c82675d99e999890"
+    }
+  },
+  "observer_sha256": {
+    ".gitignore": "2996027352abedbadc0e55fb823993eb4f9b33272b6ec1705c95e2a63a75b333",
+    "Cargo.lock": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7",
+    "Cargo.toml": "858f0a9a4844cee9916a9d781a7526029ff7f595f261b8cf994955df5a2f8888",
+    "README.md": "0a733b0894f26b4335db418e248e210060ede3c34770ddea2789798c452e1142",
+    "SOURCE_ORIGINS.json": "70184485a93ceef73473453b55384fa92fbc4f9c5ce8406678bcf3e99589c482",
+    "VALIDATION.json": "b8108b42a1f4182bf99e4b79e9b031b38ae34c67ed80e06e65993398fe72896f",
+    "accept.py": "444fbb946eb6e61b6450779986bb1f77f3ff9272e24e4667a5bd5b15b1a0619c",
+    "build_references.py": "2b7ddfe7fedac6445c1b1797d2a6c7a2d347f7848ba372af0db77c6fa5289f3b",
+    "closed/config.rs": "d28ce639ebc84385d9134d550f5dfe079f1aeb4f2f35f9f7bb1601179ca3cf08",
+    "closed/engines.rs": "e43738a2b73de2186188aa119085d26a9cd3e02e1ace07152fe18cff3d52ec72",
+    "closed/kevy_reference.rs": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f",
+    "closed/main.rs": "d34b099200321e3374ffaac3832a2af3100630e3ff239f424eb03360e020a80c",
+    "closed/resources.rs": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae",
+    "closed/resp.rs": "03bbc735285c78dd2173f0fdb76d4d87f39731ecb88aa27445d87461a4274fc4",
+    "crash/main.rs": "46977e35f074e98a56556f1ab8db3b62c4ae1b3077f0d1eff535d197f3fe343f",
+    "crash.py": "12af98cdb334ccc7929eed5dd95ab5ba198267a998d57b9bd5b053602414afef",
+    "criteria.json": "b9ea5753e379a60e2a4f6dda4a394ef6c25b1f68d4139cf9a0de58ddd827dc32",
+    "observer/main.rs": "bd04bb71fd2a5bd9d3e23fee97c5a5d79bb72b69e05f066f7c1799eec3067dcf",
+    "open/main.rs": "e703677a1577e38e8395d3fbbe24765ed98f0a1cd9a2ebebbd795dc75a60483c",
+    "open/resp.rs": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8",
+    "test_cleanup.py": "ce39a5a3060e59feb4cf8e364d36dc0c5a043e351291820ce426b120d7803128",
+    "test_verify.py": "ebaf67b466ff264e8e3b69dae638f8f8f578e5c8c340464cf2f0457e702d127c",
+    "validation/functional-evidence.tar.gz": "4b8564549dbb341b5c62213c74900f1c843dfe9a870cc9f6c9427efc9cbf753e",
+    "verify.py": "20cfacd6179f76ae1fbd87bf55128bdfc3873308c81afa575799bf8897629dc4",
+    "versions.json": "cc97574204f69383fc9478024b2e125b03246de0e7b76cb82a7af6c785e113bb"
+  },
+  "historical_tools_sha256": {
+    "native_panel.py": "b73fea077ad3a5fae93e59690359bf5171f24b67196fc8def6e4c34fcf72c1b7",
+    "observer-sha256.txt": "f9767c5802c83e4d75f813a8e0ec355b881136346ac7da4a21581b3479e52a56",
+    "observer.patch.gz": "87e5db6349735fe2f457a6e414a3ac19b09a91863eb57b54236ec9ddb46c97f7"
+  },
+  "candidate_store_sha256": "868236dac55724b96eedcf96c30e5993d068067ecf4868fa5424fb69b3336f2a",
+  "production_lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02"
+}
