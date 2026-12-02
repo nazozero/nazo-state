@@ -1,0 +1,4 @@
+ordinary_lengths=10 max_length=65536 formats=2 magic_unknown_bits=128
+proper_tail_cuts=140680 complete_single_bit_corruptions=10816 damaged_middle_bodies=18
+extended_lengths=4 extended_header_cuts=112 extended_length_bit_errors=768 overlong_encodings=4
+coordinated_two_bit_false_short_witnesses=2 extended_payloads_materialized=0

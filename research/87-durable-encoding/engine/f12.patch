@@ -1,0 +1,84 @@
+--- a/src/journal.rs
++++ b/src/journal.rs
+@@ -8,8 +8,8 @@
+ use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
+ use std::path::{Path, PathBuf};
+ 
+-const MAGIC: &[u8; 8] = b"NZSTATE1";
+-const FRAME_HEADER_LEN: usize = 20;
++const MAGIC: &[u8; 8] = b"NZE87F12";
++const FRAME_HEADER_LEN: usize = 12;
+ const WAL_NAME: &str = "state.wal";
+ const TEMP_NAME: &str = "checkpoint.tmp";
+ const LOCK_NAME: &str = ".lock";
+@@ -167,11 +167,19 @@
+ 
+ fn write_frame(file: &mut File, payload: &[u8]) -> io::Result<()> {
+     let length = payload.len() as u64;
+-    let mut header = [0; FRAME_HEADER_LEN];
+-    header[..8].copy_from_slice(&length.to_le_bytes());
+-    header[8..16].copy_from_slice(&(!length).to_le_bytes());
+-    header[16..].copy_from_slice(&crc32fast::hash(payload).to_le_bytes());
+-    file.write_all(&header)?;
++    let tag = u32::try_from(length).unwrap_or(u32::MAX);
++    let mut header = [0; FRAME_HEADER_LEN + 16];
++    header[..4].copy_from_slice(&tag.to_le_bytes());
++    header[4..8].copy_from_slice(&crc32fast::hash(payload).to_le_bytes());
++    header[8..12].copy_from_slice(&(!tag).to_le_bytes());
++    let used = if tag == u32::MAX {
++        header[12..20].copy_from_slice(&length.to_le_bytes());
++        header[20..28].copy_from_slice(&(!length).to_le_bytes());
++        28
++    } else {
++        FRAME_HEADER_LEN
++    };
++    file.write_all(&header[..used])?;
+     file.write_all(payload)
+ }
+ 
+@@ -196,24 +204,39 @@
+         }
+         let mut header = [0; FRAME_HEADER_LEN];
+         reader.read_exact(&mut header)?;
+-        let frame_length = u64::from_le_bytes(header[..8].try_into().unwrap());
+-        let inverted_length = u64::from_le_bytes(header[8..16].try_into().unwrap());
+-        if frame_length != !inverted_length {
++        let tag = u32::from_le_bytes(header[..4].try_into().unwrap());
++        if !tag != u32::from_le_bytes(header[8..12].try_into().unwrap()) {
+             return Err(invalid("journal frame length checksum mismatch"));
+         }
+-        if frame_length > remaining - FRAME_HEADER_LEN as u64 {
++        let (frame_length, header_size) = if tag == u32::MAX {
++            if remaining < 28 {
++                break;
++            }
++            let mut extension = [0; 16];
++            reader.read_exact(&mut extension)?;
++            let length = u64::from_le_bytes(extension[..8].try_into().unwrap());
++            if length < u64::from(u32::MAX)
++                || !length != u64::from_le_bytes(extension[8..].try_into().unwrap())
++            {
++                return Err(invalid("invalid extended journal frame length"));
++            }
++            (length, 28)
++        } else {
++            (u64::from(tag), FRAME_HEADER_LEN as u64)
++        };
++        if frame_length > remaining - header_size {
+             break;
+         }
+         let payload_length = usize::try_from(frame_length)
+             .map_err(|_| invalid("journal frame does not fit this address space"))?;
+         payload.resize(payload_length, 0);
+         reader.read_exact(&mut payload)?;
+-        let checksum = u32::from_le_bytes(header[16..].try_into().unwrap());
++        let checksum = u32::from_le_bytes(header[4..8].try_into().unwrap());
+         if crc32fast::hash(&payload) != checksum {
+             return Err(invalid("journal frame checksum mismatch"));
+         }
+         replay(&payload)?;
+-        valid_end += FRAME_HEADER_LEN as u64 + frame_length;
++        valid_end += header_size + frame_length;
+     }
+     drop(reader);
+     if valid_end != length {
