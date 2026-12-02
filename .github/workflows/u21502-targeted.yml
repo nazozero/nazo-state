@@ -7,6 +7,10 @@ permissions:
   contents: read
 jobs:
   targeted:
+    # GitHub exposes unpublished release assets only to a push-capable identity.
+    # Used for two GET requests only. Checkout does not persist credentials.
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:

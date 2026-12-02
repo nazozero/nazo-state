@@ -15,6 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ce422b49ea39d3f22c20fde72a5d0488d942d4a6
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
         with:
