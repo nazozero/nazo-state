@@ -40,7 +40,7 @@ python3 research/phase2/identity.py
 python3 research/phase2/report-tables.py
 ```
 
-`run.py` received an optional executable-path selector after the first extension runs; their original driver hash is retained in plans. Exact invocation lines are present per process. `run-core-v1.py` preserves the original baseline driver. `generate-default.py`/`generate-diagnostic.py` derive the new diagnostic source from the pinned interface/typed source; they do not edit the engine. The default native adapter uses official Config::default, while the primary paired adapter uses 256 shards/manual reaper on both sides. The diagnostic changes only fixture construction threads. The open client is the #75 `service-load` with P50 and first >1ms event recording added.
+`run.py` received an optional executable-path selector after the first extension runs; their original driver hash is retained in plans and matched by run-extensions-v2.py. Exact invocation lines are present per process. `run-core-v1.py` preserves the original baseline driver. `generate-default.py`/`generate-diagnostic.py` derive the new diagnostic source from the pinned interface/typed source; they do not edit the engine. The default native adapter uses official Config::default within the same core,persist-only build. This does not enable the additional official default Cargo features (index/text/vector/replicate/listener/tier/streams-geo); no full-default-features performance qualification is claimed. The primary paired adapter uses 256 shards/manual reaper on both sides. The diagnostic changes only fixture construction threads. The open client is the #75 `service-load` with P50 and first >1ms event recording added.
 
 | Evidence | Content / use |
 |---|---|

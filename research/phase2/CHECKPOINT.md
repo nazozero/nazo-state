@@ -2,7 +2,7 @@
 
 生产身份保持 `1be418ac11b1df90e8291968b74f0a56ea16e70f`，未改引擎/服务/API/锁文件/默认行为/持久化格式。本分支仅固定当前性能证据及成本账本，不是性能优化候选。
 
-已完成：当前原生、TCP、Memory/Write/Sync、默认配置及可靠性差异面板；绝对值和逐轮配对；开放队列分段；same-ELF 长短工作量；原生 Record 析构位置干预、分配计数、glibc free 栈、同步次数；源文件及实际 ELF 身份核对。
+已完成：当前原生、TCP、Memory/Write/Sync、运行时默认配置及可靠性差异面板（Kevy 固定 core,persist 构建，未测全默认 Cargo features）；绝对值和逐轮配对；开放队列分段；same-ELF 长短工作量；原生 Record 析构位置干预、分配计数、glibc free 栈、同步次数；源文件及实际 ELF 身份核对。
 
 当前首要短板：8K 四调用者安全普通读取、主线程构造对象的并发 take/Drop、Sync 并行写与单 reactor 逐命令同步，以及 Write 每事务两次 write 的固定成本。仅前三项具有完整 API 的不利结果；Write gather-write 是待实现/待独立验收的最小候选，不预先承诺收益。
 

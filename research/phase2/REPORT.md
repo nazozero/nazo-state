@@ -4,6 +4,7 @@
 
 - 唯一生产源码：`1be418ac11b1df90e8291968b74f0a56ea16e70f`。结束前远程 main 仍为此 SHA；三台机器的 183 个原生产清单文件全部匹配，根 Cargo.lock 未变。
 - 原生产 CI：[46884201113](https://github.com/nazozero/nazo-state/actions/runs/46884201113) success。研究分支只有驱动、数据、文档及清单；实际 ELF 与 registry 文件/归档校验见 [identity](identity/)。这是 C 作者研究，不是新独立审计。
+- Kevy 官方源码构建固定为 `default-features=false, features=[core,persist]`，用于共同基础 KV 能力强对照。官方发行版默认还启用 index/text/vector/replicate/listener/tier/streams-geo；**未取得全默认 features 构建的性能比较资格**。运行时 Config::default 组不得冒充该资格。
 - 固定竞品仍为官方 Kevy Embedded 7.0.0、Redis 8.12.0、Valkey 9.2.1；本轮重新查询官方 latest release，三者均仍为上述正式版本。源码、构建、依赖归档校验及版本查询回执已固定。
 - **1,436 个配对/覆盖进程 + 72 个开放负载进程**均完成驱动规定工作及状态校验，操作错误为零。另保留 38 个成本诊断、11 个 I/O/栈跟踪控制。首批 108 个可靠性进程错误继承了控制器单 CPU affinity，明确取消四核比较资格，原始记录保留；修正后另跑 108 个，不混入前批。
 
@@ -35,7 +36,7 @@ TCP Pipeline32、4KiB：Nazo 43,178 batch/s、Redis 34,474、Valkey 32,364；对
 | 对照 | 可以得出的结论 | 不可扩大的资格 |
 |---|---|---|
 | 原生 Memory 等分片面板 | 两边 256 分片、公开 API、相同键/数据/调用工作，Kevy 关闭自动 reaper，由维护面板单列 | 不是官方默认配置；无 TTL 到期的读写窗口没有后台回收竞争 |
-| 原生官方默认 | Nazo 默认 256 分片；Kevy 默认 1 分片及 100ms 后台 reaper；独立 default ELF、容器 C | 默认混合吞吐约 5.22 倍主要包含配置/协调差异，不能替代等分片比较 |
+| 原生 Config::default 对照 | 两者保留本轮固定构建；Kevy 仍仅 core,persist features，运行时默认 1 分片及 100ms 后台 reaper；Nazo 默认 256 分片；独立 default ELF、容器 C | 混合吞吐约 5.22 倍包含配置/协调差异；不是 Kevy 发行版全部默认 features 对照，也不能替代等分片比较 |
 | 默认安全性 | Nazo `RandomState`；官方 Kevy `kevy-hash` 明确为**无随机种子、非抗 DoS 哈希**，路由/表路径均使用官方实现 | 未降低 Nazo 安全性；但不能称两者防哈希攻击合同完全相同，也不能把全部读取差距归因于哈希 |
 | 原生字节值 Sync / Kevy Always | 正常成功的单键完整字节覆盖，两边均请求稳定同步后返回，全部正常关闭重开校验通过 | 不证明跨分片崩溃原子性、首错后缀或损坏处理完全等价；不是掉电认证 |
 | TCP Memory | 同一 RESP2 客户端、TCP loopback、server 单 CPU、四 client CPU；关闭竞品持久化 | 不比较嵌入式和 TCP；不是互联网部署/长连接规模认证 |

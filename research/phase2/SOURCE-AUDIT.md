@@ -1,5 +1,7 @@
 # Source path audit
 
+Kevy is the official 7.0.0 source with `default-features=false, features=[core,persist]`, not the full default feature build. Config::default only restores runtime defaults within that build.
+
 All Nazo paths below are relative to the frozen production `1be418ac`; checked crate files and versions are in identity JSON. Numbers are properties of these implementations, not a hypothetical optimal algorithm.
 
 | Mechanism | Exact source | Evidence boundary |

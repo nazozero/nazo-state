@@ -469,8 +469,8 @@
       "sha256": "2fd3280a3b35d1099fbd6508f372503a516b99d3b666618f6bec5657c375fe18"
     },
     "research/phase2/CHECKPOINT.md": {
-      "bytes": 1803,
-      "sha256": "45f29cef9b8338c37bdbf654eef8b203698c94abbe5a3676cf7b6924b0871019"
+      "bytes": 1881,
+      "sha256": "cf796b07e6ffaf260d7d9406fa3cf40efaf9a5365aa661597ba3140d4d9bcd2e"
     },
     "research/phase2/OPEN.csv": {
       "bytes": 3126,
@@ -481,16 +481,16 @@
       "sha256": "e69a987259abac70ef1a7b3415b06848b081fc710141a34773c11bba2dc01388"
     },
     "research/phase2/REPORT.md": {
-      "bytes": 15001,
-      "sha256": "c48d82154d688be339df2502a0975bcf85293d3218fcc13e4f713cae1ad39dc7"
+      "bytes": 15457,
+      "sha256": "c71590a93226e14794bd732be773f4e0d4926e728b44e32faf269aeddd92348a"
     },
     "research/phase2/REPRODUCE.md": {
-      "bytes": 7387,
-      "sha256": "705986b0b45e4d20ff67ca847290fc4605987856846fd97c84b08ec680f32bcf"
+      "bytes": 7644,
+      "sha256": "c5a8dceb7061e2b3ba81468178b5f56a9b1c7374ec01291096606814dae8ae3b"
     },
     "research/phase2/SOURCE-AUDIT.md": {
-      "bytes": 3901,
-      "sha256": "629639a5ca3f21ce02da5f72eecdb8b9c2d27f2b14a920644546cf4eb6be546a"
+      "bytes": 4093,
+      "sha256": "c60dab3061bcba8ad1ae695c365f5b33c2a5a3d22c59ba7e964a5aa8d1353359"
     },
     "research/phase2/TABLES.csv": {
       "bytes": 41155,
