@@ -8,7 +8,7 @@ Performance results are valid only for the contract they actually exercise.
 A store holds native Rust keys and values. The application chooses its value type;
 no command parser, byte serialization, executor, service framework, or network is
 required for memory operations. Persisting a native type requires an encoding.
-The separate Linux service exposes a [bounded RESP2 command set](convergence/INTEGRATION.md#scope-and-direct-replacement-roadmap).
+The separate Linux service exposes a [bounded RESP2 command set](../README.md#linux-loopback-service).
 
 ## Visibility and ownership
 
@@ -22,6 +22,13 @@ The separate Linux service exposes a [bounded RESP2 command set](convergence/INT
   Empty input invokes the callback once. Excess length fails before the
   callback. The durable variant checks journal health before the callback and
   again after unlock. An error after the callback cannot undo its side effects.
+* `replace_many_owned` and `remove_many_owned` take up to 64 submitted positions,
+  counting duplicates toward the limit. The last replacement for an equal key
+  wins and clears its TTL. Removal counts each distinct live key once at one
+  instant under the touched locks. It also removes expired residents, which
+  contribute zero. In Sync mode a nonempty batch uses one transaction frame
+  with one Put or Delete per distinct key, including Deletes for missing keys.
+  An empty batch checks journal health and appends no frame.
 * Update callbacks see an immutable reference and produce a replacement, deletion,
   or no-op. An admitted callback runs once. Durable updates and transactions
   check journal health after acquiring all touched shard guards and immediately
@@ -77,6 +84,10 @@ The separate Linux service exposes a [bounded RESP2 command set](convergence/INT
 ## Persistence
 
 * Memory mode does not promise survival across process termination.
+* Both modes keep the entire live dataset in native memory. Reopen decodes
+  successive journal records into the resident tables before returning the
+  store. Peak memory also includes intermediate state, table capacity, the
+  current frame and its decoded objects.
 * Synchronous persistent mode acknowledges a mutation only after its entire
   transaction has been written and synced. Publication to concurrent readers
   follows the successful sync while affected keys remain protected.

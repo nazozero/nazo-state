@@ -1,8 +1,11 @@
 # Performance status and evidence
 
-**Independent full acceptance of the final candidate is pending. No overall win
-against Kevy Embedded, Redis or Valkey is claimed.** Old measurements stay bound
-to their original source, executable, harness and environment.
+The independent U and V reviews of `ce961375` have closed. The phase-one
+decision adopts `726dd6b3` with disclosed regressions. Full performance
+qualification against Kevy Embedded, Redis and Valkey remains outstanding.
+The [milestone report](milestones/phase-one.md) records the final decisions
+and missing evidence. The measurements below retain their original source,
+executable, harness and environment.
 
 ## Independent evidence
 

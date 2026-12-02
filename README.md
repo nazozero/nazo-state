@@ -72,6 +72,10 @@ The callback receives 0–64 borrowed positions in request order, including miss
 and duplicates. Use `transaction([..], ...)` for statically declared read/write
 transactions. Single-key reads and prepared handles retain their direct path.
 
+For an atomic write over 0–64 owned positions, use `replace_many_owned` or
+`remove_many_owned`. Replacement takes the last value for each equal key and
+clears its TTL. Removal counts each distinct live key once.
+
 ```rust
 use nazo_state::Store;
 let db = Store::<String, u64>::new();
@@ -134,8 +138,10 @@ state.checkpoint()?;
 # Ok::<(), std::io::Error>(())
 ```
 
-Persistent keys and values require Serde. Reads remain native. A successful
-mutation has written and synced one complete journal record before publication.
+Persistent keys and values require Serde. Opening the store replays its journal
+into native memory before serving reads. Allow RAM for the full live dataset,
+table capacity and temporary replay allocations. Journal size alone does not
+predict peak memory. Each journaled mutation syncs one complete record before publication.
 Concurrent callers can share one sync through caller-driven group commit: each
 waits until its own complete record has been synchronized. No background writer,
 flush timer or enqueue-only acknowledgment is used.
@@ -150,7 +156,10 @@ See the [recovery boundary and independent candidate checks](docs/convergence/IN
 A journal append or checkpoint I/O error makes the handle unusable until reopened;
 the failed operation may already be durable. Encoding errors before append do
 not poison the journal. One writer owns a directory. Persisted TTLs use absolute UTC
-deadlines across restarts and require a trustworthy wall clock. Persistence has
+deadlines across restarts and require a trustworthy wall clock. If the clock
+moves backward before reopen, an earlier Put can become live again even after a
+sweep. A later durable Delete or a checkpoint omitting the key removes that
+recovery basis. Persistence has
 been exercised on Linux/ext4; other platforms must support file and directory
 sync plus atomic replacement to meet the same contract.
 
@@ -185,16 +194,20 @@ network dependency. Its default features are empty. The server selects
 for absolute deadlines throughout the process lifetime. The one-thread inline
 reactor waits for an executing Sync mutation before serving another connection.
 
-[Command and resource limits, known limitations and compatibility roadmap](docs/convergence/INTEGRATION.md#scope-and-direct-replacement-roadmap)
+The service supports one database and a bounded RESP2 String/TTL command set.
+Atomic `MGET` and `DEL` accept 1–63 keys. Atomic `MSET` accepts 1–31 pairs.
+A bulk value is limited to 512 KiB. A request frame or encoded `MGET` reply is
+limited to 1 MiB + 4 KiB. Connection limits do not cap dataset memory.
 
-## Candidate and acceptance
+## Phase-one milestone
 
-This follow-up to `ce961375` integrates the official CLI pipe separator and
-durable write callback admission fixes. [Draft #76](https://github.com/nazozero/nazo-state/pull/76)
-and its U/V acceptance remain pinned to `ce961375`. See the
-[follow-up scope and checks](docs/convergence/INTEGRATION.md#20801-follow-up-candidate). The research phase is closed unless a reproducible, attributable
-problem warrants a minimal correction. Full independent performance acceptance
-against official Kevy Embedded, Redis and Valkey is **pending**.
+The product owner selected the implementation at `726dd6b3` for the main
+branch and accepted its disclosed regressions for this engineering milestone.
+The final U and V decisions cover `ce961375` (#76). The G1 audit covers the
+bounded native writes and their service integration. Full production release
+and direct replacement of Kevy Embedded, Redis and Valkey remain unqualified.
+The [milestone report](docs/milestones/phase-one.md) records the adopted scope,
+independent verdicts, adverse results and outstanding work.
 
 [Performance evidence](docs/results.md) preserves both the CNB near-parity read
 result and the separate same-process read deficit, as well as write advantages
