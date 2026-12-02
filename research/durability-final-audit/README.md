@@ -124,3 +124,6 @@ python3 research/durability-final-audit/fork_witness.py research/parallel-batche
 预跑结果及其原始 SHA-256 继续单独保存。
 `durability-historical-source-overlays.tar` 含上一轮的基线归档、直接 COW、合批 COW、
 独立 AOF 的原始源码包和构建脚本。两个资产由 GitHub 研究归档草稿保存。
+正式实测源码归档对应 `793dddd0ec913965f89909470ccd2a28c7904d4c`。后续 CI 修订仅将
+四路前驱解析的固定长度切片改成数组切片。单路 AOF v2 源码、记录格式及实测资产沿用
+归档版本，性能数据保留原有构建身份。

@@ -427,7 +427,8 @@ fn decode_record(bytes: &[u8]) -> io::Result<Record<'_>> {
         ));
     }
     let mut prior = [Stamp::default(); LANES];
-    for (link, field) in prior.iter_mut().zip(stamps.chunks_exact(STAMP_BYTES)) {
+    let (fields, _) = stamps.as_chunks::<STAMP_BYTES>();
+    for (link, field) in prior.iter_mut().zip(fields) {
         *link = Stamp::decode(field)?;
         if link.sequence >= stamp.sequence {
             return Err(invalid("journal refers to a future sequence"));

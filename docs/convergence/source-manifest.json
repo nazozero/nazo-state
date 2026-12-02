@@ -439,8 +439,8 @@
       "sha256": "1cbba5622792c06aa83c4c33dff305c135213e674f2f04f958ae424962cdada6"
     },
     "research/durability-final-audit/README.md": {
-      "bytes": 10229,
-      "sha256": "39b59029bf5ac1eff6f4a60aa1f696dcb8ec16fcbfaa9064222e3a8191cd0a91"
+      "bytes": 10500,
+      "sha256": "7ea720d86a96ca3e5d053840de39299eeff800ea47b0a61e10d476b9aa416a7c"
     },
     "research/durability-final-audit/build_pairs.sh": {
       "bytes": 1685,
@@ -895,8 +895,8 @@
       "sha256": "819961be039e7b8fd02a45890b0a32d469aa776ac4723a2535dbdb1611d20d19"
     },
     "src/parallel_journal.rs": {
-      "bytes": 29027,
-      "sha256": "208ab6987586fd0a44c9f1109f687dd8144aec81ef4202a4700786794bf213a8"
+      "bytes": 29058,
+      "sha256": "bf69e028c523c29dd32657ee4dc37d8d5565faa74155c72f1f4db3e1997ed48e"
     },
     "src/partitioned_commit.rs": {
       "bytes": 11198,
