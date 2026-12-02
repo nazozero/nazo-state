@@ -207,9 +207,14 @@ where
             Ok(())
         };
         let journal = match format {
-            Format::Serial => Persistence::Serial(Committer::new(Journal::open(path.as_ref(), replay)?)),
+            Format::Serial => {
+                Persistence::Serial(Committer::new(Journal::open(path.as_ref(), replay)?))
+            }
             #[cfg(feature = "worker-wal")]
-            Format::Worker => Persistence::Partitioned(Box::new(PartitionedCommitter::open(path.as_ref(), replay)?)),
+            Format::Worker => Persistence::Partitioned(Box::new(PartitionedCommitter::open(
+                path.as_ref(),
+                replay,
+            )?)),
         };
         Ok(Self {
             inner,
