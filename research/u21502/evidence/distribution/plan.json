@@ -1,0 +1,65 @@
+[
+  {
+    "mode": "memory",
+    "threads": 4,
+    "size": 4096,
+    "n": 262144,
+    "arm": "A"
+  },
+  {
+    "mode": "memory",
+    "threads": 4,
+    "size": 4096,
+    "n": 262144,
+    "arm": "B"
+  },
+  {
+    "mode": "memory",
+    "threads": 4,
+    "size": 4096,
+    "n": 1048576,
+    "arm": "B"
+  },
+  {
+    "mode": "memory",
+    "threads": 4,
+    "size": 4096,
+    "n": 1048576,
+    "arm": "A"
+  },
+  {
+    "mode": "sync",
+    "threads": 1,
+    "size": 64,
+    "n": 102400,
+    "arm": "A"
+  },
+  {
+    "mode": "sync",
+    "threads": 1,
+    "size": 64,
+    "n": 102400,
+    "arm": "B"
+  },
+  {
+    "mode": "sync",
+    "threads": 4,
+    "size": 64,
+    "n": 102400,
+    "arm": "B"
+  },
+  {
+    "mode": "sync",
+    "threads": 4,
+    "size": 64,
+    "n": 102400,
+    "arm": "A"
+  },
+  {
+    "mode": "write",
+    "threads": 4,
+    "size": 4096,
+    "n": 102400,
+    "arm": "B"
+  }
+]

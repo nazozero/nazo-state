@@ -1,0 +1,4 @@
+{"rep": 0, "operation": "barrier", "held_probe_ns": 100177055, "owner_readable": false, "peer_readable": false, "after_release": ["OK", "PONG", "OK"], "explicit_final_sync": true, "process_reopen_verified": 2}
+{"rep": 0, "operation": "checkpoint", "held_probe_ns": 100155255, "owner_readable": false, "peer_readable": false, "after_release": ["OK", "PONG", "OK"], "explicit_final_sync": true, "process_reopen_verified": 2}
+{"rep": 1, "operation": "barrier", "held_probe_ns": 100180594, "owner_readable": false, "peer_readable": false, "after_release": ["OK", "PONG", "OK"], "explicit_final_sync": true, "process_reopen_verified": 2}
+{"rep": 1, "operation": "checkpoint", "held_probe_ns": 100150115, "owner_readable": false, "peer_readable": false, "after_release": ["OK", "PONG", "OK"], "explicit_final_sync": true, "process_reopen_verified": 2}

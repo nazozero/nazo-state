@@ -1,0 +1,113 @@
+{
+  "baseline": {
+    "commit": "5498d2ee9c779de99644a19342225681ce82d7e4",
+    "clean": true,
+    "locks": {
+      "Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+      "acceptance/Cargo.lock": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7"
+    },
+    "manifest": {
+      "passed": true,
+      "files": 138,
+      "failures": []
+    }
+  },
+  "candidate": {
+    "commit": "ce422b49ea39d3f22c20fde72a5d0488d942d4a6",
+    "clean": true,
+    "locks": {
+      "Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+      "acceptance/Cargo.lock": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7"
+    },
+    "manifest": {
+      "passed": true,
+      "files": 161,
+      "failures": []
+    }
+  },
+  "author": {
+    "commit": "3c439011f05ada6fac7a11abcede1ac4f17c712d",
+    "clean": true,
+    "locks": {
+      "Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+      "acceptance/Cargo.lock": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7"
+    }
+  },
+  "local_control_build": {
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "compiler_sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0",
+    "artifacts": {
+      "target-final/release/nazo-state-server": "cc31a349f8137615ee72f268d069e04acd0e25010749d0426672b4f49f816cf8",
+      "staging/native": "aaa445fad81e8cd3054f7c1ae39c852e582160f92592c5f39a9a8f26a4584085",
+      "staging/hold.so": "1533ca113f9aafebb48638ebe4575b8766cbe9e5326a1190fe45b49b6a0696f1",
+      "staging/observe.so": "ba0e065d4650e2c4396f006e2639f1381112b9bbbfb5dc174d1e8849c6995989"
+    },
+    "sources": {
+      "native.rs": "d99ed50753a6d9c34c765047aa03a46ee6e0965e1191e897df7fa835f441bd0a",
+      "progress.py": "ff2d8435442d03fc9fa54fc63c398ad7f593001bb26846d790791f668bdc315a",
+      "hold.c": "3bb7f1b51884e284790790b347510ae4f9dd3738a88c0a5d29599ba5c3c6429d",
+      "observe.c": "7c28f45c1391ad3137316aa271dc528edee3c7fea748e3a147aceb6d958dd414",
+      "distribution.py": "11ab0f2432778067a0e4bc21c7403c23348738e3eb7b968b43f0db4cdce5d9f8"
+    }
+  },
+  "author_recomputed": {
+    "TABLES.md": "74d8f02d5da693a8ceabeb207ba44ed9b0205f9829dd7d787e8b057375871f3b",
+    "results/summary.json": "f5e1166c0edc210ccfcc8c5bc1c6f8cfb13463e4379b1b162beaec9feccce051"
+  },
+  "author_ledgers": {
+    "baseline": {
+      "processes": 112,
+      "sha256": "4b5f73f75df89d737fb8900fa325764cf1f0be459e8e9607cdcf0fd64cbd5886",
+      "cycles": [
+        1
+      ],
+      "samples": [
+        0,
+        12288,
+        262144
+      ]
+    },
+    "write": {
+      "processes": 80,
+      "sha256": "4746ce4ed2f0a78852848d6ace57da4bc8253f7ee01fc46368e5e4430dce7bd9",
+      "cycles": [
+        1
+      ],
+      "samples": [
+        0,
+        32768
+      ]
+    },
+    "counts": {
+      "processes": 12,
+      "sha256": "402be38c430ed484faac59cf87e47d3d7593dc68219d556504707c567a4bd75e",
+      "cycles": [
+        1
+      ],
+      "samples": [
+        0
+      ]
+    },
+    "maintenance": {
+      "processes": 16,
+      "sha256": "8715f8422904febc05a41acb1e641151b6b7d1370dff8546985595a585a58f50",
+      "cycles": [
+        8
+      ],
+      "samples": [
+        0,
+        32768
+      ]
+    },
+    "memory-isolation": {
+      "processes": 18,
+      "sha256": "046efd2573eef00518d611523a2b577685d39de28632e521f79916a1af57998e",
+      "cycles": [
+        1
+      ],
+      "samples": [
+        0
+      ]
+    }
+  }
+}
