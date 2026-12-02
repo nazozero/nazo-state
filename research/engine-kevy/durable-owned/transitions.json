@@ -1,0 +1,29 @@
+{
+  "elf_sha256": "fd3e68cbc40d102c607187ded53234d770a3de96cbc945284e23162668bdfda6",
+  "cases": [
+    {
+      "workload": "replace",
+      "api": "static",
+      "acknowledged_batches": 32,
+      "successful_wal_fdatasync": 32
+    },
+    {
+      "workload": "replace",
+      "api": "dynamic",
+      "acknowledged_batches": 32,
+      "successful_wal_fdatasync": 32
+    },
+    {
+      "workload": "remove",
+      "api": "static",
+      "acknowledged_batches": 32,
+      "successful_wal_fdatasync": 32
+    },
+    {
+      "workload": "remove",
+      "api": "dynamic",
+      "acknowledged_batches": 32,
+      "successful_wal_fdatasync": 32
+    }
+  ]
+}
