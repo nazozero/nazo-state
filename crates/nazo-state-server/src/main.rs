@@ -217,7 +217,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args_os().skip(1);
     let address: SocketAddr = args
         .next()
-        .ok_or("usage: nazo-state-server LOOPBACK:PORT CONNECTION_LIMIT [DURABLE_DIRECTORY]")?
+        .ok_or("usage: nazo-state-server LOOPBACK:PORT CONNECTION_LIMIT [DURABLE_DIRECTORY [sync|write]]")?
         .to_str()
         .ok_or("address encoding")?
         .parse()?;
@@ -231,11 +231,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("address must be loopback, connection limit 1..=512".into());
     }
     let durable = args.next().map(PathBuf::from);
-    if args.next().is_some() {
-        return Err("unexpected argument".into());
+    let policy = args.next();
+    if args.next().is_some() || policy.as_ref().is_some_and(|p| p != "sync" && p != "write") {
+        return Err("persistence mode must be sync or write".into());
     }
     let socket = TcpListener::bind(address)?;
     match durable {
+        Some(path) if policy.as_deref() == Some(std::ffi::OsStr::new("write")) => reactor::serve(
+            socket,
+            nazo_state::WriteStore::<Vec<u8>, Vec<u8>>::open_with_shards_and_clock(
+                path,
+                64,
+                engine::clock(),
+            )?,
+            clients,
+        )?,
         Some(path) => reactor::serve(
             socket,
             Sync::open_with_shards_and_clock(path, 64, engine::clock())?,

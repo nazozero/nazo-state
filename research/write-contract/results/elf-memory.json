@@ -1,0 +1,60 @@
+{
+  "main": {
+    "memory_mutate": {
+      "symbol": "<nazo_state::store::Store<u64, alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<u64, alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<u64, alloc::vec::Vec<u8>>>::insert::{closure#1}, <nazo_state::store::Store<u64, alloc::vec::Vec<u8>>>::insert::{closure#2}>",
+      "bytes": 1922,
+      "instructions": 496,
+      "normalized_sha256": "793e216f594f96053dccac4d550782f6f353b85a789a9b8ee43f6595a38f911e"
+    },
+    "memory_worker": {
+      "symbol": "std::sys::backtrace::__rust_begin_short_backtrace::<reliability_probe::probe::run<nazo_state::store::Store<u64, alloc::vec::Vec<u8>>, reliability_probe::probe::main::{closure#0}>::{closure#2}::{closure#0}::{closure#0}, alloc::vec::Vec<u64>>",
+      "bytes": 1880,
+      "instructions": 439,
+      "normalized_sha256": "f7f06372d474a52e6b101b75a34a02b7189e092f9c0d57af3cd3ff2f0e5f380e"
+    }
+  },
+  "candidate": {
+    "memory_mutate": {
+      "symbol": "<nazo_state::store::Store<u64, alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<u64, alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<u64, alloc::vec::Vec<u8>>>::insert::{closure#1}, <nazo_state::store::Store<u64, alloc::vec::Vec<u8>>>::insert::{closure#2}>",
+      "bytes": 1922,
+      "instructions": 496,
+      "normalized_sha256": "4dd33a3deed7ecea5c4da3daa438530128479aee1ac5d1513b3758b11c6fdcd2",
+      "first_differences": [
+        {
+          "line": 396,
+          "main": "call   EXTERNAL <<hashbrown::raw::RawTable<nazo_state::store::Record<u64, alloc::vec::Vec<u8>>>>::reserve_rehash::<<nazo_state::store::Store<u64, alloc::vec::Vec<u8>>>::mutate<(), core::io::error::Error, <nazo_state::durable::DurableStore<u64, alloc::vec::Vec<u8>>>::change<(), <nazo_state::durable::DurableStore<u64, alloc::vec::Vec<u8>>>::insert::{closure#0}>::{closure#0}, <nazo_state::durable::DurableStore<u64, alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::durable::DurableStore<u64, alloc::vec::Vec<u8>>>::change<(), <nazo_state::durable::DurableStore<u64, alloc::vec::Vec<u8>>>::insert::{closure#0}>::{closure#1}>::{closure#4}>>",
+          "candidate": "call   EXTERNAL <<hashbrown::raw::RawTable<nazo_state::store::Record<u64, alloc::vec::Vec<u8>>>>::reserve_rehash::<<nazo_state::store::Store<u64, alloc::vec::Vec<u8>>>::mutate<(), core::io::error::Error, <nazo_state::durable::PersistentStore<u64, alloc::vec::Vec<u8>, false>>::change<(), <nazo_state::durable::PersistentStore<u64, alloc::vec::Vec<u8>, false>>::insert::{closure#0}>::{closure#0}, <nazo_state::durable::PersistentStore<u64, alloc::vec::Vec<u8>, false>>::insert::{closure#0}, <nazo_state::durable::PersistentStore<u64, alloc::vec::Vec<u8>, false>>::change<(), <nazo_state::durable::PersistentStore<u64, alloc::vec::Vec<u8>, false>>::insert::{closure#0}>::{closure#1}>::{closure#4}>>"
+        }
+      ]
+    },
+    "memory_worker": {
+      "symbol": "std::sys::backtrace::__rust_begin_short_backtrace::<reliability_probe::probe::run<nazo_state::store::Store<u64, alloc::vec::Vec<u8>>, reliability_probe::probe::main::{closure#0}>::{closure#2}::{closure#0}::{closure#0}, alloc::vec::Vec<u64>>",
+      "bytes": 1880,
+      "instructions": 439,
+      "normalized_sha256": "f7f06372d474a52e6b101b75a34a02b7189e092f9c0d57af3cd3ff2f0e5f380e",
+      "first_differences": []
+    }
+  },
+  "candidate_no_write_adapter": {
+    "memory_mutate": {
+      "symbol": "<nazo_state::store::Store<u64, alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<u64, alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<u64, alloc::vec::Vec<u8>>>::insert::{closure#1}, <nazo_state::store::Store<u64, alloc::vec::Vec<u8>>>::insert::{closure#2}>",
+      "bytes": 1922,
+      "instructions": 496,
+      "normalized_sha256": "394e0cf5e596f50059af81e2f60b8bee36f7652a0cf8b7af583a4626fc4e1ae8",
+      "first_differences": [
+        {
+          "line": 396,
+          "main": "call   EXTERNAL <<hashbrown::raw::RawTable<nazo_state::store::Record<u64, alloc::vec::Vec<u8>>>>::reserve_rehash::<<nazo_state::store::Store<u64, alloc::vec::Vec<u8>>>::mutate<(), core::io::error::Error, <nazo_state::durable::DurableStore<u64, alloc::vec::Vec<u8>>>::change<(), <nazo_state::durable::DurableStore<u64, alloc::vec::Vec<u8>>>::insert::{closure#0}>::{closure#0}, <nazo_state::durable::DurableStore<u64, alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::durable::DurableStore<u64, alloc::vec::Vec<u8>>>::change<(), <nazo_state::durable::DurableStore<u64, alloc::vec::Vec<u8>>>::insert::{closure#0}>::{closure#1}>::{closure#4}>>",
+          "candidate": "call   EXTERNAL <<hashbrown::raw::RawTable<nazo_state::store::Record<u64, alloc::vec::Vec<u8>>>>::reserve_rehash::<<nazo_state::store::Store<u64, alloc::vec::Vec<u8>>>::mutate<(), core::io::error::Error, <nazo_state::durable::PersistentStore<u64, alloc::vec::Vec<u8>, true>>::change<(), <nazo_state::durable::PersistentStore<u64, alloc::vec::Vec<u8>, true>>::insert::{closure#0}>::{closure#0}, <nazo_state::durable::PersistentStore<u64, alloc::vec::Vec<u8>, true>>::insert::{closure#0}, <nazo_state::durable::PersistentStore<u64, alloc::vec::Vec<u8>, true>>::change<(), <nazo_state::durable::PersistentStore<u64, alloc::vec::Vec<u8>, true>>::insert::{closure#0}>::{closure#1}>::{closure#4}>>"
+        }
+      ]
+    },
+    "memory_worker": {
+      "symbol": "std::sys::backtrace::__rust_begin_short_backtrace::<reliability_probe::probe::run<nazo_state::store::Store<u64, alloc::vec::Vec<u8>>, reliability_probe::probe::main::{closure#0}>::{closure#2}::{closure#0}::{closure#0}, alloc::vec::Vec<u64>>",
+      "bytes": 1880,
+      "instructions": 439,
+      "normalized_sha256": "f7f06372d474a52e6b101b75a34a02b7189e092f9c0d57af3cd3ff2f0e5f380e",
+      "first_differences": []
+    }
+  }
+}

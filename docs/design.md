@@ -57,8 +57,10 @@ destroys removed owners synchronously. Cost is O(shard positions + capacity of
 due shards); the budget is not a time limit. There is no stale timer queue.
 
 `set_expiration` changes a live value's deadline without cloning/moving it.
-It never revives expired entries. Durable changes encode a complete Put, or
-Delete for an already elapsed new deadline, and sync before publication.
+It never revives expired entries. Persistent changes encode a complete Put, or
+Delete for an already elapsed new deadline. `WriteStore` completes the OS write
+before publication; `DurableStore` additionally synchronizes it. Write success
+alone is not stable-storage confirmation; see [Reliability contracts](RELIABILITY.md).
 `shrink_to_fit` explicitly shrinks each table using cached hashes; it can block,
 allocate, move records and make later growth costly. It is not automatic or
 globally atomic and does not remove expired residents.

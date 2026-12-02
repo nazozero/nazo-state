@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Real Linux syscall faults plus explicit suffix/corruption recovery controls.
+
+SIGKILL tests OS-page-cache survival, never power-loss persistence.
+The copied-file controls describe constructed images, not physical crash rates.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import signal
+import subprocess
+import tempfile
+import time
+
+
+def run(binary, directory, phase, shim=None, expected=None):
+    env = dict(os.environ, NAZO_WRITE_DIR=str(directory), NAZO_WRITE_PHASE=phase)
+    if expected is not None:
+        env["NAZO_WRITE_EXPECT"] = str(expected)
+    if shim:
+        env["LD_PRELOAD"] = str(shim)
+    args = [str(binary), "--exact", "write_fault_worker", "--ignored", "--nocapture", "--test-threads=1"]
+    proc = subprocess.Popen(args, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    kill = phase.startswith("kill") or phase == "ack"
+    if kill:
+        boundary = directory / ("ack" if phase == "ack" else "events")
+        deadline = time.monotonic() + 15
+        while not boundary.exists():
+            if proc.poll() is not None or time.monotonic() > deadline:
+                proc.kill()
+                raise AssertionError((phase, proc.communicate()[0]))
+            time.sleep(.002)
+        proc.kill()
+    output = proc.communicate(timeout=20)[0]
+    assert proc.returncode == (-signal.SIGKILL if kill else 0), (phase, proc.returncode, output)
+    return output
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--test-binary", required=True, type=Path)
+    p.add_argument("--data-root", type=Path, default=Path("/tmp"))
+    p.add_argument("--output", required=True, type=Path)
+    a = p.parse_args()
+    binary = a.test_binary.resolve()
+    source = Path(__file__).with_name("write_contract_probe.c")
+    receipt = {"test_elf_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(), "cases": []}
+    phases = ["enospc", "eio", "zero", "partial", "writeback-eio", "short-ok", "eintr-ok",
+              "sync-eio", "sync-post-eio", "checkpoint-temp-eio", "checkpoint-dir-eio",
+              "kill-partial", "kill-written", "ack", "kill-sync", "kill-checkpoint-temp", "kill-checkpoint-renamed"]
+    with tempfile.TemporaryDirectory(prefix="write-probe-") as build:
+        shim = Path(build) / "write.so"
+        subprocess.run(["cc", "-Wall", "-Wextra", "-Werror", "-std=c11", "-shared", "-fPIC", "-O2", str(source), "-o", str(shim)], check=True)
+        for phase in phases:
+            with tempfile.TemporaryDirectory(prefix="write-fault-", dir=a.data_root) as state:
+                directory = Path(state)
+                output = run(binary, directory, phase, shim)
+                events = (directory / "events").read_text() if (directory / "events").exists() else ""
+                if phase in ("ack", "short-ok", "eintr-ok"):
+                    assert "sync-" not in events, events
+                old = phase in ("enospc", "eio", "zero", "partial", "kill-partial")
+                recovered = run(binary, directory, "reopen", expected=1 if old else 2)
+                receipt["cases"].append({"phase": phase, "events": events.splitlines(), "recovered": 1 if old else 2,
+                                         "passed": "RECOVERED" in recovered, "poison_checked": "POISON" in output})
+                print(phase, "passed", flush=True)
+        # A simulated whole unsynced suffix loss must recover the saved synced
+        # prefix. A complete bad-CRC frame must fail rather than silently rollback.
+        with tempfile.TemporaryDirectory(prefix="write-image-", dir=a.data_root) as state:
+            directory = Path(state)
+            run(binary, directory, "short-ok", shim)
+            suffix = (directory / "state.wal").read_bytes()
+            shutil.copyfile(directory / "synced-prefix", directory / "state.wal")
+            run(binary, directory, "reopen", expected=1)
+            receipt["cases"].append({"phase": "constructed-whole-suffix-loss", "passed": True})
+            damaged = bytearray(suffix)
+            damaged[-1] ^= 1
+            (directory / "state.wal").write_bytes(damaged)
+            env = dict(os.environ, NAZO_WRITE_DIR=str(directory), NAZO_WRITE_PHASE="reopen", NAZO_WRITE_EXPECT="2")
+            failed = subprocess.run([str(binary), "--exact", "write_fault_worker", "--ignored"], env=env, capture_output=True)
+            assert failed.returncode != 0
+            assert (directory / "state.wal").read_bytes() == damaged
+            receipt["cases"].append({"phase": "constructed-complete-bad-crc-rejected", "passed": True})
+    a.output.parent.mkdir(parents=True, exist_ok=True)
+    a.output.write_text(json.dumps(receipt, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    main()

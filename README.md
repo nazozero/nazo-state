@@ -2,8 +2,9 @@
 
 A native typed embedded state engine in Rust. Borrow values directly, update
 keys atomically, attach monotonic deadlines, and commit changes across a declared
-set of keys. Optional persistence syncs complete transactions before returning
-success.
+set of keys. Optional `DurableStore` persistence syncs complete transactions before returning
+success. Explicit `WriteStore` instead writes complete transactions to the OS
+before publication and offers a separate durable prefix barrier.
 
 The crate does not require an async runtime, server framework, Redis protocol or
 application-specific data model. It forbids `unsafe` in its own implementation.
@@ -141,7 +142,8 @@ state.checkpoint()?;
 Persistent keys and values require Serde. Opening the store replays its journal
 into native memory before serving reads. Allow RAM for the full live dataset,
 table capacity and temporary replay allocations. Journal size alone does not
-predict peak memory. Each journaled mutation syncs one complete record before publication.
+predict peak memory. Each `DurableStore` journaled mutation syncs one complete
+record before publication.
 Concurrent callers can share one sync through caller-driven group commit: each
 waits until its own complete record has been synchronized. No background writer,
 flush timer or enqueue-only acknowledgment is used.
@@ -163,12 +165,18 @@ recovery basis. Persistence has
 been exercised on Linux/ext4; other platforms must support file and directory
 sync plus atomic replacement to meet the same contract.
 
+For instance-level Write, precise prefix barriers, failure semantics and service
+configuration, see [Reliability contracts](docs/RELIABILITY.md). Existing
+`DurableStore` and the service directory argument retain their Sync meaning.
+
 ## Explicit maintenance
 
 `set_expiration(&key, deadline)` changes a live entry's deadline without replacing
 its native value; `None` cancels expiration. Missing or expired entries return
-false and are never revived. Durable expiration changes sync a complete record
-before publication.
+false and are never revived. `WriteStore` writes the complete record to the OS
+before publication; `DurableStore` additionally synchronizes it. Memory-only
+`Store` performs no persistence I/O. Write success alone does not confirm stable
+storage; use an explicit prefix barrier or checkpoint when needed.
 
 `shrink_to_fit()` releases spare table capacity one shard at a time. It is explicit
 maintenance: records may move, that shard is blocked during the operation, and

@@ -1,0 +1,16 @@
+maintenance 1 candidate sync 4 4096 throughput 0
+maintenance 2 candidate write 4 4096 throughput 0
+maintenance 3 candidate sync 4 4096 latency 0
+maintenance 4 candidate write 4 4096 latency 0
+maintenance 5 candidate write 4 4096 throughput 0
+maintenance 6 candidate sync 4 4096 throughput 0
+maintenance 7 candidate write 4 4096 latency 0
+maintenance 8 candidate sync 4 4096 latency 0
+maintenance 9 candidate sync 4 4096 throughput 0
+maintenance 10 candidate write 4 4096 throughput 0
+maintenance 11 candidate sync 4 4096 latency 0
+maintenance 12 candidate write 4 4096 latency 0
+maintenance 13 candidate write 4 4096 throughput 0
+maintenance 14 candidate sync 4 4096 throughput 0
+maintenance 15 candidate write 4 4096 latency 0
+maintenance 16 candidate sync 4 4096 latency 0

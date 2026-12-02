@@ -36,6 +36,11 @@ jobs:
       - run: cargo +1.100.0 build --release --workspace --locked
       - name: Verify Linux admission under injected syscall failures
         run: python3 crates/nazo-state-server/tests/linux/admission.py target/release/nazo-state-server
+      - name: Verify Write prefix faults and service contracts
+        run: |
+          test_bin=$(cargo +1.100.0 test --locked --features persistence --test write_contract --no-run --message-format=json | python3 -c 'import json,sys; print(next(obj["executable"] for line in sys.stdin if (obj := json.loads(line)).get("executable") and obj["target"]["name"] == "write_contract"))')
+          python3 tools/acceptance/check_write_contract.py --test-binary "$test_bin" --data-root "$RUNNER_TEMP" --output target/write-faults.json
+          python3 crates/nazo-state-server/tests/linux/write_contract.py target/release/nazo-state-server --output target/write-service.json
       - name: Verify directory-sync failure and retry
         run: python3 tools/acceptance/check_directory_sync.py --output target/directory-sync.json
       - name: Verify bounded durable batches under WAL faults
@@ -56,4 +61,6 @@ jobs:
           path: |
             target/directory-sync.json
             target/bounded-write-faults.json
+            target/write-faults.json
+            target/write-service.json
           if-no-files-found: warn

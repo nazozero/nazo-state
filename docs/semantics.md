@@ -84,15 +84,25 @@ The separate Linux service exposes a [bounded RESP2 command set](../README.md#li
 ## Persistence
 
 * Memory mode does not promise survival across process termination.
-* Both modes keep the entire live dataset in native memory. Reopen decodes
-  successive journal records into the resident tables before returning the
+* All modes keep the entire live dataset in native memory. Persistent reopen
+  decodes successive journal records into the resident tables before returning the
   store. Peak memory also includes intermediate state, table capacity, the
   current frame and its decoded objects.
-* Synchronous persistent mode acknowledges a mutation only after its entire
-  transaction has been written and synced. Publication to concurrent readers
-  follows the successful sync while affected keys remain protected.
+* `WriteStore` publishes and acknowledges a journaled mutation only after its
+  complete transaction frame has been written to the OS. Success alone does not
+  confirm stable storage. With the same healthy OS, files and volume surviving
+  process termination, the write survives; system failure may lose unsynchronized
+  data or leave corruption that recovery rejects.
+* A successful explicit Write prefix barrier confirms at least the captured
+  completed OS-write prefix; later writes may also reach stable storage. Capture
+  alone performs no I/O. See [Reliability contracts](RELIABILITY.md) for the precise
+  concurrent boundary, errors and checkpoint guarantee.
+* Synchronous persistent mode (`DurableStore`) acknowledges a mutation only after
+  its entire transaction has been written and synced. Publication to concurrent
+  readers follows the successful sync while affected keys remain protected.
 * An interrupted transaction may be present or absent after recovery. It must
-  never recover a subset of its writes. Every acknowledged transaction survives
+  never recover a subset of its writes. Every Sync-acknowledged transaction and
+  every Write transaction covered by a successful barrier or checkpoint survives
   under the operating system and device's documented sync guarantees.
 * A complete record with an invalid checksum is corruption and is rejected.
   Only an incomplete final record may be discarded as an interrupted append.
@@ -115,8 +125,8 @@ The separate Linux service exposes a [bounded RESP2 command set](../README.md#li
 * A mutation that returned an error may already be durable. Close and recover
   before deciding whether to retry a business operation. Healthy checks cannot
   promise that an unrelated concurrent failure will not begin immediately after
-  a method's final check. The sync-before-publication guarantee still applies to
-  every acknowledged mutation.
+  a method's final check. The instance's Write-before-publication or
+  Sync-before-publication guarantee still applies to every acknowledged mutation.
 * The host controls the directory and schema. Lock files and CRCs do not defend
   against a malicious process that edits/replaces directory entries or data.
   Stored data is not encrypted or authenticated. Recovery can allocate memory

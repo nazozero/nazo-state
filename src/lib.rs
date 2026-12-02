@@ -29,7 +29,10 @@ mod durable;
 #[cfg(feature = "persistence")]
 mod journal;
 #[cfg(feature = "persistence")]
-pub use durable::{DurablePreparedRead, DurableStore};
+pub use durable::{
+    DurablePreparedRead, DurableStore, PersistentStore, WritePreparedRead, WriteStore,
+    WrittenPrefix,
+};
 
 #[cfg(feature = "fixed-clock")]
 mod clock;

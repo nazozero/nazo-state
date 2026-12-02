@@ -1,0 +1,128 @@
+{
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "cgroup_cpu_quota": "800000\n",
+  "cgroup_cpu_period": "100000\n",
+  "cgroup_cpu_stat": "nr_periods 14736\nnr_throttled 0\nthrottled_time 0\nnr_burst 0\nburst_time 0\nnr_throttled_bt 0\nthrottled_time_bt 0\n",
+  "files": {
+    "nazo-main5498/src/clock.rs": {
+      "sha256": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958",
+      "bytes": 2090
+    },
+    "nazo-main5498/src/commit.rs": {
+      "sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+      "bytes": 16252
+    },
+    "nazo-main5498/src/durable.rs": {
+      "sha256": "265f705e8fa5569872794daeef578d3bdc555b3e9b6227d0a122e209d77ce0ba",
+      "bytes": 18748
+    },
+    "nazo-main5498/src/journal.rs": {
+      "sha256": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9",
+      "bytes": 20331
+    },
+    "nazo-main5498/src/lib.rs": {
+      "sha256": "8233456f7d4a6b7d8b6c06e0237d9a158f2f9a06059bca5626dd6b1075460a8d",
+      "bytes": 1150
+    },
+    "nazo-main5498/src/store.rs": {
+      "sha256": "2c6aa158dab316182f109125436c27074cb3df7bc9381aba4b1a4c6d82475c0c",
+      "bytes": 42015
+    },
+    "nazo-main5498/src/store/batch.rs": {
+      "sha256": "67db52bc0dfc86898fd96866c17b8b8e4809745aa7d008bc8def193a42354039",
+      "bytes": 12365
+    },
+    "nazo-main5498/Cargo.lock": {
+      "sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+      "bytes": 5897
+    },
+    "nazo-main5498/Cargo.toml": {
+      "sha256": "16af64e5a21df83fbae242834de29ea0abfbea5eaad0f6396d1cfd27b2404650",
+      "bytes": 867
+    },
+    "nazo-main5498/examples/reliability_probe.rs": {
+      "sha256": "be7e69f9c2afdddc0758f993b9d9d7a3a1c09b0a3677cc77da11d55d2f9faff1",
+      "bytes": 14136
+    },
+    "nazo-write-contract/src/clock.rs": {
+      "sha256": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958",
+      "bytes": 2090
+    },
+    "nazo-write-contract/src/commit.rs": {
+      "sha256": "ca178bdaea9f8086a7392c47dcfba8031679a536ae14ba172b110a0f064e1631",
+      "bytes": 20191
+    },
+    "nazo-write-contract/src/durable.rs": {
+      "sha256": "5be868577e29fd2523fa97c32443bd6aba894223640a41162f2da51f33e03c3b",
+      "bytes": 21376
+    },
+    "nazo-write-contract/src/journal.rs": {
+      "sha256": "dbbb042553ab1a755b3b7357323f253839a3d51a5ed8ae5187be6ca582c3cfe8",
+      "bytes": 21003
+    },
+    "nazo-write-contract/src/lib.rs": {
+      "sha256": "d18a664b120df6c4eb58b7cccfa9572459951584a605194e441dbf37807000de",
+      "bytes": 1224
+    },
+    "nazo-write-contract/src/store.rs": {
+      "sha256": "2c6aa158dab316182f109125436c27074cb3df7bc9381aba4b1a4c6d82475c0c",
+      "bytes": 42015
+    },
+    "nazo-write-contract/src/store/batch.rs": {
+      "sha256": "67db52bc0dfc86898fd96866c17b8b8e4809745aa7d008bc8def193a42354039",
+      "bytes": 12365
+    },
+    "nazo-write-contract/Cargo.lock": {
+      "sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+      "bytes": 5897
+    },
+    "nazo-write-contract/Cargo.toml": {
+      "sha256": "16af64e5a21df83fbae242834de29ea0abfbea5eaad0f6396d1cfd27b2404650",
+      "bytes": 867
+    },
+    "nazo-write-contract/examples/reliability_probe.rs": {
+      "sha256": "be7e69f9c2afdddc0758f993b9d9d7a3a1c09b0a3677cc77da11d55d2f9faff1",
+      "bytes": 14136
+    },
+    "nazo-a2069/src/async_commit.rs": {
+      "sha256": "1793566218d9c5678125c51f2f3e357ed80b6bbf27dba67f503b270b8daf7f04",
+      "bytes": 37574
+    },
+    "nazo-a2069/src/async_store.rs": {
+      "sha256": "a3493c93524f44d10f5830ae9c285891d02a65d196daed43da00e8fd91ba1460",
+      "bytes": 30301
+    },
+    "nazo-a2069/src/commit.rs": {
+      "sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+      "bytes": 16252
+    },
+    "nazo-a2069/src/durable.rs": {
+      "sha256": "b201f5b660a54430ee4032ea0d4c97fa6b90ce7fc757de0d9dd7c9123a7649db",
+      "bytes": 13538
+    },
+    "nazo-a2069/src/journal.rs": {
+      "sha256": "5632e84c1604b11daeb19038ad0c8a45d716baaedf8c190b1faf9352f99b6f23",
+      "bytes": 21183
+    },
+    "nazo-a2069/src/lib.rs": {
+      "sha256": "6ac145f28971d4d02cc05fefb1e6f38eaf6a75bbf7e146367c6bcb8c9156c050",
+      "bytes": 1279
+    },
+    "nazo-a2069/src/store.rs": {
+      "sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+      "bytes": 32788
+    },
+    "nazo-a2069/Cargo.lock": {
+      "sha256": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783",
+      "bytes": 5796
+    },
+    "nazo-a2069/Cargo.toml": {
+      "sha256": "ef5723207938fccd844b19c43125df16165ede39825e12e01dcc2b6d8f653f4d",
+      "bytes": 770
+    },
+    "nazo-a2069/examples/reliability_probe.rs": {
+      "sha256": "be7e69f9c2afdddc0758f993b9d9d7a3a1c09b0a3677cc77da11d55d2f9faff1",
+      "bytes": 14136
+    }
+  }
+}
