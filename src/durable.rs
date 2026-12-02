@@ -293,9 +293,9 @@ where
         self.inner.replace_batch(entries, |items| {
             let operations: Vec<_> = items
                 .iter()
-                .map(|item| Operation::Put {
-                    key: &item.input.0,
-                    value: &item.input.1,
+                .map(|(key, value)| Operation::Put {
+                    key,
+                    value,
                     expires_at: None,
                 })
                 .collect();
@@ -310,10 +310,7 @@ where
     pub fn remove_many_owned(&self, keys: Vec<K>) -> io::Result<usize> {
         self.healthy()?;
         let live = self.inner.remove_batch(keys, |items| {
-            let operations: Vec<_> = items
-                .iter()
-                .map(|item| Operation::Delete { key: &item.input })
-                .collect();
+            let operations: Vec<_> = items.iter().map(|key| Operation::Delete { key }).collect();
             self.append(&operations)
         })?;
         self.healthy()?;
