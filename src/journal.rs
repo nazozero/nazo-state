@@ -6,7 +6,7 @@
 //! Recovery discards only an incomplete final frame, never a checksum failure.
 
 use std::fs::{self, File, OpenOptions, TryLockError};
-use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
+use std::io::{self, BufReader, IoSlice, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 const MAGIC: &[u8; 8] = b"NZSTATE1";
@@ -188,14 +188,23 @@ impl Journal {
     }
 }
 
-fn write_frame(file: &mut File, payload: &[u8]) -> io::Result<()> {
+fn write_frame(file: &mut impl Write, payload: &[u8]) -> io::Result<()> {
     let length = payload.len() as u64;
     let mut header = [0; FRAME_HEADER_LEN];
     header[..8].copy_from_slice(&length.to_le_bytes());
     header[8..16].copy_from_slice(&(!length).to_le_bytes());
     header[16..].copy_from_slice(&crc32fast::hash(payload).to_le_bytes());
-    file.write_all(&header)?;
-    file.write_all(payload)
+    let mut buffers = [IoSlice::new(&header), IoSlice::new(payload)];
+    let mut remaining = &mut buffers[..];
+    while !remaining.is_empty() {
+        match file.write_vectored(remaining) {
+            Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+            Ok(written) => IoSlice::advance_slices(&mut remaining, written),
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(())
 }
 
 fn recover(file: &mut File, replay: &mut impl FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
@@ -291,6 +300,92 @@ mod tests {
     use std::sync::atomic::{AtomicU64, Ordering};
 
     static NEXT_DIRECTORY: AtomicU64 = AtomicU64::new(0);
+
+    struct ShortWriter {
+        bytes: Vec<u8>,
+        steps: std::collections::VecDeque<io::Result<usize>>,
+        calls: usize,
+    }
+
+    impl Write for ShortWriter {
+        fn write(&mut self, _: &[u8]) -> io::Result<usize> {
+            panic!("frame should use vectored writes");
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+
+        fn write_vectored(&mut self, buffers: &[IoSlice<'_>]) -> io::Result<usize> {
+            self.calls += 1;
+            let limit = self.steps.pop_front().unwrap_or(Ok(usize::MAX))?;
+            let before = self.bytes.len();
+            let mut left = limit;
+            for buffer in buffers {
+                let take = left.min(buffer.len());
+                self.bytes.extend_from_slice(&buffer[..take]);
+                left -= take;
+            }
+            Ok(self.bytes.len() - before)
+        }
+    }
+
+    #[test]
+    fn vectored_frame_retries_every_partial_boundary_without_duplication() {
+        for payload in [b"".as_slice(), b"payload"] {
+            let mut expected = Vec::new();
+            expected.extend_from_slice(&(payload.len() as u64).to_le_bytes());
+            expected.extend_from_slice(&(!(payload.len() as u64)).to_le_bytes());
+            expected.extend_from_slice(&crc32fast::hash(payload).to_le_bytes());
+            expected.extend_from_slice(payload);
+            for first in 1..=expected.len() {
+                let mut writer = ShortWriter {
+                    bytes: Vec::new(),
+                    steps: [
+                        Err(io::ErrorKind::Interrupted.into()),
+                        Ok(first),
+                        Err(io::ErrorKind::Interrupted.into()),
+                        Ok(1),
+                    ]
+                    .into(),
+                    calls: 0,
+                };
+                write_frame(&mut writer, payload).unwrap();
+                assert_eq!(writer.bytes, expected, "first write {first}");
+            }
+        }
+    }
+
+    #[test]
+    fn vectored_frame_propagates_failure_at_every_partial_boundary() {
+        let payload = b"payload";
+        for first in 0..FRAME_HEADER_LEN + payload.len() {
+            for kind in [
+                io::ErrorKind::WriteZero,
+                io::ErrorKind::WouldBlock,
+                io::ErrorKind::StorageFull,
+                io::ErrorKind::Other,
+            ] {
+                let fault = if kind == io::ErrorKind::WriteZero {
+                    Ok(0)
+                } else {
+                    Err(kind.into())
+                };
+                let mut writer = ShortWriter {
+                    bytes: Vec::new(),
+                    steps: Default::default(),
+                    calls: 0,
+                };
+                if first != 0 {
+                    writer.steps.push_back(Ok(first));
+                }
+                writer.steps.push_back(fault);
+                assert_eq!(write_frame(&mut writer, payload).unwrap_err().kind(), kind);
+                assert_eq!(writer.bytes.len(), first);
+                assert_eq!(writer.calls, if first == 0 { 1 } else { 2 });
+            }
+        }
+    }
 
     struct TestDirectory(PathBuf);
 

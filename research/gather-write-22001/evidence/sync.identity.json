@@ -1,0 +1,21 @@
+{
+  "elf": {
+    "baseline": "9522c2464da9f98d55bbbabbedfb67168946abcd4483fce6a958ae3efa0fee95",
+    "candidate": "2a62dd0cc1b82ffa7627451dc29c5c4f30f0260a9abcfb3221ef1411d0372c0a"
+  },
+  "cpus": [
+    246,
+    247,
+    248,
+    249
+  ],
+  "uname": [
+    "Linux",
+    "75617ad64329",
+    "5.4.241-1-tlinux4-0025.17",
+    "#1 SMP Sat Oct 31 13:04:51 CST 2026",
+    "x86_64"
+  ],
+  "runner": "0562ab2be32dc194e75d6a467a62868931668e349e7cd3c9527cf6d54b4a23dd",
+  "driver": "unchanged examples/reliability_probe.rs; throughput/latency/alloc separate; final barrier included"
+}

@@ -7,6 +7,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
+#include <sys/uio.h>
 #include <unistd.h>
 
 static int same(int fd, const char *name) {
@@ -29,10 +30,10 @@ ssize_t write(int fd, const void *buf, size_t n) {
     static int calls;
     if (same(fd,"state.wal")) {
         ++calls;
-        if (calls == 1 && (mode("enospc") || mode("eio") || mode("zero") || mode("eintr-ok"))) {
+        if (calls == 1 && (mode("enospc") || mode("eio") || mode("eagain") || mode("zero") || mode("eintr-ok"))) {
             event("header-fault\n");
             if (mode("zero")) return 0;
-            errno=mode("enospc") ? ENOSPC : mode("eintr-ok") ? EINTR : EIO; return -1;
+            errno=mode("enospc") ? ENOSPC : mode("eintr-ok") ? EINTR : mode("eagain") ? EAGAIN : EIO; return -1;
         }
         if (calls == 2 && (mode("partial") || mode("kill-partial") || mode("short-ok"))) {
             ssize_t result=syscall(SYS_write,fd,buf,n/2);
@@ -48,6 +49,15 @@ ssize_t write(int fd, const void *buf, size_t n) {
     }
     return syscall(SYS_write,fd,buf,n);
 }
+/* Fault-only adapter: force a legal short vectored write at the first buffer.
+ * The existing header/payload boundary faults then exercise the retry path.
+ * Unarmed descriptors retain the real writev path; never use this in timings. */
+ssize_t writev(int fd, const struct iovec *iov, int count) {
+    if (same(fd, "state.wal") && count > 0)
+        return write(fd, iov[0].iov_base, iov[0].iov_len);
+    return syscall(SYS_writev, fd, iov, count);
+}
+
 int fdatasync(int fd) {
     if (same(fd,"state.wal")) {
         if (mode("sync-eio")) { event("sync-eio\n"); errno=EIO; return -1; }
