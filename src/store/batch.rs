@@ -103,12 +103,32 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
             storage.many.resize(len, Route::default());
             &mut storage.many
         };
+        // At most half of this bounded index can be occupied. Input order
+        // stays intact and a hash match is always checked with Eq.
+        let mut index = [0u8; MAX_WRITE_KEYS * 2];
         let mut distinct = 0;
         for i in 0..len {
             let hash = self.hash_builder.hash_one(key(&inputs[i]));
-            if let Some(j) = (0..distinct)
-                .find(|&j| routes[j].hash == hash && key(&inputs[j]) == key(&inputs[i]))
-            {
+            let previous = if len <= 2 {
+                (i == 1 && routes[0].hash == hash && key(&inputs[0]) == key(&inputs[i]))
+                    .then_some(0)
+            } else {
+                let mask = index.len() - 1;
+                let mut slot = hash as usize & mask;
+                loop {
+                    let entry = index[slot];
+                    if entry == 0 {
+                        index[slot] = (distinct + 1) as u8;
+                        break None;
+                    }
+                    let j = usize::from(entry - 1);
+                    if routes[j].hash == hash && key(&inputs[j]) == key(&inputs[i]) {
+                        break Some(j);
+                    }
+                    slot = (slot + 1) & mask;
+                }
+            };
+            if let Some(j) = previous {
                 inputs.swap(j, i);
             } else {
                 inputs.swap(distinct, i);
