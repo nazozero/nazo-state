@@ -452,9 +452,65 @@
       "bytes": 13770,
       "sha256": "b22ef78700d7526d4e0abd621c463abedd0b31dc05517289aa75e337d9a3547c"
     },
+    "research/write-contract/CHECKPOINT.md": {
+      "bytes": 6383,
+      "sha256": "75125a10c414e4428abff5ae7e927b03847ebd5920d3e65b9a927ad863769278"
+    },
     "research/write-contract/README.md": {
-      "bytes": 4067,
-      "sha256": "dee757a44239ab5cf083c6e980e67c6a69e80078e86c17b93ea641f14377e4ff"
+      "bytes": 4171,
+      "sha256": "dc3216c878d67c8e2ae0d81fab8dcbda0e85fea72a6585ef85878daf0c954040"
+    },
+    "research/write-contract/REPRODUCE.md": {
+      "bytes": 5714,
+      "sha256": "625c988627de1aafb919619b3a2242180efbb368e8e3548a2af7a35988f0557e"
+    },
+    "research/write-contract/TABLES.md": {
+      "bytes": 9096,
+      "sha256": "74d8f02d5da693a8ceabeb207ba44ed9b0205f9829dd7d787e8b057375871f3b"
+    },
+    "research/write-contract/analyze.py": {
+      "bytes": 7910,
+      "sha256": "c04b05bdd1a28d7870fbb0f0c20436565390053aaf0b90dd70f2ffc47add1dfb"
+    },
+    "research/write-contract/elf_memory.py": {
+      "bytes": 2316,
+      "sha256": "f4a28b29dab154c61749fc6afe4ee1ab08fa5e12ba3a53c0ac2384eeb3e004f9"
+    },
+    "research/write-contract/memory_isolation.py": {
+      "bytes": 1504,
+      "sha256": "820bcc2982e6b017d674b0f74d8667e8c1b12b9cab057719d413e2f361bf4cf8"
+    },
+    "research/write-contract/results/baseline.identity.json": {
+      "bytes": 4732,
+      "sha256": "c5094acf959542062eda64b5f8d24596fdf347a73e84c286536c8a77e84c1305"
+    },
+    "research/write-contract/results/baseline.jsonl": {
+      "bytes": 98284,
+      "sha256": "4b5f73f75df89d737fb8900fa325764cf1f0be459e8e9607cdcf0fd64cbd5886"
+    },
+    "research/write-contract/results/baseline.progress": {
+      "bytes": 4788,
+      "sha256": "7ec65350f70922bc3c0f4893858ef43132c1c2a9daee94afbcb1ebc2f30da822"
+    },
+    "research/write-contract/results/ci-ce422b4.json": {
+      "bytes": 4314,
+      "sha256": "941473d55e6419cdb54dc028bc92b9164e3bfac7c0212d8ebf4d52ee8cd3fa8b"
+    },
+    "research/write-contract/results/ci-ce422b4/directory-sync-46848324878-1/bounded-write-faults.json": {
+      "bytes": 11459,
+      "sha256": "2e79d1c9bbfdb474ce21fa21d1fc66a292cc9e64f5c676493d9b01c4bd85eb59"
+    },
+    "research/write-contract/results/ci-ce422b4/directory-sync-46848324878-1/directory-sync.json": {
+      "bytes": 2211,
+      "sha256": "03aa34afc59b41ebe6f03835ad1b249905ff51b01218768c304dea91440498a5"
+    },
+    "research/write-contract/results/ci-ce422b4/directory-sync-46848324878-1/write-faults.json": {
+      "bytes": 3066,
+      "sha256": "6cfbfe0a933c1245318aeac3704938fbbe76432695d8e2e33f05bf4f3a32ebad"
+    },
+    "research/write-contract/results/ci-ce422b4/directory-sync-46848324878-1/write-service.json": {
+      "bytes": 706,
+      "sha256": "1d0488e5f18438f81f0536ee452ca300f826872afc053e043aa08477eb4d8ecc"
     },
     "research/write-contract/results/counts-004.strace": {
       "bytes": 484,
@@ -492,6 +548,14 @@
       "bytes": 457,
       "sha256": "99d39aeca4e23ba31aca7469429b9c995c14e41a5cf614a90806d5dfce63502f"
     },
+    "research/write-contract/results/elf-memory.json": {
+      "bytes": 5831,
+      "sha256": "82ba845dc51a7f1b23ecc7488bebf86247734e3ded7e3e3b8dbce429ddb79350"
+    },
+    "research/write-contract/results/elf-source-equivalence.json": {
+      "bytes": 993,
+      "sha256": "4644a954048c7c8d32bc54103a2b7f29da3cb94a2bb93b5883c1a645716a3aa6"
+    },
     "research/write-contract/results/maintenance.identity.json": {
       "bytes": 4735,
       "sha256": "3e45a0cdd284e0df6b80f2b178b447bd025febdae59d74f3f600d0fb78fff1cf"
@@ -503,6 +567,22 @@
     "research/write-contract/results/maintenance.progress": {
       "bytes": 775,
       "sha256": "0a424ecc51c7dc30b8d1df4057be1a687893d704928d272cdc15b71800e955f5"
+    },
+    "research/write-contract/results/measured-source.json": {
+      "bytes": 4980,
+      "sha256": "0158922f7be64e17bfb925d92e6e2b86659ac3c7b4f759770efa92b007fe5a0f"
+    },
+    "research/write-contract/results/memory-isolation.identity.json": {
+      "bytes": 559,
+      "sha256": "597d7c68f107347377e7a80db5372c5854ab1bec39b65b2a204cdf8b91e8d5c4"
+    },
+    "research/write-contract/results/memory-isolation.jsonl": {
+      "bytes": 14037,
+      "sha256": "046efd2573eef00518d611523a2b577685d39de28632e521f79916a1af57998e"
+    },
+    "research/write-contract/results/summary.json": {
+      "bytes": 45869,
+      "sha256": "f5e1166c0edc210ccfcc8c5bc1c6f8cfb13463e4379b1b162beaec9feccce051"
     },
     "research/write-contract/results/write.identity.json": {
       "bytes": 4735,
@@ -642,7 +722,7 @@
     },
     "tools/source_manifest.py": {
       "bytes": 2416,
-      "sha256": "2209b4b33e868b5e29f34dfa5115ee3c5b100081fcc7abf7ad8bd60ba3adbbe8"
+      "sha256": "7ff04aeb94c8131ed7c04f4f17e3d338f22b4a518a2838650abcf189fb060bf5"
     }
   },
   "inherited_f9": "0315067ab2db031e88f5e73a81ff8d7a663ae543",
@@ -650,5 +730,5 @@
   "schema": "nazo-final-source-v1",
   "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
   "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
-  "upstream_main": "306d40af3cbf2fa591ddc7735064078ce2000903"
+  "upstream_main": "5498d2ee9c779de99644a19342225681ce82d7e4"
 }

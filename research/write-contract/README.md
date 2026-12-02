@@ -6,8 +6,9 @@ Branch: `research/c-write-contract`. No main merge or production promotion.
 Implementation and exact contract: [docs/RELIABILITY.md](../../docs/RELIABILITY.md).
 The compile-time selector adds no store fields, format, backend trait, background
 thread, or Memory-core changes. Existing `DurableStore` names resolve to the Sync
-specialization. Author correctness and focused measurement are in progress;
-independent acceptance remains required.
+specialization. Author correctness and 238 focused measurement processes are
+complete; independent acceptance remains required. [Checkpoint](CHECKPOINT.md)
+and [all seven-metric tables](TABLES.md) retain adverse results.
 
 ## Inherited evidence
 
