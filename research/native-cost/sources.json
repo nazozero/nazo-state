@@ -1,0 +1,1251 @@
+{
+  "issues": {
+    "33": {
+      "title": "Research rounds 4–9: complete-state costs and minimal coordination",
+      "url": "https://github.com/nazozero/nazo-state/issues/33",
+      "body_sha256": "bdf8b3dca3fe84007928b4e8878361df72ffd35c8c8b50eacf293995245240f7",
+      "comments": [
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7253989463",
+          "sha256": "ec39d77f0000921365b57680d440cc151f7034f27d2de5e059a06fce99aac2e8"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7254111358",
+          "sha256": "faf122fe01f5a9270994aaf392bbf46ca7f71c7087a22512202023f59db76177"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7254182986",
+          "sha256": "6a6900b014bfb5ccb8bf15236817270715907a789be37ecdaca287f06f01dcaa"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7254260837",
+          "sha256": "45267cb90280d5f44dfc87c0577ee39979c200f5fc5156e3f9747a14bb547b7c"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7254319035",
+          "sha256": "4c2ed33ddf98622ef65896283f686a7ecbc94343aae87a038b8cb14ed1a6712b"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7254395987",
+          "sha256": "14cfe7f2b41835bb428dd0ab6ac83478516f2822537bd2c20f8271e940585526"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7254497278",
+          "sha256": "f853be915946c394446d8049d6adad48ad3d1f23d683f249dcacda4816e46705"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7254621591",
+          "sha256": "b5076ba3f97ba334d30378963a54a6b05f9ebe85ff9a2c4d5dafa1679184a0a7"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7254660810",
+          "sha256": "32919bd12413feb218165e39784c696d69f76b59efb989ffd1427e0caf56871b"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7254709613",
+          "sha256": "be66daa3594f81dacf4b48823e1fa034e08b18579ddfe21e187f67930fa5b8eb"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7254788708",
+          "sha256": "e56de1f885486e0adbc2cd00ed35f2196d15ccdcfdd8a4083a9c1a872c1e287f"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7254862959",
+          "sha256": "08f715c9917e73581d3bdf60ef4cdba49c17419019e1b6ec34621b2edfdab805"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7254943342",
+          "sha256": "5fc7c300b04c30989fedc9f62886d277ec4326b2332055abd9c2780e098b5d2f"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7254955300",
+          "sha256": "2853045983d0022dccd6a7147b14348105e2b5ea2f7c35c8d054ce51a2b9eb42"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7254983916",
+          "sha256": "abd6e2f82dcc51cf3398214a1ce40d5be21dc59b48b899f23da80be3f0abcd8e"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7255083687",
+          "sha256": "64d98942156414d0780c96a3ff327c52f07be3705ae5a41bb6791d085830e78a"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7255138920",
+          "sha256": "a9a7416a6add60b97e1f38b8f70e648bf29819f6b6b9615d0428d3d6b3abbade"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7255212831",
+          "sha256": "a0df98729769460c7a4cc9f337b1a80ff653ee985ff043275f8fa1daedbd9053"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7255755053",
+          "sha256": "54fd4ae0b1c6a6a9ad24349e12d4e40a2ac674820e00ad04607556ccb8263799"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7255886318",
+          "sha256": "a4142b297739dd51ef2c7af8b586b225fdacaf370ea65e60238d2cd297173d5a"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7255999640",
+          "sha256": "e621dcbc5eb85536e6e5f599387c9c72305eaec2aa3c04641b36aebb2e6dae0f"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7256086024",
+          "sha256": "fc5ff7c2bdfa2bb45e88f51bc967cc0630c5c2432f26b42055e615b468b2db96"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7256218049",
+          "sha256": "c60d9616bee116732a0932e6502f6a46ce61b6fe49f48aaa86fb8b598d49e8d9"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7256253979",
+          "sha256": "59c69b6d3bb223fe19bbe106690d2d975d8801b86b12e67bc65c89053a28a504"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7256432317",
+          "sha256": "2c2c7a04591a3e53221b0b3c1a50478af4ce11834c3138709bde9d303e9bb8ae"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7257374708",
+          "sha256": "384338be3527326c5ac90919f20e2fa214ad3df067b4037e5b77fab62d833a6d"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7257507445",
+          "sha256": "a67790415e0e9d7bb1d4f5e7c182a08d7e1fe0f75dae216028a0e98d84c34ffe"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7257887725",
+          "sha256": "5f4889e9e667e92539b5e1d1b4511a4fbeac56fd1dcba3fd909267a9bca3637b"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7258708975",
+          "sha256": "b5b0dd4c0560e0558d6657f08a9c1ddef9e63f7f41bac7d7fdffafef391c2109"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7258765573",
+          "sha256": "b2ac98f6b2df087946b926b6dc9dbc32751caf6076ff88de0f83f2e1adc07f4c"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7258928502",
+          "sha256": "4e7d31124e3318acdf9ca91ae0e424d19d30575f8733f74fb82e332f82a1b656"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7259316553",
+          "sha256": "9b7648f60498bf9ddad6ed872b9f942e4bba1555330f567e733a64160f4d99eb"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7259810541",
+          "sha256": "898a26566ae325b9b64287d4aa96f7566b09ada3dfc793a34007c7f3322cc372"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7260664682",
+          "sha256": "fb68a8a3311c43ad1b162934988bb2872f82b892da3d1c9b31710fc3cc951bc1"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7261189960",
+          "sha256": "22cf04f0aa68fa1bdf1c22a9c1f88dac76ef91ee3e1e7a556ddc4fd358d814e2"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7265129013",
+          "sha256": "1059c9bf46c14871d31d7f134fb147d48cd0f07fa35c956f7fea07706cf11559"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7265257980",
+          "sha256": "e711c111062bf59c1fc7d525a534c1f0ced97053fb42182f8a0f645e1d772a8f"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7265614865",
+          "sha256": "a42cf299943dacba2db5fcb060cda47c03bc1bf2173b3752b1c36deac5b698fa"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7265801621",
+          "sha256": "cd5a388f71d78da52326b109523967aa680faba7e14c3313d1fd1ff86e647ff1"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7266400055",
+          "sha256": "d5f4740ab6c5a453c3fcdd0f14a8beef748f588827bff6b5bde41b4d207a1350"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7267239265",
+          "sha256": "886fd0553592d1e9d64611b7556e8c91fb3dbb96202e7f4b5d04afd984ac4b6f"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7267473584",
+          "sha256": "57ba36fa323ad855a257d4c3261f57d3ed0a35e3ad5b94403bec0cacaf5407a8"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7267854315",
+          "sha256": "dec44e3786d9dd71c9679614f949c5e6c48204a94a044e68dbf8321bbaa54769"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7268269625",
+          "sha256": "93c7b0b01aed3e5acf9ae83a46f714998371c9b26604b75d125670c00c129184"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7268299911",
+          "sha256": "849a8edf6ab1bf24032ddc5ba450508265d5a3d618f4d8296aa2f27df9b9bfdc"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7296718104",
+          "sha256": "b723c30d5f12169958379a895e40e3f7132a0b94488d7fa7664cf58e13a2266c"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7296851129",
+          "sha256": "80f9c2c4e344cf416c9f2802d730163da66476441a8eebf97d307b7274e5d1d9"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7298400438",
+          "sha256": "3143bf4aa23e3ef08ff6f937eb2ec82ef8219602bcbd6939824c104c6195abeb"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7298667540",
+          "sha256": "44b345c340755f2036bcd14262bbe7a329d0afdfc448cb50bf8811b55606dd5f"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7311740107",
+          "sha256": "510f559621db0c1d29ca4c884af48b3fa29b2e23e9ea95e141330a6349f40f64"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7311800055",
+          "sha256": "6c3e53be88cab4af99e3d6ab5ba296d4f6a65c46ac16b361c364d83debfbbe55"
+        }
+      ]
+    },
+    "34": {
+      "title": "Research: minimum necessary cost and practical performance for exact dynamic state",
+      "url": "https://github.com/nazozero/nazo-state/issues/34",
+      "body_sha256": "31bd0738478fdc618640a0486b6ca365e709af9933c8f3c4320afb272ca56105",
+      "comments": [
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/34#issuecomment-7254096191",
+          "sha256": "1b0b6f84873a666f1807300dbcb63b1f508af52de8ae8dbc3592ee43fadc8ee6"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/34#issuecomment-7254247693",
+          "sha256": "70cb1aa86dc7839570f8d03c20a5cb7b5effb329a7672e305bf4deff97ac7d35"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/34#issuecomment-7254454336",
+          "sha256": "d86c8cd2cb2415a13fa703b5ea9e0d63d48a8029d5c3ba94177474d8a53f8132"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/34#issuecomment-7255783023",
+          "sha256": "01f8ebb36ca93368fd9a51eadeec9e910f2b5344481520e4d99990897992a98d"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/34#issuecomment-7255847159",
+          "sha256": "356c3e56b079f478318f8c2528c732a395783f6e23fd044f399f0a907e987283"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/34#issuecomment-7255920365",
+          "sha256": "bd525289dc26559c1d736a4992059672323f4ad8da41cbc7dc550c2062d80ceb"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/34#issuecomment-7256076499",
+          "sha256": "c0972adc8ce8f02547fd03ac21294369c832f8921c71b035390513ca263c1c7e"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/34#issuecomment-7256269793",
+          "sha256": "039a342d44f287df8f65839e674248f9d210f5154bab4450519158ad3f5a5129"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/34#issuecomment-7257585138",
+          "sha256": "712c1b20f91b28da81c737fa919559a07b3c7c235e74df8322995157910d4486"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/34#issuecomment-7258057335",
+          "sha256": "4138e4abe85a5ef105aa8932de9433abbe6be78faaedaa56e2d28447b766fa04"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/34#issuecomment-7258765835",
+          "sha256": "b2ac98f6b2df087946b926b6dc9dbc32751caf6076ff88de0f83f2e1adc07f4c"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/34#issuecomment-7259211560",
+          "sha256": "055bcc687fc3a62c8f738b9742ea36cda3ef67971c50cc4de131be3a133455fb"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/34#issuecomment-7259316822",
+          "sha256": "9b7648f60498bf9ddad6ed872b9f942e4bba1555330f567e733a64160f4d99eb"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/34#issuecomment-7261190251",
+          "sha256": "428f320a4f1a7e3bd2c7cfd89a105e9ab540ef3194833cdf0f35d3109730bd9d"
+        }
+      ]
+    },
+    "42": {
+      "title": "Research: minimum-cost complete state paths and strong direct controls",
+      "url": "https://github.com/nazozero/nazo-state/issues/42",
+      "body_sha256": "885ff21474d3861ff71ae8d3e9a1341487d01c3948de4ea81ad2d56fdb9e5e5b",
+      "comments": [
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7255728874",
+          "sha256": "7ee3071ad08403c8da1f1d8ff3228014f3a6838d76c4f26f799595b5a3d55285"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7255806262",
+          "sha256": "2c5e28f65a80472e0d2bd4665fd5dc4dd957aa753c04673afdb56ab734e09a4d"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7256006934",
+          "sha256": "7604097e0577666686e3c0477327be4f3eb74f61156d5099bbf401d0b5a5bcd3"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7256105879",
+          "sha256": "b783cada447dfb4c60f24604f076fe9de1b0d2a3e0c34fae6b5a96bbcadf7b97"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7256720956",
+          "sha256": "11227552878eab8f64bfb4d408cb2ac7e4eab2f114f70ed8988d8b8fe662b226"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7257896629",
+          "sha256": "d20627f8d43ce33cf4f3c86e89e77e88a0f4f8cf8049ac4a0da56b4ac3e6c1a0"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7258043502",
+          "sha256": "295f0f95ef515d985622a189053bea62d8123ecf0831a6d7694e76469e957396"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7258760547",
+          "sha256": "f459f4421845f0f59c54b9f62d85c43cb229deede2d7d44b0680298d79a70473"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7258765278",
+          "sha256": "b2ac98f6b2df087946b926b6dc9dbc32751caf6076ff88de0f83f2e1adc07f4c"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7259316295",
+          "sha256": "9b7648f60498bf9ddad6ed872b9f942e4bba1555330f567e733a64160f4d99eb"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7259449218",
+          "sha256": "35ebd647141fa24552ab37566a4bec04901cfa915878728015c61600bac825b9"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7259518181",
+          "sha256": "73eecc6e3695bad2858034e991a4d66aeaa44cc7a784be68b932fa799cb5e3c6"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7259617132",
+          "sha256": "6657804c1fbfab52e0135256d90a22dd2ed016f61fe96237bb0615558cadc3fd"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7259813752",
+          "sha256": "6eaf82ff463b945982001c8c4ef41a3ed30e32a5cb424cd56c8535ab48ccf2ae"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7259824491",
+          "sha256": "ef8552967329366d84b6472f762fee0f97f0c791c9b3a2bcfed6c3818a52ced4"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7259876453",
+          "sha256": "f53bffc0417e6eb2b147b4aa6e152ea536371390d3080e53260461f8c27c6282"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7259888334",
+          "sha256": "8aaf1370a834365e9e34e6996309fac056a912971aea80c95905b5d3fca418d6"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7260054972",
+          "sha256": "5a1794b022841adf54baffbe5c12fa3df02b6535777574f1a594615e7c60d905"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7260242855",
+          "sha256": "bb7c39ae205b3234e4668086d2394243b7e8709f975bbfb889d0428c29df8443"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7260320555",
+          "sha256": "62e51df0d598177770f5c5c159714575f2a6205c1b9149cd374e8fca034f741a"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7260550220",
+          "sha256": "9bcd92e85722c6293dd377381f7d3fda6b4e5ff313526af4fdea7fc1fe9c8705"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7260863167",
+          "sha256": "5df0cb0947e7d98c94e21379a045a2f2c6608bdd41b051b3732bacbb768c52f3"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7261189690",
+          "sha256": "f5c46960617c92c03e80341638c19f281f4a001ca5cedfd2d8fe00fa5d549547"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7261368404",
+          "sha256": "964b98a834caa527049f27de466c8fffe0ebf9341ab8663af102e6617e40ad78"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7261462345",
+          "sha256": "0cf189475be3259fe1083d2f3fd4a0bfd0d1193cbccb5df257b6171c496ede3a"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7265337497",
+          "sha256": "408a67109c5fee024467e10dbe95f6fcb0d9f946c027652ef15dc13bbaea13c0"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7265634449",
+          "sha256": "87797eb4ac3ac45bf9e47d3889aa3ab9c4c4923a1c15ce1b7edc0b011cc076ca"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7265827226",
+          "sha256": "ce19b862559dc5f2311cbd2f35a031c52a10249a376511734a34111416aefdd3"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7266323819",
+          "sha256": "4a6b53e02f09342dc9619508cf1297a8e4e4138527c4ccc5bce362a700d700b2"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7266399779",
+          "sha256": "39208759faa176932c2900aa0a917d60d91890b6c432c98042d61d083b73eb5b"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7267232877",
+          "sha256": "437aacb13257c3f75a20cc82d48e25f93c874311d5372b7e3968ad1e7eebf223"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7267512589",
+          "sha256": "6c438b7bfa5bbaa526e349351bae9d95ba68f6a2b4ac06427579f8cc860015ec"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7267591920",
+          "sha256": "84ff19fdfbbb3d22ef9e23bf4778ea4a5ec0b3c5c8b913e4b1b3ae6d356d8126"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7267891134",
+          "sha256": "0523ff182d6d8154df8418f4208e85cea4c0a6a391595bfa31d238c81a567269"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7268269354",
+          "sha256": "f423db31a816fbb7bdc1cc46635849aa0f4198955a09f855543095c6c1e7613e"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7268293610",
+          "sha256": "4186c2ef61767e8d41f21c54f3d5c8523b883168143fac9b0258a2b289705d0b"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7269485238",
+          "sha256": "8dced6c25663c65ffb8eb2a20175addb3cebea58d91962fc0168db4f468e2a9f"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7269958960",
+          "sha256": "11aa5d8b0bbb809a8100c6a7dd13740f23ebfb29a4dfc7314074f5f35538c2c2"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7270300593",
+          "sha256": "60c6c1096a9e5eb3b1fcb102e716d847f9334e5d3c758d9241769f76992ed847"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7270666353",
+          "sha256": "ab095e40908a2f641e1908c8098aa900637132d70e2192cdf43881dff0103695"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7270857483",
+          "sha256": "7dd42eb79b4f9a61af217d73a6c9b6521704873fd906102a8d249207e10cc227"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7272952479",
+          "sha256": "1f6f201be257ef461be773f5cfb05867c71e382efa80c9190bbe8812ae578d5b"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7291648934",
+          "sha256": "347100c71d6518dad0dec246d563d0396aea9abed8a2f1a96714d52fe7da1c68"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7299428823",
+          "sha256": "ba337f2a7951f494eb81031fd207f86319376bd16cd8bdcf66c6c1903188a7e0"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7300587338",
+          "sha256": "7c95f83ec56b4d465946f72c319b6f3a0487eb960888b7af99fc352103dcd65f"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7301844152",
+          "sha256": "707810e5f582b2bc0e4a428b759bee69d1b2945a002dcba7fd667a0c64627d14"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7302782830",
+          "sha256": "c210cd9d9247fac5fcfc97d78bf11d4b9fdf84870a93aeb3ea6482c5a0258cae"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7303464165",
+          "sha256": "25512b2c51e8dffab2d767489a6c52c14ca8fc137424adc230d214ac70b9aeec"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7303689956",
+          "sha256": "e94180f2a6175e6cd0d3e58c9e8047e89bff14b81000faa89b9859d2eb4e3737"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7304100119",
+          "sha256": "0a4cabd68305da9ef60dd176266c0072ca4326c4ab79113b8a4788da2734aca5"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7305840393",
+          "sha256": "ab9a5778e14524828c2425ebda7565068f0027058919474fa3321796d479af5a"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7306020296",
+          "sha256": "5668bb22b0b726eedd4324eabb558d74a05efdc878372e200c3e9d24911fc6e2"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7306217759",
+          "sha256": "75589a18a905602448e5c0c41cb64de781bb27b084efc7d8a74235ba45a309fa"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7306509293",
+          "sha256": "751c7761751e70c412640607a663aa0397d2b139808cad7d1fa40696535036cf"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7306787543",
+          "sha256": "132fa8250b8547b4981f22d79d7438a5b656e5b4dff456e8e6a6150bb077475e"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7307052070",
+          "sha256": "f8b4a732195157cb9e735fe67a23f945df8fc511f16f98ccd2215b4bd0324439"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7307424922",
+          "sha256": "ec7bbcd18c8de3209c311a549d13d3ea3248184881464adbb41021b351fb9cbf"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7308263258",
+          "sha256": "89e6c0b0ea407c52a028923e1cac4d694dbfe3c5d4f078557966aea754f5ca7c"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7308847701",
+          "sha256": "88e4ba57db15bdeade0b09f7633a3f2af54cf056538a4b49caad3635f4fc8bb6"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7308895782",
+          "sha256": "c6b2bcd8db9b52f7c6a8cc315a35d3341687e527c0957979cc8a00d3957d2baf"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7308911422",
+          "sha256": "5726aa29420a8bfbd42df40a713d2a4d1aed91210b3a7995528151dddf5f0642"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7309061526",
+          "sha256": "3889bfd3b5792ba14cdfb5330df3fcb564ee1f63ba0659decb3238effeda3138"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7309118583",
+          "sha256": "c8b1ad7b32a5f3aef4d12fccd47f8d004a65dfbdfc54de8ddc8abdd399395193"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7311691017",
+          "sha256": "e6a5a0df92962f0cbdef761d50a54601c1938c1d624829ba842b6d9d7988eea6"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7311740594",
+          "sha256": "efa650d8bb8bf39efa47fe049675427937fe9d8e1da5a10dc04e30e259ed6d1a"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7311800993",
+          "sha256": "3b926d3d3ef35fe760d248af669d29143d3280a5598b72ae6fa1e025cdd53a3a"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7312929919",
+          "sha256": "6f793d7114413a3f70c725218a5422fad6e6fcc14ce1e054078774acabf1dbbc"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7313426552",
+          "sha256": "731d6e56b43e0c68f8f72ccc71b13abb32924bb58cea1c5235cf81b76ceb1c57"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7314242955",
+          "sha256": "1be394baea6266e764360194c953b6d721aeac1624c19d91aaeedcb993965dc6"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7314493411",
+          "sha256": "e0d01a8f259fc0546218e898a167db0f4d2a12b3ddde8c633b42334c654c9564"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7314769925",
+          "sha256": "99e4bc188b5677fa066d59214043f5181ba3bbf30a1fb4f18431329960113e70"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7315478283",
+          "sha256": "ad83c8254b41bd1ec725f3421e22ee5c2ebef54e8451e2743a5a6bff1aba868f"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7315852674",
+          "sha256": "8b1ca4a5588574cbd4ff83ca08d0d8e7fbd1b3a5fb5156acd8182924c9b6c8ea"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7318116287",
+          "sha256": "713a9ab60f91189f859148f766eaec96cdff8e26a7056f300efc6ef266035b73"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7319298616",
+          "sha256": "02bdd3afec2ca738077d236bc5d9bf2354ecb991c715c6193db9f74e9835f18d"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7319623543",
+          "sha256": "84dedf5d6b5dd841155ecd26753451a5427eefa1535c815f5f9f24d84863eb86"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7319715896",
+          "sha256": "1e8be11bc3783892fd5b6bebe0c5efb166a58f465c74f25443c7d76795f93b46"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7320267905",
+          "sha256": "cb81374dba21d4245b56d3d7e156806e3f2c4a5d48f0335a2faeeec480d2f6bc"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7330625230",
+          "sha256": "b603166e461245f26e39e49461b32a745bfb1cbdbcef7ec9866a85556b122bc0"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7332372575",
+          "sha256": "aa6100a5d5119c37ffc6938174b018221b13773e81af44752729c2eb1e52a48b"
+        }
+      ]
+    },
+    "50": {
+      "title": "Research: minimum TTL and clock cost without taxing ordinary operations",
+      "url": "https://github.com/nazozero/nazo-state/issues/50",
+      "body_sha256": "786b41debf44fb0eecea0a62bc24880638778f68cc6b5dbe67b73651a1103c2a",
+      "comments": [
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/50#issuecomment-7258766306",
+          "sha256": "b2ac98f6b2df087946b926b6dc9dbc32751caf6076ff88de0f83f2e1adc07f4c"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/50#issuecomment-7258971426",
+          "sha256": "d78dfc9cc9ff3eb6eb6fc5a2c17feef90b917e9a70c3d884fb9913287dcdc399"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/50#issuecomment-7259166313",
+          "sha256": "9b2ca731eb07aaef4137c60bbb533c41be7623d9ecc70ab4d9386164eaf7d281"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/50#issuecomment-7259317293",
+          "sha256": "9b7648f60498bf9ddad6ed872b9f942e4bba1555330f567e733a64160f4d99eb"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/50#issuecomment-7259405065",
+          "sha256": "459609b2abd9533af10f4370e5c7a544444ff888382148b81f0994831d963b16"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/50#issuecomment-7259804659",
+          "sha256": "efaf791bd5f8ba09d55ef854c09feb927c8cdeb399f16e66c0903ce0ec4b6639"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/50#issuecomment-7311682521",
+          "sha256": "1411fab61693b4e33b9f86c2a1a77f1f275e889298efdef45e1c045a2f7888b7"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/50#issuecomment-7311800504",
+          "sha256": "8e6bb394fe7e21db38ae50c7487458648e1a88523ec2b3f2ba5c22622badd70f"
+        }
+      ]
+    },
+    "51": {
+      "title": "Research: open-loop tail latency, stability and minimum blocking costs",
+      "url": "https://github.com/nazozero/nazo-state/issues/51",
+      "body_sha256": "119f7eaf204eed2c38362b20ea603f76798bdeb074ab20fa5786fff168f88e2f",
+      "comments": [
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7259038126",
+          "sha256": "ca24389e89403220cf1e45b74ead960ea63e48a7b9b9f3c14c7763b3dcc54065"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7259242144",
+          "sha256": "42606372f4a3bc992effdc4a64929de691f3f74d4f9d5771b79b571243694d1a"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7259294390",
+          "sha256": "fb322e66585ff145f7b8cf0cb088abcd87d33f14dc721f36269ee6466534da62"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7259647775",
+          "sha256": "b0deebc77161eea316d72567f6ac04a011c5304b57d555f4419d3d5f8c7b9d2c"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7265376928",
+          "sha256": "f6a6add941fc69183f9a5e3b78018650d53d4cb787a30acc9a64c84e5cf0dad7"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7266400643",
+          "sha256": "0b7cf6b863e9d6688caf2b0f35d72ce14bb7bfff1c5e9d65eb07accd88735f5f"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7267239557",
+          "sha256": "d7bc06e2a2123095e3888439feb992287fdd8da2305afb3731df5d7c6c86a135"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7267481051",
+          "sha256": "ecd9a4745a2ce79b8be476266b70b55fc2de6a69b54b640752844fd8e9e3df56"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7267854628",
+          "sha256": "3546521ef5c633cbafda220b5f549364ff37bdf5dab132217ce6429f57631df5"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7268269881",
+          "sha256": "5f2b7fc10fdd362145c5e9302ce526800d9079b8ed6cf8735b64f8ca678adc64"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7269485589",
+          "sha256": "01cd3571a631d2e450f3cf815262fd3e5cb52e96eca4b2c1017db3cae50902ef"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7269780241",
+          "sha256": "9beee7755fe1dcd0b704a0f5e35b0ccef5e9f358674fb7918ff6818e7e49582b"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7269952545",
+          "sha256": "869c955ed983aa4a31503c5585cb2c4244ecbde50d6de984e8bd63b929677519"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7270305661",
+          "sha256": "0b80f2b226fa6d5bac498e96784b1599cd54cf0a7c9e610c68cfbfa1b8e3f93e"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7270666767",
+          "sha256": "01cc51a9b27f71b5402c274fee4ae61b01e1b255606d5bf28c43b5035de35572"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7270851647",
+          "sha256": "ee1b996e2c9900216bb1b0e3c0c133b7cabd0bff9b563fdd5480a4174d7b1920"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7308896708",
+          "sha256": "8783a73fc37b94d97a3035235a59d0372613ec3ee2b58a38155a5cc9336f2b92"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7308910440",
+          "sha256": "ee74b917e9dd78039090655df0aea07814010eb81e63b66a1e8364009d7408af"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7309053885",
+          "sha256": "75d6e7f7b1bdbd4e5275785f38f831bd7c5726f4ad970429887d7bc4c4d3b78f"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7309119092",
+          "sha256": "00c835ee4b6730e183766ee189d4e1839b84b801a87c7402ea57aad1205d4fc9"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7311691526",
+          "sha256": "b00a6b3cbc640de10231f7d8af8d0cb51eeab0e5ec837f028d3021ef9c90a411"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7311741173",
+          "sha256": "58ce9d827c10dddcc67f434dd79d591e11935eff1e00eec647645e127ccee795"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7311801633",
+          "sha256": "ea7f807d379982b4d69cd2d4d672d7cf05e8a7f77e7ed3d931b44bb3d1efcfe7"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7312740088",
+          "sha256": "f27659d03f6e9119a4b3eca4b24471bdf3eac34f05bfb595e461c3cbeac3a9b5"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7313272067",
+          "sha256": "a3c19bdeba213c5760df0fe0b1fd28bec9bc0c4f08c20a5541239b2cee5a87a1"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7314487200",
+          "sha256": "a365ae9abe8dcb6b0aa927832177a7f46cdf131aaf64ae8b32bbc8118b54d3ce"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7317247084",
+          "sha256": "702ca82093df523d7e2c06b28992311d0cd0a8ba4f86576c6e8e47143f929c83"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7317447802",
+          "sha256": "8b5d1298b4f47369815f30bde24ac85d99eabd668b68a7f826bd3329580ba630"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7317643229",
+          "sha256": "b9d604ff565ca37ed07f7ca7685e3aa470050480a5fa1fd65a36ee0c7d385e3c"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7317652356",
+          "sha256": "bf484f6851eb74bb7bcd7d48a2fca3d6d28c7c09e591cc8b6952f702fc17d4c0"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7318159008",
+          "sha256": "9f5463d35fa21e5ab7ce09c7eea50cb8466a5cf151d0ec3f0fc2fbd9d08f63e4"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7318512990",
+          "sha256": "80eb792b456e1878dc5b0c0fde69672b29bab376bc5d73b7d359773883833cde"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7319161258",
+          "sha256": "d7938d40f2ae44d630252deaeaad4c0a19372291d633bdf10fb249c3719af0b5"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7319299940",
+          "sha256": "ae348f978e8509798ea74bc620e6e949283dcdad09b24a64815a23c1e9915096"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7319348465",
+          "sha256": "7200024539edafeb8af5f26a80bb45a18dcb73cd864aa0037fb08c1f9f1c63ec"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7319622947",
+          "sha256": "3fdb91ce6d32268457e921ae58f054f5faa454a7a63ef9b4d18f70e5910cfc21"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7319717502",
+          "sha256": "1e8be11bc3783892fd5b6bebe0c5efb166a58f465c74f25443c7d76795f93b46"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7320270182",
+          "sha256": "cb81374dba21d4245b56d3d7e156806e3f2c4a5d48f0335a2faeeec480d2f6bc"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7320962127",
+          "sha256": "699771ee441910794e634905718ea863758709418c4e525520e9d55695cda26b"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7330372803",
+          "sha256": "aea42b9d9bb62a161534e8651bc8a4d4bdcf4e6ce5fffc1356ddf74ff0adedbd"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7330626017",
+          "sha256": "b603166e461245f26e39e49461b32a745bfb1cbdbcef7ec9866a85556b122bc0"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7348533952",
+          "sha256": "ff161a69e0c1b5e4e8972ec7c3cb0ec5944fb93159acb4278dedc68fed077341"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7349035353",
+          "sha256": "169cfc0da0c789336d525d89895e9e89efb3b5514c8a510dfffb316d6f4116ad"
+        }
+      ]
+    },
+    "62": {
+      "title": "独立复现：CNB EPYC 9K65 的普通读写、计时扰动与 FIFO 尾延迟",
+      "url": "https://github.com/nazozero/nazo-state/issues/62",
+      "body_sha256": "ccd4fab91eb0038f9eeece0dce31849804dbfbcacd7144773eba6eb1a7b07dd0",
+      "comments": [
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/62#issuecomment-7270178724",
+          "sha256": "74ee5cad573bd8d2b4d141de182a9750e8bd45cad1ee677487f73100e875120e"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/62#issuecomment-7270180699",
+          "sha256": "9e901ce8faf74dd475bd395d566e35c477b7317a49c67c94a775570a9e2722e8"
+        }
+      ]
+    },
+    "64": {
+      "title": "最终候选独立验收：嵌入式、RESP、同步持久化与可持续容量",
+      "url": "https://github.com/nazozero/nazo-state/issues/64",
+      "body_sha256": "caf8753b079f112d4d2f78f54a1ed5a726fb069b6af62a8d8c37462de3dc1f3e",
+      "comments": [
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/64#issuecomment-7274556878",
+          "sha256": "cdf2a4bf4f4ae078938c7be72b8f88ba39d74899ad968e72a710002ca6438dd6"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/64#issuecomment-7275085170",
+          "sha256": "18deea03c3fa8d072dccf7ca8d2f2af9589ddc06a442d82553858b850fa41bff"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/64#issuecomment-7288023003",
+          "sha256": "c353c9d12fdfd4ccdffb2c3b336c55d2cda65641a706601a7f77591a3fa98302"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/64#issuecomment-7288025430",
+          "sha256": "9c84af6933d9200564453a047c27be82f2e6e175a5107d0391e7087bfbf83001"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/64#issuecomment-7288029034",
+          "sha256": "7094f72e765eef8d639738503e708154aec0d03db7591dd60913be9a1b212d5d"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/64#issuecomment-7288031256",
+          "sha256": "5687b16863e0c2f7210dabb0712604751839b964d63629e2213332a5ac10bac6"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/64#issuecomment-7288033587",
+          "sha256": "929343aea4d6db4accfa6d881bae10533ff89dacc1e8a0b12638000867055739"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/64#issuecomment-7288035984",
+          "sha256": "9bcc9264fd44d8b28e4e2d02a31ff71f24e655571fc3f8bfcf9b868c371cca69"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/64#issuecomment-7288038304",
+          "sha256": "4b7d96027971f89cd6f67740f5d3d0c1afec684238bb5edaf5d6441263bd2012"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/64#issuecomment-7288040199",
+          "sha256": "7df193ee508719bbbd6c8ccbb2107e7754972bcfe210681f6621fbcf349d5a7e"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/64#issuecomment-7288042170",
+          "sha256": "b24938c69eefc79f90233bc6e51ce5a8fd10997c7140585338311eca9167a4b5"
+        }
+      ]
+    },
+    "70": {
+      "title": "独立复验 #42 的双键直接映射与持久化错误析构",
+      "url": "https://github.com/nazozero/nazo-state/issues/70",
+      "body_sha256": "1b8df3ae9c79f4ec198be9523b1b9d0855f8595d62a1d18f9827d5575820a90c",
+      "comments": [
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/70#issuecomment-7303068334",
+          "sha256": "b6970863d7a4da5a82126eb820c3450827b54083d83a72b18a0c2bbbc37fa467"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/70#issuecomment-7303068990",
+          "sha256": "f3fbcc0c3e25154ff14f2ebe6ade12ed6a63e823bf74edcc53e861751209c8ec"
+        }
+      ]
+    },
+    "71": {
+      "title": "独立验收 af3f425 的常用接口与完整部署成本",
+      "url": "https://github.com/nazozero/nazo-state/issues/71",
+      "body_sha256": "6e0ee67cc575e93f3e1260a6a643025aa3ed5a2b42ab1a5dee2c45b5dedc6f52",
+      "comments": [
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303369196",
+          "sha256": "d38653071f93e00772a6488b39af2f56d9470787fab3e3588f557086e7545ea4"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303668546",
+          "sha256": "41695699a98fbd4210fa5273365953f8b19ab7ee3dfca5a890848f862bf624e9"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303669165",
+          "sha256": "8c10e6fa8236268f0d345278803cc9ee6a86f802aa6900e1c3850147bfe6feaa"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303669906",
+          "sha256": "ff46139662fd9ec71b784cab9f9381f7250dd80d05da9b2ca1e814f783630d19"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303670557",
+          "sha256": "ccbc70b6a9232f5651a76b38e49e4f4b20d9a5578ad7248d4ffe881706a2369f"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303671327",
+          "sha256": "35577fa6c3b7664a5d1ec189a7fd91672b74526bbbf64e353004a97c4c69bcd0"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303672570",
+          "sha256": "88afd9833b63028cc74b4325bb4a695cfbeb032b6c8783ef3fed4a692842eb2f"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303673334",
+          "sha256": "df82ff83d4b8cd5e0492d53718ad3592332857f532a6eb9d4c14be1e3bee8dbf"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303674405",
+          "sha256": "16b3d831d36da56fbf9bd66597dc4d527e3db4eef0e57c854ee1bdde9054714e"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303675046",
+          "sha256": "5e71e58513c6977219a7bf9feadfcd2bb2ea1e37729686d3bdd3eb54163675d2"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303676060",
+          "sha256": "03bcae512402560ba80af6347b0b7754be6ca111c3f2322eb84235d47afa88e3"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303676808",
+          "sha256": "11c2d026dd1f234255d60907e83e8c1133ee2c82b0cb1bdbac096c393633c57d"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303677489",
+          "sha256": "e8ad380a6de0ebcb8676dc702c29deafb1085c4a7ed30b7c154874a246b14f69"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303678394",
+          "sha256": "90c5edde9498b39f7b085c6e22373fc99d16bb847f28bbe8ae94eece4efae667"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303678921",
+          "sha256": "ad63c640f76ac740ce974639be3f9a625452e56055cd0a267fc335da906a4748"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303679510",
+          "sha256": "a3d265456186fa84266bef73f0ccccdac3d2b0879d511eaac8a3b6ebc1daedd8"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303680627",
+          "sha256": "8e29333c2a16a981f346cb822a36b9cdbbb709d28720d2909cfc6e0dbe204809"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303681491",
+          "sha256": "621cd9395c9c2dc3e49609b1b31f6f66ad5331afede5f6445b44ce79f570dc78"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303682475",
+          "sha256": "0bc8d1e09e9b5072ba608624c35da0964d8c9be1a8d7fcce8dea6ba2d72e521e"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303683479",
+          "sha256": "36ac29fddd001a184b80916c583352416940ebe81239fae9ac81c1f5ba72aac8"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303684051",
+          "sha256": "d0ca3d5c50683d535108902e515797bf68a7812cde9ff17106bffad1d3a485cc"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303684964",
+          "sha256": "aa235d7367cb2fd1afe708f28bef88f80b3cfe285862e525381943e60eb757bd"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/71#issuecomment-7303685877",
+          "sha256": "22a81993774f05aeadea8bd62b2cf721bec45e60da537afe6ad29e05378da198"
+        }
+      ]
+    },
+    "73": {
+      "title": "独立因果复验 GETDEL、工作量反转与开放 CPU 资格",
+      "url": "https://github.com/nazozero/nazo-state/issues/73",
+      "body_sha256": "d3bc466d2f696e88ed263beaaef91d9d198ef51063474c7e9b54bd687674011c",
+      "comments": [
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/73#issuecomment-7304072358",
+          "sha256": "d0eccc4fb947c82ddb68971da3f9cf79880fc72a58628d67a09f894e2b4f42d5"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/73#issuecomment-7304073158",
+          "sha256": "7d28cf8b098fa81401c09c970be44966827e0b51db4a4e587048742e065b9e9b"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/73#issuecomment-7304074025",
+          "sha256": "d5e6dff0e0b9a557314f5fa7cb62093a9f7e26eebca7410a08b30d29d33cd442"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/73#issuecomment-7304074863",
+          "sha256": "33c372d070971720a22f7b2960858efa6adea226c878e76b94a5f8f4522b5e14"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/73#issuecomment-7304075663",
+          "sha256": "cbef8a0782b0066517942f714503ff82c7c3d7798c8f23f8b0902aece02ec91b"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/73#issuecomment-7304076644",
+          "sha256": "3557411dcc1737c411b938719405dfe4c637bd8481d74f1657a7e817ce031b4c"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/73#issuecomment-7304077482",
+          "sha256": "2085c445e05eb10ff3a83fca242ebc43c5565329ce000bb10c988d0474753f88"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/73#issuecomment-7304078399",
+          "sha256": "ffe2244485b5e4e6461c27ebbf5f32ee51af820404db30ddc2c0e76040ff0304"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/73#issuecomment-7304079233",
+          "sha256": "6f45682370e8ad89075981f2fe084dd6adcb2dd5bc48a0cf8ea8f392cf40cee5"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/73#issuecomment-7304080202",
+          "sha256": "4d2f2e5f1c7d2e93289c05cfb10cec6d5c50def90ca6ba1bb87acd12844b4dff"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/73#issuecomment-7304081202",
+          "sha256": "b81c4708402af0a20f549ba18b16743175b255c60ed190663bf8366a47f8ca7c"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/73#issuecomment-7304082150",
+          "sha256": "1937aa5e19033b6efdcb6f0b2cb2f9a3e8a547b85acdfc45bbf066f7a8580aaf"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/73#issuecomment-7304083091",
+          "sha256": "de9b1099b3db30d4c1fb0e1ecba0a4733829a35cf21e25d787f1037cd6112d85"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/73#issuecomment-7308705845",
+          "sha256": "d1f57d87948d7f34e89d0fc60a00f13a634cb6f10335e63b5675c2a7897191c6"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/73#issuecomment-7308910986",
+          "sha256": "01ad3577db170572a4d4b93b5c7179c4d8e72d2be1e32d8bea464143fc87259a"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/73#issuecomment-7308960845",
+          "sha256": "02c15686d57b1cbe1ee42202d62d085b9b109ad6d7af6f0a4a4919dd087166f4"
+        }
+      ]
+    },
+    "85": {
+      "title": "21102 · Reduce temporary storage in bounded native writes",
+      "url": "https://github.com/nazozero/nazo-state/pull/85",
+      "body_sha256": "77f847f07e4a6c6d63aa58bf5bebbad307df0f0f689b8e3b79b0c97cd0c7f25e",
+      "comments": [
+        {
+          "url": "https://github.com/nazozero/nazo-state/pull/85#issuecomment-7321705000",
+          "sha256": "091b4cf0980f997aec130f26cd8a3f4bfbbae8db9e3e82e5e18db00c5b662efd"
+        }
+      ]
+    },
+    "86": {
+      "title": "完整原生引擎相对官方 Kevy Embedded 的性能工程与组合验收",
+      "url": "https://github.com/nazozero/nazo-state/issues/86",
+      "body_sha256": "94ce05d7c25944a2387c60ccb33fd433b81cee9e74a87cdbe9909242d04e19a6",
+      "comments": [
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/86#issuecomment-7330874669",
+          "sha256": "724d92341d9aa8fbf8904cb7111322b0f5824062ff6f0189fcb50ab379e8c626"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/86#issuecomment-7331039810",
+          "sha256": "751cd00d4a9dddedea0bde4fc4563b64a60d3c73b05907fcb5368634d7e6b957"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/86#issuecomment-7331058993",
+          "sha256": "3d246b01c355868004f185fb2a3f4b8938abfc8f2a258d59e3a74672234e7680"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/86#issuecomment-7331125973",
+          "sha256": "8a3deff27d1bc104a3f3c134da0f762440b9bf79ec62f4f43b09a28fad9ec7ed"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/86#issuecomment-7331169439",
+          "sha256": "1dacd4e94e8ec50dccfa7c1091c136787d71ec102ad5fc6f1a8320b9ebc6c83f"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/86#issuecomment-7331287691",
+          "sha256": "e8c8f6f3d2aa413232ba009290db36d6ddc9680f8088f4a3fe86ca4d32f94d09"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/86#issuecomment-7331363193",
+          "sha256": "b73eb2fe468afab0f036c540403fc2349f13af5e1c6bd77935eae09f6ec3b410"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/86#issuecomment-7331422588",
+          "sha256": "c18599b87f34469067b6a027bb8556cf55c5ea9c3c82bb5af3244a307388af92"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/86#issuecomment-7331637866",
+          "sha256": "38952c21bf4cb1ab55388ebe15e4873f6aa225c34d5d93825917d1b7ee0a60bb"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/86#issuecomment-7332280483",
+          "sha256": "66669fb3c3c5a0d01d3d852fdf29c0199ec04c78b4e27fb504305b3de1f094b8"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/86#issuecomment-7332367150",
+          "sha256": "aa5f8e59a35f358ec64feee7a9c2b8d3791facafe5bedc072a15da66f9f3944d"
+        }
+      ]
+    },
+    "89": {
+      "title": "Native engine: bounded owned writes and leaner expiry sweep",
+      "url": "https://github.com/nazozero/nazo-state/pull/89",
+      "body_sha256": "aff745e3b2c0becd414bee3cf70bee9502f2cf6ae357eca2235b4bcceaef488d",
+      "comments": [
+        {
+          "url": "https://github.com/nazozero/nazo-state/pull/89#issuecomment-7332414931",
+          "sha256": "a463a0dbc62ae288e9fc0055de71056fcaf5cfdc20764e1dbfc966bde2d3adb3"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/pull/89#issuecomment-7332829191",
+          "sha256": "fbf09ae1005e0aee7d3bc856ba9d07f356bb9c7040b886478fefae726be3eec2"
+        }
+      ]
+    },
+    "92": {
+      "title": "feat: instance-level Write with explicit durable prefix barriers",
+      "url": "https://github.com/nazozero/nazo-state/pull/92",
+      "body_sha256": "80459dd3a288b6e0cc05970007b211cc039d9f2c989c5580d6ace25b8a207683",
+      "comments": [
+        {
+          "url": "https://github.com/nazozero/nazo-state/pull/92#issuecomment-7341974413",
+          "sha256": "72351cbbbae012f01b1d9140e07e65a2cd9ee58719b3ae00507332a3f7422013"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/pull/92#issuecomment-7342391966",
+          "sha256": "79e2b6c644c3a9a515764f2d814f61ce3b6eed825534928724cb3925843cd0ee"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/pull/92#issuecomment-7344448211",
+          "sha256": "beddcda4e04688c4db5a20e1ed67322c90f13a81172f47776e0cfbb6577f2310"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/pull/92#issuecomment-7344844163",
+          "sha256": "4f3b01c0b5053e5eacfa40130d9fdb1fb6c65a26a514fc8975b04136eb71317d"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/pull/92#issuecomment-7345810875",
+          "sha256": "c33235ad1396086ecfa1f5c01227d3b56df9793fd666e3cbcacbee315a2f07a9"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/pull/92#issuecomment-7345943295",
+          "sha256": "62aeeee7f5c872d6742d1bc6abe33b877a1f860f12a91e5abe6a2b95ea0d3fd3"
+        }
+      ]
+    },
+    "93": {
+      "title": "C · 第二阶段：1be418ac 完整引擎竞争基线与最低执行成本",
+      "url": "https://github.com/nazozero/nazo-state/issues/93",
+      "body_sha256": "9d1b4e93d0f467c1964752c61b6f7a7636462a22c4cdff1749a7917bb998c6ff",
+      "comments": [
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/93#issuecomment-7347987326",
+          "sha256": "c23d88f1fc6c2c99bc681e857937035ace0460e0d2328051c08129c122f81774"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/93#issuecomment-7348094271",
+          "sha256": "46180c93106ea1cbe08b136ce76cd7e1147d25c9be81f78a73e7c067ef100bfc"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/93#issuecomment-7348137523",
+          "sha256": "1411c382fb9e2220bbd28f0de5dc04802a15aa4160e968abdb397b865b44426e"
+        }
+      ]
+    },
+    "96": {
+      "title": "C：FoldHash 通用引擎工程采用资格（基线 1be418ac）",
+      "url": "https://github.com/nazozero/nazo-state/issues/96",
+      "body_sha256": "31bdc15546919c143396191ffd75d824fbbb520c54399f94a7a6bdbcba1e55cb",
+      "comments": [
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/96#issuecomment-7350396281",
+          "sha256": "cc4620900902414860c55c9231ac9677c582fd7f5418918c1b16fb27df9a7706"
+        },
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/96#issuecomment-7350497476",
+          "sha256": "ce573bfb9982b632bc0c8e107c76448acc59aef322b67c14bf3f0cec0b6f083a"
+        }
+      ]
+    },
+    "97": {
+      "title": "C 22004: Write-only gather-write 最小生产候选验证",
+      "url": "https://github.com/nazozero/nazo-state/issues/97",
+      "body_sha256": "e7bf52518deed79fe4e3bac3742f94c017a0ff4c8a106b67c74191eacd454400",
+      "comments": [
+        {
+          "url": "https://github.com/nazozero/nazo-state/issues/97#issuecomment-7351504267",
+          "sha256": "923dff5bf46ab2e99835c1fdf2325c6e49b2c9f45ac539c1147185efe5c5171b"
+        }
+      ]
+    }
+  },
+  "files": {
+    "redis/src/db.c": [
+      "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2",
+      "532b26e404da61bdbec2b40ff31e55048bb2693d7cee697a7d95f6fef482035c"
+    ],
+    "redis/src/t_string.c": [
+      "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2",
+      "fb94b8503fd95ae378108701d14a7099b14d5a70f62350f8402b52b8c33fe5e9"
+    ],
+    "valkey/src/db.c": [
+      "d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef",
+      "adafeaaf348c107d51e5c04f4e257976a8d96b79c8652205f5dae536809acfd9"
+    ],
+    "valkey/src/t_string.c": [
+      "d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef",
+      "9c721d0a10204b175ab910c47c362d18d13424846ea12d9730be83e3eb66f48c"
+    ],
+    "kevy-embedded-7.0.0/src/ops.rs": "e8347c4611336c83e42985f82dea42c0d26d05ff02e7377d2a3d2cb33837c132",
+    "kevy-embedded-7.0.0/src/store.rs": "931e4854542d89ad55392a8c53ae7f94d29ac606db040319cf0abf5ebf251765",
+    "kevy-embedded-7.0.0/src/ops_p2.rs": "2b2995f99e5ea7c0e80fae07afd5205521c96b21282bed46350b681d5b507dfa",
+    "kevy-store-7.0.0/src/string.rs": "9c464141ff7924c53546fdea907f78df32b01562aa5bebc75111514f0fe38c34",
+    "kevy-store-7.0.0/src/string_rmw.rs": "b1b27cc546a01a277033c4a0098726b04fc80acd67f654d50f0e2ab341e82cc2",
+    "kevy-store-7.0.0/src/keyspace_map.rs": "91c2e061801ea3003f118e014d235093feb1d17707705f1754f9584eadea22f0"
+  }
+}
