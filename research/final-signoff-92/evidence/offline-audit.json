@@ -1,0 +1,94 @@
+{
+  "candidate": "3c439011f05ada6fac7a11abcede1ac4f17c712d",
+  "evidence": "fe836dc19fd18530ec070e8b8954ff755b4ee3fa",
+  "verified_frozen_files": 181,
+  "production_scope_unchanged": 45,
+  "changed_native_files_vs_main": [
+    "src/commit.rs",
+    "src/durable.rs",
+    "src/journal.rs",
+    "src/lib.rs"
+  ],
+  "root_lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+  "controls": [
+    {
+      "case": "write-before-publish",
+      "events": 22,
+      "observed_kernel_waits": 1,
+      "passed": true
+    },
+    {
+      "case": "sync-before-publish",
+      "events": 15,
+      "observed_kernel_waits": 1,
+      "passed": true
+    },
+    {
+      "case": "fixed-completed-prefix",
+      "events": 28,
+      "observed_kernel_waits": 2,
+      "passed": true
+    },
+    {
+      "case": "barrier-before-checkpoint",
+      "events": 28,
+      "observed_kernel_waits": 2,
+      "passed": true
+    },
+    {
+      "case": "checkpoint-before-barrier",
+      "events": 25,
+      "observed_kernel_waits": 1,
+      "passed": true
+    }
+  ],
+  "kind": "offline evidence and source audit; no new experiment; same historical author context",
+  "retained_archive": {
+    "sha256": "4af447492bf4546948b8a79d4b0afa8c418db6276c9af4c4ceb7b65c9d3e86c6",
+    "images": [
+      {
+        "case": "write-before-publish",
+        "frames": 3,
+        "bytes": 411,
+        "sha256": "097c93301d9ae1f0fdc87e559ea379411936fcaec6a4b84a2380a698ee284944",
+        "state_verified": true
+      },
+      {
+        "case": "sync-before-publish",
+        "frames": 3,
+        "bytes": 411,
+        "sha256": "097c93301d9ae1f0fdc87e559ea379411936fcaec6a4b84a2380a698ee284944",
+        "state_verified": true
+      },
+      {
+        "case": "fixed-completed-prefix",
+        "frames": 3,
+        "bytes": 411,
+        "sha256": "097c93301d9ae1f0fdc87e559ea379411936fcaec6a4b84a2380a698ee284944",
+        "state_verified": true
+      },
+      {
+        "case": "barrier-before-checkpoint",
+        "frames": 2,
+        "bytes": 390,
+        "sha256": "82d5bfa21b06e865250c8914119851f5a044f8a14f6396b45307d73885d50e6d",
+        "state_verified": true
+      },
+      {
+        "case": "checkpoint-before-barrier",
+        "frames": 2,
+        "bytes": 390,
+        "sha256": "9ced23b8fb43130854b89474c2945cba18e51302fbb36e9318250615bc970c4c",
+        "state_verified": true
+      }
+    ]
+  },
+  "inherited_ci": {
+    "run": 46860268837,
+    "head": "fe836dc19fd18530ec070e8b8954ff755b4ee3fa",
+    "conclusion": "success",
+    "fault_receipts": 19,
+    "resp_receipts": 5,
+    "archive_sha256": "84244c30a3593489c0efa3e636cd688e1bab063b809de74d1e189ea5afad92e2"
+  }
+}
