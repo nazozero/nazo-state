@@ -115,7 +115,7 @@ fn dynamic_keys_transactions_and_ttl_have_the_same_recovered_result() {
             db.read("renew", |v| v.cloned()).unwrap(),
             Some(b"renew".to_vec())
         );
-        assert_eq!(db.read("expire", |v| v.is_some()).unwrap(), false);
+        assert!(!db.read("expire", |v| v.is_some()).unwrap());
         all.push(final_values);
     }
     assert!(all.windows(2).all(|pair| pair[0] == pair[1]));
