@@ -1,0 +1,1004 @@
+{
+  "candidate": "3c439011f05ada6fac7a11abcede1ac4f17c712d",
+  "binary_sha256": "3df78fc3afa8ab2e714e37b6bbb9fa0f306c323941d1810da19742742e819f42",
+  "probe_sha256": "a874a6f4e972fa88aedb6dc04cadd5a484187a5c14f1ccb52b1b973635b50f13",
+  "cases": [
+    {
+      "case": "write-before-publish",
+      "contract": "write",
+      "passed": true,
+      "wal_sha256_before_reopen": "097c93301d9ae1f0fdc87e559ea379411936fcaec6a4b84a2380a698ee284944",
+      "reopen_exit": 0,
+      "expected": 2,
+      "keys": [
+        {
+          "event": "key0",
+          "tid": 27295,
+          "value": 0,
+          "extra": 5,
+          "ns": 1864755173189837
+        },
+        {
+          "event": "key1",
+          "tid": 27295,
+          "value": 1,
+          "extra": 3,
+          "ns": 1864755173229266
+        },
+        {
+          "event": "key2",
+          "tid": 27295,
+          "value": 2,
+          "extra": 247,
+          "ns": 1864755173231946
+        }
+      ],
+      "events": [
+        {
+          "event": "key0",
+          "tid": 27295,
+          "value": 0,
+          "extra": 5,
+          "ns": 1864755173189837
+        },
+        {
+          "event": "key1",
+          "tid": 27295,
+          "value": 1,
+          "extra": 3,
+          "ns": 1864755173229266
+        },
+        {
+          "event": "key2",
+          "tid": 27295,
+          "value": 2,
+          "extra": 247,
+          "ns": 1864755173231946
+        },
+        {
+          "event": "ready",
+          "tid": 27295,
+          "value": 2,
+          "extra": 64429394904,
+          "ns": 1864755173242856
+        },
+        {
+          "event": "put1-start",
+          "tid": 27296,
+          "value": 0,
+          "extra": 0,
+          "ns": 1864755173833315
+        },
+        {
+          "event": "held",
+          "tid": 27296,
+          "inode": 64429394904,
+          "result": 0,
+          "ns": 1864755173875344
+        },
+        {
+          "event": "read-start",
+          "tid": 27297,
+          "value": 0,
+          "extra": 0,
+          "ns": 1864755173971632
+        },
+        {
+          "event": "read-kernel-wait",
+          "tid": 27297,
+          "wchan": "0",
+          "syscall": "202 0x7fb6519c0678 0x80 0x1 0x0 0x1 0x7fb6519bf8b8 0x7fb6519bf8b8 0x7fb651cd56b9",
+          "ns": 1864755174136649
+        },
+        {
+          "event": "cold-start",
+          "tid": 27298,
+          "value": 0,
+          "extra": 0,
+          "ns": 1864755174203028
+        },
+        {
+          "event": "cold-done",
+          "tid": 27298,
+          "value": 9,
+          "extra": 0,
+          "ns": 1864755174213518
+        },
+        {
+          "event": "capture",
+          "tid": 27295,
+          "value": 2,
+          "extra": 0,
+          "ns": 1864755174249487
+        },
+        {
+          "event": "released",
+          "tid": 27296,
+          "inode": 64429394904,
+          "result": 0,
+          "ns": 1864755174275736
+        },
+        {
+          "event": "put1-done",
+          "tid": 27296,
+          "value": 3,
+          "extra": 2,
+          "ns": 1864755174292296
+        },
+        {
+          "event": "read-done",
+          "tid": 27297,
+          "value": 2,
+          "extra": 2,
+          "ns": 1864755174315145
+        },
+        {
+          "event": "oldbarrier-start",
+          "tid": 27299,
+          "value": 2,
+          "extra": 0,
+          "ns": 1864755174396284
+        },
+        {
+          "event": "fdatasync-enter",
+          "tid": 27299,
+          "inode": 64429394904,
+          "result": 0,
+          "ns": 1864755174405014
+        },
+        {
+          "event": "fdatasync-return",
+          "tid": 27299,
+          "inode": 64429394904,
+          "result": 0,
+          "ns": 1864755179895178
+        },
+        {
+          "event": "oldbarrier-done",
+          "tid": 27299,
+          "value": 2,
+          "extra": 0,
+          "ns": 1864755179919608
+        },
+        {
+          "event": "barrierfinal-start",
+          "tid": 27300,
+          "value": 3,
+          "extra": 0,
+          "ns": 1864755180399868
+        },
+        {
+          "event": "fdatasync-enter",
+          "tid": 27300,
+          "inode": 64429394904,
+          "result": 0,
+          "ns": 1864755180441827
+        },
+        {
+          "event": "fdatasync-return",
+          "tid": 27300,
+          "inode": 64429394904,
+          "result": 0,
+          "ns": 1864755180510316
+        },
+        {
+          "event": "barrierfinal-done",
+          "tid": 27300,
+          "value": 3,
+          "extra": 0,
+          "ns": 1864755180513676
+        }
+      ],
+      "reopen": "{\"event\":\"verified\",\"tid\":27301,\"value\":2,\"extra\":0,\"ns\":1864755189543492}\n"
+    },
+    {
+      "case": "sync-before-publish",
+      "contract": "sync",
+      "passed": true,
+      "wal_sha256_before_reopen": "097c93301d9ae1f0fdc87e559ea379411936fcaec6a4b84a2380a698ee284944",
+      "reopen_exit": 0,
+      "expected": 2,
+      "keys": [
+        {
+          "event": "key0",
+          "tid": 27302,
+          "value": 0,
+          "extra": 166,
+          "ns": 1864755202084401
+        },
+        {
+          "event": "key1",
+          "tid": 27302,
+          "value": 1,
+          "extra": 81,
+          "ns": 1864755202254047
+        },
+        {
+          "event": "key2",
+          "tid": 27302,
+          "value": 2,
+          "extra": 61,
+          "ns": 1864755202288147
+        }
+      ],
+      "events": [
+        {
+          "event": "key0",
+          "tid": 27302,
+          "value": 0,
+          "extra": 166,
+          "ns": 1864755202084401
+        },
+        {
+          "event": "key1",
+          "tid": 27302,
+          "value": 1,
+          "extra": 81,
+          "ns": 1864755202254047
+        },
+        {
+          "event": "key2",
+          "tid": 27302,
+          "value": 2,
+          "extra": 61,
+          "ns": 1864755202288147
+        },
+        {
+          "event": "ready",
+          "tid": 27302,
+          "value": 0,
+          "extra": 49396503274,
+          "ns": 1864755202322586
+        },
+        {
+          "event": "put1-start",
+          "tid": 27303,
+          "value": 0,
+          "extra": 0,
+          "ns": 1864755202859836
+        },
+        {
+          "event": "fdatasync-enter",
+          "tid": 27303,
+          "inode": 49396503274,
+          "result": 0,
+          "ns": 1864755202937634
+        },
+        {
+          "event": "held",
+          "tid": 27303,
+          "inode": 49396503274,
+          "result": 0,
+          "ns": 1864755203017053
+        },
+        {
+          "event": "read-start",
+          "tid": 27304,
+          "value": 0,
+          "extra": 0,
+          "ns": 1864755203137590
+        },
+        {
+          "event": "read-kernel-wait",
+          "tid": 27304,
+          "wchan": "0",
+          "syscall": "202 0x7f8595402678 0x80 0x1 0x0 0x1 0x7f85954018c8 0x7f85954018c8 0x7f85957176b9",
+          "ns": 1864755213530981
+        },
+        {
+          "event": "cold-start",
+          "tid": 27305,
+          "value": 0,
+          "extra": 0,
+          "ns": 1864755213675788
+        },
+        {
+          "event": "cold-done",
+          "tid": 27305,
+          "value": 9,
+          "extra": 0,
+          "ns": 1864755213698547
+        },
+        {
+          "event": "released",
+          "tid": 27303,
+          "inode": 49396503274,
+          "result": 0,
+          "ns": 1864755213789396
+        },
+        {
+          "event": "fdatasync-return",
+          "tid": 27303,
+          "inode": 49396503274,
+          "result": 0,
+          "ns": 1864755215760227
+        },
+        {
+          "event": "put1-done",
+          "tid": 27303,
+          "value": 0,
+          "extra": 2,
+          "ns": 1864755215778847
+        },
+        {
+          "event": "read-done",
+          "tid": 27304,
+          "value": 2,
+          "extra": 2,
+          "ns": 1864755215814877
+        }
+      ],
+      "reopen": "{\"event\":\"verified\",\"tid\":27306,\"value\":2,\"extra\":0,\"ns\":1864755222356940}\n"
+    },
+    {
+      "case": "fixed-completed-prefix",
+      "contract": "write",
+      "passed": true,
+      "wal_sha256_before_reopen": "097c93301d9ae1f0fdc87e559ea379411936fcaec6a4b84a2380a698ee284944",
+      "reopen_exit": 0,
+      "expected": 2,
+      "keys": [
+        {
+          "event": "key0",
+          "tid": 27307,
+          "value": 0,
+          "extra": 2,
+          "ns": 1864755240482402
+        },
+        {
+          "event": "key1",
+          "tid": 27307,
+          "value": 1,
+          "extra": 231,
+          "ns": 1864755240518161
+        },
+        {
+          "event": "key2",
+          "tid": 27307,
+          "value": 2,
+          "extra": 45,
+          "ns": 1864755240521051
+        }
+      ],
+      "events": [
+        {
+          "event": "key0",
+          "tid": 27307,
+          "value": 0,
+          "extra": 2,
+          "ns": 1864755240482402
+        },
+        {
+          "event": "key1",
+          "tid": 27307,
+          "value": 1,
+          "extra": 231,
+          "ns": 1864755240518161
+        },
+        {
+          "event": "key2",
+          "tid": 27307,
+          "value": 2,
+          "extra": 45,
+          "ns": 1864755240521051
+        },
+        {
+          "event": "ready",
+          "tid": 27307,
+          "value": 2,
+          "extra": 21482110100,
+          "ns": 1864755240534201
+        },
+        {
+          "event": "barrier1-start",
+          "tid": 27308,
+          "value": 2,
+          "extra": 0,
+          "ns": 1864755241191888
+        },
+        {
+          "event": "fdatasync-enter",
+          "tid": 27308,
+          "inode": 21482110100,
+          "result": 0,
+          "ns": 1864755241225327
+        },
+        {
+          "event": "held",
+          "tid": 27308,
+          "inode": 21482110100,
+          "result": 0,
+          "ns": 1864755241235757
+        },
+        {
+          "event": "put1-start",
+          "tid": 27309,
+          "value": 0,
+          "extra": 0,
+          "ns": 1864755241403654
+        },
+        {
+          "event": "put1-kernel-wait",
+          "tid": 27309,
+          "wchan": "0",
+          "syscall": "202 0x7f2d455ba678 0x80 0x1 0x0 0x1 0x8 0x7f2d455b97b8 0x7f2d458cf6b9",
+          "ns": 1864755241602830
+        },
+        {
+          "event": "capture",
+          "tid": 27307,
+          "value": 2,
+          "extra": 0,
+          "ns": 1864755241614830
+        },
+        {
+          "event": "barrier2-start",
+          "tid": 27310,
+          "value": 2,
+          "extra": 0,
+          "ns": 1864755241710318
+        },
+        {
+          "event": "barrier2-kernel-wait",
+          "tid": 27310,
+          "wchan": "0",
+          "syscall": "202 0x7f2d453b6678 0x80 0x1 0x0 0x1 0x5576c251088e 0x7f2d453b57e8 0x7f2d458cf6b9",
+          "ns": 1864755241874035
+        },
+        {
+          "event": "released",
+          "tid": 27308,
+          "inode": 21482110100,
+          "result": 0,
+          "ns": 1864755241885024
+        },
+        {
+          "event": "fdatasync-return",
+          "tid": 27308,
+          "inode": 21482110100,
+          "result": 0,
+          "ns": 1864755241949943
+        },
+        {
+          "event": "barrier1-done",
+          "tid": 27308,
+          "value": 2,
+          "extra": 0,
+          "ns": 1864755241958113
+        },
+        {
+          "event": "put1-done",
+          "tid": 27309,
+          "value": 3,
+          "extra": 2,
+          "ns": 1864755242073351
+        },
+        {
+          "event": "fdatasync-enter",
+          "tid": 27310,
+          "inode": 21482110100,
+          "result": 0,
+          "ns": 1864755242079581
+        },
+        {
+          "event": "fdatasync-return",
+          "tid": 27310,
+          "inode": 21482110100,
+          "result": 0,
+          "ns": 1864755244098122
+        },
+        {
+          "event": "barrier2-done",
+          "tid": 27310,
+          "value": 2,
+          "extra": 0,
+          "ns": 1864755244106392
+        },
+        {
+          "event": "capture",
+          "tid": 27307,
+          "value": 3,
+          "extra": 0,
+          "ns": 1864755244167491
+        },
+        {
+          "event": "oldbarrier-start",
+          "tid": 27311,
+          "value": 2,
+          "extra": 0,
+          "ns": 1864755244279038
+        },
+        {
+          "event": "fdatasync-enter",
+          "tid": 27311,
+          "inode": 21482110100,
+          "result": 0,
+          "ns": 1864755244285048
+        },
+        {
+          "event": "fdatasync-return",
+          "tid": 27311,
+          "inode": 21482110100,
+          "result": 0,
+          "ns": 1864755244311758
+        },
+        {
+          "event": "oldbarrier-done",
+          "tid": 27311,
+          "value": 2,
+          "extra": 0,
+          "ns": 1864755244313238
+        },
+        {
+          "event": "barrierfinal-start",
+          "tid": 27312,
+          "value": 3,
+          "extra": 0,
+          "ns": 1864755244391796
+        },
+        {
+          "event": "fdatasync-enter",
+          "tid": 27312,
+          "inode": 21482110100,
+          "result": 0,
+          "ns": 1864755244397376
+        },
+        {
+          "event": "fdatasync-return",
+          "tid": 27312,
+          "inode": 21482110100,
+          "result": 0,
+          "ns": 1864755244403806
+        },
+        {
+          "event": "barrierfinal-done",
+          "tid": 27312,
+          "value": 3,
+          "extra": 0,
+          "ns": 1864755244404636
+        }
+      ],
+      "reopen": "{\"event\":\"verified\",\"tid\":27313,\"value\":2,\"extra\":0,\"ns\":1864755249513058}\n"
+    },
+    {
+      "case": "barrier-before-checkpoint",
+      "contract": "write",
+      "passed": true,
+      "wal_sha256_before_reopen": "82d5bfa21b06e865250c8914119851f5a044f8a14f6396b45307d73885d50e6d",
+      "reopen_exit": 0,
+      "expected": 3,
+      "keys": [
+        {
+          "event": "key0",
+          "tid": 27314,
+          "value": 0,
+          "extra": 228,
+          "ns": 1864755260558945
+        },
+        {
+          "event": "key1",
+          "tid": 27314,
+          "value": 1,
+          "extra": 238,
+          "ns": 1864755260590815
+        },
+        {
+          "event": "key2",
+          "tid": 27314,
+          "value": 2,
+          "extra": 240,
+          "ns": 1864755260593775
+        }
+      ],
+      "events": [
+        {
+          "event": "key0",
+          "tid": 27314,
+          "value": 0,
+          "extra": 228,
+          "ns": 1864755260558945
+        },
+        {
+          "event": "key1",
+          "tid": 27314,
+          "value": 1,
+          "extra": 238,
+          "ns": 1864755260590815
+        },
+        {
+          "event": "key2",
+          "tid": 27314,
+          "value": 2,
+          "extra": 240,
+          "ns": 1864755260593775
+        },
+        {
+          "event": "ready",
+          "tid": 27314,
+          "value": 2,
+          "extra": 62283057195,
+          "ns": 1864755260602404
+        },
+        {
+          "event": "barrier1-start",
+          "tid": 27315,
+          "value": 2,
+          "extra": 0,
+          "ns": 1864755261143044
+        },
+        {
+          "event": "fdatasync-enter",
+          "tid": 27315,
+          "inode": 62283057195,
+          "result": 0,
+          "ns": 1864755261178743
+        },
+        {
+          "event": "held",
+          "tid": 27315,
+          "inode": 62283057195,
+          "result": 0,
+          "ns": 1864755261187713
+        },
+        {
+          "event": "checkpoint-start",
+          "tid": 27316,
+          "value": 0,
+          "extra": 0,
+          "ns": 1864755261602195
+        },
+        {
+          "event": "checkpoint-kernel-wait",
+          "tid": 27316,
+          "wchan": "0",
+          "syscall": "202 0x7f680197b678 0x80 0x1 0x0 0x1 0xffffffffffff0000 0x7f680197a8a8 0x7f6801c906b9",
+          "ns": 1864755261784621
+        },
+        {
+          "event": "cold-start",
+          "tid": 27317,
+          "value": 0,
+          "extra": 0,
+          "ns": 1864755261884799
+        },
+        {
+          "event": "cold-kernel-wait",
+          "tid": 27317,
+          "wchan": "0",
+          "syscall": "202 0x7f6801777678 0x80 0x1 0x0 0x1 0x7f68017768b8 0x7f68017768b8 0x7f6801c906b9",
+          "ns": 1864755261963808
+        },
+        {
+          "event": "released",
+          "tid": 27315,
+          "inode": 62283057195,
+          "result": 0,
+          "ns": 1864755261975418
+        },
+        {
+          "event": "fdatasync-return",
+          "tid": 27315,
+          "inode": 62283057195,
+          "result": 0,
+          "ns": 1864755262084776
+        },
+        {
+          "event": "barrier1-done",
+          "tid": 27315,
+          "value": 2,
+          "extra": 0,
+          "ns": 1864755262095015
+        },
+        {
+          "event": "directory-fsync-enter",
+          "tid": 27316,
+          "inode": 62283057191,
+          "result": 0,
+          "ns": 1864755264754924
+        },
+        {
+          "event": "directory-fsync-return",
+          "tid": 27316,
+          "inode": 62283057191,
+          "result": 0,
+          "ns": 1864755266250515
+        },
+        {
+          "event": "cold-done",
+          "tid": 27317,
+          "value": 9,
+          "extra": 0,
+          "ns": 1864755266397813
+        },
+        {
+          "event": "checkpoint-done",
+          "tid": 27316,
+          "value": 2,
+          "extra": 62300458586,
+          "ns": 1864755266402952
+        },
+        {
+          "event": "put2-start",
+          "tid": 27318,
+          "value": 0,
+          "extra": 0,
+          "ns": 1864755266564629
+        },
+        {
+          "event": "put2-done",
+          "tid": 27318,
+          "value": 3,
+          "extra": 3,
+          "ns": 1864755266598899
+        },
+        {
+          "event": "oldbarrier-start",
+          "tid": 27319,
+          "value": 2,
+          "extra": 0,
+          "ns": 1864755266667658
+        },
+        {
+          "event": "fdatasync-enter",
+          "tid": 27319,
+          "inode": 62300458586,
+          "result": 0,
+          "ns": 1864755266674737
+        },
+        {
+          "event": "fdatasync-return",
+          "tid": 27319,
+          "inode": 62300458586,
+          "result": 0,
+          "ns": 1864755268723968
+        },
+        {
+          "event": "oldbarrier-done",
+          "tid": 27319,
+          "value": 2,
+          "extra": 0,
+          "ns": 1864755268727708
+        },
+        {
+          "event": "barrierfinal-start",
+          "tid": 27320,
+          "value": 3,
+          "extra": 0,
+          "ns": 1864755268806546
+        },
+        {
+          "event": "fdatasync-enter",
+          "tid": 27320,
+          "inode": 62300458586,
+          "result": 0,
+          "ns": 1864755268813156
+        },
+        {
+          "event": "fdatasync-return",
+          "tid": 27320,
+          "inode": 62300458586,
+          "result": 0,
+          "ns": 1864755268826626
+        },
+        {
+          "event": "barrierfinal-done",
+          "tid": 27320,
+          "value": 3,
+          "extra": 0,
+          "ns": 1864755268828816
+        }
+      ],
+      "reopen": "{\"event\":\"verified\",\"tid\":27321,\"value\":3,\"extra\":0,\"ns\":1864755277505649}\n"
+    },
+    {
+      "case": "checkpoint-before-barrier",
+      "contract": "write",
+      "passed": true,
+      "wal_sha256_before_reopen": "9ced23b8fb43130854b89474c2945cba18e51302fbb36e9318250615bc970c4c",
+      "reopen_exit": 0,
+      "expected": 3,
+      "keys": [
+        {
+          "event": "key0",
+          "tid": 27322,
+          "value": 0,
+          "extra": 164,
+          "ns": 1864755288906229
+        },
+        {
+          "event": "key1",
+          "tid": 27322,
+          "value": 1,
+          "extra": 223,
+          "ns": 1864755288966448
+        },
+        {
+          "event": "key2",
+          "tid": 27322,
+          "value": 2,
+          "extra": 147,
+          "ns": 1864755288972988
+        }
+      ],
+      "events": [
+        {
+          "event": "key0",
+          "tid": 27322,
+          "value": 0,
+          "extra": 164,
+          "ns": 1864755288906229
+        },
+        {
+          "event": "key1",
+          "tid": 27322,
+          "value": 1,
+          "extra": 223,
+          "ns": 1864755288966448
+        },
+        {
+          "event": "key2",
+          "tid": 27322,
+          "value": 2,
+          "extra": 147,
+          "ns": 1864755288972988
+        },
+        {
+          "event": "ready",
+          "tid": 27322,
+          "value": 2,
+          "extra": 30078346963,
+          "ns": 1864755288984168
+        },
+        {
+          "event": "checkpoint-start",
+          "tid": 27323,
+          "value": 0,
+          "extra": 0,
+          "ns": 1864755289698004
+        },
+        {
+          "event": "directory-fsync-enter",
+          "tid": 27323,
+          "inode": 30078284144,
+          "result": 0,
+          "ns": 1864755291906381
+        },
+        {
+          "event": "held",
+          "tid": 27323,
+          "inode": 30078284144,
+          "result": 0,
+          "ns": 1864755291988250
+        },
+        {
+          "event": "barrier1-start",
+          "tid": 27324,
+          "value": 2,
+          "extra": 0,
+          "ns": 1864755292273845
+        },
+        {
+          "event": "barrier1-kernel-wait",
+          "tid": 27324,
+          "wchan": "0",
+          "syscall": "202 0x7f2c1310b678 0x80 0x1 0x0 0x1 0x55d74296a88e 0x7f2c1310a7e8 0x7f2c134206b9",
+          "ns": 1864755302784432
+        },
+        {
+          "event": "released",
+          "tid": 27323,
+          "inode": 30078284144,
+          "result": 0,
+          "ns": 1864755302830861
+        },
+        {
+          "event": "directory-fsync-return",
+          "tid": 27323,
+          "inode": 30078284144,
+          "result": 0,
+          "ns": 1864755306250945
+        },
+        {
+          "event": "checkpoint-done",
+          "tid": 27323,
+          "value": 2,
+          "extra": 30078346988,
+          "ns": 1864755306433642
+        },
+        {
+          "event": "fdatasync-enter",
+          "tid": 27324,
+          "inode": 30078346988,
+          "result": 0,
+          "ns": 1864755306692587
+        },
+        {
+          "event": "fdatasync-return",
+          "tid": 27324,
+          "inode": 30078346988,
+          "result": 0,
+          "ns": 1864755306834554
+        },
+        {
+          "event": "barrier1-done",
+          "tid": 27324,
+          "value": 2,
+          "extra": 0,
+          "ns": 1864755306865873
+        },
+        {
+          "event": "put2-start",
+          "tid": 27325,
+          "value": 0,
+          "extra": 0,
+          "ns": 1864755307037250
+        },
+        {
+          "event": "put2-done",
+          "tid": 27325,
+          "value": 3,
+          "extra": 3,
+          "ns": 1864755307109639
+        },
+        {
+          "event": "oldbarrier-start",
+          "tid": 27326,
+          "value": 2,
+          "extra": 0,
+          "ns": 1864755307214907
+        },
+        {
+          "event": "fdatasync-enter",
+          "tid": 27326,
+          "inode": 30078346988,
+          "result": 0,
+          "ns": 1864755307250186
+        },
+        {
+          "event": "fdatasync-return",
+          "tid": 27326,
+          "inode": 30078346988,
+          "result": 0,
+          "ns": 1864755311150011
+        },
+        {
+          "event": "oldbarrier-done",
+          "tid": 27326,
+          "value": 2,
+          "extra": 0,
+          "ns": 1864755311163981
+        },
+        {
+          "event": "barrierfinal-start",
+          "tid": 27327,
+          "value": 3,
+          "extra": 0,
+          "ns": 1864755311383566
+        },
+        {
+          "event": "fdatasync-enter",
+          "tid": 27327,
+          "inode": 30078346988,
+          "result": 0,
+          "ns": 1864755311399436
+        },
+        {
+          "event": "fdatasync-return",
+          "tid": 27327,
+          "inode": 30078346988,
+          "result": 0,
+          "ns": 1864755311435805
+        },
+        {
+          "event": "barrierfinal-done",
+          "tid": 27327,
+          "value": 3,
+          "extra": 0,
+          "ns": 1864755311546643
+        }
+      ],
+      "reopen": "{\"event\":\"verified\",\"tid\":27328,\"value\":3,\"extra\":0,\"ns\":1864755317664656}\n"
+    }
+  ],
+  "scope": "Five deterministic OS-live concurrency controls; not physical power-loss, timing or universal lifecycle proof."
+}

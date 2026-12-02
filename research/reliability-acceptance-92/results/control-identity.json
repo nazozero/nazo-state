@@ -1,0 +1,30 @@
+{
+  "candidate": "3c439011f05ada6fac7a11abcede1ac4f17c712d",
+  "frozen_source_manifest_verified": 181,
+  "harness_dependencies_match_root_lock": true,
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "kernel": {
+    "system": "Linux",
+    "node": "75617ad64329",
+    "release": "5.4.241-1-tlinux4-0025.17",
+    "version": "#1 SMP Sat Oct 31 13:04:51 CST 2026",
+    "machine": "x86_64",
+    "processor": ""
+  },
+  "filesystem": "overlay",
+  "affinity": "pid 27558's current affinity list: 246-253",
+  "cgroups": {
+    "/proc/self/cgroup": "12:pids:/cnb-2oa-1k8qunv3h-001/f5747ac5cd64a9690cb4740fdd131094f71af060cc08bd77e0e751ea713aa0f3\n11:freezer:/cnb-2oa-1k8qunv3h-001/f5747ac5cd64a9690cb4740fdd131094f71af060cc08bd77e0e751ea713aa0f3\n10:memory:/cnb-2oa-1k8qunv3h-001/f5747ac5cd64a9690cb4740fdd131094f71af060cc08bd77e0e751ea713aa0f3\n9:net_cls,net_prio:/cnb-2oa-1k8qunv3h-001/f5747ac5cd64a9690cb4740fdd131094f71af060cc08bd77e0e751ea713aa0f3\n8:cpuset:/cnb-2oa-1k8qunv3h-001/f5747ac5cd64a9690cb4740fdd131094f71af060cc08bd77e0e751ea713aa0f3\n7:blkio:/cnb-2oa-1k8qunv3h-001/f5747ac5cd64a9690cb4740fdd131094f71af060cc08bd77e0e751ea713aa0f3\n6:misc:/cnb-2oa-1k8qunv3h-001/f5747ac5cd64a9690cb4740fdd131094f71af060cc08bd77e0e751ea713aa0f3\n5:hugetlb:/cnb-2oa-1k8qunv3h-001/f5747ac5cd64a9690cb4740fdd131094f71af060cc08bd77e0e751ea713aa0f3\n4:devices:/cnb-2oa-1k8qunv3h-001/f5747ac5cd64a9690cb4740fdd131094f71af060cc08bd77e0e751ea713aa0f3\n3:perf_event:/cnb-2oa-1k8qunv3h-001/f5747ac5cd64a9690cb4740fdd131094f71af060cc08bd77e0e751ea713aa0f3\n2:cpu,cpuacct:/cnb-2oa-1k8qunv3h-001/f5747ac5cd64a9690cb4740fdd131094f71af060cc08bd77e0e751ea713aa0f3\n1:name=systemd:/cnb-2oa-1k8qunv3h-001/f5747ac5cd64a9690cb4740fdd131094f71af060cc08bd77e0e751ea713aa0f3\n",
+    "/sys/fs/cgroup/cpu/cpu.cfs_quota_us": "800000\n",
+    "/sys/fs/cgroup/cpu/cpu.cfs_period_us": "100000\n",
+    "/sys/fs/cgroup/cpuset/cpuset.cpus": "246-253\n"
+  },
+  "sha256": {
+    "/root/accept92-frozen/Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "/root/accept92-control/Cargo.lock": "255745c5d223a0ef79a018fcfe156009f728f9c531f7d405b0e26aab8268eb9a",
+    "/root/accept92-control/target/release/reliability-control": "3df78fc3afa8ab2e714e37b6bbb9fa0f306c323941d1810da19742742e819f42",
+    "/root/accept92-control/hold.so": "a874a6f4e972fa88aedb6dc04cadd5a484187a5c14f1ccb52b1b973635b50f13",
+    "/tmp/accept92-controls-evidence.tar.gz": "4af447492bf4546948b8a79d4b0afa8c418db6276c9af4c4ceb7b65c9d3e86c6"
+  },
+  "scope": "OS-live controlled concurrency and SIGKILL, no power-loss or timing inference"
+}

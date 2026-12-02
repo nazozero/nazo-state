@@ -1,0 +1,96 @@
+{
+  "review": "pinned primary sources; source review, not competitor measurements",
+  "references": [
+    {
+      "url": "https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-embedded/src/config.rs",
+      "blob_sha": "4d9f4e116d513fe024fab364872248fb6decef92",
+      "start_line": 395,
+      "end_line": 435
+    },
+    {
+      "url": "https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-embedded/src/store_persist.rs",
+      "blob_sha": "acdcbe584902bd774eb2248f9738faa2910e0405",
+      "start_line": 45,
+      "end_line": 85
+    },
+    {
+      "url": "https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-persist/src/aof_stage.rs",
+      "blob_sha": "bc12896fd7beed862db729d7465fcbc0613dc0c5",
+      "start_line": 190,
+      "end_line": 254
+    },
+    {
+      "url": "https://github.com/redis/redis/blob/215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2/src/replication.c",
+      "blob_sha": "e49ee8f879e1d16c5b9be12a6b6a65cc35492f17",
+      "start_line": 4998,
+      "end_line": 5038
+    },
+    {
+      "url": "https://github.com/valkey-io/valkey/blob/d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef/src/networking.c",
+      "blob_sha": "f9725ebaef3fa3bb25413b70f44433ee2721b505",
+      "start_line": 2609,
+      "end_line": 2641
+    },
+    {
+      "url": "https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-persist/src/aof.rs",
+      "blob_sha": "fda6dbffb4bc6f84f91d40d23dace8620a35d24a",
+      "start_line": 325,
+      "end_line": 390
+    },
+    {
+      "url": "https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-persist/src/aof_txn.rs",
+      "blob_sha": "c0b74473ce54c4af42114bca83ad6f109babd5d2",
+      "start_line": 76,
+      "end_line": 146
+    },
+    {
+      "url": "https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-persist/src/aof_sync.rs",
+      "blob_sha": "c40ab09eddac266a307d7007e24b90ec5543758f",
+      "start_line": 1,
+      "end_line": 155
+    },
+    {
+      "url": "https://github.com/redis/redis/blob/215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2/src/aof.c",
+      "blob_sha": "59b23a6fc0abcdf55bc6026795a603a42e042dd6",
+      "start_line": 1430,
+      "end_line": 1510
+    },
+    {
+      "url": "https://github.com/redis/redis/blob/215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2/src/aof.c",
+      "blob_sha": "59b23a6fc0abcdf55bc6026795a603a42e042dd6",
+      "start_line": 1603,
+      "end_line": 1653
+    },
+    {
+      "url": "https://github.com/redis/redis/blob/215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2/src/server.c",
+      "blob_sha": "1e39d2dd401f73c694a01552f4fb5fd451432c55",
+      "start_line": 2096,
+      "end_line": 2158
+    },
+    {
+      "url": "https://github.com/valkey-io/valkey/blob/d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef/src/server.c",
+      "blob_sha": "05f80cf0bc612f3fb28973587a346403ea524d2b",
+      "start_line": 2064,
+      "end_line": 2105
+    },
+    {
+      "url": "https://github.com/valkey-io/valkey/blob/d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef/src/aof.c",
+      "blob_sha": "51693041c3dbc157e419526f388fe6fe665fecfb",
+      "start_line": 1360,
+      "end_line": 1399
+    },
+    {
+      "url": "https://github.com/valkey-io/valkey/blob/d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef/src/replication.c",
+      "blob_sha": "cddc74042babef62e1865cc2fa1e0a22fc1f2d0a",
+      "start_line": 5756,
+      "end_line": 5800
+    },
+    {
+      "url": "https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-embedded/src/ops_atomic_all.rs",
+      "blob_sha": "43203f816ac4f64e2dd952083a10cf887d524618",
+      "start_line": 460,
+      "end_line": 500
+    }
+  ]
+}
+

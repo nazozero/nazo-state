@@ -1,0 +1,15 @@
+{
+  "case": "write-before-publish",
+  "contract": "write",
+  "passed": false,
+  "error": "missing event key1: [{'event': 'key0', 'tid': 26579, 'value': 0, 'extra': 87, 'ns': 1864346948092565}]",
+  "events": [
+    {
+      "event": "key0",
+      "tid": 26579,
+      "value": 0,
+      "extra": 87,
+      "ns": 1864346948092565
+    }
+  ]
+}

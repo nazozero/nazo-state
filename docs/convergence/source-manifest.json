@@ -452,6 +452,74 @@
       "bytes": 13770,
       "sha256": "b22ef78700d7526d4e0abd621c463abedd0b31dc05517289aa75e337d9a3547c"
     },
+    "research/reliability-acceptance-92/REPRODUCE.md": {
+      "bytes": 5775,
+      "sha256": "56bb8b469e1e97fd3277fa065f6c41f125980285a08b031e394a4657c2d720e9"
+    },
+    "research/reliability-acceptance-92/audit_evidence.py": {
+      "bytes": 7508,
+      "sha256": "e70922c033b8f2538a551865d4790328df6c5ca20c4fa21e53dcab62b170179c"
+    },
+    "research/reliability-acceptance-92/control/Cargo.lock": {
+      "bytes": 5909,
+      "sha256": "255745c5d223a0ef79a018fcfe156009f728f9c531f7d405b0e26aab8268eb9a"
+    },
+    "research/reliability-acceptance-92/control/Cargo.toml": {
+      "bytes": 352,
+      "sha256": "d863a1c4ec2e340e5b373203f41a55f58c0b74701b4aa852b45db28c97e1a0e0"
+    },
+    "research/reliability-acceptance-92/control/hold.c": {
+      "bytes": 1998,
+      "sha256": "a91a20c5a6182fca5697f6926166aede50f7f5c67c7d543b5ad28242ec4906e3"
+    },
+    "research/reliability-acceptance-92/control/run.py": {
+      "bytes": 9377,
+      "sha256": "f5a06cb6de45e35b52da95d7000d1f205e035256bfc66f628adfd12fec7cf492"
+    },
+    "research/reliability-acceptance-92/control/src/main.rs": {
+      "bytes": 4908,
+      "sha256": "a4ffc9b224fb3d5e28be6c7d386e568f4a429cebda04c5aa178034bb4c3a19a7"
+    },
+    "research/reliability-acceptance-92/inherited/S-CONTRACT.md": {
+      "bytes": 29392,
+      "sha256": "a6505f324e6d9ced4908c0b32545bce261abec7cc331f7eff26d4cb10016b8d3"
+    },
+    "research/reliability-acceptance-92/inherited/S-HANDOFF.md": {
+      "bytes": 7989,
+      "sha256": "f2bdd4377c0faa6da7c1c6fe868c3034085fd483cc0b1abae600e4971e224ee1"
+    },
+    "research/reliability-acceptance-92/inherited/S-prefix-addendum.md": {
+      "bytes": 2843,
+      "sha256": "6881a0b787b05b5fa77c33670f525731149c48bbde62f6565745e0e83a7be97c"
+    },
+    "research/reliability-acceptance-92/inherited/S-prefix-oracle.py": {
+      "bytes": 5656,
+      "sha256": "449876a4faf9ea40fbfd894c403aeba929e2a84f5a7dff236e5689949275ff91"
+    },
+    "research/reliability-acceptance-92/results/control-identity.json": {
+      "bytes": 2770,
+      "sha256": "c3d573f36f0e96132203f57fc569262373ef0ddb268241837dac542f3530f147"
+    },
+    "research/reliability-acceptance-92/results/controls.json": {
+      "bytes": 24297,
+      "sha256": "f025fa66f4818f9c429ea30260eea32290bf847a526c22a2c12d6e8c5fb72163"
+    },
+    "research/reliability-acceptance-92/results/driver-attempt1.json": {
+      "bytes": 336,
+      "sha256": "9d07e972b62737d3fd92e4f5d394997632009c3c7298eaeba3fe3046696a1094"
+    },
+    "research/reliability-acceptance-92/results/driver-attempt2.json": {
+      "bytes": 1025,
+      "sha256": "7081f274d5f1b1f70a173e03fc3eeebc08514384db07b7e880a3a9afd1f75902"
+    },
+    "research/reliability-acceptance-92/results/evidence-audit.json": {
+      "bytes": 28913,
+      "sha256": "01e22a484cbbd64879abb4317ead7b5e62ca390256af50adfcb2879dc8ef2620"
+    },
+    "research/reliability-acceptance-92/results/official-source-review.json": {
+      "bytes": 3739,
+      "sha256": "4f6db995f9610d7fc405d4eeb982f251a9632cf99453b243f9e743d93ea43a16"
+    },
     "research/write-contract/CHECKPOINT.md": {
       "bytes": 6383,
       "sha256": "75125a10c414e4428abff5ae7e927b03847ebd5920d3e65b9a927ad863769278"

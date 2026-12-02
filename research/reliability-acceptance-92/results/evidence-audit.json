@@ -1,0 +1,1256 @@
+{
+  "frozen": "3c439011f05ada6fac7a11abcede1ac4f17c712d",
+  "baseline": "5498d2ee9c779de99644a19342225681ce82d7e4",
+  "manifest_files_checked": 181,
+  "production_changes": [
+    "crates/nazo-state-server/src/engine.rs",
+    "crates/nazo-state-server/src/main.rs",
+    "src/commit.rs",
+    "src/durable.rs",
+    "src/journal.rs",
+    "src/lib.rs"
+  ],
+  "panels": {
+    "baseline": {
+      "processes": 112,
+      "completed_operations": 13369344,
+      "tail_sample_counts": [
+        12288,
+        262144
+      ],
+      "p50_recorded": false
+    },
+    "write": {
+      "processes": 80,
+      "completed_operations": 2621440,
+      "tail_sample_counts": [
+        32768
+      ],
+      "p50_recorded": false
+    },
+    "maintenance": {
+      "processes": 16,
+      "completed_operations": 524288,
+      "tail_sample_counts": [
+        32768
+      ],
+      "p50_recorded": false
+    },
+    "counts": {
+      "processes": 12,
+      "completed_operations": 49152,
+      "tail_sample_counts": [],
+      "p50_recorded": false
+    },
+    "memory-isolation": {
+      "processes": 18,
+      "completed_operations": 18874368,
+      "tail_sample_counts": [],
+      "p50_recorded": false
+    }
+  },
+  "pairs": [
+    {
+      "cell": [
+        "memory",
+        "read",
+        1,
+        64,
+        "latency"
+      ],
+      "metric": "p95_ns",
+      "ratios": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "median": 1.0,
+      "range": [
+        1.0,
+        1.0
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "memory",
+        "read",
+        1,
+        64,
+        "latency"
+      ],
+      "metric": "p99_ns",
+      "ratios": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "median": 1.0,
+      "range": [
+        1.0,
+        1.0
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "memory",
+        "read",
+        1,
+        64,
+        "latency"
+      ],
+      "metric": "p999_ns",
+      "ratios": [
+        0.25,
+        0.9933333333333333,
+        1.0,
+        1.3545454545454545
+      ],
+      "median": 0.9966666666666666,
+      "range": [
+        0.25,
+        1.3545454545454545
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "memory",
+        "read",
+        1,
+        64,
+        "throughput"
+      ],
+      "metric": "throughput",
+      "ratios": [
+        1.3128947094227348,
+        0.9965828904228016,
+        1.006783352781019,
+        1.002378560914365
+      ],
+      "median": 1.004580956847692,
+      "range": [
+        0.9965828904228016,
+        1.3128947094227348
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "memory",
+        "read",
+        1,
+        64,
+        "throughput"
+      ],
+      "metric": "cpu_ns_per_op",
+      "ratios": [
+        0.7622042496002138,
+        1.0020141221638557,
+        0.9928897767804914,
+        0.9977989361488779
+      ],
+      "median": 0.9953443564646847,
+      "range": [
+        0.7622042496002138,
+        1.0020141221638557
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "memory",
+        "read",
+        1,
+        64,
+        "throughput"
+      ],
+      "metric": "rss_kib",
+      "ratios": [
+        1.008595988538682,
+        1.0244956772334295,
+        0.9345661450924608,
+        0.9713055954088953
+      ],
+      "median": 0.9899507919737887,
+      "range": [
+        0.9345661450924608,
+        1.0244956772334295
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "memory",
+        "read",
+        1,
+        64,
+        "throughput"
+      ],
+      "metric": "pss_kib",
+      "ratios": [
+        1.0272417707150965,
+        1.0317460317460319,
+        1.0113765642775883,
+        1.0136674259681093
+      ],
+      "median": 1.020454598341603,
+      "range": [
+        1.0113765642775883,
+        1.0317460317460319
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "memory",
+        "read",
+        4,
+        64,
+        "latency"
+      ],
+      "metric": "p95_ns",
+      "ratios": [
+        1.05,
+        1.0,
+        2.3333333333333335,
+        1.0
+      ],
+      "median": 1.025,
+      "range": [
+        1.0,
+        2.3333333333333335
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "memory",
+        "read",
+        4,
+        64,
+        "latency"
+      ],
+      "metric": "p99_ns",
+      "ratios": [
+        1.0285714285714285,
+        1.0294117647058822,
+        3.4,
+        1.0
+      ],
+      "median": 1.0289915966386554,
+      "range": [
+        1.0,
+        3.4
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "memory",
+        "read",
+        4,
+        64,
+        "latency"
+      ],
+      "metric": "p999_ns",
+      "ratios": [
+        0.9354838709677419,
+        1.1071428571428572,
+        3.857142857142857,
+        0.9357142857142857
+      ],
+      "median": 1.0214285714285714,
+      "range": [
+        0.9354838709677419,
+        3.857142857142857
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "memory",
+        "read",
+        4,
+        64,
+        "throughput"
+      ],
+      "metric": "throughput",
+      "ratios": [
+        1.0168239640001244,
+        1.2971804144155155,
+        1.024335769894258,
+        1.0686278073366837
+      ],
+      "median": 1.0464817886154707,
+      "range": [
+        1.0168239640001244,
+        1.2971804144155155
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "memory",
+        "read",
+        4,
+        64,
+        "throughput"
+      ],
+      "metric": "cpu_ns_per_op",
+      "ratios": [
+        0.981311748135518,
+        0.7385094031858168,
+        0.981444265949644,
+        1.0481950796350914
+      ],
+      "median": 0.981378007042581,
+      "range": [
+        0.7385094031858168,
+        1.0481950796350914
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "memory",
+        "read",
+        4,
+        64,
+        "throughput"
+      ],
+      "metric": "rss_kib",
+      "ratios": [
+        0.9686609686609686,
+        1.0147275405007363,
+        1.0258992805755396,
+        1.0740181268882176
+      ],
+      "median": 1.020313410538138,
+      "range": [
+        0.9686609686609686,
+        1.0740181268882176
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "memory",
+        "read",
+        4,
+        64,
+        "throughput"
+      ],
+      "metric": "pss_kib",
+      "ratios": [
+        1.0088790233074363,
+        1.0489977728285078,
+        1.0348583877995643,
+        1.031763417305586
+      ],
+      "median": 1.033310902552575,
+      "range": [
+        1.0088790233074363,
+        1.0489977728285078
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "memory",
+        "write",
+        4,
+        4096,
+        "latency"
+      ],
+      "metric": "p95_ns",
+      "ratios": [
+        4.650485436893204,
+        0.889607076033339,
+        1.1005703422053232,
+        0.2302861130495464
+      ],
+      "median": 0.9950887091193311,
+      "range": [
+        0.2302861130495464,
+        4.650485436893204
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "memory",
+        "write",
+        4,
+        4096,
+        "latency"
+      ],
+      "metric": "p99_ns",
+      "ratios": [
+        1.8548387096774193,
+        1.0949701020049243,
+        0.9975813278510098,
+        0.5050505050505051
+      ],
+      "median": 1.0462757149279671,
+      "range": [
+        0.5050505050505051,
+        1.8548387096774193
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "memory",
+        "write",
+        4,
+        4096,
+        "latency"
+      ],
+      "metric": "p999_ns",
+      "ratios": [
+        0.25860237551099235,
+        2.060305739085374,
+        0.8597624869018512,
+        2.347330616755301
+      ],
+      "median": 1.4600341129936125,
+      "range": [
+        0.25860237551099235,
+        2.347330616755301
+      ],
+      "review_threshold_breached": true,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "memory",
+        "write",
+        4,
+        4096,
+        "throughput"
+      ],
+      "metric": "throughput",
+      "ratios": [
+        0.9703997648438645,
+        0.9438477793913576,
+        0.8496785656739382,
+        0.5887061173136918
+      ],
+      "median": 0.8967631725326479,
+      "range": [
+        0.5887061173136918,
+        0.9703997648438645
+      ],
+      "review_threshold_breached": true,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "memory",
+        "write",
+        4,
+        4096,
+        "throughput"
+      ],
+      "metric": "cpu_ns_per_op",
+      "ratios": [
+        1.0098727282012692,
+        1.049113713950863,
+        1.442930380385936,
+        1.8264712109085908
+      ],
+      "median": 1.2460220471683994,
+      "range": [
+        1.0098727282012692,
+        1.8264712109085908
+      ],
+      "review_threshold_breached": true,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "memory",
+        "write",
+        4,
+        4096,
+        "throughput"
+      ],
+      "metric": "rss_kib",
+      "ratios": [
+        1.0586788475052706,
+        1.0474502317971093,
+        0.7858683926645091,
+        0.875950136819702
+      ],
+      "median": 0.9617001843084056,
+      "range": [
+        0.7858683926645091,
+        1.0586788475052706
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "memory",
+        "write",
+        4,
+        4096,
+        "throughput"
+      ],
+      "metric": "pss_kib",
+      "ratios": [
+        1.0697795884257808,
+        1.055285063609235,
+        0.7551636110466465,
+        0.8492835662480099
+      ],
+      "median": 0.9522843149286224,
+      "range": [
+        0.7551636110466465,
+        1.0697795884257808
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        1,
+        64,
+        "latency"
+      ],
+      "metric": "p95_ns",
+      "ratios": [
+        0.9888766143112037,
+        1.0860472115711661,
+        1.3486511005433717,
+        0.8809614937008468
+      ],
+      "median": 1.0374619129411848,
+      "range": [
+        0.8809614937008468,
+        1.3486511005433717
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": false
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        1,
+        64,
+        "latency"
+      ],
+      "metric": "p99_ns",
+      "ratios": [
+        0.9523489523406062,
+        1.1493543315348642,
+        1.3608997124097437,
+        0.8886581959878175
+      ],
+      "median": 1.0508516419377352,
+      "range": [
+        0.8886581959878175,
+        1.3608997124097437
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": false
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        1,
+        64,
+        "latency"
+      ],
+      "metric": "p999_ns",
+      "ratios": [
+        0.8905794807999904,
+        1.0091851427169427,
+        1.2958728492466531,
+        1.1254512182029672
+      ],
+      "median": 1.067318180459955,
+      "range": [
+        0.8905794807999904,
+        1.2958728492466531
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": false
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        1,
+        64,
+        "throughput"
+      ],
+      "metric": "throughput",
+      "ratios": [
+        0.9956368638504955,
+        0.9366341172354119,
+        1.034242978974586,
+        1.0221398555282102
+      ],
+      "median": 1.0088883596893528,
+      "range": [
+        0.9366341172354119,
+        1.034242978974586
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        1,
+        64,
+        "throughput"
+      ],
+      "metric": "cpu_ns_per_op",
+      "ratios": [
+        1.0998964567618499,
+        1.0098283517677251,
+        1.008103966770261,
+        0.9663529917710844
+      ],
+      "median": 1.0089661592689931,
+      "range": [
+        0.9663529917710844,
+        1.0998964567618499
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        1,
+        64,
+        "throughput"
+      ],
+      "metric": "rss_kib",
+      "ratios": [
+        1.0559006211180124,
+        1.0193740685543964,
+        0.9826839826839827,
+        1.0418535127055306
+      ],
+      "median": 1.0306137906299635,
+      "range": [
+        0.9826839826839827,
+        1.0559006211180124
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        1,
+        64,
+        "throughput"
+      ],
+      "metric": "pss_kib",
+      "ratios": [
+        1.0201421800947867,
+        1.0289017341040463,
+        1.0057471264367817,
+        1.023201856148492
+      ],
+      "median": 1.0216720181216394,
+      "range": [
+        1.0057471264367817,
+        1.0289017341040463
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        1,
+        4096,
+        "latency"
+      ],
+      "metric": "p95_ns",
+      "ratios": [
+        0.9973502331158478,
+        0.9072928727017718,
+        0.7659288389429989,
+        1.0381499885005714
+      ],
+      "median": 0.9523215529088098,
+      "range": [
+        0.7659288389429989,
+        1.0381499885005714
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": false
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        1,
+        4096,
+        "latency"
+      ],
+      "metric": "p99_ns",
+      "ratios": [
+        1.0244870805105404,
+        0.9676181760852473,
+        0.7893625257680587,
+        1.001987360853996
+      ],
+      "median": 0.9848027684696217,
+      "range": [
+        0.7893625257680587,
+        1.0244870805105404
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": false
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        1,
+        4096,
+        "latency"
+      ],
+      "metric": "p999_ns",
+      "ratios": [
+        1.147268391302802,
+        0.9632868994966742,
+        0.8894044507109035,
+        0.987379006035662
+      ],
+      "median": 0.975332952766168,
+      "range": [
+        0.8894044507109035,
+        1.147268391302802
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": false
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        1,
+        4096,
+        "throughput"
+      ],
+      "metric": "throughput",
+      "ratios": [
+        1.0346555811816172,
+        0.9976385068878321,
+        1.070869123764479,
+        1.0148771816792876
+      ],
+      "median": 1.0247663814304524,
+      "range": [
+        0.9976385068878321,
+        1.070869123764479
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        1,
+        4096,
+        "throughput"
+      ],
+      "metric": "cpu_ns_per_op",
+      "ratios": [
+        0.966361122752251,
+        0.9907059856470335,
+        0.9905571430805677,
+        1.0329396054416828
+      ],
+      "median": 0.9906315643638006,
+      "range": [
+        0.966361122752251,
+        1.0329396054416828
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        1,
+        4096,
+        "throughput"
+      ],
+      "metric": "rss_kib",
+      "ratios": [
+        1.005520794994479,
+        0.9942238267148015,
+        1.008743169398907,
+        0.9953186892329853
+      ],
+      "median": 1.0004197421137322,
+      "range": [
+        0.9942238267148015,
+        1.008743169398907
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        1,
+        4096,
+        "throughput"
+      ],
+      "metric": "pss_kib",
+      "ratios": [
+        1.0065724613867895,
+        1.0025079053538328,
+        1.0036006546644844,
+        0.9981471389645776
+      ],
+      "median": 1.0030542800091586,
+      "range": [
+        0.9981471389645776,
+        1.0065724613867895
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        4,
+        64,
+        "latency"
+      ],
+      "metric": "p95_ns",
+      "ratios": [
+        1.1037133261454677,
+        0.9359187875565202,
+        0.8656086022931142,
+        1.046824199730164
+      ],
+      "median": 0.9913714936433421,
+      "range": [
+        0.8656086022931142,
+        1.1037133261454677
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": false
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        4,
+        64,
+        "latency"
+      ],
+      "metric": "p99_ns",
+      "ratios": [
+        1.1418258413923232,
+        1.0075081000802382,
+        0.8053391487783487,
+        1.103298982944415
+      ],
+      "median": 1.0554035415123266,
+      "range": [
+        0.8053391487783487,
+        1.1418258413923232
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": false
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        4,
+        64,
+        "latency"
+      ],
+      "metric": "p999_ns",
+      "ratios": [
+        1.2145241666817652,
+        1.3341330235298832,
+        0.748906853506542,
+        1.108756899565802
+      ],
+      "median": 1.1616405331237836,
+      "range": [
+        0.748906853506542,
+        1.3341330235298832
+      ],
+      "review_threshold_breached": true,
+      "formal_process_count_gate": false,
+      "tail_count_gate": false
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        4,
+        64,
+        "throughput"
+      ],
+      "metric": "throughput",
+      "ratios": [
+        0.9824260241478795,
+        0.9378016444915729,
+        1.2881667632512237,
+        0.9991400655077323
+      ],
+      "median": 0.9907830448278059,
+      "range": [
+        0.9378016444915729,
+        1.2881667632512237
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        4,
+        64,
+        "throughput"
+      ],
+      "metric": "cpu_ns_per_op",
+      "ratios": [
+        0.993641751176975,
+        1.0139264011505635,
+        0.8499973118080255,
+        0.9268656682855384
+      ],
+      "median": 0.9602537097312567,
+      "range": [
+        0.8499973118080255,
+        1.0139264011505635
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        4,
+        64,
+        "throughput"
+      ],
+      "metric": "rss_kib",
+      "ratios": [
+        1.0843373493975903,
+        1.0354609929078014,
+        1.031700288184438,
+        1.0161054172767203
+      ],
+      "median": 1.0335806405461196,
+      "range": [
+        1.0161054172767203,
+        1.0843373493975903
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        4,
+        64,
+        "throughput"
+      ],
+      "metric": "pss_kib",
+      "ratios": [
+        1.0497835497835497,
+        1.1077441077441077,
+        1.0172786177105833,
+        1.0437636761487965
+      ],
+      "median": 1.046773612966173,
+      "range": [
+        1.0172786177105833,
+        1.1077441077441077
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        4,
+        4096,
+        "latency"
+      ],
+      "metric": "p95_ns",
+      "ratios": [
+        0.9484462374137392,
+        1.0692988917607718,
+        0.9852208201997729,
+        1.029446002841011
+      ],
+      "median": 1.007333411520392,
+      "range": [
+        0.9484462374137392,
+        1.0692988917607718
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": false
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        4,
+        4096,
+        "latency"
+      ],
+      "metric": "p99_ns",
+      "ratios": [
+        0.9103147794141124,
+        0.9615456382561157,
+        0.9557891982479538,
+        1.1414604165742408
+      ],
+      "median": 0.9586674182520347,
+      "range": [
+        0.9103147794141124,
+        1.1414604165742408
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": false
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        4,
+        4096,
+        "latency"
+      ],
+      "metric": "p999_ns",
+      "ratios": [
+        0.7266269837623981,
+        0.9705278994420747,
+        1.1255225450211384,
+        1.095464604664124
+      ],
+      "median": 1.0329962520530995,
+      "range": [
+        0.7266269837623981,
+        1.1255225450211384
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": false
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        4,
+        4096,
+        "throughput"
+      ],
+      "metric": "throughput",
+      "ratios": [
+        0.9822437538977001,
+        1.015524877971291,
+        1.0057286276458954,
+        1.0064224267030455
+      ],
+      "median": 1.0060755271744704,
+      "range": [
+        0.9822437538977001,
+        1.015524877971291
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        4,
+        4096,
+        "throughput"
+      ],
+      "metric": "cpu_ns_per_op",
+      "ratios": [
+        0.9946805343955691,
+        0.9999027233039102,
+        0.9371224507609069,
+        1.0082505256453222
+      ],
+      "median": 0.9972916288497397,
+      "range": [
+        0.9371224507609069,
+        1.0082505256453222
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        4,
+        4096,
+        "throughput"
+      ],
+      "metric": "rss_kib",
+      "ratios": [
+        0.9927335640138408,
+        1.0003461405330565,
+        1.014593467685893,
+        1.0108217788298952
+      ],
+      "median": 1.0055839596814757,
+      "range": [
+        0.9927335640138408,
+        1.014593467685893
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    },
+    {
+      "cell": [
+        "sync",
+        "write",
+        4,
+        4096,
+        "throughput"
+      ],
+      "metric": "pss_kib",
+      "ratios": [
+        0.9950423466225986,
+        1.0091116173120729,
+        1.0229597161344186,
+        1.017767009892994
+      ],
+      "median": 1.0134393136025335,
+      "range": [
+        0.9950423466225986,
+        1.0229597161344186
+      ],
+      "review_threshold_breached": false,
+      "formal_process_count_gate": false,
+      "tail_count_gate": true
+    }
+  ],
+  "limits": [
+    "Four author repetitions per original cell are below the frozen five-process formal gate.",
+    "Sync 12288 and Write 32768 latency observations per process are below the 100000 P99.9 count gate; mixed read/write roles are not separately recorded.",
+    "No original process records P50 or raw latency samples; it cannot be reconstructed from P95/P99/P99.9.",
+    "RSS/PSS are end-of-window snapshots, not peaks; performance includes final barrier and selected maintenance, but excludes setup, Drop and reopen CPU.",
+    "Reopen wall includes verification and historical decode, not pure startup; post-run expected values are copied from the live store, not an independent concurrent history oracle.",
+    "Eight maintenance cycles do not establish long-run space/RSS stability or a hard RPO.",
+    "Same worker instructions do not establish equal whole-process runtime or exclude link-layout effects.",
+    "#69 uses a different core and publishes before wait_written; only full historical engineering costs are comparable.",
+    "No external competitor arm was measured in the author's 238 processes.",
+    "This audit rechecks existing evidence; it is not another independent benchmark execution or independent author identity."
+  ],
+  "archive": {
+    "sha256": "bf48e30c43d89aea28f6ad50bdc821da80b7572c9f6fe055e1ffc953f089c6f6",
+    "bytes": 4662674,
+    "source_files_verified": 30,
+    "measured_elf_sha256": {
+      "main": "d2506a537908c32356db13b6b164c4a6a57bae5f56e4c48bf573ccf1caff43b6",
+      "candidate": "70be7f66926195f93763cbae5151d86d12ae474f47f898fa80dbc4cb7a322524",
+      "a2": "333c10266758a92a583d287963d3edfdeaddbadfa000fb321230ae7f6af67100"
+    },
+    "native_source_differences": [
+      "src/durable.rs"
+    ]
+  },
+  "total_processes": 238
+}

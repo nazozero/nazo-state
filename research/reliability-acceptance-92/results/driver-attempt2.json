@@ -1,0 +1,57 @@
+{
+  "case": "write-before-publish",
+  "contract": "write",
+  "passed": false,
+  "error": "read never reached futex wait",
+  "events": [
+    {
+      "event": "key0",
+      "tid": 26718,
+      "value": 0,
+      "extra": 91,
+      "ns": 1864417137244787
+    },
+    {
+      "event": "key1",
+      "tid": 26718,
+      "value": 1,
+      "extra": 253,
+      "ns": 1864417137256087
+    },
+    {
+      "event": "key2",
+      "tid": 26718,
+      "value": 2,
+      "extra": 7,
+      "ns": 1864417137258647
+    },
+    {
+      "event": "ready",
+      "tid": 26718,
+      "value": 2,
+      "extra": 62300458590,
+      "ns": 1864417137264506
+    },
+    {
+      "event": "put1-start",
+      "tid": 26719,
+      "value": 0,
+      "extra": 0,
+      "ns": 1864417137617530
+    },
+    {
+      "event": "held",
+      "tid": 26719,
+      "inode": 62300458590,
+      "result": 0,
+      "ns": 1864417137652519
+    },
+    {
+      "event": "read-start",
+      "tid": 26720,
+      "value": 0,
+      "extra": 0,
+      "ns": 1864417137747627
+    }
+  ]
+}
