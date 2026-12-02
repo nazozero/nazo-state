@@ -1,0 +1,94 @@
+diff --git a/src/partitioned_commit.rs b/src/partitioned_commit.rs
+index 9193096..4113a0e 100644
+--- a/src/partitioned_commit.rs
++++ b/src/partitioned_commit.rs
+@@ -1,7 +1,7 @@
+ //! First-use worker affinity and single-owner WALs.
+ use crate::journal::Journal;
+ use crate::parallel_journal::{LANES, ParallelJournal, append_trailer};
+-use parking_lot::{Condvar, Mutex};
++use parking_lot::{Condvar, Mutex, MutexGuard};
+ use std::io;
+ use std::path::Path;
+ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+@@ -32,6 +32,7 @@ pub(crate) struct PartitionedCommitter {
+     lanes: [Lane; LANES],
+     sequence: AtomicU64,
+     failed: AtomicBool,
++    spill_busy: bool,
+ }
+ 
+ impl PartitionedCommitter {
+@@ -60,6 +61,8 @@ impl PartitionedCommitter {
+             lanes,
+             sequence: AtomicU64::new(recovered),
+             failed: AtomicBool::new(false),
++            spill_busy: std::env::var_os("NAZO_STUDY_IDLE_LANE").as_deref()
++                == Some(std::ffi::OsStr::new("1")),
+         })
+     }
+ 
+@@ -68,10 +71,27 @@ impl PartitionedCommitter {
+         self.failed.load(Ordering::Acquire)
+     }
+ 
++    fn admit(&self, preferred: usize) -> (usize, MutexGuard<'_, LaneState>) {
++        let home = self.lanes[preferred].state.lock();
++        if self.spill_busy && home.journal.is_none() {
++            for delta in 1..LANES {
++                let other = (preferred + delta) % LANES;
++                // Never block on a second lock. If all lanes are active,
++                // keep the normal local FIFO and its natural batching.
++                if let Some(state) = self.lanes[other].state.try_lock()
++                    && state.journal.is_some()
++                    && state.pending.is_empty()
++                {
++                    return (other, state);
++                }
++            }
++        }
++        (preferred, home)
++    }
++
+     pub(crate) fn append(&self, mut bytes: Vec<u8>) -> io::Result<()> {
+-        let index = WORKER_LANE.with(|lane| *lane);
++        let (index, mut state) = self.admit(WORKER_LANE.with(|lane| *lane));
+         let lane = &self.lanes[index];
+-        let mut state = lane.state.lock();
+         self.healthy()?;
+         // Under the local admission lock, every WAL receives strictly
+         // increasing sequences. Data locks already order dependencies.
+@@ -244,6 +264,33 @@ mod tests {
+     use std::thread;
+     use std::time::{Duration, Instant};
+ 
++    #[test]
++    fn idle_lane_can_take_an_independent_record_without_waiting_for_busy_home() {
++        let directory =
++            std::env::temp_dir().join(format!("nazo-spill-test-{}", std::process::id()));
++        let mut owner = PartitionedCommitter::open(&directory, |_| Ok(())).unwrap();
++        let home = WORKER_LANE.with(|idx| *idx);
++        let parked = owner.lanes[home].state.lock().journal.take();
++        owner.spill_busy = false;
++        assert_eq!(owner.admit(home).0, home);
++        owner.spill_busy = true;
++        let idle = (home + 1) % LANES;
++        assert_eq!(owner.admit(home).0, idle);
++        owner.append(vec![42]).unwrap();
++        owner.lanes[home].state.lock().journal = parked;
++        assert_eq!(owner.admit(home).0, home);
++        drop(owner);
++        let mut records = Vec::new();
++        let reopened = PartitionedCommitter::open(&directory, |data| {
++            records.push(data.to_vec());
++            Ok(())
++        })
++        .unwrap();
++        assert_eq!(records, [vec![42]]);
++        drop(reopened);
++        std::fs::remove_dir_all(directory).unwrap();
++    }
++
+     #[test]
+     fn other_lane_progresses_and_failure_wakes_waiters() {
+         let directory =

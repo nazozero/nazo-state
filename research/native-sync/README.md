@@ -1,5 +1,7 @@
 # Native Sync 同 ELF 消融
 
+[后续完整引擎四 WAL 与官方对照](witness) · [宽度单变量](witness/width) · [最终采用决定](../engine-kevy/DECISION.md)
+
 **采用决定：保留 726dd6b3 的单 WAL 路径。** 直接提交和复用缓冲区都未取得稳定综合收益。四调用者 4 KiB 下，普通 Nazo 的吞吐为 Kevy Embedded 7.0.0 的 0.639 倍，CPU/op 为 0.773 倍。用同一 Nazo ELF 把负载分成四个独立库可达 1.603 倍吞吐。保留单库原子性和恢复顺序的四 WAL 版本只有 1.218 倍，CPU/op 增加 25.0%。独立计数把新增 CPU 定位到合批变少后实际增加的 fdatasync 工作。[四库因果对照](BRIDGE.md) · [四 WAL 实现及决定](LANES.md)
 
 生产参照为 `726dd6b3df635eb7407cbf7cc44fd8f9c6a06f63`。实验只检验正常单键覆盖的提交排队分配和序列化分配，保留当前强同步合同。候选补丁仅供重现。版本、主机与程序摘要见 [环境](environment.txt) 与 [收据](receipt.json)，七项指标、配对范围及调用计数见 [数据表](TABLES.md)，逐进程证据见 [CSV](rounds.csv)。

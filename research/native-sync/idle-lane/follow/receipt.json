@@ -1,0 +1,219 @@
+{
+  "elf_sha256": "e9b6417898c0b4293fe1a92a597f22be1551c75e0d75e4eb00998242b4afdc6a",
+  "cases": [
+    {
+      "mode": "plain",
+      "fault": "legal-eof",
+      "reopen": {
+        "ok": true,
+        "values": [
+          0,
+          0
+        ]
+      },
+      "b_file_unchanged": false,
+      "a_bytes_before": 87,
+      "a_bytes_injected": 37,
+      "a_bytes_reopened": 37,
+      "a_file": 0,
+      "acks": 2,
+      "after_a": [
+        62
+      ],
+      "after_b": [
+        87
+      ],
+      "b_file": 0,
+      "before": [
+        37
+      ],
+      "closed": true,
+      "files": [
+        "state.wal"
+      ]
+    },
+    {
+      "mode": "plain",
+      "fault": "partial-a",
+      "reopen": {
+        "ok": true,
+        "values": [
+          0,
+          0
+        ]
+      },
+      "b_file_unchanged": false,
+      "a_bytes_before": 87,
+      "a_bytes_injected": 59,
+      "a_bytes_reopened": 37,
+      "a_file": 0,
+      "acks": 2,
+      "after_a": [
+        62
+      ],
+      "after_b": [
+        87
+      ],
+      "b_file": 0,
+      "before": [
+        37
+      ],
+      "closed": true,
+      "files": [
+        "state.wal"
+      ]
+    },
+    {
+      "mode": "plain",
+      "fault": "bad-a-crc",
+      "reopen": {
+        "error": "journal frame checksum mismatch",
+        "kind": "InvalidData",
+        "ok": false
+      },
+      "b_file_unchanged": false,
+      "a_bytes_before": 87,
+      "a_bytes_injected": 87,
+      "a_bytes_reopened": 87,
+      "a_file": 0,
+      "acks": 2,
+      "after_a": [
+        62
+      ],
+      "after_b": [
+        87
+      ],
+      "b_file": 0,
+      "before": [
+        37
+      ],
+      "closed": true,
+      "files": [
+        "state.wal"
+      ]
+    },
+    {
+      "mode": "worker",
+      "fault": "legal-eof",
+      "reopen": {
+        "error": "missing durable predecessor in another journal",
+        "kind": "InvalidData",
+        "ok": false
+      },
+      "b_file_unchanged": true,
+      "a_bytes_before": 141,
+      "a_bytes_injected": 76,
+      "a_bytes_reopened": 76,
+      "a_file": 0,
+      "acks": 2,
+      "after_a": [
+        141,
+        76,
+        76,
+        76
+      ],
+      "after_b": [
+        141,
+        141,
+        76,
+        76
+      ],
+      "b_file": 1,
+      "before": [
+        76,
+        76,
+        76,
+        76
+      ],
+      "closed": true,
+      "files": [
+        "lane-0/state.wal",
+        "lane-1/state.wal",
+        "lane-2/state.wal",
+        "lane-3/state.wal"
+      ]
+    },
+    {
+      "mode": "worker",
+      "fault": "partial-a",
+      "reopen": {
+        "error": "missing durable predecessor in another journal",
+        "kind": "InvalidData",
+        "ok": false
+      },
+      "b_file_unchanged": true,
+      "a_bytes_before": 141,
+      "a_bytes_injected": 118,
+      "a_bytes_reopened": 76,
+      "a_file": 0,
+      "acks": 2,
+      "after_a": [
+        141,
+        76,
+        76,
+        76
+      ],
+      "after_b": [
+        141,
+        141,
+        76,
+        76
+      ],
+      "b_file": 1,
+      "before": [
+        76,
+        76,
+        76,
+        76
+      ],
+      "closed": true,
+      "files": [
+        "lane-0/state.wal",
+        "lane-1/state.wal",
+        "lane-2/state.wal",
+        "lane-3/state.wal"
+      ]
+    },
+    {
+      "mode": "worker",
+      "fault": "bad-a-crc",
+      "reopen": {
+        "error": "journal frame checksum mismatch",
+        "kind": "InvalidData",
+        "ok": false
+      },
+      "b_file_unchanged": true,
+      "a_bytes_before": 141,
+      "a_bytes_injected": 141,
+      "a_bytes_reopened": 141,
+      "a_file": 0,
+      "acks": 2,
+      "after_a": [
+        141,
+        76,
+        76,
+        76
+      ],
+      "after_b": [
+        141,
+        141,
+        76,
+        76
+      ],
+      "b_file": 1,
+      "before": [
+        76,
+        76,
+        76,
+        76
+      ],
+      "closed": true,
+      "files": [
+        "lane-0/state.wal",
+        "lane-1/state.wal",
+        "lane-2/state.wal",
+        "lane-3/state.wal"
+      ]
+    }
+  ]
+}

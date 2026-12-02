@@ -1,0 +1,97 @@
+diff --git a/src/partitioned_commit.rs b/src/partitioned_commit.rs
+index 4113a0e..f97017a 100644
+--- a/src/partitioned_commit.rs
++++ b/src/partitioned_commit.rs
+@@ -2,6 +2,7 @@
+ use crate::journal::Journal;
+ use crate::parallel_journal::{LANES, ParallelJournal, append_trailer};
+ use parking_lot::{Condvar, Mutex, MutexGuard};
++use std::cell::Cell;
+ use std::io;
+ use std::path::Path;
+ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+@@ -10,7 +11,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+ // sequencing depends on the worker mapping after a process restart.
+ static NEXT_WORKER: AtomicUsize = AtomicUsize::new(0);
+ thread_local! {
+-    static WORKER_LANE: usize = NEXT_WORKER.fetch_add(1, Ordering::Relaxed) % LANES;
++    static WORKER_LANE: Cell<usize> = Cell::new(NEXT_WORKER.fetch_add(1, Ordering::Relaxed) % LANES);
+ }
+ 
+ struct LaneState {
+@@ -33,6 +34,7 @@ pub(crate) struct PartitionedCommitter {
+     sequence: AtomicU64,
+     failed: AtomicBool,
+     spill_busy: bool,
++    follow_idle: bool,
+ }
+ 
+ impl PartitionedCommitter {
+@@ -41,6 +43,7 @@ impl PartitionedCommitter {
+         replay: impl FnMut(&[u8]) -> io::Result<()>,
+     ) -> io::Result<Self> {
+         let (control, journals, recovered) = ParallelJournal::open(path, replay)?;
++        let routing = std::env::var_os("NAZO_STUDY_IDLE_LANE");
+         let mut histories = control.recovered_tails.into_iter();
+         let lanes = journals.map(|journal| {
+             let tail = histories.next().unwrap();
+@@ -61,8 +64,11 @@ impl PartitionedCommitter {
+             lanes,
+             sequence: AtomicU64::new(recovered),
+             failed: AtomicBool::new(false),
+-            spill_busy: std::env::var_os("NAZO_STUDY_IDLE_LANE").as_deref()
+-                == Some(std::ffi::OsStr::new("1")),
++            spill_busy: matches!(
++                routing.as_deref().and_then(|s| s.to_str()),
++                Some("1" | "sticky")
++            ),
++            follow_idle: routing.as_deref() == Some(std::ffi::OsStr::new("sticky")),
+         })
+     }
+ 
+@@ -90,7 +96,11 @@ impl PartitionedCommitter {
+     }
+ 
+     pub(crate) fn append(&self, mut bytes: Vec<u8>) -> io::Result<()> {
+-        let (index, mut state) = self.admit(WORKER_LANE.with(|lane| *lane));
++        let preferred = WORKER_LANE.with(Cell::get);
++        let (index, mut state) = self.admit(preferred);
++        if self.follow_idle && index != preferred {
++            WORKER_LANE.with(|lane| lane.set(index));
++        }
+         let lane = &self.lanes[index];
+         self.healthy()?;
+         // Under the local admission lock, every WAL receives strictly
+@@ -269,14 +279,16 @@ mod tests {
+         let directory =
+             std::env::temp_dir().join(format!("nazo-spill-test-{}", std::process::id()));
+         let mut owner = PartitionedCommitter::open(&directory, |_| Ok(())).unwrap();
+-        let home = WORKER_LANE.with(|idx| *idx);
++        let home = WORKER_LANE.with(Cell::get);
+         let parked = owner.lanes[home].state.lock().journal.take();
+         owner.spill_busy = false;
+         assert_eq!(owner.admit(home).0, home);
+         owner.spill_busy = true;
++        owner.follow_idle = true;
+         let idle = (home + 1) % LANES;
+         assert_eq!(owner.admit(home).0, idle);
+         owner.append(vec![42]).unwrap();
++        assert_eq!(WORKER_LANE.with(Cell::get), idle);
+         owner.lanes[home].state.lock().journal = parked;
+         assert_eq!(owner.admit(home).0, home);
+         drop(owner);
+@@ -302,12 +314,12 @@ mod tests {
+             let (sender, receiver) = mpsc::channel();
+             let owner = &owner;
+             scope.spawn(move || {
+-                route_tx.send(WORKER_LANE.with(|lane| *lane)).unwrap();
++                route_tx.send(WORKER_LANE.with(Cell::get)).unwrap();
+                 go_rx.recv().unwrap();
+                 sender.send(owner.append(b"discarded".to_vec())).unwrap();
+             });
+             let waiting = route_rx.recv().unwrap();
+-            let working = WORKER_LANE.with(|lane| *lane);
++            let working = WORKER_LANE.with(Cell::get);
+             assert_ne!(waiting, working);
+             let parked = owner.lanes[waiting].state.lock().journal.take().unwrap();
+             go_tx.send(()).unwrap();

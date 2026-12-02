@@ -1,5 +1,7 @@
 # 完整原生引擎工程记录
 
+[最终工程采用决定、跨环境对照与剩余差距](DECISION.md)
+
 第一阶段的引擎输入为 726dd6b3。完整组合的生产源码为 63c27c6d，保持现有服务、格式和单库 Sync。默认随机密钥哈希保持原样。对照使用 crates.io 发布的 kevy-embedded 7.0.0，开启 core,persist 并关闭默认 features。发布包 SHA-256 为 577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4，包内版本源 e756b61f68c90f889757914eed4ebe608e1ea0dd。两者默认散列的抗选择键保证有别。[官方发行源](https://docs.rs/crate/kevy-embedded/7.0.0/source/) · [Kevy 哈希](https://docs.rs/kevy-hash/7.0.0/src/kevy_hash/lib.rs.html)
 
 ## 组合相对 Kevy 的实测
