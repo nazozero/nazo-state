@@ -1,0 +1,39 @@
+     Running unittests src/lib.rs (/work/layout84/boxed-tests/release/build/nazo-state/adcd1b7c00a7b8cd/out/nazo_state-adcd1b7c00a7b8cd)
+test result: ok. 35 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 1.66s
+     Running tests/crash.rs (/work/layout84/boxed-tests/release/build/nazo-state/2cabf29b24759b0d/out/crash-2cabf29b24759b0d)
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.39s
+     Running tests/directory_sync_retry.rs (/work/layout84/boxed-tests/release/build/nazo-state/5a30e542b228e096/out/directory_sync_retry-5a30e542b228e096)
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/durable_rejected_drop.rs (/work/layout84/boxed-tests/release/build/nazo-state/bc81fe98b625bf77/out/durable_rejected_drop-bc81fe98b625bf77)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/linearizability.rs (/work/layout84/boxed-tests/release/build/nazo-state/a817cd05a8b2dc22/out/linearizability-a817cd05a8b2dc22)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/native_lifecycle.rs (/work/layout84/boxed-tests/release/build/nazo-state/fc36dc3154d76b07/out/native_lifecycle-fc36dc3154d76b07)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/owned_many.rs (/work/layout84/boxed-tests/release/build/nazo-state/2a9a20c5b6306653/out/owned_many-2a9a20c5b6306653)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests/owned_many_durable.rs (/work/layout84/boxed-tests/release/build/nazo-state/8dee4c97db5314df/out/owned_many_durable-8dee4c97db5314df)
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.24s
+     Running tests/persistence.rs (/work/layout84/boxed-tests/release/build/nazo-state/f2373c7c00f7fb8a/out/persistence-f2373c7c00f7fb8a)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+     Running tests/read_many.rs (/work/layout84/boxed-tests/release/build/nazo-state/39f68b342554b98a/out/read_many-39f68b342554b98a)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+     Running tests/state.rs (/work/layout84/boxed-tests/release/build/nazo-state/8f51e85f144c1a2d/out/state-8f51e85f144c1a2d)
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+     Running tests/storage_capacity.rs (/work/layout84/boxed-tests/release/build/nazo-state/a7112a2c3d9af7c1/out/storage_capacity-a7112a2c3d9af7c1)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.24s
+     Running tests/storage_reclaim.rs (/work/layout84/boxed-tests/release/build/nazo-state/dcfe02f1b0bfbb2f/out/storage_reclaim-dcfe02f1b0bfbb2f)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/transaction_retirement.rs (/work/layout84/boxed-tests/release/build/nazo-state/6645a60f70b5e242/out/transaction_retirement-6645a60f70b5e242)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/ttl.rs (/work/layout84/boxed-tests/release/build/nazo-state/b862ac99b0468259/out/ttl-b862ac99b0468259)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+     Running tests/ttl_durable.rs (/work/layout84/boxed-tests/release/build/nazo-state/51c1f7c64a21a2d1/out/ttl_durable-51c1f7c64a21a2d1)
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.06s
+     Running unittests src/main.rs (/work/layout84/boxed-tests/release/build/nazo-state-server/9a0cb76ffc26988a/out/nazo_state_server-9a0cb76ffc26988a)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+     Running tests/tcp.rs (/work/layout84/boxed-tests/release/build/nazo-state-server/b7eb93657216588e/out/tcp-b7eb93657216588e)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+   Doc-tests nazo_state
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s

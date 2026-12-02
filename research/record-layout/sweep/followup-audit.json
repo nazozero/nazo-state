@@ -1,0 +1,12 @@
+{
+  "plan_sha256": "6b396cdd973c48c8fd2a19e0154d1dfb3b2ad82bf225c3b84a9ca8105813f74d",
+  "processes": 48,
+  "failures": [],
+  "cgroup_throttles": 0,
+  "elfs": {
+    "baseline/plain": "e1f0170e679ff8b497318e46ba0ca0214eeb7d095f19ffb4bfe2a75258145c64",
+    "baseline/allocator": "3adfa48b7fca64d2d736f78e8350384d14e50c32cbe686a8300f88bba56d7665",
+    "tuple/plain": "022c5ace2ef1aa2b419961da94a0ad5eed586187dc1a3a87c9d4df478acd214a",
+    "tuple/allocator": "aacc9e82af38893ec67d7ef8eb73c474e79207d1a9d3627dce07e20e40019623"
+  }
+}

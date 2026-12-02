@@ -1,0 +1,10 @@
+{
+  "release_src_git_blob": "9f96dae0a8c596e5f77e3d75034a9d5860ed7f26",
+  "candidate": "38e1bab85e940893082c2969a5b15e54d23e75d7",
+  "source_sha256": "868236dac55724b96eedcf96c30e5993d068067ecf4868fa5424fb69b3336f2a",
+  "passed": 122,
+  "ignored": 6,
+  "suites": 20,
+  "command": "cargo +1.100.0 test --offline --locked --release -j4 --workspace --all-features",
+  "test_only_added_module": "src/store/drop_order.rs"
+}

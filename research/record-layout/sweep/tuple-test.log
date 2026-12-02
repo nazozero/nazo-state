@@ -1,0 +1,16 @@
+   Compiling libc v0.2.191
+   Compiling smallvec v1.16.6
+   Compiling scopeguard v1.2.0
+   Compiling lock_api v0.5.0
+   Compiling hashbrown v0.17.2
+   Compiling parking_lot_core v0.10.0
+   Compiling parking_lot v0.13.0
+   Compiling nazo-state v0.1.0 (/work/sweep84/tuple)
+    Finished `release` profile [optimized + debuginfo] target(s) in 6.09s
+     Running unittests src/lib.rs (/work/sweep84/target-tuple-test/release/build/nazo-state/96094a73cd7eaf5c/out/nazo_state-96094a73cd7eaf5c)
+
+running 1 test
+test store::drop_order::reclaim_in_bucket_order_after_unlock_even_if_drop_unwinds ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+

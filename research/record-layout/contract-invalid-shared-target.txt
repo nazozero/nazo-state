@@ -1,0 +1,34 @@
+contract-baseline-v2.txt
+0fc9955647ceb2b9f4cdd5163e53deb445f01b369c06fdc3773b96b58a5528d4  /work/layout84/contract-target/release/examples/layout_deadline_contract
+positive_control,1,73,0
+first_ttl_far,0,0,0
+renew_ttl_far,0,0,0
+clear_ttl,0,0,0
+insert_ttl_far,0,0,0
+remove_ttl,0,0,0
+verified_exact_far_deadline_and_nonrevival,1
+contract-boxed-v2.txt
+63fd693896e0ac1f199fc7c25f4ff65052c204a944959de0a131329d12da889b  /work/layout84/contract-target/release/examples/layout_deadline_contract
+positive_control,1,73,0
+first_ttl_far,0,0,0
+renew_ttl_far,0,0,0
+clear_ttl,0,0,0
+insert_ttl_far,0,0,0
+remove_ttl,0,0,0
+verified_exact_far_deadline_and_nonrevival,1
+contract-baseline.txt
+0246988c71657ea57ad73004683b287a5e1ed1690859859797950f18e1877a59  /work/layout84/contract-target/release/examples/layout_deadline_contract
+first_ttl_far,0,0,0
+renew_ttl_far,0,0,0
+clear_ttl,0,0,0
+insert_ttl_far,0,0,0
+remove_ttl,0,0,0
+verified_exact_far_deadline_and_nonrevival,1
+contract-boxed.txt
+77568f2adac11ff5b7f37fe5eab8ccbfa2fa6d6cb85257a4f15b384dbb527c9d  /work/layout84/contract-target/release/examples/layout_deadline_contract
+first_ttl_far,0,0,0
+renew_ttl_far,0,0,0
+clear_ttl,0,0,0
+insert_ttl_far,0,0,0
+remove_ttl,0,0,0
+verified_exact_far_deadline_and_nonrevival,1

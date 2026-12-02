@@ -1,0 +1,49 @@
+{
+  "version": "record-layout-native-1",
+  "source": "726dd6b3df635eb7407cbf7cc44fd8f9c6a06f63",
+  "original_archive_sha256": "dbbb13de919b7115469c511c0234baf7f37e02255eda216980b2d9c4daf64abb",
+  "kevy_release": "7.0.0",
+  "kevy_release_commit": "e756b61f68c90f889757914eed4ebe608e1ea0dd",
+  "kevy_crate_sha256": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4",
+  "elf_sha256": {
+    "baseline": "00dba403fe28e8ec7547c9895ea6d951f4759f27f91980e506acd5a4ae9c527e",
+    "boxed_deadline": "4dbe2752fb583500c6005205b3388d45bf383dd9ca4f77e23681bcb8d1ff0eef"
+  },
+  "source_file_hashes": {
+    "baseline/src/store.rs": "2c6aa158dab316182f109125436c27074cb3df7bc9381aba4b1a4c6d82475c0c",
+    "baseline/src/store/batch.rs": "67db52bc0dfc86898fd96866c17b8b8e4809745aa7d008bc8def193a42354039",
+    "baseline/src/durable.rs": "265f705e8fa5569872794daeef578d3bdc555b3e9b6227d0a122e209d77ce0ba",
+    "baseline/Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "baseline/acceptance/Cargo.lock": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7",
+    "baseline/acceptance/closed/main.rs": "84672908dd8f11a7c0fc47348a44531961e1a675c6abdfdde6ee00b68c6500e6",
+    "baseline/acceptance/closed/typed_bytes.rs": "21d4e92bd251aa6a99c78e38937ecd5c3c5f90cce1860f2fb438de6d55c6e2b8",
+    "baseline/acceptance/closed/engines.rs": "e43738a2b73de2186188aa119085d26a9cd3e02e1ace07152fe18cff3d52ec72",
+    "boxed/src/store.rs": "72691be9dc0e6b57792dcae5c0aabb4c71a56aea89339858a79bb38aca16e29e",
+    "boxed/src/store/batch.rs": "b8b0b070933fc162e8164486b2ccd3999f8dbb9bb16f2833fa0c412fcaae2130",
+    "boxed/src/durable.rs": "bb3937aa63e74277f802cde0e67dc7cd26e28e173cf5ed2d993b36f59d188040",
+    "boxed/Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "boxed/acceptance/Cargo.lock": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7",
+    "boxed/acceptance/closed/main.rs": "84672908dd8f11a7c0fc47348a44531961e1a675c6abdfdde6ee00b68c6500e6",
+    "boxed/acceptance/closed/typed_bytes.rs": "21d4e92bd251aa6a99c78e38937ecd5c3c5f90cce1860f2fb438de6d55c6e2b8",
+    "boxed/acceptance/closed/engines.rs": "e43738a2b73de2186188aa119085d26a9cd3e02e1ace07152fe18cff3d52ec72"
+  },
+  "bench_scripts": {
+    "run_panel.py": "731c383285aca83ddab7a09adecb2191c66c782b7bdde0518de98744b45c0594",
+    "patch_type_driver.py": "feddd4d63b512386a6190403e93e949f423b1e02ed7417b5bb94295def238ad8",
+    "typed_bytes.rs": "21d4e92bd251aa6a99c78e38937ecd5c3c5f90cce1860f2fb438de6d55c6e2b8",
+    "patch_boxed_deadline.py": "cec55a34bc6597fa6a80be7839f4d8f11a7889d2bbce883929b15fdb37a89791"
+  },
+  "environment": {
+    "kernel": "Linux b9cfed72e123 6.6.114.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Mon Dec  1 20:46:23 UTC 2025 x86_64 GNU/Linux",
+    "rust": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "cpu_budget": "guest logical CPUs 4-8",
+    "controller_cpu": 9,
+    "cpu_max": "max 100000",
+    "cpuset": "4-9",
+    "physical_exclusivity": "unverified"
+  },
+  "plan_sha256": "dcb986be0a1ae9bab822d2f7fb7154d77ee8a81db75ff284a5aefff2028afd36",
+  "successful": 230,
+  "failures": [],
+  "cgroup_throttle_delta": 0
+}

@@ -1,0 +1,5 @@
+# Preserve the original evidence bytes and manifest digests.
+*.csv -text whitespace=cr-at-eol
+*.gz -text
+sweep/baseline-test.log whitespace=-blank-at-eof
+sweep/tuple-test.log whitespace=-blank-at-eof

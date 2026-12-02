@@ -1,0 +1,8 @@
+1150606d5c38a1e084a843de6aae5a0793cb8937be6bc555b4c8394ab821e32e  /work/layout84/contract-boxed-target/release/examples/layout_deadline_contract
+positive_control,1,73,0
+first_ttl_far,1,16,0
+renew_ttl_far,0,0,0
+clear_ttl,0,0,1
+insert_ttl_far,1,16,0
+remove_ttl,0,0,1
+verified_exact_far_deadline_and_nonrevival,1

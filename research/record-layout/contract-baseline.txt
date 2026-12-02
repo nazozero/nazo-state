@@ -1,0 +1,8 @@
+0fc9955647ceb2b9f4cdd5163e53deb445f01b369c06fdc3773b96b58a5528d4  /work/layout84/contract-baseline-target/release/examples/layout_deadline_contract
+positive_control,1,73,0
+first_ttl_far,0,0,0
+renew_ttl_far,0,0,0
+clear_ttl,0,0,0
+insert_ttl_far,0,0,0
+remove_ttl,0,0,0
+verified_exact_far_deadline_and_nonrevival,1

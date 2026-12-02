@@ -1,0 +1,493 @@
+{
+  "plan_sha256": "aaf0bbe2986e656d8733e5538cdcbf503bc72bf3ed764393412c23a42ae8b7fb",
+  "processes": 90,
+  "failures": [
+    {
+      "case": "stale",
+      "rep": 1,
+      "arm": "tuple",
+      "observer": "plain",
+      "elf": "4da3fd7c70a2712f07273b610a1e2b29a02079b21bd7a40f8beac5ad1b5ad624",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-tuple-plain/release/sweep-probe",
+        "stale"
+      ],
+      "id": "plain-stale-1-tuple",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "a7e754eb254288d4f4a3cd5fc4e7d00e22ad5cec495cf15236640a385d17f528",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11031) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3211\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 1,
+      "arm": "baseline",
+      "observer": "plain",
+      "elf": "2f61408655b6d59e875e189b0c5510f5a46794fa772280139f679e3a8feeb6fb",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-baseline-plain/release/sweep-probe",
+        "stale"
+      ],
+      "id": "plain-stale-1-baseline",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "dc3f495f3fda41d60f2f808401d290d5f983198359194997180e89f51b1a4385",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11032) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3275\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 2,
+      "arm": "baseline",
+      "observer": "plain",
+      "elf": "2f61408655b6d59e875e189b0c5510f5a46794fa772280139f679e3a8feeb6fb",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-baseline-plain/release/sweep-probe",
+        "stale"
+      ],
+      "id": "plain-stale-2-baseline",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "ff38752fdd59a76de60a0e35366fed86ededff1f2f3be96e17201ec4a860a61d",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11049) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3151\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 2,
+      "arm": "tuple",
+      "observer": "plain",
+      "elf": "4da3fd7c70a2712f07273b610a1e2b29a02079b21bd7a40f8beac5ad1b5ad624",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-tuple-plain/release/sweep-probe",
+        "stale"
+      ],
+      "id": "plain-stale-2-tuple",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "88478b1c95a93c99b9aa13fe1ded26fbedd8791cbf544f567e7ea13937d2f5da",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11050) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3225\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 3,
+      "arm": "tuple",
+      "observer": "plain",
+      "elf": "4da3fd7c70a2712f07273b610a1e2b29a02079b21bd7a40f8beac5ad1b5ad624",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-tuple-plain/release/sweep-probe",
+        "stale"
+      ],
+      "id": "plain-stale-3-tuple",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "7bf5f19137215987286a975e92c616ed13b2d4b6814dad5c93eb69716ff27855",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11067) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3154\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 3,
+      "arm": "baseline",
+      "observer": "plain",
+      "elf": "2f61408655b6d59e875e189b0c5510f5a46794fa772280139f679e3a8feeb6fb",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-baseline-plain/release/sweep-probe",
+        "stale"
+      ],
+      "id": "plain-stale-3-baseline",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "9d2c11e134f292fd874c579b7e950c81842869793cd9268fa3ee413d209eb42d",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11068) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3249\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 4,
+      "arm": "baseline",
+      "observer": "plain",
+      "elf": "2f61408655b6d59e875e189b0c5510f5a46794fa772280139f679e3a8feeb6fb",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-baseline-plain/release/sweep-probe",
+        "stale"
+      ],
+      "id": "plain-stale-4-baseline",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "215f18c408d83fa240618fc5cc2b259f318407be405882660d0ebe0ccfc81c52",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11085) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3182\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 4,
+      "arm": "tuple",
+      "observer": "plain",
+      "elf": "4da3fd7c70a2712f07273b610a1e2b29a02079b21bd7a40f8beac5ad1b5ad624",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-tuple-plain/release/sweep-probe",
+        "stale"
+      ],
+      "id": "plain-stale-4-tuple",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "d5bd4ce1f3a9de9fead96c669faa73420fa7181b6693ee5b6c19557eaf648dbe",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11086) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3224\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 5,
+      "arm": "tuple",
+      "observer": "plain",
+      "elf": "4da3fd7c70a2712f07273b610a1e2b29a02079b21bd7a40f8beac5ad1b5ad624",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-tuple-plain/release/sweep-probe",
+        "stale"
+      ],
+      "id": "plain-stale-5-tuple",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "442b5b86a2017b3bc05d44fd4293c252f4c097c3087df4a73e9efdb31995762b",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11103) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3171\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 5,
+      "arm": "baseline",
+      "observer": "plain",
+      "elf": "2f61408655b6d59e875e189b0c5510f5a46794fa772280139f679e3a8feeb6fb",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-baseline-plain/release/sweep-probe",
+        "stale"
+      ],
+      "id": "plain-stale-5-baseline",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "2231441c099a19b0e1b3d078a817603a60ef21b75b9a8aeaad764e8a501a56dc",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11104) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3226\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 6,
+      "arm": "baseline",
+      "observer": "plain",
+      "elf": "2f61408655b6d59e875e189b0c5510f5a46794fa772280139f679e3a8feeb6fb",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-baseline-plain/release/sweep-probe",
+        "stale"
+      ],
+      "id": "plain-stale-6-baseline",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "7b323e0a1b80b776960877239195968788e736ec51f52224f40fdd9f92d2202a",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11121) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3170\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 6,
+      "arm": "tuple",
+      "observer": "plain",
+      "elf": "4da3fd7c70a2712f07273b610a1e2b29a02079b21bd7a40f8beac5ad1b5ad624",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-tuple-plain/release/sweep-probe",
+        "stale"
+      ],
+      "id": "plain-stale-6-tuple",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "3100fcae7be47c7c9f280123a35b18c9ee020422ebd3946c06a769774cec8d15",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11122) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3204\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 7,
+      "arm": "tuple",
+      "observer": "plain",
+      "elf": "4da3fd7c70a2712f07273b610a1e2b29a02079b21bd7a40f8beac5ad1b5ad624",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-tuple-plain/release/sweep-probe",
+        "stale"
+      ],
+      "id": "plain-stale-7-tuple",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "4180bbf86b49e2f6389c27c9a0df32b31d36da5c59638654ff36465264d05df6",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11139) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3329\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 7,
+      "arm": "baseline",
+      "observer": "plain",
+      "elf": "2f61408655b6d59e875e189b0c5510f5a46794fa772280139f679e3a8feeb6fb",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-baseline-plain/release/sweep-probe",
+        "stale"
+      ],
+      "id": "plain-stale-7-baseline",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "767480aae18b56a741e95137889d9915ab8e96e98b2065867c7456deff8cb756",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11140) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3301\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 8,
+      "arm": "baseline",
+      "observer": "plain",
+      "elf": "2f61408655b6d59e875e189b0c5510f5a46794fa772280139f679e3a8feeb6fb",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-baseline-plain/release/sweep-probe",
+        "stale"
+      ],
+      "id": "plain-stale-8-baseline",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "727eeb5ed13490a7d4d055667df44bf6e51101afe29a9dcd113c5e0286dd9479",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11157) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3330\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 8,
+      "arm": "tuple",
+      "observer": "plain",
+      "elf": "4da3fd7c70a2712f07273b610a1e2b29a02079b21bd7a40f8beac5ad1b5ad624",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-tuple-plain/release/sweep-probe",
+        "stale"
+      ],
+      "id": "plain-stale-8-tuple",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "d33abc8ce5786ed991859c261265574377e38abdc1aee8a8e8af86527799b990",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11158) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3247\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 9,
+      "arm": "tuple",
+      "observer": "plain",
+      "elf": "4da3fd7c70a2712f07273b610a1e2b29a02079b21bd7a40f8beac5ad1b5ad624",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-tuple-plain/release/sweep-probe",
+        "stale"
+      ],
+      "id": "plain-stale-9-tuple",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "fa5c9d83d196cf5ef6456b5a4053ae3fd7161a33189ea038e5740309a1c3923e",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11175) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3096\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 9,
+      "arm": "baseline",
+      "observer": "plain",
+      "elf": "2f61408655b6d59e875e189b0c5510f5a46794fa772280139f679e3a8feeb6fb",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-baseline-plain/release/sweep-probe",
+        "stale"
+      ],
+      "id": "plain-stale-9-baseline",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "1c88200207ffb5d61d1115d05193fa3bdc19f66bf56c51947bac5192e8a02f23",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11176) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3350\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 1,
+      "arm": "tuple",
+      "observer": "allocator",
+      "elf": "906bbb20345aeed7b27b3082dfc4f6b4da6a14f21bea12c68cd5724af86645b9",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-tuple-allocator/release/sweep-probe",
+        "stale"
+      ],
+      "id": "allocator-stale-1-tuple",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "db026cd0ef59718474d970352f8b045b5bd435d429673d4f9b04637665b7a459",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11193) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3296\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 1,
+      "arm": "baseline",
+      "observer": "allocator",
+      "elf": "a7845b816cb15674d00dccc4217970ecc83886cfe41ee7b93e6ec9bacc6ca3f3",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-baseline-allocator/release/sweep-probe",
+        "stale"
+      ],
+      "id": "allocator-stale-1-baseline",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "be6f3d4d4a63bff4606f85587341855523754d33890d2fbb49b4365330443349",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11194) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3283\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 2,
+      "arm": "baseline",
+      "observer": "allocator",
+      "elf": "a7845b816cb15674d00dccc4217970ecc83886cfe41ee7b93e6ec9bacc6ca3f3",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-baseline-allocator/release/sweep-probe",
+        "stale"
+      ],
+      "id": "allocator-stale-2-baseline",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "0fc401abc4620ed97da979609ffec16904b6c3618c657fbc2e19621bb482fd7d",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11201) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3241\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 2,
+      "arm": "tuple",
+      "observer": "allocator",
+      "elf": "906bbb20345aeed7b27b3082dfc4f6b4da6a14f21bea12c68cd5724af86645b9",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-tuple-allocator/release/sweep-probe",
+        "stale"
+      ],
+      "id": "allocator-stale-2-tuple",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "f65b6c02bd050fb8bd07e7ab495508949b91584a19feb56410b860d2ace70931",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11202) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3196\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 3,
+      "arm": "tuple",
+      "observer": "allocator",
+      "elf": "906bbb20345aeed7b27b3082dfc4f6b4da6a14f21bea12c68cd5724af86645b9",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-tuple-allocator/release/sweep-probe",
+        "stale"
+      ],
+      "id": "allocator-stale-3-tuple",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "a58c79a30d64efccfd361fda0b2dc80be6af3effac5acbd96e7e0264c67beccd",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11209) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3395\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    },
+    {
+      "case": "stale",
+      "rep": 3,
+      "arm": "baseline",
+      "observer": "allocator",
+      "elf": "a7845b816cb15674d00dccc4217970ecc83886cfe41ee7b93e6ec9bacc6ca3f3",
+      "argv": [
+        "taskset",
+        "-c",
+        "4-8",
+        "/work/sweep84/target-baseline-allocator/release/sweep-probe",
+        "stale"
+      ],
+      "id": "allocator-stale-3-baseline",
+      "raw_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha": "04b6490ea6bcb19c3044f453e4b6808c509f56ede21c2bbe5dea97e8ac7f09b5",
+      "code": 101,
+      "nr_throttled_delta": 0,
+      "error": "AssertionError(\"\\nthread 'main' (11210) panicked at sweep_probe.rs:191:41:\\nassertion `left == right` failed\\n  left: 3247\\n right: 208192\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\")"
+    }
+  ],
+  "cgroup_throttles": 0,
+  "elfs": {
+    "baseline/plain": "2f61408655b6d59e875e189b0c5510f5a46794fa772280139f679e3a8feeb6fb",
+    "baseline/allocator": "a7845b816cb15674d00dccc4217970ecc83886cfe41ee7b93e6ec9bacc6ca3f3",
+    "tuple/plain": "4da3fd7c70a2712f07273b610a1e2b29a02079b21bd7a40f8beac5ad1b5ad624",
+    "tuple/allocator": "906bbb20345aeed7b27b3082dfc4f6b4da6a14f21bea12c68cd5724af86645b9"
+  }
+}
