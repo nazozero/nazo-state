@@ -260,13 +260,17 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
             committed: false,
         };
         let guards = staged.guards.as_slice();
-        let now = Instant::now();
+        let mut now = None;
         let mut live = 0;
         for (route, key) in routes.iter().zip(&inputs) {
             let table = &mut guards[route.guard];
             if let Ok(found) = table.entries.find_entry(route.hash, |r| &r.key == key) {
                 let record = found.remove().0;
-                live += usize::from(record.at(now).is_some());
+                live += usize::from(
+                    record
+                        .expires_at
+                        .is_none_or(|deadline| *now.get_or_insert_with(Instant::now) < deadline),
+                );
                 staged.records.push((route.guard, record));
             }
         }
