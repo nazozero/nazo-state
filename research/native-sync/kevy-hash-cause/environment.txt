@@ -1,0 +1,29 @@
+Linux 1b6d2d6c8eda 6.6.114.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Mon Dec  1 20:46:23 UTC 2025 x86_64 GNU/Linux
+Architecture:                            x86_64
+CPU(s):                                  28
+Model name:                              Intel(R) Core(TM) i7-14700F
+Thread(s) per core:                      2
+Hypervisor vendor:                       Microsoft
+NUMA node0 CPU(s):                       0-27
+Cpus_allowed_list:	10,12,14,16,18
+max 100000
+10-21
+usage_usec 1610962529
+user_usec 1391127641
+system_usec 219834887
+nr_periods 0
+nr_throttled 0
+throttled_usec 0
+nr_bursts 0
+burst_usec 0
+10 10-11
+12 12-13
+14 14-15
+16 16-17
+18 18-19
+f0774755ab68a33c6571f538a7455a9a0ec523b7a95545c24037f54f507778dd  /eng/final1-accept
+    Build ID: 5b09d6f1f8c0f7bf4c57a22f79af71f92e1debd4
+ce87e157de43c8bf918e001ec9632507868fe0ef44ece5e505739cdc48dda57b  study-accept
+    Build ID: b7057607f165472a20ff783d6c08a63cae931591
+9e1297369ff02622b2d002b367231c02d1b8436ef5bf7841890c2c615c3d540d  count-accept
+    Build ID: aa32063f1935a5606b6fe717caa50fc83272e175
