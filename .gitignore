@@ -1,11 +1,7 @@
 /target/
 **/__pycache__/
-/benchmarks/work/
-/benchmark-data/
-/experiments/target/
-/benchmarks/target/
+/acceptance/target/
+/acceptance/work/
+/acceptance/results/
 *.profraw
 perf.data*
-/benchmarks/results/
-/benchmarks/reproduction/
-/experiments/results/

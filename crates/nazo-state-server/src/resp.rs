@@ -1,0 +1,232 @@
+use std::io::Write;
+
+pub const MAX_BULK: usize = 512 * 1024;
+pub const MAX_FRAME: usize = 1024 * 1024 + 4096;
+const ARGS: usize = 64;
+// The first argument is the verb. All accepted key arrays fit one snapshot.
+const _: () = assert!(ARGS - 1 <= nazo_state::MAX_READ_KEYS);
+const _: () = assert!(ARGS - 1 <= nazo_state::MAX_WRITE_KEYS);
+
+pub enum Frame {
+    Command(usize),
+    EmptyLine(usize),
+}
+
+#[derive(Default)]
+pub struct Decoder {
+    pub start: usize,
+    cursor: usize,
+    argc: usize,
+    filled: usize,
+    bulk: Option<usize>,
+    spans: Vec<(usize, usize)>,
+}
+
+impl Decoder {
+    pub fn parse(&mut self, bytes: &[u8]) -> Result<Option<Frame>, &'static str> {
+        if self.argc == 0 {
+            if bytes.get(self.cursor) == Some(&b'\r') {
+                return match bytes.get(self.cursor + 1) {
+                    None => Ok(None),
+                    Some(b'\n') => Ok(Some(Frame::EmptyLine(self.cursor + 2))),
+                    _ => Err("expected multibulk command"),
+                };
+            }
+            let Some((n, end)) = header(bytes, self.cursor, b'*')? else {
+                return Ok(None);
+            };
+            if !(1..=ARGS).contains(&n) {
+                return Err("invalid or oversized multibulk count");
+            }
+            self.argc = n;
+            self.cursor = end;
+        }
+        while self.filled < self.argc {
+            let n = if let Some(n) = self.bulk {
+                n
+            } else {
+                let Some((n, end)) = header(bytes, self.cursor, b'$')? else {
+                    return Ok(None);
+                };
+                if n > MAX_BULK {
+                    return Err("bulk size exceeds limit");
+                }
+                self.bulk = Some(n);
+                self.cursor = end;
+                n
+            };
+            let end = self.cursor + n;
+            if end + 2 - self.start > MAX_FRAME {
+                return Err("frame size exceeds limit");
+            }
+            let Some(suffix) = bytes.get(end..end + 2) else {
+                return Ok(None);
+            };
+            if suffix != b"\r\n" {
+                return Err("bad bulk terminator");
+            }
+            self.spans.push((self.cursor, end));
+            self.filled += 1;
+            self.cursor = end + 2;
+            self.bulk = None;
+        }
+        Ok(Some(Frame::Command(self.cursor)))
+    }
+
+    pub fn command<'a>(&'a self, bytes: &'a [u8]) -> Args<'a> {
+        Args {
+            bytes,
+            spans: &self.spans,
+        }
+    }
+
+    pub fn consumed(&mut self, end: usize) {
+        self.start = end;
+        self.cursor = end;
+        self.argc = 0;
+        self.filled = 0;
+        self.bulk = None;
+        self.spans.clear();
+    }
+
+    pub fn compact(&mut self, bytes: &mut Vec<u8>) {
+        let shift = self.start;
+        if shift > 0 {
+            bytes.copy_within(shift.., 0);
+            bytes.truncate(bytes.len() - shift);
+            self.start = 0;
+            self.cursor -= shift;
+            for (start, end) in &mut self.spans {
+                *start -= shift;
+                *end -= shift;
+            }
+        }
+    }
+}
+
+fn header(buf: &[u8], cursor: usize, marker: u8) -> Result<Option<(usize, usize)>, &'static str> {
+    let Some(prefix) = buf.get(cursor) else {
+        return Ok(None);
+    };
+    if *prefix != marker {
+        return Err("expected multibulk command");
+    }
+    let after = &buf[cursor + 1..];
+    let cap = after.len().min(18);
+    let Some(cr) = after[..cap].iter().position(|byte| *byte == b'\r') else {
+        return if after.len() >= 18 {
+            Err("invalid frame length")
+        } else {
+            Ok(None)
+        };
+    };
+    match after.get(cr + 1) {
+        None => return Ok(None),
+        Some(b'\n') => {}
+        _ => return Err("bad header terminator"),
+    }
+    let digits = &after[..cr];
+    if digits.is_empty() || !digits.iter().all(u8::is_ascii_digit) {
+        return Err("invalid frame length");
+    }
+    let n = digits
+        .iter()
+        .try_fold(0usize, |n, byte| {
+            n.checked_mul(10)?.checked_add(usize::from(byte - b'0'))
+        })
+        .ok_or("invalid frame length")?;
+    Ok(Some((n, cursor + cr + 3)))
+}
+
+#[derive(Clone, Copy)]
+pub struct Args<'a> {
+    bytes: &'a [u8],
+    spans: &'a [(usize, usize)],
+}
+
+impl<'a> Args<'a> {
+    pub fn get(self, index: usize) -> Option<&'a [u8]> {
+        let &(a, b) = self.spans.get(index)?;
+        Some(&self.bytes[a..b])
+    }
+    pub fn at(self, index: usize) -> &'a [u8] {
+        self.get(index).expect("command arity checked")
+    }
+    pub fn len(self) -> usize {
+        self.spans.len()
+    }
+    pub fn tail(self, start: usize) -> impl Iterator<Item = &'a [u8]> {
+        self.spans[start..]
+            .iter()
+            .map(move |&(a, b)| &self.bytes[a..b])
+    }
+}
+
+pub const NIL: &[u8] = b"$-1\r\n";
+pub const OK: &[u8] = b"+OK\r\n";
+
+/// Check lengths inside the same borrowed snapshot before emitting any prefix.
+pub fn bulk_array(out: &mut Vec<u8>, values: &[Option<&Vec<u8>>]) {
+    let digits = |n: usize| n.checked_ilog10().unwrap_or(0) as usize + 1;
+    let mut size = 3 + digits(values.len());
+    for value in values {
+        size += match value {
+            Some(v) if v.len() > MAX_BULK => {
+                error(out, "-ERR value exceeds service limit");
+                return;
+            }
+            Some(v) => v.len() + digits(v.len()) + 5,
+            None => NIL.len(),
+        };
+        if size > MAX_FRAME {
+            error(out, "-ERR array reply exceeds service limit");
+            return;
+        }
+    }
+    out.reserve(size);
+    write!(out, "*{}\r\n", values.len()).unwrap();
+    for value in values {
+        bulk(out, value.map(Vec::as_slice));
+    }
+}
+
+/// False means the reply was rejected; a mutating caller must keep its state.
+pub fn bulk(out: &mut Vec<u8>, value: Option<&[u8]>) -> bool {
+    if let Some(value) = value {
+        if value.len() > MAX_BULK {
+            error(out, "-ERR value exceeds service limit");
+            return false;
+        }
+        out.push(b'$');
+        write!(out, "{}\r\n", value.len()).unwrap();
+        out.extend_from_slice(value);
+        out.extend_from_slice(b"\r\n");
+    } else {
+        out.extend_from_slice(NIL);
+    }
+    true
+}
+
+pub fn int(out: &mut Vec<u8>, value: i64) {
+    write!(out, ":{value}\r\n").unwrap();
+}
+
+pub fn error(out: &mut Vec<u8>, s: &str) {
+    out.extend_from_slice(s.as_bytes());
+    out.extend_from_slice(b"\r\n");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn split_blank_line_is_only_recognized_between_commands() {
+        let mut d = Decoder::default();
+        assert!(matches!(d.parse(b"\r"), Ok(None)));
+        assert!(matches!(d.parse(b"\r\n"), Ok(Some(Frame::EmptyLine(2)))));
+        d.consumed(2);
+        assert!(matches!(d.parse(b"\r\n*1\r\n"), Ok(None)));
+        assert!(d.parse(b"\r\n*1\r\n\r\n").is_err());
+    }
+}

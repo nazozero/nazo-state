@@ -248,9 +248,16 @@ fn create_directory(path: &Path) -> io::Result<PathBuf> {
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
             Err(error) => return Err(error),
         }
-        File::open(new_directory.parent().unwrap())?.sync_all()?;
     }
-    fs::canonicalize(path)
+    let path = fs::canonicalize(path)?;
+    // An earlier open can stop after mkdir but before syncing its parent. On
+    // retry that directory already exists, so `missing` cannot establish which
+    // names are durable. Re-establish the ancestor chain before returning a
+    // writer; the WAL and its containing directory are synced by `open`.
+    for parent in path.ancestors().skip(1) {
+        File::open(parent)?.sync_all()?;
+    }
+    Ok(path)
 }
 
 #[cfg(test)]

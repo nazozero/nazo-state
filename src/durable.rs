@@ -1,7 +1,7 @@
 use crate::commit::Committer;
 use crate::journal::Journal;
 use crate::store::TxError;
-use crate::{Change, EntryRef, PreparedRead, Store, SweepStats};
+use crate::{Change, EntryRef, PreparedRead, Store, SweepStats, TooManyWriteKeys};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::borrow::Borrow;
 use std::hash::Hash;
@@ -33,10 +33,14 @@ enum Operation<K, V> {
 /// Callbacks must not re-enter this store. Hashing, equality and destructors must
 /// not panic or re-enter. Interior mutability and external aliases are outside
 /// transaction isolation and rollback: only mutations through this API enter
-/// the journal. Serialization must not mutate stored values.
+/// the journal. Serialization must not mutate stored values. Write callback
+/// admission checks journal health under the acquired shard locks. An admitted
+/// callback can overlap a later I/O failure on another shard.
 pub struct DurableStore<K, V> {
     inner: Store<K, V>,
     journal: Committer,
+    #[cfg(feature = "fixed-clock")]
+    clock: Option<crate::FixedClock>,
 }
 
 /// A prehashed durable-store read which still checks journal health on every call.
@@ -75,9 +79,39 @@ where
     }
 
     pub fn open_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
-        let inner = Store::with_shards(0, shards);
         let wall = SystemTime::now();
         let monotonic = Instant::now();
+        Self::open_at(
+            path,
+            shards,
+            wall,
+            monotonic,
+            #[cfg(feature = "fixed-clock")]
+            None,
+        )
+    }
+
+    /// Open using the caller's exact, lifetime-fixed deadline correspondence.
+    /// The journal format is unchanged. Use this same clock for input deadlines;
+    /// it deliberately does not follow later wall-clock steps within this process.
+    #[cfg(feature = "fixed-clock")]
+    pub fn open_with_shards_and_clock(
+        path: impl AsRef<Path>,
+        shards: usize,
+        clock: crate::FixedClock,
+    ) -> io::Result<Self> {
+        let (wall, monotonic) = clock.sample().ok_or_else(|| invalid("clock range"))?;
+        Self::open_at(path, shards, wall, monotonic, Some(clock))
+    }
+
+    fn open_at(
+        path: impl AsRef<Path>,
+        shards: usize,
+        wall: SystemTime,
+        monotonic: Instant,
+        #[cfg(feature = "fixed-clock")] clock: Option<crate::FixedClock>,
+    ) -> io::Result<Self> {
+        let inner = Store::with_shards(0, shards);
         let journal = Journal::open(path.as_ref(), |bytes| {
             let (operations, remaining): (Vec<Operation<K, V>>, _) =
                 postcard::take_from_bytes(bytes).map_err(codec_error)?;
@@ -117,7 +151,18 @@ where
         Ok(Self {
             inner,
             journal: Committer::new(journal),
+            #[cfg(feature = "fixed-clock")]
+            clock,
         })
+    }
+
+    #[inline]
+    fn times(&self) -> io::Result<(SystemTime, Instant)> {
+        #[cfg(feature = "fixed-clock")]
+        if let Some(clock) = self.clock {
+            return clock.sample().ok_or_else(|| invalid("clock range"));
+        }
+        Ok((SystemTime::now(), Instant::now()))
     }
 
     /// Borrow a value without decoding or copying it.
@@ -131,6 +176,29 @@ where
             self.healthy()?;
             Ok(read(value))
         })
+    }
+
+    /// Borrow an ordered dynamic snapshot. See [`Store::read_many_dyn`].
+    /// Checks durable health before the user callback and again after unlocking.
+    /// Reading appends no record and does not wait for an unrelated healthy commit.
+    pub fn read_many_dyn<Q, R>(
+        &self,
+        keys: &[&Q],
+        read: impl FnOnce(&[Option<&V>]) -> R,
+    ) -> io::Result<R>
+    where
+        K: Borrow<Q>,
+        Q: Eq + Hash + ?Sized,
+    {
+        let result = self
+            .inner
+            .read_many_dyn(keys, |values| {
+                self.healthy()?;
+                Ok::<R, io::Error>(read(values))
+            })
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))??;
+        self.healthy()?;
+        Ok(result)
     }
 
     /// Prepare a stable repeated query while preserving the durable failure check.
@@ -156,6 +224,36 @@ where
             .map(|(_, old)| old)
     }
 
+    /// Change a live entry's deadline without replacing its native value.
+    ///
+    /// `None` cancels expiration; absent or expired entries return false. A complete
+    /// synced Put preserves the value for recovery; an elapsed new deadline uses
+    /// Delete. Publication follows sync and never relies on an older incarnation.
+    pub fn set_expiration<Q>(&self, key: &Q, expires_at: Option<Instant>) -> io::Result<bool>
+    where
+        K: Borrow<Q>,
+        Q: Eq + Hash + ?Sized,
+    {
+        self.healthy()?;
+        let result = self
+            .inner
+            .change_expiration(key, expires_at, |key, value, expires_at| {
+                let (wall, monotonic) = self.times()?;
+                let operation = if expires_at.is_some_and(|deadline| deadline <= monotonic) {
+                    Operation::Delete { key }
+                } else {
+                    Operation::Put {
+                        key,
+                        value,
+                        expires_at: absolute_deadline(expires_at, wall, monotonic)?,
+                    }
+                };
+                self.append(&[operation])
+            })?;
+        self.healthy()?;
+        Ok(result)
+    }
+
     pub fn update<R>(
         &self,
         key: K,
@@ -170,19 +268,56 @@ where
         value: V,
         expires_at: Option<Instant>,
     ) -> io::Result<bool> {
+        // Return an unaccepted value through R so it is dropped after unlock.
         self.update(key, |entry| {
             if entry.is_some() {
-                (Change::Keep, false)
+                (Change::Keep, Some(value))
             } else {
-                (Change::Put { value, expires_at }, true)
+                (Change::Put { value, expires_at }, None)
             }
         })
+        .map(|unused| unused.is_none())
     }
 
     /// Take a value with a durable deletion. The key is owned for serialization.
     pub fn remove(&self, key: K) -> io::Result<Option<V>> {
         self.change(key, |_| (Change::Delete, ()))
             .map(|(_, old)| old)
+    }
+
+    /// Atomically replace owned values, as in [`Store::replace_many_owned`].
+    /// A nonempty batch syncs one ordinary transaction frame before publication.
+    /// Empty input checks journal health and appends no frame.
+    pub fn replace_many_owned(&self, entries: Vec<(K, V)>) -> io::Result<()> {
+        self.healthy()?;
+        self.inner.replace_batch(entries, |items| {
+            let operations: Vec<_> = items
+                .iter()
+                .map(|item| Operation::Put {
+                    key: &item.input.0,
+                    value: &item.input.1,
+                    expires_at: None,
+                })
+                .collect();
+            self.append(&operations)
+        })?;
+        self.healthy()
+    }
+
+    /// Atomically remove owned keys, as in [`Store::remove_many_owned`].
+    /// One synced frame contains one tombstone per distinct submitted key,
+    /// including missing and expired keys. Empty input only checks health.
+    pub fn remove_many_owned(&self, keys: Vec<K>) -> io::Result<usize> {
+        self.healthy()?;
+        let live = self.inner.remove_batch(keys, |items| {
+            let operations: Vec<_> = items
+                .iter()
+                .map(|item| Operation::Delete { key: &item.input })
+                .collect();
+            self.append(&operations)
+        })?;
+        self.healthy()?;
+        Ok(live)
     }
 
     /// Commit all declared changes in a single checksummed, synced record.
@@ -194,17 +329,21 @@ where
         self.healthy()?;
         let result = self
             .inner
-            .transact(keys, update, |keys, changes| {
-                let wall = SystemTime::now();
-                let monotonic = Instant::now();
-                let mut operations = Vec::with_capacity(N);
-                for (key, change) in keys.iter().zip(changes) {
-                    if let Some(operation) = encode_operation(key, change, wall, monotonic)? {
-                        operations.push(operation);
+            .transact(
+                keys,
+                || self.healthy(),
+                update,
+                |keys, changes| {
+                    let (wall, monotonic) = self.times()?;
+                    let mut operations = Vec::with_capacity(N);
+                    for (key, change) in keys.iter().zip(changes) {
+                        if let Some(operation) = encode_operation(key, change, wall, monotonic)? {
+                            operations.push(operation);
+                        }
                     }
-                }
-                self.append(&operations)
-            })
+                    self.append(&operations)
+                },
+            )
             .map_err(|error| match error {
                 TxError::Duplicate => {
                     io::Error::new(io::ErrorKind::InvalidInput, crate::DuplicateKey)
@@ -224,8 +363,8 @@ where
         // This is the same global order used by transactions. The journal is
         // always acquired AFTER shard locks, including ordinary writes.
         let tables: Vec<_> = self.inner.shards.iter().map(|s| s.0.write()).collect();
-        let wall = SystemTime::now();
-        let monotonic = Instant::now();
+        self.healthy()?;
+        let (wall, monotonic) = self.times()?;
         let mut operations = Vec::new();
         for table in &tables {
             for record in &table.entries {
@@ -252,6 +391,17 @@ where
         Ok(self.inner.sweep(shard_budget))
     }
 
+    /// Release spare in-memory table capacity, one shard at a time.
+    ///
+    /// This has the same blocking and later-regrowth costs as
+    /// [`Store::shrink_to_fit`]. It changes no logical state or journal records;
+    /// expired resident entries are retained until normal reclamation.
+    pub fn shrink_to_fit(&self) -> io::Result<()> {
+        self.healthy()?;
+        self.inner.shrink_to_fit();
+        Ok(())
+    }
+
     pub fn resident_len(&self) -> io::Result<usize> {
         self.healthy()?;
         Ok(self.inner.resident_len())
@@ -263,12 +413,16 @@ where
         update: impl FnOnce(Option<EntryRef<'_, V>>) -> (Change<V>, R),
     ) -> io::Result<(R, Option<V>)> {
         self.healthy()?;
-        let result = self.inner.mutate(key, update, |key, change| {
-            let wall = SystemTime::now();
-            let monotonic = Instant::now();
-            let operation = encode_operation(key, change, wall, monotonic)?.unwrap();
-            self.append(&[operation])
-        })?;
+        let result = self.inner.mutate(
+            key,
+            || self.healthy(),
+            update,
+            |key, change| {
+                let (wall, monotonic) = self.times()?;
+                let operation = encode_operation(key, change, wall, monotonic)?.unwrap();
+                self.append(&[operation])
+            },
+        )?;
         self.healthy()?;
         Ok(result)
     }
@@ -276,6 +430,7 @@ where
     fn append(&self, operations: &[Operation<&K, &V>]) -> io::Result<()> {
         // Serialize before taking the global journal lock. Serialization failure
         // has not modified the journal and does not poison the store.
+        self.healthy()?;
         let bytes = postcard::to_stdvec(operations).map_err(codec_error)?;
         self.journal.append(bytes)
     }
@@ -288,6 +443,12 @@ where
         } else {
             Ok(())
         }
+    }
+}
+
+impl From<TooManyWriteKeys> for io::Error {
+    fn from(error: TooManyWriteKeys) -> Self {
+        Self::new(io::ErrorKind::InvalidInput, error)
     }
 }
 
@@ -332,4 +493,42 @@ fn codec_error(error: postcard::Error) -> io::Error {
 }
 fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn failure_during_an_admitted_update_suppresses_serialization() {
+        #[derive(Deserialize)]
+        struct Probe;
+        impl Serialize for Probe {
+            fn serialize<S: serde::Serializer>(&self, _: S) -> Result<S::Ok, S::Error> {
+                panic!("serialization started after known I/O failure");
+            }
+        }
+
+        let dir = std::env::temp_dir().join(format!("nazo-fail-encode-{}", std::process::id()));
+        let mut journal = Journal::open(&dir, |_| Ok(())).unwrap();
+        journal.fail_writes();
+        let store = DurableStore {
+            inner: Store::with_shards(0, 2),
+            journal: Committer::new(journal),
+            #[cfg(feature = "fixed-clock")]
+            clock: None,
+        };
+        let original = std::fs::read(dir.join("state.wal")).unwrap();
+        let error = store
+            .update(1u8, |_| {
+                std::thread::scope(|s| s.spawn(|| store.journal.append(vec![0])).join().unwrap())
+                    .unwrap_err();
+                (Change::set(Probe), ())
+            })
+            .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::Other);
+        assert_eq!(std::fs::read(dir.join("state.wal")).unwrap(), original);
+        drop(store);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }

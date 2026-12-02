@@ -1,0 +1,11 @@
+[package]
+name = "nazo-state-server"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+description = "Bounded loopback RESP2 service for Nazo-State on Linux"
+publish = false
+
+[dependencies]
+libc = "=0.2.191"
+nazo-state = { path = "../..", features = ["fixed-clock"] }

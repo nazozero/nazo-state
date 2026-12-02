@@ -1,0 +1,36 @@
+{
+  "verify_sha256": "20cfacd6179f76ae1fbd87bf55128bdfc3873308c81afa575799bf8897629dc4",
+  "kind": "synthetic plan negatives and existing raw artifact offline audits; no new workload",
+  "negative_controls": [
+    {
+      "case": "empty",
+      "rejected": true,
+      "reason": "expected a nonempty acceptance-plan-v1 campaign"
+    },
+    {
+      "case": "wrong_schema",
+      "rejected": true,
+      "reason": "expected a nonempty acceptance-plan-v1 campaign"
+    },
+    {
+      "case": "duplicate_id",
+      "rejected": true,
+      "reason": "campaign row IDs must be nonempty and unique"
+    }
+  ],
+  "positive_controls": [
+    {
+      "case": "acceptance-smoke-01",
+      "data_valid": true,
+      "recorded_jobs": 41,
+      "expected_jobs": 41
+    },
+    {
+      "case": "acceptance-observer-smoke-01",
+      "data_valid": true,
+      "recorded_jobs": 1,
+      "expected_jobs": 1
+    }
+  ],
+  "passed": true
+}

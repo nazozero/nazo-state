@@ -1,0 +1,2582 @@
+{
+  "timestamp_utc": "2026-11-30T07:57:33.040547+00:00",
+  "database": {
+    "url": "https://github.com/RustSec/advisory-db",
+    "head": "05e4504a7e156a2c313ce29dd5b4c15cd76ce1dc",
+    "commit_date": "2026-11-29T23:07:58+01:00",
+    "clean": true,
+    "crate_advisory_files_scanned": 1570
+  },
+  "matcher": {
+    "implementation": "Rust semver::VersionReq::matches",
+    "semver_version": "1.0.28",
+    "source_sha256": "0bc789937b88c83322943684694571e13632fa2a677b3a8cf76845d73c1f981e",
+    "queries": 92,
+    "driver_sha256": "d79df85e5002f1bd0ee871876a8aa520bfb5eda1a79b2fd72d940c02120b21da",
+    "query_sha256": "487199fc2f65f304c909771a9bf9ddab03472188e75bff3b02c29db451759f83",
+    "answer_sha256": "ea190798c8deb2457c4379d01230a3047cb5c6aa322f00766ca66a4bb240f2a6",
+    "query_scope": "all patched, unaffected and affected.functions requirements for matching package names"
+  },
+  "locks": {
+    "before": {
+      "path": "/workspace/scratch/9dd1ff8df0c1/nazo-state/Cargo.lock",
+      "sha256": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980"
+    },
+    "after": {
+      "path": "/workspace/scratch/1073b4257a09/nazo-state/Cargo.lock",
+      "sha256": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783"
+    }
+  },
+  "lock_packages": {
+    "before": [
+      {
+        "name": "atomic-polyfill",
+        "version": "1.0.3",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "8cf2bce30dfe09ef0bfaef228b9d414faaf7e563035494d7fe092dba54b300f4",
+        "package_name_advisories": [
+          "RUSTSEC-2023-0089"
+        ]
+      },
+      {
+        "name": "bitflags",
+        "version": "2.13.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06",
+        "package_name_advisories": []
+      },
+      {
+        "name": "byteorder",
+        "version": "1.5.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "1fd0f2584146f6f2ef48085050886acf353beff7305ebd1ae69500e27c67f64b",
+        "package_name_advisories": []
+      },
+      {
+        "name": "cfg-if",
+        "version": "1.0.5",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600",
+        "package_name_advisories": []
+      },
+      {
+        "name": "cobs",
+        "version": "0.3.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "0fa961b519f0b462e3a3b4a34b64d119eeaca1d59af726fe450bbba07a9fc0a1",
+        "package_name_advisories": []
+      },
+      {
+        "name": "crc32fast",
+        "version": "1.5.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945",
+        "package_name_advisories": []
+      },
+      {
+        "name": "critical-section",
+        "version": "1.2.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "790eea4361631c5e7d22598ecd5723ff611904e3344ce8720784c93e3d83d40b",
+        "package_name_advisories": []
+      },
+      {
+        "name": "embedded-io",
+        "version": "0.4.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "ef1a6892d9eef45c8fa6b9e0086428a2cca8491aca8f787c534a3d6d0bcb3ced",
+        "package_name_advisories": []
+      },
+      {
+        "name": "embedded-io",
+        "version": "0.6.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d",
+        "package_name_advisories": []
+      },
+      {
+        "name": "hash32",
+        "version": "0.2.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "b0c35f58762feb77d74ebe43bdbc3210f09be9fe6742234d573bacc26ed92b67",
+        "package_name_advisories": []
+      },
+      {
+        "name": "hashbrown",
+        "version": "0.17.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc",
+        "package_name_advisories": [
+          "RUSTSEC-2024-0402"
+        ]
+      },
+      {
+        "name": "heapless",
+        "version": "0.7.17",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "cdc6457c0eb62c71aac4bc17216026d8410337c4126773b9c5daba343f17964f",
+        "package_name_advisories": [
+          "RUSTSEC-2020-0145",
+          "RUSTSEC-2026-0574",
+          "RUSTSEC-2026-0575",
+          "RUSTSEC-2026-0576",
+          "RUSTSEC-2026-0577",
+          "RUSTSEC-2026-0578",
+          "RUSTSEC-2026-0579",
+          "RUSTSEC-2026-0580",
+          "RUSTSEC-2026-0581",
+          "RUSTSEC-2026-0582"
+        ]
+      },
+      {
+        "name": "libc",
+        "version": "0.2.191",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
+        "package_name_advisories": []
+      },
+      {
+        "name": "lock_api",
+        "version": "0.4.14",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "224399e74b87b5f3557511d98dff8b14089b3dadafcab6bb93eab67d3aace965",
+        "package_name_advisories": [
+          "RUSTSEC-2020-0070"
+        ]
+      },
+      {
+        "name": "lock_api",
+        "version": "0.5.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af",
+        "package_name_advisories": [
+          "RUSTSEC-2020-0070"
+        ]
+      },
+      {
+        "name": "parking_lot",
+        "version": "0.13.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226",
+        "package_name_advisories": []
+      },
+      {
+        "name": "parking_lot_core",
+        "version": "0.10.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "9cfff060068cc18aa7815010fcaf80c68c7fb9e85fc7f5c0f9bf142c21d19826",
+        "package_name_advisories": []
+      },
+      {
+        "name": "postcard",
+        "version": "1.2.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "5431b3dcfdf6d1985c87d11f267a171c0dec0a8cd544c6727b747d36365f1fca",
+        "package_name_advisories": []
+      },
+      {
+        "name": "proc-macro2",
+        "version": "1.0.107",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
+        "package_name_advisories": []
+      },
+      {
+        "name": "quote",
+        "version": "1.0.47",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001",
+        "package_name_advisories": []
+      },
+      {
+        "name": "redox_syscall",
+        "version": "0.9.5",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "580c875845b41ecb1564ad1ae4703044cef774145e3d7a94dc2b3fa7c97868fd",
+        "package_name_advisories": []
+      },
+      {
+        "name": "rustc_version",
+        "version": "0.4.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "cfcb3a22ef46e85b45de6ee7e79d063319ebb6594faafcf1c225ea92ab6e9b92",
+        "package_name_advisories": []
+      },
+      {
+        "name": "scopeguard",
+        "version": "1.2.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49",
+        "package_name_advisories": []
+      },
+      {
+        "name": "semver",
+        "version": "1.0.28",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd",
+        "package_name_advisories": []
+      },
+      {
+        "name": "serde",
+        "version": "1.0.229",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba",
+        "package_name_advisories": []
+      },
+      {
+        "name": "serde_core",
+        "version": "1.0.229",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48",
+        "package_name_advisories": []
+      },
+      {
+        "name": "serde_derive",
+        "version": "1.0.229",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348",
+        "package_name_advisories": []
+      },
+      {
+        "name": "smallvec",
+        "version": "1.16.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59",
+        "package_name_advisories": [
+          "RUSTSEC-2018-0003",
+          "RUSTSEC-2018-0018",
+          "RUSTSEC-2019-0009",
+          "RUSTSEC-2019-0012",
+          "RUSTSEC-2021-0003"
+        ]
+      },
+      {
+        "name": "spin",
+        "version": "0.9.9",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "3763264f6b73151db08c50ff20d7d8a0b8796e021cdea7ceedad07b80155fa0e",
+        "package_name_advisories": [
+          "RUSTSEC-2019-0013",
+          "RUSTSEC-2019-0031",
+          "RUSTSEC-2023-0031"
+        ]
+      },
+      {
+        "name": "stable_deref_trait",
+        "version": "1.2.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596",
+        "package_name_advisories": []
+      },
+      {
+        "name": "syn",
+        "version": "3.0.10",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79",
+        "package_name_advisories": []
+      },
+      {
+        "name": "thiserror",
+        "version": "2.0.21",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e",
+        "package_name_advisories": []
+      },
+      {
+        "name": "thiserror-impl",
+        "version": "2.0.21",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524",
+        "package_name_advisories": []
+      },
+      {
+        "name": "unicode-ident",
+        "version": "1.0.27",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563",
+        "package_name_advisories": []
+      },
+      {
+        "name": "windows-link",
+        "version": "0.2.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5",
+        "package_name_advisories": []
+      }
+    ],
+    "after": [
+      {
+        "name": "bitflags",
+        "version": "2.13.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06",
+        "package_name_advisories": []
+      },
+      {
+        "name": "cfg-if",
+        "version": "1.0.5",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600",
+        "package_name_advisories": []
+      },
+      {
+        "name": "cobs",
+        "version": "0.3.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "0fa961b519f0b462e3a3b4a34b64d119eeaca1d59af726fe450bbba07a9fc0a1",
+        "package_name_advisories": []
+      },
+      {
+        "name": "crc32fast",
+        "version": "1.5.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945",
+        "package_name_advisories": []
+      },
+      {
+        "name": "embedded-io",
+        "version": "0.4.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "ef1a6892d9eef45c8fa6b9e0086428a2cca8491aca8f787c534a3d6d0bcb3ced",
+        "package_name_advisories": []
+      },
+      {
+        "name": "embedded-io",
+        "version": "0.6.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d",
+        "package_name_advisories": []
+      },
+      {
+        "name": "hashbrown",
+        "version": "0.17.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc",
+        "package_name_advisories": [
+          "RUSTSEC-2024-0402"
+        ]
+      },
+      {
+        "name": "libc",
+        "version": "0.2.191",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
+        "package_name_advisories": []
+      },
+      {
+        "name": "lock_api",
+        "version": "0.5.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af",
+        "package_name_advisories": [
+          "RUSTSEC-2020-0070"
+        ]
+      },
+      {
+        "name": "parking_lot",
+        "version": "0.13.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226",
+        "package_name_advisories": []
+      },
+      {
+        "name": "parking_lot_core",
+        "version": "0.10.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "9cfff060068cc18aa7815010fcaf80c68c7fb9e85fc7f5c0f9bf142c21d19826",
+        "package_name_advisories": []
+      },
+      {
+        "name": "postcard",
+        "version": "1.2.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "5431b3dcfdf6d1985c87d11f267a171c0dec0a8cd544c6727b747d36365f1fca",
+        "package_name_advisories": []
+      },
+      {
+        "name": "proc-macro2",
+        "version": "1.0.107",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
+        "package_name_advisories": []
+      },
+      {
+        "name": "quote",
+        "version": "1.0.47",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001",
+        "package_name_advisories": []
+      },
+      {
+        "name": "redox_syscall",
+        "version": "0.9.5",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "580c875845b41ecb1564ad1ae4703044cef774145e3d7a94dc2b3fa7c97868fd",
+        "package_name_advisories": []
+      },
+      {
+        "name": "scopeguard",
+        "version": "1.2.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49",
+        "package_name_advisories": []
+      },
+      {
+        "name": "serde",
+        "version": "1.0.229",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba",
+        "package_name_advisories": []
+      },
+      {
+        "name": "serde_core",
+        "version": "1.0.229",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48",
+        "package_name_advisories": []
+      },
+      {
+        "name": "serde_derive",
+        "version": "1.0.229",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348",
+        "package_name_advisories": []
+      },
+      {
+        "name": "smallvec",
+        "version": "1.16.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59",
+        "package_name_advisories": [
+          "RUSTSEC-2018-0003",
+          "RUSTSEC-2018-0018",
+          "RUSTSEC-2019-0009",
+          "RUSTSEC-2019-0012",
+          "RUSTSEC-2021-0003"
+        ]
+      },
+      {
+        "name": "syn",
+        "version": "3.0.10",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79",
+        "package_name_advisories": []
+      },
+      {
+        "name": "thiserror",
+        "version": "2.0.21",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e",
+        "package_name_advisories": []
+      },
+      {
+        "name": "thiserror-impl",
+        "version": "2.0.21",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524",
+        "package_name_advisories": []
+      },
+      {
+        "name": "unicode-ident",
+        "version": "1.0.27",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563",
+        "package_name_advisories": []
+      },
+      {
+        "name": "windows-link",
+        "version": "0.2.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5",
+        "package_name_advisories": []
+      }
+    ]
+  },
+  "summary": {
+    "before": {
+      "locked_registry_packages": 35,
+      "package_advisory_pairs": 22,
+      "active_package_version_matches": 10,
+      "active_ids": [
+        "RUSTSEC-2023-0089",
+        "RUSTSEC-2026-0574",
+        "RUSTSEC-2026-0575",
+        "RUSTSEC-2026-0576",
+        "RUSTSEC-2026-0577",
+        "RUSTSEC-2026-0578",
+        "RUSTSEC-2026-0579",
+        "RUSTSEC-2026-0580",
+        "RUSTSEC-2026-0581",
+        "RUSTSEC-2026-0582"
+      ],
+      "withdrawn_pairs": 1,
+      "patched_or_unaffected_pairs": 11
+    },
+    "after": {
+      "locked_registry_packages": 25,
+      "package_advisory_pairs": 7,
+      "active_package_version_matches": 0,
+      "active_ids": [],
+      "withdrawn_pairs": 0,
+      "patched_or_unaffected_pairs": 7
+    }
+  },
+  "removed_packages": [
+    {
+      "name": "atomic-polyfill",
+      "version": "1.0.3"
+    },
+    {
+      "name": "byteorder",
+      "version": "1.5.0"
+    },
+    {
+      "name": "critical-section",
+      "version": "1.2.0"
+    },
+    {
+      "name": "hash32",
+      "version": "0.2.1"
+    },
+    {
+      "name": "heapless",
+      "version": "0.7.17"
+    },
+    {
+      "name": "lock_api",
+      "version": "0.4.14"
+    },
+    {
+      "name": "rustc_version",
+      "version": "0.4.1"
+    },
+    {
+      "name": "semver",
+      "version": "1.0.28"
+    },
+    {
+      "name": "spin",
+      "version": "0.9.9"
+    },
+    {
+      "name": "stable_deref_trait",
+      "version": "1.2.1"
+    }
+  ],
+  "added_packages": [],
+  "advisory_metadata": [
+    {
+      "path": "crates/atomic-polyfill/RUSTSEC-2023-0089.md",
+      "sha256": "700eeea611b3386cf01bbe565e03749a6041b0ed0efd22db2139ca4144be17d5",
+      "data": {
+        "advisory": {
+          "id": "RUSTSEC-2023-0089",
+          "package": "atomic-polyfill",
+          "date": "2023-07-11",
+          "url": "https://github.com/embassy-rs/atomic-polyfill/commit/48e55c166684f37af0b00fbee5a0809b1a2bae8e",
+          "informational": "unmaintained"
+        },
+        "versions": {
+          "patched": []
+        }
+      }
+    },
+    {
+      "path": "crates/hashbrown/RUSTSEC-2024-0402.md",
+      "sha256": "0c707950edbfe338e50afdaa6a642bebca5ff5986de423ecba84a89fb8fafc5d",
+      "data": {
+        "advisory": {
+          "id": "RUSTSEC-2024-0402",
+          "package": "hashbrown",
+          "date": "2024-10-11",
+          "url": "https://github.com/rust-lang/hashbrown/issues/576",
+          "categories": [],
+          "keywords": [
+            "borsh"
+          ],
+          "aliases": [
+            "GHSA-wwq9-3cpr-mm53"
+          ]
+        },
+        "versions": {
+          "patched": [
+            ">= 0.15.1"
+          ],
+          "unaffected": [
+            "< 0.15.0"
+          ]
+        },
+        "affected": {
+          "functions": {
+            "hashbrown::HashMap::borsh_serialize": [
+              "=0.15.0"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "crates/heapless/RUSTSEC-2020-0145.md",
+      "sha256": "f0d84509fc183e71494ce6159ef28659ac61dabaa16599be9081bba5be64d932",
+      "data": {
+        "advisory": {
+          "id": "RUSTSEC-2020-0145",
+          "package": "heapless",
+          "date": "2020-11-02",
+          "url": "https://github.com/japaric/heapless/issues/181",
+          "categories": [
+            "memory-corruption",
+            "memory-exposure"
+          ],
+          "keywords": [
+            "use-after-free"
+          ],
+          "informational": "unsound",
+          "aliases": [
+            "CVE-2020-36464",
+            "GHSA-qgwf-r2jj-2ccv"
+          ],
+          "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+        },
+        "affected": {
+          "functions": {
+            "heapless::vec::IntoIter::clone": [
+              "<= 0.6"
+            ]
+          }
+        },
+        "versions": {
+          "patched": [
+            ">= 0.6.1"
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/heapless/RUSTSEC-2026-0574.md",
+      "sha256": "eb34c2a7ae5d342f5b1defa018b9069c3c84990d860149124e86332422d00c89",
+      "data": {
+        "advisory": {
+          "id": "RUSTSEC-2026-0574",
+          "package": "heapless",
+          "date": "2026-11-18",
+          "url": "https://github.com/rust-embedded/heapless/pull/710",
+          "informational": "unsound",
+          "categories": [
+            "memory-corruption"
+          ]
+        },
+        "affected": {
+          "functions": {
+            "heapless::sorted_linked_list::FindMutView::pop": [
+              "< 0.9.4"
+            ]
+          }
+        },
+        "versions": {
+          "patched": [
+            ">= 0.9.4"
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/heapless/RUSTSEC-2026-0575.md",
+      "sha256": "2e9b20e30f852915780dada4cb8138cf1f35d4d5378d340c395481affbd45d07",
+      "data": {
+        "advisory": {
+          "id": "RUSTSEC-2026-0575",
+          "package": "heapless",
+          "date": "2026-11-18",
+          "url": "https://github.com/rust-embedded/heapless/pull/703",
+          "informational": "unsound",
+          "categories": [
+            "thread-safety"
+          ],
+          "keywords": [
+            "race-condition"
+          ]
+        },
+        "affected": {
+          "functions": {
+            "heapless::spsc::Spsc::peek": [
+              "< 0.9.4"
+            ]
+          }
+        },
+        "versions": {
+          "patched": [
+            ">= 0.9.4"
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/heapless/RUSTSEC-2026-0576.md",
+      "sha256": "1728513b82890d16bf742ffa7e163a48ef3e588cbcb468765f6c6d41fc0f569f",
+      "data": {
+        "advisory": {
+          "id": "RUSTSEC-2026-0576",
+          "package": "heapless",
+          "date": "2026-11-18",
+          "url": "https://github.com/rust-embedded/heapless/issues/674",
+          "informational": "unsound",
+          "categories": [
+            "memory-corruption"
+          ]
+        },
+        "affected": {
+          "functions": {
+            "heapless::index_map::IndexMap::truncate": [
+              "< 0.9.4"
+            ]
+          }
+        },
+        "versions": {
+          "patched": [
+            ">= 0.9.4"
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/heapless/RUSTSEC-2026-0577.md",
+      "sha256": "107b072a8f2adf41e5908834e77db9ead41d55499c855414bf934b0ff599e3bb",
+      "data": {
+        "advisory": {
+          "id": "RUSTSEC-2026-0577",
+          "package": "heapless",
+          "date": "2026-11-18",
+          "url": "https://github.com/rust-embedded/heapless/issues/659",
+          "references": [
+            "https://github.com/rust-embedded/heapless/issues/688"
+          ],
+          "informational": "unsound",
+          "categories": [
+            "memory-corruption"
+          ],
+          "keywords": [
+            "panic-safety"
+          ]
+        },
+        "affected": {
+          "functions": {
+            "heapless::deque::Deque::clear": [
+              "< 0.9.3"
+            ],
+            "heapless::history_buf::HistoryBuf::clear": [
+              "< 0.9.3"
+            ],
+            "heapless::index_map::IndexMap::clear": [
+              "< 0.9.3"
+            ],
+            "heapless::index_map::IndexMap::retain": [
+              "< 0.9.4"
+            ],
+            "heapless::index_map::IndexMap::truncate": [
+              "< 0.9.4"
+            ],
+            "heapless::vec::IntoIter::drop": [
+              "< 0.9.4"
+            ],
+            "heapless::history_buf::HistoryBuf::write": [
+              "< 0.9.4"
+            ]
+          }
+        },
+        "versions": {
+          "patched": [
+            ">= 0.9.4"
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/heapless/RUSTSEC-2026-0578.md",
+      "sha256": "7b3f49537b06ea849988ce85c50afe1c87b2548cf0ad4f193593d8d5ceb8b813",
+      "data": {
+        "advisory": {
+          "id": "RUSTSEC-2026-0578",
+          "package": "heapless",
+          "date": "2026-11-18",
+          "url": "https://github.com/rust-embedded/heapless/pull/709",
+          "informational": "unsound",
+          "categories": [
+            "memory-corruption"
+          ],
+          "keywords": []
+        },
+        "affected": {
+          "functions": {
+            "heapless::sorted_linked_list::SortedLinkedList::zeroize": [
+              "< 0.9.4"
+            ]
+          }
+        },
+        "versions": {
+          "patched": [
+            ">= 0.9.4"
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/heapless/RUSTSEC-2026-0579.md",
+      "sha256": "16d05f9db3c3c81e44668093aabaea0802a7da88f94cb159d07e3926935e86c0",
+      "data": {
+        "advisory": {
+          "id": "RUSTSEC-2026-0579",
+          "package": "heapless",
+          "date": "2026-11-18",
+          "url": "https://github.com/rust-embedded/heapless/pull/702",
+          "informational": "unsound",
+          "categories": [
+            "memory-corruption"
+          ],
+          "keywords": [
+            "out-of-bounds"
+          ]
+        },
+        "affected": {
+          "functions": {
+            "heapless::Deque::try_from": [
+              ">= 0.9.2, < 0.9.4"
+            ]
+          }
+        },
+        "versions": {
+          "patched": [
+            ">= 0.9.4"
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/heapless/RUSTSEC-2026-0580.md",
+      "sha256": "9be2ea26724f53ad077038265a1ee01654e097b8747cc1524d426961fcd4f03c",
+      "data": {
+        "advisory": {
+          "id": "RUSTSEC-2026-0580",
+          "package": "heapless",
+          "date": "2026-11-18",
+          "url": "https://github.com/rust-embedded/heapless/pull/704",
+          "informational": "unsound",
+          "categories": [
+            "memory-corruption",
+            "thread-safety"
+          ],
+          "keywords": [
+            "race-condition"
+          ]
+        },
+        "affected": {
+          "functions": {
+            "heapless::arc_pool": [
+              "< 0.9.4"
+            ],
+            "heapless::object_pool": [
+              "< 0.9.4"
+            ],
+            "heapless::box_pool": [
+              "< 0.9.4"
+            ],
+            "heapless::pool": [
+              "< 0.8.0"
+            ]
+          }
+        },
+        "versions": {
+          "patched": [
+            ">= 0.9.4"
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/heapless/RUSTSEC-2026-0581.md",
+      "sha256": "206655b1d86958bb096752bff7b5c914105931044b60bb72d9169f3e648634a5",
+      "data": {
+        "advisory": {
+          "id": "RUSTSEC-2026-0581",
+          "package": "heapless",
+          "date": "2026-11-18",
+          "url": "https://github.com/rust-embedded/heapless/issues/694",
+          "references": [
+            "https://github.com/rust-embedded/heapless/issues/676"
+          ],
+          "informational": "unsound",
+          "categories": [
+            "memory-corruption"
+          ],
+          "keywords": [
+            "out-of-bounds"
+          ]
+        },
+        "affected": {
+          "functions": {
+            "heapless::deque::Deque::make_contiguous": [
+              "< 0.9.4"
+            ]
+          }
+        },
+        "versions": {
+          "patched": [
+            ">= 0.9.4"
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/heapless/RUSTSEC-2026-0582.md",
+      "sha256": "dabc441610b0770b66f59e2f50c23055a88bb5434a4a212681a7e14a5ccb4757",
+      "data": {
+        "advisory": {
+          "id": "RUSTSEC-2026-0582",
+          "package": "heapless",
+          "date": "2026-11-18",
+          "url": "https://github.com/rust-embedded/heapless/issues/672",
+          "informational": "unsound",
+          "categories": [
+            "memory-corruption"
+          ],
+          "keywords": []
+        },
+        "affected": {
+          "functions": {
+            "heapless::index_map::IndexMap::insert": [
+              "< 0.9.4"
+            ]
+          }
+        },
+        "versions": {
+          "patched": [
+            ">= 0.9.4"
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/lock_api/RUSTSEC-2020-0070.md",
+      "sha256": "b8179cecf33ebd0bcc169e9cd7c9c3c93e60a13223da1f1d7a68eb437d1db366",
+      "data": {
+        "advisory": {
+          "id": "RUSTSEC-2020-0070",
+          "package": "lock_api",
+          "aliases": [
+            "CVE-2020-35910",
+            "CVE-2020-35911",
+            "CVE-2020-35912",
+            "CVE-2020-35913",
+            "CVE-2020-35914",
+            "GHSA-5wg8-7c9q-794v",
+            "GHSA-gmv4-vmx3-x9f3",
+            "GHSA-hj9h-wrgg-hgmx",
+            "GHSA-ppj3-7jw3-8vc4",
+            "GHSA-vh4p-6j7g-f4j9"
+          ],
+          "date": "2020-11-08",
+          "url": "https://github.com/Amanieu/parking_lot/pull/262",
+          "categories": [
+            "memory-corruption",
+            "thread-safety"
+          ],
+          "keywords": [
+            "concurrency"
+          ],
+          "informational": "unsound"
+        },
+        "versions": {
+          "patched": [
+            ">= 0.4.2"
+          ]
+        },
+        "affected": {
+          "functions": {
+            "lock_api::MappedMutexGuard": [
+              ">= 0.1.0"
+            ],
+            "lock_api::MappedRwLockReadGuard": [
+              ">= 0.1.0"
+            ],
+            "lock_api::MappedRwLockWriteGuard": [
+              ">= 0.1.0"
+            ],
+            "lock_api::RwLockReadGuard": [
+              ">= 0.1.0"
+            ],
+            "lock_api::RwLockWriteGuard": [
+              ">= 0.1.0"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "crates/smallvec/RUSTSEC-2018-0003.md",
+      "sha256": "58bc46ac555b886033a0d4ee0248dbbadc802a7bec85139cbaea9d0f2923a24e",
+      "data": {
+        "advisory": {
+          "id": "RUSTSEC-2018-0003",
+          "package": "smallvec",
+          "aliases": [
+            "CVE-2018-20991",
+            "GHSA-rxr4-x558-x7hw"
+          ],
+          "cvss": "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+          "date": "2018-07-19",
+          "keywords": [
+            "memory-corruption"
+          ],
+          "url": "https://github.com/servo/rust-smallvec/issues/96"
+        },
+        "versions": {
+          "patched": [
+            ">= 0.6.3",
+            "^0.3.4",
+            "^0.4.5",
+            "^0.5.1"
+          ],
+          "unaffected": [
+            "< 0.3.2"
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/smallvec/RUSTSEC-2018-0018.md",
+      "sha256": "2e0b6b96ca8a1e56d7ae219141a8c589eaf69c137d05e75ce6f9fca55d512e9e",
+      "data": {
+        "advisory": {
+          "date": "2018-09-25",
+          "id": "RUSTSEC-2018-0018",
+          "package": "smallvec",
+          "informational": "unsound",
+          "url": "https://github.com/servo/rust-smallvec/issues/126",
+          "aliases": [
+            "CVE-2018-25023",
+            "GHSA-55m5-whcv-c49c",
+            "GHSA-66p5-j55p-32r9"
+          ]
+        },
+        "versions": {
+          "patched": [
+            ">= 0.6.13"
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/smallvec/RUSTSEC-2019-0009.md",
+      "sha256": "678bd66f3703ac7279a9b9fe4219fbe3903395d8411d899647ee8136d19241c5",
+      "data": {
+        "advisory": {
+          "id": "RUSTSEC-2019-0009",
+          "package": "smallvec",
+          "aliases": [
+            "CVE-2019-15551",
+            "GHSA-mm7v-vpv8-xfc3"
+          ],
+          "cvss": "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+          "date": "2019-06-06",
+          "keywords": [
+            "double free",
+            "use after free",
+            "arbitrary code execution"
+          ],
+          "url": "https://github.com/servo/rust-smallvec/issues/148"
+        },
+        "affected": {
+          "functions": {
+            "smallvec::SmallVec::grow": [
+              "< 0.6.10, >= 0.6.5"
+            ]
+          }
+        },
+        "versions": {
+          "patched": [
+            ">= 0.6.10"
+          ],
+          "unaffected": [
+            "< 0.6.5"
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/smallvec/RUSTSEC-2019-0012.md",
+      "sha256": "5b23697816f2106c81a60a439af0bca44d285b79e194ef6a4bfb4dfec2eb3a14",
+      "data": {
+        "advisory": {
+          "id": "RUSTSEC-2019-0012",
+          "package": "smallvec",
+          "aliases": [
+            "CVE-2019-15554",
+            "GHSA-69gw-hgj3-45m7"
+          ],
+          "cvss": "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+          "categories": [
+            "code-execution",
+            "memory-corruption"
+          ],
+          "date": "2019-07-19",
+          "url": "https://github.com/servo/rust-smallvec/issues/149"
+        },
+        "affected": {
+          "functions": {
+            "smallvec::SmallVec::grow": [
+              "< 0.6.10, >= 0.6.3"
+            ]
+          }
+        },
+        "versions": {
+          "patched": [
+            ">= 0.6.10"
+          ],
+          "unaffected": [
+            "< 0.6.3"
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/smallvec/RUSTSEC-2021-0003.md",
+      "sha256": "6690201a9eb5ff0df1c1500c4e3eddca4f728b51e72bb386d28880240662d2ad",
+      "data": {
+        "advisory": {
+          "id": "RUSTSEC-2021-0003",
+          "package": "smallvec",
+          "aliases": [
+            "CVE-2021-25900",
+            "GHSA-43w2-9j62-hq99"
+          ],
+          "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+          "date": "2021-01-08",
+          "url": "https://github.com/servo/rust-smallvec/issues/252",
+          "categories": [
+            "memory-corruption"
+          ],
+          "keywords": [
+            "buffer-overflow",
+            "heap-overflow",
+            "unsound"
+          ]
+        },
+        "versions": {
+          "patched": [
+            ">= 0.6.14, < 1.0.0",
+            ">= 1.6.1"
+          ],
+          "unaffected": [
+            "< 0.6.3"
+          ]
+        },
+        "affected": {
+          "functions": {
+            "smallvec::SmallVec::insert_many": [
+              ">= 0.6.3, < 0.6.14",
+              ">= 1.0.0, < 1.6.1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "crates/spin/RUSTSEC-2019-0013.md",
+      "sha256": "51eb5702841c170d2c8f7d923552a02bb8c31ec993f645285e8a77290c00a38e",
+      "data": {
+        "advisory": {
+          "id": "RUSTSEC-2019-0013",
+          "package": "spin",
+          "aliases": [
+            "CVE-2019-16137",
+            "GHSA-hv7x-f3pv-gpwr"
+          ],
+          "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+          "date": "2019-08-27",
+          "keywords": [
+            "atomic",
+            "ordering",
+            "spin",
+            "lock",
+            "mutex",
+            "rwlock"
+          ],
+          "url": "https://github.com/mvdnes/spin-rs/issues/65"
+        },
+        "affected": {
+          "functions": {
+            "spin::RwLock::new": [
+              "< 0.5.2"
+            ]
+          }
+        },
+        "versions": {
+          "patched": [
+            ">= 0.5.2"
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/spin/RUSTSEC-2019-0031.md",
+      "sha256": "4c52587d4491a2d95e6d4033ebae15832283292f680436fff252de7395cc4662",
+      "data": {
+        "advisory": {
+          "id": "RUSTSEC-2019-0031",
+          "package": "spin",
+          "date": "2019-11-21",
+          "informational": "unmaintained",
+          "url": "https://github.com/mvdnes/spin-rs/commit/7516c80",
+          "withdrawn": "2020-10-08"
+        },
+        "versions": {
+          "patched": [],
+          "unaffected": [
+            ">= 0"
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/spin/RUSTSEC-2023-0031.md",
+      "sha256": "ff2d55b8315be7de86dbec5877575180d9804fc4b3c8adad26ada5ad955c281a",
+      "data": {
+        "advisory": {
+          "id": "RUSTSEC-2023-0031",
+          "package": "spin",
+          "date": "2023-03-31",
+          "informational": "unsound",
+          "url": "https://github.com/mvdnes/spin-rs/issues/148",
+          "aliases": [
+            "GHSA-2qv5-7mw5-j3cg"
+          ]
+        },
+        "versions": {
+          "patched": [
+            ">= 0.9.8"
+          ],
+          "unaffected": [
+            "< 0.9.3"
+          ]
+        }
+      }
+    }
+  ],
+  "matches": [
+    {
+      "snapshot": "before",
+      "package": "atomic-polyfill",
+      "version": "1.0.3",
+      "id": "RUSTSEC-2023-0089",
+      "withdrawn": null,
+      "informational": "unmaintained",
+      "patched": [],
+      "unaffected": [],
+      "affected_functions": {},
+      "requirements": [],
+      "advisory_path": "crates/atomic-polyfill/RUSTSEC-2023-0089.md",
+      "advisory_sha256": "700eeea611b3386cf01bbe565e03749a6041b0ed0efd22db2139ca4144be17d5",
+      "active_package_version_match": true,
+      "function_version_matches": [],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "before",
+      "package": "hashbrown",
+      "version": "0.17.2",
+      "id": "RUSTSEC-2024-0402",
+      "withdrawn": null,
+      "informational": null,
+      "patched": [
+        ">= 0.15.1"
+      ],
+      "unaffected": [
+        "< 0.15.0"
+      ],
+      "affected_functions": {
+        "hashbrown::HashMap::borsh_serialize": [
+          "=0.15.0"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.15.1",
+          "matches": true
+        },
+        {
+          "category": "unaffected",
+          "requirement": "< 0.15.0",
+          "matches": false
+        },
+        {
+          "category": "function",
+          "function": "hashbrown::HashMap::borsh_serialize",
+          "requirement": "=0.15.0",
+          "matches": false
+        }
+      ],
+      "advisory_path": "crates/hashbrown/RUSTSEC-2024-0402.md",
+      "advisory_sha256": "0c707950edbfe338e50afdaa6a642bebca5ff5986de423ecba84a89fb8fafc5d",
+      "active_package_version_match": false,
+      "function_version_matches": [],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "before",
+      "package": "heapless",
+      "version": "0.7.17",
+      "id": "RUSTSEC-2020-0145",
+      "withdrawn": null,
+      "informational": "unsound",
+      "patched": [
+        ">= 0.6.1"
+      ],
+      "unaffected": [],
+      "affected_functions": {
+        "heapless::vec::IntoIter::clone": [
+          "<= 0.6"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.6.1",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "heapless::vec::IntoIter::clone",
+          "requirement": "<= 0.6",
+          "matches": false
+        }
+      ],
+      "advisory_path": "crates/heapless/RUSTSEC-2020-0145.md",
+      "advisory_sha256": "f0d84509fc183e71494ce6159ef28659ac61dabaa16599be9081bba5be64d932",
+      "active_package_version_match": false,
+      "function_version_matches": [],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "before",
+      "package": "heapless",
+      "version": "0.7.17",
+      "id": "RUSTSEC-2026-0574",
+      "withdrawn": null,
+      "informational": "unsound",
+      "patched": [
+        ">= 0.9.4"
+      ],
+      "unaffected": [],
+      "affected_functions": {
+        "heapless::sorted_linked_list::FindMutView::pop": [
+          "< 0.9.4"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.9.4",
+          "matches": false
+        },
+        {
+          "category": "function",
+          "function": "heapless::sorted_linked_list::FindMutView::pop",
+          "requirement": "< 0.9.4",
+          "matches": true
+        }
+      ],
+      "advisory_path": "crates/heapless/RUSTSEC-2026-0574.md",
+      "advisory_sha256": "eb34c2a7ae5d342f5b1defa018b9069c3c84990d860149124e86332422d00c89",
+      "active_package_version_match": true,
+      "function_version_matches": [
+        "heapless::sorted_linked_list::FindMutView::pop"
+      ],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "before",
+      "package": "heapless",
+      "version": "0.7.17",
+      "id": "RUSTSEC-2026-0575",
+      "withdrawn": null,
+      "informational": "unsound",
+      "patched": [
+        ">= 0.9.4"
+      ],
+      "unaffected": [],
+      "affected_functions": {
+        "heapless::spsc::Spsc::peek": [
+          "< 0.9.4"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.9.4",
+          "matches": false
+        },
+        {
+          "category": "function",
+          "function": "heapless::spsc::Spsc::peek",
+          "requirement": "< 0.9.4",
+          "matches": true
+        }
+      ],
+      "advisory_path": "crates/heapless/RUSTSEC-2026-0575.md",
+      "advisory_sha256": "2e9b20e30f852915780dada4cb8138cf1f35d4d5378d340c395481affbd45d07",
+      "active_package_version_match": true,
+      "function_version_matches": [
+        "heapless::spsc::Spsc::peek"
+      ],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "before",
+      "package": "heapless",
+      "version": "0.7.17",
+      "id": "RUSTSEC-2026-0576",
+      "withdrawn": null,
+      "informational": "unsound",
+      "patched": [
+        ">= 0.9.4"
+      ],
+      "unaffected": [],
+      "affected_functions": {
+        "heapless::index_map::IndexMap::truncate": [
+          "< 0.9.4"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.9.4",
+          "matches": false
+        },
+        {
+          "category": "function",
+          "function": "heapless::index_map::IndexMap::truncate",
+          "requirement": "< 0.9.4",
+          "matches": true
+        }
+      ],
+      "advisory_path": "crates/heapless/RUSTSEC-2026-0576.md",
+      "advisory_sha256": "1728513b82890d16bf742ffa7e163a48ef3e588cbcb468765f6c6d41fc0f569f",
+      "active_package_version_match": true,
+      "function_version_matches": [
+        "heapless::index_map::IndexMap::truncate"
+      ],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "before",
+      "package": "heapless",
+      "version": "0.7.17",
+      "id": "RUSTSEC-2026-0577",
+      "withdrawn": null,
+      "informational": "unsound",
+      "patched": [
+        ">= 0.9.4"
+      ],
+      "unaffected": [],
+      "affected_functions": {
+        "heapless::deque::Deque::clear": [
+          "< 0.9.3"
+        ],
+        "heapless::history_buf::HistoryBuf::clear": [
+          "< 0.9.3"
+        ],
+        "heapless::index_map::IndexMap::clear": [
+          "< 0.9.3"
+        ],
+        "heapless::index_map::IndexMap::retain": [
+          "< 0.9.4"
+        ],
+        "heapless::index_map::IndexMap::truncate": [
+          "< 0.9.4"
+        ],
+        "heapless::vec::IntoIter::drop": [
+          "< 0.9.4"
+        ],
+        "heapless::history_buf::HistoryBuf::write": [
+          "< 0.9.4"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.9.4",
+          "matches": false
+        },
+        {
+          "category": "function",
+          "function": "heapless::deque::Deque::clear",
+          "requirement": "< 0.9.3",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "heapless::history_buf::HistoryBuf::clear",
+          "requirement": "< 0.9.3",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "heapless::index_map::IndexMap::clear",
+          "requirement": "< 0.9.3",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "heapless::index_map::IndexMap::retain",
+          "requirement": "< 0.9.4",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "heapless::index_map::IndexMap::truncate",
+          "requirement": "< 0.9.4",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "heapless::vec::IntoIter::drop",
+          "requirement": "< 0.9.4",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "heapless::history_buf::HistoryBuf::write",
+          "requirement": "< 0.9.4",
+          "matches": true
+        }
+      ],
+      "advisory_path": "crates/heapless/RUSTSEC-2026-0577.md",
+      "advisory_sha256": "107b072a8f2adf41e5908834e77db9ead41d55499c855414bf934b0ff599e3bb",
+      "active_package_version_match": true,
+      "function_version_matches": [
+        "heapless::deque::Deque::clear",
+        "heapless::history_buf::HistoryBuf::clear",
+        "heapless::history_buf::HistoryBuf::write",
+        "heapless::index_map::IndexMap::clear",
+        "heapless::index_map::IndexMap::retain",
+        "heapless::index_map::IndexMap::truncate",
+        "heapless::vec::IntoIter::drop"
+      ],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "before",
+      "package": "heapless",
+      "version": "0.7.17",
+      "id": "RUSTSEC-2026-0578",
+      "withdrawn": null,
+      "informational": "unsound",
+      "patched": [
+        ">= 0.9.4"
+      ],
+      "unaffected": [],
+      "affected_functions": {
+        "heapless::sorted_linked_list::SortedLinkedList::zeroize": [
+          "< 0.9.4"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.9.4",
+          "matches": false
+        },
+        {
+          "category": "function",
+          "function": "heapless::sorted_linked_list::SortedLinkedList::zeroize",
+          "requirement": "< 0.9.4",
+          "matches": true
+        }
+      ],
+      "advisory_path": "crates/heapless/RUSTSEC-2026-0578.md",
+      "advisory_sha256": "7b3f49537b06ea849988ce85c50afe1c87b2548cf0ad4f193593d8d5ceb8b813",
+      "active_package_version_match": true,
+      "function_version_matches": [
+        "heapless::sorted_linked_list::SortedLinkedList::zeroize"
+      ],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "before",
+      "package": "heapless",
+      "version": "0.7.17",
+      "id": "RUSTSEC-2026-0579",
+      "withdrawn": null,
+      "informational": "unsound",
+      "patched": [
+        ">= 0.9.4"
+      ],
+      "unaffected": [],
+      "affected_functions": {
+        "heapless::Deque::try_from": [
+          ">= 0.9.2, < 0.9.4"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.9.4",
+          "matches": false
+        },
+        {
+          "category": "function",
+          "function": "heapless::Deque::try_from",
+          "requirement": ">= 0.9.2, < 0.9.4",
+          "matches": false
+        }
+      ],
+      "advisory_path": "crates/heapless/RUSTSEC-2026-0579.md",
+      "advisory_sha256": "16d05f9db3c3c81e44668093aabaea0802a7da88f94cb159d07e3926935e86c0",
+      "active_package_version_match": true,
+      "function_version_matches": [],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "before",
+      "package": "heapless",
+      "version": "0.7.17",
+      "id": "RUSTSEC-2026-0580",
+      "withdrawn": null,
+      "informational": "unsound",
+      "patched": [
+        ">= 0.9.4"
+      ],
+      "unaffected": [],
+      "affected_functions": {
+        "heapless::arc_pool": [
+          "< 0.9.4"
+        ],
+        "heapless::object_pool": [
+          "< 0.9.4"
+        ],
+        "heapless::box_pool": [
+          "< 0.9.4"
+        ],
+        "heapless::pool": [
+          "< 0.8.0"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.9.4",
+          "matches": false
+        },
+        {
+          "category": "function",
+          "function": "heapless::arc_pool",
+          "requirement": "< 0.9.4",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "heapless::object_pool",
+          "requirement": "< 0.9.4",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "heapless::box_pool",
+          "requirement": "< 0.9.4",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "heapless::pool",
+          "requirement": "< 0.8.0",
+          "matches": true
+        }
+      ],
+      "advisory_path": "crates/heapless/RUSTSEC-2026-0580.md",
+      "advisory_sha256": "9be2ea26724f53ad077038265a1ee01654e097b8747cc1524d426961fcd4f03c",
+      "active_package_version_match": true,
+      "function_version_matches": [
+        "heapless::arc_pool",
+        "heapless::box_pool",
+        "heapless::object_pool",
+        "heapless::pool"
+      ],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "before",
+      "package": "heapless",
+      "version": "0.7.17",
+      "id": "RUSTSEC-2026-0581",
+      "withdrawn": null,
+      "informational": "unsound",
+      "patched": [
+        ">= 0.9.4"
+      ],
+      "unaffected": [],
+      "affected_functions": {
+        "heapless::deque::Deque::make_contiguous": [
+          "< 0.9.4"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.9.4",
+          "matches": false
+        },
+        {
+          "category": "function",
+          "function": "heapless::deque::Deque::make_contiguous",
+          "requirement": "< 0.9.4",
+          "matches": true
+        }
+      ],
+      "advisory_path": "crates/heapless/RUSTSEC-2026-0581.md",
+      "advisory_sha256": "206655b1d86958bb096752bff7b5c914105931044b60bb72d9169f3e648634a5",
+      "active_package_version_match": true,
+      "function_version_matches": [
+        "heapless::deque::Deque::make_contiguous"
+      ],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "before",
+      "package": "heapless",
+      "version": "0.7.17",
+      "id": "RUSTSEC-2026-0582",
+      "withdrawn": null,
+      "informational": "unsound",
+      "patched": [
+        ">= 0.9.4"
+      ],
+      "unaffected": [],
+      "affected_functions": {
+        "heapless::index_map::IndexMap::insert": [
+          "< 0.9.4"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.9.4",
+          "matches": false
+        },
+        {
+          "category": "function",
+          "function": "heapless::index_map::IndexMap::insert",
+          "requirement": "< 0.9.4",
+          "matches": true
+        }
+      ],
+      "advisory_path": "crates/heapless/RUSTSEC-2026-0582.md",
+      "advisory_sha256": "dabc441610b0770b66f59e2f50c23055a88bb5434a4a212681a7e14a5ccb4757",
+      "active_package_version_match": true,
+      "function_version_matches": [
+        "heapless::index_map::IndexMap::insert"
+      ],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "before",
+      "package": "lock_api",
+      "version": "0.4.14",
+      "id": "RUSTSEC-2020-0070",
+      "withdrawn": null,
+      "informational": "unsound",
+      "patched": [
+        ">= 0.4.2"
+      ],
+      "unaffected": [],
+      "affected_functions": {
+        "lock_api::MappedMutexGuard": [
+          ">= 0.1.0"
+        ],
+        "lock_api::MappedRwLockReadGuard": [
+          ">= 0.1.0"
+        ],
+        "lock_api::MappedRwLockWriteGuard": [
+          ">= 0.1.0"
+        ],
+        "lock_api::RwLockReadGuard": [
+          ">= 0.1.0"
+        ],
+        "lock_api::RwLockWriteGuard": [
+          ">= 0.1.0"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.4.2",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "lock_api::MappedMutexGuard",
+          "requirement": ">= 0.1.0",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "lock_api::MappedRwLockReadGuard",
+          "requirement": ">= 0.1.0",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "lock_api::MappedRwLockWriteGuard",
+          "requirement": ">= 0.1.0",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "lock_api::RwLockReadGuard",
+          "requirement": ">= 0.1.0",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "lock_api::RwLockWriteGuard",
+          "requirement": ">= 0.1.0",
+          "matches": true
+        }
+      ],
+      "advisory_path": "crates/lock_api/RUSTSEC-2020-0070.md",
+      "advisory_sha256": "b8179cecf33ebd0bcc169e9cd7c9c3c93e60a13223da1f1d7a68eb437d1db366",
+      "active_package_version_match": false,
+      "function_version_matches": [
+        "lock_api::MappedMutexGuard",
+        "lock_api::MappedRwLockReadGuard",
+        "lock_api::MappedRwLockWriteGuard",
+        "lock_api::RwLockReadGuard",
+        "lock_api::RwLockWriteGuard"
+      ],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "before",
+      "package": "lock_api",
+      "version": "0.5.0",
+      "id": "RUSTSEC-2020-0070",
+      "withdrawn": null,
+      "informational": "unsound",
+      "patched": [
+        ">= 0.4.2"
+      ],
+      "unaffected": [],
+      "affected_functions": {
+        "lock_api::MappedMutexGuard": [
+          ">= 0.1.0"
+        ],
+        "lock_api::MappedRwLockReadGuard": [
+          ">= 0.1.0"
+        ],
+        "lock_api::MappedRwLockWriteGuard": [
+          ">= 0.1.0"
+        ],
+        "lock_api::RwLockReadGuard": [
+          ">= 0.1.0"
+        ],
+        "lock_api::RwLockWriteGuard": [
+          ">= 0.1.0"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.4.2",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "lock_api::MappedMutexGuard",
+          "requirement": ">= 0.1.0",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "lock_api::MappedRwLockReadGuard",
+          "requirement": ">= 0.1.0",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "lock_api::MappedRwLockWriteGuard",
+          "requirement": ">= 0.1.0",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "lock_api::RwLockReadGuard",
+          "requirement": ">= 0.1.0",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "lock_api::RwLockWriteGuard",
+          "requirement": ">= 0.1.0",
+          "matches": true
+        }
+      ],
+      "advisory_path": "crates/lock_api/RUSTSEC-2020-0070.md",
+      "advisory_sha256": "b8179cecf33ebd0bcc169e9cd7c9c3c93e60a13223da1f1d7a68eb437d1db366",
+      "active_package_version_match": false,
+      "function_version_matches": [
+        "lock_api::MappedMutexGuard",
+        "lock_api::MappedRwLockReadGuard",
+        "lock_api::MappedRwLockWriteGuard",
+        "lock_api::RwLockReadGuard",
+        "lock_api::RwLockWriteGuard"
+      ],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "before",
+      "package": "smallvec",
+      "version": "1.16.6",
+      "id": "RUSTSEC-2018-0003",
+      "withdrawn": null,
+      "informational": null,
+      "patched": [
+        ">= 0.6.3",
+        "^0.3.4",
+        "^0.4.5",
+        "^0.5.1"
+      ],
+      "unaffected": [
+        "< 0.3.2"
+      ],
+      "affected_functions": {},
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.6.3",
+          "matches": true
+        },
+        {
+          "category": "patched",
+          "requirement": "^0.3.4",
+          "matches": false
+        },
+        {
+          "category": "patched",
+          "requirement": "^0.4.5",
+          "matches": false
+        },
+        {
+          "category": "patched",
+          "requirement": "^0.5.1",
+          "matches": false
+        },
+        {
+          "category": "unaffected",
+          "requirement": "< 0.3.2",
+          "matches": false
+        }
+      ],
+      "advisory_path": "crates/smallvec/RUSTSEC-2018-0003.md",
+      "advisory_sha256": "58bc46ac555b886033a0d4ee0248dbbadc802a7bec85139cbaea9d0f2923a24e",
+      "active_package_version_match": false,
+      "function_version_matches": [],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "before",
+      "package": "smallvec",
+      "version": "1.16.6",
+      "id": "RUSTSEC-2018-0018",
+      "withdrawn": null,
+      "informational": "unsound",
+      "patched": [
+        ">= 0.6.13"
+      ],
+      "unaffected": [],
+      "affected_functions": {},
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.6.13",
+          "matches": true
+        }
+      ],
+      "advisory_path": "crates/smallvec/RUSTSEC-2018-0018.md",
+      "advisory_sha256": "2e0b6b96ca8a1e56d7ae219141a8c589eaf69c137d05e75ce6f9fca55d512e9e",
+      "active_package_version_match": false,
+      "function_version_matches": [],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "before",
+      "package": "smallvec",
+      "version": "1.16.6",
+      "id": "RUSTSEC-2019-0009",
+      "withdrawn": null,
+      "informational": null,
+      "patched": [
+        ">= 0.6.10"
+      ],
+      "unaffected": [
+        "< 0.6.5"
+      ],
+      "affected_functions": {
+        "smallvec::SmallVec::grow": [
+          "< 0.6.10, >= 0.6.5"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.6.10",
+          "matches": true
+        },
+        {
+          "category": "unaffected",
+          "requirement": "< 0.6.5",
+          "matches": false
+        },
+        {
+          "category": "function",
+          "function": "smallvec::SmallVec::grow",
+          "requirement": "< 0.6.10, >= 0.6.5",
+          "matches": false
+        }
+      ],
+      "advisory_path": "crates/smallvec/RUSTSEC-2019-0009.md",
+      "advisory_sha256": "678bd66f3703ac7279a9b9fe4219fbe3903395d8411d899647ee8136d19241c5",
+      "active_package_version_match": false,
+      "function_version_matches": [],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "before",
+      "package": "smallvec",
+      "version": "1.16.6",
+      "id": "RUSTSEC-2019-0012",
+      "withdrawn": null,
+      "informational": null,
+      "patched": [
+        ">= 0.6.10"
+      ],
+      "unaffected": [
+        "< 0.6.3"
+      ],
+      "affected_functions": {
+        "smallvec::SmallVec::grow": [
+          "< 0.6.10, >= 0.6.3"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.6.10",
+          "matches": true
+        },
+        {
+          "category": "unaffected",
+          "requirement": "< 0.6.3",
+          "matches": false
+        },
+        {
+          "category": "function",
+          "function": "smallvec::SmallVec::grow",
+          "requirement": "< 0.6.10, >= 0.6.3",
+          "matches": false
+        }
+      ],
+      "advisory_path": "crates/smallvec/RUSTSEC-2019-0012.md",
+      "advisory_sha256": "5b23697816f2106c81a60a439af0bca44d285b79e194ef6a4bfb4dfec2eb3a14",
+      "active_package_version_match": false,
+      "function_version_matches": [],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "before",
+      "package": "smallvec",
+      "version": "1.16.6",
+      "id": "RUSTSEC-2021-0003",
+      "withdrawn": null,
+      "informational": null,
+      "patched": [
+        ">= 0.6.14, < 1.0.0",
+        ">= 1.6.1"
+      ],
+      "unaffected": [
+        "< 0.6.3"
+      ],
+      "affected_functions": {
+        "smallvec::SmallVec::insert_many": [
+          ">= 0.6.3, < 0.6.14",
+          ">= 1.0.0, < 1.6.1"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.6.14, < 1.0.0",
+          "matches": false
+        },
+        {
+          "category": "patched",
+          "requirement": ">= 1.6.1",
+          "matches": true
+        },
+        {
+          "category": "unaffected",
+          "requirement": "< 0.6.3",
+          "matches": false
+        },
+        {
+          "category": "function",
+          "function": "smallvec::SmallVec::insert_many",
+          "requirement": ">= 0.6.3, < 0.6.14",
+          "matches": false
+        },
+        {
+          "category": "function",
+          "function": "smallvec::SmallVec::insert_many",
+          "requirement": ">= 1.0.0, < 1.6.1",
+          "matches": false
+        }
+      ],
+      "advisory_path": "crates/smallvec/RUSTSEC-2021-0003.md",
+      "advisory_sha256": "6690201a9eb5ff0df1c1500c4e3eddca4f728b51e72bb386d28880240662d2ad",
+      "active_package_version_match": false,
+      "function_version_matches": [],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "before",
+      "package": "spin",
+      "version": "0.9.9",
+      "id": "RUSTSEC-2019-0013",
+      "withdrawn": null,
+      "informational": null,
+      "patched": [
+        ">= 0.5.2"
+      ],
+      "unaffected": [],
+      "affected_functions": {
+        "spin::RwLock::new": [
+          "< 0.5.2"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.5.2",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "spin::RwLock::new",
+          "requirement": "< 0.5.2",
+          "matches": false
+        }
+      ],
+      "advisory_path": "crates/spin/RUSTSEC-2019-0013.md",
+      "advisory_sha256": "51eb5702841c170d2c8f7d923552a02bb8c31ec993f645285e8a77290c00a38e",
+      "active_package_version_match": false,
+      "function_version_matches": [],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "before",
+      "package": "spin",
+      "version": "0.9.9",
+      "id": "RUSTSEC-2019-0031",
+      "withdrawn": "2020-10-08",
+      "informational": "unmaintained",
+      "patched": [],
+      "unaffected": [
+        ">= 0"
+      ],
+      "affected_functions": {},
+      "requirements": [
+        {
+          "category": "unaffected",
+          "requirement": ">= 0",
+          "matches": true
+        }
+      ],
+      "advisory_path": "crates/spin/RUSTSEC-2019-0031.md",
+      "advisory_sha256": "4c52587d4491a2d95e6d4033ebae15832283292f680436fff252de7395cc4662",
+      "active_package_version_match": false,
+      "function_version_matches": [],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "before",
+      "package": "spin",
+      "version": "0.9.9",
+      "id": "RUSTSEC-2023-0031",
+      "withdrawn": null,
+      "informational": "unsound",
+      "patched": [
+        ">= 0.9.8"
+      ],
+      "unaffected": [
+        "< 0.9.3"
+      ],
+      "affected_functions": {},
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.9.8",
+          "matches": true
+        },
+        {
+          "category": "unaffected",
+          "requirement": "< 0.9.3",
+          "matches": false
+        }
+      ],
+      "advisory_path": "crates/spin/RUSTSEC-2023-0031.md",
+      "advisory_sha256": "ff2d55b8315be7de86dbec5877575180d9804fc4b3c8adad26ada5ad955c281a",
+      "active_package_version_match": false,
+      "function_version_matches": [],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "after",
+      "package": "hashbrown",
+      "version": "0.17.2",
+      "id": "RUSTSEC-2024-0402",
+      "withdrawn": null,
+      "informational": null,
+      "patched": [
+        ">= 0.15.1"
+      ],
+      "unaffected": [
+        "< 0.15.0"
+      ],
+      "affected_functions": {
+        "hashbrown::HashMap::borsh_serialize": [
+          "=0.15.0"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.15.1",
+          "matches": true
+        },
+        {
+          "category": "unaffected",
+          "requirement": "< 0.15.0",
+          "matches": false
+        },
+        {
+          "category": "function",
+          "function": "hashbrown::HashMap::borsh_serialize",
+          "requirement": "=0.15.0",
+          "matches": false
+        }
+      ],
+      "advisory_path": "crates/hashbrown/RUSTSEC-2024-0402.md",
+      "advisory_sha256": "0c707950edbfe338e50afdaa6a642bebca5ff5986de423ecba84a89fb8fafc5d",
+      "active_package_version_match": false,
+      "function_version_matches": [],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "after",
+      "package": "lock_api",
+      "version": "0.5.0",
+      "id": "RUSTSEC-2020-0070",
+      "withdrawn": null,
+      "informational": "unsound",
+      "patched": [
+        ">= 0.4.2"
+      ],
+      "unaffected": [],
+      "affected_functions": {
+        "lock_api::MappedMutexGuard": [
+          ">= 0.1.0"
+        ],
+        "lock_api::MappedRwLockReadGuard": [
+          ">= 0.1.0"
+        ],
+        "lock_api::MappedRwLockWriteGuard": [
+          ">= 0.1.0"
+        ],
+        "lock_api::RwLockReadGuard": [
+          ">= 0.1.0"
+        ],
+        "lock_api::RwLockWriteGuard": [
+          ">= 0.1.0"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.4.2",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "lock_api::MappedMutexGuard",
+          "requirement": ">= 0.1.0",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "lock_api::MappedRwLockReadGuard",
+          "requirement": ">= 0.1.0",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "lock_api::MappedRwLockWriteGuard",
+          "requirement": ">= 0.1.0",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "lock_api::RwLockReadGuard",
+          "requirement": ">= 0.1.0",
+          "matches": true
+        },
+        {
+          "category": "function",
+          "function": "lock_api::RwLockWriteGuard",
+          "requirement": ">= 0.1.0",
+          "matches": true
+        }
+      ],
+      "advisory_path": "crates/lock_api/RUSTSEC-2020-0070.md",
+      "advisory_sha256": "b8179cecf33ebd0bcc169e9cd7c9c3c93e60a13223da1f1d7a68eb437d1db366",
+      "active_package_version_match": false,
+      "function_version_matches": [
+        "lock_api::MappedMutexGuard",
+        "lock_api::MappedRwLockReadGuard",
+        "lock_api::MappedRwLockWriteGuard",
+        "lock_api::RwLockReadGuard",
+        "lock_api::RwLockWriteGuard"
+      ],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "after",
+      "package": "smallvec",
+      "version": "1.16.6",
+      "id": "RUSTSEC-2018-0003",
+      "withdrawn": null,
+      "informational": null,
+      "patched": [
+        ">= 0.6.3",
+        "^0.3.4",
+        "^0.4.5",
+        "^0.5.1"
+      ],
+      "unaffected": [
+        "< 0.3.2"
+      ],
+      "affected_functions": {},
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.6.3",
+          "matches": true
+        },
+        {
+          "category": "patched",
+          "requirement": "^0.3.4",
+          "matches": false
+        },
+        {
+          "category": "patched",
+          "requirement": "^0.4.5",
+          "matches": false
+        },
+        {
+          "category": "patched",
+          "requirement": "^0.5.1",
+          "matches": false
+        },
+        {
+          "category": "unaffected",
+          "requirement": "< 0.3.2",
+          "matches": false
+        }
+      ],
+      "advisory_path": "crates/smallvec/RUSTSEC-2018-0003.md",
+      "advisory_sha256": "58bc46ac555b886033a0d4ee0248dbbadc802a7bec85139cbaea9d0f2923a24e",
+      "active_package_version_match": false,
+      "function_version_matches": [],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "after",
+      "package": "smallvec",
+      "version": "1.16.6",
+      "id": "RUSTSEC-2018-0018",
+      "withdrawn": null,
+      "informational": "unsound",
+      "patched": [
+        ">= 0.6.13"
+      ],
+      "unaffected": [],
+      "affected_functions": {},
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.6.13",
+          "matches": true
+        }
+      ],
+      "advisory_path": "crates/smallvec/RUSTSEC-2018-0018.md",
+      "advisory_sha256": "2e0b6b96ca8a1e56d7ae219141a8c589eaf69c137d05e75ce6f9fca55d512e9e",
+      "active_package_version_match": false,
+      "function_version_matches": [],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "after",
+      "package": "smallvec",
+      "version": "1.16.6",
+      "id": "RUSTSEC-2019-0009",
+      "withdrawn": null,
+      "informational": null,
+      "patched": [
+        ">= 0.6.10"
+      ],
+      "unaffected": [
+        "< 0.6.5"
+      ],
+      "affected_functions": {
+        "smallvec::SmallVec::grow": [
+          "< 0.6.10, >= 0.6.5"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.6.10",
+          "matches": true
+        },
+        {
+          "category": "unaffected",
+          "requirement": "< 0.6.5",
+          "matches": false
+        },
+        {
+          "category": "function",
+          "function": "smallvec::SmallVec::grow",
+          "requirement": "< 0.6.10, >= 0.6.5",
+          "matches": false
+        }
+      ],
+      "advisory_path": "crates/smallvec/RUSTSEC-2019-0009.md",
+      "advisory_sha256": "678bd66f3703ac7279a9b9fe4219fbe3903395d8411d899647ee8136d19241c5",
+      "active_package_version_match": false,
+      "function_version_matches": [],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "after",
+      "package": "smallvec",
+      "version": "1.16.6",
+      "id": "RUSTSEC-2019-0012",
+      "withdrawn": null,
+      "informational": null,
+      "patched": [
+        ">= 0.6.10"
+      ],
+      "unaffected": [
+        "< 0.6.3"
+      ],
+      "affected_functions": {
+        "smallvec::SmallVec::grow": [
+          "< 0.6.10, >= 0.6.3"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.6.10",
+          "matches": true
+        },
+        {
+          "category": "unaffected",
+          "requirement": "< 0.6.3",
+          "matches": false
+        },
+        {
+          "category": "function",
+          "function": "smallvec::SmallVec::grow",
+          "requirement": "< 0.6.10, >= 0.6.3",
+          "matches": false
+        }
+      ],
+      "advisory_path": "crates/smallvec/RUSTSEC-2019-0012.md",
+      "advisory_sha256": "5b23697816f2106c81a60a439af0bca44d285b79e194ef6a4bfb4dfec2eb3a14",
+      "active_package_version_match": false,
+      "function_version_matches": [],
+      "reachability": "not established by this lockfile/range review"
+    },
+    {
+      "snapshot": "after",
+      "package": "smallvec",
+      "version": "1.16.6",
+      "id": "RUSTSEC-2021-0003",
+      "withdrawn": null,
+      "informational": null,
+      "patched": [
+        ">= 0.6.14, < 1.0.0",
+        ">= 1.6.1"
+      ],
+      "unaffected": [
+        "< 0.6.3"
+      ],
+      "affected_functions": {
+        "smallvec::SmallVec::insert_many": [
+          ">= 0.6.3, < 0.6.14",
+          ">= 1.0.0, < 1.6.1"
+        ]
+      },
+      "requirements": [
+        {
+          "category": "patched",
+          "requirement": ">= 0.6.14, < 1.0.0",
+          "matches": false
+        },
+        {
+          "category": "patched",
+          "requirement": ">= 1.6.1",
+          "matches": true
+        },
+        {
+          "category": "unaffected",
+          "requirement": "< 0.6.3",
+          "matches": false
+        },
+        {
+          "category": "function",
+          "function": "smallvec::SmallVec::insert_many",
+          "requirement": ">= 0.6.3, < 0.6.14",
+          "matches": false
+        },
+        {
+          "category": "function",
+          "function": "smallvec::SmallVec::insert_many",
+          "requirement": ">= 1.0.0, < 1.6.1",
+          "matches": false
+        }
+      ],
+      "advisory_path": "crates/smallvec/RUSTSEC-2021-0003.md",
+      "advisory_sha256": "6690201a9eb5ff0df1c1500c4e3eddca4f728b51e72bb386d28880240662d2ad",
+      "active_package_version_match": false,
+      "function_version_matches": [],
+      "reachability": "not established by this lockfile/range review"
+    }
+  ],
+  "limitations": [
+    "Not cargo-audit output; this is an independent RustSec lockfile and semver range review.",
+    "Crates.io yanked status, registry provenance/signatures, malicious package content and non-Rust system dependencies were not checked.",
+    "No dynamic exploit or reachability proof; affected.functions ranges are recorded separately and do not suppress package-level matches.",
+    "Target and feature graph examined separately; lockfile matching conservatively includes target-specific dependencies.",
+    "Does not establish absence of undisclosed vulnerabilities or advisories after the fixed database revision."
+  ]
+}

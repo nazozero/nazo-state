@@ -1,0 +1,21 @@
+atomic-polyfill v1.0.3
+└── atomic-polyfill feature "default"
+    └── heapless v0.7.17
+        ├── heapless feature "atomic-polyfill"
+        │   └── heapless feature "cas"
+        │       └── postcard feature "heapless-cas"
+        │           └── postcard feature "default"
+        │               └── nazo-state v0.1.0 (/workspace/scratch/9dd1ff8df0c1/nazo-state)
+        │                   ├── nazo-state feature "default" (command-line)
+        │                   └── nazo-state feature "persistence" (command-line)
+        ├── heapless feature "cas" (*)
+        └── heapless feature "serde"
+            └── postcard v1.2.0
+                ├── postcard feature "alloc"
+                │   └── postcard feature "use-std"
+                │       └── nazo-state v0.1.0 (/workspace/scratch/9dd1ff8df0c1/nazo-state) (*)
+                ├── postcard feature "default" (*)
+                ├── postcard feature "heapless"
+                │   └── postcard feature "heapless-cas" (*)
+                ├── postcard feature "heapless-cas" (*)
+                └── postcard feature "use-std" (*)

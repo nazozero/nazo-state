@@ -1,0 +1,325 @@
+use nazo_state::{Change, DurableStore, FixedClock};
+use std::fs;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{SocketAddr, TcpStream};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+struct Directory(PathBuf);
+
+impl Directory {
+    fn new() -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let root = std::env::temp_dir();
+        loop {
+            let id = NEXT.fetch_add(1, Ordering::Relaxed);
+            let path = root.join(format!("nazo-server-test-{}-{id}", std::process::id()));
+            match fs::create_dir(&path) {
+                Ok(()) => return Self(path),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => panic!("temporary directory: {e}"),
+            }
+        }
+    }
+}
+
+impl Drop for Directory {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+struct Server {
+    child: Child,
+    address: SocketAddr,
+}
+
+impl Server {
+    fn start(directory: Option<&Path>) -> Self {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_nazo-state-server"));
+        cmd.args(["127.0.0.1:0", "8"]).stdout(Stdio::piped());
+        if let Some(path) = directory {
+            cmd.arg(path);
+        }
+        let mut child = cmd.spawn().unwrap();
+        let mut line = String::new();
+        BufReader::new(child.stdout.take().unwrap())
+            .read_line(&mut line)
+            .unwrap();
+        Self {
+            child,
+            address: line.trim().parse().expect("server startup address"),
+        }
+    }
+
+    fn connect(&self) -> TcpStream {
+        let stream = TcpStream::connect_timeout(&self.address, Duration::from_secs(3)).unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+        stream
+            .set_write_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+        stream
+    }
+}
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+fn frame(args: &[&[u8]]) -> Vec<u8> {
+    let mut out = Vec::new();
+    write!(out, "*{}\r\n", args.len()).unwrap();
+    for &arg in args {
+        write!(out, "${}\r\n", arg.len()).unwrap();
+        out.extend_from_slice(arg);
+        out.extend_from_slice(b"\r\n");
+    }
+    out
+}
+
+fn expect(stream: &mut TcpStream, commands: &[&[&[u8]]], expected: &[u8]) {
+    let packet: Vec<_> = commands.iter().flat_map(|args| frame(args)).collect();
+    stream.write_all(&packet).unwrap();
+    let mut reply = vec![0; expected.len()];
+    stream.read_exact(&mut reply).unwrap();
+    assert_eq!(reply, expected);
+}
+
+fn future_ms() -> u64 {
+    (SystemTime::now() + Duration::from_secs(3600))
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as u64
+}
+
+#[test]
+fn atomic_writes_keep_pipeline_order_and_the_last_duplicate_value() {
+    let directory = Directory::new();
+    for storage in [None, Some(directory.0.as_path())] {
+        let server = Server::start(storage);
+        let mut client = server.connect();
+        expect(
+            &mut client,
+            &[
+                &[b"SET", b"k", b"ttl", b"PX", b"60000"],
+                &[b"MSET", b"k", b"first", b"", b"\0", b"k", b"last"],
+                &[b"MSET", b"k", b"uncommitted", b"dangling"],
+                &[b"MGET", b"", b"k", b"dangling"],
+                &[b"PTTL", b"k"],
+                &[b"DEL", b"missing", b"k", b"k", b""],
+                &[b"MGET", b"k", b""],
+            ],
+            b"+OK\r\n+OK\r\n-ERR wrong number of arguments\r\n*3\r\n$1\r\n\0\r\n$4\r\nlast\r\n$-1\r\n:-1\r\n:2\r\n*2\r\n$-1\r\n$-1\r\n",
+        );
+        drop(client);
+        drop(server);
+        if storage.is_some() {
+            let reopened = Server::start(storage);
+            expect(
+                &mut reopened.connect(),
+                &[&[b"MGET", b"k", b"", b"dangling"]],
+                b"*3\r\n$-1\r\n$-1\r\n$-1\r\n",
+            );
+        }
+    }
+}
+
+#[test]
+fn ordered_replies_and_transaction_refusal_in_both_modes() {
+    let directory = Directory::new();
+    for storage in [None, Some(directory.0.as_path())] {
+        let server = Server::start(storage);
+        let mut conn = server.connect();
+        let key: &[u8] = b"k\x00\xff";
+        expect(
+            &mut conn,
+            &[
+                &[b"SET", key, b"v"],
+                &[b"EXISTS", key],
+                &[b"EXISTS", key, key],
+                &[b"EXISTS", b"missing", key, key],
+                &[b"GET", key],
+                &[b"STRLEN", key],
+            ],
+            b"+OK\r\n:1\r\n:2\r\n:2\r\n$1\r\nv\r\n:1\r\n",
+        );
+        for first in [b"WATCH".as_slice(), b"MULTI"] {
+            let mut batch = server.connect();
+            let request: &[&[u8]] = if first == b"WATCH" {
+                &[first, key]
+            } else {
+                &[first]
+            };
+            expect(
+                &mut batch,
+                &[request, &[b"SET", key, b"changed"]],
+                b"-ERR transactions are not supported; closing connection\r\n",
+            );
+            assert_eq!(batch.read(&mut [0u8; 1]).unwrap(), 0);
+            expect(&mut conn, &[&[b"GET", key]], b"$1\r\nv\r\n");
+        }
+    }
+}
+
+#[test]
+fn exact_absolute_deadline_survives_reopen() {
+    let directory = Directory::new();
+    let ms = future_ms();
+    let at = ms.to_string();
+    for storage in [None, Some(directory.0.as_path())] {
+        let server = Server::start(storage);
+        expect(
+            &mut server.connect(),
+            &[&[b"SET", b"k", b"v", b"PXAT", at.as_bytes()]],
+            b"+OK\r\n",
+        );
+        let server = if storage.is_some() {
+            drop(server);
+            Server::start(storage)
+        } else {
+            server
+        };
+        let later = (ms + 1).to_string();
+        expect(
+            &mut server.connect(),
+            &[
+                &[b"PEXPIREAT", b"k", at.as_bytes(), b"GT"],
+                &[b"PEXPIREAT", b"k", at.as_bytes(), b"LT"],
+                &[b"PEXPIREAT", b"k", later.as_bytes(), b"GT"],
+                &[b"PEXPIREAT", b"k", at.as_bytes(), b"LT"],
+            ],
+            b":0\r\n:0\r\n:1\r\n:1\r\n",
+        );
+    }
+}
+
+#[test]
+fn rejected_oversized_return_preserves_native_bytes_and_expiration() {
+    let directory = Directory::new();
+    let clock = FixedClock::new();
+    let target = UNIX_EPOCH + Duration::from_millis(future_ms());
+    let expected = vec![0xa7; 512 * 1024 + 1];
+    let open = || {
+        DurableStore::<Vec<u8>, Vec<u8>>::open_with_shards_and_clock(&directory.0, 64, clock)
+            .unwrap()
+    };
+    open()
+        .insert_until(
+            b"large".to_vec(),
+            expected.clone(),
+            clock.to_instant(target).unwrap(),
+        )
+        .unwrap();
+    {
+        let server = Server::start(Some(&directory.0));
+        let mut conn = server.connect();
+        let requests: &[&[&[u8]]] = &[
+            &[b"GETDEL", b"large"],
+            &[b"GETSET", b"large", b"new"],
+            &[b"SET", b"large", b"new", b"GET"],
+            &[b"SET", b"large", b"new", b"GET", b"PXAT", b"1"],
+            &[b"GETEX", b"large", b"PERSIST"],
+            &[b"GETEX", b"large", b"PX", b"60000"],
+            &[b"GETEX", b"large", b"PXAT", b"1"],
+        ];
+        for request in requests {
+            expect(
+                &mut conn,
+                &[request, &[b"STRLEN", b"large"]],
+                b"-ERR value exceeds service limit\r\n:524289\r\n",
+            );
+        }
+    }
+    open()
+        .update(b"large".to_vec(), |entry| {
+            let entry = entry.unwrap();
+            assert_eq!(entry.value, &expected);
+            assert_eq!(clock.to_wall(entry.expires_at.unwrap()), Some(target));
+            (Change::Keep, ())
+        })
+        .unwrap();
+}
+
+#[test]
+fn native_deadline_beyond_resp_millisecond_range_is_preserved() {
+    let directory = Directory::new();
+    let clock = FixedClock::new();
+    let target =
+        UNIX_EPOCH + Duration::from_millis(future_ms()) + Duration::from_millis(i64::MAX as u64);
+    let open = || {
+        DurableStore::<Vec<u8>, Vec<u8>>::open_with_shards_and_clock(&directory.0, 64, clock)
+            .unwrap()
+    };
+    open()
+        .insert_until(
+            b"far".to_vec(),
+            b"v".to_vec(),
+            clock.to_instant(target).unwrap(),
+        )
+        .unwrap();
+    {
+        let server = Server::start(Some(&directory.0));
+        let mut conn = BufReader::new(server.connect());
+        let before = target.duration_since(SystemTime::now()).unwrap().as_secs() as i64;
+        conn.get_mut()
+            .write_all(&[frame(&[b"PTTL", b"far"]), frame(&[b"TTL", b"far"])].concat())
+            .unwrap();
+        let mut millis = String::new();
+        let mut seconds = String::new();
+        conn.read_line(&mut millis).unwrap();
+        conn.read_line(&mut seconds).unwrap();
+        assert_eq!(
+            millis, "-ERR TTL exceeds protocol integer range\r\n",
+            "wire TTL: {seconds:?}"
+        );
+        let seconds: i64 = seconds
+            .trim_end()
+            .strip_prefix(':')
+            .unwrap()
+            .parse()
+            .unwrap();
+        let after = target.duration_since(SystemTime::now()).unwrap().as_secs() as i64;
+        assert!((after.saturating_sub(1)..=before + 1).contains(&seconds));
+        expect(conn.get_mut(), &[&[b"GET", b"far"]], b"$1\r\nv\r\n");
+    }
+    open()
+        .update(b"far".to_vec(), |entry| {
+            let entry = entry.unwrap();
+            assert_eq!(entry.value, b"v");
+            assert_eq!(clock.to_wall(entry.expires_at.unwrap()), Some(target));
+            (Change::Keep, ())
+        })
+        .unwrap();
+}
+
+#[test]
+fn pipe_separators_are_silent_across_turns_and_do_not_mask_bad_frames() {
+    let dir = Directory::new();
+    for storage in [None, Some(dir.0.as_path())] {
+        let server = Server::start(storage);
+        let mut conn = server.connect();
+        let binary = b"\0\r\n\xff";
+        let mut request = frame(&[b"SET", b"k", binary]);
+        request.extend(b"\r\n".repeat(129));
+        request.extend(frame(&[b"GET", b"k"]));
+        conn.write_all(&request).unwrap();
+        let mut result = vec![0; 15];
+        conn.read_exact(&mut result).unwrap();
+        assert_eq!(result, b"+OK\r\n$4\r\n\0\r\n\xff\r\n");
+        for bad in [b"\rX".as_slice(), b"\n", b"*1\r\n\r\n", b"*1\r\n$1\r\nX!!"] {
+            let mut peer = server.connect();
+            peer.write_all(bad).unwrap();
+            let mut output = Vec::new();
+            peer.read_to_end(&mut output).unwrap();
+            assert!(output.starts_with(b"-ERR Protocol error:"), "{output:?}");
+        }
+        expect(&mut conn, &[&[b"PING"]], b"+PONG\r\n");
+    }
+}

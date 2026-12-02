@@ -67,6 +67,25 @@ must remain stable. `DurableStore::prepare_read` also checks journal health.
 Preparation and handle storage have a cost, so prepared reuse is measured
 separately from ordinary lookup and is not substituted for it in comparisons.
 
+For a runtime-sized list of keys, `read_many_dyn` makes one atomic observation.
+The callback receives 0–64 borrowed positions in request order, including misses
+and duplicates. Use `transaction([..], ...)` for statically declared read/write
+transactions. Single-key reads and prepared handles retain their direct path.
+
+For an atomic write over 0–64 owned positions, use `replace_many_owned` or
+`remove_many_owned`. Replacement takes the last value for each equal key and
+clears its TTL. Removal counts each distinct live key once.
+
+```rust
+use nazo_state::Store;
+let db = Store::<String, u64>::new();
+db.insert("a".into(), 7);
+let count = db.read_many_dyn(&["a", "missing", "a"], |entries| {
+    entries.iter().flatten().count()
+}).unwrap();
+assert_eq!(count, 2);
+```
+
 ## Multi-key transactions
 
 ```rust
@@ -119,44 +138,100 @@ state.checkpoint()?;
 # Ok::<(), std::io::Error>(())
 ```
 
-Persistent keys and values require Serde. Reads remain native. A successful
-mutation has written and synced one complete journal record before publication.
+Persistent keys and values require Serde. Opening the store replays its journal
+into native memory before serving reads. Allow RAM for the full live dataset,
+table capacity and temporary replay allocations. Journal size alone does not
+predict peak memory. Each journaled mutation syncs one complete record before publication.
 Concurrent callers can share one sync through caller-driven group commit: each
 waits until its own complete record has been synchronized. No background writer,
 flush timer or enqueue-only acknowledgment is used.
 Recovery rejects corrupt complete records and discards only an incomplete final
 append. Checkpoints atomically replace history with a synced live snapshot.
 
+**Generic Sync reopen for exclusive native objects remains blocked.** During
+replay a later Put can deserialize a second owner while the earlier value still
+holds the same OS resource. Even a normal TTL renewal can produce that history.
+See the [recovery boundary and independent candidate checks](docs/convergence/INTEGRATION.md#20801-follow-up-candidate).
+
 A journal append or checkpoint I/O error makes the handle unusable until reopened;
 the failed operation may already be durable. Encoding errors before append do
 not poison the journal. One writer owns a directory. Persisted TTLs use absolute UTC
-deadlines across restarts and require a trustworthy wall clock. Persistence has
+deadlines across restarts and require a trustworthy wall clock. If the clock
+moves backward before reopen, an earlier Put can become live again even after a
+sweep. A later durable Delete or a checkpoint omitting the key removes that
+recovery basis. Persistence has
 been exercised on Linux/ext4; other platforms must support file and directory
 sync plus atomic replacement to meet the same contract.
 
-## Research and measurements
+## Explicit maintenance
 
-[Benchmark results](docs/results.md) retain the key measured outcomes, including
-the ordinary-read and synchronous-write deficits. The full-engine benchmark
-and research programs can be rerun using the pinned dependencies. Generated
-raw samples, command manifests, plots and profiler artifacts are intentionally
-not committed.
+`set_expiration(&key, deadline)` changes a live entry's deadline without replacing
+its native value; `None` cancels expiration. Missing or expired entries return
+false and are never revived. Durable expiration changes sync a complete record
+before publication.
+
+`shrink_to_fit()` releases spare table capacity one shard at a time. It is explicit
+maintenance: records may move, that shard is blocked during the operation, and
+later growth may allocate again. It does not remove expired resident records.
+
+## Linux loopback service
+
+Build the separate `nazo-state-server` workspace member for a bounded RESP2
+String/TTL service. Pass a loopback address and connection limit. A third
+argument selects synchronous storage in a trusted state directory. Port zero
+lets the kernel choose a port. The process prints the bound address when ready.
+
+```sh
+cargo +1.100.0 build -p nazo-state-server --release --locked
+target/release/nazo-state-server 127.0.0.1:6380 128
+# For Sync, start the service with a durable directory:
+target/release/nazo-state-server 127.0.0.1:6380 128 ./state
+```
+
+The embedded crate is the default workspace member. It has no service or
+network dependency. Its default features are empty. The server selects
+`fixed-clock`, which enables `persistence` and provides a stable conversion
+for absolute deadlines throughout the process lifetime. The one-thread inline
+reactor waits for an executing Sync mutation before serving another connection.
+
+The service supports one database and a bounded RESP2 String/TTL command set.
+Atomic `MGET` and `DEL` accept 1–63 keys. Atomic `MSET` accepts 1–31 pairs.
+A bulk value is limited to 512 KiB. A request frame or encoded `MGET` reply is
+limited to 1 MiB + 4 KiB. Connection limits do not cap dataset memory.
+
+## Phase-one milestone
+
+The product owner selected the implementation at `726dd6b3` for the main
+branch and accepted its disclosed regressions for this engineering milestone.
+The final U and V decisions cover `ce961375` (#76). The G1 audit covers the
+bounded native writes and their service integration. Full production release
+and direct replacement of Kevy Embedded, Redis and Valkey remain unqualified.
+The [milestone report](docs/milestones/phase-one.md) records the adopted scope,
+independent verdicts, adverse results and outstanding work.
+
+[Performance evidence](docs/results.md) preserves both the CNB near-parity read
+result and the separate same-process read deficit, as well as write advantages
+and unfavorable tail observations. These are historical results bound to their
+own source, executable and measurement protocol, not scores for a rebuilt final
+candidate.
 
 - [Engine design](docs/design.md) and [semantic contract](docs/semantics.md)
-- [Reference source study](docs/reference-engines.md) and [concurrency research](docs/concurrency-research.md)
-- [Benchmark reproduction](benchmarks/README.md) and [candidate experiments](experiments/README.md)
-- [Implementation review](docs/review.md) and [persistence review](docs/persistence-review.md)
+- [Convergence decisions](docs/convergence/README.md) and [evidence lineage](docs/convergence/INHERITANCE.md)
+- [Correctness and security review](docs/convergence/AUDIT.md)
+- [Reproducible acceptance](acceptance/README.md) and [Codex/V handoff](docs/convergence/HANDOFF.md)
 
 ## Build and test
 
 ```sh
-cargo test --no-default-features --locked
-cargo test --all-features --locked
-cargo clippy --all-targets --all-features --locked -- -D warnings
+cargo +1.100.0 test --no-default-features --locked
+cargo +1.100.0 test -p nazo-state --features persistence --locked
+cargo +1.100.0 test --workspace --all-features --locked
+cargo +1.100.0 test --workspace --all-features --release --locked
+cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings
 ```
 
-The core requires Rust 1.95 or newer; the retained Kevy benchmark requires Rust
-1.97 or newer. The lockfiles record the exact dependencies used in the experiments.
+The candidate is pinned to Rust **1.100.0**, Edition 2024. Retain the lockfiles
+and record the actual compiler and executable identities for each new run.
 
 Correctness checks include a sequential model, real concurrent history
 linearizability checks, competing single-use claims and consumption, multi-key

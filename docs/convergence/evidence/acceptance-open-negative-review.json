@@ -1,0 +1,52 @@
+{
+  "verified_script_sha256": "424e3d1e30161fffbac1a56669d58a4325b9af6909d9982847edab0b5055588a",
+  "valid_synthetic": {
+    "errors": [],
+    "blockers": [
+      "read P99.9 sample gate not met",
+      "scheduled response: no actual producer enqueue or pure-engine CPU measured"
+    ],
+    "metrics": {
+      "operations": 10,
+      "throughput": 1000,
+      "cpu_ns_per_op": 150,
+      "deadline_fraction": 1.0,
+      "drain_ns": 0,
+      "p95_ns": 10,
+      "p99_ns": 10,
+      "p999_ns": null,
+      "read_p99_ns": 10,
+      "write_p99_ns": null,
+      "read_p999_ns": null,
+      "write_p999_ns": null
+    }
+  },
+  "server_cpu_missing": {
+    "errors": [
+      "ValueError: open server CPU unavailable"
+    ],
+    "blockers": [],
+    "metrics": {}
+  },
+  "cpu_wrong_denominator": {
+    "errors": [
+      "ValueError: numeric inconsistency: 15 != 150.0"
+    ],
+    "blockers": [],
+    "metrics": {}
+  },
+  "server_memory_missing": {
+    "errors": [
+      "ValueError: open RSS/PSS unavailable"
+    ],
+    "blockers": [],
+    "metrics": {}
+  },
+  "worker_hdr_disagrees": {
+    "errors": [
+      "ValueError: worker/window HDR union mismatch"
+    ],
+    "blockers": [],
+    "metrics": {}
+  }
+}
