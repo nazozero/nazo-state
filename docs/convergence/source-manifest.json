@@ -592,6 +592,18 @@
       "bytes": 1509,
       "sha256": "470fb2d0914906a7bcdf8be069d31c90e52f47644022c2719d3062cafb9b2e31"
     },
+    "research/v-95-gather-write/VERDICT.md": {
+      "bytes": 9324,
+      "sha256": "e29b05e1cfaafd19ef99326b60cba5560f24582c680e7e4d9113c96304802170"
+    },
+    "research/v-95-gather-write/checkpoint-receipt.json": {
+      "bytes": 726,
+      "sha256": "d61be9489c9b9d0381639878bed2a910d5ff1ba5aa1d57bcec449d2b57035989"
+    },
+    "research/v-95-gather-write/checkpoint_control.py": {
+      "bytes": 5748,
+      "sha256": "35dad4688f7260f432b7a24fe5b834c01db25cb35a95fff3054d9843b1c58cea"
+    },
     "research/write-contract/CHECKPOINT.md": {
       "bytes": 6383,
       "sha256": "75125a10c414e4428abff5ae7e927b03847ebd5920d3e65b9a927ad863769278"

@@ -1,0 +1,35 @@
+{
+  "control": "checkpoint: real cross-iovec short write followed by Linux EFBIG",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "kernel": "6.18.64",
+  "control_elf_sha256": "cc8d97454acefa3f7c481f7420f9b35a0704411f6d3e443992853b207fc8415a",
+  "file_limit_bytes": 31,
+  "writev_fields": [
+    "iovcnt",
+    "first_len",
+    "second_len",
+    "return",
+    "errno_on_failure"
+  ],
+  "writev": [
+    [
+      2,
+      20,
+      137,
+      23,
+      0
+    ],
+    [
+      1,
+      134,
+      0,
+      -1,
+      27
+    ]
+  ],
+  "temp_file_bytes": 31,
+  "old_wal_unchanged": true,
+  "read_write_prefix_barrier_checkpoint_fail_closed": true,
+  "confirmed_pair_recovered": true,
+  "later_write_checkpoint_reopen_passed": true
+}
