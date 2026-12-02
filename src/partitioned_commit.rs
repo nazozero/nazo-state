@@ -284,9 +284,11 @@ mod tests {
         owner.spill_busy = false;
         assert_eq!(owner.admit(home).0, home);
         owner.spill_busy = true;
+        owner.follow_idle = true;
         let idle = (home + 1) % LANES;
         assert_eq!(owner.admit(home).0, idle);
         owner.append(vec![42]).unwrap();
+        assert_eq!(WORKER_LANE.with(Cell::get), idle);
         owner.lanes[home].state.lock().journal = parked;
         assert_eq!(owner.admit(home).0, home);
         drop(owner);
