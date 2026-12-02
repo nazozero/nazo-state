@@ -1,0 +1,740 @@
+[
+  {
+    "source": "controls-pairs.jsonl",
+    "case": "memory/mixed20/64B/t1/throughput/n1048576/cpFalse",
+    "pairs": 6,
+    "throughput": 0.9995229099995953,
+    "throughput_range": [
+      0.978975715141817,
+      1.2165726956767486
+    ],
+    "throughput_wins": 3,
+    "cpu": 1.0004804999759935,
+    "cpu_range": [
+      0.8221685660793249,
+      1.020589945027737
+    ],
+    "cpu_wins": 3
+  },
+  {
+    "source": "controls-pairs.jsonl",
+    "case": "memory/mixed20/64B/t4/throughput/n1048576/cpFalse",
+    "pairs": 6,
+    "throughput": 1.3929978908991725,
+    "throughput_range": [
+      0.5601218305472384,
+      2.0484460364503327
+    ],
+    "throughput_wins": 3,
+    "cpu": 0.5661791860562491,
+    "cpu_range": [
+      0.38316930562890245,
+      1.0025015623103137
+    ],
+    "cpu_wins": 5
+  },
+  {
+    "source": "controls-pairs.jsonl",
+    "case": "memory/mixed20/4096B/t1/throughput/n1048576/cpFalse",
+    "pairs": 6,
+    "throughput": 0.9816172240240952,
+    "throughput_range": [
+      0.9001061906185698,
+      1.1620841452724122
+    ],
+    "throughput_wins": 2,
+    "cpu": 1.0191547289142195,
+    "cpu_range": [
+      0.8605172164944026,
+      1.1109826512393193
+    ],
+    "cpu_wins": 2
+  },
+  {
+    "source": "controls-pairs.jsonl",
+    "case": "memory/mixed20/4096B/t4/throughput/n1048576/cpFalse",
+    "pairs": 6,
+    "throughput": 1.0886050435654409,
+    "throughput_range": [
+      0.6030462277833556,
+      1.3461817019771685
+    ],
+    "throughput_wins": 3,
+    "cpu": 1.0062211748185055,
+    "cpu_range": [
+      0.22659951426209576,
+      2.057776189316772
+    ],
+    "cpu_wins": 2
+  },
+  {
+    "source": "controls-pairs.jsonl",
+    "case": "write/write/64B/t1/alloc/n4096/cpFalse",
+    "pairs": 2,
+    "throughput": 1.3312977902912504,
+    "throughput_range": [
+      1.296646122528865,
+      1.3659494580536355
+    ],
+    "throughput_wins": 2,
+    "cpu": 0.6884446284540855,
+    "cpu_range": [
+      0.6745369320665239,
+      0.7023523248416472
+    ],
+    "cpu_wins": 2
+  },
+  {
+    "source": "controls-pairs.jsonl",
+    "case": "write/write/64B/t4/alloc/n4096/cpFalse",
+    "pairs": 2,
+    "throughput": 1.0064592488834472,
+    "throughput_range": [
+      0.9297789993745782,
+      1.0831394983923162
+    ],
+    "throughput_wins": 1,
+    "cpu": 0.9921644943811669,
+    "cpu_range": [
+      0.9286740490152742,
+      1.0556549397470596
+    ],
+    "cpu_wins": 1
+  },
+  {
+    "source": "controls-pairs.jsonl",
+    "case": "write/write/4096B/t1/alloc/n4096/cpFalse",
+    "pairs": 2,
+    "throughput": 1.0922730180391516,
+    "throughput_range": [
+      1.0409830469870196,
+      1.1435629890912835
+    ],
+    "throughput_wins": 2,
+    "cpu": 0.9349189117696419,
+    "cpu_range": [
+      0.9331169893555403,
+      0.9367208341837436
+    ],
+    "cpu_wins": 2
+  },
+  {
+    "source": "controls-pairs.jsonl",
+    "case": "write/write/4096B/t4/alloc/n4096/cpFalse",
+    "pairs": 2,
+    "throughput": 1.001937327578308,
+    "throughput_range": [
+      0.9644494367336324,
+      1.0394252184229833
+    ],
+    "throughput_wins": 1,
+    "cpu": 1.5652664312070028,
+    "cpu_range": [
+      0.8329067528313028,
+      2.297626109582703
+    ],
+    "cpu_wins": 1
+  },
+  {
+    "source": "controls-pairs.jsonl",
+    "case": "sync/write/64B/t1/alloc/n4096/cpFalse",
+    "pairs": 2,
+    "throughput": 0.9981929272275497,
+    "throughput_range": [
+      0.9773527350253293,
+      1.0190331194297702
+    ],
+    "throughput_wins": 1,
+    "cpu": 0.9912780228416911,
+    "cpu_range": [
+      0.9819160815651311,
+      1.000639964118251
+    ],
+    "cpu_wins": 1
+  },
+  {
+    "source": "controls-pairs.jsonl",
+    "case": "sync/write/64B/t4/alloc/n4096/cpFalse",
+    "pairs": 2,
+    "throughput": 1.0087161714776496,
+    "throughput_range": [
+      0.971666100494155,
+      1.0457662424611442
+    ],
+    "throughput_wins": 1,
+    "cpu": 1.0043710631839722,
+    "cpu_range": [
+      1.000511468135272,
+      1.008230658232672
+    ],
+    "cpu_wins": 0
+  },
+  {
+    "source": "controls-pairs.jsonl",
+    "case": "sync/write/4096B/t1/alloc/n4096/cpFalse",
+    "pairs": 2,
+    "throughput": 0.9561808997039334,
+    "throughput_range": [
+      0.9367025709814525,
+      0.9756592284264143
+    ],
+    "throughput_wins": 0,
+    "cpu": 1.0130744844757407,
+    "cpu_range": [
+      0.9731884056910016,
+      1.0529605632604797
+    ],
+    "cpu_wins": 1
+  },
+  {
+    "source": "controls-pairs.jsonl",
+    "case": "sync/write/4096B/t4/alloc/n4096/cpFalse",
+    "pairs": 2,
+    "throughput": 0.8763923351910061,
+    "throughput_range": [
+      0.7935019582018105,
+      0.9592827121802018
+    ],
+    "throughput_wins": 0,
+    "cpu": 1.2622787958602866,
+    "cpu_range": [
+      0.9934231230330707,
+      1.5311344686875024
+    ],
+    "cpu_wins": 1
+  },
+  {
+    "source": "controls-pairs.jsonl",
+    "case": "write/mixed20/4096B/t4/throughput/n16384/cpTrue",
+    "pairs": 6,
+    "throughput": 0.9948771016668065,
+    "throughput_range": [
+      0.6243422891318249,
+      1.1562959664549735
+    ],
+    "throughput_wins": 3,
+    "cpu": 1.2925458193432888,
+    "cpu_range": [
+      0.8584091596829189,
+      2.010917448220202
+    ],
+    "cpu_wins": 1
+  },
+  {
+    "source": "controls-pairs.jsonl",
+    "case": "sync/mixed20/4096B/t4/throughput/n16384/cpTrue",
+    "pairs": 6,
+    "throughput": 0.981455949997053,
+    "throughput_range": [
+      0.9254271649828558,
+      1.0457725464210728
+    ],
+    "throughput_wins": 1,
+    "cpu": 0.9793844209570708,
+    "cpu_range": [
+      0.8329235785727674,
+      1.2091225624195616
+    ],
+    "cpu_wins": 3
+  },
+  {
+    "source": "replicate-pairs.jsonl",
+    "case": "memory/mixed20/64B/t4/throughput/n1048576/cpFalse",
+    "pairs": 6,
+    "throughput": 0.9973311240390846,
+    "throughput_range": [
+      0.992243863487538,
+      1.0043691188146777
+    ],
+    "throughput_wins": 3,
+    "cpu": 1.002106634007678,
+    "cpu_range": [
+      0.9977433184129569,
+      1.0054447904490509
+    ],
+    "cpu_wins": 3
+  },
+  {
+    "source": "replicate-pairs.jsonl",
+    "case": "memory/mixed20/4096B/t4/throughput/n1048576/cpFalse",
+    "pairs": 6,
+    "throughput": 1.0001646752341458,
+    "throughput_range": [
+      0.9753547106047162,
+      1.0384134046356186
+    ],
+    "throughput_wins": 3,
+    "cpu": 1.0009527379193386,
+    "cpu_range": [
+      0.9746326635858982,
+      1.01973627996198
+    ],
+    "cpu_wins": 3
+  },
+  {
+    "source": "replicate-pairs.jsonl",
+    "case": "write/mixed20/4096B/t4/throughput/n16384/cpTrue",
+    "pairs": 6,
+    "throughput": 1.0857256102931916,
+    "throughput_range": [
+      0.9685378671453049,
+      1.2181441045053785
+    ],
+    "throughput_wins": 5,
+    "cpu": 0.9577047398365419,
+    "cpu_range": [
+      0.8878526772305788,
+      1.031289558745987
+    ],
+    "cpu_wins": 5
+  },
+  {
+    "source": "replicate-pairs.jsonl",
+    "case": "write/mixed20/4096B/t4/throughput/n262144/cpTrue",
+    "pairs": 6,
+    "throughput": 1.0862789366999923,
+    "throughput_range": [
+      1.0071854892280947,
+      1.1135843018108669
+    ],
+    "throughput_wins": 6,
+    "cpu": 0.9685927862317577,
+    "cpu_range": [
+      0.9241726184519605,
+      1.0375247974301476
+    ],
+    "cpu_wins": 4
+  },
+  {
+    "source": "sync-pairs.jsonl",
+    "case": "sync/write/64B/t1/throughput/n4096/cpFalse",
+    "pairs": 6,
+    "throughput": 0.9584131537258603,
+    "throughput_range": [
+      0.9172283905109326,
+      1.0666764242244835
+    ],
+    "throughput_wins": 1,
+    "cpu": 0.996737816031435,
+    "cpu_range": [
+      0.9382841742200483,
+      1.0394455009931953
+    ],
+    "cpu_wins": 4
+  },
+  {
+    "source": "sync-pairs.jsonl",
+    "case": "sync/write/64B/t1/latency/n4096/cpFalse",
+    "pairs": 6,
+    "throughput": 1.0207647277110858,
+    "throughput_range": [
+      0.9355663357044366,
+      1.212553466490936
+    ],
+    "throughput_wins": 4,
+    "cpu": 0.9734339615335225,
+    "cpu_range": [
+      0.9287883297293142,
+      1.0374113185779685
+    ],
+    "cpu_wins": 4,
+    "p95_ns": {
+      "median": 1.0035850915743436,
+      "range": [
+        0.752630457729757,
+        1.1029799184205695
+      ],
+      "wins": 3
+    },
+    "p99_ns": {
+      "median": 1.1195168084602098,
+      "range": [
+        0.7112072825849551,
+        1.382760342513415
+      ],
+      "wins": 2
+    }
+  },
+  {
+    "source": "sync-pairs.jsonl",
+    "case": "sync/write/64B/t4/throughput/n4096/cpFalse",
+    "pairs": 6,
+    "throughput": 0.9982782239439953,
+    "throughput_range": [
+      0.8826413951309873,
+      1.1277747801582685
+    ],
+    "throughput_wins": 3,
+    "cpu": 0.9695169507521751,
+    "cpu_range": [
+      0.8645868202731241,
+      1.0448504747899345
+    ],
+    "cpu_wins": 4
+  },
+  {
+    "source": "sync-pairs.jsonl",
+    "case": "sync/write/64B/t4/latency/n4096/cpFalse",
+    "pairs": 6,
+    "throughput": 0.949401696015832,
+    "throughput_range": [
+      0.8010612248511209,
+      1.0346738197836447
+    ],
+    "throughput_wins": 3,
+    "cpu": 0.9820308608207609,
+    "cpu_range": [
+      0.9421136001943542,
+      1.0654009203573105
+    ],
+    "cpu_wins": 4,
+    "p95_ns": {
+      "median": 1.0317791417352558,
+      "range": [
+        0.9680723580435326,
+        1.3961566366154177
+      ],
+      "wins": 2
+    },
+    "p99_ns": {
+      "median": 1.0842431954013874,
+      "range": [
+        0.8452584703544694,
+        1.3924537180175636
+      ],
+      "wins": 3
+    }
+  },
+  {
+    "source": "sync-pairs.jsonl",
+    "case": "sync/write/4096B/t1/throughput/n4096/cpFalse",
+    "pairs": 6,
+    "throughput": 0.9507707144675452,
+    "throughput_range": [
+      0.757011244193698,
+      1.1022645739173287
+    ],
+    "throughput_wins": 2,
+    "cpu": 0.9724758431004451,
+    "cpu_range": [
+      0.9259896932134636,
+      1.0287227627441693
+    ],
+    "cpu_wins": 4
+  },
+  {
+    "source": "sync-pairs.jsonl",
+    "case": "sync/write/4096B/t1/latency/n4096/cpFalse",
+    "pairs": 6,
+    "throughput": 1.0033018454678553,
+    "throughput_range": [
+      0.9120958748277207,
+      1.1261722417978386
+    ],
+    "throughput_wins": 3,
+    "cpu": 0.9728353407255721,
+    "cpu_range": [
+      0.9583972039256209,
+      1.0234476701394317
+    ],
+    "cpu_wins": 5,
+    "p95_ns": {
+      "median": 0.999361710707242,
+      "range": [
+        0.9156989185950295,
+        1.1674062739946736
+      ],
+      "wins": 3
+    },
+    "p99_ns": {
+      "median": 1.0374885968486307,
+      "range": [
+        0.8891007568734836,
+        1.2576769521562925
+      ],
+      "wins": 2
+    }
+  },
+  {
+    "source": "sync-pairs.jsonl",
+    "case": "sync/write/4096B/t4/throughput/n4096/cpFalse",
+    "pairs": 6,
+    "throughput": 0.9885434352701381,
+    "throughput_range": [
+      0.9046272954685778,
+      1.1006947803347136
+    ],
+    "throughput_wins": 3,
+    "cpu": 1.0050088915100277,
+    "cpu_range": [
+      0.9664819251338239,
+      1.0290257632528514
+    ],
+    "cpu_wins": 2
+  },
+  {
+    "source": "sync-pairs.jsonl",
+    "case": "sync/write/4096B/t4/latency/n4096/cpFalse",
+    "pairs": 6,
+    "throughput": 1.0111600605216813,
+    "throughput_range": [
+      0.9005639613657777,
+      1.1218759427021756
+    ],
+    "throughput_wins": 3,
+    "cpu": 0.9973616245389383,
+    "cpu_range": [
+      0.9576715443639015,
+      1.0245002973810438
+    ],
+    "cpu_wins": 3,
+    "p95_ns": {
+      "median": 1.0060382110457735,
+      "range": [
+        0.9026023470986619,
+        1.1174820113066024
+      ],
+      "wins": 3
+    },
+    "p99_ns": {
+      "median": 0.9580466166720838,
+      "range": [
+        0.7911259418401786,
+        1.3712663160431051
+      ],
+      "wins": 3
+    }
+  },
+  {
+    "source": "write-pairs.jsonl",
+    "case": "write/write/64B/t1/throughput/n131072/cpFalse",
+    "pairs": 6,
+    "throughput": 1.4493136871118395,
+    "throughput_range": [
+      1.4081733211207925,
+      1.721834002806192
+    ],
+    "throughput_wins": 6,
+    "cpu": 0.6711861230778375,
+    "cpu_range": [
+      0.6669718681887458,
+      0.6862720411384599
+    ],
+    "cpu_wins": 6
+  },
+  {
+    "source": "write-pairs.jsonl",
+    "case": "write/write/64B/t1/latency/n131072/cpFalse",
+    "pairs": 6,
+    "throughput": 1.416876458516576,
+    "throughput_range": [
+      1.3740439526864725,
+      1.445216241420697
+    ],
+    "throughput_wins": 6,
+    "cpu": 0.6886647607375606,
+    "cpu_range": [
+      0.6723074983925916,
+      0.6993177002987542
+    ],
+    "cpu_wins": 6,
+    "p95_ns": {
+      "median": 0.6631016042780749,
+      "range": [
+        0.6455026455026455,
+        0.679144385026738
+      ],
+      "wins": 6
+    },
+    "p99_ns": {
+      "median": 0.790889788466881,
+      "range": [
+        0.7778260869565218,
+        0.8
+      ],
+      "wins": 6
+    },
+    "p999_ns": {
+      "median": 0.8552815262912983,
+      "range": [
+        0.8278867102396514,
+        0.9249106078665077
+      ],
+      "wins": 6
+    }
+  },
+  {
+    "source": "write-pairs.jsonl",
+    "case": "write/write/64B/t4/throughput/n131072/cpFalse",
+    "pairs": 6,
+    "throughput": 1.318349935068385,
+    "throughput_range": [
+      1.2981729593137652,
+      1.343061361403407
+    ],
+    "throughput_wins": 6,
+    "cpu": 0.8595906276186629,
+    "cpu_range": [
+      0.8455992399573626,
+      0.8831870117507479
+    ],
+    "cpu_wins": 6
+  },
+  {
+    "source": "write-pairs.jsonl",
+    "case": "write/write/64B/t4/latency/n131072/cpFalse",
+    "pairs": 6,
+    "throughput": 1.3312316628743286,
+    "throughput_range": [
+      1.2283336065602686,
+      1.449982605811522
+    ],
+    "throughput_wins": 6,
+    "cpu": 0.8558189841377344,
+    "cpu_range": [
+      0.8299513073151199,
+      0.933744177906496
+    ],
+    "cpu_wins": 6,
+    "p95_ns": {
+      "median": 0.7929874452698988,
+      "range": [
+        0.7529372496662217,
+        0.8418404025880661
+      ],
+      "wins": 6
+    },
+    "p99_ns": {
+      "median": 0.8139299959481164,
+      "range": [
+        0.7840593585447583,
+        0.8578149503397805
+      ],
+      "wins": 6
+    },
+    "p999_ns": {
+      "median": 0.827099590974808,
+      "range": [
+        0.35684836077227106,
+        0.9392499707932552
+      ],
+      "wins": 6
+    }
+  },
+  {
+    "source": "write-pairs.jsonl",
+    "case": "write/write/4096B/t1/throughput/n131072/cpFalse",
+    "pairs": 6,
+    "throughput": 1.0683332317662764,
+    "throughput_range": [
+      1.0470730970428976,
+      1.103479284150684
+    ],
+    "throughput_wins": 6,
+    "cpu": 0.9338294270737891,
+    "cpu_range": [
+      0.9051597539041788,
+      0.9452287783705997
+    ],
+    "cpu_wins": 6
+  },
+  {
+    "source": "write-pairs.jsonl",
+    "case": "write/write/4096B/t1/latency/n131072/cpFalse",
+    "pairs": 6,
+    "throughput": 1.057987764560942,
+    "throughput_range": [
+      0.9910099911335998,
+      1.0903805090431968
+    ],
+    "throughput_wins": 5,
+    "cpu": 0.9408311869352965,
+    "cpu_range": [
+      0.9083784950298782,
+      0.9737173675326636
+    ],
+    "cpu_wins": 6,
+    "p95_ns": {
+      "median": 0.9624409245310885,
+      "range": [
+        0.8975265017667845,
+        1.0674917491749174
+      ],
+      "wins": 4
+    },
+    "p99_ns": {
+      "median": 0.9682135274491963,
+      "range": [
+        0.9189925119128659,
+        0.9934895833333334
+      ],
+      "wins": 6
+    },
+    "p999_ns": {
+      "median": 0.9577953648431148,
+      "range": [
+        0.7945505356311132,
+        1.0990155737277982
+      ],
+      "wins": 4
+    }
+  },
+  {
+    "source": "write-pairs.jsonl",
+    "case": "write/write/4096B/t4/throughput/n131072/cpFalse",
+    "pairs": 6,
+    "throughput": 1.1496516795554375,
+    "throughput_range": [
+      1.1266983559140895,
+      1.177656698851045
+    ],
+    "throughput_wins": 6,
+    "cpu": 0.9592163402729099,
+    "cpu_range": [
+      0.9095724618159376,
+      0.9857357863872525
+    ],
+    "cpu_wins": 6
+  },
+  {
+    "source": "write-pairs.jsonl",
+    "case": "write/write/4096B/t4/latency/n131072/cpFalse",
+    "pairs": 6,
+    "throughput": 1.1571253283481489,
+    "throughput_range": [
+      1.1129762068538174,
+      1.1759438626917238
+    ],
+    "throughput_wins": 6,
+    "cpu": 0.9714903644214394,
+    "cpu_range": [
+      0.952290588441923,
+      1.0129886787049742
+    ],
+    "cpu_wins": 5,
+    "p95_ns": {
+      "median": 0.9109869079809897,
+      "range": [
+        0.8975869339670003,
+        0.9160691834584933
+      ],
+      "wins": 6
+    },
+    "p99_ns": {
+      "median": 0.9512682330952028,
+      "range": [
+        0.8311580951426639,
+        1.0014540059347181
+      ],
+      "wins": 5
+    },
+    "p999_ns": {
+      "median": 0.9796302164253172,
+      "range": [
+        0.4583590266048241,
+        1.264190464339783
+      ],
+      "wins": 4
+    }
+  }
+]

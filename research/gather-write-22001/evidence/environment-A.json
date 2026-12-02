@@ -1,0 +1,32 @@
+{
+  "uname": [
+    "Linux",
+    "75617ad64329",
+    "5.4.241-1-tlinux4-0025.17",
+    "#1 SMP Sat Oct 31 13:04:51 CST 2026",
+    "x86_64"
+  ],
+  "affinity": [
+    246,
+    247,
+    248,
+    249,
+    250,
+    251,
+    252,
+    253
+  ],
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "filesystem": "overlay overlay rw,relatime,lowerdir=/data/docker/1000.1000/overlay2/l/Q22EB6GS3QZ6SJUGXUZBPYWDE2:/data/docker/1000.1000/overlay2/l/EFMV44DUOB737SH7HFWF2SRZ2S:/data/docker/1000.1000/overlay2/l/M5EAKIPP5Y3BDA4EWNR4D6KQFU:/data/docker/1000.1000/overlay2/l/SG2BSLPCLZWMI4BCZGHDFVMAIM:/data/docker/1000.1000/overlay2/l/73WBVTQ4PLY3CWQH47OF4RNK23:/data/docker/1000.1000/overlay2/l/ENKJEQLXRZFUVK7D5LKXNWTWSK:/data/docker/1000.1000/overlay2/l/TIH4JUN5MVG7REYPK75BBX43KE:/data/docker/1000.1000/overlay2/l/TCYGPEIVX6T5KNQETR4IANTNYA:/data/docker/1000.1000/overlay2/l/SO2ZT37EYCVQ4I7DMQJXEX3ODJ:/data/docker/1000.1000/overlay2/l/EHMOSPI7RMDYTNEPTMSZDZG2Z7:/data/docker/1000.1000/overlay2/l/4FX7RP3YD7B3VGAISZ6A4KKEHR:/data/docker/1000.1000/overlay2/l/GMIVIBY2V45SYLDGHLLXWYYDY7:/data/docker/1000.1000/overlay2/l/LGVPWEC2HA447OAE73Q6S4XYYF:/data/docker/1000.1000/overlay2/l/RBU4J7G7UG23GSIELAX6EJW6LT:/data/docker/1000.1000/overlay2/l/TOW4WVFUIVALMDYJUDUY5L7WWJ:/data/docker/1000.1000/overlay2/l/R26ZKE6PMS6MPCMB4XGUPIZTOB:/data/docker/1000.1000/overlay2/l/ZZSYVNL64XXRGJLZ4EEVWN44V6:/data/docker/1000.1000/overlay2/l/JRRXWD4FE5FSRRWE65JQWDNWCY,upperdir=/data/docker/1000.1000/overlay2/650fab21082b78bf901f83c79b959ff61044d3c7d861f59cd34bf77b46c0a42f/diff,workdir=/data/docker/1000.1000/overlay2/650fab21082b78bf901f83c79b959ff61044d3c7d861f59cd34bf77b46c0a42f/work",
+  "cpu.max": null,
+  "cpu.stat": null,
+  "cpu.cfs_quota_us": "800000\n",
+  "cpu.cfs_period_us": "100000\n",
+  "pressure": "some avg10=0.16 avg60=0.59 avg300=1.43 total=66404290237\n",
+  "elf": {
+    "baseline": "9522c2464da9f98d55bbbabbedfb67168946abcd4483fce6a958ae3efa0fee95",
+    "candidate": "2a62dd0cc1b82ffa7627451dc29c5c4f30f0260a9abcfb3221ef1411d0372c0a"
+  },
+  "source_main": "1be418ac11b1df90e8291968b74f0a56ea16e70f",
+  "cargo_lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02"
+}
