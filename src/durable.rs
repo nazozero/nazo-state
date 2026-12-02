@@ -21,7 +21,54 @@ enum Operation<K, V> {
     },
 }
 
-/// A typed store whose successful mutations are synced before becoming visible.
+/// A native store that synchronizes complete transactions before publication.
+pub type DurableStore<K, V> = PersistentStore<K, V, true>;
+
+/// A native store that writes complete WAL transactions to the OS before publication.
+/// Successful writes survive process termination while the OS and files remain intact.
+/// System failure may lose an unsynchronized suffix or leave corruption that recovery
+/// rejects. Call [`Self::sync`] for stable-storage confirmation. Drop adds no barrier.
+/// I/O failure closes reads and writes. Previously published changes remain applied.
+/// Use one instance for all state whose dependencies must be recovered together.
+pub type WriteStore<K, V> = PersistentStore<K, V, false>;
+pub type DurablePreparedRead<'a, K, V, Q> = PersistentPreparedRead<'a, K, V, Q, true>;
+pub type WritePreparedRead<'a, K, V, Q> = PersistentPreparedRead<'a, K, V, Q, false>;
+
+/// A fixed written transaction prefix tied to one open WriteStore.
+/// The sequence is diagnostic, local to this open handle, and cannot be reused
+/// after reopening. Later frames may also reach storage when this prefix is synced.
+#[derive(Clone, Copy)]
+pub struct WrittenPrefix<'a> {
+    owner: &'a Committer<false>,
+    sequence: u64,
+}
+impl WrittenPrefix<'_> {
+    pub fn sequence(&self) -> u64 {
+        self.sequence
+    }
+    /// Synchronize at least this prefix. On error, its unconfirmed durability is
+    /// uncertain. This does not undo any already published memory or prior ACK.
+    pub fn sync(&self) -> io::Result<()> {
+        self.owner.sync_prefix()
+    }
+}
+
+impl<K, V> PersistentStore<K, V, false> {
+    /// Capture the completed OS-write prefix, including all earlier successful
+    /// calls. Concurrent incomplete writes may be excluded. Capturing performs no I/O.
+    pub fn written_prefix(&self) -> io::Result<WrittenPrefix<'_>> {
+        Ok(WrittenPrefix {
+            owner: &self.journal,
+            sequence: self.journal.written_prefix()?,
+        })
+    }
+    /// Capture and synchronize a fixed prefix without holding any shard lock.
+    pub fn sync(&self) -> io::Result<()> {
+        self.written_prefix()?.sync()
+    }
+}
+
+/// Shared implementation of the instance-level Write and Sync contracts.
 ///
 /// Native values use Serde/Postcard only on the persistence path. Memory-only
 /// stores do not require Serde. One journal serializes durable commits while
@@ -36,9 +83,9 @@ enum Operation<K, V> {
 /// the journal. Serialization must not mutate stored values. Write callback
 /// admission checks journal health under the acquired shard locks. An admitted
 /// callback can overlap a later I/O failure on another shard.
-pub struct DurableStore<K, V> {
+pub struct PersistentStore<K, V, const SYNC: bool> {
     inner: Store<K, V>,
-    journal: Committer,
+    journal: Committer<SYNC>,
     #[cfg(feature = "fixed-clock")]
     clock: Option<crate::FixedClock>,
 }
@@ -47,11 +94,11 @@ pub struct DurableStore<K, V> {
 ///
 /// The query's `Hash`/`Eq` identity must remain stable, as with [`PreparedRead`].
 /// Read callbacks execute under a shard read lock and must not re-enter the store.
-pub struct DurablePreparedRead<'a, K, V, Q: ?Sized> {
+pub struct PersistentPreparedRead<'a, K, V, Q: ?Sized, const SYNC: bool> {
     prepared: PreparedRead<'a, K, V, Q>,
-    journal: &'a Committer,
+    journal: &'a Committer<SYNC>,
 }
-impl<K, V, Q: Eq + ?Sized> DurablePreparedRead<'_, K, V, Q>
+impl<K, V, Q: Eq + ?Sized, const SYNC: bool> PersistentPreparedRead<'_, K, V, Q, SYNC>
 where
     K: Borrow<Q>,
 {
@@ -69,11 +116,22 @@ where
     }
 }
 
-impl<K, V> DurableStore<K, V>
+impl<K, V, const SYNC: bool> PersistentStore<K, V, SYNC>
 where
     K: Eq + Hash + Serialize + DeserializeOwned,
     V: Serialize + DeserializeOwned,
 {
+    /// Synchronize all completed writes captured at this call. Sync instances
+    /// already establish this guarantee on every successful mutation.
+    pub fn durability_barrier(&self) -> io::Result<()> {
+        if SYNC {
+            self.healthy()
+        } else {
+            self.journal.written_prefix()?;
+            self.journal.sync_prefix()
+        }
+    }
+
     pub fn open(path: impl AsRef<Path>) -> io::Result<Self> {
         Self::open_with_shards(path, 256)
     }
@@ -203,12 +261,12 @@ where
 
     /// Prepare a stable repeated query while preserving the durable failure check.
     #[inline]
-    pub fn prepare_read<'a, Q>(&'a self, key: &'a Q) -> DurablePreparedRead<'a, K, V, Q>
+    pub fn prepare_read<'a, Q>(&'a self, key: &'a Q) -> PersistentPreparedRead<'a, K, V, Q, SYNC>
     where
         K: Borrow<Q>,
         Q: Eq + Hash + ?Sized,
     {
-        DurablePreparedRead {
+        PersistentPreparedRead {
             prepared: self.inner.prepare_read(key),
             journal: &self.journal,
         }
@@ -501,6 +559,11 @@ mod tests {
 
     #[test]
     fn failure_during_an_admitted_update_suppresses_serialization() {
+        check_admitted_failure::<true>();
+        check_admitted_failure::<false>();
+    }
+
+    fn check_admitted_failure<const SYNC: bool>() {
         #[derive(Deserialize)]
         struct Probe;
         impl Serialize for Probe {
@@ -509,10 +572,11 @@ mod tests {
             }
         }
 
-        let dir = std::env::temp_dir().join(format!("nazo-fail-encode-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("nazo-fail-encode-{SYNC}-{}", std::process::id()));
         let mut journal = Journal::open(&dir, |_| Ok(())).unwrap();
         journal.fail_writes();
-        let store = DurableStore {
+        let store = PersistentStore::<_, _, SYNC> {
             inner: Store::with_shards(0, 2),
             journal: Committer::new(journal),
             #[cfg(feature = "fixed-clock")]

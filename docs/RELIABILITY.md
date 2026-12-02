@@ -1,0 +1,129 @@
+# Instance-level reliability
+
+The default `Store` is memory-only. The existing `DurableStore` and server
+directory argument retain Sync-before-publish. `WriteStore` is a separate,
+explicit instance type using the same transaction frames and recovery format.
+
+| Instance | Successful mutation | Publication | Stable confirmation |
+|---|---|---|---|
+| `Store` | Native atomic change completed | Under the original shard guards | None |
+| `WriteStore` | Entire transaction frame written to the OS | After the complete write | Explicit prefix barrier or checkpoint |
+| `DurableStore` | Entire batch synchronized | After successful synchronization | Every successful mutation |
+
+```rust,no_run
+use nazo_state::WriteStore;
+# fn main() -> std::io::Result<()> {
+let state = WriteStore::<String, Vec<u8>>::open("state")?;
+state.insert("session".into(), vec![1, 2, 3])?;
+let prefix = state.written_prefix()?;
+// Additional writes do not change the captured minimum prefix.
+prefix.sync()?;
+# Ok(()) }
+```
+
+`written_prefix()` captures the completed OS-write ticket under the journal
+mutex. It includes all mutations that successfully returned before capture;
+concurrent not-yet-completed writes may be excluded. A natural batch can include
+complete frames whose callers have not yet published or returned. The sequence
+is diagnostic, starts at zero on each open, and is neither a portable LSN nor a
+transaction identifier. Private fields and the owner borrow prevent a number
+from being used as a receipt for another instance or a reopened directory.
+
+`prefix.sync()` synchronizes **at least** that prefix. Later written frames may
+also become stable, but do not extend its logical target. It acquires exclusive
+journal ownership, never a shard guard, and does not wait for later writes to
+publish. Existing I/O, OS scheduling and lock contention can delay the call;
+there is no latency deadline or fairness guarantee. `WriteStore::sync()` is
+capture followed by synchronization. `durability_barrier()` provides the same
+operation for the shared compile-time implementation; on Sync it checks health,
+since completed mutations already crossed a barrier.
+
+There is no background writer, timer, durable-watermark index or implicit final
+sync in Write Drop. Each explicit call checks current handle health, even if an
+earlier call already confirmed that prefix. An earlier successful confirmation
+is not retracted by a later error; repeating the call after failure returns an
+error rather than consulting a remembered confirmation ledger.
+
+## Errors and recovery
+
+Encoding or a supported update callback failing before append does not publish
+its staged changes. Short writes and EINTR use `write_all`'s existing continuation
+rules. WriteZero, EIO, ENOSPC and failed synchronization poison the handle and wake
+waiters. Later data reads, mutations, callbacks, barriers and maintenance are
+rejected. An already admitted callback may overlap a failure on another shard;
+its external side effects are not rolled back. This is the existing Sync rule.
+
+An I/O error is **not** proof of absence: a complete frame can have reached the
+OS or storage before the error, and can appear on reopening. Previously published
+Write state is not undone when a subsequent barrier fails. Reopen after resolving
+the fault; do not treat a failed handle as an alternate readable truth. The
+directory remains exclusively owned until the handle is dropped.
+
+With the same healthy OS, files and volume surviving process termination, a
+successful Write has left the process's private memory. System failure can lose
+unsynchronized data or leave a damaged image which is rejected. This is not a
+promise of bounded loss age, bounded dirty pages, automatic repair, or successful
+recovery from every system failure. A successful barrier inherits the existing
+filesystem/device synchronization assumptions. Neither SIGKILL tests nor
+constructed torn-file tests certify physical power loss.
+
+Recovery still rejects complete invalid headers/CRC/payloads, discards only the
+recognized incomplete final frame, and installs no externally accessible store
+until open succeeds. Sequential decoding and native lifecycle restrictions are
+unchanged: arbitrary external-resource `Deserialize` / G3 recovery is not solved.
+Absolute TTL, trusted wall-clock assumptions, supported panic behavior, no
+panicking/reentrant Hash/Eq/Drop, and no interior-mutability rollback remain as
+documented by the original APIs. The WAL is not authenticated storage or a
+freshness witness against replacement by an older valid file.
+
+## Checkpoint, dependency domains and resource limits
+
+Checkpoint takes every shard, encodes the current live state, synchronizes the
+replacement file, renames it, synchronizes the directory, then returns journal
+ownership. Only then is replacement successful. It is itself a durable recovery
+point; a preceding explicit barrier is unnecessary if only this recovery point
+is needed. Earlier captured prefix receipts remain meaningful after successful
+checkpoint because their state effects are incorporated or superseded by later
+state in that synchronized image. Tickets do not reset during checkpoint.
+
+A concurrent Write barrier owns no shard, so checkpoint can safely wait for it.
+This adds no waiting branch to compiled Sync checkpoint. Checkpoint failure
+poisons the handle, including a directory error after rename: the outcome is
+uncertain, and reopening can find the old or replacement recovery state.
+
+Native pending work is bounded by active callers holding shard write guards;
+there is no additional internal admission queue or worker. Applications must
+bound their callers and values. WAL history and unsynced exposure grow until
+the host requests barriers/checkpoints. Checkpoint holds all shards and needs
+an encoded live snapshot plus old/new disk space; it has real maintenance stalls.
+No automatic cadence, disk quota, total-RSS bound or hard RPO is implied.
+
+One instance/directory is one reliability and transaction domain. A transaction
+observing an earlier same-instance write is enqueued after its predecessor in
+the same WAL, so a valid surviving prefix includes that predecessor. Different
+instances do **not** gain combined atomicity or protected read-from dependencies.
+Before a stronger domain relies on a weaker one, the application must establish
+the required durable predecessor, use a common domain, or retain a separate
+authoritative decision sufficient to reconstruct both. This API does not offer
+per-key modes or an unprotected mixed-domain transaction API.
+
+## Loopback service
+
+```
+nazo-state-server 127.0.0.1:6379 64             # Memory, unchanged
+nazo-state-server 127.0.0.1:6379 64 ./db       # Sync, unchanged
+nazo-state-server 127.0.0.1:6379 64 ./db sync  # explicit Sync
+nazo-state-server 127.0.0.1:6379 64 ./db write # explicit Write
+```
+
+`NZSYNC` confirms the captured completed prefix and replies `+OK`; `NZCHECKPOINT`
+performs the existing durable checkpoint. Both take no arguments and return an
+error in Memory. These are Nazo extensions, not claims of Redis `WAITAOF`
+compatibility. A pipeline executes commands in connection order. On storage
+failure, the current command receives `-MISCONF`, the connection closes, and its
+unexecuted suffix is suppressed; other connections cannot bypass failed health.
+Already successful Write replies remain Write confirmations.
+
+The same inline reactor, connection limit, frame/output budgets and slow-client
+timeout apply. Write I/O, explicit barriers and checkpoint can still block the
+reactor and unrelated clients. This candidate adds no I/O-isolation mechanism.

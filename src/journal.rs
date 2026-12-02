@@ -1,6 +1,7 @@
 //! A synchronous, single-writer journal. The caller defines the payload format.
 //!
-//! A successful append has reached `sync_data`. An I/O error makes the outcome
+//! Append writes whole frames; its compile-time policy optionally adds `sync_data`.
+//! An explicit barrier synchronizes previously written frames. An I/O error makes the outcome
 //! uncertain and poisons this handle: close and recover before writing again.
 //! Recovery discards only an incomplete final frame, never a checksum failure.
 
@@ -101,15 +102,37 @@ impl Journal {
 
     /// Keep each transaction in its own frame, then synchronize the entire batch.
     /// Callers may acknowledge only after this method returns success.
+    #[cfg(test)]
     pub(crate) fn append_batch<'a>(
         &mut self,
         payloads: impl IntoIterator<Item = &'a [u8]>,
     ) -> io::Result<()> {
+        self.append_batch_with_sync::<true>(payloads)
+    }
+
+    pub(crate) fn append_batch_with_sync<const SYNC: bool>(
+        &mut self,
+        payloads: impl IntoIterator<Item = impl AsRef<[u8]>>,
+    ) -> io::Result<()> {
         self.check_healthy()?;
         self.poisoned = true;
         for payload in payloads {
-            write_frame(&mut self.file, payload)?;
+            write_frame(&mut self.file, payload.as_ref())?;
         }
+        if SYNC {
+            self.file.sync_data()?;
+            #[cfg(test)]
+            {
+                self.syncs += 1;
+            }
+        }
+        self.poisoned = false;
+        Ok(())
+    }
+
+    pub(crate) fn sync(&mut self) -> io::Result<()> {
+        self.check_healthy()?;
+        self.poisoned = true;
         self.file.sync_data()?;
         #[cfg(test)]
         {

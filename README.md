@@ -2,8 +2,9 @@
 
 A native typed embedded state engine in Rust. Borrow values directly, update
 keys atomically, attach monotonic deadlines, and commit changes across a declared
-set of keys. Optional persistence syncs complete transactions before returning
-success.
+set of keys. Optional `DurableStore` persistence syncs complete transactions before returning
+success. Explicit `WriteStore` instead writes complete transactions to the OS
+before publication and offers a separate durable prefix barrier.
 
 The crate does not require an async runtime, server framework, Redis protocol or
 application-specific data model. It forbids `unsafe` in its own implementation.
@@ -162,6 +163,10 @@ sweep. A later durable Delete or a checkpoint omitting the key removes that
 recovery basis. Persistence has
 been exercised on Linux/ext4; other platforms must support file and directory
 sync plus atomic replacement to meet the same contract.
+
+For instance-level Write, precise prefix barriers, failure semantics and service
+configuration, see [Reliability contracts](docs/RELIABILITY.md). Existing
+`DurableStore` and the service directory argument retain their Sync meaning.
 
 ## Explicit maintenance
 

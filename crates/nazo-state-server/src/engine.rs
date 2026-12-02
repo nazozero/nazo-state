@@ -17,6 +17,12 @@ pub fn clock() -> FixedClock {
 }
 
 pub trait Engine {
+    fn barrier(&self) -> io::Result<bool> {
+        Ok(false)
+    }
+    fn checkpoint(&self) -> io::Result<bool> {
+        Ok(false)
+    }
     const MAY_BLOCK: bool = false;
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Vec<u8>>) -> R) -> io::Result<R>;
     fn update<R>(
@@ -83,7 +89,15 @@ impl Engine for Memory {
     }
 }
 
-impl Engine for Sync {
+impl<const SYNC: bool> Engine for nazo_state::PersistentStore<Vec<u8>, Vec<u8>, SYNC> {
+    fn barrier(&self) -> io::Result<bool> {
+        self.durability_barrier()?;
+        Ok(true)
+    }
+    fn checkpoint(&self) -> io::Result<bool> {
+        nazo_state::PersistentStore::checkpoint(self)?;
+        Ok(true)
+    }
     fn replace_many(&self, entries: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()> {
         self.replace_many_owned(entries)
     }
@@ -106,7 +120,7 @@ impl Engine for Sync {
         key: Vec<u8>,
         f: impl FnOnce(Option<EntryRef<'_, Vec<u8>>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        DurableStore::update(self, key, f)
+        nazo_state::PersistentStore::update(self, key, f)
     }
     fn put(&self, key: Vec<u8>, val: Vec<u8>, deadline: Option<Instant>) -> io::Result<()> {
         drop(match deadline {
@@ -122,7 +136,7 @@ impl Engine for Sync {
         self.set_expiration(key, deadline)
     }
     fn sweep(&self) -> io::Result<()> {
-        DurableStore::sweep(self, 8)?;
+        nazo_state::PersistentStore::sweep(self, 8)?;
         Ok(())
     }
 }
@@ -646,6 +660,20 @@ pub fn execute(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Resul
         if exact(1) {
             out.extend_from_slice(OK);
             return Ok(true);
+        }
+    } else if is(verb, b"NZSYNC") || is(verb, b"NZCHECKPOINT") {
+        if exact(1) {
+            let enabled = if is(verb, b"NZSYNC") {
+                db.barrier()?
+            } else {
+                db.checkpoint()?
+            };
+            if enabled {
+                out.extend_from_slice(b"+OK\r\n");
+            } else {
+                error(out, "-ERR persistence is disabled");
+            }
+            return Ok(false);
         }
     } else {
         error(out, "-ERR unknown command");

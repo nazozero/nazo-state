@@ -1,5 +1,5 @@
 //! Caller-driven group commit. One caller writes the current queue; other callers
-//! can enqueue while it synchronizes. Each caller waits for its own durable ticket.
+//! can enqueue during I/O. Each caller waits for its own selected write contract.
 
 use crate::journal::Journal;
 use parking_lot::{Condvar, Mutex};
@@ -13,13 +13,13 @@ struct State {
     completed: u64,
 }
 
-pub(crate) struct Committer {
+pub(crate) struct Committer<const SYNC: bool = true> {
     state: Mutex<State>,
     ready: Condvar,
     failed: AtomicBool,
 }
 
-impl Committer {
+impl<const SYNC: bool> Committer<SYNC> {
     pub(crate) fn new(journal: Journal) -> Self {
         Self {
             state: Mutex::new(State {
@@ -65,7 +65,7 @@ impl Committer {
                     .journal
                     .as_mut()
                     .unwrap()
-                    .append_batch(batch.iter().map(Vec::as_slice));
+                    .append_batch_with_sync::<SYNC>(batch.iter().map(Vec::as_slice));
                 // Release leadership after this batch, even if others queued
                 // during sync. The caller can now publish and release its shards.
                 return leader.finish(result, Some(completed));
@@ -78,6 +78,14 @@ impl Committer {
     pub(crate) fn checkpoint(&self, payload: &[u8]) -> io::Result<()> {
         let mut state = self.state.lock();
         self.healthy()?;
+        // Write barriers own only the journal, never shards. A checkpoint that
+        // already owns all shards can safely wait for that barrier to return it.
+        if !SYNC {
+            while state.journal.is_none() && state.pending.is_empty() {
+                self.ready.wait(&mut state);
+                self.healthy()?;
+            }
+        }
         if state.journal.is_none() || !state.pending.is_empty() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -94,6 +102,29 @@ impl Committer {
         leader.finish(result, None)
     }
 
+    pub(crate) fn written_prefix(&self) -> io::Result<u64> {
+        let state = self.state.lock();
+        self.healthy()?;
+        Ok(state.completed)
+    }
+
+    pub(crate) fn sync_prefix(&self) -> io::Result<()> {
+        let mut state = self.state.lock();
+        loop {
+            self.healthy()?;
+            if let Some(journal) = state.journal.take() {
+                drop(state);
+                let mut leader = Leadership {
+                    owner: self,
+                    journal: Some(journal),
+                };
+                let result = leader.journal.as_mut().unwrap().sync();
+                return leader.finish(result, None);
+            }
+            self.ready.wait(&mut state);
+        }
+    }
+
     fn healthy(&self) -> io::Result<()> {
         if self.is_failed() {
             Err(io::Error::other(
@@ -108,12 +139,12 @@ impl Committer {
 /// No user code runs while this guard owns the journal. The guard still makes
 /// unwinding fail closed and wakes followers instead of losing the leadership
 /// slot forever. Synchronous callers cannot cancel while waiting in append.
-struct Leadership<'a> {
-    owner: &'a Committer,
+struct Leadership<'a, const SYNC: bool> {
+    owner: &'a Committer<SYNC>,
     journal: Option<Journal>,
 }
 
-impl Leadership<'_> {
+impl<const SYNC: bool> Leadership<'_, SYNC> {
     fn finish(mut self, result: io::Result<()>, completed: Option<u64>) -> io::Result<()> {
         let mut state = self.owner.state.lock();
         if result.is_err() {
@@ -129,7 +160,7 @@ impl Leadership<'_> {
     }
 }
 
-impl Drop for Leadership<'_> {
+impl<const SYNC: bool> Drop for Leadership<'_, SYNC> {
     fn drop(&mut self) {
         if let Some(journal) = self.journal.take() {
             self.owner.failed.store(true, Ordering::Release);
@@ -198,6 +229,76 @@ mod tests {
             assert!(Instant::now() < until, "followers did not reach the queue");
             thread::yield_now();
         }
+    }
+
+    #[test]
+    fn write_queue_completes_frames_without_sync_and_barrier_keeps_ticket_fixed() {
+        let directory = Directory::new();
+        let committer = Arc::new(Committer::<false>::new(
+            Journal::open(&directory.0, |_| Ok(())).unwrap(),
+        ));
+        committer.append(vec![1]).unwrap();
+        let prefix = committer.written_prefix().unwrap();
+        assert_eq!(prefix, 1);
+        let journal = committer.state.lock().journal.take().unwrap();
+        let writer_store = committer.clone();
+        let writer = thread::spawn(move || writer_store.append(vec![2]).unwrap());
+        let until = Instant::now() + Duration::from_secs(5);
+        while committer.state.lock().pending.is_empty() {
+            assert!(Instant::now() < until);
+            thread::yield_now();
+        }
+        assert_eq!(committer.written_prefix().unwrap(), prefix);
+        assert_eq!(journal.sync_count(), 0);
+        committer.state.lock().journal = Some(journal);
+        committer.ready.notify_all();
+        writer.join().unwrap();
+        assert_eq!(committer.written_prefix().unwrap(), 2);
+        assert_eq!(
+            committer
+                .state
+                .lock()
+                .journal
+                .as_ref()
+                .unwrap()
+                .sync_count(),
+            0
+        );
+        committer.sync_prefix().unwrap();
+        assert_eq!(prefix, 1);
+        assert_eq!(
+            committer
+                .state
+                .lock()
+                .journal
+                .as_ref()
+                .unwrap()
+                .sync_count(),
+            1
+        );
+        drop(committer);
+        assert_eq!(directory.replay(), vec![vec![1], vec![2]]);
+    }
+
+    #[test]
+    fn write_checkpoint_waits_for_journal_only_barrier() {
+        let directory = Directory::new();
+        let committer = Arc::new(Committer::<false>::new(
+            Journal::open(&directory.0, |_| Ok(())).unwrap(),
+        ));
+        committer.append(vec![1]).unwrap();
+        let journal = committer.state.lock().journal.take().unwrap();
+        let (send, recv) = mpsc::channel();
+        let other = committer.clone();
+        let worker = thread::spawn(move || send.send(other.checkpoint(&[2])).unwrap());
+        // Holding journal ownership models an overlapping barrier. It holds no
+        // shard locks and returning it must allow the checkpoint to progress.
+        committer.state.lock().journal = Some(journal);
+        committer.ready.notify_all();
+        recv.recv_timeout(Duration::from_secs(5)).unwrap().unwrap();
+        worker.join().unwrap();
+        drop(committer);
+        assert_eq!(directory.replay(), vec![vec![2]]);
     }
 
     #[test]
@@ -393,7 +494,9 @@ mod tests {
     #[ignore = "subprocess entrypoint for concurrent_acknowledgements_survive_process_kill"]
     fn crash_group_writer() {
         let path = PathBuf::from(std::env::var_os("NAZO_GROUP_CRASH_DIRECTORY").unwrap());
-        let committer = Arc::new(Committer::new(Journal::open(&path, |_| Ok(())).unwrap()));
+        let committer = Arc::new(Committer::<true>::new(
+            Journal::open(&path, |_| Ok(())).unwrap(),
+        ));
         thread::scope(|scope| {
             for thread in 0..8u64 {
                 let committer = Arc::clone(&committer);
