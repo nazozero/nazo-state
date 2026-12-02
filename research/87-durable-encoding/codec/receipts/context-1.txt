@@ -1,0 +1,2 @@
+LZ4/Zstd numeric versions (11000, 10507); Rust alloc count false; rep 1
+Zstd C/D context creation 58059 thread CPU ns; first use timed in cold column

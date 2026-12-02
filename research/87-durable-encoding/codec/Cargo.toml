@@ -1,0 +1,16 @@
+[package]
+name = "nazo-e-codec-lab"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[dependencies]
+serde = { version = "=1.0.229", features = ["derive"] }
+postcard = { version = "=1.2.0", default-features = false, features = ["use-std"] }
+crc32fast = "=1.5.6"
+
+[features]
+alloc-count = []
+
+[workspace]
