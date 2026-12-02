@@ -1,0 +1,35 @@
+{
+  "plain": {
+    "test_groups": 20,
+    "passed": 121,
+    "failed": 0,
+    "ignored": 6,
+    "log_sha256": "5f02384653ba71237e419cd73dd19b15ded54809599fe0b9ed628350a198e5a6"
+  },
+  "direct": {
+    "test_groups": 20,
+    "passed": 121,
+    "failed": 0,
+    "ignored": 6,
+    "log_sha256": "01cc6f5f59bb23a3ab189b4d06aafefb01cc26ac6b38ef98e3dab3e845b69035",
+    "fault_receipt_sha256": "88a9b0a3e48915727f1df07ac528e0981030bb1d819380e890ec906e54e84f71",
+    "fault_cases": 12,
+    "fault_test_elf_sha256": "fd4f31e5bfbaba870fcae75d204f14b268c4042fc0569ecd5e842ca4d0f09feb"
+  },
+  "reuse": {
+    "test_groups": 20,
+    "passed": 121,
+    "failed": 0,
+    "ignored": 6,
+    "log_sha256": "6faa21cdef85d1458d59a7e821aef9540e3bb2afb3508dd481e12433f79d1a3f",
+    "fault_receipt_sha256": "62666a010160109f833ccf27cbef4e22546175545b026b476c9ce0f137922039",
+    "fault_cases": 12,
+    "fault_test_elf_sha256": "fd4f31e5bfbaba870fcae75d204f14b268c4042fc0569ecd5e842ca4d0f09feb"
+  },
+  "wal": {
+    "wal_sha256": "82f6949761fac4fbad94e723eb43cd15ff0a73a6bb695952642d1d2c1fc246e0",
+    "receipt_sha256": "aeddb2f1a5cc3499d88412c73e7fd1324e63c0eb4a566a452c415e519995b54d",
+    "stock_elf_sha256": "3264ac5210a306d260c0b7df1206fe8b9d65109a5ebcf7309876415267d4f769",
+    "study_elf_sha256": "597c4fa7cff47c36030a8d68b765c501cc8886ac44e743b570e40db4999e8bba"
+  }
+}

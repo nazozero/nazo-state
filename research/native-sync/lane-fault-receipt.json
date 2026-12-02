@@ -1,0 +1,139 @@
+{
+  "elf_sha256": "17b3e4f44fdab704b8e57c6422fc7e9344b83b073a9d6dc002421047c8560edb",
+  "shim_sha256": "391e411d50e0ff6eb4712d39422a61a4b2340ad3d6574fd983960fbd17f9b655",
+  "runner_sha256": "49078b483108b4c0382919200624fafcf8dee15df003da8844ccadb4e91231c6",
+  "cases": [
+    {
+      "phase": "partial",
+      "recovered": "0 0",
+      "status": -9,
+      "before_bytes": [
+        104,
+        76,
+        76,
+        76
+      ],
+      "after_bytes": [
+        76,
+        76,
+        76,
+        76
+      ],
+      "event": "real partial payload",
+      "actual_key_groups": [
+        0,
+        3
+      ]
+    },
+    {
+      "phase": "eio",
+      "recovered": "1 1",
+      "status": 0,
+      "before_bytes": [
+        76,
+        76,
+        113,
+        76
+      ],
+      "after_bytes": [
+        76,
+        76,
+        113,
+        76
+      ],
+      "event": "real fdatasync then injected EIO",
+      "actual_key_groups": [
+        2,
+        1
+      ]
+    },
+    {
+      "phase": "ack",
+      "recovered": "1 1",
+      "status": -9,
+      "before_bytes": [
+        76,
+        76,
+        76,
+        113
+      ],
+      "after_bytes": [
+        76,
+        76,
+        76,
+        113
+      ],
+      "event": "ack",
+      "actual_key_groups": [
+        3,
+        2
+      ]
+    },
+    {
+      "phase": "dependency",
+      "recovered": "1 2",
+      "status": -9,
+      "before_bytes": [
+        76,
+        76,
+        109,
+        109
+      ],
+      "after_bytes": [
+        76,
+        76,
+        109,
+        109
+      ],
+      "event": "dependent ACK in WAL 2 after predecessor WAL 3",
+      "actual_key_groups": [
+        3,
+        2
+      ]
+    },
+    {
+      "phase": "root",
+      "recovered": "1 1",
+      "status": -9,
+      "before_bytes": [
+        76,
+        113,
+        76,
+        76
+      ],
+      "after_bytes": [
+        76,
+        113,
+        76,
+        76
+      ],
+      "event": "real checkpoint directory fsync",
+      "actual_key_groups": [
+        1,
+        0
+      ]
+    },
+    {
+      "phase": "lane2",
+      "recovered": "1 1",
+      "status": -9,
+      "before_bytes": [
+        76,
+        76,
+        76,
+        76
+      ],
+      "after_bytes": [
+        76,
+        76,
+        76,
+        76
+      ],
+      "event": "real checkpoint directory fsync",
+      "actual_key_groups": [
+        0,
+        3
+      ]
+    }
+  ]
+}

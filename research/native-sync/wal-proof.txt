@@ -1,0 +1,14 @@
+{"payloads_verified":8,"transaction":true,"owned_remove":true,"encoding_failure_unpublished":true}
+{"payloads_verified":8,"transaction":true,"owned_remove":true,"encoding_failure_unpublished":true}
+{"payloads_verified":8,"transaction":true,"owned_remove":true,"encoding_failure_unpublished":false}
+{"payloads_verified":8,"transaction":true,"owned_remove":true,"encoding_failure_unpublished":false}
+{"payloads_verified":8,"transaction":true,"owned_remove":true,"encoding_failure_unpublished":true}
+{"payloads_verified":8,"transaction":true,"owned_remove":true,"encoding_failure_unpublished":false}
+{"payloads_verified":8,"transaction":true,"owned_remove":true,"encoding_failure_unpublished":false}
+{"payloads_verified":8,"transaction":true,"owned_remove":true,"encoding_failure_unpublished":true}
+{"payloads_verified":8,"transaction":true,"owned_remove":true,"encoding_failure_unpublished":false}
+{"payloads_verified":8,"transaction":true,"owned_remove":true,"encoding_failure_unpublished":false}
+82f6949761fac4fbad94e723eb43cd15ff0a73a6bb695952642d1d2c1fc246e0  proof/db/direct/state.wal
+82f6949761fac4fbad94e723eb43cd15ff0a73a6bb695952642d1d2c1fc246e0  proof/db/plain/state.wal
+82f6949761fac4fbad94e723eb43cd15ff0a73a6bb695952642d1d2c1fc246e0  proof/db/reuse/state.wal
+82f6949761fac4fbad94e723eb43cd15ff0a73a6bb695952642d1d2c1fc246e0  proof/db/stock/state.wal

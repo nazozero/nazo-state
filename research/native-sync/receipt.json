@@ -1,0 +1,75 @@
+{
+  "schema": "cnext-native-study-v1",
+  "base": "726dd6b3df635eb7407cbf7cc44fd8f9c6a06f63",
+  "cpus": [
+    182,
+    184,
+    186,
+    188,
+    183
+  ],
+  "old_build_receipt": {
+    "commit": "726dd6b3df635eb7407cbf7cc44fd8f9c6a06f63",
+    "archive_sha256": "9ce281ae5af60dcde4cd0a43510128008f4b176255d192ff05b4a1554ad35169",
+    "control_elf_sha256": "854616e2df65b292204cb77772cb5f37704d0703febb378b4cc8c12ecfba87fa"
+  },
+  "build_argv": [
+    "cargo",
+    "+1.100.0",
+    "build",
+    "--locked",
+    "--offline",
+    "--release",
+    "--manifest-path",
+    "acceptance/Cargo.toml",
+    "--bin",
+    "acceptance-closed",
+    "--target-dir",
+    "/workspace/nazo-current-native-sync/build"
+  ],
+  "scope": "confirmed success only; excluded hardware exclusivity, ACK-failure comparison and power-loss equivalence",
+  "environment": {
+    "uname": [
+      "Linux",
+      "dea6bf4bc69c",
+      "5.4.241-1-tlinux4-0025.17",
+      "#1 SMP Sat Oct 31 13:04:51 CST 2026",
+      "x86_64"
+    ],
+    "proc_cgroup": "12:memory:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n11:blkio:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n10:hugetlb:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n9:net_cls,net_prio:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n8:perf_event:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n7:misc:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n6:pids:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n5:cpuset:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n4:freezer:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n3:devices:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n2:cpu,cpuacct:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n1:name=systemd:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n0::/\n"
+  },
+  "source_files": {
+    "Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "Cargo.toml": "16af64e5a21df83fbae242834de29ea0abfbea5eaad0f6396d1cfd27b2404650",
+    "acceptance/Cargo.lock": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7",
+    "acceptance/Cargo.toml": "858f0a9a4844cee9916a9d781a7526029ff7f595f261b8cf994955df5a2f8888",
+    "acceptance/closed/config.rs": "5f1f959a864ff9bd1eb172a35b8c9f3338a5b5dc2885cc5073e339e00acfd63b",
+    "acceptance/closed/engines.rs": "90af4e94ca5ded159c2eac0c49e30e336e9f0fcc3eb93c279d9391950a610b29",
+    "acceptance/closed/kevy_reference.rs": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f",
+    "acceptance/closed/main.rs": "443d9697589e83fb52fd156f42a984eef80e2a005b2a66368ce4e3005dfc49a7",
+    "acceptance/closed/resources.rs": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae",
+    "acceptance/closed/resp.rs": "b2327535505a35f5969e6df00821b1d27d48f4543cb862042c6c1ede36732125",
+    "acceptance/verify.py": "20cfacd6179f76ae1fbd87bf55128bdfc3873308c81afa575799bf8897629dc4",
+    "docs/convergence/source-manifest.json": "adfd4fd55b808b72a16736e7d33a2797d28885d3ff56d071c496e3b09715c772",
+    "src/clock.rs": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958",
+    "src/commit.rs": "4c6b89e83ba8f2b403f777482faebdcdd3572e7cbb25550a17c8d6886ed3449a",
+    "src/durable.rs": "15672b0f0da6a62d788a31c7f52482ce62fc675d60945de7d46ca484161fe77d",
+    "src/journal.rs": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9",
+    "src/lib.rs": "8233456f7d4a6b7d8b6c06e0237d9a158f2f9a06059bca5626dd6b1075460a8d",
+    "src/store.rs": "2c6aa158dab316182f109125436c27074cb3df7bc9381aba4b1a4c6d82475c0c"
+  },
+  "probe": {
+    "path": "/workspace/nazo-current-native-sync/probe.so",
+    "sha256": "a457f2c51ac7add8dde1c235efe193c629d74a604101413f1ed6508e8b9c989d"
+  },
+  "patch_sha256": "07aed667c984f37865c4e49ddb2f68fdb99f889e963ca0c18bc057f99beedd77",
+  "binaries": {
+    "study": "4e0a4cf4cd13e5badaae020aa6fe7f9c7c3502c77bd7ee35063df45355be4ff8",
+    "stock": "854616e2df65b292204cb77772cb5f37704d0703febb378b4cc8c12ecfba87fa"
+  },
+  "toolchain": "2026-12-02T00:27:46Z\nrustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\ncargo 1.100.0 (3acc79c0c 2026-11-05)\nLinux dea6bf4bc69c 5.4.241-1-tlinux4-0025.17 #1 SMP Sat Oct 31 13:04:51 CST 2026 x86_64 GNU/Linux\npid 64215's current affinity list: 182-189\n12:memory:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n11:blkio:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n10:hugetlb:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n9:net_cls,net_prio:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n8:perf_event:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n7:misc:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n6:pids:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n5:cpuset:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n4:freezer:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n3:devices:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n2:cpu,cpuacct:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n1:name=systemd:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0\n0::/\n800000\n100000\nnr_periods 120868\nnr_throttled 3\nthrottled_time 3655850\nnr_burst 0\nburst_time 0\nnr_throttled_bt 0\nthrottled_time_bt 0\n/workspace overlay\nmodel name\t: AMD EPYC 9K65 192-Core Processor\n182 91\n182-183\n183 91\n182-183\n184 92\n184-185\n185 92\n184-185\n186 93\n186-187\n187 93\n186-187\n188 94\n188-189\n189 94\n188-189\n9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02  source/Cargo.lock\n48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7  source/acceptance/Cargo.lock\n577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4  /workspace/nazo-stage83-native/cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/kevy-embedded-7.0.0.crate\nafe399106d58a57c7e5a66a176c25b0555f2b30d81eabafb50fb3bbafc9384c6  /workspace/nazo-c-next-native/run.py\n5eb1e682061c3bc313d44c3cd2ce517dfffada369e6e5e915ce8409d063d0705  /workspace/nazo-c-next-native/probe.c\n",
+  "plan_sha256": "62022dbfa3a62154efbfce4b861cc82341d6ace3619f905944e337c9986bd168",
+  "reruns_sha256": "33988e65f84f03da6caffc8f6173d16a8d6ecaa1244344ecc429b448abe6dc5c",
+  "completed": 150,
+  "rounds_sha256": "782edb9f747e8c843ee5a986216482cd61513c5bd474e5116ef5fcd0c1eb1137"
+}

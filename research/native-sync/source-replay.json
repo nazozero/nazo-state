@@ -1,0 +1,11 @@
+{
+  "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+  "src/journal.rs": "b4c8360ee817ddf7fba674c02e791e274b76e50b54f607cf0657aa27ecf3ed0a",
+  "src/parallel_journal.rs": "c45401bb54f6b3073571d0c888a87b326bd64f5debc0d769e72c21efe022e77e",
+  "src/partitioned_commit.rs": "f3fa19f4e6901641e04416ea7f319b2cd9ffca6804a5e967f89ce3576e559ffe",
+  "src/store.rs": "369615f3daf5f2001d2c08bc8d6b32ef5d6d6153df319059f9b0fdb90ea62f3a",
+  "src/store/batch.rs": "9d306f8ec007e61357adc8d68fd549e54db739d2428b32f0c38e18df80e75a7c",
+  "src/durable.rs": "2a9bed10775c06e387cabb4abaf7661f658e7018af8c15686cea5f24ba03e83a",
+  "src/lib.rs": "628a09714c4fcbb1ab53063cc5a5ec698943c09812dcba414d0cb1455c042b5e",
+  "tests/partitioned_checkpoint_edges.rs": "4f004396731359522de600f0972e9c9ce5d43c9ca4780c611c796c19371ba060"
+}

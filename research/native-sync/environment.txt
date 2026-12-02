@@ -1,0 +1,56 @@
+2026-12-02T00:27:46Z
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+Linux dea6bf4bc69c 5.4.241-1-tlinux4-0025.17 #1 SMP Sat Oct 31 13:04:51 CST 2026 x86_64 GNU/Linux
+pid 64215's current affinity list: 182-189
+12:memory:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0
+11:blkio:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0
+10:hugetlb:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0
+9:net_cls,net_prio:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0
+8:perf_event:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0
+7:misc:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0
+6:pids:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0
+5:cpuset:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0
+4:freezer:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0
+3:devices:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0
+2:cpu,cpuacct:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0
+1:name=systemd:/cnb-rte-1k8p60glp-001/6c5358c23f6873d1f55f5e4b72977f719d369cf40daea871b82621ff29c5d5f0
+0::/
+800000
+100000
+nr_periods 120868
+nr_throttled 3
+throttled_time 3655850
+nr_burst 0
+burst_time 0
+nr_throttled_bt 0
+throttled_time_bt 0
+/workspace overlay
+model name	: AMD EPYC 9K65 192-Core Processor
+182 91
+182-183
+183 91
+182-183
+184 92
+184-185
+185 92
+184-185
+186 93
+186-187
+187 93
+186-187
+188 94
+188-189
+189 94
+188-189
+9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02  source/Cargo.lock
+48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7  source/acceptance/Cargo.lock
+577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4  /workspace/nazo-stage83-native/cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/kevy-embedded-7.0.0.crate
+afe399106d58a57c7e5a66a176c25b0555f2b30d81eabafb50fb3bbafc9384c6  /workspace/nazo-c-next-native/run.py
+5eb1e682061c3bc313d44c3cd2ce517dfffada369e6e5e915ce8409d063d0705  /workspace/nazo-c-next-native/probe.c
