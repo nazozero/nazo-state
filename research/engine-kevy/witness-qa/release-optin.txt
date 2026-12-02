@@ -1,0 +1,37 @@
+     Running unittests src/lib.rs (/tmp/nazo-witness-audit/target/release/build/nazo-state/89f0b6a0cff73597/out/nazo_state-89f0b6a0cff73597)
+test result: ok. 45 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 2.96s
+     Running tests/crash.rs (/tmp/nazo-witness-audit/target/release/build/nazo-state/a3a8805b55c38212/out/crash-a3a8805b55c38212)
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.41s
+     Running tests/directory_sync_retry.rs (/tmp/nazo-witness-audit/target/release/build/nazo-state/722bd846414365c1/out/directory_sync_retry-722bd846414365c1)
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/durable_rejected_drop.rs (/tmp/nazo-witness-audit/target/release/build/nazo-state/91d68284b8fbdb7a/out/durable_rejected_drop-91d68284b8fbdb7a)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/linearizability.rs (/tmp/nazo-witness-audit/target/release/build/nazo-state/74ec84cc4aea4e26/out/linearizability-74ec84cc4aea4e26)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/native_lifecycle.rs (/tmp/nazo-witness-audit/target/release/build/nazo-state/d88d74622983ea94/out/native_lifecycle-d88d74622983ea94)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/owned_many.rs (/tmp/nazo-witness-audit/target/release/build/nazo-state/759c4e35db64058d/out/owned_many-759c4e35db64058d)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests/owned_many_durable.rs (/tmp/nazo-witness-audit/target/release/build/nazo-state/4d5e06cbf9c2dd3c/out/owned_many_durable-4d5e06cbf9c2dd3c)
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.23s
+     Running tests/partitioned_checkpoint_edges.rs (/tmp/nazo-witness-audit/target/release/build/nazo-state/2e69af937c49aa08/out/partitioned_checkpoint_edges-2e69af937c49aa08)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.60s
+     Running tests/persistence.rs (/tmp/nazo-witness-audit/target/release/build/nazo-state/0b688d2a44c8c95e/out/persistence-0b688d2a44c8c95e)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+     Running tests/read_many.rs (/tmp/nazo-witness-audit/target/release/build/nazo-state/5d53d051af74982b/out/read_many-5d53d051af74982b)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+     Running tests/state.rs (/tmp/nazo-witness-audit/target/release/build/nazo-state/e17070c2dcc13f74/out/state-e17070c2dcc13f74)
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+     Running tests/storage_capacity.rs (/tmp/nazo-witness-audit/target/release/build/nazo-state/6e8ae190619784aa/out/storage_capacity-6e8ae190619784aa)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.16s
+     Running tests/storage_reclaim.rs (/tmp/nazo-witness-audit/target/release/build/nazo-state/5f516ca72bc2e38f/out/storage_reclaim-5f516ca72bc2e38f)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/transaction_retirement.rs (/tmp/nazo-witness-audit/target/release/build/nazo-state/97b272a9e3e1268e/out/transaction_retirement-97b272a9e3e1268e)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/ttl.rs (/tmp/nazo-witness-audit/target/release/build/nazo-state/0c3bf60f64fc2e9e/out/ttl-0c3bf60f64fc2e9e)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+     Running tests/ttl_durable.rs (/tmp/nazo-witness-audit/target/release/build/nazo-state/21a923d229dcf52f/out/ttl_durable-21a923d229dcf52f)
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.13s
+   Doc-tests nazo_state
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s

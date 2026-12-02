@@ -1,0 +1,557 @@
+{
+  "identity": {
+    "elf_sha256": "639770581a88169dcf3c80712abf9c04d7f8f027e77c1a423003955b51b8be2a",
+    "fault_elf_sha256": "3019c1c7dce21ce74fc398dde164dd5311a84ce92aef9ee389f0c4c634938d0c",
+    "kernel": "6.6.114.1-microsoft-standard-WSL2"
+  },
+  "gap_ack_survives": {
+    "signal": "SIGKILL",
+    "event": "partial lane-0 payload, no fdatasync",
+    "independent_key": 100,
+    "before": [
+      {
+        "sha256": "db5b2e3eb4728d1d30d8e9056c01b3c6722dfba41d2d62fb5e47fdc5337cbf22",
+        "bytes": 118,
+        "base": 0,
+        "partial": 42,
+        "records": []
+      },
+      {
+        "sha256": "a10a2ba94675a0fb99a346e4f53a9d681c4dca1596e86e9cf4332e90333bef31",
+        "bytes": 141,
+        "base": 0,
+        "partial": 0,
+        "records": [
+          {
+            "seq": 2,
+            "prior": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "start": 76,
+            "end": 141
+          }
+        ]
+      },
+      {
+        "sha256": "6959d9d7e35f51168860fde792b1713f916e39687a730a0b6bd6cb5a56f939d5",
+        "bytes": 76,
+        "base": 0,
+        "partial": 0,
+        "records": []
+      },
+      {
+        "sha256": "67fb312748300dc178f46534ed2e13c41901815ef0f5e7a801aa01e00a623b93",
+        "bytes": 76,
+        "base": 0,
+        "partial": 0,
+        "records": []
+      }
+    ],
+    "recovered": {
+      "decoded": 1,
+      "ok": true,
+      "values": [
+        null,
+        null,
+        null,
+        null,
+        55
+      ]
+    }
+  },
+  "dependency": {
+    "ack": {
+      "acks": [
+        [
+          17,
+          10
+        ],
+        [
+          19,
+          11
+        ]
+      ]
+    },
+    "lanes": [
+      {
+        "sha256": "95200418149b07a889727a760a0d514d088453f7f825a691c25137c0d320f63c",
+        "bytes": 141,
+        "base": 1,
+        "partial": 0,
+        "records": [
+          {
+            "seq": 2,
+            "prior": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "start": 76,
+            "end": 141
+          }
+        ]
+      },
+      {
+        "sha256": "161f1be34e1109af661611324f170c842137993e6d11fe1047184a847e43ddbd",
+        "bytes": 141,
+        "base": 1,
+        "partial": 0,
+        "records": [
+          {
+            "seq": 3,
+            "prior": [
+              2,
+              1,
+              1,
+              1
+            ],
+            "start": 76,
+            "end": 141
+          }
+        ]
+      },
+      {
+        "sha256": "ec7821bc170b13901285e268223f67aea29d1bf9ee838a096faf80712e54c8aa",
+        "bytes": 76,
+        "base": 1,
+        "partial": 0,
+        "records": []
+      },
+      {
+        "sha256": "109393820c5128ddd76600d42d44768aaa3660c5286abe8ea378e94c7fa9d83c",
+        "bytes": 76,
+        "base": 1,
+        "partial": 0,
+        "records": []
+      }
+    ],
+    "result": {
+      "decoded": 3,
+      "ok": true,
+      "values": [
+        10,
+        11,
+        null,
+        70,
+        null
+      ]
+    }
+  },
+  "truncated_ack": {
+    "result": {
+      "decoded": 0,
+      "error": "missing durable predecessor in another journal",
+      "kind": "InvalidData",
+      "ok": false
+    }
+  },
+  "incomplete_ack": {
+    "result": {
+      "decoded": 0,
+      "error": "missing durable predecessor in another journal",
+      "kind": "InvalidData",
+      "ok": false
+    }
+  },
+  "bad_payload_crc": {
+    "result": {
+      "decoded": 0,
+      "error": "journal frame checksum mismatch",
+      "kind": "InvalidData",
+      "ok": false
+    }
+  },
+  "bad_witness_crc": {
+    "result": {
+      "decoded": 0,
+      "error": "journal frame checksum mismatch",
+      "kind": "InvalidData",
+      "ok": false
+    }
+  },
+  "valid_older_lane": {
+    "result": {
+      "decoded": 0,
+      "error": "missing durable predecessor in another journal",
+      "kind": "InvalidData",
+      "ok": false
+    }
+  },
+  "joint_tail_loss_unobservable": {
+    "recovered": {
+      "decoded": 1,
+      "ok": true,
+      "values": [
+        null,
+        null,
+        null,
+        70,
+        null
+      ]
+    },
+    "checkpoint": 1,
+    "lanes_equal_to_before": true
+  },
+  "valid_old_file_after_joint_loss": {
+    "refork_acks": {
+      "acks": [
+        [
+          17,
+          40
+        ],
+        [
+          19,
+          41
+        ]
+      ]
+    },
+    "recovered": {
+      "decoded": 3,
+      "ok": true,
+      "values": [
+        10,
+        41,
+        null,
+        70,
+        null
+      ]
+    },
+    "reused_seq": 2
+  },
+  "duplicate_global_during_merge": {
+    "lanes": [
+      {
+        "sha256": "4f6bbb3c944470de1bb678be5338f20870e551756af85580750b2ab3b9762052",
+        "bytes": 206,
+        "base": 1,
+        "partial": 0,
+        "records": [
+          {
+            "seq": 2,
+            "prior": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "start": 76,
+            "end": 141
+          },
+          {
+            "seq": 3,
+            "prior": [
+              2,
+              1,
+              1,
+              1
+            ],
+            "start": 141,
+            "end": 206
+          }
+        ]
+      },
+      {
+        "sha256": "161f1be34e1109af661611324f170c842137993e6d11fe1047184a847e43ddbd",
+        "bytes": 141,
+        "base": 1,
+        "partial": 0,
+        "records": [
+          {
+            "seq": 3,
+            "prior": [
+              2,
+              1,
+              1,
+              1
+            ],
+            "start": 76,
+            "end": 141
+          }
+        ]
+      },
+      {
+        "sha256": "ec7821bc170b13901285e268223f67aea29d1bf9ee838a096faf80712e54c8aa",
+        "bytes": 76,
+        "base": 1,
+        "partial": 0,
+        "records": []
+      },
+      {
+        "sha256": "109393820c5128ddd76600d42d44768aaa3660c5286abe8ea378e94c7fa9d83c",
+        "bytes": 76,
+        "base": 1,
+        "partial": 0,
+        "records": []
+      }
+    ],
+    "result": {
+      "decoded": 3,
+      "error": "duplicate or unordered global journal sequence",
+      "kind": "InvalidData",
+      "ok": false
+    }
+  },
+  "complete_middle_removed": {
+    "result": {
+      "decoded": 0,
+      "error": "broken local journal sequence link",
+      "kind": "InvalidData",
+      "ok": false
+    }
+  },
+  "recovered_frontier_used": {
+    "lanes": [
+      {
+        "sha256": "7c1924601a155b1a01426576c375d2ae6bf5ddb9a342d24fd786ab95563ec277",
+        "bytes": 206,
+        "base": 1,
+        "partial": 0,
+        "records": [
+          {
+            "seq": 2,
+            "prior": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "start": 76,
+            "end": 141
+          },
+          {
+            "seq": 4,
+            "prior": [
+              2,
+              3,
+              1,
+              1
+            ],
+            "start": 141,
+            "end": 206
+          }
+        ]
+      },
+      {
+        "sha256": "161f1be34e1109af661611324f170c842137993e6d11fe1047184a847e43ddbd",
+        "bytes": 141,
+        "base": 1,
+        "partial": 0,
+        "records": [
+          {
+            "seq": 3,
+            "prior": [
+              2,
+              1,
+              1,
+              1
+            ],
+            "start": 76,
+            "end": 141
+          }
+        ]
+      },
+      {
+        "sha256": "ec7821bc170b13901285e268223f67aea29d1bf9ee838a096faf80712e54c8aa",
+        "bytes": 76,
+        "base": 1,
+        "partial": 0,
+        "records": []
+      },
+      {
+        "sha256": "109393820c5128ddd76600d42d44768aaa3660c5286abe8ea378e94c7fa9d83c",
+        "bytes": 76,
+        "base": 1,
+        "partial": 0,
+        "records": []
+      }
+    ],
+    "recovered": {
+      "decoded": 4,
+      "ok": true,
+      "values": [
+        10,
+        11,
+        12,
+        70,
+        null
+      ]
+    }
+  },
+  "lost_ack_after_restart": {
+    "result": {
+      "decoded": 0,
+      "error": "missing durable predecessor in another journal",
+      "kind": "InvalidData",
+      "ok": false
+    }
+  },
+  "mixed_checkpoint_kill": {
+    "signal": "SIGKILL",
+    "event": "control checkpoint and lane-0 directory synchronized",
+    "cutoff": 4,
+    "lanes": [
+      {
+        "sha256": "1370639dd2cc132133d8e05559caaea88deafc599108e6287adb53a187825eb8",
+        "bytes": 76,
+        "base": 4,
+        "partial": 0,
+        "records": []
+      },
+      {
+        "sha256": "161f1be34e1109af661611324f170c842137993e6d11fe1047184a847e43ddbd",
+        "bytes": 141,
+        "base": 1,
+        "partial": 0,
+        "records": [
+          {
+            "seq": 3,
+            "prior": [
+              2,
+              1,
+              1,
+              1
+            ],
+            "start": 76,
+            "end": 141
+          }
+        ]
+      },
+      {
+        "sha256": "ec7821bc170b13901285e268223f67aea29d1bf9ee838a096faf80712e54c8aa",
+        "bytes": 76,
+        "base": 1,
+        "partial": 0,
+        "records": []
+      },
+      {
+        "sha256": "109393820c5128ddd76600d42d44768aaa3660c5286abe8ea378e94c7fa9d83c",
+        "bytes": 76,
+        "base": 1,
+        "partial": 0,
+        "records": []
+      }
+    ],
+    "recovered": {
+      "decoded": 3,
+      "ok": true,
+      "values": [
+        10,
+        11,
+        null,
+        71,
+        null
+      ]
+    }
+  },
+  "cutoff_covers_old_physical_tail": {
+    "recovered": {
+      "decoded": 3,
+      "ok": true,
+      "values": [
+        10,
+        11,
+        null,
+        71,
+        null
+      ]
+    }
+  },
+  "older_control_after_lane_reset": {
+    "result": {
+      "decoded": 0,
+      "error": "parallel control is older than a cleared lane",
+      "kind": "InvalidData",
+      "ok": false
+    }
+  },
+  "checkpoint_frontier_used_after_restart": {
+    "lanes": [
+      {
+        "sha256": "c9edbf5bba5bd6033837b648c5ddaecca50a3fdedd5ce704c823f57376cd3a6a",
+        "bytes": 141,
+        "base": 4,
+        "partial": 0,
+        "records": [
+          {
+            "seq": 5,
+            "prior": [
+              4,
+              4,
+              4,
+              4
+            ],
+            "start": 76,
+            "end": 141
+          }
+        ]
+      },
+      {
+        "sha256": "0eab88f6a2d1c5e25fa21df97f3a0b17ff8c988b4851cfdb707d4a41bf7dd34a",
+        "bytes": 206,
+        "base": 1,
+        "partial": 0,
+        "records": [
+          {
+            "seq": 3,
+            "prior": [
+              2,
+              1,
+              1,
+              1
+            ],
+            "start": 76,
+            "end": 141
+          },
+          {
+            "seq": 6,
+            "prior": [
+              5,
+              3,
+              4,
+              4
+            ],
+            "start": 141,
+            "end": 206
+          }
+        ]
+      },
+      {
+        "sha256": "ec7821bc170b13901285e268223f67aea29d1bf9ee838a096faf80712e54c8aa",
+        "bytes": 76,
+        "base": 1,
+        "partial": 0,
+        "records": []
+      },
+      {
+        "sha256": "109393820c5128ddd76600d42d44768aaa3660c5286abe8ea378e94c7fa9d83c",
+        "bytes": 76,
+        "base": 1,
+        "partial": 0,
+        "records": []
+      }
+    ],
+    "recovered": {
+      "decoded": 5,
+      "ok": true,
+      "values": [
+        10,
+        13,
+        12,
+        71,
+        null
+      ]
+    }
+  },
+  "post_checkpoint_dependency_lost": {
+    "result": {
+      "decoded": 0,
+      "error": "missing durable predecessor in another journal",
+      "kind": "InvalidData",
+      "ok": false
+    }
+  }
+}

@@ -1,0 +1,19 @@
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+Linux 6.6.114.1-microsoft-standard-WSL2 x86_64
+overlay overlay
+0-3
+max 100000
+86e7759d2cfcff215245e1ad2b9818e9097894bb6cc1362b64f6b0db36ca4c48  source.sha256
+db6679fc6a99f79b2c6edee5fd47baebba4d2dd788899965d13469b992727fa1  source-optin.sha256
+939a1c1968a00c1df4b705eb3546373200b5eeaea6fb236f1f0de1f03247159b  source/acceptance/observer/witness_audit.rs
+8917cbfda195e803d949ae0e7b3cc47d33dd4b189fbd9864043015db8cac2fd8  drive.py
+f8a19a9506f52bdfe09fada247f12784b82ee298b70514185f5426ea038e8a25  fault.c
+    Build ID: 2a265aa8850a49021fcbe655d6b3ad9d74831b3e
+76 proof-out/incomplete_ack/lane-0/state.wal
