@@ -1,0 +1,18 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.01s
+     Running tests/parallel_failure_audit.rs (target/release/build/nazo-state/313fa6a56a9195f8/out/parallel_failure_audit-313fa6a56a9195f8)
+
+running 1 test
+parallel_wal checkpoint_rename_cut=0 confirmed=2 second_checkpoint_verified=true
+parallel_wal checkpoint_rename_cut=1 confirmed=2 second_checkpoint_verified=true
+parallel_wal checkpoint_rename_cut=2 confirmed=2 second_checkpoint_verified=true
+parallel_wal checkpoint_rename_cut=3 confirmed=2 second_checkpoint_verified=true
+parallel_wal checkpoint_rename_cut=4 confirmed=2 second_checkpoint_verified=true
+parallel_aof checkpoint_rename_cut=0 confirmed=2 second_checkpoint_verified=true
+parallel_aof checkpoint_rename_cut=1 confirmed=2 second_checkpoint_verified=true
+parallel_aof checkpoint_rename_cut=2 confirmed=2 second_checkpoint_verified=true
+parallel_aof checkpoint_rename_cut=3 confirmed=2 second_checkpoint_verified=true
+parallel_aof checkpoint_rename_cut=4 confirmed=2 second_checkpoint_verified=true
+test checkpoint_crashes_preserve_confirmed_state_and_allow_another_checkpoint ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.50s
+

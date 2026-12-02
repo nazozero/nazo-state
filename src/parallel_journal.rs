@@ -1,63 +1,87 @@
-//! Four complete-transaction journals with an authoritative snapshot and cutoff.
-//!
-//! A transaction is never split across lanes. Its global sequence is assigned
-//! while the ordinary store locks are held, and each lane stores strictly
-//! increasing sequences. Recovery merges the lanes in that sequence order.
-//! The control snapshot and its cutoff share one checksummed atomic replacement;
-//! only after that replacement is durable may either old lane be discarded.
-
+//! Parallel complete-transaction journals. A durable stamp names a sequence
+//! in a particular process opening. Numeric sequences alone can be reused
+//! after restoring an older directory.
 use crate::journal::{FrameReader, Journal};
-use std::collections::hash_map::RandomState;
-use std::hash::BuildHasher;
-use std::io::{self, Read};
+use std::fs::File;
+use std::io::{self, BufReader, Read};
 use std::path::{Path, PathBuf};
 
 pub(crate) const LANES: usize = 4;
-pub(crate) const TRAILER: usize = (LANES + 1) * 8;
+const STAMP_BYTES: usize = 24;
+const TRAILER: usize = (LANES + 1) * STAMP_BYTES;
 
-pub(crate) fn append_trailer(bytes: &mut Vec<u8>, prior: [u64; LANES], sequence: u64) {
+type Identity = [u8; 16];
+type Frames = FrameReader<BufReader<File>>;
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub(crate) struct Stamp {
+    pub(crate) sequence: u64,
+    pub(crate) epoch: Identity,
+}
+
+impl Stamp {
+    fn encode(self) -> [u8; STAMP_BYTES] {
+        let mut bytes = [0; STAMP_BYTES];
+        bytes[..8].copy_from_slice(&self.sequence.to_le_bytes());
+        bytes[8..].copy_from_slice(&self.epoch);
+        bytes
+    }
+
+    fn decode(bytes: &[u8]) -> io::Result<Self> {
+        let sequence = u64::from_le_bytes(bytes[..8].try_into().unwrap());
+        let epoch = bytes[8..STAMP_BYTES].try_into().unwrap();
+        if (sequence == 0) != (epoch == [0; 16]) {
+            return Err(invalid("invalid journal stamp"));
+        }
+        Ok(Self { sequence, epoch })
+    }
+}
+
+pub(crate) fn append_trailer(bytes: &mut Vec<u8>, prior: [Stamp; LANES], current: Stamp) {
     bytes.reserve(TRAILER);
     for required in prior {
-        bytes.extend_from_slice(&required.to_le_bytes());
+        bytes.extend_from_slice(&required.encode());
     }
-    bytes.extend_from_slice(&sequence.to_le_bytes());
+    bytes.extend_from_slice(&current.encode());
 }
-// The zero first byte denotes an empty Postcard Vec in the legacy payload
-// schema. The following nonempty bytes therefore make legacy opens fail their
-// existing trailing-byte check, rather than silently expose an empty database.
-const CONTROL_MAGIC: &[u8; 8] = b"\0NZPRT02";
-const LANE_MAGIC: &[u8; 8] = b"\0NZPLN02";
-const CONTROL_HEADER: usize = 40;
-const LANE_HEADER: usize = 48;
-type Identity = [u8; 16];
+
+// A legacy single-WAL decoder sees a Postcard empty Vec with trailing bytes.
+pub(crate) const CONTROL_MAGIC: &[u8; 8] = b"\0NZPRT03";
+#[cfg(feature = "command-aof")]
+pub(crate) const COMMAND_MAGIC: &[u8; 8] = b"\0NZPCMD1";
+const LANE_MAGIC: &[u8; 8] = b"\0NZPLN03";
+const CONTROL_HEADER: usize = 32 + STAMP_BYTES;
+const LANE_HEADER: usize = CONTROL_HEADER + 8;
 
 struct Control {
     identity: Identity,
-    cutoff: u64,
+    cutoff: Stamp,
     snapshot: Vec<u8>,
 }
 
 pub(crate) struct ParallelJournal {
     control: Journal,
     identity: Identity,
-    // The caller supplies the current, fully quiescent ticket on checkpoint.
-    // At least the previously recovered/snapshotted history must be included.
+    magic: &'static [u8; 8],
     minimum_cutoff: u64,
-    // The last physical record (or lane header) and the accepted snapshot
-    // cover different prefixes after an interrupted reclamation.
-    pub(crate) recovered_tails: [u64; LANES],
-    pub(crate) recovered_cutoff: u64,
+    pub(crate) recovered_tails: [Stamp; LANES],
+    pub(crate) recovered_cutoff: Stamp,
 }
 
 impl ParallelJournal {
+    #[cfg(test)]
     pub(crate) fn open(
         directory: &Path,
+        replay: impl FnMut(&[u8]) -> io::Result<()>,
+    ) -> io::Result<(Self, [Journal; LANES], u64)> {
+        Self::open_format(directory, CONTROL_MAGIC, replay)
+    }
+
+    pub(crate) fn open_format(
+        directory: &Path,
+        magic: &'static [u8; 8],
         mut replay: impl FnMut(&[u8]) -> io::Result<()>,
     ) -> io::Result<(Self, [Journal; LANES], u64)> {
-        // Initialization creates the control journal BEFORE either lane. Thus
-        // existing lanes cannot legitimately accompany a missing control file.
-        // In particular, do not recreate authority after a checkpoint cleared
-        // all data journals: its snapshot may be the only remaining history.
         if !directory.join("state.wal").try_exists()? {
             for lane in 0..LANES {
                 if lane_path(directory, lane).try_exists()? {
@@ -66,86 +90,61 @@ impl ParallelJournal {
             }
         }
         let mut recovered_control = None;
-        let mut control = Journal::open(directory, |bytes| {
+        let (mut control, control_end) = Journal::inspect(directory, |bytes| {
             if recovered_control.is_some() {
                 return Err(invalid("parallel control contains multiple records"));
             }
-            recovered_control = Some(decode_control(bytes)?);
+            recovered_control = Some(decode_control(bytes, magic)?);
             Ok(())
         })?;
         let initializing = recovered_control.is_none();
-
-        // An existing control makes all lane names authoritative. In
-        // particular, Journal::open must never silently recreate a lost lane.
-        // The control journal owns the directory lock throughout these checks.
+        let cutoff = recovered_control
+            .as_ref()
+            .map_or(Stamp::default(), |root| root.cutoff);
         if !initializing {
             for lane in 0..LANES {
-                let path = lane_path(directory, lane).join("state.wal");
-                if !path.is_file() {
+                if !lane_path(directory, lane).join("state.wal").is_file() {
                     return Err(invalid("parallel journal is missing a required lane"));
                 }
             }
         }
 
         let mut identities = [None; LANES];
-        let mut bases = [0; LANES];
-        let mut maxima = [0; LANES];
-        let mut required = [0; LANES];
+        let mut bases = [Stamp::default(); LANES];
         let mut opened = Vec::with_capacity(LANES);
+        let mut readers = Vec::with_capacity(LANES);
         for lane in 0..LANES {
-            let mut saw_header = false;
-            let journal = Journal::open(&lane_path(directory, lane), |bytes| {
-                if !saw_header {
+            let (journal, _) = Journal::lock_open(&lane_path(directory, lane))?;
+            let mut reader = journal.frames()?;
+            match reader.next()? {
+                Some(bytes) => {
                     let (identity, base) = decode_lane_header(bytes, lane)?;
+                    if base.sequence > cutoff.sequence
+                        || (base.sequence == cutoff.sequence && base != cutoff)
+                    {
+                        return Err(invalid("parallel lane disagrees with its control snapshot"));
+                    }
                     identities[lane] = Some(identity);
                     bases[lane] = base;
-                    maxima[lane] = base;
-                    if base > recovered_control.as_ref().map_or(0, |root| root.cutoff) {
-                        return Err(invalid("parallel control is older than a cleared lane"));
-                    }
-                    saw_header = true;
-                    return Ok(());
                 }
-                // Before control initialization succeeds, no transaction can
-                // legally be issued. Do not erase a pre-existing data journal.
-                if initializing {
-                    return Err(invalid(
-                        "uninitialized parallel directory already contains lane data",
-                    ));
+                None if !initializing => {
+                    return Err(invalid("parallel lane has no identity header"));
                 }
-                let record = decode_record(bytes)?;
-                let sequence = record.sequence;
-                if record.prior[lane] != maxima[lane] {
-                    return Err(invalid("broken local journal sequence link"));
-                }
-                for (bound, observed) in required.iter_mut().zip(record.prior) {
-                    *bound = (*bound).max(observed);
-                }
-                if sequence <= maxima[lane] {
-                    return Err(invalid("parallel lane sequences are not increasing"));
-                }
-                maxima[lane] = sequence;
-                Ok(())
-            })?;
-            if !initializing && !saw_header {
-                return Err(invalid("parallel lane has no identity header"));
+                None => {}
             }
             opened.push(journal);
+            readers.push(reader);
         }
-        let mut lanes: [Journal; LANES] = opened
-            .try_into()
-            .unwrap_or_else(|_| unreachable!("all lane journals were opened"));
+        let mut lanes: [Journal; LANES] = opened.try_into().unwrap_or_else(|_| unreachable!());
 
-        let identity = recovered_control.as_ref().map_or_else(
-            || {
-                identities
-                    .into_iter()
-                    .flatten()
-                    .next()
-                    .unwrap_or_else(new_identity)
-            },
-            |root| root.identity,
-        );
+        let identity = match recovered_control
+            .as_ref()
+            .map(|root| root.identity)
+            .or_else(|| identities.into_iter().flatten().next())
+        {
+            Some(identity) => identity,
+            None => new_identity()?,
+        };
         if identities
             .iter()
             .flatten()
@@ -154,23 +153,44 @@ impl ParallelJournal {
             return Err(invalid("parallel journal database identities do not match"));
         }
 
+        let tails = if initializing {
+            for reader in &mut readers {
+                if reader.next()?.is_some() {
+                    return Err(invalid(
+                        "uninitialized parallel directory already contains lane data",
+                    ));
+                }
+            }
+            bases
+        } else {
+            // Resolve every named cross-lane predecessor, not merely the last
+            // number on each lane. Complete all format checks before invoking
+            // a user decoder or truncating an unfinished suffix.
+            validate(&mut readers, bases, cutoff)?
+        };
+        let ends: [u64; LANES] = std::array::from_fn(|lane| readers[lane].valid_end());
+        drop(readers);
+
         if initializing {
+            control.finish_open(control_end)?;
+            for (journal, end) in lanes.iter_mut().zip(ends) {
+                journal.finish_open(end)?;
+            }
             for (lane, journal) in lanes.iter_mut().enumerate() {
                 if identities[lane].is_none() {
-                    let header = encode_lane_header(identity, lane, 0);
+                    let header = encode_lane_header(identity, lane, Stamp::default());
                     journal.append_batch(std::iter::once(header.as_slice()))?;
                 }
             }
-            // Every lane file, its marker and its directory entry are durable
-            // before the control makes this a usable parallel database.
-            control.checkpoint(&encode_control(identity, 0, &[]))?;
+            control.checkpoint(&encode_control(magic, identity, Stamp::default(), &[]))?;
             return Ok((
                 Self {
                     control,
                     identity,
+                    magic,
                     minimum_cutoff: 0,
-                    recovered_tails: [0; LANES],
-                    recovered_cutoff: 0,
+                    recovered_tails: tails,
+                    recovered_cutoff: cutoff,
                 },
                 lanes,
                 0,
@@ -178,52 +198,40 @@ impl ParallelJournal {
         }
 
         let root = recovered_control.unwrap();
-        // All four complete physical tails are known before invoking a user
-        // decoder, including for the authoritative snapshot.
-        for (need, tail) in required.into_iter().zip(maxima) {
-            if need > tail.max(root.cutoff) {
-                return Err(invalid("missing durable predecessor in another journal"));
-            }
-        }
-        let maximum = maxima.into_iter().fold(root.cutoff, u64::max);
         if !root.snapshot.is_empty() {
             replay(&root.snapshot)?;
         }
-        let cutoff = root.cutoff;
         drop(root);
-
-        // Each verified cursor retains one frame, even for long histories.
         let mut readers = Vec::with_capacity(LANES);
-        let mut pending = [None; LANES];
         for (lane, journal) in lanes.iter().enumerate() {
             let mut reader = journal.frames()?;
             check_cursor_header(&mut reader, identity, lane, bases[lane])?;
-            pending[lane] = next_record(&mut reader)?.map(|(sequence, _)| sequence);
             readers.push(reader);
         }
-        let mut previous = 0;
-        while let Some((sequence, lane)) = pending
-            .iter()
-            .enumerate()
-            .filter_map(|(lane, sequence)| sequence.map(|sequence| (sequence, lane)))
-            .min()
-        {
-            if sequence <= previous {
-                return Err(invalid("duplicate or unordered global journal sequence"));
+        ordered(&mut readers, |_, record| {
+            if record.stamp.sequence > cutoff.sequence {
+                replay(record.payload)?;
             }
-            previous = sequence;
-            if sequence > cutoff {
-                replay(decode_record(readers[lane].payload())?.payload)?;
-            }
-            pending[lane] = next_record(&mut readers[lane])?.map(|(next, _)| next);
+            Ok(())
+        })?;
+        drop(readers);
+        // A structurally complete frame can still fail decoding under the
+        // application schema. Match the serial journal's repair boundary.
+        control.finish_open(control_end)?;
+        for (journal, end) in lanes.iter_mut().zip(ends) {
+            journal.finish_open(end)?;
         }
-
+        let maximum = tails
+            .iter()
+            .map(|stamp| stamp.sequence)
+            .fold(cutoff.sequence, u64::max);
         Ok((
             Self {
                 control,
                 identity,
+                magic,
                 minimum_cutoff: maximum,
-                recovered_tails: maxima,
+                recovered_tails: tails,
                 recovered_cutoff: cutoff,
             },
             lanes,
@@ -231,21 +239,20 @@ impl ParallelJournal {
         ))
     }
 
-    /// All store shards and idle lanes must be exclusively owned by caller.
+    /// A checkpoint consumes a new sequence, including a repeated checkpoint
+    /// with no writes. Old lane markers can therefore survive interrupted cleanup.
     pub(crate) fn checkpoint<'a>(
         &mut self,
-        cutoff: u64,
+        cutoff: Stamp,
         payload: &[u8],
         lanes: impl IntoIterator<Item = &'a mut Journal>,
     ) -> io::Result<()> {
-        if cutoff < self.minimum_cutoff || payload.is_empty() {
+        if cutoff.sequence <= self.minimum_cutoff || payload.is_empty() {
             return Err(invalid("invalid parallel snapshot cutoff or payload"));
         }
-        // The new snapshot contains the exact cutoff in the SAME CRC frame.
-        // Journal::checkpoint syncs the replacement and then its directory.
         self.control
-            .checkpoint(&encode_control(self.identity, cutoff, payload))?;
-        self.minimum_cutoff = cutoff;
+            .checkpoint(&encode_control(self.magic, self.identity, cutoff, payload))?;
+        self.minimum_cutoff = cutoff.sequence;
         for (lane, journal) in lanes.into_iter().enumerate() {
             journal.checkpoint(&encode_lane_header(self.identity, lane, cutoff))?;
         }
@@ -253,39 +260,106 @@ impl ParallelJournal {
     }
 }
 
+fn validate(
+    readers: &mut [Frames],
+    mut tails: [Stamp; LANES],
+    cutoff: Stamp,
+) -> io::Result<[Stamp; LANES]> {
+    let mut history: [Vec<Stamp>; LANES] = std::array::from_fn(|_| Vec::new());
+    ordered(readers, |owner, record| {
+        if record.prior[owner] != tails[owner] {
+            return Err(invalid("broken local journal stamp link"));
+        }
+        tails[owner] = record.stamp;
+        if record.stamp.sequence <= cutoff.sequence {
+            return Ok(());
+        }
+        for (lane, required) in record.prior.into_iter().enumerate() {
+            if lane == owner {
+                // The physical predecessor can be older than the authority
+                // when a crash interrupted lane cleanup.
+                continue;
+            }
+            if required == cutoff {
+                continue;
+            }
+            let accepted = required.sequence > cutoff.sequence
+                && history[lane]
+                    .binary_search_by_key(&required.sequence, |stamp| stamp.sequence)
+                    .is_ok_and(|index| history[lane][index] == required);
+            if !accepted {
+                return Err(invalid("missing or different durable predecessor"));
+            }
+        }
+        // Every required sequence is older than this record. Because the
+        // merge visits increasing sequences, any exact predecessor is already indexed.
+        history[owner].try_reserve(1).map_err(io::Error::other)?;
+        history[owner].push(record.stamp);
+        Ok(())
+    })?;
+    Ok(tails)
+}
+
+fn ordered(
+    readers: &mut [Frames],
+    mut visit: impl FnMut(usize, Record<'_>) -> io::Result<()>,
+) -> io::Result<()> {
+    let mut pending = [None; LANES];
+    for (slot, reader) in pending.iter_mut().zip(readers.iter_mut()) {
+        *slot = next_sequence(reader)?;
+    }
+    let mut previous = 0;
+    while let Some((sequence, lane)) = pending
+        .iter()
+        .enumerate()
+        .filter_map(|(lane, sequence)| sequence.map(|s| (s, lane)))
+        .min()
+    {
+        if sequence <= previous {
+            return Err(invalid("duplicate or unordered global journal sequence"));
+        }
+        previous = sequence;
+        visit(lane, decode_record(readers[lane].payload())?)?;
+        pending[lane] = next_sequence(&mut readers[lane])?;
+    }
+    Ok(())
+}
+
 fn lane_path(directory: &Path, lane: usize) -> PathBuf {
     directory.join(format!("lane-{lane}"))
 }
 
-fn new_identity() -> Identity {
-    let random = RandomState::new();
-    let mut identity = [0; 16];
-    identity[..8].copy_from_slice(&random.hash_one(0u64).to_le_bytes());
-    identity[8..].copy_from_slice(&random.hash_one(1u64).to_le_bytes());
-    identity
+pub(crate) fn new_identity() -> io::Result<Identity> {
+    loop {
+        let mut identity = [0; 16];
+        // Sample the OS directly so forked copies do not inherit a user's
+        // thread-local random state for subsequent openings.
+        getrandom::fill(&mut identity).map_err(io::Error::other)?;
+        if identity != [0; 16] {
+            return Ok(identity);
+        }
+    }
 }
 
-fn encode_control(identity: Identity, cutoff: u64, payload: &[u8]) -> Vec<u8> {
+fn encode_control(magic: &[u8; 8], identity: Identity, cutoff: Stamp, payload: &[u8]) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(CONTROL_HEADER + payload.len());
-    bytes.extend_from_slice(CONTROL_MAGIC);
+    bytes.extend_from_slice(magic);
     bytes.extend_from_slice(&identity);
     bytes.extend_from_slice(&(LANES as u64).to_le_bytes());
-    bytes.extend_from_slice(&cutoff.to_le_bytes());
+    bytes.extend_from_slice(&cutoff.encode());
     bytes.extend_from_slice(payload);
     bytes
 }
 
-fn decode_control(bytes: &[u8]) -> io::Result<Control> {
-    if bytes.len() < CONTROL_HEADER || &bytes[..8] != CONTROL_MAGIC {
-        return Err(invalid(
-            "not a parallel journal; legacy databases require the ordinary open API",
-        ));
+fn decode_control(bytes: &[u8], magic: &[u8; 8]) -> io::Result<Control> {
+    if bytes.len() < CONTROL_HEADER || &bytes[..8] != magic {
+        return Err(invalid("not a v3 parallel journal"));
     }
     if u64::from_le_bytes(bytes[24..32].try_into().unwrap()) != LANES as u64 {
         return Err(invalid("unsupported parallel lane count"));
     }
-    let cutoff = u64::from_le_bytes(bytes[32..40].try_into().unwrap());
-    if cutoff != 0 && bytes.len() == CONTROL_HEADER {
+    let cutoff = Stamp::decode(&bytes[32..CONTROL_HEADER])?;
+    if cutoff.sequence != 0 && bytes.len() == CONTROL_HEADER {
         return Err(invalid("parallel cutoff has no snapshot"));
     }
     Ok(Control {
@@ -295,31 +369,27 @@ fn decode_control(bytes: &[u8]) -> io::Result<Control> {
     })
 }
 
-fn encode_lane_header(identity: Identity, lane: usize, cutoff: u64) -> [u8; LANE_HEADER] {
+fn encode_lane_header(identity: Identity, lane: usize, cutoff: Stamp) -> [u8; LANE_HEADER] {
     let mut bytes = [0; LANE_HEADER];
     bytes[..8].copy_from_slice(LANE_MAGIC);
     bytes[8..24].copy_from_slice(&identity);
     bytes[24..32].copy_from_slice(&(lane as u64).to_le_bytes());
-    // A cleared lane remembers which authoritative snapshot replaced its data.
-    // This distinguishes retryable initialization from a lost/truncated control
-    // snapshot without adding any extra files, syncs, or per-transaction state.
-    bytes[32..40].copy_from_slice(&cutoff.to_le_bytes());
-    // The final zero is a reserved sequence, making a repeated marker invalid
-    // as a transaction record, independently of the application's payload type.
+    bytes[32..CONTROL_HEADER].copy_from_slice(&cutoff.encode());
+    // A second header is not a valid transaction.
     bytes
 }
 
-fn decode_lane_header(bytes: &[u8], lane: usize) -> io::Result<(Identity, u64)> {
+fn decode_lane_header(bytes: &[u8], lane: usize) -> io::Result<(Identity, Stamp)> {
     if bytes.len() != LANE_HEADER
         || &bytes[..8] != LANE_MAGIC
         || u64::from_le_bytes(bytes[24..32].try_into().unwrap()) != lane as u64
-        || bytes[40..48] != [0; 8]
+        || bytes[CONTROL_HEADER..] != [0; 8]
     {
         return Err(invalid("invalid parallel lane identity header"));
     }
     Ok((
         bytes[8..24].try_into().unwrap(),
-        u64::from_le_bytes(bytes[32..40].try_into().unwrap()),
+        Stamp::decode(&bytes[32..CONTROL_HEADER])?,
     ))
 }
 
@@ -327,7 +397,7 @@ fn check_cursor_header<R: Read>(
     reader: &mut FrameReader<R>,
     identity: Identity,
     lane: usize,
-    cutoff: u64,
+    cutoff: Stamp,
 ) -> io::Result<()> {
     let header = reader
         .next()?
@@ -339,44 +409,42 @@ fn check_cursor_header<R: Read>(
 }
 
 struct Record<'a> {
-    sequence: u64,
-    prior: [u64; LANES],
+    stamp: Stamp,
+    prior: [Stamp; LANES],
     payload: &'a [u8],
 }
 
 fn decode_record(bytes: &[u8]) -> io::Result<Record<'_>> {
-    if bytes.len() < TRAILER {
-        return Err(invalid("parallel transaction has no durable witnesses"));
-    }
-    let end = bytes
+    let payload_end = bytes
         .len()
-        .checked_sub(8)
-        .ok_or_else(|| invalid("parallel transaction has no sequence"))?;
-    let sequence = u64::from_le_bytes(bytes[end..].try_into().unwrap());
-    if sequence == 0 {
+        .checked_sub(TRAILER)
+        .ok_or_else(|| invalid("parallel transaction has no durable witnesses"))?;
+    let (payload, stamps) = bytes.split_at(payload_end);
+    let stamp = Stamp::decode(&stamps[LANES * STAMP_BYTES..])?;
+    if stamp.sequence == 0 {
         return Err(invalid(
             "zero is reserved for parallel lane identity headers",
         ));
     }
-    let end_payload = end - LANES * 8;
-    let prior = std::array::from_fn(|lane| {
-        let start = end_payload + 8 * lane;
-        u64::from_le_bytes(bytes[start..start + 8].try_into().unwrap())
-    });
-    if prior.iter().any(|&required| required >= sequence) {
-        return Err(invalid("journal refers to a future sequence"));
+    let mut prior = [Stamp::default(); LANES];
+    let (fields, _) = stamps.as_chunks::<STAMP_BYTES>();
+    for (link, field) in prior.iter_mut().zip(fields) {
+        *link = Stamp::decode(field)?;
+        if link.sequence >= stamp.sequence {
+            return Err(invalid("journal refers to a future sequence"));
+        }
     }
     Ok(Record {
-        sequence,
+        stamp,
         prior,
-        payload: &bytes[..end_payload],
+        payload,
     })
 }
 
-fn next_record<R: Read>(reader: &mut FrameReader<R>) -> io::Result<Option<(u64, &[u8])>> {
+fn next_sequence<R: Read>(reader: &mut FrameReader<R>) -> io::Result<Option<u64>> {
     reader
         .next()?
-        .map(|bytes| decode_record(bytes).map(|r| (r.sequence, r.payload)))
+        .map(|bytes| decode_record(bytes).map(|r| r.stamp.sequence))
         .transpose()
 }
 
@@ -412,20 +480,32 @@ mod tests {
         }
     }
 
+    fn stamp(sequence: u64) -> Stamp {
+        Stamp {
+            sequence,
+            epoch: [1; 16],
+        }
+    }
+
+    fn append_with(lane: &mut Journal, current: Stamp, prior: [Stamp; LANES], payload: &[u8]) {
+        let mut bytes = payload.to_vec();
+        append_trailer(&mut bytes, prior, current);
+        lane.append_batch(std::iter::once(bytes.as_slice()))
+            .unwrap();
+    }
+
     fn append(lane: &mut Journal, sequence: u64, payload: &[u8]) {
         let mut reader = lane.frames().unwrap();
         let header = reader.next().unwrap().unwrap();
         let id = u64::from_le_bytes(header[24..32].try_into().unwrap()) as usize;
-        let (_, mut last) = decode_lane_header(header, id).unwrap();
+        let (_, base) = decode_lane_header(header, id).unwrap();
+        let mut last = base;
         while let Some(bytes) = reader.next().unwrap() {
-            last = decode_record(bytes).unwrap().sequence;
+            last = decode_record(bytes).unwrap().stamp;
         }
-        let mut prior = [0; LANES];
+        let mut prior = [base; LANES];
         prior[id] = last;
-        let mut bytes = payload.to_vec();
-        append_trailer(&mut bytes, prior, sequence);
-        lane.append_batch(std::iter::once(bytes.as_slice()))
-            .unwrap();
+        append_with(lane, stamp(sequence), prior, payload);
     }
 
     fn recovered(directory: &Path) -> (Vec<Vec<u8>>, u64) {
@@ -465,16 +545,18 @@ mod tests {
         );
 
         (control, lanes, _) = ParallelJournal::open(&directory.0, |_| Ok(())).unwrap();
-        control.checkpoint(4, b"snapshot", &mut lanes).unwrap();
-        append(&mut lanes[1], 6, b"six");
-        append(&mut lanes[0], 5, b"five");
+        control
+            .checkpoint(stamp(5), b"snapshot", &mut lanes)
+            .unwrap();
+        append(&mut lanes[1], 7, b"seven");
+        append(&mut lanes[0], 6, b"six");
         drop(lanes);
         drop(control);
         assert_eq!(
             recovered(&directory.0),
             (
-                vec![b"snapshot".to_vec(), b"five".to_vec(), b"six".to_vec()],
-                6
+                vec![b"snapshot".to_vec(), b"six".to_vec(), b"seven".to_vec()],
+                7
             )
         );
     }
@@ -489,18 +571,23 @@ mod tests {
             append(&mut lanes[1], 2, b"old-two");
             control
                 .control
-                .checkpoint(&encode_control(control.identity, 2, b"snapshot"))
+                .checkpoint(&encode_control(
+                    control.magic,
+                    control.identity,
+                    stamp(3),
+                    b"snapshot",
+                ))
                 .unwrap();
             for (lane, journal) in lanes.iter_mut().enumerate().take(cleared) {
                 journal
-                    .checkpoint(&encode_lane_header(control.identity, lane, 2))
+                    .checkpoint(&encode_lane_header(control.identity, lane, stamp(3)))
                     .unwrap();
             }
             // This is exactly the on-disk state after a crash between lane
             // replacements; replay must not overwrite the new snapshot.
             drop(lanes);
             drop(control);
-            assert_eq!(recovered(&directory.0), (vec![b"snapshot".to_vec()], 2));
+            assert_eq!(recovered(&directory.0), (vec![b"snapshot".to_vec()], 3));
         }
     }
 
@@ -512,11 +599,108 @@ mod tests {
         append(&mut lanes[1], 1, b"duplicate");
         control
             .control
-            .checkpoint(&encode_control(control.identity, 2, b"snapshot"))
+            .checkpoint(&encode_control(
+                control.magic,
+                control.identity,
+                stamp(2),
+                b"snapshot",
+            ))
             .unwrap();
         drop(lanes);
         drop(control);
-        assert!(ParallelJournal::open(&directory.0, |_| Ok(())).is_err());
+        let mut replays = 0;
+        assert!(
+            ParallelJournal::open(&directory.0, |_| {
+                replays += 1;
+                Ok(())
+            })
+            .is_err()
+        );
+        assert_eq!(replays, 0);
+    }
+
+    #[test]
+    fn valid_frames_from_a_fork_fail_before_replay_or_tail_repair() {
+        let directory = Directory::new();
+        let path = lane_path(&directory.0, 0).join("state.wal");
+        let (control, mut lanes, _) = ParallelJournal::open(&directory.0, |_| Ok(())).unwrap();
+        let original = fs::read(&path).unwrap();
+        append(&mut lanes[0], 1, b"old A");
+        drop(lanes);
+        drop(control);
+        let older_fork = fs::read(&path).unwrap();
+        fs::write(&path, original).unwrap();
+
+        let (control, mut lanes, _) = ParallelJournal::open(&directory.0, |_| Ok(())).unwrap();
+        let new_a = Stamp {
+            sequence: 1,
+            epoch: [2; 16],
+        };
+        append_with(&mut lanes[0], new_a, [Stamp::default(); LANES], b"new A");
+        let mut prior = [Stamp::default(); LANES];
+        prior[0] = new_a;
+        append_with(&mut lanes[1], stamp(2), prior, b"depends on new A");
+        drop(lanes);
+        drop(control);
+        let accepted = fs::read(&path).unwrap();
+        assert_eq!(
+            recovered(&directory.0).0,
+            [b"new A".to_vec(), b"depends on new A".to_vec()]
+        );
+
+        for incompatible in [older_fork, accepted[..accepted.len() - 1].to_vec()] {
+            fs::write(&path, &incompatible).unwrap();
+            let mut replays = 0;
+            let result = ParallelJournal::open(&directory.0, |_| {
+                replays += 1;
+                Ok(())
+            });
+            assert_eq!(result.err().unwrap().kind(), io::ErrorKind::InvalidData);
+            assert_eq!(replays, 0);
+            assert_eq!(fs::read(&path).unwrap(), incompatible);
+        }
+    }
+
+    #[test]
+    fn a_newer_tail_is_not_evidence_of_a_missing_named_predecessor() {
+        let directory = Directory::new();
+        let (control, mut lanes, _) = ParallelJournal::open(&directory.0, |_| Ok(())).unwrap();
+        append(&mut lanes[0], 1, b"first");
+        append(&mut lanes[0], 3, b"last");
+        let mut prior = [Stamp::default(); LANES];
+        prior[0] = stamp(2);
+        append_with(
+            &mut lanes[1],
+            stamp(4),
+            prior,
+            b"requires exact sequence two",
+        );
+        drop(lanes);
+        drop(control);
+        let result =
+            ParallelJournal::open(&directory.0, |_| panic!("invalid store reached a decoder"));
+        assert_eq!(result.err().unwrap().kind(), io::ErrorKind::InvalidData);
+    }
+
+    #[test]
+    fn failed_replay_does_not_repair_another_lane() {
+        let directory = Directory::new();
+        let (control, mut lanes, _) = ParallelJournal::open(&directory.0, |_| Ok(())).unwrap();
+        append(
+            &mut lanes[0],
+            1,
+            b"physically complete but invalid application payload",
+        );
+        drop(lanes);
+        drop(control);
+
+        let path = lane_path(&directory.0, 1).join("state.wal");
+        let mut bytes = fs::read(&path).unwrap();
+        bytes.extend_from_slice(b"torn");
+        fs::write(&path, &bytes).unwrap();
+        let result = ParallelJournal::open(&directory.0, |_| Err(invalid("schema rejection")));
+        assert_eq!(result.err().unwrap().kind(), io::ErrorKind::InvalidData);
+        assert_eq!(fs::read(&path).unwrap(), bytes);
     }
 
     #[test]
@@ -568,7 +752,7 @@ mod tests {
         let control = Journal::open(&directory.0, |_| Ok(())).unwrap();
         let mut lane = Journal::open(&lane_path(&directory.0, 0), |_| Ok(())).unwrap();
         lane.append_batch(std::iter::once(
-            encode_lane_header([7; 16], 0, 0).as_slice(),
+            encode_lane_header([7; 16], 0, Stamp::default()).as_slice(),
         ))
         .unwrap();
         drop(lane);
@@ -579,7 +763,7 @@ mod tests {
         let control = Journal::open(&unsafe_directory.0, |_| Ok(())).unwrap();
         let mut lane = Journal::open(&lane_path(&unsafe_directory.0, 0), |_| Ok(())).unwrap();
         lane.append_batch(std::iter::once(
-            encode_lane_header([9; 16], 0, 0).as_slice(),
+            encode_lane_header([9; 16], 0, Stamp::default()).as_slice(),
         ))
         .unwrap();
         append(&mut lane, 1, b"existing");

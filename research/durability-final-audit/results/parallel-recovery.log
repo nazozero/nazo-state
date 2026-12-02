@@ -1,0 +1,20 @@
+   Compiling nazo-state v0.1.0 (/workspace/nazo86-engineering/durability-final-audit/final)
+    Finished `release` profile [optimized + debuginfo] target(s) in 15.51s
+     Running unittests src/lib.rs (target/release/build/nazo-state/dc3e05a0964351e1/out/nazo_state-dc3e05a0964351e1)
+
+running 12 tests
+test parallel_journal::tests::duplicate_global_sequence_is_rejected_even_below_snapshot ... ok
+test parallel_journal::tests::lane_sequence_must_be_strictly_increasing ... ok
+test parallel_journal::tests::failed_replay_does_not_repair_another_lane ... ok
+test parallel_journal::tests::incomplete_tail_is_repaired_but_complete_crc_error_is_not_ignored ... ok
+test parallel_journal::tests::legacy_and_parallel_payloads_are_not_silently_interchanged ... ok
+test parallel_journal::tests::a_newer_tail_is_not_evidence_of_a_missing_named_predecessor ... ok
+test parallel_journal::tests::merges_complete_transactions_and_preserves_snapshot_cutoff ... ok
+test parallel_journal::tests::missing_lane_is_not_recreated ... ok
+test parallel_journal::tests::valid_frames_from_a_fork_fail_before_replay_or_tail_repair ... ok
+test parallel_journal::tests::unacknowledged_initialization_can_resume_without_erasing_data ... ok
+test parallel_journal::tests::swapped_or_foreign_lanes_are_rejected ... ok
+test parallel_journal::tests::durable_snapshot_survives_partial_lane_cleanup ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 38 filtered out; finished in 0.25s
+

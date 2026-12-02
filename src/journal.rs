@@ -32,6 +32,7 @@ pub(crate) struct Journal {
     // Keep a separate inode locked while checkpoint replaces the WAL inode.
     _lock: DirectoryLock,
     poisoned: bool,
+    magic: &'static [u8; 8],
     #[cfg(test)]
     syncs: usize,
 }
@@ -39,8 +40,60 @@ pub(crate) struct Journal {
 impl Journal {
     pub(crate) fn open(
         dir: &Path,
-        mut replay: impl FnMut(&[u8]) -> io::Result<()>,
+        replay: impl FnMut(&[u8]) -> io::Result<()>,
     ) -> io::Result<Self> {
+        let (mut journal, end) = Self::inspect(dir, replay)?;
+        journal.finish_open(end)?;
+        Ok(journal)
+    }
+
+    #[cfg(feature = "command-aof")]
+    pub(crate) fn index_aof(
+        dir: &Path,
+        mut index: impl FnMut(u64, &[u8]) -> io::Result<()>,
+    ) -> io::Result<(Self, u64)> {
+        let (mut journal, created) = Self::lock_open_magic(dir, b"NZAOF002")?;
+        if created {
+            return Ok((journal, MAGIC.len() as u64));
+        }
+        let length = journal.file.metadata()?.len();
+        let mut frames =
+            FrameReader::new(BufReader::new(&mut journal.file), length, journal.magic)?;
+        loop {
+            let frame_start = frames.valid_end();
+            let Some(payload) = frames.next()? else { break };
+            index(frame_start + FRAME_HEADER_LEN as u64, payload)?;
+        }
+        let end = frames.valid_end();
+        Ok((journal, end))
+    }
+
+    /// Read a range already verified by the index pass, under the same file lock.
+    #[cfg(feature = "command-aof")]
+    pub(crate) fn read_indexed(&mut self, offset: u64, buf: &mut [u8]) -> io::Result<()> {
+        self.file.seek(SeekFrom::Start(offset))?;
+        self.file.read_exact(buf)
+    }
+
+    /// Hold the writer lock and scan complete frames without changing the tail.
+    pub(crate) fn inspect(
+        dir: &Path,
+        mut replay: impl FnMut(&[u8]) -> io::Result<()>,
+    ) -> io::Result<(Self, u64)> {
+        let (mut journal, created) = Self::lock_open(dir)?;
+        let end = if created {
+            MAGIC.len() as u64
+        } else {
+            scan(&mut journal.file, journal.magic, &mut replay)?
+        };
+        Ok((journal, end))
+    }
+
+    pub(crate) fn lock_open(dir: &Path) -> io::Result<(Self, bool)> {
+        Self::lock_open_magic(dir, MAGIC)
+    }
+
+    fn lock_open_magic(dir: &Path, magic: &'static [u8; 8]) -> io::Result<(Self, bool)> {
         let path = create_directory(dir)?;
         let directory = File::open(&path)?;
         let lock = OpenOptions::new()
@@ -60,37 +113,49 @@ impl Journal {
         let lock = DirectoryLock(lock);
 
         let wal_path = path.join(WAL_NAME);
-        let mut file = match OpenOptions::new()
+        let (file, created) = match OpenOptions::new()
             .read(true)
             .write(true)
             .create_new(true)
             .open(&wal_path)
         {
             Ok(mut file) => {
-                file.write_all(MAGIC)?;
-                file
+                file.write_all(magic)?;
+                (file, true)
             }
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
-                let mut file = OpenOptions::new().read(true).write(true).open(&wal_path)?;
-                recover(&mut file, &mut replay)?;
-                file
+                let file = OpenOptions::new().read(true).write(true).open(&wal_path)?;
+                (file, false)
             }
             Err(error) => return Err(error),
         };
-        file.seek(SeekFrom::End(0))?;
-        file.sync_all()?;
-        // Also sync on reopen: a preceding failed open may have created a valid
-        // WAL but failed before making its directory entry durable.
-        directory.sync_all()?;
-        Ok(Self {
-            file,
-            directory,
-            path,
-            _lock: lock,
-            poisoned: false,
-            #[cfg(test)]
-            syncs: 0,
-        })
+        Ok((
+            Self {
+                file,
+                directory,
+                path,
+                _lock: lock,
+                poisoned: false,
+                magic,
+                #[cfg(test)]
+                syncs: 0,
+            },
+            created,
+        ))
+    }
+
+    pub(crate) fn finish_open(&mut self, end: u64) -> io::Result<()> {
+        let length = self.file.metadata()?.len();
+        if end > length {
+            return Err(invalid("journal was shortened during recovery"));
+        }
+        if end != length {
+            self.file.set_len(end)?;
+        }
+        self.file.seek(SeekFrom::Start(end))?;
+        self.file.sync_all()?;
+        // A preceding failed open may have created a WAL before syncing its directory.
+        self.directory.sync_all()
     }
 
     /// Append one atomic frame. An error may still have reached stable storage.
@@ -144,7 +209,7 @@ impl Journal {
             .create(true)
             .truncate(true)
             .open(&temp_path)?;
-        replacement.write_all(MAGIC)?;
+        replacement.write_all(self.magic)?;
         write_frame(&mut replacement, payload)?;
         replacement.sync_all()?;
         fs::rename(&temp_path, self.path.join(WAL_NAME))?;
@@ -160,7 +225,7 @@ impl Journal {
     pub(crate) fn frames(&self) -> io::Result<FrameReader<BufReader<File>>> {
         let file = File::open(self.path.join(WAL_NAME))?;
         let length = file.metadata()?.len();
-        FrameReader::new(BufReader::new(file), length)
+        FrameReader::new(BufReader::new(file), length, self.magic)
     }
 
     fn check_healthy(&self) -> io::Result<()> {
@@ -184,18 +249,17 @@ fn write_frame(file: &mut File, payload: &[u8]) -> io::Result<()> {
     file.write_all(payload)
 }
 
-fn recover(file: &mut File, replay: &mut impl FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
+fn scan(
+    file: &mut File,
+    magic: &[u8; 8],
+    replay: &mut impl FnMut(&[u8]) -> io::Result<()>,
+) -> io::Result<u64> {
     let length = file.metadata()?.len();
-    let mut frames = FrameReader::new(BufReader::new(&mut *file), length)?;
+    let mut frames = FrameReader::new(BufReader::new(&mut *file), length, magic)?;
     while let Some(payload) = frames.next()? {
         replay(payload)?;
     }
-    let valid_end = frames.valid_end;
-    drop(frames);
-    if valid_end != length {
-        file.set_len(valid_end)?;
-    }
-    Ok(())
+    Ok(frames.valid_end())
 }
 
 /// One checked frame buffer. Both ordinary recovery and parallel-journal merge
@@ -209,13 +273,17 @@ pub(crate) struct FrameReader<R> {
 }
 
 impl<R: Read> FrameReader<R> {
-    fn new(mut reader: R, length: u64) -> io::Result<Self> {
+    pub(crate) fn valid_end(&self) -> u64 {
+        self.valid_end
+    }
+
+    fn new(mut reader: R, length: u64, expected_magic: &[u8; 8]) -> io::Result<Self> {
         let mut magic = [0; MAGIC.len()];
         if length < MAGIC.len() as u64 {
             return Err(invalid("incomplete journal header"));
         }
         reader.read_exact(&mut magic)?;
-        if &magic != MAGIC {
+        if &magic != expected_magic {
             return Err(invalid("invalid journal magic or version"));
         }
         Ok(Self {

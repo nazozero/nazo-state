@@ -10,7 +10,7 @@ default = []
 parallel = []
 
 [dependencies]
-nazo-state = { path = "../../", features = ["worker-wal"] }
+nazo-state = { path = "../../", features = ["worker-wal", "command-aof"] }
 kevy-embedded = { version = "=7.0.0", default-features = false, features = ["core", "persist"] }
 hdrhistogram = { version = "=7.6.0", default-features = false }
 serde = { version = "1", features = ["derive"] }

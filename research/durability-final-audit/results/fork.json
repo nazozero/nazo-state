@@ -1,0 +1,28 @@
+{
+  "after_sigkill": {
+    "ok": true,
+    "values": [
+      40,
+      41
+    ]
+  },
+  "valid_foreign_history": {
+    "error": "missing or different durable predecessor",
+    "kind": "InvalidData",
+    "ok": false,
+    "wal_bytes_preserved": true
+  },
+  "torn_referenced_frame": {
+    "error": "missing or different durable predecessor",
+    "kind": "InvalidData",
+    "ok": false,
+    "wal_bytes_preserved": true
+  },
+  "coherent_older_image": {
+    "ok": true,
+    "values": [
+      10,
+      0
+    ]
+  }
+}

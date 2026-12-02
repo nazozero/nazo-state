@@ -1,0 +1,12 @@
+nazo changing_write syncs=248 peak_inflight=1
+nazo ttl syncs=247 peak_inflight=1
+nazo_parallel changing_write syncs=512 peak_inflight=4
+nazo_parallel ttl syncs=512 peak_inflight=4
+nazo_aof changing_write syncs=256 peak_inflight=1
+nazo_aof ttl syncs=237 peak_inflight=1
+nazo_parallel_aof changing_write syncs=512 peak_inflight=4
+nazo_parallel_aof ttl syncs=512 peak_inflight=4
+nazo_cow changing_write syncs=1024 peak_inflight=1
+nazo_cow ttl syncs=1024 peak_inflight=1
+syncs=512 peak_inflight=4
+syncs=512 peak_inflight=4

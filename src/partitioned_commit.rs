@@ -1,7 +1,9 @@
 //! First-use worker affinity and single-owner WALs.
 use crate::journal::Journal;
-use crate::parallel_journal::{LANES, ParallelJournal, append_trailer};
-use parking_lot::{Condvar, Mutex};
+use crate::parallel_journal::{
+    CONTROL_MAGIC, LANES, ParallelJournal, Stamp, append_trailer, new_identity,
+};
+use parking_lot::{Condvar, Mutex, RwLock};
 use std::io;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -17,20 +19,21 @@ struct LaneState {
     journal: Option<Journal>,
     pending: Vec<Vec<u8>>,
     issued: u64,
-    last_sequence: u64,
+    tail: Stamp,
     completed: u64,
 }
 
 struct Lane {
     state: Mutex<LaneState>,
     ready: Condvar,
-    durable_sequence: AtomicU64,
+    durable: RwLock<Stamp>,
 }
 
 pub(crate) struct PartitionedCommitter {
     control: Mutex<ParallelJournal>,
     lanes: [Lane; LANES],
     sequence: AtomicU64,
+    epoch: [u8; 16],
     failed: AtomicBool,
 }
 
@@ -39,8 +42,26 @@ impl PartitionedCommitter {
         path: &Path,
         replay: impl FnMut(&[u8]) -> io::Result<()>,
     ) -> io::Result<Self> {
-        let (control, journals, recovered) = ParallelJournal::open(path, replay)?;
+        Self::open_format(path, CONTROL_MAGIC, replay)
+    }
+
+    #[cfg(feature = "command-aof")]
+    pub(crate) fn open_aof(
+        path: &Path,
+        replay: impl FnMut(&[u8]) -> io::Result<()>,
+    ) -> io::Result<Self> {
+        Self::open_format(path, crate::parallel_journal::COMMAND_MAGIC, replay)
+    }
+
+    fn open_format(
+        path: &Path,
+        magic: &'static [u8; 8],
+        replay: impl FnMut(&[u8]) -> io::Result<()>,
+    ) -> io::Result<Self> {
+        let epoch = new_identity()?;
+        let (control, journals, recovered) = ParallelJournal::open_format(path, magic, replay)?;
         let mut histories = control.recovered_tails.into_iter();
+        let cutoff = control.recovered_cutoff;
         let lanes = journals.map(|journal| {
             let tail = histories.next().unwrap();
             Lane {
@@ -48,17 +69,22 @@ impl PartitionedCommitter {
                     journal: Some(journal),
                     pending: Vec::new(),
                     issued: 0,
-                    last_sequence: tail,
+                    tail,
                     completed: 0,
                 }),
                 ready: Condvar::new(),
-                durable_sequence: AtomicU64::new(tail.max(control.recovered_cutoff)),
+                durable: RwLock::new(if tail.sequence > cutoff.sequence {
+                    tail
+                } else {
+                    cutoff
+                }),
             }
         });
         Ok(Self {
             control: Mutex::new(control),
             lanes,
             sequence: AtomicU64::new(recovered),
+            epoch,
             failed: AtomicBool::new(false),
         })
     }
@@ -79,9 +105,9 @@ impl PartitionedCommitter {
         // newer operation cannot become a backward dependency of this record.
         let prior = std::array::from_fn(|i| {
             if i == index {
-                state.last_sequence
+                state.tail
             } else {
-                self.lanes[i].durable_sequence.load(Ordering::Acquire)
+                *self.lanes[i].durable.read()
             }
         });
         let sequence = self
@@ -93,8 +119,12 @@ impl PartitionedCommitter {
                 io::Error::other("commit sequence exhausted; close and reopen the store")
             })?
             + 1;
-        append_trailer(&mut bytes, prior, sequence);
-        state.last_sequence = sequence;
+        let stamp = Stamp {
+            sequence,
+            epoch: self.epoch,
+        };
+        append_trailer(&mut bytes, prior, stamp);
+        state.tail = stamp;
         state.pending.push(bytes);
         state.issued += 1; // A local issued count is bounded by the global sequence.
         let ticket = state.issued;
@@ -106,7 +136,7 @@ impl PartitionedCommitter {
             }
             if let Some(journal) = state.journal.take() {
                 let completed = state.issued;
-                let batch_end = state.last_sequence;
+                let batch_end = state.tail;
                 let batch = std::mem::take(&mut state.pending);
                 drop(state);
                 let mut leader = Leadership {
@@ -141,16 +171,25 @@ impl PartitionedCommitter {
         {
             return Err(io::Error::other("checkpoint requires idle commit lanes"));
         }
+        let sequence = self
+            .sequence
+            .load(Ordering::Relaxed)
+            .checked_add(1)
+            .ok_or_else(|| io::Error::other("checkpoint sequence exhausted"))?;
+        let cutoff = Stamp {
+            sequence,
+            epoch: self.epoch,
+        };
         failure.armed = true;
-        let cutoff = self.sequence.load(Ordering::Relaxed);
         let journals = states
             .iter_mut()
             .map(|state| state.journal.as_mut().unwrap());
         let result = control.checkpoint(cutoff, payload, journals);
         if result.is_ok() {
+            self.sequence.store(sequence, Ordering::Relaxed);
             for (state, lane) in states.iter_mut().zip(&self.lanes) {
-                state.last_sequence = cutoff;
-                lane.durable_sequence.store(cutoff, Ordering::Release);
+                state.tail = cutoff;
+                *lane.durable.write() = cutoff;
             }
             failure.armed = false;
         }
@@ -189,14 +228,17 @@ struct Leadership<'a> {
 }
 
 impl Leadership<'_> {
-    fn finish(mut self, result: io::Result<()>, completed: u64, batch_end: u64) -> io::Result<()> {
+    fn finish(
+        mut self,
+        result: io::Result<()>,
+        completed: u64,
+        batch_end: Stamp,
+    ) -> io::Result<()> {
         let mut state = self.lane.state.lock();
         let newly_failed = result.is_err() && self.owner.mark_failed();
         let result = result.and_then(|()| self.owner.healthy());
         if result.is_ok() {
-            self.lane
-                .durable_sequence
-                .store(batch_end, Ordering::Release);
+            *self.lane.durable.write() = batch_end;
             state.completed = completed;
         }
         state.journal = self.journal.take();

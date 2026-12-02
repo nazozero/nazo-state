@@ -1,0 +1,10 @@
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+Linux 5.4.241-1-tlinux4-0025.17
+Model name:                      AMD EPYC 9K65 192-Core Processor
+Cpus_allowed_list:	279-286
+overlay
+800000
+9f20ef4f74f63644c4096d7e4ac3586df5a59d378b90ec18c3110885176dba0f  backends-driver
+77b4209ffc73bd13c94023dbc273983660f3c7ddd9a12e10c621a1c30f2c9d77  source/research/parallel-batched/Cargo.lock
+6f8b22851965990b5f3ba34aeaa3ddcf495231bd855f84db60a26795ccb21cdb  final/backends-driver
+30756bf7729bc8f76c2612c8002fb8e87c89037b1bcf8265803f346401258f1e  group-run/backends-driver

@@ -1,0 +1,2 @@
+nazo_cow syncs=1024 peak_inflight=1
+nazo_cow_batched syncs=506 peak_inflight=1
