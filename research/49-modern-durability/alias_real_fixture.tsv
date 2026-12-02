@@ -1,0 +1,4 @@
+workload	seed_ops	seed_raw_B	seed_model_B	seed_refs	operations	actual_frames_B	encoded_frames_B	refs	actual_file_B	verified_frames
+renew-1key	1	4138	4139	0	24	99552	912	24	103698	25
+renew-4keys-rotate	4	16552	16556	0	24	99552	99576	0	116112	28
+overwrite-distinct-values-same-key	1	4138	4139	0	24	99312	98976	24	103458	25

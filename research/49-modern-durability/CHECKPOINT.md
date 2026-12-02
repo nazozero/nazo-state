@@ -14,3 +14,9 @@
 | [physical_alias.rs](physical_alias.rs) · [收据](physical-alias-receipt.txt) | 13,824 个三记录组合还原每一条原始字节。固定 4 KiB 前缀的人工控制从 268,060 到 6,365 B；首字节变化的控制从 268,060 到 268,125 B。 | 这是外层帧已验证的可逆内部编码模型，以精确比较决定引用，另做内层 CRC。8 KiB 最近字面量锚、无跨锚链。原逻辑回放仍需原来每次 Encode/Decode。未测真实 CPU、磁盘性能。详见[编码边界](physical_alias.md)。 |
 
 本地代码、收据、研究来源、未覆盖边界和工程进入门都在同一目录。没有重复 S1–S4、预写满、桶 COW、普通异步 WAL、局部对象或完整引擎性能实验。真实 power cut、云存储断电保证、完整候选整合、生产晋级、G3 特殊资源及全面替代均不在本轮已验证项内。
+
+## 补充的机制与实际格式验证
+
+- `sh verify.sh` 另执行 [batch_model.rs](batch_model.rs)。同域两个不同键共用一次同步、另一域先 ACK；包含只读键 0/2、只改键 3 的跨域事务。4 个固定调度、48 个检查节点、1,088 次逐字节前缀观察，980 次有短尾、34 次在 EIO 状态（分类可重叠）。每个已准入的本地事务仍有独立的完整帧，跨域切点须等待硬化和安装完成。坏完整 CRC、无资格的排队 EOF、同键 guard、成功及 EIO 后的顺序后继均有对照。该模型使用 8 B 测试帧与两个持久域，真实内核同步、线程锁/唤醒以及到达分布留给工程。[运行输出](batch-receipt.txt)
+- [真实 WAL 定向对照](physical_alias.md) 使用 Rust 1.100.0，另按 af3f425 的 Cargo.lock 离线编译。7 个输入文件 Git blob 核对通过。三个真实 WAL 共 78 帧逐条解码还原，再通过原公开 API 重开。已有历史矩阵、性能实验均未重跑。存档是小样本的[逐组文本收据](alias_real_fixture.tsv)，适用范围在[源码清单](alias_real_fixture_notes.txt)。若本地 Git checkout 含 af3f425 并可用其锁定依赖，执行 `sh alias_real_reproduce.sh /path/to/nazo-state`。它建临时目录，不写调用方的工作树。
+- 工程复核入口已固定 [第一次协议交换](https://github.com/nazozero/nazo-state/issues/86#issuecomment-7330874669)、[实际 WAL 正负控交换](https://github.com/nazozero/nazo-state/issues/86#issuecomment-7331058993) 和 [#49 的中间检查点](https://github.com/nazozero/nazo-state/issues/49#issuecomment-7331039582)。

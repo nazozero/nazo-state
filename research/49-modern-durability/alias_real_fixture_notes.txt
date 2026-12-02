@@ -1,0 +1,11 @@
+Frozen source af3f425c13d345e168eddb91dec60ee53baee237. Each fetched Git blob SHA-1 matched its source exactly:
+Cargo.toml 0a166448f3f74382f50ee27da68c54a20ed12998
+Cargo.lock 1d7652e4e535a43e7b28289daa201a9778159e4c
+src/lib.rs 14fd08c659c9e408152fa2e2f889d0990c2bdec4
+src/store.rs dac2b1abf8fe36513eefbd36c7705104dda03f1f
+src/commit.rs 242109784d2474a6f8b00353d10b589bf5a75ba2
+src/durable.rs 26204d2d09fd3a833d354798279479c8bbef0358
+src/journal.rs e90bc5eb998ce7dfe36cc2cab5d7acecdeb3c8f1
+rustc 1.100.0 (0ef1bc386 2026-11-09), Edition 2024. Cargo debug offline locked persistence build. Original binary and WAL are not required to replicate the accounting.
+Run the adjacent alias_real_reproduce.sh with a checkout containing that commit, Rust 1.100.0 and the adjacent physical_alias.rs. Actual absolute-deadline varint lengths can vary with clock sample. Non-temporal table assertions concern equality, reference counts and separate seed vs sampled operation costs.
+DurableStore<Vec<u8>,Vec<u8>> on a local temporary filesystem; single caller, 16-byte keys, 4096-byte values. Original API reports success before collecting state.wal. Each physical input checked for magic, frame size and complement, CRC. Candidate encoding is an offline counter and round trip. All 78 frames and 3 complete reconstructed original-format files matched byte for byte; independent original public open/read verified all six final keys. No throughput, CPU, latency, device write or durability verification of a compressed writer. 20B frame headers included, 8B magic separately in actual_file_B. Six inserts used as anchors excluded from the 3×24 update totals, all seed costs provided separately.

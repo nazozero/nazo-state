@@ -1,0 +1,3 @@
+schedules=4 snapshots=48 byte_prefix_observations=1088 torn_observations=980 poisoned_observations=34
+local_batch=2_independent_keys_one_domain_one_sync; independent_B_ACK=present; join_cut=2,1; join_read_keys=0,2; join_write_key=3; join_return=103
+stale_install_and_queued_EOF=blocked; complete_bad_CRC=rejected; service_after_ACK_and_EIO_suffix=checked; same_key_guard_until_install=checked
