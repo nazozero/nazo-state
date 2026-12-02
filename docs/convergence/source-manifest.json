@@ -460,6 +460,18 @@
       "bytes": 2855,
       "sha256": "e51bef4a07800e773f9bbbb3a1a3c3053d364d7fca05d41972f72a7415da8c29"
     },
+    "research/gather-write-22001/PLAN.md": {
+      "bytes": 2043,
+      "sha256": "0ea6e566f62e567e1fa7032dc7278ce09f47d0f1ae04ecf43647fa7389e1f89e"
+    },
+    "research/gather-write-22001/correctness.py": {
+      "bytes": 1823,
+      "sha256": "ce9a9f81837345f63677c2657021e0b76894268bedc9f486856735b4a6f97df8"
+    },
+    "research/gather-write-22001/run.py": {
+      "bytes": 3236,
+      "sha256": "0562ab2be32dc194e75d6a467a62868931668e349e7cd3c9527cf6d54b4a23dd"
+    },
     "research/write-contract/CHECKPOINT.md": {
       "bytes": 6383,
       "sha256": "75125a10c414e4428abff5ae7e927b03847ebd5920d3e65b9a927ad863769278"
@@ -625,8 +637,8 @@
       "sha256": "c11f5a1bbf549fa3029684cb1280378b5300de30e025cc5713dd438bde85125b"
     },
     "src/journal.rs": {
-      "bytes": 21003,
-      "sha256": "dbbb042553ab1a755b3b7357323f253839a3d51a5ed8ae5187be6ca582c3cfe8"
+      "bytes": 24587,
+      "sha256": "72a1a8bc1a7788aa5ee6aa960f656c51d1d147277f34536a85fdd44b48847496"
     },
     "src/lib.rs": {
       "bytes": 1224,
@@ -713,20 +725,20 @@
       "sha256": "e720c6a432101e46c29f4fb2948cdacf43fbe0647b9848ceefe33b84dedd413d"
     },
     "tools/acceptance/check_write_contract.py": {
-      "bytes": 4771,
-      "sha256": "741a57ff5578ecfea380117759db940738a357346ab22db25150a0abf06ec682"
+      "bytes": 4791,
+      "sha256": "4838b9f567db44cf1f50f56519780f4c209a6b60baf9d5fc46b6282ff59bf098"
     },
     "tools/acceptance/directory_sync_probe.c": {
       "bytes": 1439,
       "sha256": "1a29adce2ddbb58370037b876dc402f7bb604bec346ad74f1d5f70f984188b78"
     },
     "tools/acceptance/owned_many_wal_probe.c": {
-      "bytes": 2295,
-      "sha256": "58851ee84bb19aee86ca915a1e947e1264e3ac0b9b3c5fdd204215ce606b5b46"
+      "bytes": 2603,
+      "sha256": "80a922ffe15aa6633630a6f537a55bb4ee67fc8080219802cb90cb2a5fdf290a"
     },
     "tools/acceptance/write_contract_probe.c": {
-      "bytes": 3010,
-      "sha256": "71cab7c1dc455d9d02525253a9c4acd771e76cbea734d86fa95848ff77d6fc5f"
+      "bytes": 3528,
+      "sha256": "e86386e713fd09c8abcefbc223f2496405ac4d23caa581c6f4dfa779029e2c1e"
     },
     "tools/source_manifest.py": {
       "bytes": 2416,

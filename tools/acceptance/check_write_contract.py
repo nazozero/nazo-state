@@ -48,7 +48,7 @@ def main():
     binary = a.test_binary.resolve()
     source = Path(__file__).with_name("write_contract_probe.c")
     receipt = {"test_elf_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(), "cases": []}
-    phases = ["enospc", "eio", "zero", "partial", "writeback-eio", "short-ok", "eintr-ok",
+    phases = ["enospc", "eio", "eagain", "zero", "partial", "writeback-eio", "short-ok", "eintr-ok",
               "sync-eio", "sync-post-eio", "checkpoint-temp-eio", "checkpoint-dir-eio",
               "kill-partial", "kill-written", "ack", "kill-sync", "kill-checkpoint-temp", "kill-checkpoint-renamed"]
     with tempfile.TemporaryDirectory(prefix="write-probe-") as build:
@@ -61,7 +61,7 @@ def main():
                 events = (directory / "events").read_text() if (directory / "events").exists() else ""
                 if phase in ("ack", "short-ok", "eintr-ok"):
                     assert "sync-" not in events, events
-                old = phase in ("enospc", "eio", "zero", "partial", "kill-partial")
+                old = phase in ("enospc", "eio", "eagain", "zero", "partial", "kill-partial")
                 recovered = run(binary, directory, "reopen", expected=1 if old else 2)
                 receipt["cases"].append({"phase": phase, "events": events.splitlines(), "recovered": 1 if old else 2,
                                          "passed": "RECOVERED" in recovered, "poison_checked": "POISON" in output})
