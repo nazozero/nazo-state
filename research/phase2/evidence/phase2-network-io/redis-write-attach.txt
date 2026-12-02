@@ -1,0 +1,7 @@
+strace: Process 56472 attached with 6 threads
+strace: Process 56472 detached
+strace: Process 56473 detached
+strace: Process 56475 detached
+strace: Process 56477 detached
+strace: Process 56476 detached
+strace: Process 56474 detached

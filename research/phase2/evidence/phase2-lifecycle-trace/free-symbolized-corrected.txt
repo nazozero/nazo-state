@@ -1,0 +1,10 @@
+<alloc::collections::btree::map::IntoIter<alloc::string::String, i64>>::dying_next at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/collections/btree/map.rs:1944
+<alloc::collections::btree::map::IntoIter<alloc::string::String, i64> as core::ops::drop::Drop>::drop at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/collections/btree/map.rs:1927
+ (inlined by) core::ptr::drop_glue::<alloc::collections::btree::map::IntoIter<alloc::string::String, i64>> at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mod.rs:848
+ (inlined by) core::mem::drop::<alloc::collections::btree::map::IntoIter<alloc::string::String, i64>> at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/mem/mod.rs:1051
+ (inlined by) <alloc::collections::btree::map::BTreeMap<alloc::string::String, i64> as core::ops::drop::Drop>::drop at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/collections/btree/map.rs:209
+ (inlined by) core::ptr::drop_glue::<alloc::collections::btree::map::BTreeMap<alloc::string::String, i64>> at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mod.rs:848
+ (inlined by) core::ptr::drop_glue::<phase2_native_diagnostic::Record> at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mod.rs:848
+<phase2_native_diagnostic::Engine<phase2_native_diagnostic::Record>>::remove at /root/phase2-93/research/phase2/harness/native/diagnostic.rs:?
+phase2_native_diagnostic::run::<phase2_native_diagnostic::Record>::{closure#2}::{closure#1}::{closure#0} at /root/phase2-93/research/phase2/harness/native/diagnostic.rs:313
+std::sys::backtrace::__rust_begin_short_backtrace::<phase2_native_diagnostic::run<phase2_native_diagnostic::Record>::{closure#2}::{closure#1}::{closure#0}, (hdrhistogram::Histogram<u64>, u128)> at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:172

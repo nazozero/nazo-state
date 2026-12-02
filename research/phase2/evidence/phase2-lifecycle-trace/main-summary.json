@@ -1,0 +1,51 @@
+{
+  "stack_groups": {
+    "other": 316,
+    "free": 275
+  },
+  "examples": [
+    [
+      "42703 <... futex resumed>)              = -1 EAGAIN (Resource temporarily unavailable)",
+      " > /usr/lib/x86_64-linux-gnu/libc.so.6(__lll_lock_wait_private+0x26) [0x8fb66]",
+      " > /usr/lib/x86_64-linux-gnu/libc.so.6() [0xa04f1]",
+      " > /usr/lib/x86_64-linux-gnu/libc.so.6(__libc_free+0x180) [0xa3140]",
+      " > /root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic() [0x1dcb03]",
+      " > /root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic() [0x17a21b]",
+      " > /root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic() [0x1cb476]",
+      " > /root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic() [0x19874d]",
+      " > /root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic() [0x17cf6e]",
+      " > /root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic() [0x1b54e2]",
+      " > /root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic() [0x2178a4]",
+      " > /usr/lib/x86_64-linux-gnu/libc.so.6() [0x928bb]",
+      " > /usr/lib/x86_64-linux-gnu/libc.so.6(__clone+0x40) [0x1105b0]"
+    ],
+    [
+      "42702 <... futex resumed>)              = 0",
+      " > /usr/lib/x86_64-linux-gnu/libc.so.6(__lll_lock_wake_private+0x14) [0x8fc04]",
+      " > /usr/lib/x86_64-linux-gnu/libc.so.6(__libc_free+0x180) [0xa3140]",
+      " > /root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic() [0x1dcb03]",
+      " > /root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic() [0x17a21b]",
+      " > /root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic() [0x1cb476]",
+      " > /root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic() [0x19874d]",
+      " > /root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic() [0x17cf6e]",
+      " > /root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic() [0x1b54e2]",
+      " > /root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic() [0x2178a4]",
+      " > /usr/lib/x86_64-linux-gnu/libc.so.6() [0x928bb]",
+      " > /usr/lib/x86_64-linux-gnu/libc.so.6(__clone+0x40) [0x1105b0]"
+    ],
+    [
+      "42703 <... futex resumed>)              = 0",
+      " > /usr/lib/x86_64-linux-gnu/libc.so.6(__lll_lock_wake_private+0x14) [0x8fc04]",
+      " > /usr/lib/x86_64-linux-gnu/libc.so.6(__libc_free+0x180) [0xa3140]",
+      " > /root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic() [0x1dcb03]",
+      " > /root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic() [0x17a21b]",
+      " > /root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic() [0x1cb476]",
+      " > /root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic() [0x19874d]",
+      " > /root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic() [0x17cf6e]",
+      " > /root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic() [0x1b54e2]",
+      " > /root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic() [0x2178a4]",
+      " > /usr/lib/x86_64-linux-gnu/libc.so.6() [0x928bb]",
+      " > /usr/lib/x86_64-linux-gnu/libc.so.6(__clone+0x40) [0x1105b0]"
+    ]
+  ]
+}

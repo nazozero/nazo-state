@@ -1,0 +1,1424 @@
+{
+  "panel": "reliability",
+  "jobs": [
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "memory"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "sync"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "write"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "write"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "memory"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "sync"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 0,
+      "phase": "alloc",
+      "arm": "write"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 0,
+      "phase": "alloc",
+      "arm": "sync"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 0,
+      "phase": "alloc",
+      "arm": "memory"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "memory"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "write"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "sync"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "memory"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "sync"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "write"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 0,
+      "phase": "alloc",
+      "arm": "write"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 0,
+      "phase": "alloc",
+      "arm": "memory"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 0,
+      "phase": "alloc",
+      "arm": "sync"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "memory"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "sync"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "write"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "write"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "memory"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "sync"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 1,
+      "phase": "alloc",
+      "arm": "write"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 1,
+      "phase": "alloc",
+      "arm": "sync"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 1,
+      "phase": "alloc",
+      "arm": "memory"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "write"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "memory"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "sync"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "write"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "sync"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "memory"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 1,
+      "phase": "alloc",
+      "arm": "sync"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 1,
+      "phase": "alloc",
+      "arm": "memory"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 1,
+      "phase": "alloc",
+      "arm": "write"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "write"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "sync"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "memory"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "sync"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "memory"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "write"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 2,
+      "phase": "alloc",
+      "arm": "sync"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 2,
+      "phase": "alloc",
+      "arm": "write"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 2,
+      "phase": "alloc",
+      "arm": "memory"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "write"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "memory"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "sync"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "write"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "sync"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "memory"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 2,
+      "phase": "alloc",
+      "arm": "sync"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 2,
+      "phase": "alloc",
+      "arm": "memory"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 2,
+      "phase": "alloc",
+      "arm": "write"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "write"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "sync"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "memory"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "sync"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "memory"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "write"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 3,
+      "phase": "alloc",
+      "arm": "sync"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 3,
+      "phase": "alloc",
+      "arm": "write"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 3,
+      "phase": "alloc",
+      "arm": "memory"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "sync"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "memory"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "write"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "sync"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "write"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "memory"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 3,
+      "phase": "alloc",
+      "arm": "memory"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 3,
+      "phase": "alloc",
+      "arm": "write"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 3,
+      "phase": "alloc",
+      "arm": "sync"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "sync"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "write"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "memory"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "memory"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "write"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "sync"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 4,
+      "phase": "alloc",
+      "arm": "memory"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 4,
+      "phase": "alloc",
+      "arm": "sync"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 4,
+      "phase": "alloc",
+      "arm": "write"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "sync"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "memory"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "write"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "sync"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "write"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "memory"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 4,
+      "phase": "alloc",
+      "arm": "memory"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 4,
+      "phase": "alloc",
+      "arm": "write"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 4,
+      "phase": "alloc",
+      "arm": "sync"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "sync"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "write"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "memory"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "memory"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "write"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "sync"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 5,
+      "phase": "alloc",
+      "arm": "memory"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 5,
+      "phase": "alloc",
+      "arm": "sync"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        1,
+        false
+      ],
+      "repeat": 5,
+      "phase": "alloc",
+      "arm": "write"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "memory"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "write"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "sync"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "memory"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "sync"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "write"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 5,
+      "phase": "alloc",
+      "arm": "write"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 5,
+      "phase": "alloc",
+      "arm": "memory"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "write",
+        4,
+        4096,
+        4,
+        true
+      ],
+      "repeat": 5,
+      "phase": "alloc",
+      "arm": "sync"
+    }
+  ],
+  "executable": "/root/phase2-93/target/release/examples/reliability_probe",
+  "sha256": "9522c2464da9f98d55bbbabbedfb67168946abcd4483fce6a958ae3efa0fee95",
+  "driver_sha256": "5a1f1808ad71efb4b2c553b88af61bfc80e8c01a3dcfccd8e30c52f00517a180",
+  "cpus": [
+    48,
+    49,
+    50,
+    379,
+    380,
+    381,
+    382,
+    383
+  ],
+  "compiler": "Rust 1.100.0, edition 2024, thin LTO, one codegen unit",
+  "scope": "short fixed-work processes; instrumented tails separate; no long-run or physical-exclusivity qualification"
+}

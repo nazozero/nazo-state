@@ -1,0 +1,5 @@
+/harness/target/
+__pycache__/
+
+/evidence/**/summary.json
+/evidence/**/pairs.json

@@ -1,0 +1,23 @@
+{
+  "kevy": {
+    "tag_name": "v7.0.0",
+    "target_commitish": "develop",
+    "prerelease": false,
+    "published_at": "2026-10-01T02:20:31Z",
+    "html_url": "https://github.com/goliajp/kevy/releases/tag/v7.0.0"
+  },
+  "redis": {
+    "tag_name": "8.12.0",
+    "target_commitish": "8.12",
+    "prerelease": false,
+    "published_at": "2026-11-22T12:50:51Z",
+    "html_url": "https://github.com/redis/redis/releases/tag/8.12.0"
+  },
+  "valkey": {
+    "tag_name": "9.2.1",
+    "target_commitish": "d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef",
+    "prerelease": false,
+    "published_at": "2026-11-26T06:15:51Z",
+    "html_url": "https://github.com/valkey-io/valkey/releases/tag/9.2.1"
+  }
+}

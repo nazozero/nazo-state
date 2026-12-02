@@ -1,0 +1,30 @@
+[package]
+name = "nazo-state-acceptance"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[dependencies]
+nazo-state = { path = "../../..", features = ["persistence"] }
+kevy-embedded = { version = "=7.0.0", default-features = false, features = ["core", "persist"] }
+hdrhistogram = { version = "=7.6.0", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+libc = "0.2"
+postcard = { version = "1.1", features = ["use-std"] }
+
+[[bin]]
+name = "phase2-interface"
+path = "interfaces/iface.rs"
+
+[[bin]]
+name = "phase2-native"
+path = "native/main.rs"
+
+[profile.release]
+debug = 2
+lto = "thin"
+codegen-units = 1
+
+[workspace]

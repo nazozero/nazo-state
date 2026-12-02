@@ -1,0 +1,1 @@
+{"machine": "x86_64", "event": "PERF_TYPE_HARDWARE/PERF_COUNT_HW_CPU_CYCLES", "fd": -1, "errno": 1}

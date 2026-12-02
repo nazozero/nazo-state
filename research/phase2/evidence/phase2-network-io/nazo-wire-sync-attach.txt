@@ -1,0 +1,2 @@
+strace: Process 56412 attached
+strace: Process 56412 detached

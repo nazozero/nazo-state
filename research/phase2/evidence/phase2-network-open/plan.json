@@ -1,0 +1,77 @@
+{
+  "elf": "d6dcce1c073774a63100f2ed9305bbc4bbbbf5ee939d1707d9fcff4fedc21f3e",
+  "driver": "04c95edd6a08e3b19f9aea629ec1010b2665dc1c9f0a12ffc7fed6917c278737",
+  "cpus": [
+    206,
+    207,
+    208,
+    209,
+    210,
+    211,
+    212,
+    213
+  ],
+  "server": 210,
+  "producer": 211,
+  "workers": [
+    206,
+    207,
+    208,
+    209
+  ],
+  "cells": [
+    [
+      "read",
+      60000
+    ],
+    [
+      "read",
+      160000
+    ],
+    [
+      "read",
+      260000
+    ],
+    [
+      "mix",
+      160000
+    ]
+  ],
+  "duration_ms": 2500,
+  "rounds": 6,
+  "queue_per_worker": 8192,
+  "orders": [
+    [
+      "nazo-wire",
+      "redis",
+      "valkey"
+    ],
+    [
+      "nazo-wire",
+      "valkey",
+      "redis"
+    ],
+    [
+      "redis",
+      "nazo-wire",
+      "valkey"
+    ],
+    [
+      "redis",
+      "valkey",
+      "nazo-wire"
+    ],
+    [
+      "valkey",
+      "nazo-wire",
+      "redis"
+    ],
+    [
+      "valkey",
+      "redis",
+      "nazo-wire"
+    ]
+  ],
+  "initial_queue": "empty; no warmup carryover",
+  "scope": "full producer CPU charged; fixed scheduled demand, drop on full, drain all admitted; 1ms first-event threshold"
+}

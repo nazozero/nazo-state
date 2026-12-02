@@ -1,0 +1,754 @@
+{
+  "production_head": "1be418ac11b1df90e8291968b74f0a56ea16e70f",
+  "production_manifest_sha256": "5bb29fd7059b13f5284a31b0165818c68dc580c773de7bf5eaefa3052660fb85",
+  "production_files_checked": 183,
+  "production_mismatches": [],
+  "lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+  "harness_lock_sha256": "166273f1d2012e01f31f7742dcd624eba96edb1887fd74a8199a74eeed697758",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "flags": {
+    "RUSTFLAGS": null,
+    "CARGO_ENCODED_RUSTFLAGS": null,
+    "CARGO_PROFILE_RELEASE_LTO": null,
+    "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": null
+  },
+  "libc_version": "ldd (Debian GLIBC 2.41-12+deb13u5) 2.41",
+  "registry": [
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "bitflags",
+      "version": "2.13.2",
+      "state": "not downloaded on this host"
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "cfg-if",
+      "version": "1.0.5",
+      "checksum": "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600",
+      "manifest_checksum": "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600",
+      "files_checked": 14,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "cobs",
+      "version": "0.3.0",
+      "checksum": "0fa961b519f0b462e3a3b4a34b64d119eeaca1d59af726fe450bbba07a9fc0a1",
+      "manifest_checksum": "0fa961b519f0b462e3a3b4a34b64d119eeaca1d59af726fe450bbba07a9fc0a1",
+      "files_checked": 14,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "crc32fast",
+      "version": "1.5.6",
+      "checksum": "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945",
+      "manifest_checksum": "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945",
+      "files_checked": 21,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "embedded-io",
+      "version": "0.4.0",
+      "checksum": "ef1a6892d9eef45c8fa6b9e0086428a2cca8491aca8f787c534a3d6d0bcb3ced",
+      "manifest_checksum": "ef1a6892d9eef45c8fa6b9e0086428a2cca8491aca8f787c534a3d6d0bcb3ced",
+      "files_checked": 19,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "embedded-io",
+      "version": "0.6.1",
+      "checksum": "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d",
+      "manifest_checksum": "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d",
+      "files_checked": 13,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "hashbrown",
+      "version": "0.17.2",
+      "checksum": "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc",
+      "manifest_checksum": "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc",
+      "files_checked": 52,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "libc",
+      "version": "0.2.191",
+      "checksum": "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
+      "manifest_checksum": "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
+      "files_checked": 452,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "lock_api",
+      "version": "0.5.0",
+      "checksum": "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af",
+      "manifest_checksum": "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af",
+      "files_checked": 14,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "parking_lot",
+      "version": "0.13.0",
+      "checksum": "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226",
+      "manifest_checksum": "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226",
+      "files_checked": 31,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "parking_lot_core",
+      "version": "0.10.0",
+      "checksum": "9cfff060068cc18aa7815010fcaf80c68c7fb9e85fc7f5c0f9bf142c21d19826",
+      "manifest_checksum": "9cfff060068cc18aa7815010fcaf80c68c7fb9e85fc7f5c0f9bf142c21d19826",
+      "files_checked": 23,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "postcard",
+      "version": "1.2.0",
+      "checksum": "5431b3dcfdf6d1985c87d11f267a171c0dec0a8cd544c6727b747d36365f1fca",
+      "manifest_checksum": "5431b3dcfdf6d1985c87d11f267a171c0dec0a8cd544c6727b747d36365f1fca",
+      "files_checked": 27,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "proc-macro2",
+      "version": "1.0.107",
+      "checksum": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
+      "manifest_checksum": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
+      "files_checked": 33,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "quote",
+      "version": "1.0.47",
+      "checksum": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001",
+      "manifest_checksum": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001",
+      "files_checked": 35,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "redox_syscall",
+      "version": "0.9.5",
+      "state": "not downloaded on this host"
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "scopeguard",
+      "version": "1.2.0",
+      "checksum": "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49",
+      "manifest_checksum": "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49",
+      "files_checked": 11,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "serde",
+      "version": "1.0.229",
+      "checksum": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba",
+      "manifest_checksum": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba",
+      "files_checked": 33,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "serde_core",
+      "version": "1.0.229",
+      "checksum": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48",
+      "manifest_checksum": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48",
+      "files_checked": 27,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "serde_derive",
+      "version": "1.0.229",
+      "checksum": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348",
+      "manifest_checksum": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348",
+      "files_checked": 36,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "smallvec",
+      "version": "1.16.6",
+      "checksum": "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59",
+      "manifest_checksum": "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59",
+      "files_checked": 12,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "syn",
+      "version": "3.0.10",
+      "checksum": "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79",
+      "manifest_checksum": "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79",
+      "files_checked": 104,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "thiserror",
+      "version": "2.0.21",
+      "checksum": "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e",
+      "manifest_checksum": "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e",
+      "files_checked": 105,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "thiserror-impl",
+      "version": "2.0.21",
+      "checksum": "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524",
+      "manifest_checksum": "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524",
+      "files_checked": 17,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "unicode-ident",
+      "version": "1.0.27",
+      "checksum": "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563",
+      "manifest_checksum": "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563",
+      "files_checked": 26,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/Cargo.lock",
+      "name": "windows-link",
+      "version": "0.2.1",
+      "state": "not downloaded on this host"
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "atomic-polyfill",
+      "version": "1.0.3",
+      "state": "not downloaded on this host"
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "autocfg",
+      "version": "1.5.1",
+      "checksum": "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53",
+      "manifest_checksum": "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53",
+      "files_checked": 23,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "bitflags",
+      "version": "2.13.2",
+      "state": "not downloaded on this host"
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "byteorder",
+      "version": "1.5.0",
+      "checksum": "1fd0f2584146f6f2ef48085050886acf353beff7305ebd1ae69500e27c67f64b",
+      "manifest_checksum": "1fd0f2584146f6f2ef48085050886acf353beff7305ebd1ae69500e27c67f64b",
+      "files_checked": 14,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "cfg-if",
+      "version": "1.0.5",
+      "checksum": "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600",
+      "manifest_checksum": "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600",
+      "files_checked": 14,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "cobs",
+      "version": "0.3.0",
+      "checksum": "0fa961b519f0b462e3a3b4a34b64d119eeaca1d59af726fe450bbba07a9fc0a1",
+      "manifest_checksum": "0fa961b519f0b462e3a3b4a34b64d119eeaca1d59af726fe450bbba07a9fc0a1",
+      "files_checked": 14,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "crc32fast",
+      "version": "1.5.6",
+      "checksum": "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945",
+      "manifest_checksum": "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945",
+      "files_checked": 21,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "critical-section",
+      "version": "1.2.0",
+      "state": "not downloaded on this host"
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "embedded-io",
+      "version": "0.4.0",
+      "checksum": "ef1a6892d9eef45c8fa6b9e0086428a2cca8491aca8f787c534a3d6d0bcb3ced",
+      "manifest_checksum": "ef1a6892d9eef45c8fa6b9e0086428a2cca8491aca8f787c534a3d6d0bcb3ced",
+      "files_checked": 19,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "embedded-io",
+      "version": "0.6.1",
+      "checksum": "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d",
+      "manifest_checksum": "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d",
+      "files_checked": 13,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "hash32",
+      "version": "0.2.1",
+      "checksum": "b0c35f58762feb77d74ebe43bdbc3210f09be9fe6742234d573bacc26ed92b67",
+      "manifest_checksum": "b0c35f58762feb77d74ebe43bdbc3210f09be9fe6742234d573bacc26ed92b67",
+      "files_checked": 17,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "hashbrown",
+      "version": "0.17.2",
+      "checksum": "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc",
+      "manifest_checksum": "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc",
+      "files_checked": 52,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "hdrhistogram",
+      "version": "7.6.0",
+      "checksum": "f49d1053f4708f0af3cf9fc5bffc7e68a914a3c45becb231c80068c9c3f78bea",
+      "manifest_checksum": "f49d1053f4708f0af3cf9fc5bffc7e68a914a3c45becb231c80068c9c3f78bea",
+      "files_checked": 61,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "heapless",
+      "version": "0.7.17",
+      "checksum": "cdc6457c0eb62c71aac4bc17216026d8410337c4126773b9c5daba343f17964f",
+      "manifest_checksum": "cdc6457c0eb62c71aac4bc17216026d8410337c4126773b9c5daba343f17964f",
+      "files_checked": 40,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "itoa",
+      "version": "1.0.19",
+      "checksum": "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4",
+      "manifest_checksum": "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4",
+      "files_checked": 14,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "kevy-bytes",
+      "version": "7.0.0",
+      "checksum": "ad087a29667bf7ff6cbc83799ebb72e9179a9f59a660a9b9219bdc54f746771a",
+      "manifest_checksum": "ad087a29667bf7ff6cbc83799ebb72e9179a9f59a660a9b9219bdc54f746771a",
+      "files_checked": 16,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "kevy-compress",
+      "version": "7.0.0",
+      "checksum": "d7a49770e08a866ec556c3223c3746c88566c9cf688c46337a3ae7f377ef6362",
+      "manifest_checksum": "d7a49770e08a866ec556c3223c3746c88566c9cf688c46337a3ae7f377ef6362",
+      "files_checked": 15,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "kevy-embedded",
+      "version": "7.0.0",
+      "checksum": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4",
+      "manifest_checksum": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4",
+      "files_checked": 182,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "kevy-hash",
+      "version": "7.0.0",
+      "checksum": "2b5b7e95bc81e12bbff9582e9803f1e22d9587c62576232f1b697f401955a64a",
+      "manifest_checksum": "2b5b7e95bc81e12bbff9582e9803f1e22d9587c62576232f1b697f401955a64a",
+      "files_checked": 13,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "kevy-madvise",
+      "version": "7.0.0",
+      "checksum": "899b3adffe8bac8caa16e9711844860db8697acc443a4fc4219970989a5a1bf8",
+      "manifest_checksum": "899b3adffe8bac8caa16e9711844860db8697acc443a4fc4219970989a5a1bf8",
+      "files_checked": 11,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "kevy-map",
+      "version": "7.0.0",
+      "checksum": "71fad586f55231236e197fe00174c55f867b3ab7c3fa3469e11f0c252d011d78",
+      "manifest_checksum": "71fad586f55231236e197fe00174c55f867b3ab7c3fa3469e11f0c252d011d78",
+      "files_checked": 26,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "kevy-persist",
+      "version": "7.0.0",
+      "checksum": "91354c6a44bb324f965544e13781d2f908d599295e88497555053ee0d988ecf2",
+      "manifest_checksum": "91354c6a44bb324f965544e13781d2f908d599295e88497555053ee0d988ecf2",
+      "files_checked": 63,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "kevy-ranktree",
+      "version": "7.0.0",
+      "checksum": "72ce16b2a4f1d3820d853f8ced0be92a9c2534733b024869f094e0354b6899ab",
+      "manifest_checksum": "72ce16b2a4f1d3820d853f8ced0be92a9c2534733b024869f094e0354b6899ab",
+      "files_checked": 16,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "kevy-replicate",
+      "version": "7.0.0",
+      "checksum": "0e26c344d803fc779fa3ce57bb74070724f28f989500bf5f318ad17b8006197a",
+      "manifest_checksum": "0e26c344d803fc779fa3ce57bb74070724f28f989500bf5f318ad17b8006197a",
+      "files_checked": 27,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "kevy-resp",
+      "version": "7.0.0",
+      "checksum": "adf184cf7bc9812853875d8002261973140eda4e71e19bd113747220502c0734",
+      "manifest_checksum": "adf184cf7bc9812853875d8002261973140eda4e71e19bd113747220502c0734",
+      "files_checked": 33,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "kevy-seg",
+      "version": "7.0.0",
+      "checksum": "9ff1257dfa459b3b1837d74120c35cd238e134d9ebdcd2b2e5cf61e8e6fc0921",
+      "manifest_checksum": "9ff1257dfa459b3b1837d74120c35cd238e134d9ebdcd2b2e5cf61e8e6fc0921",
+      "files_checked": 12,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "kevy-store",
+      "version": "7.0.0",
+      "checksum": "f0b70990a204819675478dcd60d9018da883bff4ca337d9379ceb5c7094e409a",
+      "manifest_checksum": "f0b70990a204819675478dcd60d9018da883bff4ca337d9379ceb5c7094e409a",
+      "files_checked": 107,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "kevy-sys",
+      "version": "7.0.0",
+      "checksum": "018868c8bc30eee3cd082fdb01bf2f087022b37cc3a7d26291ae069431bc9afb",
+      "manifest_checksum": "018868c8bc30eee3cd082fdb01bf2f087022b37cc3a7d26291ae069431bc9afb",
+      "files_checked": 26,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "kevy-verbs",
+      "version": "7.0.0",
+      "checksum": "79e4ec9ef43175b46d31265eac7f175272e0742d09a4d129caf8e08b43b59053",
+      "manifest_checksum": "79e4ec9ef43175b46d31265eac7f175272e0742d09a4d129caf8e08b43b59053",
+      "files_checked": 48,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "kevy-vlog",
+      "version": "7.0.0",
+      "checksum": "45976835f6b419fbed8679d21add4cb96e89f47e810fd1febc0587d68a3fc05e",
+      "manifest_checksum": "45976835f6b419fbed8679d21add4cb96e89f47e810fd1febc0587d68a3fc05e",
+      "files_checked": 12,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "libc",
+      "version": "0.2.191",
+      "checksum": "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
+      "manifest_checksum": "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
+      "files_checked": 452,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "lock_api",
+      "version": "0.4.14",
+      "checksum": "224399e74b87b5f3557511d98dff8b14089b3dadafcab6bb93eab67d3aace965",
+      "manifest_checksum": "224399e74b87b5f3557511d98dff8b14089b3dadafcab6bb93eab67d3aace965",
+      "files_checked": 10,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "lock_api",
+      "version": "0.5.0",
+      "checksum": "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af",
+      "manifest_checksum": "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af",
+      "files_checked": 14,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "memchr",
+      "version": "2.8.3",
+      "checksum": "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98",
+      "manifest_checksum": "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98",
+      "files_checked": 59,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "num-traits",
+      "version": "0.2.19",
+      "checksum": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841",
+      "manifest_checksum": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841",
+      "files_checked": 29,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "parking_lot",
+      "version": "0.13.0",
+      "checksum": "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226",
+      "manifest_checksum": "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226",
+      "files_checked": 31,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "parking_lot_core",
+      "version": "0.10.0",
+      "checksum": "9cfff060068cc18aa7815010fcaf80c68c7fb9e85fc7f5c0f9bf142c21d19826",
+      "manifest_checksum": "9cfff060068cc18aa7815010fcaf80c68c7fb9e85fc7f5c0f9bf142c21d19826",
+      "files_checked": 23,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "postcard",
+      "version": "1.2.0",
+      "checksum": "5431b3dcfdf6d1985c87d11f267a171c0dec0a8cd544c6727b747d36365f1fca",
+      "manifest_checksum": "5431b3dcfdf6d1985c87d11f267a171c0dec0a8cd544c6727b747d36365f1fca",
+      "files_checked": 27,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "proc-macro2",
+      "version": "1.0.107",
+      "checksum": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
+      "manifest_checksum": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
+      "files_checked": 33,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "quote",
+      "version": "1.0.47",
+      "checksum": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001",
+      "manifest_checksum": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001",
+      "files_checked": 35,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "redox_syscall",
+      "version": "0.9.5",
+      "state": "not downloaded on this host"
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "rustc_version",
+      "version": "0.4.1",
+      "checksum": "cfcb3a22ef46e85b45de6ee7e79d063319ebb6594faafcf1c225ea92ab6e9b92",
+      "manifest_checksum": "cfcb3a22ef46e85b45de6ee7e79d063319ebb6594faafcf1c225ea92ab6e9b92",
+      "files_checked": 13,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "scopeguard",
+      "version": "1.2.0",
+      "checksum": "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49",
+      "manifest_checksum": "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49",
+      "files_checked": 11,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "semver",
+      "version": "1.0.28",
+      "checksum": "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd",
+      "manifest_checksum": "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd",
+      "files_checked": 25,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "serde",
+      "version": "1.0.229",
+      "checksum": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba",
+      "manifest_checksum": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba",
+      "files_checked": 33,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "serde_core",
+      "version": "1.0.229",
+      "checksum": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48",
+      "manifest_checksum": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48",
+      "files_checked": 27,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "serde_derive",
+      "version": "1.0.229",
+      "checksum": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348",
+      "manifest_checksum": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348",
+      "files_checked": 36,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "serde_json",
+      "version": "1.0.154",
+      "checksum": "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6",
+      "manifest_checksum": "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6",
+      "files_checked": 90,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "smallvec",
+      "version": "1.16.6",
+      "checksum": "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59",
+      "manifest_checksum": "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59",
+      "files_checked": 12,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "spin",
+      "version": "0.9.9",
+      "checksum": "3763264f6b73151db08c50ff20d7d8a0b8796e021cdea7ceedad07b80155fa0e",
+      "manifest_checksum": "3763264f6b73151db08c50ff20d7d8a0b8796e021cdea7ceedad07b80155fa0e",
+      "files_checked": 23,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "stable_deref_trait",
+      "version": "1.2.1",
+      "checksum": "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596",
+      "manifest_checksum": "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596",
+      "files_checked": 9,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "syn",
+      "version": "3.0.10",
+      "checksum": "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79",
+      "manifest_checksum": "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79",
+      "files_checked": 104,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "thiserror",
+      "version": "2.0.21",
+      "checksum": "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e",
+      "manifest_checksum": "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e",
+      "files_checked": 105,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "thiserror-impl",
+      "version": "2.0.21",
+      "checksum": "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524",
+      "manifest_checksum": "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524",
+      "files_checked": 17,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "unicode-ident",
+      "version": "1.0.27",
+      "checksum": "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563",
+      "manifest_checksum": "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563",
+      "files_checked": 26,
+      "bad_files": []
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "windows-link",
+      "version": "0.2.1",
+      "state": "not downloaded on this host"
+    },
+    {
+      "lock": "/root/phase2-93/research/phase2/harness/Cargo.lock",
+      "name": "zmij",
+      "version": "1.0.23",
+      "checksum": "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b",
+      "manifest_checksum": "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b",
+      "files_checked": 17,
+      "bad_files": []
+    }
+  ],
+  "elf": {
+    "/root/phase2-93/target/release/examples/reliability_probe": {
+      "sha256": "9522c2464da9f98d55bbbabbedfb67168946abcd4483fce6a958ae3efa0fee95",
+      "bytes": 4100664,
+      "elf_notes": "\nDisplaying notes found in: .note.ABI-tag\n  Owner                Data size \tDescription\n  GNU                  0x00000010\tNT_GNU_ABI_TAG (ABI version tag)\n    OS: Linux, ABI: 3.2.0\n\nDisplaying notes found in: .note.gnu.build-id\n  Owner                Data size \tDescription\n  GNU                  0x00000014\tNT_GNU_BUILD_ID (unique build ID bitstring)\n    Build ID: 41018aef9f6b477f285c569dc96183a12d1b4a24\n"
+    },
+    "/root/phase2-93/research/phase2/harness/target/release/phase2-interface": {
+      "sha256": "e6923b23f179be4f5536a9eed5931777c4c66eeb4e292ce213da29223d1eb440",
+      "bytes": 27733128,
+      "elf_notes": "\nDisplaying notes found in: .note.ABI-tag\n  Owner                Data size \tDescription\n  GNU                  0x00000010\tNT_GNU_ABI_TAG (ABI version tag)\n    OS: Linux, ABI: 3.2.0\n\nDisplaying notes found in: .note.gnu.build-id\n  Owner                Data size \tDescription\n  GNU                  0x00000014\tNT_GNU_BUILD_ID (unique build ID bitstring)\n    Build ID: f9e76591507f9e790ad62906d0228f866b16d86e\n"
+    },
+    "/root/phase2-93/research/phase2/harness/target/release/phase2-native-diagnostic": {
+      "sha256": "b55c53d2ce3fd5319762fc2830b51ab81d15c93d3cc63750fe4e92548044a5f1",
+      "bytes": 36344104,
+      "elf_notes": "\nDisplaying notes found in: .note.ABI-tag\n  Owner                Data size \tDescription\n  GNU                  0x00000010\tNT_GNU_ABI_TAG (ABI version tag)\n    OS: Linux, ABI: 3.2.0\n\nDisplaying notes found in: .note.gnu.build-id\n  Owner                Data size \tDescription\n  GNU                  0x00000014\tNT_GNU_BUILD_ID (unique build ID bitstring)\n    Build ID: fb04312b8f0c96f562771f4d65d229514aec01ae\n"
+    },
+    "/root/phase2-93/research/phase2/harness/target/release/phase2-open": {
+      "sha256": "d6dcce1c073774a63100f2ed9305bbc4bbbbf5ee939d1707d9fcff4fedc21f3e",
+      "bytes": 4637792,
+      "elf_notes": "\nDisplaying notes found in: .note.ABI-tag\n  Owner                Data size \tDescription\n  GNU                  0x00000010\tNT_GNU_ABI_TAG (ABI version tag)\n    OS: Linux, ABI: 3.2.0\n\nDisplaying notes found in: .note.gnu.build-id\n  Owner                Data size \tDescription\n  GNU                  0x00000014\tNT_GNU_BUILD_ID (unique build ID bitstring)\n    Build ID: f2b7a97d161e547e6fab97a8c440e32bb4fd31fd\n"
+    }
+  }
+}

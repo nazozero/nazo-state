@@ -1,0 +1,455 @@
+{
+  "panel": "typed",
+  "jobs": [
+    {
+      "cell": 2,
+      "parameters": [
+        "bytes64",
+        "multi8",
+        4,
+        8192
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "nazo"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "bytes64",
+        "multi8",
+        4,
+        8192
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "kevy"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "bytes64",
+        "multi8",
+        4,
+        8192
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "kevy"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "bytes64",
+        "multi8",
+        4,
+        8192
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "nazo"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "mixed",
+        "mixed50",
+        4,
+        8192
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "nazo"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "mixed",
+        "mixed50",
+        4,
+        8192
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "kevy"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "mixed",
+        "mixed50",
+        4,
+        8192
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "kevy"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "mixed",
+        "mixed50",
+        4,
+        8192
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "nazo"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "bytes64",
+        "write2",
+        4,
+        8192
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "kevy"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "bytes64",
+        "write2",
+        4,
+        8192
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "nazo"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "bytes64",
+        "write2",
+        4,
+        8192
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "nazo"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "bytes64",
+        "write2",
+        4,
+        8192
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "kevy"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "bytes64",
+        "sweep",
+        4,
+        8192
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "nazo"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "bytes64",
+        "sweep",
+        4,
+        8192
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "kevy"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "text",
+        "read",
+        4,
+        8192
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "kevy"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "text",
+        "read",
+        4,
+        8192
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "nazo"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "text",
+        "read",
+        4,
+        8192
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "nazo"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "text",
+        "read",
+        4,
+        8192
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "kevy"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "bytes64",
+        "sweep",
+        4,
+        8192
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "kevy"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "bytes64",
+        "sweep",
+        4,
+        8192
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "nazo"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "bytes64",
+        "write2",
+        4,
+        8192
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "nazo"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "bytes64",
+        "write2",
+        4,
+        8192
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "kevy"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "bytes64",
+        "write2",
+        4,
+        8192
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "kevy"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "bytes64",
+        "write2",
+        4,
+        8192
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "nazo"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "mixed",
+        "mixed50",
+        4,
+        8192
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "kevy"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "mixed",
+        "mixed50",
+        4,
+        8192
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "nazo"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "mixed",
+        "mixed50",
+        4,
+        8192
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "nazo"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "mixed",
+        "mixed50",
+        4,
+        8192
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "kevy"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "text",
+        "read",
+        4,
+        8192
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "nazo"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "text",
+        "read",
+        4,
+        8192
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "kevy"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "text",
+        "read",
+        4,
+        8192
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "kevy"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "text",
+        "read",
+        4,
+        8192
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "nazo"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "bytes64",
+        "multi8",
+        4,
+        8192
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "kevy"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "bytes64",
+        "multi8",
+        4,
+        8192
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "nazo"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "bytes64",
+        "multi8",
+        4,
+        8192
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "nazo"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "bytes64",
+        "multi8",
+        4,
+        8192
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "kevy"
+    }
+  ],
+  "executable": "/root/phase2-93/research/phase2/harness/target/release/phase2-native",
+  "sha256": "01e29d24d7ebc0a5a20b9a0d41757eb0e707a7c846b458c7d0c6cbaaba4c1f06",
+  "driver_sha256": "011a12d5263bcf92f3a3c681ca9836d5ecd5cfe445e8f4ea5e01f6c2564bd2d5",
+  "cpus": [
+    246,
+    247,
+    248,
+    249,
+    250,
+    251,
+    252,
+    253
+  ],
+  "mode": "memory",
+  "requested_total": null,
+  "shards": 256,
+  "compiler": "Rust 1.100.0, edition 2024, thin LTO, one codegen unit",
+  "scope": "short fixed-work processes; instrumented tails separate; no long-run or physical-exclusivity qualification"
+}

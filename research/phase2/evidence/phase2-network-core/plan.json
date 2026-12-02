@@ -1,0 +1,3764 @@
+{
+  "panel": "network",
+  "jobs": [
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 0,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 1,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 2,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 3,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 4,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 4,
+      "parameters": [
+        "read",
+        1,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 2,
+      "parameters": [
+        "mix20",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 7,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "hot"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 1,
+      "parameters": [
+        "renew",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 6,
+      "parameters": [
+        "pipe_get32",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 3,
+      "parameters": [
+        "mix50",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 0,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        64,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "valkey"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "nazo-wire"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "rate",
+      "arm": "redis"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "valkey"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "redis"
+    },
+    {
+      "cell": 5,
+      "parameters": [
+        "read",
+        4,
+        8192,
+        4096,
+        "uniform"
+      ],
+      "repeat": 5,
+      "phase": "tail",
+      "arm": "nazo-wire"
+    }
+  ],
+  "executable": "/root/phase2-93/research/phase2/harness/target/release/phase2-interface",
+  "sha256": "e6923b23f179be4f5536a9eed5931777c4c66eeb4e292ce213da29223d1eb440",
+  "driver_sha256": "5a1f1808ad71efb4b2c553b88af61bfc80e8c01a3dcfccd8e30c52f00517a180",
+  "cpus": [
+    206,
+    207,
+    208,
+    209,
+    210,
+    211,
+    212,
+    213
+  ],
+  "compiler": "Rust 1.100.0, edition 2024, thin LTO, one codegen unit",
+  "scope": "short fixed-work processes; instrumented tails separate; no long-run or physical-exclusivity qualification"
+}
