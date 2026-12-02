@@ -1,0 +1,14 @@
+userspace hardware CPU cycles: errno=1 Operation not permitted
+Architecture:                    x86_64
+Model name:                      AMD EPYC 9K65 192-Core Processor
+Thread(s) per core:              2
+Filesystem     Type    1K-blocks    Used Available Use% Mounted on
+git-clone-yyds overlay 536870912 1230436 535640476   1% /workspace
+nr_periods 4114
+nr_throttled 0
+throttled_time 0
+nr_burst 0
+burst_time 0
+nr_throttled_bt 0
+throttled_time_bt 0
+ 09:43:09 up 11 min,  0 users,  load average: 0.00, 0.00, 0.00

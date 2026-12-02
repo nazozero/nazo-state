@@ -1,5 +1,7 @@
 # 63c27c6 原生短对照
 
+同一批实际 ELF 的普通 4 KiB 覆盖单键 Store::mutate 实例均为 1,642 字节、424 条指令。消去地址并用 ELF 重定位解析间接调用后，指令序列、操作数和已解析调用名一致。这排除了该函数新增指令作为解释。调用者、实际地址、随机落点与运行时状态仍可不同，P99 回退原因未确定。用 `python3 instructions.py /eng/base-accept /eng/final1-accept /tmp/new-mutate` 重算。[反汇编定位与结果](instructions/comparison.json)
+
 固定基线 `726dd6b3df635eb7407cbf7cc44fd8f9c6a06f63`，候选 `63c27c6d0ec4bc9d240355889f85066121b46ede`，竞品官方 Kevy Embedded 7.0.0。两格各三臂，每个观察模式都执行六个排列，72 个独立进程全部通过。用相同 `acceptance-closed` 公共 API 夹具，Rust 1.100.0，Edition 2024。计划在实验前冻结。 [计划及实际 ELF 指纹](evidence/plan.json)
 
 ## 四调用者、65,536 键、4 KiB 覆盖、256 分片

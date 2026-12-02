@@ -1,0 +1,33 @@
+diff --git a/src/store/batch.rs b/src/store/batch.rs
+index 876fba5..52494fd 100644
+--- a/src/store/batch.rs
++++ b/src/store/batch.rs
+@@ -260,16 +260,25 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
+             committed: false,
+         };
+         let guards = staged.guards.as_slice();
+-        let now = Instant::now();
+-        let mut live = 0;
+         for (route, key) in routes.iter().zip(&inputs) {
+             let table = &mut guards[route.guard];
+             if let Ok(found) = table.entries.find_entry(route.hash, |r| &r.key == key) {
+                 let record = found.remove().0;
+-                live += usize::from(record.at(now).is_some());
+                 staged.records.push((route.guard, record));
+             }
+         }
++        let live = staged
++            .records
++            .iter()
++            .position(|(_, record)| record.expires_at.is_some())
++            .map_or(staged.records.len(), |first| {
++                let now = Instant::now();
++                first
++                    + staged.records[first..]
++                        .iter()
++                        .filter(|(_, record)| record.at(now).is_some())
++                        .count()
++            });
+         commit(&inputs)?;
+         staged.committed = true;
+         drop(staged);
