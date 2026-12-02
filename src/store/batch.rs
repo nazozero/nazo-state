@@ -92,16 +92,22 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
     }
 
     fn lock_batch<T>(&self, items: &mut [WriteItem<T>]) -> Vec<Guard<'_, K, V>> {
-        let mut shards: Vec<_> = items.iter().map(|item| item.guard).collect();
-        shards.sort_unstable();
-        shards.dedup();
-        for item in items {
-            item.guard = shards.binary_search(&item.guard).unwrap();
+        // Reorder routes only. The item order also determines WAL record order.
+        let mut routes = [0u32; MAX_WRITE_KEYS];
+        let routes = &mut routes[..items.len()];
+        for (position, (route, item)) in routes.iter_mut().zip(items.iter()).enumerate() {
+            *route = ((item.guard as u32) << 8) | position as u32;
         }
-        shards
-            .into_iter()
-            .map(|id| self.shards[id].0.write())
-            .collect()
+        routes.sort_unstable();
+        let mut guards = Vec::with_capacity(items.len());
+        for group in routes.chunk_by(|a, b| a >> 8 == b >> 8) {
+            let slot = guards.len();
+            guards.push(self.shards[(group[0] >> 8) as usize].0.write());
+            for &route in group {
+                items[(route & 0xff) as usize].guard = slot;
+            }
+        }
+        guards
     }
 
     pub(crate) fn replace_batch<E: From<TooManyWriteKeys>>(
