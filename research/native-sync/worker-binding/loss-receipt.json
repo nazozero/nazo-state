@@ -1,0 +1,223 @@
+{
+  "elf_sha256": "b710d4821ca6a5e7e810732430fdb7a1878e47e6799518d176db8861e554c9da",
+  "cases": [
+    {
+      "mode": "plain",
+      "fault": "legal-eof",
+      "reopen": {
+        "ok": true,
+        "values": [
+          0,
+          0
+        ]
+      },
+      "b_file_unchanged": false,
+      "a_bytes_before": 87,
+      "a_bytes_injected": 37,
+      "a_bytes_reopened": 37,
+      "a_file": 0,
+      "acks": 2,
+      "after_a": [
+        62
+      ],
+      "after_b": [
+        87
+      ],
+      "b_file": 0,
+      "before": [
+        37
+      ],
+      "closed": true,
+      "files": [
+        "state.wal"
+      ]
+    },
+    {
+      "mode": "plain",
+      "fault": "partial-a",
+      "reopen": {
+        "ok": true,
+        "values": [
+          0,
+          0
+        ]
+      },
+      "b_file_unchanged": false,
+      "a_bytes_before": 87,
+      "a_bytes_injected": 59,
+      "a_bytes_reopened": 37,
+      "a_file": 0,
+      "acks": 2,
+      "after_a": [
+        62
+      ],
+      "after_b": [
+        87
+      ],
+      "b_file": 0,
+      "before": [
+        37
+      ],
+      "closed": true,
+      "files": [
+        "state.wal"
+      ]
+    },
+    {
+      "mode": "plain",
+      "fault": "bad-a-crc",
+      "reopen": {
+        "error": "journal frame checksum mismatch",
+        "kind": "InvalidData",
+        "ok": false
+      },
+      "b_file_unchanged": false,
+      "a_bytes_before": 87,
+      "a_bytes_injected": 87,
+      "a_bytes_reopened": 87,
+      "a_file": 0,
+      "acks": 2,
+      "after_a": [
+        62
+      ],
+      "after_b": [
+        87
+      ],
+      "b_file": 0,
+      "before": [
+        37
+      ],
+      "closed": true,
+      "files": [
+        "state.wal"
+      ]
+    },
+    {
+      "mode": "worker",
+      "fault": "legal-eof",
+      "reopen": {
+        "ok": true,
+        "values": [
+          0,
+          2
+        ]
+      },
+      "b_file_unchanged": true,
+      "a_bytes_before": 109,
+      "a_bytes_injected": 76,
+      "a_bytes_reopened": 76,
+      "a_file": 0,
+      "acks": 2,
+      "after_a": [
+        109,
+        76,
+        76,
+        76
+      ],
+      "after_b": [
+        109,
+        109,
+        76,
+        76
+      ],
+      "b_file": 1,
+      "before": [
+        76,
+        76,
+        76,
+        76
+      ],
+      "closed": true,
+      "files": [
+        "lane-0/state.wal",
+        "lane-1/state.wal",
+        "lane-2/state.wal",
+        "lane-3/state.wal"
+      ]
+    },
+    {
+      "mode": "worker",
+      "fault": "partial-a",
+      "reopen": {
+        "ok": true,
+        "values": [
+          0,
+          2
+        ]
+      },
+      "b_file_unchanged": true,
+      "a_bytes_before": 109,
+      "a_bytes_injected": 102,
+      "a_bytes_reopened": 76,
+      "a_file": 0,
+      "acks": 2,
+      "after_a": [
+        109,
+        76,
+        76,
+        76
+      ],
+      "after_b": [
+        109,
+        109,
+        76,
+        76
+      ],
+      "b_file": 1,
+      "before": [
+        76,
+        76,
+        76,
+        76
+      ],
+      "closed": true,
+      "files": [
+        "lane-0/state.wal",
+        "lane-1/state.wal",
+        "lane-2/state.wal",
+        "lane-3/state.wal"
+      ]
+    },
+    {
+      "mode": "worker",
+      "fault": "bad-a-crc",
+      "reopen": {
+        "error": "journal frame checksum mismatch",
+        "kind": "InvalidData",
+        "ok": false
+      },
+      "b_file_unchanged": true,
+      "a_bytes_before": 109,
+      "a_bytes_injected": 109,
+      "a_bytes_reopened": 109,
+      "a_file": 0,
+      "acks": 2,
+      "after_a": [
+        109,
+        76,
+        76,
+        76
+      ],
+      "after_b": [
+        109,
+        109,
+        76,
+        76
+      ],
+      "b_file": 1,
+      "before": [
+        76,
+        76,
+        76,
+        76
+      ],
+      "closed": true,
+      "files": [
+        "lane-0/state.wal",
+        "lane-1/state.wal",
+        "lane-2/state.wal",
+        "lane-3/state.wal"
+      ]
+    }
+  ]
+}

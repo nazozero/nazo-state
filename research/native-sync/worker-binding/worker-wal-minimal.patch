@@ -1,0 +1,1348 @@
+diff --git a/src/durable.rs b/src/durable.rs
+index e47c743..eb760c8 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -1,5 +1,6 @@
+ use crate::commit::Committer;
+ use crate::journal::Journal;
++use crate::partitioned_commit::PartitionedCommitter;
+ use crate::store::TxError;
+ use crate::{Change, EntryRef, PreparedRead, Store, SweepStats, TooManyWriteKeys};
+ use serde::{Deserialize, Serialize, de::DeserializeOwned};
+@@ -21,6 +22,35 @@ enum Operation<K, V> {
+     },
+ }
+ 
++enum Persistence {
++    Serial(Committer),
++    Partitioned(Box<PartitionedCommitter>),
++}
++
++impl Persistence {
++    #[inline]
++    fn is_failed(&self) -> bool {
++        match self {
++            Self::Serial(journal) => journal.is_failed(),
++            Self::Partitioned(journal) => journal.is_failed(),
++        }
++    }
++
++    fn append(&self, bytes: Vec<u8>) -> io::Result<()> {
++        match self {
++            Self::Serial(journal) => journal.append(bytes),
++            Self::Partitioned(journal) => journal.append(bytes),
++        }
++    }
++
++    fn checkpoint(&self, bytes: &[u8]) -> io::Result<()> {
++        match self {
++            Self::Serial(journal) => journal.checkpoint(bytes),
++            Self::Partitioned(journal) => journal.checkpoint(bytes),
++        }
++    }
++}
++
+ /// A typed store whose successful mutations are synced before becoming visible.
+ ///
+ /// Native values use Serde/Postcard only on the persistence path. Memory-only
+@@ -38,7 +68,7 @@ enum Operation<K, V> {
+ /// callback can overlap a later I/O failure on another shard.
+ pub struct DurableStore<K, V> {
+     inner: Store<K, V>,
+-    journal: Committer,
++    journal: Persistence,
+     #[cfg(feature = "fixed-clock")]
+     clock: Option<crate::FixedClock>,
+ }
+@@ -49,7 +79,7 @@ pub struct DurableStore<K, V> {
+ /// Read callbacks execute under a shard read lock and must not re-enter the store.
+ pub struct DurablePreparedRead<'a, K, V, Q: ?Sized> {
+     prepared: PreparedRead<'a, K, V, Q>,
+-    journal: &'a Committer,
++    journal: &'a Persistence,
+ }
+ impl<K, V, Q: Eq + ?Sized> DurablePreparedRead<'_, K, V, Q>
+ where
+@@ -86,6 +116,21 @@ where
+             shards,
+             wall,
+             monotonic,
++            false,
++            #[cfg(feature = "fixed-clock")]
++            None,
++        )
++    }
++
++    /// Experimental four-lane format. A calling thread uses one journal.
++    /// Each complete transaction remains a single record. Reopen explicitly.
++    pub fn open_partitioned_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
++        Self::open_at(
++            path,
++            shards,
++            SystemTime::now(),
++            Instant::now(),
++            true,
+             #[cfg(feature = "fixed-clock")]
+             None,
+         )
+@@ -101,7 +146,7 @@ where
+         clock: crate::FixedClock,
+     ) -> io::Result<Self> {
+         let (wall, monotonic) = clock.sample().ok_or_else(|| invalid("clock range"))?;
+-        Self::open_at(path, shards, wall, monotonic, Some(clock))
++        Self::open_at(path, shards, wall, monotonic, false, Some(clock))
+     }
+ 
+     fn open_at(
+@@ -109,10 +154,11 @@ where
+         shards: usize,
+         wall: SystemTime,
+         monotonic: Instant,
++        partitioned: bool,
+         #[cfg(feature = "fixed-clock")] clock: Option<crate::FixedClock>,
+     ) -> io::Result<Self> {
+         let inner = Store::with_shards(0, shards);
+-        let journal = Journal::open(path.as_ref(), |bytes| {
++        let replay = |bytes: &[u8]| {
+             let (operations, remaining): (Vec<Operation<K, V>>, _) =
+                 postcard::take_from_bytes(bytes).map_err(codec_error)?;
+             if !remaining.is_empty() {
+@@ -147,10 +193,15 @@ where
+                 }
+             }
+             Ok(())
+-        })?;
++        };
++        let journal = if partitioned {
++            Persistence::Partitioned(Box::new(PartitionedCommitter::open(path.as_ref(), replay)?))
++        } else {
++            Persistence::Serial(Committer::new(Journal::open(path.as_ref(), replay)?))
++        };
+         Ok(Self {
+             inner,
+-            journal: Committer::new(journal),
++            journal,
+             #[cfg(feature = "fixed-clock")]
+             clock,
+         })
+@@ -514,7 +565,7 @@ mod tests {
+         journal.fail_writes();
+         let store = DurableStore {
+             inner: Store::with_shards(0, 2),
+-            journal: Committer::new(journal),
++            journal: Persistence::Serial(Committer::new(journal)),
+             #[cfg(feature = "fixed-clock")]
+             clock: None,
+         };
+diff --git a/src/journal.rs b/src/journal.rs
+index e90bc5e..b2ca6ca 100644
+--- a/src/journal.rs
++++ b/src/journal.rs
+@@ -154,6 +154,14 @@ impl Journal {
+         Ok(())
+     }
+ 
++    /// Read the already recovered journal without changing its append offset.
++    /// The caller must retain ownership and exclude new appends while iterating.
++    pub(crate) fn frames(&self) -> io::Result<FrameReader<BufReader<File>>> {
++        let file = File::open(self.path.join(WAL_NAME))?;
++        let length = file.metadata()?.len();
++        FrameReader::new(BufReader::new(file), length)
++    }
++
+     fn check_healthy(&self) -> io::Result<()> {
+         if self.poisoned {
+             Err(io::Error::other(
+@@ -177,49 +185,82 @@ fn write_frame(file: &mut File, payload: &[u8]) -> io::Result<()> {
+ 
+ fn recover(file: &mut File, replay: &mut impl FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
+     let length = file.metadata()?.len();
+-    let mut reader = BufReader::new(&mut *file);
+-    let mut magic = [0; MAGIC.len()];
+-    if length < MAGIC.len() as u64 {
+-        return Err(invalid("incomplete journal header"));
++    let mut frames = FrameReader::new(BufReader::new(&mut *file), length)?;
++    while let Some(payload) = frames.next()? {
++        replay(payload)?;
+     }
+-    reader.read_exact(&mut magic)?;
+-    if &magic != MAGIC {
+-        return Err(invalid("invalid journal magic or version"));
++    let valid_end = frames.valid_end;
++    drop(frames);
++    if valid_end != length {
++        file.set_len(valid_end)?;
+     }
++    Ok(())
++}
+ 
+-    let mut valid_end = MAGIC.len() as u64;
+-    let mut payload = Vec::new();
+-    while valid_end < length {
+-        let remaining = length - valid_end;
++/// One checked frame buffer. Both ordinary recovery and parallel-journal merge
++/// use the same corruption and incomplete-final-frame rules.
++pub(crate) struct FrameReader<R> {
++    reader: R,
++    length: u64,
++    valid_end: u64,
++    payload: Vec<u8>,
++    finished: bool,
++}
++
++impl<R: Read> FrameReader<R> {
++    fn new(mut reader: R, length: u64) -> io::Result<Self> {
++        let mut magic = [0; MAGIC.len()];
++        if length < MAGIC.len() as u64 {
++            return Err(invalid("incomplete journal header"));
++        }
++        reader.read_exact(&mut magic)?;
++        if &magic != MAGIC {
++            return Err(invalid("invalid journal magic or version"));
++        }
++        Ok(Self {
++            reader,
++            length,
++            valid_end: MAGIC.len() as u64,
++            payload: Vec::new(),
++            finished: false,
++        })
++    }
++
++    pub(crate) fn payload(&self) -> &[u8] {
++        &self.payload
++    }
++
++    pub(crate) fn next(&mut self) -> io::Result<Option<&[u8]>> {
++        if self.finished || self.valid_end == self.length {
++            return Ok(None);
++        }
++        let remaining = self.length - self.valid_end;
+         if remaining < FRAME_HEADER_LEN as u64 {
+-            break;
++            self.finished = true;
++            return Ok(None);
+         }
+         let mut header = [0; FRAME_HEADER_LEN];
+-        reader.read_exact(&mut header)?;
++        self.reader.read_exact(&mut header)?;
+         let frame_length = u64::from_le_bytes(header[..8].try_into().unwrap());
+         let inverted_length = u64::from_le_bytes(header[8..16].try_into().unwrap());
+         if frame_length != !inverted_length {
+             return Err(invalid("journal frame length checksum mismatch"));
+         }
+         if frame_length > remaining - FRAME_HEADER_LEN as u64 {
+-            break;
++            self.finished = true;
++            return Ok(None);
+         }
+         let payload_length = usize::try_from(frame_length)
+             .map_err(|_| invalid("journal frame does not fit this address space"))?;
+-        payload.resize(payload_length, 0);
+-        reader.read_exact(&mut payload)?;
++        self.payload.resize(payload_length, 0);
++        self.reader.read_exact(&mut self.payload)?;
+         let checksum = u32::from_le_bytes(header[16..].try_into().unwrap());
+-        if crc32fast::hash(&payload) != checksum {
++        if crc32fast::hash(&self.payload) != checksum {
+             return Err(invalid("journal frame checksum mismatch"));
+         }
+-        replay(&payload)?;
+-        valid_end += FRAME_HEADER_LEN as u64 + frame_length;
++        self.valid_end += FRAME_HEADER_LEN as u64 + frame_length;
++        Ok(Some(&self.payload))
+     }
+-    drop(reader);
+-    if valid_end != length {
+-        file.set_len(valid_end)?;
+-    }
+-    Ok(())
+ }
+ 
+ fn invalid(message: &'static str) -> io::Error {
+diff --git a/src/lib.rs b/src/lib.rs
+index 1999c5d..317c2be 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -29,6 +29,10 @@ mod durable;
+ #[cfg(feature = "persistence")]
+ mod journal;
+ #[cfg(feature = "persistence")]
++mod parallel_journal;
++#[cfg(feature = "persistence")]
++mod partitioned_commit;
++#[cfg(feature = "persistence")]
+ pub use durable::{DurablePreparedRead, DurableStore};
+ 
+ #[cfg(feature = "fixed-clock")]
+diff --git a/src/parallel_journal.rs b/src/parallel_journal.rs
+new file mode 100644
+index 0000000..ed2fc98
+--- /dev/null
++++ b/src/parallel_journal.rs
+@@ -0,0 +1,566 @@
++//! Four complete-transaction journals with an authoritative snapshot and cutoff.
++//!
++//! A transaction is never split across lanes. Its global sequence is assigned
++//! while the ordinary store locks are held, and each lane stores strictly
++//! increasing sequences. Recovery merges the lanes in that sequence order.
++//! The control snapshot and its cutoff share one checksummed atomic replacement;
++//! only after that replacement is durable may either old lane be discarded.
++
++use crate::journal::{FrameReader, Journal};
++use std::collections::hash_map::RandomState;
++use std::hash::BuildHasher;
++use std::io::{self, Read};
++use std::path::{Path, PathBuf};
++
++pub(crate) const LANES: usize = 4;
++// The zero first byte denotes an empty Postcard Vec in the legacy payload
++// schema. The following nonempty bytes therefore make legacy opens fail their
++// existing trailing-byte check, rather than silently expose an empty database.
++const CONTROL_MAGIC: &[u8; 8] = b"\0NZPRT01";
++const LANE_MAGIC: &[u8; 8] = b"\0NZPLN01";
++const CONTROL_HEADER: usize = 40;
++const LANE_HEADER: usize = 48;
++type Identity = [u8; 16];
++
++struct Control {
++    identity: Identity,
++    cutoff: u64,
++    snapshot: Vec<u8>,
++}
++
++pub(crate) struct ParallelJournal {
++    control: Journal,
++    identity: Identity,
++    // The caller supplies the current, fully quiescent ticket on checkpoint.
++    // At least the previously recovered/snapshotted history must be included.
++    minimum_cutoff: u64,
++}
++
++impl ParallelJournal {
++    pub(crate) fn open(
++        directory: &Path,
++        mut replay: impl FnMut(&[u8]) -> io::Result<()>,
++    ) -> io::Result<(Self, [Journal; LANES], u64)> {
++        // Initialization creates the control journal BEFORE either lane. Thus
++        // existing lanes cannot legitimately accompany a missing control file.
++        // In particular, do not recreate authority after a checkpoint cleared
++        // all data journals: its snapshot may be the only remaining history.
++        if !directory.join("state.wal").try_exists()? {
++            for lane in 0..LANES {
++                if lane_path(directory, lane).try_exists()? {
++                    return Err(invalid("parallel journal is missing its control file"));
++                }
++            }
++        }
++        let mut recovered_control = None;
++        let mut control = Journal::open(directory, |bytes| {
++            if recovered_control.is_some() {
++                return Err(invalid("parallel control contains multiple records"));
++            }
++            recovered_control = Some(decode_control(bytes)?);
++            Ok(())
++        })?;
++        let initializing = recovered_control.is_none();
++
++        // An existing control makes all lane names authoritative. In
++        // particular, Journal::open must never silently recreate a lost lane.
++        // The control journal owns the directory lock throughout these checks.
++        if !initializing {
++            for lane in 0..LANES {
++                let path = lane_path(directory, lane).join("state.wal");
++                if !path.is_file() {
++                    return Err(invalid("parallel journal is missing a required lane"));
++                }
++            }
++        }
++
++        let mut identities = [None; LANES];
++        let mut bases = [0; LANES];
++        let mut maxima = [0; LANES];
++        let mut opened = Vec::with_capacity(LANES);
++        for lane in 0..LANES {
++            let mut saw_header = false;
++            let journal = Journal::open(&lane_path(directory, lane), |bytes| {
++                if !saw_header {
++                    let (identity, base) = decode_lane_header(bytes, lane)?;
++                    identities[lane] = Some(identity);
++                    bases[lane] = base;
++                    maxima[lane] = base;
++                    if base > recovered_control.as_ref().map_or(0, |root| root.cutoff) {
++                        return Err(invalid("parallel control is older than a cleared lane"));
++                    }
++                    saw_header = true;
++                    return Ok(());
++                }
++                // Before control initialization succeeds, no transaction can
++                // legally be issued. Do not erase a pre-existing data journal.
++                if initializing {
++                    return Err(invalid(
++                        "uninitialized parallel directory already contains lane data",
++                    ));
++                }
++                let (sequence, _) = decode_record(bytes)?;
++                if sequence <= maxima[lane] {
++                    return Err(invalid("parallel lane sequences are not increasing"));
++                }
++                maxima[lane] = sequence;
++                Ok(())
++            })?;
++            if !initializing && !saw_header {
++                return Err(invalid("parallel lane has no identity header"));
++            }
++            opened.push(journal);
++        }
++        let mut lanes: [Journal; LANES] = opened
++            .try_into()
++            .unwrap_or_else(|_| unreachable!("all lane journals were opened"));
++
++        let identity = recovered_control.as_ref().map_or_else(
++            || {
++                identities
++                    .into_iter()
++                    .flatten()
++                    .next()
++                    .unwrap_or_else(new_identity)
++            },
++            |root| root.identity,
++        );
++        if identities
++            .iter()
++            .flatten()
++            .any(|existing| *existing != identity)
++        {
++            return Err(invalid("parallel journal database identities do not match"));
++        }
++
++        if initializing {
++            for (lane, journal) in lanes.iter_mut().enumerate() {
++                if identities[lane].is_none() {
++                    let header = encode_lane_header(identity, lane, 0);
++                    journal.append_batch(std::iter::once(header.as_slice()))?;
++                }
++            }
++            // Every lane file, its marker and its directory entry are durable
++            // before the control makes this a usable parallel database.
++            control.checkpoint(&encode_control(identity, 0, &[]))?;
++            return Ok((
++                Self {
++                    control,
++                    identity,
++                    minimum_cutoff: 0,
++                },
++                lanes,
++                0,
++            ));
++        }
++
++        let root = recovered_control.unwrap();
++        let maximum = maxima.into_iter().fold(root.cutoff, u64::max);
++        if !root.snapshot.is_empty() {
++            replay(&root.snapshot)?;
++        }
++        let cutoff = root.cutoff;
++        drop(root);
++
++        // Each verified cursor retains one frame, even for long histories.
++        let mut readers = Vec::with_capacity(LANES);
++        let mut pending = [None; LANES];
++        for (lane, journal) in lanes.iter().enumerate() {
++            let mut reader = journal.frames()?;
++            check_cursor_header(&mut reader, identity, lane, bases[lane])?;
++            pending[lane] = next_record(&mut reader)?.map(|(sequence, _)| sequence);
++            readers.push(reader);
++        }
++        let mut previous = 0;
++        while let Some((sequence, lane)) = pending
++            .iter()
++            .enumerate()
++            .filter_map(|(lane, sequence)| sequence.map(|sequence| (sequence, lane)))
++            .min()
++        {
++            if sequence <= previous {
++                return Err(invalid("duplicate or unordered global journal sequence"));
++            }
++            previous = sequence;
++            if sequence > cutoff {
++                let (_, payload) = decode_record(readers[lane].payload())?;
++                replay(payload)?;
++            }
++            pending[lane] = next_record(&mut readers[lane])?.map(|(next, _)| next);
++        }
++
++        Ok((
++            Self {
++                control,
++                identity,
++                minimum_cutoff: maximum,
++            },
++            lanes,
++            maximum,
++        ))
++    }
++
++    /// All store shards and idle lanes must be exclusively owned by caller.
++    pub(crate) fn checkpoint<'a>(
++        &mut self,
++        cutoff: u64,
++        payload: &[u8],
++        lanes: impl IntoIterator<Item = &'a mut Journal>,
++    ) -> io::Result<()> {
++        if cutoff < self.minimum_cutoff || payload.is_empty() {
++            return Err(invalid("invalid parallel snapshot cutoff or payload"));
++        }
++        // The new snapshot contains the exact cutoff in the SAME CRC frame.
++        // Journal::checkpoint syncs the replacement and then its directory.
++        self.control
++            .checkpoint(&encode_control(self.identity, cutoff, payload))?;
++        self.minimum_cutoff = cutoff;
++        for (lane, journal) in lanes.into_iter().enumerate() {
++            journal.checkpoint(&encode_lane_header(self.identity, lane, cutoff))?;
++        }
++        Ok(())
++    }
++}
++
++fn lane_path(directory: &Path, lane: usize) -> PathBuf {
++    directory.join(format!("lane-{lane}"))
++}
++
++fn new_identity() -> Identity {
++    let random = RandomState::new();
++    let mut identity = [0; 16];
++    identity[..8].copy_from_slice(&random.hash_one(0u64).to_le_bytes());
++    identity[8..].copy_from_slice(&random.hash_one(1u64).to_le_bytes());
++    identity
++}
++
++fn encode_control(identity: Identity, cutoff: u64, payload: &[u8]) -> Vec<u8> {
++    let mut bytes = Vec::with_capacity(CONTROL_HEADER + payload.len());
++    bytes.extend_from_slice(CONTROL_MAGIC);
++    bytes.extend_from_slice(&identity);
++    bytes.extend_from_slice(&(LANES as u64).to_le_bytes());
++    bytes.extend_from_slice(&cutoff.to_le_bytes());
++    bytes.extend_from_slice(payload);
++    bytes
++}
++
++fn decode_control(bytes: &[u8]) -> io::Result<Control> {
++    if bytes.len() < CONTROL_HEADER || &bytes[..8] != CONTROL_MAGIC {
++        return Err(invalid(
++            "not a parallel journal; legacy databases require the ordinary open API",
++        ));
++    }
++    if u64::from_le_bytes(bytes[24..32].try_into().unwrap()) != LANES as u64 {
++        return Err(invalid("unsupported parallel lane count"));
++    }
++    let cutoff = u64::from_le_bytes(bytes[32..40].try_into().unwrap());
++    if cutoff != 0 && bytes.len() == CONTROL_HEADER {
++        return Err(invalid("parallel cutoff has no snapshot"));
++    }
++    Ok(Control {
++        identity: bytes[8..24].try_into().unwrap(),
++        cutoff,
++        snapshot: bytes[CONTROL_HEADER..].to_vec(),
++    })
++}
++
++fn encode_lane_header(identity: Identity, lane: usize, cutoff: u64) -> [u8; LANE_HEADER] {
++    let mut bytes = [0; LANE_HEADER];
++    bytes[..8].copy_from_slice(LANE_MAGIC);
++    bytes[8..24].copy_from_slice(&identity);
++    bytes[24..32].copy_from_slice(&(lane as u64).to_le_bytes());
++    // A cleared lane remembers which authoritative snapshot replaced its data.
++    // This distinguishes retryable initialization from a lost/truncated control
++    // snapshot without adding any extra files, syncs, or per-transaction state.
++    bytes[32..40].copy_from_slice(&cutoff.to_le_bytes());
++    // The final zero is a reserved sequence, making a repeated marker invalid
++    // as a transaction record, independently of the application's payload type.
++    bytes
++}
++
++fn decode_lane_header(bytes: &[u8], lane: usize) -> io::Result<(Identity, u64)> {
++    if bytes.len() != LANE_HEADER
++        || &bytes[..8] != LANE_MAGIC
++        || u64::from_le_bytes(bytes[24..32].try_into().unwrap()) != lane as u64
++        || bytes[40..48] != [0; 8]
++    {
++        return Err(invalid("invalid parallel lane identity header"));
++    }
++    Ok((
++        bytes[8..24].try_into().unwrap(),
++        u64::from_le_bytes(bytes[32..40].try_into().unwrap()),
++    ))
++}
++
++fn check_cursor_header<R: Read>(
++    reader: &mut FrameReader<R>,
++    identity: Identity,
++    lane: usize,
++    cutoff: u64,
++) -> io::Result<()> {
++    let header = reader
++        .next()?
++        .ok_or_else(|| invalid("parallel lane has no identity header"))?;
++    if decode_lane_header(header, lane)? != (identity, cutoff) {
++        return Err(invalid("parallel lane identity changed during recovery"));
++    }
++    Ok(())
++}
++
++fn decode_record(bytes: &[u8]) -> io::Result<(u64, &[u8])> {
++    let end = bytes
++        .len()
++        .checked_sub(8)
++        .ok_or_else(|| invalid("parallel transaction has no sequence"))?;
++    let sequence = u64::from_le_bytes(bytes[end..].try_into().unwrap());
++    if sequence == 0 {
++        return Err(invalid(
++            "zero is reserved for parallel lane identity headers",
++        ));
++    }
++    Ok((sequence, &bytes[..end]))
++}
++
++fn next_record<R: Read>(reader: &mut FrameReader<R>) -> io::Result<Option<(u64, &[u8])>> {
++    reader.next()?.map(decode_record).transpose()
++}
++
++fn invalid(message: &'static str) -> io::Error {
++    io::Error::new(io::ErrorKind::InvalidData, message)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::fs::{self, OpenOptions};
++    use std::io::Write;
++    use std::sync::atomic::{AtomicU64, Ordering};
++
++    static NEXT: AtomicU64 = AtomicU64::new(0);
++
++    struct Directory(PathBuf);
++    impl Directory {
++        fn new() -> Self {
++            let root = std::env::var_os("NAZO_TEST_DIRECTORY")
++                .map(PathBuf::from)
++                .unwrap_or_else(std::env::temp_dir);
++            Self(root.join(format!(
++                "nazo-parallel-journal-{}-{}",
++                std::process::id(),
++                NEXT.fetch_add(1, Ordering::Relaxed)
++            )))
++        }
++    }
++    impl Drop for Directory {
++        fn drop(&mut self) {
++            let _ = fs::remove_dir_all(&self.0);
++        }
++    }
++
++    fn append(lane: &mut Journal, sequence: u64, payload: &[u8]) {
++        let mut bytes = payload.to_vec();
++        bytes.extend_from_slice(&sequence.to_le_bytes());
++        lane.append_batch(std::iter::once(bytes.as_slice()))
++            .unwrap();
++    }
++
++    fn recovered(directory: &Path) -> (Vec<Vec<u8>>, u64) {
++        let mut records = Vec::new();
++        let (control, lanes, maximum) = ParallelJournal::open(directory, |bytes| {
++            records.push(bytes.to_vec());
++            Ok(())
++        })
++        .unwrap();
++        drop(lanes);
++        drop(control);
++        (records, maximum)
++    }
++
++    #[test]
++    fn merges_complete_transactions_and_preserves_snapshot_cutoff() {
++        let directory = Directory::new();
++        let (mut control, mut lanes, maximum) =
++            ParallelJournal::open(&directory.0, |_| Ok(())).unwrap();
++        assert_eq!(maximum, 0);
++        append(&mut lanes[0], 1, b"one");
++        append(&mut lanes[0], 3, b"three");
++        append(&mut lanes[1], 2, b"two");
++        append(&mut lanes[1], 4, b"four");
++        drop(lanes);
++        drop(control);
++        let (records, maximum) = recovered(&directory.0);
++        assert_eq!(maximum, 4);
++        assert_eq!(
++            records,
++            [
++                b"one".to_vec(),
++                b"two".to_vec(),
++                b"three".to_vec(),
++                b"four".to_vec()
++            ]
++        );
++
++        (control, lanes, _) = ParallelJournal::open(&directory.0, |_| Ok(())).unwrap();
++        control.checkpoint(4, b"snapshot", &mut lanes).unwrap();
++        append(&mut lanes[1], 6, b"six");
++        append(&mut lanes[0], 5, b"five");
++        drop(lanes);
++        drop(control);
++        assert_eq!(
++            recovered(&directory.0),
++            (
++                vec![b"snapshot".to_vec(), b"five".to_vec(), b"six".to_vec()],
++                6
++            )
++        );
++    }
++
++    #[test]
++    fn durable_snapshot_survives_partial_lane_cleanup() {
++        for cleared in 0..=LANES {
++            let directory = Directory::new();
++            let (mut control, mut lanes, _) =
++                ParallelJournal::open(&directory.0, |_| Ok(())).unwrap();
++            append(&mut lanes[0], 1, b"old-one");
++            append(&mut lanes[1], 2, b"old-two");
++            control
++                .control
++                .checkpoint(&encode_control(control.identity, 2, b"snapshot"))
++                .unwrap();
++            for (lane, journal) in lanes.iter_mut().enumerate().take(cleared) {
++                journal
++                    .checkpoint(&encode_lane_header(control.identity, lane, 2))
++                    .unwrap();
++            }
++            // This is exactly the on-disk state after a crash between lane
++            // replacements; replay must not overwrite the new snapshot.
++            drop(lanes);
++            drop(control);
++            assert_eq!(recovered(&directory.0), (vec![b"snapshot".to_vec()], 2));
++        }
++    }
++
++    #[test]
++    fn duplicate_global_sequence_is_rejected_even_below_snapshot() {
++        let directory = Directory::new();
++        let (mut control, mut lanes, _) = ParallelJournal::open(&directory.0, |_| Ok(())).unwrap();
++        append(&mut lanes[0], 1, b"first");
++        append(&mut lanes[1], 1, b"duplicate");
++        control
++            .control
++            .checkpoint(&encode_control(control.identity, 2, b"snapshot"))
++            .unwrap();
++        drop(lanes);
++        drop(control);
++        assert!(ParallelJournal::open(&directory.0, |_| Ok(())).is_err());
++    }
++
++    #[test]
++    fn lane_sequence_must_be_strictly_increasing() {
++        let directory = Directory::new();
++        let (control, mut lanes, _) = ParallelJournal::open(&directory.0, |_| Ok(())).unwrap();
++        append(&mut lanes[0], 2, b"two");
++        append(&mut lanes[0], 1, b"backwards");
++        drop(lanes);
++        drop(control);
++        assert!(ParallelJournal::open(&directory.0, |_| Ok(())).is_err());
++    }
++
++    #[test]
++    fn missing_lane_is_not_recreated() {
++        let directory = Directory::new();
++        drop(ParallelJournal::open(&directory.0, |_| Ok(())).unwrap());
++        let missing = lane_path(&directory.0, 1).join("state.wal");
++        fs::remove_file(&missing).unwrap();
++        assert!(ParallelJournal::open(&directory.0, |_| Ok(())).is_err());
++        assert!(!missing.exists());
++    }
++
++    #[test]
++    fn swapped_or_foreign_lanes_are_rejected() {
++        let directory = Directory::new();
++        drop(ParallelJournal::open(&directory.0, |_| Ok(())).unwrap());
++        let a = lane_path(&directory.0, 0);
++        let b = lane_path(&directory.0, 1);
++        let temp = directory.0.join("lane-swap");
++        fs::rename(&a, &temp).unwrap();
++        fs::rename(&b, &a).unwrap();
++        fs::rename(&temp, &b).unwrap();
++        assert!(ParallelJournal::open(&directory.0, |_| Ok(())).is_err());
++
++        let other = Directory::new();
++        drop(ParallelJournal::open(&other.0, |_| Ok(())).unwrap());
++        fs::copy(
++            lane_path(&other.0, 0).join("state.wal"),
++            lane_path(&directory.0, 0).join("state.wal"),
++        )
++        .unwrap();
++        assert!(ParallelJournal::open(&directory.0, |_| Ok(())).is_err());
++    }
++
++    #[test]
++    fn unacknowledged_initialization_can_resume_without_erasing_data() {
++        let directory = Directory::new();
++        let control = Journal::open(&directory.0, |_| Ok(())).unwrap();
++        let mut lane = Journal::open(&lane_path(&directory.0, 0), |_| Ok(())).unwrap();
++        lane.append_batch(std::iter::once(
++            encode_lane_header([7; 16], 0, 0).as_slice(),
++        ))
++        .unwrap();
++        drop(lane);
++        drop(control);
++        assert_eq!(recovered(&directory.0), (Vec::new(), 0));
++
++        let unsafe_directory = Directory::new();
++        let control = Journal::open(&unsafe_directory.0, |_| Ok(())).unwrap();
++        let mut lane = Journal::open(&lane_path(&unsafe_directory.0, 0), |_| Ok(())).unwrap();
++        lane.append_batch(std::iter::once(
++            encode_lane_header([9; 16], 0, 0).as_slice(),
++        ))
++        .unwrap();
++        append(&mut lane, 1, b"existing");
++        drop(lane);
++        drop(control);
++        let path = lane_path(&unsafe_directory.0, 0).join("state.wal");
++        let before = fs::read(&path).unwrap();
++        assert!(ParallelJournal::open(&unsafe_directory.0, |_| Ok(())).is_err());
++        assert_eq!(fs::read(path).unwrap(), before);
++    }
++
++    #[test]
++    fn incomplete_tail_is_repaired_but_complete_crc_error_is_not_ignored() {
++        let directory = Directory::new();
++        let (control, mut lanes, _) = ParallelJournal::open(&directory.0, |_| Ok(())).unwrap();
++        append(&mut lanes[0], 1, b"acknowledged");
++        drop(lanes);
++        drop(control);
++        let path = lane_path(&directory.0, 0).join("state.wal");
++        let before = fs::read(&path).unwrap();
++        OpenOptions::new()
++            .append(true)
++            .open(&path)
++            .unwrap()
++            .write_all(&[1, 2, 3])
++            .unwrap();
++        assert_eq!(recovered(&directory.0), (vec![b"acknowledged".to_vec()], 1));
++        assert_eq!(fs::read(&path).unwrap(), before);
++        let mut corrupt = before;
++        let end = corrupt.len() - 1;
++        corrupt[end] ^= 1;
++        fs::write(&path, corrupt).unwrap();
++        assert!(ParallelJournal::open(&directory.0, |_| Ok(())).is_err());
++    }
++
++    #[test]
++    fn legacy_and_parallel_payloads_are_not_silently_interchanged() {
++        let legacy = Directory::new();
++        let mut journal = Journal::open(&legacy.0, |_| Ok(())).unwrap();
++        journal.append_batch(std::iter::once(&[0][..])).unwrap();
++        drop(journal);
++        assert!(ParallelJournal::open(&legacy.0, |_| Ok(())).is_err());
++
++        let parallel = Directory::new();
++        drop(ParallelJournal::open(&parallel.0, |_| Ok(())).unwrap());
++        assert!(crate::DurableStore::<u64, u64>::open(&parallel.0).is_err());
++    }
++}
+diff --git a/src/partitioned_commit.rs b/src/partitioned_commit.rs
+new file mode 100644
+index 0000000..fddc53c
+--- /dev/null
++++ b/src/partitioned_commit.rs
+@@ -0,0 +1,277 @@
++//! First-use worker affinity and single-owner WALs.
++use crate::journal::Journal;
++use crate::parallel_journal::{LANES, ParallelJournal};
++use parking_lot::{Condvar, Mutex};
++use std::io;
++use std::path::Path;
++use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
++
++// Each live caller pays this RMW once. Neither key ownership nor persisted
++// sequencing depends on the worker mapping after a process restart.
++static NEXT_WORKER: AtomicUsize = AtomicUsize::new(0);
++thread_local! {
++    static WORKER_LANE: usize = NEXT_WORKER.fetch_add(1, Ordering::Relaxed) % LANES;
++}
++
++struct LaneState {
++    journal: Option<Journal>,
++    pending: Vec<Vec<u8>>,
++    issued: u64,
++    completed: u64,
++}
++
++struct Lane {
++    state: Mutex<LaneState>,
++    ready: Condvar,
++}
++
++pub(crate) struct PartitionedCommitter {
++    control: Mutex<ParallelJournal>,
++    lanes: [Lane; LANES],
++    sequence: AtomicU64,
++    failed: AtomicBool,
++}
++
++impl PartitionedCommitter {
++    pub(crate) fn open(
++        path: &Path,
++        replay: impl FnMut(&[u8]) -> io::Result<()>,
++    ) -> io::Result<Self> {
++        let (control, journals, recovered) = ParallelJournal::open(path, replay)?;
++        let lanes = journals.map(|journal| Lane {
++            state: Mutex::new(LaneState {
++                journal: Some(journal),
++                pending: Vec::new(),
++                issued: 0,
++                completed: 0,
++            }),
++            ready: Condvar::new(),
++        });
++        Ok(Self {
++            control: Mutex::new(control),
++            lanes,
++            sequence: AtomicU64::new(recovered),
++            failed: AtomicBool::new(false),
++        })
++    }
++
++    #[inline]
++    pub(crate) fn is_failed(&self) -> bool {
++        self.failed.load(Ordering::Acquire)
++    }
++
++    pub(crate) fn append(&self, mut bytes: Vec<u8>) -> io::Result<()> {
++        bytes.reserve(8);
++        let index = WORKER_LANE.with(|lane| *lane);
++        let lane = &self.lanes[index];
++        let mut state = lane.state.lock();
++        self.healthy()?;
++        // Under the local admission lock, every WAL receives strictly
++        // increasing sequences. Data locks already order dependencies.
++        let sequence = self
++            .sequence
++            .try_update(Ordering::Relaxed, Ordering::Relaxed, |old| {
++                old.checked_add(1)
++            })
++            .map_err(|_| {
++                io::Error::other("commit sequence exhausted; close and reopen the store")
++            })?
++            + 1;
++        bytes.extend_from_slice(&sequence.to_le_bytes());
++        state.pending.push(bytes);
++        state.issued += 1; // A local issued count is bounded by the global sequence.
++        let ticket = state.issued;
++
++        loop {
++            self.healthy()?;
++            if state.completed >= ticket {
++                return Ok(());
++            }
++            if let Some(journal) = state.journal.take() {
++                let completed = state.issued;
++                let batch = std::mem::take(&mut state.pending);
++                drop(state);
++                let mut leader = Leadership {
++                    owner: self,
++                    lane,
++                    journal: Some(journal),
++                };
++                let result = leader
++                    .journal
++                    .as_mut()
++                    .unwrap()
++                    .append_batch(batch.iter().map(Vec::as_slice));
++                return leader.finish(result, completed);
++            }
++            lane.ready.wait(&mut state);
++        }
++    }
++
++    /// The caller holds all data shards, so no admitted operation is in flight.
++    pub(crate) fn checkpoint(&self, payload: &[u8]) -> io::Result<()> {
++        self.healthy()?;
++        // Drop the mutex guards before the failure guard during unwinding.
++        let mut failure = CheckpointFailure {
++            owner: self,
++            armed: false,
++        };
++        let mut control = self.control.lock();
++        let mut states = self.lanes.each_ref().map(|lane| lane.state.lock());
++        if states
++            .iter()
++            .any(|state| state.journal.is_none() || state.completed != state.issued)
++        {
++            return Err(io::Error::other("checkpoint requires idle commit lanes"));
++        }
++        failure.armed = true;
++        let cutoff = self.sequence.load(Ordering::Relaxed);
++        let journals = states
++            .iter_mut()
++            .map(|state| state.journal.as_mut().unwrap());
++        let result = control.checkpoint(cutoff, payload, journals);
++        if result.is_ok() {
++            failure.armed = false;
++        }
++        result
++    }
++
++    fn healthy(&self) -> io::Result<()> {
++        if self.is_failed() {
++            Err(io::Error::other(
++                "journal commit failed; close and reopen the store",
++            ))
++        } else {
++            Ok(())
++        }
++    }
++
++    fn mark_failed(&self) -> bool {
++        !self.failed.swap(true, Ordering::AcqRel)
++    }
++
++    fn wake_failed(&self) {
++        for lane in &self.lanes {
++            // Pair with each waiter under its lock to avoid a missed wake.
++            let mut state = lane.state.lock();
++            state.pending.clear();
++            drop(state);
++            lane.ready.notify_all();
++        }
++    }
++}
++
++struct Leadership<'a> {
++    owner: &'a PartitionedCommitter,
++    lane: &'a Lane,
++    journal: Option<Journal>,
++}
++
++impl Leadership<'_> {
++    fn finish(mut self, result: io::Result<()>, completed: u64) -> io::Result<()> {
++        let mut state = self.lane.state.lock();
++        let newly_failed = result.is_err() && self.owner.mark_failed();
++        let result = result.and_then(|()| self.owner.healthy());
++        if result.is_ok() {
++            state.completed = completed;
++        }
++        state.journal = self.journal.take();
++        drop(state);
++        if newly_failed {
++            self.owner.wake_failed();
++        } else {
++            self.lane.ready.notify_all();
++        }
++        result
++    }
++}
++
++impl Drop for Leadership<'_> {
++    fn drop(&mut self) {
++        if let Some(journal) = self.journal.take() {
++            let newly_failed = self.owner.mark_failed();
++            self.lane.state.lock().journal = Some(journal);
++            if newly_failed {
++                self.owner.wake_failed();
++            } else {
++                self.lane.ready.notify_all();
++            }
++        }
++    }
++}
++
++struct CheckpointFailure<'a> {
++    owner: &'a PartitionedCommitter,
++    armed: bool,
++}
++
++impl Drop for CheckpointFailure<'_> {
++    fn drop(&mut self) {
++        if self.armed && self.owner.mark_failed() {
++            self.owner.wake_failed();
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::sync::mpsc;
++    use std::thread;
++    use std::time::{Duration, Instant};
++
++    #[test]
++    fn other_lane_progresses_and_failure_wakes_waiters() {
++        let directory =
++            std::env::temp_dir().join(format!("nazo-worker-wal-failure-{}", std::process::id()));
++        let owner = PartitionedCommitter::open(&directory, |_| Ok(())).unwrap();
++        thread::scope(|scope| {
++            let (route_tx, route_rx) = mpsc::channel();
++            let (go_tx, go_rx) = mpsc::channel();
++            let (sender, receiver) = mpsc::channel();
++            let owner = &owner;
++            scope.spawn(move || {
++                route_tx.send(WORKER_LANE.with(|lane| *lane)).unwrap();
++                go_rx.recv().unwrap();
++                sender.send(owner.append(b"discarded".to_vec())).unwrap();
++            });
++            let waiting = route_rx.recv().unwrap();
++            let working = WORKER_LANE.with(|lane| *lane);
++            assert_ne!(waiting, working);
++            let parked = owner.lanes[waiting].state.lock().journal.take().unwrap();
++            go_tx.send(()).unwrap();
++            let until = Instant::now() + Duration::from_secs(5);
++            while owner.lanes[waiting].state.lock().pending.is_empty() {
++                assert!(Instant::now() < until, "worker request never queued");
++                thread::yield_now();
++            }
++            owner.append(b"acknowledged".to_vec()).unwrap();
++            assert!(receiver.try_recv().is_err());
++            owner.lanes[working]
++                .state
++                .lock()
++                .journal
++                .as_mut()
++                .unwrap()
++                .fail_writes();
++            assert!(owner.append(b"failed".to_vec()).is_err());
++            assert!(
++                receiver
++                    .recv_timeout(Duration::from_secs(5))
++                    .unwrap()
++                    .is_err()
++            );
++            assert!(owner.append(b"not admitted".to_vec()).is_err());
++            owner.lanes[waiting].state.lock().journal = Some(parked);
++        });
++        drop(owner);
++        let mut replayed = Vec::new();
++        let recovered = PartitionedCommitter::open(&directory, |bytes| {
++            replayed.push(bytes.to_vec());
++            Ok(())
++        })
++        .unwrap();
++        drop(recovered);
++        std::fs::remove_dir_all(directory).unwrap();
++        assert_eq!(replayed, [b"acknowledged".to_vec()]);
++    }
++}
+diff --git a/tests/partitioned_checkpoint_edges.rs b/tests/partitioned_checkpoint_edges.rs
+new file mode 100644
+index 0000000..4b5099f
+--- /dev/null
++++ b/tests/partitioned_checkpoint_edges.rs
+@@ -0,0 +1,210 @@
++#![cfg(feature = "persistence")]
++
++//! Cold-path protocol witnesses for control/lane initialization and checkpoint
++//! failure. These use public APIs and real file operations, not simulated ACKs.
++
++use nazo_state::DurableStore;
++use std::fs::{self, OpenOptions};
++use std::path::{Path, PathBuf};
++use std::sync::atomic::{AtomicU64, Ordering};
++
++static NEXT: AtomicU64 = AtomicU64::new(0);
++type Store = DurableStore<u64, Vec<u8>>;
++
++struct Directory(PathBuf);
++impl Directory {
++    fn new() -> Self {
++        let root = std::env::var_os("NAZO_TEST_DIRECTORY")
++            .map(PathBuf::from)
++            .unwrap_or_else(std::env::temp_dir);
++        Self(root.join(format!(
++            "nazo-parallel-checkpoint-{}-{}",
++            std::process::id(),
++            NEXT.fetch_add(1, Ordering::Relaxed)
++        )))
++    }
++}
++impl Drop for Directory {
++    fn drop(&mut self) {
++        let _ = fs::remove_dir_all(&self.0);
++    }
++}
++
++fn open(path: &Path) -> Store {
++    Store::open_partitioned_with_shards(path, 16).unwrap()
++}
++
++fn value(version: u8) -> Vec<u8> {
++    vec![version; 4096]
++}
++
++fn stage_history(store: &Store) {
++    store.insert(1, value(10)).unwrap();
++    store.insert(2, value(20)).unwrap();
++    store.checkpoint().unwrap();
++    store.insert(1, value(11)).unwrap();
++    store.remove(2).unwrap();
++    store.insert(3, value(30)).unwrap();
++}
++
++fn verify_history(store: &Store) {
++    assert_eq!(store.read(&1, |v| v.cloned()).unwrap(), Some(value(11)));
++    assert_eq!(store.read(&2, |v| v.cloned()).unwrap(), None);
++    assert_eq!(store.read(&3, |v| v.cloned()).unwrap(), Some(value(30)));
++    assert_eq!(store.resident_len().unwrap(), 2);
++}
++
++#[test]
++fn lost_control_file_must_not_reinitialize_a_checkpointed_database() {
++    let directory = Directory::new();
++    let store = open(&directory.0);
++    store.insert(1, value(7)).unwrap();
++    store.checkpoint().unwrap();
++    drop(store);
++    let control = directory.0.join("state.wal");
++    fs::remove_file(&control).unwrap();
++    assert!(Store::open_partitioned_with_shards(&directory.0, 16).is_err());
++    assert!(!control.exists(), "missing authority must not be recreated");
++}
++
++#[test]
++fn lost_control_payload_must_not_reinitialize_a_checkpointed_database() {
++    let directory = Directory::new();
++    let store = open(&directory.0);
++    store.insert(1, value(7)).unwrap();
++    store.checkpoint().unwrap();
++    drop(store);
++    let control = directory.0.join("state.wal");
++    // Deliberate corruption, not a legal completed-sync crash outcome. Both
++    // cleaned lanes still need to prove that an acknowledged history existed.
++    OpenOptions::new()
++        .write(true)
++        .open(&control)
++        .unwrap()
++        .set_len(8)
++        .unwrap();
++    assert!(Store::open_partitioned_with_shards(&directory.0, 16).is_err());
++    assert_eq!(fs::metadata(control).unwrap().len(), 8);
++}
++
++#[test]
++fn older_valid_control_is_rejected_after_newer_lane_cleanup() {
++    let directory = Directory::new();
++    let store = open(&directory.0);
++    store.insert(1, value(1)).unwrap();
++    store.checkpoint().unwrap();
++    let control = directory.0.join("state.wal");
++    let previous = fs::read(&control).unwrap();
++    store.insert(1, value(2)).unwrap();
++    store.checkpoint().unwrap();
++    drop(store);
++    fs::write(&control, &previous).unwrap();
++    assert!(Store::open_partitioned_with_shards(&directory.0, 16).is_err());
++    assert_eq!(fs::read(control).unwrap(), previous);
++}
++
++#[test]
++fn failed_initial_control_publish_reuses_only_unacknowledged_lane_headers() {
++    let directory = Directory::new();
++    let obstacle = directory.0.join("checkpoint.tmp");
++    fs::create_dir_all(&obstacle).unwrap();
++    assert!(Store::open_partitioned_with_shards(&directory.0, 16).is_err());
++    let old_headers: Vec<_> = (0..4)
++        .map(|lane| fs::read(directory.0.join(format!("lane-{lane}/state.wal"))).unwrap())
++        .collect();
++    fs::remove_dir(&obstacle).unwrap();
++    let store = open(&directory.0);
++    for (lane, old) in old_headers.into_iter().enumerate() {
++        assert_eq!(
++            fs::read(directory.0.join(format!("lane-{lane}/state.wal"))).unwrap(),
++            old
++        );
++    }
++    store.insert(9, value(9)).unwrap();
++    drop(store);
++    assert_eq!(
++        open(&directory.0).read(&9, |v| v.cloned()).unwrap(),
++        Some(value(9))
++    );
++}
++
++#[test]
++fn failed_control_snapshot_keeps_previous_snapshot_and_acknowledged_lane_history() {
++    let directory = Directory::new();
++    let store = open(&directory.0);
++    stage_history(&store);
++    let obstacle = directory.0.join("checkpoint.tmp");
++    fs::create_dir(&obstacle).unwrap();
++    assert!(store.checkpoint().is_err());
++    assert!(store.read(&1, |_| ()).is_err());
++    assert!(store.insert(4, value(40)).is_err());
++    drop(store);
++    fs::remove_dir(obstacle).unwrap();
++    verify_history(&open(&directory.0));
++}
++
++#[test]
++fn lane_cleanup_failure_keeps_new_authoritative_snapshot_and_allows_reopen() {
++    for failed_lane in 0..4 {
++        let directory = Directory::new();
++        let store = open(&directory.0);
++        stage_history(&store);
++        let obstacle = directory
++            .0
++            .join(format!("lane-{failed_lane}/checkpoint.tmp"));
++        fs::create_dir(&obstacle).unwrap();
++        assert!(store.checkpoint().is_err());
++        assert!(store.read(&1, |_| ()).is_err());
++        assert!(store.insert(4, value(40)).is_err());
++        drop(store);
++        // Failure in lane 0 leaves all old logs; failure in lane 1 leaves one
++        // cleared log. The already durable snapshot/cutoff covers every prefix.
++        fs::remove_dir(obstacle).unwrap();
++        let reopened = open(&directory.0);
++        verify_history(&reopened);
++        reopened.insert(4, value(40)).unwrap();
++        reopened.checkpoint().unwrap();
++        drop(reopened);
++        let again = open(&directory.0);
++        assert_eq!(again.read(&1, |v| v.cloned()).unwrap(), Some(value(11)));
++        assert_eq!(again.read(&2, |v| v.cloned()).unwrap(), None);
++        assert_eq!(again.read(&3, |v| v.cloned()).unwrap(), Some(value(30)));
++        assert_eq!(again.read(&4, |v| v.cloned()).unwrap(), Some(value(40)));
++    }
++}
++
++#[test]
++fn incompatible_named_formats_refuse_without_rewriting_existing_data() {
++    let legacy = Directory::new();
++    let old = Store::open_with_shards(&legacy.0, 16).unwrap();
++    old.insert(1, value(7)).unwrap();
++    drop(old);
++    let bytes = fs::read(legacy.0.join("state.wal")).unwrap();
++    assert!(Store::open_partitioned_with_shards(&legacy.0, 16).is_err());
++    assert_eq!(fs::read(legacy.0.join("state.wal")).unwrap(), bytes);
++    assert!(!legacy.0.join("lane-0").exists());
++
++    let partitioned = Directory::new();
++    let newer = open(&partitioned.0);
++    newer.insert(1, value(8)).unwrap();
++    drop(newer);
++    let bytes = fs::read(partitioned.0.join("state.wal")).unwrap();
++    assert!(Store::open_with_shards(&partitioned.0, 16).is_err());
++    assert_eq!(fs::read(partitioned.0.join("state.wal")).unwrap(), bytes);
++    assert_eq!(
++        open(&partitioned.0).read(&1, |v| v.cloned()).unwrap(),
++        Some(value(8))
++    );
++}
++
++#[test]
++fn missing_fourth_lane_is_rejected_before_new_frames_can_be_written() {
++    let directory = Directory::new();
++    let store = open(&directory.0);
++    store.insert(1, value(9)).unwrap();
++    drop(store);
++    let missing = directory.0.join("lane-3/state.wal");
++    fs::remove_file(&missing).unwrap();
++    assert!(Store::open_partitioned_with_shards(&directory.0, 16).is_err());
++    assert!(!missing.exists());
++}

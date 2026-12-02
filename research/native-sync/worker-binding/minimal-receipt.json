@@ -1,0 +1,25 @@
+{
+  "workspace_release_tests": {
+    "passed": 139,
+    "failed": 0,
+    "ignored": 6,
+    "log_sha256": "54f247f0dc1e5b9fecea061ffa26d2f674eaa05baa9b82675a2972fb0a1cd96d"
+  },
+  "patch_sha256": "1e2a139b6fb2c18a6e5028b8b9e0f0281f770e394d86ef8c793c97005ae5c22a",
+  "sources": {
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "0255f4ff326cb396dc729c8a2bacbe9df83d61ca3bece5390ab1e138a91b57ff",
+    "src/journal.rs": "b4c8360ee817ddf7fba674c02e791e274b76e50b54f607cf0657aa27ecf3ed0a",
+    "src/lib.rs": "628a09714c4fcbb1ab53063cc5a5ec698943c09812dcba414d0cb1455c042b5e",
+    "src/parallel_journal.rs": "c45401bb54f6b3073571d0c888a87b326bd64f5debc0d769e72c21efe022e77e",
+    "src/partitioned_commit.rs": "8532fb7ea7e44642de5a6d4848e939fc7298b3556e01692b19e5984d71b308cc",
+    "src/store.rs": "2c6aa158dab316182f109125436c27074cb3df7bc9381aba4b1a4c6d82475c0c",
+    "src/store/batch.rs": "67db52bc0dfc86898fd96866c17b8b8e4809745aa7d008bc8def193a42354039",
+    "tests/partitioned_checkpoint_edges.rs": "4f004396731359522de600f0972e9c9ce5d43c9ca4780c611c796c19371ba060"
+  },
+  "baseline_match": {
+    "src/commit.rs": true,
+    "src/store.rs": true,
+    "src/store/batch.rs": true
+  }
+}
