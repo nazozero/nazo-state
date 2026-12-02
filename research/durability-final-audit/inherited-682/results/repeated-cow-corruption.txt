@@ -1,0 +1,30 @@
+round=1 exit=101
+cow: confirmed page damage opened, recovered [Some((4096, 1, 1)), Some((4096, 2, 2))]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.16s
+round=2 exit=101
+cow: confirmed page damage opened, recovered [Some((4096, 1, 1)), Some((4096, 2, 2))]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.16s
+round=3 exit=101
+cow: confirmed page damage opened, recovered [Some((4096, 1, 1)), Some((4096, 2, 2))]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.24s
+round=4 exit=101
+cow: confirmed page damage opened, recovered [Some((4096, 1, 1)), Some((4096, 2, 2))]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.16s
+round=5 exit=101
+cow: confirmed page damage opened, recovered [Some((4096, 1, 1)), Some((4096, 2, 2))]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.22s
+round=6 exit=101
+cow: confirmed page damage opened, recovered [Some((4096, 1, 1)), Some((4096, 2, 2))]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.19s
+round=7 exit=101
+cow: confirmed page damage opened, recovered [Some((4096, 1, 1)), Some((4096, 2, 2))]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.13s
+round=8 exit=101
+cow: confirmed page damage opened, recovered [Some((4096, 1, 1)), Some((4096, 2, 2))]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.20s
+round=9 exit=101
+cow: confirmed page damage opened, recovered [Some((4096, 1, 1)), Some((4096, 2, 2))]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.15s
+round=10 exit=101
+cow: confirmed page damage opened, recovered [Some((4096, 1, 1)), Some((4096, 2, 2))]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.15s

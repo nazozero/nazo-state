@@ -1,0 +1,11 @@
+Wed Dec  2 03:44:28 UTC 2026
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+Linux 5.4.241-1-tlinux4-0025.17
+Cpus_allowed_list:	279-286
+/workspace overlay
+b2b0be322adb19d7ab5206c608471adb187e2aa3893656b41ee2585c4649e285  driver-final
+89484dd7485eb871f66e6c47136c5aa83a301ab099464ebf7ef05006a92351b1  driver-production
+0825b7a1105988646c4d809b0a7a4f5ed6b7ca1d97b4b58d7771d1b56e349dc3  driver-v1
+5b892905dbfdd5e47ed7bd9f8d453b098968b0fbe26d53a27b50ebd4bb4d6a88  production/research/parallel-batched/Cargo.lock
+e4ea7ec8314ddba657da4c827fb7f7b3ea8e7fbf2215845e8a229822a87565f9  v1/research/parallel-batched/Cargo.lock
+e4ea7ec8314ddba657da4c827fb7f7b3ea8e7fbf2215845e8a229822a87565f9  final/research/parallel-batched/Cargo.lock

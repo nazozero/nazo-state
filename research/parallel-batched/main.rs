@@ -85,10 +85,18 @@ impl Config {
                 _ => return Err(format!("unknown argument {key}")),
             }
         }
-        if !["nazo", "nazo_parallel", "kevy"].contains(&c.engine.as_str())
+        if ![
+            "nazo",
+            "nazo_parallel",
+            "nazo_aof",
+            "nazo_parallel_aof",
+            "kevy",
+        ]
+        .contains(&c.engine.as_str())
             || ![1, 2, 4, 8].contains(&c.threads)
             || ![64, 4096].contains(&c.payload)
-            || !["changing_write", "mixed20", "mixed50", "mixed_tx"].contains(&c.work.as_str())
+            || !["changing_write", "mixed20", "mixed50", "mixed_tx", "ttl"]
+                .contains(&c.work.as_str())
             || !["throughput", "latency"].contains(&c.pass.as_str())
             || !["fixed", "keep-callers"].contains(&c.stop_mode.as_str())
             || !["none", "error", "panic", "cancel", "setup-panic"].contains(&c.fault_kind.as_str())
@@ -137,8 +145,11 @@ impl Data {
         let mut values = Vec::with_capacity(c.keys);
         for i in 0..c.keys {
             let mut key = [0; 16];
-            key[..8].copy_from_slice(&(i as u64).to_le_bytes());
-            key[8..].copy_from_slice(&c.seed.to_le_bytes());
+            // The first word is a seeded permutation of indices, so random
+            // keys remain distinct without requiring a benchmark-only key type.
+            let mut rng = Rng(c.seed.wrapping_add(i as u64));
+            key[..8].copy_from_slice(&rng.next().to_le_bytes());
+            key[8..].copy_from_slice(&rng.next().to_le_bytes());
             keys.push(key);
             values.push(std::array::from_fn(|v| {
                 let mut rng =
@@ -184,6 +195,7 @@ impl Data {
 trait Engine: Sync + Sized {
     fn open(c: &Config) -> Result<Self>;
     fn set(&self, key: Key, value: &[u8]) -> Result<()>;
+    fn renew(&self, key: Key) -> Result<()>;
     fn read(&self, d: &Data, i: usize, full: bool) -> Result<u64>;
     fn increment(&self, _d: &Data, _i: usize) -> Result<u64> {
         Err("increment unsupported".into())
@@ -206,6 +218,10 @@ impl Engine for Nazo {
             {
                 return Err("parallel persistence was not compiled into this ELF".into());
             }
+        } else if c.engine == "nazo_parallel_aof" {
+            DurableStore::open_partitioned_aof_with_shards(&c.directory, c.shards).map_err(err)?
+        } else if c.engine == "nazo_aof" {
+            DurableStore::open_aof_with_shards(&c.directory, c.shards).map_err(err)?
         } else {
             DurableStore::open_with_shards(&c.directory, c.shards).map_err(err)?
         }))
@@ -213,6 +229,13 @@ impl Engine for Nazo {
     fn set(&self, key: Key, value: &[u8]) -> Result<()> {
         drop(self.0.insert(key, value.to_vec()).map_err(err)?);
         Ok(())
+    }
+    fn renew(&self, key: Key) -> Result<()> {
+        self.0
+            .set_expiration(&key, Some(Instant::now() + Duration::from_secs(3600)))
+            .map_err(err)?
+            .then_some(())
+            .ok_or_else(|| "missing renewal key".into())
     }
     fn read(&self, d: &Data, i: usize, full: bool) -> Result<u64> {
         self.0
@@ -265,6 +288,13 @@ impl Engine for Kevy {
     fn set(&self, key: Key, value: &[u8]) -> Result<()> {
         self.0.set(&key, value).map_err(err)?;
         Ok(())
+    }
+    fn renew(&self, key: Key) -> Result<()> {
+        self.0
+            .expire(&key, Duration::from_secs(3600))
+            .map_err(err)?
+            .then_some(())
+            .ok_or_else(|| "missing renewal key".into())
     }
     fn read(&self, d: &Data, i: usize, full: bool) -> Result<u64> {
         self.0
@@ -498,7 +528,7 @@ fn run<E: Engine>(c: &Config, d: &Data) -> Result<Value> {
                             }
                             let request_start = (c.pass == "latency").then(Instant::now);
                             let role = match c.work.as_str() {
-                                "changing_write" => 1,
+                                "changing_write" | "ttl" => 1,
                                 "mixed20" => usize::from((step + worker) % 5 == 0),
                                 "mixed50" => (step + worker) & 1,
                                 "mixed_tx" => match (step + worker) & 3 {
@@ -524,13 +554,14 @@ fn run<E: Engine>(c: &Config, d: &Data) -> Result<Value> {
                             // Both engines receive the same reusable borrowed request
                             // buffer. Nazo's required ownership clone is charged inside
                             // its adapter; Kevy uses its shortest public borrowed set.
-                            if role == 1 && c.work != "mixed_tx" {
+                            if role == 1 && c.work != "mixed_tx" && c.work != "ttl" {
                                 d.fill_value(&mut request_buffer, i, r.delta[i] + 1);
                             }
                             let api_start = (c.pass == "latency").then(Instant::now);
                             let outcome = match role {
                                 0 => engine.read(d, i, false),
                                 1 if c.work == "mixed_tx" => engine.increment(d, i),
+                                1 if c.work == "ttl" => engine.renew(d.keys[i]).map(|()| 0),
                                 1 => engine.set(d.keys[i], &request_buffer).map(|()| 0),
                                 2 => engine.pair(d, i, j),
                                 _ => unreachable!(),
@@ -553,7 +584,7 @@ fn run<E: Engine>(c: &Config, d: &Data) -> Result<Value> {
                                 h[role].record(ns.max(1)).unwrap();
                             }
                             r.roles[role] += 1;
-                            if role > 0 {
+                            if role > 0 && c.work != "ttl" {
                                 r.delta[i] += 1;
                                 if role == 2 {
                                     r.delta[j] += 1;
@@ -709,7 +740,10 @@ fn run<E: Engine>(c: &Config, d: &Data) -> Result<Value> {
         }
     }
     drop(engine);
+    let (wal_bytes, allocated_bytes) = file_bytes(&c.directory).map_err(err)?;
+    let recovery_start = Instant::now();
     let recovered = E::open(c)?;
+    let recovery_ns = recovery_start.elapsed().as_nanos() as u64;
     for (i, &version) in expected.iter().enumerate() {
         if recovered.read(d, i, true)? != version {
             return Err(format!(
@@ -719,13 +753,14 @@ fn run<E: Engine>(c: &Config, d: &Data) -> Result<Value> {
     }
     drop(recovered);
     let logical_mutations: u64 = expected.iter().sum();
-    if logical_mutations != roles[1] + 2 * roles[2] {
+    if c.work != "ttl" && logical_mutations != roles[1] + 2 * roles[2] {
         return Err("mutation ledger mismatch".into());
     }
     let role_names = ["read", "write", "transaction"];
     let per_role:Value=role_names.into_iter().enumerate().map(|(i,name)|
         (name.to_owned(),json!({"operations":roles[i],"request":quantiles(&request[i]),"api":quantiles(&api[i])}))).collect();
     let report = json!({"config":c,"operations":operations,"logical_mutations":logical_mutations,
+        "deadline_updates":if c.work=="ttl" {roles[1]} else {0},
         "worker_service_wall_ns":wall,"cpu_window_wall_ns":wall_cpu_window,"process_cpu_ns":cpu,
         "process_cpu_before_ns":process_cpu_before,"process_cpu_after_ns":process_cpu_after,
         "first_worker_end_ns":first_end,"last_worker_end_ns":wall,"drain_tail_ns":wall-first_end,
@@ -745,7 +780,8 @@ fn run<E: Engine>(c: &Config, d: &Data) -> Result<Value> {
         "memory_first_sample_ns":sample_bounds.first().map(|x|x[0]),
         "memory_last_sample_ns":sample_bounds.last().map(|x|x[1]),
         "memory_max_interval_ns":sample_bounds.windows(2).map(|w|w[1][0]-w[0][0]).max(),
-        "checksum":checksum,"roles":per_role,
+        "checksum":checksum,"roles":per_role,"wal_bytes":wal_bytes,"allocated_bytes":allocated_bytes,
+        "recovery_ns":recovery_ns,
         "oracle":{"live_full_payload_keys":c.keys,"recovered_full_payload_keys":c.keys,
             "exact_version_counters":true,"logical_mutation_count":logical_mutations,"clean_reopen":true,"sigkill":false},
         "measurement":{"cpu_scope":"whole process from barrier release through joins; includes caller generation, verification headers, histograms and 20ms resource sampling",
@@ -765,6 +801,23 @@ fn run<E: Engine>(c: &Config, d: &Data) -> Result<Value> {
     fs::remove_dir_all(&c.directory).map_err(err)?;
     Ok(report)
 }
+
+fn file_bytes(path: &std::path::Path) -> std::io::Result<(u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    let (mut logical, mut allocated) = (0, 0);
+    for entry in fs::read_dir(path)? {
+        let entry = entry?;
+        let metadata = entry.metadata()?;
+        let (bytes, blocks) = if metadata.is_dir() {
+            file_bytes(&entry.path())?
+        } else {
+            (metadata.len(), metadata.blocks() * 512)
+        };
+        logical += bytes;
+        allocated += blocks;
+    }
+    Ok((logical, allocated))
+}
 fn route_study_marker() -> Option<unsafe extern "C" fn(libc::c_int)> {
     let ptr = unsafe { libc::dlsym(libc::RTLD_DEFAULT, c"native_cnext_probe".as_ptr()) };
     if ptr.is_null() {
@@ -781,7 +834,7 @@ fn main() {
         let c = Config::parse()?;
         let d = Data::new(&c);
         match c.engine.as_str() {
-            "nazo" | "nazo_parallel" => run::<Nazo>(&c, &d),
+            "nazo" | "nazo_parallel" | "nazo_aof" | "nazo_parallel_aof" => run::<Nazo>(&c, &d),
             "kevy" => run::<Kevy>(&c, &d),
             _ => unreachable!(),
         }

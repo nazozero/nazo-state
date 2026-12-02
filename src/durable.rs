@@ -11,6 +11,9 @@ use std::io;
 use std::path::Path;
 use std::time::{Instant, SystemTime};
 
+#[cfg(feature = "command-aof")]
+mod indexed_aof;
+
 #[derive(Serialize, Deserialize)]
 enum Operation<K, V> {
     Put {
@@ -21,12 +24,26 @@ enum Operation<K, V> {
     Delete {
         key: K,
     },
+    #[cfg(feature = "command-aof")]
+    SetDeadline {
+        key: K,
+        expires_at: Option<SystemTime>,
+    },
 }
 
 enum Format {
     Serial,
     #[cfg(feature = "worker-wal")]
     Worker,
+}
+
+#[cfg(feature = "command-aof")]
+#[derive(PartialEq, Eq)]
+enum CommandEncoding {
+    None,
+    Indexed,
+    #[cfg(feature = "worker-wal")]
+    Legacy,
 }
 
 enum Persistence {
@@ -80,6 +97,8 @@ impl Persistence {
 pub struct DurableStore<K, V> {
     inner: Store<K, V>,
     journal: Persistence,
+    #[cfg(feature = "command-aof")]
+    command_aof: CommandEncoding,
     #[cfg(feature = "fixed-clock")]
     clock: Option<crate::FixedClock>,
 }
@@ -133,8 +152,77 @@ where
         )
     }
 
-    /// Experimental four-lane format. A calling thread uses one journal.
-    /// Each complete transaction remains a single record. Reopen explicitly.
+    /// Open the command AOF format. TTL changes record a resolved absolute
+    /// deadline and preserve the preceding value. The ordinary WAL has a
+    /// different format header. This opens the length-delimited NZAOF002 format.
+    #[cfg(feature = "command-aof")]
+    pub fn open_aof_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
+        let inner = Store::with_shards(0, shards);
+        let (wall, monotonic) = (SystemTime::now(), Instant::now());
+        let journal = indexed_aof::open(path.as_ref(), &inner, wall, monotonic)?;
+        Ok(Self {
+            inner,
+            journal: Persistence::Serial(Committer::new(journal)),
+            command_aof: CommandEncoding::Indexed,
+            #[cfg(feature = "fixed-clock")]
+            clock: None,
+        })
+    }
+
+    /// Open command AOF on independent journal lanes. The directory has its
+    /// own format identity, distinct from the materialized-after-image WAL.
+    #[cfg(all(feature = "command-aof", feature = "worker-wal"))]
+    pub fn open_partitioned_aof_with_shards(
+        path: impl AsRef<Path>,
+        shards: usize,
+    ) -> io::Result<Self> {
+        let (wall, monotonic) = (SystemTime::now(), Instant::now());
+        // Replay TTL updates before filtering for expiry. A later persisted
+        // renewal can keep the original image alive beyond its first deadline.
+        let mut entries = std::collections::HashMap::<K, (V, Option<SystemTime>)>::new();
+        let replay = |bytes: &[u8]| {
+            for operation in decode_operations::<K, V>(bytes)? {
+                match operation {
+                    Operation::Put {
+                        key,
+                        value,
+                        expires_at,
+                    } => {
+                        entries.insert(key, (value, expires_at));
+                    }
+                    Operation::Delete { key } => {
+                        entries.remove(&key);
+                    }
+                    Operation::SetDeadline { key, expires_at } => {
+                        let entry = entries.get_mut(&key).ok_or_else(|| {
+                            invalid("AOF deadline is missing its preceding value")
+                        })?;
+                        entry.1 = expires_at;
+                    }
+                }
+            }
+            Ok(())
+        };
+        let journal = Persistence::Partitioned(Box::new(PartitionedCommitter::open_aof(
+            path.as_ref(),
+            replay,
+        )?));
+        let inner = Store::with_shards(0, shards);
+        for (key, (value, deadline)) in entries {
+            restore_entry(&inner, key, value, deadline, wall, monotonic)?;
+        }
+        Ok(Self {
+            inner,
+            journal,
+            command_aof: CommandEncoding::Legacy,
+            #[cfg(feature = "fixed-clock")]
+            clock: None,
+        })
+    }
+
+    /// Experimental four-lane V3 format. Each transaction remains one record.
+    /// Reopen explicitly. Existing serial and V2 directories require their
+    /// original reader and are never silently converted.
     #[cfg(feature = "worker-wal")]
     pub fn open_partitioned_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
         Self::open_at(
@@ -171,37 +259,18 @@ where
     ) -> io::Result<Self> {
         let inner = Store::with_shards(0, shards);
         let replay = |bytes: &[u8]| {
-            let (operations, remaining): (Vec<Operation<K, V>>, _) =
-                postcard::take_from_bytes(bytes).map_err(codec_error)?;
-            if !remaining.is_empty() {
-                return Err(invalid("journal payload contains trailing bytes"));
-            }
-            for operation in operations {
+            for operation in decode_operations::<K, V>(bytes)? {
                 match operation {
                     Operation::Put {
                         key,
                         value,
                         expires_at,
-                    } => {
-                        match expires_at {
-                            None => {
-                                inner.insert(key, value);
-                            }
-                            Some(deadline) => match deadline.duration_since(wall) {
-                                Ok(remaining) if !remaining.is_zero() => {
-                                    let deadline = monotonic.checked_add(remaining)
-                                        .ok_or_else(|| invalid("recovered deadline exceeds the monotonic clock range"))?;
-                                    inner.insert_until(key, value, deadline);
-                                }
-                                _ => {
-                                    inner.remove(&key);
-                                }
-                            },
-                        }
-                    }
+                    } => restore_entry(&inner, key, value, expires_at, wall, monotonic)?,
                     Operation::Delete { key } => {
                         inner.remove(&key);
                     }
+                    #[cfg(feature = "command-aof")]
+                    Operation::SetDeadline { .. } => return Err(invalid("AOF command in a WAL")),
                 }
             }
             Ok(())
@@ -219,6 +288,8 @@ where
         Ok(Self {
             inner,
             journal,
+            #[cfg(feature = "command-aof")]
+            command_aof: CommandEncoding::None,
             #[cfg(feature = "fixed-clock")]
             clock,
         })
@@ -295,8 +366,8 @@ where
     /// Change a live entry's deadline without replacing its native value.
     ///
     /// `None` cancels expiration; absent or expired entries return false. A complete
-    /// synced Put preserves the value for recovery; an elapsed new deadline uses
-    /// Delete. Publication follows sync and never relies on an older incarnation.
+    /// journal record preserves the change for recovery; an elapsed new deadline
+    /// uses Delete. Publication follows sync and never relies on an older incarnation.
     pub fn set_expiration<Q>(&self, key: &Q, expires_at: Option<Instant>) -> io::Result<bool>
     where
         K: Borrow<Q>,
@@ -307,6 +378,15 @@ where
             .inner
             .change_expiration(key, expires_at, |key, value, expires_at| {
                 let (wall, monotonic) = self.times()?;
+                #[cfg(feature = "command-aof")]
+                if self.command_aof != CommandEncoding::None
+                    && !expires_at.is_some_and(|deadline| deadline <= monotonic)
+                {
+                    return self.append(&[Operation::SetDeadline {
+                        key,
+                        expires_at: absolute_deadline(expires_at, wall, monotonic)?,
+                    }]);
+                }
                 let operation = if expires_at.is_some_and(|deadline| deadline <= monotonic) {
                     Operation::Delete { key }
                 } else {
@@ -446,7 +526,7 @@ where
                 });
             }
         }
-        let bytes = postcard::to_stdvec(&operations).map_err(codec_error)?;
+        let bytes = self.encode(&operations)?;
         self.journal.checkpoint(&bytes)
     }
 
@@ -496,8 +576,16 @@ where
         // Serialize before taking the global journal lock. Serialization failure
         // has not modified the journal and does not poison the store.
         self.healthy()?;
-        let bytes = postcard::to_stdvec(operations).map_err(codec_error)?;
+        let bytes = self.encode(operations)?;
         self.journal.append(bytes)
+    }
+
+    fn encode(&self, operations: &[Operation<&K, &V>]) -> io::Result<Vec<u8>> {
+        #[cfg(feature = "command-aof")]
+        if self.command_aof == CommandEncoding::Indexed {
+            return indexed_aof::encode(operations);
+        }
+        postcard::to_stdvec(operations).map_err(codec_error)
     }
 
     fn healthy(&self) -> io::Result<()> {
@@ -509,6 +597,43 @@ where
             Ok(())
         }
     }
+}
+
+fn decode_operations<K: DeserializeOwned, V: DeserializeOwned>(
+    bytes: &[u8],
+) -> io::Result<Vec<Operation<K, V>>> {
+    let (operations, remaining) = postcard::take_from_bytes(bytes).map_err(codec_error)?;
+    if !remaining.is_empty() {
+        return Err(invalid("journal payload contains trailing bytes"));
+    }
+    Ok(operations)
+}
+
+fn restore_entry<K: Eq + Hash, V>(
+    store: &Store<K, V>,
+    key: K,
+    value: V,
+    expires_at: Option<SystemTime>,
+    wall: SystemTime,
+    monotonic: Instant,
+) -> io::Result<()> {
+    match expires_at {
+        None => {
+            store.insert(key, value);
+        }
+        Some(deadline) => match deadline.duration_since(wall) {
+            Ok(remaining) if !remaining.is_zero() => {
+                let deadline = monotonic.checked_add(remaining).ok_or_else(|| {
+                    invalid("recovered deadline exceeds the monotonic clock range")
+                })?;
+                store.insert_until(key, value, deadline);
+            }
+            _ => {
+                store.remove(&key);
+            }
+        },
+    }
+    Ok(())
 }
 
 impl From<TooManyWriteKeys> for io::Error {
@@ -580,6 +705,8 @@ mod tests {
         let store = DurableStore {
             inner: Store::with_shards(0, 2),
             journal: Persistence::Serial(Committer::new(journal)),
+            #[cfg(feature = "command-aof")]
+            command_aof: CommandEncoding::None,
             #[cfg(feature = "fixed-clock")]
             clock: None,
         };

@@ -1,0 +1,23 @@
+
+running 1 test
+test killed_writer_recovers_both_keys_together ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.22s
+
+failures:
+
+---- killed_writer_recovers_both_keys_together stdout ----
+
+thread 'killed_writer_recovers_both_keys_together' (54537) panicked at tests/persistence_backends.rs:283:26:
+confirmed page damage must reject open
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    killed_writer_recovers_both_keys_together
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.22s
+
+error: test failed, to rerun pass `--test persistence_backends`
+one-phase exit=101
+1bae5c71b89970422621b07b7014ce79ce440cd98051851a532a9ed677c70263  ack-damage.rs

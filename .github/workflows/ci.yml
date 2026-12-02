@@ -33,6 +33,20 @@ jobs:
       - run: cargo +1.100.0 test -p nazo-state --features persistence --locked
       - run: cargo +1.100.0 test --workspace --all-features --locked
       - run: cargo +1.100.0 test --workspace --all-features --release --locked
+      - name: Verify independent AOF and parallel recovery fault cases
+        run: |
+          cargo +1.100.0 test --locked --release --features command-aof --test indexed_aof
+          audit=research/durability-final-audit
+          for fixture in first_failure fault_sync; do
+            cc -O2 -shared -fPIC -Wall -Wextra "$audit/$fixture.c" -ldl -o "$RUNNER_TEMP/$fixture.so"
+          done
+          export NAZO_FIRST_FAILURE_LIBRARY="$RUNNER_TEMP/first_failure.so"
+          for case in first_error_distinguishes_serial_queue_from_an_inflight_lane checkpoint_crashes_preserve_confirmed_state_and_allow_another_checkpoint; do
+            cargo +1.100.0 test --locked --release --all-features --test parallel_failure_audit -- --ignored --exact "$case"
+          done
+          NAZO_BACKENDS_EIO_LIBRARY="$RUNNER_TEMP/fault_sync.so" \
+            cargo +1.100.0 test --locked --release --all-features --test persistence_backends \
+              -- --ignored --exact failed_sync_preserves_atomicity_and_closes_admission
       - run: cargo +1.100.0 build --release --workspace --locked
       - name: Verify Linux admission under injected syscall failures
         run: python3 crates/nazo-state-server/tests/linux/admission.py target/release/nazo-state-server
