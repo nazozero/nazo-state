@@ -165,8 +165,8 @@
       "sha256": "3e99543435870d9823bc6201e748d35d76ce9b7be91ac291d79429cb1c83d6de"
     },
     "docs/RELIABILITY.md": {
-      "bytes": 7614,
-      "sha256": "a68f343b263c06a74f4b221264bf3b2b7b056978637efe191078d14c0b6e8fd0"
+      "bytes": 7812,
+      "sha256": "b37644124dea5eb2fadaffcfe0586410ae7c2d1638b4f80bb2bc91379ee9929d"
     },
     "docs/convergence/21001/CONTRACT.md": {
       "bytes": 3746,
@@ -435,6 +435,10 @@
     "docs/milestones/phase-one.md": {
       "bytes": 9382,
       "sha256": "1dd07e9ca7312a12f39f5cdf8239588e53a5e6ceba01dc6733d816dcecbb51b0"
+    },
+    "docs/milestones/reliability-contracts.md": {
+      "bytes": 3140,
+      "sha256": "ce558cc5b88acdb54e859c63933bba1d88c3fcdbb00984af7a4c71964f1ced20"
     },
     "docs/results.md": {
       "bytes": 4007,

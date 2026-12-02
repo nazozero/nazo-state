@@ -87,9 +87,12 @@ checkpoint because their state effects are incorporated or superseded by later
 state in that synchronized image. Tickets do not reset during checkpoint.
 
 A concurrent Write barrier owns no shard, so checkpoint can safely wait for it.
-This adds no waiting branch to compiled Sync checkpoint. Checkpoint failure
-poisons the handle, including a directory error after rename: the outcome is
-uncertain, and reopening can find the old or replacement recovery state.
+This adds no waiting branch to compiled Sync checkpoint. Terminal journal I/O
+failure during checkpoint poisons the handle, including a directory error after
+rename: the outcome is uncertain, and reopening can find the old or replacement
+recovery state. Preparation errors in clock sampling, deadline conversion or
+serialization return before journal replacement and do not by themselves poison
+an otherwise healthy handle.
 
 Native pending work is bounded by active callers holding shard write guards;
 there is no additional internal admission queue or worker. Applications must
