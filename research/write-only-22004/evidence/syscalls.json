@@ -1,0 +1,728 @@
+[
+  {
+    "variant": "baseline",
+    "mode": "write",
+    "maintenance": false,
+    "argv": [
+      "strace",
+      "-f",
+      "-yy",
+      "-s",
+      "8",
+      "-e",
+      "trace=write,writev,fdatasync,fsync",
+      "-o",
+      "/tmp/write-only-trace-ozqfyd78/trace",
+      "taskset",
+      "-c",
+      "48",
+      "/root/write-only-measure/baseline",
+      "write",
+      "write",
+      "throughput",
+      "1",
+      "64",
+      "16",
+      "47001",
+      "1",
+      "no",
+      "/tmp/write-only-trace-ozqfyd78/state"
+    ],
+    "elf_sha256": "d4299e41464a1d78573c7a74c1a18235603ee4ca0e5bb851bc63c21c7691bfbd",
+    "probe": {
+      "mode": "write",
+      "work": "write",
+      "pass": "throughput",
+      "callers": 1,
+      "bytes": 64,
+      "ops": 16,
+      "seed": 47001,
+      "cycles": 1,
+      "maintenance": false,
+      "elapsed_ns": 3536312,
+      "cpu_ns": 409272,
+      "allocations": 0,
+      "allocated_bytes": 0,
+      "rss_kib": 2764,
+      "pss_kib": 891,
+      "rss_before_kib": 2560,
+      "pss_before_kib": 877,
+      "p95_ns": 0,
+      "p99_ns": 0,
+      "p999_ns": 0,
+      "samples": 0,
+      "barrier_ns": 1109234,
+      "checkpoint_ns": 0,
+      "checkpoint_max_ns": 0,
+      "wal_bytes": 101406,
+      "wal_peak_bytes": 101406,
+      "allocated_disk_bytes": 131072,
+      "drop_ns": 89621,
+      "reopen_ns": 2024607
+    },
+    "counts": {
+      "other:fsync": 8,
+      "state.wal:write": 2081,
+      "state.wal:fsync": 2,
+      "state.wal:fdatasync": 2,
+      "other:write": 1
+    },
+    "samples": {
+      "other:fsync": [
+        "67326 fsync(3</tmp/write-only-trace-ozqfyd78>) = 0",
+        "67326 fsync(3</tmp>)                    = 0",
+        "67326 fsync(3</>)                       = 0"
+      ],
+      "state.wal:write": [
+        "67326 write(5</tmp/write-only-trace-ozqfyd78/state/state.wal>, \"NZSTATE1\", 8) = 8",
+        "67326 write(5</tmp/write-only-trace-ozqfyd78/state/state.wal>, \"K\\0\\0\\0\\0\\0\\0\\0\"..., 20) = 20",
+        "67326 write(5</tmp/write-only-trace-ozqfyd78/state/state.wal>, \"\\1\\0\\266\\341\\311\\275\\317\\267\"..., 75) = 75"
+      ],
+      "state.wal:fsync": [
+        "67326 fsync(5</tmp/write-only-trace-ozqfyd78/state/state.wal>) = 0",
+        "67326 fsync(5</tmp/write-only-trace-ozqfyd78/state/state.wal>) = 0"
+      ],
+      "state.wal:fdatasync": [
+        "67326 fdatasync(5</tmp/write-only-trace-ozqfyd78/state/state.wal>) = 0",
+        "67326 fdatasync(5</tmp/write-only-trace-ozqfyd78/state/state.wal>) = 0"
+      ],
+      "other:write": [
+        "67326 write(1<pipe:[2798665370]>, \"{\\\"mode\\\":\"..., 489) = 489"
+      ]
+    }
+  },
+  {
+    "variant": "candidate",
+    "mode": "write",
+    "maintenance": false,
+    "argv": [
+      "strace",
+      "-f",
+      "-yy",
+      "-s",
+      "8",
+      "-e",
+      "trace=write,writev,fdatasync,fsync",
+      "-o",
+      "/tmp/write-only-trace-_5g50e3q/trace",
+      "taskset",
+      "-c",
+      "48",
+      "/root/write-only-measure/candidate",
+      "write",
+      "write",
+      "throughput",
+      "1",
+      "64",
+      "16",
+      "47001",
+      "1",
+      "no",
+      "/tmp/write-only-trace-_5g50e3q/state"
+    ],
+    "elf_sha256": "e24a6af3548485cc56228511426a8438b55a6b035727a984c185419729aa2fd9",
+    "probe": {
+      "mode": "write",
+      "work": "write",
+      "pass": "throughput",
+      "callers": 1,
+      "bytes": 64,
+      "ops": 16,
+      "seed": 47001,
+      "cycles": 1,
+      "maintenance": false,
+      "elapsed_ns": 1655832,
+      "cpu_ns": 307431,
+      "allocations": 0,
+      "allocated_bytes": 0,
+      "rss_kib": 2620,
+      "pss_kib": 889,
+      "rss_before_kib": 2480,
+      "pss_before_kib": 813,
+      "p95_ns": 0,
+      "p99_ns": 0,
+      "p999_ns": 0,
+      "samples": 0,
+      "barrier_ns": 1188715,
+      "checkpoint_ns": 0,
+      "checkpoint_max_ns": 0,
+      "wal_bytes": 101406,
+      "wal_peak_bytes": 101406,
+      "allocated_disk_bytes": 131072,
+      "drop_ns": 84172,
+      "reopen_ns": 1140361
+    },
+    "counts": {
+      "other:fsync": 8,
+      "state.wal:write": 1,
+      "state.wal:fsync": 2,
+      "state.wal:writev": 1040,
+      "state.wal:fdatasync": 2,
+      "other:write": 1
+    },
+    "samples": {
+      "other:fsync": [
+        "67331 fsync(3</tmp/write-only-trace-_5g50e3q>) = 0",
+        "67331 fsync(3</tmp>)                    = 0",
+        "67331 fsync(3</>)                       = 0"
+      ],
+      "state.wal:write": [
+        "67331 write(5</tmp/write-only-trace-_5g50e3q/state/state.wal>, \"NZSTATE1\", 8) = 8"
+      ],
+      "state.wal:fsync": [
+        "67331 fsync(5</tmp/write-only-trace-_5g50e3q/state/state.wal>) = 0",
+        "67331 fsync(5</tmp/write-only-trace-_5g50e3q/state/state.wal>) = 0"
+      ],
+      "state.wal:writev": [
+        "67331 writev(5</tmp/write-only-trace-_5g50e3q/state/state.wal>, [{iov_base=\"K\\0\\0\\0\\0\\0\\0\\0\"..., iov_len=20}, {iov_base=\"\\1\\0\\266\\341\\311\\275\\317\\267\"..., iov_len=75}], 2) = 95",
+        "67331 writev(5</tmp/write-only-trace-_5g50e3q/state/state.wal>, [{iov_base=\"N\\0\\0\\0\\0\\0\\0\\0\"..., iov_len=20}, {iov_base=\"\\1\\0\\327\\363\\347\\373\\275\\260\"..., iov_len=78}], 2) = 98",
+        "67331 writev(5</tmp/write-only-trace-_5g50e3q/state/state.wal>, [{iov_base=\"N\\0\\0\\0\\0\\0\\0\\0\"..., iov_len=20}, {iov_base=\"\\1\\0\\344\\277\\256\\262\\360\\222\"..., iov_len=78}], 2) = 98"
+      ],
+      "state.wal:fdatasync": [
+        "67331 fdatasync(5</tmp/write-only-trace-_5g50e3q/state/state.wal>) = 0",
+        "67331 fdatasync(5</tmp/write-only-trace-_5g50e3q/state/state.wal>) = 0"
+      ],
+      "other:write": [
+        "67331 write(1<pipe:[2798668049]>, \"{\\\"mode\\\":\"..., 489) = 489"
+      ]
+    }
+  },
+  {
+    "variant": "baseline",
+    "mode": "sync",
+    "maintenance": false,
+    "argv": [
+      "strace",
+      "-f",
+      "-yy",
+      "-s",
+      "8",
+      "-e",
+      "trace=write,writev,fdatasync,fsync",
+      "-o",
+      "/tmp/write-only-trace-jgbh5ng5/trace",
+      "taskset",
+      "-c",
+      "48",
+      "/root/write-only-measure/baseline",
+      "sync",
+      "write",
+      "throughput",
+      "1",
+      "64",
+      "16",
+      "47001",
+      "1",
+      "no",
+      "/tmp/write-only-trace-jgbh5ng5/state"
+    ],
+    "elf_sha256": "d4299e41464a1d78573c7a74c1a18235603ee4ca0e5bb851bc63c21c7691bfbd",
+    "probe": {
+      "mode": "sync",
+      "work": "write",
+      "pass": "throughput",
+      "callers": 1,
+      "bytes": 64,
+      "ops": 16,
+      "seed": 47001,
+      "cycles": 1,
+      "maintenance": false,
+      "elapsed_ns": 18291719,
+      "cpu_ns": 907063,
+      "allocations": 0,
+      "allocated_bytes": 0,
+      "rss_kib": 2752,
+      "pss_kib": 895,
+      "rss_before_kib": 2544,
+      "pss_before_kib": 877,
+      "p95_ns": 0,
+      "p99_ns": 0,
+      "p999_ns": 0,
+      "samples": 0,
+      "barrier_ns": 40,
+      "checkpoint_ns": 0,
+      "checkpoint_max_ns": 0,
+      "wal_bytes": 101406,
+      "wal_peak_bytes": 101406,
+      "allocated_disk_bytes": 131072,
+      "drop_ns": 104430,
+      "reopen_ns": 1110204
+    },
+    "counts": {
+      "other:fsync": 8,
+      "state.wal:write": 2081,
+      "state.wal:fsync": 2,
+      "state.wal:fdatasync": 1040,
+      "other:write": 1
+    },
+    "samples": {
+      "other:fsync": [
+        "67336 fsync(3</tmp/write-only-trace-jgbh5ng5>) = 0",
+        "67336 fsync(3</tmp>)                    = 0",
+        "67336 fsync(3</>)                       = 0"
+      ],
+      "state.wal:write": [
+        "67336 write(5</tmp/write-only-trace-jgbh5ng5/state/state.wal>, \"NZSTATE1\", 8) = 8",
+        "67336 write(5</tmp/write-only-trace-jgbh5ng5/state/state.wal>, \"K\\0\\0\\0\\0\\0\\0\\0\"..., 20) = 20",
+        "67336 write(5</tmp/write-only-trace-jgbh5ng5/state/state.wal>, \"\\1\\0\\266\\341\\311\\275\\317\\267\"..., 75) = 75"
+      ],
+      "state.wal:fsync": [
+        "67336 fsync(5</tmp/write-only-trace-jgbh5ng5/state/state.wal>) = 0",
+        "67336 fsync(5</tmp/write-only-trace-jgbh5ng5/state/state.wal>) = 0"
+      ],
+      "state.wal:fdatasync": [
+        "67336 fdatasync(5</tmp/write-only-trace-jgbh5ng5/state/state.wal>) = 0",
+        "67336 fdatasync(5</tmp/write-only-trace-jgbh5ng5/state/state.wal>) = 0",
+        "67336 fdatasync(5</tmp/write-only-trace-jgbh5ng5/state/state.wal>) = 0"
+      ],
+      "other:write": [
+        "67336 write(1<pipe:[2798668063]>, \"{\\\"mode\\\":\"..., 485) = 485"
+      ]
+    }
+  },
+  {
+    "variant": "candidate",
+    "mode": "sync",
+    "maintenance": false,
+    "argv": [
+      "strace",
+      "-f",
+      "-yy",
+      "-s",
+      "8",
+      "-e",
+      "trace=write,writev,fdatasync,fsync",
+      "-o",
+      "/tmp/write-only-trace-q3msbnbb/trace",
+      "taskset",
+      "-c",
+      "48",
+      "/root/write-only-measure/candidate",
+      "sync",
+      "write",
+      "throughput",
+      "1",
+      "64",
+      "16",
+      "47001",
+      "1",
+      "no",
+      "/tmp/write-only-trace-q3msbnbb/state"
+    ],
+    "elf_sha256": "e24a6af3548485cc56228511426a8438b55a6b035727a984c185419729aa2fd9",
+    "probe": {
+      "mode": "sync",
+      "work": "write",
+      "pass": "throughput",
+      "callers": 1,
+      "bytes": 64,
+      "ops": 16,
+      "seed": 47001,
+      "cycles": 1,
+      "maintenance": false,
+      "elapsed_ns": 18893172,
+      "cpu_ns": 885016,
+      "allocations": 0,
+      "allocated_bytes": 0,
+      "rss_kib": 2700,
+      "pss_kib": 890,
+      "rss_before_kib": 2496,
+      "pss_before_kib": 876,
+      "p95_ns": 0,
+      "p99_ns": 0,
+      "p999_ns": 0,
+      "samples": 0,
+      "barrier_ns": 30,
+      "checkpoint_ns": 0,
+      "checkpoint_max_ns": 0,
+      "wal_bytes": 101406,
+      "wal_peak_bytes": 101406,
+      "allocated_disk_bytes": 131072,
+      "drop_ns": 108710,
+      "reopen_ns": 1216024
+    },
+    "counts": {
+      "other:fsync": 8,
+      "state.wal:write": 2081,
+      "state.wal:fsync": 2,
+      "state.wal:fdatasync": 1040,
+      "other:write": 1
+    },
+    "samples": {
+      "other:fsync": [
+        "67341 fsync(3</tmp/write-only-trace-q3msbnbb>) = 0",
+        "67341 fsync(3</tmp>)                    = 0",
+        "67341 fsync(3</>)                       = 0"
+      ],
+      "state.wal:write": [
+        "67341 write(5</tmp/write-only-trace-q3msbnbb/state/state.wal>, \"NZSTATE1\", 8) = 8",
+        "67341 write(5</tmp/write-only-trace-q3msbnbb/state/state.wal>, \"K\\0\\0\\0\\0\\0\\0\\0\"..., 20) = 20",
+        "67341 write(5</tmp/write-only-trace-q3msbnbb/state/state.wal>, \"\\1\\0\\266\\341\\311\\275\\317\\267\"..., 75) = 75"
+      ],
+      "state.wal:fsync": [
+        "67341 fsync(5</tmp/write-only-trace-q3msbnbb/state/state.wal>) = 0",
+        "67341 fsync(5</tmp/write-only-trace-q3msbnbb/state/state.wal>) = 0"
+      ],
+      "state.wal:fdatasync": [
+        "67341 fdatasync(5</tmp/write-only-trace-q3msbnbb/state/state.wal>) = 0",
+        "67341 fdatasync(5</tmp/write-only-trace-q3msbnbb/state/state.wal>) = 0",
+        "67341 fdatasync(5</tmp/write-only-trace-q3msbnbb/state/state.wal>) = 0"
+      ],
+      "other:write": [
+        "67341 write(1<pipe:[2798668074]>, \"{\\\"mode\\\":\"..., 485) = 485"
+      ]
+    }
+  },
+  {
+    "variant": "baseline",
+    "mode": "write",
+    "maintenance": true,
+    "argv": [
+      "strace",
+      "-f",
+      "-yy",
+      "-s",
+      "8",
+      "-e",
+      "trace=write,writev,fdatasync,fsync",
+      "-o",
+      "/tmp/write-only-trace-66hinz43/trace",
+      "taskset",
+      "-c",
+      "48",
+      "/root/write-only-measure/baseline",
+      "write",
+      "mixed20",
+      "throughput",
+      "1",
+      "64",
+      "16",
+      "47001",
+      "2",
+      "yes",
+      "/tmp/write-only-trace-66hinz43/state"
+    ],
+    "elf_sha256": "d4299e41464a1d78573c7a74c1a18235603ee4ca0e5bb851bc63c21c7691bfbd",
+    "probe": {
+      "mode": "write",
+      "work": "mixed20",
+      "pass": "throughput",
+      "callers": 1,
+      "bytes": 64,
+      "ops": 32,
+      "seed": 47001,
+      "cycles": 2,
+      "maintenance": true,
+      "elapsed_ns": 10009282,
+      "cpu_ns": 1393500,
+      "allocations": 0,
+      "allocated_bytes": 0,
+      "rss_kib": 2812,
+      "pss_kib": 998,
+      "rss_before_kib": 2368,
+      "pss_before_kib": 808,
+      "p95_ns": 0,
+      "p99_ns": 0,
+      "p999_ns": 0,
+      "samples": 0,
+      "barrier_ns": 2557464,
+      "checkpoint_ns": 6763153,
+      "checkpoint_max_ns": 3961851,
+      "wal_bytes": 78364,
+      "wal_peak_bytes": 100334,
+      "allocated_disk_bytes": 81920,
+      "drop_ns": 61894,
+      "reopen_ns": 1964042
+    },
+    "counts": {
+      "other:fsync": 10,
+      "state.wal:write": 2065,
+      "state.wal:fsync": 2,
+      "state.wal:fdatasync": 3,
+      "checkpoint.tmp:write": 6,
+      "checkpoint.tmp:fsync": 2,
+      "other:write": 1
+    },
+    "samples": {
+      "other:fsync": [
+        "67346 fsync(3</tmp/write-only-trace-66hinz43>) = 0",
+        "67346 fsync(3</tmp>)                    = 0",
+        "67346 fsync(3</>)                       = 0"
+      ],
+      "state.wal:write": [
+        "67346 write(5</tmp/write-only-trace-66hinz43/state/state.wal>, \"NZSTATE1\", 8) = 8",
+        "67346 write(5</tmp/write-only-trace-66hinz43/state/state.wal>, \"K\\0\\0\\0\\0\\0\\0\\0\"..., 20) = 20",
+        "67346 write(5</tmp/write-only-trace-66hinz43/state/state.wal>, \"\\1\\0\\266\\341\\311\\275\\317\\267\"..., 75) = 75"
+      ],
+      "state.wal:fsync": [
+        "67346 fsync(5</tmp/write-only-trace-66hinz43/state/state.wal>) = 0",
+        "67346 fsync(5</tmp/write-only-trace-66hinz43/state/state.wal>) = 0"
+      ],
+      "state.wal:fdatasync": [
+        "67346 fdatasync(5</tmp/write-only-trace-66hinz43/state/state.wal>) = 0",
+        "67346 fdatasync(5</tmp/write-only-trace-66hinz43/state/state.wal>) = 0",
+        "67346 fdatasync(6</tmp/write-only-trace-66hinz43/state/state.wal>) = 0"
+      ],
+      "checkpoint.tmp:write": [
+        "67346 write(6</tmp/write-only-trace-66hinz43/state/checkpoint.tmp>, \"NZSTATE1\", 8) = 8",
+        "67346 write(6</tmp/write-only-trace-66hinz43/state/checkpoint.tmp>, \"\\0002\\1\\0\\0\\0\\0\\0\"..., 20) = 20",
+        "67346 write(6</tmp/write-only-trace-66hinz43/state/checkpoint.tmp>, \"\\200\\10\\0\\315\\314\\305\\226\\362\"..., 78336) = 78336"
+      ],
+      "checkpoint.tmp:fsync": [
+        "67346 fsync(6</tmp/write-only-trace-66hinz43/state/checkpoint.tmp>) = 0",
+        "67346 fsync(5</tmp/write-only-trace-66hinz43/state/checkpoint.tmp>) = 0"
+      ],
+      "other:write": [
+        "67346 write(1<pipe:[2798668087]>, \"{\\\"mode\\\":\"..., 502) = 502"
+      ]
+    }
+  },
+  {
+    "variant": "candidate",
+    "mode": "write",
+    "maintenance": true,
+    "argv": [
+      "strace",
+      "-f",
+      "-yy",
+      "-s",
+      "8",
+      "-e",
+      "trace=write,writev,fdatasync,fsync",
+      "-o",
+      "/tmp/write-only-trace-52gm09b3/trace",
+      "taskset",
+      "-c",
+      "48",
+      "/root/write-only-measure/candidate",
+      "write",
+      "mixed20",
+      "throughput",
+      "1",
+      "64",
+      "16",
+      "47001",
+      "2",
+      "yes",
+      "/tmp/write-only-trace-52gm09b3/state"
+    ],
+    "elf_sha256": "e24a6af3548485cc56228511426a8438b55a6b035727a984c185419729aa2fd9",
+    "probe": {
+      "mode": "write",
+      "work": "mixed20",
+      "pass": "throughput",
+      "callers": 1,
+      "bytes": 64,
+      "ops": 32,
+      "seed": 47001,
+      "cycles": 2,
+      "maintenance": true,
+      "elapsed_ns": 8145140,
+      "cpu_ns": 1055425,
+      "allocations": 0,
+      "allocated_bytes": 0,
+      "rss_kib": 2716,
+      "pss_kib": 989,
+      "rss_before_kib": 2464,
+      "pss_before_kib": 801,
+      "p95_ns": 0,
+      "p99_ns": 0,
+      "p999_ns": 0,
+      "samples": 0,
+      "barrier_ns": 2150803,
+      "checkpoint_ns": 5453418,
+      "checkpoint_max_ns": 3596316,
+      "wal_bytes": 78364,
+      "wal_peak_bytes": 100334,
+      "allocated_disk_bytes": 81920,
+      "drop_ns": 55095,
+      "reopen_ns": 944949
+    },
+    "counts": {
+      "other:fsync": 10,
+      "state.wal:write": 1,
+      "state.wal:fsync": 2,
+      "state.wal:writev": 1032,
+      "state.wal:fdatasync": 3,
+      "checkpoint.tmp:write": 6,
+      "checkpoint.tmp:fsync": 2,
+      "other:write": 1
+    },
+    "samples": {
+      "other:fsync": [
+        "67352 fsync(3</tmp/write-only-trace-52gm09b3>) = 0",
+        "67352 fsync(3</tmp>)                    = 0",
+        "67352 fsync(3</>)                       = 0"
+      ],
+      "state.wal:write": [
+        "67352 write(5</tmp/write-only-trace-52gm09b3/state/state.wal>, \"NZSTATE1\", 8) = 8"
+      ],
+      "state.wal:fsync": [
+        "67352 fsync(5</tmp/write-only-trace-52gm09b3/state/state.wal>) = 0",
+        "67352 fsync(5</tmp/write-only-trace-52gm09b3/state/state.wal>) = 0"
+      ],
+      "state.wal:writev": [
+        "67352 writev(5</tmp/write-only-trace-52gm09b3/state/state.wal>, [{iov_base=\"K\\0\\0\\0\\0\\0\\0\\0\"..., iov_len=20}, {iov_base=\"\\1\\0\\266\\341\\311\\275\\317\\267\"..., iov_len=75}], 2) = 95",
+        "67352 writev(5</tmp/write-only-trace-52gm09b3/state/state.wal>, [{iov_base=\"N\\0\\0\\0\\0\\0\\0\\0\"..., iov_len=20}, {iov_base=\"\\1\\0\\327\\363\\347\\373\\275\\260\"..., iov_len=78}], 2) = 98",
+        "67352 writev(5</tmp/write-only-trace-52gm09b3/state/state.wal>, [{iov_base=\"N\\0\\0\\0\\0\\0\\0\\0\"..., iov_len=20}, {iov_base=\"\\1\\0\\344\\277\\256\\262\\360\\222\"..., iov_len=78}], 2) = 98"
+      ],
+      "state.wal:fdatasync": [
+        "67352 fdatasync(5</tmp/write-only-trace-52gm09b3/state/state.wal>) = 0",
+        "67352 fdatasync(5</tmp/write-only-trace-52gm09b3/state/state.wal>) = 0",
+        "67352 fdatasync(6</tmp/write-only-trace-52gm09b3/state/state.wal>) = 0"
+      ],
+      "checkpoint.tmp:write": [
+        "67352 write(6</tmp/write-only-trace-52gm09b3/state/checkpoint.tmp>, \"NZSTATE1\", 8) = 8",
+        "67352 write(6</tmp/write-only-trace-52gm09b3/state/checkpoint.tmp>, \"\\0002\\1\\0\\0\\0\\0\\0\"..., 20) = 20",
+        "67352 write(6</tmp/write-only-trace-52gm09b3/state/checkpoint.tmp>, \"\\200\\10\\0\\346\\345\\241\\257\\353\"..., 78336) = 78336"
+      ],
+      "checkpoint.tmp:fsync": [
+        "67352 fsync(6</tmp/write-only-trace-52gm09b3/state/checkpoint.tmp>) = 0",
+        "67352 fsync(5</tmp/write-only-trace-52gm09b3/state/checkpoint.tmp>) = 0"
+      ],
+      "other:write": [
+        "67352 write(1<pipe:[2798668102]>, \"{\\\"mode\\\":\"..., 500) = 500"
+      ]
+    }
+  },
+  {
+    "variant": "baseline",
+    "mode": "memory",
+    "maintenance": false,
+    "argv": [
+      "strace",
+      "-f",
+      "-yy",
+      "-s",
+      "8",
+      "-e",
+      "trace=write,writev,fdatasync,fsync",
+      "-o",
+      "/tmp/write-only-trace-aeoa3bw4/trace",
+      "taskset",
+      "-c",
+      "48",
+      "/root/write-only-measure/baseline",
+      "memory",
+      "mixed20",
+      "throughput",
+      "1",
+      "64",
+      "16",
+      "47001",
+      "1",
+      "no",
+      "/tmp/write-only-trace-aeoa3bw4/state"
+    ],
+    "elf_sha256": "d4299e41464a1d78573c7a74c1a18235603ee4ca0e5bb851bc63c21c7691bfbd",
+    "probe": {
+      "mode": "memory",
+      "work": "mixed20",
+      "pass": "throughput",
+      "callers": 1,
+      "bytes": 64,
+      "ops": 16,
+      "seed": 47001,
+      "cycles": 1,
+      "maintenance": false,
+      "elapsed_ns": 292932,
+      "cpu_ns": 196283,
+      "allocations": 0,
+      "allocated_bytes": 0,
+      "rss_kib": 2804,
+      "pss_kib": 903,
+      "rss_before_kib": 2536,
+      "pss_before_kib": 825,
+      "p95_ns": 0,
+      "p99_ns": 0,
+      "p999_ns": 0,
+      "samples": 0,
+      "barrier_ns": 29,
+      "checkpoint_ns": 0,
+      "checkpoint_max_ns": 0,
+      "wal_bytes": 0,
+      "wal_peak_bytes": 0,
+      "allocated_disk_bytes": 0,
+      "drop_ns": 19288,
+      "reopen_ns": 10329
+    },
+    "counts": {
+      "other:write": 1
+    },
+    "samples": {
+      "other:write": [
+        "67358 write(1<pipe:[2798668117]>, \"{\\\"mode\\\":\"..., 469) = 469"
+      ]
+    }
+  },
+  {
+    "variant": "candidate",
+    "mode": "memory",
+    "maintenance": false,
+    "argv": [
+      "strace",
+      "-f",
+      "-yy",
+      "-s",
+      "8",
+      "-e",
+      "trace=write,writev,fdatasync,fsync",
+      "-o",
+      "/tmp/write-only-trace-_huqp17j/trace",
+      "taskset",
+      "-c",
+      "48",
+      "/root/write-only-measure/candidate",
+      "memory",
+      "mixed20",
+      "throughput",
+      "1",
+      "64",
+      "16",
+      "47001",
+      "1",
+      "no",
+      "/tmp/write-only-trace-_huqp17j/state"
+    ],
+    "elf_sha256": "e24a6af3548485cc56228511426a8438b55a6b035727a984c185419729aa2fd9",
+    "probe": {
+      "mode": "memory",
+      "work": "mixed20",
+      "pass": "throughput",
+      "callers": 1,
+      "bytes": 64,
+      "ops": 16,
+      "seed": 47001,
+      "cycles": 1,
+      "maintenance": false,
+      "elapsed_ns": 294952,
+      "cpu_ns": 203646,
+      "allocations": 0,
+      "allocated_bytes": 0,
+      "rss_kib": 2788,
+      "pss_kib": 915,
+      "rss_before_kib": 2516,
+      "pss_before_kib": 833,
+      "p95_ns": 0,
+      "p99_ns": 0,
+      "p999_ns": 0,
+      "samples": 0,
+      "barrier_ns": 30,
+      "checkpoint_ns": 0,
+      "checkpoint_max_ns": 0,
+      "wal_bytes": 0,
+      "wal_peak_bytes": 0,
+      "allocated_disk_bytes": 0,
+      "drop_ns": 19218,
+      "reopen_ns": 10308
+    },
+    "counts": {
+      "other:write": 1
+    },
+    "samples": {
+      "other:write": [
+        "67363 write(1<pipe:[2798668120]>, \"{\\\"mode\\\":\"..., 469) = 469"
+      ]
+    }
+  }
+]

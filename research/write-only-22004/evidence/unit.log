@@ -1,0 +1,69 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.229
+   Compiling thiserror v2.0.21
+   Compiling libc v0.2.191
+   Compiling serde v1.0.229
+   Compiling smallvec v1.16.6
+   Compiling scopeguard v1.2.0
+   Compiling crc32fast v1.5.6
+   Compiling lock_api v0.5.0
+   Compiling cfg-if v1.0.5
+   Compiling hashbrown v0.17.2
+   Compiling syn v3.0.10
+   Compiling parking_lot_core v0.10.0
+   Compiling parking_lot v0.13.0
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling nazo-state v0.1.0 (/root/write-only-22004)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.10s
+     Running unittests src/lib.rs (target/debug/build/nazo-state/54e170e6e878ac3d/out/nazo_state-54e170e6e878ac3d)
+
+running 41 tests
+test commit::tests::crash_group_writer ... ignored, subprocess entrypoint for concurrent_acknowledgements_survive_process_kill
+test commit::tests::failed_batch_wakes_every_follower_and_stops_future_writes ... ok
+test commit::tests::exhausted_tickets_never_wrap_or_touch_the_wal ... ok
+test commit::tests::queued_callers_share_one_real_sync ... ok
+test commit::tests::write_checkpoint_waits_for_journal_only_barrier ... ok
+test durable::tests::failure_during_an_admitted_update_suppresses_serialization ... ok
+test commit::tests::checkpoint_and_subsequent_commit_preserve_progress ... ok
+test commit::tests::leader_unwind_returns_ownership_and_wakes_followers ... ok
+test journal::tests::append_failure_poisons_the_handle ... ok
+test journal::tests::abandoned_checkpoint_does_not_replace_committed_wal ... ok
+test commit::tests::write_queue_completes_frames_without_sync_and_barrier_keeps_ticket_fixed ... ok
+test commit::tests::concurrent_acknowledgements_survive_process_kill ... ok
+test journal::tests::crash_writer_subprocess ... ignored, subprocess entrypoint for acknowledged_frames_survive_process_kill
+test journal::tests::batch_keeps_frame_boundaries_and_uses_one_sync ... ok
+test journal::tests::append_replays_each_frame_including_empty_payload ... ok
+test journal::tests::frame_policy_selects_io_only_and_preserves_bytes ... ok
+test journal::tests::checkpoint_failure_poisons_the_handle ... ok
+test journal::tests::creates_nested_directory ... ok
+test journal::tests::dropping_journal_releases_lock_with_duplicated_descriptor ... ok
+test journal::tests::rejected_replay_releases_lock_and_preserves_wal ... ok
+test journal::tests::vectored_frame_propagates_failure_at_every_partial_boundary ... ok
+test journal::tests::vectored_frame_retries_every_partial_boundary_without_duplication ... ok
+test store::batch::tests::batches_publish_without_user_comparisons_or_locked_destructors ... ok
+test store::batch::tests::failed_or_unwinding_batch_restores_live_and_expired_records ... ok
+test journal::tests::failed_checkpoint_rename_does_not_allow_later_writes ... ok
+test store::capacity_tests::explicit_shrink_releases_spare_and_empty_table_allocations ... ok
+test store::capacity_tests::shrink_preserves_deadlines_and_keeps_expired_residents ... ok
+test store::tests::a_failed_commit_cannot_lower_the_expiry_gate ... ok
+test store::tests::expiry_encoding_is_conservative_and_keeps_infinity_distinct ... ok
+test store::tests::failed_before_publish_leaves_transaction_state_unchanged ... ok
+test store::capacity_tests::cached_hash_shrink_preserves_collision_identity_and_prepared_queries ... ok
+test store::tests::failed_expiration_commit_preserves_value_deadline_and_gate ... ok
+test store::tests::rejected_single_write_unlocks_before_dropping_changes_and_result ... ok
+test store::tests::persistence_unwind_unlocks_before_dropping_staged_objects ... ok
+test store::tests::rejected_transaction_unlocks_before_dropping_changes_and_result ... ok
+test journal::tests::rejects_incomplete_or_unknown_file_header ... ok
+test journal::tests::checkpoint_replaces_history_and_preserves_directory_lock ... ok
+test journal::tests::rejects_complete_corrupt_frames_without_truncating ... ok
+test journal::tests::acknowledged_frames_survive_process_kill ... ok
+test commit::tests::concurrent_successes_replay_once_each ... ok
+test journal::tests::truncates_only_incomplete_tail_and_can_append_again ... ok
+
+test result: ok. 39 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.31s
+

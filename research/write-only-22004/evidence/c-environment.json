@@ -1,0 +1,44 @@
+{
+  "uname": [
+    "Linux",
+    "cbc2ed2b05ac",
+    "5.4.241-1-tlinux4-0025.17",
+    "#1 SMP Sat Oct 31 13:04:51 CST 2026",
+    "x86_64"
+  ],
+  "affinity": [
+    48,
+    49,
+    50,
+    379,
+    380,
+    381,
+    382,
+    383
+  ],
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "filesystem": "overlay overlay rw,relatime,lowerdir=/data/docker/1000.1000/overlay2/l/BOCV5XAAFHZL2ZOW4LIME7LO6M:/data/docker/1000.1000/overlay2/l/IDFRAPKG7B3CZJU2HRPPFKSQDZ:/data/docker/1000.1000/overlay2/l/BHDG3O7OSFJESIUPL4SDX3QLWT:/data/docker/1000.1000/overlay2/l/SHYY7RH2IUKIXETOCEU6RWD46R:/data/docker/1000.1000/overlay2/l/4G346LJFHP7AYUJTBSA7XR5WWG:/data/docker/1000.1000/overlay2/l/HDGUMAZMC7OTDL5KR2EMWWWVT2:/data/docker/1000.1000/overlay2/l/MLDHZ6LV5C4OZCO5WFSNXLCPFA:/data/docker/1000.1000/overlay2/l/RM5PX3KDDUM3B3PRGC552FO54Z:/data/docker/1000.1000/overlay2/l/KSYUBJUBF6NLI3VCSU4PAKLSFO:/data/docker/1000.1000/overlay2/l/YERFRUSHW7CS3W7ON46FZ5ZJSY:/data/docker/1000.1000/overlay2/l/AOF2IWPGZA67ABPYQRTYYKEQCL:/data/docker/1000.1000/overlay2/l/366OPXW5JJJCO3Z3JIUIJ7TGC2:/data/docker/1000.1000/overlay2/l/44OP63NOUEW2CFWIVJZMPKFLCM:/data/docker/1000.1000/overlay2/l/DSVNBQOZVNHSJTHYC57DRQHO2O:/data/docker/1000.1000/overlay2/l/EQZHWDPZ2EK5EBQ7TH4JXCHOWL:/data/docker/1000.1000/overlay2/l/VR5CXLT4BLTVTXIS47I7TI3GUJ:/data/docker/1000.1000/overlay2/l/DDFDL47VKZIQACAGECHOREZJLN:/data/docker/1000.1000/overlay2/l/JNGAKQU7F3TOGXDYWVJOSSPAJH,upperdir=/data/docker/1000.1000/overlay2/a89421f693c840f31ccba936fe15c4d0ea6d57c28f21cee659290e615c3af00d/diff,workdir=/data/docker/1000.1000/overlay2/a89421f693c840f31ccba936fe15c4d0ea6d57c28f21cee659290e615c3af00d/work",
+  "elf": {
+    "baseline": "d4299e41464a1d78573c7a74c1a18235603ee4ca0e5bb851bc63c21c7691bfbd",
+    "candidate": "e24a6af3548485cc56228511426a8438b55a6b035727a984c185419729aa2fd9"
+  },
+  "/proc/pressure/cpu": "some avg10=0.00 avg60=0.30 avg300=0.56 total=70358147239\n",
+  "/sys/fs/cgroup/cpu/cpu.cfs_quota_us": "800000\n",
+  "/sys/fs/cgroup/cpu/cpu.cfs_period_us": "100000\n",
+  "/sys/fs/cgroup/cpu/cpu.stat": "nr_periods 122343\nnr_throttled 3\nthrottled_time 6505244\nnr_burst 0\nburst_time 0\nnr_throttled_bt 0\nthrottled_time_bt 0\n",
+  "/sys/fs/cgroup/memory/memory.limit_in_bytes": "17179869184\n",
+  "source": {
+    "src/journal.rs": "841dfe60f29e085d1616ea2ffbcb15143500caf862579ce728e77c3933bbcb50",
+    "src/commit.rs": "ca178bdaea9f8086a7392c47dcfba8031679a536ae14ba172b110a0f064e1631",
+    "src/durable.rs": "c11f5a1bbf549fa3029684cb1280378b5300de30e025cc5713dd438bde85125b",
+    "src/lib.rs": "d18a664b120df6c4eb58b7cccfa9572459951584a605194e441dbf37807000de",
+    "examples/reliability_probe.rs": "b22ef78700d7526d4e0abd621c463abedd0b31dc05517289aa75e337d9a3547c",
+    "Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "docs/convergence/source-manifest.json": "ee08265f3f04bad37b6661b497878d22872677b2fc158359ae62c4a662b12d48"
+  },
+  "declared_source_commit": "960592ad329896634866ee1e3a3258058ad00b1b",
+  "baseline_frame_symbols": [
+    "000000000002ad30 000000000000021b T nazo_state::journal::write_frame"
+  ],
+  "candidate_frame_symbols": []
+}

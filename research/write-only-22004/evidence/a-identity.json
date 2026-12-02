@@ -1,0 +1,45 @@
+{
+  "panel": "a",
+  "elf": {
+    "baseline": "d4299e41464a1d78573c7a74c1a18235603ee4ca0e5bb851bc63c21c7691bfbd",
+    "candidate": "e24a6af3548485cc56228511426a8438b55a6b035727a984c185419729aa2fd9"
+  },
+  "runner": "a12e88de5f47e0ef69d10ec4912f88518361a8330f70e3228199de83bb984776",
+  "cpus": [
+    246,
+    247,
+    248,
+    249
+  ],
+  "uname": [
+    "Linux",
+    "75617ad64329",
+    "5.4.241-1-tlinux4-0025.17",
+    "#1 SMP Sat Oct 31 13:04:51 CST 2026",
+    "x86_64"
+  ],
+  "cases": [
+    [
+      "sync",
+      "write",
+      64,
+      1,
+      "throughput",
+      4096,
+      1,
+      false,
+      6
+    ],
+    [
+      "sync",
+      "write",
+      64,
+      1,
+      "latency",
+      4096,
+      1,
+      false,
+      6
+    ]
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "compile": [
+    "rustc",
+    "+1.100.0",
+    "--edition=2024",
+    "-O",
+    "/root/write-only-measure/boundary.rs",
+    "--extern",
+    "nazo_state=/root/write-only-22004/target/release/build/nazo-state/7ad4c4990b3cd79d/out/libnazo_state-7ad4c4990b3cd79d.rlib",
+    "-o",
+    "/tmp/write-only-boundary-0usu96fg/boundary",
+    "-L",
+    "dependency=/root/write-only-22004/target/release/build/cfg-if/abd5c624c366e023/out",
+    "-L",
+    "dependency=/root/write-only-22004/target/release/build/cobs/f10ab823bd845c52/out",
+    "-L",
+    "dependency=/root/write-only-22004/target/release/build/crc32fast/88973be44c281e5d/out",
+    "-L",
+    "dependency=/root/write-only-22004/target/release/build/hashbrown/4c4ea2382d3b15b6/out",
+    "-L",
+    "dependency=/root/write-only-22004/target/release/build/libc/8ac0122342c48a60/out",
+    "-L",
+    "dependency=/root/write-only-22004/target/release/build/lock_api/cd6affc510907897/out",
+    "-L",
+    "dependency=/root/write-only-22004/target/release/build/nazo-state/7ad4c4990b3cd79d/out",
+    "-L",
+    "dependency=/root/write-only-22004/target/release/build/parking_lot/fabeb6cce4c5533a/out",
+    "-L",
+    "dependency=/root/write-only-22004/target/release/build/parking_lot_core/0493f6ee608f7de8/out",
+    "-L",
+    "dependency=/root/write-only-22004/target/release/build/postcard/4943e34457aa5d3d/out",
+    "-L",
+    "dependency=/root/write-only-22004/target/release/build/proc-macro2/e7eb3abc2bffef36/out",
+    "-L",
+    "dependency=/root/write-only-22004/target/release/build/quote/e75bb5a34b0dfbac/out",
+    "-L",
+    "dependency=/root/write-only-22004/target/release/build/scopeguard/64c688aec7489049/out",
+    "-L",
+    "dependency=/root/write-only-22004/target/release/build/serde/38824eb0e7a4b2c7/out",
+    "-L",
+    "dependency=/root/write-only-22004/target/release/build/serde_core/330ca3a1c2efae35/out",
+    "-L",
+    "dependency=/root/write-only-22004/target/release/build/serde_derive/64f7747efaff2197/out",
+    "-L",
+    "dependency=/root/write-only-22004/target/release/build/smallvec/7513cccaab424fb4/out",
+    "-L",
+    "dependency=/root/write-only-22004/target/release/build/syn/60295cbced9ef587/out",
+    "-L",
+    "dependency=/root/write-only-22004/target/release/build/thiserror/b2cce300ac5236ab/out",
+    "-L",
+    "dependency=/root/write-only-22004/target/release/build/thiserror-impl/8a50737990dc4e2b/out",
+    "-L",
+    "dependency=/root/write-only-22004/target/release/build/unicode-ident/94316331114e6b3b/out"
+  ],
+  "rlib": "9f79b6c8b140cd345f114e1c3290a8e5560d7dae4418f5db46519feed0d9cff7",
+  "elf": "f038702c14fb790428ce218261277f639b36cbced983b1717029ae76deb78943",
+  "source": "2c2c83fd872ea78c49ff3d94e0cdd24f133853afb87f7006d7d9886146783ddd",
+  "cases": [
+    {
+      "mode": "write",
+      "passed": true,
+      "output": "PASS sync=false checkpoint=false\n",
+      "events": [
+        "68110 writev(5</tmp/write-only-boundary-0usu96fg/write/state.wal>, [{iov_base=\"\\206\\0\\0\\0\\0\\0\\0\\0\"..., iov_len=20}, {iov_base=\"\\1\\0\\1\\200\\1\\7\\7\\7\"..., iov_len=134}], 2) = 154",
+        "68110 prlimit64(0, RLIMIT_FSIZE, NULL, {rlim_cur=RLIM64_INFINITY, rlim_max=RLIM64_INFINITY}) = 0",
+        "68110 prlimit64(0, RLIMIT_FSIZE, {rlim_cur=185, rlim_max=RLIM64_INFINITY}, NULL) = 0",
+        "68110 writev(5</tmp/write-only-boundary-0usu96fg/write/state.wal>, [{iov_base=\"\\206\\0\\0\\0\\0\\0\\0\\0\"..., iov_len=20}, {iov_base=\"\\1\\0\\2\\200\\1\\t\\t\\t\"..., iov_len=134}], 2) = 23",
+        "68110 writev(5</tmp/write-only-boundary-0usu96fg/write/state.wal>, [{iov_base=\"\\200\\1\\t\\t\\t\\t\\t\\t\"..., iov_len=131}], 1) = -1 EFBIG (File too large)",
+        "68110 --- SIGXFSZ {si_signo=SIGXFSZ, si_code=SI_USER, si_pid=68110, si_uid=65534} ---"
+      ]
+    },
+    {
+      "mode": "sync",
+      "passed": true,
+      "output": "PASS sync=true checkpoint=false\n",
+      "events": [
+        "68114 prlimit64(0, RLIMIT_FSIZE, NULL, {rlim_cur=RLIM64_INFINITY, rlim_max=RLIM64_INFINITY}) = 0",
+        "68114 prlimit64(0, RLIMIT_FSIZE, {rlim_cur=185, rlim_max=RLIM64_INFINITY}, NULL) = 0",
+        "68114 write(5</tmp/write-only-boundary-0usu96fg/sync/state.wal>, \"\\206\\0\\0\\0\\0\\0\\0\\0\"..., 20) = 20",
+        "68114 write(5</tmp/write-only-boundary-0usu96fg/sync/state.wal>, \"\\1\\0\\2\\200\\1\\t\\t\\t\"..., 134) = 3",
+        "68114 write(5</tmp/write-only-boundary-0usu96fg/sync/state.wal>, \"\\200\\1\\t\\t\\t\\t\\t\\t\"..., 131) = -1 EFBIG (File too large)",
+        "68114 --- SIGXFSZ {si_signo=SIGXFSZ, si_code=SI_USER, si_pid=68114, si_uid=65534} ---"
+      ]
+    },
+    {
+      "mode": "checkpoint",
+      "passed": true,
+      "output": "PASS sync=false checkpoint=true\n",
+      "events": [
+        "68118 prlimit64(0, RLIMIT_FSIZE, {rlim_cur=31, rlim_max=RLIM64_INFINITY}, NULL) = 0",
+        "68118 write(6</tmp/write-only-boundary-0usu96fg/checkpoint/checkpoint.tmp>, \"NZSTATE1\", 8) = 8",
+        "68118 write(6</tmp/write-only-boundary-0usu96fg/checkpoint/checkpoint.tmp>, \"\\206\\0\\0\\0\\0\\0\\0\\0\"..., 20) = 20",
+        "68118 write(6</tmp/write-only-boundary-0usu96fg/checkpoint/checkpoint.tmp>, \"\\1\\0\\1\\200\\1\\7\\7\\7\"..., 134) = 3",
+        "68118 write(6</tmp/write-only-boundary-0usu96fg/checkpoint/checkpoint.tmp>, \"\\200\\1\\7\\7\\7\\7\\7\\7\"..., 131) = -1 EFBIG (File too large)",
+        "68118 --- SIGXFSZ {si_signo=SIGXFSZ, si_code=SI_USER, si_pid=68118, si_uid=65534} ---"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,380 @@
+[
+  {
+    "conclusion": "success",
+    "databaseId": 46919410059,
+    "event": "push",
+    "headSha": "960592ad329896634866ee1e3a3258058ad00b1b",
+    "jobs": [
+      {
+        "completedAt": "2026-12-02T15:51:59Z",
+        "conclusion": "success",
+        "databaseId": 143596364647,
+        "name": "correctness",
+        "startedAt": "2026-12-02T15:50:06Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-12-02T15:50:08Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-12-02T15:50:06Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:50:09Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@v4",
+            "number": 2,
+            "startedAt": "2026-12-02T15:50:08Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:50:16Z",
+            "conclusion": "success",
+            "name": "Run dtolnay/rust-toolchain@stable",
+            "number": 3,
+            "startedAt": "2026-12-02T15:50:09Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:50:19Z",
+            "conclusion": "success",
+            "name": "Run Swatinem/rust-cache@v2",
+            "number": 4,
+            "startedAt": "2026-12-02T15:50:16Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:50:19Z",
+            "conclusion": "success",
+            "name": "Check frozen source identity",
+            "number": 5,
+            "startedAt": "2026-12-02T15:50:19Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:50:19Z",
+            "conclusion": "success",
+            "name": "Run cargo +1.100.0 fmt --all -- --check",
+            "number": 6,
+            "startedAt": "2026-12-02T15:50:19Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:50:20Z",
+            "conclusion": "success",
+            "name": "Run cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+            "number": 7,
+            "startedAt": "2026-12-02T15:50:19Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:50:24Z",
+            "conclusion": "success",
+            "name": "Run cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+            "number": 8,
+            "startedAt": "2026-12-02T15:50:20Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:50:33Z",
+            "conclusion": "success",
+            "name": "Run cargo +1.100.0 test -p nazo-state --features persistence --locked",
+            "number": 9,
+            "startedAt": "2026-12-02T15:50:24Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:50:44Z",
+            "conclusion": "success",
+            "name": "Run cargo +1.100.0 test --workspace --all-features --locked",
+            "number": 10,
+            "startedAt": "2026-12-02T15:50:33Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:51:49Z",
+            "conclusion": "success",
+            "name": "Run cargo +1.100.0 test --workspace --all-features --release --locked",
+            "number": 11,
+            "startedAt": "2026-12-02T15:50:44Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:51:49Z",
+            "conclusion": "success",
+            "name": "Run cargo +1.100.0 build --release --workspace --locked",
+            "number": 12,
+            "startedAt": "2026-12-02T15:51:49Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:51:51Z",
+            "conclusion": "success",
+            "name": "Verify Linux admission under injected syscall failures",
+            "number": 13,
+            "startedAt": "2026-12-02T15:51:49Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:51:51Z",
+            "conclusion": "success",
+            "name": "Verify Write prefix faults and service contracts",
+            "number": 14,
+            "startedAt": "2026-12-02T15:51:51Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:51:51Z",
+            "conclusion": "success",
+            "name": "Verify directory-sync failure and retry",
+            "number": 15,
+            "startedAt": "2026-12-02T15:51:51Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:51:51Z",
+            "conclusion": "success",
+            "name": "Verify bounded durable batches under WAL faults",
+            "number": 16,
+            "startedAt": "2026-12-02T15:51:51Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:51:53Z",
+            "conclusion": "success",
+            "name": "Check acceptance tools",
+            "number": 17,
+            "startedAt": "2026-12-02T15:51:51Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:51:54Z",
+            "conclusion": "success",
+            "name": "Retain correctness receipt",
+            "number": 18,
+            "startedAt": "2026-12-02T15:51:53Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:51:54Z",
+            "conclusion": "success",
+            "name": "Post Run Swatinem/rust-cache@v2",
+            "number": 35,
+            "startedAt": "2026-12-02T15:51:54Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:51:55Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@v4",
+            "number": 36,
+            "startedAt": "2026-12-02T15:51:54Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:51:55Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 37,
+            "startedAt": "2026-12-02T15:51:55Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/46919410059/job/143596364647"
+      }
+    ],
+    "status": "completed",
+    "url": "https://github.com/nazozero/nazo-state/actions/runs/46919410059"
+  },
+  {
+    "conclusion": "success",
+    "databaseId": 46919545669,
+    "event": "pull_request",
+    "headSha": "960592ad329896634866ee1e3a3258058ad00b1b",
+    "jobs": [
+      {
+        "completedAt": "2026-12-02T15:53:17Z",
+        "conclusion": "success",
+        "databaseId": 143596841660,
+        "name": "correctness",
+        "startedAt": "2026-12-02T15:50:45Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-12-02T15:50:48Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-12-02T15:50:46Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:50:49Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@v4",
+            "number": 2,
+            "startedAt": "2026-12-02T15:50:48Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:50:59Z",
+            "conclusion": "success",
+            "name": "Run dtolnay/rust-toolchain@stable",
+            "number": 3,
+            "startedAt": "2026-12-02T15:50:49Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:51:02Z",
+            "conclusion": "success",
+            "name": "Run Swatinem/rust-cache@v2",
+            "number": 4,
+            "startedAt": "2026-12-02T15:50:59Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:51:02Z",
+            "conclusion": "success",
+            "name": "Check frozen source identity",
+            "number": 5,
+            "startedAt": "2026-12-02T15:51:02Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:51:02Z",
+            "conclusion": "success",
+            "name": "Run cargo +1.100.0 fmt --all -- --check",
+            "number": 6,
+            "startedAt": "2026-12-02T15:51:02Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:51:03Z",
+            "conclusion": "success",
+            "name": "Run cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+            "number": 7,
+            "startedAt": "2026-12-02T15:51:02Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:51:08Z",
+            "conclusion": "success",
+            "name": "Run cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+            "number": 8,
+            "startedAt": "2026-12-02T15:51:03Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:51:22Z",
+            "conclusion": "success",
+            "name": "Run cargo +1.100.0 test -p nazo-state --features persistence --locked",
+            "number": 9,
+            "startedAt": "2026-12-02T15:51:08Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:51:36Z",
+            "conclusion": "success",
+            "name": "Run cargo +1.100.0 test --workspace --all-features --locked",
+            "number": 10,
+            "startedAt": "2026-12-02T15:51:22Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:53:08Z",
+            "conclusion": "success",
+            "name": "Run cargo +1.100.0 test --workspace --all-features --release --locked",
+            "number": 11,
+            "startedAt": "2026-12-02T15:51:36Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:53:08Z",
+            "conclusion": "success",
+            "name": "Run cargo +1.100.0 build --release --workspace --locked",
+            "number": 12,
+            "startedAt": "2026-12-02T15:53:08Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:53:10Z",
+            "conclusion": "success",
+            "name": "Verify Linux admission under injected syscall failures",
+            "number": 13,
+            "startedAt": "2026-12-02T15:53:08Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:53:10Z",
+            "conclusion": "success",
+            "name": "Verify Write prefix faults and service contracts",
+            "number": 14,
+            "startedAt": "2026-12-02T15:53:10Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:53:10Z",
+            "conclusion": "success",
+            "name": "Verify directory-sync failure and retry",
+            "number": 15,
+            "startedAt": "2026-12-02T15:53:10Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:53:10Z",
+            "conclusion": "success",
+            "name": "Verify bounded durable batches under WAL faults",
+            "number": 16,
+            "startedAt": "2026-12-02T15:53:10Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:53:13Z",
+            "conclusion": "success",
+            "name": "Check acceptance tools",
+            "number": 17,
+            "startedAt": "2026-12-02T15:53:10Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:53:14Z",
+            "conclusion": "success",
+            "name": "Retain correctness receipt",
+            "number": 18,
+            "startedAt": "2026-12-02T15:53:13Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:53:14Z",
+            "conclusion": "success",
+            "name": "Post Run Swatinem/rust-cache@v2",
+            "number": 35,
+            "startedAt": "2026-12-02T15:53:14Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:53:14Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@v4",
+            "number": 36,
+            "startedAt": "2026-12-02T15:53:14Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-02T15:53:14Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 37,
+            "startedAt": "2026-12-02T15:53:14Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/46919545669/job/143596841660"
+      }
+    ],
+    "status": "completed",
+    "url": "https://github.com/nazozero/nazo-state/actions/runs/46919545669"
+  }
+]

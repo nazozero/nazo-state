@@ -612,13 +612,145 @@
       "bytes": 8,
       "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
     },
+    "research/write-only-22004/CHECKPOINT.md": {
+      "bytes": 898,
+      "sha256": "939ebfc1927f93551c5a02c21509cd10418cdcc19829cbb0e950cce321cbf9e0"
+    },
+    "research/write-only-22004/PAIRS.json": {
+      "bytes": 244629,
+      "sha256": "7711a6ea4db587e64afa970e2847669986012616ca596542e828032eb95e5b7c"
+    },
     "research/write-only-22004/PLAN.md": {
       "bytes": 2712,
       "sha256": "602731231693be832fb41ecb33ade0fbf24c7ec402b83d5524fc9077c0191eae"
     },
+    "research/write-only-22004/REPORT.md": {
+      "bytes": 10031,
+      "sha256": "15810a913f16824ff81ae2bf4395ffb12017ae26ae31d2f3f907b288fbac3376"
+    },
+    "research/write-only-22004/REPRODUCE.md": {
+      "bytes": 3199,
+      "sha256": "f3119b4acf864bcb131d1e2c0458499a375c970aaa73c504223e4c65087b3b90"
+    },
+    "research/write-only-22004/TABLES.csv": {
+      "bytes": 43270,
+      "sha256": "a92f756b73575dba07f2910a1797a0cb2c07108c8c997ab0c80a557a51c76902"
+    },
+    "research/write-only-22004/TABLES.md": {
+      "bytes": 4685,
+      "sha256": "ac002a8cccda27ef7b282c72fe30154d3247aaf217afd909b1470631380ca9e1"
+    },
+    "research/write-only-22004/boundary.py": {
+      "bytes": 2300,
+      "sha256": "479a8552cc22ef7c4e76b58a5af270bab524bae83f5c4dabb7d4428bb56005c8"
+    },
+    "research/write-only-22004/boundary.rs": {
+      "bytes": 2609,
+      "sha256": "2c2c83fd872ea78c49ff3d94e0cdd24f133853afb87f7006d7d9886146783ddd"
+    },
+    "research/write-only-22004/elf.py": {
+      "bytes": 2626,
+      "sha256": "f000bcd5a77808f4e7c892805ae65a6d6c558d95358ce13704cc7840b62ba858"
+    },
+    "research/write-only-22004/evidence/a-environment.json": {
+      "bytes": 2437,
+      "sha256": "9c0994ca83a191c33372b46463c5b6d77806ab509124fbac72cf7708dcf33255"
+    },
+    "research/write-only-22004/evidence/a-identity.json": {
+      "bytes": 735,
+      "sha256": "75f01c9434850d035d70e0924e32863f9d0b081e73f90ffe4ac596f99ca81a8c"
+    },
+    "research/write-only-22004/evidence/a-pairs.jsonl": {
+      "bytes": 28576,
+      "sha256": "8b3c5378e68a1d749ff20782ebab3d39d6adc3fcf1fab1c58b4e046f51995a2c"
+    },
+    "research/write-only-22004/evidence/b-environment.json": {
+      "bytes": 2428,
+      "sha256": "d28edad54828fc31c75784cb7a142a4499137b712235d0b9f9530289b33f7ac1"
+    },
+    "research/write-only-22004/evidence/b-identity.json": {
+      "bytes": 2365,
+      "sha256": "3ca383a19ee10e4c5dfa620bcc1ff3532548b4571cc5f62998cb36dfd464ad48"
+    },
+    "research/write-only-22004/evidence/b-pairs.jsonl": {
+      "bytes": 179326,
+      "sha256": "c1deb3571aa0e9087c63d332201d4a79d4a2c3646f30098eb2f700663e6ff4a1"
+    },
+    "research/write-only-22004/evidence/baseline-io-0.asm": {
+      "bytes": 15281,
+      "sha256": "d136546f78d03d85ac242c82a92a471953978c3c8ba366759b9b5f13a32605b0"
+    },
+    "research/write-only-22004/evidence/baseline-io-1.asm": {
+      "bytes": 10578,
+      "sha256": "b205badca0b978bce3a3bd350295db0792b05af33bae17940c13948f0270a572"
+    },
+    "research/write-only-22004/evidence/boundary.json": {
+      "bytes": 5441,
+      "sha256": "2fc36e3a85aa8a7bbd03e8291a9d5ee02ca02df5a6be82c0a007b21e2515ced4"
+    },
+    "research/write-only-22004/evidence/c-environment.json": {
+      "bytes": 3322,
+      "sha256": "b2e625b9e124235cb6f25a9ae323447efa13791625096ec00b7ef2d2f322fcc6"
+    },
+    "research/write-only-22004/evidence/c-identity.json": {
+      "bytes": 616,
+      "sha256": "a38e4ae97353358c66407c353733cb30b3895b97d96d1884ab8f8aca54717493"
+    },
+    "research/write-only-22004/evidence/c-pairs.jsonl": {
+      "bytes": 14725,
+      "sha256": "3e3ad8c34720c51ed24947971db11a8efa04de05a25a133633247136e8233982"
+    },
+    "research/write-only-22004/evidence/candidate-io-0.asm": {
+      "bytes": 21758,
+      "sha256": "cc4a07fc7d5a4bc5d3830921b80b4b79919261b1a518269e6e41a7a5deb8d892"
+    },
+    "research/write-only-22004/evidence/elf.json": {
+      "bytes": 8144,
+      "sha256": "f60d8b6d38a59a0926e55e2351fa5d810719d2e21ea90b378dbcdcc0de0f0c84"
+    },
+    "research/write-only-22004/evidence/runtime-ci-faults/bounded-write-faults.json": {
+      "bytes": 11459,
+      "sha256": "915cbf7678ad8ca76f5233b55e4167a83b57ff8c96ddf8207cd7ca0e5ce9e2a5"
+    },
+    "research/write-only-22004/evidence/runtime-ci-faults/directory-sync.json": {
+      "bytes": 2211,
+      "sha256": "2a479f19514f246dcdd02f5a3b0562f329fb9b2aea9636300bfc744b106bbecd"
+    },
+    "research/write-only-22004/evidence/runtime-ci-faults/write-faults.json": {
+      "bytes": 3227,
+      "sha256": "fbfad5e4a250417b55d5512f509e6c56ea8655db3170ecfc6543a44609abbc4c"
+    },
+    "research/write-only-22004/evidence/runtime-ci-faults/write-service.json": {
+      "bytes": 706,
+      "sha256": "1d0488e5f18438f81f0536ee452ca300f826872afc053e043aa08477eb4d8ecc"
+    },
+    "research/write-only-22004/evidence/runtime-ci.json": {
+      "bytes": 13737,
+      "sha256": "311de7123e84ebd6868705ba7b5f54f7919a03640c93e19ae78e2072856dc599"
+    },
+    "research/write-only-22004/evidence/syscalls.json": {
+      "bytes": 21373,
+      "sha256": "17a260880599237e0929300ef805c8ea2e150479b31c95208c889d7b83a12ff8"
+    },
+    "research/write-only-22004/evidence/unit.log": {
+      "bytes": 4371,
+      "sha256": "31979f1b03620bebafa156dd4a7c7b4ea6ffc7a88bff72fdd3165c2a8eb17107"
+    },
+    "research/write-only-22004/identity.py": {
+      "bytes": 2013,
+      "sha256": "84952ef8eaf38b259a5fcb189390976e138df675bd0a7f3adf8558a882cf6e7d"
+    },
     "research/write-only-22004/run.py": {
       "bytes": 4177,
       "sha256": "a12e88de5f47e0ef69d10ec4912f88518361a8330f70e3228199de83bb984776"
+    },
+    "research/write-only-22004/summarize.py": {
+      "bytes": 5946,
+      "sha256": "f4c46b4025600cdb9be768c7a110121cc211fba03f71f5b0d94afa07918f8651"
+    },
+    "research/write-only-22004/trace.py": {
+      "bytes": 2923,
+      "sha256": "f327721677b38f00024ce06f301a781e877a458e50aa5b4ee60631ad29d6197c"
     },
     "rust-toolchain.toml": {
       "bytes": 87,

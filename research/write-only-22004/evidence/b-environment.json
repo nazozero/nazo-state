@@ -1,0 +1,30 @@
+{
+  "uname": [
+    "Linux",
+    "7ada82ab02d3",
+    "5.4.241-1-tlinux4-0025.17",
+    "#1 SMP Sat Oct 31 13:04:51 CST 2026",
+    "x86_64"
+  ],
+  "affinity": [
+    206,
+    207,
+    208,
+    209,
+    210,
+    211,
+    212,
+    213
+  ],
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "filesystem": "overlay overlay rw,relatime,lowerdir=/data/docker/1000.1000/overlay2/l/2Q4FTG6GQEAEL3FZIHY5RPSLGT:/data/docker/1000.1000/overlay2/l/RTRPUBULU63XNHUX64ASGWTCAL:/data/docker/1000.1000/overlay2/l/IDJFRV2BI3NP4I2PB2A7CG4WXF:/data/docker/1000.1000/overlay2/l/JMJO2OGTOUEFCX6EGACXPH4HIU:/data/docker/1000.1000/overlay2/l/PX346NHX4BR5CWNBCWFY7AJIHK:/data/docker/1000.1000/overlay2/l/FJ2LBPYK4E4TEF73HK43IQLMEH:/data/docker/1000.1000/overlay2/l/45IGNOSF4KFPH3IR7SCK2MNR3S:/data/docker/1000.1000/overlay2/l/VELFUK6Z3YO5AHJVYKATTORJKF:/data/docker/1000.1000/overlay2/l/L344APRA25T6DJ4TY5LXKI2OOE:/data/docker/1000.1000/overlay2/l/4TVUU3XOZNCXXMEK6M3NVZXWEV:/data/docker/1000.1000/overlay2/l/M5F47Y5J3ZLQXKESET6ADCFLJQ:/data/docker/1000.1000/overlay2/l/ILUQOJPDH3E4ZYMCIPCQKYWBUA:/data/docker/1000.1000/overlay2/l/XKIDIBCRM2UJ6MFAPS7DNALSLK:/data/docker/1000.1000/overlay2/l/GXNKHUO36KMSYZEM75K2HOGMXW:/data/docker/1000.1000/overlay2/l/CWJBVZYJSGWBLDL2BHBLWJPO7S:/data/docker/1000.1000/overlay2/l/LU4RZZKTP74NUM4CWJUFJDQMXW:/data/docker/1000.1000/overlay2/l/E456Z7MEYEWKLRF6DSB3J6B62G:/data/docker/1000.1000/overlay2/l/E5BWLQIBLWBYFNHV73G6GDA326,upperdir=/data/docker/1000.1000/overlay2/ae44d6e449ff2992886ce5323d01a7e7df0e922a43ab22a58b29d7be34cbb57d/diff,workdir=/data/docker/1000.1000/overlay2/ae44d6e449ff2992886ce5323d01a7e7df0e922a43ab22a58b29d7be34cbb57d/work",
+  "elf": {
+    "baseline": "d4299e41464a1d78573c7a74c1a18235603ee4ca0e5bb851bc63c21c7691bfbd",
+    "candidate": "e24a6af3548485cc56228511426a8438b55a6b035727a984c185419729aa2fd9"
+  },
+  "/proc/pressure/cpu": "some avg10=0.65 avg60=0.28 avg300=0.30 total=109397679940\n",
+  "/sys/fs/cgroup/cpu/cpu.cfs_quota_us": "800000\n",
+  "/sys/fs/cgroup/cpu/cpu.cfs_period_us": "100000\n",
+  "/sys/fs/cgroup/cpu/cpu.stat": "nr_periods 123065\nnr_throttled 0\nthrottled_time 0\nnr_burst 0\nburst_time 0\nnr_throttled_bt 0\nthrottled_time_bt 0\n",
+  "/sys/fs/cgroup/memory/memory.limit_in_bytes": "17179869184\n"
+}

@@ -1,0 +1,150 @@
+{
+  "baseline": {
+    "elf": "d4299e41464a1d78573c7a74c1a18235603ee4ca0e5bb851bc63c21c7691bfbd",
+    "size": "   text\t   data\t    bss\t    dec\t    hex\tfilename\n 511107\t  16952\t   2568\t 530627\t  818c3\t/root/write-only-measure/baseline\n",
+    "selected": {
+      "174464": {
+        "size": 938,
+        "name": "<nazo_state::journal::Journal>::checkpoint"
+      },
+      "175408": {
+        "size": 539,
+        "name": "nazo_state::journal::write_frame"
+      }
+    },
+    "file_write_refs": [
+      {
+        "caller": {
+          "size": 938,
+          "name": "<nazo_state::journal::Journal>::checkpoint"
+        },
+        "address": "0x2a980",
+        "callee": "libc::write",
+        "instruction": "   2aae0:\t4c 8b 35 49 76 05 00 \tmov    0x57649(%rip),%r14        # 82130 <write@GLIBC_2.2.5>",
+        "context": [
+          "   2aacc:\t8b 6c 24 1c          \tmov    0x1c(%rsp),%ebp",
+          "   2aad0:\t89 6c 24 14          \tmov    %ebp,0x14(%rsp)",
+          "   2aad4:\tbb 08 00 00 00       \tmov    $0x8,%ebx",
+          "   2aad9:\t4c 8d 3d e0 eb fd ff \tlea    -0x21420(%rip),%r15        # 96c0 <anon.649ecabb9e332bb1a240e71ce869be46.751.llvm.17552640369805532478+0x30>",
+          "   2aae0:\t4c 8b 35 49 76 05 00 \tmov    0x57649(%rip),%r14        # 82130 <write@GLIBC_2.2.5>",
+          "   2aae7:\t4c 8b 2d 52 74 05 00 \tmov    0x57452(%rip),%r13        # 81f40 <_DYNAMIC+0x3f8>",
+          "   2aaee:\teb 05                \tjmp    2aaf5 <<nazo_state::journal::Journal>::checkpoint+0x175>",
+          "   2aaf0:\t48 85 db             \ttest   %rbx,%rbx",
+          "   2aaf3:\t74 74                \tje     2ab69 <<nazo_state::journal::Journal>::checkpoint+0x1e9>"
+        ]
+      },
+      {
+        "caller": {
+          "size": 539,
+          "name": "nazo_state::journal::write_frame"
+        },
+        "address": "0x2ad30",
+        "callee": "libc::write",
+        "instruction": "   2ade5:\t4c 8b 35 44 73 05 00 \tmov    0x57344(%rip),%r14        # 82130 <write@GLIBC_2.2.5>",
+        "context": [
+          "   2add3:\t89 44 24 20          \tmov    %eax,0x20(%rsp)",
+          "   2add7:\t41 8b 2f             \tmov    (%r15),%ebp",
+          "   2adda:\t41 bc 14 00 00 00    \tmov    $0x14,%r12d",
+          "   2ade0:\t4c 8d 6c 24 10       \tlea    0x10(%rsp),%r13",
+          "   2ade5:\t4c 8b 35 44 73 05 00 \tmov    0x57344(%rip),%r14        # 82130 <write@GLIBC_2.2.5>",
+          "   2adec:\teb 07                \tjmp    2adf5 <nazo_state::journal::write_frame+0xc5>",
+          "   2adee:\t66 90                \txchg   %ax,%ax",
+          "   2adf0:\t4d 85 e4             \ttest   %r12,%r12",
+          "   2adf3:\t74 78                \tje     2ae6d <nazo_state::journal::write_frame+0x13d>"
+        ]
+      },
+      {
+        "caller": {
+          "size": 2292,
+          "name": "<nazo_state::durable::PersistentStore<u64, alloc::vec::Vec<u8>, false>>::open_with_shards::<&std::path::Path>"
+        },
+        "address": "0x2e0d0",
+        "callee": "libc::write",
+        "instruction": "   2e4ec:\t4c 8b 35 3d 3c 05 00 \tmov    0x53c3d(%rip),%r14        # 82130 <write@GLIBC_2.2.5>",
+        "context": [
+          "   2e4d8:\t8b 44 24 14          \tmov    0x14(%rsp),%eax",
+          "   2e4dc:\t89 44 24 04          \tmov    %eax,0x4(%rsp)",
+          "   2e4e0:\tbd 08 00 00 00       \tmov    $0x8,%ebp",
+          "   2e4e5:\t4c 8d 3d d4 b1 fd ff \tlea    -0x24e2c(%rip),%r15        # 96c0 <anon.649ecabb9e332bb1a240e71ce869be46.751.llvm.17552640369805532478+0x30>",
+          "   2e4ec:\t4c 8b 35 3d 3c 05 00 \tmov    0x53c3d(%rip),%r14        # 82130 <write@GLIBC_2.2.5>",
+          "   2e4f3:\t4c 8b 2d 46 3a 05 00 \tmov    0x53a46(%rip),%r13        # 81f40 <_DYNAMIC+0x3f8>",
+          "   2e4fa:\teb 0f                \tjmp    2e50b <<nazo_state::durable::PersistentStore<u64, alloc::vec::Vec<u8>, false>>::open_with_shards::<&std::path::Path>+0x43b>",
+          "   2e4fc:\t0f 1f 40 00          \tnopl   0x0(%rax)",
+          "   2e500:\t49 01 c7             \tadd    %rax,%r15"
+        ]
+      }
+    ]
+  },
+  "candidate": {
+    "elf": "e24a6af3548485cc56228511426a8438b55a6b035727a984c185419729aa2fd9",
+    "size": "   text\t   data\t    bss\t    dec\t    hex\tfilename\n 512467\t  17024\t   1152\t 530643\t  818d3\t/root/write-only-measure/candidate\n",
+    "selected": {
+      "174752": {
+        "size": 1304,
+        "name": "<nazo_state::journal::Journal>::checkpoint"
+      }
+    },
+    "file_write_refs": [
+      {
+        "caller": {
+          "size": 1304,
+          "name": "<nazo_state::journal::Journal>::checkpoint"
+        },
+        "address": "0x2aaa0",
+        "callee": "libc::write",
+        "instruction": "   2ac01:\t4c 8b 35 b0 7a 05 00 \tmov    0x57ab0(%rip),%r14        # 826b8 <write@GLIBC_2.2.5>",
+        "context": [
+          "   2abec:\t8b 6c 24 1c          \tmov    0x1c(%rsp),%ebp",
+          "   2abf0:\t89 6c 24 14          \tmov    %ebp,0x14(%rsp)",
+          "   2abf4:\t41 bf 08 00 00 00    \tmov    $0x8,%r15d",
+          "   2abfa:\t4c 8d 2d ff ea fd ff \tlea    -0x21501(%rip),%r13        # 9700 <anon.649ecabb9e332bb1a240e71ce869be46.751.llvm.17552640369805532478+0x30>",
+          "   2ac01:\t4c 8b 35 b0 7a 05 00 \tmov    0x57ab0(%rip),%r14        # 826b8 <write@GLIBC_2.2.5>",
+          "   2ac08:\t48 8b 1d b9 78 05 00 \tmov    0x578b9(%rip),%rbx        # 824c8 <_DYNAMIC+0x3f8>",
+          "   2ac0f:\teb 14                \tjmp    2ac25 <<nazo_state::journal::Journal>::checkpoint+0x185>",
+          "   2ac11:\t66 66 66 66 66 66 2e \tdata16 data16 data16 data16 data16 cs nopw 0x0(%rax,%rax,1)",
+          "   2ac18:\t0f 1f 84 00 00 00 00 "
+        ]
+      },
+      {
+        "caller": {
+          "size": 2292,
+          "name": "<nazo_state::durable::PersistentStore<u64, alloc::vec::Vec<u8>, false>>::open_with_shards::<&std::path::Path>"
+        },
+        "address": "0x2e140",
+        "callee": "libc::write",
+        "instruction": "   2e55c:\t4c 8b 35 55 41 05 00 \tmov    0x54155(%rip),%r14        # 826b8 <write@GLIBC_2.2.5>",
+        "context": [
+          "   2e548:\t8b 44 24 14          \tmov    0x14(%rsp),%eax",
+          "   2e54c:\t89 44 24 04          \tmov    %eax,0x4(%rsp)",
+          "   2e550:\tbd 08 00 00 00       \tmov    $0x8,%ebp",
+          "   2e555:\t4c 8d 3d a4 b1 fd ff \tlea    -0x24e5c(%rip),%r15        # 9700 <anon.649ecabb9e332bb1a240e71ce869be46.751.llvm.17552640369805532478+0x30>",
+          "   2e55c:\t4c 8b 35 55 41 05 00 \tmov    0x54155(%rip),%r14        # 826b8 <write@GLIBC_2.2.5>",
+          "   2e563:\t4c 8b 2d 5e 3f 05 00 \tmov    0x53f5e(%rip),%r13        # 824c8 <_DYNAMIC+0x3f8>",
+          "   2e56a:\teb 0f                \tjmp    2e57b <<nazo_state::durable::PersistentStore<u64, alloc::vec::Vec<u8>, false>>::open_with_shards::<&std::path::Path>+0x43b>",
+          "   2e56c:\t0f 1f 40 00          \tnopl   0x0(%rax)",
+          "   2e570:\t49 01 c7             \tadd    %rax,%r15"
+        ]
+      },
+      {
+        "caller": {
+          "size": 4840,
+          "name": "<nazo_state::durable::PersistentStore<u64, alloc::vec::Vec<u8>, false> as reliability_probe::probe::Engine>::put"
+        },
+        "address": "0x43b50",
+        "callee": "<std::fs::File as core::io::write::Write>::write_vectored",
+        "instruction": "   445b7:\tff 15 e3 e2 03 00    \tcall   *0x3e2e3(%rip)        # 828a0 <_DYNAMIC+0x7d0>",
+        "context": [
+          "   445ac:\t00 ",
+          "   445ad:\t4c 89 f7             \tmov    %r14,%rdi",
+          "   445b0:\t48 8b 34 24          \tmov    (%rsp),%rsi",
+          "   445b4:\t4c 89 ea             \tmov    %r13,%rdx",
+          "   445b7:\tff 15 e3 e2 03 00    \tcall   *0x3e2e3(%rip)        # 828a0 <_DYNAMIC+0x7d0>",
+          "   445bd:\t48 83 f8 01          \tcmp    $0x1,%rax",
+          "   445c1:\t75 66                \tjne    44629 <<nazo_state::durable::PersistentStore<u64, alloc::vec::Vec<u8>, false> as reliability_probe::probe::Engine>::put+0xad9>",
+          "   445c3:\t41 89 d4             \tmov    %edx,%r12d",
+          "   445c6:\t41 83 e4 03          \tand    $0x3,%r12d"
+        ]
+      }
+    ]
+  }
+}
