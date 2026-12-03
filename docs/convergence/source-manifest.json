@@ -1000,13 +1000,17 @@
       "bytes": 1607,
       "sha256": "9178b02545fb0d89d90575d99dc84212c9ab9d7158e1e0982fd2e380ff4d322f"
     },
+    "research/global-cut/f4/byte-write/LIFECYCLE.md": {
+      "bytes": 1934,
+      "sha256": "0412107d17320175398e9c420a7dda010e4fbe42644c59016894f638c88b21da"
+    },
     "research/global-cut/f4/byte-write/README.md": {
       "bytes": 3702,
       "sha256": "3fdc0ddd88c8f953ca6ee3e66e50453cb496fa1077ed31b3e31efd82d932625e"
     },
     "research/global-cut/f4/byte-write/VERDICT.md": {
-      "bytes": 5945,
-      "sha256": "6f738f603673ae5cd14efec37494caffacd4a4fa09f3141edff7ea101b0f8224"
+      "bytes": 6192,
+      "sha256": "5c912b61f93f51ca537d3ab42fa8b7b8ef29d6844ffbf11458e3fcce3b789eb5"
     },
     "research/global-cut/f4/byte-write/absolute.csv": {
       "bytes": 818,
@@ -1151,6 +1155,26 @@
     "research/global-cut/f4/byte-write/inject.c": {
       "bytes": 1034,
       "sha256": "eaa9a5c350eb128c22d49436e56ce27173ad05afd38e918ee54970855273144b"
+    },
+    "research/global-cut/f4/byte-write/lifecycle-reduce.py": {
+      "bytes": 1452,
+      "sha256": "11398a7e9324c98fc5f82be1cf6c950661a871aacdb1f07ed5a27a278d70ae5e"
+    },
+    "research/global-cut/f4/byte-write/lifecycle-rounds.zip": {
+      "bytes": 14902,
+      "sha256": "93131de72a410637b5271d844f1f3603b82405c02f3eddd3ee1749c9849475f9"
+    },
+    "research/global-cut/f4/byte-write/lifecycle-table.csv": {
+      "bytes": 675,
+      "sha256": "944d69b4815f18902ba6d455a482844521968ad1044d79c0affb5a2f12b13871"
+    },
+    "research/global-cut/f4/byte-write/lifecycle.py": {
+      "bytes": 2278,
+      "sha256": "d7c68a933162e430c575fa9c28bb963679ba212fcadc271f7cce2f5f4a3b613e"
+    },
+    "research/global-cut/f4/byte-write/memory-identity.txt": {
+      "bytes": 424,
+      "sha256": "54f9d9331049fd089bfea245dba905d3d209c8ea4aad492f01374e08e250e1f1"
     },
     "research/global-cut/f4/byte-write/pairs.csv": {
       "bytes": 620,
