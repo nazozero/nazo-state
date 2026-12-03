@@ -1,5 +1,11 @@
 # Codex 独立实测与 V 最终审计交接
 
+## 当前接续入口 · Draft #100 最终整合（24013）
+
+当前生产基线为 1be418ac，唯一候选为 01927d9f，工程证据为 3a7e40ef。Codex 综合裁决为有条件通过，建议仅采用显式字节恢复与 64 位平台合同。默认服务继续使用生产通用恢复。下一步等产品所有者决定；新会话先核对远程 main、PR head 与本次冻结对象。完整历史身份、U/V 限制和复现入口见[正式裁决](../audits/100-final-adoption/VERDICT.md)和[证据索引](../audits/100-final-adoption/EVIDENCE.md)。
+
+后续由 Codex 接续工程、审查和验收，每次记录执行者与历史作者的重叠。现有 [INTEGRATION.md](INTEGRATION.md) 及[验收门槛](../../acceptance/criteria.json)保留原历史口径。
+
 本文件保留 `af3f425` 的原生基线记录。本次完整引擎与服务候选使用[整合决定及 U/V 验收合同](INTEGRATION.md)。
 
 ## 当前状态与不可跨越的身份边界

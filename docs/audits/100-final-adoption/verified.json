@@ -1,0 +1,76 @@
+{
+  "source_diffs": {
+    "1be418ac11b1df90e8291968b74f0a56ea16e70f": [
+      "README.md",
+      "docs/convergence/source-manifest.json",
+      "src/durable.rs",
+      "src/durable/byte_recovery.rs",
+      "src/journal.rs",
+      "src/lib.rs",
+      "tests/byte_reopen.rs"
+    ],
+    "e9531b91e65721b6353566b24a35a5e1d716a84c": [
+      "README.md",
+      "crates/nazo-state-server/src/main.rs",
+      "docs/convergence/source-manifest.json",
+      "src/lib.rs"
+    ],
+    "8b23d5f6b51eca61a64819d047c0de6fc8e55fd8": [
+      "README.md",
+      "crates/nazo-state-server/src/main.rs",
+      "docs/convergence/source-manifest.json"
+    ]
+  },
+  "engineering_evidence_files": 18,
+  "wal_reads": {
+    "production-write": 2,
+    "service-write": 2,
+    "service-sync": 2,
+    "service-directory-only": 2,
+    "explicit": 515,
+    "prior-auto-write": 515,
+    "memory": 0
+  },
+  "U_original_large": {
+    "ns": {
+      "base": 110.603312,
+      "candidate": 23.42046,
+      "paired": 0.2032534490504838,
+      "range": [
+        0.19696533232486388,
+        0.23689414461971442
+      ],
+      "lower": 5
+    },
+    "peak_kib": {
+      "base": 67.37109375,
+      "candidate": 35.2734375,
+      "paired": 0.5237846920447303,
+      "range": [
+        0.5222937322432887,
+        0.5245169152207974
+      ],
+      "lower": 5
+    },
+    "lifecycle_ns": {
+      "base": 117.857739,
+      "candidate": 30.445428,
+      "paired": 0.2553403583278883,
+      "range": [
+        0.24623359767735536,
+        0.29641752907281904
+      ],
+      "lower": 5
+    }
+  },
+  "U_original_write_cpu_ns_per_op": {
+    "base": 387.03325,
+    "candidate": 412.5173,
+    "paired": 1.050384015683704,
+    "range": [
+      0.9034259674988394,
+      1.2503214145574029
+    ],
+    "lower": 2
+  }
+}

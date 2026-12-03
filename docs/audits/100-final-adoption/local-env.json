@@ -1,0 +1,58 @@
+{
+  "node": "433148f7ac76",
+  "kernel": "6.18.64",
+  "machine": "x86_64",
+  "cpu": 4,
+  "allowed": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "cpuinfo": "processor\t: 0\nvendor_id\t: AuthenticAMD\ncpu family\t: 25\nmodel\t\t: 1\nmodel name\t: AMD EPYC 7763 64-Core Processor\nstepping\t: 1\nmicrocode\t: 0x1000065\ncpu MHz\t\t: 2445.430\ncache size\t: 512 KB\nphysical id\t: 0\nsiblings\t: 9\ncore id\t\t: 0\ncpu cores\t: 9\napicid\t\t: 0\ninitial apicid\t: 0\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 13\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid extd_apicid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext cpuid_fault vmmcall fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves clzero xsaveerptr arat npt nrip_save tsc_scale vmcb_clean flushbyasid pausefilter pfthreshold v_vmsave_vmload umip vaes vpclmulqdq rdpid fsrm arch_capabilities\nbugs\t\t: sysret_ss_attrs null_seg spectre_v1 spectre_v2 spec_store_bypass srso spectre_v2_user tsa\nbogomips\t: 4890.86\nTLB size\t: 2560 4K pages\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 46 bits physical, 48 bits virtual\npower management:",
+  "cgroup": "0::/\n",
+  "artifacts": {
+    "base": "1debd3d3536c16255d5f3a7e36bfd7e219e933ca31a05348f16c038eb419ec27",
+    "candidate": "4d25e03fd0a2692e8459053c07342c673e5022d87d57669e32c5e3e8b45f9ef1"
+  },
+  "input": {
+    "large": {
+      "sha256": "013ca6f6df61181b453b0a67fccafe098c1990b7c86d289029f21966e5e6a694",
+      "file_bytes": 33660958,
+      "frames": 1,
+      "min_payload": 33660930,
+      "max_payload": 33660930
+    },
+    "short": {
+      "sha256": "1cbd79dbca73c5eba69e53ce63d1e0028f98a93fb996693907e2a7532434bee4",
+      "file_bytes": 458760,
+      "frames": 8192,
+      "min_payload": 36,
+      "max_payload": 36
+    },
+    "generic": {
+      "sha256": "059172f54536cb1cd24ee4a6f7863712400f448ae8467515c53265dc69a38678",
+      "file_bytes": 223751,
+      "frames": 8192,
+      "min_payload": 5,
+      "max_payload": 8
+    },
+    "no_checkpoint": {
+      "sha256": "4e641a2e26b86fca7756be72f0081cc549fa1d08d341a73617567af27810f1d7",
+      "file_bytes": 33832968,
+      "frames": 8192,
+      "min_payload": 4110,
+      "max_payload": 4110
+    }
+  },
+  "quota_ancestors": "unknown",
+  "host_exclusivity": "unknown",
+  "order": "AB BA AB BA AB",
+  "cache": "WAL scanned and CRC-checked immediately before campaign; no eviction",
+  "filesystem": "ext2/ext3"
+}

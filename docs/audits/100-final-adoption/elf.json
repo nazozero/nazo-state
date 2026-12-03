@@ -1,0 +1,32 @@
+{
+  "u-original": {
+    "elf": "4d25e03fd0a2692e8459053c07342c673e5022d87d57669e32c5e3e8b45f9ef1",
+    "build_id": "91babeff0b6f18472dd6825c49be70e731e4fefc",
+    "text": "1672e4af9ea4c2a6af894adc144126d6afb2c7ff6fbd90129a2e09461b6cdbd0",
+    "text_bytes": 350861
+  },
+  "measured-probe": {
+    "elf": "e0b4c3defa4a2eb95399872a08968053acc2020faae3011a05617cee5af374fe",
+    "build_id": "1e3fb5a60ab06d8488ceb4d5d85995dd1fe02fc8",
+    "text": "1672e4af9ea4c2a6af894adc144126d6afb2c7ff6fbd90129a2e09461b6cdbd0",
+    "text_bytes": 350861
+  },
+  "rebuilt-probe": {
+    "elf": "d5cf343aa0867773fe6be7bec4651ca6dceca7b219c2f362f18b7685a1f4a7ae",
+    "build_id": "17219b02531727e2785480ce71124a004bf3ebd6",
+    "text": "1672e4af9ea4c2a6af894adc144126d6afb2c7ff6fbd90129a2e09461b6cdbd0",
+    "text_bytes": 350861
+  },
+  "measured-service": {
+    "elf": "5633124f3c9aad95c3659e974f3a6f128bb20ef4d5ae21f3cc4a93177ec5d915",
+    "build_id": "fd8d1e4a46564d61c3af121145154fd12bcd1d0b",
+    "text": "d668b84c368b4d324e53c7b8d62a45f9341292cc30837eb9c0d7e488b4182ba2",
+    "text_bytes": 535341
+  },
+  "rebuilt-service": {
+    "elf": "30c95b5ccc83056d34af1965636ba4b167267903be5463179dc1df872180974a",
+    "build_id": "e224b06c0fee169088cc3816bd45b39ae8429f52",
+    "text": "d668b84c368b4d324e53c7b8d62a45f9341292cc30837eb9c0d7e488b4182ba2",
+    "text_bytes": 535341
+  }
+}
