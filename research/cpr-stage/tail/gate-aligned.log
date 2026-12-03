@@ -1,0 +1,19 @@
+   Compiling nazo-state v0.1.0 (/tmp/nazo-snapshot-tail-08/gate-aligned)
+warning: unused import: `checkpoint_bytes_stream_at_cut`
+ --> src/durable/delta.rs:3:100
+  |
+3 | use super::snapshot::{ByteCodec, DefaultCodec, FrameCodec, SnapshotCodec, checkpoint_bytes_stream, checkpoint_bytes_stream_at_cut, ch...
+  |                                                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `nazo-state` (lib test) generated 1 warning (run `cargo fix --lib -p nazo-state --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.73s
+     Running unittests src/lib.rs (tests/debug/build/nazo-state/4a4818bc300fc658/out/nazo_state-4a4818bc300fc658)
+
+running 1 test
+aligned=true native=[7,0] dirty=[7,0] unrelated_dirty_available_before_resume=true first_image=[1,2] next_image=[3,4]
+test durable::delta::ownership_gate::pending_writer_and_unrelated_key ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.01s
+

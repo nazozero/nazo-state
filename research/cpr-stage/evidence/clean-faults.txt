@@ -1,0 +1,5 @@
+window_edges=12 same_file_bytes=655928
+stage=payload errno=28 changed=false recovered=12 next_save_rejected=true
+stage=file errno=5 changed=false recovered=12 next_save_rejected=true
+stage=dirsync errno=5 changed=true recovered=12 next_save_rejected=true
+errno=Some(27) prior_frame_bytes=4781 old_values_restored=257 failed_handle_rejected_save=true

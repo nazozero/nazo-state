@@ -1,0 +1,9 @@
+   Compiling nazo-state v0.1.0 (/tmp/nazo-commit-prefix-04/cpr-lab/prod)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running tests/session_progress.rs (cpr-test-target/debug/build/nazo-state/dcf3f047855848fd/out/session_progress-dcf3f047855848fd)
+
+running 1 test
+test known_sessions_replay_ordered_suffix_once_in_store ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

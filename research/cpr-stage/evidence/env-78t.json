@@ -1,0 +1,29 @@
+{
+  "host": "78t",
+  "kernel": "5.4.241-1-tlinux4-0025.17",
+  "arch": "x86_64",
+  "allowed": [
+    350,
+    351,
+    352,
+    353,
+    354,
+    355,
+    356,
+    357
+  ],
+  "selected": [
+    350,
+    352,
+    354,
+    356
+  ],
+  "model": "AMD EPYC 9K65 192-Core Processor",
+  "quota": "800000",
+  "period": "100000",
+  "cpu_max": null,
+  "memory_limit": "17179869184",
+  "fs": "overlayfs",
+  "panel_sha256": "e63af9973fa286431a3499ab9b503c10c5537237e309a2fd45df2707801e03cc",
+  "start": 1796270087.887036
+}

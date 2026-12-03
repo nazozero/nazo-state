@@ -1,0 +1,3 @@
+{"arm": "clean", "keys": 256, "value_bytes": 64, "writes": 4, "written": 19506, "checkpoint_file_fsync": 1, "directory_fsync": 3, "wal_bytes": 19486}
+{"arm": "clean", "keys": 256, "value_bytes": 4096, "writes": 21, "written": 1051954, "checkpoint_file_fsync": 1, "directory_fsync": 3, "wal_bytes": 1051934}
+{"arm": "clean", "keys": 4096, "value_bytes": 4096, "writes": 277, "written": 16830514, "checkpoint_file_fsync": 1, "directory_fsync": 3, "wal_bytes": 16830494}

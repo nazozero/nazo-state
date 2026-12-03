@@ -1,0 +1,20 @@
+   Compiling epoch-bounded v0.1.0 (/tmp/nazo-commit-prefix-04/epoch-bounded)
+    Finished `release` profile [optimized] target(s) in 0.61s
+     Running unittests src/lib.rs (epoch-bounded/target/release/build/epoch-bounded/7e8ae3d301641827/out/epoch_bounded-7e8ae3d301641827)
+
+running 6 tests
+test tests::epoch_exhaustion_fails_closed_without_creating_file ... ok
+test tests::byte_budget_exact_then_one_more_cancels ... ok
+test tests::exact_record_boundary_succeeds_and_retains_cut ... ok
+test tests::old_transaction_and_new_changes_observe_cut ... ok
+test tests::deferred_new_keys_accumulate_then_release ... ok
+test tests::record_budget_cancels_with_5000_writes_then_next_save_recovers ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests epoch_bounded
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

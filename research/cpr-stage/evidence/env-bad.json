@@ -1,0 +1,29 @@
+{
+  "host": "bad",
+  "kernel": "5.4.241-1-tlinux4-0025.17",
+  "arch": "x86_64",
+  "allowed": [
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76
+  ],
+  "selected": [
+    69,
+    70,
+    72,
+    74
+  ],
+  "model": "AMD EPYC 9K65 192-Core Processor",
+  "quota": "800000",
+  "period": "100000",
+  "cpu_max": null,
+  "memory_limit": "17179869184",
+  "fs": "overlayfs",
+  "panel_sha256": "e63af9973fa286431a3499ab9b503c10c5537237e309a2fd45df2707801e03cc",
+  "start": 1796270088.035708
+}
