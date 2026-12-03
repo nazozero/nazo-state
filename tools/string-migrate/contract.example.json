@@ -1,0 +1,24 @@
+{
+  "source": "redis",
+  "target": "write",
+  "generation": "g-initial",
+  "source_ack": "aof-always",
+  "required_ack": "write-final-barrier",
+  "client": "redis-py-6.4.0-resp2-db0-noauth",
+  "commands": [
+    "GET",
+    "SET",
+    "SET PXAT",
+    "DEL",
+    "MGET",
+    "PERSIST",
+    "PEXPIREAT",
+    "PIPELINE NONTRANSACTIONAL"
+  ],
+  "keys_hex": [
+    "",
+    "006bff",
+    "656d707479",
+    "706f737400"
+  ]
+}

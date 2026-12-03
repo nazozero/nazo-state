@@ -8,6 +8,10 @@
       "bytes": 3478,
       "sha256": "38392fe59a17dd9cc95c88653391ec1d7ac61372e5ec25c845417d2a65c48207"
     },
+    ".github/workflows/string-migration.yml": {
+      "bytes": 1195,
+      "sha256": "7ec5326415cc68757b84ae187078c4001fa9c27100ce3686386dd0a5d630a2e3"
+    },
     ".gitignore": {
       "bytes": 105,
       "sha256": "a29a2a8aab9f30f528ddf425ed9cc3d8ba30a799e19fe67b662e56e3f77ff03f"
@@ -731,6 +735,98 @@
     "tools/source_manifest.py": {
       "bytes": 2416,
       "sha256": "7ff04aeb94c8131ed7c04f4f17e3d338f22b4a518a2838650abcf189fb060bf5"
+    },
+    "tools/string-migrate/.gitignore": {
+      "bytes": 23,
+      "sha256": "71abdebbdf1da8c95ceadce769585cd6608a17e4c81c2a8ac306fc08420103b7"
+    },
+    "tools/string-migrate/Cargo.lock": {
+      "bytes": 9399,
+      "sha256": "88ea543fa6eb8ca65fd4d695dc311e52ec98127766ab11c61b1ca3b802438599"
+    },
+    "tools/string-migrate/Cargo.toml": {
+      "bytes": 276,
+      "sha256": "28844a854e2b33e398d8fdcebf00887ebd91aa0b346221cf547af12a76865e05"
+    },
+    "tools/string-migrate/README.md": {
+      "bytes": 10822,
+      "sha256": "d5558522d16cb19f3d9e4863aa0f1780c5169ed1d431b04185581e39b6297e00"
+    },
+    "tools/string-migrate/contract.example.json": {
+      "bytes": 416,
+      "sha256": "6e8345459359841e2a85ae238e4f7bfceaf2490b7f3947a8d202cf8058575bc2"
+    },
+    "tools/string-migrate/docker_source.py": {
+      "bytes": 10371,
+      "sha256": "c6ffecfa1f02dd1859990c29650e21e99344d196e2360140daa3b54bf27cc3c6"
+    },
+    "tools/string-migrate/evidence/24002-roundtrip.jsonl": {
+      "bytes": 1892,
+      "sha256": "319800415bc96169ac6b8af9eab87f5f70335f81401db5bcfd7476915a9d219c"
+    },
+    "tools/string-migrate/evidence/24002-transactions.jsonl": {
+      "bytes": 575,
+      "sha256": "655727cbd01f3e57485e30679f8630e68b97027f7b743e3506b368c08414c48f"
+    },
+    "tools/string-migrate/evidence/ELF.sha256": {
+      "bytes": 409,
+      "sha256": "45147cd1bfe8525923c05485c2b212670a6f8a6bf326891f571d11d5c52b4777"
+    },
+    "tools/string-migrate/evidence/RESULTS.md": {
+      "bytes": 5046,
+      "sha256": "00324ec6cc0f81489948f09b1319354f43473a7c863665150c45634a1934338d"
+    },
+    "tools/string-migrate/evidence/cli.jsonl": {
+      "bytes": 11628,
+      "sha256": "ac80c21e6e18038f81822a28f0f7c1f9553831c73692c7501b0029f64b96217c"
+    },
+    "tools/string-migrate/evidence/intake.jsonl": {
+      "bytes": 816,
+      "sha256": "bc979c06918cab31b8ba4ee0be59896ea313cb2e08693f443f68ef9332a12a25"
+    },
+    "tools/string-migrate/evidence/native.txt": {
+      "bytes": 432,
+      "sha256": "b0b267572f30949cb9de339bfe5f3729f09c1bc960c9c07ab4a6aac9f7f9d73d"
+    },
+    "tools/string-migrate/examples/kevy_business.rs": {
+      "bytes": 681,
+      "sha256": "5218c2ea8202af10e4af21f28ea845363463a868b65dab8d726317cd50777cc1"
+    },
+    "tools/string-migrate/migration.py": {
+      "bytes": 18961,
+      "sha256": "0d31f57a74d7f264b9e67b94dd517de91d6ebb89b80d2bb0e777f80cb6b977ad"
+    },
+    "tools/string-migrate/requirements.lock": {
+      "bytes": 92,
+      "sha256": "14288551b90682807df4efb6e9795af52aac48cce6a58a64edb1ace7fe22d27b"
+    },
+    "tools/string-migrate/src/lib.rs": {
+      "bytes": 1911,
+      "sha256": "3f74330e73fddfb0be72135992876d69c3a562fd53bacc3e1b24507288eb6a19"
+    },
+    "tools/string-migrate/src/main.rs": {
+      "bytes": 7378,
+      "sha256": "ef2c1c9a81dbab42236cc0565890a7971c73986af435f44abe108f15e7b335cc"
+    },
+    "tools/string-migrate/tests/acceptance.py": {
+      "bytes": 11205,
+      "sha256": "994916f0e7dbd43ba4b9a4bc9c0a0b6a38c74182f3999b15363b361545dadc72"
+    },
+    "tools/string-migrate/tests/business.py": {
+      "bytes": 1651,
+      "sha256": "0439fd16db426ad35cb558827236a363a2bee21aa2127fdc39af1edc04ecc12a"
+    },
+    "tools/string-migrate/tests/intake.py": {
+      "bytes": 4234,
+      "sha256": "4e8cb11ec33cbf0de543de2c1f08ba1aa38bdd604ff165dc8b3e9a3b0c9ef608"
+    },
+    "tools/string-migrate/tests/native.rs": {
+      "bytes": 1107,
+      "sha256": "b745d8e52bad7b45782638c8e81795488be011c03e16e8744370a39b901fe222"
+    },
+    "tools/string-migrate/tests/replay.sh": {
+      "bytes": 2206,
+      "sha256": "f72dd4b3815acc5a3ef94050fc84577dbd3fab3f61b32280411339762e861a16"
     }
   },
   "inherited_f9": "0315067ab2db031e88f5e73a81ff8d7a663ae543",

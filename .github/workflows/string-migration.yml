@@ -1,0 +1,36 @@
+name: Single-instance migration acceptance
+on:
+  push:
+    paths:
+      - 'tools/string-migrate/**'
+      - '.github/workflows/string-migration.yml'
+  pull_request:
+    paths:
+      - 'tools/string-migrate/**'
+      - '.github/workflows/string-migration.yml'
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: bash tools/string-migrate/tests/replay.sh "$RUNNER_TEMP/migration-receipts"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: single-instance-migration-qualification
+          path: |
+            ${{ runner.temp }}/migration-receipts/*.jsonl
+            ${{ runner.temp }}/migration-receipts/*.txt
+            ${{ runner.temp }}/migration-receipts/*.sha256
+            ${{ runner.temp }}/migration-receipts/revision
+            ${{ runner.temp }}/migration-receipts/bin/nazo-migrate-native
+            ${{ runner.temp }}/migration-receipts/bin/nazo-state-server
