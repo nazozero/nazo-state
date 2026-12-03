@@ -1,0 +1,24 @@
+{
+  "host": "0js",
+  "available": [
+    260,
+    261,
+    262,
+    263,
+    264,
+    265,
+    266,
+    267
+  ],
+  "pinned": [
+    260,
+    261,
+    262,
+    263,
+    264
+  ],
+  "kernel": "Linux-5.4.241-1-tlinux4-0025.17-x86_64-with-glibc2.41",
+  "fs": "overlayfs",
+  "cpu": "model name\t: AMD EPYC 9K65 192-Core Processor",
+  "cpu_quota": "800000"
+}
