@@ -1,0 +1,51 @@
+diff --git a/src/durable.rs b/src/durable.rs
+index 1395f30..1b74cdf 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -521,15 +521,21 @@ where
+         // Serialize before taking the global journal lock. Serialization failure
+         // has not modified the journal and does not poison the store.
+         self.healthy()?;
+-        self.append_serialized(operations)
++        self.append_serialized(operations, 0)
+     }
+ 
+-    fn append_serialized<T: Serialize + ?Sized>(&self, op: &T) -> io::Result<()> {
++    fn append_serialized<T: Serialize + ?Sized>(&self, op: &T, byte_hint: usize) -> io::Result<()> {
+         let bytes = if SYNC {
+-            postcard::to_stdvec(op).map_err(codec_error)?
++            if byte_hint == 0 {
++                postcard::to_stdvec(op).map_err(codec_error)?
++            } else {
++                postcard::to_extend(op, Vec::with_capacity(byte_hint)).map_err(codec_error)?
++            }
+         } else {
+             use crate::journal::{FRAME_HEADER_LEN, frame_header};
+-            let mut bytes = postcard::to_extend(op, vec![0; FRAME_HEADER_LEN]).map_err(codec_error)?;
++            let mut buffer = Vec::with_capacity(FRAME_HEADER_LEN + byte_hint);
++            buffer.resize(FRAME_HEADER_LEN, 0);
++            let mut bytes = postcard::to_extend(op, buffer).map_err(codec_error)?;
+             let (header, payload) = bytes.split_at_mut(FRAME_HEADER_LEN);
+             header.copy_from_slice(&frame_header(payload));
+             bytes
+@@ -557,6 +563,11 @@ impl<const SYNC: bool> PersistentStore<Vec<u8>, Vec<u8>, SYNC> {
+                 ser.serialize_bytes(self.0)
+             }
+         }
++        // Known source lengths avoid repeated growth. The extra bytes cover the
++        // one-op envelope, tags, and both maximum-width Postcard length words.
++        let hint = key.len().checked_add(value.len()).and_then(|n| n.checked_add(23))
++            .filter(|&n| n <= isize::MAX as usize - crate::journal::FRAME_HEADER_LEN)
++            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "byte record too large"))?;
+         self.change_encoded(key, |_| (Change::set(value), ()), |op| {
+             self.healthy()?;
+             let op = match op {
+@@ -567,7 +578,7 @@ impl<const SYNC: bool> PersistentStore<Vec<u8>, Vec<u8>, SYNC> {
+                 },
+                 Operation::Delete { key } => Operation::Delete { key: Bytes(key) },
+             };
+-            self.append_serialized(std::slice::from_ref(&op))
++            self.append_serialized(std::slice::from_ref(&op), hint)
+         }).map(|(_, old)| old)
+     }
+ }

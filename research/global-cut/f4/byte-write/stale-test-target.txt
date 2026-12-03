@@ -1,0 +1,5 @@
+test journal::f4_ready_short_across_two_transactions ... FAILED
+---- journal::f4_ready_short_across_two_transactions stdout ----
+thread 'journal::f4_ready_short_across_two_transactions' (285268) panicked at src/journal.rs:661:64:
+    journal::f4_ready_short_across_two_transactions
+test result: FAILED. 37 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.33s

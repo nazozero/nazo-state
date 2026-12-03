@@ -1,0 +1,228 @@
+diff --git a/src/commit.rs b/src/commit.rs
+index 21d4ebc..5ee3c1a 100644
+--- a/src/commit.rs
++++ b/src/commit.rs
+@@ -37,7 +37,17 @@ impl<const SYNC: bool> Committer<SYNC> {
+         self.failed.load(Ordering::Acquire)
+     }
+ 
++    #[cfg(test)]
+     pub(crate) fn append(&self, payload: Vec<u8>) -> io::Result<()> {
++        if SYNC {
++            return self.submit(payload);
++        }
++        let mut frame = crate::journal::frame_header(&payload).to_vec();
++        frame.extend_from_slice(&payload);
++        self.submit(frame)
++    }
++
++    pub(crate) fn submit(&self, payload: Vec<u8>) -> io::Result<()> {
+         let mut state = self.state.lock();
+         self.healthy()?;
+         let ticket = state.next_ticket.checked_add(1).ok_or_else(|| {
+@@ -61,11 +71,12 @@ impl<const SYNC: bool> Committer<SYNC> {
+                     owner: self,
+                     journal: Some(journal),
+                 };
+-                let result = leader
+-                    .journal
+-                    .as_mut()
+-                    .unwrap()
+-                    .append_batch_with_sync::<SYNC>(batch.iter().map(Vec::as_slice));
++                let journal = leader.journal.as_mut().unwrap();
++                let result = if SYNC {
++                    journal.append_batch_with_sync::<true>(batch.iter().map(Vec::as_slice))
++                } else {
++                    journal.append_ready(&batch)
++                };
+                 // Release leadership after this batch, even if others queued
+                 // during sync. The caller can now publish and release its shards.
+                 return leader.finish(result, Some(completed));
+diff --git a/src/durable.rs b/src/durable.rs
+index f2adbeb..1b74cdf 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -492,6 +492,15 @@ where
+         &self,
+         key: K,
+         update: impl FnOnce(Option<EntryRef<'_, V>>) -> (Change<V>, R),
++    ) -> io::Result<(R, Option<V>)> {
++        self.change_encoded(key, update, |op| self.append(&[op]))
++    }
++
++    fn change_encoded<R>(
++        &self,
++        key: K,
++        update: impl FnOnce(Option<EntryRef<'_, V>>) -> (Change<V>, R),
++        append: impl FnOnce(Operation<&K, &V>) -> io::Result<()>,
+     ) -> io::Result<(R, Option<V>)> {
+         self.healthy()?;
+         let result = self.inner.mutate(
+@@ -501,7 +510,7 @@ where
+             |key, change| {
+                 let (wall, monotonic) = self.times()?;
+                 let operation = encode_operation(key, change, wall, monotonic)?.unwrap();
+-                self.append(&[operation])
++                append(operation)
+             },
+         )?;
+         self.healthy()?;
+@@ -512,8 +521,26 @@ where
+         // Serialize before taking the global journal lock. Serialization failure
+         // has not modified the journal and does not poison the store.
+         self.healthy()?;
+-        let bytes = postcard::to_stdvec(operations).map_err(codec_error)?;
+-        self.journal.append(bytes)
++        self.append_serialized(operations, 0)
++    }
++
++    fn append_serialized<T: Serialize + ?Sized>(&self, op: &T, byte_hint: usize) -> io::Result<()> {
++        let bytes = if SYNC {
++            if byte_hint == 0 {
++                postcard::to_stdvec(op).map_err(codec_error)?
++            } else {
++                postcard::to_extend(op, Vec::with_capacity(byte_hint)).map_err(codec_error)?
++            }
++        } else {
++            use crate::journal::{FRAME_HEADER_LEN, frame_header};
++            let mut buffer = Vec::with_capacity(FRAME_HEADER_LEN + byte_hint);
++            buffer.resize(FRAME_HEADER_LEN, 0);
++            let mut bytes = postcard::to_extend(op, buffer).map_err(codec_error)?;
++            let (header, payload) = bytes.split_at_mut(FRAME_HEADER_LEN);
++            header.copy_from_slice(&frame_header(payload));
++            bytes
++        };
++        self.journal.submit(bytes)
+     }
+ 
+     fn healthy(&self) -> io::Result<()> {
+@@ -527,6 +554,35 @@ where
+     }
+ }
+ 
++impl<const SYNC: bool> PersistentStore<Vec<u8>, Vec<u8>, SYNC> {
++    /// Insert owned bytes, recording byte slices in the ordinary Postcard transaction.
++    pub fn insert_bytes(&self, key: Vec<u8>, value: Vec<u8>) -> io::Result<Option<Vec<u8>>> {
++        struct Bytes<'a>(&'a [u8]);
++        impl Serialize for Bytes<'_> {
++            fn serialize<S: serde::Serializer>(&self, ser: S) -> Result<S::Ok, S::Error> {
++                ser.serialize_bytes(self.0)
++            }
++        }
++        // Known source lengths avoid repeated growth. The extra bytes cover the
++        // one-op envelope, tags, and both maximum-width Postcard length words.
++        let hint = key.len().checked_add(value.len()).and_then(|n| n.checked_add(23))
++            .filter(|&n| n <= isize::MAX as usize - crate::journal::FRAME_HEADER_LEN)
++            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "byte record too large"))?;
++        self.change_encoded(key, |_| (Change::set(value), ()), |op| {
++            self.healthy()?;
++            let op = match op {
++                Operation::Put { key, value, expires_at } => Operation::Put {
++                    key: Bytes(key),
++                    value: Bytes(value),
++                    expires_at,
++                },
++                Operation::Delete { key } => Operation::Delete { key: Bytes(key) },
++            };
++            self.append_serialized(std::slice::from_ref(&op), hint)
++        }).map(|(_, old)| old)
++    }
++}
++
+ impl From<TooManyWriteKeys> for io::Error {
+     fn from(error: TooManyWriteKeys) -> Self {
+         Self::new(io::ErrorKind::InvalidInput, error)
+diff --git a/src/journal.rs b/src/journal.rs
+index 3db2b07..71649b6 100644
+--- a/src/journal.rs
++++ b/src/journal.rs
+@@ -10,7 +10,7 @@ use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
+ use std::path::{Path, PathBuf};
+ 
+ const MAGIC: &[u8; 8] = b"NZSTATE1";
+-const FRAME_HEADER_LEN: usize = 20;
++pub(crate) const FRAME_HEADER_LEN: usize = 20;
+ const WAL_NAME: &str = "state.wal";
+ const TEMP_NAME: &str = "checkpoint.tmp";
+ const LOCK_NAME: &str = ".lock";
+@@ -131,15 +131,55 @@ impl Journal {
+     ) -> io::Result<()> {
+         self.check_healthy()?;
+         self.poisoned = true;
+-        for payload in payloads {
+-            write_frame(&mut self.file, payload.as_ref())?;
+-        }
+         if SYNC {
++            for payload in payloads {
++                write_frame(&mut self.file, payload.as_ref())?;
++            }
+             self.file.sync_data()?;
+             #[cfg(test)]
+             {
+                 self.syncs += 1;
+             }
++        } else {
++            let mut output = io::BufWriter::with_capacity(8192, &mut self.file);
++            let result = (|| {
++                for payload in payloads {
++                    write_frame(&mut output, payload.as_ref())?;
++                }
++                output.flush()
++            })();
++            // A failed Write must leave the journal poisoned and must never
++            // retry a buffered suffix as an implicit action of Drop.
++            let _ = output.into_parts();
++            result?;
++        }
++        self.poisoned = false;
++        Ok(())
++    }
++
++    /// Write already framed transactions in ticket order. Only the OS-Write
++    /// committer uses this path. No additional frame storage is allocated here.
++    pub(crate) fn append_ready(&mut self, frames: &[Vec<u8>]) -> io::Result<()> {
++        self.check_healthy()?;
++        self.poisoned = true;
++        for chunk in frames.chunks(16) {
++            if let [frame] = chunk {
++                self.file.write_all(frame)?;
++                continue;
++            }
++            let mut slices = [io::IoSlice::new(&[]); 16];
++            for (dst, frame) in slices.iter_mut().zip(chunk) {
++                *dst = io::IoSlice::new(frame);
++            }
++            let mut remaining = &mut slices[..chunk.len()];
++            while !remaining.is_empty() {
++                match self.file.write_vectored(remaining) {
++                    Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
++                    Ok(n) => io::IoSlice::advance_slices(&mut remaining, n),
++                    Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
++                    Err(e) => return Err(e),
++                }
++            }
+         }
+         self.poisoned = false;
+         Ok(())
+@@ -203,14 +243,18 @@ impl Journal {
+     }
+ }
+ 
+-fn write_frame(file: &mut File, payload: &[u8]) -> io::Result<()> {
++fn write_frame(file: &mut impl Write, payload: &[u8]) -> io::Result<()> {
++    file.write_all(&frame_header(payload))?;
++    file.write_all(payload)
++}
++
++pub(crate) fn frame_header(payload: &[u8]) -> [u8; FRAME_HEADER_LEN] {
+     let length = payload.len() as u64;
+     let mut header = [0; FRAME_HEADER_LEN];
+     header[..8].copy_from_slice(&length.to_le_bytes());
+     header[8..16].copy_from_slice(&(!length).to_le_bytes());
+     header[16..].copy_from_slice(&crc32fast::hash(payload).to_le_bytes());
+-    file.write_all(&header)?;
+-    file.write_all(payload)
++    header
+ }
+ 
+ fn recover(
