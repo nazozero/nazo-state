@@ -153,8 +153,8 @@ flush timer or enqueue-only acknowledgment is used.
 Recovery rejects corrupt complete records and discards only an incomplete final
 append. Checkpoints atomically replace history with a synced live snapshot.
 
-With the ixed-clock feature, embedded callers with Vec<u8> keys and values
-can select open_bytes_with_shards_and_clock for large checkpoints. It reads
+With the `fixed-clock` feature, embedded callers with `Vec<u8>` keys and values
+can select `open_bytes_with_shards_and_clock` for large checkpoints. It reads
 in 64 KiB increments and stages each complete transaction before applying it.
 Allow memory for the live state, all operations in the current frame, and the
 largest individual operation. Both persistent Linux service modes use the
