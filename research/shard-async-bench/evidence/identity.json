@@ -1,0 +1,43 @@
+{
+  "git_head_at_build": "d949f293bda9c891a413e042d28504d518f31e77",
+  "elf_sha256": "6212b47864effc074f652cbbdc76bb34c51988e2db2103f4c31d83b9af2f5bd9",
+  "rustc": [
+    "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "binary: rustc",
+    "commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "commit-date: 2026-11-09",
+    "host: x86_64-unknown-linux-gnu",
+    "release: 1.100.0",
+    "LLVM version: 23.1.5"
+  ],
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+  "sources": {
+    "Cargo.toml": "a709c09bbae97077939d330e561bfadbe90118e0529beb9affeacb015c17aae3",
+    "Cargo.lock": "3a5e477da26c04dd4d47dc5b182e094d5a5fb09541ee7669dc2407a9cff88915",
+    "crates/nazo-shard-persistence/Cargo.toml": "9636afb728172cdff06370e120cefbfe55d6046a4a77c88fe5c2e0beb16fb3c8",
+    "research/shard-async-bench/Cargo.toml": "4e74c864def4591f2cd705735fb1049a7ee3a1cfaed73115587522a775e2066c",
+    "research/shard-async-bench/Cargo.lock": "288b02ffa320d24ae05bf7855e137afc3b3ad5df61dcb6ecb1d7518c74beb74f",
+    "crates/nazo-shard-persistence/src/disk.rs": "b271cd6eecfbb6e057d90190cc4b74e043d12ca32a3752b76de2e52312089d4e",
+    "crates/nazo-shard-persistence/src/lib.rs": "a262d7e87c0114612e3d5658fb6d5bb0d16ac4a8dbacc2fb29ca842c4924985d",
+    "crates/nazo-shard-persistence/src/memory.rs": "50abcc30e135244e0f2501e7f30b492d335d9f2a7f45ec9214cf698d7606e8d8",
+    "crates/nazo-shard-persistence/src/worker.rs": "0c2592866caa19e0a7a166cbc63905cfcfce52f5edbf5e50bffc385ff6ac45fb",
+    "src/clock.rs": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958",
+    "src/commit.rs": "ca178bdaea9f8086a7392c47dcfba8031679a536ae14ba172b110a0f064e1631",
+    "src/durable/byte_recovery.rs": "0179918aedd85d4d99dd8d70979f75bdf3684c6efc647680975f09f6fdd2465e",
+    "src/durable.rs": "15f2a3b13349c6e7a432ed9e6d3a93d9c18c819a9c40a2a9eb79cd74088997f9",
+    "src/journal.rs": "87f43e97c77ed23d904a081747d48add9a034d0b9fdae6d2f8024ecf25fb2b5f",
+    "src/lib.rs": "15decdff8435ca5387deb3bef5840ac172cfbb0269ab2be07e957106c7aa8e3d",
+    "src/store/batch.rs": "67db52bc0dfc86898fd96866c17b8b8e4809745aa7d008bc8def193a42354039",
+    "src/store.rs": "2c6aa158dab316182f109125436c27074cb3df7bc9381aba4b1a4c6d82475c0c",
+    "research/shard-async-bench/src/candidate.rs": "6b085c1f5501eab1d834b559d1f05ab4e51fa3d22a13ad2c4bbb151563e518f4",
+    "research/shard-async-bench/src/main.rs": "05a5c4d2176ed55cdbd1544b42686b1f94eca7a922df3bf75ccd69672fe4e6a9"
+  },
+  "frozen_runtime_commit": "d949f293bda9c891a413e042d28504d518f31e77",
+  "frozen_runtime_tree": "b9e3590a294d14fed22f1e39e942f305735a5bd7",
+  "public_runtime_commit": "bbb263f0323cf2110173fa6a64542d070aa6680f",
+  "filesystem": {
+    "mountpoint": "/workspace",
+    "filesystem": "ext4",
+    "source": "/dev/vdb"
+  }
+}

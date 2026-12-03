@@ -12,6 +12,17 @@ application-specific data model. It forbids `unsafe` in its own implementation.
 Nazo-State requires a 64-bit address space. The primary targets are x86_64 and
 AArch64. Other 64-bit architectures require separate qualification.
 
+## Asynchronous shard persistence
+
+Enable the `async-persistence` feature to use `nazo_state::shard_persistence::Engine`
+for single-key byte operations in a dedicated directory. Its default accepts
+writes in memory, queues binary deltas per shard, and takes an incremental
+copy-on-write snapshot when that shard's WAL reaches its size threshold. A full
+queue returns `WriteError::Full` before mutation. Snapshot-only and pure memory
+modes use the same API. [Usage and recovery](crates/nazo-shard-persistence/README.md) ·
+[Disk format](crates/nazo-shard-persistence/FORMAT.md) ·
+[Measurements](research/shard-async-bench/RESULTS.md)
+
 ## Native memory store
 
 ```rust
