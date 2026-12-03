@@ -1,0 +1,1 @@
+{"archive_tag": 1, "bytes": 167, "case": "valid_wal_from_independent_same_shape_checkpoint", "cuts": [4, 4], "donor_tag": 3, "rejected": true, "selectors_byte_identical": false, "stderr": "", "stdout": "REJECTED InvalidData checkpoint shard checksum mismatch", "wal_shard": 0}

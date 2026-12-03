@@ -1,0 +1,10 @@
+{
+  "crates/nazo-shard-persistence/src/checkpoint.rs": "a34b52fd55219b01fc929b15f8b6e90dc9ea43851b9ed43d47b31399a2b3dce2",
+  "crates/nazo-shard-persistence/src/disk.rs": "0295ffbc52067bd8ae2264ce89efd5bb8b49762452b41a30128844c844264359",
+  "crates/nazo-shard-persistence/src/lib.rs": "fe5f8c4dcdda5df4bc287cf8d6c70a6230427e2b61f0288473493d2c388dd206",
+  "crates/nazo-shard-persistence/src/memory.rs": "50abcc30e135244e0f2501e7f30b492d335d9f2a7f45ec9214cf698d7606e8d8",
+  "crates/nazo-shard-persistence/src/worker.rs": "89e83ba75c3c250e8f728937109624e575d77b6c295afef152d4877142673f0e",
+  "Cargo.toml": "a709c09bbae97077939d330e561bfadbe90118e0529beb9affeacb015c17aae3",
+  "Cargo.lock": "59cb94476aaa5a6a2d4d2effe4a692a498e08aa4c7afab218fcc031349b41b47",
+  "crates/nazo-shard-persistence/Cargo.toml": "b856a4f71f11af0c4136745fde09b691023ab7e53bebd4b8731b0fa89735c7e0"
+}

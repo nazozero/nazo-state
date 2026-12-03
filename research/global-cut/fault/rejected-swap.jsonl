@@ -1,0 +1,1 @@
+{"archive_tag": 1, "bytes": 167, "case": "valid_wal_from_independent_same_shape_checkpoint", "cuts": [4, 4], "donor_tag": 3, "rejected": false, "selectors_byte_identical": true, "stderr": "Error: Custom { kind: Other, error: \"corrupt checkpoint was accepted\" }", "stdout": "", "wal_shard": 0}
