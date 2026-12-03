@@ -1,0 +1,16 @@
+{"target": "x86_64-unknown-linux-gnu", "features": [], "exit": 0, "errors": []}
+{"target": "x86_64-unknown-linux-gnu", "features": ["default"], "exit": 0, "errors": []}
+{"target": "x86_64-unknown-linux-gnu", "features": ["persistence"], "exit": 0, "errors": []}
+{"target": "x86_64-unknown-linux-gnu", "features": ["fixed-clock"], "exit": 0, "errors": []}
+{"target": "x86_64-unknown-linux-gnu", "features": ["default", "persistence"], "exit": 0, "errors": []}
+{"target": "x86_64-unknown-linux-gnu", "features": ["default", "fixed-clock"], "exit": 0, "errors": []}
+{"target": "x86_64-unknown-linux-gnu", "features": ["persistence", "fixed-clock"], "exit": 0, "errors": []}
+{"target": "x86_64-unknown-linux-gnu", "features": ["default", "persistence", "fixed-clock"], "exit": 0, "errors": []}
+{"target": "i686-unknown-linux-gnu", "features": [], "exit": 101, "errors": ["nazo-state requires a 64-bit target"]}
+{"target": "i686-unknown-linux-gnu", "features": ["default"], "exit": 101, "errors": ["nazo-state requires a 64-bit target"]}
+{"target": "i686-unknown-linux-gnu", "features": ["persistence"], "exit": 101, "errors": ["nazo-state requires a 64-bit target"]}
+{"target": "i686-unknown-linux-gnu", "features": ["fixed-clock"], "exit": 101, "errors": ["nazo-state requires a 64-bit target"]}
+{"target": "i686-unknown-linux-gnu", "features": ["default", "persistence"], "exit": 101, "errors": ["nazo-state requires a 64-bit target"]}
+{"target": "i686-unknown-linux-gnu", "features": ["default", "fixed-clock"], "exit": 101, "errors": ["nazo-state requires a 64-bit target"]}
+{"target": "i686-unknown-linux-gnu", "features": ["persistence", "fixed-clock"], "exit": 101, "errors": ["nazo-state requires a 64-bit target"]}
+{"target": "i686-unknown-linux-gnu", "features": ["default", "persistence", "fixed-clock"], "exit": 101, "errors": ["nazo-state requires a 64-bit target"]}

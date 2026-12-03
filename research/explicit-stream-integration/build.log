@@ -1,0 +1,45 @@
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.229
+   Compiling thiserror v2.0.21
+   Compiling libc v0.2.191
+   Compiling serde v1.0.229
+   Compiling crc32fast v1.5.6
+   Compiling scopeguard v1.2.0
+   Compiling smallvec v1.16.6
+   Compiling cfg-if v1.0.5
+   Compiling hashbrown v0.17.2
+   Compiling lock_api v0.5.0
+   Compiling syn v3.0.10
+   Compiling parking_lot_core v0.10.0
+   Compiling parking_lot v0.13.0
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling nazo-state v0.1.0 (/explicit100/tree)
+   Compiling nazo-state-server v0.1.0 (/explicit100/tree/crates/nazo-state-server)
+    Finished `release` profile [optimized + debuginfo] target(s) in 7.34s
+   Compiling nazo-state v0.1.0 (/explicit100/tree)
+    Finished `release` profile [optimized + debuginfo] target(s) in 3.08s
+     Running tests/byte_reopen.rs (/explicit100/target/release/build/nazo-state/ba3d99725e5f6813/out/byte_reopen-ba3d99725e5f6813)
+
+running 4 tests
+test generic_replay_checks_crc_before_deserialize_and_drops_on_later_failure ... ok
+test old_checkpoint_new_append_old_reopen ... ok
+test byte_window_edges_and_repeated_keys_preserve_order_and_deadlines ... ok
+test malformed_complete_frames_fail_closed_and_torn_tail_is_atomic ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+
+   Compiling nazo-state v0.1.0 (/explicit100/tree)
+    Finished `release` profile [optimized + debuginfo] target(s) in 2.85s
