@@ -1077,12 +1077,12 @@
       "sha256": "1fcef2fe0770605ce0c0cfb6ed2cc0fe49378219f699dc59b3b18d22a5928d69"
     },
     "research/memory-three-gaps/REPORT.md": {
-      "bytes": 6923,
-      "sha256": "fe0c3b92f31de58ad543b3e2df740a3f7f0560bd13cdfec297b3e63f529fdce0"
+      "bytes": 6964,
+      "sha256": "57e5119cf3af495d4dba3bd19ddc0c68b406fdbd9d40ceb31f3857b80b54a71e"
     },
     "research/memory-three-gaps/SHA256SUMS": {
       "bytes": 5451,
-      "sha256": "fc79bc3a6fe7d716c4308cc6cecc7e237309ac5e32275072e3b4c24d2555a581"
+      "sha256": "59492ab53c8dc903c4c053da9422bd6f46371c24990d0a0114d153c40b340b85"
     },
     "research/memory-three-gaps/alloc_holdout.py": {
       "bytes": 1613,
