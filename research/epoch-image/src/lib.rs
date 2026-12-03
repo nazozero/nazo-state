@@ -292,6 +292,28 @@ impl ImageStore {
         keys: [Vec<u8>; 2],
         update: impl FnOnce([Option<&[u8]>; 2]) -> ([Change; 2], R),
     ) -> io::Result<R> {
+        self.transaction_with_clock(keys, Instant::now, update)
+    }
+
+    // Sample the TTL observation between two matching epoch reads. A cut
+    // between the first read and the clock cannot admit a post-cut observation
+    // to the old generation. No callback runs until the sample is stable.
+    fn epoch_time(&self, mut clock: impl FnMut() -> Instant) -> (u64, Instant) {
+        loop {
+            let epoch = self.epoch.load(Ordering::Acquire);
+            let now = clock();
+            if self.epoch.load(Ordering::Acquire) == epoch {
+                return (epoch, now);
+            }
+        }
+    }
+
+    fn transaction_with_clock<R>(
+        &self,
+        keys: [Vec<u8>; 2],
+        clock: impl FnMut() -> Instant,
+        update: impl FnOnce([Option<&[u8]>; 2]) -> ([Change; 2], R),
+    ) -> io::Result<R> {
         if keys[0] == keys[1] {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -301,12 +323,11 @@ impl ImageStore {
         let [a, b] = keys.each_ref().map(|k| self.index(k));
         let mut low = self.shards[a.min(b)].write();
         let mut high = (a != b).then(|| self.shards[a.max(b)].write());
-        let epoch = self.epoch.load(Ordering::Acquire);
+        let (epoch, now) = self.epoch_time(clock);
         low.advance(epoch, self.limits);
         if let Some(shard) = high.as_mut() {
             shard.advance(epoch, self.limits);
         }
-        let now = Instant::now();
         let get = |id, key: &[u8]| {
             if id == a.min(b) {
                 low.get(key, now)
@@ -342,8 +363,8 @@ impl ImageStore {
         let mut removed = 0;
         for lock in &self.shards {
             let mut shard = lock.write();
-            shard.advance(self.epoch.load(Ordering::Acquire), self.limits);
-            let now = Instant::now();
+            let (epoch, now) = self.epoch_time(Instant::now);
+            shard.advance(epoch, self.limits);
             let mut expired_bytes = 0;
             let old_len = shard.table.len();
             Arc::make_mut(&mut shard.table).retain(|k, r| {
@@ -651,6 +672,56 @@ mod tests {
         drop(db); // expiration independently holds on the saved image
         let db = ImageStore::open(&p.0, 1).unwrap();
         assert_eq!(value(&db, &[1]), None);
+    }
+
+    #[test]
+    fn ttl_observation_across_epoch_switch_retries_before_the_callback() {
+        let p = Directory::new();
+        let db = ImageStore::open(&p.0, 8).unwrap();
+        let [expiring, marker, _] = keys_on_different_shards(&db);
+        let deadline = Instant::now() + Duration::from_secs(60);
+        db.insert_until(expiring.clone(), vec![1], deadline)
+            .unwrap();
+        db.insert(marker.clone(), vec![0]);
+        db.save().unwrap();
+        thread::scope(|scope| {
+            let (sampling, first_read) = mpsc::channel();
+            let (cut, after_cut) = mpsc::channel();
+            let store = &db;
+            let pair = [expiring.clone(), marker.clone()];
+            let worker = scope.spawn(move || {
+                let mut first_sample = true;
+                let mut callbacks = 0;
+                store
+                    .transaction_with_clock(
+                        pair,
+                        || {
+                            if first_sample {
+                                first_sample = false;
+                                sampling.send(()).unwrap();
+                                after_cut.recv().unwrap();
+                            }
+                            // Make the observation exactly at expiration. This clock
+                            // injection needs no sleep or scheduler timing assumptions.
+                            deadline
+                        },
+                        |values| {
+                            callbacks += 1;
+                            assert_eq!(values[0], None);
+                            ([Change::Keep, Change::Put(vec![1], None)], ())
+                        },
+                    )
+                    .unwrap();
+                assert_eq!(callbacks, 1);
+            });
+            first_read.recv().unwrap();
+            db.save_at_cut(move || cut.send(()).unwrap()).unwrap();
+            worker.join().unwrap();
+        });
+        assert_eq!(value(&db, &marker), Some(vec![1]));
+        drop(db);
+        let db = ImageStore::open(&p.0, 8).unwrap();
+        assert_eq!(value(&db, &marker), Some(vec![0]));
     }
 
     #[test]
