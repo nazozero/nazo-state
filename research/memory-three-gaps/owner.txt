@@ -1,0 +1,2 @@
+global=/lib/x86_64-linux-gnu/libc.so.6 tc=/tmp/nazo-final-three-01/libtc.so libc=/lib/x86_64-linux-gnu/libc.so.6 ownership(tc,libc,global)=1,2,2
+global=/tmp/nazo-final-three-01/libtc.so tc=/tmp/nazo-final-three-01/libtc.so libc=/lib/x86_64-linux-gnu/libc.so.6 ownership(tc,libc,global)=1,2,1

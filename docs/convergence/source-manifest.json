@@ -1068,6 +1068,286 @@
       "bytes": 3946,
       "sha256": "dcdf2f2ec6ffa94b8b54054317705ede53a56a921fbd89e6667900564ad4345d"
     },
+    "research/memory-three-gaps/.gitattributes": {
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    "research/memory-three-gaps/REPLAY.md": {
+      "bytes": 3365,
+      "sha256": "1fcef2fe0770605ce0c0cfb6ed2cc0fe49378219f699dc59b3b18d22a5928d69"
+    },
+    "research/memory-three-gaps/REPORT.md": {
+      "bytes": 6923,
+      "sha256": "fe0c3b92f31de58ad543b3e2df740a3f7f0560bd13cdfec297b3e63f529fdce0"
+    },
+    "research/memory-three-gaps/SHA256SUMS": {
+      "bytes": 5451,
+      "sha256": "fc79bc3a6fe7d716c4308cc6cecc7e237309ac5e32275072e3b4c24d2555a581"
+    },
+    "research/memory-three-gaps/alloc_holdout.py": {
+      "bytes": 1613,
+      "sha256": "2f93b532f54de055bdc8568b26ad614ab903f1de60594897605de82dcad898de"
+    },
+    "research/memory-three-gaps/allocation_probe.rs": {
+      "bytes": 1940,
+      "sha256": "409d5f44ac0562ae48b85ff73f5e5d2ab4c1b84e624c500acb84658650b53f07"
+    },
+    "research/memory-three-gaps/allocator-checks.txt": {
+      "bytes": 187,
+      "sha256": "cae68449d692e076d89d0eae79519a832b9cf01ece4e46136ec4c6dd14d54e69"
+    },
+    "research/memory-three-gaps/allocator_checks.py": {
+      "bytes": 850,
+      "sha256": "46d6f1509378a84f6a864e5933428d464e28529fac6dd67e4e01cfb459fec3a3"
+    },
+    "research/memory-three-gaps/allocator_checks.rs": {
+      "bytes": 1373,
+      "sha256": "816b0d9146dd4fd582b49b6ca1ffcfed43557a332dc373dd24b31444c2ce8b2c"
+    },
+    "research/memory-three-gaps/arch.csv": {
+      "bytes": 2380,
+      "sha256": "65f0909a332e7ad39e06c5f08918ecc03c2e94c67d7bdbf14af835bb7cc2a2a3"
+    },
+    "research/memory-three-gaps/arch_runs.py": {
+      "bytes": 1402,
+      "sha256": "74685ba203437f924911bfc6c0ecceb87f5dfb9b69c8fcec852b21456cf550d0"
+    },
+    "research/memory-three-gaps/build-ids": {
+      "bytes": 372,
+      "sha256": "68644213a496eb51af61d9e24af9e99f012f195141e4a34e42d3fff7ccdc9c22"
+    },
+    "research/memory-three-gaps/build.py": {
+      "bytes": 2738,
+      "sha256": "e7d6b1c0dc35c7814be95593405cdb2e12983ea4f36d06bc20fe102b97044590"
+    },
+    "research/memory-three-gaps/combine.csv": {
+      "bytes": 4758,
+      "sha256": "8335fcd820196236a258f496f333977dfebcc48de3814f8afcd6b2a53da7a209"
+    },
+    "research/memory-three-gaps/cycle.rs": {
+      "bytes": 3093,
+      "sha256": "beac9aacdf957a31a0943461c5ff09bd6ebe1b8ece566a8da12bda5c4129ce72"
+    },
+    "research/memory-three-gaps/cycle_runs.py": {
+      "bytes": 992,
+      "sha256": "2953f46024fcf88eec0fcf7425844d964e524ac779c3959961c2af6c3e355bbe"
+    },
+    "research/memory-three-gaps/cycles.csv": {
+      "bytes": 533,
+      "sha256": "24aa70268640864b763779f4732c56ca67d70d81d97b5e0da7913270bbe58aac"
+    },
+    "research/memory-three-gaps/cycles_build.py": {
+      "bytes": 510,
+      "sha256": "f626f385c0be8286208a5f3bc27a9fedb3c7e8c9137e09a985fde80163bbac79"
+    },
+    "research/memory-three-gaps/end_runs.py": {
+      "bytes": 1496,
+      "sha256": "ad3590196848d218988eb064637eefe9e37f851cc2a5fe313b8999f90219382b"
+    },
+    "research/memory-three-gaps/geometry.txt": {
+      "bytes": 1523,
+      "sha256": "08c8a30647b1fd65284b00ba5338f9266006359ca0fb3742056aa0459419eff7"
+    },
+    "research/memory-three-gaps/hash.csv": {
+      "bytes": 654,
+      "sha256": "49f90826228382eec6694113e0116a55c24abc854d5edb2ae1292a160d390522"
+    },
+    "research/memory-three-gaps/hash_checks.rs": {
+      "bytes": 2470,
+      "sha256": "d603d25f5b93563d1683f2779a80df67bf9d1964e24f7424d813c13a4f2d36c7"
+    },
+    "research/memory-three-gaps/hash_checks_build.py": {
+      "bytes": 495,
+      "sha256": "6ae374d9ba9537a7a96b02deb357d8a48b415710a0303016f01aecda35d95086"
+    },
+    "research/memory-three-gaps/hash_probe.py": {
+      "bytes": 1629,
+      "sha256": "550bff99be967ef117f08b51dde097ff2445fc9c6048eb184b4bec9ed8e15716"
+    },
+    "research/memory-three-gaps/hash_runs.py": {
+      "bytes": 985,
+      "sha256": "f55d4560d93d22504ff055dc2d8d443d931a06aa6f8d93d94e0d121bc489d38f"
+    },
+    "research/memory-three-gaps/hashchecks.txt": {
+      "bytes": 125,
+      "sha256": "3dc3a9bf958e115945ae41fe67ed4654485848af8832e00ee64700180726daff"
+    },
+    "research/memory-three-gaps/hold_build.py": {
+      "bytes": 1463,
+      "sha256": "483679d9e96501e95eceb3f6b40464099d33b84063afde5c44282fe293c2b625"
+    },
+    "research/memory-three-gaps/holdout.csv": {
+      "bytes": 2900,
+      "sha256": "1335f1a6cb952994956a88c973b8760728615df0fe2fe46ea5c2c4a7d6fb1c5d"
+    },
+    "research/memory-three-gaps/identities.txt": {
+      "bytes": 3555,
+      "sha256": "2d6cdc45679ecb5398a2f53df55471638887e485dfae07fc6957eecd9a928f0d"
+    },
+    "research/memory-three-gaps/inline.csv": {
+      "bytes": 1831,
+      "sha256": "6e1d7598d5bfd9f03e266de33d3a93f55f1d12542f7debc1575bdda04f80baad"
+    },
+    "research/memory-three-gaps/inline_build.py": {
+      "bytes": 1330,
+      "sha256": "2ec8b5fddbea95a4a28a3e5b2a0885f35d16b2e2bd59a4f48cc8c4f52efacd1c"
+    },
+    "research/memory-three-gaps/inline_runs.py": {
+      "bytes": 1269,
+      "sha256": "aed49ae159575a2fbeb607d6b17e604cb4696c277bc9ca024d4ea2f26cff0907"
+    },
+    "research/memory-three-gaps/inv.csv": {
+      "bytes": 2183,
+      "sha256": "a38ed540450f21b510c2d1fae886eb4ead55cc5437df6fe800c86cfd28648f59"
+    },
+    "research/memory-three-gaps/invalid-v3-ids.txt": {
+      "bytes": 224,
+      "sha256": "1c3a5a605f780fdede92c11e4cfa69c9ab1ecfd1ed8c920925c84d5609552b81"
+    },
+    "research/memory-three-gaps/invcycles.csv": {
+      "bytes": 131,
+      "sha256": "b493f9965a8a50d95b160e05baf8127a0d4ccaac1c5dd48dfc0f3bb5f99cba7b"
+    },
+    "research/memory-three-gaps/invcycles_summary.py": {
+      "bytes": 848,
+      "sha256": "120c9ab95ab5eaec51318c17267379b5d8e23108349451d3d44966029fb0e7ff"
+    },
+    "research/memory-three-gaps/inverse.rs": {
+      "bytes": 1786,
+      "sha256": "7483ae429b1ac550d659248e5f0090f732b1df6cb2b4ba7eca40e444acfe39bd"
+    },
+    "research/memory-three-gaps/inverse_build.py": {
+      "bytes": 1302,
+      "sha256": "ea06e9ba2b3977437b859584d60c52f6488341d0d0d0618e714c97c7f4a32fa4"
+    },
+    "research/memory-three-gaps/inverse_runs.py": {
+      "bytes": 715,
+      "sha256": "87e8172b0c2cd1db87e3e9850343998a47d13137ba24161ebd6e1c855b1f9c00"
+    },
+    "research/memory-three-gaps/owned.rs": {
+      "bytes": 1812,
+      "sha256": "49883577d2a24911d1bcd7cafe72d2fbc3d771e804402cdfd06ed854f3abea12"
+    },
+    "research/memory-three-gaps/owner.c": {
+      "bytes": 830,
+      "sha256": "dd19daf89db4611a955cb6548a9bad06cb4eb62f4de0372512196f49186b7459"
+    },
+    "research/memory-three-gaps/owner.txt": {
+      "bytes": 292,
+      "sha256": "2de6a30c4355613bd078c6b6080e3ef893110843ff13e8aaeb9d99c178aad806"
+    },
+    "research/memory-three-gaps/paired.py": {
+      "bytes": 1686,
+      "sha256": "2cbf5b5bcfca0d74895360d61d618aafcaac08090b66b56caad72391eeb64deb"
+    },
+    "research/memory-three-gaps/prefix.rs": {
+      "bytes": 2660,
+      "sha256": "41e1eea1d64f905287bf64755dccd2bfe8be98c0cf8e5f864ef5ac5a3edf9301"
+    },
+    "research/memory-three-gaps/prefix_build.py": {
+      "bytes": 851,
+      "sha256": "25213469349b8fd6bf301cbf3bed751f389e345953d3d56d92f324a1782a8aba"
+    },
+    "research/memory-three-gaps/prepare-asm.txt": {
+      "bytes": 562,
+      "sha256": "71d36583357a7acc96671e45c0f2005962421501c1bc5515e1ee41e9fb343480"
+    },
+    "research/memory-three-gaps/reduce.py": {
+      "bytes": 2241,
+      "sha256": "5f5cd13fa9768d1020255ff49ee3528e0201dc5dcdf523c633745e6cefc38cad"
+    },
+    "research/memory-three-gaps/report_screen.py": {
+      "bytes": 1123,
+      "sha256": "b55f65ea8db31167013dbe78108fcc60dbb3925f5e096a7ef3f0da00d65d471b"
+    },
+    "research/memory-three-gaps/rounds.zip": {
+      "bytes": 509758,
+      "sha256": "a7944ba3a934628f85874701c7cebfdeee62dd0e78dbd72c74e26b4908358c51"
+    },
+    "research/memory-three-gaps/screen.csv": {
+      "bytes": 2603,
+      "sha256": "f381f9ccb8427e400ac5d74ba5eedd5e0b3530e62a5b7c69d2d274578de9b1eb"
+    },
+    "research/memory-three-gaps/screen.py": {
+      "bytes": 1798,
+      "sha256": "e5012ce6cf9a37ca3f90a4414593b9b5bf73180684adedf7de2ecd19b75aaa63"
+    },
+    "research/memory-three-gaps/sumarch.py": {
+      "bytes": 874,
+      "sha256": "8ea269d039da9519a9338f081c3b997256435fd71aeab6450f526a441871349e"
+    },
+    "research/memory-three-gaps/sumcombo.py": {
+      "bytes": 1324,
+      "sha256": "046ec5465c0808c213c1cc973c5aa3fbe721733665ff17546058036f49cd32f7"
+    },
+    "research/memory-three-gaps/suminline.py": {
+      "bytes": 841,
+      "sha256": "adc096d4e5523a170de4f5890bcb481093cb1d47b8a384390cd065e97332de5d"
+    },
+    "research/memory-three-gaps/sumtouch.py": {
+      "bytes": 871,
+      "sha256": "14013a402b81c70f2ed7f5034571872335f846e62c78d42698054eae3dbf2bf0"
+    },
+    "research/memory-three-gaps/tbb.csv": {
+      "bytes": 2181,
+      "sha256": "ca0fbe4567c2ecf50c97281d2eb90ad07f085563e4a0c55e183eb23d2ef76a60"
+    },
+    "research/memory-three-gaps/tier.csv": {
+      "bytes": 2213,
+      "sha256": "11e766d64d7f8dc91692f5d0f0353c42fbcefb44eb41c1834c3b8cbe2aa6978f"
+    },
+    "research/memory-three-gaps/tier_build.py": {
+      "bytes": 899,
+      "sha256": "da12efea872ce0e78a6ad6696f8c5f723a5bb9833a95fc7de6525570d219cc54"
+    },
+    "research/memory-three-gaps/tier_runs.py": {
+      "bytes": 370,
+      "sha256": "d02f30419b8425a1b54532ecc0ee8a9215ec6f42620c9b86382af573fbef787e"
+    },
+    "research/memory-three-gaps/touch.csv": {
+      "bytes": 1837,
+      "sha256": "5e0dde8eedf91648feab58c4152e40b9d65a34f5ae0459b4ba20bfe3c8bdff8a"
+    },
+    "research/memory-three-gaps/touch.rs": {
+      "bytes": 728,
+      "sha256": "69375bf7f1a63ff9d7ccc21143cf64e0dce90a07a8449e70e958d6288b0eef05"
+    },
+    "research/memory-three-gaps/touch_build.py": {
+      "bytes": 800,
+      "sha256": "bf7d497a730e982c97076cf9380e4db64c6989f493093349eeb900f245d94582"
+    },
+    "research/memory-three-gaps/typed.csv": {
+      "bytes": 4234,
+      "sha256": "dd8e6c0054799ab9d6e9295d5db74abd97c7e06ca9b3231a3f4d849d7f349762"
+    },
+    "research/memory-three-gaps/typed.rs": {
+      "bytes": 1966,
+      "sha256": "2cf11c7ff8c64de8ea155bfcf977bd77e248f08c385b98afccc4d84a449f359c"
+    },
+    "research/memory-three-gaps/typed_build.py": {
+      "bytes": 1607,
+      "sha256": "eed2a0551dcd58225763d0ae9a5d2516808a3732bf71446642e8c70edbeba9fd"
+    },
+    "research/memory-three-gaps/typed_runs.py": {
+      "bytes": 402,
+      "sha256": "891ba4b5336c403103f2514df5b789a9ff6b10a25ba8e95c758b11139f5b5395"
+    },
+    "research/memory-three-gaps/v3build.py": {
+      "bytes": 547,
+      "sha256": "5b9ee9ef11525cb971617e5772218ed16497bc40ab8de5dc55b3656f9d614d26"
+    },
+    "research/memory-three-gaps/word.log": {
+      "bytes": 552,
+      "sha256": "4c5d835532f3f369e98960a9f5a92a877c2be3c670a3d70ae953f2bb2c806d15"
+    },
+    "research/memory-three-gaps/word_build.py": {
+      "bytes": 2134,
+      "sha256": "bbb3a5eb95d47ddacc446b18b068b9b8128074f4f6de61ac2b7bc2fe81a60c90"
+    },
+    "research/memory-three-gaps/word_check.rs": {
+      "bytes": 2802,
+      "sha256": "4181910e559fa9e19018141e46b85fc4a7a5008f88ae328a9ac724d050cdc9b2"
+    },
     "research/write-contract/CHECKPOINT.md": {
       "bytes": 6383,
       "sha256": "75125a10c414e4428abff5ae7e927b03847ebd5920d3e65b9a927ad863769278"

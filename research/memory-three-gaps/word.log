@@ -1,0 +1,15 @@
+warning: associated function `new` is never used
+ --> /tmp/nazo-final-three-01/word_check.rs:9:8
+  |
+8 | impl LengthSeed {
+  | --------------- associated function in this implementation
+9 |     fn new<K>(normal:RandomState)->Self {
+  |        ^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+
+PASS mixed slice lengths and stream offsets
+   Compiling nazo-state-acceptance v0.1.0 (/tmp/nazo-final-three-01/panel-word)
+    Finished `release` profile [optimized + debuginfo] target(s) in 15.14s

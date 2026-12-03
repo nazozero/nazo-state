@@ -1,0 +1,10 @@
+typed
+000000000016cdb0 000000000000029e t <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>, panel::LengthSeed<[u8; 16]>>>::prepare_read::<[u8; 16]>
+inline-typed
+outline-typed
+000000000017f8b0 0000000000000255 t <panel::LengthSeed<[u8; 16]> as core::hash::BuildHasher>::hash_one::<&[u8; 16]>
+  1c9836:	mov    %r14,%rsi
+  1c9839:	mov    %r15,%rdx
+  1c983c:	call   16cdb0 <<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>, panel::LengthSeed<[u8; 16]>>>::prepare_read::<[u8; 16]>>
+  1c9841:	mov    0x8(%rsp),%rbx
+  1c9846:	mov    (%rbx),%rax
