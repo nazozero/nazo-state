@@ -13,7 +13,9 @@ pub type Row = (Arc<[u8]>, Arc<Vec<u8>>);
 /// that cut must be returned once, even if writers subsequently remove or
 /// replace it. There is at most one scan in progress per shard. Implementations
 /// must bound each scan step by `limit` units of traversal; an entire table
-/// scan under the shard's lock would stall writers.
+/// scan under the shard's lock would stall writers. Implementations must keep
+/// apply atomic and infallible, and must neither re-enter the engine nor do
+/// blocking I/O while called under its shard lock.
 pub trait ShardState: Default + Send + 'static {
     fn get(&self, key: &[u8]) -> Option<&[u8]>;
     fn apply(&mut self, key: Arc<[u8]>, value: Option<Arc<Vec<u8>>>);

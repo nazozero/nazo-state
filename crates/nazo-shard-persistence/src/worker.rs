@@ -12,18 +12,20 @@ pub(super) fn fail<S: ShardState>(shared: &Shared<S>, error: String) {
     local.stats.pending = 0;
     local.stats.pending_bytes = 0;
     let active = shared.snapshot_tick.load(Ordering::Relaxed) & 1 != 0;
-    let retired = active.then(|| local.table.end_snapshot());
+    // A third-party adapter may itself have failed during cleanup. Keep any
+    // remaining old images until close; never re-enter it from the failure path.
     if active {
         shared.snapshot_tick.fetch_add(1, Ordering::Release);
     }
     drop(local);
     shared.flushed.notify_all();
-    drop((retired, queue));
+    drop(queue);
 }
 
 struct Job {
     ticket: u64,
-    force: bool,
+    requested_or_stopping: bool,
+    sync_requested: bool,
     stop: bool,
     snapshot: Option<u64>,
 }
@@ -65,7 +67,9 @@ pub(super) fn run<S: ShardState>(
                     });
                     break Job {
                         ticket: local.flush_requested,
-                        force,
+                        requested_or_stopping: force,
+                        sync_requested: local.last_sync_request > local.flush_done
+                            || (stop && cfg.flush_policy != FlushPolicy::OsManaged),
                         stop,
                         snapshot: cut,
                     };
@@ -104,7 +108,7 @@ pub(super) fn run<S: ShardState>(
         }
         unsynced = unsynced.saturating_add(disk.wal_bytes() - before);
         let sync = wal
-            && (job.force
+            && (job.sync_requested
                 || match cfg.flush_policy {
                     FlushPolicy::OsManaged => false,
                     FlushPolicy::EverySec => {
@@ -128,7 +132,7 @@ pub(super) fn run<S: ShardState>(
         if let Some(cut) = job.snapshot {
             disk.checkpoint(
                 cut,
-                cfg.flush_policy != FlushPolicy::OsManaged || job.force,
+                cfg.flush_policy != FlushPolicy::OsManaged || job.sync_requested,
                 |emit| {
                     let mut rows = Vec::new();
                     loop {
@@ -158,7 +162,7 @@ pub(super) fn run<S: ShardState>(
             sync_time = snapshot_time;
             unsynced = 0;
         }
-        if job.force {
+        if job.requested_or_stopping {
             shared.local.lock().flush_done = job.ticket;
             shared.flushed.notify_all();
         }

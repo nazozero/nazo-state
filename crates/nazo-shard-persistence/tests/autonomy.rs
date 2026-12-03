@@ -489,3 +489,30 @@ fn every_sec_syncs_idle_dirty_wal_while_os_managed_needs_an_explicit_sync() {
     scheduled.close().unwrap();
     os_managed.close().unwrap();
 }
+
+#[test]
+fn os_drain_confirms_prefix_without_a_media_sync() {
+    let dir = Directory::new();
+    let cfg = Config {
+        snapshot_wal_bytes: u64::MAX,
+        ..config(1)
+    };
+    let db = Engine::open(&dir.0, cfg.clone()).unwrap();
+    db.try_put(b"k".to_vec(), vec![1]).unwrap();
+    db.drain_shard(0).unwrap();
+    assert_eq!(db.stats(0).wal_records, 1);
+    assert_eq!(db.stats(0).wal_syncs, 0);
+    let replica = Directory::new();
+    mirror_shard_files(&dir.0, &replica.0);
+    let observed = Engine::open(&replica.0, cfg).unwrap();
+    assert_eq!(value(&observed, b"k"), Some(vec![1]));
+    thread::scope(|s| {
+        let soft = s.spawn(|| db.drain_shard(0));
+        let hard = s.spawn(|| db.flush_shard(0));
+        soft.join().unwrap().unwrap();
+        hard.join().unwrap().unwrap();
+    });
+    assert_eq!(db.stats(0).wal_syncs, 1);
+    observed.close().unwrap();
+    db.close().unwrap();
+}

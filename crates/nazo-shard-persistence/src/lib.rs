@@ -157,6 +157,7 @@ struct Local<S> {
     stats: ShardStats,
     flush_requested: u64,
     flush_done: u64,
+    last_sync_request: u64,
     stopping: bool,
 }
 
@@ -262,6 +263,7 @@ impl<S: ShardState> EngineWith<S> {
                     },
                     flush_requested: 0,
                     flush_done: 0,
+                    last_sync_request: 0,
                     stopping: false,
                 }),
                 wake: Condvar::new(),
@@ -313,7 +315,7 @@ impl<S: ShardState> EngineWith<S> {
         ((h ^ (h >> 32)) as usize) & (self.shards.len() - 1)
     }
 
-    /// The callback borrows from one shard under its lock. It must not re-enter that shard.
+    /// The callback borrows from one shard under its lock. It must not re-enter this engine.
     pub fn read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> R {
         f(self.shards[self.shard_for(key)]
             .shared
@@ -409,9 +411,19 @@ impl<S: ShardState> EngineWith<S> {
         self.shards[id].shared.local.lock().stats.clone()
     }
 
-    /// Maintenance of one shard only. Async WAL drains and synchronizes the previously
-    /// admitted prefix. SnapshotOnly publishes a cut. Ordinary writes never call this.
+    /// Wait until the OS has the admitted prefix of one shard. With SnapshotOnly
+    /// a dirty shard publishes an image. OS-managed mode forces no media sync.
+    pub fn drain_shard(&self, id: usize) -> io::Result<()> {
+        self.request_flush(id, false)
+    }
+
+    /// Drain one shard and synchronize its current WAL, or a new image when one
+    /// is produced. A previously OS-managed image is not retroactively synced.
     pub fn flush_shard(&self, id: usize) -> io::Result<()> {
+        self.request_flush(id, true)
+    }
+
+    fn request_flush(&self, id: usize, sync: bool) -> io::Result<()> {
         let shard = self
             .shards
             .get(id)
@@ -426,6 +438,9 @@ impl<S: ShardState> EngineWith<S> {
             .checked_add(1)
             .ok_or_else(|| io::Error::other("flush ticket exhausted"))?;
         let ticket = local.flush_requested;
+        if sync {
+            local.last_sync_request = ticket;
+        }
         shared.wake.notify_one();
         while local.flush_done < ticket && local.stats.error.is_none() {
             shared.flushed.wait(&mut local);
