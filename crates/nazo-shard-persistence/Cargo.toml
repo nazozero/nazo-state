@@ -1,0 +1,10 @@
+[package]
+name = "nazo-shard-persistence"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+description = "Independent byte shards with asynchronous delta persistence"
+publish = false
+
+[dependencies]
+parking_lot = "0.13.0"

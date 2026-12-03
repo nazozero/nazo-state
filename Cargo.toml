@@ -12,8 +12,10 @@ publish = false
 default = []
 persistence = ["dep:crc32fast", "dep:serde", "dep:postcard"]
 fixed-clock = ["persistence"]
+async-persistence = ["dep:nazo-shard-persistence"]
 
 [dependencies]
+nazo-shard-persistence = { path = "crates/nazo-shard-persistence", optional = true }
 hashbrown = { version = "0.17.2", default-features = false, features = ["inline-more"] }
 parking_lot = "0.13.0"
 crc32fast = { version = "1.5", optional = true }
@@ -27,5 +29,5 @@ codegen-units = 1
 
 [workspace]
 resolver = "3"
-members = [".", "crates/nazo-state-server"]
+members = [".", "crates/nazo-state-server", "crates/nazo-shard-persistence"]
 default-members = ["."]

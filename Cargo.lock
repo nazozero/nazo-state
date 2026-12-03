@@ -66,11 +66,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "nazo-shard-persistence"
+version = "0.1.0"
+dependencies = [
+ "parking_lot",
+]
+
+[[package]]
 name = "nazo-state"
 version = "0.1.0"
 dependencies = [
  "crc32fast",
  "hashbrown",
+ "nazo-shard-persistence",
  "parking_lot",
  "postcard",
  "serde",
