@@ -1,5 +1,19 @@
 # Integration decisions and independent acceptance
 
+## #100 adopted on main · explicit byte recovery
+
+The product owner accepted the scoped 24013 verdict. The runtime production baseline is [23bcde6fb73f3acfd0e667ebffc4a55e4dbeefe5](https://github.com/nazozero/nazo-state/commit/23bcde6fb73f3acfd0e667ebffc4a55e4dbeefe5). Its first parent is the previous main `1be418ac11b1df90e8291968b74f0a56ea16e70f` and its second parent is the reviewed head `01927d9fb8b19c7429d279bd29315111f87b5611`. The merge and candidate have the same Git tree, `4184be87c207e0bc1b85041a0f8a239d72a22a7a`. The [closure receipt](https://github.com/nazozero/nazo-state/pull/100#issuecomment-7366904383) identifies the subsequent documentation-only main tip and both main CI runs.
+
+A 64-bit address space is required for all feature combinations. Embedded callers using the `fixed-clock` feature and `Vec<u8>` keys and values may select `open_bytes_with_shards_and_clock`. Generic openers still validate the complete frame's CRC before invoking user deserialization. The byte opener stages operations privately and applies them after frame validation. Linux Write, Sync and directory-only startup use the generic opener; Memory uses the native in-memory store. WAL, TTL, Checkpoint, publication and ACK contracts carry forward.
+
+| Evidence | Scope accepted by the owner |
+|---|---|
+| 24008–24010 | The [original freeze](https://github.com/nazozero/nazo-state/tree/db7302996670c8537c43ecd1a79d849cbf2383b3/research/stream-recovery-freeze) names the measured source `e9531b91e65721b6353566b24a35a5e1d716a84c`. [V100-1](https://github.com/nazozero/nazo-state/tree/0f8f3e1d25ae16a3134e957ab052d875e22be417/research/v-24009) remains a valid i686 counterexample. The owner removed 32-bit platforms from the support contract. |
+| 24010–24011 | [U's report and platform freeze](https://github.com/nazozero/nazo-state/tree/fead0e499d6968726c4178a46211d2a79c9187be/research/24011) preserve the original ELF identities and the 8,192 × 4 KiB hot-cache single-checkpoint results. Ordinary Write CPU/op had a paired median ratio of **1.0503840157** against the **1.05** limit. Adverse Sync rounds, small-frame peak growth, generic and Memory ordering reversals remain on record. The 64 KiB window is an input increment; a large individual value, staged transactions and live state still consume memory. |
+| 24012–24013 | [Engineering receipts](https://github.com/nazozero/nazo-state/tree/3a7e40ef26e96920383d1b1962acb2bd05c25572/research/explicit-stream-integration) and the [formal verdict](https://github.com/nazozero/nazo-state/blob/11e05478588932c4735029b586e1bf24a6311a30/docs/audits/100-final-adoption/VERDICT.md) qualify the explicit embedded path. The original measured and final recovery probes share a linked text section but have distinct ELF identities. Full CLI/export and Kevy comparisons belong to historical combined builds. #99 and offline enumeration retain their separate status. |
+
+G3 external-resource reconstruction, trusted wall-clock assumptions and cross-instance dependencies retain their prior limits. Native AArch64 execution, cold disk, device power loss, long-running stability, production RTO, comprehensive non-regression and competitive replacement remain unqualified. The #100 streaming-recovery project is closed at this engineering milestone. No version release accompanies it.
+
 ## 20801 follow-up candidate
 
 This branch starts at `ce9613752e4dcde5eaca050302e612e53300a7e2`.

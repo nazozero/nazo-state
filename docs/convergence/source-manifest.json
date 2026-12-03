@@ -189,16 +189,16 @@
       "sha256": "eb737077795a8ea8c130e71115f3645cbadb62fed60f83e21a4fc500a3c93783"
     },
     "docs/convergence/HANDOFF.md": {
-      "bytes": 9247,
-      "sha256": "865ff40bd0e00b47887f9941d5d0825befaf622f2785bcc6f7b28284e76f1dcc"
+      "bytes": 10140,
+      "sha256": "a0b2142fb3ea81d8cb00b7f7d727736ced992ef5010a48a897f7801b81867c9f"
     },
     "docs/convergence/INHERITANCE.md": {
       "bytes": 3948,
       "sha256": "c61e816d54c00007a15dac0a564385ec43823b6e312cac80fb6342a43aab1534"
     },
     "docs/convergence/INTEGRATION.md": {
-      "bytes": 17198,
-      "sha256": "d327e899e4fd66df18371a55cc493c0c5515f30903928639530bf37385dbc5ed"
+      "bytes": 20528,
+      "sha256": "881ef36bb163907bdbeb8f6328de98c3d31706779b87a287110b220031219e68"
     },
     "docs/convergence/README.md": {
       "bytes": 2470,

@@ -1,5 +1,11 @@
 # Codex 独立实测与 V 最终审计交接
 
+## 当前生产状态 · #100 已结案
+
+运行时代码基线为 `23bcde6fb73f3acfd0e667ebffc4a55e4dbeefe5`，与冻结候选 `01927d9fb8b19c7429d279bd29315111f87b5611` 同树。随后主线交接提交的完整 SHA、两项主线 CI 和验证结果固定在 [#100 结案收据](https://github.com/nazozero/nazo-state/pull/100#issuecomment-7366904383)。
+
+后续 Codex 会话先核对远程 main，再读取[本次采用合同与证据链](INTEGRATION.md#100-adopted-on-main--explicit-byte-recovery)及[24013 十项裁决](https://github.com/nazozero/nazo-state/blob/11e05478588932c4735029b586e1bf24a6311a30/docs/audits/100-final-adoption/VERDICT.md)。主线采用 64 位平台门和嵌入式显式字节恢复；服务 Write、Sync、仅指定目录和 Memory 保持既有入口。#100 研究已结束，等待产品所有者下一项任务。下文保留原收敛阶段的历史交接。
+
 本文件保留 `af3f425` 的原生基线记录。本次完整引擎与服务候选使用[整合决定及 U/V 验收合同](INTEGRATION.md)。
 
 ## 当前状态与不可跨越的身份边界
