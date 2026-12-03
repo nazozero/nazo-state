@@ -2,6 +2,7 @@
 //! recovers its own prefix; no cross-shard transaction or persistence ordering.
 //! See README.md and FORMAT.md for overload, shutdown and recovery semantics.
 mod checkpoint;
+pub use checkpoint::CheckpointMode;
 mod disk;
 mod memory;
 mod worker;
@@ -199,6 +200,7 @@ pub struct EngineWith<S: ShardState> {
     shards: Vec<Shard<S>>,
     config: Config,
     live_path: std::path::PathBuf,
+    sealed: bool,
 }
 
 impl Engine {
@@ -209,21 +211,38 @@ impl Engine {
 
 impl<S: ShardState> EngineWith<S> {
     pub fn open_with_state(path: impl AsRef<Path>, config: Config) -> io::Result<Self> {
+        Self::open_mode(path.as_ref(), config, false)
+    }
+
+    pub fn open_sealed(path: impl AsRef<Path>, config: Config) -> io::Result<Self> {
+        Self::open_mode(path.as_ref(), config, true)
+    }
+
+    fn open_mode(path: &Path, config: Config, sealed: bool) -> io::Result<Self> {
         config.validate()?;
-        let path = path.as_ref();
-        if config.mode != Mode::Disabled {
-            validate_directory(path, config.shards, config.mode)?;
+        if sealed && config.mode != Mode::AsyncWalAndSnapshot {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "sealed engine requires WAL",
+            ));
         }
+        if config.mode != Mode::Disabled {
+            validate_directory(path, config.shards, config.mode, sealed)?;
+        }
+        let branch = sealed
+            .then(|| disk::Branch::open(path, config.shards))
+            .transpose()?;
         let load = |id: usize| -> io::Result<(S, Option<Disk>)> {
             let mut table = S::default();
             if config.mode == Mode::Disabled {
                 return Ok((table, None));
             }
-            let disk = Disk::open(
+            let disk = Disk::open_mode(
                 &path.join(format!("shard-{id}")),
                 id,
                 config.shards,
                 config.mode == Mode::AsyncWalAndSnapshot,
+                branch.as_ref(),
                 |_, key, value| {
                     table.apply(Arc::from(key), value.map(|v| Arc::new(v.to_vec())));
                 },
@@ -251,6 +270,9 @@ impl<S: ShardState> EngineWith<S> {
                     .collect()
             })?
         };
+        if let Some(b) = &branch {
+            b.finish_initialization()?;
+        }
         let mut shards = Vec::with_capacity(config.shards);
         for (id, (table, disk)) in states.into_iter().enumerate() {
             let sequence = disk.as_ref().map_or(0, Disk::last_seq);
@@ -315,6 +337,7 @@ impl<S: ShardState> EngineWith<S> {
             shards,
             config,
             live_path,
+            sealed,
         })
     }
 
@@ -510,7 +533,7 @@ fn is_layout_stage(name: &str) -> bool {
     let Ok(n) = count.parse::<u32>() else {
         return false;
     };
-    n.is_power_of_two() && count == n.to_string() && matches!(mode, "wal" | "snapshot")
+    n.is_power_of_two() && count == n.to_string() && matches!(mode, "wal" | "snapshot" | "sealed")
 }
 
 // A failed legacy probe can leave .lock; closed or concurrently prepared layout
@@ -576,10 +599,11 @@ fn layout_ready(marker: &Path, identity: &str) -> io::Result<bool> {
     Ok(ready)
 }
 
-fn validate_directory(path: &Path, shards: usize, mode: Mode) -> io::Result<()> {
+fn validate_directory(path: &Path, shards: usize, mode: Mode, sealed: bool) -> io::Result<()> {
     fs::create_dir_all(path)?;
     let marker = path.join("state.wal");
     let mode = match mode {
+        Mode::AsyncWalAndSnapshot if sealed => "sealed",
         Mode::AsyncWalAndSnapshot => "wal",
         Mode::SnapshotOnly => "snapshot",
         Mode::Disabled => unreachable!("disabled engines have no persistence directory"),

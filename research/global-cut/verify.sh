@@ -14,4 +14,9 @@ python3 "$here/fault/check.py" "$driver" "$work/rename_stop.so"
 python3 "$here/fault/check_rotation.py" "$driver" "$work/rename_stop.so"
 python3 "$here/fault/check_edges.py" --fixed "$driver" "$work/rename_stop.so"
 python3 "$here/fault/check_swap.py" --fixed "$driver"
+(
+    cd "$here/f4/bench"
+    sha256sum --check --status SHA256SUMS
+    python3 replay.py "$work/f4-tables"
+)
 

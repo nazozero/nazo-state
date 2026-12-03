@@ -1,0 +1,9 @@
+Linux 5.4.241-1-tlinux4-0025.17 x86_64
+glibc 2.41
+6f84406e236f
+8
+pid 177320's current affinity list: 69-76
+overlayfs
+800000
+100000
+model name	: AMD EPYC 9K65 192-Core Processor

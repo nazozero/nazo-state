@@ -1,0 +1,7 @@
+Killed
+committed=104940 drained=3180 flipped_offset=7280 first_open_status=101 second_open_status=0 value_oracle_status=101
+
+thread 'main' (8816) panicked at src/main.rs:41:87:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid stage" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+

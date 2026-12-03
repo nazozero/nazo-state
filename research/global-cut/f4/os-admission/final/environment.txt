@@ -1,0 +1,13 @@
+2b22929ea1e6174ec08d83b90c19691461aee73558bbfe90e51865c6ca016e71  /lab/src/research/os-admission/target/release/os-admission-control
+Linux b2bef6231df1 6.6.114.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Mon Dec  1 20:46:23 UTC 2025 x86_64 GNU/Linux
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+28
+max 100000
+/dev/sdd       ext4 1055762868 51875276 950184120   6% /lab
+Model name:                              Intel(R) Core(TM) i7-14700F

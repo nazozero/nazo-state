@@ -1,0 +1,44 @@
+diff --git a/src/journal.rs b/src/journal.rs
+index 3db2b07..77cafda 100644
+--- a/src/journal.rs
++++ b/src/journal.rs
+@@ -131,15 +131,27 @@ impl Journal {
+     ) -> io::Result<()> {
+         self.check_healthy()?;
+         self.poisoned = true;
+-        for payload in payloads {
+-            write_frame(&mut self.file, payload.as_ref())?;
+-        }
+         if SYNC {
++            for payload in payloads {
++                write_frame(&mut self.file, payload.as_ref())?;
++            }
+             self.file.sync_data()?;
+             #[cfg(test)]
+             {
+                 self.syncs += 1;
+             }
++        } else {
++            let mut output = io::BufWriter::with_capacity(8192, &mut self.file);
++            let result = (|| {
++                for payload in payloads {
++                    write_frame(&mut output, payload.as_ref())?;
++                }
++                output.flush()
++            })();
++            // A failed Write must leave the journal poisoned and must never
++            // retry a buffered suffix as an implicit action of Drop.
++            let _ = output.into_parts();
++            result?;
+         }
+         self.poisoned = false;
+         Ok(())
+@@ -203,7 +215,7 @@ impl Journal {
+     }
+ }
+ 
+-fn write_frame(file: &mut File, payload: &[u8]) -> io::Result<()> {
++fn write_frame(file: &mut impl Write, payload: &[u8]) -> io::Result<()> {
+     let length = payload.len() as u64;
+     let mut header = [0; FRAME_HEADER_LEN];
+     header[..8].copy_from_slice(&length.to_le_bytes());

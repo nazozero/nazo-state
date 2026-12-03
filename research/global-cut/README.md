@@ -1,5 +1,7 @@
 # 分片异步 WAL 与全库恢复点的组合实验
 
+后续实测见 [三机吞吐、CPU、尾延迟、恢复与故障对照](f4/README.md)，其中包含逐轮收据和重放入口。
+
 **采用决定：将可运行组合留在研究工作区。** F3 能在同一活动实例继续接收写入、独立轮换时保存可恢复的全库切点。它每次复制所选分片镜像与日志，又维护一套可重开的活库。在四写者、4 KiB、频繁保存的实测中，其他三种参考路径均有更高吞吐。生产 Cargo 工作区、公开 API、默认 WAL 和服务端不受本实验影响。
 
 工程基线为 `f02191bd7e0bc0395b4c1701b1fb4c6f7b8408c0`。F3 基于 [#103 分片实现](https://github.com/nazozero/nazo-state/pull/103) 的 `01c36528`；全库切点对照来自 [#102](https://github.com/nazozero/nazo-state/pull/102) 的 `b0aa63de`。独立工作区的五份运行时 Rust 源文件与计分 ELF 对应输入逐字节一致；[构建身份](bench/final/build-identity.json)和[输入摘要](bench/final/combined-source-sha.json)记录实测构建。工作区的验收驱动另外构建。本轮由同一 Codex 工作组织完成，性能与故障控制使用不同驱动。
