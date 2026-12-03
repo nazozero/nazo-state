@@ -1,0 +1,13 @@
+[package]
+name = "nazo-epoch-image"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[workspace]
+
+[dependencies]
+parking_lot = "0.13.0"
+crc32fast = "1.5"
+nazo-state = { path = "../..", features = ["fixed-clock"] }
