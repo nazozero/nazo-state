@@ -40,3 +40,9 @@ cargo test --locked -p nazo-shard-persistence
 各分片在打开时并行校验自身的 manifest 和选中快照，再重放连续的 WAL 前缀。发现坏 CRC 或残帧会从该帧起截断到文件末尾，丢弃量见 `stats(id).repaired_bytes`。已发布快照或 manifest 损坏时，聚合的 `open` 返回错误。运行中后台失败只关闭该分片的写准入，已准入的内存状态仍可读取。进程被杀可能丢失尚未提交给 OS 的数据，各分片可恢复至不同序号。
 
 根目录内的 `state.wal/` 在创建时固定分片数和模式，也阻止旧版引擎误开目录。各分片的数据位于 `shard-N/`。现有 `WriteStore` 和 `DurableStore` 调用保有原来的写确认和文件格式。新入口支持字节键值单键操作。实测负载、恢复校验和延迟分布见 [性能结果](../../research/shard-async-bench/RESULTS.md)。
+
+## 正确性验证
+
+- [公开接口测试](tests/autonomy.rs) 在快照切点后插入、删除、覆盖数据，复制实际发布的文件并重开，逐键核对切点状态。Linux FIFO 测试暂停一个分片的文件线程，检查该分片拒绝超额写入，并验证另一分片仍可独立保存。
+- [磁盘格式测试](src/disk.rs) 逐字节截短最后一帧，翻转中间帧的 CRC，再次打开验证截断位置和序号。子进程分别在 manifest 改名前后被终止，验证重开时选中的代。
+- [后台故障测试](tests/worker_failure.rs) 让外部表在快照清理时 panic，检查等待者收到错误、已准入值可读、目录所有权一直保持到关闭。[初始化测试](tests/autonomy.rs) 覆盖同时首次打开时的配置竞争，以及部分分片已建立时以错误模式重试。

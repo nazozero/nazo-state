@@ -13,16 +13,16 @@
       "sha256": "a29a2a8aab9f30f528ddf425ed9cc3d8ba30a799e19fe67b662e56e3f77ff03f"
     },
     "Cargo.lock": {
-      "bytes": 5897,
-      "sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02"
+      "bytes": 6022,
+      "sha256": "3a5e477da26c04dd4d47dc5b182e094d5a5fb09541ee7669dc2407a9cff88915"
     },
     "Cargo.toml": {
-      "bytes": 867,
-      "sha256": "16af64e5a21df83fbae242834de29ea0abfbea5eaad0f6396d1cfd27b2404650"
+      "bytes": 1036,
+      "sha256": "a709c09bbae97077939d330e561bfadbe90118e0529beb9affeacb015c17aae3"
     },
     "README.md": {
-      "bytes": 12172,
-      "sha256": "46855d24dd0639c02c9b50774a29a703924b936ed98ade5b4235e13102506978"
+      "bytes": 12807,
+      "sha256": "2530bf8e92e50af085e0f0c11e5cbd97dc168bdbe852192fac882c607404c6cb"
     },
     "acceptance/.gitignore": {
       "bytes": 41,
@@ -123,6 +123,46 @@
     "acceptance/versions.json": {
       "bytes": 967,
       "sha256": "cc97574204f69383fc9478024b2e125b03246de0e7b76cb82a7af6c785e113bb"
+    },
+    "crates/nazo-shard-persistence/Cargo.toml": {
+      "bytes": 231,
+      "sha256": "9636afb728172cdff06370e120cefbfe55d6046a4a77c88fe5c2e0beb16fb3c8"
+    },
+    "crates/nazo-shard-persistence/FORMAT.md": {
+      "bytes": 7226,
+      "sha256": "c49f215796159dcda6e1189e869c2a3d61707b4a21052ff38aa50491cff62220"
+    },
+    "crates/nazo-shard-persistence/README.md": {
+      "bytes": 6225,
+      "sha256": "7f1c930b8b8e5a0fd9bfe04fbf394a2290a02423326ead8892af3723333f1873"
+    },
+    "crates/nazo-shard-persistence/examples/basic.rs": {
+      "bytes": 1450,
+      "sha256": "91751a70c6268bdf1eee9f4afe7f89cb4bd3c413ae3f07b458013a249a207831"
+    },
+    "crates/nazo-shard-persistence/src/disk.rs": {
+      "bytes": 29732,
+      "sha256": "b271cd6eecfbb6e057d90190cc4b74e043d12ca32a3752b76de2e52312089d4e"
+    },
+    "crates/nazo-shard-persistence/src/lib.rs": {
+      "bytes": 21171,
+      "sha256": "50d346a667b9921d8c9012b1a793e96cb617b12e523aaa6602b1a58fe947c635"
+    },
+    "crates/nazo-shard-persistence/src/memory.rs": {
+      "bytes": 10655,
+      "sha256": "50abcc30e135244e0f2501e7f30b492d335d9f2a7f45ec9214cf698d7606e8d8"
+    },
+    "crates/nazo-shard-persistence/src/worker.rs": {
+      "bytes": 6739,
+      "sha256": "0c2592866caa19e0a7a166cbc63905cfcfce52f5edbf5e50bffc385ff6ac45fb"
+    },
+    "crates/nazo-shard-persistence/tests/autonomy.rs": {
+      "bytes": 23268,
+      "sha256": "737a8c4ab20e29b60d9ee8d1f9d356bbfc41f19621528d337923e4baba2d180b"
+    },
+    "crates/nazo-shard-persistence/tests/worker_failure.rs": {
+      "bytes": 3879,
+      "sha256": "a7e1f3b61ebf26a188bbde62692f35e744c6eed6d79b9d0467ca05dfc0eef548"
     },
     "crates/nazo-state-server/Cargo.toml": {
       "bytes": 276,
@@ -460,6 +500,106 @@
       "bytes": 2855,
       "sha256": "e51bef4a07800e773f9bbbb3a1a3c3053d364d7fca05d41972f72a7415da8c29"
     },
+    "research/shard-async-bench/.gitignore": {
+      "bytes": 16,
+      "sha256": "66c5200a204081d1241e7b0aeef1a6eda21c23d4b32fdd6ca9db9ecdd7959166"
+    },
+    "research/shard-async-bench/Cargo.lock": {
+      "bytes": 6013,
+      "sha256": "288b02ffa320d24ae05bf7855e137afc3b3ad5df61dcb6ecb1d7518c74beb74f"
+    },
+    "research/shard-async-bench/Cargo.toml": {
+      "bytes": 311,
+      "sha256": "4e74c864def4591f2cd705735fb1049a7ee3a1cfaed73115587522a775e2066c"
+    },
+    "research/shard-async-bench/DESIGN.md": {
+      "bytes": 4904,
+      "sha256": "2fcd88a59695e60be6fd512b0643c28e0d68fa8bb7d7933702f2343a9bfd2693"
+    },
+    "research/shard-async-bench/RESULTS.md": {
+      "bytes": 9953,
+      "sha256": "eb6e621efcfe0f2e05f5547b70e385bcdb01d51abe34e49df1fb4de1b4b2df3c"
+    },
+    "research/shard-async-bench/evidence/identity.json": {
+      "bytes": 2752,
+      "sha256": "331814bc145049deb600e30b51abfafd862deb5e67fa4d06ac1e64715bb8ede4"
+    },
+    "research/shard-async-bench/evidence/overlap.jsonl": {
+      "bytes": 10979,
+      "sha256": "a01cc6bc271d57734a6d3098a7eb35908cee695df3ea5bfaf6e342e20966cee8"
+    },
+    "research/shard-async-bench/evidence/paired.tsv": {
+      "bytes": 32308,
+      "sha256": "663cf5a20a3f0661b3c6907441486ab1fdfacde5ca75b927257264593f30def7"
+    },
+    "research/shard-async-bench/evidence/revision-check.json": {
+      "bytes": 30192,
+      "sha256": "e8dd43647f989c14b80ba34208a65927196e60a0154a4d78c13c627447ed0e03"
+    },
+    "research/shard-async-bench/evidence/rows.jsonl": {
+      "bytes": 308909,
+      "sha256": "396508a57cc1714d31afe6af6970159207a0e7cf13656c4c2ad3d23852064280"
+    },
+    "research/shard-async-bench/evidence/summary.tsv": {
+      "bytes": 62926,
+      "sha256": "43f888404877b67b29c3a3f752936a78ce4ebc44b4787a6d3b51f88648526438"
+    },
+    "research/shard-async-bench/evidence/sync.jsonl": {
+      "bytes": 1806,
+      "sha256": "7a9d5706f08f8c2e7c6860cb0edf509d4da7095796b0037c66d070fd9968816f"
+    },
+    "research/shard-async-bench/identity.py": {
+      "bytes": 1046,
+      "sha256": "dd2705131ff6940bf9c7f0b9579a94300e636f4f3bb17f1f091afa771d2043dd"
+    },
+    "research/shard-async-bench/overlap.py": {
+      "bytes": 2350,
+      "sha256": "26256007e9185f0200f0fa19d96926c0ec704146076c46802fa219155c360b95"
+    },
+    "research/shard-async-bench/probe.py": {
+      "bytes": 1978,
+      "sha256": "8a8aedd8514ef36bf81c626a401e8799e2a04c857566a975e560eb91c2b448cd"
+    },
+    "research/shard-async-bench/rotation-sync/count.c": {
+      "bytes": 494,
+      "sha256": "0584786284a637a8cb361208b7efb417b0e82fd607858619739e059ddd183e20"
+    },
+    "research/shard-async-bench/rotation-sync/main.rs": {
+      "bytes": 467,
+      "sha256": "37931f14e652a38f7820ed409e34644910c3dd5d0980b2549fb4163a249f51cd"
+    },
+    "research/shard-async-bench/rotation-sync/receipts.json": {
+      "bytes": 490,
+      "sha256": "84b825855b8017b3001d738b5bfe748407ef4f01081b44031ef99eabaab2a7c1"
+    },
+    "research/shard-async-bench/rotation-sync/run.py": {
+      "bytes": 1455,
+      "sha256": "c91c4fa368ea9661d94359402ede7f4c452ba8cb48bc864f5e4ec312c8a1cf63"
+    },
+    "research/shard-async-bench/run.py": {
+      "bytes": 2674,
+      "sha256": "0552181a86153a55c072b38e34a70a8ac12dc0f7c2830dd866a0582d81671669"
+    },
+    "research/shard-async-bench/src/candidate.rs": {
+      "bytes": 3266,
+      "sha256": "6b085c1f5501eab1d834b559d1f05ab4e51fa3d22a13ad2c4bbb151563e518f4"
+    },
+    "research/shard-async-bench/src/main.rs": {
+      "bytes": 18698,
+      "sha256": "05a5c4d2176ed55cdbd1544b42686b1f94eca7a922df3bf75ccd69672fe4e6a9"
+    },
+    "research/shard-async-bench/summarize.py": {
+      "bytes": 3846,
+      "sha256": "d234872978bff948952863e9943e746895d9c0568973e26772e4384e2097ad78"
+    },
+    "research/shard-async-bench/sync_probe.c": {
+      "bytes": 1085,
+      "sha256": "5ca8dabb821c3bd717b50843197dc5ce5b10734e5e11ea11b8736073397ad47c"
+    },
+    "research/shard-async-bench/verify_revision.py": {
+      "bytes": 5950,
+      "sha256": "3eb59dc7b0b3081ed788d41d059235da14df1626280ee14fa7523e87821b66d0"
+    },
     "research/write-contract/CHECKPOINT.md": {
       "bytes": 6383,
       "sha256": "75125a10c414e4428abff5ae7e927b03847ebd5920d3e65b9a927ad863769278"
@@ -633,8 +773,8 @@
       "sha256": "87f43e97c77ed23d904a081747d48add9a034d0b9fdae6d2f8024ecf25fb2b5f"
     },
     "src/lib.rs": {
-      "bytes": 1321,
-      "sha256": "1ecd05c0cc7983d5156a99546f8021d48e3ab7595b8ef3c9d6c48468f1544612"
+      "bytes": 1483,
+      "sha256": "15decdff8435ca5387deb3bef5840ac172cfbb0269ab2be07e957106c7aa8e3d"
     },
     "src/store.rs": {
       "bytes": 42015,
@@ -683,6 +823,10 @@
     "tests/read_many.rs": {
       "bytes": 17140,
       "sha256": "37c6de30cf0f162aa233c147d6349b14a083e3a221a17a56777631d71180fe6c"
+    },
+    "tests/shard_persistence.rs": {
+      "bytes": 1536,
+      "sha256": "f8ee03e9d255a16e5aedfe5b29ff02eeebdfa7e2d21c28a00a42c83df4c994f1"
     },
     "tests/state.rs": {
       "bytes": 20212,

@@ -93,3 +93,15 @@
 本次基准运行在 x86_64 AMD EPYC 9V45 虚拟机上，9 个可调度逻辑 CPU，数据位于 ext4，Rust 1.100.0 release。主矩阵 ELF SHA-256 为 `6212b47864effc074f652cbbdc76bb34c51988e2db2103f4c31d83b9af2f5bd9`。生产源码与候选运行时来自公开提交 [bbb263f](https://github.com/nazozero/nazo-state/commit/bbb263f0323cf2110173fa6a64542d070aa6680f)，其树与本地构建提交 d949f293 完全一致。每轮独立目录，同一轮的各实现使用同一输入种子，轮转执行顺序。这些数值包含宿主调度、页缓存与文件系统写回的影响。固定到达率对照中纯内存组也出现过毫秒级等待，无法把这部分波动唯一归因于持久化。
 
 [运行步骤](DESIGN.md) · [构建身份](evidence/identity.json) · [主矩阵逐进程数据](evidence/rows.jsonl) · [绝对量及范围](evidence/summary.tsv) · [配对比值及范围](evidence/paired.tsv) · [快照长尾](evidence/overlap.jsonl) · [同步调用](evidence/sync.jsonl)
+
+## 启动布局修订后的版本复测
+
+在引入目录布局身份校验的提交上重新编译，保留主矩阵使用的驱动、参数、编译器和文件系统。Linux 6.18.64、ext4、9 个可调度逻辑 CPU、Rust 1.100.0 release。四写者、八分片、32,768 次 4 KiB 分散覆盖。三种模式各跑三轮，每轮用独立进程测吞吐与延迟，共 18 个进程。[本次公开实现](https://github.com/nazozero/nazo-state/commit/adda86eef6d72149e62061e0a9cdd01f28f4f179)
+
+| 模式 | OS-drain 吞吐中位数，笔/秒 | 三轮吞吐范围，笔/秒 | 写调用 P99 中位数，µs | 三轮 P99 范围，µs |
+|---|---:|---:|---:|---:|
+| 默认异步 WAL | 747,218 | 263,921–1,255,866 | 36.03 | 25.01–38.35 |
+| 低阈值异步 WAL | 516,828 | 454,334–668,763 | 32.24 | 28.11–38.55 |
+| 生产 WriteStore | 137,213 | 129,641–163,105 | 121.99 | 107.06–279.50 |
+
+两种异步 WAL 的 12 个进程均记录到零前台写系统调用、零前台写字节。生产 WriteStore 每进程完成了 65,536 次前台写系统调用。18 个进程均通过 4,096 键的活库与重开逐字节核验。新版本的三组吞吐和 P99 中位数延续主矩阵所见量级，单轮间仍有波动。[18 进程原始收据及构建身份](evidence/revision-check.json) · [复测脚本](verify_revision.py)

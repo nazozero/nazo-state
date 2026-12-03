@@ -133,7 +133,11 @@ fn disabled_never_creates_a_persistence_directory() {
 }
 
 fn mirror_shard_files(from: &Path, to: &Path) {
-    fs::create_dir(to.join("state.wal")).unwrap();
+    let marker = to.join("state.wal");
+    fs::create_dir(&marker).unwrap();
+    for entry in fs::read_dir(from.join("state.wal")).unwrap() {
+        fs::create_dir(marker.join(entry.unwrap().file_name())).unwrap();
+    }
     let out = to.join("shard-0");
     fs::create_dir(&out).unwrap();
     for e in fs::read_dir(from.join("shard-0")).unwrap() {
@@ -445,6 +449,120 @@ fn empty_interrupted_layout_can_resume_but_published_layout_detects_missing_shar
     fs::remove_dir_all(dir.0.join("shard-1")).unwrap();
     assert!(Engine::open(&dir.0, cfg).is_err());
     assert!(!dir.0.join("shard-1").exists());
+}
+
+#[test]
+fn wrong_mode_after_partial_shard_initialization_preserves_the_original_layout() {
+    let dir = Directory::new();
+    let wal = config(2);
+    let db = Engine::open(&dir.0, wal.clone()).unwrap();
+    let key = on_shard(&db, 0, 1);
+    db.try_put(key.clone(), vec![42]).unwrap();
+    db.close().unwrap();
+    // Recreate the state after the first worker installed its manifest but
+    // before the second worker started. All shard directories already exist.
+    let uninitialized = dir.0.join("shard-1");
+    fs::remove_dir_all(&uninitialized).unwrap();
+    fs::create_dir(&uninitialized).unwrap();
+    assert!(
+        Engine::open(
+            &dir.0,
+            Config {
+                mode: Mode::SnapshotOnly,
+                ..wal.clone()
+            }
+        )
+        .is_err()
+    );
+    assert_eq!(fs::read_dir(&uninitialized).unwrap().count(), 0);
+    let db = Engine::open(&dir.0, wal).unwrap();
+    assert_eq!(value(&db, &key), Some(vec![42]));
+    db.try_put(on_shard(&db, 1, 2), vec![43]).unwrap();
+    db.close().unwrap();
+
+    // Even when the global marker is removed independently, the remaining
+    // shard data cannot acquire a fresh layout identity inferred from the caller.
+    let marker = dir.0.join("state.wal");
+    fs::remove_dir_all(&marker).unwrap();
+    assert!(Engine::open(&dir.0, config(2)).is_err());
+    assert!(!marker.exists());
+}
+
+#[test]
+fn interrupted_identity_and_shard_creation_resume_only_with_a_matching_configuration() {
+    let dir = Directory::new();
+    let identity = "layout-v1-2-wal";
+    let stage = dir.0.join(format!(".stage-{identity}"));
+    fs::create_dir(&stage).unwrap(); // Interrupted before the identity child was created.
+    Engine::open(&dir.0, config(2)).unwrap().close().unwrap();
+    assert!(!stage.exists());
+    assert!(dir.0.join("state.wal").join(identity).is_dir());
+
+    let dir = Directory::new();
+    fs::create_dir_all(dir.0.join("state.wal").join(identity)).unwrap();
+    fs::create_dir(dir.0.join("shard-0")).unwrap(); // Interrupted before ready.
+    assert!(Engine::open(&dir.0, config(4)).is_err());
+    assert!(
+        Engine::open(
+            &dir.0,
+            Config {
+                mode: Mode::SnapshotOnly,
+                ..config(2)
+            }
+        )
+        .is_err()
+    );
+    assert!(!dir.0.join("shard-1").exists());
+    assert!(!dir.0.join("state.wal/ready").exists());
+    Engine::open(&dir.0, config(2)).unwrap().close().unwrap();
+    assert!(dir.0.join("state.wal/ready").is_dir());
+    assert!(dir.0.join("shard-1/manifest").is_file());
+}
+
+#[test]
+fn concurrent_incompatible_first_openers_select_one_complete_layout() {
+    for (left_n, right_n) in [(2, 2), (2, 4), (4, 2)] {
+        let dir = Directory::new();
+        let config = [
+            config(left_n),
+            Config {
+                mode: Mode::SnapshotOnly,
+                ..config(right_n)
+            },
+        ];
+        let barrier = std::sync::Barrier::new(2);
+        let success = thread::scope(|scope| {
+            let open = |which: usize| {
+                let config = config[which].clone();
+                let barrier = &barrier;
+                let path = &dir.0;
+                scope.spawn(move || {
+                    barrier.wait();
+                    let Ok(db) = Engine::open(path, config) else {
+                        return false;
+                    };
+                    db.try_put(vec![9], vec![which as u8]).unwrap();
+                    db.close().unwrap();
+                    true
+                })
+            };
+            let left = open(0);
+            let right = open(1);
+            [left.join().unwrap(), right.join().unwrap()]
+        });
+        assert_ne!(success[0], success[1]);
+        let winner = usize::from(success[1]);
+        assert!(Engine::open(&dir.0, config[1 - winner].clone()).is_err());
+        let db = Engine::open(&dir.0, config[winner].clone()).unwrap();
+        assert_eq!(value(&db, &[9]), Some(vec![winner as u8]));
+        db.close().unwrap();
+        let found = fs::read_dir(&dir.0)
+            .unwrap()
+            .filter_map(Result::ok)
+            .filter(|entry| entry.file_name().to_string_lossy().starts_with("shard-"))
+            .count();
+        assert_eq!(found, config[winner].shards);
+    }
 }
 
 #[test]
