@@ -1,0 +1,14 @@
+main 183 manifest verified 5bb29fd7059b13f5284a31b0165818c68dc580c773de7bf5eaefa3052660fb85
+candidate 185 manifest verified aea430d5762d0d2d8f2790df99744d8a80eb6cb30c3f1833d50f78f1a59f242d
+git changes ['crates/nazo-state-server/src/main.rs', 'docs/convergence/source-manifest.json', 'src/durable.rs', 'src/durable/byte_recovery.rs', 'src/journal.rs', 'tests/byte_reopen.rs']
+identical Cargo.toml 16af64e5a21df83fbae242834de29ea0abfbea5eaad0f6396d1cfd27b2404650
+identical Cargo.lock 9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02
+identical rust-toolchain.toml 2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4
+identical crates/nazo-state-server/Cargo.toml 93908bbd9705745846bd14af9d5ee0bccb4d095f9df270d74464f036f1e899df
+identical src/store.rs 2c6aa158dab316182f109125436c27074cb3df7bc9381aba4b1a4c6d82475c0c
+identical src/commit.rs ca178bdaea9f8086a7392c47dcfba8031679a536ae14ba172b110a0f064e1631
+identical src/clock.rs f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958
+author input receipt vs source tree prior 22
+author input receipt vs source tree combined 23
+author input receipt vs source tree split 17
+10 author length-control outcomes reproduced in original order; all 9 ELF digests and all host receipt associations verified

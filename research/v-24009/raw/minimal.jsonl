@@ -1,0 +1,16 @@
+{"file": "count0.wal", "engine": "b32", "mode": "sync", "open": false, "error": "Error: Custom { kind: InvalidData, error: DeserializeBadVarint }", "get": null, "sha256": "032be10265ac707841c25564b74c13e671ee261ae057c3f31b0a7e522db219b2"}
+{"file": "count0.wal", "engine": "b32", "mode": "write", "open": false, "error": "Error: Custom { kind: InvalidData, error: DeserializeBadVarint }", "get": null, "sha256": "032be10265ac707841c25564b74c13e671ee261ae057c3f31b0a7e522db219b2"}
+{"file": "count0.wal", "engine": "c32", "mode": "sync", "open": true, "error": null, "get": null, "sha256": "032be10265ac707841c25564b74c13e671ee261ae057c3f31b0a7e522db219b2"}
+{"file": "count0.wal", "engine": "c32", "mode": "write", "open": true, "error": null, "get": null, "sha256": "032be10265ac707841c25564b74c13e671ee261ae057c3f31b0a7e522db219b2"}
+{"file": "count0.wal", "engine": "b64", "mode": "sync", "open": true, "error": null, "get": null, "sha256": "032be10265ac707841c25564b74c13e671ee261ae057c3f31b0a7e522db219b2"}
+{"file": "count0.wal", "engine": "b64", "mode": "write", "open": true, "error": null, "get": null, "sha256": "032be10265ac707841c25564b74c13e671ee261ae057c3f31b0a7e522db219b2"}
+{"file": "count0.wal", "engine": "c64", "mode": "sync", "open": true, "error": null, "get": null, "sha256": "032be10265ac707841c25564b74c13e671ee261ae057c3f31b0a7e522db219b2"}
+{"file": "count0.wal", "engine": "c64", "mode": "write", "open": true, "error": null, "get": null, "sha256": "032be10265ac707841c25564b74c13e671ee261ae057c3f31b0a7e522db219b2"}
+{"file": "count1.wal", "engine": "b32", "mode": "sync", "open": false, "error": "Error: Custom { kind: InvalidData, error: DeserializeBadVarint }", "get": null, "sha256": "daddad1bab0e2449cafd5baf21aea59c0a1f2f04da0d85b6c5f90a7a086b5746"}
+{"file": "count1.wal", "engine": "b32", "mode": "write", "open": false, "error": "Error: Custom { kind: InvalidData, error: DeserializeBadVarint }", "get": null, "sha256": "daddad1bab0e2449cafd5baf21aea59c0a1f2f04da0d85b6c5f90a7a086b5746"}
+{"file": "count1.wal", "engine": "c32", "mode": "sync", "open": true, "error": null, "get": "v", "sha256": "daddad1bab0e2449cafd5baf21aea59c0a1f2f04da0d85b6c5f90a7a086b5746"}
+{"file": "count1.wal", "engine": "c32", "mode": "write", "open": true, "error": null, "get": "v", "sha256": "daddad1bab0e2449cafd5baf21aea59c0a1f2f04da0d85b6c5f90a7a086b5746"}
+{"file": "count1.wal", "engine": "b64", "mode": "sync", "open": true, "error": null, "get": "v", "sha256": "daddad1bab0e2449cafd5baf21aea59c0a1f2f04da0d85b6c5f90a7a086b5746"}
+{"file": "count1.wal", "engine": "b64", "mode": "write", "open": true, "error": null, "get": "v", "sha256": "daddad1bab0e2449cafd5baf21aea59c0a1f2f04da0d85b6c5f90a7a086b5746"}
+{"file": "count1.wal", "engine": "c64", "mode": "sync", "open": true, "error": null, "get": "v", "sha256": "daddad1bab0e2449cafd5baf21aea59c0a1f2f04da0d85b6c5f90a7a086b5746"}
+{"file": "count1.wal", "engine": "c64", "mode": "write", "open": true, "error": null, "get": "v", "sha256": "daddad1bab0e2449cafd5baf21aea59c0a1f2f04da0d85b6c5f90a7a086b5746"}

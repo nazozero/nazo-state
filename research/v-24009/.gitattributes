@@ -1,0 +1,3 @@
+raw/** -text
+*.lock text eol=lf
+*.toml text eol=lf

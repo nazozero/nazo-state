@@ -1,0 +1,9 @@
+2f8e2ef9d343875bb996319e69feae0dee2287e2548cedd8d3c752b64812331c  /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.229/src/de/impls.rs
+2abb1ad40696e520fa76e97fd94578142db9a3104512ba42df467fb2a5ad948e  /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postcard-1.2.0/src/de/deserializer.rs
+558b4daadaf3c6892e914a5ef3533ba3b1a696bd093a1ed471154cc11f9b4b91  /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postcard-1.2.0/src/de/flavors.rs
+444:    usize, NonZeroUsize, deserialize_u64
+49:    fn try_take_varint_usize(&mut self) -> Result<usize> {
+55:    fn try_take_varint_usize(&mut self) -> Result<usize> {
+61:    fn try_take_varint_usize(&mut self) -> Result<usize> {
+398:    fn deserialize_bytes<V>(self, visitor: V) -> Result<V::Value>
+458:    fn deserialize_seq<V>(self, visitor: V) -> Result<V::Value>

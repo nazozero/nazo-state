@@ -1,0 +1,4 @@
+{"test": "cross-binary-checkpoint-and-tail", "writer": "/review/target-b/release/nazo-state-server", "reader": "/review/target-c/release/nazo-state-server", "state": "ok"}
+{"test": "cross-binary-checkpoint-and-tail", "writer": "/review/target-c/release/nazo-state-server", "reader": "/review/target-b/release/nazo-state-server", "state": "ok"}
+{"test": "expiry-during-open", "engine": "/review/target-b/release/nazo-state-server", "ms_before_deadline_at_gate": 1493, "get": null, "pttl": -2}
+{"test": "expiry-during-open", "engine": "/review/target-c/release/nazo-state-server", "ms_before_deadline_at_gate": 1493, "get": null, "pttl": -2}

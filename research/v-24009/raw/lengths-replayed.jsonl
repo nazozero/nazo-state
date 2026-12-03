@@ -1,0 +1,10 @@
+{"case": "header_complement", "arm": "probe", "exit": 1, "truncated": false, "error": "Error: Custom { kind: InvalidData, error: \"journal frame length checksum mismatch\" }"}
+{"case": "header_complement", "arm": "probe", "exit": 1, "truncated": false, "error": "Error: Custom { kind: InvalidData, error: \"journal frame length checksum mismatch\" }"}
+{"case": "max_length_short_file", "arm": "probe", "exit": 0, "truncated": true, "error": ""}
+{"case": "max_length_short_file", "arm": "probe", "exit": 0, "truncated": true, "error": ""}
+{"case": "huge_count_empty_body", "arm": "probe", "exit": 1, "truncated": false, "error": "Error: Custom { kind: InvalidData, error: DeserializeUnexpectedEnd }"}
+{"case": "huge_count_empty_body", "arm": "probe", "exit": 1, "truncated": false, "error": "Error: Custom { kind: InvalidData, error: \"incomplete journal transaction\" }"}
+{"case": "length_varint_overflow", "arm": "probe", "exit": 1, "truncated": false, "error": "Error: Custom { kind: InvalidData, error: DeserializeBadVarint }"}
+{"case": "length_varint_overflow", "arm": "probe", "exit": 1, "truncated": false, "error": "Error: Custom { kind: InvalidData, error: DeserializeBadVarint }"}
+{"case": "missing_value_bytes", "arm": "probe", "exit": 1, "truncated": false, "error": "Error: Custom { kind: InvalidData, error: DeserializeUnexpectedEnd }"}
+{"case": "missing_value_bytes", "arm": "probe", "exit": 1, "truncated": false, "error": "Error: Custom { kind: InvalidData, error: \"incomplete journal transaction\" }"}

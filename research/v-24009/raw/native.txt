@@ -1,0 +1,2 @@
+InvalidData; events=[]; directory and external owner lock reacquired
+InvalidData; events=[construct:37,drop:37]; directory and external owner lock reacquired

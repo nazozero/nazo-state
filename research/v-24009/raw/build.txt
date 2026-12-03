@@ -1,0 +1,38 @@
+801f4dfb5c3b631fa70bce96830696aa898a8978d0fcc9decd73281f1a4f9f3a  elfs/b-32
+b342b370d9948f0dc4c11d6624cf5ce4b8260788de343e1bcf463728a6250fe9  elfs/b-64
+567fbbba656c3e402740b32593622049857c3d82ef2f4fd782f7560b5426e3a7  elfs/c-32
+941912dfea6ac8eae88f846bc970e3050b043688a4b9f4a8e24c2b3596f98d2a  elfs/c-64
+adc5848ebf933f55000b76c09876eb6090994e3936a8adf769813a67280bdf98  elfs/clock_gate.so
+40853ea5465006b5fcfd7f78b597990b7dec3e935c0883da22cee17dac324275  elfs/observer
+elfs/b-32
+    Build ID: 5a54db16e62449da1bed3863624ea240fb2f5fc7
+elfs/b-64
+    Build ID: cb115e99e4c6b4d25c64b0fb7ba3aa2c20cfec26
+elfs/c-32
+    Build ID: 75c8de70d7e4d4bf8bd2851817077510ec64569d
+elfs/c-64
+    Build ID: fffce5ab32888b0372464956794d538f67a67d68
+elfs/clock_gate.so
+    Build ID: 230f7a20fe682794ef290359462d7bda89b2901f
+elfs/observer
+    Build ID: a499aef2f75c852a3a3b49f8fd41591fa4e558af
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+Linux 6.6.114.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Mon Dec  1 20:46:23 UTC 2025 x86_64 GNU/Linux
+gcc (Debian 14.2.0-19) 14.2.0
+9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02  candidate/Cargo.lock
+9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02  base/Cargo.lock
+2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4  candidate/rust-toolchain.toml
+2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4  base/rust-toolchain.toml
+eefd666323550b2eecea060af766e9fff18f208fffed55fd6403459d6e8a13e7  elfs/staged
+64c0ac72b6722e4cace6bd6e9045437b190c851098bc3161e891dc747f475c9e  elfs/equal_clock.so
+File: elfs/staged
+    Build ID: 4835cfc6544b9d72267c4544ce6c27c3c1094b1f
+File: elfs/equal_clock.so
+    Build ID: f48c32e6a8e0c8927afa1a794e41ea45b39a2331
