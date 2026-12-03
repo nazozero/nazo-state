@@ -1,0 +1,19 @@
+running 15 tests
+test disk::tests::interrupted_writer ... ignored, child process entrypoint for crash and error injection
+test tests::cut_includes_admitted_old_writer_and_excludes_its_dependent_successor ... ok
+test tests::bounded_capture_retries_and_preserves_prior_root ... ok
+test disk::tests::historical_large_value_is_reclaimed_without_another_mutation ... ok
+test tests::duplicate_and_panicking_callback_leave_state_intact ... ok
+test disk::tests::wrong_directory_and_mixed_formats_are_refused ... ok
+test tests::ttl_observation_across_epoch_switch_retries_before_the_callback ... ok
+test disk::tests::publication_error_requires_reopen_and_preserves_whole_visible_generation ... ok
+test tests::reopening_and_resaving_does_not_resurrect_old_routing ... ok
+test disk::tests::sparse_updates_retire_only_unreferenced_slots_and_bound_space ... ok
+test tests::ttl_cut_exact_equality_and_recovery_after_deadline ... ok
+test disk::tests::interrupted_initialization_resumes_before_any_state_is_acknowledged ... ok
+test disk::tests::missing_corrupt_swapped_or_trailing_selected_files_fail_closed ... ok
+test disk::tests::process_kill_at_each_publication_boundary_never_tears_the_pair ... ok
+test tests::each_saved_cut_is_atomic_while_writer_keeps_running ... ok
+
+test result: ok. 14 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.26s
+

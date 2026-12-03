@@ -1,0 +1,7 @@
+{"boundary": "file-size-limit", "write": "save=error errno=Some(27) retry_blocked=true exclusive_held=true", "reopen_bytes": 64, "root_changed": false, "max_slot_after": 2048}
+{"boundary": "data-file-sync", "write": "save=error errno=Some(5) retry_blocked=true exclusive_held=true", "reopen_bytes": 64, "root_changed": false, "max_slot_after": 101}
+{"boundary": "root-file-sync", "write": "save=error errno=Some(5) retry_blocked=true exclusive_held=true", "reopen_bytes": 64, "root_changed": false, "max_slot_after": 8229}
+{"boundary": "directory-pre-rename-sync", "write": "save=error errno=Some(5) retry_blocked=true exclusive_held=true", "reopen_bytes": 64, "root_changed": false, "max_slot_after": 8229}
+{"boundary": "root-rename", "write": "save=error errno=Some(5) retry_blocked=true exclusive_held=true", "reopen_bytes": 64, "root_changed": false, "max_slot_after": 8229}
+{"boundary": "directory-post-rename-sync", "write": "save=error errno=Some(5) retry_blocked=true exclusive_held=true", "reopen_bytes": 8192, "root_changed": true, "max_slot_after": 8229}
+{"boundary": "normal", "write": "save=ok", "reopen_bytes": 8192, "root_changed": true, "max_slot_after": 8229}
