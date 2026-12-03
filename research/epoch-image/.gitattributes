@@ -1,0 +1,3 @@
+# Preserve unified-diff context markers and the original test receipt.
+strong/*.patch -text whitespace=-blank-at-eol
+faults/unit-tests.txt -text whitespace=-blank-at-eof

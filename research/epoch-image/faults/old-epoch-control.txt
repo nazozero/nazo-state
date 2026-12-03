@@ -1,0 +1,22 @@
+candidate: 34057df73f15950b79845f9913d366b32d14efe2
+temporary single-read lib.rs SHA256: 6a2ac0b9b5a76c5b13022e3b05fe46d8894db9af45ab7a60271e440e025128a3
+
+running 1 test
+test tests::ttl_observation_across_epoch_switch_retries_before_the_callback ... FAILED
+
+failures:
+
+---- tests::ttl_observation_across_epoch_switch_retries_before_the_callback stdout ----
+
+thread 'tests::ttl_observation_across_epoch_switch_retries_before_the_callback' (715) panicked at src/lib.rs:720:9:
+assertion `left == right` failed
+  left: Some([1])
+ right: Some([0])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::ttl_observation_across_epoch_switch_retries_before_the_callback
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.01s
+single-read control reproduced the unexpected restored marker

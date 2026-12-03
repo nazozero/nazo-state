@@ -720,6 +720,238 @@
       "bytes": 2855,
       "sha256": "e51bef4a07800e773f9bbbb3a1a3c3053d364d7fca05d41972f72a7415da8c29"
     },
+    "research/epoch-image/.gitattributes": {
+      "bytes": 170,
+      "sha256": "b6a9ad751b8f5098cff57b8dd954508cf13039e22d24f1e17a684686ae2c9e8c"
+    },
+    "research/epoch-image/.gitignore": {
+      "bytes": 46,
+      "sha256": "ccd4f6aba77a61b3efa743b32a136bfeb152dcb2ff52bc9e1dea2b96db9a07e7"
+    },
+    "research/epoch-image/Cargo.lock": {
+      "bytes": 5917,
+      "sha256": "e0648a8c04744a5003b5c797956c1096d489a5d2c178254fd74e6ac10e14c7c4"
+    },
+    "research/epoch-image/Cargo.toml": {
+      "bytes": 240,
+      "sha256": "f40c00d0c6975d3aafffe9fb8a6cdade6b95faf6431c5a1994cfd9dd3169f13a"
+    },
+    "research/epoch-image/README.md": {
+      "bytes": 7379,
+      "sha256": "349539c0fe8e8a116c882516acc01bb7a399c77d3b706614abc6e8d3bafe3bbf"
+    },
+    "research/epoch-image/bench/DESIGN.md": {
+      "bytes": 4175,
+      "sha256": "bb5686b9f32ac81d575a75083088fd459b9614607bbf1f92469fff0a7fe2f852"
+    },
+    "research/epoch-image/bench/RESULTS.md": {
+      "bytes": 4231,
+      "sha256": "f0f668c8ff5e377bfb1ad42dd025497315aeeb95ea734d8bacc4089979a92ef8"
+    },
+    "research/epoch-image/bench/adapters/clean.rs": {
+      "bytes": 724,
+      "sha256": "fde181a4ae39703c61606bbbf83019787b7b2ce5e64ccadff7725c0092901314"
+    },
+    "research/epoch-image/bench/adapters/image.rs": {
+      "bytes": 476,
+      "sha256": "926a7df7a327c994cdfba0a907cbea743b73397247223ec1f605b7d186c79fbc"
+    },
+    "research/epoch-image/bench/adapters/wal.rs": {
+      "bytes": 627,
+      "sha256": "b2702a3d9ff86080cfaffc41e844d3417bfda1f1a62d9e1b79be992524ca4012"
+    },
+    "research/epoch-image/bench/bench.rs": {
+      "bytes": 9153,
+      "sha256": "f610b5cc2b7ed05b24aa6a094aefd1a74a18f911c9bbbff1e9dbcd3136046945"
+    },
+    "research/epoch-image/bench/build.py": {
+      "bytes": 2936,
+      "sha256": "52900db236e032a99be044a8f40f753bb4f967c06995b9073ccc64be6c71910b"
+    },
+    "research/epoch-image/bench/evidence/clean-delta.build.json": {
+      "bytes": 5315,
+      "sha256": "1bc703d34809ee02545661bb361bb2f253fb65e2c45cd668ef553193324762b6"
+    },
+    "research/epoch-image/bench/evidence/clean-full.build.json": {
+      "bytes": 5282,
+      "sha256": "3d8c6e04628d2b128b5b39e74de9345076e52a30069f233ee8f0d400c4467f50"
+    },
+    "research/epoch-image/bench/evidence/image.build.json": {
+      "bytes": 4964,
+      "sha256": "0d1decdc8e9df978649291e818a21fca5a9e416f8b96e45323c7fdc62f65b2fb"
+    },
+    "research/epoch-image/bench/evidence/measured.jsonl": {
+      "bytes": 132476,
+      "sha256": "107218c621eca9e40d1e8331965a40ccc0495ebb7b55e4c68a960653f641e383"
+    },
+    "research/epoch-image/bench/evidence/production-write.build.json": {
+      "bytes": 5280,
+      "sha256": "f13b11f5b8e38a3ba4178567e651de0b9bfa3aadc5a83ce494c75fce19a482c0"
+    },
+    "research/epoch-image/bench/evidence/summary.tsv": {
+      "bytes": 15622,
+      "sha256": "1308c4634d011d40f128036dd1098549a33334b577d7d28ce42cb225d3821fe0"
+    },
+    "research/epoch-image/bench/evidence/wal.jsonl": {
+      "bytes": 88636,
+      "sha256": "3bb1645062dfb88a6830549d41edff6ca038d3eaa1c940e95447ffe306fd8c95"
+    },
+    "research/epoch-image/bench/evidence/wal.tsv": {
+      "bytes": 9872,
+      "sha256": "4535c5b78f9a12e3b7ec5b6569d157d68d97af027e41518e635a4db188c22e3f"
+    },
+    "research/epoch-image/bench/run.py": {
+      "bytes": 3386,
+      "sha256": "eb31a925b97e7b1760acd3b8cced6b60f26651939c729e7433fd2045d8e408b9"
+    },
+    "research/epoch-image/bench/summarize.py": {
+      "bytes": 2709,
+      "sha256": "0e47d46095917c2fa5937d64a9d67c802dec4bbbd4e8273295bbf0346a159e89"
+    },
+    "research/epoch-image/evidence/baseline-tests.log": {
+      "bytes": 16578,
+      "sha256": "8a7aed2dc0b9d723a1d16c714b41a06c112adf6a82582a3f2044880bb1fe2d5e"
+    },
+    "research/epoch-image/evidence/io_uring_setup.json": {
+      "bytes": 145,
+      "sha256": "962d5ed24ff13ea6ee9f927d1671224cafe40ee122bf2ad587b94b4bc7da8c22"
+    },
+    "research/epoch-image/evidence/measured.commit": {
+      "bytes": 257,
+      "sha256": "0ab4dabc0ac5f3dc8a85e9a5d557f0958adf7ba0583f34c3a3b209c80519a3c0"
+    },
+    "research/epoch-image/evidence/pr101-rebuild.log": {
+      "bytes": 15073,
+      "sha256": "e3ecd4313b33f7032b30b3a850bf104106a0e47a0112eed62b1ee3ddb1eb618f"
+    },
+    "research/epoch-image/faults/Cargo.lock": {
+      "bytes": 6017,
+      "sha256": "f649b5d80885249b091373af83bdeb75a85920b1c5b038cf3d404cb94dea8fde"
+    },
+    "research/epoch-image/faults/Cargo.toml": {
+      "bytes": 136,
+      "sha256": "37d6ccf6bc9b30e2c56939e6ae36cc413b44db4454e70e9b9ae759ccea22fb06"
+    },
+    "research/epoch-image/faults/README.md": {
+      "bytes": 2408,
+      "sha256": "400497b8fec863e5d03c5096d8c0428e8efb98a1735be903bc601a8dbd02b02b"
+    },
+    "research/epoch-image/faults/inject.c": {
+      "bytes": 1637,
+      "sha256": "12b15be628f50b800f15d6f4756a48b4c0de6d603a233c50f722a5b1b74f336b"
+    },
+    "research/epoch-image/faults/old-epoch-control.py": {
+      "bytes": 2245,
+      "sha256": "6b57e7ef1f67034584231262ba898592841199d806815479a0adc59a4e3d4362"
+    },
+    "research/epoch-image/faults/old-epoch-control.txt": {
+      "bytes": 870,
+      "sha256": "9c8f8ec042c4260dbc1d1c1eaa11b39109bdd375d2ca0bdc68ea462a740bee20"
+    },
+    "research/epoch-image/faults/results.jsonl": {
+      "bytes": 1177,
+      "sha256": "f902a06178cbac85561f45fbdb3255a1e4e87e97439d95a2b0897b3fe1b65a66"
+    },
+    "research/epoch-image/faults/run.py": {
+      "bytes": 3269,
+      "sha256": "9ecacf61b2f6cf77f23934a64f270792cf080261331d47dbfbc8644331d2d1f6"
+    },
+    "research/epoch-image/faults/source.sha256": {
+      "bytes": 309,
+      "sha256": "c0c19b44a51af309ebfd891c38febae1f8a5dc07374ea64fcbc9c20b617b3311"
+    },
+    "research/epoch-image/faults/src/main.rs": {
+      "bytes": 1638,
+      "sha256": "9d68ad7491e05e68ba2e2e3292e92975dc11cd642848b5e17da517f193a990f6"
+    },
+    "research/epoch-image/faults/unit-tests.txt": {
+      "bytes": 1355,
+      "sha256": "41dea822d6e57306b0eb4685a3d5a4bcf412502afae11d114e22015bc785ac26"
+    },
+    "research/epoch-image/src/disk.rs": {
+      "bytes": 28191,
+      "sha256": "558e6456776a107b33b6e2a8497cbe68e53110a6b711cbbbc0bbcf3337f74f02"
+    },
+    "research/epoch-image/src/lib.rs": {
+      "bytes": 26537,
+      "sha256": "9118e62170dd9979310c2755e01ffc14d373447d95fd75339de719de64a3d382"
+    },
+    "research/epoch-image/strong/README.md": {
+      "bytes": 5854,
+      "sha256": "0d970be3b5c2c7d71c54d01357972663d77ca09abb5f925ea16635b8ea4084e4"
+    },
+    "research/epoch-image/strong/absolute.md": {
+      "bytes": 2415,
+      "sha256": "9a3ff2fcf635a5d15f927a73f316d678914e16395cdbff113ca50b1bfa8fbf46"
+    },
+    "research/epoch-image/strong/allocations.json": {
+      "bytes": 4659,
+      "sha256": "397d567dce630486a87f91b250ef02dc83749f51458c0210d37908e6377fdc75"
+    },
+    "research/epoch-image/strong/analyze.py": {
+      "bytes": 1789,
+      "sha256": "cc87d13cf4b41d7d031e6ff80f09db95e76fc52b774b5cd99bc804237e4e6b4a"
+    },
+    "research/epoch-image/strong/compat.json": {
+      "bytes": 1883,
+      "sha256": "b7267c9fa8bbbf1b1dd7b84a6824cf1f0d945c49aa218a640b6d994782577f73"
+    },
+    "research/epoch-image/strong/compat.py": {
+      "bytes": 1079,
+      "sha256": "ada84e3b709df34f59b7a4547290fc5ab0c95b65c4ba202e2d447438ff759811"
+    },
+    "research/epoch-image/strong/compat.rs": {
+      "bytes": 1764,
+      "sha256": "07099b0637fe3547519ba94a1dba35f26a312cd7e7a299890412db07df7b63d6"
+    },
+    "research/epoch-image/strong/contiguous-frame.patch": {
+      "bytes": 10084,
+      "sha256": "9b76f87144d8a577470a3db276a7dbd61ce92af28bd7047047f1df48305d1f96"
+    },
+    "research/epoch-image/strong/count.c": {
+      "bytes": 994,
+      "sha256": "a58f89dbccf2a9b7613f1c62e2e83c8e16511e2d6146064b609e166c963b3658"
+    },
+    "research/epoch-image/strong/gather-control.patch": {
+      "bytes": 1439,
+      "sha256": "74353e8496aca506d42be8bc1b19ee922ed4a895028716ae606b8e95d59e24e3"
+    },
+    "research/epoch-image/strong/identity.json": {
+      "bytes": 3962,
+      "sha256": "8058d80146361eb2049fe0dca089f9111c4dae49c16bf1362d1211dc2c277e0f"
+    },
+    "research/epoch-image/strong/owned-faults.json": {
+      "bytes": 11409,
+      "sha256": "3a01441830377de4cff02956122b4e150efd6929b07818947d1eb800d8211529"
+    },
+    "research/epoch-image/strong/panel.py": {
+      "bytes": 1645,
+      "sha256": "a4afc32abf088c605e9a7358271c6ebe91b9950c0a27476147ff5798700fadec"
+    },
+    "research/epoch-image/strong/rows.jsonl": {
+      "bytes": 90360,
+      "sha256": "25329e210fb65ffc221dc8e13020a9b1c2dc726cf9327b1308e5a982a4fd2086"
+    },
+    "research/epoch-image/strong/service.json": {
+      "bytes": 706,
+      "sha256": "1d0488e5f18438f81f0536ee452ca300f826872afc053e043aa08477eb4d8ecc"
+    },
+    "research/epoch-image/strong/syscalls.json": {
+      "bytes": 929,
+      "sha256": "535c7516bf397dd7721d439bf4c44cc794ff294f5bd2620254883935871a0162"
+    },
+    "research/epoch-image/strong/syscalls.py": {
+      "bytes": 1161,
+      "sha256": "077a59ee181c061157e80de78ba170a95e8bbc51db9757ba844d1f339082dc76"
+    },
+    "research/epoch-image/strong/tests.log": {
+      "bytes": 16674,
+      "sha256": "592768b248a668120018c9d68c1c8ae4c5d47a7e4e54954576e22af767c967a9"
+    },
+    "research/epoch-image/strong/write-faults.json": {
+      "bytes": 3066,
+      "sha256": "8686aabcf99bf3dae7e7ec81b7ac9278f86b28c8bd36ffea0a90349323dd51e0"
+    },
     "research/write-contract/CHECKPOINT.md": {
       "bytes": 6383,
       "sha256": "75125a10c414e4428abff5ae7e927b03847ebd5920d3e65b9a927ad863769278"

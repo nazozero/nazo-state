@@ -1,0 +1,65 @@
+{
+  "ref": "f02191bd7e0bc0395b4c1701b1fb4c6f7b8408c0",
+  "handoff": "fcc0a5d88127b52ea9c2c1d37ec2986c99f9a570",
+  "kernel": {
+    "system": "Linux",
+    "node": "164fe179d161",
+    "release": "6.18.64",
+    "version": "#1 SMP Fri Nov 20 00:21:14 UTC 2026",
+    "machine": "x86_64",
+    "processor": ""
+  },
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "filesystem": "/dev/vdb ext4 rw,nosuid,nodev,relatime",
+  "affinity": [
+    5,
+    6,
+    7,
+    8
+  ],
+  "build": "cargo rustc --release --example reliability_probe --locked --offline --features persistence -- --cfg write_candidate",
+  "driver_sha256": "b22ef78700d7526d4e0abd621c463abedd0b31dc05517289aa75e337d9a3547c",
+  "binaries": {
+    "base": "9617cf45106add0bd1069f1546fd4ba140a927b1eeb10f43e2138096b40dc65f",
+    "gather": "1c6e7484853c0374609d5ea74fe7a9b42aa10d75e50d5a4a7095d6d3ebec4db4",
+    "strong": "b4a06abfa8be7b7e42f93ead2aea5b737559544bc09182c0822a157c2079cc98"
+  },
+  "sources": {
+    "base": {
+      "src/clock.rs": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958",
+      "src/commit.rs": "ca178bdaea9f8086a7392c47dcfba8031679a536ae14ba172b110a0f064e1631",
+      "src/durable/byte_recovery.rs": "0179918aedd85d4d99dd8d70979f75bdf3684c6efc647680975f09f6fdd2465e",
+      "src/durable.rs": "15f2a3b13349c6e7a432ed9e6d3a93d9c18c819a9c40a2a9eb79cd74088997f9",
+      "src/journal.rs": "87f43e97c77ed23d904a081747d48add9a034d0b9fdae6d2f8024ecf25fb2b5f",
+      "src/lib.rs": "1ecd05c0cc7983d5156a99546f8021d48e3ab7595b8ef3c9d6c48468f1544612",
+      "src/store/batch.rs": "67db52bc0dfc86898fd96866c17b8b8e4809745aa7d008bc8def193a42354039",
+      "src/store.rs": "2c6aa158dab316182f109125436c27074cb3df7bc9381aba4b1a4c6d82475c0c",
+      "Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+      "Cargo.toml": "16af64e5a21df83fbae242834de29ea0abfbea5eaad0f6396d1cfd27b2404650"
+    },
+    "gather": {
+      "src/clock.rs": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958",
+      "src/commit.rs": "ca178bdaea9f8086a7392c47dcfba8031679a536ae14ba172b110a0f064e1631",
+      "src/durable/byte_recovery.rs": "0179918aedd85d4d99dd8d70979f75bdf3684c6efc647680975f09f6fdd2465e",
+      "src/durable.rs": "15f2a3b13349c6e7a432ed9e6d3a93d9c18c819a9c40a2a9eb79cd74088997f9",
+      "src/journal.rs": "d30b235214fbb01ce16c50f0973ca2324b88487bc388f1fb26dccde67b4bec56",
+      "src/lib.rs": "1ecd05c0cc7983d5156a99546f8021d48e3ab7595b8ef3c9d6c48468f1544612",
+      "src/store/batch.rs": "67db52bc0dfc86898fd96866c17b8b8e4809745aa7d008bc8def193a42354039",
+      "src/store.rs": "2c6aa158dab316182f109125436c27074cb3df7bc9381aba4b1a4c6d82475c0c",
+      "Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+      "Cargo.toml": "16af64e5a21df83fbae242834de29ea0abfbea5eaad0f6396d1cfd27b2404650"
+    },
+    "strong": {
+      "src/clock.rs": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958",
+      "src/commit.rs": "6f776820dc7b1bcc9d1cff04554bf816844fcfb537d3228859c0247e740a479e",
+      "src/durable/byte_recovery.rs": "0179918aedd85d4d99dd8d70979f75bdf3684c6efc647680975f09f6fdd2465e",
+      "src/durable.rs": "0aad818c7a3400422e40180490717aa6cd5243042c97f137374373e873b7cb5a",
+      "src/journal.rs": "4b801339d8d323fcff77614df096a433012b053ac2444ce31c5cb330cb00cecc",
+      "src/lib.rs": "1ecd05c0cc7983d5156a99546f8021d48e3ab7595b8ef3c9d6c48468f1544612",
+      "src/store/batch.rs": "67db52bc0dfc86898fd96866c17b8b8e4809745aa7d008bc8def193a42354039",
+      "src/store.rs": "2c6aa158dab316182f109125436c27074cb3df7bc9381aba4b1a4c6d82475c0c",
+      "Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+      "Cargo.toml": "16af64e5a21df83fbae242834de29ea0abfbea5eaad0f6396d1cfd27b2404650"
+    }
+  }
+}

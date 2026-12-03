@@ -1,0 +1,62 @@
+[
+  {
+    "arm": "base",
+    "mode": "write",
+    "frames": 1088,
+    "counts": {
+      "write": 2177,
+      "writev": 0,
+      "fdatasync": 2
+    }
+  },
+  {
+    "arm": "base",
+    "mode": "sync",
+    "frames": 1088,
+    "counts": {
+      "write": 2177,
+      "writev": 0,
+      "fdatasync": 1088
+    }
+  },
+  {
+    "arm": "gather",
+    "mode": "write",
+    "frames": 1088,
+    "counts": {
+      "write": 1,
+      "writev": 1088,
+      "fdatasync": 2
+    }
+  },
+  {
+    "arm": "gather",
+    "mode": "sync",
+    "frames": 1088,
+    "counts": {
+      "write": 1,
+      "writev": 1088,
+      "fdatasync": 1088
+    }
+  },
+  {
+    "arm": "strong",
+    "mode": "write",
+    "frames": 1088,
+    "counts": {
+      "write": 1089,
+      "writev": 0,
+      "fdatasync": 2
+    }
+  },
+  {
+    "arm": "strong",
+    "mode": "sync",
+    "frames": 1088,
+    "counts": {
+      "write": 1089,
+      "writev": 0,
+      "fdatasync": 1088
+    }
+  }
+]

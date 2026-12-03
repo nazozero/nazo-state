@@ -1,0 +1,6 @@
+tree d2c2b423b8387bfe447ac09fdc0a4efc79e58379
+parent 0c58b2a84ea3f6c2cda4ee2e3e9cb670c9e234b5
+author Codex <codex@openai.com> 1796287616 +0900
+committer Codex <codex@openai.com> 1796287616 +0900
+
+Bind TTL observations to the snapshot epoch before callbacks

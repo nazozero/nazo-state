@@ -1,0 +1,293 @@
+workload	arm	quantity	n	median	minimum	maximum
+hot	clean-full	all_max_us	6	422.2670	282.4580	3512.4990
+hot	clean-full	all_p95_us	6	0.3450	0.2700	0.3800
+hot	clean-full	all_p999_us	6	64.3425	35.5340	102.3450
+hot	clean-full	all_p99_us	6	0.5655	0.3900	0.6410
+hot	clean-full	cpu_ns_op	6	351.3738	328.8376	395.8667
+hot	clean-full	hwm_mib	6	4.5742	4.5547	4.6523
+hot	clean-full	initial_mib	6	1.0032	1.0032	1.0032
+hot	clean-full	kernel_write_mib	6	9.0352	9.0352	9.0352
+hot	clean-full	life_ops_s	6	3336617.8009	2549734.2321	3575347.7980
+hot	clean-full	median_save_ms	6	1.2855	1.2205	1.4826
+hot	clean-full	ops_s	6	4139733.9208	3323407.4663	4534066.7983
+hot	clean-full	overlap_max_us	6	422.2670	282.4580	3512.4990
+hot	clean-full	overlap_n	6	31847.0000	26761.0000	32264.0000
+hot	clean-full	overlap_p95_us	6	0.3555	0.2800	0.4210
+hot	clean-full	overlap_p999_us	6	121.8195	87.8330	255.7770
+hot	clean-full	overlap_p99_us	6	0.6510	0.4110	0.8510
+hot	clean-full	pss_mib	6	3.8994	3.8799	3.9072
+hot	clean-full	reopen_ms	6	0.8710	0.7029	1.0982
+hot	clean-full	retained_mib	6	1.0032	1.0032	1.0032
+hot	clean-full	write_mib	6	9.0290	9.0290	9.0290
+hot	clean-delta	all_max_us	6	297.2305	274.3550	840.8440
+hot	clean-delta	all_p95_us	6	0.3560	0.3400	0.3810
+hot	clean-delta	all_p999_us	6	20.9970	9.9250	47.4020
+hot	clean-delta	all_p99_us	6	0.5555	0.5410	0.6210
+hot	clean-delta	cpu_ns_op	6	660.7252	594.7637	778.9303
+hot	clean-delta	hwm_mib	6	6.6680	6.4961	6.6914
+hot	clean-delta	initial_mib	6	1.0056	1.0056	1.0056
+hot	clean-delta	kernel_write_mib	6	9.0859	9.0859	9.0859
+hot	clean-delta	life_ops_s	6	1571960.0479	1332910.2634	1775524.7051
+hot	clean-delta	median_save_ms	6	3.1359	2.8364	3.5890
+hot	clean-delta	ops_s	6	1971323.4288	1620051.5393	2241591.4752
+hot	clean-delta	overlap_max_us	6	297.2305	274.3550	840.8440
+hot	clean-delta	overlap_n	6	31986.5000	31320.0000	32230.0000
+hot	clean-delta	overlap_p95_us	6	0.3755	0.3410	0.4010
+hot	clean-delta	overlap_p999_us	6	63.7965	27.8820	92.6100
+hot	clean-delta	overlap_p99_us	6	0.6010	0.5610	0.6810
+hot	clean-delta	pss_mib	6	5.8623	5.7705	5.8877
+hot	clean-delta	reopen_ms	6	2.1770	1.7473	3.9587
+hot	clean-delta	retained_mib	6	10.0564	10.0564	10.0564
+hot	clean-delta	write_mib	6	9.0507	9.0507	9.0507
+hot	image	all_max_us	6	196.4195	67.4720	5316.6890
+hot	image	all_p95_us	6	0.3555	0.3300	0.3900
+hot	image	all_p999_us	6	30.2310	12.7500	59.2300
+hot	image	all_p99_us	6	0.6660	0.5810	0.7210
+hot	image	cpu_ns_op	6	431.5017	403.1271	524.2519
+hot	image	hwm_mib	6	5.4434	5.3984	5.5977
+hot	image	initial_mib	6	1.0064	1.0064	1.0064
+hot	image	kernel_write_mib	6	9.3164	9.3164	9.3164
+hot	image	life_ops_s	6	1181527.0765	751205.6015	1257237.0359
+hot	image	median_save_ms	6	4.8014	4.3714	6.7606
+hot	image	ops_s	6	1399146.4936	968548.0657	1492203.4555
+hot	image	overlap_max_us	6	147.7290	44.6370	834.9440
+hot	image	overlap_n	6	32192.5000	31993.0000	32323.0000
+hot	image	overlap_p95_us	6	0.3510	0.3200	0.3800
+hot	image	overlap_p999_us	6	28.3930	1.3720	46.4400
+hot	image	overlap_p99_us	6	0.6510	0.5810	0.7110
+hot	image	pss_mib	6	4.7783	4.7354	4.9307
+hot	image	reopen_ms	6	0.9242	0.8332	1.7024
+hot	image	retained_mib	6	2.0126	2.0126	2.0126
+hot	image	write_mib	6	9.0572	9.0572	9.0572
+sparse	clean-delta	all_max_us	6	120.0565	84.2780	443.8220
+sparse	clean-delta	all_p95_us	6	25.2685	18.3080	147.9640
+sparse	clean-delta	all_p99_us	6	61.7030	49.9060	250.4390
+sparse	clean-delta	cpu_ns_op	6	11401.7080	9882.1152	17854.6211
+sparse	clean-delta	hwm_mib	6	21.5332	21.3320	21.7109
+sparse	clean-delta	initial_mib	6	16.0508	16.0508	16.0508
+sparse	clean-delta	kernel_write_mib	6	2.0664	2.0586	2.0742
+sparse	clean-delta	life_ops_s	6	15042.4601	6897.3089	16205.0593
+sparse	clean-delta	median_save_ms	6	0.5019	0.4798	0.9485
+sparse	clean-delta	ops_s	6	43693.8702	21501.9282	46345.6710
+sparse	clean-delta	overlap_max_us	6	120.0565	84.2780	443.8220
+sparse	clean-delta	overlap_n	6	154.5000	132.0000	199.0000
+sparse	clean-delta	overlap_p95_us	6	55.3040	48.3430	219.6620
+sparse	clean-delta	overlap_p99_us	6	77.2970	69.3150	303.1890
+sparse	clean-delta	pss_mib	6	20.7178	20.6338	20.7783
+sparse	clean-delta	reopen_ms	6	4.2347	3.8245	4.6036
+sparse	clean-delta	retained_mib	6	18.0545	18.0467	18.0624
+sparse	clean-delta	write_mib	6	2.0037	1.9959	2.0116
+sparse	image	all_max_us	6	116.9470	51.6380	3147.7060
+sparse	image	all_p95_us	6	26.1195	20.4010	29.8950
+sparse	image	all_p99_us	6	41.8835	37.9270	74.8130
+sparse	image	cpu_ns_op	6	327163.4971	279739.1738	423952.3906
+sparse	image	hwm_mib	6	22.0840	22.0391	22.3555
+sparse	image	initial_mib	6	16.0979	16.0979	16.0979
+sparse	image	kernel_write_mib	6	261.1934	260.1992	264.3906
+sparse	image	life_ops_s	6	1562.8396	1166.2395	1731.5775
+sparse	image	median_save_ms	6	16.4078	15.3691	18.4919
+sparse	image	ops_s	6	1750.5876	1368.9463	1941.3494
+sparse	image	overlap_max_us	6	116.9470	51.6380	3147.7060
+sparse	image	overlap_n	6	151.5000	102.0000	164.0000
+sparse	image	overlap_p95_us	6	40.0655	34.4320	74.8130
+sparse	image	overlap_p99_us	6	55.2840	44.2670	176.5880
+sparse	image	pss_mib	6	21.4209	21.3721	21.6885
+sparse	image	reopen_ms	6	4.7035	4.3677	5.2818
+sparse	image	retained_mib	6	32.1957	32.1957	32.1957
+sparse	image	write_mib	6	260.7834	259.7635	264.0041
+sparse	clean-full	all_max_us	6	6260.5745	3993.8980	57274.1210
+sparse	clean-full	all_p95_us	6	3099.8005	2011.6460	3900.7370
+sparse	clean-full	all_p99_us	6	4699.6560	3478.1610	5603.3350
+sparse	clean-full	cpu_ns_op	6	246657.8418	198505.6387	341987.5527
+sparse	clean-full	hwm_mib	6	21.1602	21.1445	21.1875
+sparse	clean-full	initial_mib	6	16.0508	16.0508	16.0508
+sparse	clean-full	kernel_write_mib	6	272.9297	272.9297	272.9297
+sparse	clean-full	life_ops_s	6	2519.2546	1944.3117	2919.3094
+sparse	clean-full	median_save_ms	6	8.7992	7.9437	10.5655
+sparse	clean-full	ops_s	6	2967.8124	2297.7560	3485.9546
+sparse	clean-full	overlap_max_us	6	6260.5745	3993.8980	57274.1210
+sparse	clean-full	overlap_n	6	176.5000	149.0000	190.0000
+sparse	clean-full	overlap_p95_us	6	4558.0560	3427.2280	4964.5980
+sparse	clean-full	overlap_p99_us	6	5730.6925	3726.4920	55441.8930
+sparse	clean-full	pss_mib	6	20.4932	20.4814	20.5205
+sparse	clean-full	reopen_ms	6	3.7909	3.4626	5.6300
+sparse	clean-full	retained_mib	6	16.0508	16.0508	16.0508
+sparse	clean-full	write_mib	6	272.8641	272.8641	272.8641
+dispersed	image	all_max_us	6	985.1165	201.2550	1855.6190
+dispersed	image	all_p95_us	6	0.7865	0.7110	1.0320
+dispersed	image	all_p999_us	6	33.3155	22.7050	82.5850
+dispersed	image	all_p99_us	6	1.4620	1.1820	17.6270
+dispersed	image	cpu_ns_op	6	2062.9520	2019.2880	2269.5019
+dispersed	image	hwm_mib	6	47.0137	46.8945	47.0938
+dispersed	image	initial_mib	6	16.0979	16.0979	16.0979
+dispersed	image	kernel_write_mib	6	145.1074	145.0898	145.1602
+dispersed	image	life_ops_s	6	306178.3269	277779.6380	327166.7343
+dispersed	image	median_save_ms	6	17.7812	17.0747	18.7786
+dispersed	image	ops_s	6	376208.1177	366496.5575	404661.8507
+dispersed	image	overlap_max_us	6	561.8305	73.1000	1450.8770
+dispersed	image	overlap_n	6	32361.0000	31147.0000	32599.0000
+dispersed	image	overlap_p95_us	6	0.5760	0.5010	0.6710
+dispersed	image	overlap_p999_us	6	28.1480	20.5610	65.1480
+dispersed	image	overlap_p99_us	6	0.9215	0.7710	1.1520
+dispersed	image	pss_mib	6	46.3467	46.2275	46.4307
+dispersed	image	reopen_ms	6	5.6921	5.3315	7.5590
+dispersed	image	retained_mib	6	32.1957	32.1957	32.1957
+dispersed	image	write_mib	6	144.8811	144.8811	144.8811
+dispersed	clean-full	all_max_us	6	6840.3335	4992.9080	49330.6210
+dispersed	clean-full	all_p95_us	6	0.6910	0.5710	1.6120
+dispersed	clean-full	all_p999_us	6	865.0800	446.1450	1240.6980
+dispersed	clean-full	all_p99_us	6	1.2870	0.9620	47.3710
+dispersed	clean-full	cpu_ns_op	6	1582.9360	1412.7343	2073.5757
+dispersed	clean-full	hwm_mib	6	35.4160	35.4102	35.4375
+dispersed	clean-full	initial_mib	6	16.0508	16.0508	16.0508
+dispersed	clean-full	kernel_write_mib	6	144.4922	144.4922	144.4922
+dispersed	clean-full	life_ops_s	6	565785.9207	426547.7137	584416.7402
+dispersed	clean-full	median_save_ms	6	8.9300	7.9441	10.4415
+dispersed	clean-full	ops_s	6	716793.1473	540605.4712	733730.0845
+dispersed	clean-full	overlap_max_us	6	6840.3335	4992.9080	49330.6210
+dispersed	clean-full	overlap_n	6	32406.0000	32112.0000	32636.0000
+dispersed	clean-full	overlap_p95_us	6	0.6960	0.5810	0.8810
+dispersed	clean-full	overlap_p999_us	6	1896.8735	1525.3500	3474.6200
+dispersed	clean-full	overlap_p99_us	6	1.2215	0.9920	31.8180
+dispersed	clean-full	pss_mib	6	34.7510	34.7471	34.7705
+dispersed	clean-full	reopen_ms	6	4.0628	3.9664	4.4359
+dispersed	clean-full	retained_mib	6	16.0508	16.0508	16.0508
+dispersed	clean-full	write_mib	6	144.4575	144.4575	144.4575
+dispersed	clean-delta	all_max_us	6	4230.9770	4116.2210	6901.2810
+dispersed	clean-delta	all_p95_us	6	0.6110	0.5910	0.6710
+dispersed	clean-delta	all_p999_us	6	510.9840	483.2620	626.6650
+dispersed	clean-delta	all_p99_us	6	1.1370	1.0610	1.1910
+dispersed	clean-delta	cpu_ns_op	6	1660.8866	1285.5910	1868.3415
+dispersed	clean-delta	hwm_mib	6	35.4453	35.4375	35.4609
+dispersed	clean-delta	initial_mib	6	16.0508	16.0508	16.0508
+dispersed	clean-delta	kernel_write_mib	6	144.4922	144.4922	144.4922
+dispersed	clean-delta	life_ops_s	6	524715.8707	475307.5667	646221.5293
+dispersed	clean-delta	median_save_ms	6	9.1982	8.1568	11.0899
+dispersed	clean-delta	ops_s	6	663067.2822	597474.1801	814840.5217
+dispersed	clean-delta	overlap_max_us	6	4230.9770	4116.2210	6901.2810
+dispersed	clean-delta	overlap_n	6	32405.5000	31950.0000	32609.0000
+dispersed	clean-delta	overlap_p95_us	6	0.6060	0.5800	0.6510
+dispersed	clean-delta	overlap_p999_us	6	1647.0435	1510.5670	2005.9980
+dispersed	clean-delta	overlap_p99_us	6	1.0315	0.9820	1.0620
+dispersed	clean-delta	pss_mib	6	34.7803	34.7705	34.7979
+dispersed	clean-delta	reopen_ms	6	4.3601	3.9580	5.6327
+dispersed	clean-delta	retained_mib	6	16.0508	16.0508	16.0508
+dispersed	clean-delta	write_mib	6	144.4575	144.4575	144.4575
+
+workload	reference	candidate	quantity	n	median_ratio	candidate_lower	candidate_higher
+hot	clean-full	image	all_max_us	6	0.3735	5	1
+hot	clean-full	image	all_p95_us	6	1.0299	1	5
+hot	clean-full	image	all_p999_us	6	0.4592	6	0
+hot	clean-full	image	all_p99_us	6	1.1485	0	6
+hot	clean-full	image	cpu_ns_op	6	1.2206	0	6
+hot	clean-full	image	hwm_mib	6	1.1936	0	6
+hot	clean-full	image	initial_mib	6	1.0031	0	6
+hot	clean-full	image	kernel_write_mib	6	1.0311	0	6
+hot	clean-full	image	life_ops_s	6	0.3438	6	0
+hot	clean-full	image	median_save_ms	6	3.7279	0	6
+hot	clean-full	image	ops_s	6	0.3194	6	0
+hot	clean-full	image	overlap_max_us	6	0.2319	6	0
+hot	clean-full	image	overlap_n	6	1.0087	2	4
+hot	clean-full	image	overlap_p95_us	6	0.9699	4	1
+hot	clean-full	image	overlap_p999_us	6	0.1612	6	0
+hot	clean-full	image	overlap_p99_us	6	0.9617	4	2
+hot	clean-full	image	pss_mib	6	1.2266	0	6
+hot	clean-full	image	reopen_ms	6	1.1822	1	5
+hot	clean-full	image	retained_mib	6	2.0062	0	6
+hot	clean-full	image	write_mib	6	1.0031	0	6
+hot	clean-delta	image	all_max_us	6	0.5073	4	2
+hot	clean-delta	image	all_p95_us	6	1.0000	2	2
+hot	clean-delta	image	all_p999_us	6	1.0789	3	3
+hot	clean-delta	image	all_p99_us	6	1.1713	0	6
+hot	clean-delta	image	cpu_ns_op	6	0.6658	6	0
+hot	clean-delta	image	hwm_mib	6	0.8161	6	0
+hot	clean-delta	image	initial_mib	6	1.0007	0	6
+hot	clean-delta	image	kernel_write_mib	6	1.0254	0	6
+hot	clean-delta	image	life_ops_s	6	0.7096	6	0
+hot	clean-delta	image	median_save_ms	6	1.5392	0	6
+hot	clean-delta	image	ops_s	6	0.6845	6	0
+hot	clean-delta	image	overlap_max_us	6	0.3340	5	1
+hot	clean-delta	image	overlap_n	6	1.0094	1	5
+hot	clean-delta	image	overlap_p95_us	6	0.9311	6	0
+hot	clean-delta	image	overlap_p999_us	6	0.3760	6	0
+hot	clean-delta	image	overlap_p99_us	6	1.0399	0	5
+hot	clean-delta	image	pss_mib	6	0.8151	6	0
+hot	clean-delta	image	reopen_ms	6	0.4429	6	0
+hot	clean-delta	image	retained_mib	6	0.2001	6	0
+hot	clean-delta	image	write_mib	6	1.0007	0	6
+sparse	clean-delta	image	all_max_us	6	0.9535	3	3
+sparse	clean-delta	image	all_p95_us	6	0.9941	3	3
+sparse	clean-delta	image	all_p99_us	6	0.6472	5	1
+sparse	clean-delta	image	cpu_ns_op	6	27.3627	0	6
+sparse	clean-delta	image	hwm_mib	6	1.0292	0	6
+sparse	clean-delta	image	initial_mib	6	1.0029	0	6
+sparse	clean-delta	image	kernel_write_mib	6	126.5688	0	6
+sparse	clean-delta	image	life_ops_s	6	0.1053	6	0
+sparse	clean-delta	image	median_save_ms	6	32.1972	0	6
+sparse	clean-delta	image	ops_s	6	0.0414	6	0
+sparse	clean-delta	image	overlap_max_us	6	0.9535	3	3
+sparse	clean-delta	image	overlap_n	6	0.8943	4	2
+sparse	clean-delta	image	overlap_p95_us	6	0.6817	5	1
+sparse	clean-delta	image	overlap_p99_us	6	0.6134	5	1
+sparse	clean-delta	image	pss_mib	6	1.0358	0	6
+sparse	clean-delta	image	reopen_ms	6	1.1386	0	6
+sparse	clean-delta	image	retained_mib	6	1.7832	0	6
+sparse	clean-delta	image	write_mib	6	130.3345	0	6
+sparse	clean-full	image	all_max_us	6	0.0252	6	0
+sparse	clean-full	image	all_p95_us	6	0.0083	6	0
+sparse	clean-full	image	all_p99_us	6	0.0099	6	0
+sparse	clean-full	image	cpu_ns_op	6	1.3454	0	6
+sparse	clean-full	image	hwm_mib	6	1.0441	0	6
+sparse	clean-full	image	initial_mib	6	1.0029	0	6
+sparse	clean-full	image	kernel_write_mib	6	0.9570	6	0
+sparse	clean-full	image	life_ops_s	6	0.6090	6	0
+sparse	clean-full	image	median_save_ms	6	1.9100	0	6
+sparse	clean-full	image	ops_s	6	0.5693	6	0
+sparse	clean-full	image	overlap_max_us	6	0.0252	6	0
+sparse	clean-full	image	overlap_n	6	0.8404	6	0
+sparse	clean-full	image	overlap_p95_us	6	0.0092	6	0
+sparse	clean-full	image	overlap_p99_us	6	0.0108	6	0
+sparse	clean-full	image	pss_mib	6	1.0457	0	6
+sparse	clean-full	image	reopen_ms	6	1.2149	2	4
+sparse	clean-full	image	retained_mib	6	2.0059	0	6
+sparse	clean-full	image	write_mib	6	0.9557	6	0
+dispersed	clean-full	image	all_max_us	6	0.0811	6	0
+dispersed	clean-full	image	all_p95_us	6	1.2585	1	5
+dispersed	clean-full	image	all_p999_us	6	0.0509	6	0
+dispersed	clean-full	image	all_p99_us	6	1.2894	2	4
+dispersed	clean-full	image	cpu_ns_op	6	1.3052	0	6
+dispersed	clean-full	image	hwm_mib	6	1.3273	0	6
+dispersed	clean-full	image	initial_mib	6	1.0029	0	6
+dispersed	clean-full	image	kernel_write_mib	6	1.0043	0	6
+dispersed	clean-full	image	life_ops_s	6	0.5642	6	0
+dispersed	clean-full	image	median_save_ms	6	1.9950	0	6
+dispersed	clean-full	image	ops_s	6	0.5523	6	0
+dispersed	clean-full	image	overlap_max_us	6	0.0241	6	0
+dispersed	clean-full	image	overlap_n	6	0.9957	4	2
+dispersed	clean-full	image	overlap_p95_us	6	0.8733	5	1
+dispersed	clean-full	image	overlap_p999_us	6	0.0156	6	0
+dispersed	clean-full	image	overlap_p99_us	6	0.7786	5	1
+dispersed	clean-full	image	pss_mib	6	1.3335	0	6
+dispersed	clean-full	image	reopen_ms	6	1.4169	0	6
+dispersed	clean-full	image	retained_mib	6	2.0059	0	6
+dispersed	clean-full	image	write_mib	6	1.0029	0	6
+dispersed	clean-delta	image	all_max_us	6	0.2172	6	0
+dispersed	clean-delta	image	all_p95_us	6	1.2768	0	6
+dispersed	clean-delta	image	all_p999_us	6	0.0606	6	0
+dispersed	clean-delta	image	all_p99_us	6	1.3641	1	5
+dispersed	clean-delta	image	cpu_ns_op	6	1.2993	0	6
+dispersed	clean-delta	image	hwm_mib	6	1.3265	0	6
+dispersed	clean-delta	image	initial_mib	6	1.0029	0	6
+dispersed	clean-delta	image	kernel_write_mib	6	1.0043	0	6
+dispersed	clean-delta	image	life_ops_s	6	0.5674	6	0
+dispersed	clean-delta	image	median_save_ms	6	1.9449	0	6
+dispersed	clean-delta	image	ops_s	6	0.5729	6	0
+dispersed	clean-delta	image	overlap_max_us	6	0.1257	6	0
+dispersed	clean-delta	image	overlap_n	6	0.9958	3	3
+dispersed	clean-delta	image	overlap_p95_us	6	0.9501	3	2
+dispersed	clean-delta	image	overlap_p999_us	6	0.0165	6	0
+dispersed	clean-delta	image	overlap_p99_us	6	0.9147	4	2
+dispersed	clean-delta	image	pss_mib	6	1.3328	0	6
+dispersed	clean-delta	image	reopen_ms	6	1.3241	1	5
+dispersed	clean-delta	image	retained_mib	6	2.0059	0	6
+dispersed	clean-delta	image	write_mib	6	1.0029	0	6
