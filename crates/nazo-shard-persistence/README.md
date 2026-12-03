@@ -39,4 +39,4 @@ cargo test --locked -p nazo-shard-persistence
 
 各分片在打开时并行校验自身的 manifest 和选中快照，再重放连续的 WAL 前缀。发现坏 CRC 或残帧会从该帧起截断到文件末尾，丢弃量见 `stats(id).repaired_bytes`。已发布快照或 manifest 损坏时，聚合的 `open` 返回错误。运行中后台失败只关闭该分片的写准入，已准入的内存状态仍可读取。进程被杀可能丢失尚未提交给 OS 的数据，各分片可恢复至不同序号。
 
-根目录内的空 `state.wal/` 是布局标记，防止旧版引擎误开目录；分片数据位于 `shard-N/`。现有 `WriteStore` 和 `DurableStore` 调用保有原来的写确认和文件格式。新入口支持字节键值单键操作。实测负载、恢复校验和延迟分布见 [性能结果](../../research/shard-async-bench/RESULTS.md)。
+根目录内的 `state.wal/` 在创建时固定分片数和模式，也阻止旧版引擎误开目录。各分片的数据位于 `shard-N/`。现有 `WriteStore` 和 `DurableStore` 调用保有原来的写确认和文件格式。新入口支持字节键值单键操作。实测负载、恢复校验和延迟分布见 [性能结果](../../research/shard-async-bench/RESULTS.md)。

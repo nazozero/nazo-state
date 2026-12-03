@@ -209,7 +209,7 @@ impl<S: ShardState> EngineWith<S> {
         config.validate()?;
         let path = path.as_ref();
         if config.mode != Mode::Disabled {
-            validate_directory(path, config.shards)?;
+            validate_directory(path, config.shards, config.mode)?;
         }
         let load = |id: usize| -> io::Result<(S, Option<Disk>)> {
             let mut table = S::default();
@@ -478,60 +478,141 @@ impl<S: ShardState> Drop for EngineWith<S> {
     }
 }
 
-fn validate_directory(path: &Path, shards: usize) -> io::Result<()> {
-    fs::create_dir_all(path)?;
+fn invalid_layout() -> io::Error {
+    io::Error::new(
+        io::ErrorKind::InvalidData,
+        "invalid shard layout or configuration mismatch",
+    )
+}
+
+const STAGE_PREFIX: &str = ".stage-";
+
+fn is_layout_stage(name: &str) -> bool {
+    let Some(parts) = name.strip_prefix(".stage-layout-v1-") else {
+        return false;
+    };
+    let Some((count, mode)) = parts.split_once('-') else {
+        return false;
+    };
+    let Ok(n) = count.parse::<u32>() else {
+        return false;
+    };
+    n.is_power_of_two() && count == n.to_string() && matches!(mode, "wal" | "snapshot")
+}
+
+// A failed legacy probe can leave .lock; closed or concurrently prepared layout
+// stages never contain database files. Data directories without a published
+// layout are ambiguous and must not acquire a guessed mode or shard count.
+fn inspect_root(path: &Path, shards: usize, virgin: bool) -> io::Result<usize> {
     let mut found = 0;
-    let mut initialized = false;
     for entry in fs::read_dir(path)? {
         let entry = entry?;
-        let name = entry.file_name();
-        let kind = entry.file_type()?;
-        // Legacy Journal::open may create its lock before discovering that the
-        // reserved WAL name is a directory. Such a failed probe cannot mix data.
+        let filename = entry.file_name();
+        let name = filename.to_str().ok_or_else(invalid_layout)?;
+        let stage = is_layout_stage(name);
+        let kind = match entry.file_type() {
+            Err(e) if stage && e.kind() == io::ErrorKind::NotFound => continue,
+            result => result?,
+        };
         if name == ".lock" && kind.is_file() {
             continue;
         }
-        if kind.is_dir() {
-            if name == "state.wal" {
-                // This directory blocks previous engines from opening an apparently empty
-                // WAL. It is an immutable format marker, never a commit or snapshot selector.
-                if fs::read_dir(entry.path())?.next().is_some() {
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidData,
-                        "unexpected files in layout marker",
-                    ));
+        if !kind.is_dir() {
+            return Err(invalid_layout());
+        }
+        if name == "state.wal" || stage {
+            continue;
+        }
+        let id = name
+            .strip_prefix("shard-")
+            .and_then(|n| n.parse::<usize>().ok());
+        if !id.is_some_and(|i| i < shards && name == format!("shard-{i}")) {
+            return Err(invalid_layout());
+        }
+        if virgin && fs::read_dir(entry.path())?.next().transpose()?.is_some() {
+            return Err(invalid_layout());
+        }
+        found += 1;
+    }
+    Ok(found)
+}
+
+fn layout_ready(marker: &Path, identity: &str) -> io::Result<bool> {
+    if !fs::symlink_metadata(marker)?.is_dir() {
+        return Err(invalid_layout());
+    }
+    let mut selected = false;
+    let mut ready = false;
+    for item in fs::read_dir(marker)? {
+        let item = item?;
+        if !item.file_type()?.is_dir() {
+            return Err(invalid_layout());
+        }
+        let name = item.file_name();
+        if name == identity {
+            selected = true;
+        } else if name == "ready" {
+            ready = true;
+        } else {
+            return Err(invalid_layout());
+        }
+    }
+    if !selected {
+        return Err(invalid_layout());
+    }
+    Ok(ready)
+}
+
+fn validate_directory(path: &Path, shards: usize, mode: Mode) -> io::Result<()> {
+    fs::create_dir_all(path)?;
+    let marker = path.join("state.wal");
+    let mode = match mode {
+        Mode::AsyncWalAndSnapshot => "wal",
+        Mode::SnapshotOnly => "snapshot",
+        Mode::Disabled => unreachable!("disabled engines have no persistence directory"),
+    };
+    let identity = format!("layout-v1-{shards}-{mode}");
+    if !marker.try_exists()? {
+        // No shard worker is allowed to initialize until there is an immutable
+        // shared configuration. If another opener wins during this scan, its
+        // marker decides; recheck it rather than guessing from directory names.
+        let scan = inspect_root(path, shards, true);
+        if !marker.try_exists()? {
+            scan?;
+            let stage = path.join(format!("{STAGE_PREFIX}{identity}"));
+            let install = || -> io::Result<()> {
+                fs::create_dir_all(stage.join(&identity))?;
+                if layout_ready(&stage, &identity)? {
+                    return Err(invalid_layout());
                 }
-                initialized = true;
-                continue;
-            }
-            let id = name
-                .to_str()
-                .and_then(|n| n.strip_prefix("shard-"))
-                .and_then(|v| v.parse::<usize>().ok());
-            if id.is_some_and(|i| i < shards && name == std::ffi::OsStr::new(&format!("shard-{i}")))
-            {
-                found += 1;
-                continue;
+                // A nonempty directory cannot replace another nonempty
+                // directory (or a regular legacy WAL). No lock is required.
+                fs::rename(&stage, &marker)
+            };
+            if let Err(error) = install() {
+                if !marker.try_exists()? {
+                    return Err(error);
+                }
+                // Best effort only: a concurrent contender of the same shape
+                // may already have removed or renamed this empty staging area.
+                let _ = fs::remove_dir(stage.join(&identity));
+                let _ = fs::remove_dir(stage);
             }
         }
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            "expected a dedicated shard persistence directory",
-        ));
     }
-    if initialized && found != shards {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            "incomplete or mismatched shard directory set",
-        ));
-    }
-    if !initialized {
-        // A process may stop between these mkdirs. They are idempotent. No data
-        // workers have been started until the entire initial layout is visible.
+    let ready = layout_ready(&marker, &identity)?;
+    let found = inspect_root(path, shards, false)?;
+    if ready {
+        if found != shards {
+            return Err(invalid_layout());
+        }
+    } else {
+        // Only matching callers can finish this idempotent step. The ready
+        // marker separates a stopped first opener from later directory loss.
         for id in 0..shards {
             fs::create_dir_all(path.join(format!("shard-{id}")))?;
         }
-        fs::create_dir_all(path.join("state.wal"))?;
+        fs::create_dir_all(marker.join("ready"))?;
     }
     Ok(())
 }

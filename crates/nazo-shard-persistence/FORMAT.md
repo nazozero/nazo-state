@@ -4,6 +4,12 @@ Each shard owns its directory, file lock, manifest, and generation number. There
 
 ## Directory and generation
 
+The database root owns only layout metadata. Shard `N` lives in `shard-N/`, using unpadded decimal names. Shard placement starts with the FNV-1a 64-bit offset basis 0xcbf29ce484222325. For each key byte, XOR the byte into the hash and multiply modulo 2^64 by 0x100000001b3. The shard id is `(hash ^ (hash >> 32)) & (shards - 1)`. The shard count is a power of two.
+
+The root layout marker is a directory named `state.wal/`. It contains a directory named `layout-v1-{shards}-{mode}` with unpadded decimal shard count and mode `wal` or `snapshot`. First open builds the identity in `.stage-layout-v1-{shards}-{mode}/` and atomically renames the nonempty directory to `state.wal/`. A contender cannot replace the published identity. Only openers with matching settings may finish creating shard directories. `state.wal/ready/` records that all expected shard directories exist. A matching interrupted setup can resume. A ready layout with a missing shard directory fails open. These root names are used at startup and carry no sequence or transaction state.
+
+Each shard directory uses these names.
+
 | Name | Contents |
 |---|---|
 | `.lock` | Lifetime exclusive lock held by the shard worker |
@@ -47,18 +53,18 @@ Snapshot entries follow consecutively until the manifest length is exhausted. Ea
 | 17 + K | V | Value |
 | 17 + K + V | 4 | CRC32C over this record's opcode, sequence, lengths, key and value |
 
-The frame overhead is 21 bytes. The initial sequence is `cut + 1`; each following frame advances it by one. Delete and Put of an empty value have different opcodes. Replaying a Delete of an absent key is harmless.
+The frame overhead is 21 bytes. Sequence numbers start at `cut + 1` and advance by one per frame. Delete and Put of an empty value have different opcodes. Replaying a Delete of an absent key is harmless.
 
-Recovery applies the verified contiguous prefix. A partial record, out-of-bounds payload length or bad frame CRC causes truncation from that record's start through EOF, including any later records. Recovery reports the number of discarded bytes. This policy also applies to corruption in the middle; it intentionally sacrifices that shard's suffix. A valid-CRC frame with a sequence gap, unknown opcode or nonempty Delete value fails open. Real read, seek, truncate and sync errors propagate to the caller. A second open sees a clean end after a successful repair. CRC32C is an accidental-corruption check. The files assume a trusted directory and cooperating processes.
+Recovery applies the verified contiguous prefix. A partial record, out-of-bounds payload length or bad frame CRC causes truncation from that record's start through EOF, including any later records. Recovery reports the number of discarded bytes. The same truncation rule discards the suffix when corruption occurs in the middle. A valid-CRC frame with a sequence gap, unknown opcode or nonempty Delete value fails open. Real read, seek, truncate and sync errors propagate to the caller. A second open sees a clean end after a successful repair. CRC32C is an accidental-corruption check. The files assume a trusted directory and cooperating processes.
 
 ## Publication and retirement
 
 The worker drains its pre-cut batch and flushes the existing user-space WAL buffer to the OS. It streams the new snapshot into the inactive lane, flushes its buffer, and creates a new empty WAL there when WAL is enabled. The new file header identifies the cut. The worker writes `manifest.next` and atomically renames it over `manifest`, switches its open WAL and unlinks the old lane. Mutations admitted during the scan are in the next queue and form the new WAL suffix.
 
-Automatic OsManaged rotation performs zero file or directory fsyncs. It relies on a live OS for its file contents and atomic rename. A synchronized rotation, requested by another file policy or a forced save that performs a rotation, additionally synchronizes the new image, new WAL when enabled, temporary manifest and directory before rename, then the directory again after rename and before reclaim. Initial creation and open-time repair use synchronization independently of the ordinary write policy. An explicit WAL flush without a new rotation synchronizes that WAL only. A previously unsynchronized image remains outside any stronger cross-generation power-loss promise.
+Automatic OsManaged rotation performs zero file or directory fsyncs. It relies on a live OS for its file contents and atomic rename. The same policy applies to `drain_shard` and orderly close. A rotation under EverySec or BatchSize, or one performed in response to `flush_shard`, additionally synchronizes the new image, new WAL when enabled, temporary manifest and directory before rename, then the directory again after rename and before reclaim. Initial creation and open-time repair use synchronization independently of the ordinary write policy. An explicit WAL flush without a new rotation synchronizes that WAL only. A previously unsynchronized image retains its original power-loss guarantees.
 
 Opening an existing shard synchronizes the observed manifest's directory before reusing an inactive lane. It validates and replays the selected files before removing abandoned scratch.
 
 A process kill before the rename leaves the prior generation selected. After rename, an intact OS sees the new generation. An error near publication can leave a complete new generation even if the save returned an error. An I/O error during append, flush or publication closes that disk handle to subsequent writes. At most two image lanes and two WAL lanes exist per shard, including abandoned scratch. The WAL threshold requests compaction. It is an operational trigger rather than a fixed disk quota.
 
-Ordinary mutation acknowledgment covers memory admission. OS-managed writes may still be in a queue or the kernel page cache. The sync modes operate in the background and do not change that foreground acknowledgment. These file transitions are local to the shard; the format promises neither a whole-engine recovery line nor survival of all acknowledged writes through power loss.
+Ordinary mutation acknowledgment covers memory admission. OS-managed writes may still be in a queue or the kernel page cache. The sync modes operate in the background and do not change that foreground acknowledgment. Each shard can recover to a different sequence. Data in memory or the OS cache can be lost on power failure.
