@@ -1,0 +1,24 @@
+{
+  "ELFs": {
+    "base": {
+      "sha256": "fc8f98ef30c313690566726d1aaf8c9bb11025ab96b9be7085da1e1d2f1a1239",
+      "path": "build/base/target/release/examples/u_control",
+      "build_id": "35501a5dda620427b46cb41564bd2f6d0ceb57be"
+    },
+    "candidate": {
+      "sha256": "08bae2617b65defd885b16f920778a0854f8439e5c255d97144a148422a07748",
+      "path": "build/split/target/release/examples/u_control",
+      "build_id": "cb24f012e92894535762e8f2d722c9d11d821f42"
+    }
+  },
+  "driver_sha256": "1186a3e19e1010abf691f5be638302fdc2b4741e087192c6b80ee0225b261986",
+  "cross_wal_sha256": "66b1f0ba2b49b0da4f7c2a88c9033d972085538c02b89d63a777fa24e435634f",
+  "cross_bytes": 33554469,
+  "cross_payload_bytes": 33554441,
+  "cross_frame_count": 1,
+  "cross_value_bytes": 33554432,
+  "cpu": 4,
+  "filesystem": "ext4 /dev/vdb",
+  "order": "AB BA AB BA AB",
+  "hot_sample": "single caller, 256 8-byte keys and 64-byte values; 20000 operations, deterministic 80/20; full clock observer. 256-key full check after barrier, drop, and reopen."
+}

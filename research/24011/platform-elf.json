@@ -1,0 +1,162 @@
+{
+  "base": {
+    "frame": {
+      "start": "0x28ad0",
+      "bytes": 539,
+      "instructions": 158,
+      "mnemonics_sha256": "46c78b43cd586ba319e9cf5cfd1ee566614fe3221435d6435a92347c0e0441d4",
+      "normalized_sha256": "3ee3a37b618089ee780f5f0e3b4f822b8c22ce6d4f645c5c7296135c98155e28",
+      "static_calls": 13,
+      "direct_write_update_calls": []
+    },
+    "update": {
+      "start": "0x615a0",
+      "bytes": 4187,
+      "instructions": 893,
+      "mnemonics_sha256": "975979cc2a26300924874b8a28f5fc78dd7ef382635aefefce64932813e048ca",
+      "normalized_sha256": "3e7a6710cd79da2d6eaef5eec426855c3f767341dad3b33f325071ca33ef711b",
+      "static_calls": 70,
+      "direct_write_update_calls": []
+    },
+    "driver": {
+      "start": "0x6a400",
+      "bytes": 23265,
+      "instructions": 4777,
+      "mnemonics_sha256": "7bbc0d2aa9c393b0d20d0df9a4388f06795d9f564bb22b93a06b2d633ac60472",
+      "normalized_sha256": "f9288e960f3f90d98194c4d57b84b3b34b9e788cc12b0ac1908f021caeef68e4",
+      "static_calls": 413,
+      "direct_write_update_calls": [
+        "0x6a87b",
+        "0x6abab",
+        "0x6bd2a"
+      ]
+    },
+    "timed_interval": {
+      "start": "0x6b9e6",
+      "end": "0x6bf94",
+      "overwrite_pc": "0x6bd2a",
+      "dwarf": [
+        "durable.rs:282",
+        "u_control.rs:59",
+        "u_control.rs:94"
+      ],
+      "instructions": 303,
+      "span_bytes": 1454,
+      "mnemonics_sha256": "eb870f94275efad0671c279991f4e9611c867069a6053b4b3884caf144f472d6"
+    },
+    "text_sha256": "b22d19329444008cecef02b3c987e6355494a2e410611af899b80b69eb841b91",
+    "file_sha256": "fc8f98ef30c313690566726d1aaf8c9bb11025ab96b9be7085da1e1d2f1a1239",
+    "build_id": "35501a5dda620427b46cb41564bd2f6d0ceb57be"
+  },
+  "old": {
+    "frame": {
+      "start": "0x28dd0",
+      "bytes": 539,
+      "instructions": 158,
+      "mnemonics_sha256": "46c78b43cd586ba319e9cf5cfd1ee566614fe3221435d6435a92347c0e0441d4",
+      "normalized_sha256": "3ee3a37b618089ee780f5f0e3b4f822b8c22ce6d4f645c5c7296135c98155e28",
+      "static_calls": 13,
+      "direct_write_update_calls": []
+    },
+    "update": {
+      "start": "0x61d40",
+      "bytes": 4187,
+      "instructions": 893,
+      "mnemonics_sha256": "975979cc2a26300924874b8a28f5fc78dd7ef382635aefefce64932813e048ca",
+      "normalized_sha256": "3e7a6710cd79da2d6eaef5eec426855c3f767341dad3b33f325071ca33ef711b",
+      "static_calls": 70,
+      "direct_write_update_calls": []
+    },
+    "driver": {
+      "start": "0x69e60",
+      "bytes": 26145,
+      "instructions": 5287,
+      "mnemonics_sha256": "3ead50d155dac5bae12ab7e892505fa79bf0d4a9f7b00decebda34cd1bd11806",
+      "normalized_sha256": "248c07734523a1c1ac4eeb1e38b8d13a570ead23b3cc2498df0b6efa3b6f9187",
+      "static_calls": 473,
+      "direct_write_update_calls": [
+        "0x6a67b",
+        "0x6b80a",
+        "0x6db3b"
+      ]
+    },
+    "timed_interval": {
+      "start": "0x6b4c6",
+      "end": "0x6ba84",
+      "overwrite_pc": "0x6b80a",
+      "dwarf": [
+        "durable.rs:294",
+        "u_control.rs:59",
+        "u_control.rs:94"
+      ],
+      "instructions": 303,
+      "span_bytes": 1470,
+      "mnemonics_sha256": "00308f0afa48a1d1a79653963173c4a4f9c77ec38e3c8d79c8675f97bf7a00e0"
+    },
+    "text_sha256": "c28e6d9e4c09ff498a2d738b70d3a6bf2b0973a864a827b0a1ee2b95092bbec5",
+    "file_sha256": "08bae2617b65defd885b16f920778a0854f8439e5c255d97144a148422a07748",
+    "build_id": "cb24f012e92894535762e8f2d722c9d11d821f42"
+  },
+  "platform": {
+    "frame": {
+      "start": "0x28d10",
+      "bytes": 539,
+      "instructions": 158,
+      "mnemonics_sha256": "46c78b43cd586ba319e9cf5cfd1ee566614fe3221435d6435a92347c0e0441d4",
+      "normalized_sha256": "3ee3a37b618089ee780f5f0e3b4f822b8c22ce6d4f645c5c7296135c98155e28",
+      "static_calls": 13,
+      "direct_write_update_calls": []
+    },
+    "update": {
+      "start": "0x61c80",
+      "bytes": 4187,
+      "instructions": 893,
+      "mnemonics_sha256": "975979cc2a26300924874b8a28f5fc78dd7ef382635aefefce64932813e048ca",
+      "normalized_sha256": "3e7a6710cd79da2d6eaef5eec426855c3f767341dad3b33f325071ca33ef711b",
+      "static_calls": 70,
+      "direct_write_update_calls": []
+    },
+    "driver": {
+      "start": "0x69da0",
+      "bytes": 26145,
+      "instructions": 5287,
+      "mnemonics_sha256": "3ead50d155dac5bae12ab7e892505fa79bf0d4a9f7b00decebda34cd1bd11806",
+      "normalized_sha256": "248c07734523a1c1ac4eeb1e38b8d13a570ead23b3cc2498df0b6efa3b6f9187",
+      "static_calls": 473,
+      "direct_write_update_calls": [
+        "0x6a5bb",
+        "0x6b74a",
+        "0x6da7b"
+      ]
+    },
+    "timed_interval": {
+      "start": "0x6b406",
+      "end": "0x6b9c4",
+      "overwrite_pc": "0x6b74a",
+      "dwarf": [
+        "durable.rs:294",
+        "u_control.rs:59",
+        "u_control.rs:94"
+      ],
+      "instructions": 303,
+      "span_bytes": 1470,
+      "mnemonics_sha256": "00308f0afa48a1d1a79653963173c4a4f9c77ec38e3c8d79c8675f97bf7a00e0"
+    },
+    "text_sha256": "216de5342a5dd845400aaf67d6aa6b667cdec08b8c87469c9d71775116775eb7",
+    "file_sha256": "75f4c03ab64a48f19ea8bbdb561cac0351664cf95236c520406587f5f398018b",
+    "build_id": "d0fcfe944e3d2576443425ad7e4358d7ea994eb3"
+  },
+  "base_to_old_interval_opcode_changes": [
+    {
+      "kind": "replace",
+      "base_offset": 231,
+      "old_offset": 231,
+      "base": [
+        "nopw"
+      ],
+      "old": [
+        "data16"
+      ]
+    }
+  ]
+}

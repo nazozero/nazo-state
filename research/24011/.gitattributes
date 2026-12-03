@@ -1,0 +1,4 @@
+# Preserve the bytes in this evidence directory, including source CSV line endings.
+* -text
+original/** -text
+interim/** -text

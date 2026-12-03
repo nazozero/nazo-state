@@ -1,0 +1,12 @@
+{
+  "cpu": 0,
+  "kernel": "6.6.114.1-microsoft-standard-WSL2",
+  "fs": "overlayfs",
+  "wal": "013ca6f6df61181b453b0a67fccafe098c1990b7c86d289029f21966e5e6a694",
+  "binaries": {
+    "base": "fc8f98ef30c313690566726d1aaf8c9bb11025ab96b9be7085da1e1d2f1a1239",
+    "fixed": "372ac4a4a6cbd6429f23b47ae07bdfa849db55ca38072b59bcbded1334420a66",
+    "probe-base": "1debd3d3536c16255d5f3a7e36bfd7e219e933ca31a05348f16c038eb419ec27",
+    "probe-fixed": "70c93fdc0d04f712cfec90e006e1dc33c3555750f821184a9fbbc630d02d70c9"
+  }
+}

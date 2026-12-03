@@ -1,0 +1,20 @@
+{"mode": "write", "count": 0, "width": 1, "accepted": true, "value": null, "error": null, "sha256": "f2d9d5254d5d005b447db3196c9ee7158d6fda4c36a986c68651549c8c37ec18"}
+{"mode": "sync", "count": 0, "width": 1, "accepted": true, "value": null, "error": null, "sha256": "f2d9d5254d5d005b447db3196c9ee7158d6fda4c36a986c68651549c8c37ec18"}
+{"mode": "write", "count": 0, "width": 5, "accepted": true, "value": null, "error": null, "sha256": "109193b4ae7eca44471f8359e7d52de112bd3b1331a6052eabeb09c57ed569e4"}
+{"mode": "sync", "count": 0, "width": 5, "accepted": true, "value": null, "error": null, "sha256": "109193b4ae7eca44471f8359e7d52de112bd3b1331a6052eabeb09c57ed569e4"}
+{"mode": "write", "count": 0, "width": 6, "accepted": true, "value": null, "error": null, "sha256": "032be10265ac707841c25564b74c13e671ee261ae057c3f31b0a7e522db219b2"}
+{"mode": "sync", "count": 0, "width": 6, "accepted": true, "value": null, "error": null, "sha256": "032be10265ac707841c25564b74c13e671ee261ae057c3f31b0a7e522db219b2"}
+{"mode": "write", "count": 0, "width": 10, "accepted": true, "value": null, "error": null, "sha256": "26da4699a4e5c1f24807617a3f593626201b8b9802dbb2bf4401a4f096081b83"}
+{"mode": "sync", "count": 0, "width": 10, "accepted": true, "value": null, "error": null, "sha256": "26da4699a4e5c1f24807617a3f593626201b8b9802dbb2bf4401a4f096081b83"}
+{"mode": "write", "count": 0, "width": 11, "accepted": false, "value": null, "error": "Error: Custom { kind: InvalidData, error: DeserializeBadVarint }", "sha256": "2f5d7e19f6443533b65c29cb5e49dd7f5d49197837c9740c920c5bd5888a70ae"}
+{"mode": "sync", "count": 0, "width": 11, "accepted": false, "value": null, "error": "Error: Custom { kind: InvalidData, error: DeserializeBadVarint }", "sha256": "2f5d7e19f6443533b65c29cb5e49dd7f5d49197837c9740c920c5bd5888a70ae"}
+{"mode": "write", "count": 1, "width": 1, "accepted": true, "value": "v", "error": null, "sha256": "cc8a291e2e16dd8c4e9e04c7224af88d5254fadc11a529b49acf6aae92bb249e"}
+{"mode": "sync", "count": 1, "width": 1, "accepted": true, "value": "v", "error": null, "sha256": "cc8a291e2e16dd8c4e9e04c7224af88d5254fadc11a529b49acf6aae92bb249e"}
+{"mode": "write", "count": 1, "width": 5, "accepted": true, "value": "v", "error": null, "sha256": "34779489ddda66c3a29bc386119780441cc0dc314222e3c02389617bb0dbcbd1"}
+{"mode": "sync", "count": 1, "width": 5, "accepted": true, "value": "v", "error": null, "sha256": "34779489ddda66c3a29bc386119780441cc0dc314222e3c02389617bb0dbcbd1"}
+{"mode": "write", "count": 1, "width": 6, "accepted": true, "value": "v", "error": null, "sha256": "daddad1bab0e2449cafd5baf21aea59c0a1f2f04da0d85b6c5f90a7a086b5746"}
+{"mode": "sync", "count": 1, "width": 6, "accepted": true, "value": "v", "error": null, "sha256": "daddad1bab0e2449cafd5baf21aea59c0a1f2f04da0d85b6c5f90a7a086b5746"}
+{"mode": "write", "count": 1, "width": 10, "accepted": true, "value": "v", "error": null, "sha256": "7b2f49b400e08e68163ca0959a935683f0b3f0a22400261d057427df7d9c556b"}
+{"mode": "sync", "count": 1, "width": 10, "accepted": true, "value": "v", "error": null, "sha256": "7b2f49b400e08e68163ca0959a935683f0b3f0a22400261d057427df7d9c556b"}
+{"mode": "write", "count": 1, "width": 11, "accepted": false, "value": null, "error": "Error: Custom { kind: InvalidData, error: DeserializeBadVarint }", "sha256": "a4df18167c6c23fd0aa64d4695fe5560bae031408cc62f98b4cf1049a1ec3e8e"}
+{"mode": "sync", "count": 1, "width": 11, "accepted": false, "value": null, "error": "Error: Custom { kind: InvalidData, error: DeserializeBadVarint }", "sha256": "a4df18167c6c23fd0aa64d4695fe5560bae031408cc62f98b4cf1049a1ec3e8e"}
