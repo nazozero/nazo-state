@@ -1,0 +1,187 @@
+{
+  "source_fs_type": "ext4",
+  "target_fs_type": "tmpfs",
+  "source_st_dev": 65040,
+  "target_st_dev": 38,
+  "driver_sha256": "4f4db7ba0222f2942d4a879d09642a54f4fae012a6b371a9aa74cb3cea6c9729",
+  "generator": "F3 580dcb8f checkpoint_fault_driver",
+  "hardlink_errno": "EXDEV",
+  "unchanged_export_with_corrupt_destination": {
+    "same_length_bytes": 430,
+    "before_roots": 1,
+    "after_roots": 1,
+    "failure": "destination object length or digest mismatch"
+  },
+  "points": [
+    {
+      "source_selected_files_plus_f3_root": 16984,
+      "wal_prefix_bytes_hashed_for_reuse": 0,
+      "new_object_payload": {
+        "snapshot": 16498,
+        "wal": 334,
+        "manifest": 104
+      },
+      "destination_objects_read_before_publish": {
+        "new": 16936,
+        "reused": 0
+      },
+      "descriptor_bytes": 422,
+      "transferred_bytes_including_descriptor": 17358,
+      "reachable_payload_bytes_at_cut": 16936,
+      "ordered_object_refs": 6,
+      "all_retained_object_bytes": 16936,
+      "retained_blocks_in_regular_files": 45056,
+      "case": "first",
+      "f3_cuts": "SAVED [4, 4]",
+      "restore_after_source_removal": {
+        "references_data_read": 16936,
+        "native_archive_materialized": 16984,
+        "fresh_writable_file_bytes": 16936,
+        "verified_fields_or_absence": 8
+      }
+    },
+    {
+      "source_selected_files_plus_f3_root": 17246,
+      "wal_prefix_bytes_hashed_for_reuse": 334,
+      "new_object_payload": {
+        "snapshot": 0,
+        "wal": 262,
+        "manifest": 0
+      },
+      "destination_objects_read_before_publish": {
+        "new": 262,
+        "reused": 16936
+      },
+      "descriptor_bytes": 502,
+      "transferred_bytes_including_descriptor": 764,
+      "reachable_payload_bytes_at_cut": 17198,
+      "ordered_object_refs": 8,
+      "all_retained_object_bytes": 17198,
+      "retained_blocks_in_regular_files": 57344,
+      "case": "sparse_overwrite",
+      "f3_cuts": "SAVED [7, 7]",
+      "restore_after_source_removal": {
+        "references_data_read": 17198,
+        "native_archive_materialized": 17246,
+        "fresh_writable_file_bytes": 17198,
+        "verified_fields_or_absence": 8
+      }
+    },
+    {
+      "source_selected_files_plus_f3_root": 17510,
+      "wal_prefix_bytes_hashed_for_reuse": 596,
+      "new_object_payload": {
+        "snapshot": 0,
+        "wal": 264,
+        "manifest": 0
+      },
+      "destination_objects_read_before_publish": {
+        "new": 264,
+        "reused": 17198
+      },
+      "descriptor_bytes": 582,
+      "transferred_bytes_including_descriptor": 846,
+      "reachable_payload_bytes_at_cut": 17462,
+      "ordered_object_refs": 10,
+      "all_retained_object_bytes": 17462,
+      "retained_blocks_in_regular_files": 69632,
+      "case": "delete_old_key_insert_new",
+      "f3_cuts": "SAVED [10, 10]",
+      "restore_after_source_removal": {
+        "references_data_read": 17462,
+        "native_archive_materialized": 17510,
+        "fresh_writable_file_bytes": 17462,
+        "verified_fields_or_absence": 8
+      }
+    },
+    {
+      "source_selected_files_plus_f3_root": 17510,
+      "wal_prefix_bytes_hashed_for_reuse": 860,
+      "new_object_payload": {
+        "snapshot": 0,
+        "wal": 0,
+        "manifest": 0
+      },
+      "destination_objects_read_before_publish": {
+        "new": 0,
+        "reused": 17462
+      },
+      "descriptor_bytes": 582,
+      "transferred_bytes_including_descriptor": 582,
+      "reachable_payload_bytes_at_cut": 17462,
+      "ordered_object_refs": 10,
+      "all_retained_object_bytes": 17462,
+      "retained_blocks_in_regular_files": 73728,
+      "case": "unchanged",
+      "f3_cuts": "SAVED [10, 10]",
+      "restore_after_source_removal": {
+        "references_data_read": 17462,
+        "native_archive_materialized": 17510,
+        "fresh_writable_file_bytes": 17462,
+        "verified_fields_or_absence": 8
+      }
+    },
+    {
+      "source_selected_files_plus_f3_root": 16866,
+      "wal_prefix_bytes_hashed_for_reuse": 0,
+      "new_object_payload": {
+        "snapshot": 16642,
+        "wal": 72,
+        "manifest": 104
+      },
+      "destination_objects_read_before_publish": {
+        "new": 16818,
+        "reused": 0
+      },
+      "descriptor_bytes": 422,
+      "transferred_bytes_including_descriptor": 17240,
+      "reachable_payload_bytes_at_cut": 16818,
+      "ordered_object_refs": 6,
+      "all_retained_object_bytes": 34280,
+      "retained_blocks_in_regular_files": 118784,
+      "case": "snapshot_rotation",
+      "f3_cuts": "SAVED [11, 11]",
+      "restore_after_source_removal": {
+        "references_data_read": 16818,
+        "native_archive_materialized": 16866,
+        "fresh_writable_file_bytes": 16818,
+        "verified_fields_or_absence": 8
+      }
+    }
+  ],
+  "same_cut_empty_destination": {
+    "source_selected_files_plus_f3_root": 17510,
+    "wal_prefix_bytes_hashed_for_reuse": 0,
+    "new_object_payload": {
+      "snapshot": 16498,
+      "wal": 860,
+      "manifest": 104
+    },
+    "destination_objects_read_before_publish": {
+      "new": 17462,
+      "reused": 0
+    },
+    "descriptor_bytes": 422,
+    "transferred_bytes_including_descriptor": 17884,
+    "reachable_payload_bytes_at_cut": 17462,
+    "ordered_object_refs": 6,
+    "all_retained_object_bytes": 17462,
+    "retained_blocks_in_regular_files": 45056,
+    "restore_after_source_removal": {
+      "references_data_read": 17462,
+      "native_archive_materialized": 17510,
+      "fresh_writable_file_bytes": 17462,
+      "verified_fields_or_absence": 8
+    }
+  },
+  "retire_everything_except_compacted_latest": {
+    "removed_payload_bytes": 17462,
+    "remaining_regular_file_allocation": 45056
+  },
+  "after_gc_restore": {
+    "references_data_read": 16818,
+    "native_archive_materialized": 16866,
+    "fresh_writable_file_bytes": 16818,
+    "verified_fields_or_absence": 8
+  }
+}

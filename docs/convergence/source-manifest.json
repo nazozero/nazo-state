@@ -481,8 +481,8 @@
       "sha256": "93e3905ee175c0fda46bedeade1acca2584af305371e21b0acd01ee524c61c09"
     },
     "research/global-cut/HANDOFF.md": {
-      "bytes": 1724,
-      "sha256": "cdc82c563cf6fcd04993360cbfabe728a2f2f08c08b15b27c2a94adcfbde3407"
+      "bytes": 1920,
+      "sha256": "804a940e4a15abb36e806afc16bc3b085027d68ecfcf74a341993da40cc2653d"
     },
     "research/global-cut/README.md": {
       "bytes": 4397,
@@ -815,6 +815,82 @@
     "research/global-cut/local_cut_control.log": {
       "bytes": 215,
       "sha256": "072049109226705d2e3fadc00ec7a7c24e8895e4b3e4471443012b5e58bafaf7"
+    },
+    "research/global-cut/sealed-reuse/REPRODUCE.md": {
+      "bytes": 1487,
+      "sha256": "5e73d33c8e246c70f909e990b4b1a4ed88286eb8f2522ebb65aa1f340c3df100"
+    },
+    "research/global-cut/sealed-reuse/REVIEW.md": {
+      "bytes": 3699,
+      "sha256": "5b8ff09d8c934c9429a593c415855254b4173be85871a458733e013ea38d4455"
+    },
+    "research/global-cut/sealed-reuse/SHA256SUMS": {
+      "bytes": 1060,
+      "sha256": "bc3764034483ed3982274d79d330b9278e8f1d761b5abd589643aa75927b75ba"
+    },
+    "research/global-cut/sealed-reuse/Sealed-Shard-Reuse.md": {
+      "bytes": 15743,
+      "sha256": "83744e51019a055dcd8dd1bc76234c3ab9c00419c6080e8b6cd4d7a67c0e8709"
+    },
+    "research/global-cut/sealed-reuse/bounds/sparse_bounds.json": {
+      "bytes": 2002,
+      "sha256": "a1fe9456b336299a664817c6500bb18dfc91c0fb6d3af92d1e127038b3d5278f"
+    },
+    "research/global-cut/sealed-reuse/bounds/sparse_bounds.py": {
+      "bytes": 4880,
+      "sha256": "0d0f8dd96c65b2f6a5a916774a967296e7d756eb37c8f60bc67848f9c0a25144"
+    },
+    "research/global-cut/sealed-reuse/faults/README.md": {
+      "bytes": 2141,
+      "sha256": "0fcb41837a20dc39840a0717e44e06b94dc9f239dcb844aa2df6f0c013f6b36f"
+    },
+    "research/global-cut/sealed-reuse/faults/controls.py": {
+      "bytes": 19355,
+      "sha256": "c670d346550b76f03b87d99bef383ff2b128f675d5a6b0d24363dabc21ef53b5"
+    },
+    "research/global-cut/sealed-reuse/faults/receipts.jsonl": {
+      "bytes": 3400,
+      "sha256": "e7c0fd3a6e8f9dc27ad93a8bba54f91f51a2177ad663832c30d908d7e8c735f2"
+    },
+    "research/global-cut/sealed-reuse/portable/archive_control.py": {
+      "bytes": 13315,
+      "sha256": "f40ee98c27c17028e3c68359eb2ac8556d0c2790d4fe550ce0473751d2352ecd"
+    },
+    "research/global-cut/sealed-reuse/portable/ledger.md": {
+      "bytes": 6520,
+      "sha256": "e4270ac2e38d7b5783657b6a08f826895e11c25303fce7247da0715a04c233c5"
+    },
+    "research/global-cut/sealed-reuse/portable/receipt.json": {
+      "bytes": 5876,
+      "sha256": "a2827d58b83f05e343e84b969363ad8330974a555bea35a8037783a8cae0d087"
+    },
+    "research/global-cut/sealed-reuse/review/faults.jsonl": {
+      "bytes": 3154,
+      "sha256": "d7f1282d3e1c6b3cda89fab188e2a291907bfe5126cb2010b1644c13c5f3e2cb"
+    },
+    "research/global-cut/sealed-reuse/review/one_shard.json": {
+      "bytes": 117,
+      "sha256": "5cc69cfd47816352044bf64af9b25e00bf891d1986041f27e13c03dc90fe393d"
+    },
+    "research/global-cut/sealed-reuse/review/one_shard.py": {
+      "bytes": 2371,
+      "sha256": "8edc298aad5f791c3e34f20581a52bcbccbaf0181efb92dfcf899e5f0fdd68b9"
+    },
+    "research/global-cut/sealed-reuse/review/portable.json": {
+      "bytes": 5878,
+      "sha256": "2018d8be0a1ce180a7c327cfc08e52d055df199dd96e6a13c5541d0ad75020ad"
+    },
+    "research/global-cut/sealed-reuse/review/preseal.json": {
+      "bytes": 849,
+      "sha256": "3fbea435d94545f7fa1d06a6fccc5151ea08e90cf79de9dd2b2cfbc0690b297d"
+    },
+    "research/global-cut/sealed-reuse/source-swap/preseal.json": {
+      "bytes": 849,
+      "sha256": "9c081f37657e5e4f9e47ff841952f926db324b0a5b5784fa460a205a2f8ea1fd"
+    },
+    "research/global-cut/sealed-reuse/source-swap/preseal_control.py": {
+      "bytes": 3362,
+      "sha256": "33559a79055413f90e71b928666b845ceaa3407890fe8212b88ea2edb114a0b8"
     },
     "research/global-cut/verify.sh": {
       "bytes": 818,
