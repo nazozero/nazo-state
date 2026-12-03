@@ -21,8 +21,8 @@
       "sha256": "16af64e5a21df83fbae242834de29ea0abfbea5eaad0f6396d1cfd27b2404650"
     },
     "README.md": {
-      "bytes": 11767,
-      "sha256": "0bdb623e2e5b62f03c8f7a6a6e9b9525f7c7e2b2bd02e447da20f35d9fc2181c"
+      "bytes": 12166,
+      "sha256": "d57f08f58a8d32b6ad0f4d11382d236b817236b8f0cfc93ea5a288d89bcf4a28"
     },
     "acceptance/.gitignore": {
       "bytes": 41,
@@ -137,8 +137,8 @@
       "sha256": "a5909171c4bb5d056fdbb83019715edac5f4d9d73c0d9c803bac7f6065a137e8"
     },
     "crates/nazo-state-server/src/main.rs": {
-      "bytes": 9834,
-      "sha256": "bcd506be4ecf6185a68a28cbd6637819c020472db77d0cf2d8c3ae0757f2f2a2"
+      "bytes": 9822,
+      "sha256": "40e1b48b08dba07eb07d37de3a4f0e000d66b52a80fcd0cdd43b67d3eee198da"
     },
     "crates/nazo-state-server/src/reactor.rs": {
       "bytes": 8608,
