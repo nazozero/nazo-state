@@ -41,3 +41,7 @@ pub use durable::{
 mod clock;
 #[cfg(feature = "fixed-clock")]
 pub use clock::FixedClock;
+
+/// Independent asynchronous byte shards with memory acknowledgement.
+#[cfg(feature = "async-persistence")]
+pub use nazo_shard_persistence as shard_persistence;

@@ -1,0 +1,33 @@
+[
+  {
+    "mode": "AsyncWalAndSnapshot",
+    "sync_generation": false,
+    "calls": []
+  },
+  {
+    "mode": "AsyncWalAndSnapshot",
+    "sync_generation": true,
+    "calls": [
+      "fsync",
+      "fsync",
+      "fsync",
+      "fsync",
+      "fsync"
+    ]
+  },
+  {
+    "mode": "SnapshotOnly",
+    "sync_generation": false,
+    "calls": []
+  },
+  {
+    "mode": "SnapshotOnly",
+    "sync_generation": true,
+    "calls": [
+      "fsync",
+      "fsync",
+      "fsync",
+      "fsync"
+    ]
+  }
+]
