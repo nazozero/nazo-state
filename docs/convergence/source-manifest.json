@@ -1073,8 +1073,8 @@
       "sha256": "1ecd05c0cc7983d5156a99546f8021d48e3ab7595b8ef3c9d6c48468f1544612"
     },
     "src/store.rs": {
-      "bytes": 42015,
-      "sha256": "2c6aa158dab316182f109125436c27074cb3df7bc9381aba4b1a4c6d82475c0c"
+      "bytes": 42097,
+      "sha256": "2da6c092d71746407d0b5116dcc78ac50f04fa3903b7879729e18988345af51a"
     },
     "src/store/batch.rs": {
       "bytes": 12365,

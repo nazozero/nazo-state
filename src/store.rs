@@ -105,7 +105,9 @@ impl<K, V> Record<K, V> {
     }
 }
 
+#[repr(C)]
 pub(crate) struct Table<K, V> {
+    _spacing: [u8; 56],
     pub(crate) entries: HashTable<Record<K, V>>,
 }
 
@@ -234,6 +236,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
                 .map(|_| {
                     Shard(
                         RwLock::new(Table {
+                            _spacing: [0; 56],
                             entries: HashTable::with_capacity(per_shard),
                         }),
                         AtomicU64::new(NO_EXPIRY),
