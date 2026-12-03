@@ -896,6 +896,178 @@
       "bytes": 818,
       "sha256": "52a3b249b6e26f29356c128ecc9ef37bba277eb6c23902cd827b78a9b839ec1e"
     },
+    "research/memory-shard-spacing/.gitattributes": {
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    "research/memory-shard-spacing/0js-alloc-ids.json": {
+      "bytes": 447,
+      "sha256": "911aad6b8666924dae3929bec28d83afcc41483296c459b58c8df1da47457bc5"
+    },
+    "research/memory-shard-spacing/0js-layout-ids.json": {
+      "bytes": 240,
+      "sha256": "bd512648e608756d42a2b333532fb8d10f772473fe88a234465aeea4f7c8f43c"
+    },
+    "research/memory-shard-spacing/78t-alloc-ids.json": {
+      "bytes": 447,
+      "sha256": "911aad6b8666924dae3929bec28d83afcc41483296c459b58c8df1da47457bc5"
+    },
+    "research/memory-shard-spacing/78t-layout-ids.json": {
+      "bytes": 240,
+      "sha256": "bd512648e608756d42a2b333532fb8d10f772473fe88a234465aeea4f7c8f43c"
+    },
+    "research/memory-shard-spacing/REPLAY.md": {
+      "bytes": 4295,
+      "sha256": "439ae59fdee7e56dc7aecfba51030aa4261a421c94363da6cc7a6a9bff5f5687"
+    },
+    "research/memory-shard-spacing/REPORT.md": {
+      "bytes": 6404,
+      "sha256": "07cdb910627324cb45469e73d7ce19818582235ef7171d0bd11ca26efea1ddfc"
+    },
+    "research/memory-shard-spacing/SHA256SUMS": {
+      "bytes": 3419,
+      "sha256": "1f47b97baac28b7d8aa4f902494862899e68b99090ad9d6492fd1d3de1ff781f"
+    },
+    "research/memory-shard-spacing/alloc.csv": {
+      "bytes": 3679,
+      "sha256": "b9ad9f56ce7a47293386dd853b867a0012266b7ac491d086d805162555b0d5b6"
+    },
+    "research/memory-shard-spacing/bad-alloc-ids.json": {
+      "bytes": 447,
+      "sha256": "911aad6b8666924dae3929bec28d83afcc41483296c459b58c8df1da47457bc5"
+    },
+    "research/memory-shard-spacing/bad-layout-ids.json": {
+      "bytes": 240,
+      "sha256": "bd512648e608756d42a2b333532fb8d10f772473fe88a234465aeea4f7c8f43c"
+    },
+    "research/memory-shard-spacing/build.py": {
+      "bytes": 2479,
+      "sha256": "b50e22596b82d852a61575d5a2ce39854ddafd0b1353255c6e969e5096637c69"
+    },
+    "research/memory-shard-spacing/candidate-ci.json": {
+      "bytes": 264,
+      "sha256": "669314b9d5045245cde8e78ac827353c66cfe98ffe99c7bac87f1c71db2b937f"
+    },
+    "research/memory-shard-spacing/costs.py": {
+      "bytes": 1521,
+      "sha256": "525fe2e1f843a5aefa73bd8db55debd73bb65bdc430104af276ff51d1bc2503e"
+    },
+    "research/memory-shard-spacing/fixture/Cargo.lock": {
+      "bytes": 12531,
+      "sha256": "8d0dc9777dc691459d708f12707b80dca8aa469566d10437196ca9ed4f135a20"
+    },
+    "research/memory-shard-spacing/fixture/Cargo.toml": {
+      "bytes": 643,
+      "sha256": "1b243208f7244a4bdd0a6e1a13e9a6a0a668a201bc2153275741745f5f34d253"
+    },
+    "research/memory-shard-spacing/fixture/coexist.rs": {
+      "bytes": 1221,
+      "sha256": "3c7b57ac1e117aa522efa002feac37dd31e7f988ed48e547dc474f344b338ef2"
+    },
+    "research/memory-shard-spacing/fixture/panel.rs": {
+      "bytes": 7035,
+      "sha256": "373e2b5b69a7e84fef85ad5bba3aa97a95db1d193f41472b262df722892c1434"
+    },
+    "research/memory-shard-spacing/fullbuild.py": {
+      "bytes": 705,
+      "sha256": "0f00aea79a972d6dffbeabb1e7cbdc431dd68341f29cb737160e11c2acc291bd"
+    },
+    "research/memory-shard-spacing/geometry.txt": {
+      "bytes": 133,
+      "sha256": "d28ad031eef15e0a13b85e6a010c45bbfb139aeb1b7b6441bab6aba097dd346c"
+    },
+    "research/memory-shard-spacing/holdout.csv": {
+      "bytes": 2287,
+      "sha256": "7238223660ab89a6c834f984d346da13c44df2297edd054e62c931f35c05290b"
+    },
+    "research/memory-shard-spacing/holdout.py": {
+      "bytes": 1929,
+      "sha256": "47759ee3f9dd9e3d009fe5a93138ba8f175b8e2ad3742ca6ba5c62c40db53b31"
+    },
+    "research/memory-shard-spacing/holdout_results.py": {
+      "bytes": 1398,
+      "sha256": "0bb173e6a8abb7fdd91f31a807146214eb211797722a53e437922634bdc8a55c"
+    },
+    "research/memory-shard-spacing/identities.txt": {
+      "bytes": 2011,
+      "sha256": "1d1a0cd8a1899360c7b58171a0947244133a29bc59101a1630f965f4cc011ff2"
+    },
+    "research/memory-shard-spacing/layout.csv": {
+      "bytes": 1627,
+      "sha256": "4e220afd5fd198e9b777cf0233819ec926d6ae844c234aa461a4a94f8b82d6cf"
+    },
+    "research/memory-shard-spacing/persist-driver/adapter.rs": {
+      "bytes": 1444,
+      "sha256": "b8036ea2f48e1d3a99fa13a92feadb127cec8b740a25f58efaa81de62afbcbf1"
+    },
+    "research/memory-shard-spacing/persist-driver/bench.rs": {
+      "bytes": 14333,
+      "sha256": "49cba37fb70c897ebce285e7f57052742c2d4131eb31a51d43fbc8e47e852e7a"
+    },
+    "research/memory-shard-spacing/persist-driver/build.py": {
+      "bytes": 2936,
+      "sha256": "52900db236e032a99be044a8f40f753bb4f967c06995b9073ccc64be6c71910b"
+    },
+    "research/memory-shard-spacing/persist-driver/sync-original.rs": {
+      "bytes": 1430,
+      "sha256": "27e32a3e5ad9480ae5cfc5ca25b9ed01247b4cdecadc6159839826b3f6ede3a8"
+    },
+    "research/memory-shard-spacing/persist.py": {
+      "bytes": 1509,
+      "sha256": "b514b1d1c8763c66a8bc1a0315d7f1ea3d643c8411a1d044f52da82db257faab"
+    },
+    "research/memory-shard-spacing/persist_build.sh": {
+      "bytes": 540,
+      "sha256": "93834cbd79028d11c7fa4c0f705bc9d0b03e36cf8fc169892427a3b361ad3a43"
+    },
+    "research/memory-shard-spacing/pins.json": {
+      "bytes": 76,
+      "sha256": "656db86a56ad84fac58ba304bb50273353c84c92e721b0d9f9a5209724100b92"
+    },
+    "research/memory-shard-spacing/remove_control.py": {
+      "bytes": 932,
+      "sha256": "65ecb3de62e184c055850a200667eac5486098e1ce24929158e4ecae6b17764c"
+    },
+    "research/memory-shard-spacing/remove_panel.py": {
+      "bytes": 1102,
+      "sha256": "993c30d0fcf99eca9338c6d7182624bdc8295d7c78486565fcb42e84e501766b"
+    },
+    "research/memory-shard-spacing/rounds.zip": {
+      "bytes": 118800,
+      "sha256": "8c866c94c2dd1a5a86a39de8350e88c9b59bfa2581793666670cdf4d49abec08"
+    },
+    "research/memory-shard-spacing/run.py": {
+      "bytes": 3164,
+      "sha256": "181bf45601dab24b1cca1e8324d303b7d82331539f72010e8c02ab2a274b781c"
+    },
+    "research/memory-shard-spacing/slotbuild.py": {
+      "bytes": 579,
+      "sha256": "9de7836e2efa3c1258c79b04ce0ff8305e0b7e4cad71ba5ba0f3fce1309daba8"
+    },
+    "research/memory-shard-spacing/slotpanel.py": {
+      "bytes": 1258,
+      "sha256": "5eca2d98910507390ca04423586d68c7397f3f03914e8f855211cfb5ad29ea67"
+    },
+    "research/memory-shard-spacing/slots.rs": {
+      "bytes": 2274,
+      "sha256": "9735e272cde00b86952f3643baa0eb1131db860937118b66cc77e50849ea64bf"
+    },
+    "research/memory-shard-spacing/slots_results.py": {
+      "bytes": 688,
+      "sha256": "5615848eb4faba10b535ea5b1491a057a299b2e4f801fe652f6e9f9b67ee9213"
+    },
+    "research/memory-shard-spacing/summary.py": {
+      "bytes": 1668,
+      "sha256": "3056f77e0467ca40853ed19c5a941860b9d48cd51b5eb0a2beaa1706636052f0"
+    },
+    "research/memory-shard-spacing/tests.log": {
+      "bytes": 16420,
+      "sha256": "d479f869e00a2741545046bb8f83411938dbdea314d777370642229205edccb4"
+    },
+    "research/memory-shard-spacing/worker.diff": {
+      "bytes": 3946,
+      "sha256": "dcdf2f2ec6ffa94b8b54054317705ede53a56a921fbd89e6667900564ad4345d"
+    },
     "research/write-contract/CHECKPOINT.md": {
       "bytes": 6383,
       "sha256": "75125a10c414e4428abff5ae7e927b03847ebd5920d3e65b9a927ad863769278"

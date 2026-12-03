@@ -1,0 +1,31 @@
+[package]
+name = "memory-isolation"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+nazo-state = { path = "../../", default-features = false }
+kevy-embedded = { version = "=7.0.0", default-features = false, features = ["core", "persist"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+libc = "0.2"
+postcard = { version = "1.1", features = ["use-std"] }
+
+[features]
+linked = ["nazo-state/fixed-clock"]
+
+[[bin]]
+name = "memory-isolation"
+path = "panel.rs"
+
+[profile.release]
+debug = 1
+lto = "thin"
+codegen-units = 1
+[workspace]
+
+[[bin]]
+name = "coexist"
+path = "coexist.rs"
+required-features = ["linked"]

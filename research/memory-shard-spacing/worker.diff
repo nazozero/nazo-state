@@ -1,0 +1,61 @@
+--- base.worker	2026-12-03 22:10:08.605245265 +0800
++++ split.worker	2026-12-03 22:10:08.607245256 +0800
+@@ -1,5 +1,5 @@
+ 
+-base.elf:     file format elf64-x86-64
++split.elf:     file format elf64-x86-64
+ 
+ 
+ Disassembly of section .text:
+@@ -117,8 +117,8 @@
+   1445ec:	inc    %rbx
+   1445ef:	mov    %rbp,%rdx
+   1445f2:	shr    $0x39,%rdx
+-  1445f6:	mov    0x8(%r13),%rax
+-  1445fa:	mov    0x10(%r13),%rcx
++  1445f6:	mov    0x40(%r13),%rax
++  1445fa:	mov    0x48(%r13),%rcx
+   1445fe:	movd   %edx,%xmm0
+   144602:	punpcklbw %xmm0,%xmm0
+   144606:	pshuflw $0x0,%xmm0,%xmm0
+@@ -205,7 +205,7 @@
+   144754:	call   148bd0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_shared_slow>
+   144759:	jmp    144704 <std::sys::backtrace::__rust_begin_short_backtrace::<memory_isolation::run<alloc::vec::Vec<u8>, nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>, false>::{closure#0}::{closure#0}::{closure#0}, u64>+0x2e4>
+   14475b:	lea    0x508b6(%rip),%rdi        # 195018 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.16401654376734508207+0xf28>
+-  144762:	call   *0x52ea8(%rip)        # 197610 <_DYNAMIC+0x478>
++  144762:	call   *0x52eb8(%rip)        # 197620 <_DYNAMIC+0x488>
+   144768:	jmp    1447e2 <std::sys::backtrace::__rust_begin_short_backtrace::<memory_isolation::run<alloc::vec::Vec<u8>, nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>, false>::{closure#0}::{closure#0}::{closure#0}, u64>+0x3c2>
+   14476a:	xor    %r14d,%r14d
+   14476d:	mov    0x10(%rsp),%rax
+@@ -228,20 +228,20 @@
+   1447a8:	call   *0x53ce2(%rip)        # 198490 <_DYNAMIC+0x12f8>
+   1447ae:	lea    0x505e3(%rip),%rdx        # 194d98 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.16401654376734508207+0xca8>
+   1447b5:	xor    %esi,%esi
+-  1447b7:	call   *0x52be3(%rip)        # 1973a0 <_DYNAMIC+0x208>
++  1447b7:	call   *0x52c1b(%rip)        # 1973d8 <_DYNAMIC+0x240>
+   1447bd:	lea    0x5089c(%rip),%rdx        # 195060 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.16401654376734508207+0xf70>
+   1447c4:	mov    $0x10,%esi
+-  1447c9:	call   *0x52bd1(%rip)        # 1973a0 <_DYNAMIC+0x208>
++  1447c9:	call   *0x52c09(%rip)        # 1973d8 <_DYNAMIC+0x240>
+   1447cf:	jmp    1447e2 <std::sys::backtrace::__rust_begin_short_backtrace::<memory_isolation::run<alloc::vec::Vec<u8>, nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>, false>::{closure#0}::{closure#0}::{closure#0}, u64>+0x3c2>
+   1447d1:	lea    0x50b30(%rip),%rdx        # 195308 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.16401654376734508207+0x1218>
+   1447d8:	xor    %edi,%edi
+   1447da:	xor    %esi,%esi
+-  1447dc:	call   *0x52bbe(%rip)        # 1973a0 <_DYNAMIC+0x208>
++  1447dc:	call   *0x52bf6(%rip)        # 1973d8 <_DYNAMIC+0x240>
+   1447e2:	ud2
+   1447e4:	lea    0x507b5(%rip),%rdi        # 194fa0 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.16401654376734508207+0xeb0>
+-  1447eb:	call   *0x52e8f(%rip)        # 197680 <_DYNAMIC+0x4e8>
++  1447eb:	call   *0x52e9f(%rip)        # 197690 <_DYNAMIC+0x4f8>
+   1447f1:	jmp    1447f9 <std::sys::backtrace::__rust_begin_short_backtrace::<memory_isolation::run<alloc::vec::Vec<u8>, nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>, false>::{closure#0}::{closure#0}::{closure#0}, u64>+0x3d9>
+-  1447f3:	call   *0x52e5f(%rip)        # 197658 <_DYNAMIC+0x4c0>
++  1447f3:	call   *0x52e6f(%rip)        # 197668 <_DYNAMIC+0x4d0>
+   1447f9:	mov    %rax,%rbx
+   1447fc:	mov    $0xfffffffffffffff0,%rax
+   144803:	lock xadd %rax,0x0(%r13)
+@@ -253,4 +253,4 @@
+   14481b:	mov    %r13,%rdi
+   14481e:	call   148bd0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_shared_slow>
+   144823:	jmp    144813 <std::sys::backtrace::__rust_begin_short_backtrace::<memory_isolation::run<alloc::vec::Vec<u8>, nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>, false>::{closure#0}::{closure#0}::{closure#0}, u64>+0x3f3>
+-  144825:	call   *0x52c6d(%rip)        # 197498 <_DYNAMIC+0x300>
++  144825:	call   *0x52c85(%rip)        # 1974b0 <_DYNAMIC+0x318>
