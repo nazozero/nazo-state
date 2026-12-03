@@ -241,3 +241,45 @@ fn generic_replay_checks_crc_before_deserialize_and_drops_on_later_failure() -> 
     }
     Ok(())
 }
+
+#[test]
+fn outer_count_matches_postcard_sequence_length() -> io::Result<()> {
+    let path = Temp::new();
+    let wal = path.0.join("state.wal");
+    let clock = FixedClock::new();
+    for count in [0u8, 1] {
+        for width in [1usize, 2, 5, 6, 10, 11] {
+            let mut payload = vec![0x80; width];
+            payload[0] |= count;
+            payload[width - 1] &= 0x7f;
+            if count == 1 {
+                payload.extend_from_slice(&[0, 1, b'k', 1, b'v', 0]);
+            }
+            let bytes = [
+                b"NZSTATE1".as_slice(),
+                &frame(&payload, crc32fast::hash(&payload)),
+            ]
+            .concat();
+            fs::write(&wal, &bytes)?;
+            for fast in [false, true] {
+                let result = if fast {
+                    W::open_bytes_with_shards_and_clock(&path.0, 4, clock)
+                } else {
+                    W::open_with_shards_and_clock(&path.0, 4, clock)
+                };
+                if width <= (usize::BITS as usize).div_ceil(7) {
+                    let db = result?;
+                    assert_eq!(db.resident_len()?, usize::from(count));
+                    assert_eq!(
+                        db.read(b"k".as_slice(), |v| v.cloned())?,
+                        (count == 1).then(|| b"v".to_vec())
+                    );
+                } else {
+                    assert!(matches!(result, Err(e) if e.kind() == io::ErrorKind::InvalidData));
+                }
+                assert_eq!(fs::read(&wal)?, bytes);
+            }
+        }
+    }
+    Ok(())
+}
