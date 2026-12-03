@@ -42,6 +42,21 @@ impl Journal {
         dir: &Path,
         mut replay: impl FnMut(&[u8]) -> io::Result<()>,
     ) -> io::Result<Self> {
+        let mut payload = Vec::new();
+        Self::open_frames(dir, |reader, length, checksum| {
+            payload.resize(length, 0);
+            reader.read_exact(&mut payload)?;
+            if crc32fast::hash(&payload) != checksum {
+                return Err(invalid("journal frame checksum mismatch"));
+            }
+            replay(&payload)
+        })
+    }
+
+    pub(crate) fn open_frames(
+        dir: &Path,
+        mut frame: impl FnMut(&mut dyn Read, usize, u32) -> io::Result<()>,
+    ) -> io::Result<Self> {
         let path = create_directory(dir)?;
         let directory = File::open(&path)?;
         let lock = OpenOptions::new()
@@ -73,7 +88,7 @@ impl Journal {
             }
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
                 let mut file = OpenOptions::new().read(true).write(true).open(&wal_path)?;
-                recover(&mut file, &mut replay)?;
+                recover(&mut file, &mut frame)?;
                 file
             }
             Err(error) => return Err(error),
@@ -198,7 +213,10 @@ fn write_frame(file: &mut File, payload: &[u8]) -> io::Result<()> {
     file.write_all(payload)
 }
 
-fn recover(file: &mut File, replay: &mut impl FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
+fn recover(
+    file: &mut File,
+    frame: &mut impl FnMut(&mut dyn Read, usize, u32) -> io::Result<()>,
+) -> io::Result<()> {
     let length = file.metadata()?.len();
     let mut reader = BufReader::new(&mut *file);
     let mut magic = [0; MAGIC.len()];
@@ -211,7 +229,6 @@ fn recover(file: &mut File, replay: &mut impl FnMut(&[u8]) -> io::Result<()>) ->
     }
 
     let mut valid_end = MAGIC.len() as u64;
-    let mut payload = Vec::new();
     while valid_end < length {
         let remaining = length - valid_end;
         if remaining < FRAME_HEADER_LEN as u64 {
@@ -229,13 +246,8 @@ fn recover(file: &mut File, replay: &mut impl FnMut(&[u8]) -> io::Result<()>) ->
         }
         let payload_length = usize::try_from(frame_length)
             .map_err(|_| invalid("journal frame does not fit this address space"))?;
-        payload.resize(payload_length, 0);
-        reader.read_exact(&mut payload)?;
         let checksum = u32::from_le_bytes(header[16..].try_into().unwrap());
-        if crc32fast::hash(&payload) != checksum {
-            return Err(invalid("journal frame checksum mismatch"));
-        }
-        replay(&payload)?;
+        frame(&mut reader, payload_length, checksum)?;
         valid_end += FRAME_HEADER_LEN as u64 + frame_length;
     }
     drop(reader);

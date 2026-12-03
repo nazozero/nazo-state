@@ -239,7 +239,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     match durable {
         Some(path) if policy.as_deref() == Some(std::ffi::OsStr::new("write")) => reactor::serve(
             socket,
-            nazo_state::WriteStore::<Vec<u8>, Vec<u8>>::open_with_shards_and_clock(
+            nazo_state::WriteStore::<Vec<u8>, Vec<u8>>::open_bytes_with_shards_and_clock(
                 path,
                 64,
                 engine::clock(),
@@ -248,7 +248,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         )?,
         Some(path) => reactor::serve(
             socket,
-            Sync::open_with_shards_and_clock(path, 64, engine::clock())?,
+            Sync::open_bytes_with_shards_and_clock(path, 64, engine::clock())?,
             clients,
         )?,
         None => reactor::serve(socket, Memory::with_shards(0, 64), clients)?,
