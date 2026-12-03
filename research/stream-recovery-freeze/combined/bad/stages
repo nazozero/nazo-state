@@ -1,0 +1,19 @@
+zsh:1: permission denied: /tmp/offline-visit.TIkySDlY/byte05diag
+resize 8257370 VmRSS:	   35008 kB
+read 5797306 VmRSS:	   35008 kB
+crc 964977 VmRSS:	   35008 kB
+decode 29445563 VmRSS:	   68800 kB
+apply 2069871
+replay 31564471 VmRSS:	   69676 kB
+resize 7050486 VmRSS:	   35056 kB
+read 5448539 VmRSS:	   35056 kB
+crc 941520 VmRSS:	   35056 kB
+decode 30268345 VmRSS:	   68908 kB
+apply 2022357
+replay 32350256 VmRSS:	   69764 kB
+resize 7231128 VmRSS:	   34948 kB
+read 5100052 VmRSS:	   34948 kB
+crc 899414 VmRSS:	   34948 kB
+decode 29575091 VmRSS:	   68740 kB
+apply 1860102
+replay 31475869 VmRSS:	   69644 kB

@@ -1,0 +1,60 @@
+/tmp/byte05-tests.log:     Running unittests src/lib.rs (/tmp/c78-target/debug/build/nazo-state/4a4818bc300fc658/out/nazo_state-4a4818bc300fc658)
+/tmp/byte05-tests.log:test result: ok. 37 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 1.68s
+/tmp/byte05-tests.log:     Running tests/byte_reopen.rs (/tmp/c78-target/debug/build/nazo-state/5c1b2cf570b32ea2/out/byte_reopen-5c1b2cf570b32ea2)
+/tmp/byte05-tests.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+/tmp/byte05-tests.log:     Running tests/crash.rs (/tmp/c78-target/debug/build/nazo-state/d33b5fec41eb39c3/out/crash-d33b5fec41eb39c3)
+/tmp/byte05-tests.log:test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.82s
+/tmp/byte05-tests.log:     Running tests/directory_sync_retry.rs (/tmp/c78-target/debug/build/nazo-state/9d2ca4c80c2821c7/out/directory_sync_retry-9d2ca4c80c2821c7)
+/tmp/byte05-tests.log:test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/byte05-tests.log:     Running tests/durable_rejected_drop.rs (/tmp/c78-target/debug/build/nazo-state/82dcb30ae225545f/out/durable_rejected_drop-82dcb30ae225545f)
+/tmp/byte05-tests.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+/tmp/byte05-tests.log:     Running tests/linearizability.rs (/tmp/c78-target/debug/build/nazo-state/1f9fcbacb8be2f3e/out/linearizability-1f9fcbacb8be2f3e)
+/tmp/byte05-tests.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+/tmp/byte05-tests.log:     Running tests/native_lifecycle.rs (/tmp/c78-target/debug/build/nazo-state/8dc4f8bc1d0623df/out/native_lifecycle-8dc4f8bc1d0623df)
+/tmp/byte05-tests.log:test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/byte05-tests.log:     Running tests/owned_many.rs (/tmp/c78-target/debug/build/nazo-state/c32040b8b83d78af/out/owned_many-c32040b8b83d78af)
+/tmp/byte05-tests.log:test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+/tmp/byte05-tests.log:     Running tests/owned_many_durable.rs (/tmp/c78-target/debug/build/nazo-state/f746d8f586a23e4b/out/owned_many_durable-f746d8f586a23e4b)
+/tmp/byte05-tests.log:test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.23s
+/tmp/byte05-tests.log:     Running tests/persistence.rs (/tmp/c78-target/debug/build/nazo-state/45f5d7ce422aab45/out/persistence-45f5d7ce422aab45)
+/tmp/byte05-tests.log:test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+/tmp/byte05-tests.log:     Running tests/read_many.rs (/tmp/c78-target/debug/build/nazo-state/d3eb0dbccf07cfd7/out/read_many-d3eb0dbccf07cfd7)
+/tmp/byte05-tests.log:test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+/tmp/byte05-tests.log:     Running tests/state.rs (/tmp/c78-target/debug/build/nazo-state/3586fae8ccee43dd/out/state-3586fae8ccee43dd)
+/tmp/byte05-tests.log:test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+/tmp/byte05-tests.log:     Running tests/storage_capacity.rs (/tmp/c78-target/debug/build/nazo-state/d49a47ef3c421a10/out/storage_capacity-d49a47ef3c421a10)
+/tmp/byte05-tests.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s
+/tmp/byte05-tests.log:     Running tests/storage_reclaim.rs (/tmp/c78-target/debug/build/nazo-state/2f8cd34ce80de894/out/storage_reclaim-2f8cd34ce80de894)
+/tmp/byte05-tests.log:test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/byte05-tests.log:     Running tests/transaction_retirement.rs (/tmp/c78-target/debug/build/nazo-state/11b69360fe96a3cb/out/transaction_retirement-11b69360fe96a3cb)
+/tmp/byte05-tests.log:test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+/tmp/byte05-tests.log:     Running tests/ttl.rs (/tmp/c78-target/debug/build/nazo-state/8346c4cd3f2acec8/out/ttl-8346c4cd3f2acec8)
+/tmp/byte05-tests.log:test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+/tmp/byte05-tests.log:     Running tests/ttl_durable.rs (/tmp/c78-target/debug/build/nazo-state/7160749efbb6f1e3/out/ttl_durable-7160749efbb6f1e3)
+/tmp/byte05-tests.log:test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.11s
+/tmp/byte05-tests.log:     Running tests/write_contract.rs (/tmp/c78-target/debug/build/nazo-state/a416d37a9cb16f05/out/write_contract-a416d37a9cb16f05)
+/tmp/byte05-tests.log:test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.19s
+/tmp/byte05-tests.log:     Running unittests src/main.rs (/tmp/c78-target/debug/build/nazo-state-server/c9d68845d15ce0e8/out/nazo_state_server-c9d68845d15ce0e8)
+/tmp/byte05-tests.log:test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+/tmp/byte05-tests.log:     Running tests/tcp.rs (/tmp/c78-target/debug/build/nazo-state-server/b30883c3536943f3/out/tcp-b30883c3536943f3)
+/tmp/byte05-tests.log:test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+/tmp/byte05-tests.log:   Doc-tests nazo_state
+/tmp/byte05-tests.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/byte05-tests.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+/tmp/byte05-tools.log:     Running unittests src/lib.rs (/tmp/c78-target/debug/build/nazo-migrate-native/0589a5d096b813b9/out/nazo_migrate_native-0589a5d096b813b9)
+/tmp/byte05-tools.log:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/byte05-tools.log:     Running unittests src/main.rs (/tmp/c78-target/debug/build/nazo-migrate-native/4728ac51ec5c0cd7/out/nazo_migrate_native-4728ac51ec5c0cd7)
+/tmp/byte05-tools.log:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/byte05-tools.log:     Running tests/native.rs (/tmp/c78-target/debug/build/nazo-migrate-native/22dab762df268752/out/native-22dab762df268752)
+/tmp/byte05-tools.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+/tmp/byte05-tools.log:     Running tests/visit_cut.rs (/tmp/c78-target/debug/build/nazo-migrate-native/4886f75e636aaced/out/visit_cut-4886f75e636aaced)
+/tmp/byte05-tools.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+/tmp/byte05-tools.log:   Doc-tests nazo_migrate_native
+/tmp/byte05-tools.log:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5

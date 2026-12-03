@@ -1,0 +1,17 @@
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+x86_64
+File: /tmp/byte06-final-server
+    Build ID: 377b140cb300ec6d5c2043ca2999798e0c9b431a
+File: /tmp/byte06-candidate-probe
+    Build ID: 91babeff0b6f18472dd6825c49be70e731e4fefc
+File: /tmp/byte06-base-probe
+    Build ID: 53cdd3d1fc420ed66b59e18f092e6d9f070e3a81
+9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02  Cargo.lock
+2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4  rust-toolchain.toml

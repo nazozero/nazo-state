@@ -1,0 +1,368 @@
+{
+  "A": {
+    ".github/workflows/string-migration.yml": [
+      null,
+      "7ec5326415cc68757b84ae187078c4001fa9c27100ce3686386dd0a5d630a2e3"
+    ],
+    "docs/convergence/source-manifest.json": [
+      "5bb29fd7059b13f5284a31b0165818c68dc580c773de7bf5eaefa3052660fb85",
+      "345fff2ca3ce919e39545908f896b124dfd9bbce01638e5a2a636e1b13b2d067"
+    ],
+    "tools/string-migrate/.gitignore": [
+      null,
+      "71abdebbdf1da8c95ceadce769585cd6608a17e4c81c2a8ac306fc08420103b7"
+    ],
+    "tools/string-migrate/Cargo.lock": [
+      null,
+      "88ea543fa6eb8ca65fd4d695dc311e52ec98127766ab11c61b1ca3b802438599"
+    ],
+    "tools/string-migrate/Cargo.toml": [
+      null,
+      "28844a854e2b33e398d8fdcebf00887ebd91aa0b346221cf547af12a76865e05"
+    ],
+    "tools/string-migrate/README.md": [
+      null,
+      "d5558522d16cb19f3d9e4863aa0f1780c5169ed1d431b04185581e39b6297e00"
+    ],
+    "tools/string-migrate/contract.example.json": [
+      null,
+      "6e8345459359841e2a85ae238e4f7bfceaf2490b7f3947a8d202cf8058575bc2"
+    ],
+    "tools/string-migrate/docker_source.py": [
+      null,
+      "c6ffecfa1f02dd1859990c29650e21e99344d196e2360140daa3b54bf27cc3c6"
+    ],
+    "tools/string-migrate/evidence/24002-roundtrip.jsonl": [
+      null,
+      "319800415bc96169ac6b8af9eab87f5f70335f81401db5bcfd7476915a9d219c"
+    ],
+    "tools/string-migrate/evidence/24002-transactions.jsonl": [
+      null,
+      "655727cbd01f3e57485e30679f8630e68b97027f7b743e3506b368c08414c48f"
+    ],
+    "tools/string-migrate/evidence/ELF.sha256": [
+      null,
+      "45147cd1bfe8525923c05485c2b212670a6f8a6bf326891f571d11d5c52b4777"
+    ],
+    "tools/string-migrate/evidence/RESULTS.md": [
+      null,
+      "00324ec6cc0f81489948f09b1319354f43473a7c863665150c45634a1934338d"
+    ],
+    "tools/string-migrate/evidence/cli.jsonl": [
+      null,
+      "ac80c21e6e18038f81822a28f0f7c1f9553831c73692c7501b0029f64b96217c"
+    ],
+    "tools/string-migrate/evidence/intake.jsonl": [
+      null,
+      "bc979c06918cab31b8ba4ee0be59896ea313cb2e08693f443f68ef9332a12a25"
+    ],
+    "tools/string-migrate/evidence/native.txt": [
+      null,
+      "b0b267572f30949cb9de339bfe5f3729f09c1bc960c9c07ab4a6aac9f7f9d73d"
+    ],
+    "tools/string-migrate/examples/kevy_business.rs": [
+      null,
+      "5218c2ea8202af10e4af21f28ea845363463a868b65dab8d726317cd50777cc1"
+    ],
+    "tools/string-migrate/migration.py": [
+      null,
+      "0d31f57a74d7f264b9e67b94dd517de91d6ebb89b80d2bb0e777f80cb6b977ad"
+    ],
+    "tools/string-migrate/requirements.lock": [
+      null,
+      "14288551b90682807df4efb6e9795af52aac48cce6a58a64edb1ace7fe22d27b"
+    ],
+    "tools/string-migrate/src/lib.rs": [
+      null,
+      "3f74330e73fddfb0be72135992876d69c3a562fd53bacc3e1b24507288eb6a19"
+    ],
+    "tools/string-migrate/src/main.rs": [
+      null,
+      "ef2c1c9a81dbab42236cc0565890a7971c73986af435f44abe108f15e7b335cc"
+    ],
+    "tools/string-migrate/tests/acceptance.py": [
+      null,
+      "994916f0e7dbd43ba4b9a4bc9c0a0b6a38c74182f3999b15363b361545dadc72"
+    ],
+    "tools/string-migrate/tests/business.py": [
+      null,
+      "0439fd16db426ad35cb558827236a363a2bee21aa2127fdc39af1edc04ecc12a"
+    ],
+    "tools/string-migrate/tests/intake.py": [
+      null,
+      "4e8cb11ec33cbf0de543de2c1f08ba1aa38bdd604ff165dc8b3e9a3b0c9ef608"
+    ],
+    "tools/string-migrate/tests/native.rs": [
+      null,
+      "b745d8e52bad7b45782638c8e81795488be011c03e16e8744370a39b901fe222"
+    ],
+    "tools/string-migrate/tests/replay.sh": [
+      null,
+      "f72dd4b3815acc5a3ef94050fc84577dbd3fab3f61b32280411339762e861a16"
+    ]
+  },
+  "B": {
+    "docs/convergence/source-manifest.json": [
+      "345fff2ca3ce919e39545908f896b124dfd9bbce01638e5a2a636e1b13b2d067",
+      "f19407aae1eca6ebe8191f74e3544d57892dac9261062e55ab0095e429151510"
+    ],
+    "src/durable.rs": [
+      "c11f5a1bbf549fa3029684cb1280378b5300de30e025cc5713dd438bde85125b",
+      "5f9895461c1230fab0c9badf3f183a57f92332c35e7c9ed1f74f25fabafdae82"
+    ],
+    "tools/string-migrate/README.md": [
+      "d5558522d16cb19f3d9e4863aa0f1780c5169ed1d431b04185581e39b6297e00",
+      "c4a3281022e373cc5a95f172815a59d38e879cfdb5ef8f901b447a4c18cc8e7b"
+    ],
+    "tools/string-migrate/evidence/offline/0js/cli.json": [
+      null,
+      "afcf6dec93e4a522dc70842dd14fe289bf40cf6ffa547db62ffeec15b408960c"
+    ],
+    "tools/string-migrate/evidence/offline/0js/cut-test.txt": [
+      null,
+      "aab124337aa2d1301afa74662a319e5331f58aab2820dcf5276231b385067c54"
+    ],
+    "tools/string-migrate/evidence/offline/0js/environment.json": [
+      null,
+      "b5966a50df8478012fe3f6f0907f3b8d8a93570efc75ac066cfb311c4ca23e57"
+    ],
+    "tools/string-migrate/evidence/offline/0js/identity.txt": [
+      null,
+      "3a37a3f184e854a8bcbf4015b9d7febaad23244606a3936bdd955cea306c6fc8"
+    ],
+    "tools/string-migrate/evidence/offline/0js/rounds.csv": [
+      null,
+      "438dfbce2739bee10fde00cdf7aed2737ad138d1233a83024024235ba7b109e9"
+    ],
+    "tools/string-migrate/evidence/offline/0js/ttl-cli.json": [
+      null,
+      "fc95e0401f13a045d362169266904d01345118a90c85b66f8f4ff7c63be4141e"
+    ],
+    "tools/string-migrate/evidence/offline/78t/cli.json": [
+      null,
+      "575ef412350f2a402cded19d62149e083df8ef4f58468bc5750465af9b66e42f"
+    ],
+    "tools/string-migrate/evidence/offline/78t/cut-test.txt": [
+      null,
+      "aab124337aa2d1301afa74662a319e5331f58aab2820dcf5276231b385067c54"
+    ],
+    "tools/string-migrate/evidence/offline/78t/environment.json": [
+      null,
+      "7fe4137953a1d86210d986d0b2652a4eb627930700307da68d36a4c4c4b1fab8"
+    ],
+    "tools/string-migrate/evidence/offline/78t/identity.txt": [
+      null,
+      "21a0eb71f0d843578f61b003bfd06658c92ecdda7f098b66feb4f858170b44dc"
+    ],
+    "tools/string-migrate/evidence/offline/78t/rounds.csv": [
+      null,
+      "089c99d2125f1b39a3d016af5859a53a9b893a22192cb01639f8720d8fdd8e00"
+    ],
+    "tools/string-migrate/evidence/offline/78t/ttl-cli.json": [
+      null,
+      "fc95e0401f13a045d362169266904d01345118a90c85b66f8f4ff7c63be4141e"
+    ],
+    "tools/string-migrate/evidence/offline/REPORT.md": [
+      null,
+      "98f7837892f67f334d2628443f48c888433fd94017a3eb33943c5215c043d7fb"
+    ],
+    "tools/string-migrate/evidence/offline/bad/cli.json": [
+      null,
+      "f569e4cbaaf19742352229534230a265b7bfbb0387cbaf56ecc00d7256a228a4"
+    ],
+    "tools/string-migrate/evidence/offline/bad/cut-test.txt": [
+      null,
+      "91177ce8a44c4b4c26a1427d3e34d3bb5200963acba18314b8ed4e4e1f7e306d"
+    ],
+    "tools/string-migrate/evidence/offline/bad/environment.json": [
+      null,
+      "2dcf47f98f156bec5365b553840dc5a220b7402c68be94136a51e95115fe1251"
+    ],
+    "tools/string-migrate/evidence/offline/bad/identity.txt": [
+      null,
+      "ec07960c94e7fa6f7567783eb7dee63a90986ee802b479318bba89bf342b8c1b"
+    ],
+    "tools/string-migrate/evidence/offline/bad/rounds.csv": [
+      null,
+      "b17d78bce78c5f4011dd435be3239618e5bbdb0d5b1eea1e00af74c391ac8faa"
+    ],
+    "tools/string-migrate/evidence/offline/bad/ttl-cli.json": [
+      null,
+      "fc95e0401f13a045d362169266904d01345118a90c85b66f8f4ff7c63be4141e"
+    ],
+    "tools/string-migrate/evidence/offline/core-tests.txt": [
+      null,
+      "02efdd17513767132dafe159edcdee751ccd654df831909ad58572650a15f4f1"
+    ],
+    "tools/string-migrate/examples/visit_alloc.rs": [
+      null,
+      "551fca355788729ee963d16028cd6271ce80b0ea801d7ea2dedcdb562cd672fc"
+    ],
+    "tools/string-migrate/examples/visit_bench.rs": [
+      null,
+      "dc4b38e337a7c03a177beb94a282c144f91b4aeecfc29bc3bd7b6e0dae369202"
+    ],
+    "tools/string-migrate/migration.py": [
+      "0d31f57a74d7f264b9e67b94dd517de91d6ebb89b80d2bb0e777f80cb6b977ad",
+      "135f9f698391e5d55f6092ffd69884b132f27b5b33f0f9e08a2ef753347a12d3"
+    ],
+    "tools/string-migrate/src/lib.rs": [
+      "3f74330e73fddfb0be72135992876d69c3a562fd53bacc3e1b24507288eb6a19",
+      "4a502358d49b9f4952d4656f1b7cae561a69b5173bbf2fbfe43dd8ef63f7d64c"
+    ],
+    "tools/string-migrate/src/main.rs": [
+      "ef2c1c9a81dbab42236cc0565890a7971c73986af435f44abe108f15e7b335cc",
+      "5a4a61e55abdfb7ddd941c8f85a29e92c9f1336cceab6db4cbca7b6f3cb0d30d"
+    ],
+    "tools/string-migrate/tests/bench_offline.py": [
+      null,
+      "1da42859731d80561094bd9441d3b72ba1e85fddc37a71301a4d09cfa087c593"
+    ],
+    "tools/string-migrate/tests/export_acceptance.py": [
+      null,
+      "31dc646946825ec825865a058638105e0df98ec3c1f90ce5742ed203ea809475"
+    ],
+    "tools/string-migrate/tests/replay.sh": [
+      "f72dd4b3815acc5a3ef94050fc84577dbd3fab3f61b32280411339762e861a16",
+      "44a6db83ab6e5f7b5040d672bf1b696d2741ed267f7d51fd351cc0696e5f5b90"
+    ],
+    "tools/string-migrate/tests/visit_cut.rs": [
+      null,
+      "94b35f8c524e7f31d4aa54143e9fb804f1b09b8f663241c70ecee50cadc7b187"
+    ]
+  },
+  "C": {
+    "crates/nazo-state-server/src/main.rs": [
+      "40e1b48b08dba07eb07d37de3a4f0e000d66b52a80fcd0cdd43b67d3eee198da",
+      "c6c782ed32828f3e683b8325c6c887f5e35bba338620a353cee4664af4305e01"
+    ],
+    "docs/convergence/source-manifest.json": [
+      "f19407aae1eca6ebe8191f74e3544d57892dac9261062e55ab0095e429151510",
+      "ec494f1aee4323274cc9c71497a404985cf73ec18432a0e3d111855427d832b0"
+    ],
+    "research/byte-reopen/0js/cli.csv": [
+      null,
+      "453fdeed4a339cdb7396fc56cc05296da929088a273e87201fe9e77318e30b63"
+    ],
+    "research/byte-reopen/0js/controls.csv": [
+      null,
+      "01b111a2b2312de98dc2110c3ef74349d52289588785a0e8a0863921f4494bde"
+    ],
+    "research/byte-reopen/0js/identity.json": [
+      null,
+      "17b76e614e10f1a43e1b620f763a1b53192bb90192501537b322a0790a535505"
+    ],
+    "research/byte-reopen/0js/paired.csv": [
+      null,
+      "e08d1b310ab7e038302c7d16d9b19012744708e4d6435a8b2954c60db8af684f"
+    ],
+    "research/byte-reopen/0js/stages": [
+      null,
+      "22ebe0e40d9dfdba755bf9242893fec585a1d047aeccdceff696f3ccd2f78d8d"
+    ],
+    "research/byte-reopen/78t/cli.csv": [
+      null,
+      "aded80877547e3feb31cfb1bc158c7ade504ae50885a679fd8e48180ac027042"
+    ],
+    "research/byte-reopen/78t/controls.csv": [
+      null,
+      "98c94192bda564c80f5c4b31bbf84c04b41554b1570f2388502866b52c0ba8ae"
+    ],
+    "research/byte-reopen/78t/identity.json": [
+      null,
+      "321f9d3a01b46ae16b94acb5ee348e8eae4e3b509746d106b6f4d467d0747fd8"
+    ],
+    "research/byte-reopen/78t/paired.csv": [
+      null,
+      "3dc439552054a460133ebe32843502f2fb75b9860bfc15ac1dfe65430ef39732"
+    ],
+    "research/byte-reopen/78t/stages": [
+      null,
+      "1e9a03ddc54a8569afea62668cb85e7d69fad69a4e52ee53cd42787656c84a0b"
+    ],
+    "research/byte-reopen/REPORT.md": [
+      null,
+      "553e10d2682ffccc1811457c9dbc0ba81f597dbd1ee7a4f4995efb82a6124d1e"
+    ],
+    "research/byte-reopen/ablation.py": [
+      null,
+      "5f96861012bcb667dfbbb3c44804624af83b3dd9a6b1606cc1e28a9b81958d0d"
+    ],
+    "research/byte-reopen/bad/cli.csv": [
+      null,
+      "fbe9dbfbd60f99f28b3d9de868c1252033766827aec9167a3fe4d6b630b397f1"
+    ],
+    "research/byte-reopen/bad/controls.csv": [
+      null,
+      "bdefe4fd759e2db8f5a6e7a6b7677559e7d0808ae4908e96bb00e0f35f8b5ec2"
+    ],
+    "research/byte-reopen/bad/identity.json": [
+      null,
+      "b72ebbce3e655dd5a73c8021eb2ed410c2ea4dbcd3038b75db0b329d75e91ec6"
+    ],
+    "research/byte-reopen/bad/paired.csv": [
+      null,
+      "97f17d1f1f59e5405faa7468df536cd5c94e9f15279ae87dfc14d74d2978d2b8"
+    ],
+    "research/byte-reopen/bad/stages": [
+      null,
+      "a86351c713d4be5de0c583d2d10783b2c85863e9aaeff22c18097082514c0750"
+    ],
+    "research/byte-reopen/cli_pairs.py": [
+      null,
+      "0d2a2eed62c21c3071e8d981fdcebbfec5cafa8bcf04db34c85eb6dee51c5c1a"
+    ],
+    "research/byte-reopen/clippy.txt": [
+      null,
+      "a59e14c74178920c937cdde5b937af6949477242fed62cd76013af355af6ceaf"
+    ],
+    "research/byte-reopen/controls.py": [
+      null,
+      "11bd19d09e7ec27b67ae3b7227afc1adb2c64ee6190a1b830b2b49fec186c842"
+    ],
+    "research/byte-reopen/fixture.py": [
+      null,
+      "1111a12e63c6b22e9802d47b5798da63b73a8adf9025f55fcfedb324e3615b28"
+    ],
+    "research/byte-reopen/instrument.py": [
+      null,
+      "ef6771e8d064b50d0c3883793f622cbf899823524bd44d46290bfce7d00719f0"
+    ],
+    "research/byte-reopen/paired.py": [
+      null,
+      "8d1de9352b16547c1f0a2e0364a27946257dcd4444010e9f4b15eac8a49ee18d"
+    ],
+    "research/byte-reopen/summarize.py": [
+      null,
+      "bb8191eb7f20e2c398716d6d9688f258021cf7a64f2606fcc65303cf7f8c5c68"
+    ],
+    "research/byte-reopen/tests.txt": [
+      null,
+      "197e4983c0b555d6bd0e16ae0caf458539d9427d7970fcfb6aaac8ac316dca3c"
+    ],
+    "src/durable.rs": [
+      "5f9895461c1230fab0c9badf3f183a57f92332c35e7c9ed1f74f25fabafdae82",
+      "07224e1abe995a94abc4f7865cdc4a6e22897bac92b94034de82ed7b8791065a"
+    ],
+    "src/durable/byte_recovery.rs": [
+      null,
+      "0179918aedd85d4d99dd8d70979f75bdf3684c6efc647680975f09f6fdd2465e"
+    ],
+    "src/journal.rs": [
+      "dbbb042553ab1a755b3b7357323f253839a3d51a5ed8ae5187be6ca582c3cfe8",
+      "87f43e97c77ed23d904a081747d48add9a034d0b9fdae6d2f8024ecf25fb2b5f"
+    ],
+    "tests/byte_reopen.rs": [
+      null,
+      "e70e4cb15f2c6aa88a93bb02b06a1fffa084b6e0a352dd7a029943345653c687"
+    ],
+    "tools/string-migrate/examples/visit_bench.rs": [
+      "dc4b38e337a7c03a177beb94a282c144f91b4aeecfc29bc3bd7b6e0dae369202",
+      "66e914e8c0fb50e82a1006d377b0eca354fdc48689c2bb571212d6014a530587"
+    ],
+    "tools/string-migrate/src/main.rs": [
+      "5a4a61e55abdfb7ddd941c8f85a29e92c9f1336cceab6db4cbca7b6f3cb0d30d",
+      "22dfa6a61094c7174179e0be9644fce89a4c496ede0c2f5093b79b050f6424db"
+    ]
+  }
+}

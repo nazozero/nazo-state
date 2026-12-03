@@ -1,0 +1,3 @@
+    Checking nazo-state v0.1.0 (/tmp/byte05)
+    Checking nazo-state-server v0.1.0 (/tmp/byte05/crates/nazo-state-server)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.63s
