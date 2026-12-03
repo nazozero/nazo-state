@@ -1,1 +1,2 @@
-* -text
+local-recovery.csv -text whitespace=cr-at-eol
+local-env.json -text whitespace=cr-at-eol

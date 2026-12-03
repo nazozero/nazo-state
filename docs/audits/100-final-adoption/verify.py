@@ -109,4 +109,3 @@ assert all((r['reads'],r['writes'],r['checked'])==('16000','4000','256') for r i
 result['U_original_write_cpu_ns_per_op']=metric(a,b,'cpu_ns',20000)
 assert result['U_original_write_cpu_ns_per_op']['paired']>1.05
 print(json.dumps(result,indent=2))
-
