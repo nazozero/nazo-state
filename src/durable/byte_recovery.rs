@@ -5,14 +5,6 @@ use super::*;
 use std::io::Read;
 
 const WINDOW: usize = 64 * 1024;
-// Match Postcard's sequence-length decoder. Serde decodes usize via u64 even on 32-bit.
-#[cfg(target_pointer_width = "16")]
-type SequenceLength = u16;
-#[cfg(target_pointer_width = "32")]
-type SequenceLength = u32;
-#[cfg(target_pointer_width = "64")]
-type SequenceLength = u64;
-
 type OwnedOperation = Operation<Vec<u8>, Vec<u8>>;
 
 impl<const SYNC: bool> PersistentStore<Vec<u8>, Vec<u8>, SYNC> {
@@ -50,9 +42,9 @@ fn decode_available(
 ) -> Result<usize, postcard::Error> {
     let initial = input.len();
     if left.is_none() {
-        match postcard::take_from_bytes::<SequenceLength>(input) {
+        match postcard::take_from_bytes::<usize>(input) {
             Ok((count, rest)) => {
-                *left = Some(count as usize);
+                *left = Some(count);
                 input = rest;
             }
             Err(postcard::Error::DeserializeUnexpectedEnd) => return Ok(0),

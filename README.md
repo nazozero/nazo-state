@@ -9,6 +9,9 @@ before publication and offers a separate durable prefix barrier.
 The crate does not require an async runtime, server framework, Redis protocol or
 application-specific data model. It forbids `unsafe` in its own implementation.
 
+Nazo-State requires a 64-bit address space. The primary targets are x86_64 and
+AArch64. Other 64-bit architectures require separate qualification.
+
 ## Native memory store
 
 ```rust
