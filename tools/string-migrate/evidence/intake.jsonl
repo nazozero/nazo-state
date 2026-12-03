@@ -1,0 +1,4 @@
+{"control": "incomplete live enrollment", "engine": "redis", "source_running": true, "reason": "{\"result\": \"refused-or-incomplete\", \"reason\": \"unlisted live source key\", \"action\": \"inspect status; retain source and any unpublished generation\"}"}
+{"control": "existing live source intake and migration", "engine": "redis", "source_retired": true, "original_volume_retained": true, "verified": 1}
+{"control": "incomplete live enrollment", "engine": "valkey", "source_running": true, "reason": "{\"result\": \"refused-or-incomplete\", \"reason\": \"unlisted live source key\", \"action\": \"inspect status; retain source and any unpublished generation\"}"}
+{"control": "existing live source intake and migration", "engine": "valkey", "source_retired": true, "original_volume_retained": true, "verified": 1}

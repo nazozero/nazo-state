@@ -1,0 +1,11 @@
+[package]
+name = "nazo-migrate-native"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+nazo-state = { path = "../..", features = ["fixed-clock"] }
+kevy-embedded = { version = "=7.0.0", default-features = false, features = ["core", "persist"] }
