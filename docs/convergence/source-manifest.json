@@ -21,8 +21,8 @@
       "sha256": "16af64e5a21df83fbae242834de29ea0abfbea5eaad0f6396d1cfd27b2404650"
     },
     "README.md": {
-      "bytes": 11619,
-      "sha256": "b84b549a483f0aab70a1f17ef5b622c4ce9c07cf2eca333d7e0dc1ff57ee2c57"
+      "bytes": 12172,
+      "sha256": "46855d24dd0639c02c9b50774a29a703924b936ed98ade5b4235e13102506978"
     },
     "acceptance/.gitignore": {
       "bytes": 41,
@@ -621,16 +621,20 @@
       "sha256": "ca178bdaea9f8086a7392c47dcfba8031679a536ae14ba172b110a0f064e1631"
     },
     "src/durable.rs": {
-      "bytes": 22189,
-      "sha256": "c11f5a1bbf549fa3029684cb1280378b5300de30e025cc5713dd438bde85125b"
+      "bytes": 22119,
+      "sha256": "15f2a3b13349c6e7a432ed9e6d3a93d9c18c819a9c40a2a9eb79cd74088997f9"
+    },
+    "src/durable/byte_recovery.rs": {
+      "bytes": 4193,
+      "sha256": "0179918aedd85d4d99dd8d70979f75bdf3684c6efc647680975f09f6fdd2465e"
     },
     "src/journal.rs": {
-      "bytes": 21003,
-      "sha256": "dbbb042553ab1a755b3b7357323f253839a3d51a5ed8ae5187be6ca582c3cfe8"
+      "bytes": 21338,
+      "sha256": "87f43e97c77ed23d904a081747d48add9a034d0b9fdae6d2f8024ecf25fb2b5f"
     },
     "src/lib.rs": {
-      "bytes": 1224,
-      "sha256": "d18a664b120df6c4eb58b7cccfa9572459951584a605194e441dbf37807000de"
+      "bytes": 1321,
+      "sha256": "1ecd05c0cc7983d5156a99546f8021d48e3ab7595b8ef3c9d6c48468f1544612"
     },
     "src/store.rs": {
       "bytes": 42015,
@@ -639,6 +643,10 @@
     "src/store/batch.rs": {
       "bytes": 12365,
       "sha256": "67db52bc0dfc86898fd96866c17b8b8e4809745aa7d008bc8def193a42354039"
+    },
+    "tests/byte_reopen.rs": {
+      "bytes": 8182,
+      "sha256": "e63c877c092932a9a5ebf94887760c98b585ea64308a7eeb7ff784775abbd80c"
     },
     "tests/crash.rs": {
       "bytes": 9668,

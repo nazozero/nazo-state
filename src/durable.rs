@@ -21,6 +21,43 @@ enum Operation<K, V> {
     },
 }
 
+fn apply_recovered<K: Eq + Hash, V>(
+    inner: &Store<K, V>,
+    wall: SystemTime,
+    monotonic: Instant,
+    operation: Operation<K, V>,
+) -> io::Result<()> {
+    match operation {
+        Operation::Put {
+            key,
+            value,
+            expires_at,
+        } => match expires_at {
+            None => {
+                inner.insert(key, value);
+            }
+            Some(deadline) => match deadline.duration_since(wall) {
+                Ok(remaining) if !remaining.is_zero() => {
+                    let deadline = monotonic.checked_add(remaining).ok_or_else(|| {
+                        invalid("recovered deadline exceeds the monotonic clock range")
+                    })?;
+                    inner.insert_until(key, value, deadline);
+                }
+                _ => {
+                    inner.remove(&key);
+                }
+            },
+        },
+        Operation::Delete { key } => {
+            inner.remove(&key);
+        }
+    }
+    Ok(())
+}
+
+#[cfg(feature = "fixed-clock")]
+mod byte_recovery;
+
 /// A native store that synchronizes complete transactions before publication.
 pub type DurableStore<K, V> = PersistentStore<K, V, true>;
 
@@ -183,32 +220,7 @@ where
                 return Err(invalid("journal payload contains trailing bytes"));
             }
             for operation in operations {
-                match operation {
-                    Operation::Put {
-                        key,
-                        value,
-                        expires_at,
-                    } => {
-                        match expires_at {
-                            None => {
-                                inner.insert(key, value);
-                            }
-                            Some(deadline) => match deadline.duration_since(wall) {
-                                Ok(remaining) if !remaining.is_zero() => {
-                                    let deadline = monotonic.checked_add(remaining)
-                                        .ok_or_else(|| invalid("recovered deadline exceeds the monotonic clock range"))?;
-                                    inner.insert_until(key, value, deadline);
-                                }
-                                _ => {
-                                    inner.remove(&key);
-                                }
-                            },
-                        }
-                    }
-                    Operation::Delete { key } => {
-                        inner.remove(&key);
-                    }
-                }
+                apply_recovered(&inner, wall, monotonic, operation)?;
             }
             Ok(())
         })?;

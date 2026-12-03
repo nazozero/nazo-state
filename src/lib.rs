@@ -16,6 +16,9 @@
 //! ```
 #![forbid(unsafe_code)]
 
+#[cfg(not(target_pointer_width = "64"))]
+compile_error!("nazo-state requires a 64-bit target");
+
 mod store;
 pub use store::{
     Change, DuplicateKey, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS, PreparedRead, Store, SweepStats,

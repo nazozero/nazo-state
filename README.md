@@ -9,6 +9,9 @@ before publication and offers a separate durable prefix barrier.
 The crate does not require an async runtime, server framework, Redis protocol or
 application-specific data model. It forbids `unsafe` in its own implementation.
 
+Nazo-State requires a 64-bit address space. The primary targets are x86_64 and
+AArch64. Other 64-bit architectures require separate qualification.
+
 ## Native memory store
 
 ```rust
@@ -149,6 +152,13 @@ waits until its own complete record has been synchronized. No background writer,
 flush timer or enqueue-only acknowledgment is used.
 Recovery rejects corrupt complete records and discards only an incomplete final
 append. Checkpoints atomically replace history with a synced live snapshot.
+
+With the `fixed-clock` feature, embedded callers with `Vec<u8>` keys and values
+can select `open_bytes_with_shards_and_clock` for large checkpoints. It reads
+in 64 KiB increments and stages each complete transaction before applying it.
+Allow memory for the live state, all operations in the current frame, and the
+largest individual operation. Both persistent Linux service modes use the
+generic opener.
 
 **Generic Sync reopen for exclusive native objects remains blocked.** During
 replay a later Put can deserialize a second owner while the earlier value still
