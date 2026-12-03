@@ -1,4 +1,4 @@
-use nazo_shard_persistence::{Config, Engine};
+use nazo_shard_persistence::{CheckpointMode, Config, Engine};
 use std::env;
 use std::io::{self, BufRead, Write};
 use std::path::Path;
@@ -80,13 +80,30 @@ fn check(engine: &Engine, tag: u8, pad: u8) {
     }
 }
 
+fn mode() -> Option<CheckpointMode> {
+    env::var("NAZO_F4").ok().map(|v| match v.as_str() {
+        "full" => CheckpointMode::FullCopy,
+        "reuse" => CheckpointMode::ReuseSnapshot,
+        _ => panic!("unknown NAZO_F4 mode"),
+    })
+}
+fn open(live: &Path) -> io::Result<Engine> {
+    if mode().is_some() {
+        Engine::open_sealed(live, config())
+    } else {
+        Engine::open(live, config())
+    }
+}
+fn save(engine: &Engine, archive: &Path) -> io::Result<Vec<u64>> {
+    engine.save_checkpoint_with(archive, mode().unwrap_or(CheckpointMode::FullCopy))
+}
 fn main() -> io::Result<()> {
     let args: Vec<_> = env::args().collect();
     let live = Path::new(&args[2]);
     let archive = Path::new(&args[3]);
     match args[1].as_str() {
         "session" => {
-            let engine = Engine::open(live, config())?;
+            let engine = open(live)?;
             println!("OPEN");
             io::stdout().flush()?;
             for line in io::stdin().lock().lines() {
@@ -99,7 +116,7 @@ fn main() -> io::Result<()> {
                         let ready = env::var("CHECKPOINT_PIN_READY").unwrap();
                         let resume = env::var("CHECKPOINT_PIN_RESUME").unwrap();
                         let cuts = thread::scope(|scope| {
-                            let saving = scope.spawn(|| engine.save_checkpoint(archive));
+                            let saving = scope.spawn(|| save(&engine, archive));
                             let deadline = Instant::now() + Duration::from_secs(12);
                             while !Path::new(&ready).exists() {
                                 assert!(Instant::now() < deadline, "pin copy barrier missed");
@@ -116,7 +133,7 @@ fn main() -> io::Result<()> {
                         continue;
                     }
                     ["save"] => {
-                        let cuts = engine.save_checkpoint(archive)?;
+                        let cuts = save(&engine, archive)?;
                         println!("SAVED {cuts:?}");
                         io::stdout().flush()?;
                         continue;
@@ -130,7 +147,7 @@ fn main() -> io::Result<()> {
             engine.close()
         }
         "read-live" => {
-            let engine = Engine::open(live, config())?;
+            let engine = open(live)?;
             check(&engine, args[4].parse().unwrap(), args[5].parse().unwrap());
             engine.close()
         }
@@ -140,11 +157,11 @@ fn main() -> io::Result<()> {
             rotate(&engine, 30);
             rotate(&engine, 31);
             mutate(&engine, 31);
-            engine.save_checkpoint(Path::new(&args[6]))?;
+            save(&engine, Path::new(&args[6]))?;
             engine.close()
         }
         "empty" => {
-            let engine = Engine::open(live, config())?;
+            let engine = open(live)?;
             for id in 0..SHARDS {
                 assert_eq!(engine.stats(id).sequence, 0);
                 for field in ["always", "pad", "odd", "even"] {

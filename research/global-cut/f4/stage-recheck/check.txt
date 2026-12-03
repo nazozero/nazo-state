@@ -1,0 +1,12 @@
+Killed
+healthy-kill bytes=64 acked=8192 keys=256 verified_twice=yes
+Killed
+healthy-kill bytes=4096 acked=8192 keys=256 verified_twice=yes
+Killed
+damage=first-crc shard=0 statuses=reject,reject originals_unchanged=yes restore_original_stage=verified_twice
+damage=second-crc shard=0 statuses=reject,reject originals_unchanged=yes restore_original_stage=verified_twice
+damage=header shard=0 statuses=reject,reject originals_unchanged=yes restore_original_stage=verified_twice
+damage=lineage shard=0 statuses=reject,reject originals_unchanged=yes restore_original_stage=verified_twice
+damage=last-shard shard=7 statuses=reject,reject originals_unchanged=yes restore_original_stage=verified_twice
+healthy-small variant=old operations=32768 writes_including_final_barrier=8 write_bytes=6995968
+healthy-small variant=fixed operations=32768 writes_including_final_barrier=8 write_bytes=6995968

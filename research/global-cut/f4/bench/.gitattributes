@@ -1,0 +1,2 @@
+# Receipts and measured source inputs retain their recorded line endings.
+* -text whitespace=cr-at-eol

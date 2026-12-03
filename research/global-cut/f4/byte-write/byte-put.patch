@@ -1,0 +1,61 @@
+diff --git a/src/durable.rs b/src/durable.rs
+index f2adbeb..031cc5e 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -492,6 +492,15 @@ where
+         &self,
+         key: K,
+         update: impl FnOnce(Option<EntryRef<'_, V>>) -> (Change<V>, R),
++    ) -> io::Result<(R, Option<V>)> {
++        self.change_encoded(key, update, |op| self.append(&[op]))
++    }
++
++    fn change_encoded<R>(
++        &self,
++        key: K,
++        update: impl FnOnce(Option<EntryRef<'_, V>>) -> (Change<V>, R),
++        append: impl FnOnce(Operation<&K, &V>) -> io::Result<()>,
+     ) -> io::Result<(R, Option<V>)> {
+         self.healthy()?;
+         let result = self.inner.mutate(
+@@ -501,7 +510,7 @@ where
+             |key, change| {
+                 let (wall, monotonic) = self.times()?;
+                 let operation = encode_operation(key, change, wall, monotonic)?.unwrap();
+-                self.append(&[operation])
++                append(operation)
+             },
+         )?;
+         self.healthy()?;
+@@ -527,6 +536,31 @@ where
+     }
+ }
+ 
++impl<const SYNC: bool> PersistentStore<Vec<u8>, Vec<u8>, SYNC> {
++    /// Insert owned bytes, recording byte slices in the ordinary Postcard transaction.
++    pub fn insert_bytes(&self, key: Vec<u8>, value: Vec<u8>) -> io::Result<Option<Vec<u8>>> {
++        struct Bytes<'a>(&'a [u8]);
++        impl Serialize for Bytes<'_> {
++            fn serialize<S: serde::Serializer>(&self, ser: S) -> Result<S::Ok, S::Error> {
++                ser.serialize_bytes(self.0)
++            }
++        }
++        self.change_encoded(key, |_| (Change::set(value), ()), |op| {
++            self.healthy()?;
++            let op = match op {
++                Operation::Put { key, value, expires_at } => Operation::Put {
++                    key: Bytes(key),
++                    value: Bytes(value),
++                    expires_at,
++                },
++                Operation::Delete { key } => Operation::Delete { key: Bytes(key) },
++            };
++            let bytes = postcard::to_stdvec(std::slice::from_ref(&op)).map_err(codec_error)?;
++            self.journal.append(bytes)
++        }).map(|(_, old)| old)
++    }
++}
++
+ impl From<TooManyWriteKeys> for io::Error {
+     fn from(error: TooManyWriteKeys) -> Self {
+         Self::new(io::ErrorKind::InvalidInput, error)

@@ -1,0 +1,22 @@
+--- a/src/aof_stage.rs
++++ b/src/aof_stage.rs
+@@ -186,12 +186,16 @@
+             let id = if span <= len { log_id(&self.path, span)? } else { 0 };
+             let tail = self.tail_after(head.aof_len, len, ring.cap())?;
+             match recover(&ring, head, id, len, &tail) {
+-                Recovery::Discard(why) => found.discarded = Some(why),
+-                Recovery::Replay { records, torn } => {
+-                    found.torn = torn;
++                Recovery::Discard(why) => return Err(io::Error::new(io::ErrorKind::InvalidData, why)),
++                Recovery::Replay { torn: true, .. } => {
++                    return Err(io::Error::new(io::ErrorKind::InvalidData, "torn committed stage"));
++                }
++                Recovery::Replay { records, torn: false } => {
+                     found.recovered = self.adopt(&records, &mut apply)?;
+                 }
+             }
++        } else if path.try_exists()? {
++            return Err(io::Error::new(io::ErrorKind::InvalidData, "invalid existing stage header"));
+         }
+         Ok(found)
+     }

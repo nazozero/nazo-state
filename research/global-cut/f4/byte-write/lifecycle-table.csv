@@ -1,0 +1,10 @@
+shape,work,arm,ops_s,cpu_ns_op,p99_ns,p999_ns,paired_over_kevy,wins_over_kevy,paired_over_baseline,pairs
+bytes4k,read,baseline,51561575.5,68.001,250,440,0.9063,0,1.0,9
+bytes4k,read,selected,55919579.8,67.932,220,390,0.9119,0,1.0008,9
+bytes4k,read,kevy,61960917.0,62.4,250,491,1.0,0,1.1034,9
+mixed,mixed80,baseline,36318742.7,105.3,330,1689,5.2869,9,1.0,9
+mixed,mixed80,selected,36831220.2,107.185,360,1770,5.3987,9,0.9965,9
+mixed,mixed80,kevy,6759923.5,563.742,3761,9151,1.0,0,0.1891,9
+record,take,baseline,3643467.2,1030.247,3701,,0.3404,0,1.0,9
+record,take,selected,3678345.1,1012.58,3611,,0.3247,0,0.9977,9
+record,take,kevy,9801986.0,384.829,760,,1.0,0,2.9377,9

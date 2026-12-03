@@ -1,0 +1,13 @@
+
+---- commit::tests::write_queue_completes_frames_without_sync_and_barrier_keeps_ticket_fixed stdout ----
+
+thread 'commit::tests::write_queue_completes_frames_without_sync_and_barrier_keeps_ticket_fixed' (299061) panicked at src/commit.rs:286:13:
+assertion failed: Instant::now() < until
+
+
+failures:
+    commit::tests::write_queue_completes_frames_without_sync_and_barrier_keeps_ticket_fixed
+
+test result: FAILED. 36 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 5.01s
+
+error: test failed, to rerun pass `-p nazo-state --lib`

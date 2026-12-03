@@ -1,0 +1,3 @@
+mode=short write_ok=true reopened_verified=true
+mode=space write_ok=false reopened_verified=true
+mode=eio write_ok=false reopened_verified=true
