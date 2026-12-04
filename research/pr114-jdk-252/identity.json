@@ -1,0 +1,138 @@
+{
+  "host": "jdk",
+  "allowed": [
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134
+  ],
+  "servers": [
+    72,
+    71,
+    74,
+    76
+  ],
+  "clients": [
+    73,
+    75,
+    77,
+    78
+  ],
+  "topology": {
+    "72": [
+      "0",
+      "36",
+      "72-73"
+    ],
+    "71": [
+      "0",
+      "35",
+      "70-71"
+    ],
+    "74": [
+      "0",
+      "37",
+      "74-75"
+    ],
+    "76": [
+      "0",
+      "38",
+      "76-77"
+    ],
+    "73": [
+      "0",
+      "36",
+      "72-73"
+    ],
+    "75": [
+      "0",
+      "37",
+      "74-75"
+    ],
+    "77": [
+      "0",
+      "38",
+      "76-77"
+    ],
+    "78": [
+      "0",
+      "39",
+      "78-79"
+    ]
+  },
+  "kernel": "5.4.241-1-tlinux4-0025.17",
+  "elf": {
+    "6fc641ffffa6f88bff4a98a7b2fe5c7aed86d4109dd9f740659afb649e6c6ff7": "/tmp/nazo-adopt248/affinity",
+    "5c5e745dab5295189f21debaf3e6654853564cdc2efc7e3b5143ac6467f96507": "/tmp/nazo250/frozen/nazo-state-server",
+    "6e94d728cfd411b8931f7b95bb295e4a8ac2a0f9f4625a7d9a4c8a06a876028c": "/tmp/nazo250/frozen/generic",
+    "1cc62a3103b9a864c8dcea0994773645a23132ad8d738ac2601d49ac1adba8d6": "/tmp/nazo-competition249/nativebin/generic",
+    "19aebbd7ff4da6dc017b24a7f20f450f208c8c02bd2eeb67514df70a42448a89": "/tmp/nazo-parallel-r/paced",
+    "229363a1bbca11d6e99bd39883e8807df0ea2804d371e7e0c2fe3e1ff2bb57a4": "/tmp/nazo-main-scale/scale"
+  },
+  "cpuquota": {
+    "cpu.cfs_burst_us": "0",
+    "cpu.cfs_period_us": "100000",
+    "cpu.cfs_quota_us": "6400000"
+  },
+  "filesystem": "Filesystem     Type    1K-blocks    Used Available Use% Mounted on\noverlay        overlay 268435456 1495684 266939772   1% /\n"
+}
