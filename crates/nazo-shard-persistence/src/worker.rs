@@ -20,6 +20,7 @@ pub(super) fn fail<S: ShardState>(shared: &Shared<S>, error: String) {
     }
     drop(local);
     shared.flushed.notify_all();
+    shared.space.notify_all();
     drop(checkpoint);
     drop(queue);
 }
@@ -160,6 +161,10 @@ pub(super) fn run<S: ShardState>(
             local.stats.pending_bytes -= charge;
             local.stats.wal_records += count as u64;
             local.stats.wal_syncs += u64::from(sync);
+            drop(local);
+            if count != 0 {
+                shared.space.notify_all();
+            }
         }
         if sync {
             unsynced = 0;

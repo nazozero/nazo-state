@@ -48,6 +48,34 @@ fn on_shard<S: ShardState>(db: &EngineWith<S>, shard: usize, serial: u32) -> Vec
     }
     unreachable!()
 }
+#[test]
+fn waiting_writers_complete_on_a_one_slot_shard_and_recover() {
+    let dir = Directory::new();
+    let mut cfg = config(1);
+    cfg.queue_capacity = 1;
+    cfg.queue_bytes = 16;
+    let db = Engine::open(&dir.0, cfg.clone()).unwrap();
+    assert_eq!(db.put(vec![0], vec![0; 16]), Err(WriteError::TooLarge));
+    assert_eq!(db.stats(0).sequence, 0);
+    thread::scope(|scope| {
+        for key in 0..4u8 {
+            let db = &db;
+            scope.spawn(move || {
+                for value in 0..64u8 {
+                    db.put(vec![key], vec![value]).unwrap();
+                }
+            });
+        }
+    });
+    db.flush_shard(0).unwrap();
+    assert_eq!(db.stats(0).sequence, 256);
+    db.close().unwrap();
+    let db = Engine::open(&dir.0, cfg).unwrap();
+    for key in 0..4u8 {
+        assert_eq!(value(&db, &[key]), Some(vec![63]));
+    }
+}
+
 fn value<S: ShardState>(db: &EngineWith<S>, key: &[u8]) -> Option<Vec<u8>> {
     db.read(key, |v| v.map(<[u8]>::to_vec))
 }
@@ -374,7 +402,25 @@ fn one_blocked_snapshot_allows_other_shards_and_bounded_admission() {
             assert_eq!(db.snapshot_tick(0) % 2, 1);
             // Match the worker's waiting open. Holding the reader lets it write
             // the small test image, then observe the genuine FIFO fsync error.
-            let reader = fs::File::open(&fifo).unwrap();
+            let reader = std::thread::scope(|scope| {
+                let (tx, rx) = std::sync::mpsc::channel();
+                let db = &db;
+                let key = blocked_key.clone();
+                let seq = db.stats(0).sequence;
+                scope.spawn(move || tx.send(db.put(key, vec![5])).unwrap());
+                assert!(matches!(
+                    rx.recv_timeout(std::time::Duration::from_millis(25)),
+                    Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+                ));
+                assert_eq!(db.stats(0).sequence, seq);
+                let reader = fs::File::open(&fifo).unwrap();
+                assert_eq!(
+                    rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap(),
+                    Err(WriteError::Failed)
+                );
+                assert_eq!(db.stats(0).sequence, seq);
+                reader
+            });
             wait_for("shard zero FIFO sync failure", || {
                 db.stats(0).error.is_some()
             });

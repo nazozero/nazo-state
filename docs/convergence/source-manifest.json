@@ -137,8 +137,8 @@
       "sha256": "1b1343bec4e0f541d83cd8795d38c21b50b5fe9819361751c253dbb9876f2e03"
     },
     "crates/nazo-shard-persistence/README.md": {
-      "bytes": 8996,
-      "sha256": "e6aa5248a0c7d8ad1276ca6f82cf856717a7e3fc64e41d24bc15b600acf2872f"
+      "bytes": 9406,
+      "sha256": "1d6ba00d7848f09431cc59ef881393da4be3d2bea9da1c58b2471bca191bb7f6"
     },
     "crates/nazo-shard-persistence/examples/basic.rs": {
       "bytes": 1450,
@@ -153,20 +153,20 @@
       "sha256": "bf2f530a97e6b517025157e3c43acda3f7efab3cb1bed840a7446bfe6025fc19"
     },
     "crates/nazo-shard-persistence/src/lib.rs": {
-      "bytes": 22507,
-      "sha256": "4350cbfe66c92072e2741113955335cf8821106574ce0eaed4a3774b88474da1"
+      "bytes": 23292,
+      "sha256": "b4a9a14cc5dcb7d34acc74be60c35c7f968bc71765810440205b7468924b9d50"
     },
     "crates/nazo-shard-persistence/src/memory.rs": {
       "bytes": 10655,
       "sha256": "50abcc30e135244e0f2501e7f30b492d335d9f2a7f45ec9214cf698d7606e8d8"
     },
     "crates/nazo-shard-persistence/src/worker.rs": {
-      "bytes": 8500,
-      "sha256": "d63e0c7715e9e4b5f901af91f1062483b6b3b50a6769e085cf95f2c4946a3164"
+      "bytes": 8641,
+      "sha256": "9a96183d21d28352f78125fc0bc44039da7e3ace3c1daf82487c08ebecfa0df4"
     },
     "crates/nazo-shard-persistence/tests/autonomy.rs": {
-      "bytes": 27571,
-      "sha256": "add0846551ac2af23ce0fcc985519347e07f2276ce1f4091e86c43bb82aecc50"
+      "bytes": 29272,
+      "sha256": "94c6f27b2be3b4a31fc9c5bdc1c78d102d122709f4458ba7d8279535e7d25e98"
     },
     "crates/nazo-shard-persistence/tests/worker_failure.rs": {
       "bytes": 3879,

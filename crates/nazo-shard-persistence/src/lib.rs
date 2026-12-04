@@ -170,6 +170,7 @@ struct Shared<S> {
     local: Mutex<Local<S>>,
     wake: Condvar,
     flushed: Condvar,
+    space: Condvar,
     snapshot_tick: AtomicU64,
 }
 
@@ -179,7 +180,7 @@ struct Shard<S> {
 }
 
 impl<S: ShardState> Shard<S> {
-    fn modify(
+    fn modify<const WAIT: bool>(
         &self,
         config: &Config,
         key_len: usize,
@@ -196,15 +197,21 @@ impl<S: ShardState> Shard<S> {
             return Err(WriteError::TooLarge);
         }
         let mut local = shared.local.lock();
-        if local.stats.error.is_some() {
-            return Err(WriteError::Failed);
-        }
-        if config.mode == Mode::AsyncWalAndSnapshot
-            && (local.stats.pending >= config.queue_capacity
-                || charge > config.queue_bytes - local.stats.pending_bytes)
-        {
-            local.stats.full = local.stats.full.saturating_add(1);
-            return Err(WriteError::Full);
+        loop {
+            if local.stats.error.is_some() {
+                return Err(WriteError::Failed);
+            }
+            if config.mode != Mode::AsyncWalAndSnapshot
+                || (local.stats.pending < config.queue_capacity
+                    && charge <= config.queue_bytes - local.stats.pending_bytes)
+            {
+                break;
+            }
+            if !WAIT {
+                local.stats.full = local.stats.full.saturating_add(1);
+                return Err(WriteError::Full);
+            }
+            shared.space.wait(&mut local);
         }
         let seq = local
             .stats
@@ -277,6 +284,7 @@ impl<S: ShardState> Shard<S> {
             }),
             wake: Condvar::new(),
             flushed: Condvar::new(),
+            space: Condvar::new(),
             snapshot_tick: AtomicU64::new(0),
         });
         let worker = match disk {
@@ -450,8 +458,19 @@ impl<S: ShardState> EngineWith<S> {
     }
 
     pub fn try_put(&self, key: Vec<u8>, value: Vec<u8>) -> Result<(), WriteError> {
+        self.put_owned::<false>(key, value)
+    }
+
+    /// Wait for space in the selected shard, then publish and enqueue once.
+    /// A stalled worker can block this call; use `try_put` to reject overload.
+    /// The caller's input remains owned by this call until admission or error.
+    pub fn put(&self, key: Vec<u8>, value: Vec<u8>) -> Result<(), WriteError> {
+        self.put_owned::<true>(key, value)
+    }
+
+    fn put_owned<const WAIT: bool>(&self, key: Vec<u8>, value: Vec<u8>) -> Result<(), WriteError> {
         let id = self.shard_for(&key);
-        self.shards[id].modify(
+        self.shards[id].modify::<WAIT>(
             &self.config,
             key.len(),
             value.len(),
@@ -461,7 +480,7 @@ impl<S: ShardState> EngineWith<S> {
     }
 
     pub fn try_put_shared(&self, key: &Arc<[u8]>, value: &Arc<Vec<u8>>) -> Result<(), WriteError> {
-        self.shards[self.shard_for(key)].modify(
+        self.shards[self.shard_for(key)].modify::<false>(
             &self.config,
             key.len(),
             value.len(),
@@ -472,7 +491,7 @@ impl<S: ShardState> EngineWith<S> {
 
     pub fn try_delete(&self, key: Vec<u8>) -> Result<(), WriteError> {
         self.shards[self.shard_for(&key)]
-            .modify(&self.config, key.len(), 0, 0, || (key.into(), None))
+            .modify::<false>(&self.config, key.len(), 0, 0, || (key.into(), None))
     }
 
     /// Odd during a snapshot, even otherwise. A changed tick detects a whole snapshot
