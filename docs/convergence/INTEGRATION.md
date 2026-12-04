@@ -1,5 +1,11 @@
 # Integration decisions and independent acceptance
 
+## Sharded memory and byte persistence
+
+The native Memory store mutates under the caller's shard lock. Linux embedded applications can enable `sharded-bytes` for single-key byte state with one WAL queue and disk worker per persistent shard. The byte store offers immediate overload rejection through `try_put` and caller backpressure through `put`. Both acknowledge memory admission. Callers requiring a shard fence use `flush_shard`; a database-wide recovery point requires the explicit checkpoint contract. Typed Write, typed Sync and the TCP service retain their established entry points. [API and durability contracts](../../crates/nazo-shard-persistence/README.md)
+
+The parent production revision is `a71b8e24aa00e77483b4b4c892ed1c61488ed436`. Commits `57aad090bbd3a13ce1accbc47a033a2c6376ec4d` and `171f8b4d4e410f13515a8aae37c1a2f689689634` preserve the exact control and selected source trees. The selected tree includes the original batch drain and wake policy. The six-engine comparison records both the long hot-write improvement and the short-window, independent-key, read and service Sync deficits. [Measured results and reproduction archive](https://github.com/nazozero/nazo-state/tree/7c95e1dc26e11418ce96ece7479f8631940ad53b/research/shard-memory-adoption)
+
 ## #100 adopted on main · explicit byte recovery
 
 The product owner accepted the scoped 24013 verdict. The runtime production baseline is [23bcde6fb73f3acfd0e667ebffc4a55e4dbeefe5](https://github.com/nazozero/nazo-state/commit/23bcde6fb73f3acfd0e667ebffc4a55e4dbeefe5). Its first parent is the previous main `1be418ac11b1df90e8291968b74f0a56ea16e70f` and its second parent is the reviewed head `01927d9fb8b19c7429d279bd29315111f87b5611`. The merge and candidate have the same Git tree, `4184be87c207e0bc1b85041a0f8a239d72a22a7a`. The [closure receipt](https://github.com/nazozero/nazo-state/pull/100#issuecomment-7366904383) identifies the subsequent documentation-only main tip and both main CI runs.

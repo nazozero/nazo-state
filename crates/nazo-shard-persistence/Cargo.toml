@@ -1,0 +1,15 @@
+[package]
+name = "nazo-shard-persistence"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+description = "Independent byte shards with asynchronous delta persistence"
+publish = false
+
+[dependencies]
+crc32fast = "1.5"
+parking_lot = "0.13.0"
+rtrb = "=0.3.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"

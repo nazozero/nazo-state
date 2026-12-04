@@ -66,11 +66,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "nazo-shard-persistence"
+version = "0.1.0"
+dependencies = [
+ "crc32fast",
+ "libc",
+ "parking_lot",
+ "rtrb",
+]
+
+[[package]]
 name = "nazo-state"
 version = "0.1.0"
 dependencies = [
  "crc32fast",
  "hashbrown",
+ "nazo-shard-persistence",
  "parking_lot",
  "postcard",
  "serde",
@@ -144,6 +155,12 @@ checksum = "580c875845b41ecb1564ad1ae4703044cef774145e3d7a94dc2b3fa7c97868fd"
 dependencies = [
  "bitflags",
 ]
+
+[[package]]
+name = "rtrb"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ad8388ea1a9e0ea807e442e8263a699e7edcb320ecbcd21b4fa8ff859acce3ba"
 
 [[package]]
 name = "scopeguard"

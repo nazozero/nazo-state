@@ -12,6 +12,23 @@ application-specific data model. It forbids `unsafe` in its own implementation.
 Nazo-State requires a 64-bit address space. The primary targets are x86_64 and
 AArch64. Other 64-bit architectures require separate qualification.
 
+## Sharded byte storage
+
+For **single-key byte state on Linux**, enable the `sharded-bytes` feature
+and open a dedicated local directory with `nazo_state::sharded_bytes::open(path)`.
+This entry point defaults to eight independent shards. A successful put or delete
+has updated memory and entered its shard's bounded queue. Handle `WriteError::Full`
+before treating a write as accepted. Independent live shards can recover to
+different points after a crash. To recover a single whole-store cut, use
+`save_checkpoint` and `Engine::restore_checkpoint` with a fresh destination.
+Live recovery can discard the suffix beginning at a damaged WAL record.
+Under the default OS-managed policy, a shard flush synchronizes the current WAL
+and any snapshot it publishes during that call. Earlier OS-managed snapshot
+generations retain their original durability. Use the explicitly saved archive
+when an application requires a verified whole-store recovery point.
+Typed values, TTLs and multi-key transactions use the typed store APIs described below.
+See the [byte-store contract and example](crates/nazo-shard-persistence/README.md).
+
 ## Native memory store
 
 ```rust

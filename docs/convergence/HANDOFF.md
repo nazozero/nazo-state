@@ -1,6 +1,12 @@
 # Codex 独立实测与 V 最终审计交接
 
-## 当前生产状态 · #100 已结案
+## 当前采用组合 · 原生 Memory 与 Linux 分片字节持久化
+
+后续会话从远程 `main` 开始。采用源码提交为 `171f8b4d4e410f13515a8aae37c1a2f689689634`。普通 Memory 使用原生 `Store` 的分片锁。Linux 应用可通过 `sharded-bytes` 开启单键字节库，按业务准入策略选择 `try_put` 或 `put`。后者允许等待 WAL 队列容量。可靠性边界及旧入口的选择见[本次整合决定](INTEGRATION.md#sharded-memory-and-byte-persistence)。
+
+恢复研究时先读[冻结的六引擎实测与未决项](https://github.com/nazozero/nazo-state/blob/7c95e1dc26e11418ce96ece7479f8631940ad53b/research/shard-memory-adoption/REPORT.md)。下一轮优先关注原生普通读取及严格 Sync 服务的逐写确认成本。
+
+## 历史生产状态 · #100 已结案
 
 运行时代码基线为 `23bcde6fb73f3acfd0e667ebffc4a55e4dbeefe5`，与冻结候选 `01927d9fb8b19c7429d279bd29315111f87b5611` 同树。随后主线交接提交的完整 SHA、两项主线 CI 和验证结果固定在 [#100 结案收据](https://github.com/nazozero/nazo-state/pull/100#issuecomment-7366904383)。
 
