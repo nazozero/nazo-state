@@ -242,8 +242,8 @@ on demand; a large transfer needs memory on both peers. Connection limits do
 not cap dataset memory. The native API has no RESP bulk limit.
 
 At open, the native store and loopback service use eight lock shards when the
-process has one available CPU. Otherwise the native store uses 256 and the
-service uses 64, including when the CPU budget is unknown. Explicit shard
+process has one available CPU. Both use 256 lock shards when more than one CPU is available
+or when the CPU budget is unknown. Explicit shard
 constructors keep the requested count.
 The byte backend with per-shard files keeps its separate on-disk layout.
 
