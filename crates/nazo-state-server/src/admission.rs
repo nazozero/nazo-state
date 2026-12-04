@@ -47,6 +47,7 @@ impl Source {
 }
 
 struct Worker {
+    tid: libc::pid_t,
     tx: mpsc::SyncSender<(TcpStream, Permit)>,
     wake: UnixStream,
     active: Arc<AtomicUsize>,
@@ -118,9 +119,9 @@ fn incoming_cpu(stream: &TcpStream) -> i32 {
     }
 }
 
-pub(super) fn serve(
+pub(super) fn serve<E: Engine + std::marker::Sync>(
     listener: TcpListener,
-    db: impl Engine + std::marker::Sync,
+    db: E,
     limit: usize,
 ) -> io::Result<()> {
     let count = thread::available_parallelism()
@@ -149,12 +150,15 @@ pub(super) fn serve(
                         let _stop = StopAccept(listener);
                         let bound = cpu.is_some_and(bind_worker);
                         reactor::run(source, db, capacity, id == 0, || {
-                            initialized.send(bound).map_err(io::Error::other)
+                            initialized
+                                .send((bound, unsafe { libc::gettid() }))
+                                .map_err(io::Error::other)
                         })
                     })?,
             );
-            let bound = ready.recv().map_err(io::Error::other)?;
+            let (bound, tid) = ready.recv().map_err(io::Error::other)?;
             workers.push(Worker {
+                tid,
                 tx,
                 wake,
                 nearby: cpu.filter(|_| bound).map(siblings).unwrap_or_default(),
@@ -164,7 +168,7 @@ pub(super) fn serve(
         }
         println!("{}", listener.local_addr()?);
         io::stdout().flush()?;
-        let result = dispatch(&listener, &mut workers);
+        let result = dispatch(&listener, &mut workers, !E::MAY_BLOCK);
         drop(workers); // EOF wakes every surviving worker.
         for join in joins {
             join.join()
@@ -174,7 +178,25 @@ pub(super) fn serve(
     })
 }
 
-fn dispatch(listener: &TcpListener, workers: &mut [Worker]) -> io::Result<()> {
+// A running service can lose its original CPU set. Several nonblocking
+// reactors on one CPU only add runnable threads. Check placement at admission;
+// existing sockets retain their owner and blocking engines retain parallel I/O.
+fn colocated(workers: &[Worker]) -> bool {
+    fn affinity(tid: libc::pid_t) -> Option<libc::cpu_set_t> {
+        let mut mask = unsafe { std::mem::zeroed() };
+        (unsafe { libc::sched_getaffinity(tid, std::mem::size_of_val(&mask), &mut mask) } == 0)
+            .then_some(mask)
+    }
+    let Some(mask) = affinity(0) else {
+        return false;
+    };
+    (unsafe { libc::CPU_COUNT(&mask) == 1 })
+        && workers
+            .iter()
+            .all(|w| affinity(w.tid).is_some_and(|m| unsafe { libc::CPU_EQUAL(&m, &mask) }))
+}
+
+fn dispatch(listener: &TcpListener, workers: &mut [Worker], nonblocking: bool) -> io::Result<()> {
     let mut next = 0;
     loop {
         let stream = match listener.accept() {
@@ -186,17 +208,25 @@ fn dispatch(listener: &TcpListener, workers: &mut [Worker]) -> io::Result<()> {
             }
             Err(e) => return Err(e),
         };
-        let incoming = incoming_cpu(&stream);
-        let selected = (0..workers.len())
-            .map(|i| (next + i) % workers.len())
-            .filter_map(|i| {
-                let w = &workers[i];
-                let active = w.active.load(Relaxed);
-                let remote = !w.nearby.contains(&incoming);
-                (active < w.capacity).then_some((i, (active + usize::from(remote), remote, active)))
-            })
-            .min_by_key(|&(_, active)| active);
-        if let Some((i, _)) = selected {
+        let selected = if nonblocking && colocated(workers) {
+            workers
+                .iter()
+                .position(|w| w.active.load(Relaxed) < w.capacity)
+        } else {
+            let incoming = incoming_cpu(&stream);
+            (0..workers.len())
+                .map(|i| (next + i) % workers.len())
+                .filter_map(|i| {
+                    let w = &workers[i];
+                    let active = w.active.load(Relaxed);
+                    let remote = !w.nearby.contains(&incoming);
+                    (active < w.capacity)
+                        .then_some((i, (active + usize::from(remote), remote, active)))
+                })
+                .min_by_key(|&(_, active)| active)
+                .map(|(i, _)| i)
+        };
+        if let Some(i) = selected {
             next = (i + 1) % workers.len();
             let w = &mut workers[i];
             w.active.fetch_add(1, Relaxed);

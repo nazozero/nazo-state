@@ -236,8 +236,18 @@ delay other connections assigned to that worker. Write uses one inline reactor.
 
 The service supports one database and a bounded RESP2 String/TTL command set.
 Atomic `MGET` and `DEL` accept 1–63 keys. Atomic `MSET` accepts 1–31 pairs.
-A bulk value is limited to 512 KiB. A request frame or encoded `MGET` reply is
-limited to 1 MiB + 4 KiB. Connection limits do not cap dataset memory.
+Each RESP bulk string may contain up to 64 MiB. A complete request or encoded
+`MGET` reply may contain up to 64 MiB + 64 KiB, including framing. Buffers grow
+on demand; a large transfer needs memory on both peers. Connection limits do
+not cap dataset memory. The native API has no RESP bulk limit.
+
+At open, the native store and loopback service use eight lock shards when the
+process has one available CPU. Both use 256 lock shards when more than one CPU is available
+or when the CPU budget is unknown. Explicit shard
+constructors keep the requested count.
+The byte backend with per-shard files keeps its separate on-disk layout.
+
+The Memory service holds each binary key and value in one owned allocation. Equal-length replacements reuse that allocation. Removing a key releases its row; process PSS can remain high when the allocator retains freed pages.
 
 ## Phase-one milestone
 

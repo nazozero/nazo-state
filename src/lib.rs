@@ -25,7 +25,7 @@ mod store;
 pub use nazo_shard_persistence as sharded_bytes;
 pub use store::{
     Change, DuplicateKey, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS, PreparedRead, Store, SweepStats,
-    TooManyKeys, TooManyWriteKeys,
+    TooManyKeys, TooManyWriteKeys, default_shard_count,
 };
 
 #[cfg(feature = "persistence")]
