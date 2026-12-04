@@ -1,3 +1,6 @@
+#[path = "../src/limits.rs"]
+mod limits;
+
 use nazo_state::{Change, DurableStore, FixedClock};
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -201,11 +204,37 @@ fn exact_absolute_deadline_survives_reopen() {
 }
 
 #[test]
+fn large_binary_bulk_roundtrips_and_an_oversized_request_is_rejected() {
+    let server = Server::start(None);
+    let mut conn = server.connect();
+    let value: Vec<_> = (0..=512 * 1024).map(|i| (i % 251) as u8).collect();
+    expect(&mut conn, &[&[b"SET", b"key", &value]], b"+OK\r\n");
+    expect(
+        &mut conn,
+        &[&[b"GET", b"key"]],
+        &[
+            format!("${}\r\n", value.len()).as_bytes(),
+            value.as_slice(),
+            b"\r\n",
+        ]
+        .concat(),
+    );
+    // Test the aggregate request limit without sending the declared last payload.
+    let half = limits::MAX_FRAME / 2;
+    write!(conn, "*3\r\n$3\r\nSET\r\n${half}\r\n").unwrap();
+    conn.write_all(&vec![b'k'; half]).unwrap();
+    write!(conn, "\r\n${half}\r\n").unwrap();
+    let mut error = String::new();
+    BufReader::new(conn).read_line(&mut error).unwrap();
+    assert!(error.contains("frame size exceeds limit"));
+}
+
+#[test]
 fn rejected_oversized_return_preserves_native_bytes_and_expiration() {
     let directory = Directory::new();
     let clock = FixedClock::new();
     let target = UNIX_EPOCH + Duration::from_millis(future_ms());
-    let expected = vec![0xa7; 512 * 1024 + 1];
+    let expected = vec![0xa7; limits::MAX_BULK + 1];
     let open = || {
         DurableStore::<Vec<u8>, Vec<u8>>::open_with_shards_and_clock(&directory.0, 64, clock)
             .unwrap()
@@ -233,7 +262,11 @@ fn rejected_oversized_return_preserves_native_bytes_and_expiration() {
             expect(
                 &mut conn,
                 &[request, &[b"STRLEN", b"large"]],
-                b"-ERR value exceeds service limit\r\n:524289\r\n",
+                format!(
+                    "-ERR value exceeds service limit\r\n:{}\r\n",
+                    expected.len()
+                )
+                .as_bytes(),
             );
         }
     }

@@ -82,6 +82,13 @@ pub struct SweepStats {
     pub removed: usize,
 }
 
+/// Default number of in-memory lock domains. Chosen once when opening a store.
+/// Explicit shard counts and the on-disk sharded-byte layout are independent.
+pub fn default_shard_count() -> usize {
+    let cpus = std::thread::available_parallelism().map_or(1, usize::from);
+    8 * cpus.min(8192).next_power_of_two()
+}
+
 pub(crate) struct Record<K, V> {
     pub(crate) hash: u64,
     pub(crate) key: K,
@@ -208,7 +215,7 @@ impl<K: Eq + Hash, V> Store<K, V> {
     }
 
     pub fn with_capacity(capacity: usize) -> Self {
-        Self::with_hasher_and_shards(capacity, 256, RandomState::new())
+        Self::with_hasher_and_shards(capacity, default_shard_count(), RandomState::new())
     }
 
     /// `shards` must be a power of two in `1..=65536`.

@@ -119,14 +119,14 @@ fn mget_serializes_one_snapshot_in_argument_order() {
 fn mget_checks_the_entire_reply_before_appending() {
     use crate::resp::{MAX_BULK, MAX_FRAME, bulk_array};
     let large = vec![0; MAX_BULK];
-    // Three bulk headers, their CRLFs, and the array header occupy 35 bytes.
-    let mut last = vec![1; MAX_FRAME - 2 * MAX_BULK - 35];
+    // Two bulk headers (8 and 5 digits), their CRLFs and the array header.
+    let mut last = vec![1; MAX_FRAME - MAX_BULK - 27];
     let mut out = Vec::from(OK);
-    bulk_array(&mut out, &[Some(&large), Some(&large), Some(&last)]);
+    bulk_array(&mut out, &[Some(&large), Some(&last)]);
     assert_eq!(out.len(), OK.len() + MAX_FRAME);
     last.push(1);
     out.truncate(OK.len());
-    bulk_array(&mut out, &[Some(&large), Some(&large), Some(&last)]);
+    bulk_array(&mut out, &[Some(&large), Some(&last)]);
     assert_eq!(out, b"+OK\r\n-ERR array reply exceeds service limit\r\n");
     out.truncate(OK.len());
     let native = vec![0; MAX_BULK + 1];
