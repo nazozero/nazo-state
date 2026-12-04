@@ -4,7 +4,43 @@ use std::io;
 use std::sync::OnceLock;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
-pub type Memory = Store<Vec<u8>, Vec<u8>>;
+use std::borrow::Borrow;
+use std::hash::{Hash, Hasher};
+
+// Keep short binary keys inside the record. Long keys own an exact-sized slice.
+#[derive(Clone, Eq, PartialEq)]
+pub enum MemoryKey {
+    Inline { len: u8, data: [u8; 22] },
+    Heap(Box<[u8]>),
+}
+impl From<&[u8]> for MemoryKey {
+    fn from(bytes: &[u8]) -> Self {
+        if bytes.len() > 22 {
+            return Self::Heap(bytes.into());
+        }
+        let mut data = [0; 22];
+        data[..bytes.len()].copy_from_slice(bytes);
+        Self::Inline {
+            len: bytes.len() as u8,
+            data,
+        }
+    }
+}
+impl Borrow<[u8]> for MemoryKey {
+    fn borrow(&self) -> &[u8] {
+        match self {
+            Self::Inline { len, data } => &data[..usize::from(*len)],
+            Self::Heap(bytes) => bytes,
+        }
+    }
+}
+impl Hash for MemoryKey {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        let bytes: &[u8] = self.borrow();
+        bytes.hash(state);
+    }
+}
+pub type Memory = Store<MemoryKey, Box<[u8]>>;
 pub type Sync = DurableStore<Vec<u8>, Vec<u8>>;
 
 #[cfg(test)]
@@ -17,6 +53,7 @@ pub fn clock() -> FixedClock {
 }
 
 pub trait Engine {
+    type Bytes: AsRef<[u8]> + From<Vec<u8>>;
     fn barrier(&self) -> io::Result<bool> {
         Ok(false)
     }
@@ -24,82 +61,84 @@ pub trait Engine {
         Ok(false)
     }
     const MAY_BLOCK: bool = false;
-    fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Vec<u8>>) -> R) -> io::Result<R>;
+    fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Self::Bytes>) -> R) -> io::Result<R>;
     fn update<R>(
         &self,
-        key: Vec<u8>,
-        f: impl FnOnce(Option<EntryRef<'_, Vec<u8>>>) -> (Change<Vec<u8>>, R),
+        key: &[u8],
+        f: impl FnOnce(Option<EntryRef<'_, Self::Bytes>>) -> (Change<Self::Bytes>, R),
     ) -> io::Result<R>;
-    fn put(&self, key: Vec<u8>, val: Vec<u8>, deadline: Option<Instant>) -> io::Result<()>;
+    fn put(&self, key: &[u8], val: Vec<u8>, deadline: Option<Instant>) -> io::Result<()>;
     fn take(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>>;
     fn replace_many(&self, entries: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()>;
     fn remove_many(&self, keys: Vec<Vec<u8>>) -> io::Result<usize>;
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool>;
-    // Persistent instances are served by one executor; Memory overrides both
-    // operations so the test and mutation share a single shard lock.
     fn expire_if(
         &self,
         key: &[u8],
         at: Option<Instant>,
         accept: impl FnOnce(Option<Instant>) -> bool,
-    ) -> io::Result<bool> {
-        let ok = self.update(key.to_vec(), |old| {
-            (Change::Keep, old.is_some_and(|v| accept(v.expires_at)))
-        })?;
-        Ok(ok && self.expire(key, at)?)
-    }
+    ) -> io::Result<bool>;
     fn getdel(&self, key: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
-        if self.get(key, |v| v.is_some_and(|v| v.len() > crate::resp::MAX_BULK))? {
-            error(out, "-ERR value exceeds service limit");
-        } else {
-            bulk(out, self.take(key)?.as_deref());
-        }
-        Ok(())
+        self.update(key, |old| {
+            let emitted = bulk(out, old.map(|entry| entry.value.as_ref()));
+            let change = if emitted && old.is_some() {
+                Change::Delete
+            } else {
+                Change::Keep
+            };
+            (change, ())
+        })
     }
     fn sweep(&self) -> io::Result<()>;
     fn read_many_dyn<R>(
         &self,
         keys: &[&[u8]],
-        read: impl FnOnce(&[Option<&Vec<u8>>]) -> R,
+        read: impl FnOnce(&[Option<&Self::Bytes>]) -> R,
     ) -> io::Result<R>;
 }
 
 impl Engine for Memory {
+    type Bytes = Box<[u8]>;
     fn replace_many(&self, entries: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()> {
-        self.replace_many_owned(entries)
-            .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))
+        self.replace_many_owned(
+            entries
+                .into_iter()
+                .map(|(k, v)| (MemoryKey::from(k.as_slice()), v.into_boxed_slice()))
+                .collect(),
+        )
+        .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))
     }
     fn remove_many(&self, keys: Vec<Vec<u8>>) -> io::Result<usize> {
-        self.remove_many_owned(keys)
+        self.remove_many_owned(keys.iter().map(|k| MemoryKey::from(k.as_slice())).collect())
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))
     }
     fn read_many_dyn<R>(
         &self,
         keys: &[&[u8]],
-        read: impl FnOnce(&[Option<&Vec<u8>>]) -> R,
+        read: impl FnOnce(&[Option<&Self::Bytes>]) -> R,
     ) -> io::Result<R> {
         self.read_many_dyn(keys, read)
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))
     }
-    fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Vec<u8>>) -> R) -> io::Result<R> {
+    fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Self::Bytes>) -> R) -> io::Result<R> {
         Ok(self.read(key, f))
     }
     fn update<R>(
         &self,
-        key: Vec<u8>,
-        f: impl FnOnce(Option<EntryRef<'_, Vec<u8>>>) -> (Change<Vec<u8>>, R),
+        key: &[u8],
+        f: impl FnOnce(Option<EntryRef<'_, Self::Bytes>>) -> (Change<Self::Bytes>, R),
     ) -> io::Result<R> {
-        Ok(Store::update(self, key, f))
+        Ok(Store::update(self, key.into(), f))
     }
-    fn put(&self, key: Vec<u8>, val: Vec<u8>, deadline: Option<Instant>) -> io::Result<()> {
+    fn put(&self, key: &[u8], val: Vec<u8>, deadline: Option<Instant>) -> io::Result<()> {
         drop(match deadline {
-            Some(at) => self.insert_until(key, val, at),
-            None => self.insert(key, val),
+            Some(at) => self.insert_until(key.into(), val.into_boxed_slice(), at),
+            None => self.insert(key.into(), val.into_boxed_slice()),
         });
         Ok(())
     }
     fn take(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>> {
-        Ok(self.remove(key))
+        Ok(self.remove(key).map(|v| v.into_vec()))
     }
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool> {
         Ok(self.set_expiration(key, deadline))
@@ -112,20 +151,6 @@ impl Engine for Memory {
     ) -> io::Result<bool> {
         Ok(self.set_expiration_if(key, at, accept))
     }
-    fn getdel(&self, key: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
-        Store::update(self, key.to_vec(), |old| {
-            let emitted = bulk(out, old.map(|e| e.value.as_slice()));
-            (
-                if emitted && old.is_some() {
-                    Change::Delete
-                } else {
-                    Change::Keep
-                },
-                (),
-            )
-        });
-        Ok(())
-    }
     fn sweep(&self) -> io::Result<()> {
         Store::sweep(self, 8);
         Ok(())
@@ -133,6 +158,7 @@ impl Engine for Memory {
 }
 
 impl<const SYNC: bool> Engine for nazo_state::PersistentStore<Vec<u8>, Vec<u8>, SYNC> {
+    type Bytes = Vec<u8>;
     fn barrier(&self) -> io::Result<bool> {
         self.durability_barrier()?;
         Ok(true)
@@ -150,25 +176,25 @@ impl<const SYNC: bool> Engine for nazo_state::PersistentStore<Vec<u8>, Vec<u8>, 
     fn read_many_dyn<R>(
         &self,
         keys: &[&[u8]],
-        read: impl FnOnce(&[Option<&Vec<u8>>]) -> R,
+        read: impl FnOnce(&[Option<&Self::Bytes>]) -> R,
     ) -> io::Result<R> {
         self.read_many_dyn(keys, read)
     }
     const MAY_BLOCK: bool = true;
-    fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Vec<u8>>) -> R) -> io::Result<R> {
+    fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Self::Bytes>) -> R) -> io::Result<R> {
         self.read(key, f)
     }
     fn update<R>(
         &self,
-        key: Vec<u8>,
-        f: impl FnOnce(Option<EntryRef<'_, Vec<u8>>>) -> (Change<Vec<u8>>, R),
+        key: &[u8],
+        f: impl FnOnce(Option<EntryRef<'_, Self::Bytes>>) -> (Change<Self::Bytes>, R),
     ) -> io::Result<R> {
-        nazo_state::PersistentStore::update(self, key, f)
+        nazo_state::PersistentStore::update(self, key.to_vec(), f)
     }
-    fn put(&self, key: Vec<u8>, val: Vec<u8>, deadline: Option<Instant>) -> io::Result<()> {
+    fn put(&self, key: &[u8], val: Vec<u8>, deadline: Option<Instant>) -> io::Result<()> {
         drop(match deadline {
-            Some(at) => self.insert_until(key, val, at)?,
-            None => self.insert(key, val)?,
+            Some(at) => self.insert_until(key.to_vec(), val, at)?,
+            None => self.insert(key.to_vec(), val)?,
         });
         Ok(())
     }
@@ -177,6 +203,14 @@ impl<const SYNC: bool> Engine for nazo_state::PersistentStore<Vec<u8>, Vec<u8>, 
     }
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool> {
         self.set_expiration(key, deadline)
+    }
+    fn expire_if(
+        &self,
+        key: &[u8],
+        at: Option<Instant>,
+        accept: impl FnOnce(Option<Instant>) -> bool,
+    ) -> io::Result<bool> {
+        self.set_expiration_if(key, at, accept)
     }
     fn sweep(&self) -> io::Result<()> {
         nazo_state::PersistentStore::sweep(self, 8)?;
@@ -290,15 +324,15 @@ fn store(
         if opt.until.is_some_and(|until| until <= now) {
             drop(db.take(key)?);
         } else {
-            db.put(key.to_vec(), value.to_vec(), opt.until)?;
+            db.put(key, value.to_vec(), opt.until)?;
         }
         out.extend_from_slice(OK);
         return Ok(());
     }
-    db.update(key.to_vec(), |old| {
+    db.update(key, |old| {
         let accepted = !(opt.nx && old.is_some() || opt.xx && old.is_none());
         if opt.get {
-            if !bulk(out, old.map(|old| old.value.as_slice())) {
+            if !bulk(out, old.map(|old| old.value.as_ref())) {
                 return (Change::Keep, ());
             }
         } else {
@@ -315,7 +349,7 @@ fn store(
                 opt.until
             };
             Change::Put {
-                value: value.to_vec(),
+                value: value.to_vec().into(),
                 expires_at,
             }
         };
@@ -324,9 +358,7 @@ fn store(
 }
 
 fn inspect(db: &impl Engine, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
-    db.update(key.to_vec(), |old| {
-        (Change::Keep, old.map(|entry| entry.expires_at))
-    })
+    db.update(key, |old| (Change::Keep, old.map(|entry| entry.expires_at)))
 }
 
 fn exists(db: &impl Engine, args: Args<'_>) -> io::Result<i64> {
@@ -340,10 +372,10 @@ fn exists(db: &impl Engine, args: Args<'_>) -> io::Result<i64> {
     })
 }
 
-fn read_key_args<R>(
-    db: &impl Engine,
+fn read_key_args<R, E: Engine>(
+    db: &E,
     args: Args<'_>,
-    read: impl FnOnce(&[Option<&Vec<u8>>]) -> R,
+    read: impl FnOnce(&[Option<&E::Bytes>]) -> R,
 ) -> io::Result<R> {
     let mut keys = [b"".as_slice(); nazo_state::MAX_READ_KEYS];
     let keys = &mut keys[..args.len() - 1];
@@ -402,7 +434,7 @@ fn getex(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> 
     let at = match args.len() {
         2 => {
             return db.get(args.at(1), |value| {
-                bulk(out, value.map(Vec::as_slice));
+                bulk(out, value.map(AsRef::as_ref));
             });
         }
         3 if is(args.at(2), b"PERSIST") => None,
@@ -421,8 +453,8 @@ fn getex(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> 
         }
     };
     let key = args.at(1);
-    db.update(key.to_vec(), |entry| {
-        if !bulk(out, entry.map(|entry| entry.value.as_slice())) {
+    db.update(key, |entry| {
+        if !bulk(out, entry.map(|entry| entry.value.as_ref())) {
             return (Change::Keep, ());
         }
         let change = match entry {
@@ -430,7 +462,7 @@ fn getex(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> 
             Some(entry) if at.is_none() && entry.expires_at.is_none() => Change::Keep,
             Some(_) if at.is_some_and(|at| at <= Instant::now()) => Change::Delete,
             Some(entry) => Change::Put {
-                value: entry.value.clone(),
+                value: entry.value.as_ref().to_vec().into(),
                 expires_at: at,
             },
         };
@@ -445,8 +477,8 @@ fn counter(
     delta: i64,
     subtract: bool,
 ) -> io::Result<()> {
-    db.update(key.to_vec(), |old| {
-        let current = old.map_or(Ok(0), |entry| number(entry.value));
+    db.update(key, |old| {
+        let current = old.map_or(Ok(0), |entry| number(entry.value.as_ref()));
         let next = current.map(|value| {
             if subtract {
                 value.checked_sub(delta)
@@ -458,7 +490,7 @@ fn counter(
             Ok(Some(value)) => {
                 int(out, value);
                 Change::Put {
-                    value: value.to_string().into_bytes(),
+                    value: value.to_string().into_bytes().into(),
                     expires_at: old.and_then(|entry| entry.expires_at),
                 }
             }
@@ -476,7 +508,19 @@ fn counter(
 }
 
 /// Returns true to close the connection once this reply is sent.
+#[cfg(test)]
 pub fn execute(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Result<bool> {
+    execute_with_get(db, args, out, |out, v| {
+        bulk(out, v);
+    })
+}
+
+pub fn execute_with_get(
+    db: &impl Engine,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    emit: impl FnOnce(&mut Vec<u8>, Option<&[u8]>),
+) -> io::Result<bool> {
     let verb = args.at(0);
     let n = args.len();
     let exact = |size| n == size;
@@ -484,13 +528,13 @@ pub fn execute(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Resul
     if is(verb, b"GET") {
         if exact(2) {
             return db.get(unary(), |value| {
-                bulk(out, value.map(Vec::as_slice));
+                emit(out, value.map(AsRef::as_ref));
                 false
             });
         }
     } else if is(verb, b"SET") {
         if exact(3) {
-            db.put(unary().to_vec(), args.at(2).to_vec(), None)?;
+            db.put(unary(), args.at(2).to_vec(), None)?;
             out.extend_from_slice(OK);
             return Ok(false);
         }
@@ -519,7 +563,7 @@ pub fn execute(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Resul
     } else if is(verb, b"STRLEN") {
         if exact(2) {
             db.get(unary(), |value| {
-                int(out, value.map_or(0, |value| value.len() as i64))
+                int(out, value.map_or(0, |value| value.as_ref().len() as i64))
             })?;
             return Ok(false);
         }

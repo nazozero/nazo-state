@@ -3,7 +3,7 @@ mod engine;
 mod reactor;
 mod resp;
 
-use engine::{Engine, Memory, Sync, execute};
+use engine::{Engine, Memory, Sync, execute_with_get};
 use resp::{Decoder, MAX_FRAME, error};
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
@@ -28,6 +28,39 @@ struct Connection {
     buffered: bool,
     blocked: Option<Instant>,
     partial: Option<Instant>,
+}
+
+/// Try one nonblocking scatter/gather send while the read guard pins the value.
+/// Pending bytes become connection-owned before the guard is released.
+fn send_large_bulk(mut socket: &TcpStream, pending: &mut Vec<u8>, value: &[u8]) -> io::Result<()> {
+    let mut header = [0; 24];
+    let mut cursor = io::Cursor::new(&mut header[..]);
+    write!(cursor, "${}\r\n", value.len()).expect("bulk length fits header");
+    let len = cursor.position() as usize;
+    let chunks = [
+        io::IoSlice::new(&header[..len]),
+        io::IoSlice::new(value),
+        io::IoSlice::new(b"\r\n"),
+    ];
+    let mut sent = match socket.write_vectored(&chunks) {
+        Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+        Ok(sent) => sent,
+        Err(e)
+            if matches!(
+                e.kind(),
+                io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
+            ) =>
+        {
+            0
+        }
+        Err(e) => return Err(e),
+    };
+    for chunk in chunks {
+        let skip = sent.min(chunk.len());
+        pending.extend_from_slice(&chunk[skip..]);
+        sent -= skip;
+    }
+    Ok(())
 }
 
 impl Connection {
@@ -193,7 +226,25 @@ impl Connection {
                 };
                 self.partial = None;
                 let reply = self.tx.len();
-                let quit = match execute(db, self.decoder.command(&self.rx), &mut self.tx) {
+                let trailing = end == self.rx.len();
+                let mut direct = None;
+                let quit = match execute_with_get(
+                    db,
+                    self.decoder.command(&self.rx),
+                    &mut self.tx,
+                    |out, value| {
+                        if !E::MAY_BLOCK
+                            && trailing
+                            && out.is_empty()
+                            && let Some(bytes) = value
+                            && (REPLY_BATCH..=resp::MAX_BULK).contains(&bytes.len())
+                        {
+                            direct = Some(send_large_bulk(&self.socket, out, bytes));
+                        } else {
+                            resp::bulk(out, value);
+                        }
+                    },
+                ) {
                     Ok(quit) => quit,
                     Err(e) => {
                         self.tx.truncate(reply);
@@ -203,6 +254,14 @@ impl Connection {
                     }
                 };
                 self.decoder.consumed(end);
+                if let Some(result) = direct {
+                    result?;
+                    if !self.tx.is_empty() {
+                        self.blocked = Some(Instant::now());
+                        self.buffered = false;
+                        return Ok(true);
+                    }
+                }
                 if quit {
                     self.closing = true;
                     break;
@@ -255,7 +314,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             )?,
             clients,
         )?,
-        Some(path) => reactor::serve(
+        Some(path) => admission::serve(
             socket,
             Sync::open_with_shards_and_clock(path, 64, engine::clock())?,
             clients,
@@ -294,7 +353,7 @@ mod tests {
         assert_eq!(&response, b"+OK\r\n");
         assert_eq!(
             db.read(b"k".as_slice(), |v| v.cloned()),
-            Some(b"v".to_vec())
+            Some(Box::from(b"v".as_slice()))
         );
         assert!(!connection.ready_work());
     }

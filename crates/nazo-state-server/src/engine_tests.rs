@@ -8,13 +8,14 @@ struct PausedRead {
     snapshots: Cell<usize>,
 }
 impl Engine for PausedRead {
+    type Bytes = Box<[u8]>;
     fn replace_many(&self, _: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()> {
         unreachable!()
     }
     fn remove_many(&self, _: Vec<Vec<u8>>) -> io::Result<usize> {
         unreachable!()
     }
-    fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Vec<u8>>) -> R) -> io::Result<R> {
+    fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Self::Bytes>) -> R) -> io::Result<R> {
         self.reads.set(self.reads.get() + 1);
         let result = self.inner.get(key, f)?;
         std::thread::sleep(
@@ -25,25 +26,33 @@ impl Engine for PausedRead {
     fn read_many_dyn<R>(
         &self,
         keys: &[&[u8]],
-        read: impl FnOnce(&[Option<&Vec<u8>>]) -> R,
+        read: impl FnOnce(&[Option<&Self::Bytes>]) -> R,
     ) -> io::Result<R> {
         self.snapshots.set(self.snapshots.get() + 1);
         Ok(self.inner.read_many_dyn(keys, read).unwrap())
     }
     fn update<R>(
         &self,
-        _: Vec<u8>,
-        _: impl FnOnce(Option<EntryRef<'_, Vec<u8>>>) -> (Change<Vec<u8>>, R),
+        _: &[u8],
+        _: impl FnOnce(Option<EntryRef<'_, Self::Bytes>>) -> (Change<Self::Bytes>, R),
     ) -> io::Result<R> {
         unreachable!()
     }
-    fn put(&self, _: Vec<u8>, _: Vec<u8>, _: Option<Instant>) -> io::Result<()> {
+    fn put(&self, _: &[u8], _: Vec<u8>, _: Option<Instant>) -> io::Result<()> {
         unreachable!()
     }
     fn take(&self, _: &[u8]) -> io::Result<Option<Vec<u8>>> {
         unreachable!()
     }
     fn expire(&self, _: &[u8], _: Option<Instant>) -> io::Result<bool> {
+        unreachable!()
+    }
+    fn expire_if(
+        &self,
+        _: &[u8],
+        _: Option<Instant>,
+        _: impl FnOnce(Option<Instant>) -> bool,
+    ) -> io::Result<bool> {
         unreachable!()
     }
     fn sweep(&self) -> io::Result<()> {
@@ -53,12 +62,8 @@ impl Engine for PausedRead {
 fn run(wire: &[u8], distinct: bool) {
     let inner = Memory::with_shards(0, 64);
     let until = Instant::now() + Duration::from_millis(100);
-    inner
-        .put(b"k".to_vec(), b"v".to_vec(), Some(until))
-        .unwrap();
-    inner
-        .put(b"j".to_vec(), b"v".to_vec(), Some(until))
-        .unwrap();
+    inner.put(b"k", b"v".to_vec(), Some(until)).unwrap();
+    inner.put(b"j", b"v".to_vec(), Some(until)).unwrap();
     let db = PausedRead {
         inner,
         until,
@@ -93,8 +98,8 @@ fn mget_serializes_one_snapshot_in_argument_order() {
         reads: Cell::new(0),
         snapshots: Cell::new(0),
     };
-    db.inner.insert(b"a".to_vec(), vec![0, 255]);
-    db.inner.insert(b"b".to_vec(), Vec::new());
+    db.inner.put(b"a", vec![0, 255], None).unwrap();
+    db.inner.put(b"b", Vec::new(), None).unwrap();
     let wire = b"*5\r\n$4\r\nmget\r\n$1\r\na\r\n$1\r\nx\r\n$1\r\nb\r\n$1\r\na\r\n";
     let mut decoder = crate::resp::Decoder::default();
     assert!(matches!(

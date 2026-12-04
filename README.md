@@ -226,12 +226,13 @@ target/release/nazo-state-server 127.0.0.1:6380 128 ./state
 The embedded crate is the default workspace member. It has no service or
 network dependency. Its default features are empty. The server selects
 `fixed-clock`, which enables `persistence` and provides a stable conversion
-for absolute deadlines throughout the process lifetime. In Memory mode, connections
+for absolute deadlines throughout the process lifetime. In Memory and Sync modes, connections
 share one store. Each connection stays on one I/O thread and replies in order.
 The service uses up to the smaller of the connection limit and the available
 CPU parallelism. When workers can be bound to individual CPUs, a worker on the incoming socket's physical core receives a one-connection
-load preference when capacity permits. Write and Sync use one inline reactor; a blocking storage
-operation can delay other connections.
+load preference when capacity permits. Independent Sync callers can share a WAL sync.
+Each caller publishes after its own transaction is covered. Blocking storage work can
+delay other connections assigned to that worker. Write uses one inline reactor.
 
 The service supports one database and a bounded RESP2 String/TTL command set.
 Atomic `MGET` and `DEL` accept 1–63 keys. Atomic `MSET` accepts 1–31 pairs.
