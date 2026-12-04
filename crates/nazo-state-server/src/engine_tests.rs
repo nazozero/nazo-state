@@ -9,7 +9,7 @@ struct PausedRead {
 }
 impl Engine for PausedRead {
     type Bytes = Box<[u8]>;
-    fn replace_many(&self, _: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()> {
+    fn replace_many<'a>(&self, _: impl Iterator<Item = (&'a [u8], &'a [u8])>) -> io::Result<()> {
         unreachable!()
     }
     fn remove_many(&self, _: Vec<Vec<u8>>) -> io::Result<usize> {

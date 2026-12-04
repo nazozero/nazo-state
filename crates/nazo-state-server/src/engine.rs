@@ -93,7 +93,10 @@ pub trait Engine {
     ) -> io::Result<R>;
     fn put(&self, key: &[u8], val: Vec<u8>, deadline: Option<Instant>) -> io::Result<()>;
     fn take(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>>;
-    fn replace_many(&self, entries: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()>;
+    fn replace_many<'a>(
+        &self,
+        entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
+    ) -> io::Result<()>;
     fn remove_many(&self, keys: Vec<Vec<u8>>) -> io::Result<usize>;
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool>;
     fn expire_if(
@@ -123,11 +126,13 @@ pub trait Engine {
 
 impl Engine for Memory {
     type Bytes = Box<[u8]>;
-    fn replace_many(&self, entries: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()> {
+    fn replace_many<'a>(
+        &self,
+        entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
+    ) -> io::Result<()> {
         self.replace_many_owned(
             entries
-                .into_iter()
-                .map(|(k, v)| (MemoryKey::from(k.as_slice()), v.into_boxed_slice()))
+                .map(|(k, v)| (MemoryKey::from(k), Box::<[u8]>::from(v)))
                 .collect(),
         )
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))
@@ -191,11 +196,13 @@ impl<const SYNC: bool> Engine for nazo_state::PersistentStore<Vec<u8>, StoredByt
         nazo_state::PersistentStore::checkpoint(self)?;
         Ok(true)
     }
-    fn replace_many(&self, entries: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()> {
+    fn replace_many<'a>(
+        &self,
+        entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
+    ) -> io::Result<()> {
         self.replace_many_owned(
             entries
-                .into_iter()
-                .map(|(k, v)| (k, StoredBytes(v)))
+                .map(|(k, v)| (k.to_vec(), StoredBytes(v.to_vec())))
                 .collect(),
         )
     }
@@ -749,10 +756,7 @@ pub fn execute_with_get(
         }
     } else if is(verb, b"MSET") {
         if n >= 3 && !n.is_multiple_of(2) {
-            let pairs = (1..n)
-                .step_by(2)
-                .map(|i| (args.at(i).to_vec(), args.at(i + 1).to_vec()))
-                .collect();
+            let pairs = (1..n).step_by(2).map(|i| (args.at(i), args.at(i + 1)));
             db.replace_many(pairs)?;
             out.extend_from_slice(OK);
             return Ok(false);
