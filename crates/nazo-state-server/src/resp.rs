@@ -1,7 +1,6 @@
 use std::io::Write;
 
-pub const MAX_BULK: usize = 512 * 1024;
-pub const MAX_FRAME: usize = 1024 * 1024 + 4096;
+pub use crate::limits::{MAX_BULK, MAX_FRAME};
 const ARGS: usize = 64;
 // The first argument is the verb. All accepted key arrays fit one snapshot.
 const _: () = assert!(ARGS - 1 <= nazo_state::MAX_READ_KEYS);
@@ -166,7 +165,7 @@ pub const NIL: &[u8] = b"$-1\r\n";
 pub const OK: &[u8] = b"+OK\r\n";
 
 /// Check lengths inside the same borrowed snapshot before emitting any prefix.
-pub fn bulk_array<V: AsRef<[u8]>>(out: &mut Vec<u8>, values: &[Option<&V>]) {
+pub fn bulk_array<V: AsRef<[u8]> + ?Sized>(out: &mut Vec<u8>, values: &[Option<&V>]) {
     let digits = |n: usize| n.checked_ilog10().unwrap_or(0) as usize + 1;
     let mut size = 3 + digits(values.len());
     for value in values {

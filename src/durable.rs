@@ -176,7 +176,7 @@ where
     }
 
     pub fn open(path: impl AsRef<Path>) -> io::Result<Self> {
-        Self::open_with_shards(path, 256)
+        Self::open_with_shards(path, crate::default_shard_count())
     }
 
     pub fn open_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {

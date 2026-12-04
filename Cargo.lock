@@ -117,9 +117,12 @@ dependencies = [
 name = "nazo-state-server"
 version = "0.1.0"
 dependencies = [
+ "ahash",
+ "hashbrown",
  "libc",
  "nazo-state",
  "serde",
+ "parking_lot",
 ]
 
 [[package]]

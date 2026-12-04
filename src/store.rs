@@ -12,12 +12,12 @@ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::Instant;
 
 /// An immutable entry observed by an update or transaction.
-pub struct EntryRef<'a, V> {
+pub struct EntryRef<'a, V: ?Sized> {
     pub value: &'a V,
     pub expires_at: Option<Instant>,
 }
-impl<V> Copy for EntryRef<'_, V> {}
-impl<V> Clone for EntryRef<'_, V> {
+impl<V: ?Sized> Copy for EntryRef<'_, V> {}
+impl<V: ?Sized> Clone for EntryRef<'_, V> {
     fn clone(&self) -> Self {
         *self
     }
@@ -80,6 +80,16 @@ pub struct SweepStats {
     /// Number of table entries examined in due shards.
     pub examined: usize,
     pub removed: usize,
+}
+
+/// Default number of in-memory lock domains. Chosen once when opening a store.
+/// Explicit shard counts and the on-disk sharded-byte layout are independent.
+pub fn default_shard_count() -> usize {
+    if std::thread::available_parallelism().is_ok_and(|cpus| cpus.get() == 1) {
+        8
+    } else {
+        256
+    }
 }
 
 pub(crate) struct Record<K, V> {
@@ -208,7 +218,7 @@ impl<K: Eq + Hash, V> Store<K, V> {
     }
 
     pub fn with_capacity(capacity: usize) -> Self {
-        Self::with_hasher_and_shards(capacity, 256, RandomState::new())
+        Self::with_hasher_and_shards(capacity, default_shard_count(), RandomState::new())
     }
 
     /// `shards` must be a power of two in `1..=65536`.

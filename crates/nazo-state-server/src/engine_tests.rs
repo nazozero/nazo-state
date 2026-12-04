@@ -8,7 +8,7 @@ struct PausedRead {
     snapshots: Cell<usize>,
 }
 impl Engine for PausedRead {
-    type Bytes = Box<[u8]>;
+    type Bytes = [u8];
     fn replace_many<'a>(&self, _: impl Iterator<Item = (&'a [u8], &'a [u8])>) -> io::Result<()> {
         unreachable!()
     }
@@ -29,19 +29,19 @@ impl Engine for PausedRead {
         read: impl FnOnce(&[Option<&Self::Bytes>]) -> R,
     ) -> io::Result<R> {
         self.snapshots.set(self.snapshots.get() + 1);
-        Ok(self.inner.read_many_dyn(keys, read).unwrap())
+        self.inner.read_many_dyn(keys, read)
     }
     fn update<R>(
         &self,
         _: &[u8],
-        _: impl FnOnce(Option<EntryRef<'_, Self::Bytes>>) -> (Change<Self::Bytes>, R),
+        _: impl FnOnce(Option<EntryRef<'_, Self::Bytes>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
         unreachable!()
     }
-    fn put(&self, _: &[u8], _: Vec<u8>, _: Option<Instant>) -> io::Result<()> {
+    fn put(&self, _: &[u8], _: &[u8], _: Option<Instant>) -> io::Result<()> {
         unreachable!()
     }
-    fn take(&self, _: &[u8]) -> io::Result<Option<Vec<u8>>> {
+    fn delete(&self, _: &[u8]) -> io::Result<bool> {
         unreachable!()
     }
     fn expire(&self, _: &[u8], _: Option<Instant>) -> io::Result<bool> {
@@ -60,10 +60,10 @@ impl Engine for PausedRead {
     }
 }
 fn run(wire: &[u8], distinct: bool) {
-    let inner = Memory::with_shards(0, 64);
+    let inner = Memory::new(64);
     let until = Instant::now() + Duration::from_millis(100);
-    inner.put(b"k", b"v".to_vec(), Some(until)).unwrap();
-    inner.put(b"j", b"v".to_vec(), Some(until)).unwrap();
+    inner.put(b"k", b"v", Some(until)).unwrap();
+    inner.put(b"j", b"v", Some(until)).unwrap();
     let db = PausedRead {
         inner,
         until,
@@ -93,13 +93,13 @@ fn distinct_exists_uses_one_atomic_visibility_instant() {
 fn mget_serializes_one_snapshot_in_argument_order() {
     let until = Instant::now() + Duration::from_secs(20);
     let db = PausedRead {
-        inner: Memory::with_shards(0, 4),
+        inner: Memory::new(4),
         until,
         reads: Cell::new(0),
         snapshots: Cell::new(0),
     };
-    db.inner.put(b"a", vec![0, 255], None).unwrap();
-    db.inner.put(b"b", Vec::new(), None).unwrap();
+    db.inner.put(b"a", &[0, 255], None).unwrap();
+    db.inner.put(b"b", &[], None).unwrap();
     let wire = b"*5\r\n$4\r\nmget\r\n$1\r\na\r\n$1\r\nx\r\n$1\r\nb\r\n$1\r\na\r\n";
     let mut decoder = crate::resp::Decoder::default();
     assert!(matches!(
@@ -119,14 +119,14 @@ fn mget_serializes_one_snapshot_in_argument_order() {
 fn mget_checks_the_entire_reply_before_appending() {
     use crate::resp::{MAX_BULK, MAX_FRAME, bulk_array};
     let large = vec![0; MAX_BULK];
-    // Three bulk headers, their CRLFs, and the array header occupy 35 bytes.
-    let mut last = vec![1; MAX_FRAME - 2 * MAX_BULK - 35];
+    // Two bulk headers (8 and 5 digits), their CRLFs and the array header.
+    let mut last = vec![1; MAX_FRAME - MAX_BULK - 27];
     let mut out = Vec::from(OK);
-    bulk_array(&mut out, &[Some(&large), Some(&large), Some(&last)]);
+    bulk_array(&mut out, &[Some(&large), Some(&last)]);
     assert_eq!(out.len(), OK.len() + MAX_FRAME);
     last.push(1);
     out.truncate(OK.len());
-    bulk_array(&mut out, &[Some(&large), Some(&large), Some(&last)]);
+    bulk_array(&mut out, &[Some(&large), Some(&last)]);
     assert_eq!(out, b"+OK\r\n-ERR array reply exceeds service limit\r\n");
     out.truncate(OK.len());
     let native = vec![0; MAX_BULK + 1];
