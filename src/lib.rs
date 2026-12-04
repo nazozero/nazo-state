@@ -20,6 +20,9 @@
 compile_error!("nazo-state requires a 64-bit target");
 
 mod store;
+/// Linux single-key byte storage with memory admission and per-shard persistence.
+#[cfg(all(feature = "sharded-bytes", target_os = "linux"))]
+pub use nazo_shard_persistence as sharded_bytes;
 pub use store::{
     Change, DuplicateKey, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS, PreparedRead, Store, SweepStats,
     TooManyKeys, TooManyWriteKeys,

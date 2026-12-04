@@ -12,6 +12,10 @@ publish = false
 default = []
 persistence = ["dep:crc32fast", "dep:serde", "dep:postcard"]
 fixed-clock = ["persistence"]
+sharded-bytes = ["dep:nazo-shard-persistence"]
+
+[target.'cfg(target_os = "linux")'.dependencies]
+nazo-shard-persistence = { path = "crates/nazo-shard-persistence", optional = true }
 
 [dependencies]
 hashbrown = { version = "0.17.2", default-features = false, features = ["inline-more"] }
@@ -27,5 +31,5 @@ codegen-units = 1
 
 [workspace]
 resolver = "3"
-members = [".", "crates/nazo-state-server"]
+members = [".", "crates/nazo-state-server", "crates/nazo-shard-persistence"]
 default-members = ["."]
