@@ -323,3 +323,47 @@ fn pipe_separators_are_silent_across_turns_and_do_not_mask_bad_frames() {
         expect(&mut conn, &[&[b"PING"]], b"+PONG\r\n");
     }
 }
+
+#[test]
+fn concurrent_deadline_commands_claim_each_transition_once() {
+    let server = Server::start(None);
+    let mut setup = server.connect();
+    let mut clients: Vec<_> = (0..4).map(|_| server.connect()).collect();
+    for client in &mut clients {
+        expect(client, &[&[b"PING"]], b"+PONG\r\n");
+    }
+    let start = std::sync::Barrier::new(clients.len());
+    for round in 0..32 {
+        let key = format!("claim-{round}").into_bytes();
+        expect(&mut setup, &[&[b"SET", &key, b"v"]], b"+OK\r\n");
+        for command in [
+            frame(&[b"PEXPIRE", &key, b"60000", b"NX"]),
+            frame(&[b"PERSIST", &key]),
+        ] {
+            let replies = std::thread::scope(|scope| {
+                let jobs: Vec<_> = clients
+                    .iter_mut()
+                    .map(|client| {
+                        let (start, command) = (&start, &command);
+                        scope.spawn(move || {
+                            start.wait();
+                            client.write_all(command).unwrap();
+                            let mut reply = [0u8; 4];
+                            client.read_exact(&mut reply).unwrap();
+                            reply
+                        })
+                    })
+                    .collect();
+                jobs.into_iter()
+                    .map(|job| job.join().unwrap())
+                    .collect::<Vec<_>>()
+            });
+            assert_eq!(replies.iter().filter(|r| *r == b":1\r\n").count(), 1);
+            assert_eq!(
+                replies.iter().filter(|r| *r == b":0\r\n").count(),
+                clients.len() - 1
+            );
+        }
+        expect(&mut setup, &[&[b"PTTL", &key]], b":-1\r\n");
+    }
+}

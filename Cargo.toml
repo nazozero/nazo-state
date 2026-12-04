@@ -18,6 +18,7 @@ sharded-bytes = ["dep:nazo-shard-persistence"]
 nazo-shard-persistence = { path = "crates/nazo-shard-persistence", optional = true }
 
 [dependencies]
+ahash = { version = "0.8.12", default-features = false, features = ["std", "runtime-rng"] }
 hashbrown = { version = "0.17.2", default-features = false, features = ["inline-more"] }
 parking_lot = "0.13.0"
 crc32fast = { version = "1.5", optional = true }
