@@ -1,0 +1,2252 @@
+diff --git a/src/commit.rs b/src/commit.rs
+index 21d4ebc89fef824c402e62a14cf8e42cab021a5b..5c2cad9d562c4ce970c4e719f7234859fbe54400 100644
+--- a/src/commit.rs
++++ b/src/commit.rs
+@@ -102,6 +102,28 @@ impl<const SYNC: bool> Committer<SYNC> {
+         leader.finish(result, None)
+     }
+ 
++    pub(crate) fn checkpoint_stream(
++        &self, emit: impl FnOnce(&mut dyn std::io::Write)->io::Result<()>,
++    ) -> io::Result<()> {
++        let mut state=self.state.lock(); self.healthy()?;
++        if !SYNC { while state.journal.is_none() && state.pending.is_empty() { self.ready.wait(&mut state); self.healthy()?; } }
++        if state.journal.is_none() || !state.pending.is_empty() {
++            return Err(io::Error::new(io::ErrorKind::InvalidInput,"checkpoint requires all store shards to be exclusively held"));
++        }
++        let journal=state.journal.take().unwrap(); drop(state);
++        let mut leader=Leadership {owner:self,journal:Some(journal)};
++        match leader.journal.as_mut().unwrap().checkpoint_stream(emit) {
++            Ok(())=>leader.finish(Ok(()),None),
++            Err(crate::journal::StreamError::Io(err))=>leader.finish(Err(err),None),
++            Err(crate::journal::StreamError::Encode(err))=>leader.finish(Ok(()),None).and(Err(err)),
++            Err(crate::journal::StreamError::Panic(payload, first))=> {
++                if let Some(err)=first { let _=leader.finish(Err(err),None); }
++                else { let _=leader.finish(Ok(()),None); }
++                std::panic::resume_unwind(payload)
++            },
++        }
++    }
++
+     pub(crate) fn written_prefix(&self) -> io::Result<u64> {
+         let state = self.state.lock();
+         self.healthy()?;
+diff --git a/src/durable.rs b/src/durable.rs
+index f2adbeb95ad61065693b392e47a4fa17885325ca..c77ce87a80af1151865339053073bb0d61a865da 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -1,3 +1,9 @@
++mod delta;
++pub use delta::DeltaStore;
++mod bulk_decode;
++mod snapshot;
++pub use snapshot::SnapshotStore;
++
+ use crate::commit::Committer;
+ use crate::journal::Journal;
+ use crate::store::TxError;
+@@ -189,6 +195,7 @@ where
+             monotonic,
+             #[cfg(feature = "fixed-clock")]
+             None,
++            bulk_decode::standard::<K, V>,
+         )
+     }
+ 
+@@ -202,7 +209,7 @@ where
+         clock: crate::FixedClock,
+     ) -> io::Result<Self> {
+         let (wall, monotonic) = clock.sample().ok_or_else(|| invalid("clock range"))?;
+-        Self::open_at(path, shards, wall, monotonic, Some(clock))
++        Self::open_at(path, shards, wall, monotonic, Some(clock), bulk_decode::standard::<K, V>)
+     }
+ 
+     fn open_at(
+@@ -211,19 +218,10 @@ where
+         wall: SystemTime,
+         monotonic: Instant,
+         #[cfg(feature = "fixed-clock")] clock: Option<crate::FixedClock>,
++        replay: fn(&[u8], &Store<K, V>, SystemTime, Instant) -> io::Result<()>,
+     ) -> io::Result<Self> {
+         let inner = Store::with_shards(0, shards);
+-        let journal = Journal::open(path.as_ref(), |bytes| {
+-            let (operations, remaining): (Vec<Operation<K, V>>, _) =
+-                postcard::take_from_bytes(bytes).map_err(codec_error)?;
+-            if !remaining.is_empty() {
+-                return Err(invalid("journal payload contains trailing bytes"));
+-            }
+-            for operation in operations {
+-                apply_recovered(&inner, wall, monotonic, operation)?;
+-            }
+-            Ok(())
+-        })?;
++        let journal = Journal::open(path.as_ref(), |bytes| replay(bytes, &inner, wall, monotonic))?;
+         Ok(Self {
+             inner,
+             journal: Committer::new(journal),
+diff --git a/src/durable/bulk_decode.rs b/src/durable/bulk_decode.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..1b8cb013cd658042458582ff3ec8f4476350ba2d
+--- /dev/null
++++ b/src/durable/bulk_decode.rs
+@@ -0,0 +1,215 @@
++use super::*;
++use serde::de::{self, Visitor};
++use std::fmt;
++
++// `Journal::open` calls these only after the complete frame passes CRC.
++pub(super) fn standard<K: Eq + Hash + DeserializeOwned, V: DeserializeOwned>(
++    bytes: &[u8],
++    inner: &Store<K, V>,
++    wall: SystemTime,
++    monotonic: Instant,
++) -> io::Result<()> {
++    let (operations, rest): (Vec<Operation<K, V>>, _) =
++        postcard::take_from_bytes(bytes).map_err(codec_error)?;
++    if !rest.is_empty() {
++        return Err(invalid("journal payload contains trailing bytes"));
++    }
++    for operation in operations {
++        apply_recovered(inner, wall, monotonic, operation)?;
++    }
++    Ok(())
++}
++
++// `deserialize_bytes` borrows the payload from Postcard and copies it once;
++// byte_buf is also handled for a deserializer that already owns the buffer.
++struct OwnedBytes(Vec<u8>);
++impl<'de> Deserialize<'de> for OwnedBytes {
++    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
++        struct BytesVisitor;
++        impl<'de> Visitor<'de> for BytesVisitor {
++            type Value = OwnedBytes;
++            fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++                f.write_str("bytes")
++            }
++            fn visit_borrowed_bytes<E: de::Error>(
++                self,
++                bytes: &'de [u8],
++            ) -> Result<Self::Value, E> {
++                Ok(OwnedBytes(bytes.to_vec()))
++            }
++            fn visit_bytes<E: de::Error>(self, bytes: &[u8]) -> Result<Self::Value, E> {
++                Ok(OwnedBytes(bytes.to_vec()))
++            }
++            fn visit_byte_buf<E: de::Error>(self, bytes: Vec<u8>) -> Result<Self::Value, E> {
++                Ok(OwnedBytes(bytes))
++            }
++        }
++        deserializer.deserialize_bytes(BytesVisitor)
++    }
++}
++
++pub(super) fn bytes<K: Eq + Hash + DeserializeOwned>(
++    bytes: &[u8],
++    inner: &Store<K, Vec<u8>>,
++    wall: SystemTime,
++    monotonic: Instant,
++) -> io::Result<()> {
++    let (operations, rest): (Vec<Operation<K, OwnedBytes>>, _) =
++        postcard::take_from_bytes(bytes).map_err(codec_error)?;
++    if !rest.is_empty() {
++        return Err(invalid("journal payload contains trailing bytes"));
++    }
++    for operation in operations {
++        let operation = match operation {
++            Operation::Put {
++                key,
++                value,
++                expires_at,
++            } => Operation::Put {
++                key,
++                value: value.0,
++                expires_at,
++            },
++            Operation::Delete { key } => Operation::Delete { key },
++        };
++        apply_recovered(inner, wall, monotonic, operation)?;
++    }
++    Ok(())
++}
++
++impl<K, const SYNC: bool> PersistentStore<K, Vec<u8>, SYNC>
++where
++    K: Eq + Hash + Serialize + DeserializeOwned,
++{
++    /// Decode values in bulk after the existing journal CRC check.
++    pub fn open_bytes_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
++        Self::open_at(
++            path,
++            shards,
++            SystemTime::now(),
++            Instant::now(),
++            #[cfg(feature = "fixed-clock")]
++            None,
++            bytes::<K>,
++        )
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::{
++        fs,
++        sync::atomic::{AtomicU64, AtomicUsize, Ordering},
++        time::Duration,
++    };
++    static NEXT: AtomicU64 = AtomicU64::new(0);
++    static DECODED: AtomicUsize = AtomicUsize::new(0);
++    struct Directory(std::path::PathBuf);
++    impl Directory {
++        fn new() -> Self {
++            Self(std::env::temp_dir().join(format!(
++                "bulk-recovery-{}-{}",
++                std::process::id(),
++                NEXT.fetch_add(1, Ordering::Relaxed)
++            )))
++        }
++    }
++    impl Drop for Directory {
++        fn drop(&mut self) {
++            let _ = fs::remove_dir_all(&self.0);
++        }
++    }
++    #[derive(Hash, Eq, PartialEq, Serialize, Deserialize)]
++    struct Key(u64, String);
++    #[derive(Hash, Eq, PartialEq, Serialize)]
++    struct ProbeKey(u64, String);
++    impl<'de> Deserialize<'de> for ProbeKey {
++        fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
++            DECODED.fetch_add(1, Ordering::SeqCst);
++            let (n, s) = <(u64, String)>::deserialize(d)?;
++            Ok(Self(n, s))
++        }
++    }
++    #[derive(Hash, Eq, PartialEq, Serialize)]
++    struct RejectKey(u64, String);
++    impl<'de> Deserialize<'de> for RejectKey {
++        fn deserialize<D: serde::Deserializer<'de>>(_: D) -> Result<Self, D::Error> {
++            Err(serde::de::Error::custom("deliberate key failure"))
++        }
++    }
++    #[test]
++    fn arbitrary_key_deserialize_error_is_invalid_data() {
++        let dir = Directory::new();
++        {
++            let mut j = Journal::open(&dir.0, |_| Ok(())).unwrap();
++            j.append(&encoded()).unwrap();
++        }
++        let result = PersistentStore::<RejectKey, Vec<u8>, true>::open_bytes_with_shards(&dir.0, 8);
++        assert!(matches!(result,Err(ref e) if e.kind()==io::ErrorKind::InvalidData));
++    }
++    fn encoded() -> Vec<u8> {
++        let ops = [Operation::Put {
++            key: Key(7, "ordinary".into()),
++            value: vec![0u8, 127, 128, 255],
++            expires_at: None,
++        }];
++        postcard::to_stdvec(&ops).unwrap()
++    }
++    #[test]
++    fn crc_checked_before_arbitrary_key_deserializer() {
++        let dir = Directory::new();
++        {
++            let mut j = Journal::open(&dir.0, |_| Ok(())).unwrap();
++            j.append(&encoded()).unwrap();
++        }
++        let path = dir.0.join("state.wal");
++        let mut file = fs::read(&path).unwrap();
++        let last = file.len() - 1;
++        file[last] ^= 1;
++        fs::write(path, file).unwrap();
++        DECODED.store(0, Ordering::SeqCst);
++        let result = PersistentStore::<ProbeKey, Vec<u8>, true>::open_bytes_with_shards(&dir.0, 8);
++        assert!(matches!(result,Err(ref e) if e.kind()==io::ErrorKind::InvalidData));
++        assert_eq!(DECODED.load(Ordering::SeqCst), 0);
++    }
++    #[test]
++    fn trailing_payload_rejected_and_errors_remain_io() {
++        let dir = Directory::new();
++        let mut payload = encoded();
++        payload.push(0);
++        {
++            let mut j = Journal::open(&dir.0, |_| Ok(())).unwrap();
++            j.append(&payload).unwrap();
++        }
++        let result = PersistentStore::<Key, Vec<u8>, true>::open_bytes_with_shards(&dir.0, 8);
++        assert!(matches!(result,Err(ref e) if e.kind()==io::ErrorKind::InvalidData));
++    }
++    #[test]
++    fn ordinary_keys_ttl_and_directory_lock() {
++        let dir = Directory::new();
++        let db = PersistentStore::<Key, Vec<u8>, true>::open_with_shards(&dir.0, 8).unwrap();
++        db.insert_until(
++            Key(1, "alive".into()),
++            vec![128; 65536],
++            Instant::now() + Duration::from_secs(600),
++        )
++        .unwrap();
++        db.insert_until(
++            Key(2, "expired".into()),
++            vec![2],
++            Instant::now() - Duration::from_secs(1),
++        )
++        .unwrap();
++        drop(db);
++        let db = PersistentStore::<Key, Vec<u8>, true>::open_bytes_with_shards(&dir.0, 8).unwrap();
++        db.read(&Key(1, "alive".into()), |v| {
++            assert_eq!(v.unwrap().len(), 65536)
++        })
++        .unwrap();
++        db.read(&Key(2, "expired".into()), |v| assert!(v.is_none()))
++            .unwrap();
++        let locked = PersistentStore::<Key, Vec<u8>, true>::open_bytes_with_shards(&dir.0, 8);
++        assert!(matches!(locked,Err(ref e) if e.kind()==io::ErrorKind::WouldBlock));
++    }
++}
+diff --git a/src/durable/delta.rs b/src/durable/delta.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3a71bf63c3a349735f518c158a31956b2f010c13
+--- /dev/null
++++ b/src/durable/delta.rs
+@@ -0,0 +1,1066 @@
++//! Opt-in dirty-key delta checkpoint experiment. Not a per-write durable store.
++use super::*;
++use super::snapshot::{ByteCodec, DefaultCodec, FrameCodec, SnapshotCodec, checkpoint_bytes_stream, checkpoint_bytes_stream_at_cut, checkpoint_bytes_frame_at_cut};
++use parking_lot::Mutex;
++use std::collections::{HashSet, hash_map::RandomState};
++use std::hash::BuildHasher;
++use std::sync::atomic::{AtomicBool, Ordering};
++
++/// Native in-memory operations with explicit synchronized delta saves.
++/// `K` must be cloneable; `V` is serialized by reference and need not be Clone.
++/// Callbacks, hashing, equality, cloning and serialization must not re-enter;
++/// interior mutation and aliases bypassing these methods are outside the contract.
++pub struct DeltaStore<K, V> {
++    store: DurableStore<K, V>,
++    dirty: Box<[Mutex<HashSet<K>>]>,
++    hash: RandomState,
++    save_lock: Mutex<()>,
++    dirty_limit: Option<usize>,
++    needs_full: AtomicBool,
++}
++
++// Covers the period after bounded dirty keys begin to be discarded and
++// before their frame is known to have been durably appended.
++struct RequireFull<'a> {
++    flag: &'a AtomicBool,
++    armed: bool,
++}
++impl Drop for RequireFull<'_> {
++    fn drop(&mut self) {
++        if self.armed {
++            self.flag.store(true, Ordering::Release);
++        }
++    }
++}
++
++// Restore the captured set on I/O error or unwind, including keys that
++// became dirty again while the detached payload was being committed.
++struct Pending<'a, K: Eq + Hash> {
++    dirty: &'a [Mutex<HashSet<K>>],
++    captured: Option<Vec<HashSet<K>>>,
++}
++impl<K: Eq + Hash> Drop for Pending<'_, K> {
++    fn drop(&mut self) {
++        if let Some(captured) = self.captured.take() {
++            for (set, keys) in self.dirty.iter().zip(captured) {
++                set.lock().extend(keys);
++            }
++        }
++    }
++}
++
++impl<K, V> DeltaStore<K, V>
++where
++    K: Eq + Hash + Clone + Serialize + DeserializeOwned,
++    V: Serialize + DeserializeOwned,
++{
++    pub fn open_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
++        let store = DurableStore::open_with_shards(path, shards)?;
++        Ok(Self::from_store(store, shards))
++    }
++
++    fn from_store(store: DurableStore<K, V>, shards: usize) -> Self {
++        Self {
++            store,
++            dirty: (0..shards).map(|_| Mutex::new(HashSet::new())).collect(),
++            hash: RandomState::new(),
++            save_lock: Mutex::new(()),
++            dirty_limit: None,
++            needs_full: AtomicBool::new(false),
++        }
++    }
++
++    fn dirty_shard(&self, key: &K) -> usize {
++        (self.hash.hash_one(key) as usize) & (self.dirty.len() - 1)
++    }
++
++    fn mark_dirty(&self, set: &mut HashSet<K>, key: &K) {
++        if self.needs_full.load(Ordering::Acquire) {
++            return;
++        }
++        if let Some(limit) = self.dirty_limit {
++            if set.contains(key) {
++                return;
++            }
++            if set.len() >= limit {
++                self.needs_full.store(true, Ordering::Release);
++                return;
++            }
++        }
++        set.insert(key.clone());
++    }
++
++    pub fn read<R>(&self, key: &K, read: impl FnOnce(Option<&V>) -> R) -> R {
++        self.store.inner.read(key, read)
++    }
++
++    pub fn insert(&self, key: K, value: V) -> Option<V> {
++        let mut dirty = self.dirty[self.dirty_shard(&key)].lock();
++        self.mark_dirty(&mut dirty, &key);
++        self.store.inner.insert(key, value)
++    }
++
++    pub fn insert_until(&self, key: K, value: V, deadline: Instant) -> Option<V> {
++        let mut dirty = self.dirty[self.dirty_shard(&key)].lock();
++        self.mark_dirty(&mut dirty, &key);
++        self.store.inner.insert_until(key, value, deadline)
++    }
++
++    pub fn remove(&self, key: &K) -> Option<V> {
++        let mut dirty = self.dirty[self.dirty_shard(key)].lock();
++        self.mark_dirty(&mut dirty, key);
++        self.store.inner.remove(key)
++    }
++
++    pub fn transaction<const N: usize, R>(
++        &self,
++        keys: [K; N],
++        update: impl FnOnce([Option<EntryRef<'_, V>>; N]) -> ([Change<V>; N], R),
++    ) -> Result<R, crate::DuplicateKey> {
++        let ids = keys.each_ref().map(|k| self.dirty_shard(k));
++        let mut order = ids;
++        order.sort_unstable();
++        let mut locked = Vec::with_capacity(N);
++        for id in order {
++            if locked.last().is_none_or(|(last, _)| *last != id) {
++                locked.push((id, self.dirty[id].lock()));
++            }
++        }
++        for (key, id) in keys.iter().zip(ids) {
++            let i = locked.binary_search_by_key(&id, |(id, _)| *id).unwrap();
++            self.mark_dirty(&mut locked[i].1, key);
++        }
++        self.store.inner.transaction(keys, update)
++    }
++
++    /// Persist one consistent cut as a single existing transaction frame.
++    /// Serialization happens under locks, but the journal sync does not.
++    pub fn save(&self) -> io::Result<()> {
++        self.save_with::<DefaultCodec>()
++    }
++
++    fn save_with<C: SnapshotCodec<V>>(&self) -> io::Result<()> {
++        self.save_with_policy::<C,false>()
++    }
++    fn save_with_policy<C: SnapshotCodec<V>, const EARLY: bool>(&self) -> io::Result<()> {
++        let _save = self.save_lock.lock();
++        self.store.healthy()?;
++        let mut dirty: Vec<_> = self.dirty.iter().map(|s| s.lock()).collect();
++        if self.needs_full.load(Ordering::Acquire) {
++            if EARLY {
++                let mut require_full = RequireFull { flag:&self.needs_full, armed:true };
++                C::checkpoint_at_cut::<K,_>(&self.store, || {
++                    for set in &mut dirty { set.clear(); }
++                    self.needs_full.store(false,Ordering::Release);
++                    drop(dirty);
++                })?;
++                require_full.armed=false;
++                return Ok(());
++            }
++            // Dirty locks cover the global cut and durable installation. On any
++            // error/unwind neither the fallback flag nor existing sets are cleared.
++            C::checkpoint::<K>(&self.store)?;
++            for set in &mut dirty { set.clear(); }
++            self.needs_full.store(false, Ordering::Release);
++            return Ok(());
++        }
++        if dirty.iter().all(|s| s.is_empty()) {
++            return Ok(());
++        }
++        let tables: Vec<_> = self.store.inner.shards.iter().map(|s| s.0.read()).collect();
++        let (wall, monotonic) = self.store.times()?;
++        // Use the native store's own hash and shard selection for each dirty
++        // key. Preserve the actual stored key representation for a live Put.
++        let mut ops: Vec<Operation<&K, C::Encoded<'_>>> = Vec::new();
++        for key in dirty.iter().flat_map(|set| set.iter()) {
++            let (hash, shard) = self.store.inner.hash_route(key);
++            match tables[shard]
++                .entries
++                .find(hash, |record| &record.key == key)
++            {
++                Some(r) if r.expires_at.is_none_or(|deadline| deadline > monotonic) => {
++                    // Recovery insert retains an equal existing key; remove it
++                    // first to preserve remove/reinsert key representation.
++                    ops.push(Operation::Delete { key });
++                    ops.push(Operation::Put {
++                        key: &r.key,
++                        value: C::encode(&r.value),
++                        expires_at: absolute_deadline(r.expires_at, wall, monotonic)?,
++                    });
++                }
++                _ => ops.push(Operation::Delete { key }),
++            }
++        }
++        let bytes = postcard::to_stdvec(&ops).map_err(codec_error)?;
++        drop(ops);
++        drop(tables);
++        if self.dirty_limit.is_some() {
++            // Arm before clearing: even unwinding from a key destructor must
++            // require a full save after discarding any of the captured keys.
++            let mut require_full = RequireFull { flag: &self.needs_full, armed: true };
++            for set in &mut dirty { set.clear(); }
++            drop(dirty);
++            self.store.journal.append(bytes)?;
++            // Do not touch the flag: an overlapping writer may have overflowed.
++            require_full.armed = false;
++            return Ok(());
++        }
++        // Detach only after successful encoding. Subsequent writes enter fresh sets.
++        let captured: Vec<HashSet<K>> =
++            dirty.iter_mut().map(|s| std::mem::take(&mut **s)).collect();
++        drop(dirty);
++        let mut pending = Pending {
++            dirty: &self.dirty,
++            captured: Some(captured),
++        };
++        self.store.journal.append(bytes)?;
++        pending.captured = None;
++        Ok(())
++    }
++
++    /// Explicit full compaction, serialized with save. This reuses the native
++    /// checkpoint and holds dirty locks for its encoding and disk synchronization.
++    pub fn compact(&self) -> io::Result<()> {
++        let _save = self.save_lock.lock();
++        let mut dirty: Vec<_> = self.dirty.iter().map(|s| s.lock()).collect();
++        self.store.checkpoint()?;
++        for set in &mut dirty {
++            set.clear();
++        }
++        self.needs_full.store(false, Ordering::Release);
++        Ok(())
++    }
++}
++impl<K> DeltaStore<K, Vec<u8>>
++where K: Eq + Hash + Clone + Serialize + DeserializeOwned {
++    pub fn open_bytes_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
++        let store = DurableStore::open_bytes_with_shards(path, shards)?;
++        Ok(Self::from_store(store, shards))
++    }
++
++    /// Cap dirty key entries per shard; overflow switches to a full save.
++    pub fn open_bytes_with_shards_and_dirty_limit(
++        path: impl AsRef<Path>, shards: usize, max_keys_per_shard: usize,
++    ) -> io::Result<Self> {
++        let store = DurableStore::open_bytes_with_shards(path, shards)?;
++        let mut result = Self::from_store(store, shards);
++        result.dirty_limit = Some(max_keys_per_shard);
++        Ok(result)
++    }
++}
++
++impl<K> DeltaStore<K, Vec<u8>>
++where
++    K: Eq + Hash + Clone + Serialize + DeserializeOwned,
++{
++    /// Save a delta using Postcard's wire-compatible byte-slice encoding.
++    pub fn save_bytes(&self) -> io::Result<()> {
++        self.save_with::<ByteCodec>()
++    }
++
++    /// Capture and install a complete byte-coded image under the same locks
++    /// and in the same order as generic compaction.
++    pub fn compact_bytes(&self) -> io::Result<()> {
++        let _save = self.save_lock.lock();
++        let mut dirty: Vec<_> = self.dirty.iter().map(|s| s.lock()).collect();
++        checkpoint_bytes_stream::<K>(&self.store)?;
++        for set in &mut dirty {
++            set.clear();
++        }
++        self.needs_full.store(false, Ordering::Release);
++        Ok(())
++    }
++}
++
++
++
++impl DeltaStore<Vec<u8>,Vec<u8>> {
++    /// Opt-in: after a full cut, allow writes to already encoded shards.
++    pub fn save_bytes_cutrelease(&self) -> io::Result<()> {
++        self.save_with_policy::<FrameCodec,true>()
++    }
++    /// Opt-in: after a full cut, allow writes to already encoded shards.
++    pub fn compact_bytes_cutrelease(&self) -> io::Result<()> {
++        let _save=self.save_lock.lock();
++        let mut dirty:Vec<_>=self.dirty.iter().map(|s|s.lock()).collect();
++        let mut require_full=RequireFull {flag:&self.needs_full,armed:true};
++        checkpoint_bytes_frame_at_cut(&self.store,|| {
++            for set in &mut dirty {set.clear();}
++            self.needs_full.store(false,Ordering::Release);
++            drop(dirty);
++        })?;
++        require_full.armed=false;
++        Ok(())
++    }
++}
++
++#[cfg(test)]
++mod cap_open_tests {
++    use super::*;
++    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
++    static NEXT: AtomicU64 = AtomicU64::new(0);
++    static PANIC_DROP: AtomicBool = AtomicBool::new(false);
++    struct Dir(std::path::PathBuf);
++    impl Dir { fn new() -> Self { Self(std::env::temp_dir().join(format!("delta-open-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)))) } }
++    impl Drop for Dir { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); } }
++    #[derive(Clone, Eq, PartialEq, Hash, Deserialize)]
++    struct DropKey(u64);
++    impl Serialize for DropKey {
++        fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> { s.serialize_u64(self.0) }
++    }
++    impl Drop for DropKey {
++        fn drop(&mut self) {
++            if PANIC_DROP.swap(false, Ordering::SeqCst) { panic!("injected dirty key drop"); }
++        }
++    }
++    #[test]
++    fn guard_sets_full_on_unwind_and_never_clears_overflow_on_success() {
++        let flag=AtomicBool::new(false);
++        let result=std::panic::catch_unwind(|| {
++            let _guard=RequireFull { flag: &flag, armed: true };
++            panic!("injected");
++        });
++        assert!(result.is_err());
++        assert!(flag.load(Ordering::Acquire));
++        flag.store(false, Ordering::Release);
++        { let _guard=RequireFull { flag: &flag, armed: true }; }
++        assert!(flag.load(Ordering::Acquire)); // error return leaves guard armed
++        flag.store(false, Ordering::Release);
++        let mut guard=RequireFull { flag: &flag, armed: true };
++        // Model an overlapping writer exceeding its shard's cap.
++        flag.store(true, Ordering::Release);
++        guard.armed=false;
++        drop(guard);
++        assert!(flag.load(Ordering::Acquire));
++    }
++    #[test]
++    fn panic_during_clear_requires_full_and_next_save_recovers() {
++        let dir=Dir::new();
++        let db=DeltaStore::<DropKey,Vec<u8>>::open_bytes_with_shards_and_dirty_limit(&dir.0,8,4).unwrap();
++        db.insert(DropKey(1),vec![9]);
++        PANIC_DROP.store(true,Ordering::SeqCst);
++        let r=std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| db.save_bytes()));
++        assert!(r.is_err());
++        assert!(db.needs_full.load(Ordering::Acquire));
++        db.save_bytes().unwrap();
++        assert!(!db.needs_full.load(Ordering::Acquire));
++        drop(db);
++        let db=DeltaStore::<DropKey,Vec<u8>>::open_bytes_with_shards_and_dirty_limit(&dir.0,8,4).unwrap();
++        db.read(&DropKey(1), |v| assert_eq!(v.unwrap(),&vec![9]));
++    }
++}
++
++#[cfg(test)]
++mod dirty_cap_tests {
++    use super::*;
++    use std::sync::{Arc, Barrier, atomic::{AtomicBool, AtomicU64, Ordering}};
++    static NEXT: AtomicU64 = AtomicU64::new(0);
++    static FAIL_KEY: AtomicBool = AtomicBool::new(false);
++    struct Dir(std::path::PathBuf);
++    impl Dir { fn new() -> Self { Self(std::env::temp_dir().join(format!("delta-cap-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)))) } }
++    impl Drop for Dir { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); } }
++    #[derive(Clone, Debug, Eq, PartialEq, Hash, Deserialize)]
++    struct Key(u64);
++    impl Serialize for Key {
++        fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
++            if FAIL_KEY.load(Ordering::SeqCst) { return Err(serde::ser::Error::custom("forced")); }
++            s.serialize_u64(self.0)
++        }
++    }
++    fn keys(db: &DeltaStore<u64, Vec<u8>>, shard: usize, n: usize) -> Vec<u64> {
++        (0..).filter(|k| db.dirty_shard(k) == shard).take(n).collect()
++    }
++    fn value(db: &DeltaStore<u64, Vec<u8>>, key: u64) -> Option<Vec<u8>> {
++        db.read(&key, |v| v.cloned())
++    }
++    #[test]
++    fn exact_overflow_repeated_and_transaction_recover() {
++        let dir=Dir::new();
++        let db=DeltaStore::<u64,Vec<u8>>::open_bytes_with_shards_and_dirty_limit(&dir.0,8,2).unwrap();
++        let ks=keys(&db,0,3);
++        for k in &ks[..2] { db.insert(*k,vec![*k as u8]); }
++        for _ in 0..10 { db.remove(&ks[0]); db.insert(ks[0],vec![1]); }
++        assert_eq!(db.dirty[0].lock().len(),2);
++        assert!(!db.needs_full.load(Ordering::Acquire));
++        let other=keys(&db,1,1)[0];
++        db.transaction([ks[2],other], |_| ([Change::set(vec![2]),Change::set(vec![3])],())).unwrap();
++        assert!(db.needs_full.load(Ordering::Acquire));
++        assert!(db.dirty.iter().all(|s| s.lock().len() <= 2));
++        db.save_bytes().unwrap();
++        assert!(!db.needs_full.load(Ordering::Acquire));
++        assert!(db.dirty.iter().all(|s| s.lock().is_empty()));
++        drop(db);
++        let db=DeltaStore::<u64,Vec<u8>>::open_bytes_with_shards_and_dirty_limit(&dir.0,8,2).unwrap();
++        assert_eq!(value(&db,ks[0]),Some(vec![1]));
++        assert_eq!(value(&db,ks[2]),Some(vec![2]));
++        assert_eq!(value(&db,other),Some(vec![3]));
++    }
++    #[test]
++    fn zero_cap_does_not_accumulate_deleted_keys() {
++        let dir=Dir::new();
++        let db=DeltaStore::<u64,Vec<u8>>::open_bytes_with_shards_and_dirty_limit(&dir.0,8,0).unwrap();
++        for k in 0..1000 { db.insert(k,vec![1]); db.remove(&k); }
++        assert!(db.needs_full.load(Ordering::Acquire));
++        assert!(db.dirty.iter().all(|s| s.lock().is_empty()));
++        db.save().unwrap();
++        assert!(!db.needs_full.load(Ordering::Acquire));
++        drop(db);
++        let db=DeltaStore::<u64,Vec<u8>>::open_bytes_with_shards_and_dirty_limit(&dir.0,8,0).unwrap();
++        assert!(value(&db,42).is_none());
++    }
++    #[test]
++    fn serialization_failure_keeps_fallback_and_retry_succeeds() {
++        let dir=Dir::new();
++        let db=DeltaStore::<Key,Vec<u8>>::open_bytes_with_shards_and_dirty_limit(&dir.0,8,0).unwrap();
++        db.insert(Key(1),vec![1]); db.save_bytes().unwrap();
++        db.insert(Key(1),vec![2]);
++        FAIL_KEY.store(true,Ordering::SeqCst);
++        assert!(db.save_bytes().is_err());
++        FAIL_KEY.store(false,Ordering::SeqCst);
++        assert!(db.needs_full.load(Ordering::Acquire));
++        db.save_bytes().unwrap();
++        assert!(!db.needs_full.load(Ordering::Acquire));
++        drop(db);
++        let db=DeltaStore::<Key,Vec<u8>>::open_bytes_with_shards_and_dirty_limit(&dir.0,8,0).unwrap();
++        db.read(&Key(1),|v|assert_eq!(v.unwrap(),&vec![2]));
++    }
++    #[test]
++    fn io_failure_keeps_fallback_poisoned_until_reopen() {
++        let dir=Dir::new();
++        let db=Arc::new(DeltaStore::<u64,Vec<u8>>::open_bytes_with_shards_and_dirty_limit(&dir.0,8,0).unwrap());
++        db.insert(1,vec![1]); db.save_bytes().unwrap();
++        db.insert(1,vec![2]);
++        std::fs::create_dir(dir.0.join("checkpoint.tmp")).unwrap();
++        let guard=db.dirty[0].lock();
++        let concurrent=keys(&db,1,1)[0];
++        std::thread::scope(|scope| {
++            let (started, waiting) = std::sync::mpsc::channel();
++            let worker=Arc::clone(&db);
++            let saver=scope.spawn(move || { started.send(()).unwrap(); worker.save_bytes() });
++            waiting.recv().unwrap();
++            db.insert(concurrent,vec![9]);
++            drop(guard);
++            assert!(saver.join().unwrap().is_err());
++        });
++        assert!(db.needs_full.load(Ordering::Acquire));
++        std::fs::remove_dir(dir.0.join("checkpoint.tmp")).unwrap();
++        assert!(db.save_bytes().is_err());
++        drop(db);
++        let db=DeltaStore::<u64,Vec<u8>>::open_bytes_with_shards_and_dirty_limit(&dir.0,8,0).unwrap();
++        assert_eq!(value(&db,1),Some(vec![1]));
++    }
++    #[test]
++    fn concurrent_writes_and_saves_obey_cap_and_recover() {
++        let dir=Dir::new();
++        let db=Arc::new(DeltaStore::<u64,Vec<u8>>::open_bytes_with_shards_and_dirty_limit(&dir.0,8,2).unwrap());
++        let gate=Arc::new(Barrier::new(2));
++        std::thread::scope(|scope| {
++            let a=Arc::clone(&db); let g=Arc::clone(&gate);
++            scope.spawn(move || { g.wait(); for i in 0..200 { a.insert(i,vec![i as u8]); } });
++            gate.wait();
++            for _ in 0..20 { db.save_bytes().unwrap(); }
++        });
++        assert!(db.dirty.iter().all(|s| s.lock().len() <= 2));
++        db.save_bytes().unwrap();
++        drop(db);
++        let db=DeltaStore::<u64,Vec<u8>>::open_bytes_with_shards_and_dirty_limit(&dir.0,8,2).unwrap();
++        for i in 0..200 { assert_eq!(value(&db,i),Some(vec![i as u8])); }
++    }
++}
++#[cfg(test)]
++mod combined_byte_tests {
++    use super::*;
++    use std::{sync::{Arc, Barrier}, thread, time::{Duration, SystemTime}};
++
++    #[test]
++    fn delta_delete_put_encodings_match_at_length_boundaries() {
++        for n in [0, 1, 127, 128, 65535, 65536] {
++            let key = 17u64;
++            let data: Vec<u8> = (0..n).map(|i| i as u8).collect();
++            let deadline = Some(SystemTime::UNIX_EPOCH + Duration::from_secs(2_000_000_000));
++            let plain = [Operation::Delete { key: &key }, Operation::Put {
++                key: &key, value: &data, expires_at: deadline,
++            }];
++            let bulk = [Operation::Delete { key: &key }, Operation::Put {
++                key: &key, value: ByteCodec::encode(&data), expires_at: deadline,
++            }];
++            assert_eq!(postcard::to_stdvec(&plain).unwrap(), postcard::to_stdvec(&bulk).unwrap());
++        }
++    }
++
++    #[test]
++    fn byte_save_and_compaction_keep_concurrent_dirty_writes() {
++        let path = std::env::temp_dir().join(format!("combined-byte-{}", std::process::id()));
++        let db = Arc::new(DeltaStore::<u64, Vec<u8>>::open_with_shards(&path, 8).unwrap());
++        db.insert(0, vec![1; 128]);
++        db.insert(1, vec![7; 65536]);
++        db.save_bytes().unwrap();
++        db.remove(&0);
++        db.insert(2, vec![]);
++        db.save().unwrap();
++        let gate = Arc::new(Barrier::new(2));
++        thread::scope(|scope| {
++            let worker = Arc::clone(&db);
++            let start = Arc::clone(&gate);
++            scope.spawn(move || {
++                start.wait();
++                for i in 0..32 { worker.insert(100+i, vec![i as u8; 32]); }
++            });
++            gate.wait();
++            db.compact_bytes().unwrap();
++        });
++        db.save_bytes().unwrap();
++        drop(db);
++        let reopened = DeltaStore::<u64, Vec<u8>>::open_with_shards(&path, 8).unwrap();
++        reopened.read(&0, |v| assert!(v.is_none()));
++        reopened.read(&1, |v| assert_eq!(v.unwrap(), &vec![7; 65536]));
++        reopened.read(&2, |v| assert_eq!(v.unwrap(), &Vec::<u8>::new()));
++        for i in 0..32 {
++            reopened.read(&(100+i), |v| assert_eq!(v.unwrap(), &vec![i as u8; 32]));
++        }
++        drop(reopened);
++        std::fs::remove_dir_all(path).unwrap();
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::sync::atomic::{AtomicU64, Ordering};
++    static NEXT: AtomicU64 = AtomicU64::new(0);
++    struct Directory(std::path::PathBuf);
++    impl Directory {
++        fn new() -> Self {
++            Self(std::env::temp_dir().join(format!(
++                "delta-{}-{}",
++                std::process::id(),
++                NEXT.fetch_add(1, Ordering::Relaxed)
++            )))
++        }
++    }
++    impl Drop for Directory {
++        fn drop(&mut self) {
++            let _ = std::fs::remove_dir_all(&self.0);
++        }
++    }
++    #[derive(Serialize, Deserialize, Debug, PartialEq)]
++    struct Value(u64); // deliberately no Clone
++    fn get(db: &DeltaStore<u64, Value>, k: u64) -> Option<u64> {
++        db.read(&k, |v| v.map(|v| v.0))
++    }
++    #[test]
++    fn delta_transaction_delete_expiry_and_compaction_recover() {
++        let dir = Directory::new();
++        let db = DeltaStore::<u64, Value>::open_with_shards(&dir.0, 8).unwrap();
++        db.insert(1, Value(1));
++        db.insert(2, Value(2));
++        db.save().unwrap();
++        db.transaction([1, 2], |v| {
++            (
++                [
++                    Change::set(Value(v[0].unwrap().value.0 + 10)),
++                    Change::set(Value(v[1].unwrap().value.0 + 20)),
++                ],
++                (),
++            )
++        })
++        .unwrap();
++        db.insert(3, Value(3));
++        db.remove(&3);
++        db.insert_until(
++            4,
++            Value(4),
++            Instant::now() - std::time::Duration::from_secs(1),
++        );
++        db.save().unwrap();
++        drop(db);
++        let db = DeltaStore::<u64, Value>::open_with_shards(&dir.0, 8).unwrap();
++        assert_eq!(
++            (get(&db, 1), get(&db, 2), get(&db, 3), get(&db, 4)),
++            (Some(11), Some(22), None, None)
++        );
++        db.insert(5, Value(5));
++        db.compact().unwrap();
++        db.insert(6, Value(6));
++        db.save().unwrap();
++        drop(db);
++        let db = DeltaStore::<u64, Value>::open_with_shards(&dir.0, 8).unwrap();
++        assert_eq!(
++            (get(&db, 1), get(&db, 5), get(&db, 6)),
++            (Some(11), Some(5), Some(6))
++        );
++    }
++    #[test]
++    fn unsaved_mutations_do_not_survive_reopen() {
++        let dir = Directory::new();
++        let db = DeltaStore::<u64, Value>::open_with_shards(&dir.0, 8).unwrap();
++        db.insert(1, Value(1));
++        db.save().unwrap();
++        db.insert(1, Value(2));
++        drop(db);
++        let db = DeltaStore::<u64, Value>::open_with_shards(&dir.0, 8).unwrap();
++        assert_eq!(get(&db, 1), Some(1));
++    }
++    #[derive(Clone, Serialize, Deserialize)]
++    struct Tagged {
++        id: u64,
++        tag: u64,
++    }
++    impl PartialEq for Tagged {
++        fn eq(&self, other: &Self) -> bool {
++            self.id == other.id
++        }
++    }
++    impl Eq for Tagged {}
++    impl std::hash::Hash for Tagged {
++        fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
++            self.id.hash(h);
++        }
++    }
++    #[test]
++    fn equal_removed_then_reinserted_key_keeps_new_representation() {
++        let dir = Directory::new();
++        let db = DeltaStore::<Tagged, Value>::open_with_shards(&dir.0, 8).unwrap();
++        db.insert(Tagged { id: 7, tag: 1 }, Value(1));
++        db.save().unwrap();
++        db.remove(&Tagged { id: 7, tag: 2 });
++        db.insert(Tagged { id: 7, tag: 2 }, Value(2));
++        db.save().unwrap();
++        drop(db);
++        let db = DeltaStore::<Tagged, Value>::open_with_shards(&dir.0, 8).unwrap();
++        let k = Tagged { id: 7, tag: 999 };
++        let (hash, id) = db.store.inner.hash_route(&k);
++        let table = db.store.inner.shards[id].0.read();
++        let r = table.entries.find(hash, |r| r.key == k).unwrap();
++        assert_eq!((r.key.tag, r.value.0), (2, 2));
++    }
++}
++
++#[cfg(test)]
++mod bulk_delta_open_test {
++    use super::*;
++    #[test]
++    fn ordinary_delta_save_opens_with_bulk_decoder() {
++        let path=std::env::temp_dir().join(format!("delta-bulk-open-{}",std::process::id()));
++        let db=DeltaStore::<u64,Vec<u8>>::open_with_shards(&path,8).unwrap();
++        db.insert(42,vec![0,127,128,255]);db.save().unwrap();drop(db);
++        let db=DeltaStore::<u64,Vec<u8>>::open_bytes_with_shards(&path,8).unwrap();
++        db.read(&42,|v|assert_eq!(v.unwrap(),&[0,127,128,255]));
++        db.insert(43,vec![9;4096]);db.save().unwrap();drop(db);
++        let db=DeltaStore::<u64,Vec<u8>>::open_with_shards(&path,8).unwrap();
++        db.read(&43,|v|assert_eq!(v.unwrap().len(),4096));drop(db);
++        std::fs::remove_dir_all(path).unwrap();
++    }
++}
++
++#[cfg(test)]
++mod stream_checkpoint_tests {
++    use super::*;
++    use std::{fs, sync::atomic::{AtomicBool,AtomicU64,Ordering}};
++    static NEXT:AtomicU64=AtomicU64::new(0);
++    static BAD:AtomicBool=AtomicBool::new(false);
++    static PANIC:AtomicBool=AtomicBool::new(false);
++    static SERIAL:std::sync::Mutex<()>=std::sync::Mutex::new(());
++    struct Dir(std::path::PathBuf);
++    impl Dir { fn new()->Self {Self(std::env::temp_dir().join(format!("nazo-stream-{}-{}",std::process::id(),NEXT.fetch_add(1,Ordering::Relaxed))))} }
++    impl Drop for Dir { fn drop(&mut self){let _=fs::remove_dir_all(&self.0);} }
++    #[test]
++    fn checkpoint_is_byte_identical_to_original_and_opens_normally() {
++        for n in [0,1,127,128,4096,65535,65536] {
++            let a=Dir::new();let b=Dir::new();let value:Vec<u8>=(0..n).map(|i|i as u8).collect();
++            let full=crate::SnapshotStore::<u64,Vec<u8>>::open_with_shards(&a.0,8).unwrap();
++            full.state().insert(7,value.clone());full.save().unwrap();drop(full);
++            let delta=DeltaStore::<u64,Vec<u8>>::open_with_shards(&b.0,8).unwrap();
++            delta.insert(7,value.clone());delta.compact_bytes().unwrap();drop(delta);
++            assert_eq!(fs::read(a.0.join("state.wal")).unwrap(),fs::read(b.0.join("state.wal")).unwrap());
++            let reopened=DeltaStore::<u64,Vec<u8>>::open_with_shards(&b.0,8).unwrap();
++            reopened.read(&7,|v|assert_eq!(v.unwrap(),&value));
++        }
++    }
++    #[derive(Clone,Deserialize,Eq,PartialEq,Hash)]
++    struct K(u64);
++    impl Serialize for K {fn serialize<S:serde::Serializer>(&self,s:S)->Result<S::Ok,S::Error> {
++        if PANIC.load(Ordering::SeqCst) {panic!("injected serializer panic");}
++        if BAD.load(Ordering::SeqCst) {return Err(serde::ser::Error::custom("injected serializer error"));}
++        s.serialize_u64(self.0)
++    }}
++    #[test]
++    fn serialization_error_is_recoverable_and_keeps_previous_wal() {
++        let _serial=SERIAL.lock().unwrap();
++        let dir=Dir::new();let db=DeltaStore::<K,Vec<u8>>::open_with_shards(&dir.0,8).unwrap();
++        db.insert(K(1),vec![1]);db.compact_bytes().unwrap();let before=fs::read(dir.0.join("state.wal")).unwrap();
++        db.insert(K(1),vec![2]);BAD.store(true,Ordering::SeqCst);
++        let err=db.compact_bytes().unwrap_err();BAD.store(false,Ordering::SeqCst);
++        assert_eq!(err.kind(),io::ErrorKind::InvalidData);assert_eq!(fs::read(dir.0.join("state.wal")).unwrap(),before);
++        db.compact_bytes().unwrap();drop(db);
++        let db=DeltaStore::<K,Vec<u8>>::open_with_shards(&dir.0,8).unwrap();db.read(&K(1),|v|assert_eq!(v.unwrap(),&vec![2]));
++    }
++    #[test]
++    fn serialization_panic_does_not_poison_healthy_handle() {
++        let _serial=SERIAL.lock().unwrap();
++        let dir=Dir::new();let db=DeltaStore::<K,Vec<u8>>::open_with_shards(&dir.0,8).unwrap();
++        db.insert(K(2),vec![1]);db.compact_bytes().unwrap();db.insert(K(2),vec![2]);
++        PANIC.store(true,Ordering::SeqCst);
++        let caught=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||db.compact_bytes()));
++        PANIC.store(false,Ordering::SeqCst);assert!(caught.is_err());
++        db.compact_bytes().unwrap();drop(db);
++        let db=DeltaStore::<K,Vec<u8>>::open_with_shards(&dir.0,8).unwrap();db.read(&K(2),|v|assert_eq!(v.unwrap(),&vec![2]));
++    }
++    #[test]
++    fn checkpoint_io_failure_is_terminal_and_old_wal_remains() {
++        let dir=Dir::new();let db=DeltaStore::<u64,Vec<u8>>::open_with_shards(&dir.0,8).unwrap();
++        db.insert(1,vec![1]);db.save().unwrap();db.insert(1,vec![2]);
++        fs::create_dir(dir.0.join("checkpoint.tmp")).unwrap();
++        assert!(db.compact_bytes().is_err());fs::remove_dir(dir.0.join("checkpoint.tmp")).unwrap();
++        assert!(db.compact_bytes().is_err());drop(db);
++        let db=DeltaStore::<u64,Vec<u8>>::open_with_shards(&dir.0,8).unwrap();db.read(&1,|v|assert_eq!(v.unwrap(),&vec![1]));
++    }
++}
++
++#[cfg(feature = "fixed-clock")]
++impl DeltaStore<Vec<u8>, Vec<u8>> {
++    /// Open a binary-key instance using the production streaming byte decoder.
++    pub fn open_binary_with_clock_and_dirty_limit(
++        path: impl AsRef<Path>, shards: usize, clock: crate::FixedClock, limit: usize,
++    ) -> io::Result<Self> {
++        let store = DurableStore::open_bytes_with_shards_and_clock(path, shards, clock)?;
++        let mut result = Self::from_store(store, shards);
++        result.dirty_limit = Some(limit);
++        Ok(result)
++    }
++
++    /// Research control with the identical clock, byte types and budget.
++    pub fn open_binary_full_frame_control(
++        path: impl AsRef<Path>, shards: usize, clock: crate::FixedClock, limit: usize,
++    ) -> io::Result<Self> {
++        let (wall, monotonic) = clock.sample().ok_or_else(|| invalid("clock range"))?;
++        let store = DurableStore::open_at(path, shards, wall, monotonic, Some(clock),
++            super::bulk_decode::bytes::<Vec<u8>>)?;
++        let mut result = Self::from_store(store, shards);
++        result.dirty_limit = Some(limit);
++        Ok(result)
++    }
++}
++#[cfg(test)]
++mod safe_cutrelease_tests {
++    use super::*;
++    use std::{
++        fs,
++        hash::{Hash, Hasher},
++        sync::{
++            Arc, Mutex as StdMutex,
++            atomic::{AtomicU64, Ordering},
++            mpsc,
++        },
++        thread,
++        time::Duration,
++    };
++    static NEXT: AtomicU64 = AtomicU64::new(0);
++    struct Dir(std::path::PathBuf);
++    impl Dir {
++        fn new() -> Self {
++            Self(std::env::temp_dir().join(format!(
++                "safe-cut-{}-{}",
++                std::process::id(),
++                NEXT.fetch_add(1, Ordering::Relaxed)
++            )))
++        }
++    }
++    impl Drop for Dir {
++        fn drop(&mut self) {
++            let _ = fs::remove_dir_all(&self.0);
++        }
++    }
++    struct Traced {
++        id: u64,
++        dirty_copy: bool,
++        events: Arc<StdMutex<Vec<&'static str>>>,
++    }
++    impl Clone for Traced {
++        fn clone(&self) -> Self {
++            Self {
++                id: self.id,
++                dirty_copy: true,
++                events: self.events.clone(),
++            }
++        }
++    }
++    impl PartialEq for Traced {
++        fn eq(&self, o: &Self) -> bool {
++            self.id == o.id
++        }
++    }
++    impl Eq for Traced {}
++    impl Hash for Traced {
++        fn hash<H: Hasher>(&self, h: &mut H) {
++            self.id.hash(h);
++        }
++    }
++    impl Serialize for Traced {
++        fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
++            self.events.lock().unwrap().push("serialize");
++            s.serialize_u64(self.id)
++        }
++    }
++    impl<'de> Deserialize<'de> for Traced {
++        fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
++            Ok(Self {
++                id: u64::deserialize(d)?,
++                dirty_copy: false,
++                events: Arc::new(StdMutex::new(Vec::new())),
++            })
++        }
++    }
++    impl Drop for Traced {
++        fn drop(&mut self) {
++            if self.dirty_copy {
++                self.events.lock().unwrap().push("dirty_drop");
++            }
++        }
++    }
++    fn k(id: u64, e: &Arc<StdMutex<Vec<&'static str>>>) -> Traced {
++        Traced {
++            id,
++            dirty_copy: false,
++            events: e.clone(),
++        }
++    }
++    fn verify_order(e: &Arc<StdMutex<Vec<&'static str>>>) {
++        let events = e.lock().unwrap();
++        let last_ser = events
++            .iter()
++            .rposition(|v| *v == "serialize")
++            .expect("no serialize");
++        let first_drop = events
++            .iter()
++            .position(|v| *v == "dirty_drop")
++            .expect("no dirty drop");
++        assert!(last_ser < first_drop, "order: {events:?}");
++    }
++    #[test]
++    fn generic_user_key_serialize_precedes_dirty_drop() {
++        for overflow in [false, true] {
++            let dir = Dir::new();
++            let events = Arc::new(StdMutex::new(Vec::new()));
++            let db =
++                DeltaStore::<Traced, Vec<u8>>::open_bytes_with_shards_and_dirty_limit(&dir.0, 8, 1)
++                    .unwrap();
++            let first = 0u64;
++            let shard = db.dirty_shard(&k(first, &events));
++            let other = (1..10000)
++                .find(|&i| db.dirty_shard(&k(i, &events)) == shard)
++                .unwrap();
++            db.insert(k(first, &events), vec![1]);
++            if overflow {
++                db.insert(k(other, &events), vec![2]);
++                assert!(db.needs_full.load(Ordering::Acquire));
++            }
++            events.lock().unwrap().clear();
++            if overflow {
++                db.save_bytes().unwrap();
++            } else {
++                db.compact_bytes().unwrap();
++            }
++            verify_order(&events);
++        }
++    }
++    fn key(n: u64) -> Vec<u8> {
++        n.to_le_bytes().to_vec()
++    }
++    #[test]
++    fn explicit_bytes_release_progress_overflow_error_and_recovery() {
++        for mode in 0..=4 {
++            let dir = Dir::new();
++            let db = Arc::new(
++                DeltaStore::<Vec<u8>, Vec<u8>>::open_bytes_with_shards_and_dirty_limit(
++                    &dir.0, 8, 1,
++                )
++                .unwrap(),
++            );
++            let early = (0..100000)
++                .find(|&i| db.store.inner.hash_route(&key(i)).1 == 0)
++                .unwrap();
++            let bucket = db.dirty_shard(&key(early));
++            let extra = (0..1000000)
++                .find(|&i| {
++                    i != early
++                        && db.store.inner.hash_route(&key(i)).1 == 0
++                        && db.dirty_shard(&key(i)) == bucket
++                })
++                .unwrap();
++            db.insert(key(early), vec![0]);
++            db.compact_bytes().unwrap();
++            db.insert(key(early), vec![1]);
++            if mode != 0 {
++                db.insert(key(extra), vec![55]);
++                db.remove(&key(extra));
++                assert!(db.needs_full.load(Ordering::Acquire));
++            }
++            let (entered_tx, entered_rx) = mpsc::channel();
++            let (release_tx, release_rx) = mpsc::channel();
++            let s = db.clone();
++            let save = thread::spawn(move || {
++                crate::durable::snapshot::CUT_TEST_HOOK.with(|slot| {
++                    *slot.borrow_mut() = Some(Box::new(move || {
++                        entered_tx.send(()).unwrap();
++                        release_rx.recv_timeout(Duration::from_secs(15)).unwrap();
++                        if mode == 1 || mode == 4 {
++                            return Err(io::Error::new(
++                                io::ErrorKind::InvalidData,
++                                "injected encode",
++                            ));
++                        }
++                        if mode == 2 {
++                            panic!("injected encode panic");
++                        }
++                        Ok(())
++                    }))
++                });
++                if mode == 0 {
++                    s.compact_bytes_cutrelease()
++                } else {
++                    s.save_bytes_cutrelease()
++                }
++            });
++            entered_rx.recv_timeout(Duration::from_secs(10)).unwrap();
++            let (done_tx, done_rx) = mpsc::channel();
++            let w = db.clone();
++            let writer = thread::spawn(move || {
++                for i in 0..10 {
++                    w.insert(key(early), vec![i]);
++                }
++                if mode != 4 {
++                    w.insert(key(extra), vec![99]);
++                }
++                done_tx.send(()).unwrap();
++            });
++            done_rx
++                .recv_timeout(Duration::from_secs(10))
++                .expect("already encoded shard blocked");
++            writer.join().unwrap();
++            assert_eq!(db.needs_full.load(Ordering::Acquire), mode != 4);
++            release_tx.send(()).unwrap();
++            let result = save.join();
++            match mode {
++                0 | 3 => result.unwrap().unwrap(),
++                1 | 4 => assert!(result.unwrap().is_err()),
++                2 => assert!(result.is_err()),
++                _ => unreachable!(),
++            }
++            assert!(db.needs_full.load(Ordering::Acquire));
++            if mode == 0 || mode == 3 {
++                let copy = Dir::new();
++                fs::create_dir(&copy.0).unwrap();
++                fs::copy(dir.0.join("state.wal"), copy.0.join("state.wal")).unwrap();
++                let old =
++                    DeltaStore::<Vec<u8>, Vec<u8>>::open_bytes_with_shards(&copy.0, 8).unwrap();
++                old.read(&key(early), |v| assert_eq!(v.unwrap(), &vec![1]));
++                old.read(&key(extra), |v| assert!(v.is_none()));
++            }
++            db.save_bytes_cutrelease().unwrap();
++            drop(db);
++            let recovered =
++                DeltaStore::<Vec<u8>, Vec<u8>>::open_bytes_with_shards(&dir.0, 8).unwrap();
++            recovered.read(&key(early), |v| assert_eq!(v.unwrap(), &vec![9]));
++            recovered.read(&key(extra), |v| {
++                if mode == 4 {
++                    assert!(v.is_none())
++                } else {
++                    assert_eq!(v.unwrap(), &vec![99])
++                }
++            });
++        }
++    }
++}
++
++#[cfg(test)]
++mod explicit_frame_tests {
++    use super::*;
++    use std::{
++        fs,
++        sync::atomic::{AtomicU64, Ordering},
++        time::Duration,
++    };
++    static NEXT: AtomicU64 = AtomicU64::new(0);
++    struct Dir(std::path::PathBuf);
++    impl Dir {
++        fn new() -> Self {
++            Self(std::env::temp_dir().join(format!(
++                "frame-once-{}-{}",
++                std::process::id(),
++                NEXT.fetch_add(1, Ordering::Relaxed)
++            )))
++        }
++    }
++    impl Drop for Dir {
++        fn drop(&mut self) {
++            let _ = fs::remove_dir_all(&self.0);
++        }
++    }
++    #[test]
++    fn actual_generic_vs_explicit_single_record_wal_is_identical() {
++        for n in [
++            0usize, 1, 127, 128, 65535, 65536, 65537, 131071, 131072, 131073,
++        ] {
++            let a = Dir::new();
++            let b = Dir::new();
++            let k = vec![0, 127, 128, 255];
++            let v: Vec<u8> = (0..n).map(|i| i as u8).collect();
++            let generic = DeltaStore::<Vec<u8>, Vec<u8>>::open_bytes_with_shards_and_dirty_limit(
++                &a.0, 1, 128,
++            )
++            .unwrap();
++            generic.insert(k.clone(), v.clone());
++            generic.compact_bytes().unwrap();
++            drop(generic);
++            let candidate = DeltaStore::<Vec<u8>, Vec<u8>>::open_bytes_with_shards_and_dirty_limit(
++                &b.0, 1, 128,
++            )
++            .unwrap();
++            candidate.insert(k.clone(), v.clone());
++            candidate.compact_bytes_cutrelease().unwrap();
++            drop(candidate);
++            assert_eq!(
++                fs::read(a.0.join("state.wal")).unwrap(),
++                fs::read(b.0.join("state.wal")).unwrap(),
++                "length {n}"
++            );
++            let recovered =
++                DeltaStore::<Vec<u8>, Vec<u8>>::open_bytes_with_shards(&b.0, 1).unwrap();
++            recovered.read(&k, |got| assert_eq!(got, Some(&v)));
++        }
++    }
++    #[test]
++    fn multi_record_and_overflow_entry_recover_with_ordinary_opener() {
++        for overflow in [false, true] {
++            let dir = Dir::new();
++            let db = DeltaStore::<Vec<u8>, Vec<u8>>::open_bytes_with_shards_and_dirty_limit(
++                &dir.0,
++                8,
++                if overflow { 0 } else { 128 },
++            )
++            .unwrap();
++            let data: Vec<_> = (0..24u8)
++                .map(|i| (vec![i, 0, 128], vec![i; (i as usize) * 4096]))
++                .collect();
++            for (k, v) in &data {
++                db.insert_until(
++                    k.clone(),
++                    v.clone(),
++                    Instant::now() + Duration::from_secs(600),
++                );
++            }
++            if overflow {
++                assert!(db.needs_full.load(Ordering::Acquire));
++                db.save_bytes_cutrelease().unwrap();
++            } else {
++                db.compact_bytes_cutrelease().unwrap();
++            }
++            drop(db);
++            let db = DeltaStore::<Vec<u8>, Vec<u8>>::open_with_shards(&dir.0, 8).unwrap();
++            for (k, v) in &data {
++                db.read(k, |got| assert_eq!(got, Some(v)));
++            }
++        }
++    }
++}
+diff --git a/src/durable/snapshot.rs b/src/durable/snapshot.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b9acf7dff068522b0a0fae6cc5211563c285eed2
+--- /dev/null
++++ b/src/durable/snapshot.rs
+@@ -0,0 +1,373 @@
++use super::*;
++
++// A private monomorphized adapter changes only serialization of a value.
++pub(super) trait SnapshotCodec<V> {
++    type Encoded<'a>: Serialize
++    where
++        V: 'a;
++    fn encode(value: &V) -> Self::Encoded<'_>;
++    fn checkpoint<K>(store: &DurableStore<K,V>) -> io::Result<()>
++    where K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwned, Self: Sized {
++        checkpoint_with::<K,V,Self>(store)
++    }
++    fn checkpoint_at_cut<K,F>(store:&DurableStore<K,V>, at_cut:F) -> io::Result<()>
++    where K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwned, Self:Sized, F:FnOnce() {
++        Self::checkpoint::<K>(store)?; at_cut(); Ok(())
++    }
++}
++pub(super) struct DefaultCodec;
++impl<V: Serialize> SnapshotCodec<V> for DefaultCodec {
++    type Encoded<'a>
++        = &'a V
++    where
++        V: 'a;
++    fn encode(value: &V) -> &V {
++        value
++    }
++}
++pub(super) struct ByteCodec;
++pub(super) struct Bytes<'a>(&'a [u8]);
++impl Serialize for Bytes<'_> {
++    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
++        serializer.serialize_bytes(self.0)
++    }
++}
++impl SnapshotCodec<Vec<u8>> for ByteCodec {
++    type Encoded<'a> = Bytes<'a>;
++    fn encode(value: &Vec<u8>) -> Bytes<'_> {
++        Bytes(value)
++    }
++    fn checkpoint<K>(store: &DurableStore<K,Vec<u8>>) -> io::Result<()>
++    where K: Eq + Hash + Serialize + DeserializeOwned {
++        checkpoint_bytes_stream(store)
++    }
++    fn checkpoint_at_cut<K,F>(store:&DurableStore<K,Vec<u8>>,at_cut:F) -> io::Result<()>
++    where K: Eq + Hash + Serialize + DeserializeOwned, F:FnOnce() {
++        checkpoint_bytes_stream_at_cut(store,at_cut)
++    }
++}
++
++// Selected only by the explicit Vec-key/Vec-value cut-release APIs.
++pub(super) struct FrameCodec;
++impl SnapshotCodec<Vec<u8>> for FrameCodec {
++    type Encoded<'a> = Bytes<'a>;
++    fn encode(value:&Vec<u8>) -> Bytes<'_> { Bytes(value) }
++    fn checkpoint_at_cut<K,F>(store:&DurableStore<K,Vec<u8>>,at_cut:F) -> io::Result<()>
++    where K: Eq + Hash + Serialize + DeserializeOwned, F: FnOnce() {
++        checkpoint_bytes_frame_at_cut(store,at_cut)
++    }
++}
++
++/// Keeps native state in memory between explicit, complete snapshots.
++///
++/// A successful mutation through [`Self::state`] is immediately visible in
++/// this process. Process termination or a system crash can lose every change
++/// since the last successful [`Self::save`]. Dropping the handle adds no save.
++/// Use a directory dedicated to the selected reliability contract.
++pub struct SnapshotStore<K, V> {
++    store: DurableStore<K, V>,
++    saves: parking_lot::Mutex<()>,
++}
++
++impl<K, V> SnapshotStore<K, V>
++where
++    K: Eq + Hash + Serialize + DeserializeOwned,
++    V: Serialize + DeserializeOwned,
++{
++    /// Open the last saved state, or start empty in a new directory.
++    pub fn open_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
++        Ok(Self {
++            store: DurableStore::open_with_shards(path, shards)?,
++            saves: parking_lot::Mutex::new(()),
++        })
++    }
++
++    /// Access the ordinary native in-memory API, including borrowed reads and transactions.
++    pub fn state(&self) -> &Store<K, V> {
++        &self.store.inner
++    }
++
++    /// Save one consistent live image with absolute expiration times.
++    ///
++    /// The cut uses the native transaction lock order. Each shard becomes writable
++    /// once its captured values have been encoded. File I/O holds no shard lock.
++    /// A failed save does not acknowledge a new recovery point. A terminal journal
++    /// error prevents further saves on this handle. Its in-memory state remains accessible.
++    pub fn save(&self) -> io::Result<()> {
++        self.save_with::<DefaultCodec>()
++    }
++
++    fn save_with<C: SnapshotCodec<V>>(&self) -> io::Result<()> {
++        let _save = self.saves.lock();
++        checkpoint_with::<K, V, C>(&self.store)
++    }
++}
++
++pub(super) fn checkpoint_with<K, V, C>(store: &DurableStore<K, V>) -> io::Result<()>
++where
++    K: Eq + Hash + Serialize + DeserializeOwned,
++    V: Serialize + DeserializeOwned,
++    C: SnapshotCodec<V>,
++{
++        store.healthy()?;
++        let tables: Vec<_> = store
++            .inner
++            .shards
++            .iter()
++            .map(|s| s.0.write())
++            .collect();
++        let (wall, monotonic) = store.times()?;
++        // Reserve the widest sequence prefix. Once its size is known, skip the unused bytes.
++        const HEADER: usize = 10;
++        let mut bytes = vec![0; HEADER];
++        let mut count = 0usize;
++        for table in tables {
++            for record in &table.entries {
++                if record
++                    .expires_at
++                    .is_some_and(|deadline| deadline <= monotonic)
++                {
++                    continue;
++                }
++                let op = Operation::Put {
++                    key: &record.key,
++                    value: C::encode(&record.value),
++                    expires_at: absolute_deadline(record.expires_at, wall, monotonic)?,
++                };
++                postcard::to_io(&op, &mut bytes).map_err(codec_error)?;
++                count += 1;
++            }
++        }
++        let mut head = [0; HEADER];
++        let prefix = postcard::to_slice(&count, &mut head).map_err(codec_error)?;
++        let start = HEADER - prefix.len();
++        bytes[start..HEADER].copy_from_slice(prefix);
++        store.journal.checkpoint(&bytes[start..])
++}
++
++// The count is fixed with all shards locked at the cut; each shard is then
++// encoded and streamed in the same order, dropping its guard after encoding.
++pub(super) fn checkpoint_bytes_stream<K>(store:&DurableStore<K,Vec<u8>>) -> io::Result<()>
++where K: Eq + Hash + Serialize + DeserializeOwned {
++    checkpoint_bytes_stream_at_cut(store,|| {})
++}
++// The journal owns the final payload flush and checks its actual I/O error.
++fn emit_field<T: Serialize, const ONE_FRAME: bool>(value: &T, out: &mut dyn std::io::Write) -> io::Result<()> {
++    if ONE_FRAME {
++        let mut serializer = postcard::Serializer {
++            output: postcard::ser_flavors::io::WriteFlavor::new(out),
++        };
++        value.serialize(&mut serializer).map_err(codec_error)
++    } else {
++        postcard::to_io(value, out).map(|_| ()).map_err(codec_error)
++    }
++}
++
++pub(super) fn checkpoint_bytes_stream_at_cut<K,F>(store:&DurableStore<K,Vec<u8>>, at_cut:F) -> io::Result<()>
++where K: Eq + Hash + Serialize + DeserializeOwned, F: FnOnce() {
++    capture_byte_checkpoint::<K, F, false>(store,at_cut)
++}
++
++pub(super) fn checkpoint_bytes_frame_at_cut<K,F>(store:&DurableStore<K,Vec<u8>>, at_cut:F) -> io::Result<()>
++where K: Eq + Hash + Serialize + DeserializeOwned, F: FnOnce() {
++    capture_byte_checkpoint::<K, F, true>(store,at_cut)
++}
++
++pub(super) fn capture_byte_checkpoint<K,F,const ONE_FRAME:bool>(store:&DurableStore<K,Vec<u8>>,at_cut:F) -> io::Result<()>
++where K: Eq + Hash + Serialize + DeserializeOwned, F:FnOnce() {
++    store.healthy()?;
++    let tables:Vec<_>=store.inner.shards.iter().map(|s|s.0.read()).collect();
++    let (wall,monotonic)=store.times()?;
++    let count=tables.iter().map(|t| t.entries.iter().filter(|r|r.expires_at.is_none_or(|d|d>monotonic)).count()).sum::<usize>();
++    at_cut();
++    store.journal.checkpoint_stream(move |out| {
++        emit_field::<_, ONE_FRAME>(&count, out)?;
++        for table in tables {
++            for record in &table.entries {
++                if record.expires_at.is_some_and(|d|d<=monotonic) {continue;}
++                let op=Operation::Put { key:&record.key,value:ByteCodec::encode(&record.value),expires_at:absolute_deadline(record.expires_at,wall,monotonic)? };
++                emit_field::<_, ONE_FRAME>(&op, out)?;
++            }
++            drop(table);
++            #[cfg(test)]
++            CUT_TEST_HOOK.with(|slot| { if let Some(hook)=slot.borrow_mut().take() { hook()?; } Ok::<(),io::Error>(()) })?;
++        }
++        Ok(())
++    })
++}
++
++// One-shot, thread-local and test-only: no production branch or global coordination.
++#[cfg(test)]
++thread_local! { pub(super) static CUT_TEST_HOOK: std::cell::RefCell<Option<Box<dyn FnOnce()->io::Result<()>>>> = std::cell::RefCell::new(None); }
++
++impl<K> SnapshotStore<K, Vec<u8>>
++where
++    K: Eq + Hash + Serialize + DeserializeOwned,
++{
++    pub fn open_bytes_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
++        Ok(Self { store: DurableStore::open_bytes_with_shards(path, shards)?, saves: parking_lot::Mutex::new(()) })
++    }
++
++    /// Save through serde's bytes path. The normal `save` remains unchanged.
++    /// For Postcard, bytes and Vec<u8> have the same on-disk representation.
++    pub fn save_bytes(&self) -> io::Result<()> {
++        self.save_with::<ByteCodec>()
++    }
++}
++
++#[cfg(test)]
++mod cut_tests {
++    use super::*;
++    use std::sync::{Arc, Mutex, OnceLock, mpsc};
++    use std::time::Duration;
++
++    struct Pause {
++        key: u64,
++        entered: mpsc::Sender<()>,
++        resume: mpsc::Receiver<()>,
++    }
++    static PAUSE: OnceLock<Mutex<Option<Pause>>> = OnceLock::new();
++    #[derive(Deserialize)]
++    struct Native(u64);
++    impl Serialize for Native {
++        fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
++            let mut pending = PAUSE.get_or_init(|| Mutex::new(None)).lock().unwrap();
++            if pending.as_ref().is_some_and(|p| p.key == self.0) {
++                let pause = pending.take().unwrap();
++                drop(pending);
++                pause.entered.send(()).unwrap();
++                pause.resume.recv_timeout(Duration::from_secs(8)).unwrap();
++            }
++            serializer.serialize_u64(self.0)
++        }
++    }
++
++    #[test]
++    fn early_shard_progresses_without_tearing_a_later_cross_shard_transaction() {
++        for second_save in [false, true] {
++            let path =
++                std::env::temp_dir().join(format!("nazo-cut-{}-{second_save}", std::process::id()));
++            let db = Arc::new(SnapshotStore::<u64, Native>::open_with_shards(&path, 8).unwrap());
++            for k in 0..256 {
++                db.state().insert(k, Native(k));
++            }
++            let representatives: Vec<_> = db
++                .store
++                .inner
++                .shards
++                .iter()
++                .filter_map(|s| s.0.read().entries.iter().next().map(|r| r.key))
++                .collect();
++            let first = representatives[0];
++            let last = *representatives.last().unwrap();
++            assert_ne!(first, last);
++            let (signal, entered) = mpsc::channel();
++            let (resume, gate) = mpsc::channel();
++            *PAUSE.get_or_init(|| Mutex::new(None)).lock().unwrap() = Some(Pause {
++                key: last,
++                entered: signal,
++                resume: gate,
++            });
++            std::thread::scope(|scope| {
++                let saving = scope.spawn(|| db.save().unwrap());
++                entered.recv_timeout(Duration::from_secs(4)).unwrap();
++                // This completes before the serializer for the later shard is resumed.
++                assert_eq!(db.state().insert(first, Native(1000)).unwrap().0, first);
++                let (started, waiting) = mpsc::channel();
++                let (completed, done) = mpsc::channel();
++                let handle = &db;
++                let worker = scope.spawn(move || {
++                    started.send(()).unwrap();
++                    handle
++                        .state()
++                        .transaction([first, last], |_| {
++                            ([Change::set(Native(1001)), Change::set(Native(1002))], ())
++                        })
++                        .unwrap();
++                    completed.send(()).unwrap();
++                });
++                waiting.recv().unwrap();
++                assert!(matches!(
++                    done.recv_timeout(Duration::from_millis(20)),
++                    Err(mpsc::RecvTimeoutError::Timeout)
++                ));
++                resume.send(()).unwrap();
++                saving.join().unwrap();
++                worker.join().unwrap();
++            });
++            if second_save {
++                db.save().unwrap();
++            }
++            drop(db);
++            let recovered = DurableStore::<u64, Native>::open_with_shards(&path, 8).unwrap();
++            assert_eq!(
++                recovered.read(&first, |v| v.unwrap().0).unwrap(),
++                if second_save { 1001 } else { first }
++            );
++            assert_eq!(
++                recovered.read(&last, |v| v.unwrap().0).unwrap(),
++                if second_save { 1002 } else { last }
++            );
++            drop(recovered);
++            std::fs::remove_dir_all(&path).unwrap();
++        }
++    }
++}
++
++#[cfg(test)]
++mod bytes_codec_tests {
++    use super::*;
++    use std::time::Duration;
++
++    #[test]
++    fn postcard_bytes_and_vec_frames_match_and_reopen() {
++        let lengths = [0, 1, 127, 128, 65535, 65536];
++        let values: Vec<Vec<u8>> = lengths
++            .into_iter()
++            .map(|n| (0..n).map(|i| i as u8).collect())
++            .collect();
++        let expires_at = Some(SystemTime::UNIX_EPOCH + Duration::from_secs(2_000_000_000));
++        let ordinary: Vec<_> = values
++            .iter()
++            .enumerate()
++            .map(|(i, v)| Operation::Put {
++                key: i as u64,
++                value: v,
++                expires_at,
++            })
++            .collect();
++        let optimized: Vec<_> = values
++            .iter()
++            .enumerate()
++            .map(|(i, v)| Operation::Put {
++                key: i as u64,
++                value: Bytes(v),
++                expires_at,
++            })
++            .collect();
++        assert_eq!(
++            postcard::to_stdvec(&ordinary).unwrap(),
++            postcard::to_stdvec(&optimized).unwrap()
++        );
++
++        let path = std::env::temp_dir().join(format!("snapshot-bytes-{}", std::process::id()));
++        let db = SnapshotStore::<u64, Vec<u8>>::open_with_shards(&path, 8).unwrap();
++        for (i, v) in values.iter().enumerate() {
++            db.state().insert_until(
++                i as u64,
++                v.clone(),
++                Instant::now() + Duration::from_secs(600),
++            );
++        }
++        db.save_bytes().unwrap();
++        drop(db);
++        let reopened = SnapshotStore::<u64, Vec<u8>>::open_with_shards(&path, 8).unwrap();
++        for (i, v) in values.iter().enumerate() {
++            reopened
++                .state()
++                .read(&(i as u64), |got| assert_eq!(got, Some(v)));
++        }
++        drop(reopened);
++        std::fs::remove_dir_all(path).unwrap();
++    }
++}
+diff --git a/src/journal.rs b/src/journal.rs
+index 3db2b07454a35e571182d5ad42fc149a6e73eb2a..cd9d2f09aff8582a07a9b018bfd2857e01840871 100644
+--- a/src/journal.rs
++++ b/src/journal.rs
+@@ -37,6 +37,42 @@ pub(crate) struct Journal {
+     syncs: usize,
+ }
+ 
++
++// Distinguish a caller's serialization failure from a real I/O failure.
++pub(crate) enum StreamError { Encode(io::Error), Io(io::Error), Panic(Box<dyn std::any::Any + Send>, Option<io::Error>) }
++
++struct FrameStream<'a> {
++    writer: std::io::BufWriter<&'a mut File>,
++    crc: crc32fast::Hasher,
++    len: u64,
++    first_error: Option<io::Error>,
++}
++impl Write for FrameStream<'_> {
++    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
++        if bytes.is_empty() { return Ok(0); }
++        loop {
++            match self.writer.write(bytes) {
++                Ok(0) => {let e=io::Error::new(io::ErrorKind::WriteZero,"checkpoint write zero"); let out=io::Error::new(e.kind(),e.to_string()); if self.first_error.is_none(){self.first_error=Some(e);} return Err(out);}
++                Ok(n) => {
++                    let Some(len) = self.len.checked_add(n as u64) else {
++                        let e=io::Error::other("checkpoint frame length overflow"); let out=io::Error::new(e.kind(),e.to_string()); if self.first_error.is_none(){self.first_error=Some(e);} return Err(out);
++                    };
++                    self.len=len; self.crc.update(&bytes[..n]); return Ok(n)
++                }
++                Err(e) if e.kind()==io::ErrorKind::Interrupted => continue,
++                Err(e) => {let out=io::Error::new(e.kind(),e.to_string()); if self.first_error.is_none(){self.first_error=Some(e);} return Err(out);}
++            }
++        }
++    }
++    fn flush(&mut self) -> io::Result<()> {
++        loop {match self.writer.flush() {
++            Ok(())=>return Ok(()),
++            Err(e) if e.kind()==io::ErrorKind::Interrupted => continue,
++            Err(e)=>{ let out=io::Error::new(e.kind(),e.to_string()); if self.first_error.is_none() {self.first_error=Some(e);} return Err(out); }
++        }}
++    }
++}
++
+ impl Journal {
+     pub(crate) fn open(
+         dir: &Path,
+@@ -192,6 +228,60 @@ impl Journal {
+         Ok(())
+     }
+ 
++    /// Only the opt-in bytes checkpoint uses this; payload is one regular frame.
++    pub(crate) fn checkpoint_stream(
++        &mut self, emit: impl FnOnce(&mut dyn Write) -> io::Result<()>,
++    ) -> Result<(), StreamError> {
++        self.check_healthy().map_err(StreamError::Io)?;
++        self.poisoned=true;
++        let temp_path=self.path.join(TEMP_NAME);
++        let mut replacement=OpenOptions::new().read(true).write(true).create(true).truncate(true)
++            .open(&temp_path).map_err(StreamError::Io)?;
++        replacement.write_all(MAGIC).map_err(StreamError::Io)?;
++        replacement.write_all(&[0; FRAME_HEADER_LEN]).map_err(StreamError::Io)?;
++        let (len,crc) = {
++            let mut stream=FrameStream {writer:std::io::BufWriter::with_capacity(64*1024,&mut replacement),crc:crc32fast::Hasher::new(),len:0,first_error:None};
++            let outcome=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||emit(&mut stream)));
++            match outcome {
++                Err(payload) => {
++                    let first=stream.first_error.take();
++                    let FrameStream{writer,..}=stream; drop(writer.into_parts());
++                    if first.is_none() {self.poisoned=false;}
++                    return Err(StreamError::Panic(payload,first));
++                }
++                Ok(Err(encoded)) => {
++                    let first=stream.first_error.take();
++                    let FrameStream{writer,..}=stream; drop(writer.into_parts());
++                    if let Some(err)=first { return Err(StreamError::Io(err)); }
++                    self.poisoned=false; return Err(StreamError::Encode(encoded));
++                }
++                Ok(Ok(())) => {}
++            }
++            // Serializer may have deliberately swallowed an error from the sink.
++            if let Some(first)=stream.first_error.take() {
++                let FrameStream{writer,..}=stream; drop(writer.into_parts()); return Err(StreamError::Io(first));
++            }
++            if let Err(err)=stream.flush() {
++                let first=stream.first_error.take().unwrap_or(err);
++                let FrameStream{writer,..}=stream; drop(writer.into_parts()); return Err(StreamError::Io(first));
++            }
++            let FrameStream {writer,crc,len,..}=stream;
++            drop(writer.into_parts());
++            (len,crc.finalize())
++        };
++        let mut header=[0; FRAME_HEADER_LEN];
++        header[..8].copy_from_slice(&len.to_le_bytes());
++        header[8..16].copy_from_slice(&(!len).to_le_bytes());
++        header[16..].copy_from_slice(&crc.to_le_bytes());
++        replacement.seek(SeekFrom::Start(MAGIC.len() as u64)).map_err(StreamError::Io)?;
++        replacement.write_all(&header).map_err(StreamError::Io)?;
++        replacement.sync_all().map_err(StreamError::Io)?;
++        fs::rename(&temp_path,self.path.join(WAL_NAME)).map_err(StreamError::Io)?;
++        self.directory.sync_all().map_err(StreamError::Io)?;
++        replacement.seek(SeekFrom::End(0)).map_err(StreamError::Io)?;
++        self.file=replacement; self.poisoned=false; Ok(())
++    }
++
+     fn check_healthy(&self) -> io::Result<()> {
+         if self.poisoned {
+             Err(io::Error::other(
+diff --git a/src/lib.rs b/src/lib.rs
+index bb71221728580ff297d5ae13a64f660ad8eeb1df..413d30d18c1cb3cd19b45489b98eedd4a7d968dc 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -33,8 +33,8 @@ mod durable;
+ mod journal;
+ #[cfg(feature = "persistence")]
+ pub use durable::{
+-    DurablePreparedRead, DurableStore, PersistentStore, WritePreparedRead, WriteStore,
+-    WrittenPrefix,
++    DurablePreparedRead, DurableStore, PersistentStore, DeltaStore, SnapshotStore, WritePreparedRead,
++    WriteStore, WrittenPrefix,
+ };
+ 
+ #[cfg(feature = "fixed-clock")]
+diff --git a/src/store.rs b/src/store.rs
+index 4c42c052ed7a450cf696aad851aea2b0e9adba6e..9fe044daab9e3880c9f78950e1b9cf5ab0e908d6 100644
+--- a/src/store.rs
++++ b/src/store.rs
+@@ -246,6 +246,13 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
+         }
+     }
+ 
++// Add within impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S>,
++// beside the existing private shard_for; this changes no existing hot path.
++pub(crate) fn hash_route(&self, key: &K) -> (u64, usize) {
++    let hash = self.hash_builder.hash_one(key);
++    (hash, self.shard_for(hash))
++}
++
+     #[inline]
+     fn shard_for(&self, hash: u64) -> usize {
+         // HashTable uses the low bits for bucket selection and the highest seven
+diff --git a/tests/delta_contract.rs b/tests/delta_contract.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3535f84a1d7bfe109409e2f052cea078bfed7875
+--- /dev/null
++++ b/tests/delta_contract.rs
+@@ -0,0 +1,270 @@
++#![cfg(all(feature = "persistence", target_os = "linux"))]
++
++use nazo_state::{Change, DeltaStore, DurableStore};
++use serde::{Deserialize, Serialize, Serializer, ser::SerializeStruct};
++use std::path::{Path, PathBuf};
++use std::sync::atomic::{AtomicU64, Ordering};
++use std::time::{Duration, Instant};
++
++static NEXT_DIRECTORY: AtomicU64 = AtomicU64::new(0);
++
++struct Directory(PathBuf);
++
++impl Directory {
++    fn new() -> Self {
++        let root = std::env::var_os("NAZO_TEST_DIRECTORY")
++            .map(PathBuf::from)
++            .unwrap_or_else(std::env::temp_dir);
++        Self(root.join(format!(
++            "nazo-delta-{}-{}",
++            std::process::id(),
++            NEXT_DIRECTORY.fetch_add(1, Ordering::Relaxed)
++        )))
++    }
++
++    fn path(&self) -> &Path {
++        &self.0
++    }
++}
++
++impl Drop for Directory {
++    fn drop(&mut self) {
++        let _ = std::fs::remove_dir_all(&self.0);
++    }
++}
++
++fn delta_bytes(db: &DeltaStore<String, Vec<u8>>, key: &str) -> Option<Vec<u8>> {
++    db.read(&key.to_owned(), |value| value.cloned())
++}
++
++fn durable_bytes(db: &DurableStore<String, Vec<u8>>, key: &str) -> Option<Vec<u8>> {
++    db.read(key, |value| value.cloned()).unwrap()
++}
++
++#[derive(Serialize, Deserialize, Debug, PartialEq, Eq)]
++struct NonCloneValue {
++    bytes: Vec<u8>,
++}
++
++#[derive(Deserialize, Debug, PartialEq, Eq)]
++struct MaybeFail {
++    value: u64,
++    fail_on_serialize: bool,
++}
++
++impl Serialize for MaybeFail {
++    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
++    where
++        S: Serializer,
++    {
++        if self.fail_on_serialize {
++            return Err(serde::ser::Error::custom("injected value encode failure"));
++        }
++        let mut state = serializer.serialize_struct("MaybeFail", 2)?;
++        state.serialize_field("value", &self.value)?;
++        state.serialize_field("fail_on_serialize", &self.fail_on_serialize)?;
++        state.end()
++    }
++}
++
++fn value(value: u64) -> MaybeFail {
++    MaybeFail {
++        value,
++        fail_on_serialize: false,
++    }
++}
++
++fn read_maybe_fail(db: &DurableStore<String, MaybeFail>, key: &str) -> Option<u64> {
++    db.read(key, |entry| entry.map(|entry| entry.value))
++        .unwrap()
++}
++
++#[test]
++fn opens_production_file_overwrites_deletes_reinserts_and_compacts() {
++    let dir = Directory::new();
++    let binary = vec![0, 0xff, 0x80, b'\n', 0, 0x7f];
++
++    // Seed a normal production-format WAL, then open that same directory via DeltaStore.
++    {
++        let durable = DurableStore::<String, Vec<u8>>::open_with_shards(dir.path(), 8).unwrap();
++        durable
++            .insert("replace".to_owned(), b"old\0value".to_vec())
++            .unwrap();
++        durable.insert("binary".to_owned(), binary.clone()).unwrap();
++    }
++
++    {
++        let delta = DeltaStore::<String, Vec<u8>>::open_with_shards(dir.path(), 8).unwrap();
++        assert_eq!(delta_bytes(&delta, "replace"), Some(b"old\0value".to_vec()));
++        assert_eq!(delta_bytes(&delta, "binary"), Some(binary.clone()));
++
++        assert_eq!(
++            delta.insert("replace".to_owned(), b"overwritten".to_vec()),
++            Some(b"old\0value".to_vec())
++        );
++        assert_eq!(
++            delta_bytes(&delta, "replace"),
++            Some(b"overwritten".to_vec())
++        );
++
++        assert_eq!(
++            delta.remove(&"replace".to_owned()),
++            Some(b"overwritten".to_vec())
++        );
++        assert_eq!(delta_bytes(&delta, "replace"), None);
++
++        delta.insert("replace".to_owned(), b"reinserted\0\xfe".to_vec());
++        assert_eq!(
++            delta_bytes(&delta, "replace"),
++            Some(b"reinserted\0\xfe".to_vec())
++        );
++
++        delta.save().unwrap();
++        // Saving an empty dirty set is a valid no-op and remains repeatable.
++        delta.save().unwrap();
++        delta.compact().unwrap();
++    }
++
++    let durable = DurableStore::<String, Vec<u8>>::open_with_shards(dir.path(), 8).unwrap();
++    assert_eq!(
++        durable_bytes(&durable, "replace"),
++        Some(b"reinserted\0\xfe".to_vec())
++    );
++    assert_eq!(durable_bytes(&durable, "binary"), Some(binary));
++}
++
++#[test]
++fn non_clone_values_survive_delta_save_and_reopen() {
++    let dir = Directory::new();
++    {
++        let delta = DeltaStore::<String, NonCloneValue>::open_with_shards(dir.path(), 4).unwrap();
++        delta.insert(
++            "owner".to_owned(),
++            NonCloneValue {
++                bytes: vec![0, 0xff, 1, 0x80],
++            },
++        );
++        delta.save().unwrap();
++    }
++
++    let delta = DeltaStore::<String, NonCloneValue>::open_with_shards(dir.path(), 4).unwrap();
++    let bytes = delta.read(&"owner".to_owned(), |value| {
++        value.map(|value| value.bytes.clone())
++    });
++    assert_eq!(bytes, Some(vec![0, 0xff, 1, 0x80]));
++}
++
++#[test]
++fn expired_ttl_overwrite_persists_as_absence_instead_of_reviving_old_value() {
++    let dir = Directory::new();
++    {
++        let durable = DurableStore::<String, Vec<u8>>::open_with_shards(dir.path(), 4).unwrap();
++        durable
++            .insert("lease".to_owned(), b"old durable value".to_vec())
++            .unwrap();
++    }
++
++    {
++        let delta = DeltaStore::<String, Vec<u8>>::open_with_shards(dir.path(), 4).unwrap();
++        let expired = Instant::now() - Duration::from_secs(1);
++        delta.insert_until("lease".to_owned(), b"expired replacement".to_vec(), expired);
++        assert_eq!(delta_bytes(&delta, "lease"), None);
++        delta.save().unwrap();
++    }
++
++    let durable = DurableStore::<String, Vec<u8>>::open_with_shards(dir.path(), 4).unwrap();
++    assert_eq!(durable_bytes(&durable, "lease"), None);
++}
++
++#[test]
++fn ttl_becomes_invisible_at_its_deadline_and_stays_expired_after_reopen() {
++    let dir = Directory::new();
++    let deadline = Instant::now() + Duration::from_millis(200);
++    {
++        let delta = DeltaStore::<String, Vec<u8>>::open_with_shards(dir.path(), 4).unwrap();
++        delta.insert_until("short-lived".to_owned(), vec![0, 1, 0xff], deadline);
++        assert_eq!(delta_bytes(&delta, "short-lived"), Some(vec![0, 1, 0xff]));
++        delta.save().unwrap();
++
++        std::thread::sleep(
++            deadline.saturating_duration_since(Instant::now()) + Duration::from_millis(10),
++        );
++        assert_eq!(delta_bytes(&delta, "short-lived"), None);
++    }
++
++    let durable = DurableStore::<String, Vec<u8>>::open_with_shards(dir.path(), 4).unwrap();
++    assert_eq!(durable_bytes(&durable, "short-lived"), None);
++}
++
++#[test]
++fn unsaved_suffix_is_not_recovered_but_saved_prefix_is() {
++    let dir = Directory::new();
++    {
++        let delta = DeltaStore::<String, Vec<u8>>::open_with_shards(dir.path(), 4).unwrap();
++        delta.insert("sealed".to_owned(), vec![1]);
++        delta.save().unwrap();
++        delta.insert("unsealed".to_owned(), vec![2]);
++        assert_eq!(delta_bytes(&delta, "unsealed"), Some(vec![2]));
++        // Drop without another save: only the previously sealed prefix is expected on reopen.
++    }
++
++    let delta = DeltaStore::<String, Vec<u8>>::open_with_shards(dir.path(), 4).unwrap();
++    assert_eq!(delta_bytes(&delta, "sealed"), Some(vec![1]));
++    assert_eq!(delta_bytes(&delta, "unsealed"), None);
++}
++
++#[test]
++fn transaction_save_error_does_not_persist_a_partial_multi_key_update() {
++    let dir = Directory::new();
++    {
++        let durable = DurableStore::<String, MaybeFail>::open_with_shards(dir.path(), 4).unwrap();
++        durable.insert("a".to_owned(), value(10)).unwrap();
++        durable.insert("b".to_owned(), value(20)).unwrap();
++    }
++
++    {
++        let delta = DeltaStore::<String, MaybeFail>::open_with_shards(dir.path(), 4).unwrap();
++        delta
++            .transaction(["a".to_owned(), "b".to_owned()], |entries| {
++                assert_eq!(entries[0].unwrap().value.value, 10);
++                assert_eq!(entries[1].unwrap().value.value, 20);
++                ([Change::set(value(11)), Change::set(value(22))], ())
++            })
++            .unwrap();
++        delta.save().unwrap();
++
++        delta
++            .transaction(["a".to_owned(), "b".to_owned()], |_| {
++                (
++                    [
++                        Change::set(value(111)),
++                        Change::set(MaybeFail {
++                            value: 222,
++                            fail_on_serialize: true,
++                        }),
++                    ],
++                    (),
++                )
++            })
++            .unwrap();
++        assert!(delta.save().is_err());
++    }
++
++    let durable = DurableStore::<String, MaybeFail>::open_with_shards(dir.path(), 4).unwrap();
++    assert_eq!(read_maybe_fail(&durable, "a"), Some(11));
++    assert_eq!(read_maybe_fail(&durable, "b"), Some(22));
++}
++
++#[test]
++fn directory_lock_lives_with_delta_store_and_is_released_on_drop() {
++    let dir = Directory::new();
++    let delta = DeltaStore::<String, Vec<u8>>::open_with_shards(dir.path(), 4).unwrap();
++    delta.insert("key".to_owned(), vec![7]);
++    delta.save().unwrap();
++
++    assert!(DurableStore::<String, Vec<u8>>::open_with_shards(dir.path(), 4).is_err());
++    drop(delta);
++
++    let durable = DurableStore::<String, Vec<u8>>::open_with_shards(dir.path(), 4).unwrap();
++    assert_eq!(durable_bytes(&durable, "key"), Some(vec![7]));
++}
+diff --git a/tests/snapshot_store.rs b/tests/snapshot_store.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..8249af62423d405559c3e19092d28711203aaa27
+--- /dev/null
++++ b/tests/snapshot_store.rs
+@@ -0,0 +1,71 @@
++#![cfg(all(feature = "persistence", target_os = "linux"))]
++use nazo_state::{Change, DurableStore, SnapshotStore};
++use serde::{Deserialize, Serialize};
++use std::{
++    fs,
++    path::PathBuf,
++    sync::atomic::{AtomicU64, Ordering},
++    time::{Duration, Instant},
++};
++static NEXT: AtomicU64 = AtomicU64::new(0);
++struct Directory(PathBuf);
++impl Directory {
++    fn new() -> Self {
++        Self(std::env::temp_dir().join(format!(
++            "nazo-snapshot-{}-{}",
++            std::process::id(),
++            NEXT.fetch_add(1, Ordering::Relaxed)
++        )))
++    }
++}
++impl Drop for Directory {
++    fn drop(&mut self) {
++        let _ = fs::remove_dir_all(&self.0);
++    }
++}
++#[derive(Serialize, Deserialize)]
++struct Native(u64);
++#[test]
++fn only_explicit_save_changes_recovery() {
++    let dir = Directory::new();
++    let db = SnapshotStore::<u64, Native>::open_with_shards(&dir.0, 8).unwrap();
++    db.state()
++        .transaction([1, 2], |_| {
++            ([Change::set(Native(10)), Change::set(Native(20))], ())
++        })
++        .unwrap();
++    db.state()
++        .insert_until(3, Native(30), Instant::now() - Duration::from_millis(1));
++    db.state()
++        .insert_until(4, Native(40), Instant::now() + Duration::from_secs(100));
++    db.save().unwrap();
++    let saved = fs::read(dir.0.join("state.wal")).unwrap();
++    db.state()
++        .transaction([1, 2], |_| ([Change::set(Native(11)), Change::Delete], ()))
++        .unwrap();
++    assert_eq!(db.state().read(&1, |v| v.unwrap().0), 11);
++    assert!(db.state().read(&2, |v| v.is_none()));
++    assert_eq!(fs::read(dir.0.join("state.wal")).unwrap(), saved);
++    assert!(SnapshotStore::<u64, Native>::open_with_shards(&dir.0, 8).is_err());
++    drop(db);
++    let db = DurableStore::<u64, Native>::open_with_shards(&dir.0, 8).unwrap();
++    for (key, want) in [(1, Some(10)), (2, Some(20)), (3, None), (4, Some(40))] {
++        assert_eq!(db.read(&key, |v| v.map(|n| n.0)).unwrap(), want);
++    }
++}
++#[test]
++fn failed_save_keeps_live_memory_and_refuses_another_save() {
++    let dir = Directory::new();
++    let db = SnapshotStore::<u64, u64>::open_with_shards(&dir.0, 8).unwrap();
++    db.state().insert(1, 7);
++    db.save().unwrap();
++    db.state().insert(1, 8);
++    fs::create_dir(dir.0.join("checkpoint.tmp")).unwrap();
++    assert!(db.save().is_err());
++    assert_eq!(db.state().insert(1, 9), Some(8));
++    fs::remove_dir(dir.0.join("checkpoint.tmp")).unwrap();
++    assert!(db.save().is_err());
++    drop(db);
++    let db = SnapshotStore::<u64, u64>::open_with_shards(&dir.0, 8).unwrap();
++    assert_eq!(db.state().read(&1, |v| v.copied()), Some(7));
++}

@@ -1,0 +1,117 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling libc v0.2.191
+   Compiling serde_core v1.0.229
+   Compiling thiserror v2.0.21
+   Compiling serde v1.0.229
+   Compiling crc32fast v1.5.6
+   Compiling smallvec v1.16.6
+   Compiling scopeguard v1.2.0
+   Compiling cfg-if v1.0.5
+   Compiling hashbrown v0.17.2
+   Compiling lock_api v0.5.0
+   Compiling syn v3.0.10
+   Compiling parking_lot_core v0.10.0
+   Compiling parking_lot v0.13.0
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling nazo-state v0.1.0 (/tmp/nazo-snapshot-wait-07/clean/prod)
+warning: unused import: `checkpoint_bytes_stream_at_cut`
+ --> src/durable/delta.rs:3:100
+  |
+3 | use super::snapshot::{ByteCodec, DefaultCodec, FrameCodec, SnapshotCodec, checkpoint_bytes_stream, checkpoint_bytes_stream_at_cut, ch...
+  |                                                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `nazo-state` (lib) generated 1 warning (run `cargo fix --lib -p nazo-state` to apply 1 suggestion)
+warning: `nazo-state` (lib test) generated 1 warning (1 duplicate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.60s
+     Running unittests src/lib.rs (clean-target/debug/build/nazo-state/4a4818bc300fc658/out/nazo_state-4a4818bc300fc658)
+
+running 66 tests
+test commit::tests::crash_group_writer ... ignored, subprocess entrypoint for concurrent_acknowledgements_survive_process_kill
+test clock::tests::exact_inverse_including_adjacent_protocol_milliseconds ... ok
+test commit::tests::exhausted_tickets_never_wrap_or_touch_the_wal ... ok
+test commit::tests::leader_unwind_returns_ownership_and_wakes_followers ... ok
+test commit::tests::failed_batch_wakes_every_follower_and_stops_future_writes ... ok
+test commit::tests::queued_callers_share_one_real_sync ... ok
+test commit::tests::write_checkpoint_waits_for_journal_only_barrier ... ok
+test commit::tests::checkpoint_and_subsequent_commit_preserve_progress ... ok
+test commit::tests::write_queue_completes_frames_without_sync_and_barrier_keeps_ticket_fixed ... ok
+test durable::bulk_decode::tests::arbitrary_key_deserialize_error_is_invalid_data ... ok
+test durable::delta::cap_open_tests::guard_sets_full_on_unwind_and_never_clears_overflow_on_success ... ok
+test durable::bulk_decode::tests::trailing_payload_rejected_and_errors_remain_io ... ok
+test commit::tests::concurrent_acknowledgements_survive_process_kill ... ok
+test durable::bulk_decode::tests::crc_checked_before_arbitrary_key_deserializer ... ok
+test durable::delta::bulk_delta_open_test::ordinary_delta_save_opens_with_bulk_decoder ... ok
+test durable::delta::combined_byte_tests::delta_delete_put_encodings_match_at_length_boundaries ... ok
+test durable::delta::cap_open_tests::panic_during_clear_requires_full_and_next_save_recovers ... ok
+test durable::bulk_decode::tests::ordinary_keys_ttl_and_directory_lock ... ok
+test durable::delta::dirty_cap_tests::exact_overflow_repeated_and_transaction_recover ... ok
+test durable::delta::dirty_cap_tests::io_failure_keeps_fallback_poisoned_until_reopen ... ok
+test durable::delta::dirty_cap_tests::concurrent_writes_and_saves_obey_cap_and_recover ... ok
+test durable::delta::combined_byte_tests::byte_save_and_compaction_keep_concurrent_dirty_writes ... ok
+test durable::delta::dirty_cap_tests::zero_cap_does_not_accumulate_deleted_keys ... ok
+test durable::delta::dirty_cap_tests::serialization_failure_keeps_fallback_and_retry_succeeds ... ok
+test durable::delta::stream_checkpoint_tests::checkpoint_io_failure_is_terminal_and_old_wal_remains ... ok
+test durable::delta::safe_cutrelease_tests::generic_user_key_serialize_precedes_dirty_drop ... ok
+test durable::delta::stream_checkpoint_tests::serialization_error_is_recoverable_and_keeps_previous_wal ... ok
+test durable::delta::tests::equal_removed_then_reinserted_key_keeps_new_representation ... ok
+test durable::delta::stream_checkpoint_tests::serialization_panic_does_not_poison_healthy_handle ... ok
+test durable::delta::tests::delta_transaction_delete_expiry_and_compaction_recover ... ok
+test durable::delta::tests::unsaved_mutations_do_not_survive_reopen ... ok
+test durable::tests::failure_during_an_admitted_update_suppresses_serialization ... ok
+test durable::snapshot::bytes_codec_tests::postcard_bytes_and_vec_frames_match_and_reopen ... ok
+test journal::tests::abandoned_checkpoint_does_not_replace_committed_wal ... ok
+test journal::tests::append_failure_poisons_the_handle ... ok
+test journal::tests::append_replays_each_frame_including_empty_payload ... ok
+test durable::delta::safe_cutrelease_tests::explicit_bytes_release_progress_overflow_error_and_recovery ... ok
+test journal::tests::batch_keeps_frame_boundaries_and_uses_one_sync ... ok
+test journal::tests::checkpoint_failure_poisons_the_handle ... ok
+test journal::tests::checkpoint_replaces_history_and_preserves_directory_lock ... ok
+test durable::delta::explicit_frame_tests::multi_record_and_overflow_entry_recover_with_ordinary_opener ... ok
+test journal::tests::crash_writer_subprocess ... ignored, subprocess entrypoint for acknowledged_frames_survive_process_kill
+test commit::tests::concurrent_successes_replay_once_each ... ok
+test durable::snapshot::cut_tests::early_shard_progresses_without_tearing_a_later_cross_shard_transaction ... ok
+test journal::tests::dropping_journal_releases_lock_with_duplicated_descriptor ... ok
+test journal::tests::creates_nested_directory ... ok
+test journal::tests::failed_checkpoint_rename_does_not_allow_later_writes ... ok
+test journal::tests::rejected_replay_releases_lock_and_preserves_wal ... ok
+test store::batch::tests::failed_or_unwinding_batch_restores_live_and_expired_records ... ok
+test store::batch::tests::batches_publish_without_user_comparisons_or_locked_destructors ... ok
+test store::capacity_tests::explicit_shrink_releases_spare_and_empty_table_allocations ... ok
+test store::capacity_tests::shrink_preserves_deadlines_and_keeps_expired_residents ... ok
+test store::tests::a_failed_commit_cannot_lower_the_expiry_gate ... ok
+test store::tests::expiry_encoding_is_conservative_and_keeps_infinity_distinct ... ok
+test store::tests::failed_before_publish_leaves_transaction_state_unchanged ... ok
+test store::capacity_tests::cached_hash_shrink_preserves_collision_identity_and_prepared_queries ... ok
+test store::tests::failed_expiration_commit_preserves_value_deadline_and_gate ... ok
+test store::tests::persistence_unwind_unlocks_before_dropping_staged_objects ... ok
+test store::tests::rejected_single_write_unlocks_before_dropping_changes_and_result ... ok
+test store::tests::rejected_transaction_unlocks_before_dropping_changes_and_result ... ok
+test journal::tests::rejects_incomplete_or_unknown_file_header ... ok
+test durable::delta::stream_checkpoint_tests::checkpoint_is_byte_identical_to_original_and_opens_normally ... ok
+test journal::tests::rejects_complete_corrupt_frames_without_truncating ... ok
+test durable::delta::explicit_frame_tests::actual_generic_vs_explicit_single_record_wal_is_identical ... ok
+test journal::tests::acknowledged_frames_survive_process_kill ... ok
+test journal::tests::truncates_only_incomplete_tail_and_can_append_again ... ok
+
+test result: ok. 64 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+     Running tests/delta_contract.rs (clean-target/debug/build/nazo-state/e19522451279ccc4/out/delta_contract-e19522451279ccc4)
+
+running 7 tests
+test directory_lock_lives_with_delta_store_and_is_released_on_drop ... ok
+test non_clone_values_survive_delta_save_and_reopen ... ok
+test unsaved_suffix_is_not_recovered_but_saved_prefix_is ... ok
+test expired_ttl_overwrite_persists_as_absence_instead_of_reviving_old_value ... ok
+test transaction_save_error_does_not_persist_a_partial_multi_key_update ... ok
+test opens_production_file_overwrites_deletes_reinserts_and_compacts ... ok
+test ttl_becomes_invisible_at_its_deadline_and_stays_expired_after_reopen ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+

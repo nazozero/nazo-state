@@ -1,0 +1,9 @@
+test_crc_or_missing_participant_rejected (test_shard_log.ShardLogTests.test_crc_or_missing_participant_rejected) ... ok
+test_fixed_transfer_dependency_and_ack (test_shard_log.ShardLogTests.test_fixed_transfer_dependency_and_ack) ... ok
+test_old_generation_file_replacement_rejected (test_shard_log.ShardLogTests.test_old_generation_file_replacement_rejected) ... ok
+test_process_kill_at_real_write_sync_and_publish (test_shard_log.ShardLogTests.test_process_kill_at_real_write_sync_and_publish) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.204s
+
+OK

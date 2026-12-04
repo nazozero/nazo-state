@@ -1,0 +1,131 @@
+[package]
+name = "nazo-state-acceptance"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[dependencies]
+nazo-state = { path = "../clean/prod", features = ["fixed-clock"] }
+kevy-embedded = { version = "=7.0.0", default-features = false, features = ["core", "persist"] }
+hdrhistogram = { version = "=7.6.0", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+libc = "0.2"
+postcard = { version = "1.1", features = ["use-std"] }
+
+[[bin]]
+name="panel"
+path="panel.rs"
+[[bin]]
+name="recovery"
+path="recovery.rs"
+[profile.release]
+debug=1
+lto="thin"
+codegen-units=1
+[workspace]
+
+[[bin]]
+name="export"
+path="export.rs"
+
+[[bin]]
+name="fast-crash"
+path="crash.rs"
+
+[[bin]]
+name="fast-cycle"
+path="cycle.rs"
+
+[[bin]]
+name="sealed"
+path="sealed.rs"
+
+[[bin]]
+name="snapshot-crash"
+path="snapshot-crash.rs"
+
+[[bin]]
+name="pause"
+path="pause.rs"
+
+[[bin]]
+name="sparse"
+path="sparse.rs"
+
+[[bin]]
+name="dense-rdb"
+path="dense-rdb.rs"
+
+[[bin]]
+name="sparse-rdb"
+path="sparse-rdb.rs"
+
+[[bin]]
+name="kevy-cut"
+path="kevy-cut.rs"
+
+[[bin]]
+name="dense-delta"
+path="dense-delta.rs"
+
+[[bin]]
+name="sparse-delta"
+path="sparse-delta.rs"
+
+[[bin]]
+name="delta-fault"
+path="delta-fault.rs"
+
+[[bin]]
+name="delta-reopen"
+path="reopen-delta.rs"
+
+[[bin]]
+name="capgate"
+path="capgate.rs"
+
+[[bin]]
+name="delta-churn"
+path="churn.rs"
+
+[[bin]]
+name="chunk-crash"
+path="chunk-crash.rs"
+
+[[bin]]
+name="stream-error"
+path="stream-error.rs"
+
+[[bin]]
+name="phase-peak"
+path="phase-peak.rs"
+
+[[bin]]
+name="dense-binary"
+path="dense-binary.rs"
+
+[[bin]]
+name="sparse-binary"
+path="sparse-binary.rs"
+
+[[bin]]
+name="vec-control"
+path="vec-control.rs"
+
+[[bin]]
+name="overlap"
+path="overlap.rs"
+
+[[bin]]
+name="saturation"
+path="saturation.rs"
+
+[[bin]]
+name="file-error"
+path="fault.rs"
+
+[[bin]]
+name="frame-control"
+path="frame-control.rs"

@@ -1,0 +1,3 @@
+{"host":"0js","machine":"a2cbb15050a0","arch":"x86_64","kernel":"5.4.241-1-tlinux4-0025.17","entries":2,"flags":0,"fd_result":-1,"errno":1,"errno_name":"EPERM"}
+{"host":"78t","machine":"8a55f1121d7d","arch":"x86_64","kernel":"5.4.241-1-tlinux4-0025.17","entries":2,"flags":0,"fd_result":-1,"errno":1,"errno_name":"EPERM"}
+{"host":"bad","machine":"6f84406e236f","arch":"x86_64","kernel":"5.4.241-1-tlinux4-0025.17","entries":2,"flags":0,"fd_result":-1,"errno":1,"errno_name":"EPERM"}

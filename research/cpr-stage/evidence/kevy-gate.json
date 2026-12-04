@@ -1,0 +1,1 @@
+{"keys": 256, "missing": 0, "new": 34, "old": 222, "other": 0, "rename": ["api=rename", "src=/tmp/kevy-cut-f68_s3nu/db/dump-0.rdb.tmp", "dst=/tmp/kevy-cut-f68_s3nu/db/dump-0.rdb"], "signal": "SIGKILL", "snapshot_files": ["dump-0.rdb", "dump-1.rdb", "dump-2.rdb", "dump-3.rdb", "dump-4.rdb", "dump-5.rdb", "dump-6.rdb", "dump-7.rdb"], "writer_exit": -9}

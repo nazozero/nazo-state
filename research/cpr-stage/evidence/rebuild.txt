@@ -1,0 +1,30 @@
+Research build: /tmp/tmp.xrw9vgscJH
+Cargo.lock: OK
+Cargo.toml: OK
+src/clock.rs: OK
+src/commit.rs: OK
+src/durable/bulk_decode.rs: OK
+src/durable/byte_recovery.rs: OK
+src/durable/delta.rs: OK
+src/durable/snapshot.rs: OK
+src/durable.rs: OK
+src/journal.rs: OK
+src/lib.rs: OK
+src/store/batch.rs: OK
+src/store.rs: OK
+tests/delta_contract.rs: OK
+tests/snapshot_store.rs: OK
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Ran 12 tests in 0.001s
+OK
+Ran 7 tests in 0.111s
+OK
+Ran 4 tests in 0.224s
+OK
+test result: ok. 64 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.38s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+82c21accb99b583f40078a8d5a5e68e2bd4015f20567ff6a298ad4237b22dba3  /tmp/tmp.xrw9vgscJH/harness/target/release/saturation
+7fa3f8500b80f72b33cb67e58783eadef5a21504ba86a8e6792d22bafa8e002d  /tmp/tmp.xrw9vgscJH/harness/target/release/overlap
+{"bytes":64,"checked":512,"count":0,"hot_cpu":16919641,"keys":256,"life":41234378,"life_cpu":17797350,"ops":65536,"p95":null,"p99":null,"p999":null,"peak":3788,"pss":2135,"reopen":1296033,"saves":[2306312,2428349,2641325,2976529,3304432,3372050,3886950,6234931],"wall":27661108}
