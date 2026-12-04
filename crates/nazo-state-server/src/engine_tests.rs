@@ -9,7 +9,7 @@ struct PausedRead {
 }
 impl Engine for PausedRead {
     type Bytes = Box<[u8]>;
-    fn replace_many(&self, _: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()> {
+    fn replace_many<'a>(&self, _: impl Iterator<Item = (&'a [u8], &'a [u8])>) -> io::Result<()> {
         unreachable!()
     }
     fn remove_many(&self, _: Vec<Vec<u8>>) -> io::Result<usize> {
@@ -132,4 +132,58 @@ fn mget_checks_the_entire_reply_before_appending() {
     let native = vec![0; MAX_BULK + 1];
     bulk_array(&mut out, &[None, Some(&native)]);
     assert_eq!(out, b"+OK\r\n-ERR value exceeds service limit\r\n");
+}
+
+#[test]
+fn bulk_serialized_values_match_legacy_wal_and_reopen_both_ways() {
+    use nazo_state::WriteStore;
+    use std::{fs, time::SystemTime};
+
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let root =
+        std::env::temp_dir().join(format!("nazo-bulk-format-{}-{nonce}", std::process::id()));
+    let old = root.join("old");
+    let new = root.join("new");
+    let lengths = [0, 1, 127, 128, 255, 16383, 16384, 65537];
+    let key = [0u8, 255];
+    let value = |n| {
+        (0..n)
+            .map(|i| (i as u8).wrapping_mul(173))
+            .collect::<Vec<_>>()
+    };
+    {
+        let generic = WriteStore::<Vec<u8>, Vec<u8>>::open(&old).unwrap();
+        let bulk = WriteStore::<Vec<u8>, StoredBytes>::open(&new).unwrap();
+        for len in lengths {
+            generic.insert(key.to_vec(), value(len)).unwrap();
+            bulk.insert(key.to_vec(), StoredBytes(value(len))).unwrap();
+        }
+        generic.durability_barrier().unwrap();
+        bulk.durability_barrier().unwrap();
+        assert_eq!(
+            fs::read(old.join("state.wal")).unwrap(),
+            fs::read(new.join("state.wal")).unwrap()
+        );
+        generic.checkpoint().unwrap();
+        bulk.checkpoint().unwrap();
+        assert_eq!(
+            fs::read(old.join("state.wal")).unwrap(),
+            fs::read(new.join("state.wal")).unwrap()
+        );
+    }
+    {
+        let generic = Sync::open(&old).unwrap();
+        let bulk = DurableStore::<Vec<u8>, Vec<u8>>::open(&new).unwrap();
+        let want = value(65537);
+        assert!(
+            generic
+                .read(&key[..], |v| v.map(AsRef::as_ref) == Some(want.as_slice()))
+                .unwrap()
+        );
+        assert!(bulk.read(&key[..], |v| v == Some(&want)).unwrap());
+    }
+    fs::remove_dir_all(root).unwrap();
 }

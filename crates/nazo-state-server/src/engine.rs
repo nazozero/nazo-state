@@ -41,7 +41,31 @@ impl Hash for MemoryKey {
     }
 }
 pub type Memory = Store<MemoryKey, Box<[u8]>>;
-pub type Sync = DurableStore<Vec<u8>, Vec<u8>>;
+// Postcard uses the same length prefix for bytes and Vec<u8>. Serialize a
+// RESP value in bulk; keep the existing Vec decoder and owned allocation.
+#[derive(serde::Deserialize)]
+#[serde(transparent)]
+pub struct StoredBytes(Vec<u8>);
+
+impl serde::Serialize for StoredBytes {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_bytes(&self.0)
+    }
+}
+
+impl AsRef<[u8]> for StoredBytes {
+    fn as_ref(&self) -> &[u8] {
+        &self.0
+    }
+}
+
+impl From<Vec<u8>> for StoredBytes {
+    fn from(value: Vec<u8>) -> Self {
+        Self(value)
+    }
+}
+
+pub type Sync = DurableStore<Vec<u8>, StoredBytes>;
 
 #[cfg(test)]
 #[path = "engine_tests.rs"]
@@ -69,7 +93,10 @@ pub trait Engine {
     ) -> io::Result<R>;
     fn put(&self, key: &[u8], val: Vec<u8>, deadline: Option<Instant>) -> io::Result<()>;
     fn take(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>>;
-    fn replace_many(&self, entries: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()>;
+    fn replace_many<'a>(
+        &self,
+        entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
+    ) -> io::Result<()>;
     fn remove_many(&self, keys: Vec<Vec<u8>>) -> io::Result<usize>;
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool>;
     fn expire_if(
@@ -99,11 +126,13 @@ pub trait Engine {
 
 impl Engine for Memory {
     type Bytes = Box<[u8]>;
-    fn replace_many(&self, entries: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()> {
+    fn replace_many<'a>(
+        &self,
+        entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
+    ) -> io::Result<()> {
         self.replace_many_owned(
             entries
-                .into_iter()
-                .map(|(k, v)| (MemoryKey::from(k.as_slice()), v.into_boxed_slice()))
+                .map(|(k, v)| (MemoryKey::from(k), Box::<[u8]>::from(v)))
                 .collect(),
         )
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))
@@ -157,8 +186,8 @@ impl Engine for Memory {
     }
 }
 
-impl<const SYNC: bool> Engine for nazo_state::PersistentStore<Vec<u8>, Vec<u8>, SYNC> {
-    type Bytes = Vec<u8>;
+impl<const SYNC: bool> Engine for nazo_state::PersistentStore<Vec<u8>, StoredBytes, SYNC> {
+    type Bytes = StoredBytes;
     fn barrier(&self) -> io::Result<bool> {
         self.durability_barrier()?;
         Ok(true)
@@ -167,8 +196,15 @@ impl<const SYNC: bool> Engine for nazo_state::PersistentStore<Vec<u8>, Vec<u8>, 
         nazo_state::PersistentStore::checkpoint(self)?;
         Ok(true)
     }
-    fn replace_many(&self, entries: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()> {
-        self.replace_many_owned(entries)
+    fn replace_many<'a>(
+        &self,
+        entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
+    ) -> io::Result<()> {
+        self.replace_many_owned(
+            entries
+                .map(|(k, v)| (k.to_vec(), StoredBytes(v.to_vec())))
+                .collect(),
+        )
     }
     fn remove_many(&self, keys: Vec<Vec<u8>>) -> io::Result<usize> {
         self.remove_many_owned(keys)
@@ -193,13 +229,13 @@ impl<const SYNC: bool> Engine for nazo_state::PersistentStore<Vec<u8>, Vec<u8>, 
     }
     fn put(&self, key: &[u8], val: Vec<u8>, deadline: Option<Instant>) -> io::Result<()> {
         drop(match deadline {
-            Some(at) => self.insert_until(key.to_vec(), val, at)?,
-            None => self.insert(key.to_vec(), val)?,
+            Some(at) => self.insert_until(key.to_vec(), StoredBytes(val), at)?,
+            None => self.insert(key.to_vec(), StoredBytes(val))?,
         });
         Ok(())
     }
     fn take(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>> {
-        self.remove(key.to_vec())
+        Ok(self.remove(key.to_vec())?.map(|value| value.0))
     }
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool> {
         self.set_expiration(key, deadline)
@@ -720,10 +756,7 @@ pub fn execute_with_get(
         }
     } else if is(verb, b"MSET") {
         if n >= 3 && !n.is_multiple_of(2) {
-            let pairs = (1..n)
-                .step_by(2)
-                .map(|i| (args.at(i).to_vec(), args.at(i + 1).to_vec()))
-                .collect();
+            let pairs = (1..n).step_by(2).map(|i| (args.at(i), args.at(i + 1)));
             db.replace_many(pairs)?;
             out.extend_from_slice(OK);
             return Ok(false);

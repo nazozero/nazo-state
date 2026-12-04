@@ -9,3 +9,4 @@ publish = false
 [dependencies]
 libc = "=0.2.191"
 nazo-state = { path = "../..", features = ["fixed-clock"] }
+serde = { version = "1.0", features = ["derive"] }
