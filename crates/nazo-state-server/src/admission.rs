@@ -1,4 +1,4 @@
-//! Distribute newly accepted Memory connections; all later I/O stays with their owner.
+//! Distribute newly accepted connections; all later I/O stays with their owner.
 use super::*;
 use std::os::fd::RawFd;
 use std::os::unix::net::UnixStream;
@@ -118,7 +118,11 @@ fn incoming_cpu(stream: &TcpStream) -> i32 {
     }
 }
 
-pub(super) fn serve(listener: TcpListener, db: Memory, limit: usize) -> io::Result<()> {
+pub(super) fn serve(
+    listener: TcpListener,
+    db: impl Engine + std::marker::Sync,
+    limit: usize,
+) -> io::Result<()> {
     let count = thread::available_parallelism()
         .map_or(1, usize::from)
         .min(limit);

@@ -311,25 +311,37 @@ where
         K: Borrow<Q>,
         Q: Eq + Hash + ?Sized,
     {
+        self.set_expiration_if(key, expires_at, |_| true)
+    }
+
+    /// Check the live entry's current deadline and change it under the same
+    /// shard guard. A failed predicate leaves the WAL and entry untouched.
+    pub fn set_expiration_if<Q>(
+        &self,
+        key: &Q,
+        expires_at: Option<Instant>,
+        accept: impl FnOnce(Option<Instant>) -> bool,
+    ) -> io::Result<bool>
+    where
+        K: Borrow<Q>,
+        Q: Eq + Hash + ?Sized,
+    {
         self.healthy()?;
-        let result = self.inner.change_expiration(
-            key,
-            expires_at,
-            |_| true,
-            |key, value, expires_at| {
-                let (wall, monotonic) = self.times()?;
-                let operation = if expires_at.is_some_and(|deadline| deadline <= monotonic) {
-                    Operation::Delete { key }
-                } else {
-                    Operation::Put {
-                        key,
-                        value,
-                        expires_at: absolute_deadline(expires_at, wall, monotonic)?,
-                    }
-                };
-                self.append(&[operation])
-            },
-        )?;
+        let result =
+            self.inner
+                .change_expiration(key, expires_at, accept, |key, value, expires_at| {
+                    let (wall, monotonic) = self.times()?;
+                    let operation = if expires_at.is_some_and(|deadline| deadline <= monotonic) {
+                        Operation::Delete { key }
+                    } else {
+                        Operation::Put {
+                            key,
+                            value,
+                            expires_at: absolute_deadline(expires_at, wall, monotonic)?,
+                        }
+                    };
+                    self.append(&[operation])
+                })?;
         self.healthy()?;
         Ok(result)
     }

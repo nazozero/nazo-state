@@ -326,7 +326,12 @@ fn pipe_separators_are_silent_across_turns_and_do_not_mask_bad_frames() {
 
 #[test]
 fn concurrent_deadline_commands_claim_each_transition_once() {
-    let server = Server::start(None);
+    claim_each_transition_once(Server::start(None));
+    let directory = Directory::new();
+    claim_each_transition_once(Server::start(Some(&directory.0)));
+}
+
+fn claim_each_transition_once(server: Server) {
     let mut setup = server.connect();
     let mut clients: Vec<_> = (0..4).map(|_| server.connect()).collect();
     for client in &mut clients {

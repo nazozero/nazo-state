@@ -166,16 +166,16 @@ pub const NIL: &[u8] = b"$-1\r\n";
 pub const OK: &[u8] = b"+OK\r\n";
 
 /// Check lengths inside the same borrowed snapshot before emitting any prefix.
-pub fn bulk_array(out: &mut Vec<u8>, values: &[Option<&Vec<u8>>]) {
+pub fn bulk_array<V: AsRef<[u8]>>(out: &mut Vec<u8>, values: &[Option<&V>]) {
     let digits = |n: usize| n.checked_ilog10().unwrap_or(0) as usize + 1;
     let mut size = 3 + digits(values.len());
     for value in values {
         size += match value {
-            Some(v) if v.len() > MAX_BULK => {
+            Some(v) if v.as_ref().len() > MAX_BULK => {
                 error(out, "-ERR value exceeds service limit");
                 return;
             }
-            Some(v) => v.len() + digits(v.len()) + 5,
+            Some(v) => v.as_ref().len() + digits(v.as_ref().len()) + 5,
             None => NIL.len(),
         };
         if size > MAX_FRAME {
@@ -186,7 +186,7 @@ pub fn bulk_array(out: &mut Vec<u8>, values: &[Option<&Vec<u8>>]) {
     out.reserve(size);
     write!(out, "*{}\r\n", values.len()).unwrap();
     for value in values {
-        bulk(out, value.map(Vec::as_slice));
+        bulk(out, value.map(AsRef::as_ref));
     }
 }
 
