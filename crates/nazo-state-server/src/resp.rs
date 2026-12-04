@@ -1,7 +1,6 @@
 use std::io::Write;
 
-pub const MAX_BULK: usize = 512 * 1024;
-pub const MAX_FRAME: usize = 1024 * 1024 + 4096;
+pub use crate::limits::{MAX_BULK, MAX_FRAME};
 const ARGS: usize = 64;
 // The first argument is the verb. All accepted key arrays fit one snapshot.
 const _: () = assert!(ARGS - 1 <= nazo_state::MAX_READ_KEYS);

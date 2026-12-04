@@ -1,5 +1,6 @@
 mod admission;
 mod engine;
+mod limits;
 mod reactor;
 mod resp;
 
@@ -12,6 +13,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 const RECEIVE: usize = 16 * 1024;
+const RETAIN_BUFFER: usize = 2 * 1024 * 1024;
 const REPLY_BATCH: usize = 32 * 1024;
 const COMMAND_BUDGET: usize = 64;
 const MAINTENANCE: Duration = Duration::from_millis(50);
@@ -100,8 +102,12 @@ impl Connection {
     }
 
     fn receive(&mut self) -> io::Result<()> {
-        if self.rx.len() + RECEIVE > MAX_FRAME && self.decoder.start > 0 {
+        // Reclaim consumed pipeline prefixes independently of the legal frame size.
+        if self.rx.len() + RECEIVE > 1024 * 1024 && self.decoder.start > 0 {
             self.decoder.compact(&mut self.rx);
+            if self.rx.capacity() > RETAIN_BUFFER && self.rx.len() <= RECEIVE {
+                self.rx.shrink_to(RECEIVE);
+            }
         }
         let len = self.rx.len();
         let end = (len + RECEIVE).min(MAX_FRAME);
@@ -110,7 +116,11 @@ impl Connection {
             return Ok(());
         }
         let size = end - len;
-        self.rx.reserve(size);
+        if end > self.rx.capacity() && self.rx.capacity() >= MAX_FRAME / 2 {
+            self.rx.reserve_exact(MAX_FRAME - len);
+        } else {
+            self.rx.reserve(size);
+        }
         // recv writes at most size bytes into this allocation. Only the
         // initialized prefix becomes visible, and errors preserve the length.
         let n = unsafe {
@@ -157,7 +167,11 @@ impl Connection {
             Ok(n) => {
                 self.sent += n;
                 if self.sent == self.tx.len() {
-                    self.tx.clear();
+                    if self.tx.capacity() > RETAIN_BUFFER {
+                        self.tx = Vec::new();
+                    } else {
+                        self.tx.clear();
+                    }
                     self.sent = 0;
                     self.blocked = None;
                 } else {
@@ -254,6 +268,10 @@ impl Connection {
                     }
                 };
                 self.decoder.consumed(end);
+                if self.rx.capacity() > RETAIN_BUFFER && end == self.rx.len() {
+                    self.rx = Vec::new();
+                    self.decoder.consumed(0);
+                }
                 if let Some(result) = direct {
                     result?;
                     if !self.tx.is_empty() {
@@ -304,22 +322,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("persistence mode must be sync or write".into());
     }
     let socket = TcpListener::bind(address)?;
+    let shards = nazo_state::default_shard_count();
     match durable {
         Some(path) if policy.as_deref() == Some(std::ffi::OsStr::new("write")) => reactor::serve(
             socket,
             nazo_state::WriteStore::<Vec<u8>, Vec<u8>>::open_with_shards_and_clock(
                 path,
-                64,
+                shards,
                 engine::clock(),
             )?,
             clients,
         )?,
         Some(path) => admission::serve(
             socket,
-            Sync::open_with_shards_and_clock(path, 64, engine::clock())?,
+            Sync::open_with_shards_and_clock(path, shards, engine::clock())?,
             clients,
         )?,
-        None => admission::serve(socket, Memory::with_shards(0, 64), clients)?,
+        None => admission::serve(socket, Memory::with_shards(0, shards), clients)?,
     }
     Ok(())
 }
@@ -327,6 +346,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn receiving_compacts_a_consumed_prefix_while_a_large_frame_is_pending() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let _peer = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let mut connection = Connection::new(listener.accept().unwrap().0).unwrap();
+        connection.rx.resize(1024 * 1024, 0);
+        connection.decoder.consumed(connection.rx.len());
+        let prefix = b"*1\r\n$8388608\r\nhello";
+        connection.rx.extend_from_slice(prefix);
+        assert!(connection.decoder.parse(&connection.rx).unwrap().is_none());
+        connection.receive().unwrap();
+        assert_eq!(connection.rx, prefix);
+        assert!(connection.decoder.parse(&connection.rx).unwrap().is_none());
+    }
 
     #[test]
     fn empty_lines_yield_after_each_command_budget() {
