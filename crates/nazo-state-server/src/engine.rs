@@ -35,6 +35,27 @@ pub trait Engine {
     fn replace_many(&self, entries: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()>;
     fn remove_many(&self, keys: Vec<Vec<u8>>) -> io::Result<usize>;
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool>;
+    // Persistent instances are served by one executor; Memory overrides both
+    // operations so the test and mutation share a single shard lock.
+    fn expire_if(
+        &self,
+        key: &[u8],
+        at: Option<Instant>,
+        accept: impl FnOnce(Option<Instant>) -> bool,
+    ) -> io::Result<bool> {
+        let ok = self.update(key.to_vec(), |old| {
+            (Change::Keep, old.is_some_and(|v| accept(v.expires_at)))
+        })?;
+        Ok(ok && self.expire(key, at)?)
+    }
+    fn getdel(&self, key: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
+        if self.get(key, |v| v.is_some_and(|v| v.len() > crate::resp::MAX_BULK))? {
+            error(out, "-ERR value exceeds service limit");
+        } else {
+            bulk(out, self.take(key)?.as_deref());
+        }
+        Ok(())
+    }
     fn sweep(&self) -> io::Result<()>;
     fn read_many_dyn<R>(
         &self,
@@ -82,6 +103,28 @@ impl Engine for Memory {
     }
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool> {
         Ok(self.set_expiration(key, deadline))
+    }
+    fn expire_if(
+        &self,
+        key: &[u8],
+        at: Option<Instant>,
+        accept: impl FnOnce(Option<Instant>) -> bool,
+    ) -> io::Result<bool> {
+        Ok(self.set_expiration_if(key, at, accept))
+    }
+    fn getdel(&self, key: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
+        Store::update(self, key.to_vec(), |old| {
+            let emitted = bulk(out, old.map(|e| e.value.as_slice()));
+            (
+                if emitted && old.is_some() {
+                    Change::Delete
+                } else {
+                    Change::Keep
+                },
+                (),
+            )
+        });
+        Ok(())
     }
     fn sweep(&self) -> io::Result<()> {
         Store::sweep(self, 8);
@@ -341,23 +384,17 @@ fn expire(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>, unit: &[u8]) -> i
         return Ok(());
     }
     let key = args.at(1);
-    if nx || xx || gt || lt {
-        // This service has one executing thread. No other command or sweep
-        // can change the key between these public core calls.
-        let Some(old) = inspect(db, key)? else {
-            int(out, 0);
-            return Ok(());
-        };
-        if (nx && old.is_some())
-            || (xx && old.is_none())
-            || (gt && old.is_none_or(|at| expire_at <= at))
-            || (lt && old.is_some_and(|at| expire_at >= at))
-        {
-            int(out, 0);
-            return Ok(());
-        }
-    }
-    int(out, i64::from(db.expire(key, Some(expire_at))?));
+    let changed = if nx || xx || gt || lt {
+        db.expire_if(key, Some(expire_at), |old| {
+            !(nx && old.is_some()
+                || xx && old.is_none()
+                || gt && old.is_none_or(|at| expire_at <= at)
+                || lt && old.is_some_and(|at| expire_at >= at))
+        })?
+    } else {
+        db.expire(key, Some(expire_at))?
+    };
+    int(out, i64::from(changed));
     Ok(())
 }
 
@@ -488,21 +525,10 @@ pub fn execute(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Resul
         }
     } else if is(verb, b"DEL") || is(verb, b"GETDEL") {
         if exact(2) {
-            // A single executing thread owns this service. Preflight does not
-            // race another command or maintenance; expiry can only remove.
-            if is(verb, b"GETDEL")
-                && db.get(unary(), |v| {
-                    v.is_some_and(|v| v.len() > crate::resp::MAX_BULK)
-                })?
-            {
-                error(out, "-ERR value exceeds service limit");
-                return Ok(false);
-            }
-            let value = db.take(unary())?;
             if is(verb, b"DEL") {
-                int(out, i64::from(value.is_some()));
+                int(out, i64::from(db.take(unary())?.is_some()));
             } else {
-                bulk(out, value.as_deref());
+                db.getdel(unary(), out)?;
             }
             return Ok(false);
         }
@@ -540,8 +566,10 @@ pub fn execute(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Resul
         }
     } else if is(verb, b"PERSIST") {
         if exact(2) {
-            let exists = inspect(db, unary())?.is_some_and(|deadline| deadline.is_some());
-            int(out, i64::from(exists && db.expire(unary(), None)?));
+            int(
+                out,
+                i64::from(db.expire_if(unary(), None, |old| old.is_some())?),
+            );
             return Ok(false);
         }
     } else if is(verb, b"EXPIRE")

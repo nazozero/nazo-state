@@ -11,7 +11,12 @@ performance qualification are separate; see [convergence](convergence/README.md)
 `Store<K,V,S = RandomState>` owns a fixed power-of-two array of independently
 locked inline `hashbrown::HashTable<Record<K,V>>` tables. Each record has its
 cached 64-bit hash, native key/value and optional monotonic deadline. Defaults
-remain 256 shards and the standard randomly keyed hasher.
+are 256 shards and `ahash::RandomState`. The process obtains seed material
+from the operating system and derives keys for each store. The table uses
+hashes for routing and still checks key equality. Applications with an
+explicit `std::hash::RandomState` type can supply it to
+`Store::with_hasher_and_shards`. WAL records contain logical operations,
+so recovered keys are hashed by the instance that opens the store.
 
 An ordinary lookup hashes the query once, routes using bits starting at bit 32,
 takes one shard read lock, checks full key equality, and reads the clock only

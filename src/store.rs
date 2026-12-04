@@ -1,10 +1,10 @@
 mod batch;
 pub use batch::{MAX_WRITE_KEYS, TooManyWriteKeys};
 
+use ahash::RandomState;
 use hashbrown::HashTable;
 use parking_lot::{RwLock, RwLockWriteGuard};
 use std::borrow::Borrow;
-use std::collections::hash_map::RandomState;
 use std::convert::Infallible;
 use std::fmt;
 use std::hash::{BuildHasher, Hash};
@@ -190,7 +190,8 @@ where
     }
 }
 
-/// A typed state store. Default hashing uses randomly keyed `RandomState`.
+/// A typed state store. Its default table hash uses per-instance aHash keys.
+/// Hash outputs are process-local and must not serve as persistent identifiers.
 ///
 /// Callbacks must not re-enter this store. They run under the affected shard locks.
 /// `Hash`, `Eq`, and destructors must not panic or re-enter the store.
@@ -425,7 +426,23 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         K: Borrow<Q>,
         Q: Eq + Hash + ?Sized,
     {
-        self.change_expiration(key, expires_at, |_, _, _| Ok::<_, Infallible>(()))
+        self.set_expiration_if(key, expires_at, |_| true)
+    }
+
+    /// Change a live entry's deadline if its current deadline satisfies the predicate.
+    /// The predicate runs under the shard write lock. A false result or a panic
+    /// leaves the entry unchanged. The value is neither copied nor moved.
+    pub fn set_expiration_if<Q>(
+        &self,
+        key: &Q,
+        expires_at: Option<Instant>,
+        accept: impl FnOnce(Option<Instant>) -> bool,
+    ) -> bool
+    where
+        K: Borrow<Q>,
+        Q: Eq + Hash + ?Sized,
+    {
+        self.change_expiration(key, expires_at, accept, |_, _, _| Ok::<_, Infallible>(()))
             .unwrap()
     }
 
@@ -433,6 +450,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         &self,
         key: &Q,
         expires_at: Option<Instant>,
+        accept: impl FnOnce(Option<Instant>) -> bool,
         before_publish: impl FnOnce(&K, &V, Option<Instant>) -> Result<(), E>,
     ) -> Result<bool, E>
     where
@@ -445,7 +463,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         let Some(entry) = table.entries.find_mut(hash, |e| e.key.borrow() == key) else {
             return Ok(false);
         };
-        if !entry.live() {
+        if !entry.live() || !accept(entry.expires_at) {
             return Ok(false);
         }
         before_publish(&entry.key, &entry.value, expires_at)?;
@@ -796,12 +814,17 @@ mod tests {
         let store = Store::with_shards(0, 1);
         store.insert(1, vec![7]);
         let past = Instant::now() - Duration::from_secs(1);
-        let result = store.change_expiration(&1, Some(past), |key, value, deadline| {
-            assert_eq!(*key, 1);
-            assert_eq!(value, &[7]);
-            assert_eq!(deadline, Some(past));
-            Err(())
-        });
+        let result = store.change_expiration(
+            &1,
+            Some(past),
+            |_| true,
+            |key, value, deadline| {
+                assert_eq!(*key, 1);
+                assert_eq!(value, &[7]);
+                assert_eq!(deadline, Some(past));
+                Err(())
+            },
+        );
         assert_eq!(result, Err(()));
         assert_eq!(store.shards[0].1.load(Ordering::Relaxed), NO_EXPIRY);
         assert_eq!(store.read(&1, |v| v.cloned()), Some(vec![7]));

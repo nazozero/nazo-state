@@ -312,9 +312,11 @@ where
         Q: Eq + Hash + ?Sized,
     {
         self.healthy()?;
-        let result = self
-            .inner
-            .change_expiration(key, expires_at, |key, value, expires_at| {
+        let result = self.inner.change_expiration(
+            key,
+            expires_at,
+            |_| true,
+            |key, value, expires_at| {
                 let (wall, monotonic) = self.times()?;
                 let operation = if expires_at.is_some_and(|deadline| deadline <= monotonic) {
                     Operation::Delete { key }
@@ -326,7 +328,8 @@ where
                     }
                 };
                 self.append(&[operation])
-            })?;
+            },
+        )?;
         self.healthy()?;
         Ok(result)
     }

@@ -1,9 +1,9 @@
-//! One executing thread, level-triggered readiness, bounded local work.
+//! Per-owner event loop, level-triggered readiness, bounded local work.
 use super::*;
 use std::os::fd::{FromRawFd, OwnedFd};
 
 /// Linux may return a pending connection's network error from accept.
-fn accept_retry(e: &io::Error) -> bool {
+pub(super) fn accept_retry(e: &io::Error) -> bool {
     matches!(
         e.raw_os_error(),
         Some(
@@ -26,7 +26,7 @@ fn accept_retry(e: &io::Error) -> bool {
     )
 }
 
-fn resource_pressure(e: &io::Error) -> bool {
+pub(super) fn resource_pressure(e: &io::Error) -> bool {
     matches!(
         e.raw_os_error(),
         Some(
@@ -62,6 +62,26 @@ fn schedule(
 
 pub(super) fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io::Result<()> {
     listener.set_nonblocking(true)?;
+    let address = listener.local_addr()?;
+    run(
+        admission::Source::Listener(listener),
+        &db,
+        limit,
+        true,
+        || {
+            println!("{address}");
+            io::stdout().flush()
+        },
+    )
+}
+
+pub(super) fn run(
+    mut source: admission::Source,
+    db: &impl Engine,
+    limit: usize,
+    sweep: bool,
+    ready_to_accept: impl FnOnce() -> io::Result<()>,
+) -> io::Result<()> {
     let fd = unsafe { libc::epoll_create1(libc::EPOLL_CLOEXEC) };
     if fd < 0 {
         return Err(io::Error::last_os_error());
@@ -71,11 +91,12 @@ pub(super) fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io:
     interest(
         &epoll,
         libc::EPOLL_CTL_ADD,
-        listener.as_raw_fd(),
+        source.fd(),
         limit,
         libc::POLLIN,
     )?;
-    let mut peers: Vec<Option<Connection>> = (0..limit).map(|_| None).collect();
+    let mut peers: Vec<Option<(Connection, Option<admission::Permit>)>> =
+        (0..limit).map(|_| None).collect();
     let mut free: Vec<_> = (0..limit).rev().collect();
     let mut ready = Vec::with_capacity(limit);
     let mut running = Vec::with_capacity(limit);
@@ -85,15 +106,14 @@ pub(super) fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io:
     let mut next_sweep = Instant::now() + MAINTENANCE;
     let mut maintenance_failed = false;
     let mut accept_resume: Option<Instant> = None;
-    println!("{}", listener.local_addr()?);
-    io::stdout().flush()?;
+    ready_to_accept()?;
     loop {
         let now = Instant::now();
         if accept_resume.is_some_and(|at| now >= at) {
             match interest(
                 &epoll,
                 libc::EPOLL_CTL_ADD,
-                listener.as_raw_fd(),
+                source.fd(),
                 limit,
                 libc::POLLIN,
             ) {
@@ -103,13 +123,16 @@ pub(super) fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io:
             }
         }
         if now >= next_sweep {
-            if !maintenance_failed && let Err(e) = db.sweep() {
+            if sweep
+                && !maintenance_failed
+                && let Err(e) = db.sweep()
+            {
                 eprintln!("maintenance: {e}");
                 maintenance_failed = true;
             }
             // Idle peers are visited on the maintenance tick, never per request.
             for (index, peer) in peers.iter_mut().enumerate() {
-                if peer.as_ref().is_some_and(|p| p.pending_timed_out(now)) {
+                if peer.as_ref().is_some_and(|(p, _)| p.pending_timed_out(now)) {
                     *peer = None; // closing the socket removes its epoll interest
                     free.push(index);
                 }
@@ -159,11 +182,11 @@ pub(super) fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io:
         for index in running.drain(..) {
             queued[index] = false;
             let mask = std::mem::take(&mut pending[index]);
-            let Some(peer) = peers[index].as_mut() else {
+            let Some((peer, _)) = peers[index].as_mut() else {
                 continue;
             };
             let before = peer.interests();
-            if !matches!(peer.step(&db, mask), Ok(true)) {
+            if !matches!(peer.step(db, mask), Ok(true)) {
                 peers[index] = None;
                 free.push(index);
                 continue;
@@ -192,8 +215,9 @@ pub(super) fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io:
         // been consumed before a slot is reused. No fd/slot ABA in this loop.
         if accepting && accept_resume.is_none() {
             for _ in 0..16 {
-                match listener.accept() {
-                    Ok((socket, _)) => {
+                match source.accept() {
+                    Ok(None) => return Ok(()),
+                    Ok(Some((socket, permit))) => {
                         if let Some(index) = free.pop() {
                             match Connection::new(socket) {
                                 Ok(peer) => {
@@ -211,14 +235,14 @@ pub(super) fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io:
                                         interest(
                                             &epoll,
                                             libc::EPOLL_CTL_DEL,
-                                            listener.as_raw_fd(),
+                                            source.fd(),
                                             limit,
                                             0,
                                         )?;
                                         accept_resume = Some(Instant::now() + MAINTENANCE);
                                         break;
                                     }
-                                    peers[index] = Some(peer);
+                                    peers[index] = Some((peer, permit));
                                 }
                                 Err(_) => free.push(index),
                             }
@@ -227,7 +251,7 @@ pub(super) fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io:
                     Err(e) if accept_retry(&e) => continue,
                     Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
                     Err(e) if resource_pressure(&e) => {
-                        interest(&epoll, libc::EPOLL_CTL_DEL, listener.as_raw_fd(), limit, 0)?;
+                        interest(&epoll, libc::EPOLL_CTL_DEL, source.fd(), limit, 0)?;
                         accept_resume = Some(Instant::now() + MAINTENANCE);
                         break;
                     }

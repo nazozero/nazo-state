@@ -1,3 +1,4 @@
+mod admission;
 mod engine;
 mod reactor;
 mod resp;
@@ -75,25 +76,33 @@ impl Connection {
             self.protocol_error("frame size exceeds limit");
             return Ok(());
         }
-        self.rx.resize(end, 0);
-        let result = self.socket.read(&mut self.rx[len..]);
-        let n = match result {
-            Ok(0) => {
-                self.closing = true;
-                0
-            }
-            Ok(n) => n,
-            Err(e)
-                if matches!(
-                    e.kind(),
-                    io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
-                ) =>
-            {
-                0
-            }
-            Err(e) => return Err(e),
+        let size = end - len;
+        self.rx.reserve(size);
+        // recv writes at most size bytes into this allocation. Only the
+        // initialized prefix becomes visible, and errors preserve the length.
+        let n = unsafe {
+            libc::recv(
+                self.socket.as_raw_fd(),
+                self.rx.spare_capacity_mut().as_mut_ptr().cast(),
+                size,
+                0,
+            )
         };
-        self.rx.truncate(len + n);
+        if n > 0 {
+            unsafe {
+                self.rx.set_len(len + n as usize);
+            }
+        } else if n == 0 {
+            self.closing = true;
+        } else {
+            let e = io::Error::last_os_error();
+            if !matches!(
+                e.kind(),
+                io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
+            ) {
+                return Err(e);
+            }
+        }
         Ok(())
     }
 
@@ -251,7 +260,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Sync::open_with_shards_and_clock(path, 64, engine::clock())?,
             clients,
         )?,
-        None => reactor::serve(socket, Memory::with_shards(0, 64), clients)?,
+        None => admission::serve(socket, Memory::with_shards(0, 64), clients)?,
     }
     Ok(())
 }
