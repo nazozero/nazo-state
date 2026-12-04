@@ -1,0 +1,13 @@
+round=0 sequences=[3380, 3380, 3379, 3379] values=[3379, 3379, 3378, 3378] complete_chains_during_call=16606
+round=1 sequences=[39493, 39493, 39493, 39493] values=[39492, 39492, 39492, 39492] complete_chains_during_call=23093
+round=2 sequences=[90593, 90593, 90592, 90592] values=[90592, 90592, 90591, 90591] complete_chains_during_call=18757
+round=3 sequences=[132921, 132921, 132920, 132920] values=[132920, 132920, 132919, 132919] complete_chains_during_call=16907
+round=4 sequences=[171900, 171900, 171900, 171900] values=[171899, 171899, 171899, 171899] complete_chains_during_call=20689
+round=5 sequences=[212613, 212613, 212613, 212613] values=[212612, 212612, 212612, 212612] complete_chains_during_call=17290
+round=6 sequences=[249267, 249267, 249267, 249267] values=[249266, 249266, 249266, 249266] complete_chains_during_call=18644
+round=7 sequences=[288159, 288159, 288158, 288158] values=[288158, 288158, 288157, 288157] complete_chains_during_call=20476
+round=8 sequences=[329516, 329516, 329516, 329515] values=[329515, 329515, 329515, 329514] complete_chains_during_call=18327
+round=9 sequences=[367468, 367468, 367467, 367467] values=[367467, 367467, 367466, 367466] complete_chains_during_call=17501
+round=10 sequences=[404216, 404215, 404215, 404215] values=[404215, 404214, 404214, 404214] complete_chains_during_call=19382
+round=11 sequences=[443710, 443710, 443709, 443709] values=[443709, 443709, 443708, 443708] complete_chains_during_call=17829
+successfully_restored=12 saves_with_writer_progress=12 rotations=[1284, 1298, 1293, 1311]

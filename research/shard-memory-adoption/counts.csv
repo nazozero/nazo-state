@@ -1,0 +1,10 @@
+﻿set,rows,result,error
+locks,1080,1080,0
+native,1500,1500,0
+memory,2430,2430,0
+fence-default,288,216,72
+garnet-portable-fence,72,72,0
+open,180,180,0
+initial-lifecycle,99,0,99
+recovery,99,63,36
+garnet-portable-recovery,27,27,0

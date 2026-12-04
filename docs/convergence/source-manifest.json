@@ -940,6 +940,74 @@
       "bytes": 818,
       "sha256": "52a3b249b6e26f29356c128ecc9ef37bba277eb6c23902cd827b78a9b839ec1e"
     },
+    "research/shard-memory-adoption/REPORT.md": {
+      "bytes": 2313,
+      "sha256": "a0721c5d08933688d7c9f2528aedbb53bca407f99e68b8610f6452f62e59f38b"
+    },
+    "research/shard-memory-adoption/TABLES.md": {
+      "bytes": 22641,
+      "sha256": "71b3250352e5cb4764137e2cfa29a055e47c45fef777e0f9fdd63211a09523e6"
+    },
+    "research/shard-memory-adoption/compat.log": {
+      "bytes": 106,
+      "sha256": "fe2ada1bdc08104a71535920ef6f0c5e1779adec9b0b0dca6ed3395b94a282c1"
+    },
+    "research/shard-memory-adoption/counts.csv": {
+      "bytes": 228,
+      "sha256": "a06655d381b5c22218f58b55b011bb8c7574286c8bfd93a744674a1982c765eb"
+    },
+    "research/shard-memory-adoption/evidence.zip": {
+      "bytes": 2769904,
+      "sha256": "b08fdfefa13641665d3fed7e286f6b038cb0eb3cd527488fc594bc58fa5e6d53"
+    },
+    "research/shard-memory-adoption/final-build.log": {
+      "bytes": 126,
+      "sha256": "65660d3f40a7c6fbf57666dd853e2003600f934b29e692cee12b997931876e5f"
+    },
+    "research/shard-memory-adoption/final-check.log": {
+      "bytes": 4149,
+      "sha256": "a0dffde2f2d8660f8cb0770b61d4420a28b345bdfdab9b9325475b07170f0798"
+    },
+    "research/shard-memory-adoption/final-concurrent.log": {
+      "bytes": 1560,
+      "sha256": "786e7df43594ef5939fbd51eaf0c50e3ec9ef93cd69d22448c2d4f44c9430429"
+    },
+    "research/shard-memory-adoption/final-edges.log": {
+      "bytes": 568,
+      "sha256": "3e68388d8d5ec05c3eca46596681416aac6291d631d4fd0737cfb52468ce61f7"
+    },
+    "research/shard-memory-adoption/final-rotation.log": {
+      "bytes": 527,
+      "sha256": "c8a47e47bed1a65c82a3323328fd82fe632f010d456ca07beb02c049f03b69c6"
+    },
+    "research/shard-memory-adoption/final-swap.log": {
+      "bytes": 277,
+      "sha256": "57561c6d3c7472670f5613c216e50bd973681d555a7e28b7a2f4c61f81051017"
+    },
+    "research/shard-memory-adoption/locks.csv": {
+      "bytes": 3762,
+      "sha256": "50452c7f410b15326a464fd8809b771acd0f36be02cd8c2409cb45905781d512"
+    },
+    "research/shard-memory-adoption/native.csv": {
+      "bytes": 7595,
+      "sha256": "9cfc4aa5994d90ce2b01bb63478ad580cc21e8957448068c2a19400365ce2c5d"
+    },
+    "research/shard-memory-adoption/open.csv": {
+      "bytes": 3315,
+      "sha256": "9e68e6db0197e7eb43f440428df6a98a302b6b39bdffd72fb3e2fcedb1985497"
+    },
+    "research/shard-memory-adoption/recovery.csv": {
+      "bytes": 1314,
+      "sha256": "b4d39538f0e1f21c7c8bbb09456d488babe8dd20593979e821c1569f33106e42"
+    },
+    "research/shard-memory-adoption/service-fence.csv": {
+      "bytes": 3017,
+      "sha256": "ecfa9f08c5c3e3fa7a6805efeddf7c9312de1f26db50fb8731b903677acea85d"
+    },
+    "research/shard-memory-adoption/service-memory.csv": {
+      "bytes": 21370,
+      "sha256": "95944f023d5dfc4cbfdb8561639645a1a41239e68090e636d2b6d0ba2c98f602"
+    },
     "research/write-contract/CHECKPOINT.md": {
       "bytes": 6383,
       "sha256": "75125a10c414e4428abff5ae7e927b03847ebd5920d3e65b9a927ad863769278"

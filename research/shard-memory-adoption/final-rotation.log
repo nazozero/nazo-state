@@ -1,0 +1,5 @@
+{"archive_tag": 1, "case": "two_live_rotations_during_pinned_file_copy", "live_tag": 21}
+{"case": "restored_handle_rotates_and_saves_to_new_checkpoint", "tag": 31}
+{"case": "kill_during_restored_directory_publication", "signal": "SIGKILL", "stage": "before", "target_at_kill": "absent"}
+{"case": "kill_during_restored_directory_publication", "signal": "SIGKILL", "stage": "after", "target_at_kill": "complete"}
+{"case": "normal_open_competes_with_restored_directory_install", "winner": "normal-open", "winner_preserved": true}
