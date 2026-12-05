@@ -319,3 +319,41 @@ fn byte_snapshot_keeps_input_positions_at_the_limit() {
     db.read_many_dyn(&[], |values| assert!(values.is_empty()))
         .unwrap();
 }
+
+#[test]
+fn reading_and_changing_expiration_never_reconstructs_the_value() {
+    let db = ByteStore::new(1);
+    let future = Instant::now() + std::time::Duration::from_secs(20);
+    for (key, len) in [
+        (b"a".as_slice(), 1),
+        (b"b", 64),
+        (b"c", 16384),
+        (b"a longer than inline key", 128),
+    ] {
+        db.set(key, &vec![7; len]);
+        let ptr = db.read(key, |v| v.unwrap().as_ptr());
+        let reply = db
+            .try_update_expiration(key, |entry| {
+                let e = entry.unwrap();
+                assert_eq!(e.value.as_ptr(), ptr);
+                Ok::<_, ()>((Some(future), e.value.to_vec()))
+            })
+            .unwrap();
+        assert_eq!(reply, vec![7; len]);
+        assert_eq!(db.expiration(key), Some(Some(future)));
+        let rejected = db.try_update_expiration(key, |_| Err::<(Option<Instant>, ()), _>(3));
+        assert_eq!(rejected, Err(3));
+        assert_eq!(db.expiration(key), Some(Some(future)));
+        db.try_update_expiration(key, |e| {
+            assert_eq!(e.unwrap().value.as_ptr(), ptr);
+            Ok::<_, ()>((Some(Instant::now()), ()))
+        })
+        .unwrap();
+        db.try_update_expiration(key, |e| {
+            assert!(e.is_none());
+            Ok::<_, ()>((Some(future), ()))
+        })
+        .unwrap();
+        assert!(!db.contains_key(key));
+    }
+}

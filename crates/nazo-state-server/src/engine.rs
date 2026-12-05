@@ -102,6 +102,23 @@ pub trait Engine {
             }
         })
     }
+    fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
+        self.update(key, |entry| {
+            if !bulk(out, entry.map(|entry| entry.value.as_ref())) {
+                return (Change::Keep, ());
+            }
+            let change = match entry {
+                None => Change::Keep,
+                Some(entry) if at.is_none() && entry.expires_at.is_none() => Change::Keep,
+                Some(_) if at.is_some_and(|at| at <= Instant::now()) => Change::Delete,
+                Some(entry) => Change::Put {
+                    value: entry.value.as_ref().to_vec(),
+                    expires_at: at,
+                },
+            };
+            (change, ())
+        })
+    }
     fn getdel(&self, key: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
         self.update(key, |old| {
             let emitted = bulk(out, old.map(|entry| entry.value.as_ref()));
@@ -432,22 +449,7 @@ fn getex(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> 
             return Ok(());
         }
     };
-    let key = args.at(1);
-    db.update(key, |entry| {
-        if !bulk(out, entry.map(|entry| entry.value.as_ref())) {
-            return (Change::Keep, ());
-        }
-        let change = match entry {
-            None => Change::Keep,
-            Some(entry) if at.is_none() && entry.expires_at.is_none() => Change::Keep,
-            Some(_) if at.is_some_and(|at| at <= Instant::now()) => Change::Delete,
-            Some(entry) => Change::Put {
-                value: entry.value.as_ref().to_vec(),
-                expires_at: at,
-            },
-        };
-        (change, ())
-    })
+    db.getex(args.at(1), at, out)
 }
 
 fn counter(

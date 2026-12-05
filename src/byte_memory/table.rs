@@ -326,6 +326,13 @@ impl Table {
             Bucket::Long(i) => self.long.entry(i, now),
         }
     }
+    pub(super) fn set_deadline(&mut self, b: Bucket, at: Option<Instant>) {
+        match b {
+            Bucket::Short(i) => self.short.set_deadline(i, at),
+            Bucket::Heap(i) => self.heap.rows.get_bucket_mut(i).unwrap().expires_at = at,
+            Bucket::Long(i) => self.long.rows.get_bucket_mut(i).unwrap().expires_at = at,
+        }
+    }
     pub(super) fn contains(&self, h: u64, k: &[u8], permanent: bool) -> bool {
         if k.len() > SHORT_KEY {
             return self.long.lookup(h, k).is_some();

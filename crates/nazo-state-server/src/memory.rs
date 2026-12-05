@@ -35,6 +35,18 @@ impl Engine for Memory {
     ) -> io::Result<R> {
         Memory::update_borrowed(self, key, f)
     }
+    fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
+        // bulk writes the bounded error reply on failure. In that case the
+        // deadline callback aborts, just as the generic engine returns Keep.
+        let _ = self.try_update_expiration(key, |entry| {
+            if crate::resp::bulk(out, entry.map(|e| e.value)) {
+                Ok((at, ()))
+            } else {
+                Err(())
+            }
+        });
+        Ok(())
+    }
     fn delete(&self, key: &[u8]) -> io::Result<bool> {
         Memory::delete(self, key)
     }

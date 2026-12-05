@@ -236,6 +236,32 @@ impl ByteStore {
     pub fn delete(&self, key: &[u8]) -> io::Result<bool> {
         self.update(key, |v| (Change::Delete, v.is_some()))
     }
+    /// Read the current entry and atomically choose its new deadline.
+    /// An error leaves the entry unchanged. Missing keys stay absent; a deadline
+    /// already due retires the live value. The callback may not re-enter this store.
+    pub fn try_update_expiration<R, E>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> Result<(Option<Instant>, R), E>,
+    ) -> Result<R, E> {
+        let h = self.hash.hash_one(key);
+        let shard = &self.shards[self.shard_id(h)];
+        let mut table = shard.table.write();
+        let Some((bucket, Some(entry))) = table.locate(h, key, Instant::now) else {
+            return f(None).map(|(_, r)| r);
+        };
+        let old = entry.expires_at;
+        let (at, result) = f(Some(entry))?;
+        if at.is_some_and(|time| Instant::now() >= time) {
+            let retired = table.remove(bucket);
+            drop(table);
+            drop(retired);
+        } else if old != at {
+            table.set_deadline(bucket, at);
+            self.note(shard, at);
+        }
+        Ok(result)
+    }
     /// Return the live key's deadline, or a present inner None for a permanent value.
     pub fn expiration(&self, key: &[u8]) -> Option<Option<Instant>> {
         let h = self.hash.hash_one(key);
