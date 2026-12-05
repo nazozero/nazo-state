@@ -1,0 +1,16 @@
+{"host": "gb1", "r": 1, "width": 64, "format": "legacy", "allocated_before": 12288, "allocated_after": 12288, "checkpoint_us": 3918, "reopen_us": 960, "verified_keys": 128}
+{"host": "gb1", "r": 1, "width": 64, "format": "extent", "allocated_before": 1585152, "allocated_after": 12288, "checkpoint_us": 5417, "reopen_us": 1684, "verified_keys": 128}
+{"host": "gb1", "r": 1, "width": 16384, "format": "legacy", "allocated_before": 4194304, "allocated_after": 2101248, "checkpoint_us": 10260, "reopen_us": 2400, "verified_keys": 128}
+{"host": "gb1", "r": 1, "width": 16384, "format": "extent", "allocated_before": 3682304, "allocated_after": 2101248, "checkpoint_us": 7744, "reopen_us": 3487, "verified_keys": 128}
+{"host": "gb1", "r": 2, "width": 64, "format": "extent", "allocated_before": 1585152, "allocated_after": 12288, "checkpoint_us": 4047, "reopen_us": 540, "verified_keys": 128}
+{"host": "gb1", "r": 2, "width": 64, "format": "legacy", "allocated_before": 12288, "allocated_after": 12288, "checkpoint_us": 2530, "reopen_us": 1075, "verified_keys": 128}
+{"host": "gb1", "r": 2, "width": 16384, "format": "extent", "allocated_before": 3682304, "allocated_after": 2101248, "checkpoint_us": 11263, "reopen_us": 3065, "verified_keys": 128}
+{"host": "gb1", "r": 2, "width": 16384, "format": "legacy", "allocated_before": 4194304, "allocated_after": 2101248, "checkpoint_us": 7688, "reopen_us": 2923, "verified_keys": 128}
+{"host": "gb1", "r": 3, "width": 64, "format": "legacy", "allocated_before": 12288, "allocated_after": 12288, "checkpoint_us": 2639, "reopen_us": 1753, "verified_keys": 128}
+{"host": "gb1", "r": 3, "width": 64, "format": "extent", "allocated_before": 1585152, "allocated_after": 12288, "checkpoint_us": 4870, "reopen_us": 847, "verified_keys": 128}
+{"host": "gb1", "r": 3, "width": 16384, "format": "legacy", "allocated_before": 4194304, "allocated_after": 2101248, "checkpoint_us": 8009, "reopen_us": 3404, "verified_keys": 128}
+{"host": "gb1", "r": 3, "width": 16384, "format": "extent", "allocated_before": 3682304, "allocated_after": 2101248, "checkpoint_us": 10432, "reopen_us": 2943, "verified_keys": 128}
+{"host": "gb1", "r": 4, "width": 64, "format": "extent", "allocated_before": 1585152, "allocated_after": 12288, "checkpoint_us": 4741, "reopen_us": 991, "verified_keys": 128}
+{"host": "gb1", "r": 4, "width": 64, "format": "legacy", "allocated_before": 12288, "allocated_after": 12288, "checkpoint_us": 2992, "reopen_us": 856, "verified_keys": 128}
+{"host": "gb1", "r": 4, "width": 16384, "format": "extent", "allocated_before": 3682304, "allocated_after": 2101248, "checkpoint_us": 7948, "reopen_us": 2614, "verified_keys": 128}
+{"host": "gb1", "r": 4, "width": 16384, "format": "legacy", "allocated_before": 4194304, "allocated_after": 2101248, "checkpoint_us": 8924, "reopen_us": 2376, "verified_keys": 128}

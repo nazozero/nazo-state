@@ -1,0 +1,2 @@
+{"mode": "retry", "rc": 0, "intercepted": 2, "passed": true, "stderr": ""}
+{"mode": "zero", "rc": 0, "intercepted": 1, "passed": true, "stderr": ""}

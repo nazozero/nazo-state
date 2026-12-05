@@ -1,0 +1,24 @@
+[
+  {
+    "cell": [
+      "4",
+      "64",
+      "ack",
+      "independent"
+    ],
+    "metric": "rss_mib",
+    "paired": 1.0931106455455475,
+    "bound": 1.05
+  },
+  {
+    "cell": [
+      "4",
+      "64",
+      "ack",
+      "independent"
+    ],
+    "metric": "pss_mib",
+    "paired": 1.1312379992449573,
+    "bound": 1.05
+  }
+]

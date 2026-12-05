@@ -1,0 +1,1 @@
+{"source_files": 60, "runtime_extra": [], "mismatches": [], "archive_sha256": "59638a832ce53889d8a94b228081908106babd58ca8ed9a0f34d0eb7cdea695c", "bench_examples": ["maint266.rs", "pad266.rs", "race266.rs", "txn266.rs"]}

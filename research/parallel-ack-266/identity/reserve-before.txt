@@ -1,0 +1,31 @@
+000000000016b610 <nazo_state::prefix::reserve>:
+  16b610:	55                   	push   %rbp
+  16b611:	41 57                	push   %r15
+  16b613:	41 56                	push   %r14
+  16b615:	41 55                	push   %r13
+  16b617:	41 54                	push   %r12
+  16b619:	53                   	push   %rbx
+  16b61a:	49 89 e3             	mov    %rsp,%r11
+  16b61d:	49 81 eb 00 00 01 00 	sub    $0x10000,%r11
+  16b624:	48 81 ec 00 10 00 00 	sub    $0x1000,%rsp
+  16b62b:	48 c7 04 24 00 00 00 	movq   $0x0,(%rsp)
+  16b632:	00
+  16b633:	4c 39 dc             	cmp    %r11,%rsp
+  16b636:	75 ec                	jne    16b624 <nazo_state::prefix::reserve+0x14>
+  16b638:	48 83 ec 28          	sub    $0x28,%rsp
+  16b63c:	48 3b 31             	cmp    (%rcx),%rsi
+  16b63f:	0f 86 74 01 00 00    	jbe    16b7b9 <nazo_state::prefix::reserve+0x1a9>
+  16b645:	49 89 d0             	mov    %rdx,%r8
+  16b648:	49 89 f4             	mov    %rsi,%r12
+  16b64b:	48 8d 1c 16          	lea    (%rsi,%rdx,1),%rbx
+  16b64f:	48 ff cb             	dec    %rbx
+  16b652:	48 39 f3             	cmp    %rsi,%rbx
+  16b655:	0f 82 be 01 00 00    	jb     16b819 <nazo_state::prefix::reserve+0x209>
+  16b65b:	89 fd                	mov    %edi,%ebp
+  16b65d:	48 89 d8             	mov    %rbx,%rax
+  16b660:	48 c1 e8 20          	shr    $0x20,%rax
+  16b664:	48 89 4c 24 20       	mov    %rcx,0x20(%rsp)
+  16b669:	74 0d                	je     16b678 <nazo_state::prefix::reserve+0x68>
+  16b66b:	48 89 d8             	mov    %rbx,%rax
+  16b66e:	31 d2                	xor    %edx,%edx
+  16b670:	49 f7 f0             	div    %r8

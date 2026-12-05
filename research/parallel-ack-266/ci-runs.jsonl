@@ -1,0 +1,2 @@
+{"conclusion":"success","databaseId":47478466172,"event":"push","headBranch":"research/parallel-ack-266","headSha":"b912edae583ab899081b78b3306b6261a7265d2d","url":"https://github.com/nazozero/nazo-state/actions/runs/47478466172","workflowName":"Engine and inline service correctness"}
+{"conclusion":"success","databaseId":47478473334,"event":"pull_request","headBranch":"research/parallel-ack-266","headSha":"b912edae583ab899081b78b3306b6261a7265d2d","url":"https://github.com/nazozero/nazo-state/actions/runs/47478473334","workflowName":"Engine and inline service correctness"}

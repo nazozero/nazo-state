@@ -1,0 +1,200 @@
+   Compiling nazo-state v0.1.0 (D:\self\nazo266-win-base)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.99s
+     Running unittests src\lib.rs (D:/self/nazo266/win-target\debug\build\nazo-state/0f7ebfa54ff4afcb\out\nazo_state-0f7ebfa54ff4afcb.exe)
+
+running 38 tests
+test commit::tests::crash_group_writer ... ignored, subprocess entrypoint for concurrent_acknowledgements_survive_process_kill
+test byte_memory::table::compact::tests::full_deadline_directory_uses_the_key_and_recycles_freed_indices ... ok
+test journal::tests::crash_writer_subprocess ... ignored, subprocess entrypoint for acknowledged_frames_survive_process_kill
+test store::capacity_tests::shrink_preserves_deadlines_and_keeps_expired_residents ... ok
+test store::batch::tests::failed_or_unwinding_batch_restores_live_and_expired_records ... ok
+test store::capacity_tests::explicit_shrink_releases_spare_and_empty_table_allocations ... ok
+test store::batch::tests::batches_publish_without_user_comparisons_or_locked_destructors ... ok
+test store::tests::expiry_encoding_is_conservative_and_keeps_infinity_distinct ... ok
+test store::tests::a_failed_commit_cannot_lower_the_expiry_gate ... ok
+test store::tests::failed_before_publish_leaves_transaction_state_unchanged ... ok
+test store::tests::failed_expiration_commit_preserves_value_deadline_and_gate ... ok
+test store::tests::rejected_single_write_unlocks_before_dropping_changes_and_result ... ok
+test store::tests::persistence_unwind_unlocks_before_dropping_staged_objects ... ok
+test store::tests::rejected_transaction_unlocks_before_dropping_changes_and_result ... ok
+test store::capacity_tests::cached_hash_shrink_preserves_collision_identity_and_prepared_queries ... ok
+test durable::tests::failure_during_an_admitted_update_suppresses_serialization ... FAILED
+test commit::tests::checkpoint_and_subsequent_commit_preserve_progress ... FAILED
+test journal::tests::checkpoint_failure_poisons_the_handle ... FAILED
+test commit::tests::write_queue_completes_frames_without_sync_and_barrier_keeps_ticket_fixed ... FAILED
+test commit::tests::leader_unwind_returns_ownership_and_wakes_followers ... FAILED
+test commit::tests::write_checkpoint_waits_for_journal_only_barrier ... FAILED
+test journal::tests::rejects_incomplete_or_unknown_file_header ... FAILED
+test journal::tests::rejected_replay_releases_lock_and_preserves_wal ... FAILED
+test journal::tests::rejects_complete_corrupt_frames_without_truncating ... FAILED
+test journal::tests::failed_checkpoint_rename_does_not_allow_later_writes ... FAILED
+test journal::tests::checkpoint_replaces_history_and_preserves_directory_lock ... FAILED
+test journal::tests::append_failure_poisons_the_handle ... FAILED
+test journal::tests::batch_keeps_frame_boundaries_and_uses_one_sync ... FAILED
+test journal::tests::abandoned_checkpoint_does_not_replace_committed_wal ... FAILED
+test commit::tests::concurrent_successes_replay_once_each ... FAILED
+test journal::tests::append_replays_each_frame_including_empty_payload ... FAILED
+test commit::tests::exhausted_tickets_never_wrap_or_touch_the_wal ... FAILED
+test journal::tests::truncates_only_incomplete_tail_and_can_append_again ... FAILED
+test commit::tests::failed_batch_wakes_every_follower_and_stops_future_writes ... FAILED
+test commit::tests::queued_callers_share_one_real_sync ... FAILED
+test journal::tests::creates_nested_directory ... FAILED
+
+thread 'journal::tests::crash_writer_subprocess' (63416) panicked at src\journal.rs:567:59:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test journal::tests::acknowledged_frames_survive_process_kill ... FAILED
+
+thread 'commit::tests::crash_group_writer' (16312) panicked at src\commit.rs:498:46:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test commit::tests::concurrent_acknowledgements_survive_process_kill ... FAILED
+
+failures:
+
+---- durable::tests::failure_during_an_admitted_update_suppresses_serialization stdout ----
+
+thread 'durable::tests::failure_during_an_admitted_update_suppresses_serialization' (49640) panicked at src\durable.rs:615:59:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+
+---- commit::tests::checkpoint_and_subsequent_commit_preserve_progress stdout ----
+
+thread 'commit::tests::checkpoint_and_subsequent_commit_preserve_progress' (52876) panicked at src\commit.rs:206:63:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+
+---- journal::tests::checkpoint_failure_poisons_the_handle stdout ----
+
+thread 'journal::tests::checkpoint_failure_poisons_the_handle' (32552) panicked at src\journal.rs:323:48:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+
+---- commit::tests::write_queue_completes_frames_without_sync_and_barrier_keeps_ticket_fixed stdout ----
+
+thread 'commit::tests::write_queue_completes_frames_without_sync_and_barrier_keeps_ticket_fixed' (46472) panicked at src\commit.rs:238:53:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+
+---- commit::tests::leader_unwind_returns_ownership_and_wakes_followers stdout ----
+
+thread 'commit::tests::leader_unwind_returns_ownership_and_wakes_followers' (24188) panicked at src\commit.rs:206:63:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+
+---- commit::tests::write_checkpoint_waits_for_journal_only_barrier stdout ----
+
+thread 'commit::tests::write_checkpoint_waits_for_journal_only_barrier' (13384) panicked at src\commit.rs:287:53:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+
+---- journal::tests::rejects_incomplete_or_unknown_file_header stdout ----
+
+thread 'journal::tests::rejects_incomplete_or_unknown_file_header' (52356) panicked at src\journal.rs:323:48:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+
+---- journal::tests::rejected_replay_releases_lock_and_preserves_wal stdout ----
+
+thread 'journal::tests::rejected_replay_releases_lock_and_preserves_wal' (34508) panicked at src\journal.rs:323:48:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+
+---- journal::tests::rejects_complete_corrupt_frames_without_truncating stdout ----
+
+thread 'journal::tests::rejects_complete_corrupt_frames_without_truncating' (43576) panicked at src\journal.rs:323:48:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+
+---- journal::tests::failed_checkpoint_rename_does_not_allow_later_writes stdout ----
+
+thread 'journal::tests::failed_checkpoint_rename_does_not_allow_later_writes' (68412) panicked at src\journal.rs:323:48:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+
+---- journal::tests::checkpoint_replaces_history_and_preserves_directory_lock stdout ----
+
+thread 'journal::tests::checkpoint_replaces_history_and_preserves_directory_lock' (1208) panicked at src\journal.rs:323:48:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+
+---- journal::tests::append_failure_poisons_the_handle stdout ----
+
+thread 'journal::tests::append_failure_poisons_the_handle' (47144) panicked at src\journal.rs:323:48:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+
+---- journal::tests::batch_keeps_frame_boundaries_and_uses_one_sync stdout ----
+
+thread 'journal::tests::batch_keeps_frame_boundaries_and_uses_one_sync' (10504) panicked at src\journal.rs:323:48:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+
+---- journal::tests::abandoned_checkpoint_does_not_replace_committed_wal stdout ----
+
+thread 'journal::tests::abandoned_checkpoint_does_not_replace_committed_wal' (1236) panicked at src\journal.rs:323:48:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+
+---- commit::tests::concurrent_successes_replay_once_each stdout ----
+
+thread 'commit::tests::concurrent_successes_replay_once_each' (30932) panicked at src\commit.rs:206:63:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+
+---- journal::tests::append_replays_each_frame_including_empty_payload stdout ----
+
+thread 'journal::tests::append_replays_each_frame_including_empty_payload' (16248) panicked at src\journal.rs:323:48:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+
+---- commit::tests::exhausted_tickets_never_wrap_or_touch_the_wal stdout ----
+
+thread 'commit::tests::exhausted_tickets_never_wrap_or_touch_the_wal' (33364) panicked at src\commit.rs:206:63:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+
+---- journal::tests::truncates_only_incomplete_tail_and_can_append_again stdout ----
+
+thread 'journal::tests::truncates_only_incomplete_tail_and_can_append_again' (45480) panicked at src\journal.rs:323:48:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+
+---- commit::tests::failed_batch_wakes_every_follower_and_stops_future_writes stdout ----
+
+thread 'commit::tests::failed_batch_wakes_every_follower_and_stops_future_writes' (63856) panicked at src\commit.rs:206:63:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+
+---- commit::tests::queued_callers_share_one_real_sync stdout ----
+
+thread 'commit::tests::queued_callers_share_one_real_sync' (55284) panicked at src\commit.rs:206:63:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+
+---- journal::tests::creates_nested_directory stdout ----
+
+thread 'journal::tests::creates_nested_directory' (68776) panicked at src\journal.rs:550:62:
+called `Result::unwrap()` on an `Err` value: Os { code: 5, kind: PermissionDenied, message: "拒绝访问。" }
+
+---- journal::tests::acknowledged_frames_survive_process_kill stdout ----
+
+thread 'journal::tests::acknowledged_frames_survive_process_kill' (7856) panicked at src\journal.rs:595:13:
+assertion `left != right` failed: child failed
+  left: 0
+ right: 0
+
+---- commit::tests::concurrent_acknowledgements_survive_process_kill stdout ----
+
+thread 'commit::tests::concurrent_acknowledgements_survive_process_kill' (10696) panicked at src\commit.rs:553:88:
+called `Result::unwrap()` on an `Err` value: Disconnected
+
+
+failures:
+    commit::tests::checkpoint_and_subsequent_commit_preserve_progress
+    commit::tests::concurrent_acknowledgements_survive_process_kill
+    commit::tests::concurrent_successes_replay_once_each
+    commit::tests::exhausted_tickets_never_wrap_or_touch_the_wal
+    commit::tests::failed_batch_wakes_every_follower_and_stops_future_writes
+    commit::tests::leader_unwind_returns_ownership_and_wakes_followers
+    commit::tests::queued_callers_share_one_real_sync
+    commit::tests::write_checkpoint_waits_for_journal_only_barrier
+    commit::tests::write_queue_completes_frames_without_sync_and_barrier_keeps_ticket_fixed
+    durable::tests::failure_during_an_admitted_update_suppresses_serialization
+    journal::tests::abandoned_checkpoint_does_not_replace_committed_wal
+    journal::tests::acknowledged_frames_survive_process_kill
+    journal::tests::append_failure_poisons_the_handle
+    journal::tests::append_replays_each_frame_including_empty_payload
+    journal::tests::batch_keeps_frame_boundaries_and_uses_one_sync
+    journal::tests::checkpoint_failure_poisons_the_handle
+    journal::tests::checkpoint_replaces_history_and_preserves_directory_lock
+    journal::tests::creates_nested_directory
+    journal::tests::failed_checkpoint_rename_does_not_allow_later_writes
+    journal::tests::rejected_replay_releases_lock_and_preserves_wal
+    journal::tests::rejects_complete_corrupt_frames_without_truncating
+    journal::tests::rejects_incomplete_or_unknown_file_header
+    journal::tests::truncates_only_incomplete_tail_and_can_append_again
+
+test result: FAILED. 13 passed; 23 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+error: test failed, to rerun pass `--lib`

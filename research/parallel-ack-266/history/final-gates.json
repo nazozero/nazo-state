@@ -1,0 +1,35 @@
+[
+  {
+    "cell": [
+      "1",
+      "16384",
+      "ack",
+      "independent"
+    ],
+    "metric": "p99_ms",
+    "paired": 1.1031010830647026,
+    "bound": 1.1
+  },
+  {
+    "cell": [
+      "4",
+      "64",
+      "ack",
+      "independent"
+    ],
+    "metric": "pss_mib",
+    "paired": 1.0523086580336476,
+    "bound": 1.05
+  },
+  {
+    "cell": [
+      "4",
+      "64",
+      "async",
+      "independent"
+    ],
+    "metric": "pss_mib",
+    "paired": 1.0733485052239577,
+    "bound": 1.05
+  }
+]

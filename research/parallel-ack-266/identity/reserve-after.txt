@@ -1,0 +1,31 @@
+000000000017b4f0 <nazo_state::prefix::reserve>:
+  17b4f0:	55                   	push   %rbp
+  17b4f1:	41 57                	push   %r15
+  17b4f3:	41 56                	push   %r14
+  17b4f5:	41 55                	push   %r13
+  17b4f7:	41 54                	push   %r12
+  17b4f9:	53                   	push   %rbx
+  17b4fa:	48 83 ec 28          	sub    $0x28,%rsp
+  17b4fe:	48 3b 31             	cmp    (%rcx),%rsi
+  17b501:	76 33                	jbe    17b536 <nazo_state::prefix::reserve+0x46>
+  17b503:	49 89 d0             	mov    %rdx,%r8
+  17b506:	49 89 f7             	mov    %rsi,%r15
+  17b509:	48 8d 1c 16          	lea    (%rsi,%rdx,1),%rbx
+  17b50d:	48 ff cb             	dec    %rbx
+  17b510:	48 39 f3             	cmp    %rsi,%rbx
+  17b513:	0f 82 bf 01 00 00    	jb     17b6d8 <nazo_state::prefix::reserve+0x1e8>
+  17b519:	89 fd                	mov    %edi,%ebp
+  17b51b:	48 89 d8             	mov    %rbx,%rax
+  17b51e:	48 c1 e8 20          	shr    $0x20,%rax
+  17b522:	48 89 4c 24 20       	mov    %rcx,0x20(%rsp)
+  17b527:	74 15                	je     17b53e <nazo_state::prefix::reserve+0x4e>
+  17b529:	48 89 d8             	mov    %rbx,%rax
+  17b52c:	31 d2                	xor    %edx,%edx
+  17b52e:	49 f7 f0             	div    %r8
+  17b531:	49 89 d4             	mov    %rdx,%r12
+  17b534:	eb 12                	jmp    17b548 <nazo_state::prefix::reserve+0x58>
+  17b536:	45 31 ff             	xor    %r15d,%r15d
+  17b539:	e9 69 01 00 00       	jmp    17b6a7 <nazo_state::prefix::reserve+0x1b7>
+  17b53e:	89 d8                	mov    %ebx,%eax
+  17b540:	31 d2                	xor    %edx,%edx
+  17b542:	41 f7 f0             	div    %r8d

@@ -1,0 +1,11 @@
+{"test": "ok", "passed": true, "detail": "prior ACK, concurrent completion, atomic pairs and recovery verified"}
+{"test": "data-error", "passed": true, "detail": "prior ACK, concurrent completion, atomic pairs and recovery verified"}
+{"test": "proof-error", "passed": true, "detail": "prior ACK, concurrent completion, atomic pairs and recovery verified"}
+{"test": "payload", "passed": true, "detail": [0]}
+{"test": "header", "passed": true, "detail": [0]}
+{"test": "proof", "passed": true, "detail": [0, 1]}
+{"test": "before", "passed": true, "detail": "48 whole transactions"}
+{"test": "after", "passed": true, "detail": "48 whole transactions"}
+{"probe": "base", "rc": 0, "counts": "1 1335 2149980531\n", "result": "{\"admit_ops_s\":1028.4805947378666,\"cpu_ns_op\":53747.36669921875,\"final_barrier_us\":0.14,\"ops\":2048,\"ops_s\":1028.480522429216,\"p95_ns\":7614463,\"p999_ns\":null,\"p99_ns\":10584063,\"pss_kib\":9667,\"reopen_us\":34095,\"retry\":0,\"rss_kib\":11584,\"verified\":128}", "stderr": ""}
+{"probe": "new", "rc": 0, "counts": "4 3662 2524438670\n", "result": "{\"admit_ops_s\":1913.8246100984886,\"cpu_ns_op\":49907.92236328125,\"final_barrier_us\":0.15,\"ops\":2048,\"ops_s\":1913.8243418325615,\"p95_ns\":5279743,\"p999_ns\":null,\"p99_ns\":8253439,\"pss_kib\":9867,\"reopen_us\":29387,\"retry\":0,\"rss_kib\":11760,\"verified\":128}", "stderr": ""}
+{"probe": "kevy", "rc": 0, "counts": "4 2193 4690614246\n", "result": "{\"admit_ops_s\":1475.1518932499878,\"cpu_ns_op\":46147.72216796875,\"final_barrier_us\":0.19,\"ops\":2048,\"ops_s\":1475.151691368233,\"p95_ns\":6078463,\"p999_ns\":null,\"p99_ns\":9388031,\"pss_kib\":10879,\"reopen_us\":12298,\"retry\":0,\"rss_kib\":12788,\"verified\":128}", "stderr": "bytes in 1 ms (clean)\nkevy: AOF /tmp/nazo266.KmsoE2gp/tmpru0npq_m/db/aof-6.aof replayed 221 commands from 3632807 bytes in 1 ms (clean)\nkevy: AOF /tmp/nazo266.KmsoE2gp/tmpru0npq_m/db/aof-7.aof replayed 323 commands from 5309483 bytes in 1 ms (clean)\n"}

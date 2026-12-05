@@ -1,0 +1,19 @@
+arms/base
+    Build ID: 4e0ddd56cd83dfa682add8b098ca85642511486e
+2238661e0c880b0ad866056afa265183e630287db3c4ce4eb90e606e9600c5e0  arms/base
+full/generic
+    Build ID: cccc439a81b68578b39ee883c58e5322497eb303
+81046d35931197f07890df00104b86bc65a433094ae0acb45b3724b2f8bbc1d1  full/generic
+full/affinity
+    Build ID: 492f205b226408681be8b1119fa9e392527fd09e
+567d6d788c610b9c60792d3bd130767c9d1166b14d5c104c985e40b1dc52aa3f  full/affinity
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+e42caf5fa903ac9c49d4fa2d46445f8313c9d275be9557dd75208febcbc23e04  test/base/Cargo.lock
+ba6475a71595652281ac8dea1c5f28dd53772b8e457f59c0fc657c4141827190  test/driver/Cargo.lock

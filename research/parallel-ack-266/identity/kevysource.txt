@@ -1,0 +1,71 @@
+e8347c4611336c83e42985f82dea42c0d26d05ff02e7377d2a3d2cb33837c132  src/ops.rs
+50788115cb4896666bda76a09cebd14d54ea0274ac3c95633ea717843af958b4  src/store_glue.rs
+88c001e42aca13555d42c6a0873f038f5153419b06d9bc6fb063d240e677d4f5  src/store_persist.rs
+fn log_argv(aof: &mut Option<Aof>, parts: &[&[u8]]) -> KevyResult<()> {
+    if let Some(aof) = aof {
+        aof.append(&Parts(parts))?;
+    }
+    Ok(())
+}
+
+/// Whether a write on this shard is recorded anywhere a frame of it
+/// would reach: the AOF, the embed-as-writer replication source, the
+/// change feed, or a recorded dispatch's caller.
+pub(crate) fn records_writes(inner: &Inner) -> bool {
+    #[cfg(feature = "persist")]
+    if inner.aof.is_some() {
+        return true;
+    }
+    #[cfg(all(feature = "replicate", not(target_arch = "wasm32")))]
+    if inner.writer_source.is_some() || inner.feed.is_some() {
+        return true;
+    }
+    #[cfg(feature = "host-log")]
+    if crate::host_log::active() {
+        return true;
+    }
+    let _ = inner;
+    false
+}
+
+/// Complete a write on one shard: AOF-log the canonical RESP command,
+/// publish to the embed-as-writer replication source (if configured),
+/// then run that shard's post-write eviction sweep.
+#[cfg_attr(
+    not(any(feature = "persist", feature = "replicate", feature = "index")),
+    allow(unused_variables) // `parts` feeds the AOF / feed / index hooks
+)]
+pub(crate) fn commit_write(inner: &mut Inner, parts: &[&[u8]]) -> KevyResult<()> {
+    #[cfg(feature = "persist")]
+    log_argv(&mut inner.aof, parts)?;
+    #[cfg(feature = "host-log")]
+    crate::host_log::push(parts);
+    #[cfg(all(feature = "replicate", not(target_arch = "wasm32")))]
+    if let Some(src) = &inner.writer_source {
+        crate::replica_source::push_into(src, parts);
+    }
+    #[cfg(all(feature = "replicate", not(target_arch = "wasm32")))]
+    if let Some(feed) = &inner.feed {
+        crate::store::Store::feed_push(feed, parts);
+    }
+    if let Some(b) = &inner.blocker {
+        b.wake_all();
+    pub fn fsync_aof(&self) -> KevyResult<()> {
+        for shard in self.shards.iter() {
+            let mut g = lock_write(shard);
+            if let Some(aof) = &mut g.aof {
+                aof.sync_now()?;
+            }
+        }
+        Ok(())
+    }
+
+    /// `BGREWRITEAOF`: rebuild every shard's AOF from current state.
+    /// Synchronous (despite the RESP name). Returns the summed stats
+    /// (`None` if persistence is off / no shard rewrote). Shards mid
+    /// rewrite are skipped. Emits [`KevyMetric::Rewrite`] per shard.
+    pub fn rewrite_aof(&self) -> KevyResult<Option<RewriteStats>> {
+        let mut agg: Option<RewriteStats> = None;
+        for shard in self.shards.iter() {
+            if let Some(stats) = self.rewrite_one_shard(shard)? {
+                let acc = agg.get_or_insert_with(RewriteStats::default);

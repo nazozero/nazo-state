@@ -1,0 +1,8 @@
+{"arm": "current", "test": "handoff", "passed": true}
+{"arm": "current", "test": "crash", "passed": true}
+{"arm": "current", "test": "crc", "passed": true}
+{"arm": "current", "test": "rollback", "passed": true}
+{"arm": "current", "test": "generation", "passed": true}
+{"arm": "current", "test": "EIO-data", "passed": true}
+{"arm": "current", "test": "ENOSPC-proof", "passed": true}
+{"arm": "current", "test": "unconfirmed-gap", "passed": true}

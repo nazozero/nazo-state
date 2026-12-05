@@ -1,0 +1,74 @@
+{
+  "elf": {
+    "Nazo": "6fc641ffffa6f88bff4a98a7b2fe5c7aed86d4109dd9f740659afb649e6c6ff7",
+    "KiviDB": "38fc2cea40c131e041f4914527a98719e5d34dffdfe2abdc1f07ecb86aa6723e",
+    "Redis": "16d7c56bd7fe15aff6a016689bef4e7ec96b3a4e86ff8e75d9eb1c4c766320aa",
+    "Valkey": "39cf9548105cf87cb8b87ca6bda96ac11fc0b167d44414f1c4284f79f0633d6f",
+    "DragonflyDB": "ea5b802370c8f9ba342dd2829fec9e30f59932b382facd31cd5ff49bd912574b",
+    "Garnet": "42b4e7b379b87a5c5063513149b25d84b2f5c32a3a3322cbef58ab8f28f05753",
+    "KeyDB": "b109d296885f918e605bafc20d2000a01faa805c37a5d424f42d4faaaa7411e0",
+    "DiceDB": "3a1ede55e4b1f25fcf9320b2bbe31d84a26803c2e773ce6f7fab596328721e17"
+  },
+  "client": {
+    "panel": "f1eb9a9a85ddb986eb9bbc2c4f8f7beaf4bd73e82ba185d0fe7483be8a3f4364",
+    "growth": "091b303404c3ab6807b50818c734536073ea3eefbb61b01828d70bfa9c9e7fd0",
+    "shared": "54d1d4dc1072cfb49b0ee06973cd4504372563728477c4f92ad0b8f4546919fc"
+  },
+  "server_cpu": [
+    86,
+    88,
+    90,
+    92
+  ],
+  "client_cpu": [
+    87,
+    89,
+    91,
+    93
+  ],
+  "topology": {
+    "86": [
+      0,
+      43,
+      "86-87"
+    ],
+    "87": [
+      0,
+      43,
+      "86-87"
+    ],
+    "88": [
+      0,
+      44,
+      "88-89"
+    ],
+    "89": [
+      0,
+      44,
+      "88-89"
+    ],
+    "90": [
+      0,
+      45,
+      "90-91"
+    ],
+    "91": [
+      0,
+      45,
+      "90-91"
+    ],
+    "92": [
+      0,
+      46,
+      "92-93"
+    ],
+    "93": [
+      0,
+      46,
+      "92-93"
+    ]
+  },
+  "quota": "800000",
+  "period": "100000",
+  "git": "ed22e1fdd906ecefa33d75094f1a4e883d265658"
+}

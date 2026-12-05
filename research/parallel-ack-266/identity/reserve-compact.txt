@@ -1,0 +1,36 @@
+000000000016c4c0 <nazo_state::prefix::reserve>:
+  16c4c0:	55                   	push   %rbp
+  16c4c1:	41 57                	push   %r15
+  16c4c3:	41 56                	push   %r14
+  16c4c5:	41 55                	push   %r13
+  16c4c7:	41 54                	push   %r12
+  16c4c9:	53                   	push   %rbx
+  16c4ca:	48 81 ec 18 01 00 00 	sub    $0x118,%rsp
+  16c4d1:	48 3b 31             	cmp    (%rcx),%rsi
+  16c4d4:	0f 86 fd 02 00 00    	jbe    16c7d7 <nazo_state::prefix::reserve+0x317>
+  16c4da:	49 89 d0             	mov    %rdx,%r8
+  16c4dd:	49 89 f5             	mov    %rsi,%r13
+  16c4e0:	4c 8d 34 16          	lea    (%rsi,%rdx,1),%r14
+  16c4e4:	49 ff ce             	dec    %r14
+  16c4e7:	49 39 f6             	cmp    %rsi,%r14
+  16c4ea:	0f 82 3d 03 00 00    	jb     16c82d <nazo_state::prefix::reserve+0x36d>
+  16c4f0:	89 fd                	mov    %edi,%ebp
+  16c4f2:	4c 89 f0             	mov    %r14,%rax
+  16c4f5:	48 c1 e8 20          	shr    $0x20,%rax
+  16c4f9:	48 89 4c 24 10       	mov    %rcx,0x10(%rsp)
+  16c4fe:	74 0d                	je     16c50d <nazo_state::prefix::reserve+0x4d>
+  16c500:	4c 89 f0             	mov    %r14,%rax
+  16c503:	31 d2                	xor    %edx,%edx
+  16c505:	49 f7 f0             	div    %r8
+  16c508:	48 89 d3             	mov    %rdx,%rbx
+  16c50b:	eb 0a                	jmp    16c517 <nazo_state::prefix::reserve+0x57>
+  16c50d:	44 89 f0             	mov    %r14d,%eax
+  16c510:	31 d2                	xor    %edx,%edx
+  16c512:	41 f7 f0             	div    %r8d
+  16c515:	89 d3                	mov    %edx,%ebx
+  16c517:	89 ef                	mov    %ebp,%edi
+  16c519:	31 f6                	xor    %esi,%esi
+  16c51b:	ba 01 00 00 00       	mov    $0x1,%edx
+  16c520:	ff 15 ea c2 04 00    	call   *0x4c2ea(%rip)        # 1b8810 <lseek64@GLIBC_2.2.5>
+  16c526:	48 83 f8 ff          	cmp    $0xffffffffffffffff,%rax
+  16c52a:	0f 84 ac 02 00 00    	je     16c7dc <nazo_state::prefix::reserve+0x31c>

@@ -1,0 +1,8 @@
+gb1 CPU quota/period (us), RAM limit bytes
+800000
+100000
+17179869184
+bfk CPU quota/period (us), RAM limit bytes
+800000
+100000
+17179869184
