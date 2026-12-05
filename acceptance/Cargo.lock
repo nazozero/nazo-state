@@ -270,6 +270,7 @@ dependencies = [
  "parking_lot",
  "postcard",
  "serde",
+ "try-specialize",
 ]
 
 [[package]]
@@ -462,6 +463,12 @@ dependencies = [
  "quote",
  "syn 3.0.10",
 ]
+
+[[package]]
+name = "try-specialize"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f1b0e6cc85e09a969a643b77cf4e7a3f6a3b0de70d160f1ca3e41a3ab60961ab"
 
 [[package]]
 name = "unicode-ident"

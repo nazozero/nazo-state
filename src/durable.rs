@@ -2,17 +2,30 @@ use crate::commit::Committer;
 use crate::journal::Journal;
 use crate::store::TxError;
 use crate::{Change, EntryRef, PreparedRead, Store, SweepStats, TooManyWriteKeys};
-use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned};
 use std::borrow::Borrow;
 use std::hash::Hash;
 use std::io;
 use std::path::Path;
 use std::time::{Instant, SystemTime};
 
+// Postcard represents Vec<u8> and a byte slice with the same length prefix
+// followed by raw bytes. This decoder runs only inside a CRC-verified frame.
+fn decode_value<'de, V: Deserialize<'de>, D: Deserializer<'de>>(input: D) -> Result<V, D::Error> {
+    if let Some(bytes) = try_specialize::Specialization::<V, Vec<u8>>::try_new() {
+        let slice = <&'de [u8]>::deserialize(input)?;
+        Ok(bytes.rev().specialize(slice.to_vec()))
+    } else {
+        V::deserialize(input)
+    }
+}
+
 #[derive(Serialize, Deserialize)]
+#[serde(bound(deserialize = "K: Deserialize<'de>, V: Deserialize<'de>"))]
 enum Operation<K, V> {
     Put {
         key: K,
+        #[serde(deserialize_with = "decode_value")]
         value: V,
         expires_at: Option<SystemTime>,
     },
@@ -632,5 +645,37 @@ mod tests {
         assert_eq!(std::fs::read(dir.join("state.wal")).unwrap(), original);
         drop(store);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn byte_values_keep_postcard_sequence_format() {
+        use super::decode_value;
+        use postcard::{Deserializer, take_from_bytes, to_stdvec};
+
+        let decode = |input: &[u8]| {
+            let mut de = Deserializer::from_bytes(input);
+            let value = decode_value::<Vec<u8>, _>(&mut de)?;
+            Ok((value, de.finalize()?.len()))
+        };
+        let compare = |input: &[u8]| {
+            let expected = take_from_bytes::<Vec<u8>>(input).map(|(v, rest)| (v, rest.len()));
+            assert_eq!(decode(input), expected);
+        };
+        for size in [0, 1, 127, 128, 16_383, 16_384, 65_537] {
+            let value: Vec<u8> = (0..size).map(|i| i as u8).collect();
+            let mut encoded = to_stdvec(&value).unwrap();
+            encoded.push(42);
+            compare(&encoded);
+            compare(&encoded[..encoded.len().saturating_sub(2)]);
+        }
+        for input in [&[0x80, 0][..], &[0x81, 0, 123], &[0x80], &[0xff; 10]] {
+            compare(input);
+        }
+
+        #[derive(serde::Serialize, serde::Deserialize, PartialEq, Debug)]
+        struct Custom(Vec<u16>);
+        let value = Custom(vec![1, 256, 65535]);
+        let bytes = to_stdvec(&value).unwrap();
+        let mut de = Deserializer::from_bytes(&bytes);
+        assert_eq!(decode_value::<Custom, _>(&mut de).unwrap(), value);
     }
 }
