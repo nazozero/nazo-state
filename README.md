@@ -29,9 +29,9 @@ let removed = db.take(b"session").unwrap();
 Use `get(key, callback)` to borrow without copying. The callback holds the shard
 read lock and must not re-enter the store.
 
-Short keys can store bytes inline. Each shard chooses its inline width while its
-table is small. Later outliers use separate buffers, so the insertion order and
-size distribution affect memory and throughput. Deadlines remain exact monotonic
+Each shard selects a record width while its table is small. Narrow records fit
+in a bucket. Wider records use one allocation per live key. Large values own
+a separate buffer that can be moved out. Deadlines remain exact monotonic
 instants. Use `replace_many` or `read_many_dyn` when several keys must be
 published or observed atomically.
 

@@ -127,10 +127,12 @@ impl<const N: usize> Short<N> {
 // is inserted. Once populated, a wider value spills without moving its neighbours.
 const REPACK_LIMIT: usize = 16;
 const HEADER_BYTES: usize = size_of::<u32>() + 2;
-const MAX_STRIDE: usize = 64;
+const MAX_STRIDE: usize = 112;
+use std::borrow::{Borrow, BorrowMut};
+type Inline<T> = T;
 macro_rules! banks {
-    ($($name:ident:$width:literal),+) => {
-        enum Width{$($name(Bank<{$width-HEADER_BYTES}>)),+}
+    ($($name:ident:$width:literal:$row:ident),+) => {
+        enum Width{$($name(Bank<{$width-HEADER_BYTES},$row<Item<{$width-HEADER_BYTES}>>>)),+}
         impl Width{
             fn capacity(&self)->usize{match self{$(Self::$name(_)=>$width-HEADER_BYTES),+}}
             fn sized(need:usize)->Self{
@@ -142,13 +144,42 @@ macro_rules! banks {
     }
 }
 // Start at the space for a short key and its header; advance by two machine words.
-// Limit the space charged for each empty inline bucket to one 64-byte row.
-banks!(B24:24,B40:40,B56:56,B64:64);
-#[derive(Default)]
-struct Bank<const N: usize> {
-    rows: HashTable<Item<N>>,
+// Wide records occupy a single box per live key. Empty buckets then cost one pointer.
+banks!(B24:24:Inline,B40:40:Inline,B56:56:Inline,B72:72:Box,B88:88:Box,B104:104:Box,B112:112:Box);
+struct Bank<const N: usize, R> {
+    rows: HashTable<R>,
 }
-impl<const N: usize> Bank<N> {
+impl<const N: usize, R> Default for Bank<N, R> {
+    fn default() -> Self {
+        Self {
+            rows: HashTable::new(),
+        }
+    }
+}
+impl<const N: usize, R: Borrow<Item<N>> + BorrowMut<Item<N>> + From<Item<N>>> Bank<N, R> {
+    fn entry(
+        &self,
+        i: usize,
+        time: &Deadlines,
+        now: impl FnOnce() -> Instant,
+    ) -> Option<EntryRef<'_, [u8]>> {
+        self.rows.get_bucket(i).unwrap().borrow().entry(time, now)
+    }
+    fn take(&mut self, i: usize, time: &mut Deadlines) -> Option<Vec<u8>> {
+        let mut stored = self
+            .rows
+            .get_bucket_entry(i)
+            .unwrap_or_else(|_| unreachable!("occupied bucket"))
+            .remove()
+            .0;
+        let row = stored.borrow_mut();
+        let live = time
+            .get(row.deadline, row.body.key())
+            .is_none_or(|d| Instant::now() < d);
+        time.assign(&mut row.deadline, row.body.key(), None);
+        live.then(|| row.body.value().to_vec())
+    }
+
     fn overwrite(
         &mut self,
         h: u64,
@@ -157,9 +188,10 @@ impl<const N: usize> Bank<N> {
         at: Option<Instant>,
         time: &mut Deadlines,
     ) -> bool {
-        let Some(row) = self.rows.find_mut(h, |r| r.body.key() == key) else {
+        let Some(row) = self.rows.find_mut(h, |r| r.borrow().body.key() == key) else {
             return false;
         };
+        let row = row.borrow_mut();
         row.body.overwrite(value);
         time.assign(&mut row.deadline, key, at);
         true
@@ -177,12 +209,14 @@ impl<const N: usize> Bank<N> {
             Item {
                 body: Short::new(key, value),
                 deadline,
-            },
-            |r| hasher.hash_one(r.body.key()),
+            }
+            .into(),
+            |r| hasher.hash_one(r.borrow().body.key()),
         );
     }
     fn move_to(&mut self, next: &mut Width, hasher: &RandomState) {
-        for item in self.rows.drain() {
+        for stored in self.rows.drain() {
+            let item = stored.borrow();
             let key = item.body.key();
             let hash = hasher.hash_one(key);
             // Moving the handle does not free or duplicate the owned deadline.
@@ -196,6 +230,7 @@ impl<const N: usize> Bank<N> {
             .unwrap_or_else(|_| unreachable!("occupied bucket"))
             .remove()
             .0;
+        let row = row.borrow_mut();
         time.assign(&mut row.deadline, row.body.key(), None);
     }
     fn expire_if<F: FnOnce(Option<Instant>) -> bool>(
@@ -206,9 +241,10 @@ impl<const N: usize> Bank<N> {
         accept: F,
         time: &mut Deadlines,
     ) -> Result<bool, F> {
-        let Some(row) = self.rows.find_mut(h, |r| r.body.key() == k) else {
+        let Some(row) = self.rows.find_mut(h, |r| r.borrow().body.key() == k) else {
             return Err(accept);
         };
+        let row = row.borrow_mut();
         let old = time.get(row.deadline, k);
         if old.is_some_and(|d| Instant::now() >= d) || !accept(old) {
             return Ok(false);
@@ -217,10 +253,12 @@ impl<const N: usize> Bank<N> {
         Ok(true)
     }
     fn find(&self, h: u64, k: &[u8]) -> Option<usize> {
-        self.rows.find_bucket_index(h, |r| r.body.key() == k)
+        self.rows
+            .find_bucket_index(h, |r| r.borrow().body.key() == k)
     }
     fn lookup(&self, h: u64, k: &[u8], time: &Deadlines) -> Option<&[u8]> {
-        let row = self.rows.find(h, |r| r.body.key() == k)?;
+        let row = self.rows.find(h, |r| r.borrow().body.key() == k)?;
+        let row = row.borrow();
         if row.deadline == PERMANENT {
             return Some(row.body.value());
         }
@@ -237,7 +275,7 @@ impl<const N: usize> Bank<N> {
     ) {
         let (k, v) = kv;
         if let Some(i) = i {
-            let row = self.rows.get_bucket_mut(i).unwrap();
+            let row = self.rows.get_bucket_mut(i).unwrap().borrow_mut();
             row.body.overwrite(v);
             time.assign(&mut row.deadline, k, at);
         } else {
@@ -248,14 +286,16 @@ impl<const N: usize> Bank<N> {
                 Item {
                     body: Short::new(k, v),
                     deadline,
-                },
-                |r| hasher.hash_one(r.body.key()),
+                }
+                .into(),
+                |r| hasher.hash_one(r.borrow().body.key()),
             );
         }
     }
     fn sweep(&mut self, now: Instant, note: &mut impl FnMut(Instant), time: &mut Deadlines) {
         self.rows
-            .extract_if(|row| {
+            .extract_if(|stored| {
+                let row = stored.borrow_mut();
                 if let Some(at) = time.get(row.deadline, row.body.key()) {
                     if at <= now {
                         time.assign(&mut row.deadline, row.body.key(), None);
@@ -295,7 +335,7 @@ impl Compact {
         i: usize,
         now: impl FnOnce() -> Instant,
     ) -> Option<EntryRef<'_, [u8]>> {
-        visit!(&self.width,b=>b.rows.get_bucket(i).unwrap().entry(&self.time,now))
+        visit!(&self.width,b=>b.entry(i,&self.time,now))
     }
     pub(super) fn fits(&self, k: &[u8], v: &[u8]) -> bool {
         v.len() <= self.width.capacity() - k.len()
@@ -333,6 +373,9 @@ impl Compact {
         at: Option<Instant>,
     ) {
         visit!(&mut self.width,b=>b.put(hb,h,i,(k,v),at,&mut self.time))
+    }
+    pub(super) fn take(&mut self, i: usize) -> Option<Vec<u8>> {
+        visit!(&mut self.width,b=>b.take(i,&mut self.time))
     }
     pub(super) fn remove(&mut self, i: usize) {
         visit!(&mut self.width, bank => bank.remove(i,&mut self.time))

@@ -122,7 +122,7 @@ impl ByteStore {
     pub fn get_owned(&self, key: &[u8]) -> Option<Vec<u8>> {
         self.with_value(key, |v| v.map(<[u8]>::to_vec))
     }
-    /// Remove and return a live value. Out-of-line values transfer their allocation.
+    /// Remove and return a live value. Large payloads transfer their existing buffer.
     pub fn take(&self, key: &[u8]) -> Option<Vec<u8>> {
         let h = self.hash.hash_one(key);
         let (value, retired) = self.shards[self.shard_id(h)].table.write().take(h, key);
