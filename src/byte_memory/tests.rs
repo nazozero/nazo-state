@@ -160,41 +160,46 @@ fn map_application_code_reuses_both_types() {
 
 #[test]
 fn wide_growth_handles_mixed_key_lengths_and_deadlines() {
-    let db = ByteStore::new(1);
-    let mut rows = std::collections::BTreeMap::new();
-    let until = Instant::now() + std::time::Duration::from_secs(11);
-    for (i, (klen, vlen)) in [
-        (0, 49),
-        (1, 48),
-        (16, 47),
-        (8, 65),
-        (2, 79),
-        (4, 81),
-        (9, 97),
-        (15, 106),
-        (16, 300),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let mut k = vec![0; klen];
-        if klen > 0 {
-            k[0] = (i % 2) as u8;
+    for initially_finite in [false, true] {
+        let db = ByteStore::new(1);
+        let mut rows = std::collections::BTreeMap::new();
+        let until = Instant::now() + std::time::Duration::from_secs(11);
+        for (i, (klen, vlen)) in [
+            (0, 49),
+            (1, 48),
+            (16, 47),
+            (8, 65),
+            (2, 79),
+            (4, 81),
+            (9, 97),
+            (15, 106),
+            (16, 300),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let mut k = vec![0; klen];
+            if klen > 0 {
+                k[0] = (i % 2) as u8;
+            }
+            let v = vec![3 + i as u8; vlen];
+            db.put(&k, &v, initially_finite.then_some(until)).unwrap();
+            if !initially_finite {
+                assert!(db.expire(&k, Some(until)).unwrap());
+            }
+            rows.insert(k, v);
+            for (k, v) in &rows {
+                assert!(db.contains_key(k));
+                assert_eq!(db.get_owned(k).as_ref(), Some(v));
+                db.update(k, |e| {
+                    assert_eq!(e.unwrap().expires_at, Some(until));
+                    (Change::Keep, ())
+                })
+                .unwrap();
+            }
         }
-        let v = vec![3 + i as u8; vlen];
-        db.put(&k, &v, Some(until)).unwrap();
-        rows.insert(k, v);
-        for (k, v) in &rows {
-            assert!(db.contains_key(k));
-            assert_eq!(db.get_owned(k).as_ref(), Some(v));
-            db.update(k, |e| {
-                assert_eq!(e.unwrap().expires_at, Some(until));
-                (Change::Keep, ())
-            })
-            .unwrap();
+        for (k, v) in rows {
+            assert_eq!(db.remove(&k), Some(v));
         }
-    }
-    for (k, v) in rows {
-        assert_eq!(db.remove(&k), Some(v));
     }
 }

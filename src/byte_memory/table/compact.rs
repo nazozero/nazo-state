@@ -251,6 +251,7 @@ impl<const N: usize> Body for Wide<N> {
 // A shard has exactly one inline table. Small tables can widen before a new key
 // is inserted. Once populated, a wider value spills without moving its neighbours.
 const REPACK_LIMIT: usize = 16;
+pub(super) const INLINE_CAPACITY: usize = 50;
 // The first three shapes budget key and value together. Wide shapes budget
 // payload independently because the key is held directly in the hash table.
 macro_rules! banks{
@@ -266,7 +267,7 @@ macro_rules! banks{
         macro_rules! visit{($bank:expr,$b:ident=>$v:expr)=>{match $bank{$(Width::$name($b)=>$v),+}};}
     }
 }
-banks!(B24:Short<18>:u32:|k:usize|18-k,B40:Short<34>:u32:|k:usize|34-k,B56:Short<50>:u32:|k:usize|50-k,
+banks!(B24:Short<18>:u32:|k:usize|18-k,B40:Short<34>:u32:|k:usize|34-k,B56:Short<INLINE_CAPACITY>:u32:|k:usize|INLINE_CAPACITY-k,
     W50:Wide<56>:():|_|50,W66:Wide<72>:():|_|66,W82:Wide<88>:():|_|82,W98:Wide<104>:():|_|98,W106:Wide<112>:():|_|106);
 struct Bank<B: Body, T: Expiry> {
     rows: HashTable<Item<B, T>>,

@@ -381,8 +381,13 @@ impl Table {
             return self.long.put(hash, h, idx, k, v, at).map(|r| r.body.bytes);
         }
         // Insert into the destination before retiring the old row. Both tables share this shard lock.
-        let short =
-            !matches!(b, Some(Bucket::Heap(_))) && self.short.admit(hash, k, v, b.is_none());
+        // A new, out-of-line value with an expiry can keep its timestamp in
+        // the existing heap row instead of allocating an indirect deadline.
+        let direct_expiry =
+            at.is_some() && b.is_none() && v.len() > compact::INLINE_CAPACITY - k.len();
+        let short = !direct_expiry
+            && !matches!(b, Some(Bucket::Heap(_)))
+            && self.short.admit(hash, k, v, b.is_none());
         match (short, b) {
             (true, Some(Bucket::Short(i))) => {
                 self.short.put(hash, h, Some(i), k, v, at);
