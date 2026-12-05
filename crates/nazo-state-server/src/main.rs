@@ -37,11 +37,9 @@ struct Connection {
 /// Pending bytes become connection-owned before the guard is released.
 fn send_large_bulk(mut socket: &TcpStream, pending: &mut Vec<u8>, value: &[u8]) -> io::Result<()> {
     let mut header = [0; 24];
-    let mut cursor = io::Cursor::new(&mut header[..]);
-    write!(cursor, "${}\r\n", value.len()).expect("bulk length fits header");
-    let len = cursor.position() as usize;
+    let header = resp::numeric_line(&mut header, b'$', value.len() as i64);
     let chunks = [
-        io::IoSlice::new(&header[..len]),
+        io::IoSlice::new(header),
         io::IoSlice::new(value),
         io::IoSlice::new(b"\r\n"),
     ];

@@ -1,5 +1,3 @@
-use std::io::Write;
-
 pub use crate::limits::{MAX_BULK, MAX_FRAME};
 const ARGS: usize = 64;
 // The first argument is the verb. All accepted key arrays fit one snapshot.
@@ -173,6 +171,28 @@ impl<'a> Args<'a> {
 pub const NIL: &[u8] = b"$-1\r\n";
 pub const OK: &[u8] = b"+OK\r\n";
 
+// 20 decimal digits, an optional sign, the RESP marker and CRLF.
+pub fn numeric_line(buf: &mut [u8; 24], marker: u8, value: i64) -> &[u8] {
+    let mut pos = buf.len() - 2;
+    buf[pos..].copy_from_slice(b"\r\n");
+    let mut n = value.unsigned_abs();
+    loop {
+        pos -= 1;
+        buf[pos] = b'0' + (n % 10) as u8;
+        n /= 10;
+        if n == 0 {
+            break;
+        }
+    }
+    if value < 0 {
+        pos -= 1;
+        buf[pos] = b'-';
+    }
+    pos -= 1;
+    buf[pos] = marker;
+    &buf[pos..]
+}
+
 /// Check lengths inside the same borrowed snapshot before emitting any prefix.
 pub fn bulk_array<V: AsRef<[u8]> + ?Sized>(out: &mut Vec<u8>, values: &[Option<&V>]) {
     let digits = |n: usize| n.checked_ilog10().unwrap_or(0) as usize + 1;
@@ -192,7 +212,7 @@ pub fn bulk_array<V: AsRef<[u8]> + ?Sized>(out: &mut Vec<u8>, values: &[Option<&
         }
     }
     out.reserve(size);
-    write!(out, "*{}\r\n", values.len()).unwrap();
+    out.extend_from_slice(numeric_line(&mut [0; 24], b'*', values.len() as i64));
     for value in values {
         bulk(out, value.map(AsRef::as_ref));
     }
@@ -205,8 +225,8 @@ pub fn bulk(out: &mut Vec<u8>, value: Option<&[u8]>) -> bool {
             error(out, "-ERR value exceeds service limit");
             return false;
         }
-        out.push(b'$');
-        write!(out, "{}\r\n", value.len()).unwrap();
+        out.reserve(value.len() + 24);
+        out.extend_from_slice(numeric_line(&mut [0; 24], b'$', value.len() as i64));
         out.extend_from_slice(value);
         out.extend_from_slice(b"\r\n");
     } else {
@@ -216,7 +236,7 @@ pub fn bulk(out: &mut Vec<u8>, value: Option<&[u8]>) -> bool {
 }
 
 pub fn int(out: &mut Vec<u8>, value: i64) {
-    write!(out, ":{value}\r\n").unwrap();
+    out.extend_from_slice(numeric_line(&mut [0; 24], b':', value));
 }
 
 pub fn error(out: &mut Vec<u8>, s: &str) {
@@ -227,6 +247,32 @@ pub fn error(out: &mut Vec<u8>, s: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn decimal_lines_match_the_wire_format() {
+        for n in [i64::MIN, -100, -1, 0, 9, 10, 99, 100, i64::MAX] {
+            assert_eq!(
+                numeric_line(&mut [0; 24], b':', n),
+                format!(":{n}\r\n").as_bytes()
+            );
+        }
+    }
+
+    #[test]
+    fn length_errors_and_incomplete_headers_keep_their_precedence() {
+        assert_eq!(header(b"$xx", 0, b'$'), Ok(None));
+        assert_eq!(header(b"$xx\r", 0, b'$'), Ok(None));
+        assert_eq!(header(b"$xx\rx", 0, b'$'), Err("bad header terminator"));
+        assert_eq!(header(b"$xx\r\n", 0, b'$'), Err("invalid frame length"));
+        assert_eq!(
+            header(b"$99999999999999999\r\n", 0, b'$'),
+            Ok(Some((99_999_999_999_999_999, 20)))
+        );
+        assert_eq!(
+            header(b"$999999999999999999", 0, b'$'),
+            Err("invalid frame length")
+        );
+    }
 
     #[test]
     fn split_blank_line_is_only_recognized_between_commands() {
