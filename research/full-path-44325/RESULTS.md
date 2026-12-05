@@ -24,7 +24,11 @@ Each large command has only 128 samples per round and arm. Within a profile the 
 
 On the four-round hosted tail panel, 131,072 verified independent-key responses per process support a descriptive P99.9. The PR had 256.8 µs GET and 425.9 µs SETEX, main 200.3 and 357.7 µs, Redis 1,068.7 and 682.8 µs, and Kevy Server 215.7 and 274.6 µs. A separate hosted job for the same candidate binary gave 204.4 and 221.1 µs for the PR, 221.3 and 179.8 µs for main. The independent jobs reused the same reported Azure machine identity. A further holdout job at 924ed00 measured PR GET/SETEX P99.9 of 273.7/254.4 µs versus main 501.0/257.7 µs. At 512 KiB, its PR DEL again trailed Redis (15,221 vs 27,663/s), while MSET led (2,755 vs 2,061/s). Variation across repetitions and jobs is visible in the raw records.
 
-A post-hoc consistency check compares identical main and production-candidate ELFs across the three hosted jobs after the explicit trim was added. It computes each ratio within a round before taking the median over 12 blocks. PR/main throughput was 1.015× on large DEL, 0.978× on successful large NX, 0.943× on MSET, 0.979× on hot INCR, and 1.008× on hot GETDEL. The MSET CPU ratio was 1.066×. For the qualifying 131,072-sample small-value GET and SETEX cells the paired P99.9 ratios were 1.008× and 1.012×. The direct-handler counter win therefore does not translate to a general wire-throughput win over main.
+A post-hoc consistency check compares identical main and production-candidate ELFs across the three hosted jobs after the explicit trim was added. It computes each ratio within a round before taking the median over 12 blocks. PR/main throughput was 1.015× on large DEL, 0.978× on successful large NX, 0.943× on MSET, 0.979× on hot INCR, and 1.008× on hot GETDEL. The MSET CPU ratio was 1.066×. The first four MSET blocks had different preceding large-command setup from the other eight. Restricting to the latter eight matched-preconditioning pairs gives 0.915× throughput and 1.066× CPU. This signal prompted a separately controlled comparison. For the qualifying 131,072-sample small-value GET and SETEX cells the paired P99.9 ratios were 1.008× and 1.012×. The direct-handler counter win therefore does not translate to a general wire-throughput win over main.
+
+### Isolating the MSET signal
+
+An independent hosted job rebuilt main, counter only, decoder only, explicit shrink only, all three together, and main again at the same path. Both main executables were byte-identical. Six balanced orderings tested each arm with the same preconditioning (DEL, successful and failed NX, SET), the same four-value MSET, and separate small SET/MSET controls. All 252 measured cells and final-state checks passed. Against the first main, paired large-MSET throughput/server CPU was 1.053/0.920 for counter only, 1.072/0.848 for decoder only, 0.995/0.987 for explicit shrink, 0.987/0.942 combined and 0.995/0.947 for the byte-identical main repeat. Against the second main, the combined build measured 0.995/1.036. The baseline-repeat throughput range was 0.799–1.221. Attribution to any one source change or to linker layout is unsupported. The earlier jobs reused four input seeds across three jobs. The isolation experiment used six different seeds and rebuilt executable identities. The earlier adverse production-binary comparisons remain part of the decision. Locally, a separate 252-cell same-path rebuild measured combined/main large MSET at 1.101× throughput and 0.938× CPU, while 64 B SET was 0.930× throughput and 1.055× CPU. The control with 32 full-size MSETs counted the same large allocations, copies and successful receive calls in all six arms. Five selected hot functions retained the same instruction mnemonic sequences. These observations do not establish identical operand values, memory placement or runtime costs.
 
 ### Six-process local confirmation
 
@@ -48,14 +52,16 @@ In the six local blocks, PR/main paired median throughput was 1.151× on success
 
 ### Scheduled arrivals and the working set
 
-The local worker-paced TCP driver schedules absolute due times and uses 16 P1 connections, 1,024 keys, 4 KiB values and 131,072 completed requests per workload. It validates final values and TTL. Two separate processes per engine and input rate give the following medians. The scheduled interval includes client send lag and request/response time. The overloaded cells miss their target rates.
+The local worker-paced TCP driver schedules absolute due times and uses 16 P1 connections, 1,024 keys, 4 KiB values and 131,072 completed requests per workload. It validates final values and TTL. Six independent processes per engine, input rate and operation produced 96 checked cells. The scheduled interval includes client send lag and request/response time. The overloaded cells miss their target rates.
 
-| Offered/s | Operation | PR completed/s | PR send-to-reply P99.9 | PR scheduled-to-reply P99.9 | Main scheduled P99.9 | KiviDB scheduled P99.9 | Redis scheduled P99.9 |
+| Scheduled/s | Operation | PR completed/s | PR send-to-reply P99.9 | PR scheduled-to-reply P99.9 | Main scheduled P99.9 | KiviDB scheduled P99.9 | Redis scheduled P99.9 |
 |---:|---|---:|---:|---:|---:|---:|---:|
-| 40,000 | GET | 39,921 | 4.91 ms | 121.44 ms | 106.63 ms | 127.43 ms | 383.39 ms |
-| 40,000 | SETEX | 39,999 | 4.97 ms | 255.18 ms | 117.51 ms | 133.20 ms | 93.01 ms |
-| 400,000 | GET | 106,554 | 5.88 ms | 1,331.43 ms | 964.56 ms | 689.44 ms | 1,657.01 ms |
-| 400,000 | SETEX | 124,813 | 4.03 ms | 860.36 ms | 845.15 ms | 1,382.29 ms | 1,561.33 ms |
+| 40,000 | GET | 39,994 | 3.54 ms | 80.22 ms | 100.93 ms | 107.22 ms | 65.59 ms |
+| 40,000 | SETEX | 39,998 | 3.89 ms | 52.85 ms | 65.72 ms | 67.86 ms | 56.84 ms |
+| 400,000 | GET | 158,641 | 1.40 ms | 498.20 ms | 473.83 ms | 632.03 ms | 1,079.77 ms |
+| 400,000 | SETEX | 154,962 | 2.20 ms | 517.21 ms | 467.93 ms | 735.05 ms | 1,005.85 ms |
+
+The first two integrated GET runs at scheduled 400,000/s gave 5.88 ms send-to-reply and 1,331.43 ms scheduled-to-reply P99.9, versus 1.40 and 498.20 ms across all six. This spread matters when comparing high quantiles on virtualized hardware. Neither metric solely isolates the server queue.
 
 A two-process-per-engine TCP panel filled and byte-verified 1,048,576 keys before timing distributed operations. 64 B GET served 63,102/s on the PR, 78,682 on main, 67,101 on KiviDB and 52,681 on Valkey. PR GET PSS was 149.4 MiB, against 126.1 MiB for KiviDB and 124.2 MiB for Valkey. Failed NX and successful GETDEL used 4,096 timed keys per cell and had different rankings. These small timing samples do not qualify for extreme-tail conclusions.
 
@@ -91,7 +97,13 @@ The PR's normal GitHub workflow exercises all supported feature configurations, 
 
 Eight callers exercised the integrated server for 900 seconds per mode in two independent hosted jobs. Memory verified 81,012,841 commands and every integer from 1 to 11,573,263. Sync verified 5,636,918 commands, 805,274 unique increments, 112 checkpoints, final values and absence of deleted keys after SIGKILL/reopen. Process PSS at the end was 8,192 and 13,340 KiB. Sampled peaks were 19,516 and 32,096 KiB. Earlier local 180-second runs independently checked 5,730,438 Memory and 207,921 Sync commands. These are finite contended runs, with no inference about multi-day uptime.
 
+The local thread-sanitized build rebuilt the Rust 1.100.0 standard library from the matching rust-src component. The byte-store suite passed all 26 tests and the service codec/engine suite passed its eight tests with a four-CPU allowlist and ThreadSanitizer enabled. The recorded checks use the instrumented test executables.
+
 The Postcard regression compares valid and malformed lengths, truncation, trailing data and residual slices. An independent 23-case WAL corpus used both readers. Additional mixed-version crash controls exercised Write/Sync in both directions, with/without checkpoints, and checked an exact 512 KiB payload, persistent and expired keys and the absolute millisecond deadline. The broader seven-mode driver ran 42 kill/reopen checks. Reopened state matched the contract of each mode, including checked durable state at its barrier or checkpoint and an empty store for Disabled. In six counter fault injections, the live service never returned a successful counter or ran the pipeline suffix. Reopening yielded the old value after an unaccepted/partial frame and could yield the new value after a complete write followed by an error response, as the original failure contract permits.
+
+The repository's formal acknowledged-prefix controller additionally passed 12/12 cases on the local ext4 volume, with 0 unrun. It used its clean source builds of Nazo and official Kevy Embedded, Redis 8.12.0 and Valkey 9.2.1, and external ACK cutoffs of 17, 257 and 4,097. It checked 17,486 complete ACKs and 384 recovered key slots. One kill at the 257 cutoff drained two more complete Nazo ACKs, and verified all 259. Eleven cases exposed one legal unacknowledged successor after reopening. An independent checker rejected six modified ledger/recovery controls. This closes the process-crash gate for these four exact engine configurations and this filesystem.
+
+The preregistered observer diagnostic ran all four source-bound processes (32 phases) with fixed read work, persistent workers and the four timing/sampling modes. The offline acceptance validator verified all four receipts, counts, CPU boundaries and histogram data. This diagnostic characterizes measurement overhead. It does not issue a deployment ranking or close the remaining full performance matrix.
 
 The trim path was reviewed and stressed independently across inline, heap and long-key hash tables, deliberate bucket/fingerprint collisions, heavily expired and surviving keys, concurrent multi-key transactions and trims. Race checks included 600,000 two-key writes, 600,000 checked snapshots and 60,000 trims. An independent 64-process run exercised cross-shard operations. The persistence archive contains its driver and per-process counts. No changed production path adds unsafe code. The findings apply to the exact sizes, workloads and hosts tested. Process-kill recovery and a finite soak leave hardware power interruption and long operating lifetimes open.
 
@@ -104,8 +116,12 @@ All experimental patches are applied separately to their stated base. The produc
 | `local-evidence.tar.gz` | Local and hosted profiles, executable identities, six-engine confirmation, steady lifecycles, open-loop timings, working-set and mixed native controls |
 | `embedded-evidence.tar.gz` | Nine embedded variants, official typed and binary reference comparisons, concurrency and allocation data |
 | `persistence-evidence.tar.gz` | Writer variants, layouts, startup, codec and counter faults, embedded trim review |
+| `official-crash-evidence.tar.gz` | Official four-engine acknowledged-prefix controller, reference build identity, all 12 cases, independent verification and six negative controls |
 | `per-call-sync-evidence.tar.gz` | Per-call DSYNC vs separate write and sync, including real short writes and service recovery |
 | `tcp-evidence.tar.gz` | TCP counter and MSET variants, owned input, fragmented peers, bounds and fault checks |
+| `framing-evidence.tar.gz` | An exact final-frame allocation test at varied payload sizes, process memory, address moves and fragmented inputs |
+| `mset-ablation-evidence.tar.gz` | Local 252-cell six-way build panel, 126 cells with the original ELFs, allocation counts, symbol and provenance checks |
+| `mset-ablation-hosted.tar.gz` | The hosted same-path source-factor builder and workload used to isolate the MSET regression signal |
 | `queue-evidence.tar.gz` | Reactor ready-queue ordering, per-connection actual/scheduled latency, paired raw trials and protocol checks |
 
 ### Reactor scheduling experiment
@@ -113,6 +129,10 @@ All experimental patches are applied separately to their stated base. The produc
 A source review found that the reactor processes a connection with a buffered pipeline before connections newly reported as ready in the same iteration. An isolated candidate reversed these two disjoint groups and still served each connection once per turn. Instrumentation counted no such reordering opportunities in 25,002 ordinary P1 turns. The mixed and overloaded controls recorded 11,081 and 15,491 overlapping turns respectively. A different binary with instrumentation disabled was used for timing.
 
 Four reversed pairs per profile sent 100,000 short GETs per process while a second connection received 133,312 or 266,656 full 32 KiB values. The timing driver checked every reply against its expected bytes. A separate connection turnover and half-close test checked final counter state. For the fast client under mixed load, prioritizing newly ready peers reduced median send-to-reply P50 and P99.9 to 0.620× and 0.676× integrated-PR time. Planned-to-reply P99.9 increased to 1.781× (three adverse pairs) and the slower peer's scheduled P99.9 rose to 1.156×. Each set of 32 slow responses shares its batch send timestamp. There were 4,166 mixed and 8,333 overloaded batches, too few for batch-level P99.9. Overloaded fast-client scheduled P99.9 was 2.328× with a broad range. The candidate stays outside production. It improved part of the service interval without meeting the actual offered-work criterion.
+
+### Allocation at the end of a large RESP frame
+
+Four 512 KiB values plus keys and framing form a 2,097,302-byte command in the fixture. A general candidate tried exact growth when the decoder already knew that the final bulk value would end just beyond the current large-buffer capacity. No command name or key shape was special-cased and idle capacity limits stayed the same. Over four diagnostic processes, none of 124 final requests fit the old allocation's reported usable size. All 124 baseline growths to 4 MiB kept the original address, versus 100 of 124 for exact final growth. An address change counts neither physical copies nor kernel remaps separately. In the separate timed runs, four 512 KiB values cost 1.256× wall time and 1.294× CPU with 0.925× PSS. Adding 512 B per payload also regressed, as did complete cold and warm request lifecycles. Twenty-four connections announcing 64 MiB without payload caused zero large allocations in either server. The default buffer growth remains preferable for these mixes.
 
 ### Immediate release of large physical pages
 
