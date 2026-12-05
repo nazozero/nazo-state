@@ -237,6 +237,7 @@ pub(super) enum Bucket {
     Long(usize),
 }
 #[derive(Default)]
+#[repr(align(64))]
 pub(super) struct Table {
     short: Compact,
     heap: Rows<Heap>,

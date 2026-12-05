@@ -18,10 +18,10 @@ mod table;
 mod tests;
 use table::Table;
 
-#[repr(C, align(128))]
+#[repr(align(128))]
 struct Shard {
-    next: AtomicU64,
     table: RwLock<Table>,
+    next: AtomicU64,
 }
 
 struct Routes {
