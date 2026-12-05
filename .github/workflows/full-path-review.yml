@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'research/full-path-44325/host_panel.py'
+      - 'research/full-path-44325/receive-owned.patch'
       - '.github/workflows/full-path-review.yml'
       - 'src/**'
       - 'crates/**'
@@ -31,6 +32,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/panel"
           cargo build --locked --release -p nazo-state-server --target-dir "$RUNNER_TEMP/current"
           cargo build --locked --release -p nazo-state-server --manifest-path old/Cargo.toml --target-dir "$RUNNER_TEMP/baseline"
+          git worktree add --detach "$RUNNER_TEMP/receive-src" HEAD
+          git -C "$RUNNER_TEMP/receive-src" apply "$PWD/research/full-path-44325/receive-owned.patch"
+          cargo build --locked --release -p nazo-state-server --manifest-path "$RUNNER_TEMP/receive-src/Cargo.toml" --target-dir "$RUNNER_TEMP/receive"
           src=research/command-panel-267/driver
           rustc --edition=2024 -O "$src/meter.rs" -o "$RUNNER_TEMP/panel/meter"
           sed '/^fn run()/,$d' "$src/meter.rs" > "$RUNNER_TEMP/panel/hot_common.rs"
@@ -60,6 +64,7 @@ jobs:
           python3 research/full-path-44325/host_panel.py --drivers "$d" --output "$d/hosted.jsonl" \
             main="$RUNNER_TEMP/baseline/release/nazo-state-server" \
             candidate="$RUNNER_TEMP/current/release/nazo-state-server" \
+            receive="$RUNNER_TEMP/receive/release/nazo-state-server" \
             redis="$d/redis/src/redis-server" kevy="$d/kevy-v7.0.0-x86_64-unknown-linux-gnu/kevy"
       - uses: actions/upload-artifact@v4
         if: always()

@@ -1,0 +1,350 @@
+diff --git a/crates/nazo-state-server/src/engine.rs b/crates/nazo-state-server/src/engine.rs
+index 77f4307..a4f274f 100644
+--- a/crates/nazo-state-server/src/engine.rs
++++ b/crates/nazo-state-server/src/engine.rs
+@@ -74,6 +74,9 @@ pub trait Engine {
+         })
+     }
+     fn put(&self, key: &[u8], val: &[u8], deadline: Option<Instant>) -> io::Result<()>;
++    fn replace_received(&self, key: &[u8], value: Vec<u8>) -> io::Result<Option<Vec<u8>>> {
++        self.update(key, |_| (Change::set(value), None))
++    }
+     fn delete(&self, key: &[u8]) -> io::Result<bool>;
+     fn replace_pair(&self, pairs: [(&[u8], &[u8]); 2]) -> io::Result<()> {
+         self.replace_many(pairs.into_iter())
+@@ -334,6 +337,37 @@ fn matches_time(arg: &[u8]) -> bool {
+         .any(|mode| is(arg, mode))
+ }
+ 
++pub fn received_set(
++    db: &impl Engine,
++    args: Args<'_>,
++    value: Vec<u8>,
++    out: &mut Vec<u8>,
++) -> io::Result<Option<Vec<u8>>> {
++    let key = args.at(1);
++    if args.len() == 3 {
++        let old = db.replace_received(key, value)?;
++        out.extend_from_slice(OK);
++        return Ok(old);
++    }
++    if is(args.at(3), b"NX") {
++        let rejected = db.update(key, |old| {
++            if old.is_some() {
++                (Change::Keep, Some(value))
++            } else {
++                (Change::set(value), None)
++            }
++        })?;
++        out.extend_from_slice(if rejected.is_some() { NIL } else { OK });
++        return Ok(rejected);
++    }
++    let now = Instant::now();
++    match set_options(args, now) {
++        Ok(opt) => store(db, out, key, &value, opt, now)?,
++        Err(msg) => error(out, msg),
++    }
++    Ok(Some(value))
++}
++
+ fn store(
+     db: &impl Engine,
+     out: &mut Vec<u8>,
+diff --git a/crates/nazo-state-server/src/main.rs b/crates/nazo-state-server/src/main.rs
+index 8ac40a8..1951189 100644
+--- a/crates/nazo-state-server/src/main.rs
++++ b/crates/nazo-state-server/src/main.rs
+@@ -25,6 +25,8 @@ const SYNC_TURN: Duration = Duration::from_micros(250);
+ struct Connection {
+     socket: TcpStream,
+     rx: Vec<u8>,
++    received: Vec<u8>,
++    last_received: usize,
+     tx: Vec<u8>,
+     decoder: Decoder,
+     sent: usize,
+@@ -81,6 +83,8 @@ impl Connection {
+         Ok(Self {
+             socket,
+             rx: Vec::new(),
++            received: Vec::new(),
++            last_received: 0,
+             tx: Vec::new(),
+             decoder: Decoder::default(),
+             sent: 0,
+@@ -111,6 +115,46 @@ impl Connection {
+     }
+ 
+     fn receive(&mut self) -> io::Result<()> {
++        if self.received.len() < self.decoder.detached {
++            let len = self.received.len();
++            let capacity = self.received.capacity();
++            let quantum = (capacity - len).max(len).clamp(RECEIVE, 16 * RECEIVE);
++            let end = (len + quantum).min(self.decoder.detached);
++            if end > capacity {
++                let capacity = (capacity * 2).max(end).min(self.decoder.detached);
++                self.received.reserve_exact(capacity - len);
++            }
++            if end == self.decoder.detached {
++                let tail = (MAX_FRAME - self.decoder.detached - self.rx.len()).min(RECEIVE);
++                self.rx.reserve(tail);
++                let size = end - len;
++                let iov = [
++                    libc::iovec {
++                        iov_base: self.received.spare_capacity_mut().as_mut_ptr().cast(),
++                        iov_len: size,
++                    },
++                    libc::iovec {
++                        iov_base: self.rx.spare_capacity_mut().as_mut_ptr().cast(),
++                        iov_len: tail,
++                    },
++                ];
++                // A single nonblocking read may finish the value and its RESP
++                // terminator. The kernel fills the two disjoint buffers in order.
++                let n = unsafe { libc::readv(self.socket.as_raw_fd(), iov.as_ptr(), 2) };
++                if n > 0 {
++                    let n = n as usize;
++                    unsafe {
++                        self.received.set_len(len + n.min(size));
++                        self.rx.set_len(self.rx.len() + n.saturating_sub(size));
++                    }
++                } else {
++                    self.closing = Self::closed_or_waiting(n)?;
++                }
++            } else {
++                self.closing = Self::receive_bytes(&self.socket, &mut self.received, end - len)?;
++            }
++            return Ok(());
++        }
+         // Reclaim consumed pipeline prefixes independently of the legal frame size.
+         if self.rx.len() + RECEIVE > 1024 * 1024 && self.decoder.start > 0 {
+             self.decoder.compact(&mut self.rx);
+@@ -119,43 +163,58 @@ impl Connection {
+             }
+         }
+         let len = self.rx.len();
+-        let end = (len + self.decoder.receive_quantum(len, RECEIVE)).min(MAX_FRAME);
++        let limit = MAX_FRAME - self.decoder.detached;
++        let end = (len + self.decoder.receive_quantum(len, RECEIVE)).min(limit);
+         if len == end {
+             self.protocol_error("frame size exceeds limit");
+             return Ok(());
+         }
+         let size = end - len;
+-        if end > self.rx.capacity() && self.rx.capacity() >= MAX_FRAME / 2 {
+-            self.rx.reserve_exact(MAX_FRAME - len);
++        if end > self.rx.capacity() && self.rx.capacity() >= limit / 2 {
++            self.rx.reserve_exact(limit - len);
+         } else {
+             self.rx.reserve(size);
+         }
++        if self.decoder.detached == 0
++            && self.received.capacity() > RETAIN_BUFFER.saturating_sub(self.rx.capacity())
++        {
++            self.received = Vec::new();
++        }
++        self.closing = Self::receive_bytes(&self.socket, &mut self.rx, size)?;
++        Ok(())
++    }
++
++    fn receive_bytes(socket: &TcpStream, buffer: &mut Vec<u8>, size: usize) -> io::Result<bool> {
++        debug_assert!(size <= buffer.capacity() - buffer.len());
+         // recv writes at most size bytes into this allocation. Only the
+         // initialized prefix becomes visible, and errors preserve the length.
+         let n = unsafe {
+             libc::recv(
+-                self.socket.as_raw_fd(),
+-                self.rx.spare_capacity_mut().as_mut_ptr().cast(),
++                socket.as_raw_fd(),
++                buffer.spare_capacity_mut().as_mut_ptr().cast(),
+                 size,
+                 0,
+             )
+         };
+         if n > 0 {
+             unsafe {
+-                self.rx.set_len(len + n as usize);
++                buffer.set_len(buffer.len() + n as usize);
+             }
+-        } else if n == 0 {
+-            self.closing = true;
+         } else {
+-            let e = io::Error::last_os_error();
+-            if !matches!(
+-                e.kind(),
+-                io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
+-            ) {
+-                return Err(e);
+-            }
++            return Self::closed_or_waiting(n);
++        }
++        Ok(false)
++    }
++
++    fn closed_or_waiting(n: isize) -> io::Result<bool> {
++        if n == 0 {
++            return Ok(true);
++        }
++        let e = io::Error::last_os_error();
++        match e.kind() {
++            io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted => Ok(false),
++            _ => Err(e),
+         }
+-        Ok(())
+     }
+ 
+     fn protocol_error(&mut self, why: &str) {
+@@ -237,6 +296,13 @@ impl Connection {
+                         continue;
+                     }
+                     Ok(None) => {
++                        if !E::MAY_BLOCK {
++                            self.decoder.detach_value(
++                                &mut self.rx,
++                                &mut self.received,
++                                self.last_received,
++                            );
++                        }
+                         if !self.closing && self.partial.is_none() {
+                             self.partial = Some(Instant::now());
+                         }
+@@ -251,23 +317,44 @@ impl Connection {
+                 let reply = self.tx.len();
+                 let trailing = end == self.rx.len();
+                 let mut direct = None;
+-                let quit = match execute_with_get(
+-                    db,
+-                    self.decoder.command(&self.rx),
+-                    &mut self.tx,
+-                    |out, value| {
+-                        if !E::MAY_BLOCK
+-                            && trailing
+-                            && let Some(bytes) = value
+-                            && bytes.len() <= resp::MAX_BULK
+-                            && out.len() + bytes.len() >= DIRECT_BULK
++                let execution = if self.decoder.detached != 0 {
++                    debug_assert_eq!(self.received.len(), self.decoder.detached);
++                    self.last_received = self.decoder.detached.min(RETAIN_BUFFER);
++                    engine::received_set(
++                        db,
++                        self.decoder.command(&self.rx),
++                        std::mem::take(&mut self.received),
++                        &mut self.tx,
++                    )
++                    .map(|spare| {
++                        if let Some(mut spare) = spare
++                            && spare.capacity() <= RETAIN_BUFFER.saturating_sub(self.rx.capacity())
+                         {
+-                            direct = Some(send_large_bulk(&self.socket, out, bytes));
+-                        } else {
+-                            resp::bulk(out, value);
++                            spare.clear();
++                            self.received = spare;
+                         }
+-                    },
+-                ) {
++                        false
++                    })
++                } else {
++                    execute_with_get(
++                        db,
++                        self.decoder.command(&self.rx),
++                        &mut self.tx,
++                        |out, value| {
++                            if !E::MAY_BLOCK
++                                && trailing
++                                && let Some(bytes) = value
++                                && bytes.len() <= resp::MAX_BULK
++                                && out.len() + bytes.len() >= DIRECT_BULK
++                            {
++                                direct = Some(send_large_bulk(&self.socket, out, bytes));
++                            } else {
++                                resp::bulk(out, value);
++                            }
++                        },
++                    )
++                };
++                let quit = match execution {
+                     Ok(quit) => quit,
+                     Err(e) => {
+                         self.tx.truncate(reply);
+diff --git a/crates/nazo-state-server/src/memory.rs b/crates/nazo-state-server/src/memory.rs
+index 81b4a7c..6f720e0 100644
+--- a/crates/nazo-state-server/src/memory.rs
++++ b/crates/nazo-state-server/src/memory.rs
+@@ -21,6 +21,9 @@ impl Engine for Memory {
+     fn put(&self, key: &[u8], val: &[u8], at: Option<Instant>) -> io::Result<()> {
+         Memory::put(self, key, val, at)
+     }
++    fn replace_received(&self, key: &[u8], value: Vec<u8>) -> io::Result<Option<Vec<u8>>> {
++        Ok(nazo_state::MemoryMap::insert(self, key.to_vec(), value))
++    }
+     fn update<R>(
+         &self,
+         key: &[u8],
+diff --git a/crates/nazo-state-server/src/resp.rs b/crates/nazo-state-server/src/resp.rs
+index 9d978ab..888bb84 100644
+--- a/crates/nazo-state-server/src/resp.rs
++++ b/crates/nazo-state-server/src/resp.rs
+@@ -12,6 +12,7 @@ pub enum Frame {
+ #[derive(Default)]
+ pub struct Decoder {
+     pub start: usize,
++    pub detached: usize,
+     cursor: usize,
+     argc: usize,
+     filled: usize,
+@@ -53,7 +54,7 @@ impl Decoder {
+                 n
+             };
+             let end = self.cursor + n;
+-            if end + 2 - self.start > MAX_FRAME {
++            if end + 2 - self.start > MAX_FRAME - self.detached {
+                 return Err("frame size exceeds limit");
+             }
+             let Some(suffix) = bytes.get(end..end + 2) else {
+@@ -70,6 +71,36 @@ impl Decoder {
+         Ok(Some(Frame::Command(self.cursor)))
+     }
+ 
++    // Only a partially received SET value can transfer its allocation. Leave
++    // the value's CRLF and every following argument to the normal decoder.
++    pub fn detach_value(&mut self, rx: &mut Vec<u8>, value: &mut Vec<u8>, previous: usize) {
++        let Some(size) = self.bulk else { return };
++        if size < 128 * 1024 || self.filled != 2 || !matches!(self.argc, 3 | 4) {
++            return;
++        }
++        let received = rx.len() - self.cursor;
++        if !(1..=crate::RECEIVE).contains(&received)
++            || !self.command(rx).at(0).eq_ignore_ascii_case(b"SET")
++            || self.command(rx).at(1).len() > 16
++        {
++            return;
++        }
++        self.compact(rx);
++        value.clear();
++        // A complete value on this connection already paid for this capacity.
++        // A new or slow sender still grows only as its payload arrives.
++        if size <= previous.min(crate::RETAIN_BUFFER.saturating_sub(rx.capacity())) {
++            value.reserve_exact(size);
++        }
++        value.extend_from_slice(&rx[self.cursor..]);
++        rx.truncate(self.cursor);
++        if rx.capacity() > MAX_FRAME - size {
++            rx.shrink_to_fit();
++        }
++        self.detached = size;
++        self.bulk = Some(0);
++    }
++
+     // Grow the read quantum only as real bytes arrive. A declared length alone
+     // must not reserve the maximum input buffer for a stalled connection.
+     pub fn receive_quantum(&self, buffered: usize, base: usize) -> usize {
+@@ -90,6 +121,7 @@ impl Decoder {
+ 
+     pub fn consumed(&mut self, end: usize) {
+         self.start = end;
++        self.detached = 0;
+         self.cursor = end;
+         self.argc = 0;
+         self.filled = 0;

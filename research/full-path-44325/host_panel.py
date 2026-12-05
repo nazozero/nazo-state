@@ -17,7 +17,7 @@ def server(name, binary, cpus):
         with socket.socket() as free_port:
             free_port.bind(("127.0.0.1", 0))
             port = free_port.getsockname()[1]
-        if name in {"main", "candidate"}:
+        if name in {"main", "candidate", "receive"}:
             args = [f"127.0.0.1:{port}", "64"]
         else:
             args = ["--bind", "127.0.0.1", "--port", str(port), "--dir", temp]
@@ -83,7 +83,7 @@ def main():
     meta = {"platform": list(os.uname()), "cpus": [server_cpus, client_cpus],
             "sha256": {k: hashlib.sha256(v.read_bytes()).hexdigest() for k, v in binaries.items()}}
     args.output.with_suffix(".identity.json").write_text(json.dumps(meta, indent=2))
-    profiles = {"large": ["DEL", "SET_NX", "MSET", "SETEX"],
+    profiles = {"large": ["DEL", "SET_NX", "SET_NX_FAIL", "SET", "MSET", "SETEX"],
                 "hot": ["INCR", "GETDEL", "SET_NX"],
                 "tail": ["GET", "SETEX"]}
     failed = 0
