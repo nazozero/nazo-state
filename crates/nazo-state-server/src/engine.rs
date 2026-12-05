@@ -80,6 +80,9 @@ pub trait Engine {
         entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
     ) -> io::Result<()>;
     fn remove_many(&self, keys: Vec<Vec<u8>>) -> io::Result<usize>;
+    fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
+        self.update(key, |old| (Change::Keep, old.map(|entry| entry.expires_at)))
+    }
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool>;
     fn expire_if(
         &self,
@@ -338,10 +341,6 @@ fn store(
     })
 }
 
-fn inspect(db: &impl Engine, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
-    db.update(key, |old| (Change::Keep, old.map(|entry| entry.expires_at)))
-}
-
 fn exists(db: &impl Engine, args: Args<'_>) -> io::Result<i64> {
     let first = args.at(1);
     if args.len() == 2 || args.tail(2).all(|key| key == first) {
@@ -569,7 +568,7 @@ pub fn execute_with_get(
         }
     } else if is(verb, b"TTL") || is(verb, b"PTTL") {
         if exact(2) {
-            let result = match inspect(db, unary())? {
+            let result = match db.expiration(unary())? {
                 None => -2,
                 Some(None) => -1,
                 Some(Some(at)) => {

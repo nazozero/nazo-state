@@ -27,6 +27,7 @@ impl<const N: usize> Storage for Short<N> {
     }
 }
 use super::{EntryRef, HashTable, Instant, RandomState, Storage};
+use crate::Change;
 
 const PERMANENT: u32 = u32::MAX;
 const BY_KEY: u32 = u32::MAX - 1;
@@ -463,6 +464,11 @@ impl<B: Body, T: Expiry> Bank<B, T> {
             .for_each(drop);
     }
 }
+// A value which does not belong in the current bank must be placed by Table.
+pub(super) struct Spill<V> {
+    pub(super) index: Option<usize>,
+    pub(super) value: V,
+}
 pub(super) struct Compact {
     width: Width,
     time: Deadlines,
@@ -487,6 +493,35 @@ impl Compact {
     }
     pub(super) fn exchange(&mut self, h: u64, k: &[u8], v: &[u8]) -> Option<Option<Vec<u8>>> {
         visit!(&mut self.width,b=>b.exchange(h,k,v,&mut self.time))
+    }
+    pub(super) fn update<R, V: AsRef<[u8]>>(
+        &mut self,
+        hash: &RandomState,
+        h: u64,
+        key: &[u8],
+        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<V>, R),
+    ) -> (R, Option<Instant>, Option<Spill<V>>) {
+        let room = self.width.room(key.len());
+        visit!(&mut self.width, bank => {
+            let index = bank.find(h, key);
+            let (change, out) = f(index.and_then(|i| bank.entry(i, &self.time, Instant::now)));
+            match change {
+                Change::Keep => (out, None, None),
+                Change::Delete => {
+                    if let Some(i) = index { bank.remove(i, &mut self.time); }
+                    (out, None, None)
+                }
+                Change::Put { value, expires_at } => {
+                    let bytes = value.as_ref();
+                    if bytes.len() > room || super::direct_expiry(key, bytes, index.is_none(), expires_at) {
+                        (out, expires_at, Some(Spill { index, value }))
+                    } else {
+                        bank.put(hash, h, index, (key, bytes), expires_at, &mut self.time);
+                        (out, expires_at, None)
+                    }
+                }
+            }
+        })
     }
     pub(super) fn find(&self, h: u64, k: &[u8]) -> Option<usize> {
         visit!(&self.width,b=>b.find(h,k))

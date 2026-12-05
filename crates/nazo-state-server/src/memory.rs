@@ -38,6 +38,9 @@ impl Engine for Memory {
     fn delete(&self, key: &[u8]) -> io::Result<bool> {
         Memory::delete(self, key)
     }
+    fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
+        Ok(Memory::expiration(self, key))
+    }
     fn expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
         Memory::expire(self, key, at)
     }

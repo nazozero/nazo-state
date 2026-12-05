@@ -207,7 +207,7 @@ impl ByteStore {
     ) -> io::Result<R> {
         self.update_using(key, f, Table::put)
     }
-    fn update_using<R, V>(
+    fn update_using<R, V: AsRef<[u8]>>(
         &self,
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<V>, R),
@@ -224,24 +224,24 @@ impl ByteStore {
         let h = self.hash.hash_one(key);
         let s = &self.shards[self.shard_id(h)];
         let mut t = s.table.write();
-        let located = t.locate(h, key, Instant::now);
-        let i = located.map(|(i, _)| i);
-        let (change, out) = f(located.and_then(|(_, entry)| entry));
-        let retired = match change {
-            Change::Keep => None,
-            Change::Delete => i.and_then(|i| t.remove(i)),
-            Change::Put { value, expires_at } => {
-                let old = put(&mut t, &self.hash, h, i, key, value, expires_at);
-                self.note(s, expires_at);
-                old
-            }
-        };
+        let (out, at, retired) = t.update(&self.hash, h, key, f, put);
+        self.note(s, at);
         drop(t);
         drop(retired);
         Ok(out)
     }
     pub fn delete(&self, key: &[u8]) -> io::Result<bool> {
         self.update(key, |v| (Change::Delete, v.is_some()))
+    }
+    /// Return the live key's deadline, or a present inner None for a permanent value.
+    pub fn expiration(&self, key: &[u8]) -> Option<Option<Instant>> {
+        let h = self.hash.hash_one(key);
+        self.shards[self.shard_id(h)]
+            .table
+            .read()
+            .locate(h, key, Instant::now)
+            .and_then(|(_, entry)| entry)
+            .map(|e| e.expires_at)
     }
     pub fn expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
         self.expire_if(key, at, |_| true)

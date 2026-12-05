@@ -260,3 +260,41 @@ fn owned_growth_slack_and_borrowed_update_preserve_exact_state() {
     assert_eq!(old, vec![4; 128]);
     assert!(old.capacity() < 1024 * 1024);
 }
+
+#[test]
+fn conditional_byte_changes_keep_expiry_and_publish_only_after_callback() {
+    let db = ByteStore::new(1);
+    let deadline = Instant::now() + std::time::Duration::from_secs(20);
+    let key = b"a";
+    let get_deadline = || db.expiration(key);
+    assert_eq!(get_deadline(), None);
+    db.update_borrowed(key, |old| {
+        assert!(old.is_none());
+        (Change::until(b"x".as_slice(), deadline), ())
+    })
+    .unwrap();
+    assert_eq!(get_deadline(), Some(Some(deadline)));
+    let failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let _: std::io::Result<()> = db.update_borrowed(key, |old| {
+            assert_eq!(old.unwrap().value, b"x");
+            panic!("no change")
+        });
+    }));
+    assert!(failed.is_err());
+    assert_eq!(get_deadline(), Some(Some(deadline)));
+    let large = vec![3; 50_000];
+    db.update_borrowed(key, |old| {
+        assert_eq!(old.unwrap().value, b"x");
+        (Change::set(large.as_slice()), ())
+    })
+    .unwrap();
+    assert_eq!(get_deadline(), Some(None));
+    db.expire(key, Some(Instant::now())).unwrap();
+    assert_eq!(get_deadline(), None);
+    db.update_borrowed(key, |old| {
+        assert!(old.is_none());
+        (Change::set(b"new".as_slice()), ())
+    })
+    .unwrap();
+    assert_eq!(db.take(key).as_deref(), Some(b"new".as_slice()));
+}
