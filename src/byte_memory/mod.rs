@@ -199,7 +199,7 @@ impl ByteStore {
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.update_using(key, f, Table::put_owned)
+        self.update_using(key, f, table::Heap::replace_owned, Table::put_owned)
     }
     /// Apply a conditional update using bytes borrowed from the caller.
     /// The callback runs once under the shard write lock. A stored value is independent of the input.
@@ -208,12 +208,13 @@ impl ByteStore {
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
     ) -> io::Result<R> {
-        self.update_using(key, f, Table::put)
+        self.update_using(key, f, table::Heap::replace_value, Table::put)
     }
     fn update_using<R, V: AsRef<[u8]>>(
         &self,
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<V>, R),
+        replace_heap: impl FnOnce(&mut table::Heap, V) -> Option<Vec<u8>>,
         put: impl FnOnce(
             &mut Table,
             &RandomState,
@@ -227,7 +228,7 @@ impl ByteStore {
         let h = self.hash.hash_one(key);
         let s = &self.shards[self.shard_id(h)];
         let mut t = s.table.write();
-        let (out, at, retired) = t.update(&self.hash, h, key, f, put);
+        let (out, at, retired) = t.update(&self.hash, h, key, f, replace_heap, put);
         self.note(s, at);
         drop(t);
         drop(retired);

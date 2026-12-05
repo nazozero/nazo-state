@@ -1373,20 +1373,20 @@
       "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
     },
     "src/byte_memory/mod.rs": {
-      "bytes": 14253,
-      "sha256": "a31608df52ab0338edec0d7a9546671af71ad0f9d8c62293565daedb48e4fb4f"
+      "bytes": 14398,
+      "sha256": "4e4ba6940ca2c57498aca15334c7d69286638745e571f5a580568b5ab871add8"
     },
     "src/byte_memory/table.rs": {
-      "bytes": 20110,
-      "sha256": "a56f53fbeab9993475bb554056d6ea5313d5467ada1c5da62be80a77490152f9"
+      "bytes": 21404,
+      "sha256": "327838b60f5dc36944dea5e85f56b95e033909dbb620a91f6c2db6b60dbedf76"
     },
     "src/byte_memory/table/compact.rs": {
       "bytes": 21115,
       "sha256": "43447bb8577b893696b7c4f4c1c747c334d67e2fcb06b854c27f76acc0404a0f"
     },
     "src/byte_memory/tests.rs": {
-      "bytes": 11984,
-      "sha256": "7b3cf453e4accd9b8f1852aa538a98e706830c5d962b4bfb734a5c989a6bf463"
+      "bytes": 12712,
+      "sha256": "2fc696e349664fe4bbaa1c9189d3cb5479089c4f29f574a05e576e43bcfa3032"
     },
     "src/clock.rs": {
       "bytes": 2090,

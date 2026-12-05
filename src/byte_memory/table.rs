@@ -56,7 +56,7 @@ impl Storage for Packed {
         &mut self.bytes[..self.value_len]
     }
 }
-struct Heap {
+pub(super) struct Heap {
     key_len: u8,
     key: [u8; SHORT_KEY],
     data: Vec<u8>,
@@ -85,10 +85,13 @@ impl Heap {
             data,
         }
     }
+    pub(super) fn replace_owned(&mut self, value: Vec<u8>) -> Option<Vec<u8>> {
+        Some(self.exchange(Self::bounded(value)))
+    }
     fn exchange(&mut self, value: Vec<u8>) -> Vec<u8> {
         std::mem::replace(&mut self.data, value)
     }
-    fn replace_value(&mut self, value: &[u8]) -> Option<Vec<u8>> {
+    pub(super) fn replace_value(&mut self, value: &[u8]) -> Option<Vec<u8>> {
         let capacity = self.data.capacity();
         let len = value.len();
         let slack = (len / 4).min(4096);
@@ -264,6 +267,7 @@ impl Table {
         h: u64,
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<V>, R),
+        replace_heap: impl FnOnce(&mut Heap, V) -> Option<Vec<u8>>,
         put: impl FnOnce(
             &mut Self,
             &RandomState,
@@ -279,6 +283,29 @@ impl Table {
             let retired = spill
                 .and_then(|v| put(self, hash, h, v.index.map(Bucket::Short), key, v.value, at));
             return (out, at, retired);
+        }
+        if key.len() <= SHORT_KEY && self.short.is_empty() {
+            if let Ok(mut entry) = self.heap.rows.find_entry(h, |r| key_eq(r.body.key(), key)) {
+                let (change, out) = f(entry.get().entry(Instant::now));
+                return match change {
+                    Change::Keep => (out, None, None),
+                    Change::Delete => (out, None, Some(entry.remove().0.body.data)),
+                    Change::Put { value, expires_at } => {
+                        let row = entry.get_mut();
+                        row.expires_at = expires_at;
+                        (out, expires_at, replace_heap(&mut row.body, value))
+                    }
+                };
+            }
+            let (change, out) = f(None);
+            return match change {
+                Change::Put { value, expires_at } => (
+                    out,
+                    expires_at,
+                    put(self, hash, h, None, key, value, expires_at),
+                ),
+                Change::Keep | Change::Delete => (out, None, None),
+            };
         }
         let located = self.locate(h, key, Instant::now);
         let index = located.map(|(i, _)| i);
@@ -413,15 +440,15 @@ impl Table {
         v: Vec<u8>,
         at: Option<Instant>,
     ) -> Option<Vec<u8>> {
+        if let Some(Bucket::Heap(i)) = b {
+            let row = self.heap.rows.get_bucket_mut(i).unwrap();
+            row.expires_at = at;
+            return Some(row.body.exchange(Heap::bounded(v)));
+        }
         if !Self::needs_heap(k, v.len()) {
             return self.put(hash, h, b, k, &v, at);
         }
         let v = Heap::bounded(v);
-        if let Some(Bucket::Heap(i)) = b {
-            let row = self.heap.rows.get_bucket_mut(i).unwrap();
-            row.expires_at = at;
-            return Some(std::mem::replace(&mut row.body.data, v));
-        }
         self.install_heap(hash, h, k, v, at);
         b.and_then(|pos| self.remove(pos))
     }

@@ -360,3 +360,24 @@ fn reading_and_changing_expiration_never_reconstructs_the_value() {
         assert!(!db.contains_key(key));
     }
 }
+
+#[test]
+fn owned_update_of_heap_resident_expiring_bytes_transfers_the_buffer() {
+    let db = ByteStore::new(1);
+    let key = b"session";
+    let deadline = Instant::now() + std::time::Duration::from_secs(120);
+    db.put(key, &[7; 64], Some(deadline)).unwrap();
+    let value = vec![9; 64];
+    let pointer = value.as_ptr();
+    db.update(key, |old| {
+        let old = old.unwrap();
+        assert_eq!(old.expires_at, Some(deadline));
+        assert_eq!(old.value, &[7; 64]);
+        (Change::until(value, deadline), ())
+    })
+    .unwrap();
+    assert_eq!(db.expiration(key), Some(Some(deadline)));
+    let returned = db.take(key).unwrap();
+    assert_eq!(returned.as_ptr(), pointer);
+    assert_eq!(returned, [9; 64]);
+}
