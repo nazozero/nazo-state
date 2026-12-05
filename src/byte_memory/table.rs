@@ -183,6 +183,12 @@ impl<B: Storage> Rows<B> {
             .and_then(|r| r.entry(Instant::now))
             .map(|e| e.value)
     }
+    fn remove_key(&mut self, hash: u64, key: &[u8]) -> Option<Row<B>> {
+        self.rows
+            .find_entry(hash, |r| key_eq(r.body.key(), key))
+            .ok()
+            .map(|entry| entry.remove().0)
+    }
     fn find(&self, hash: u64, key: &[u8]) -> Option<usize> {
         self.rows
             .find_bucket_index(hash, |row| key_eq(row.body.key(), key))
@@ -579,32 +585,32 @@ impl Table {
         }
     }
     pub(super) fn take(&mut self, h: u64, key: &[u8]) -> (Option<Vec<u8>>, Option<Vec<u8>>) {
-        let Some(bucket) = self.find(h, key) else {
-            return (None, None);
+        let (mut bytes, value_len, at) = if key.len() <= SHORT_KEY {
+            if !self.short.is_empty()
+                && let Some(old) = self.short.take_key(h, key)
+            {
+                return (old, None);
+            }
+            let Some(row) = self.heap.remove_key(h, key) else {
+                return (None, None);
+            };
+            let value_len = row.body.data.len();
+            (row.body.data, value_len, row.expires_at)
+        } else {
+            let Some(row) = self.long.remove_key(h, key) else {
+                return (None, None);
+            };
+            (
+                row.body.bytes.into_vec(),
+                row.body.value_len,
+                row.expires_at,
+            )
         };
-        match bucket {
-            Bucket::Short(i) => (self.short.take(i), None),
-            Bucket::Heap(i) => {
-                let row = self.heap.remove(i);
-                if row.expires_at.is_some_and(|d| Instant::now() >= d) {
-                    (None, Some(row.body.data))
-                } else {
-                    (Some(row.body.data), None)
-                }
-            }
-            Bucket::Long(i) => {
-                let stored = self.long.remove(i);
-                let row = stored.body;
-                let mut bytes = row.bytes.into_vec();
-                if stored.expires_at.is_some_and(|d| Instant::now() >= d) {
-                    return (None, Some(bytes));
-                }
-                if row.value_len < key.len() {
-                    return (Some(bytes[..row.value_len].to_vec()), Some(bytes));
-                }
-                bytes.truncate(row.value_len);
-                (Some(bytes), None)
-            }
+        if at.is_some_and(|t| Instant::now() >= t) {
+            (None, Some(bytes))
+        } else {
+            bytes.truncate(value_len);
+            (Some(bytes), None)
         }
     }
     pub(super) fn expire_if<F: FnOnce(Option<Instant>) -> bool>(

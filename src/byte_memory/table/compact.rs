@@ -193,12 +193,14 @@ struct Wide<const N: usize> {
 }
 impl<const N: usize> Wide<N> {
     fn data(klen: usize, v: &[u8]) -> Box<[u8; N]> {
-        let mut b = Box::new([0; N]);
-        b[..v.len()].copy_from_slice(v);
-        b[N - 6] = klen as u8;
-        b[N - 5] = v.len() as u8;
-        b[N - 4..].copy_from_slice(&PERMANENT.to_ne_bytes());
-        b
+        // Initialize the value once, and only zero the unused payload suffix.
+        let mut b = Vec::with_capacity(N);
+        b.extend_from_slice(v);
+        b.resize(N - 6, 0);
+        b.push(klen as u8);
+        b.push(v.len() as u8);
+        b.extend_from_slice(&PERMANENT.to_ne_bytes());
+        b.into_boxed_slice().try_into().expect("exact wide record")
     }
     fn owned(b: Box<[u8; N]>) -> Vec<u8> {
         let n = b[N - 5] as usize;
@@ -295,16 +297,35 @@ impl<B: Body> Bank<B> {
     ) -> Option<EntryRef<'_, [u8]>> {
         self.rows.get_bucket(i).unwrap().entry(time, now)
     }
+    fn take_item(item: Item<B>, time: &mut Deadlines) -> Option<Vec<u8>> {
+        let mut id = item.body.stored_deadline();
+        let live = if id == PERMANENT {
+            true
+        } else {
+            let key = item.body.key();
+            let live = time.get(id, key).is_none_or(|at| Instant::now() < at);
+            time.assign(&mut id, key, None, B::DEADLINE_LIMIT);
+            live
+        };
+        live.then(|| item.body.into_value())
+    }
+
     fn take(&mut self, i: usize, time: &mut Deadlines) -> Option<Vec<u8>> {
-        let mut stored = self
+        let row = self
             .rows
             .get_bucket_entry(i)
             .unwrap_or_else(|_| unreachable!("occupied bucket"))
             .remove()
             .0;
-        let live = stored.expiry(time).is_none_or(|d| Instant::now() < d);
-        stored.assign(time, None);
-        live.then(|| stored.body.into_value())
+        Self::take_item(row, time)
+    }
+
+    fn take_key(&mut self, h: u64, key: &[u8], time: &mut Deadlines) -> Option<Option<Vec<u8>>> {
+        let entry = self
+            .rows
+            .find_entry(h, |r| r.body.matches(key, self.key_size))
+            .ok()?;
+        Some(Self::take_item(entry.remove().0, time))
     }
 
     fn overwrite(
@@ -399,9 +420,16 @@ impl<B: Body> Bank<B> {
         let row = self
             .rows
             .find_mut(h, |r| r.body.matches(k, self.key_size))?;
-        let live = row.body.stored_deadline() == PERMANENT
-            || row.expiry(time).is_none_or(|d| Instant::now() < d);
-        row.assign(time, None);
+        let mut id = row.body.stored_deadline();
+        let live = if id == PERMANENT {
+            true
+        } else {
+            let key = row.body.key();
+            let live = time.get(id, key).is_none_or(|at| Instant::now() < at);
+            time.assign(&mut id, key, None, B::DEADLINE_LIMIT);
+            // swap installs a new permanent body, including its empty handle.
+            live
+        };
         let old = row.body.swap(k, v);
         Some(live.then_some(old))
     }
@@ -598,6 +626,9 @@ impl Compact {
         at: Option<Instant>,
     ) {
         visit!(&mut self.width,b=>b.put(hb,h,i,(k,v),at,&mut self.time))
+    }
+    pub(super) fn take_key(&mut self, h: u64, key: &[u8]) -> Option<Option<Vec<u8>>> {
+        visit!(&mut self.width, b => b.take_key(h, key, &mut self.time))
     }
     pub(super) fn take(&mut self, i: usize) -> Option<Vec<u8>> {
         visit!(&mut self.width,b=>b.take(i,&mut self.time))
