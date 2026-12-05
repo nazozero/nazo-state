@@ -1,0 +1,5 @@
+Linux 57b861e51d3d 5.4.241-1-tlinux4-0025.17 #1 SMP Sat Oct 31 13:04:51 CST 2026 x86_64 GNU/Linux
+pid 651597's current affinity list: 359-366
+800000
+100000
+ldd (Debian GLIBC 2.41-12+deb13u5) 2.41
