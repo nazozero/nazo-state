@@ -1,0 +1,99 @@
+{
+  "cases": 363,
+  "pairs": 8408,
+  "eligible": 343,
+  "failures": [
+    {
+      "panel": "tcp",
+      "profile": "4K-pipeline",
+      "cmd": "EXISTS",
+      "width": "4096",
+      "n": "16",
+      "base_qps": "7405337.704574535",
+      "new_qps": "6911245.743284138",
+      "ratio_qps": "0.9289668187053872",
+      "wins": "8",
+      "pairs": "24"
+    }
+  ],
+  "pss_mib": {
+    "31": [
+      132.95556640625,
+      122.26904296875
+    ],
+    "64": [
+      165.1396484375,
+      149.32275390625
+    ],
+    "81": [
+      181.16015625,
+      165.40283203125
+    ]
+  },
+  "persist": [
+    {
+      "panel": "embedded",
+      "profile": "uniform-default",
+      "n": "1",
+      "width": "64",
+      "base_qps": "11541324.266065825",
+      "new_qps": "10966397.194399796",
+      "ratio_qps": "0.9408330672626072"
+    },
+    {
+      "panel": "embedded",
+      "profile": "uniform-default",
+      "n": "4",
+      "width": "16384",
+      "base_qps": "15646083.581583867",
+      "new_qps": "14507658.691126905",
+      "ratio_qps": "0.8929433768141786"
+    }
+  ],
+  "worst_median_cpu_ratio": {
+    "cpu_us": {
+      "panel": "embedded",
+      "profile": "uniform-default",
+      "cmd": "PERSIST",
+      "width": "64",
+      "n": "1",
+      "pairs": "24",
+      "base_cpu_us": "0.08776818847656251",
+      "new_cpu_us": "0.0920430908203125",
+      "ratio_cpu_us": "1.0610557204095996"
+    },
+    "server_cpu_us": {
+      "panel": "tcp",
+      "profile": "512K",
+      "cmd": "GETDEL",
+      "width": "524288",
+      "n": "4",
+      "pairs": "24",
+      "base_server_cpu_us": "82.05817578125",
+      "new_server_cpu_us": "91.2299140625",
+      "ratio_server_cpu_us": "1.1219199895166683"
+    },
+    "client_cpu_us": {
+      "panel": "tcp",
+      "profile": "512K",
+      "cmd": "GETDEL",
+      "width": "524288",
+      "n": "4",
+      "pairs": "24",
+      "base_client_cpu_us": "74.22507031250001",
+      "new_client_cpu_us": "89.538171875",
+      "ratio_client_cpu_us": "1.2146398902968143"
+    },
+    "p99_us": {
+      "panel": "embedded",
+      "profile": "uniform-default",
+      "cmd": "SETEX",
+      "width": "64",
+      "n": "8",
+      "pairs": "24",
+      "base_p99_us": "0.41",
+      "new_p99_us": "0.55",
+      "ratio_p99_us": "1.3470942982456142"
+    }
+  }
+}
