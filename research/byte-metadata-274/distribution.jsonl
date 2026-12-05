@@ -1,0 +1,3 @@
+{"seed": 881733, "total": 65536, "maximum": 6532, "keys_over_99": 66, "writes_after_99": 25294, "writes_after_9999": 0}
+{"seed": 881734, "total": 65536, "maximum": 6560, "keys_over_99": 70, "writes_after_99": 25196, "writes_after_9999": 0}
+{"seed": 881735, "total": 65536, "maximum": 6630, "keys_over_99": 67, "writes_after_99": 25389, "writes_after_9999": 0}
