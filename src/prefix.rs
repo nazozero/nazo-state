@@ -74,14 +74,20 @@ fn reserve(f: &mut File, needed: u64, chunk: u64, cap: &mut u64) -> io::Result<(
         * chunk;
     let pos = f.stream_position()?;
     f.seek(SeekFrom::Start(needed))?;
-    // Every lane writes identical padding. Keep one read-only source across callers.
-    static ZEROS: [u8; 65536] = [0; 65536];
+    // Fill the same extents in up to 64 KiB per syscall, using one page of zeros.
+    static PAGE: [u8; 4096] = [0; 4096];
+    let pages = [io::IoSlice::new(&PAGE); 16];
     let mut left = target - needed;
-    while left > 0 {
-        let n = left.min(ZEROS.len() as u64) as usize;
-        f.write_all(&ZEROS[..n])?;
-        left -= n as u64;
+    while left >= PAGE.len() as u64 {
+        let count = (left / PAGE.len() as u64).min(pages.len() as u64) as usize;
+        match f.write_vectored(&pages[..count]) {
+            Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+            Ok(n) => left -= n as u64,
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        }
     }
+    f.write_all(&PAGE[..left as usize])?;
     // The caller synchronizes both the new value and the reserved suffix.
     f.seek(SeekFrom::Start(pos))?;
     *cap = target;
@@ -563,8 +569,7 @@ impl Prefix {
             let at = l.data_pos;
             l.data_pos = end;
             use std::os::unix::fs::FileExt;
-            l.data.seek(SeekFrom::Start(at + HEAD as u64))?;
-            l.data.write_all(b)?;
+            l.data.write_all_at(b, at + HEAD as u64)?;
             l.data.write_all_at(&header, at)?;
             lane.data.sync_data()?;
             Ok(())
