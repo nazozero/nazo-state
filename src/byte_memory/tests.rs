@@ -304,7 +304,7 @@ fn byte_snapshot_keeps_input_positions_at_the_limit() {
     let db = ByteStore::new(8);
     let keys: Vec<_> = (0..MAX_READ_KEYS).map(|i| i.to_le_bytes()).collect();
     for (i, k) in keys.iter().enumerate() {
-        if i % 3 != 0 {
+        if !i.is_multiple_of(3) {
             db.set(k, &[i as u8]);
         }
     }
@@ -312,7 +312,10 @@ fn byte_snapshot_keeps_input_positions_at_the_limit() {
     db.read_many_dyn(&reversed, |values| {
         for (pos, entry) in values.iter().enumerate() {
             let i = MAX_READ_KEYS - 1 - pos;
-            assert_eq!(*entry, (i % 3 != 0).then_some([i as u8].as_slice()));
+            assert_eq!(
+                *entry,
+                (!i.is_multiple_of(3)).then_some([i as u8].as_slice())
+            );
         }
     })
     .unwrap();

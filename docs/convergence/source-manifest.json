@@ -1385,8 +1385,8 @@
       "sha256": "43447bb8577b893696b7c4f4c1c747c334d67e2fcb06b854c27f76acc0404a0f"
     },
     "src/byte_memory/tests.rs": {
-      "bytes": 11918,
-      "sha256": "0598f58115cf83b0218a1adeb46c46336fb69ca36e9cfd37f9af07704145f079"
+      "bytes": 11984,
+      "sha256": "7b3cf453e4accd9b8f1852aa538a98e706830c5d962b4bfb734a5c989a6bf463"
     },
     "src/clock.rs": {
       "bytes": 2090,
