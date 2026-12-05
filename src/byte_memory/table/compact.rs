@@ -386,13 +386,21 @@ impl<B: Body, T: Expiry> Bank<B, T> {
         row.assign(time, None);
         Some(true)
     }
-    fn exchange(&mut self, i: usize, k: &[u8], v: &[u8], time: &mut Deadlines) -> Option<Vec<u8>> {
-        let row = self.rows.get_bucket_mut(i).unwrap();
+    fn exchange(
+        &mut self,
+        h: u64,
+        k: &[u8],
+        v: &[u8],
+        time: &mut Deadlines,
+    ) -> Option<Option<Vec<u8>>> {
+        let row = self
+            .rows
+            .find_mut(h, |r| r.body.matches(k, self.key_size))?;
         let live = row.deadline.id(&row.body) == PERMANENT
             || row.expiry(time).is_none_or(|d| Instant::now() < d);
         row.assign(time, None);
         let old = row.body.swap(k, v);
-        live.then_some(old)
+        Some(live.then_some(old))
     }
     fn find(&self, h: u64, k: &[u8]) -> Option<usize> {
         self.rows
@@ -475,8 +483,8 @@ impl Compact {
     pub(super) fn replace_if_present(&mut self, h: u64, k: &[u8], v: &[u8]) -> Option<bool> {
         visit!(&mut self.width,b=>b.replace_if_present(h,k,v,&mut self.time))
     }
-    pub(super) fn exchange(&mut self, i: usize, k: &[u8], v: &[u8]) -> Option<Vec<u8>> {
-        visit!(&mut self.width,b=>b.exchange(i,k,v,&mut self.time))
+    pub(super) fn exchange(&mut self, h: u64, k: &[u8], v: &[u8]) -> Option<Option<Vec<u8>>> {
+        visit!(&mut self.width,b=>b.exchange(h,k,v,&mut self.time))
     }
     pub(super) fn find(&self, h: u64, k: &[u8]) -> Option<usize> {
         visit!(&self.width,b=>b.find(h,k))

@@ -161,7 +161,7 @@ fn map_application_code_reuses_both_types() {
 #[test]
 fn wide_growth_handles_mixed_key_lengths_and_deadlines() {
     let db = ByteStore::new(1);
-    let mut rows = Vec::new();
+    let mut rows = std::collections::BTreeMap::new();
     let until = Instant::now() + std::time::Duration::from_secs(11);
     for (i, (klen, vlen)) in [
         (0, 49),
@@ -183,7 +183,7 @@ fn wide_growth_handles_mixed_key_lengths_and_deadlines() {
         }
         let v = vec![3 + i as u8; vlen];
         db.put(&k, &v, Some(until)).unwrap();
-        rows.push((k, v));
+        rows.insert(k, v);
         for (k, v) in &rows {
             assert!(db.contains_key(k));
             assert_eq!(db.get_owned(k).as_ref(), Some(v));

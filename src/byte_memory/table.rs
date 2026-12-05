@@ -295,9 +295,15 @@ impl Table {
         k: &[u8],
         v: &[u8],
     ) -> Option<Vec<u8>> {
-        let pos = self.find(h, k);
+        let pos = if k.len() <= SHORT_KEY && self.short.fits(k, v) {
+            if let Some(old) = self.short.exchange(h, k, v) {
+                return old;
+            }
+            self.heap.find(h, k).map(Bucket::Heap)
+        } else {
+            self.find(h, k)
+        };
         match pos {
-            Some(Bucket::Short(i)) if self.short.fits(k, v) => self.short.exchange(i, k, v),
             Some(Bucket::Heap(i)) => {
                 let row = self.heap.rows.get_bucket_mut(i).unwrap();
                 let live = row.expires_at.take().is_none_or(|at| Instant::now() < at);
