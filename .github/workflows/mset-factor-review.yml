@@ -1,0 +1,32 @@
+name: Matched MSET source builds
+on:
+  pull_request:
+    paths:
+      - 'research/full-path-44325/mset-ablation-hosted.tar.gz'
+      - '.github/workflows/mset-factor-review.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.event.pull_request.number == 124
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Build each source change at the same path and run six balanced blocks
+        run: |
+          mkdir -p "$RUNNER_TEMP/mset-src"
+          tar -xzf research/full-path-44325/mset-ablation-hosted.tar.gz -C "$RUNNER_TEMP/mset-src"
+          bash "$RUNNER_TEMP/mset-src/hosted.sh" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/mset-results"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: matched-mset
+          path: ${{ runner.temp }}/mset-results/
