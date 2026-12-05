@@ -1,0 +1,3 @@
+{"host":"gb1","arm":"main","idle_wall_ns":2000279617,"idle_cpu_ns":464798,"idle_cpu_pct":0.02323665131863412}
+{"host":"gb1","arm":"candidate","idle_wall_ns":2000276218,"idle_cpu_ns":414697,"idle_cpu_pct":0.020731986726045253}
+{"host":"gb1","arm":"Kevy","idle_wall_ns":2000317037,"idle_cpu_ns":1065681,"idle_cpu_pct":0.05327560483103559}

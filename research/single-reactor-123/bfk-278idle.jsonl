@@ -1,0 +1,3 @@
+{"host":"bfk","arm":"main","idle_wall_ns":2000286560,"idle_cpu_ns":408510,"idle_cpu_pct":0.020422573853618252}
+{"host":"bfk","arm":"candidate","idle_wall_ns":2000280221,"idle_cpu_ns":453228,"idle_cpu_pct":0.022658225344717838}
+{"host":"bfk","arm":"Kevy","idle_wall_ns":2000324850,"idle_cpu_ns":482468,"idle_cpu_pct":0.024119482393072305}
