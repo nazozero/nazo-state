@@ -214,8 +214,20 @@ pub fn bulk_array<V: AsRef<[u8]> + ?Sized>(out: &mut Vec<u8>, values: &[Option<&
     out.reserve(size);
     out.extend_from_slice(numeric_line(&mut [0; 24], b'*', values.len() as i64));
     for value in values {
-        bulk(out, value.map(AsRef::as_ref));
+        if let Some(value) = value {
+            let value = value.as_ref();
+            let mut buf = [0; 24];
+            append_bulk(out, numeric_line(&mut buf, b'$', value.len() as i64), value);
+        } else {
+            out.extend_from_slice(NIL);
+        }
     }
+}
+
+fn append_bulk(out: &mut Vec<u8>, header: &[u8], value: &[u8]) {
+    out.extend_from_slice(header);
+    out.extend_from_slice(value);
+    out.extend_from_slice(b"\r\n");
 }
 
 /// False means the reply was rejected; a mutating caller must keep its state.
@@ -225,10 +237,10 @@ pub fn bulk(out: &mut Vec<u8>, value: Option<&[u8]>) -> bool {
             error(out, "-ERR value exceeds service limit");
             return false;
         }
-        out.reserve(value.len() + 24);
-        out.extend_from_slice(numeric_line(&mut [0; 24], b'$', value.len() as i64));
-        out.extend_from_slice(value);
-        out.extend_from_slice(b"\r\n");
+        let mut buf = [0; 24];
+        let header = numeric_line(&mut buf, b'$', value.len() as i64);
+        out.reserve(header.len() + value.len() + 2);
+        append_bulk(out, header, value);
     } else {
         out.extend_from_slice(NIL);
     }
@@ -247,6 +259,27 @@ pub fn error(out: &mut Vec<u8>, s: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn arrays_fit_their_exact_wire_capacity_including_a_queued_reply() {
+        let value = vec![0xbb; 512 * 1024];
+        let prefix = b"+OK\r\n";
+        let bulk_len = b"$524288\r\n".len() + value.len() + 2;
+        let size = prefix.len() + b"*5\r\n".len() + 4 * bulk_len + NIL.len();
+        let mut out = Vec::with_capacity(size);
+        out.extend_from_slice(prefix);
+        let allocation = out.as_ptr();
+        let cap = out.capacity();
+        bulk_array(
+            &mut out,
+            &[Some(&value), None, Some(&value), Some(&value), Some(&value)],
+        );
+        assert_eq!(out.len(), size);
+        assert_eq!(out.capacity(), cap);
+        assert_eq!(out.as_ptr(), allocation);
+        assert!(out.starts_with(b"+OK\r\n*5\r\n$524288\r\n"));
+        assert!(out.ends_with(b"\xbb\r\n"));
+    }
 
     #[test]
     fn decimal_lines_match_the_wire_format() {

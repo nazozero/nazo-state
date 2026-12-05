@@ -189,12 +189,6 @@ impl<B: Storage> Rows<B> {
         row.expires_at = at;
         true
     }
-    #[inline]
-    fn contains(&self, h: u64, key: &[u8]) -> bool {
-        self.rows
-            .find(h, |row| row.body.matches_key(key))
-            .is_some_and(|row| row.expires_at.is_none_or(|at| Instant::now() < at))
-    }
     fn lookup(&self, h: u64, k: &[u8]) -> Option<&[u8]> {
         self.rows
             .find(h, |r| r.body.matches_key(k))
@@ -389,15 +383,15 @@ impl Table {
         }
     }
     #[inline]
-    pub(super) fn contains(&self, h: u64, k: &[u8], permanent: impl FnOnce() -> bool) -> bool {
+    pub(super) fn contains(&self, h: u64, k: &[u8], permanent: bool) -> bool {
         if k.len() > SHORT_KEY {
-            return self.long.contains(h, k);
+            return self.long.lookup(h, k).is_some();
         }
         if self.heap.rows.is_empty() {
-            return self.short.contains(h, k, permanent());
+            return self.short.contains(h, k, permanent);
         }
-        (!self.short.is_empty() && self.short.contains(h, k, permanent()))
-            || self.heap.contains(h, k)
+        (!self.short.is_empty() && self.short.contains(h, k, permanent))
+            || self.heap.lookup(h, k).is_some()
     }
     pub(super) fn replace_if_present(
         &mut self,
