@@ -1,0 +1,59 @@
+name: Full-path comparison for PR 124
+on:
+  pull_request:
+    paths:
+      - 'research/full-path-44325/host_panel.py'
+      - '.github/workflows/full-path-review.yml'
+      - 'src/**'
+      - 'crates/**'
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.event.pull_request.number == 124
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 44325f294f171bded4c1c1d11e3caa9b88b9e24f
+          path: old
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Build paired release servers and original verified clients
+        run: |
+          mkdir -p "$RUNNER_TEMP/panel"
+          cargo build --locked --release -p nazo-state-server --target-dir "$RUNNER_TEMP/current"
+          cargo build --locked --release -p nazo-state-server --manifest-path old/Cargo.toml --target-dir "$RUNNER_TEMP/baseline"
+          src=research/command-panel-267/driver
+          rustc --edition=2024 -O "$src/meter.rs" -o "$RUNNER_TEMP/panel/meter"
+          sed '/^fn run()/,$d' "$src/meter.rs" > "$RUNNER_TEMP/panel/hot_common.rs"
+          cp "$src/hot.rs" "$RUNNER_TEMP/panel/"
+          rustc --edition=2024 -O "$RUNNER_TEMP/panel/hot.rs" -o "$RUNNER_TEMP/panel/hot"
+      - name: Build Redis and verify the official Kevy binary
+        run: |
+          cd "$RUNNER_TEMP/panel"
+          git clone --quiet --depth 1 --branch 8.12.0 https://github.com/redis/redis.git
+          test "$(git -C redis rev-parse HEAD)" = 215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2
+          make -s -C redis -j2 BUILD_TLS=no OPTIMIZATION=-O3 redis-server > "$RUNNER_TEMP/redis-build.log" 2>&1
+          curl --fail --location --retry 3 --output kevy.tgz https://github.com/goliajp/kevy/releases/download/v7.0.0/kevy-v7.0.0-x86_64-unknown-linux-gnu.tar.gz
+          tar -xzf kevy.tgz
+          echo '0e3ef5660d98bf715822abb73a380fcac1ecc4bd091fea74c47f1af0630fbf0b  kevy-v7.0.0-x86_64-unknown-linux-gnu/kevy' | sha256sum -c -
+      - name: Compare complete requests and check final state
+        run: |
+          d="$RUNNER_TEMP/panel"
+          python3 research/full-path-44325/host_panel.py --drivers "$d" --output "$d/hosted.jsonl" \
+            main="$RUNNER_TEMP/baseline/release/nazo-state-server" \
+            candidate="$RUNNER_TEMP/current/release/nazo-state-server" \
+            redis="$d/redis/src/redis-server" kevy="$d/kevy-v7.0.0-x86_64-unknown-linux-gnu/kevy"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/panel/hosted.*
