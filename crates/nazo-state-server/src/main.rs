@@ -323,23 +323,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("persistence mode must be sync or write".into());
     }
     let socket = TcpListener::bind(address)?;
-    let shards = nazo_state::default_shard_count();
+    let shards = nazo_state::default_shard_count;
     match durable {
         Some(path) if policy.as_deref() == Some(std::ffi::OsStr::new("write")) => reactor::serve(
             socket,
             nazo_state::WriteStore::<Vec<u8>, engine::StoredBytes>::open_with_shards_and_clock(
                 path,
-                shards,
+                shards(),
                 engine::clock(),
             )?,
             clients,
         )?,
         Some(path) => admission::serve(
             socket,
-            Sync::open_with_shards_and_clock(path, shards, engine::clock())?,
+            Sync::open_with_shards_and_clock(path, shards(), engine::clock())?,
             clients,
         )?,
-        None => admission::serve(socket, Memory::new(shards), clients)?,
+        None => admission::serve(socket, nazo_state::Store::bytes(), clients)?,
     }
     Ok(())
 }

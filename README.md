@@ -14,14 +14,15 @@ AArch64. Other 64-bit architectures require separate qualification.
 
 ## Embedded byte memory store
 
-Use `ByteStore` for volatile binary keys and values. Reads borrow the live bytes
+Use `Store::bytes()` for volatile binary keys and values. It constructs the same
+`ByteStore` used by the Memory service. Typed `Store::new()` preserves native ownership. Reads borrow the live bytes
 under the shard lock. Copy in the callback when the result must outlive the read.
 A callback must not re-enter the same store. Use `Store<K, V>` for typed ownership.
 
 ```rust
-use nazo_state::ByteStore;
+use nazo_state::Store;
 
-let bytes = ByteStore::default();
+let bytes = Store::bytes();
 bytes.put(b"session", b"ready", None)?;
 let result = bytes.get(b"session", |value| value.map(<[u8]>::to_vec))?;
 assert_eq!(result.as_deref(), Some(&b"ready"[..]));

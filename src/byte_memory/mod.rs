@@ -14,6 +14,8 @@ use std::time::Instant;
 const NEVER: u64 = u64::MAX;
 
 mod table;
+#[cfg(test)]
+mod tests;
 use table::Table;
 
 #[repr(align(128))]
@@ -34,6 +36,14 @@ pub struct ByteStore {
     origin: Instant,
     cursor: AtomicUsize,
 }
+impl crate::Store<Vec<u8>, Vec<u8>> {
+    /// Create a volatile store for binary keys and values with default sharding.
+    /// Use [`Store::new`](crate::Store::new) when the original owned objects must be retained.
+    pub fn bytes() -> ByteStore {
+        ByteStore::default()
+    }
+}
+
 impl Default for ByteStore {
     fn default() -> Self {
         Self::new(crate::default_shard_count())
