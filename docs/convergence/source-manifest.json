@@ -552,6 +552,14 @@
       "bytes": 691,
       "sha256": "9a492e7d573d74580f06529bc163b4caf424b5dbf4a23a6711420a2efee59dc5"
     },
+    "research/byte-metadata-274/PREREG.md": {
+      "bytes": 1605,
+      "sha256": "9308ebc9f136ce2c0cbebb47df801e6dd40cf0855577055b60c3b0a197c67bd8"
+    },
+    "research/byte-metadata-274/panel-blocks.py": {
+      "bytes": 1228,
+      "sha256": "62c587aa564196366db39d17fdb51fc8472e2902b4db6479ea09d0dcb2e751f0"
+    },
     "research/command-panel-267/REPORT.md": {
       "bytes": 7917,
       "sha256": "ff5818ee88f8ff1200685ae1e1398731de379b3dd1a44f28a62d4ab585161baf"
