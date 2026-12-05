@@ -1,0 +1,6 @@
+{"host":"bfk","policy":"write","opened":"base","step":0,"status":"OK"}
+{"host":"bfk","policy":"write","opened":"new","step":1,"status":"OK"}
+{"host":"bfk","policy":"write","opened":"base","step":2,"status":"OK"}
+{"host":"bfk","policy":"sync","opened":"base","step":0,"status":"OK"}
+{"host":"bfk","policy":"sync","opened":"new","step":1,"status":"OK"}
+{"host":"bfk","policy":"sync","opened":"base","step":2,"status":"OK"}

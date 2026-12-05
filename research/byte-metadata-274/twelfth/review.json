@@ -1,0 +1,86 @@
+{
+  "cases": 363,
+  "pairs": 8408,
+  "eligible": 343,
+  "failures": [],
+  "pss_mib": {
+    "31": [
+      132.93701171875,
+      122.7978515625
+    ],
+    "64": [
+      165.1005859375,
+      149.34423828125
+    ],
+    "81": [
+      181.14208984375,
+      165.40478515625
+    ]
+  },
+  "persist": [
+    {
+      "panel": "embedded",
+      "profile": "uniform-default",
+      "n": "1",
+      "width": "64",
+      "base_qps": "11541324.266065825",
+      "new_qps": "10966397.194399796",
+      "ratio_qps": "0.9408330672626072"
+    },
+    {
+      "panel": "embedded",
+      "profile": "uniform-default",
+      "n": "4",
+      "width": "16384",
+      "base_qps": "15646083.581583867",
+      "new_qps": "14507658.691126905",
+      "ratio_qps": "0.8929433768141786"
+    }
+  ],
+  "worst_median_cpu_ratio": {
+    "cpu_us": {
+      "panel": "embedded",
+      "profile": "uniform-default",
+      "cmd": "PERSIST",
+      "width": "64",
+      "n": "1",
+      "pairs": "24",
+      "base_cpu_us": "0.08776818847656251",
+      "new_cpu_us": "0.0920430908203125",
+      "ratio_cpu_us": "1.0610557204095996"
+    },
+    "server_cpu_us": {
+      "panel": "tcp",
+      "profile": "512K",
+      "cmd": "GETDEL",
+      "width": "524288",
+      "n": "4",
+      "pairs": "24",
+      "base_server_cpu_us": "83.16398046875",
+      "new_server_cpu_us": "89.17343359374999",
+      "ratio_server_cpu_us": "1.0998901633845004"
+    },
+    "client_cpu_us": {
+      "panel": "tcp",
+      "profile": "512K",
+      "cmd": "GETDEL",
+      "width": "524288",
+      "n": "4",
+      "pairs": "24",
+      "base_client_cpu_us": "75.50766796875",
+      "new_client_cpu_us": "89.42273828124999",
+      "ratio_client_cpu_us": "1.1799746276590488"
+    },
+    "p99_us": {
+      "panel": "embedded",
+      "profile": "uniform-default",
+      "cmd": "SETEX",
+      "width": "64",
+      "n": "8",
+      "pairs": "24",
+      "base_p99_us": "0.41",
+      "new_p99_us": "0.55",
+      "ratio_p99_us": "1.3470942982456142"
+    }
+  }
+}

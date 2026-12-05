@@ -1,0 +1,6 @@
+{"host":"gb1","policy":"write","opened":"base","step":0,"status":"OK"}
+{"host":"gb1","policy":"write","opened":"new","step":1,"status":"OK"}
+{"host":"gb1","policy":"write","opened":"base","step":2,"status":"OK"}
+{"host":"gb1","policy":"sync","opened":"base","step":0,"status":"OK"}
+{"host":"gb1","policy":"sync","opened":"new","step":1,"status":"OK"}
+{"host":"gb1","policy":"sync","opened":"base","step":2,"status":"OK"}

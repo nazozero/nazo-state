@@ -1,0 +1,29 @@
+{
+  "repository": "nazozero/nazo-state",
+  "production_parent": "8c3179143f9427d931bff7b1e2d4f64a2d283e23",
+  "candidate": "ed9d1444ade1f549c5669a9157b29c0caa07e496",
+  "merge": "5fff20624a7c7ab2047d0c801ccb581bdb1bb963",
+  "tree": "15e28b793ca35f84205fa3e34fe1a2ca6d509d01",
+  "merged_at": "2026-12-05T11:07:37Z",
+  "candidate_checks": [
+    {
+      "result": "SUCCESS",
+      "check": "correctness",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/47512100692/job/145649521727"
+    },
+    {
+      "result": "SUCCESS",
+      "check": "correctness",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/47512097403/job/145649511146"
+    },
+    {
+      "result": "SUCCESS",
+      "check": "correctness",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/47512097770/job/145649512422"
+    }
+  ],
+  "base_server_sha256": "24cf14b15aa6ac299343940496d5426bf72bfaff04888866d77f90a39cd24a2d",
+  "server_sha256": "e172bdce44eeaf55d006f719ca323116a24deec5d50afe1262c4f9eba3077cfb",
+  "native_driver_sha256": "45774879b0ec24a94804778b40032284f65e8c36c08ca796f7f7fd4d6ef7a1f9",
+  "cargo_lock_sha256": "ed387ba0877ac780835aec15ee674e6dc395712ca2d89dddb576fef94555b97d"
+}
