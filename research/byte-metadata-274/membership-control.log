@@ -1,0 +1,5 @@
+   Compiling nazo-state v0.1.0 (D:\self\nazo274-src)
+   Compiling wide-control v0.1.0 (D:\self\nazo274\wide-control)
+    Finished `release` profile [optimized] target(s) in 2.76s
+     Running `D:\self\nazo274\wide-control\target\release\wide-control.exe`
+OK 3600 checks of membership, borrowed visibility, and deadline presence after mixed updates, deletion, expiry, and sweep
