@@ -72,6 +72,17 @@ impl Decoder {
         Ok(Some(Frame::Command(self.cursor)))
     }
 
+    // Grow the read quantum only as real bytes arrive. A declared length alone
+    // must not reserve the maximum input buffer for a stalled connection.
+    pub fn receive_quantum(&self, buffered: usize, base: usize) -> usize {
+        self.bulk.map_or(base, |bulk| {
+            buffered
+                .saturating_sub(self.cursor)
+                .min(bulk)
+                .clamp(base, 16 * base)
+        })
+    }
+
     pub fn command<'a>(&'a self, bytes: &'a [u8]) -> Args<'a> {
         Args {
             bytes,

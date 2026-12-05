@@ -111,7 +111,7 @@ impl Connection {
             }
         }
         let len = self.rx.len();
-        let end = (len + RECEIVE).min(MAX_FRAME);
+        let end = (len + self.decoder.receive_quantum(len, RECEIVE)).min(MAX_FRAME);
         if len == end {
             self.protocol_error("frame size exceeds limit");
             return Ok(());

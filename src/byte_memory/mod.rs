@@ -362,8 +362,19 @@ impl ByteStore {
         if let [key] = keys {
             return Ok(self.read(key, |value| read(&[value])));
         }
-        let mut hashes = [0; MAX_READ_KEYS];
-        let mut routes = [0u32; MAX_READ_KEYS];
+        if keys.len() <= 8 {
+            Ok(self.with_snapshot::<8, _>(keys, read))
+        } else {
+            Ok(self.with_snapshot::<MAX_READ_KEYS, _>(keys, read))
+        }
+    }
+    fn with_snapshot<const N: usize, R>(
+        &self,
+        keys: &[&[u8]],
+        read: impl FnOnce(&[Option<&[u8]>]) -> R,
+    ) -> R {
+        let mut hashes = [0; N];
+        let mut routes = [0u32; N];
         let routes = &mut routes[..keys.len()];
         for (i, &key) in keys.iter().enumerate() {
             let hash = self.hash.hash_bytes(key);
@@ -373,12 +384,12 @@ impl ByteStore {
         }
         routes.sort_unstable();
         let groups = || routes.chunk_by(|a, b| a >> 8 == b >> 8);
-        let mut tables = [const { None }; MAX_READ_KEYS];
+        let mut tables = [const { None }; N];
         for (slot, group) in tables.iter_mut().zip(groups()) {
             *slot = Some(self.shards[(group[0] >> 8) as usize].table.read());
         }
         let mut now = None;
-        let mut views = [None; MAX_READ_KEYS];
+        let mut views = [None; N];
         for (slot, group) in tables.iter().zip(groups()) {
             let t = slot.as_ref().unwrap();
             for &route in group {
@@ -389,7 +400,7 @@ impl ByteStore {
                     .map(|entry| entry.value);
             }
         }
-        Ok(read(&views[..keys.len()]))
+        read(&views[..keys.len()])
     }
     pub fn sweep(&self) -> io::Result<()> {
         let n = self.shards.len().min(8);

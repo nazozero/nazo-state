@@ -362,6 +362,7 @@ impl Table {
             Bucket::Long(i) => self.long.rows.get_bucket_mut(i).unwrap().expires_at = at,
         }
     }
+    #[inline]
     pub(super) fn contains(&self, h: u64, k: &[u8], permanent: bool) -> bool {
         if k.len() > SHORT_KEY {
             return self.long.lookup(h, k).is_some();

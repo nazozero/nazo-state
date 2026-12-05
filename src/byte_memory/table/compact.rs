@@ -363,13 +363,10 @@ impl<B: Body, T: Expiry> Bank<B, T> {
         Ok(true)
     }
     fn contains(&self, h: u64, k: &[u8], time: &Deadlines, permanent: bool) -> bool {
-        self.rows
-            .find(h, |r| r.body.matches(k, self.key_size))
-            .is_some_and(|r| {
-                permanent
-                    || r.deadline.id(&r.body) == PERMANENT
-                    || r.expiry(time).is_none_or(|d| Instant::now() < d)
-            })
+        let Some(row) = self.rows.find(h, |r| r.body.matches(k, self.key_size)) else {
+            return false;
+        };
+        permanent || row.expiry(time).is_none_or(|d| Instant::now() < d)
     }
     fn replace_if_present(
         &mut self,
@@ -486,6 +483,7 @@ impl Compact {
     pub(super) fn is_empty(&self) -> bool {
         visit!(&self.width,b=>b.rows.is_empty())
     }
+    #[inline(always)]
     pub(super) fn contains(&self, h: u64, k: &[u8], permanent: bool) -> bool {
         visit!(&self.width,b=>b.contains(h,k,&self.time,permanent))
     }
