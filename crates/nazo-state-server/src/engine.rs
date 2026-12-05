@@ -55,6 +55,24 @@ pub trait Engine {
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, Self::Bytes>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R>;
+    fn update_borrowed<'a, R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<EntryRef<'_, Self::Bytes>>) -> (Change<&'a [u8]>, R),
+    ) -> io::Result<R> {
+        self.update(key, |old| {
+            let (change, result) = f(old);
+            let owned = match change {
+                Change::Keep => Change::Keep,
+                Change::Delete => Change::Delete,
+                Change::Put { value, expires_at } => Change::Put {
+                    value: value.to_vec(),
+                    expires_at,
+                },
+            };
+            (owned, result)
+        })
+    }
     fn put(&self, key: &[u8], val: &[u8], deadline: Option<Instant>) -> io::Result<()>;
     fn delete(&self, key: &[u8]) -> io::Result<bool>;
     fn replace_many<'a>(
@@ -295,7 +313,7 @@ fn store(
         out.extend_from_slice(if changed { OK } else { NIL });
         return Ok(());
     }
-    db.update(key, |old| {
+    db.update_borrowed(key, |old| {
         let accepted = !(opt.nx && old.is_some() || opt.xx && old.is_none());
         if opt.get {
             if !bulk(out, old.map(|old| old.value.as_ref())) {
@@ -314,10 +332,7 @@ fn store(
             } else {
                 opt.until
             };
-            Change::Put {
-                value: value.to_vec(),
-                expires_at,
-            }
+            Change::Put { value, expires_at }
         };
         (change, ())
     })

@@ -53,10 +53,9 @@ impl Storage for Packed {
     }
 }
 struct Heap {
-    spare: u16,
     key_len: u8,
     key: [u8; SHORT_KEY],
-    data: Box<[u8]>,
+    data: Vec<u8>,
 }
 impl Storage for Heap {
     fn new(key: &[u8], value: &[u8]) -> Self {
@@ -66,38 +65,32 @@ impl Storage for Heap {
         &self.key[..self.key_len as usize]
     }
     fn value(&self) -> &[u8] {
-        &self.data[..self.data.len() - usize::from(self.spare)]
+        &self.data
     }
     fn value_mut(&mut self) -> &mut [u8] {
-        let len = self.data.len() - usize::from(self.spare);
-        &mut self.data[..len]
+        &mut self.data
     }
 }
 impl Heap {
-    fn owned(key: &[u8], data: Box<[u8]>) -> Self {
+    fn owned(key: &[u8], data: Vec<u8>) -> Self {
         let mut stored = [0; SHORT_KEY];
         stored[..key.len()].copy_from_slice(key);
         Self {
             key_len: key.len() as u8,
-            spare: 0,
             key: stored,
             data,
         }
     }
-    fn exchange(&mut self, value: Box<[u8]>) -> Vec<u8> {
-        let len = self.value().len();
-        let mut old = std::mem::replace(&mut self.data, value).into_vec();
-        self.spare = 0;
-        old.truncate(len);
-        old
+    fn exchange(&mut self, value: Vec<u8>) -> Vec<u8> {
+        std::mem::replace(&mut self.data, value)
     }
-    fn replace_value(&mut self, value: &[u8]) -> Option<Box<[u8]>> {
-        let capacity = self.data.len();
+    fn replace_value(&mut self, value: &[u8]) -> Option<Vec<u8>> {
+        let capacity = self.data.capacity();
         let len = value.len();
         let slack = (len / 4).min(4096);
         if len <= capacity && capacity - len <= slack {
-            self.data[..len].copy_from_slice(value);
-            self.spare = (capacity - len) as u16;
+            self.data.clear();
+            self.data.extend_from_slice(value);
             return None;
         }
         let extra = if len > capacity && len - capacity <= slack {
@@ -107,9 +100,14 @@ impl Heap {
         };
         let mut next = Vec::with_capacity(len + extra);
         next.extend_from_slice(value);
-        next.resize(len + extra, 0);
-        self.spare = extra as u16;
-        Some(std::mem::replace(&mut self.data, next.into_boxed_slice()))
+        Some(std::mem::replace(&mut self.data, next))
+    }
+    // Avoid pinning an unrelated, oversized caller allocation for a small value.
+    fn bounded(mut v: Vec<u8>) -> Vec<u8> {
+        if v.capacity() - v.len() > (v.len() / 4).min(4096) {
+            v.shrink_to_fit();
+        }
+        v
     }
 }
 impl Rows<Heap> {
@@ -121,7 +119,7 @@ impl Rows<Heap> {
         k: &[u8],
         v: &[u8],
         at: Option<Instant>,
-    ) -> Option<Box<[u8]>> {
+    ) -> Option<Vec<u8>> {
         if let Some(i) = i {
             let row = self.rows.get_bucket_mut(i).unwrap();
             row.expires_at = at;
@@ -283,7 +281,7 @@ impl Table {
         h: u64,
         k: &[u8],
         v: &[u8],
-    ) -> (bool, Option<Box<[u8]>>) {
+    ) -> (bool, Option<Vec<u8>>) {
         let i = if k.len() <= SHORT_KEY && self.short.fits(k, v) {
             if let Some(changed) = self.short.replace_if_present(h, k, v) {
                 return (changed, None);
@@ -309,7 +307,7 @@ impl Table {
         hash: &RandomState,
         h: u64,
         k: &[u8],
-        v: Box<[u8]>,
+        v: Vec<u8>,
         at: Option<Instant>,
     ) {
         self.heap.rows.insert_unique(
@@ -326,8 +324,9 @@ impl Table {
         hash: &RandomState,
         h: u64,
         k: &[u8],
-        v: Box<[u8]>,
+        v: Vec<u8>,
     ) -> (Option<Vec<u8>>, bool) {
+        let v = Heap::bounded(v);
         if let Some(row) = self.heap.rows.find_mut(h, |r| key_eq(r.body.key(), k)) {
             let live = row.expires_at.take().is_none_or(|at| Instant::now() < at);
             return (Some(row.body.exchange(v)), live);
@@ -344,15 +343,14 @@ impl Table {
         k: &[u8],
         v: Vec<u8>,
         at: Option<Instant>,
-    ) -> Option<Box<[u8]>> {
+    ) -> Option<Vec<u8>> {
         if !Self::needs_heap(k, v.len()) {
             return self.put(hash, h, b, k, &v, at);
         }
-        let v = v.into_boxed_slice();
+        let v = Heap::bounded(v);
         if let Some(Bucket::Heap(i)) = b {
             let row = self.heap.rows.get_bucket_mut(i).unwrap();
             row.expires_at = at;
-            row.body.spare = 0;
             return Some(std::mem::replace(&mut row.body.data, v));
         }
         self.install_heap(hash, h, k, v, at);
@@ -418,7 +416,7 @@ impl Table {
         k: &[u8],
         v: &[u8],
         at: Option<Instant>,
-    ) -> Option<Box<[u8]>> {
+    ) -> Option<Vec<u8>> {
         if k.len() <= SHORT_KEY && self.short.fits(k, v) {
             if self.short.overwrite(h, k, v, at) {
                 return None;
@@ -437,14 +435,17 @@ impl Table {
         k: &[u8],
         v: &[u8],
         at: Option<Instant>,
-    ) -> Option<Box<[u8]>> {
+    ) -> Option<Vec<u8>> {
         if k.len() > SHORT_KEY {
             let idx = match b {
                 Some(Bucket::Long(i)) => Some(i),
                 None => None,
                 _ => unreachable!(),
             };
-            return self.long.put(hash, h, idx, k, v, at).map(|r| r.body.bytes);
+            return self
+                .long
+                .put(hash, h, idx, k, v, at)
+                .map(|r| r.body.bytes.into_vec());
         }
         // Insert into the destination before retiring the old row. Both tables share this shard lock.
         // A new, out-of-line value with an expiry can keep its timestamp in
@@ -470,49 +471,44 @@ impl Table {
             }
         }
     }
-    pub(super) fn remove(&mut self, b: Bucket) -> Option<Box<[u8]>> {
+    pub(super) fn remove(&mut self, b: Bucket) -> Option<Vec<u8>> {
         match b {
             Bucket::Short(i) => {
                 self.short.remove(i);
                 None
             }
             Bucket::Heap(i) => Some(self.heap.remove(i).body.data),
-            Bucket::Long(i) => Some(self.long.remove(i).body.bytes),
+            Bucket::Long(i) => Some(self.long.remove(i).body.bytes.into_vec()),
         }
     }
-    pub(super) fn take(&mut self, h: u64, key: &[u8]) -> (Option<Vec<u8>>, Option<Box<[u8]>>) {
+    pub(super) fn take(&mut self, h: u64, key: &[u8]) -> (Option<Vec<u8>>, Option<Vec<u8>>) {
         let Some(bucket) = self.find(h, key) else {
             return (None, None);
         };
-        let (bytes, len) = match bucket {
-            Bucket::Short(i) => {
-                let out = self.short.take(i);
-                return (out, None);
-            }
+        match bucket {
+            Bucket::Short(i) => (self.short.take(i), None),
             Bucket::Heap(i) => {
-                let stored = self.heap.remove(i);
-                let row = stored.body;
-                if stored.expires_at.is_some_and(|d| Instant::now() >= d) {
-                    return (None, Some(row.data));
+                let row = self.heap.remove(i);
+                if row.expires_at.is_some_and(|d| Instant::now() >= d) {
+                    (None, Some(row.body.data))
+                } else {
+                    (Some(row.body.data), None)
                 }
-                let len = row.value().len();
-                (row.data, len)
             }
             Bucket::Long(i) => {
                 let stored = self.long.remove(i);
                 let row = stored.body;
+                let mut bytes = row.bytes.into_vec();
                 if stored.expires_at.is_some_and(|d| Instant::now() >= d) {
-                    return (None, Some(row.bytes));
+                    return (None, Some(bytes));
                 }
                 if row.value_len < key.len() {
-                    return (Some(row.value().to_vec()), Some(row.bytes));
+                    return (Some(bytes[..row.value_len].to_vec()), Some(bytes));
                 }
-                (row.bytes, row.value_len)
+                bytes.truncate(row.value_len);
+                (Some(bytes), None)
             }
-        };
-        let mut value = bytes.into_vec();
-        value.truncate(len);
-        (Some(value), None)
+        }
     }
     pub(super) fn expire_if<F: FnOnce(Option<Instant>) -> bool>(
         &mut self,
@@ -552,13 +548,14 @@ impl<B: Storage> Rows<B> {
     }
 }
 impl Table {
-    pub(super) fn reap(&mut self, now: Instant, mut note: impl FnMut(Instant)) -> Vec<Box<[u8]>> {
+    pub(super) fn reap(&mut self, now: Instant, mut note: impl FnMut(Instant)) -> Vec<Vec<u8>> {
         let mut expired = Vec::new();
         self.short.sweep(now, &mut note);
         self.heap
             .sweep(now, &mut note, |row| expired.push(row.body.data));
-        self.long
-            .sweep(now, &mut note, |row| expired.push(row.body.bytes));
+        self.long.sweep(now, &mut note, |row| {
+            expired.push(row.body.bytes.into_vec())
+        });
         expired
     }
 }

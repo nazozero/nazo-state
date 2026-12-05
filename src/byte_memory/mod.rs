@@ -122,7 +122,7 @@ impl ByteStore {
     pub fn insert(&self, key: &[u8], value: &[u8]) -> Option<Vec<u8>> {
         self.insert_bytes(key, value)
     }
-    pub(crate) fn insert_bytes<V: AsRef<[u8]> + Into<Box<[u8]>>>(
+    pub(crate) fn insert_bytes<V: AsRef<[u8]> + Into<Vec<u8>>>(
         &self,
         key: &[u8],
         value: V,
@@ -196,6 +196,31 @@ impl ByteStore {
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
+        self.update_using(key, f, Table::put_owned)
+    }
+    /// Apply a conditional update using bytes borrowed from the caller.
+    /// The callback runs once under the shard write lock. A stored value is independent of the input.
+    pub fn update_borrowed<'a, R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
+    ) -> io::Result<R> {
+        self.update_using(key, f, Table::put)
+    }
+    fn update_using<R, V>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<V>, R),
+        put: impl FnOnce(
+            &mut Table,
+            &RandomState,
+            u64,
+            Option<table::Bucket>,
+            &[u8],
+            V,
+            Option<Instant>,
+        ) -> Option<Vec<u8>>,
+    ) -> io::Result<R> {
         let h = self.hash.hash_one(key);
         let s = &self.shards[self.shard_id(h)];
         let mut t = s.table.write();
@@ -205,7 +230,7 @@ impl ByteStore {
             Change::Keep => None,
             Change::Delete => i.and_then(|i| t.remove(i)),
             Change::Put { value, expires_at } => {
-                let old = t.put_owned(&self.hash, h, i, key, value, expires_at);
+                let old = put(&mut t, &self.hash, h, i, key, value, expires_at);
                 self.note(s, expires_at);
                 old
             }

@@ -28,6 +28,13 @@ impl Engine for Memory {
     ) -> io::Result<R> {
         Memory::update(self, key, f)
     }
+    fn update_borrowed<'a, R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
+    ) -> io::Result<R> {
+        Memory::update_borrowed(self, key, f)
+    }
     fn delete(&self, key: &[u8]) -> io::Result<bool> {
         Memory::delete(self, key)
     }

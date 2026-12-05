@@ -229,8 +229,34 @@ fn owned_heap_values_transfer_through_update_and_map() {
         (Change::Keep, ())
     })
     .unwrap();
-    assert_eq!(db.insert(&key, &[3; 128]).unwrap().as_ptr(), pb);
+    let old = db.insert(&key, &[3; 128]).unwrap();
+    assert_eq!(old.as_ptr(), pb);
     db.expire(&key, Some(Instant::now())).unwrap();
     assert!(MemoryMap::insert(&db, key.clone(), vec![4; 128]).is_none());
     assert_eq!(db.take(&key).unwrap(), vec![4; 128]);
+}
+
+#[test]
+fn owned_growth_slack_and_borrowed_update_preserve_exact_state() {
+    use crate::MemoryMap;
+    let db = ByteStore::new(1);
+    let k = b"cap";
+    let mut v = Vec::with_capacity(16384 + 128);
+    v.resize(16384, 1);
+    let ptr = v.as_ptr();
+    MemoryMap::insert(&db, k.to_vec(), v);
+    db.update_borrowed(k, |old| {
+        assert_eq!(old.unwrap().value.as_ptr(), ptr);
+        (Change::set(&[9; 16400][..]), ())
+    })
+    .unwrap();
+    let old = db.take(k).unwrap();
+    assert_eq!(old.as_ptr(), ptr);
+    assert_eq!(old, vec![9; 16400]);
+    let mut excess = Vec::with_capacity(1024 * 1024);
+    excess.resize(128, 4);
+    MemoryMap::insert(&db, k.to_vec(), excess);
+    let old = db.take(k).unwrap();
+    assert_eq!(old, vec![4; 128]);
+    assert!(old.capacity() < 1024 * 1024);
 }
