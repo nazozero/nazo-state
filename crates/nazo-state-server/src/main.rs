@@ -15,7 +15,8 @@ use std::time::{Duration, Instant};
 
 const RECEIVE: usize = 16 * 1024;
 const RETAIN_BUFFER: usize = 2 * 1024 * 1024;
-const REPLY_BATCH: usize = 32 * 1024;
+const DIRECT_BULK: usize = 32 * 1024;
+const REPLY_BATCH: usize = 64 * 1024;
 const COMMAND_BUDGET: usize = 64;
 const MAINTENANCE: Duration = Duration::from_millis(50);
 const WAIT_LIMIT: Duration = Duration::from_secs(10);
@@ -35,10 +36,12 @@ struct Connection {
 
 /// Try one nonblocking scatter/gather send while the read guard pins the value.
 /// Pending bytes become connection-owned before the guard is released.
-fn send_large_bulk(mut socket: &TcpStream, pending: &mut Vec<u8>, value: &[u8]) -> io::Result<()> {
+fn send_large_bulk(mut socket: impl Write, pending: &mut Vec<u8>, value: &[u8]) -> io::Result<()> {
     let mut header = [0; 24];
     let header = resp::numeric_line(&mut header, b'$', value.len() as i64);
+    let prefix = pending.len();
     let chunks = [
+        io::IoSlice::new(pending),
         io::IoSlice::new(header),
         io::IoSlice::new(value),
         io::IoSlice::new(b"\r\n"),
@@ -56,7 +59,14 @@ fn send_large_bulk(mut socket: &TcpStream, pending: &mut Vec<u8>, value: &[u8]) 
         }
         Err(e) => return Err(e),
     };
-    for chunk in chunks {
+    let consumed = sent.min(prefix);
+    if consumed == prefix {
+        pending.clear();
+    } else if consumed != 0 {
+        pending.drain(..consumed);
+    }
+    sent -= consumed;
+    for chunk in [header, value, b"\r\n"] {
         let skip = sent.min(chunk.len());
         pending.extend_from_slice(&chunk[skip..]);
         sent -= skip;
@@ -248,9 +258,9 @@ impl Connection {
                     |out, value| {
                         if !E::MAY_BLOCK
                             && trailing
-                            && out.is_empty()
                             && let Some(bytes) = value
-                            && (REPLY_BATCH..=resp::MAX_BULK).contains(&bytes.len())
+                            && bytes.len() <= resp::MAX_BULK
+                            && out.len() + bytes.len() >= DIRECT_BULK
                         {
                             direct = Some(send_large_bulk(&self.socket, out, bytes));
                         } else {
@@ -284,7 +294,14 @@ impl Connection {
                     break;
                 }
                 self.buffered = end < self.rx.len();
-                if self.tx.len() >= REPLY_BATCH
+                // A Memory turn may coalesce up to 64 KiB of queued replies.
+                // Blocking engines retain their original turn and output budgets.
+                let reply_budget = if E::MAY_BLOCK {
+                    DIRECT_BULK
+                } else {
+                    REPLY_BATCH
+                };
+                if self.tx.len() >= reply_budget
                     || turn_start.is_some_and(|start| start.elapsed() >= SYNC_TURN)
                 {
                     break;
@@ -348,6 +365,35 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn partial_bulk_writes_preserve_the_queued_prefix_and_reply_order() {
+        struct Sink(usize, Vec<u8>);
+        impl Write for Sink {
+            fn write(&mut self, _: &[u8]) -> io::Result<usize> {
+                unreachable!()
+            }
+            fn write_vectored(&mut self, src: &[io::IoSlice<'_>]) -> io::Result<usize> {
+                if self.0 == 0 {
+                    return Err(io::ErrorKind::WouldBlock.into());
+                }
+                self.1
+                    .extend(src.iter().flat_map(|v| v.iter()).copied().take(self.0));
+                Ok(self.1.len())
+            }
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+        let expected = b"+OK\r\n$3\r\na\0b\r\n";
+        for n in 0..=expected.len() {
+            let mut sink = Sink(n, Vec::new());
+            let mut pending = b"+OK\r\n".to_vec();
+            send_large_bulk(&mut sink, &mut pending, b"a\0b").unwrap();
+            assert_eq!(sink.1, expected[..n]);
+            assert_eq!(pending, expected[n..]);
+        }
+    }
 
     #[test]
     fn receiving_compacts_a_consumed_prefix_while_a_large_frame_is_pending() {
