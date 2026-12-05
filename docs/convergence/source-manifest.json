@@ -17,12 +17,12 @@
       "sha256": "a29a2a8aab9f30f528ddf425ed9cc3d8ba30a799e19fe67b662e56e3f77ff03f"
     },
     "Cargo.lock": {
-      "bytes": 8606,
-      "sha256": "e42caf5fa903ac9c49d4fa2d46445f8313c9d275be9557dd75208febcbc23e04"
+      "bytes": 8823,
+      "sha256": "2914a92486edb2b59c75758e562677f99bdef54e33c9227860a6dfadae83c3fe"
     },
     "Cargo.toml": {
-      "bytes": 1174,
-      "sha256": "631b246fb55f1857c1934508ccd0f07abf2f56805fbf1ba875881273a4e5b33f"
+      "bytes": 1300,
+      "sha256": "e80fdcf1d94e27e9813742c86bc1ffcbd132a1ef1ecd4dd484d197991de35afc"
     },
     "README.md": {
       "bytes": 15384,
@@ -33,8 +33,8 @@
       "sha256": "2996027352abedbadc0e55fb823993eb4f9b33272b6ec1705c95e2a63a75b333"
     },
     "acceptance/Cargo.lock": {
-      "bytes": 13457,
-      "sha256": "8bf2b5e886fb387836e356325877148e1b928a1d18536a948ebf15290e30f2b8"
+      "bytes": 13674,
+      "sha256": "090a678a2cdbc67adc9dd5fe0efc79b2c50606c055f6f625b790fb60a037092d"
     },
     "acceptance/Cargo.toml": {
       "bytes": 739,
@@ -145,12 +145,12 @@
       "sha256": "91751a70c6268bdf1eee9f4afe7f89cb4bd3c413ae3f07b458013a249a207831"
     },
     "crates/nazo-shard-persistence/src/checkpoint.rs": {
-      "bytes": 13087,
-      "sha256": "0851a1fa7e033ef8111572d661ea8459f8d67f2072656b9a835369e42c70461e"
+      "bytes": 13984,
+      "sha256": "1d32c6970c4e8bf66f2f403ffb624da4e78379e7d4527ab5d0bfc21184e00563"
     },
     "crates/nazo-shard-persistence/src/disk.rs": {
-      "bytes": 35340,
-      "sha256": "bf2f530a97e6b517025157e3c43acda3f7efab3cb1bed840a7446bfe6025fc19"
+      "bytes": 35362,
+      "sha256": "9375181072535d59d3e1ee31d313b0b9de5e68064d40bf12a57bbfba4804ed92"
     },
     "crates/nazo-shard-persistence/src/lib.rs": {
       "bytes": 23292,
@@ -1161,8 +1161,8 @@
       "sha256": "ca178bdaea9f8086a7392c47dcfba8031679a536ae14ba172b110a0f064e1631"
     },
     "src/durable.rs": {
-      "bytes": 22672,
-      "sha256": "3a07c781c29ea0d77dfbee97d1dfc3429563c1fe145962b0cf43879cf9a434eb"
+      "bytes": 24663,
+      "sha256": "1e7cc60a078791ea1b614edb5fc14e5d041088ca54414b69d8c571d066effe22"
     },
     "src/durable/byte_recovery.rs": {
       "bytes": 4193,
