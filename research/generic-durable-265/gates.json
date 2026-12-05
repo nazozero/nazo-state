@@ -1,0 +1,131 @@
+{
+  "confirm": [
+    [
+      "4",
+      "16384",
+      "async",
+      "independent",
+      "cpu_us_op",
+      1.075986268194191
+    ],
+    [
+      "4",
+      "16384",
+      "ack",
+      "hot",
+      "p99_ms",
+      1.1853525763558699
+    ],
+    [
+      "4",
+      "64",
+      "ack",
+      "independent",
+      "p99_ms",
+      1.1612857180380138
+    ]
+  ],
+  "final": [],
+  "accepted": [
+    [
+      "4",
+      "16384",
+      "ack",
+      "hot",
+      "p95_ms",
+      1.1430305923965087
+    ],
+    [
+      "4",
+      "16384",
+      "ack",
+      "hot",
+      "p99_ms",
+      1.1458270518343927
+    ],
+    [
+      "4",
+      "64",
+      "ack",
+      "independent",
+      "ops_s",
+      0.9187003242825578
+    ],
+    [
+      "4",
+      "64",
+      "ack",
+      "independent",
+      "p95_ms",
+      1.1282778774301745
+    ],
+    [
+      "4",
+      "64",
+      "ack",
+      "independent",
+      "p99_ms",
+      1.1214395047354697
+    ]
+  ],
+  "block": [],
+  "block-final": [
+    [
+      "scheduled",
+      "scheduled_p99_us",
+      1.1710288624869594
+    ]
+  ],
+  "product-first": {
+    "cells": 1458,
+    "engines": [
+      "DiceDB",
+      "DragonflyDB",
+      "Garnet",
+      "Kevy",
+      "KeyDB",
+      "KiviDB",
+      "Nazo",
+      "Redis",
+      "Valkey"
+    ],
+    "nazo_bad": [],
+    "bad": {
+      "DiceDB": 0,
+      "DragonflyDB": 0,
+      "Garnet": 0,
+      "Kevy": 0,
+      "KeyDB": 0,
+      "KiviDB": 0,
+      "Nazo": 0,
+      "Redis": 0,
+      "Valkey": 0
+    }
+  },
+  "product": {
+    "cells": 1458,
+    "engines": [
+      "DiceDB",
+      "DragonflyDB",
+      "Garnet",
+      "Kevy",
+      "KeyDB",
+      "KiviDB",
+      "Nazo",
+      "Redis",
+      "Valkey"
+    ],
+    "nazo_bad": [],
+    "bad": {
+      "DiceDB": 0,
+      "DragonflyDB": 0,
+      "Garnet": 0,
+      "Kevy": 0,
+      "KeyDB": 0,
+      "KiviDB": 0,
+      "Nazo": 0,
+      "Redis": 0,
+      "Valkey": 0
+    }
+  }
+}

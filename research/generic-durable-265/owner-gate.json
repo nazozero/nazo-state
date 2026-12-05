@@ -1,0 +1,36 @@
+{
+  "source": "owner-src.tgz",
+  "scope": "throughput plus steady-state CPU, memory and ACK tails",
+  "failures": [
+    {
+      "n": "4",
+      "w": "16384",
+      "dist": "independent",
+      "contract": "async",
+      "metric": "ops_s",
+      "paired": 0.9302072867309715,
+      "lo": 0.95,
+      "hi": null
+    },
+    {
+      "n": "4",
+      "w": "16384",
+      "dist": "independent",
+      "contract": "async",
+      "metric": "cpu_us_op",
+      "paired": 1.1116294255533694,
+      "lo": null,
+      "hi": 1.05
+    },
+    {
+      "n": "4",
+      "w": "16384",
+      "dist": "independent",
+      "contract": "async",
+      "metric": "p99_ms",
+      "paired": 1.1202179706971986,
+      "lo": null,
+      "hi": 1.1
+    }
+  ]
+}

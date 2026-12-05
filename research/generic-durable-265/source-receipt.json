@@ -1,0 +1,35 @@
+{
+  "18a9161ee3bc104279f9ed3b6cdd809527bd4675": {
+    "files_verified": 40,
+    "git_tree": "dc3e9bdd69b7570d0189c03a2e1643f293382c9b"
+  },
+  "d5aaf17e3e776ca73e37f802ee7a3ea7937e3a79": {
+    "files_verified": 40,
+    "git_tree": "28ef759198889dd17711a6244aad141ad1c3d38e"
+  },
+  "windows_unchanged_failures": [
+    "commit::tests::checkpoint_and_subsequent_commit_preserve_progress",
+    "commit::tests::concurrent_acknowledgements_survive_process_kill",
+    "commit::tests::concurrent_successes_replay_once_each",
+    "commit::tests::exhausted_tickets_never_wrap_or_touch_the_wal",
+    "commit::tests::failed_batch_wakes_every_follower_and_stops_future_writes",
+    "commit::tests::leader_unwind_returns_ownership_and_wakes_followers",
+    "commit::tests::queued_callers_share_one_real_sync",
+    "commit::tests::write_checkpoint_waits_for_journal_only_barrier",
+    "commit::tests::write_queue_completes_frames_without_sync_and_barrier_keeps_ticket_fixed",
+    "durable::tests::failure_during_an_admitted_update_suppresses_serialization",
+    "journal::tests::abandoned_checkpoint_does_not_replace_committed_wal",
+    "journal::tests::acknowledged_frames_survive_process_kill",
+    "journal::tests::append_failure_poisons_the_handle",
+    "journal::tests::append_replays_each_frame_including_empty_payload",
+    "journal::tests::batch_keeps_frame_boundaries_and_uses_one_sync",
+    "journal::tests::checkpoint_failure_poisons_the_handle",
+    "journal::tests::checkpoint_replaces_history_and_preserves_directory_lock",
+    "journal::tests::creates_nested_directory",
+    "journal::tests::failed_checkpoint_rename_does_not_allow_later_writes",
+    "journal::tests::rejected_replay_releases_lock_and_preserves_wal",
+    "journal::tests::rejects_complete_corrupt_frames_without_truncating",
+    "journal::tests::rejects_incomplete_or_unknown_file_header",
+    "journal::tests::truncates_only_incomplete_tail_and_can_append_again"
+  ]
+}

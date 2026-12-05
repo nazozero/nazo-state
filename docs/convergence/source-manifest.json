@@ -556,6 +556,146 @@
       "bytes": 2855,
       "sha256": "e51bef4a07800e773f9bbbb3a1a3c3053d364d7fca05d41972f72a7415da8c29"
     },
+    "research/generic-durable-265/EVIDENCE.md": {
+      "bytes": 2910,
+      "sha256": "ee5a2aa94e29d401156449f0cf106c7ccb8896499e7b65971e0f74289fca2f45"
+    },
+    "research/generic-durable-265/OWNER-PLAN.md": {
+      "bytes": 1155,
+      "sha256": "263f520ac850a7c2d1ec3a73da2e886d89359326138d6e7633bb3e93ac4cd81e"
+    },
+    "research/generic-durable-265/PLAN.md": {
+      "bytes": 1105,
+      "sha256": "fe4f2e0d20e83dfd72c52ef7f74f2a8ebedc2beed4cbbaae5a806e9aedfb2af6"
+    },
+    "research/generic-durable-265/REPORT.md": {
+      "bytes": 9723,
+      "sha256": "adffa13712b12b1e213f3585a35ad90e9c2fa817037b92b4f1997e2d910f5837"
+    },
+    "research/generic-durable-265/REPRO.md": {
+      "bytes": 4866,
+      "sha256": "79de98a41609e820572b4b54f9d6d5ac51210f3df3cb5a07bc800a8de9a32e6f"
+    },
+    "research/generic-durable-265/SHA256SUMS": {
+      "bytes": 2790,
+      "sha256": "d1f1d4069b39b2661072052fc480c3e60039f7181fc88ef0a71764e3e2e7958a"
+    },
+    "research/generic-durable-265/VERDICT.md": {
+      "bytes": 3535,
+      "sha256": "537e06f2596d3c956be2c1eb4644e7a3881bf35ade58db0dbf4588c91b6f8a14"
+    },
+    "research/generic-durable-265/accepted-absolute.csv": {
+      "bytes": 3917,
+      "sha256": "8d79a29d1c1ea1b0754b2d65d4491c5c9d6e090a6b05556f4c27b8ffcf1af314"
+    },
+    "research/generic-durable-265/accepted-pairs.csv": {
+      "bytes": 37832,
+      "sha256": "37c5f89d76a91377bc200fe1b76816b02ebaad48564e44bf1777c0d8365908fc"
+    },
+    "research/generic-durable-265/arms.sha": {
+      "bytes": 311,
+      "sha256": "74b58d1a5d4284f668745e5cf9635a71f7f03f3fe4bb0feee71bf393727a1035"
+    },
+    "research/generic-durable-265/bfk-environment.txt": {
+      "bytes": 1512,
+      "sha256": "dccd95f9c48107659d0abf0bba6396144006d6dd26aa301297ff080481c54ee8"
+    },
+    "research/generic-durable-265/block-final-absolute.csv": {
+      "bytes": 1045,
+      "sha256": "4335f1933f88e7ad6162d4e80fa0ab1a2894be7e0abc19c2b1534ebafb1d85d1"
+    },
+    "research/generic-durable-265/block-final-pairs.csv": {
+      "bytes": 8099,
+      "sha256": "13aca16f50cb3417ac99d1e326231a47275b463e019d5f994be2e72dc03d7bb4"
+    },
+    "research/generic-durable-265/built-source.json": {
+      "bytes": 4556,
+      "sha256": "7924294ab885d8c77fff124d108caf5c0047f3ce3150c498d519db230d72e341"
+    },
+    "research/generic-durable-265/ci-final.json": {
+      "bytes": 874,
+      "sha256": "84e2e6f5a1b186e12d1470632f7a4677c0633a7c050fc58073274ff114f0d8c5"
+    },
+    "research/generic-durable-265/confirm-absolute.csv": {
+      "bytes": 3957,
+      "sha256": "1d192eae77b8999d682cf245c93a77947db5d2f17560a09205b48a42fc3e3ba1"
+    },
+    "research/generic-durable-265/cross-final-absolute.csv": {
+      "bytes": 233,
+      "sha256": "67a6ee54f66353e920365f77a0e248eb104f3382ced3c092186514bbd7cc7b86"
+    },
+    "research/generic-durable-265/cross-final-pairs.csv": {
+      "bytes": 1447,
+      "sha256": "c4fa020c0b96912cb2ecaf994bdafb8be52a121f9d84d68853dd4b0b5315c181"
+    },
+    "research/generic-durable-265/drivers.tgz": {
+      "bytes": 94382,
+      "sha256": "3fc126dcb9e0a603e6b34915fb446fe96f0782e280cc67b376dfb432b3aec631"
+    },
+    "research/generic-durable-265/elf-receipt.json": {
+      "bytes": 18187,
+      "sha256": "02830edda680b9ff8ceeca34f5cdebfceaa155e9a2c40065afb857d1a6e95080"
+    },
+    "research/generic-durable-265/final-absolute.csv": {
+      "bytes": 3928,
+      "sha256": "9a35ff6dc20d718e4a45ab2000ab111cb86e6437d5d1c324c9cd174a1840e434"
+    },
+    "research/generic-durable-265/fixed.sha": {
+      "bytes": 807,
+      "sha256": "97fc7ac01d5c438907afd4589b42fd5eec5d65ed458b3105c3ad8b9cc2019658"
+    },
+    "research/generic-durable-265/full.sha": {
+      "bytes": 797,
+      "sha256": "f95d090ae1eea40fd5859246205fced16cab5655b6f73860ca78dce0f97bfc31"
+    },
+    "research/generic-durable-265/gates.json": {
+      "bytes": 1889,
+      "sha256": "9fe57bd43b997f40639d5f8c4d11cf8933ee4c9d22f921fbb43f67de5c5c3ced"
+    },
+    "research/generic-durable-265/gb1-environment.txt": {
+      "bytes": 1748,
+      "sha256": "c3ce2f89829302fafdef621ac670d5dfed78a87e6b179f559a28c4017ed80163"
+    },
+    "research/generic-durable-265/owner-absolute.csv": {
+      "bytes": 3938,
+      "sha256": "b10d65d85fde576d9a6ac3118f9c9f37e7a766ea4ff308ef645fdc7d2c8a25ec"
+    },
+    "research/generic-durable-265/owner-gate.json": {
+      "bytes": 728,
+      "sha256": "b0da5e02988642ce1ce599cd60292df161ffc908753d60eb70546d57ec550ada"
+    },
+    "research/generic-durable-265/owner-pairs.csv": {
+      "bytes": 37565,
+      "sha256": "2e2f520939ded88eaa6d9475fd9f9c8896572b4dfeb3a34db377015ebab73573"
+    },
+    "research/generic-durable-265/owner.sha": {
+      "bytes": 72,
+      "sha256": "11c61bc27a3e0e0fee687b0954d89a9882b056ea242d40660b304782cb20e3c5"
+    },
+    "research/generic-durable-265/product/absolute.csv": {
+      "bytes": 331264,
+      "sha256": "6afcff09e3f1306103ea2dcf71a959c31c08ba3a46338cc3673ca790fe0b9c0d"
+    },
+    "research/generic-durable-265/product/failed.csv": {
+      "bytes": 4,
+      "sha256": "b42f2099187886def637d6aa840022266e05cb6c987a9394e708e23cd505eb46"
+    },
+    "research/generic-durable-265/product/paired.csv": {
+      "bytes": 508326,
+      "sha256": "ae3795443fc8fb1e5fd8c1a9359de0b1b9781d25747e0a03e5a9329dcdb24448"
+    },
+    "research/generic-durable-265/product/rounds.csv": {
+      "bytes": 834885,
+      "sha256": "bdcb395877db261d5b74a4cd15eb6c649b6168b8490996870ae6d5a888c4cfc3"
+    },
+    "research/generic-durable-265/raw.tgz": {
+      "bytes": 669870,
+      "sha256": "23c70bf984ffc1723c61bd9506a5385ee3d1bad383672ad8805504bcc00c47c1"
+    },
+    "research/generic-durable-265/source-receipt.json": {
+      "bytes": 1936,
+      "sha256": "582d717dff0c6b237b14ad25c741eaf505d3f7504b95dd85240c3b05bfefd8a8"
+    },
     "research/global-cut/.gitattributes": {
       "bytes": 314,
       "sha256": "e4c77004335e598f5f126f739cafb8275bb18279f128746edc62bd6bf43e6ed5"

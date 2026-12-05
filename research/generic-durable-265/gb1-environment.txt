@@ -1,0 +1,34 @@
+Linux 5.4.241-1-tlinux4-0025.17 #1 SMP Sat Oct 31 13:04:51 CST 2026 x86_64
+Architecture:                    x86_64
+CPU(s):                          384
+Model name:                      AMD EPYC 9K65 192-Core Processor
+Thread(s) per core:              2
+Hypervisor vendor:               KVM
+Virtualization type:             full
+Cpus_allowed_list:	359-366
+Mems_allowed_list:	0
+/sys/fs/cgroup/cpu/cpu.cfs_quota_us 800000
+/sys/fs/cgroup/cpu/cpu.cfs_period_us 100000
+/sys/fs/cgroup/memory/memory.limit_in_bytes 17179869184
+overlay        overlay 268435456 3631500 264803956   2% /
+glibc 2.41
+8f9641decef10e0213a38a478da9584f144fd734674e08174573c8951a46370f  baseline/generic
+6a2accf93f4b0c6c8396ad6b19f60c1951a89dfb4b715159a5a9c2e05330a3d7  baseline/affinity
+20e1753328224c6a883ff0a442f67629e84850f02e2e78e11c7beaaa3d5df7f5  arms/base
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+server [359, 360, 361, 366] clients [362, 363, 364, 365] native [359, 360, 362, 364, 366, 361, 363, 365]
+Kevy 0e3ef5660d98bf715822abb73a380fcac1ecc4bd091fea74c47f1af0630fbf0b
+KiviDB 38fc2cea40c131e041f4914527a98719e5d34dffdfe2abdc1f07ecb86aa6723e
+Redis 16d7c56bd7fe15aff6a016689bef4e7ec96b3a4e86ff8e75d9eb1c4c766320aa
+Valkey 39cf9548105cf87cb8b87ca6bda96ac11fc0b167d44414f1c4284f79f0633d6f
+KeyDB b109d296885f918e605bafc20d2000a01faa805c37a5d424f42d4faaaa7411e0
+DiceDB 3a1ede55e4b1f25fcf9320b2bbe31d84a26803c2e773ce6f7fab596328721e17
+DragonflyDB ea5b802370c8f9ba342dd2829fec9e30f59932b382facd31cd5ff49bd912574b
+Garnet 42b4e7b379b87a5c5063513149b25d84b2f5c32a3a3322cbef58ab8f28f05753
