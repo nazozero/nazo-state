@@ -19,6 +19,8 @@
 #[cfg(not(target_pointer_width = "64"))]
 compile_error!("nazo-state requires a 64-bit target");
 
+mod byte_memory;
+pub use byte_memory::ByteStore;
 mod store;
 /// Linux single-key byte storage with memory admission and per-shard persistence.
 #[cfg(all(feature = "sharded-bytes", target_os = "linux"))]
