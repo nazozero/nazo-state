@@ -481,6 +481,16 @@ impl ByteStore {
         }
         read(&views[..keys.len()])
     }
+    /// Release spare hash table capacity after a sustained reduction in resident keys.
+    /// This explicit maintenance locks each shard separately. Rehashing a sparse
+    /// table may allocate and move rows, and subsequent growth can allocate again.
+    /// Heap-backed payloads retain their allocations and all deadlines are preserved.
+    pub fn shrink_to_fit(&self) {
+        for shard in &self.shards {
+            shard.table.write().shrink_to_fit(&self.hash);
+        }
+    }
+
     pub fn sweep(&self) -> io::Result<()> {
         let n = self.shards.len().min(8);
         let start = self.cursor.fetch_add(n, Ordering::Relaxed);

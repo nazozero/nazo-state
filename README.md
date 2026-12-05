@@ -249,9 +249,13 @@ before publication; `DurableStore` additionally synchronizes it. Memory-only
 `Store` performs no persistence I/O. Write success alone does not confirm stable
 storage; use an explicit prefix barrier or checkpoint when needed.
 
-`shrink_to_fit()` releases spare table capacity one shard at a time. It is explicit
-maintenance: records may move, that shard is blocked during the operation, and
-later growth may allocate again. It does not remove expired resident records.
+Both the typed `Store` and `ByteStore` offer `shrink_to_fit()` after a sustained
+decrease in key count. For a named byte collection, call
+`db.bytes("cache").shrink_to_fit()`. It locks one shard at a time and may
+temporarily allocate a smaller bucket array while the old one still exists.
+Heap-backed values keep their allocations. Refill can allocate buckets again.
+Expiration cleanup uses `sweep()`; the allocator determines when released
+pages leave process RSS.
 
 ## Linux loopback service
 

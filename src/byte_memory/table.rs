@@ -273,6 +273,16 @@ pub(super) struct Table {
     long: Rows<Packed>,
 }
 impl Table {
+    pub(super) fn shrink_to_fit(&mut self, hash: &RandomState) {
+        self.short.shrink_to_fit(hash);
+        self.heap
+            .rows
+            .shrink_to_fit(|row| hash.hash_bytes(row.body.key()));
+        self.long
+            .rows
+            .shrink_to_fit(|row| hash.hash_bytes(row.body.key()));
+    }
+
     pub(super) fn reclaim_idle_deadlines(&mut self) -> bool {
         self.short.reclaim_idle()
     }

@@ -36,6 +36,15 @@ jobs:
           sed '/^fn run()/,$d' "$src/meter.rs" > "$RUNNER_TEMP/panel/hot_common.rs"
           cp "$src/hot.rs" "$RUNNER_TEMP/panel/"
           rustc --edition=2024 -O "$RUNNER_TEMP/panel/hot.rs" -o "$RUNNER_TEMP/panel/hot"
+      - name: Check byte ownership and RESP codecs with address and leak sanitizers
+        env:
+          RUSTC_BOOTSTRAP: '1'
+          RUSTFLAGS: '-Zsanitizer=address -Cdebuginfo=0'
+          ASAN_OPTIONS: 'detect_leaks=1:halt_on_error=1'
+        run: |
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/sanitized"
+          cargo test --locked --target x86_64-unknown-linux-gnu -p nazo-state --all-features --lib -- byte_memory
+          cargo test --locked --target x86_64-unknown-linux-gnu -p nazo-state-server --bin nazo-state-server -- engine::tests
       - name: Build Redis and verify the official Kevy binary
         run: |
           cd "$RUNNER_TEMP/panel"

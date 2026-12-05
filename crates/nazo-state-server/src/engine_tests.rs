@@ -81,6 +81,24 @@ fn run(wire: &[u8], distinct: bool) {
     assert_eq!(db.snapshots.get(), usize::from(distinct));
 }
 #[test]
+fn counter_reply_and_stored_value_share_the_same_decimal_and_keep_the_deadline() {
+    let db = Memory::new(1);
+    let at = Instant::now() + Duration::from_secs(60);
+    for (initial, delta, subtract, expected) in [
+        ("0", i64::MAX, false, "9223372036854775807"),
+        ("-1", i64::MAX, true, "-9223372036854775808"),
+        ("-1", 1, false, "0"),
+    ] {
+        db.put(b"k", initial.as_bytes(), Some(at)).unwrap();
+        let mut out = b"+OK\r\n".to_vec();
+        counter(&db, &mut out, b"k", delta, subtract).unwrap();
+        assert_eq!(out, format!("+OK\r\n:{expected}\r\n").as_bytes());
+        assert_eq!(db.get_owned(b"k").as_deref(), Some(expected.as_bytes()));
+        assert_eq!(db.expiration(b"k"), Some(Some(at)));
+    }
+}
+
+#[test]
 fn repeated_exists_cannot_cross_expiry_between_reads() {
     run(b"*3\r\n$6\r\nEXISTS\r\n$1\r\nk\r\n$1\r\nk\r\n", false);
 }
@@ -132,6 +150,34 @@ fn mget_checks_the_entire_reply_before_appending() {
     let native = vec![0; MAX_BULK + 1];
     bulk_array(&mut out, &[None, Some(&native)]);
     assert_eq!(out, b"+OK\r\n-ERR value exceeds service limit\r\n");
+}
+
+#[test]
+fn bulk_recovery_matches_legacy_value_lengths_and_errors() {
+    fn compare(encoded: &[u8]) {
+        let legacy = postcard::take_from_bytes::<Vec<u8>>(encoded);
+        let bulk = postcard::take_from_bytes::<StoredBytes>(encoded)
+            .map(|(value, remaining)| (value.0, remaining));
+        assert_eq!(legacy, bulk);
+    }
+
+    for len in [0, 1, 127, 128, 16_383, 16_384, 65_537] {
+        let value: Vec<_> = (0..len).map(|i| i as u8).collect();
+        let mut encoded = postcard::to_stdvec(&value).unwrap();
+        compare(&encoded);
+        compare(&encoded[..encoded.len() - 1]);
+        encoded.extend_from_slice(b"next field");
+        compare(&encoded);
+    }
+    for encoded in [
+        &[0x80, 0][..],   // non-minimal length zero
+        &[0x81, 0, 0xff], // non-minimal length one
+        &[0x80],          // incomplete length
+        &[3, 0, 1],       // incomplete payload
+        &[0xff; 10],      // length exceeds u64
+    ] {
+        compare(encoded);
+    }
 }
 
 #[test]
