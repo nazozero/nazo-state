@@ -74,11 +74,12 @@ fn reserve(f: &mut File, needed: u64, chunk: u64, cap: &mut u64) -> io::Result<(
         * chunk;
     let pos = f.stream_position()?;
     f.seek(SeekFrom::Start(needed))?;
-    let zeros = [0u8; 65536];
+    // Every lane writes identical padding. Keep one read-only source across callers.
+    static ZEROS: [u8; 65536] = [0; 65536];
     let mut left = target - needed;
     while left > 0 {
-        let n = left.min(zeros.len() as u64) as usize;
-        f.write_all(&zeros[..n])?;
+        let n = left.min(ZEROS.len() as u64) as usize;
+        f.write_all(&ZEROS[..n])?;
         left -= n as u64;
     }
     // The caller synchronizes both the new value and the reserved suffix.
@@ -211,7 +212,7 @@ impl LaneReader {
         f.rewind()?;
         let len = f.metadata()?.len();
         Ok(Self {
-            r: BufReader::with_capacity(65536, f),
+            r: BufReader::with_capacity(len.min(65536) as usize, f),
             len,
             pos: 0,
             accepted: 0,

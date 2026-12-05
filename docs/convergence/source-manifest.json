@@ -1177,8 +1177,8 @@
       "sha256": "2b24b3f5840bd6cb6a17cf2ebfcbc2868d7a1174f5a635626fada45af5466a7d"
     },
     "src/prefix.rs": {
-      "bytes": 24034,
-      "sha256": "1a8b8d3a2b3e4ff4b9483a8567050a6a71c6f7445254f1f62584d83d50c0a17e"
+      "bytes": 24152,
+      "sha256": "d38ccc862bfca5b253d9fbfa05a6cf8cb5d5504abba9bf7f5fc61fc486736056"
     },
     "src/route.rs": {
       "bytes": 4623,
