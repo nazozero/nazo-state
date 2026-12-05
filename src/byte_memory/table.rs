@@ -60,14 +60,7 @@ struct Heap {
 }
 impl Storage for Heap {
     fn new(key: &[u8], value: &[u8]) -> Self {
-        let mut stored = [0; SHORT_KEY];
-        stored[..key.len()].copy_from_slice(key);
-        Self {
-            key_len: key.len() as u8,
-            spare: 0,
-            key: stored,
-            data: value.into(),
-        }
+        Self::owned(key, value.into())
     }
     fn key(&self) -> &[u8] {
         &self.key[..self.key_len as usize]
@@ -81,6 +74,23 @@ impl Storage for Heap {
     }
 }
 impl Heap {
+    fn owned(key: &[u8], data: Box<[u8]>) -> Self {
+        let mut stored = [0; SHORT_KEY];
+        stored[..key.len()].copy_from_slice(key);
+        Self {
+            key_len: key.len() as u8,
+            spare: 0,
+            key: stored,
+            data,
+        }
+    }
+    fn exchange(&mut self, value: Box<[u8]>) -> Vec<u8> {
+        let len = self.value().len();
+        let mut old = std::mem::replace(&mut self.data, value).into_vec();
+        self.spare = 0;
+        old.truncate(len);
+        old
+    }
     fn replace_value(&mut self, value: &[u8]) -> Option<Box<[u8]>> {
         let capacity = self.data.len();
         let len = value.len();
@@ -288,6 +298,66 @@ impl Table {
         }
         (true, self.put(hash, h, Some(i), k, v, None))
     }
+    pub(super) fn needs_heap(k: &[u8], len: usize) -> bool {
+        k.len() <= SHORT_KEY && len > compact::MAX_VALUE
+    }
+
+    // The caller already holds the shard write guard. Install the new allocation
+    // before retiring a possible compact row; both representations use this lock.
+    fn install_heap(
+        &mut self,
+        hash: &RandomState,
+        h: u64,
+        k: &[u8],
+        v: Box<[u8]>,
+        at: Option<Instant>,
+    ) {
+        self.heap.rows.insert_unique(
+            h,
+            Row {
+                body: Heap::owned(k, v),
+                expires_at: at,
+            },
+            |row| hash.hash_one(row.body.key()),
+        );
+    }
+    pub(super) fn exchange_heap(
+        &mut self,
+        hash: &RandomState,
+        h: u64,
+        k: &[u8],
+        v: Box<[u8]>,
+    ) -> (Option<Vec<u8>>, bool) {
+        if let Some(row) = self.heap.rows.find_mut(h, |r| key_eq(r.body.key(), k)) {
+            let live = row.expires_at.take().is_none_or(|at| Instant::now() < at);
+            return (Some(row.body.exchange(v)), live);
+        }
+        let old = self.short.find(h, k);
+        self.install_heap(hash, h, k, v, None);
+        (old.and_then(|i| self.short.take(i)), true)
+    }
+    pub(super) fn put_owned(
+        &mut self,
+        hash: &RandomState,
+        h: u64,
+        b: Option<Bucket>,
+        k: &[u8],
+        v: Vec<u8>,
+        at: Option<Instant>,
+    ) -> Option<Box<[u8]>> {
+        if !Self::needs_heap(k, v.len()) {
+            return self.put(hash, h, b, k, &v, at);
+        }
+        let v = v.into_boxed_slice();
+        if let Some(Bucket::Heap(i)) = b {
+            let row = self.heap.rows.get_bucket_mut(i).unwrap();
+            row.expires_at = at;
+            row.body.spare = 0;
+            return Some(std::mem::replace(&mut row.body.data, v));
+        }
+        self.install_heap(hash, h, k, v, at);
+        b.and_then(|pos| self.remove(pos))
+    }
     pub(super) fn exchange(
         &mut self,
         hash: &RandomState,
@@ -307,11 +377,7 @@ impl Table {
             Some(Bucket::Heap(i)) => {
                 let row = self.heap.rows.get_bucket_mut(i).unwrap();
                 let live = row.expires_at.take().is_none_or(|at| Instant::now() < at);
-                let len = row.body.value().len();
-                let mut old = std::mem::replace(&mut row.body.data, v.into()).into_vec();
-                row.body.spare = 0;
-                old.truncate(len);
-                live.then_some(old)
+                live.then_some(row.body.exchange(v.into()))
             }
             Some(Bucket::Long(i)) => {
                 let row = self.long.rows.get_bucket_mut(i).unwrap();

@@ -30,7 +30,7 @@ impl MemoryMap<Vec<u8>, Vec<u8>> for ByteStore {
     type Query = [u8];
     type View = [u8];
     fn insert(&self, key: Vec<u8>, value: Vec<u8>) -> Option<Vec<u8>> {
-        ByteStore::insert(self, &key, &value)
+        self.insert_bytes(&key, value)
     }
     fn read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> R {
         ByteStore::read(self, key, f)

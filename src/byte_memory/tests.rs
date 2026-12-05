@@ -203,3 +203,34 @@ fn wide_growth_handles_mixed_key_lengths_and_deadlines() {
         }
     }
 }
+
+#[test]
+fn owned_heap_values_transfer_through_update_and_map() {
+    use crate::MemoryMap;
+    let db = ByteStore::new(1);
+    let key = b"alpha".to_vec();
+    db.set(&key, b"compact");
+    let a = vec![1; 16_384];
+    let pa = a.as_ptr();
+    assert_eq!(MemoryMap::insert(&db, key.clone(), a).unwrap(), b"compact");
+    db.read(&key, |v| assert_eq!(v.unwrap().as_ptr(), pa));
+    let b = vec![2; 16_385];
+    let pb = b.as_ptr();
+    let at = Instant::now() + std::time::Duration::from_secs(10);
+    db.update(&key, |old| {
+        assert_eq!(old.unwrap().value.as_ptr(), pa);
+        (Change::until(b, at), ())
+    })
+    .unwrap();
+    db.update(&key, |old| {
+        let old = old.unwrap();
+        assert_eq!(old.expires_at, Some(at));
+        assert_eq!(old.value.as_ptr(), pb);
+        (Change::Keep, ())
+    })
+    .unwrap();
+    assert_eq!(db.insert(&key, &[3; 128]).unwrap().as_ptr(), pb);
+    db.expire(&key, Some(Instant::now())).unwrap();
+    assert!(MemoryMap::insert(&db, key.clone(), vec![4; 128]).is_none());
+    assert_eq!(db.take(&key).unwrap(), vec![4; 128]);
+}

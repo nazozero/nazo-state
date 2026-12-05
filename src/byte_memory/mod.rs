@@ -120,11 +120,21 @@ impl ByteStore {
     }
     /// Insert or replace a permanent value, returning the previous live bytes.
     pub fn insert(&self, key: &[u8], value: &[u8]) -> Option<Vec<u8>> {
+        self.insert_bytes(key, value)
+    }
+    pub(crate) fn insert_bytes<V: AsRef<[u8]> + Into<Box<[u8]>>>(
+        &self,
+        key: &[u8],
+        value: V,
+    ) -> Option<Vec<u8>> {
         let h = self.hash.hash_one(key);
-        self.shards[self.shard_id(h)]
-            .table
-            .write()
-            .exchange(&self.hash, h, key, value)
+        let table = &self.shards[self.shard_id(h)].table;
+        if Table::needs_heap(key, value.as_ref().len()) {
+            let owned = value.into();
+            let (old, live) = table.write().exchange_heap(&self.hash, h, key, owned);
+            return if live { old } else { None };
+        }
+        table.write().exchange(&self.hash, h, key, value.as_ref())
     }
     /// Replace a live value, clearing its deadline. Missing or expired keys are unchanged.
     pub fn replace_if_present(&self, key: &[u8], value: &[u8]) -> bool {
@@ -195,7 +205,7 @@ impl ByteStore {
             Change::Keep => None,
             Change::Delete => i.and_then(|i| t.remove(i)),
             Change::Put { value, expires_at } => {
-                let old = t.put(&self.hash, h, i, key, &value, expires_at);
+                let old = t.put_owned(&self.hash, h, i, key, value, expires_at);
                 self.note(s, expires_at);
                 old
             }
