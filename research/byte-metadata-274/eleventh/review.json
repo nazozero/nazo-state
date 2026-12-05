@@ -1,0 +1,135 @@
+{
+  "cases": 363,
+  "pairs": 8408,
+  "eligible": 343,
+  "failures": [
+    {
+      "panel": "embedded",
+      "profile": "uniform-default",
+      "cmd": "DEL",
+      "width": "64",
+      "n": "1",
+      "base_qps": "13519532.66893885",
+      "new_qps": "12832467.542102337",
+      "ratio_qps": "0.9494815586395262",
+      "wins": "6",
+      "pairs": "24"
+    },
+    {
+      "panel": "embedded",
+      "profile": "uniform-default",
+      "cmd": "SET_NX",
+      "width": "64",
+      "n": "1",
+      "base_qps": "8253843.551377606",
+      "new_qps": "7808151.433314046",
+      "ratio_qps": "0.9262346588695458",
+      "wins": "2",
+      "pairs": "24"
+    },
+    {
+      "panel": "embedded",
+      "profile": "uniform-default",
+      "cmd": "SET_GET",
+      "width": "16384",
+      "n": "4",
+      "base_qps": "4768251.738118453",
+      "new_qps": "4549443.893321409",
+      "ratio_qps": "0.9389843667702384",
+      "wins": "9",
+      "pairs": "24"
+    },
+    {
+      "panel": "tcp",
+      "profile": "512K",
+      "cmd": "MGET",
+      "width": "524288",
+      "n": "4",
+      "base_qps": "9725.169035703904",
+      "new_qps": "9097.001067634781",
+      "ratio_qps": "0.9339544736117791",
+      "wins": "3",
+      "pairs": "24"
+    }
+  ],
+  "pss_mib": {
+    "31": [
+      132.951171875,
+      122.64697265625
+    ],
+    "64": [
+      165.1298828125,
+      149.3564453125
+    ],
+    "81": [
+      181.16796875,
+      165.40185546875
+    ]
+  },
+  "persist": [
+    {
+      "panel": "embedded",
+      "profile": "uniform-default",
+      "n": "1",
+      "width": "64",
+      "base_qps": "11615217.486072643",
+      "new_qps": "10816196.213673323",
+      "ratio_qps": "0.9403057822967552"
+    },
+    {
+      "panel": "embedded",
+      "profile": "uniform-default",
+      "n": "4",
+      "width": "16384",
+      "base_qps": "14450601.084342722",
+      "new_qps": "15430613.078350231",
+      "ratio_qps": "0.9390366002855046"
+    }
+  ],
+  "worst_median_cpu_ratio": {
+    "cpu_us": {
+      "panel": "embedded",
+      "profile": "uniform-default",
+      "cmd": "PERSIST",
+      "width": "16384",
+      "n": "4",
+      "pairs": "24",
+      "base_cpu_us": "0.26680908203125",
+      "new_cpu_us": "0.2928583984375",
+      "ratio_cpu_us": "1.09123209513629"
+    },
+    "server_cpu_us": {
+      "panel": "tcp",
+      "profile": "512K",
+      "cmd": "GETDEL",
+      "width": "524288",
+      "n": "4",
+      "pairs": "24",
+      "base_server_cpu_us": "80.26194140625",
+      "new_server_cpu_us": "89.84035937499999",
+      "ratio_server_cpu_us": "1.1192744137443282"
+    },
+    "client_cpu_us": {
+      "panel": "tcp",
+      "profile": "512K",
+      "cmd": "GETDEL",
+      "width": "524288",
+      "n": "4",
+      "pairs": "24",
+      "base_client_cpu_us": "74.6505",
+      "new_client_cpu_us": "90.04133984375",
+      "ratio_client_cpu_us": "1.2022592170650153"
+    },
+    "p99_us": {
+      "panel": "embedded",
+      "profile": "uniform-default",
+      "cmd": "SETEX",
+      "width": "64",
+      "n": "8",
+      "pairs": "24",
+      "base_p99_us": "0.4095",
+      "new_p99_us": "0.655",
+      "ratio_p99_us": "1.549671592775041"
+    }
+  }
+}
