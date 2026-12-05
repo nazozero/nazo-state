@@ -236,14 +236,28 @@ fn number(bytes: &[u8]) -> Syntax<i64> {
     if bytes == b"0" {
         return Ok(0);
     }
-    let digits = bytes.strip_prefix(b"-").unwrap_or(bytes);
-    if !matches!(digits.first(), Some(b'1'..=b'9')) || !digits.iter().all(u8::is_ascii_digit) {
+    let (negative, digits) = match bytes {
+        [b'1'..=b'9', ..] => (false, bytes),
+        [b'-', b'1'..=b'9', ..] => (true, &bytes[1..]),
+        _ => return Err(INTEGER),
+    };
+    if digits.len() > 19 {
         return Err(INTEGER);
     }
-    std::str::from_utf8(bytes)
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .ok_or(INTEGER)
+    let mut magnitude = 0_u64;
+    for &byte in digits {
+        let digit = byte.wrapping_sub(b'0');
+        if digit > 9 {
+            return Err(INTEGER);
+        }
+        // Even nineteen decimal digits fit u64.
+        magnitude = magnitude * 10 + u64::from(digit);
+    }
+    if negative && magnitude == i64::MIN.unsigned_abs() {
+        return Ok(i64::MIN);
+    }
+    let value = i64::try_from(magnitude).map_err(|_| INTEGER)?;
+    Ok(if negative { -value } else { value })
 }
 
 fn deadline(unit: &[u8], value: &[u8], now: Instant, set: bool) -> Syntax<Instant> {
@@ -256,7 +270,8 @@ fn deadline(unit: &[u8], value: &[u8], now: Instant, set: bool) -> Syntax<Instan
     let millis = value
         .checked_mul(if seconds { 1000 } else { 1 })
         .ok_or(TIME)?;
-    let wall_ms = clock()
+    let anchor = clock();
+    let wall_ms = anchor
         .to_wall(now)
         .ok_or(TIME)?
         .duration_since(UNIX_EPOCH)
@@ -271,7 +286,7 @@ fn deadline(unit: &[u8], value: &[u8], now: Instant, set: bool) -> Syntax<Instan
     if target <= wall_ms {
         return Ok(now);
     }
-    clock()
+    anchor
         .to_instant(
             UNIX_EPOCH
                 .checked_add(Duration::from_millis(target as u64))

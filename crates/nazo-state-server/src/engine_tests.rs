@@ -187,3 +187,27 @@ fn bulk_serialized_values_match_legacy_wal_and_reopen_both_ways() {
     }
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn resp_integers_keep_canonical_sign_range_and_binary_errors() {
+    for n in [i64::MIN, -10, -1, 0, 1, 10, i64::MAX] {
+        assert_eq!(super::number(n.to_string().as_bytes()), Ok(n));
+    }
+    for invalid in [
+        b"".as_slice(),
+        b"-",
+        b"+",
+        b"+1",
+        b"-0",
+        b"00",
+        b"-01",
+        b" 1",
+        b"1 ",
+        b"1a",
+        b"1\xff",
+        b"9223372036854775808",
+        b"-9223372036854775809",
+    ] {
+        assert_eq!(super::number(invalid), Err(super::INTEGER));
+    }
+}
