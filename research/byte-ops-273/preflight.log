@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/tmp/nazo273.RZE3k8PJ/panel/panel.py", line 35, in <module>
+    (run_tcp if sys.argv[2]=='tcp' else run_emb)(f)
+  File "/tmp/nazo273.RZE3k8PJ/panel/panel.py", line 17, in run_tcp
+    with tempfile.TemporaryDirectory(dir=p) as td,serve('Nazo',cores,Path(td)) as (port,proc,_):
+                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "/tmp/nazo273.RZE3k8PJ/panel/common261.py", line 54, in serve
+    if pr.poll()!=None or time.perf_counter()-t>12:raise ValueError('start: '+(d/'run.log').read_bytes()[-450:].decode(errors='replace'))
+                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: start: taskset: failed to execute /tmp/nazo273.RZE3k8PJ/panel/base-server: Permission denied
+
