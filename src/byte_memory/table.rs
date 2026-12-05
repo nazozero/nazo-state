@@ -6,6 +6,16 @@ const SHORT_KEY: usize = 16;
 mod compact;
 use compact::Compact;
 
+#[inline]
+fn key_eq(a: &[u8], b: &[u8]) -> bool {
+    match (
+        <&[u8; SHORT_KEY]>::try_from(a),
+        <&[u8; SHORT_KEY]>::try_from(b),
+    ) {
+        (Ok(x), Ok(y)) => x == y,
+        _ => a == b,
+    }
+}
 trait Storage {
     fn new(key: &[u8], value: &[u8]) -> Self;
     fn key(&self) -> &[u8];
@@ -245,6 +255,75 @@ impl Table {
             Bucket::Short(i) => self.short.entry(i, now),
             Bucket::Heap(i) => self.heap.entry(i, now),
             Bucket::Long(i) => self.long.entry(i, now),
+        }
+    }
+    pub(super) fn contains(&self, h: u64, k: &[u8]) -> bool {
+        if k.len() > SHORT_KEY {
+            return self.long.lookup(h, k).is_some();
+        }
+        if self.heap.rows.is_empty() {
+            return self.short.contains(h, k);
+        }
+        (!self.short.is_empty() && self.short.contains(h, k)) || self.heap.lookup(h, k).is_some()
+    }
+    pub(super) fn replace_if_present(
+        &mut self,
+        hash: &RandomState,
+        h: u64,
+        k: &[u8],
+        v: &[u8],
+    ) -> (bool, Option<Box<[u8]>>) {
+        let i = if k.len() <= SHORT_KEY && self.short.fits(k, v) {
+            if let Some(changed) = self.short.replace_if_present(h, k, v) {
+                return (changed, None);
+            }
+            self.heap.find(h, k).map(Bucket::Heap)
+        } else {
+            self.find(h, k)
+        };
+        let Some(i) = i else { return (false, None) };
+        if self.entry(i, Instant::now).is_none() {
+            return (false, None);
+        }
+        (true, self.put(hash, h, Some(i), k, v, None))
+    }
+    pub(super) fn exchange(
+        &mut self,
+        hash: &RandomState,
+        h: u64,
+        k: &[u8],
+        v: &[u8],
+    ) -> Option<Vec<u8>> {
+        let pos = self.find(h, k);
+        match pos {
+            Some(Bucket::Short(i)) if self.short.fits(k, v) => self.short.exchange(i, k, v),
+            Some(Bucket::Heap(i)) => {
+                let row = self.heap.rows.get_bucket_mut(i).unwrap();
+                let live = row.expires_at.take().is_none_or(|at| Instant::now() < at);
+                let len = row.body.value().len();
+                let mut old = std::mem::replace(&mut row.body.data, v.into()).into_vec();
+                row.body.spare = 0;
+                old.truncate(len);
+                live.then_some(old)
+            }
+            Some(Bucket::Long(i)) => {
+                let row = self.long.rows.get_bucket_mut(i).unwrap();
+                let live = row.expires_at.take().is_none_or(|at| Instant::now() < at);
+                let old = std::mem::replace(&mut row.body, Packed::new(k, v));
+                live.then(|| {
+                    let mut bytes = old.bytes.into_vec();
+                    bytes.truncate(old.value_len);
+                    bytes
+                })
+            }
+            Some(Bucket::Short(i)) => {
+                self.heap.put(hash, h, None, k, v, None);
+                self.short.take(i)
+            }
+            None => {
+                self.put(hash, h, None, k, v, None);
+                None
+            }
         }
     }
     pub(super) fn read(&self, h: u64, k: &[u8]) -> Option<&[u8]> {

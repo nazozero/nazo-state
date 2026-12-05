@@ -105,3 +105,55 @@ fn widening_and_sweeping_preserve_each_deadline() {
     assert!(db.shards[0].table.read().find(h, b"c").is_none());
     assert_eq!(db.take(b"a").unwrap(), b"a");
 }
+
+#[test]
+fn exchange_transfers_live_64b_and_updates_atomically() {
+    let db = ByteStore::new(1);
+    let k = b"0123456789abcdef";
+    let a = vec![1; 64];
+    db.put(
+        k,
+        &a,
+        Some(Instant::now() + std::time::Duration::from_secs(5)),
+    )
+    .unwrap();
+    let ptr = db.read(k, |v| v.unwrap().as_ptr());
+    let old = db.insert(k, &[2; 64]).unwrap();
+    assert_eq!(old.as_ptr(), ptr);
+    assert_eq!(old, a);
+    assert!(!db.expire_if(k, None, |at| at.is_some()).unwrap());
+    assert!(db.contains_key(k));
+    assert!(db.replace_if_present(k, &[3; 16_384]));
+    let ptr = db.read(k, |v| v.unwrap().as_ptr());
+    let large = db.insert(k, b"").unwrap();
+    assert_eq!(large.as_ptr(), ptr);
+    assert_eq!(large, vec![3; 16_384]);
+    db.put(k, b"a", Some(Instant::now())).unwrap();
+    assert!(!db.contains_key(k));
+    assert!(!db.replace_if_present(k, b"invalid"));
+    assert!(db.insert(k, b"renewed").is_none());
+    assert_eq!(db.remove(k).unwrap(), b"renewed");
+    assert!(!db.replace_if_present(k, b"absent"));
+}
+
+#[test]
+fn map_application_code_reuses_both_types() {
+    use crate::MemoryMap;
+    fn roundtrip<M: MemoryMap<Vec<u8>, Vec<u8>>>(db: &M, key: &M::Query, k: Vec<u8>, v: Vec<u8>) {
+        assert!(db.insert(k, v).is_none());
+        assert!(db.read(key, |v| v.is_some()));
+        assert_eq!(db.remove(key).unwrap(), b"value");
+        assert!(db.remove(key).is_none());
+    }
+    let k = b"key".to_vec();
+    let v = b"value".to_vec();
+    roundtrip(&ByteStore::default(), &k, k.clone(), v.clone());
+    roundtrip(&crate::Store::new(), &k, k.clone(), v);
+    struct Native(Box<u8>);
+    let db = crate::Store::new();
+    let value = Native(Box::new(4));
+    let ptr = &*value.0 as *const u8;
+    crate::MemoryMap::insert(&db, 1, value);
+    let out = crate::MemoryMap::remove(&db, &1).unwrap();
+    assert_eq!(&*out.0 as *const u8, ptr);
+}

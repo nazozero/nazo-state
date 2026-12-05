@@ -118,6 +118,37 @@ impl ByteStore {
         let value = table.read(h, key);
         f(value)
     }
+    /// Insert or replace a permanent value, returning the previous live bytes.
+    pub fn insert(&self, key: &[u8], value: &[u8]) -> Option<Vec<u8>> {
+        let h = self.hash.hash_one(key);
+        self.shards[self.shard_id(h)]
+            .table
+            .write()
+            .exchange(&self.hash, h, key, value)
+    }
+    /// Replace a live value, clearing its deadline. Missing or expired keys are unchanged.
+    pub fn replace_if_present(&self, key: &[u8], value: &[u8]) -> bool {
+        let h = self.hash.hash_one(key);
+        let (changed, retired) = self.shards[self.shard_id(h)]
+            .table
+            .write()
+            .replace_if_present(&self.hash, h, key, value);
+        drop(retired);
+        changed
+    }
+    /// Test whether a key has a live value without acquiring ownership.
+    pub fn contains_key(&self, key: &[u8]) -> bool {
+        let h = self.hash.hash_one(key);
+        self.shards[self.shard_id(h)].table.read().contains(h, key)
+    }
+    /// Borrow the live value for the duration of the callback.
+    pub fn read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> R {
+        self.with_value(key, f)
+    }
+    /// Remove a live value and return owned bytes.
+    pub fn remove(&self, key: &[u8]) -> Option<Vec<u8>> {
+        self.take(key)
+    }
     /// Return an independent copy of a live value.
     pub fn get_owned(&self, key: &[u8]) -> Option<Vec<u8>> {
         self.with_value(key, |v| v.map(<[u8]>::to_vec))

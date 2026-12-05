@@ -69,6 +69,18 @@ pub trait Engine {
         at: Option<Instant>,
         accept: impl FnOnce(Option<Instant>) -> bool,
     ) -> io::Result<bool>;
+    fn contains_key(&self, key: &[u8]) -> io::Result<bool> {
+        self.get(key, |v| v.is_some())
+    }
+    fn replace_if_present(&self, key: &[u8], value: &[u8]) -> io::Result<bool> {
+        self.update(key, |old| {
+            if old.is_some() {
+                (Change::set(value.to_vec()), true)
+            } else {
+                (Change::Keep, false)
+            }
+        })
+    }
     fn getdel(&self, key: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
         self.update(key, |old| {
             let emitted = bulk(out, old.map(|entry| entry.value.as_ref()));
@@ -278,6 +290,11 @@ fn store(
         out.extend_from_slice(OK);
         return Ok(());
     }
+    if opt.xx && !opt.get && !opt.keep && opt.until.is_none() {
+        let changed = db.replace_if_present(key, value)?;
+        out.extend_from_slice(if changed { OK } else { NIL });
+        return Ok(());
+    }
     db.update(key, |old| {
         let accepted = !(opt.nx && old.is_some() || opt.xx && old.is_none());
         if opt.get {
@@ -314,7 +331,7 @@ fn exists(db: &impl Engine, args: Args<'_>) -> io::Result<i64> {
     let first = args.at(1);
     if args.len() == 2 || args.tail(2).all(|key| key == first) {
         let count = (args.len() - 1) as i64;
-        return db.get(first, |v| if v.is_some() { count } else { 0 });
+        return Ok(if db.contains_key(first)? { count } else { 0 });
     }
     read_key_args(db, args, |values| {
         values.iter().filter(|v| v.is_some()).count() as i64

@@ -14,20 +14,30 @@ AArch64. Other 64-bit architectures require separate qualification.
 
 ## Embedded byte memory store
 
-Use `Store::bytes()` for binary keys and values. The Memory service uses the same
-store. For typed values and their original Rust ownership, use `Store::new()`.
+Create one instance at application startup. Pass a reference to request handlers.
+Both stores support `insert` (return the previous live value), `read` (borrow
+under the shard lock) and `remove` (return ownership). Use the `MemoryMap`
+trait when the same Rust function must work with either store.
 
 ```rust
 use nazo_state::Store;
-
 let db = Store::bytes();
 db.set(b"session", b"ready");
-assert_eq!(db.get_owned(b"session").as_deref(), Some(&b"ready"[..]));
-let removed = db.take(b"session").unwrap();
+let old = db.insert(b"session", b"active");
+assert_eq!(old.as_deref(), Some(&b"ready"[..]));
+assert!(db.read(b"session", |value| value.is_some()));
+let removed = db.remove(b"session").unwrap();
+
+let typed = Store::new();
+typed.insert(7u64, String::from("ready"));
+assert_eq!(typed.remove(&7).as_deref(), Some("ready"));
 ```
 
-Use `get(key, callback)` to borrow without copying. The callback holds the shard
-read lock and must not re-enter the store.
+For independently owned threads, put the store in one `Arc` and clone the handle
+when starting each worker. Scoped threads can borrow the instance directly.
+Each new store is an independent database. Byte reads can also use `get_owned`;
+typed storage retains the original objects and supports non-Clone values.
+Read callbacks must not re-enter the store.
 
 Each shard selects a record width while its table is small. Narrow records fit
 in a bucket. Wider records use one allocation per live key. Large values own

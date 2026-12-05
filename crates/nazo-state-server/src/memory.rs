@@ -7,6 +7,13 @@ use std::time::Instant;
 
 impl Engine for Memory {
     type Bytes = [u8];
+    fn contains_key(&self, key: &[u8]) -> io::Result<bool> {
+        Ok(Memory::contains_key(self, key))
+    }
+    fn replace_if_present(&self, key: &[u8], v: &[u8]) -> io::Result<bool> {
+        Ok(Memory::replace_if_present(self, key, v))
+    }
+
     #[inline]
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         Memory::get(self, key, f)
