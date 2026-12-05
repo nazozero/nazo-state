@@ -519,7 +519,7 @@ impl<B: Body> Bank<B> {
             return;
         }
         let compact = time.sparse();
-        // Rebind handles only during a scan already required by a due deadline.
+        // Rebind handles in the bank's regular maintenance scan.
         // A replacement fits in at most one eighth of the existing capacity.
         // BY_KEY rows remain in their own hash table.
         let mut packed = if compact {
@@ -834,6 +834,12 @@ mod tests {
         visit!(&mut compact.width, bank => bank.rows.get_bucket_mut(i).unwrap().body.set_stored_deadline(BY_KEY));
         compact.time.excess.insert(key.as_slice().into(), at);
 
+        // Internal notification observes the completed transition. Even an
+        // unwinding notification cannot leave partially rebound handles.
+        let unwind = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            compact.sweep(now, &mut |_| panic!("interrupt notification"));
+        }));
+        assert!(unwind.is_err());
         let mut earliest = None;
         compact.sweep(now, &mut |at| earliest = Some(at));
         assert_eq!(earliest, Some(at));
@@ -863,18 +869,23 @@ mod tests {
     #[test]
     fn sparse_keyed_overflow_returns_its_high_water_storage() {
         let mut compact = Compact::default();
+        let hash = RandomState::new();
         let now = Instant::now();
+        let later = now + std::time::Duration::from_secs(60);
         let keys: Vec<_> = (0..1024u32).map(u32::to_be_bytes).collect();
         for k in &keys {
-            assert_eq!(compact.time.claim(k, now, 0), BY_KEY);
+            compact.put(&hash, hash.hash_bytes(k), None, k, b"v", None);
+            assert_eq!(compact.time.claim(k, later, 0), BY_KEY);
+            let i = compact.find(hash.hash_bytes(k), k).unwrap();
+            visit!(&mut compact.width, bank => bank.rows.get_bucket_mut(i).unwrap().body.set_stored_deadline(BY_KEY));
         }
         for k in &keys[1..] {
-            let mut id = BY_KEY;
-            compact.time.assign(&mut id, k, None, 0);
+            let i = compact.find(hash.hash_bytes(k), k).unwrap();
+            compact.set_deadline(i, None);
         }
         assert!(compact.reclaim_idle());
         compact.sweep(now, &mut |_| {});
-        assert_eq!(compact.time.get(BY_KEY, &keys[0]), Some(now));
+        assert_eq!(compact.time.get(BY_KEY, &keys[0]), Some(later));
         assert!(compact.time.excess.capacity() <= WARM_DEADLINES);
     }
 }

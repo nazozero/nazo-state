@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 import time
 
-MODES = ("write", "sync", "parallel", "async", "snapshot", "disabled")
+MODES = ("write", "sync", "parallel", "parallel-write", "async", "snapshot", "disabled")
 
 
 def build(checkout, work):
@@ -66,7 +66,7 @@ def verify(writer, reader, mode, state):
     ops = 1024 if mode in ("sync", "parallel") else 8192
     writes = kill_after_ack([writer, mode, "write", state, str(ops)])
     reads = ["read"]
-    if mode in ("write", "sync", "parallel"):
+    if mode in ("write", "sync", "parallel", "parallel-write"):
         reads.append("stream")
     elif mode == "async":
         reads.append("restore")

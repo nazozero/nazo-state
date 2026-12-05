@@ -1220,13 +1220,21 @@
       "bytes": 818,
       "sha256": "52a3b249b6e26f29356c128ecc9ef37bba277eb6c23902cd827b78a9b839ec1e"
     },
+    "research/local-memory/README.md": {
+      "bytes": 12661,
+      "sha256": "f6da5076eca5e6d39951e0ff8bbe09647841181a3046cc3e3080211751b3b478"
+    },
     "research/local-memory/check_recovery.py": {
-      "bytes": 4741,
-      "sha256": "5287f8d63fb6fa976b2e84de5df83550be9f5a15c817e9e0dbe9386bc056c754"
+      "bytes": 4777,
+      "sha256": "e69aa5e15cfbd8feffc6565e0d83b22528bf2c66168559f5d91d71d33755d8ba"
+    },
+    "research/local-memory/evidence.tar.gz": {
+      "bytes": 452064,
+      "sha256": "1d5ca7d2824117ed924385971cad74661bca379dbdddbe7f076fa4cc67aacf8a"
     },
     "research/local-memory/lifecycle.rs": {
-      "bytes": 6326,
-      "sha256": "57250295617b0d4be1ff0bf14671cdd4cf525f54dc1fc3f123be87be27f165f3"
+      "bytes": 6561,
+      "sha256": "f31ab49c8d71c72f87920c982a6c796cd35665d8abe3e3c335a8d858401af862"
     },
     "research/write-contract/CHECKPOINT.md": {
       "bytes": 6383,
@@ -1389,12 +1397,12 @@
       "sha256": "697a0c9918898d39de45c83eca08d3af32a9cd15ff3ca8246e65844e3b46cb88"
     },
     "src/byte_memory/table/compact.rs": {
-      "bytes": 31656,
-      "sha256": "8ba84162529360ed013a636844a07f728b5d18c4886c84cf69d1349b2186b05c"
+      "bytes": 32378,
+      "sha256": "0f3c61c7336eaa7573e4673eba196f375ad8c9788b0c703b94f245dcaa453bfb"
     },
     "src/byte_memory/tests.rs": {
-      "bytes": 18995,
-      "sha256": "644395aa00bcda3b5404c248dd561bc269bffb3cd3db2cf2c26454475221edda"
+      "bytes": 21186,
+      "sha256": "ba08ee3e6711cf70b8b8d9531d18e64ea5067e5e667b7714fa7b89dc2209b9b3"
     },
     "src/clock.rs": {
       "bytes": 2090,

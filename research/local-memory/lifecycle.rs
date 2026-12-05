@@ -51,18 +51,19 @@ fn durable<const SYNC: bool>(mode: &str, phase: &str, dir: &Path, n: usize) {
     let path = dir.join("db");
     let expected = state(n);
     let start = Instant::now();
-    let db: PersistentStore<Vec<u8>, Vec<u8>, SYNC> = if mode == "parallel" && phase == "write" {
-        // Establish the parallel format; ordinary readers must identify it.
-        drop(
-            nazo_state::DurableStore::<Vec<u8>, Vec<u8>>::open_parallel_with_shards(&path, 8)
-                .unwrap(),
-        );
-        PersistentStore::open_with_shards(&path, 8).unwrap()
-    } else if phase == "stream" {
-        PersistentStore::open_bytes_with_shards_and_clock(&path, 8, FixedClock::new()).unwrap()
-    } else {
-        PersistentStore::open_with_shards(&path, 8).unwrap()
-    };
+    let db: PersistentStore<Vec<u8>, Vec<u8>, SYNC> =
+        if matches!(mode, "parallel" | "parallel-write") && phase == "write" {
+            // Establish the parallel format; ordinary readers must identify it.
+            drop(
+                nazo_state::DurableStore::<Vec<u8>, Vec<u8>>::open_parallel_with_shards(&path, 8)
+                    .unwrap(),
+            );
+            PersistentStore::open_with_shards(&path, 8).unwrap()
+        } else if phase == "stream" {
+            PersistentStore::open_bytes_with_shards_and_clock(&path, 8, FixedClock::new()).unwrap()
+        } else {
+            PersistentStore::open_with_shards(&path, 8).unwrap()
+        };
     event("open", elapsed(start));
     if phase == "write" {
         let t = Instant::now();
@@ -98,7 +99,8 @@ fn sharded(mode: &str, phase: &str, dir: &Path, n: usize) {
     let kind = match mode {
         "async" => Mode::AsyncWalAndSnapshot,
         "snapshot" => Mode::SnapshotOnly,
-        _ => Mode::Disabled,
+        "disabled" => Mode::Disabled,
+        _ => panic!("unknown sharded mode {mode}"),
     };
     let config = Config {
         shards: 4,
@@ -187,8 +189,9 @@ fn main() {
     let dir = PathBuf::from(&a[3]);
     let n = a[4].parse().unwrap();
     match mode {
-        "write" => durable::<false>(mode, phase, &dir, n),
+        "write" | "parallel-write" => durable::<false>(mode, phase, &dir, n),
         "sync" | "parallel" => durable::<true>(mode, phase, &dir, n),
-        _ => sharded(mode, phase, &dir, n),
+        "async" | "snapshot" | "disabled" => sharded(mode, phase, &dir, n),
+        _ => panic!("unknown mode {mode}"),
     }
 }
