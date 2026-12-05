@@ -1,5 +1,3 @@
-use std::io::Write;
-
 pub use crate::limits::{MAX_BULK, MAX_FRAME};
 const ARGS: usize = 64;
 // The first argument is the verb. All accepted key arrays fit one snapshot.
@@ -72,6 +70,17 @@ impl Decoder {
         Ok(Some(Frame::Command(self.cursor)))
     }
 
+    // Grow the read quantum only as real bytes arrive. A declared length alone
+    // must not reserve the maximum input buffer for a stalled connection.
+    pub fn receive_quantum(&self, buffered: usize, base: usize) -> usize {
+        self.bulk.map_or(base, |bulk| {
+            buffered
+                .saturating_sub(self.cursor)
+                .min(bulk)
+                .clamp(base, 16 * base)
+        })
+    }
+
     pub fn command<'a>(&'a self, bytes: &'a [u8]) -> Args<'a> {
         Args {
             bytes,
@@ -111,30 +120,28 @@ fn header(buf: &[u8], cursor: usize, marker: u8) -> Result<Option<(usize, usize)
         return Err("expected multibulk command");
     }
     let after = &buf[cursor + 1..];
-    let cap = after.len().min(18);
-    let Some(cr) = after[..cap].iter().position(|byte| *byte == b'\r') else {
-        return if after.len() >= 18 {
-            Err("invalid frame length")
-        } else {
-            Ok(None)
-        };
-    };
-    match after.get(cr + 1) {
-        None => return Ok(None),
-        Some(b'\n') => {}
-        _ => return Err("bad header terminator"),
+    // With a 64-bit usize, all accepted headers (at most 17 digits)
+    // fit without overflowing. Defer malformed-digit diagnostics until CRLF.
+    let mut n = 0;
+    let mut valid = true;
+    for (i, &b) in after.iter().take(18).enumerate() {
+        if b == b'\r' {
+            return match after.get(i + 1) {
+                None => Ok(None),
+                Some(b'\n') if i > 0 && valid => Ok(Some((n, cursor + i + 3))),
+                Some(b'\n') => Err("invalid frame length"),
+                _ => Err("bad header terminator"),
+            };
+        }
+        let digit = b.wrapping_sub(b'0');
+        valid &= digit < 10;
+        n = n * 10 + usize::from(digit.min(9));
     }
-    let digits = &after[..cr];
-    if digits.is_empty() || !digits.iter().all(u8::is_ascii_digit) {
-        return Err("invalid frame length");
+    if after.len() >= 18 {
+        Err("invalid frame length")
+    } else {
+        Ok(None)
     }
-    let n = digits
-        .iter()
-        .try_fold(0usize, |n, byte| {
-            n.checked_mul(10)?.checked_add(usize::from(byte - b'0'))
-        })
-        .ok_or("invalid frame length")?;
-    Ok(Some((n, cursor + cr + 3)))
 }
 
 #[derive(Clone, Copy)]
@@ -164,6 +171,28 @@ impl<'a> Args<'a> {
 pub const NIL: &[u8] = b"$-1\r\n";
 pub const OK: &[u8] = b"+OK\r\n";
 
+// 20 decimal digits, an optional sign, the RESP marker and CRLF.
+pub fn numeric_line(buf: &mut [u8; 24], marker: u8, value: i64) -> &[u8] {
+    let mut pos = buf.len() - 2;
+    buf[pos..].copy_from_slice(b"\r\n");
+    let mut n = value.unsigned_abs();
+    loop {
+        pos -= 1;
+        buf[pos] = b'0' + (n % 10) as u8;
+        n /= 10;
+        if n == 0 {
+            break;
+        }
+    }
+    if value < 0 {
+        pos -= 1;
+        buf[pos] = b'-';
+    }
+    pos -= 1;
+    buf[pos] = marker;
+    &buf[pos..]
+}
+
 /// Check lengths inside the same borrowed snapshot before emitting any prefix.
 pub fn bulk_array<V: AsRef<[u8]> + ?Sized>(out: &mut Vec<u8>, values: &[Option<&V>]) {
     let digits = |n: usize| n.checked_ilog10().unwrap_or(0) as usize + 1;
@@ -183,10 +212,22 @@ pub fn bulk_array<V: AsRef<[u8]> + ?Sized>(out: &mut Vec<u8>, values: &[Option<&
         }
     }
     out.reserve(size);
-    write!(out, "*{}\r\n", values.len()).unwrap();
+    out.extend_from_slice(numeric_line(&mut [0; 24], b'*', values.len() as i64));
     for value in values {
-        bulk(out, value.map(AsRef::as_ref));
+        if let Some(value) = value {
+            let value = value.as_ref();
+            let mut buf = [0; 24];
+            append_bulk(out, numeric_line(&mut buf, b'$', value.len() as i64), value);
+        } else {
+            out.extend_from_slice(NIL);
+        }
     }
+}
+
+fn append_bulk(out: &mut Vec<u8>, header: &[u8], value: &[u8]) {
+    out.extend_from_slice(header);
+    out.extend_from_slice(value);
+    out.extend_from_slice(b"\r\n");
 }
 
 /// False means the reply was rejected; a mutating caller must keep its state.
@@ -196,10 +237,10 @@ pub fn bulk(out: &mut Vec<u8>, value: Option<&[u8]>) -> bool {
             error(out, "-ERR value exceeds service limit");
             return false;
         }
-        out.push(b'$');
-        write!(out, "{}\r\n", value.len()).unwrap();
-        out.extend_from_slice(value);
-        out.extend_from_slice(b"\r\n");
+        let mut buf = [0; 24];
+        let header = numeric_line(&mut buf, b'$', value.len() as i64);
+        out.reserve(header.len() + value.len() + 2);
+        append_bulk(out, header, value);
     } else {
         out.extend_from_slice(NIL);
     }
@@ -207,7 +248,7 @@ pub fn bulk(out: &mut Vec<u8>, value: Option<&[u8]>) -> bool {
 }
 
 pub fn int(out: &mut Vec<u8>, value: i64) {
-    write!(out, ":{value}\r\n").unwrap();
+    out.extend_from_slice(numeric_line(&mut [0; 24], b':', value));
 }
 
 pub fn error(out: &mut Vec<u8>, s: &str) {
@@ -218,6 +259,53 @@ pub fn error(out: &mut Vec<u8>, s: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn arrays_fit_their_exact_wire_capacity_including_a_queued_reply() {
+        let value = vec![0xbb; 512 * 1024];
+        let prefix = b"+OK\r\n";
+        let bulk_len = b"$524288\r\n".len() + value.len() + 2;
+        let size = prefix.len() + b"*5\r\n".len() + 4 * bulk_len + NIL.len();
+        let mut out = Vec::with_capacity(size);
+        out.extend_from_slice(prefix);
+        let allocation = out.as_ptr();
+        let cap = out.capacity();
+        bulk_array(
+            &mut out,
+            &[Some(&value), None, Some(&value), Some(&value), Some(&value)],
+        );
+        assert_eq!(out.len(), size);
+        assert_eq!(out.capacity(), cap);
+        assert_eq!(out.as_ptr(), allocation);
+        assert!(out.starts_with(b"+OK\r\n*5\r\n$524288\r\n"));
+        assert!(out.ends_with(b"\xbb\r\n"));
+    }
+
+    #[test]
+    fn decimal_lines_match_the_wire_format() {
+        for n in [i64::MIN, -100, -1, 0, 9, 10, 99, 100, i64::MAX] {
+            assert_eq!(
+                numeric_line(&mut [0; 24], b':', n),
+                format!(":{n}\r\n").as_bytes()
+            );
+        }
+    }
+
+    #[test]
+    fn length_errors_and_incomplete_headers_keep_their_precedence() {
+        assert_eq!(header(b"$xx", 0, b'$'), Ok(None));
+        assert_eq!(header(b"$xx\r", 0, b'$'), Ok(None));
+        assert_eq!(header(b"$xx\rx", 0, b'$'), Err("bad header terminator"));
+        assert_eq!(header(b"$xx\r\n", 0, b'$'), Err("invalid frame length"));
+        assert_eq!(
+            header(b"$99999999999999999\r\n", 0, b'$'),
+            Ok(Some((99_999_999_999_999_999, 20)))
+        );
+        assert_eq!(
+            header(b"$999999999999999999", 0, b'$'),
+            Err("invalid frame length")
+        );
+    }
 
     #[test]
     fn split_blank_line_is_only_recognized_between_commands() {

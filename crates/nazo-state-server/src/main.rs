@@ -37,11 +37,9 @@ struct Connection {
 /// Pending bytes become connection-owned before the guard is released.
 fn send_large_bulk(mut socket: &TcpStream, pending: &mut Vec<u8>, value: &[u8]) -> io::Result<()> {
     let mut header = [0; 24];
-    let mut cursor = io::Cursor::new(&mut header[..]);
-    write!(cursor, "${}\r\n", value.len()).expect("bulk length fits header");
-    let len = cursor.position() as usize;
+    let header = resp::numeric_line(&mut header, b'$', value.len() as i64);
     let chunks = [
-        io::IoSlice::new(&header[..len]),
+        io::IoSlice::new(header),
         io::IoSlice::new(value),
         io::IoSlice::new(b"\r\n"),
     ];
@@ -111,7 +109,7 @@ impl Connection {
             }
         }
         let len = self.rx.len();
-        let end = (len + RECEIVE).min(MAX_FRAME);
+        let end = (len + self.decoder.receive_quantum(len, RECEIVE)).min(MAX_FRAME);
         if len == end {
             self.protocol_error("frame size exceeds limit");
             return Ok(());
@@ -323,23 +321,26 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("persistence mode must be sync or write".into());
     }
     let socket = TcpListener::bind(address)?;
-    let shards = nazo_state::default_shard_count();
     match durable {
         Some(path) if policy.as_deref() == Some(std::ffi::OsStr::new("write")) => reactor::serve(
             socket,
             nazo_state::WriteStore::<Vec<u8>, engine::StoredBytes>::open_with_shards_and_clock(
                 path,
-                shards,
+                nazo_state::default_shard_count(),
                 engine::clock(),
             )?,
             clients,
         )?,
         Some(path) => admission::serve(
             socket,
-            Sync::open_with_shards_and_clock(path, shards, engine::clock())?,
+            Sync::open_with_shards_and_clock(
+                path,
+                nazo_state::default_shard_count(),
+                engine::clock(),
+            )?,
             clients,
         )?,
-        None => admission::serve(socket, Memory::new(shards), clients)?,
+        None => admission::serve(socket, Memory::default(), clients)?,
     }
     Ok(())
 }

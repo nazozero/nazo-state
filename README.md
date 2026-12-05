@@ -14,23 +14,35 @@ AArch64. Other 64-bit architectures require separate qualification.
 
 ## Embedded byte memory store
 
-Use `ByteStore` for volatile binary keys and values. Reads borrow the live bytes
-under the shard lock. Copy in the callback when the result must outlive the read.
-A callback must not re-enter the same store. Use `Store<K, V>` for typed ownership.
+Create a single engine and retain its named collection handles.
 
-```rust
-use nazo_state::ByteStore;
+```
+use nazo_state::NazoState;
+struct User { name: String }
+struct Session(u64);
 
-let bytes = ByteStore::default();
-bytes.put(b"session", b"ready", None)?;
-let result = bytes.get(b"session", |value| value.map(<[u8]>::to_vec))?;
-assert_eq!(result.as_deref(), Some(&b"ready"[..]));
-# Ok::<(), std::io::Error>(())
+let db = NazoState::new();
+let users = db.collection::<u64, User>("users");
+let sessions = db.collection::<String, Session>("sessions");
+let cache = db.bytes("cache");
+users.insert(7, User { name: "Ada".into() });
+sessions.insert("browser".into(), Session(7));
+cache.set(b"ready", b"yes");
+assert!(users.read(&7, |u| u.is_some_and(|u| u.name == "Ada")));
+assert_eq!(sessions.remove("browser").unwrap().0, 7);
 ```
 
-Short keys can store bytes inline. Each shard chooses its inline width while its
-table is small. Later outliers use separate buffers, so the insertion order and
-size distribution affect memory and throughput. Deadlines remain exact monotonic
+Both collections support `insert`, `read` and `remove`. Insert returns the
+previous live value. Read borrows under the shard lock. Remove returns ownership.
+Share the returned Arc with workers. A repeated declaration in the same engine
+reuses the collection. Conflicting declarations panic. Atomic operations apply
+within one collection. Registered types must be Send + Sync + 'static. Standalone
+Store remains available for local and borrowed types. Use MemoryMap for code
+generic over the two representations. Read callbacks must not re-enter the store.
+
+Each shard selects a record width while its table is small. Narrow records fit
+in a bucket. Wider records use one allocation per live key. Large values own
+a separate buffer that can be moved out. Deadlines remain exact monotonic
 instants. Use `replace_many` or `read_many_dyn` when several keys must be
 published or observed atomically.
 

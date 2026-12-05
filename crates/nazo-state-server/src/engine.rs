@@ -55,6 +55,24 @@ pub trait Engine {
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, Self::Bytes>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R>;
+    fn update_borrowed<'a, R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<EntryRef<'_, Self::Bytes>>) -> (Change<&'a [u8]>, R),
+    ) -> io::Result<R> {
+        self.update(key, |old| {
+            let (change, result) = f(old);
+            let owned = match change {
+                Change::Keep => Change::Keep,
+                Change::Delete => Change::Delete,
+                Change::Put { value, expires_at } => Change::Put {
+                    value: value.to_vec(),
+                    expires_at,
+                },
+            };
+            (owned, result)
+        })
+    }
     fn put(&self, key: &[u8], val: &[u8], deadline: Option<Instant>) -> io::Result<()>;
     fn delete(&self, key: &[u8]) -> io::Result<bool>;
     fn replace_many<'a>(
@@ -62,6 +80,9 @@ pub trait Engine {
         entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
     ) -> io::Result<()>;
     fn remove_many(&self, keys: Vec<Vec<u8>>) -> io::Result<usize>;
+    fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
+        self.update(key, |old| (Change::Keep, old.map(|entry| entry.expires_at)))
+    }
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool>;
     fn expire_if(
         &self,
@@ -69,7 +90,41 @@ pub trait Engine {
         at: Option<Instant>,
         accept: impl FnOnce(Option<Instant>) -> bool,
     ) -> io::Result<bool>;
-    fn getdel(&self, key: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
+    fn contains_key(&self, key: &[u8]) -> io::Result<bool> {
+        self.get(key, |v| v.is_some())
+    }
+    fn replace_if_present(&self, key: &[u8], value: &[u8]) -> io::Result<bool> {
+        self.update(key, |old| {
+            if old.is_some() {
+                (Change::set(value.to_vec()), true)
+            } else {
+                (Change::Keep, false)
+            }
+        })
+    }
+    fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
+        self.update(key, |entry| {
+            if !bulk(out, entry.map(|entry| entry.value.as_ref())) {
+                return (Change::Keep, ());
+            }
+            let change = match entry {
+                None => Change::Keep,
+                Some(entry) if at.is_none() && entry.expires_at.is_none() => Change::Keep,
+                Some(_) if at.is_some_and(|at| at <= Instant::now()) => Change::Delete,
+                Some(entry) => Change::Put {
+                    value: entry.value.as_ref().to_vec(),
+                    expires_at: at,
+                },
+            };
+            (change, ())
+        })
+    }
+    fn getdel(
+        &self,
+        key: &[u8],
+        out: &mut Vec<u8>,
+        _emit: impl FnOnce(&mut Vec<u8>, Option<&[u8]>),
+    ) -> io::Result<()> {
         self.update(key, |old| {
             let emitted = bulk(out, old.map(|entry| entry.value.as_ref()));
             let change = if emitted && old.is_some() {
@@ -181,14 +236,28 @@ fn number(bytes: &[u8]) -> Syntax<i64> {
     if bytes == b"0" {
         return Ok(0);
     }
-    let digits = bytes.strip_prefix(b"-").unwrap_or(bytes);
-    if !matches!(digits.first(), Some(b'1'..=b'9')) || !digits.iter().all(u8::is_ascii_digit) {
+    let (negative, digits) = match bytes {
+        [b'1'..=b'9', ..] => (false, bytes),
+        [b'-', b'1'..=b'9', ..] => (true, &bytes[1..]),
+        _ => return Err(INTEGER),
+    };
+    if digits.len() > 19 {
         return Err(INTEGER);
     }
-    std::str::from_utf8(bytes)
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .ok_or(INTEGER)
+    let mut magnitude = 0_u64;
+    for &byte in digits {
+        let digit = byte.wrapping_sub(b'0');
+        if digit > 9 {
+            return Err(INTEGER);
+        }
+        // Even nineteen decimal digits fit u64.
+        magnitude = magnitude * 10 + u64::from(digit);
+    }
+    if negative && magnitude == i64::MIN.unsigned_abs() {
+        return Ok(i64::MIN);
+    }
+    let value = i64::try_from(magnitude).map_err(|_| INTEGER)?;
+    Ok(if negative { -value } else { value })
 }
 
 fn deadline(unit: &[u8], value: &[u8], now: Instant, set: bool) -> Syntax<Instant> {
@@ -201,7 +270,8 @@ fn deadline(unit: &[u8], value: &[u8], now: Instant, set: bool) -> Syntax<Instan
     let millis = value
         .checked_mul(if seconds { 1000 } else { 1 })
         .ok_or(TIME)?;
-    let wall_ms = clock()
+    let anchor = clock();
+    let wall_ms = anchor
         .to_wall(now)
         .ok_or(TIME)?
         .duration_since(UNIX_EPOCH)
@@ -216,7 +286,7 @@ fn deadline(unit: &[u8], value: &[u8], now: Instant, set: bool) -> Syntax<Instan
     if target <= wall_ms {
         return Ok(now);
     }
-    clock()
+    anchor
         .to_instant(
             UNIX_EPOCH
                 .checked_add(Duration::from_millis(target as u64))
@@ -278,7 +348,12 @@ fn store(
         out.extend_from_slice(OK);
         return Ok(());
     }
-    db.update(key, |old| {
+    if opt.xx && !opt.get && !opt.keep && opt.until.is_none() {
+        let changed = db.replace_if_present(key, value)?;
+        out.extend_from_slice(if changed { OK } else { NIL });
+        return Ok(());
+    }
+    db.update_borrowed(key, |old| {
         let accepted = !(opt.nx && old.is_some() || opt.xx && old.is_none());
         if opt.get {
             if !bulk(out, old.map(|old| old.value.as_ref())) {
@@ -297,24 +372,17 @@ fn store(
             } else {
                 opt.until
             };
-            Change::Put {
-                value: value.to_vec(),
-                expires_at,
-            }
+            Change::Put { value, expires_at }
         };
         (change, ())
     })
 }
 
-fn inspect(db: &impl Engine, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
-    db.update(key, |old| (Change::Keep, old.map(|entry| entry.expires_at)))
-}
-
 fn exists(db: &impl Engine, args: Args<'_>) -> io::Result<i64> {
     let first = args.at(1);
-    if args.len() == 2 || args.tail(2).all(|key| key == first) {
+    if args.tail(2).all(|key| key == first) {
         let count = (args.len() - 1) as i64;
-        return db.get(first, |v| if v.is_some() { count } else { 0 });
+        return Ok(if db.contains_key(first)? { count } else { 0 });
     }
     read_key_args(db, args, |values| {
         values.iter().filter(|v| v.is_some()).count() as i64
@@ -401,22 +469,7 @@ fn getex(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> 
             return Ok(());
         }
     };
-    let key = args.at(1);
-    db.update(key, |entry| {
-        if !bulk(out, entry.map(|entry| entry.value.as_ref())) {
-            return (Change::Keep, ());
-        }
-        let change = match entry {
-            None => Change::Keep,
-            Some(entry) if at.is_none() && entry.expires_at.is_none() => Change::Keep,
-            Some(_) if at.is_some_and(|at| at <= Instant::now()) => Change::Delete,
-            Some(entry) => Change::Put {
-                value: entry.value.as_ref().to_vec(),
-                expires_at: at,
-            },
-        };
-        (change, ())
-    })
+    db.getex(args.at(1), at, out)
 }
 
 fn counter(
@@ -521,7 +574,7 @@ pub fn execute_with_get(
             if is(verb, b"DEL") {
                 int(out, i64::from(db.delete(unary())?));
             } else {
-                db.getdel(unary(), out)?;
+                db.getdel(unary(), out, emit)?;
             }
             return Ok(false);
         }
@@ -531,13 +584,21 @@ pub fn execute_with_get(
             return Ok(false);
         }
     } else if is(verb, b"EXISTS") {
+        if exact(2) {
+            out.extend_from_slice(if db.contains_key(unary())? {
+                b":1\r\n"
+            } else {
+                b":0\r\n"
+            });
+            return Ok(false);
+        }
         if n >= 2 {
             int(out, exists(db, args)?);
             return Ok(false);
         }
     } else if is(verb, b"TTL") || is(verb, b"PTTL") {
         if exact(2) {
-            let result = match inspect(db, unary())? {
+            let result = match db.expiration(unary())? {
                 None => -2,
                 Some(None) => -1,
                 Some(Some(at)) => {
