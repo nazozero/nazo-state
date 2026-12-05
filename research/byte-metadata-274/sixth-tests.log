@@ -1,0 +1,73 @@
+   Compiling nazo-shard-persistence v0.1.0 (/tmp/nazo274.wGLK8o6p/source/crates/nazo-shard-persistence)
+   Compiling nazo-state v0.1.0 (/tmp/nazo274.wGLK8o6p/source)
+   Compiling nazo-state-server v0.1.0 (/tmp/nazo274.wGLK8o6p/source/crates/nazo-state-server)
+    Finished `release` profile [optimized + debuginfo] target(s) in 57.25s
+     Running unittests src/lib.rs (target/release/build/nazo-shard-persistence/a7face260e4afbba/out/nazo_shard_persistence-a7face260e4afbba)
+
+running 13 tests
+test disk::tests::child_checkpoint_publication ... ignored, entry point for parent-controlled process kill
+test disk::tests::castagnoli_matches_reference_for_unaligned_and_split_input ... ok
+test memory::tests::abort_releases_saved_values_after_unlock_and_next_cut_starts_clean ... ok
+test memory::tests::cut_survives_dense_swaps_tail_reuse_and_repeated_overwrites ... ok
+test memory::tests::random_edits_match_an_independent_cut_oracle ... ok
+test memory::tests::worker_holds_output_rows_while_writer_updates_and_deletes ... ok
+test disk::tests::changing_mode_count_or_id_cannot_silently_reinitialize ... ok
+test disk::tests::interrupted_stream_keeps_selected_snapshot_and_wal ... ok
+test disk::tests::pinned_checkpoint_ignores_later_appends_and_multiple_slot_reuses ... ok
+test disk::tests::checkpoint_can_subsume_queued_tail_and_retires_all_old_generations ... ok
+test disk::tests::corrupt_selected_snapshot_manifest_or_wal_header_fail_without_repair ... ok
+test disk::tests::process_kill_on_both_sides_of_shard_manifest_rename ... ok
+test disk::tests::every_partial_tail_and_interior_bad_crc_repair_the_prefix ... ok
+
+test result: ok. 12 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/autonomy.rs (target/release/build/nazo-shard-persistence/581f360b3523b32f/out/autonomy-581f360b3523b32f)
+
+running 18 tests
+test disabled_never_creates_a_persistence_directory ... ok
+
+running 1 test
+test empty_interrupted_layout_can_resume_but_published_layout_detects_missing_shard ... ok
+test default_wal_recovers_empty_bytes_deletes_and_the_sequence_of_each_shard ... ok
+test crc_damaged_last_write_is_removed_and_repaired_wal_accepts_new_writes ... ok
+test concurrent_writes_and_deletes_restore_the_complete_original_shard_cut ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.02s
+
+test concurrent_writes_and_deletes_restore_the_complete_original_shard_cut ... ok
+test concurrent_incompatible_first_openers_select_one_complete_layout ... ok
+test idle_snapshot_only_timer_publishes_with_no_wal_or_flush_request ... ok
+test interrupted_identity_and_shard_creation_resume_only_with_a_matching_configuration ... ok
+
+running 1 test
+test damaged_source_wal_preserves_previous_checkpoint_and_existing_restore_target ... FAILED
+test mismatched_modes_shard_count_and_foreign_directories_preserve_data ... ok
+test os_drain_confirms_prefix_without_a_media_sync ... ok
+test waiting_writers_complete_on_a_one_slot_shard_and_recover ... ok
+test checkpoint_rejects_valid_same_sequence_same_size_wal_from_another_image ... ok
+test wrong_mode_after_partial_shard_initialization_preserves_the_original_layout ... ok
+test multiple_rotations_then_a_post_snapshot_wal_suffix_reopen ... ok
+test one_blocked_snapshot_allows_other_shards_and_bounded_admission ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.05s
+
+test one_blocked_snapshot_allows_other_shards_and_bounded_admission ... ok
+test checkpoint_restores_one_instant_of_a_cross_shard_write_history ... ok
+test every_sec_syncs_idle_dirty_wal_while_os_managed_needs_an_explicit_sync ... ok
+
+failures:
+
+---- damaged_source_wal_preserves_previous_checkpoint_and_existing_restore_target stdout ----
+
+thread 'damaged_source_wal_preserves_previous_checkpoint_and_existing_restore_target' (1081131) panicked at crates/nazo-shard-persistence/tests/autonomy.rs:754:5:
+assertion failed: matches!(Engine::restore_checkpoint(&archive, &restored, cfg), Err(e) if
+    e.kind() == std::io::ErrorKind::AlreadyExists)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    damaged_source_wal_preserves_previous_checkpoint_and_existing_restore_target
+
+test result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+
+error: test failed, to rerun pass `-p nazo-shard-persistence --test autonomy`

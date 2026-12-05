@@ -1,0 +1,162 @@
+{
+  "cases": 363,
+  "pairs": 8408,
+  "eligible": 343,
+  "failures": [
+    {
+      "panel": "embedded",
+      "profile": "uniform-default",
+      "cmd": "SET_NX",
+      "width": "64",
+      "n": "1",
+      "base_qps": "8035467.839506397",
+      "new_qps": "7786492.143487129",
+      "ratio_qps": "0.9496268446870588",
+      "wins": "10",
+      "pairs": "24"
+    },
+    {
+      "panel": "embedded",
+      "profile": "uniform-default",
+      "cmd": "SET_GET",
+      "width": "64",
+      "n": "1",
+      "base_qps": "14198312.211918386",
+      "new_qps": "13363480.497542951",
+      "ratio_qps": "0.9408952787305445",
+      "wins": "0",
+      "pairs": "24"
+    },
+    {
+      "panel": "embedded",
+      "profile": "uniform-default",
+      "cmd": "GETEX",
+      "width": "64",
+      "n": "1",
+      "base_qps": "7905827.373001199",
+      "new_qps": "7398729.5816965625",
+      "ratio_qps": "0.9372969962786144",
+      "wins": "2",
+      "pairs": "24"
+    },
+    {
+      "panel": "embedded",
+      "profile": "zipf-default",
+      "cmd": "INCR",
+      "width": "64",
+      "n": "4",
+      "base_qps": "22007887.246807665",
+      "new_qps": "19599852.141221978",
+      "ratio_qps": "0.8893605240580416",
+      "wins": "0",
+      "pairs": "24"
+    },
+    {
+      "panel": "tcp",
+      "profile": "pipeline",
+      "cmd": "SETEX",
+      "width": "64",
+      "n": "16",
+      "base_qps": "7216559.380134258",
+      "new_qps": "6919766.374893602",
+      "ratio_qps": "0.94901204464347",
+      "wins": "4",
+      "pairs": "24"
+    },
+    {
+      "panel": "tcp",
+      "profile": "4K-pipeline",
+      "cmd": "DEL",
+      "width": "4096",
+      "n": "16",
+      "base_qps": "6955471.03559766",
+      "new_qps": "6468658.814686364",
+      "ratio_qps": "0.9300727415133341",
+      "wins": "8",
+      "pairs": "24"
+    },
+    {
+      "panel": "tcp",
+      "profile": "512K",
+      "cmd": "GETDEL",
+      "width": "524288",
+      "n": "4",
+      "base_qps": "31725.649579583118",
+      "new_qps": "27404.2544031394",
+      "ratio_qps": "0.9299537945197893",
+      "wins": "6",
+      "pairs": "24"
+    }
+  ],
+  "pss_mib": {
+    "31": [
+      132.9345703125,
+      122.8525390625
+    ],
+    "64": [
+      165.10791015625,
+      133.1474609375
+    ],
+    "81": [
+      181.16162109375,
+      149.16650390625
+    ]
+  },
+  "persist": [
+    {
+      "panel": "embedded",
+      "profile": "uniform-default",
+      "n": "1",
+      "width": "64",
+      "base_qps": "11220706.808801083",
+      "new_qps": "10810773.055481533",
+      "ratio_qps": "0.9418257799416988"
+    }
+  ],
+  "worst_median_cpu_ratio": {
+    "cpu_us": {
+      "panel": "embedded",
+      "profile": "zipf-default",
+      "cmd": "INCR",
+      "width": "64",
+      "n": "4",
+      "pairs": "24",
+      "base_cpu_us": "0.18067051696777345",
+      "new_cpu_us": "0.2025009231567383",
+      "ratio_cpu_us": "1.1196688726194859"
+    },
+    "server_cpu_us": {
+      "panel": "tcp",
+      "profile": "512K",
+      "cmd": "MGET",
+      "width": "524288",
+      "n": "4",
+      "pairs": "24",
+      "base_server_cpu_us": "314.46284765625",
+      "new_server_cpu_us": "336.3128203125",
+      "ratio_server_cpu_us": "1.04693506003272"
+    },
+    "client_cpu_us": {
+      "panel": "tcp",
+      "profile": "512K",
+      "cmd": "MSET",
+      "width": "524288",
+      "n": "4",
+      "pairs": "24",
+      "base_client_cpu_us": "394.98145312500003",
+      "new_client_cpu_us": "421.7864609375",
+      "ratio_client_cpu_us": "1.0849107638517186"
+    },
+    "p99_us": {
+      "panel": "embedded",
+      "profile": "zipf-default",
+      "cmd": "INCR",
+      "width": "64",
+      "n": "4",
+      "pairs": "24",
+      "base_p99_us": "0.27",
+      "new_p99_us": "0.52",
+      "ratio_p99_us": "1.9272486772486772"
+    }
+  }
+}

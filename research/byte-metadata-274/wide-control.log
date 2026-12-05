@@ -1,0 +1,18 @@
+   Compiling version_check v0.9.5
+   Compiling zerocopy v0.8.64
+   Compiling getrandom v0.3.4
+   Compiling smallvec v1.16.6
+   Compiling cfg-if v1.0.5
+   Compiling scopeguard v1.2.0
+   Compiling windows-link v0.2.1
+   Compiling once_cell v1.21.4
+   Compiling hashbrown v0.17.2
+   Compiling lock_api v0.5.0
+   Compiling parking_lot_core v0.10.0
+   Compiling ahash v0.8.12
+   Compiling parking_lot v0.13.0
+   Compiling nazo-state v0.1.0 (D:\self\nazo274-src)
+   Compiling wide-control v0.1.0 (D:\self\nazo274\wide-control)
+    Finished `release` profile [optimized] target(s) in 5.65s
+     Running `D:\self\nazo274\wide-control\target\release\wide-control.exe`
+OK 1048579 coexisting 64-byte rows with exact deadlines in one shard; renewed, persisted and taken across the inline handle limit
