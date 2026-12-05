@@ -5,15 +5,32 @@ use std::sync::OnceLock;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
 pub use crate::memory::Memory;
-// Postcard uses the same length prefix for bytes and Vec<u8>. Serialize a
-// RESP value in bulk; keep the existing Vec decoder and owned allocation.
-#[derive(serde::Deserialize)]
-#[serde(transparent)]
+// Postcard uses the same length prefix for bytes and Vec<u8>.
 pub struct StoredBytes(Vec<u8>);
 
 impl serde::Serialize for StoredBytes {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.serialize_bytes(&self.0)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for StoredBytes {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct Bytes;
+
+        impl serde::de::Visitor<'_> for Bytes {
+            type Value = StoredBytes;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("a byte string")
+            }
+
+            fn visit_bytes<E: serde::de::Error>(self, bytes: &[u8]) -> Result<StoredBytes, E> {
+                Ok(StoredBytes(bytes.to_vec()))
+            }
+        }
+
+        deserializer.deserialize_byte_buf(Bytes)
     }
 }
 
@@ -482,7 +499,8 @@ fn counter(
     delta: i64,
     subtract: bool,
 ) -> io::Result<()> {
-    db.update(key, |old| {
+    let mut line = [0; 24];
+    let reply = db.update_borrowed(key, |old| {
         let current = old.map_or(Ok(0), |entry| number(entry.value.as_ref()));
         let next = current.map(|value| {
             if subtract {
@@ -491,25 +509,27 @@ fn counter(
                 value.checked_add(delta)
             }
         });
-        let change = match next {
+        match next {
             Ok(Some(value)) => {
-                int(out, value);
-                Change::Put {
-                    value: value.to_string().into_bytes(),
+                let encoded = crate::resp::numeric_line(&mut line, b':', value);
+                let change = Change::Put {
+                    value: &encoded[1..encoded.len() - 2],
                     expires_at: old.and_then(|entry| entry.expires_at),
-                }
+                };
+                (change, Ok(encoded.len()))
             }
-            Ok(None) => {
-                error(out, "-ERR increment or decrement would overflow");
-                Change::Keep
-            }
-            Err(msg) => {
-                error(out, msg);
-                Change::Keep
-            }
-        };
-        (change, ())
-    })
+            Ok(None) => (
+                Change::Keep,
+                Err("-ERR increment or decrement would overflow"),
+            ),
+            Err(msg) => (Change::Keep, Err(msg)),
+        }
+    })?;
+    match reply {
+        Ok(n) => out.extend_from_slice(&line[line.len() - n..]),
+        Err(msg) => error(out, msg),
+    }
+    Ok(())
 }
 
 /// Returns true to close the connection once this reply is sent.
