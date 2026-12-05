@@ -75,9 +75,9 @@ pub(super) fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io:
     )
 }
 
-pub(super) fn run(
+pub(super) fn run<E: Engine>(
     mut source: admission::Source,
-    db: &impl Engine,
+    db: &E,
     limit: usize,
     sweep: bool,
     ready_to_accept: impl FnOnce() -> io::Result<()>,
@@ -106,6 +106,10 @@ pub(super) fn run(
     let mut next_sweep = Instant::now() + MAINTENANCE;
     let mut maintenance_failed = false;
     let mut accept_resume: Option<Instant> = None;
+    // A lone Memory reactor can receive the next request before parking.
+    // Probe the whole epoll set so accepts and unrelated peers remain eligible.
+    let poll_after_io = !E::MAY_BLOCK && matches!(source, admission::Source::Listener(_));
+    let mut had_io = false;
     ready_to_accept()?;
     loop {
         let now = Instant::now();
@@ -148,14 +152,25 @@ pub(super) fn run(
         } else {
             0
         };
-        let count = unsafe {
+        let mut wait = |ms| unsafe {
             libc::epoll_wait(
                 epoll.as_raw_fd(),
                 events.as_mut_ptr(),
                 events.len() as i32,
-                timeout,
+                ms,
             )
         };
+        let count = if poll_after_io && had_io && timeout > 0 {
+            // Bound the cost of predicting another request. After a miss the
+            // ordinary timed wait handles idle connections and maintenance.
+            (0..32)
+                .map(|_| wait(0))
+                .find(|&n| n != 0)
+                .unwrap_or_else(|| wait(timeout))
+        } else {
+            wait(timeout)
+        };
+        had_io = false;
         if count < 0 {
             let e = io::Error::last_os_error();
             if e.kind() == io::ErrorKind::Interrupted {
@@ -169,6 +184,7 @@ pub(super) fn run(
             if index == limit {
                 accepting = true;
             } else {
+                had_io = true;
                 schedule(
                     index,
                     event.events as i16,
