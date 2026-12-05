@@ -110,12 +110,34 @@ impl ByteStore {
     #[inline]
     /// Read a live value under shared protection. To obtain independent bytes, copy inside the callback.
     pub fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+        Ok(self.with_value(key, f))
+    }
+    fn with_value<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> R {
         let h = self.hash.hash_one(key);
         let table = self.shards[self.shard_id(h)].table.read();
         let value = table.read(h, key);
-        Ok(f(value))
+        f(value)
+    }
+    /// Return an independent copy of a live value.
+    pub fn get_owned(&self, key: &[u8]) -> Option<Vec<u8>> {
+        self.with_value(key, |v| v.map(<[u8]>::to_vec))
+    }
+    /// Remove and return a live value. Out-of-line values transfer their allocation.
+    pub fn take(&self, key: &[u8]) -> Option<Vec<u8>> {
+        let h = self.hash.hash_one(key);
+        let (value, retired) = self.shards[self.shard_id(h)].table.write().take(h, key);
+        drop(retired);
+        value
+    }
+    /// Set a permanent byte value.
+    pub fn set(&self, key: &[u8], val: &[u8]) {
+        self.store_bytes(key, val, None)
     }
     pub fn put(&self, key: &[u8], val: &[u8], at: Option<Instant>) -> io::Result<()> {
+        self.store_bytes(key, val, at);
+        Ok(())
+    }
+    fn store_bytes(&self, key: &[u8], val: &[u8], at: Option<Instant>) {
         let h = self.hash.hash_one(key);
         let s = &self.shards[self.shard_id(h)];
         let retired = {
@@ -125,7 +147,6 @@ impl ByteStore {
             old
         };
         drop(retired);
-        Ok(())
     }
     pub fn update<R>(
         &self,
@@ -165,16 +186,9 @@ impl ByteStore {
         let hash = self.hash.hash_one(key);
         let shard = &self.shards[self.shard_id(hash)];
         let mut t = shard.table.write();
-        let Some(i) = t.find(hash, key) else {
-            return Ok(false);
-        };
-        let Some(old) = t.entry(i, Instant::now) else {
-            return Ok(false);
-        };
-        if !accept(old.expires_at) {
+        if !t.expire_if(hash, key, at, accept) {
             return Ok(false);
         }
-        t.set_expiry(i, at);
         self.note(shard, at);
         Ok(true)
     }

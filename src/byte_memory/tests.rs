@@ -57,3 +57,22 @@ fn multiple_keys_are_visible_as_one_revision_including_duplicates() {
         2
     );
 }
+
+#[test]
+fn owned_take_preserves_heap_allocation_and_key_boundaries() {
+    let db = crate::Store::bytes();
+    for n in [0, 16, 17, 254, 255, 256, 1024] {
+        let key = vec![0xff; n];
+        let value = vec![0xa6; 16384];
+        db.set(&key, &value);
+        let ptr = db.get(&key, |v| v.unwrap().as_ptr()).unwrap();
+        let out = db.take(&key).unwrap();
+        assert_eq!(out.as_ptr(), ptr);
+        assert_eq!(out, value);
+        assert!(db.take(&key).is_none());
+        db.put(&key, &value, Some(Instant::now())).unwrap();
+        assert!(db.take(&key).is_none());
+        db.set(&key, b"");
+        assert_eq!(db.get_owned(&key), Some(Vec::new()));
+    }
+}

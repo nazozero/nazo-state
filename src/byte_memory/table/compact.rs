@@ -127,7 +127,7 @@ impl<const N: usize> Short<N> {
 // is inserted. Once populated, a wider value spills without moving its neighbours.
 const REPACK_LIMIT: usize = 16;
 const HEADER_BYTES: usize = size_of::<u32>() + 2;
-const MAX_STRIDE: usize = 112;
+const MAX_STRIDE: usize = 64;
 macro_rules! banks {
     ($($name:ident:$width:literal),+) => {
         enum Width{$($name(Bank<{$width-HEADER_BYTES}>)),+}
@@ -142,8 +142,8 @@ macro_rules! banks {
     }
 }
 // Start at the space for a short key and its header; advance by two machine words.
-// Beyond two indirect record slots the out-of-line representation bounds empty-bucket cost.
-banks!(B24:24,B40:40,B56:56,B72:72,B88:88,B104:104,B112:112);
+// Limit the space charged for each empty inline bucket to one 64-byte row.
+banks!(B24:24,B40:40,B56:56,B64:64);
 #[derive(Default)]
 struct Bank<const N: usize> {
     rows: HashTable<Item<N>>,
@@ -198,9 +198,23 @@ impl<const N: usize> Bank<N> {
             .0;
         time.assign(&mut row.deadline, row.body.key(), None);
     }
-    fn set_expiry(&mut self, index: usize, at: Option<Instant>, time: &mut Deadlines) {
-        let row = self.rows.get_bucket_mut(index).unwrap();
-        time.assign(&mut row.deadline, row.body.key(), at);
+    fn expire_if<F: FnOnce(Option<Instant>) -> bool>(
+        &mut self,
+        h: u64,
+        k: &[u8],
+        at: Option<Instant>,
+        accept: F,
+        time: &mut Deadlines,
+    ) -> Result<bool, F> {
+        let Some(row) = self.rows.find_mut(h, |r| r.body.key() == k) else {
+            return Err(accept);
+        };
+        let old = time.get(row.deadline, k);
+        if old.is_some_and(|d| Instant::now() >= d) || !accept(old) {
+            return Ok(false);
+        }
+        time.assign(&mut row.deadline, k, at);
+        Ok(true)
     }
     fn find(&self, h: u64, k: &[u8]) -> Option<usize> {
         self.rows.find_bucket_index(h, |r| r.body.key() == k)
@@ -323,8 +337,14 @@ impl Compact {
     pub(super) fn remove(&mut self, i: usize) {
         visit!(&mut self.width, bank => bank.remove(i,&mut self.time))
     }
-    pub(super) fn set_expiry(&mut self, i: usize, at: Option<Instant>) {
-        visit!(&mut self.width, bank => bank.set_expiry(i,at,&mut self.time))
+    pub(super) fn expire_if<F: FnOnce(Option<Instant>) -> bool>(
+        &mut self,
+        h: u64,
+        k: &[u8],
+        at: Option<Instant>,
+        accept: F,
+    ) -> Result<bool, F> {
+        visit!(&mut self.width,b=>b.expire_if(h,k,at,accept,&mut self.time))
     }
     pub(super) fn sweep(&mut self, now: Instant, note: &mut impl FnMut(Instant)) {
         if !self.time.slots.is_empty() || !self.time.excess.is_empty() {

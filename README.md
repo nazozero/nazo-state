@@ -14,20 +14,20 @@ AArch64. Other 64-bit architectures require separate qualification.
 
 ## Embedded byte memory store
 
-Use `Store::bytes()` for volatile binary keys and values. It constructs the same
-`ByteStore` used by the Memory service. Typed `Store::new()` preserves native ownership. Reads borrow the live bytes
-under the shard lock. Copy in the callback when the result must outlive the read.
-A callback must not re-enter the same store. Use `Store<K, V>` for typed ownership.
+Use `Store::bytes()` for binary keys and values. The Memory service uses the same
+store. For typed values and their original Rust ownership, use `Store::new()`.
 
 ```rust
 use nazo_state::Store;
 
-let bytes = Store::bytes();
-bytes.put(b"session", b"ready", None)?;
-let result = bytes.get(b"session", |value| value.map(<[u8]>::to_vec))?;
-assert_eq!(result.as_deref(), Some(&b"ready"[..]));
-# Ok::<(), std::io::Error>(())
+let db = Store::bytes();
+db.set(b"session", b"ready");
+assert_eq!(db.get_owned(b"session").as_deref(), Some(&b"ready"[..]));
+let removed = db.take(b"session").unwrap();
 ```
+
+Use `get(key, callback)` to borrow without copying. The callback holds the shard
+read lock and must not re-enter the store.
 
 Short keys can store bytes inline. Each shard chooses its inline width while its
 table is small. Later outliers use separate buffers, so the insertion order and
