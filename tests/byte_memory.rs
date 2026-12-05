@@ -137,3 +137,32 @@ fn size_classes_and_recycled_deadlines_keep_distinct_binary_keys_independent() {
         }
     }
 }
+
+#[test]
+fn heap_replacement_exposes_only_initialized_value_and_preserves_the_new_deadline() {
+    let bytes = ByteStore::new(1);
+    let deadline = Instant::now() + Duration::from_secs(60);
+    for size in [
+        200_usize, 208, 207, 209, 32, 0, 231, 238, 16_384, 16_385, 12,
+    ] {
+        let expected: Vec<u8> = (0..size).map(|i| (size ^ i) as u8).collect();
+        bytes.put(b"binary", &expected, Some(deadline)).unwrap();
+        bytes
+            .update(b"binary", |entry| {
+                let entry = entry.unwrap();
+                assert_eq!(entry.value, expected);
+                assert_eq!(entry.expires_at, Some(deadline));
+                (Change::Keep, ())
+            })
+            .unwrap();
+        assert_eq!(
+            bytes.get(b"binary", |v| v.unwrap().to_vec()).unwrap(),
+            expected
+        );
+        assert!(
+            bytes
+                .expire_if(b"binary", None, |at| at == Some(deadline))
+                .unwrap()
+        );
+    }
+}

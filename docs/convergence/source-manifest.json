@@ -1185,8 +1185,8 @@
       "sha256": "67db52bc0dfc86898fd96866c17b8b8e4809745aa7d008bc8def193a42354039"
     },
     "tests/byte_memory.rs": {
-      "bytes": 4957,
-      "sha256": "0c6798a05e66eddeeb6c64286fc22e7c17bb6cc06f364c513a84c8e5d9fa722d"
+      "bytes": 5946,
+      "sha256": "32475857e45c53191860f1b6f32a5b0b5921488d55186cfe3c1ffc90fd479ad6"
     },
     "tests/byte_reopen.rs": {
       "bytes": 8182,
