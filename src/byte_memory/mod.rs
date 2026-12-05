@@ -190,6 +190,27 @@ impl ByteStore {
         drop(retired);
         value
     }
+    /// Validate a live value before taking ownership. Rejection or panic leaves it in the store.
+    /// The validator runs once under the same write guard and must not re-enter the store.
+    pub fn try_take<E>(
+        &self,
+        key: &[u8],
+        validate: impl FnOnce(&[u8]) -> Result<(), E>,
+    ) -> Result<Option<Vec<u8>>, E> {
+        let h = self.hash.hash_bytes(key);
+        let mut table = self.shards[self.shard_id(h)].table.write();
+        let Some((bucket, entry)) = table.locate(h, key, Instant::now) else {
+            return Ok(None);
+        };
+        if let Some(entry) = entry {
+            validate(entry.value)?;
+            return Ok(Some(table.take_live_at(bucket)));
+        }
+        let expired = table.remove(bucket);
+        drop(table);
+        drop(expired);
+        Ok(None)
+    }
     /// Set a permanent byte value.
     pub fn set(&self, key: &[u8], val: &[u8]) {
         self.store_bytes(key, val, None)
@@ -250,7 +271,16 @@ impl ByteStore {
         Ok(out)
     }
     pub fn delete(&self, key: &[u8]) -> io::Result<bool> {
-        self.update(key, |v| (Change::Delete, v.is_some()))
+        let h = self.hash.hash_bytes(key);
+        let mut table = self.shards[self.shard_id(h)].table.write();
+        let Some((bucket, entry)) = table.locate(h, key, Instant::now) else {
+            return Ok(false);
+        };
+        let live = entry.is_some();
+        let retired = table.remove(bucket);
+        drop(table);
+        drop(retired);
+        Ok(live)
     }
     /// Read the current entry and atomically choose its new deadline.
     /// An error leaves the entry unchanged. Missing keys stay absent; a deadline

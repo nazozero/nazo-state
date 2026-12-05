@@ -381,3 +381,51 @@ fn owned_update_of_heap_resident_expiring_bytes_transfers_the_buffer() {
     assert_eq!(returned.as_ptr(), pointer);
     assert_eq!(returned, [9; 64]);
 }
+
+#[test]
+fn validated_take_rejects_before_removal_and_moves_live_bytes() {
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+    for (key, size) in [
+        (b"short".as_slice(), 1),
+        (b"short", 64),
+        (b"short", 16384),
+        (b"longer-than-sixteen-bytes", 8192),
+    ] {
+        let db = ByteStore::new(1);
+        let value = vec![23; size];
+        db.set(key, &value);
+        let at = Instant::now() + std::time::Duration::from_secs(60);
+        db.expire(key, Some(at)).unwrap();
+        assert_eq!(db.try_take(key, |_| Err("limit")), Err("limit"));
+        assert!(
+            catch_unwind(AssertUnwindSafe(
+                || db.try_take::<()>(key, |_| panic!("callback"))
+            ))
+            .is_err()
+        );
+        assert_eq!(db.expiration(key), Some(Some(at)));
+        let ptr = db.read(key, |v| v.unwrap().as_ptr());
+        let bytes = db
+            .try_take(key, |v| {
+                assert_eq!(v, value.as_slice());
+                Ok::<_, ()>(())
+            })
+            .unwrap()
+            .unwrap();
+        assert_eq!(bytes, value);
+        if size >= 64 {
+            assert_eq!(bytes.as_ptr(), ptr);
+        }
+        assert!(
+            db.try_take::<()>(key, |_| panic!("missing"))
+                .unwrap()
+                .is_none()
+        );
+        db.put(key, &value, Some(Instant::now())).unwrap();
+        assert!(
+            db.try_take::<()>(key, |_| panic!("expired"))
+                .unwrap()
+                .is_none()
+        );
+    }
+}

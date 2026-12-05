@@ -119,7 +119,12 @@ pub trait Engine {
             (change, ())
         })
     }
-    fn getdel(&self, key: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
+    fn getdel(
+        &self,
+        key: &[u8],
+        out: &mut Vec<u8>,
+        _emit: impl FnOnce(&mut Vec<u8>, Option<&[u8]>),
+    ) -> io::Result<()> {
         self.update(key, |old| {
             let emitted = bulk(out, old.map(|entry| entry.value.as_ref()));
             let change = if emitted && old.is_some() {
@@ -554,7 +559,7 @@ pub fn execute_with_get(
             if is(verb, b"DEL") {
                 int(out, i64::from(db.delete(unary())?));
             } else {
-                db.getdel(unary(), out)?;
+                db.getdel(unary(), out, emit)?;
             }
             return Ok(false);
         }

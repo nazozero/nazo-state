@@ -297,17 +297,14 @@ impl<B: Body> Bank<B> {
     ) -> Option<EntryRef<'_, [u8]>> {
         self.rows.get_bucket(i).unwrap().entry(time, now)
     }
-    fn take_item(item: Item<B>, time: &mut Deadlines) -> Option<Vec<u8>> {
-        let mut id = item.body.stored_deadline();
-        let live = if id == PERMANENT {
-            true
-        } else {
-            let key = item.body.key();
-            let live = time.get(id, key).is_none_or(|at| Instant::now() < at);
-            time.assign(&mut id, key, None, B::DEADLINE_LIMIT);
-            live
-        };
+    fn finish_take(mut item: Item<B>, time: &mut Deadlines, live: bool) -> Option<Vec<u8>> {
+        item.assign(time, None);
         live.then(|| item.body.into_value())
+    }
+
+    fn take_item(item: Item<B>, time: &mut Deadlines) -> Option<Vec<u8>> {
+        let live = item.expiry(time).is_none_or(|at| Instant::now() < at);
+        Self::finish_take(item, time, live)
     }
 
     fn take(&mut self, i: usize, time: &mut Deadlines) -> Option<Vec<u8>> {
@@ -626,6 +623,13 @@ impl Compact {
         at: Option<Instant>,
     ) {
         visit!(&mut self.width,b=>b.put(hb,h,i,(k,v),at,&mut self.time))
+    }
+    pub(super) fn take_live_at(&mut self, i: usize) -> Vec<u8> {
+        visit!(&mut self.width, bank => {
+            let mut row=bank.rows.get_bucket_entry(i).unwrap_or_else(|_| unreachable!("occupied bucket")).remove().0;
+            row.assign(&mut self.time,None);
+            row.body.into_value()
+        })
     }
     pub(super) fn take_key(&mut self, h: u64, key: &[u8]) -> Option<Option<Vec<u8>>> {
         visit!(&mut self.width, b => b.take_key(h, key, &mut self.time))

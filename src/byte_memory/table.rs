@@ -584,6 +584,18 @@ impl Table {
             Bucket::Long(i) => Some(self.long.remove(i).body.bytes.into_vec()),
         }
     }
+    pub(super) fn take_live_at(&mut self, bucket: Bucket) -> Vec<u8> {
+        match bucket {
+            Bucket::Short(i) => self.short.take_live_at(i),
+            Bucket::Heap(i) => self.heap.remove(i).body.data,
+            Bucket::Long(i) => {
+                let row = self.long.remove(i).body;
+                let mut v = row.bytes.into_vec();
+                v.truncate(row.value_len);
+                v
+            }
+        }
+    }
     pub(super) fn take(&mut self, h: u64, key: &[u8]) -> (Option<Vec<u8>>, Option<Vec<u8>>) {
         let (mut bytes, value_len, at) = if key.len() <= SHORT_KEY {
             if !self.short.is_empty()

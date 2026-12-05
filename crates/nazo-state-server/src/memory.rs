@@ -35,6 +35,24 @@ impl Engine for Memory {
     ) -> io::Result<R> {
         Memory::update_borrowed(self, key, f)
     }
+    fn getdel(
+        &self,
+        key: &[u8],
+        out: &mut Vec<u8>,
+        emit: impl FnOnce(&mut Vec<u8>, Option<&[u8]>),
+    ) -> io::Result<()> {
+        match self.try_take(key, |v| {
+            if v.len() <= crate::resp::MAX_BULK {
+                Ok(())
+            } else {
+                Err(())
+            }
+        }) {
+            Ok(bytes) => emit(out, bytes.as_deref()),
+            Err(()) => crate::resp::error(out, "-ERR value exceeds service limit"),
+        }
+        Ok(())
+    }
     fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
         // bulk writes the bounded error reply on failure. In that case the
         // deadline callback aborts, just as the generic engine returns Keep.
