@@ -233,7 +233,6 @@ pub(super) enum Bucket {
     Long(usize),
 }
 #[derive(Default)]
-#[repr(align(64))]
 pub(super) struct Table {
     short: Compact,
     heap: Rows<Heap>,
@@ -253,6 +252,29 @@ impl Table {
         } else {
             self.long.find(h, k).map(Bucket::Long)
         }
+    }
+    // Ask the selected compact bank for the physical bucket and its live view
+    // together. An expired bucket is still needed when applying a replacement.
+    pub(super) fn locate(
+        &self,
+        h: u64,
+        k: &[u8],
+        mut now: impl FnMut() -> Instant,
+    ) -> Option<(Bucket, Option<EntryRef<'_, [u8]>>)> {
+        if k.len() > SHORT_KEY {
+            return self
+                .long
+                .find(h, k)
+                .map(|i| (Bucket::Long(i), self.long.entry(i, now)));
+        }
+        if (self.heap.rows.is_empty() || !self.short.is_empty())
+            && let Some((i, v)) = self.short.locate(h, k, &mut now)
+        {
+            return Some((Bucket::Short(i), v));
+        }
+        self.heap
+            .find(h, k)
+            .map(|i| (Bucket::Heap(i), self.heap.entry(i, now)))
     }
     pub(super) fn entry(
         &self,

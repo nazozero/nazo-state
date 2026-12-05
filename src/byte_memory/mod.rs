@@ -18,10 +18,10 @@ mod table;
 mod tests;
 use table::Table;
 
-#[repr(align(128))]
+#[repr(C, align(128))]
 struct Shard {
-    table: RwLock<Table>,
     next: AtomicU64,
+    table: RwLock<Table>,
 }
 
 struct Routes {
@@ -224,8 +224,9 @@ impl ByteStore {
         let h = self.hash.hash_one(key);
         let s = &self.shards[self.shard_id(h)];
         let mut t = s.table.write();
-        let i = t.find(h, key);
-        let (change, out) = f(i.and_then(|i| t.entry(i, Instant::now)));
+        let located = t.locate(h, key, Instant::now);
+        let i = located.map(|(i, _)| i);
+        let (change, out) = f(located.and_then(|(_, entry)| entry));
         let retired = match change {
             Change::Keep => None,
             Change::Delete => i.and_then(|i| t.remove(i)),
@@ -320,9 +321,9 @@ impl ByteStore {
         for ((key, (id, h)), out) in keys.iter().zip(routes).zip(&mut views) {
             let t = &tables[id];
             *out = t
-                .find(h, key)
-                .and_then(|i| t.entry(i, || *now.get_or_insert_with(Instant::now)))
-                .map(|v| v.value);
+                .locate(h, key, || *now.get_or_insert_with(Instant::now))
+                .and_then(|(_, entry)| entry)
+                .map(|entry| entry.value);
         }
         Ok(read(&views[..keys.len()]))
     }

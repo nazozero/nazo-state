@@ -491,6 +491,14 @@ impl Compact {
     pub(super) fn find(&self, h: u64, k: &[u8]) -> Option<usize> {
         visit!(&self.width,b=>b.find(h,k))
     }
+    pub(super) fn locate(
+        &self,
+        h: u64,
+        k: &[u8],
+        now: impl FnOnce() -> Instant,
+    ) -> Option<(usize, Option<EntryRef<'_, [u8]>>)> {
+        visit!(&self.width, b => b.find(h, k).map(|i| (i, b.entry(i, &self.time, now))))
+    }
     pub(super) fn lookup(&self, h: u64, k: &[u8]) -> Option<&[u8]> {
         visit!(&self.width,b=>b.lookup(h,k,&self.time))
     }
