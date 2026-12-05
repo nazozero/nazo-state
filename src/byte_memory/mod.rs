@@ -121,10 +121,13 @@ impl ByteStore {
     /// Insert or replace a permanent value, returning the previous live bytes.
     pub fn insert(&self, key: &[u8], value: &[u8]) -> Option<Vec<u8>> {
         let h = self.hash.hash_one(key);
-        self.shards[self.shard_id(h)]
-            .table
-            .write()
-            .exchange(&self.hash, h, key, value)
+        Table::exchange_bytes(
+            &self.shards[self.shard_id(h)].table,
+            &self.hash,
+            h,
+            key,
+            value,
+        )
     }
     /// Replace a live value, clearing its deadline. Missing or expired keys are unchanged.
     pub fn replace_if_present(&self, key: &[u8], value: &[u8]) -> bool {

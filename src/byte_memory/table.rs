@@ -60,14 +60,7 @@ struct Heap {
 }
 impl Storage for Heap {
     fn new(key: &[u8], value: &[u8]) -> Self {
-        let mut stored = [0; SHORT_KEY];
-        stored[..key.len()].copy_from_slice(key);
-        Self {
-            key_len: key.len() as u8,
-            spare: 0,
-            key: stored,
-            data: value.into(),
-        }
+        Self::owned(key, value.into())
     }
     fn key(&self) -> &[u8] {
         &self.key[..self.key_len as usize]
@@ -81,6 +74,23 @@ impl Storage for Heap {
     }
 }
 impl Heap {
+    fn owned(key: &[u8], data: Box<[u8]>) -> Self {
+        let mut stored = [0; SHORT_KEY];
+        stored[..key.len()].copy_from_slice(key);
+        Self {
+            key_len: key.len() as u8,
+            spare: 0,
+            key: stored,
+            data,
+        }
+    }
+    fn exchange(&mut self, value: Box<[u8]>) -> Vec<u8> {
+        let len = self.value().len();
+        let mut old = std::mem::replace(&mut self.data, value).into_vec();
+        self.spare = 0;
+        old.truncate(len);
+        old
+    }
     fn replace_value(&mut self, value: &[u8]) -> Option<Box<[u8]>> {
         let capacity = self.data.len();
         let len = value.len();
@@ -288,6 +298,38 @@ impl Table {
         }
         (true, self.put(hash, h, Some(i), k, v, None))
     }
+    pub(super) fn exchange_bytes(
+        table: &super::RwLock<Self>,
+        hash: &RandomState,
+        h: u64,
+        key: &[u8],
+        value: &[u8],
+    ) -> Option<Vec<u8>> {
+        if key.len() > SHORT_KEY || value.len() <= compact::MAX_VALUE {
+            return table.write().exchange(hash, h, key, value);
+        }
+        // This representation must own a fresh buffer to hand back the old
+        // allocation. Filling it has no dependency on the protected state.
+        let value: Box<[u8]> = value.into();
+        let mut t = table.write();
+        if let Some(row) = t.heap.rows.find_mut(h, |r| key_eq(r.body.key(), key)) {
+            let live = row.expires_at.take().is_none_or(|at| Instant::now() < at);
+            let old = row.body.exchange(value);
+            drop(t);
+            return live.then_some(old);
+        }
+        let old = t.short.find(h, key);
+        let body = Heap::owned(key, value);
+        t.heap.rows.insert_unique(
+            h,
+            Row {
+                body,
+                expires_at: None,
+            },
+            |row| hash.hash_one(row.body.key()),
+        );
+        old.and_then(|i| t.short.take(i))
+    }
     pub(super) fn exchange(
         &mut self,
         hash: &RandomState,
@@ -307,11 +349,7 @@ impl Table {
             Some(Bucket::Heap(i)) => {
                 let row = self.heap.rows.get_bucket_mut(i).unwrap();
                 let live = row.expires_at.take().is_none_or(|at| Instant::now() < at);
-                let len = row.body.value().len();
-                let mut old = std::mem::replace(&mut row.body.data, v.into()).into_vec();
-                row.body.spare = 0;
-                old.truncate(len);
-                live.then_some(old)
+                live.then_some(row.body.exchange(v.into()))
             }
             Some(Bucket::Long(i)) => {
                 let row = self.long.rows.get_bucket_mut(i).unwrap();

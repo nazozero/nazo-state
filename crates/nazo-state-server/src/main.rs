@@ -40,12 +40,18 @@ fn send_large_bulk(mut socket: &TcpStream, pending: &mut Vec<u8>, value: &[u8]) 
     let mut cursor = io::Cursor::new(&mut header[..]);
     write!(cursor, "${}\r\n", value.len()).expect("bulk length fits header");
     let len = cursor.position() as usize;
-    let chunks = [
+    let borrowed = [
         io::IoSlice::new(&header[..len]),
         io::IoSlice::new(value),
         io::IoSlice::new(b"\r\n"),
     ];
-    let mut sent = match socket.write_vectored(&chunks) {
+    let chunks = [
+        io::IoSlice::new(pending),
+        borrowed[0],
+        borrowed[1],
+        borrowed[2],
+    ];
+    let sent = match socket.write_vectored(&chunks) {
         Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
         Ok(sent) => sent,
         Err(e)
@@ -58,12 +64,25 @@ fn send_large_bulk(mut socket: &TcpStream, pending: &mut Vec<u8>, value: &[u8]) 
         }
         Err(e) => return Err(e),
     };
-    for chunk in chunks {
-        let skip = sent.min(chunk.len());
-        pending.extend_from_slice(&chunk[skip..]);
-        sent -= skip;
-    }
+    keep_unsent(pending, &borrowed, sent);
     Ok(())
+}
+
+// The prefix already belongs to the connection. Copy only borrowed bytes
+// that the kernel did not accept while the value was protected.
+fn keep_unsent(pending: &mut Vec<u8>, borrowed: &[io::IoSlice<'_>], sent: usize) {
+    let prefix = pending.len();
+    if sent >= prefix {
+        pending.clear();
+    } else if sent != 0 {
+        pending.drain(..sent);
+    }
+    let mut skip = sent.saturating_sub(prefix);
+    for chunk in borrowed {
+        let n = skip.min(chunk.len());
+        pending.extend_from_slice(&chunk[n..]);
+        skip -= n;
+    }
 }
 
 impl Connection {
@@ -249,10 +268,11 @@ impl Connection {
                     &mut self.tx,
                     |out, value| {
                         if !E::MAY_BLOCK
-                            && trailing
-                            && out.is_empty()
                             && let Some(bytes) = value
-                            && (REPLY_BATCH..=resp::MAX_BULK).contains(&bytes.len())
+                            && bytes.len() <= resp::MAX_BULK
+                            && ((trailing && out.is_empty() && bytes.len() >= REPLY_BATCH)
+                                || (!out.is_empty()
+                                    && bytes.len() >= REPLY_BATCH.saturating_sub(out.len())))
                         {
                             direct = Some(send_large_bulk(&self.socket, out, bytes));
                         } else {
@@ -275,11 +295,12 @@ impl Connection {
                 }
                 if let Some(result) = direct {
                     result?;
+                    self.buffered = end < self.rx.len();
                     if !self.tx.is_empty() {
                         self.blocked = Some(Instant::now());
-                        self.buffered = false;
                         return Ok(true);
                     }
+                    break;
                 }
                 if quit {
                     self.closing = true;
@@ -350,6 +371,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn partial_vectored_get_retains_exact_unsent_suffix() {
+        let header = io::IoSlice::new(b"$3\r\n");
+        let value = io::IoSlice::new(b"a\0b");
+        let end = io::IoSlice::new(b"\r\n");
+        for prefix in [&b""[..], &b"+OK\r\n"[..]] {
+            let message = [prefix, &header, &value, &end].concat();
+            for sent in 0..=message.len() {
+                let mut pending = prefix.to_vec();
+                keep_unsent(&mut pending, &[header, value, end], sent);
+                assert_eq!(pending, message[sent..]);
+            }
+        }
+    }
 
     #[test]
     fn receiving_compacts_a_consumed_prefix_while_a_large_frame_is_pending() {
