@@ -494,7 +494,7 @@ impl PinnedShard {
 
 // Explicit unlock also handles a temporary inherited open-file description while
 // an unrelated thread is spawning a process. Only construct this after try_lock.
-struct DirectoryLock(File);
+pub(super) struct DirectoryLock(pub(super) File);
 
 impl Drop for DirectoryLock {
     fn drop(&mut self) {

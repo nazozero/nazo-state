@@ -145,12 +145,12 @@
       "sha256": "91751a70c6268bdf1eee9f4afe7f89cb4bd3c413ae3f07b458013a249a207831"
     },
     "crates/nazo-shard-persistence/src/checkpoint.rs": {
-      "bytes": 13087,
-      "sha256": "0851a1fa7e033ef8111572d661ea8459f8d67f2072656b9a835369e42c70461e"
+      "bytes": 13984,
+      "sha256": "1d32c6970c4e8bf66f2f403ffb624da4e78379e7d4527ab5d0bfc21184e00563"
     },
     "crates/nazo-shard-persistence/src/disk.rs": {
-      "bytes": 35340,
-      "sha256": "bf2f530a97e6b517025157e3c43acda3f7efab3cb1bed840a7446bfe6025fc19"
+      "bytes": 35362,
+      "sha256": "9375181072535d59d3e1ee31d313b0b9de5e68064d40bf12a57bbfba4804ed92"
     },
     "crates/nazo-shard-persistence/src/lib.rs": {
       "bytes": 23292,
