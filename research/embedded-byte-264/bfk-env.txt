@@ -1,0 +1,16 @@
+Linux 5.4.241-1-tlinux4-0025.17 x86_64
+model name	: AMD EPYC 9K65 192-Core Processor
+Cpus_allowed_list:	376-383
+/sys/fs/cgroup/cpu/cpu.cfs_quota_us 800000
+/sys/fs/cgroup/cpu/cpu.cfs_period_us 100000
+ldd (Debian GLIBC 2.41-12+deb13u5) 2.41
+79d9e37006df9cc0d80783315cd11016ba728d10e9e944d3e417b2784d84895a  out/frozen
+db292843a7748c9dafc7733d4e6207b5bb4620470457d3ef0524451423ecb89f  out/api-frozen
+d74955408a75ea74dc87af2b05a695be668e5384c902ad0dd4a5c39d1453e614  out/frozen-offset
+c190a0589127b6ad40d65a5c2890bd285c85478a2211c6239f4d42c396532832  out/frozen-hetero
+f6369400dd13ce074e15f220049c8a6a0ab9cfab3e2fdcb8daf9f70ae3e4b6cc  out/qualified-churn
+a592bd43965f84f77580229e1f4ad6b0757200626bad528c47f4f7b63be34f65  out/qualified-hetero
+21544c497262d984f1e57a723aafcdf792f9cb6aec0e34b8c32248151fe68797  out/qualified-iface
+60ba86ea6795f40a86bbcb5df206ecec219fbdf706f693f457be34498344e2f2  out/qualified-life
+7e508ec3809e36c0e624c53ea015d1175354f3fdcc0c2b338e608e6870b29ee0  out/qualified-multinative
+b4e2f42f2d18877845b205662ffc3405e19beb084cbb1250fae6c552118e05f1  out/qualified-offset

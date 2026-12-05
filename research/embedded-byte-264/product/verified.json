@@ -1,0 +1,24 @@
+{
+  "receipts": 3362,
+  "counts": {
+    "gb1/gb1-native": 424,
+    "gb1/tcp": 1062,
+    "gb1/offered": 36,
+    "gb1/large": 54,
+    "gb1/supp": 81,
+    "gb1/recover": 8,
+    "bfk/bfk-native": 456,
+    "bfk/tcp": 1062,
+    "bfk/offered": 36,
+    "bfk/large": 54,
+    "bfk/supp": 81,
+    "bfk/recover": 8
+  },
+  "rows": 3902,
+  "summary_cells": 1458,
+  "matching_pairs": 2808,
+  "failures": [],
+  "per_status": {
+    "OK": 3902
+  }
+}

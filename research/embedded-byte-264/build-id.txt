@@ -1,0 +1,19 @@
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+out/qualified-churn
+    Build ID: 27d664b0a7a435b24bc99377af8b3e9b96c3fecb
+out/qualified-hetero
+    Build ID: ef6840a860a4fb2b2012cba8d19b909546ef277d
+out/qualified-iface
+    Build ID: 428eb43bcbb49cee2060a72247d3c32ae286585e
+out/qualified-life
+    Build ID: d268d3b1239f96d7d33d80ac6f594eb7c3bdbfd1
+out/qualified-multinative
+    Build ID: 5b4c042b108db902eb4697d93fb4d95849767516
+out/qualified-offset
+    Build ID: 0b9ca2aeceaa0f8bac4fc148d8cd507dc2244c08
