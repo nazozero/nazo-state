@@ -139,7 +139,9 @@ impl ByteStore {
     /// Test whether a key has a live value without acquiring ownership.
     pub fn contains_key(&self, key: &[u8]) -> bool {
         let h = self.hash.hash_one(key);
-        self.shards[self.shard_id(h)].table.read().contains(h, key)
+        let shard = &self.shards[self.shard_id(h)];
+        let table = shard.table.read();
+        table.contains(h, key, shard.next.load(Ordering::Relaxed) == NEVER)
     }
     /// Borrow the live value for the duration of the callback.
     pub fn read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> R {

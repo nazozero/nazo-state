@@ -20,6 +20,8 @@
 compile_error!("nazo-state requires a 64-bit target");
 
 mod byte_memory;
+mod engine;
+pub use engine::NazoState;
 mod memory_map;
 pub use byte_memory::ByteStore;
 pub use memory_map::MemoryMap;

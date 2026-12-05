@@ -35,7 +35,6 @@ enum DeadlineSlot {
     Free(u32),
 }
 struct Deadlines {
-    origin: Instant,
     slots: Vec<DeadlineSlot>,
     free: u32,
     excess: std::collections::HashMap<Box<[u8]>, Instant>,
@@ -43,7 +42,6 @@ struct Deadlines {
 impl Default for Deadlines {
     fn default() -> Self {
         Self {
-            origin: Instant::now(),
             slots: Vec::new(),
             free: PERMANENT,
             excess: Default::default(),
@@ -102,65 +100,68 @@ impl Deadlines {
         }
     }
 }
-trait Expiry: Sized + Copy + PartialEq {
+trait Expiry: Copy {
     const EMPTY: Self;
-    const INDIRECT: bool;
-    fn read(self, time: &Deadlines, k: &[u8]) -> Option<Instant>;
-    fn assign(&mut self, time: &mut Deadlines, k: &[u8], at: Option<Instant>);
+    fn id<B: Body>(self, b: &B) -> u32;
+    fn set<B: Body>(&mut self, b: &mut B, id: u32);
 }
 impl Expiry for u32 {
     const EMPTY: Self = PERMANENT;
-    const INDIRECT: bool = true;
-    fn read(self, time: &Deadlines, k: &[u8]) -> Option<Instant> {
-        time.get(self, k)
+    fn id<B: Body>(self, _: &B) -> u32 {
+        self
     }
-    fn assign(&mut self, time: &mut Deadlines, k: &[u8], at: Option<Instant>) {
-        time.assign(self, k, at)
-    }
-}
-// A finite offset round-trips exactly against this shard's monotonic origin.
-// Unrepresentable deadlines retain their original Instant in the exception map.
-impl Expiry for u64 {
-    const EMPTY: Self = 0;
-    const INDIRECT: bool = false;
-    fn read(self, time: &Deadlines, k: &[u8]) -> Option<Instant> {
-        match self {
-            0 => None,
-            u64::MAX => Some(time.excess[k]),
-            n => Some(time.origin + std::time::Duration::from_nanos(n - 1)),
-        }
-    }
-    fn assign(&mut self, time: &mut Deadlines, k: &[u8], at: Option<Instant>) {
-        if *self == u64::MAX {
-            time.excess.remove(k);
-        }
-        *self = match at {
-            None => 0,
-            Some(at) => match at
-                .checked_duration_since(time.origin)
-                .and_then(|d| u64::try_from(d.as_nanos()).ok())
-                .filter(|n| *n < u64::MAX - 1)
-            {
-                Some(n) => n + 1,
-                None => {
-                    time.excess.insert(k.into(), at);
-                    u64::MAX
-                }
-            },
-        };
+    fn set<B: Body>(&mut self, _: &mut B, id: u32) {
+        *self = id
     }
 }
-trait Body: Storage {
+impl Expiry for () {
+    const EMPTY: Self = ();
+    fn id<B: Body>(self, b: &B) -> u32 {
+        b.stored_deadline()
+    }
+    fn set<B: Body>(&mut self, b: &mut B, id: u32) {
+        b.set_stored_deadline(id)
+    }
+}
+trait Body: Sized + Storage {
     fn overwrite(&mut self, v: &[u8]);
     fn into_value(self) -> Vec<u8>;
+    fn swap(&mut self, k: &[u8], v: &[u8]) -> Vec<u8> {
+        std::mem::replace(self, Self::new(k, v)).into_value()
+    }
+    fn matches(&self, k: &[u8], _: u8) -> bool {
+        super::key_eq(self.key(), k)
+    }
+    fn stored_deadline(&self) -> u32 {
+        unreachable!("inline deadline lives in the record")
+    }
+    fn set_stored_deadline(&mut self, _: u32) {
+        unreachable!("inline deadline lives in the record")
+    }
 }
 struct Item<B, T> {
     body: B,
     deadline: T,
 }
 impl<B: Body, T: Expiry> Item<B, T> {
+    fn expiry(&self, time: &Deadlines) -> Option<Instant> {
+        let id = self.deadline.id(&self.body);
+        if id == PERMANENT {
+            None
+        } else {
+            time.get(id, self.body.key())
+        }
+    }
+    fn assign(&mut self, time: &mut Deadlines, at: Option<Instant>) {
+        let mut id = self.deadline.id(&self.body);
+        if id == PERMANENT && at.is_none() {
+            return;
+        }
+        time.assign(&mut id, self.body.key(), at);
+        self.deadline.set(&mut self.body, id)
+    }
     fn entry(&self, time: &Deadlines, now: impl FnOnce() -> Instant) -> Option<EntryRef<'_, [u8]>> {
-        let expires_at = self.deadline.read(time, self.body.key());
+        let expires_at = self.expiry(time);
         if expires_at.is_some_and(|at| now() >= at) {
             return None;
         }
@@ -180,71 +181,102 @@ impl<const N: usize> Body for Short<N> {
         self.data[start..start + v.len()].copy_from_slice(v);
     }
 }
-// Value starts at offset zero. The key is right aligned before the two lengths,
-// so replacing a value leaves the key in place and removal can transfer the box.
-struct Wide<const N: usize>(Box<[u8; N]>);
-impl<const N: usize> Storage for Wide<N> {
-    fn new(k: &[u8], v: &[u8]) -> Self {
+// Keep the lookup key in the indexed row. Each live wide value owns one thin
+// box. Lengths and the optional deadline handle fit after its payload.
+struct Wide<const N: usize> {
+    key: [u8; 16],
+    data: Box<[u8; N]>,
+}
+impl<const N: usize> Wide<N> {
+    fn data(klen: usize, v: &[u8]) -> Box<[u8; N]> {
         let mut b = Box::new([0; N]);
         b[..v.len()].copy_from_slice(v);
-        b[N - 2 - k.len()..N - 2].copy_from_slice(k);
-        b[N - 2] = k.len() as u8;
-        b[N - 1] = v.len() as u8;
-        Self(b)
+        b[N - 6] = klen as u8;
+        b[N - 5] = v.len() as u8;
+        b[N - 4..].copy_from_slice(&PERMANENT.to_ne_bytes());
+        b
     }
-    fn key(&self) -> &[u8] {
-        &self.0[N - 2 - usize::from(self.0[N - 2])..N - 2]
-    }
-    fn value(&self) -> &[u8] {
-        &self.0[..usize::from(self.0[N - 1])]
-    }
-    fn value_mut(&mut self) -> &mut [u8] {
-        let n = usize::from(self.0[N - 1]);
-        &mut self.0[..n]
-    }
-}
-impl<const N: usize> Body for Wide<N> {
-    fn overwrite(&mut self, v: &[u8]) {
-        self.0[..v.len()].copy_from_slice(v);
-        self.0[N - 1] = v.len() as u8;
-    }
-    fn into_value(self) -> Vec<u8> {
-        let n = usize::from(self.0[N - 1]);
-        let b: Box<[u8]> = self.0;
+    fn owned(b: Box<[u8; N]>) -> Vec<u8> {
+        let n = b[N - 5] as usize;
+        let b: Box<[u8]> = b;
         let mut v = b.into_vec();
         v.truncate(n);
         v
     }
 }
+impl<const N: usize> Storage for Wide<N> {
+    fn new(k: &[u8], v: &[u8]) -> Self {
+        let mut key = [0; 16];
+        key[..k.len()].copy_from_slice(k);
+        Self {
+            key,
+            data: Self::data(k.len(), v),
+        }
+    }
+    fn key(&self) -> &[u8] {
+        &self.key[..self.data[N - 6] as usize]
+    }
+    fn value(&self) -> &[u8] {
+        &self.data[..self.data[N - 5] as usize]
+    }
+    fn value_mut(&mut self) -> &mut [u8] {
+        let n = self.data[N - 5] as usize;
+        &mut self.data[..n]
+    }
+}
+impl<const N: usize> Body for Wide<N> {
+    fn overwrite(&mut self, v: &[u8]) {
+        self.data[..v.len()].copy_from_slice(v);
+        self.data[N - 5] = v.len() as u8
+    }
+    fn into_value(self) -> Vec<u8> {
+        Self::owned(self.data)
+    }
+    fn swap(&mut self, k: &[u8], v: &[u8]) -> Vec<u8> {
+        Self::owned(std::mem::replace(&mut self.data, Self::data(k.len(), v)))
+    }
+    fn matches(&self, k: &[u8], size: u8) -> bool {
+        if size == u8::MAX {
+            return super::key_eq(self.key(), k);
+        }
+        k.len() == usize::from(size) && super::key_eq(&self.key[..usize::from(size)], k)
+    }
+    fn stored_deadline(&self) -> u32 {
+        u32::from_ne_bytes(self.data[N - 4..].try_into().unwrap())
+    }
+    fn set_stored_deadline(&mut self, id: u32) {
+        self.data[N - 4..].copy_from_slice(&id.to_ne_bytes())
+    }
+}
 // A shard has exactly one inline table. Small tables can widen before a new key
 // is inserted. Once populated, a wider value spills without moving its neighbours.
 const REPACK_LIMIT: usize = 16;
-const HEADER_BYTES: usize = size_of::<u32>() + 2;
-const MAX_STRIDE: usize = 112;
-
-macro_rules! banks {
-    ($($name:ident:$width:literal:$body:ty:$row:ident),+) => {
-        enum Width{$($name(Bank<$body,$row>)),+}
+// The first three shapes budget key and value together. Wide shapes budget
+// payload independently because the key is held directly in the hash table.
+macro_rules! banks{
+    ($($name:ident:$body:ty:$expiry:ty:$room:expr),+) => {
+        enum Width{$($name(Bank<$body,$expiry>)),+}
         impl Width{
-            fn capacity(&self)->usize{match self{$(Self::$name(_)=>$width-HEADER_BYTES),+}}
-            fn sized(need:usize)->Self{
-                $(if need<=$width-HEADER_BYTES{return Self::$name(Bank::default())})+
-                unreachable!("oversized inline row")
+            fn room(&self,k:usize)->usize{match self{$(Self::$name(_)=>($room)(k)),+}}
+            fn sized(k:usize,v:usize,largest:usize,used:usize)->Self{
+                $(if v<=($room)(k) && largest<=($room)(0) && (($room)(16)==($room)(0) || used<=($room)(0)){return Self::$name(Bank::default())})+
+                unreachable!("oversized row")
             }
         }
         macro_rules! visit{($bank:expr,$b:ident=>$v:expr)=>{match $bank{$(Width::$name($b)=>$v),+}};}
     }
 }
-// Start at the space for a short key and its header; advance by two machine words.
-// Wide records occupy a single box per live key. Empty buckets then cost one pointer.
-banks!(B24:24:Short<18>:u32,B40:40:Short<34>:u32,B56:56:Short<50>:u32,B72:72:Wide<68>:u64,B88:88:Wide<84>:u64,B104:104:Wide<100>:u64,B112:112:Wide<108>:u64);
+banks!(B24:Short<18>:u32:|k:usize|18-k,B40:Short<34>:u32:|k:usize|34-k,B56:Short<50>:u32:|k:usize|50-k,
+    W50:Wide<56>:():|_|50,W66:Wide<72>:():|_|66,W82:Wide<88>:():|_|82,W98:Wide<104>:():|_|98,W106:Wide<112>:():|_|106);
 struct Bank<B: Body, T: Expiry> {
     rows: HashTable<Item<B, T>>,
+    key_size: u8,
 }
 impl<B: Body, T: Expiry> Default for Bank<B, T> {
     fn default() -> Self {
         Self {
             rows: HashTable::new(),
+            key_size: u8::MAX,
         }
     }
 }
@@ -264,12 +296,8 @@ impl<B: Body, T: Expiry> Bank<B, T> {
             .unwrap_or_else(|_| unreachable!("occupied bucket"))
             .remove()
             .0;
-        let row = &mut stored;
-        let live = row
-            .deadline
-            .read(time, row.body.key())
-            .is_none_or(|d| Instant::now() < d);
-        row.deadline.assign(time, row.body.key(), None);
+        let live = stored.expiry(time).is_none_or(|d| Instant::now() < d);
+        stored.assign(time, None);
         live.then(|| stored.body.into_value())
     }
 
@@ -281,19 +309,22 @@ impl<B: Body, T: Expiry> Bank<B, T> {
         at: Option<Instant>,
         time: &mut Deadlines,
     ) -> bool {
-        let Some(row) = self.rows.find_mut(h, |r| super::key_eq(r.body.key(), key)) else {
+        let Some(row) = self
+            .rows
+            .find_mut(h, |r| r.body.matches(key, self.key_size))
+        else {
             return false;
         };
 
         row.body.overwrite(value);
-        row.deadline.assign(time, key, at);
+        row.assign(time, at);
         true
     }
     fn move_to(&mut self, next: &mut Width, hasher: &RandomState, time: &mut Deadlines) {
         for mut item in self.rows.drain() {
+            let at = item.expiry(time);
+            item.assign(time, None);
             let k = item.body.key();
-            let at = item.deadline.read(time, k);
-            item.deadline.assign(time, k, None);
             let h = hasher.hash_one(k);
             visit!(next,b=>b.put(hasher,h,None,(k,item.body.value()),at,time));
         }
@@ -306,7 +337,7 @@ impl<B: Body, T: Expiry> Bank<B, T> {
             .remove()
             .0;
 
-        row.deadline.assign(time, row.body.key(), None);
+        row.assign(time, None);
     }
     fn expire_if<F: FnOnce(Option<Instant>) -> bool>(
         &mut self,
@@ -316,23 +347,24 @@ impl<B: Body, T: Expiry> Bank<B, T> {
         accept: F,
         time: &mut Deadlines,
     ) -> Result<bool, F> {
-        let Some(row) = self.rows.find_mut(h, |r| super::key_eq(r.body.key(), k)) else {
+        let Some(row) = self.rows.find_mut(h, |r| r.body.matches(k, self.key_size)) else {
             return Err(accept);
         };
 
-        let old = row.deadline.read(time, k);
+        let old = row.expiry(time);
         if old.is_some_and(|d| Instant::now() >= d) || !accept(old) {
             return Ok(false);
         }
-        row.deadline.assign(time, k, at);
+        row.assign(time, at);
         Ok(true)
     }
-    fn contains(&self, h: u64, k: &[u8], time: &Deadlines) -> bool {
+    fn contains(&self, h: u64, k: &[u8], time: &Deadlines, permanent: bool) -> bool {
         self.rows
-            .find(h, |r| super::key_eq(r.body.key(), k))
+            .find(h, |r| r.body.matches(k, self.key_size))
             .is_some_and(|r| {
-                r.deadline == T::EMPTY
-                    || r.deadline.read(time, k).is_none_or(|d| Instant::now() < d)
+                permanent
+                    || r.deadline.id(&r.body) == PERMANENT
+                    || r.expiry(time).is_none_or(|d| Instant::now() < d)
             })
     }
     fn replace_if_present(
@@ -342,38 +374,34 @@ impl<B: Body, T: Expiry> Bank<B, T> {
         v: &[u8],
         time: &mut Deadlines,
     ) -> Option<bool> {
-        let row = self.rows.find_mut(h, |r| super::key_eq(r.body.key(), k))?;
-        if row.deadline != T::EMPTY
-            && row
-                .deadline
-                .read(time, k)
-                .is_some_and(|d| Instant::now() >= d)
+        let row = self
+            .rows
+            .find_mut(h, |r| r.body.matches(k, self.key_size))?;
+        if row.deadline.id(&row.body) != PERMANENT
+            && row.expiry(time).is_some_and(|d| Instant::now() >= d)
         {
             return Some(false);
         }
         row.body.overwrite(v);
-        row.deadline.assign(time, k, None);
+        row.assign(time, None);
         Some(true)
     }
     fn exchange(&mut self, i: usize, k: &[u8], v: &[u8], time: &mut Deadlines) -> Option<Vec<u8>> {
         let row = self.rows.get_bucket_mut(i).unwrap();
-        let live = row.deadline == T::EMPTY
-            || row
-                .deadline
-                .read(time, k)
-                .is_none_or(|d| Instant::now() < d);
-        let old = std::mem::replace(&mut row.body, B::new(k, v));
-        row.deadline.assign(time, k, None);
-        live.then(|| old.into_value())
+        let live = row.deadline.id(&row.body) == PERMANENT
+            || row.expiry(time).is_none_or(|d| Instant::now() < d);
+        row.assign(time, None);
+        let old = row.body.swap(k, v);
+        live.then_some(old)
     }
     fn find(&self, h: u64, k: &[u8]) -> Option<usize> {
         self.rows
-            .find_bucket_index(h, |r| super::key_eq(r.body.key(), k))
+            .find_bucket_index(h, |r| r.body.matches(k, self.key_size))
     }
     fn lookup(&self, h: u64, k: &[u8], time: &Deadlines) -> Option<&[u8]> {
-        let row = self.rows.find(h, |r| super::key_eq(r.body.key(), k))?;
+        let row = self.rows.find(h, |r| r.body.matches(k, self.key_size))?;
 
-        if row.deadline == T::EMPTY {
+        if row.deadline.id(&row.body) == PERMANENT {
             return Some(row.body.value());
         }
         row.entry(time, Instant::now).map(|e| e.value)
@@ -391,29 +419,31 @@ impl<B: Body, T: Expiry> Bank<B, T> {
         if let Some(i) = i {
             let row = self.rows.get_bucket_mut(i).unwrap();
             row.body.overwrite(v);
-            row.deadline.assign(time, k, at);
+            row.assign(time, at);
         } else {
-            let mut deadline = T::EMPTY;
-            deadline.assign(time, k, at);
-            self.rows.insert_unique(
-                h,
-                Item {
-                    body: B::new(k, v),
-                    deadline,
-                },
-                |r| hasher.hash_one(r.body.key()),
-            );
+            let mut row = Item {
+                body: B::new(k, v),
+                deadline: T::EMPTY,
+            };
+            row.assign(time, at);
+            if self.rows.is_empty() {
+                self.key_size = k.len() as u8
+            } else if self.key_size != k.len() as u8 {
+                self.key_size = u8::MAX
+            }
+            self.rows
+                .insert_unique(h, row, |r| hasher.hash_one(r.body.key()));
         }
     }
     fn sweep(&mut self, now: Instant, note: &mut impl FnMut(Instant), time: &mut Deadlines) {
-        if T::INDIRECT && time.slots.is_empty() && time.excess.is_empty() {
+        if time.slots.is_empty() && time.excess.is_empty() {
             return;
         }
         self.rows
             .extract_if(|row| {
-                if let Some(at) = row.deadline.read(time, row.body.key()) {
+                if let Some(at) = row.expiry(time) {
                     if at <= now {
-                        row.deadline.assign(time, row.body.key(), None);
+                        row.assign(time, None);
                         return true;
                     }
                     note(at);
@@ -439,8 +469,8 @@ impl Compact {
     pub(super) fn is_empty(&self) -> bool {
         visit!(&self.width,b=>b.rows.is_empty())
     }
-    pub(super) fn contains(&self, h: u64, k: &[u8]) -> bool {
-        visit!(&self.width,b=>b.contains(h,k,&self.time))
+    pub(super) fn contains(&self, h: u64, k: &[u8], permanent: bool) -> bool {
+        visit!(&self.width,b=>b.contains(h,k,&self.time,permanent))
     }
     pub(super) fn replace_if_present(&mut self, h: u64, k: &[u8], v: &[u8]) -> Option<bool> {
         visit!(&mut self.width,b=>b.replace_if_present(h,k,v,&mut self.time))
@@ -462,27 +492,32 @@ impl Compact {
         visit!(&self.width,b=>b.entry(i,&self.time,now))
     }
     pub(super) fn fits(&self, k: &[u8], v: &[u8]) -> bool {
-        v.len() <= self.width.capacity() - k.len()
+        v.len() <= self.width.room(k.len())
     }
     pub(super) fn overwrite(&mut self, h: u64, k: &[u8], v: &[u8], at: Option<Instant>) -> bool {
         visit!(&mut self.width, bank => bank.overwrite(h, k, v, at, &mut self.time))
     }
     pub(super) fn admit(&mut self, h: &RandomState, k: &[u8], v: &[u8], can_widen: bool) -> bool {
-        let room = self.width.capacity() - k.len();
+        let room = self.width.room(k.len());
         if v.len() <= room {
             return true;
         }
-        if !can_widen || v.len() > MAX_STRIDE - HEADER_BYTES - k.len() {
+        if !can_widen || v.len() > 106 {
             return false;
         }
-        self.widen(h, k.len() + v.len())
+        self.widen(h, k, v)
     }
     #[cold]
-    fn widen(&mut self, h: &RandomState, need: usize) -> bool {
+    fn widen(&mut self, h: &RandomState, k: &[u8], v: &[u8]) -> bool {
         if visit!(&self.width,b=>b.rows.len()) > REPACK_LIMIT {
             return false;
         }
-        let mut next = Width::sized(need);
+        let mut next = Width::sized(
+            k.len(),
+            v.len(),
+            visit!(&self.width,b=>b.rows.iter().map(|r|r.body.value().len()).max().unwrap_or(0)),
+            visit!(&self.width,b=>b.rows.iter().map(|r|r.body.value().len()+r.body.key().len()).max().unwrap_or(0)),
+        );
         visit!(&mut self.width, bank => bank.move_to(&mut next,h,&mut self.time));
         self.width = next;
         true

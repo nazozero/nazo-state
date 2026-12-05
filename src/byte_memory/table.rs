@@ -257,14 +257,15 @@ impl Table {
             Bucket::Long(i) => self.long.entry(i, now),
         }
     }
-    pub(super) fn contains(&self, h: u64, k: &[u8]) -> bool {
+    pub(super) fn contains(&self, h: u64, k: &[u8], permanent: bool) -> bool {
         if k.len() > SHORT_KEY {
             return self.long.lookup(h, k).is_some();
         }
         if self.heap.rows.is_empty() {
-            return self.short.contains(h, k);
+            return self.short.contains(h, k, permanent);
         }
-        (!self.short.is_empty() && self.short.contains(h, k)) || self.heap.lookup(h, k).is_some()
+        (!self.short.is_empty() && self.short.contains(h, k, permanent))
+            || self.heap.lookup(h, k).is_some()
     }
     pub(super) fn replace_if_present(
         &mut self,

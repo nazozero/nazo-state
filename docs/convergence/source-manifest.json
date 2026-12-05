@@ -25,8 +25,8 @@
       "sha256": "631b246fb55f1857c1934508ccd0f07abf2f56805fbf1ba875881273a4e5b33f"
     },
     "README.md": {
-      "bytes": 16639,
-      "sha256": "cfa1c48b90c24465a36be270ce8936a8319d7b02be5958307f6d74eaed84521e"
+      "bytes": 16691,
+      "sha256": "65565b2494c2d39ccdbb3c3feae245258f91b19cd3a01085a9f2fb8a68210c83"
     },
     "acceptance/.gitignore": {
       "bytes": 41,
@@ -1373,20 +1373,20 @@
       "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
     },
     "src/byte_memory/mod.rs": {
-      "bytes": 10798,
-      "sha256": "127ef295f2bf2414a31f89cbf9abc4c3c02d1e22c907896d522393453186d049"
+      "bytes": 10898,
+      "sha256": "336828324854df64f17d481a7b4309b081b31092f8a6328c6731bc9c7a4c07fa"
     },
     "src/byte_memory/table.rs": {
-      "bytes": 15137,
-      "sha256": "4d8353fac477ff9f4bb8ebc59d60688a11fc148adec8fb38dc480b73be89c24c"
+      "bytes": 15188,
+      "sha256": "7f748d02f76b67f3d2c9b20972efa5d666d71f14c5376865231f0d1432cbcbba"
     },
     "src/byte_memory/table/compact.rs": {
-      "bytes": 18092,
-      "sha256": "56bf5d93be1818fabb84c84796cb97de795791c8e04eaf57f75022a22016f5bc"
+      "bytes": 18991,
+      "sha256": "0e1231f7916bb56df385d127a86e8af9a30e2f6143fee3a02ef5ec326d68c9fa"
     },
     "src/byte_memory/tests.rs": {
-      "bytes": 5210,
-      "sha256": "0be8ca365eb0a3ea3baa4f24d42ba4fec4a66e87a0bf596da9dbdd596d96eb0f"
+      "bytes": 6251,
+      "sha256": "d6e6dfec637ed0ab927503c8ec4926ac4d97b73a93f5f00cc853a6e6e5a144de"
     },
     "src/clock.rs": {
       "bytes": 2090,
@@ -1404,13 +1404,17 @@
       "bytes": 4394,
       "sha256": "63bcda08883087c616ce31ae1147e679607c98ee7fde7fa5ac5a676e2a823849"
     },
+    "src/engine.rs": {
+      "bytes": 3848,
+      "sha256": "fe1ae3fe871b8567b5251d84a122d89d9c15a12519afc212d8168824ecff30a9"
+    },
     "src/journal.rs": {
       "bytes": 21775,
       "sha256": "8b74b6c5165018969e91f86826892c007fffd8cb6c64069dc972314578295e86"
     },
     "src/lib.rs": {
-      "bytes": 1770,
-      "sha256": "a548278c954fd18a36370ae752917cd5f286bf4c0787b10cb679ea4f78aaf593"
+      "bytes": 1809,
+      "sha256": "c0e319ece930a9414d2af6b19cf63eb1e17e9e9d303e086af2a86db142a35e90"
     },
     "src/memory_map.rs": {
       "bytes": 1423,

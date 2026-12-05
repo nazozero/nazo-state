@@ -157,3 +157,44 @@ fn map_application_code_reuses_both_types() {
     let out = crate::MemoryMap::remove(&db, &1).unwrap();
     assert_eq!(&*out.0 as *const u8, ptr);
 }
+
+#[test]
+fn wide_growth_handles_mixed_key_lengths_and_deadlines() {
+    let db = ByteStore::new(1);
+    let mut rows = Vec::new();
+    let until = Instant::now() + std::time::Duration::from_secs(11);
+    for (i, (klen, vlen)) in [
+        (0, 49),
+        (1, 48),
+        (16, 47),
+        (8, 65),
+        (2, 79),
+        (4, 81),
+        (9, 97),
+        (15, 106),
+        (16, 300),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut k = vec![0; klen];
+        if klen > 0 {
+            k[0] = (i % 2) as u8;
+        }
+        let v = vec![3 + i as u8; vlen];
+        db.put(&k, &v, Some(until)).unwrap();
+        rows.push((k, v));
+        for (k, v) in &rows {
+            assert!(db.contains_key(k));
+            assert_eq!(db.get_owned(k).as_ref(), Some(v));
+            db.update(k, |e| {
+                assert_eq!(e.unwrap().expires_at, Some(until));
+                (Change::Keep, ())
+            })
+            .unwrap();
+        }
+    }
+    for (k, v) in rows {
+        assert_eq!(db.remove(&k), Some(v));
+    }
+}

@@ -14,30 +14,31 @@ AArch64. Other 64-bit architectures require separate qualification.
 
 ## Embedded byte memory store
 
-Create one instance at application startup. Pass a reference to request handlers.
-Both stores support `insert` (return the previous live value), `read` (borrow
-under the shard lock) and `remove` (return ownership). Use the `MemoryMap`
-trait when the same Rust function must work with either store.
+Create a single engine and retain its named collection handles.
 
-```rust
-use nazo_state::Store;
-let db = Store::bytes();
-db.set(b"session", b"ready");
-let old = db.insert(b"session", b"active");
-assert_eq!(old.as_deref(), Some(&b"ready"[..]));
-assert!(db.read(b"session", |value| value.is_some()));
-let removed = db.remove(b"session").unwrap();
+```
+use nazo_state::NazoState;
+struct User { name: String }
+struct Session(u64);
 
-let typed = Store::new();
-typed.insert(7u64, String::from("ready"));
-assert_eq!(typed.remove(&7).as_deref(), Some("ready"));
+let db = NazoState::new();
+let users = db.collection::<u64, User>("users");
+let sessions = db.collection::<String, Session>("sessions");
+let cache = db.bytes("cache");
+users.insert(7, User { name: "Ada".into() });
+sessions.insert("browser".into(), Session(7));
+cache.set(b"ready", b"yes");
+assert!(users.read(&7, |u| u.is_some_and(|u| u.name == "Ada")));
+assert_eq!(sessions.remove("browser").unwrap().0, 7);
 ```
 
-For independently owned threads, put the store in one `Arc` and clone the handle
-when starting each worker. Scoped threads can borrow the instance directly.
-Each new store is an independent database. Byte reads can also use `get_owned`;
-typed storage retains the original objects and supports non-Clone values.
-Read callbacks must not re-enter the store.
+Both collections support `insert`, `read` and `remove`. Insert returns the
+previous live value. Read borrows under the shard lock. Remove returns ownership.
+Share the returned Arc with workers. A repeated declaration in the same engine
+reuses the collection. Conflicting declarations panic. Atomic operations apply
+within one collection. Registered types must be Send + Sync + 'static. Standalone
+Store remains available for local and borrowed types. Use MemoryMap for code
+generic over the two representations. Read callbacks must not re-enter the store.
 
 Each shard selects a record width while its table is small. Narrow records fit
 in a bucket. Wider records use one allocation per live key. Large values own
