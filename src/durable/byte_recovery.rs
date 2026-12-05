@@ -20,16 +20,20 @@ impl<const SYNC: bool> PersistentStore<Vec<u8>, Vec<u8>, SYNC> {
         let inner = Store::with_shards(0, shards);
         let mut window = Vec::new();
         let mut operations = Vec::new();
-        let journal = Journal::open_frames(path.as_ref(), |reader, length, crc| {
+        let replay = |reader: &mut dyn Read, length: usize, crc: u32| {
             read_operations(reader, length, crc, &mut window, &mut operations)?;
             for operation in operations.drain(..) {
                 apply_recovered(&inner, wall, monotonic, operation)?;
             }
             Ok(())
-        })?;
+        };
+        #[cfg(target_os = "linux")]
+        let journal = Committer::open_frames(path.as_ref(), false, replay)?;
+        #[cfg(not(target_os = "linux"))]
+        let journal = Committer::new(Journal::open_frames(path.as_ref(), replay)?);
         Ok(Self {
             inner,
-            journal: Committer::new(journal),
+            journal,
             clock: Some(clock),
         })
     }

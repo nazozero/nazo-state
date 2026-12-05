@@ -1,5 +1,9 @@
+#[cfg(not(target_os = "linux"))]
 use crate::commit::Committer;
+#[cfg(any(test, not(target_os = "linux")))]
 use crate::journal::Journal;
+#[cfg(target_os = "linux")]
+use crate::route::Committer;
 use crate::store::TxError;
 use crate::{Change, EntryRef, PreparedRead, Store, SweepStats, TooManyWriteKeys};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -159,6 +163,27 @@ where
     }
 }
 
+#[cfg(target_os = "linux")]
+impl<K, V> PersistentStore<K, V, true>
+where
+    K: Eq + Hash + Serialize + DeserializeOwned,
+    V: Serialize + DeserializeOwned,
+{
+    /// Create a Linux parallel extent directory for a new Sync store. Existing
+    /// directories retain their recorded format. Ordinary openers can reopen it.
+    pub fn open_parallel_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
+        Self::open_at(
+            path,
+            shards,
+            SystemTime::now(),
+            Instant::now(),
+            true,
+            #[cfg(feature = "fixed-clock")]
+            None,
+        )
+    }
+}
+
 impl<K, V, const SYNC: bool> PersistentStore<K, V, SYNC>
 where
     K: Eq + Hash + Serialize + DeserializeOwned,
@@ -187,6 +212,7 @@ where
             shards,
             wall,
             monotonic,
+            false,
             #[cfg(feature = "fixed-clock")]
             None,
         )
@@ -202,7 +228,7 @@ where
         clock: crate::FixedClock,
     ) -> io::Result<Self> {
         let (wall, monotonic) = clock.sample().ok_or_else(|| invalid("clock range"))?;
-        Self::open_at(path, shards, wall, monotonic, Some(clock))
+        Self::open_at(path, shards, wall, monotonic, false, Some(clock))
     }
 
     fn open_at(
@@ -210,10 +236,11 @@ where
         shards: usize,
         wall: SystemTime,
         monotonic: Instant,
+        _parallel_if_new: bool,
         #[cfg(feature = "fixed-clock")] clock: Option<crate::FixedClock>,
     ) -> io::Result<Self> {
         let inner = Store::with_shards(0, shards);
-        let journal = Journal::open(path.as_ref(), |bytes| {
+        let replay = |bytes: &[u8]| {
             let (operations, remaining): (Vec<Operation<K, V>>, _) =
                 postcard::take_from_bytes(bytes).map_err(codec_error)?;
             if !remaining.is_empty() {
@@ -223,10 +250,24 @@ where
                 apply_recovered(&inner, wall, monotonic, operation)?;
             }
             Ok(())
-        })?;
+        };
+        #[cfg(target_os = "linux")]
+        let journal = {
+            let mut buf = Vec::new();
+            Committer::open_frames(path.as_ref(), _parallel_if_new, |r, n, crc| {
+                buf.resize(n, 0);
+                r.read_exact(&mut buf)?;
+                if crc32fast::hash(&buf) != crc {
+                    return Err(invalid("journal frame checksum mismatch"));
+                }
+                replay(&buf)
+            })?
+        };
+        #[cfg(not(target_os = "linux"))]
+        let journal = Committer::new(Journal::open(path.as_ref(), replay)?);
         Ok(Self {
             inner,
-            journal: Committer::new(journal),
+            journal,
             #[cfg(feature = "fixed-clock")]
             clock,
         })
@@ -527,6 +568,9 @@ where
         // Serialize before taking the global journal lock. Serialization failure
         // has not modified the journal and does not poison the store.
         self.healthy()?;
+        #[cfg(target_os = "linux")]
+        let bytes = self.journal.encode(operations).map_err(codec_error)?;
+        #[cfg(not(target_os = "linux"))]
         let bytes = postcard::to_stdvec(operations).map_err(codec_error)?;
         self.journal.append(bytes)
     }

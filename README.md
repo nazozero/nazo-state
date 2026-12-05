@@ -192,6 +192,16 @@ flush timer or enqueue-only acknowledgment is used.
 Recovery rejects corrupt complete records and discards only an incomplete final
 append. Checkpoints atomically replace history with a synced live snapshot.
 
+On Linux, `DurableStore::open_parallel_with_shards` can create a new directory
+with four independent data lanes. Each transaction, including a multikey change,
+occupies one frame. Success requires both durable data and a durable certificate
+for the contiguous transaction prefix. A caller can therefore wait for an
+earlier transaction on another lane. Each active lane reserves data in 1 MiB
+increments and maintains a separate proof file. A store with this layout can be
+reopened by either persistent handle in a version that supports it. Back up the
+entire directory with the writer closed. Older releases cannot read this layout.
+Existing directories retain their format. Ordinary creation uses the single journal.
+
 With the `fixed-clock` feature, embedded callers with `Vec<u8>` keys and values
 can select `open_bytes_with_shards_and_clock` for large checkpoints. It reads
 in 64 KiB increments and stages each complete transaction before applying it.

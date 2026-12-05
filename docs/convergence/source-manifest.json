@@ -25,8 +25,8 @@
       "sha256": "631b246fb55f1857c1934508ccd0f07abf2f56805fbf1ba875881273a4e5b33f"
     },
     "README.md": {
-      "bytes": 15384,
-      "sha256": "420fefea60434ec19c8211019685bd66ee8aac6b208a8ad3b590a5268b06cf85"
+      "bytes": 16103,
+      "sha256": "179484181b9a6b2c1c57f67007bada2ae5f3674c6c5805fb4797479c4659f12e"
     },
     "acceptance/.gitignore": {
       "bytes": 41,
@@ -1161,20 +1161,28 @@
       "sha256": "ca178bdaea9f8086a7392c47dcfba8031679a536ae14ba172b110a0f064e1631"
     },
     "src/durable.rs": {
-      "bytes": 22672,
-      "sha256": "3a07c781c29ea0d77dfbee97d1dfc3429563c1fe145962b0cf43879cf9a434eb"
+      "bytes": 24179,
+      "sha256": "f8c23fe8bbd60e0933cd768f9a5908f31951c496f34e3759298e2895440afff8"
     },
     "src/durable/byte_recovery.rs": {
-      "bytes": 4193,
-      "sha256": "0179918aedd85d4d99dd8d70979f75bdf3684c6efc647680975f09f6fdd2465e"
+      "bytes": 4394,
+      "sha256": "63bcda08883087c616ce31ae1147e679607c98ee7fde7fa5ac5a676e2a823849"
     },
     "src/journal.rs": {
-      "bytes": 21338,
-      "sha256": "87f43e97c77ed23d904a081747d48add9a034d0b9fdae6d2f8024ecf25fb2b5f"
+      "bytes": 21775,
+      "sha256": "8b74b6c5165018969e91f86826892c007fffd8cb6c64069dc972314578295e86"
     },
     "src/lib.rs": {
-      "bytes": 1583,
-      "sha256": "9decf66f0619a56e51ca57bb1b6c8e2d364527d7ef9cb83427283b2e8165101a"
+      "bytes": 1723,
+      "sha256": "2b24b3f5840bd6cb6a17cf2ebfcbc2868d7a1174f5a635626fada45af5466a7d"
+    },
+    "src/prefix.rs": {
+      "bytes": 24453,
+      "sha256": "403525cdea3ef2d1edc8796dfcfb934f3fae49e56af2e4906b2776ae0d772bbe"
+    },
+    "src/route.rs": {
+      "bytes": 4623,
+      "sha256": "064555e2df058dc47db87bf88796669b360781f0e17c5443c938573e72666ee2"
     },
     "src/store.rs": {
       "bytes": 43170,
@@ -1219,6 +1227,10 @@
     "tests/owned_many_durable.rs": {
       "bytes": 13952,
       "sha256": "123cbf50c4be947633bf27d763956b7a138b4b2d255eabf0cd1eb0a27bf5ea30"
+    },
+    "tests/parallel_prefix.rs": {
+      "bytes": 4059,
+      "sha256": "2b092f34a2ce7fc13dcff007b32c2fdb1626a77fc54af986e94ff813a9cb6ec2"
     },
     "tests/persistence.rs": {
       "bytes": 4190,

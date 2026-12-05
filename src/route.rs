@@ -1,0 +1,137 @@
+//! The on-disk root selects the backend for the lifetime of a store. Creation
+//! of an extent root is explicit until the new format passes production review.
+use crate::{
+    commit::Committer as Original,
+    journal::{self, Journal},
+    prefix::Prefix,
+};
+use serde::Serialize;
+use std::{
+    fs::File,
+    io::{self, Read},
+    path::Path,
+};
+pub(crate) enum Committer<const SYNC: bool> {
+    Original(Original<SYNC>),
+    Parallel(Box<Prefix>),
+}
+impl<const SYNC: bool> Committer<SYNC> {
+    pub(crate) fn open_frames(
+        dir: &Path,
+        parallel_if_new: bool,
+        frame: impl FnMut(&mut dyn Read, usize, u32) -> io::Result<()>,
+    ) -> io::Result<Self> {
+        let (path, lock) = journal::lock_directory(dir)?;
+        let choose = match File::open(path.join("state.wal")) {
+            Ok(mut f) => {
+                let mut header = [0; 8];
+                if let Err(e) = f.read_exact(&mut header) {
+                    return Err(if e.kind() == io::ErrorKind::UnexpectedEof {
+                        io::Error::new(io::ErrorKind::InvalidData, "incomplete journal header")
+                    } else {
+                        e
+                    });
+                }
+                if header == *crate::prefix::MAGIC {
+                    true
+                } else {
+                    if has_extent_files(&path)? {
+                        return Err(io::Error::new(
+                            io::ErrorKind::InvalidData,
+                            "extent files without their root",
+                        ));
+                    }
+                    false
+                }
+            }
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                if has_extent_files(&path)? {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        "missing extent root",
+                    ));
+                }
+                parallel_if_new
+            }
+            Err(e) => return Err(e),
+        };
+        if choose {
+            Prefix::open_locked(path, lock, frame).map(|prefix| Self::Parallel(Box::new(prefix)))
+        } else {
+            Journal::open_locked(path, lock, frame).map(|j| Self::Original(Original::new(j)))
+        }
+    }
+    pub(crate) fn encode(
+        &self,
+        operations: &(impl Serialize + ?Sized),
+    ) -> Result<Vec<u8>, postcard::Error> {
+        if SYNC {
+            return postcard::to_stdvec(operations);
+        }
+        match self {
+            Self::Original(_) => postcard::to_stdvec(operations),
+            Self::Parallel(_) => postcard::to_extend(operations, vec![0; crate::prefix::HEAD]),
+        }
+    }
+    pub(crate) fn append(&self, b: Vec<u8>) -> io::Result<()> {
+        match self {
+            Self::Original(c) => c.append(b),
+            Self::Parallel(p) => {
+                if SYNC {
+                    p.append_sync(&b)
+                } else {
+                    p.write_plain(b)
+                }
+            }
+        }
+    }
+    pub(crate) fn is_failed(&self) -> bool {
+        match self {
+            Self::Original(c) => c.is_failed(),
+            Self::Parallel(p) => p.failed(),
+        }
+    }
+    pub(crate) fn written_prefix(&self) -> io::Result<u64> {
+        match self {
+            Self::Original(c) => c.written_prefix(),
+            Self::Parallel(p) => p.written(),
+        }
+    }
+    pub(crate) fn sync_prefix(&self) -> io::Result<()> {
+        match self {
+            Self::Original(c) => c.sync_prefix(),
+            Self::Parallel(p) => p.barrier(),
+        }
+    }
+    pub(crate) fn checkpoint(&self, b: &[u8]) -> io::Result<()> {
+        match self {
+            Self::Original(c) => c.checkpoint(b),
+            Self::Parallel(p) => p.snapshot(b),
+        }
+    }
+    #[cfg(test)]
+    pub(crate) fn new(j: Journal) -> Self {
+        Self::Original(Original::new(j))
+    }
+}
+
+fn has_extent_files(path: &Path) -> io::Result<bool> {
+    for item in std::fs::read_dir(path)? {
+        let name = item?.file_name();
+        let Some(tail) = name.to_str().and_then(|s| s.strip_prefix("p256-")) else {
+            continue;
+        };
+        if let Some((generation, suffix)) = tail.split_at_checked(16)
+            && generation.bytes().all(|b| b.is_ascii_hexdigit())
+            && (suffix == ".write"
+                || matches!(
+                    suffix.as_bytes(),
+                    [b'-', b'0'..=b'3', b'.', b'd', b'a', b't', b'a']
+                        | [b'-', b'0'..=b'3', b'.', b'p', b'r', b'o', b'o', b'f']
+                ))
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}

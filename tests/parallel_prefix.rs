@@ -1,0 +1,116 @@
+#![cfg(all(target_os = "linux", feature = "persistence"))]
+use nazo_state::{DurableStore, WriteStore};
+use std::{
+    fs, io,
+    path::{Path, PathBuf},
+    sync::atomic::{AtomicUsize, Ordering},
+};
+type S = DurableStore<Vec<u8>, Vec<u8>>;
+type W = WriteStore<Vec<u8>, Vec<u8>>;
+struct Temp(PathBuf);
+impl Temp {
+    fn new() -> Self {
+        static N: AtomicUsize = AtomicUsize::new(0);
+        let p = std::env::temp_dir().join(format!(
+            "nazo-parallel-prefix-{}-{}",
+            std::process::id(),
+            N.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&p).unwrap();
+        Self(p)
+    }
+}
+impl Drop for Temp {
+    fn drop(&mut self) {
+        fs::remove_dir_all(&self.0).unwrap();
+    }
+}
+fn root(p: &Path) -> Vec<u8> {
+    fs::read(p.join("state.wal")).unwrap()[..8].to_vec()
+}
+#[test]
+fn existing_format_wins_and_both_contracts_reopen() -> io::Result<()> {
+    let old = Temp::new();
+    drop(W::open(&old.0)?);
+    let first = root(&old.0);
+    drop(S::open_parallel_with_shards(&old.0, 8)?);
+    assert_eq!(root(&old.0), first);
+    let d = Temp::new();
+    let s = S::open_parallel_with_shards(&d.0, 8)?;
+    assert!(matches!(W::open(&d.0),Err(e) if e.kind()==io::ErrorKind::WouldBlock));
+    assert_ne!(root(&d.0), first);
+    s.replace_many_owned(vec![(vec![1], vec![91; 16384]), (vec![2], vec![31; 16384])])?;
+    drop(s);
+    let w = W::open(&d.0)?;
+    let before = w.written_prefix()?.sequence();
+    assert_eq!(w.remove(vec![1])?, Some(vec![91; 16384]));
+    w.insert(vec![3], vec![])?;
+    let end = w.written_prefix()?;
+    assert_eq!(end.sequence(), before + 2);
+    end.sync()?;
+    w.checkpoint()?;
+    assert_eq!(w.written_prefix()?.sequence(), end.sequence());
+    drop(w);
+    let s = S::open(&d.0)?;
+    assert!(s.read(&vec![1], |v| v.is_none())?);
+    assert_eq!(s.read(&vec![2], |v| v.cloned())?, Some(vec![31; 16384]));
+    assert_eq!(s.read(&vec![3], |v| v.cloned())?, Some(vec![]));
+    Ok(())
+}
+#[test]
+fn rollback_of_data_cannot_discard_certified_prefix() -> io::Result<()> {
+    let d = Temp::new();
+    let s = S::open_parallel_with_shards(&d.0, 8)?;
+    s.insert(vec![1], vec![0; 16384])?;
+    drop(s);
+    let data = fs::read_dir(&d.0)?
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
+        .find(|f| {
+            f.path().extension().is_some_and(|e| e == "data") && f.metadata().unwrap().len() > 0
+        })
+        .unwrap()
+        .path();
+    let saved = fs::read(&data)?;
+    fs::write(&data, [])?;
+    assert!(matches!(W::open(&d.0),Err(e) if e.kind()==io::ErrorKind::InvalidData));
+    fs::write(&data, saved)?;
+    assert_eq!(S::open(&d.0)?.read(&vec![1], |v| v.unwrap().len())?, 16384);
+    Ok(())
+}
+
+#[test]
+fn a_checkpoint_truncated_to_an_empty_root_is_rejected() -> io::Result<()> {
+    let d = Temp::new();
+    let s = S::open_parallel_with_shards(&d.0, 8)?;
+    s.insert(vec![1], vec![7; 16384])?;
+    s.checkpoint()?;
+    drop(s);
+    let root = d.0.join("state.wal");
+    let original = fs::read(&root)?;
+    fs::write(&root, &original[..24])?;
+    assert!(matches!(S::open(&d.0),Err(e) if e.kind()==io::ErrorKind::InvalidData));
+    assert_eq!(fs::read(&root)?, &original[..24]);
+    fs::write(&root, original)?;
+    assert!(S::open(&d.0)?.read(&vec![1], |v| v.unwrap().as_slice() == [7; 16384])?);
+    Ok(())
+}
+
+#[test]
+fn unrelated_valid_legacy_root_cannot_hide_committed_extents() -> io::Result<()> {
+    let old = Temp::new();
+    drop(W::open(&old.0)?);
+    let dir = Temp::new();
+    let db = S::open_parallel_with_shards(&dir.0, 8)?;
+    db.replace_many_owned(vec![(vec![1], vec![17]), (vec![2], vec![19])])?;
+    drop(db);
+    let root = dir.0.join("state.wal");
+    let real = fs::read(&root)?;
+    fs::copy(old.0.join("state.wal"), &root)?;
+    assert!(matches!(S::open(&dir.0), Err(e) if e.kind()==io::ErrorKind::InvalidData));
+    fs::write(root, real)?;
+    let db = S::open(&dir.0)?;
+    assert_eq!(db.read(&vec![1], |v| v.cloned())?, Some(vec![17]));
+    assert_eq!(db.read(&vec![2], |v| v.cloned())?, Some(vec![19]));
+    Ok(())
+}

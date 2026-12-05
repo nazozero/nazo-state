@@ -18,7 +18,7 @@ const LOCK_NAME: &str = ".lock";
 // A separately owned, explicitly released file lock. On Unix a fork or dup can
 // temporarily retain the open file description after our File is closed.
 // Release only locks we successfully acquired, including on open/replay errors.
-struct DirectoryLock(File);
+pub(crate) struct DirectoryLock(File);
 
 impl Drop for DirectoryLock {
     fn drop(&mut self) {
@@ -38,6 +38,7 @@ pub(crate) struct Journal {
 }
 
 impl Journal {
+    #[cfg(any(test, not(target_os = "linux")))]
     pub(crate) fn open(
         dir: &Path,
         mut replay: impl FnMut(&[u8]) -> io::Result<()>,
@@ -53,28 +54,20 @@ impl Journal {
         })
     }
 
+    #[cfg(any(test, not(target_os = "linux")))]
     pub(crate) fn open_frames(
         dir: &Path,
+        frame: impl FnMut(&mut dyn Read, usize, u32) -> io::Result<()>,
+    ) -> io::Result<Self> {
+        let (path, lock) = lock_directory(dir)?;
+        Self::open_locked(path, lock, frame)
+    }
+    pub(crate) fn open_locked(
+        path: PathBuf,
+        lock: DirectoryLock,
         mut frame: impl FnMut(&mut dyn Read, usize, u32) -> io::Result<()>,
     ) -> io::Result<Self> {
-        let path = create_directory(dir)?;
         let directory = File::open(&path)?;
-        let lock = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(path.join(LOCK_NAME))?;
-        lock.try_lock().map_err(|error| match error {
-            TryLockError::WouldBlock => io::Error::new(
-                io::ErrorKind::WouldBlock,
-                "another writer owns the state directory",
-            ),
-            TryLockError::Error(error) => error,
-        })?;
-
-        let lock = DirectoryLock(lock);
-
         let wal_path = path.join(WAL_NAME);
         let mut file = match OpenOptions::new()
             .read(true)
@@ -263,6 +256,27 @@ fn invalid(message: &'static str) -> io::Error {
 
 /// Sync new directory names as well as their eventual contents. This matters
 /// when open creates a nested path and the machine loses power immediately.
+pub(crate) fn lock_directory(dir: &Path) -> io::Result<(PathBuf, DirectoryLock)> {
+    let path = create_directory(dir)?;
+
+    let lock = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(path.join(LOCK_NAME))?;
+    lock.try_lock().map_err(|error| match error {
+        TryLockError::WouldBlock => io::Error::new(
+            io::ErrorKind::WouldBlock,
+            "another writer owns the state directory",
+        ),
+        TryLockError::Error(error) => error,
+    })?;
+
+    let lock = DirectoryLock(lock);
+
+    Ok((path, lock))
+}
 fn create_directory(path: &Path) -> io::Result<PathBuf> {
     let path = if path.is_absolute() {
         path.to_owned()
