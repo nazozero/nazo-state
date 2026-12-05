@@ -119,6 +119,7 @@ impl ByteStore {
         f(value)
     }
     /// Insert or replace a permanent value, returning the previous live bytes.
+    #[inline]
     pub fn insert(&self, key: &[u8], value: &[u8]) -> Option<Vec<u8>> {
         self.insert_bytes(key, value)
     }
@@ -137,6 +138,7 @@ impl ByteStore {
         table.write().exchange(&self.hash, h, key, value.as_ref())
     }
     /// Replace a live value, clearing its deadline. Missing or expired keys are unchanged.
+    #[inline]
     pub fn replace_if_present(&self, key: &[u8], value: &[u8]) -> bool {
         let h = self.hash.hash_one(key);
         let (changed, retired) = self.shards[self.shard_id(h)]
@@ -147,6 +149,7 @@ impl ByteStore {
         changed
     }
     /// Test whether a key has a live value without acquiring ownership.
+    #[inline]
     pub fn contains_key(&self, key: &[u8]) -> bool {
         let h = self.hash.hash_one(key);
         let shard = &self.shards[self.shard_id(h)];
@@ -311,19 +314,38 @@ impl ByteStore {
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
-        let Routes {
-            keys: routes,
-            shards: ids,
-        } = self.routes(keys.iter(), MAX_READ_KEYS)?;
-        let tables: Vec<_> = ids.iter().map(|id| self.shards[*id].table.read()).collect();
+        if keys.len() > MAX_READ_KEYS {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "too many keys"));
+        }
+        if let [key] = keys {
+            return Ok(self.read(key, |value| read(&[value])));
+        }
+        let mut hashes = [0; MAX_READ_KEYS];
+        let mut routes = [0u32; MAX_READ_KEYS];
+        let routes = &mut routes[..keys.len()];
+        for (i, &key) in keys.iter().enumerate() {
+            let hash = self.hash.hash_one(key);
+            hashes[i] = hash;
+            // At most 65,536 shards and 64 input positions, as in Store::read_many_dyn.
+            routes[i] = ((self.shard_id(hash) as u32) << 8) | i as u32;
+        }
+        routes.sort_unstable();
+        let groups = || routes.chunk_by(|a, b| a >> 8 == b >> 8);
+        let mut tables = [const { None }; MAX_READ_KEYS];
+        for (slot, group) in tables.iter_mut().zip(groups()) {
+            *slot = Some(self.shards[(group[0] >> 8) as usize].table.read());
+        }
         let mut now = None;
         let mut views = [None; MAX_READ_KEYS];
-        for ((key, (id, h)), out) in keys.iter().zip(routes).zip(&mut views) {
-            let t = &tables[id];
-            *out = t
-                .locate(h, key, || *now.get_or_insert_with(Instant::now))
-                .and_then(|(_, entry)| entry)
-                .map(|entry| entry.value);
+        for (slot, group) in tables.iter().zip(groups()) {
+            let t = slot.as_ref().unwrap();
+            for &route in group {
+                let i = (route & 0xff) as usize;
+                views[i] = t
+                    .locate(hashes[i], keys[i], || *now.get_or_insert_with(Instant::now))
+                    .and_then(|(_, entry)| entry)
+                    .map(|entry| entry.value);
+            }
         }
         Ok(read(&views[..keys.len()]))
     }
