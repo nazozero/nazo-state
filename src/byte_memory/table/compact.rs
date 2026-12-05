@@ -502,23 +502,35 @@ impl Compact {
     ) -> (R, Option<Instant>, Option<Spill<V>>) {
         let room = self.width.room(key.len());
         visit!(&mut self.width, bank => {
-            let index = bank.find(h, key);
-            let (change, out) = f(index.and_then(|i| bank.entry(i, &self.time, Instant::now)));
-            match change {
-                Change::Keep => (out, None, None),
-                Change::Delete => {
-                    if let Some(i) = index { bank.remove(i, &mut self.time); }
-                    (out, None, None)
-                }
-                Change::Put { value, expires_at } => {
-                    let bytes = value.as_ref();
-                    if bytes.len() > room || super::direct_expiry(key, bytes, index.is_none(), expires_at) {
-                        (out, expires_at, Some(Spill { index, value }))
-                    } else {
-                        bank.put(hash, h, index, (key, bytes), expires_at, &mut self.time);
-                        (out, expires_at, None)
+            if let Ok(mut occupied) = bank.rows.find_entry(h, |r| r.body.matches(key, bank.key_size)) {
+                let (change, out) = f(occupied.get().entry(&self.time, Instant::now));
+                return match change {
+                    Change::Keep => (out, None, None),
+                    Change::Delete => {
+                        occupied.remove().0.assign(&mut self.time, None);
+                        (out, None, None)
                     }
+                    Change::Put { value, expires_at } => {
+                        if value.as_ref().len() > room {
+                            (out, expires_at, Some(Spill { index: Some(occupied.bucket_index()), value }))
+                        } else {
+                            let row = occupied.get_mut();
+                            row.body.overwrite(value.as_ref());
+                            row.assign(&mut self.time, expires_at);
+                            (out, expires_at, None)
+                        }
+                    }
+                };
+            }
+            let (change, out) = f(None);
+            if let Change::Put { value, expires_at } = change {
+                if value.as_ref().len() > room || super::direct_expiry(key, value.as_ref(), true, expires_at) {
+                    return (out, expires_at, Some(Spill { index: None, value }));
                 }
+                bank.put(hash, h, None, (key, value.as_ref()), expires_at, &mut self.time);
+                (out, expires_at, None)
+            } else {
+                (out, None, None)
             }
         })
     }
