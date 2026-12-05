@@ -12,7 +12,7 @@ impl Engine for PausedRead {
     fn replace_many<'a>(&self, _: impl Iterator<Item = (&'a [u8], &'a [u8])>) -> io::Result<()> {
         unreachable!()
     }
-    fn remove_many(&self, _: Vec<Vec<u8>>) -> io::Result<usize> {
+    fn remove_many<'a>(&self, _: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
         unreachable!()
     }
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Self::Bytes>) -> R) -> io::Result<R> {

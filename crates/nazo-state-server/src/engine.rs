@@ -75,11 +75,14 @@ pub trait Engine {
     }
     fn put(&self, key: &[u8], val: &[u8], deadline: Option<Instant>) -> io::Result<()>;
     fn delete(&self, key: &[u8]) -> io::Result<bool>;
+    fn replace_pair(&self, pairs: [(&[u8], &[u8]); 2]) -> io::Result<()> {
+        self.replace_many(pairs.into_iter())
+    }
     fn replace_many<'a>(
         &self,
         entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
     ) -> io::Result<()>;
-    fn remove_many(&self, keys: Vec<Vec<u8>>) -> io::Result<usize>;
+    fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize>;
     fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
         self.update(key, |old| (Change::Keep, old.map(|entry| entry.expires_at)))
     }
@@ -163,8 +166,8 @@ impl<const SYNC: bool> Engine for nazo_state::PersistentStore<Vec<u8>, StoredByt
                 .collect(),
         )
     }
-    fn remove_many(&self, keys: Vec<Vec<u8>>) -> io::Result<usize> {
-        self.remove_many_owned(keys)
+    fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
+        self.remove_many_owned(keys.map(<[u8]>::to_vec).collect())
     }
     fn read_many_dyn<R>(
         &self,
@@ -579,7 +582,7 @@ pub fn execute_with_get(
             return Ok(false);
         }
         if n > 2 && is(verb, b"DEL") {
-            let count = db.remove_many(args.tail(1).map(<[u8]>::to_vec).collect())?;
+            let count = db.remove_many(args.tail(1))?;
             int(out, count as i64);
             return Ok(false);
         }
@@ -731,7 +734,11 @@ pub fn execute_with_get(
     } else if is(verb, b"MSET") {
         if n >= 3 && !n.is_multiple_of(2) {
             let pairs = (1..n).step_by(2).map(|i| (args.at(i), args.at(i + 1)));
-            db.replace_many(pairs)?;
+            if n == 5 {
+                db.replace_pair([(args.at(1), args.at(2)), (args.at(3), args.at(4))])?;
+            } else {
+                db.replace_many(pairs)?;
+            }
             out.extend_from_slice(OK);
             return Ok(false);
         }

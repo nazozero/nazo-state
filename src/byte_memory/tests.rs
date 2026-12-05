@@ -429,3 +429,137 @@ fn validated_take_rejects_before_removal_and_moves_live_bytes() {
         );
     }
 }
+
+#[test]
+fn borrowed_overwrites_reuse_capacity_at_both_ends_of_a_size_cycle() {
+    for (low, high) in [
+        (128, 129),
+        (128, 128 + size_of::<usize>()),
+        (4096, 4097),
+        (16384, 16385),
+        (16384, 16384 + size_of::<usize>()),
+    ] {
+        let db = ByteStore::new(1);
+        let key = b"jitter";
+        let small = vec![1; low];
+        let large = vec![2; high];
+        let deadline = Instant::now() + std::time::Duration::from_secs(30);
+        db.set(key, &small);
+        db.put(key, &large, Some(deadline)).unwrap();
+        db.set(key, &small);
+        db.put(key, &large, Some(deadline)).unwrap();
+        let ptr = db.read(key, |v| v.unwrap().as_ptr());
+        for _ in 0..8 {
+            db.update_borrowed(key, |old| {
+                let old = old.unwrap();
+                assert_eq!(old.expires_at, Some(deadline));
+                assert_eq!(old.value, &large);
+                (Change::set(small.as_slice()), ())
+            })
+            .unwrap();
+            db.read(key, |v| {
+                assert_eq!(v.unwrap(), &small);
+                assert_eq!(v.unwrap().as_ptr(), ptr);
+            });
+            db.put(key, &large, Some(deadline)).unwrap();
+        }
+        let owned = db.take(key).unwrap();
+        assert_eq!(owned, large);
+        assert_eq!(owned.as_ptr(), ptr);
+        assert!(owned.capacity() - low <= (low / 4).min(4096));
+    }
+}
+
+#[test]
+fn a_wide_rebound_does_not_pin_the_old_length() {
+    let db = ByteStore::new(1);
+    let low = vec![1; 16384];
+    let high = vec![2; 20480];
+    for v in [&low, &high, &low] {
+        db.set(b"limit", v);
+    }
+    let output = db.take(b"limit").unwrap();
+    assert_eq!(output, low);
+    assert_eq!(output.capacity(), low.len());
+}
+#[test]
+fn two_upward_steps_can_share_one_rebound_buffer() {
+    let db = ByteStore::new(1);
+    let key = b"three";
+    for len in [128, 129, 130, 128] {
+        db.set(key, &[2; 130][..len]);
+    }
+    let ptr = db.read(key, |v| v.unwrap().as_ptr());
+    for len in [129, 130, 128, 129, 130] {
+        db.set(key, &[3; 130][..len]);
+        db.read(key, |v| {
+            let v = v.unwrap();
+            assert_eq!(v.len(), len);
+            assert_eq!(v.as_ptr(), ptr);
+        });
+    }
+}
+
+#[test]
+fn borrowed_delete_checks_the_whole_batch_before_mutating() {
+    let db = ByteStore::new(8);
+    db.set(b"present", b"ok");
+    db.put(b"due", b"old", Some(Instant::now())).unwrap();
+    let invalid = [b"present".as_slice(); MAX_WRITE_KEYS + 1];
+    assert!(db.remove_many_borrowed(&invalid).is_err());
+    assert_eq!(db.get_owned(b"present").unwrap(), b"ok");
+    assert_eq!(
+        db.remove_many_borrowed(&[b"due", b"present", b"present", b"missing"])
+            .unwrap(),
+        1
+    );
+    assert_eq!(db.remove_many_borrowed(&[]).unwrap(), 0);
+    let keys: Vec<_> = (0..MAX_WRITE_KEYS).map(|i| i.to_le_bytes()).collect();
+    for key in &keys {
+        db.set(key, b"v");
+    }
+    let views: Vec<_> = keys.iter().map(|k| k.as_slice()).collect();
+    assert_eq!(db.remove_many_borrowed(&views).unwrap(), MAX_WRITE_KEYS);
+}
+
+#[test]
+fn fixed_pair_and_bounded_batches_keep_last_input_and_clear_expiration() {
+    for shards in [1, 128] {
+        let db = ByteStore::new(shards);
+        db.replace_many_slice(&[(b"dup", b"first"), (b"dup", b"last")])
+            .unwrap();
+        assert_eq!(db.take(b"dup").as_deref(), Some(b"last".as_slice()));
+
+        let keys: Vec<_> = (0..17u8).map(|k| [k; 8]).collect();
+        let values: Vec<_> = (0..64u8).map(|v| [v; 192]).collect();
+        for count in [3, 8, 16, 17, 64] {
+            for key in &keys {
+                db.put(
+                    key,
+                    b"old",
+                    Some(Instant::now() + std::time::Duration::from_secs(600)),
+                )
+                .unwrap();
+            }
+            db.replace_many(
+                (0..count).map(|i| (keys[i % keys.len()].as_slice(), values[i].as_slice())),
+            )
+            .unwrap();
+            for (idx, key) in keys.iter().enumerate().take(count) {
+                let last = (idx..count).step_by(keys.len()).next_back().unwrap();
+                assert_eq!(db.get_owned(key).as_deref(), Some(values[last].as_slice()));
+                assert_eq!(db.expiration(key), Some(None));
+            }
+        }
+        let snapshot: Vec<_> = keys.iter().map(|key| db.get_owned(key)).collect();
+        let invalid = (0..65).map(|i| (keys[i % keys.len()].as_slice(), b"bad".as_slice()));
+        assert_eq!(
+            db.replace_many(invalid).unwrap_err().kind(),
+            io::ErrorKind::InvalidInput
+        );
+        assert_eq!(
+            keys.iter().map(|key| db.get_owned(key)).collect::<Vec<_>>(),
+            snapshot
+        );
+    }
+}

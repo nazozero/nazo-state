@@ -758,18 +758,22 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
             stats.examined += table.entries.len();
             let before = table.entries.len();
             let mut next = None;
-            let expired: Vec<_> = table
-                .entries
-                .extract_if(|e| {
-                    if let Some(deadline) = e.expires_at {
-                        if deadline <= now {
-                            return true;
-                        }
-                        next = Some(next.map_or(deadline, |old: Instant| old.min(deadline)));
+            let mut is_expired = |e: &Record<K, V>| {
+                if let Some(deadline) = e.expires_at {
+                    if deadline <= now {
+                        return true;
                     }
-                    false
-                })
-                .collect();
+                    next = Some(next.map_or(deadline, |old: Instant| old.min(deadline)));
+                }
+                false
+            };
+            let expired: Vec<_> = if std::mem::needs_drop::<Record<K, V>>() {
+                table.entries.extract_if(|e| is_expired(e)).collect()
+            } else {
+                // No native owner needs destruction after releasing the guard.
+                table.entries.retain(|e| !is_expired(e));
+                Vec::new()
+            };
             shard.1.store(
                 next.map_or(NO_EXPIRY, |deadline| {
                     expiry_tick(self.expiry_origin, deadline)
@@ -1210,5 +1214,91 @@ mod capacity_tests {
         assert_eq!(store.read(&3, |value| value.copied()), Some(30));
         assert_eq!(store.sweep(1).removed, 1);
         assert_eq!(store.resident_len(), 2);
+    }
+}
+#[cfg(test)]
+mod sweep_retirement_review {
+    use super::Store;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Arc, Weak};
+    use std::time::{Duration, Instant};
+
+    struct Owner {
+        db: Weak<Store<u64, Owner>>,
+        drops: Arc<Vec<AtomicUsize>>,
+        index: usize,
+        body: Box<[u8; 64]>,
+    }
+    impl Drop for Owner {
+        fn drop(&mut self) {
+            if let Some(db) = self.db.upgrade() {
+                assert!(db.shards.iter().all(|s| s.0.try_write().is_some()));
+            }
+            assert_eq!(self.drops[self.index].fetch_add(1, Ordering::Relaxed), 0);
+        }
+    }
+    #[test]
+    fn caller_local_retirement_runs_each_drop_between_locks_and_preserves_live_owners() {
+        const N: usize = 4096;
+        let db = Arc::new(Store::with_shards(0, 64));
+        let drops = Arc::new((0..N).map(|_| AtomicUsize::new(0)).collect::<Vec<_>>());
+        let past = Instant::now();
+        let future = past + Duration::from_secs(3600);
+        let mut ptrs = vec![];
+        for k in 0..N {
+            let value = Owner {
+                db: Arc::downgrade(&db),
+                drops: drops.clone(),
+                index: k,
+                body: Box::new([k as u8; 64]),
+            };
+            ptrs.push(value.body.as_ptr() as usize);
+            db.insert_until(k as u64, value, if k % 3 == 0 { future } else { past });
+        }
+        for _ in 0..64 {
+            db.sweep(1);
+        }
+        for (k, ptr) in ptrs.iter().enumerate() {
+            assert_eq!(drops[k].load(Ordering::Relaxed), usize::from(k % 3 != 0));
+            assert_eq!(
+                db.read(&(k as u64), |v| v.map(|v| v.body.as_ptr() as usize)),
+                (k % 3 == 0).then_some(*ptr)
+            );
+        }
+        assert_eq!(db.sweep(64).examined, 0);
+        for k in (0..N).step_by(3) {
+            assert!(db.set_expiration(&(k as u64), Some(past)));
+        }
+        assert_eq!(db.sweep(64).removed, N.div_ceil(3));
+        assert_eq!(db.resident_len(), 0);
+        for n in &*drops {
+            assert_eq!(n.load(Ordering::Relaxed), 1);
+        }
+    }
+
+    #[test]
+    fn plain_overaligned_type_keeps_exact_deadline_and_clean_summary() {
+        #[repr(align(128))]
+        struct Native([u8; 256]);
+        let db = Store::with_shards(0, 32);
+        let past = Instant::now();
+        let future = past + Duration::from_secs(3600);
+        for i in 0..4096 {
+            db.insert_until(
+                i,
+                Native([i as u8; 256]),
+                if i % 8 != 0 { past } else { future },
+            );
+        }
+        let stats = db.sweep(32);
+        assert_eq!(stats.removed, 3584);
+        assert_eq!(stats.examined, 4096);
+        for i in 0..4096 {
+            assert_eq!(
+                db.read(&i, |v| v.map(|v| v.0[0])),
+                (i % 8 == 0).then_some(i as u8)
+            );
+        }
+        assert_eq!(db.sweep(32).examined, 0);
     }
 }

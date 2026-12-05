@@ -161,7 +161,7 @@ impl<'a> Args<'a> {
     pub fn len(self) -> usize {
         self.spans.len()
     }
-    pub fn tail(self, start: usize) -> impl Iterator<Item = &'a [u8]> {
+    pub fn tail(self, start: usize) -> impl ExactSizeIterator<Item = &'a [u8]> {
         self.spans[start..]
             .iter()
             .map(move |&(a, b)| &self.bytes[a..b])

@@ -82,14 +82,33 @@ impl Engine for Memory {
     ) -> io::Result<bool> {
         Memory::expire_if(self, key, at, accept)
     }
+    fn replace_pair(&self, pairs: [(&[u8], &[u8]); 2]) -> io::Result<()> {
+        Memory::replace_many_slice(self, &pairs)
+    }
     fn replace_many<'a>(
         &self,
         entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
     ) -> io::Result<()> {
         Memory::replace_many(self, entries)
     }
-    fn remove_many(&self, keys: Vec<Vec<u8>>) -> io::Result<usize> {
-        Memory::remove_many(self, keys)
+    fn remove_many<'a>(
+        &self,
+        mut keys: impl ExactSizeIterator<Item = &'a [u8]>,
+    ) -> io::Result<usize> {
+        if keys.len() == 2 {
+            let pair = [keys.next().unwrap(), keys.next().unwrap()];
+            return self.remove_many_borrowed(&pair);
+        }
+        // The RESP decoder limits argument count before handing out the iterator.
+        let mut views = [b"".as_slice(); nazo_state::MAX_WRITE_KEYS];
+        let count = keys.len();
+        let views = views
+            .get_mut(..count)
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "too many keys"))?;
+        for (slot, key) in views.iter_mut().zip(keys) {
+            *slot = key;
+        }
+        self.remove_many_borrowed(views)
     }
     fn read_many_dyn<R>(
         &self,

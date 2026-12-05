@@ -116,7 +116,14 @@ impl Heap {
         let extra = if len > capacity && len - capacity <= slack {
             slack.min(usize::MAX - len)
         } else {
-            0
+            // Accommodate a small rebound without retaining a size-class-sized
+            // reserve after a shrink.
+            let previous_extra = self.data.len().saturating_sub(len);
+            if previous_extra <= slack.min(size_of::<usize>()) {
+                previous_extra
+            } else {
+                0
+            }
         };
         let mut next = Vec::with_capacity(len + extra);
         next.extend_from_slice(value);

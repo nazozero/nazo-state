@@ -48,9 +48,18 @@ def main():
     binary = a.test_binary.resolve()
     source = Path(__file__).with_name("write_contract_probe.c")
     receipt = {"test_elf_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(), "cases": []}
-    phases = ["enospc", "eio", "zero", "partial", "writeback-eio", "short-ok", "eintr-ok",
-              "sync-eio", "sync-post-eio", "checkpoint-temp-eio", "checkpoint-dir-eio",
-              "kill-partial", "kill-written", "ack", "kill-sync", "kill-checkpoint-temp", "kill-checkpoint-renamed"]
+    # Each boundary must actually fire. A successful short-write retry alone
+    # would also succeed if the injector missed the syscall completely.
+    phases = {
+        "enospc": "header-fault", "eio": "header-fault", "zero": "header-fault",
+        "partial-header": "short-header", "partial": "short-payload", "writeback-eio": "written-eio",
+        "short-ok": "short-payload", "eintr-ok": "header-fault", "sync-eio": "sync-eio",
+        "sync-post-eio": "sync-returned", "checkpoint-temp-eio": "temp-eio",
+        "checkpoint-dir-eio": "directory-eio", "kill-header": "short-header",
+        "kill-partial": "short-payload", "kill-written": "written", "ack": None,
+        "kill-sync": "sync-returned", "kill-checkpoint-temp": "temp-synced",
+        "kill-checkpoint-renamed": "renamed",
+    }
     with tempfile.TemporaryDirectory(prefix="write-probe-") as build:
         shim = Path(build) / "write.so"
         subprocess.run(["cc", "-Wall", "-Wextra", "-Werror", "-std=c11", "-shared", "-fPIC", "-O2", str(source), "-o", str(shim)], check=True)
@@ -59,9 +68,9 @@ def main():
                 directory = Path(state)
                 output = run(binary, directory, phase, shim)
                 events = (directory / "events").read_text() if (directory / "events").exists() else ""
-                if phase in ("ack", "short-ok", "eintr-ok"):
-                    assert "sync-" not in events, events
-                old = phase in ("enospc", "eio", "zero", "partial", "kill-partial")
+                marker = phases[phase]
+                assert events.splitlines() == ([marker] if marker else []), (phase, events)
+                old = phase in ("enospc", "eio", "zero", "partial-header", "partial", "kill-header", "kill-partial")
                 recovered = run(binary, directory, "reopen", expected=1 if old else 2)
                 receipt["cases"].append({"phase": phase, "events": events.splitlines(), "recovered": 1 if old else 2,
                                          "passed": "RECOVERED" in recovered, "poison_checked": "POISON" in output})
