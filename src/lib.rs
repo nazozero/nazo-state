@@ -46,3 +46,8 @@ pub use durable::{
 mod clock;
 #[cfg(feature = "fixed-clock")]
 pub use clock::FixedClock;
+
+#[cfg(all(feature = "persistence", target_os = "linux"))]
+mod prefix;
+#[cfg(all(feature = "persistence", target_os = "linux"))]
+mod route;
