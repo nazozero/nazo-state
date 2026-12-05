@@ -1220,6 +1220,14 @@
       "bytes": 818,
       "sha256": "52a3b249b6e26f29356c128ecc9ef37bba277eb6c23902cd827b78a9b839ec1e"
     },
+    "research/local-memory/check_recovery.py": {
+      "bytes": 4741,
+      "sha256": "5287f8d63fb6fa976b2e84de5df83550be9f5a15c817e9e0dbe9386bc056c754"
+    },
+    "research/local-memory/lifecycle.rs": {
+      "bytes": 6326,
+      "sha256": "57250295617b0d4be1ff0bf14671cdd4cf525f54dc1fc3f123be87be27f165f3"
+    },
     "research/write-contract/CHECKPOINT.md": {
       "bytes": 6383,
       "sha256": "75125a10c414e4428abff5ae7e927b03847ebd5920d3e65b9a927ad863769278"
@@ -1373,16 +1381,16 @@
       "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
     },
     "src/byte_memory/mod.rs": {
-      "bytes": 18440,
-      "sha256": "7ddfff630dd6c8495f21312642852f690f5c717ce9b698a77ab6b5c732812258"
+      "bytes": 19305,
+      "sha256": "19b6348c20d710c2dbf31a2f6de62c9c2d54624ab7179cb116fcd771f5872643"
     },
     "src/byte_memory/table.rs": {
-      "bytes": 23230,
-      "sha256": "ace44a015771bc7a0f7f33a9ef643520eb12afd8b2c0bf1f48b882cc95a33e71"
+      "bytes": 23332,
+      "sha256": "697a0c9918898d39de45c83eca08d3af32a9cd15ff3ca8246e65844e3b46cb88"
     },
     "src/byte_memory/table/compact.rs": {
-      "bytes": 25393,
-      "sha256": "652b316765635f9454032757c29944fb56fd35a3a4e1e30d13973231e85521af"
+      "bytes": 31656,
+      "sha256": "8ba84162529360ed013a636844a07f728b5d18c4886c84cf69d1349b2186b05c"
     },
     "src/byte_memory/tests.rs": {
       "bytes": 18995,
@@ -1409,8 +1417,8 @@
       "sha256": "fe1ae3fe871b8567b5251d84a122d89d9c15a12519afc212d8168824ecff30a9"
     },
     "src/journal.rs": {
-      "bytes": 23563,
-      "sha256": "792df2d271478f34dad849ff6a53eb233788b11022aa75a82d303e0d5ee66e89"
+      "bytes": 23525,
+      "sha256": "ffd7c9ee99595c962ae2a159e249764fa0150960cb34fabe90eb76464b399510"
     },
     "src/lib.rs": {
       "bytes": 1809,
@@ -1529,8 +1537,8 @@
       "sha256": "e720c6a432101e46c29f4fb2948cdacf43fbe0647b9848ceefe33b84dedd413d"
     },
     "tools/acceptance/check_write_contract.py": {
-      "bytes": 5322,
-      "sha256": "794ae1667e686605202577e8be339ae2274b359dcff0981755247d8fbc98fe5c"
+      "bytes": 5838,
+      "sha256": "9d11d9c77e627f892664c6c75dc6da8bf849ae31c67e03b43069ad8664a55271"
     },
     "tools/acceptance/directory_sync_probe.c": {
       "bytes": 1439,

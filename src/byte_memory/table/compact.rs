@@ -47,9 +47,13 @@ enum DeadlineSlot {
     Live(Instant),
     Free(u32),
 }
+// A shard owns this typed slot arena. Handles can move during sweep because
+// compact rows are their only owners, under the same exclusive guard.
+const WARM_DEADLINES: usize = 128;
 struct Deadlines {
     slots: Vec<DeadlineSlot>,
     free: u32,
+    live: u32,
     excess: std::collections::HashMap<Box<[u8]>, Instant>,
 }
 impl Default for Deadlines {
@@ -57,11 +61,22 @@ impl Default for Deadlines {
         Self {
             slots: Vec::new(),
             free: PERMANENT,
+            live: 0,
             excess: Default::default(),
         }
     }
 }
 impl Deadlines {
+    fn sparse(&self) -> bool {
+        self.live != 0
+            && self.slots.capacity() > WARM_DEADLINES
+            && self.live as usize <= self.slots.capacity() / 8
+    }
+    fn sparse_excess(&self) -> bool {
+        !self.excess.is_empty()
+            && self.excess.capacity() > WARM_DEADLINES
+            && self.excess.len() <= self.excess.capacity() / 8
+    }
     fn get(&self, id: u32, key: &[u8]) -> Option<Instant> {
         match id {
             PERMANENT => None,
@@ -83,11 +98,13 @@ impl Deadlines {
             };
             self.free = next;
             *slot = DeadlineSlot::Live(at);
+            self.live += 1;
             return id;
         }
         if self.slots.len() < limit as usize {
             let id = self.slots.len() as u32;
             self.slots.push(DeadlineSlot::Live(at));
+            self.live += 1;
             return id;
         }
         self.excess.insert(key.into(), at);
@@ -108,6 +125,13 @@ impl Deadlines {
             (i, None) => {
                 self.slots[i as usize] = DeadlineSlot::Free(self.free);
                 self.free = i;
+                self.live -= 1;
+                if self.live == 0 {
+                    // Refill contiguously after a burst. Maintenance gives the
+                    // allocation back if it is still idle when visited.
+                    self.slots.clear();
+                    self.free = PERMANENT;
+                }
                 *id = PERMANENT;
             }
         }
@@ -494,6 +518,21 @@ impl<B: Body> Bank<B> {
         if time.slots.is_empty() && time.excess.is_empty() {
             return;
         }
+        let compact = time.sparse();
+        // Rebind handles only during a scan already required by a due deadline.
+        // A replacement fits in at most one eighth of the existing capacity.
+        // BY_KEY rows remain in their own hash table.
+        let mut packed = if compact {
+            let mut slots = Vec::new();
+            // Repacking is optional when the host is under memory pressure.
+            slots
+                .try_reserve_exact(time.live as usize)
+                .ok()
+                .map(|_| slots)
+        } else {
+            None
+        };
+        let mut earliest = None;
         self.rows
             .extract_if(|row| {
                 if let Some(at) = row.expiry(time) {
@@ -501,11 +540,31 @@ impl<B: Body> Bank<B> {
                         row.assign(time, None);
                         return true;
                     }
-                    note(at);
+                    earliest = Some(earliest.map_or(at, |old: Instant| old.min(at)));
+                    if let Some(slots) = &mut packed
+                        && row.body.stored_deadline() != BY_KEY
+                    {
+                        // Every current row uses this bank's encoding. Reordering
+                        // its live handles cannot exceed its addressable range.
+                        row.body.set_stored_deadline(slots.len() as u32);
+                        slots.push(DeadlineSlot::Live(at));
+                    }
                 }
                 false
             })
             .for_each(drop);
+        if let Some(slots) = packed {
+            debug_assert_eq!(slots.len(), time.live as usize);
+            time.slots = slots;
+            time.free = PERMANENT;
+        } else if !compact && time.sparse() {
+            // A dense arena became sparse in this scan. Arrange one more
+            // maintenance visit instead of scanning the bank twice under lock.
+            earliest = Some(now);
+        }
+        if let Some(at) = earliest {
+            note(at);
+        }
     }
 }
 // A value which does not belong in the current bank must be placed by Table.
@@ -671,8 +730,25 @@ impl Compact {
     ) -> Result<bool, F> {
         visit!(&mut self.width,b=>b.expire_if(h,k,at,accept,&mut self.time))
     }
+    pub(super) fn reclaim_idle(&mut self) -> bool {
+        if self.time.slots.is_empty() && self.time.slots.capacity() > WARM_DEADLINES {
+            self.time.slots = Vec::new();
+        }
+        if self.time.excess.is_empty() && self.time.excess.capacity() > WARM_DEADLINES {
+            self.time.excess = Default::default();
+        }
+        self.time.sparse() || self.time.sparse_excess()
+    }
     pub(super) fn sweep(&mut self, now: Instant, note: &mut impl FnMut(Instant)) {
-        visit!(&mut self.width,b=>b.sweep(now,note,&mut self.time))
+        visit!(&mut self.width,b=>b.sweep(now,note,&mut self.time));
+        if self.time.sparse_excess() {
+            let mut replacement = std::collections::HashMap::new();
+            if replacement.try_reserve(self.time.excess.len()).is_ok() {
+                replacement.extend(self.time.excess.drain());
+                self.time.excess = replacement;
+            }
+        }
+        self.reclaim_idle();
     }
 }
 
@@ -730,5 +806,75 @@ mod tests {
         assert_eq!(deadlines.claim(b"replacement", next, 1), 0);
         deadlines.assign(&mut second, b"second", None, 1);
         assert!(deadlines.excess.is_empty());
+    }
+    #[test]
+    fn compact_sweep_rebinds_exact_deadlines_and_preserves_keyed_escapes() {
+        use std::time::Duration;
+
+        let hash = RandomState::new();
+        let mut compact = Compact::default();
+        let now = Instant::now();
+        let keys: Vec<_> = (0..1024u32).map(u32::to_be_bytes).collect();
+        for (i, key) in keys.iter().enumerate() {
+            let at = now + Duration::from_secs(i as u64 + 1);
+            compact.put(&hash, hash.hash_bytes(key), None, key, b"v", Some(at));
+        }
+        for key in &keys[..1020] {
+            assert!(
+                compact
+                    .expire_if(hash.hash_bytes(key), key, None, |_| true)
+                    .is_ok()
+            );
+        }
+        // Create the same escaped handle as when a bank's address space is exhausted.
+        let key = &keys[1020];
+        let at = now + Duration::from_secs(1021);
+        let i = compact.find(hash.hash_bytes(key), key).unwrap();
+        compact.set_deadline(i, None);
+        visit!(&mut compact.width, bank => bank.rows.get_bucket_mut(i).unwrap().body.set_stored_deadline(BY_KEY));
+        compact.time.excess.insert(key.as_slice().into(), at);
+
+        let mut earliest = None;
+        compact.sweep(now, &mut |at| earliest = Some(at));
+        assert_eq!(earliest, Some(at));
+        assert_eq!(compact.time.slots.len(), 3);
+        assert!(compact.time.slots.capacity() < WARM_DEADLINES);
+        for (i, key) in keys.iter().enumerate() {
+            let (_, entry) = compact.locate(hash.hash_bytes(key), key, || now).unwrap();
+            let entry = entry.unwrap();
+            assert_eq!(entry.value, b"v");
+            assert_eq!(
+                entry.expires_at,
+                (i >= 1020).then(|| now + Duration::from_secs(i as u64 + 1))
+            );
+        }
+        compact.sweep(now + Duration::from_secs(1023), &mut |_| {});
+        assert_eq!(compact.time.live, 1);
+        assert!(compact.time.excess.is_empty());
+        assert_eq!(
+            compact.take_key(hash.hash_bytes(&keys[1023]), &keys[1023]),
+            Some(Some(b"v".to_vec()))
+        );
+        assert_eq!(compact.time.live, 0);
+        assert!(compact.time.slots.is_empty());
+        assert_eq!(compact.time.claim(b"again", at, 1), 0);
+    }
+
+    #[test]
+    fn sparse_keyed_overflow_returns_its_high_water_storage() {
+        let mut compact = Compact::default();
+        let now = Instant::now();
+        let keys: Vec<_> = (0..1024u32).map(u32::to_be_bytes).collect();
+        for k in &keys {
+            assert_eq!(compact.time.claim(k, now, 0), BY_KEY);
+        }
+        for k in &keys[1..] {
+            let mut id = BY_KEY;
+            compact.time.assign(&mut id, k, None, 0);
+        }
+        assert!(compact.reclaim_idle());
+        compact.sweep(now, &mut |_| {});
+        assert_eq!(compact.time.get(BY_KEY, &keys[0]), Some(now));
+        assert!(compact.time.excess.capacity() <= WARM_DEADLINES);
     }
 }

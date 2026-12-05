@@ -273,6 +273,9 @@ pub(super) struct Table {
     long: Rows<Packed>,
 }
 impl Table {
+    pub(super) fn reclaim_idle_deadlines(&mut self) -> bool {
+        self.short.reclaim_idle()
+    }
     pub(super) fn find(&self, h: u64, k: &[u8]) -> Option<Bucket> {
         if k.len() <= SHORT_KEY {
             if self.short.is_empty() {

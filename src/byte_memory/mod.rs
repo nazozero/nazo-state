@@ -373,6 +373,8 @@ impl ByteStore {
     // Group keys by shard; the low bits preserve submission order within a
     // shard. Hold every guard before the first mutation, and release every
     // guard before destroying retired buffers.
+    // Keep the sorting and guard arrays off the single-key and two-key call frames.
+    #[inline(never)]
     fn edit_batch<'a, const N: usize>(
         &self,
         count: usize,
@@ -484,9 +486,23 @@ impl ByteStore {
         let start = self.cursor.fetch_add(n, Ordering::Relaxed);
         let now = Instant::now();
         let tick = self.tick(now);
+        // One shard per call gets a chance to retire an idle arena even if all
+        // its former deadlines were far in the future. The offset advances
+        // after each full rotation. This path never waits or scans rows.
+        let reclaim = (start / self.shards.len()) & (n - 1);
         for off in 0..n {
             let s = &self.shards[start.wrapping_add(off) & (self.shards.len() - 1)];
-            if s.next.load(Ordering::Acquire) > tick {
+            let next = s.next.load(Ordering::Acquire);
+            if next > tick {
+                if off == reclaim
+                    && next != NEVER
+                    && let Some(mut t) = s.table.try_write()
+                    && t.reclaim_idle_deadlines()
+                {
+                    // A few surviving handles pin a large arena. Schedule one
+                    // regular scan; keep the write guard through publication.
+                    s.next.fetch_min(tick, Ordering::Release);
+                }
                 continue;
             }
             let mut t = s.table.write();

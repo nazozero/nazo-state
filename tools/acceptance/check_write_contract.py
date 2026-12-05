@@ -16,7 +16,7 @@ import tempfile
 import time
 
 
-def run(binary, directory, phase, shim=None, expected=None):
+def run(binary, directory, phase, shim=None, expected=None, marker=None):
     env = dict(os.environ, NAZO_WRITE_DIR=str(directory), NAZO_WRITE_PHASE=phase)
     if expected is not None:
         env["NAZO_WRITE_EXPECT"] = str(expected)
@@ -28,7 +28,10 @@ def run(binary, directory, phase, shim=None, expected=None):
     if kill:
         boundary = directory / ("ack" if phase == "ack" else "events")
         deadline = time.monotonic() + 15
-        while not boundary.exists():
+        # open(O_CREAT) precedes the worker's write. Only the complete marker
+        # proves that the intended kernel boundary was reached.
+        contents = b"2" if phase == "ack" else (marker + "\n").encode()
+        while not boundary.is_file() or boundary.read_bytes() != contents:
             if proc.poll() is not None or time.monotonic() > deadline:
                 proc.kill()
                 raise AssertionError((phase, proc.communicate()[0]))
@@ -63,17 +66,19 @@ def main():
     with tempfile.TemporaryDirectory(prefix="write-probe-") as build:
         shim = Path(build) / "write.so"
         subprocess.run(["cc", "-Wall", "-Wextra", "-Werror", "-std=c11", "-shared", "-fPIC", "-O2", str(source), "-o", str(shim)], check=True)
-        for phase in phases:
+        for phase, marker in phases.items():
             with tempfile.TemporaryDirectory(prefix="write-fault-", dir=a.data_root) as state:
                 directory = Path(state)
-                output = run(binary, directory, phase, shim)
+                output = run(binary, directory, phase, shim, marker=marker)
                 events = (directory / "events").read_text() if (directory / "events").exists() else ""
-                marker = phases[phase]
                 assert events.splitlines() == ([marker] if marker else []), (phase, events)
                 old = phase in ("enospc", "eio", "zero", "partial-header", "partial", "kill-header", "kill-partial")
                 recovered = run(binary, directory, "reopen", expected=1 if old else 2)
+                assert f"RECOVERED {1 if old else 2}" in recovered, (phase, recovered)
+                poison_expected = not phase.startswith("kill") and phase not in ("ack", "short-ok", "eintr-ok")
+                assert ("POISON" in output) == poison_expected, (phase, output)
                 receipt["cases"].append({"phase": phase, "events": events.splitlines(), "recovered": 1 if old else 2,
-                                         "passed": "RECOVERED" in recovered, "poison_checked": "POISON" in output})
+                                         "passed": True, "poison_checked": "POISON" in output})
                 print(phase, "passed", flush=True)
         # A simulated whole unsynced suffix loss must recover the saved synced
         # prefix. A complete bad-CRC frame must fail rather than silently rollback.

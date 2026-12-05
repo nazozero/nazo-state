@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 
 const MAGIC: &[u8; 8] = b"NZSTATE1";
 const FRAME_HEADER_LEN: usize = 20;
-// A short Write frame is assembled on the I/O leader's stack. This is
-// the maximum total storage per active journal, independent of queue length.
+// A short Write frame uses this much staging space on the I/O leader's
+// stack, independent of queue length.
 const SMALL_FRAME: usize = 128;
 pub(crate) const SMALL_PAYLOAD: usize = SMALL_FRAME - FRAME_HEADER_LEN;
 const WAL_NAME: &str = "state.wal";
