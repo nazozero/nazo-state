@@ -1,0 +1,259 @@
+//! Volatile embedded storage for binary keys and values.
+//! Callbacks borrow live bytes under the affected shard locks and must not re-enter the store.
+//! Use the generic Store for Rust values with ownership or destructor requirements.
+
+use crate::{Change, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS};
+use ahash::RandomState;
+use hashbrown::HashTable;
+use parking_lot::RwLock;
+
+use std::io;
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::time::Instant;
+
+const NEVER: u64 = u64::MAX;
+
+mod table;
+use table::Table;
+
+#[repr(align(128))]
+struct Shard {
+    table: RwLock<Table>,
+    next: AtomicU64,
+}
+
+struct Routes {
+    keys: Vec<(usize, u64)>,
+    shards: Vec<usize>,
+}
+
+/// Embedded binary state. Key length selects a representation within the same locked shard.
+pub struct ByteStore {
+    shards: Box<[Shard]>,
+    hash: RandomState,
+    origin: Instant,
+    cursor: AtomicUsize,
+}
+impl Default for ByteStore {
+    fn default() -> Self {
+        Self::new(crate::default_shard_count())
+    }
+}
+impl ByteStore {
+    /// Create a store with an explicit power-of-two shard count, from 1 through 65,536.
+    pub fn new(n: usize) -> Self {
+        assert!(n.is_power_of_two() && n <= 65536);
+        Self {
+            shards: (0..n)
+                .map(|_| Shard {
+                    table: RwLock::default(),
+                    next: AtomicU64::new(NEVER),
+                })
+                .collect(),
+            hash: RandomState::new(),
+            origin: Instant::now(),
+            cursor: AtomicUsize::new(0),
+        }
+    }
+    fn shard_id(&self, h: u64) -> usize {
+        (h >> 32) as usize & (self.shards.len() - 1)
+    }
+    fn tick(&self, at: Instant) -> u64 {
+        at.saturating_duration_since(self.origin)
+            .as_nanos()
+            .min(u128::from(NEVER - 1)) as u64
+    }
+    // All updates to this shard's deadline summary happen under its write lock.
+    fn note(&self, s: &Shard, at: Option<Instant>) {
+        if let Some(t) = at.map(|t| self.tick(t))
+            && t < s.next.load(Ordering::Relaxed)
+        {
+            s.next.store(t, Ordering::Release);
+        }
+    }
+    fn routes(
+        &self,
+        keys: impl Iterator<Item = impl AsRef<[u8]>>,
+        limit: usize,
+    ) -> io::Result<Routes> {
+        let mut routes = Vec::new();
+        for key in keys {
+            if routes.len() == limit {
+                return Err(io::Error::new(io::ErrorKind::InvalidInput, "too many keys"));
+            }
+            let h = self.hash.hash_one(key.as_ref());
+            routes.push((self.shard_id(h), h));
+        }
+        let mut ids: Vec<_> = routes.iter().map(|x| x.0).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        for r in &mut routes {
+            r.0 = ids.binary_search(&r.0).unwrap();
+        }
+        Ok(Routes {
+            keys: routes,
+            shards: ids,
+        })
+    }
+}
+impl ByteStore {
+    #[inline]
+    /// Read a live value under shared protection. To obtain independent bytes, copy inside the callback.
+    pub fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+        let h = self.hash.hash_one(key);
+        let table = self.shards[self.shard_id(h)].table.read();
+        let value = table.read(h, key);
+        Ok(f(value))
+    }
+    pub fn put(&self, key: &[u8], val: &[u8], at: Option<Instant>) -> io::Result<()> {
+        let h = self.hash.hash_one(key);
+        let s = &self.shards[self.shard_id(h)];
+        let retired = {
+            let mut t = s.table.write();
+            let old = t.upsert(&self.hash, h, key, val, at);
+            self.note(s, at);
+            old
+        };
+        drop(retired);
+        Ok(())
+    }
+    pub fn update<R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+    ) -> io::Result<R> {
+        let h = self.hash.hash_one(key);
+        let s = &self.shards[self.shard_id(h)];
+        let mut t = s.table.write();
+        let i = t.find(h, key);
+        let (change, out) = f(i.and_then(|i| t.entry(i, Instant::now)));
+        let retired = match change {
+            Change::Keep => None,
+            Change::Delete => i.and_then(|i| t.remove(i)),
+            Change::Put { value, expires_at } => {
+                let old = t.put(&self.hash, h, i, key, &value, expires_at);
+                self.note(s, expires_at);
+                old
+            }
+        };
+        drop(t);
+        drop(retired);
+        Ok(out)
+    }
+    pub fn delete(&self, key: &[u8]) -> io::Result<bool> {
+        self.update(key, |v| (Change::Delete, v.is_some()))
+    }
+    pub fn expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
+        self.expire_if(key, at, |_| true)
+    }
+    pub fn expire_if(
+        &self,
+        key: &[u8],
+        at: Option<Instant>,
+        accept: impl FnOnce(Option<Instant>) -> bool,
+    ) -> io::Result<bool> {
+        let hash = self.hash.hash_one(key);
+        let shard = &self.shards[self.shard_id(hash)];
+        let mut t = shard.table.write();
+        let Some(i) = t.find(hash, key) else {
+            return Ok(false);
+        };
+        let Some(old) = t.entry(i, Instant::now) else {
+            return Ok(false);
+        };
+        if !accept(old.expires_at) {
+            return Ok(false);
+        }
+        t.set_expiry(i, at);
+        self.note(shard, at);
+        Ok(true)
+    }
+    pub fn replace_many<'a>(
+        &self,
+        entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
+    ) -> io::Result<()> {
+        let entries: Vec<_> = entries.take(MAX_WRITE_KEYS + 1).collect();
+        let Routes {
+            keys: routes,
+            shards: ids,
+        } = self.routes(entries.iter().map(|x| &x.0), MAX_WRITE_KEYS)?;
+        let mut retired = Vec::new();
+        let mut tables: Vec<_> = ids
+            .iter()
+            .map(|id| self.shards[*id].table.write())
+            .collect();
+        for ((key, value), (id, h)) in entries.iter().zip(routes) {
+            let t = &mut tables[id];
+            retired.extend(t.upsert(&self.hash, h, key, value, None));
+        }
+        drop(tables);
+        drop(retired);
+        Ok(())
+    }
+    pub fn remove_many(&self, keys: Vec<Vec<u8>>) -> io::Result<usize> {
+        let Routes {
+            keys: routes,
+            shards: ids,
+        } = self.routes(keys.iter(), MAX_WRITE_KEYS)?;
+        let mut retired = Vec::new();
+        let mut count = 0;
+        let mut tables: Vec<_> = ids
+            .iter()
+            .map(|id| self.shards[*id].table.write())
+            .collect();
+        let now = Instant::now();
+        for (key, (id, h)) in keys.iter().zip(routes) {
+            let t = &mut tables[id];
+            if let Some(i) = t.find(h, key) {
+                count += usize::from(t.entry(i, || now).is_some());
+                retired.extend(t.remove(i));
+            }
+        }
+        drop(tables);
+        drop(retired);
+        Ok(count)
+    }
+    pub fn read_many_dyn<R>(
+        &self,
+        keys: &[&[u8]],
+        read: impl FnOnce(&[Option<&[u8]>]) -> R,
+    ) -> io::Result<R> {
+        let Routes {
+            keys: routes,
+            shards: ids,
+        } = self.routes(keys.iter(), MAX_READ_KEYS)?;
+        let tables: Vec<_> = ids.iter().map(|id| self.shards[*id].table.read()).collect();
+        let mut now = None;
+        let mut views = [None; MAX_READ_KEYS];
+        for ((key, (id, h)), out) in keys.iter().zip(routes).zip(&mut views) {
+            let t = &tables[id];
+            *out = t
+                .find(h, key)
+                .and_then(|i| t.entry(i, || *now.get_or_insert_with(Instant::now)))
+                .map(|v| v.value);
+        }
+        Ok(read(&views[..keys.len()]))
+    }
+    pub fn sweep(&self) -> io::Result<()> {
+        let n = self.shards.len().min(8);
+        let start = self.cursor.fetch_add(n, Ordering::Relaxed);
+        let now = Instant::now();
+        let tick = self.tick(now);
+        for off in 0..n {
+            let s = &self.shards[start.wrapping_add(off) & (self.shards.len() - 1)];
+            if s.next.load(Ordering::Acquire) > tick {
+                continue;
+            }
+            let mut t = s.table.write();
+            if s.next.load(Ordering::Relaxed) > tick {
+                continue;
+            }
+            let mut next = NEVER;
+            let expired = t.reap(now, |at| next = next.min(self.tick(at)));
+            s.next.store(next, Ordering::Release);
+            drop(t);
+            drop(expired);
+        }
+        Ok(())
+    }
+}

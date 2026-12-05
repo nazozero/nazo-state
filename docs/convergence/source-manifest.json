@@ -25,8 +25,8 @@
       "sha256": "631b246fb55f1857c1934508ccd0f07abf2f56805fbf1ba875881273a4e5b33f"
     },
     "README.md": {
-      "bytes": 14484,
-      "sha256": "b3597a2a5a993d9a3f2464666362f8b9a931647007fffa03c4cf7a082464b819"
+      "bytes": 15384,
+      "sha256": "420fefea60434ec19c8211019685bd66ee8aac6b208a8ad3b590a5268b06cf85"
     },
     "acceptance/.gitignore": {
       "bytes": 41,
@@ -1140,6 +1140,18 @@
       "bytes": 87,
       "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
     },
+    "src/byte_memory/mod.rs": {
+      "bytes": 8523,
+      "sha256": "9f37f67c41a91a7184f15c6acd360ddfe55382b4c3acf876c9dbda1343b91f11"
+    },
+    "src/byte_memory/table.rs": {
+      "bytes": 10362,
+      "sha256": "9c3c0654d96227305202f3e7ea53545a674917e35134e280981bc8cf83f005c3"
+    },
+    "src/byte_memory/table/compact.rs": {
+      "bytes": 11972,
+      "sha256": "48de30f3dcc888a642a7dfd221735c8957549b2b683539c760392f2d61dd07bd"
+    },
     "src/clock.rs": {
       "bytes": 2090,
       "sha256": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958"
@@ -1161,8 +1173,8 @@
       "sha256": "87f43e97c77ed23d904a081747d48add9a034d0b9fdae6d2f8024ecf25fb2b5f"
     },
     "src/lib.rs": {
-      "bytes": 1534,
-      "sha256": "4e3cac201500eb19d38c678c3de5510822310710458c304da9cafc302ca6a361"
+      "bytes": 1583,
+      "sha256": "9decf66f0619a56e51ca57bb1b6c8e2d364527d7ef9cb83427283b2e8165101a"
     },
     "src/store.rs": {
       "bytes": 43170,
@@ -1171,6 +1183,10 @@
     "src/store/batch.rs": {
       "bytes": 12365,
       "sha256": "67db52bc0dfc86898fd96866c17b8b8e4809745aa7d008bc8def193a42354039"
+    },
+    "tests/byte_memory.rs": {
+      "bytes": 4957,
+      "sha256": "0c6798a05e66eddeeb6c64286fc22e7c17bb6cc06f364c513a84c8e5d9fa722d"
     },
     "tests/byte_reopen.rs": {
       "bytes": 8182,

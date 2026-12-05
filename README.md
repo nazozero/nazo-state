@@ -12,6 +12,28 @@ application-specific data model. It forbids `unsafe` in its own implementation.
 Nazo-State requires a 64-bit address space. The primary targets are x86_64 and
 AArch64. Other 64-bit architectures require separate qualification.
 
+## Embedded byte memory store
+
+Use `ByteStore` for volatile binary keys and values. Reads borrow the live bytes
+under the shard lock. Copy in the callback when the result must outlive the read.
+A callback must not re-enter the same store. Use `Store<K, V>` for typed ownership.
+
+```rust
+use nazo_state::ByteStore;
+
+let bytes = ByteStore::default();
+bytes.put(b"session", b"ready", None)?;
+let result = bytes.get(b"session", |value| value.map(<[u8]>::to_vec))?;
+assert_eq!(result.as_deref(), Some(&b"ready"[..]));
+# Ok::<(), std::io::Error>(())
+```
+
+Short keys can store bytes inline. Each shard chooses its inline width while its
+table is small. Later outliers use separate buffers, so the insertion order and
+size distribution affect memory and throughput. Deadlines remain exact monotonic
+instants. Use `replace_many` or `read_many_dyn` when several keys must be
+published or observed atomically.
+
 ## Sharded byte storage
 
 For **single-key byte state on Linux**, enable the `sharded-bytes` feature
