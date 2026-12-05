@@ -71,3 +71,26 @@ jobs:
         with:
           name: performance-${{ github.event.pull_request.head.sha }}
           path: ${{ runner.temp }}/panel/hosted.*
+  soak:
+    if: github.event.pull_request.number == 124
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [memory, sync]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - run: cargo build --release --locked -p nazo-state-server
+      - name: Check all replies and final state for 15 minutes
+        run: python3 research/full-path-44325/soak.py target/release/nazo-state-server "${{ matrix.mode }}" --seconds 900 > "${{ runner.temp }}/soak-${{ matrix.mode }}.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soak-${{ matrix.mode }}
+          path: ${{ runner.temp }}/soak-${{ matrix.mode }}.json
