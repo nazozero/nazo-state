@@ -11,6 +11,10 @@ use std::path::{Path, PathBuf};
 
 const MAGIC: &[u8; 8] = b"NZSTATE1";
 const FRAME_HEADER_LEN: usize = 20;
+// A short Write frame uses this much staging space on the I/O leader's
+// stack, independent of queue length.
+const SMALL_FRAME: usize = 128;
+pub(crate) const SMALL_PAYLOAD: usize = SMALL_FRAME - FRAME_HEADER_LEN;
 const WAL_NAME: &str = "state.wal";
 const TEMP_NAME: &str = "checkpoint.tmp";
 const LOCK_NAME: &str = ".lock";
@@ -125,7 +129,12 @@ impl Journal {
         self.check_healthy()?;
         self.poisoned = true;
         for payload in payloads {
-            write_frame(&mut self.file, payload.as_ref())?;
+            let payload = payload.as_ref();
+            if !SYNC && payload.len() <= SMALL_PAYLOAD {
+                write_small(&mut self.file, payload)?;
+            } else {
+                write_frame(&mut self.file, payload)?;
+            }
         }
         if SYNC {
             self.file.sync_data()?;
@@ -196,14 +205,26 @@ impl Journal {
     }
 }
 
-fn write_frame(file: &mut File, payload: &[u8]) -> io::Result<()> {
+fn frame_header(payload: &[u8]) -> [u8; FRAME_HEADER_LEN] {
     let length = payload.len() as u64;
     let mut header = [0; FRAME_HEADER_LEN];
     header[..8].copy_from_slice(&length.to_le_bytes());
     header[8..16].copy_from_slice(&(!length).to_le_bytes());
     header[16..].copy_from_slice(&crc32fast::hash(payload).to_le_bytes());
-    file.write_all(&header)?;
+    header
+}
+
+fn write_frame(file: &mut File, payload: &[u8]) -> io::Result<()> {
+    file.write_all(&frame_header(payload))?;
     file.write_all(payload)
+}
+
+fn write_small(file: &mut File, payload: &[u8]) -> io::Result<()> {
+    let mut frame = [0; SMALL_FRAME];
+    let end = FRAME_HEADER_LEN + payload.len();
+    frame[..FRAME_HEADER_LEN].copy_from_slice(&frame_header(payload));
+    frame[FRAME_HEADER_LEN..end].copy_from_slice(payload);
+    file.write_all(&frame[..end])
 }
 
 fn recover(
@@ -366,6 +387,35 @@ mod tests {
             dir.replay().unwrap(),
             [b"first".to_vec(), vec![], b"last".to_vec()]
         );
+    }
+
+    #[test]
+    fn write_matches_sync_bytes_across_the_stack_frame_boundary() {
+        let payloads = [
+            0,
+            1,
+            SMALL_PAYLOAD - 1,
+            SMALL_PAYLOAD,
+            SMALL_PAYLOAD + 1,
+            65536,
+        ]
+        .map(|len| vec![0xa5; len]);
+        let sync_dir = TestDirectory::new();
+        let write_dir = TestDirectory::new();
+        {
+            let mut sync = sync_dir.open();
+            let mut write = write_dir.open();
+            sync.append_batch(payloads.iter().map(Vec::as_slice))
+                .unwrap();
+            write.append_batch_with_sync::<false>(&payloads).unwrap();
+            assert_eq!(sync.sync_count(), 1);
+            assert_eq!(write.sync_count(), 0);
+        }
+        assert_eq!(
+            fs::read(sync_dir.wal()).unwrap(),
+            fs::read(write_dir.wal()).unwrap()
+        );
+        assert_eq!(write_dir.replay().unwrap(), payloads);
     }
 
     #[test]

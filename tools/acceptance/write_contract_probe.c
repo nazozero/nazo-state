@@ -2,6 +2,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,24 +27,45 @@ static void event(const char *s) {
     close(fd);
 }
 ssize_t write(int fd, const void *buf, size_t n) {
-    static int calls;
+    // Target an offset in the first armed frame, independent of how many
+    // syscalls the writer uses for its header, payload, and retries.
+    static uint64_t end, written;
+    static int started, cut;
+    const size_t header = 20;
     if (same(fd,"state.wal")) {
-        ++calls;
-        if (calls == 1 && (mode("enospc") || mode("eio") || mode("zero") || mode("eintr-ok"))) {
-            event("header-fault\n");
-            if (mode("zero")) return 0;
-            errno=mode("enospc") ? ENOSPC : mode("eintr-ok") ? EINTR : EIO; return -1;
+        if (!started) {
+            started = 1;
+            if (n < header) _exit(101);
+            const unsigned char *bytes = buf;
+            uint64_t length = 0;
+            for (unsigned i = 0; i < 8; ++i) length |= (uint64_t)bytes[i] << (8 * i);
+            end = header + length;
+            if (mode("enospc") || mode("eio") || mode("zero") || mode("eintr-ok")) {
+                event("header-fault\n");
+                if (mode("zero")) return 0;
+                errno=mode("enospc") ? ENOSPC : mode("eintr-ok") ? EINTR : EIO; return -1;
+            }
         }
-        if (calls == 2 && (mode("partial") || mode("kill-partial") || mode("short-ok"))) {
-            ssize_t result=syscall(SYS_write,fd,buf,n/2);
-            event("short-payload\n");
-            if (mode("kill-partial")) raise(SIGSTOP);
+        int in_header = mode("partial-header") || mode("kill-header");
+        int in_payload = mode("partial") || mode("kill-partial") || mode("short-ok");
+        uint64_t offset = in_header ? header / 2 : header + (end - header) / 2;
+        if (!cut && (in_header || in_payload) && written < offset && n >= offset - written) {
+            ssize_t result=syscall(SYS_write,fd,buf,(size_t)(offset-written));
+            if (result > 0) written += (uint64_t)result;
+            if (written == offset) {
+                cut = 1;
+                event(in_header ? "short-header\n" : "short-payload\n");
+                if (mode("kill-header") || mode("kill-partial")) raise(SIGSTOP);
+            }
             return result;
         }
-        if (calls == 3 && mode("partial")) { errno=ENOSPC; return -1; }
+        if (cut && (mode("partial-header") || mode("partial"))) { errno=ENOSPC; return -1; }
         ssize_t result=syscall(SYS_write,fd,buf,n);
-        if (calls == 2 && mode("kill-written")) { event("written\n"); raise(SIGSTOP); }
-        if (calls == 2 && mode("writeback-eio")) { event("written-eio\n"); errno=EIO; return -1; }
+        if (result > 0) {
+            written += (uint64_t)result;
+            if (written == end && mode("kill-written")) { event("written\n"); raise(SIGSTOP); }
+            if (written == end && mode("writeback-eio")) { event("written-eio\n"); errno=EIO; return -1; }
+        }
         return result;
     }
     return syscall(SYS_write,fd,buf,n);

@@ -39,11 +39,6 @@ struct Shard {
     next: AtomicU64,
 }
 
-struct Routes {
-    keys: Vec<(usize, u64)>,
-    shards: Vec<usize>,
-}
-
 /// Embedded binary state. Key length selects a representation within the same locked shard.
 pub struct ByteStore {
     shards: Box<[Shard]>,
@@ -95,30 +90,6 @@ impl ByteStore {
         {
             s.next.store(t, Ordering::Release);
         }
-    }
-    fn routes(
-        &self,
-        keys: impl Iterator<Item = impl AsRef<[u8]>>,
-        limit: usize,
-    ) -> io::Result<Routes> {
-        let mut routes = Vec::new();
-        for key in keys {
-            if routes.len() == limit {
-                return Err(io::Error::new(io::ErrorKind::InvalidInput, "too many keys"));
-            }
-            let h = self.hash.hash_bytes(key.as_ref());
-            routes.push((self.shard_id(h), h));
-        }
-        let mut ids: Vec<_> = routes.iter().map(|x| x.0).collect();
-        ids.sort_unstable();
-        ids.dedup();
-        for r in &mut routes {
-            r.0 = ids.binary_search(&r.0).unwrap();
-        }
-        Ok(Routes {
-            keys: routes,
-            shards: ids,
-        })
     }
 }
 impl ByteStore {
@@ -336,49 +307,127 @@ impl ByteStore {
         self.note(shard, at);
         Ok(true)
     }
+    // Keep both write guards through both edits. The caller receives both
+    // retired buffers only after the guards have been released.
+    fn edit_pair<R>(
+        &self,
+        keys: [&[u8]; 2],
+        mut edit: impl FnMut(usize, &mut Table, u64) -> R,
+    ) -> [R; 2] {
+        let hashes = keys.map(|key| self.hash.hash_bytes(key));
+        let [a, b] = hashes.map(|hash| self.shard_id(hash));
+        let mut first = self.shards[a.min(b)].table.write();
+        if a == b {
+            return [
+                edit(0, &mut first, hashes[0]),
+                edit(1, &mut first, hashes[1]),
+            ];
+        }
+        let mut second = self.shards[a.max(b)].table.write();
+        let (left, right) = if a < b {
+            (&mut first, &mut second)
+        } else {
+            (&mut second, &mut first)
+        };
+        [edit(0, left, hashes[0]), edit(1, right, hashes[1])]
+    }
+
     pub fn replace_many<'a>(
         &self,
         entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
     ) -> io::Result<()> {
+        // Finish consuming and dropping caller code before any state changes.
         let entries: Vec<_> = entries.take(MAX_WRITE_KEYS + 1).collect();
-        let Routes {
-            keys: routes,
-            shards: ids,
-        } = self.routes(entries.iter().map(|x| &x.0), MAX_WRITE_KEYS)?;
-        let mut retired = Vec::new();
-        let mut tables: Vec<_> = ids
-            .iter()
-            .map(|id| self.shards[*id].table.write())
-            .collect();
-        for ((key, value), (id, h)) in entries.iter().zip(routes) {
-            let t = &mut tables[id];
-            retired.extend(t.upsert(&self.hash, h, key, value, None));
+        self.replace_many_slice(&entries)
+    }
+
+    /// Atomically replace a slice of byte pairs. Repeated keys use the last value.
+    pub fn replace_many_slice(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
+        if let [(key, value)] = entries {
+            self.set(key, value);
+            return Ok(());
         }
-        drop(tables);
-        drop(retired);
+        self.edit_keys(
+            entries.len(),
+            |i| entries[i].0,
+            |i, table, hash| table.upsert(&self.hash, hash, entries[i].0, entries[i].1, None),
+        )
+    }
+
+    fn edit_keys<'a>(
+        &self,
+        count: usize,
+        key: impl Fn(usize) -> &'a [u8],
+        edit: impl FnMut(usize, &mut Table, u64) -> Option<Vec<u8>>,
+    ) -> io::Result<()> {
+        match count {
+            0 => {}
+            2 => drop(self.edit_pair([key(0), key(1)], edit)),
+            1..=16 => self.edit_batch::<16>(count, key, edit),
+            17..=MAX_WRITE_KEYS => self.edit_batch::<MAX_WRITE_KEYS>(count, key, edit),
+            _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "too many keys")),
+        }
         Ok(())
     }
-    pub fn remove_many(&self, keys: Vec<Vec<u8>>) -> io::Result<usize> {
-        let Routes {
-            keys: routes,
-            shards: ids,
-        } = self.routes(keys.iter(), MAX_WRITE_KEYS)?;
+
+    // Group keys by shard; the low bits preserve submission order within a
+    // shard. Hold every guard before the first mutation, and release every
+    // guard before destroying retired buffers.
+    // Keep the sorting and guard arrays off the single-key and two-key call frames.
+    #[inline(never)]
+    fn edit_batch<'a, const N: usize>(
+        &self,
+        count: usize,
+        key: impl Fn(usize) -> &'a [u8],
+        mut edit: impl FnMut(usize, &mut Table, u64) -> Option<Vec<u8>>,
+    ) {
+        let mut hashes = [0; N];
+        let mut routes = [0u32; N];
+        let routes = &mut routes[..count];
+        for (i, route) in routes.iter_mut().enumerate() {
+            let hash = self.hash.hash_bytes(key(i));
+            hashes[i] = hash;
+            *route = ((self.shard_id(hash) as u32) << 8) | i as u32;
+        }
+        routes.sort_unstable();
+        let groups = || routes.chunk_by(|a, b| a >> 8 == b >> 8);
         let mut retired = Vec::new();
-        let mut count = 0;
-        let mut tables: Vec<_> = ids
-            .iter()
-            .map(|id| self.shards[*id].table.write())
-            .collect();
-        let now = Instant::now();
-        for (key, (id, h)) in keys.iter().zip(routes) {
-            let t = &mut tables[id];
-            if let Some(i) = t.find(h, key) {
-                count += usize::from(t.entry(i, || now).is_some());
-                retired.extend(t.remove(i));
+        let mut tables = [const { None }; N];
+        for (slot, group) in tables.iter_mut().zip(groups()) {
+            *slot = Some(self.shards[(group[0] >> 8) as usize].table.write());
+        }
+        for (table, group) in tables.iter_mut().zip(groups()) {
+            let table = table.as_mut().unwrap();
+            for &route in group {
+                let i = (route & 0xff) as usize;
+                retired.extend(edit(i, table, hashes[i]));
             }
         }
         drop(tables);
         drop(retired);
+    }
+    pub fn remove_many(&self, keys: Vec<Vec<u8>>) -> io::Result<usize> {
+        self.remove_key_slice(&keys)
+    }
+
+    /// Atomically delete keys borrowed for the duration of this call.
+    pub fn remove_many_borrowed(&self, keys: &[&[u8]]) -> io::Result<usize> {
+        self.remove_key_slice(keys)
+    }
+
+    fn remove_key_slice<K: AsRef<[u8]>>(&self, keys: &[K]) -> io::Result<usize> {
+        let mut now = None;
+        let mut count = 0;
+        self.edit_keys(
+            keys.len(),
+            |i| keys[i].as_ref(),
+            |i, table, hash| {
+                let stamp = *now.get_or_insert_with(Instant::now);
+                let bucket = table.find(hash, keys[i].as_ref())?;
+                count += usize::from(table.entry(bucket, || stamp).is_some());
+                table.remove(bucket)
+            },
+        )?;
         Ok(count)
     }
     pub fn read_many_dyn<R>(
@@ -437,9 +486,23 @@ impl ByteStore {
         let start = self.cursor.fetch_add(n, Ordering::Relaxed);
         let now = Instant::now();
         let tick = self.tick(now);
+        // One shard per call gets a chance to retire an idle arena even if all
+        // its former deadlines were far in the future. The offset advances
+        // after each full rotation. This path never waits or scans rows.
+        let reclaim = (start / self.shards.len()) & (n - 1);
         for off in 0..n {
             let s = &self.shards[start.wrapping_add(off) & (self.shards.len() - 1)];
-            if s.next.load(Ordering::Acquire) > tick {
+            let next = s.next.load(Ordering::Acquire);
+            if next > tick {
+                if off == reclaim
+                    && next != NEVER
+                    && let Some(mut t) = s.table.try_write()
+                    && t.reclaim_idle_deadlines()
+                {
+                    // A few surviving handles pin a large arena. Schedule one
+                    // regular scan; keep the write guard through publication.
+                    s.next.fetch_min(tick, Ordering::Release);
+                }
                 continue;
             }
             let mut t = s.table.write();

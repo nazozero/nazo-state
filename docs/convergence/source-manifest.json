@@ -181,12 +181,12 @@
       "sha256": "c820914d19cf64c9f3dae42023da7a9968c53e8517269f0a0799e82da24fa589"
     },
     "crates/nazo-state-server/src/engine.rs": {
-      "bytes": 23826,
-      "sha256": "e0019194fbc0193b2f6958fd9dea4b494a1ca9872afd4575604250b1d453ea97"
+      "bytes": 24165,
+      "sha256": "6896dbf05f9f5dd297c6218e27384249f8c7d51b63abc23dacf37214f99c1df3"
     },
     "crates/nazo-state-server/src/engine_tests.rs": {
-      "bytes": 6855,
-      "sha256": "f0b35f0807eac6076059904879def45107740250817ca507007fab2d507ccf5e"
+      "bytes": 6886,
+      "sha256": "af605c331c29ea526b3ed4d81412fcc16515a95e13ad8ef9116d0ce8ad19e25c"
     },
     "crates/nazo-state-server/src/limits.rs": {
       "bytes": 233,
@@ -197,8 +197,8 @@
       "sha256": "0946094df0783bbbdebe3a24998c5504d3cfa82c83203de5459a21cdf0007057"
     },
     "crates/nazo-state-server/src/memory.rs": {
-      "bytes": 3327,
-      "sha256": "0c945952845cc80833ac787c2de2d7187824fbca26b2a9d3ed44f7b0db43e04d"
+      "bytes": 4100,
+      "sha256": "4e96ca093d927a627840d78445a29c2d482999b750c3ddd31a851c0aa4804bba"
     },
     "crates/nazo-state-server/src/memory/tests.rs": {
       "bytes": 2462,
@@ -209,8 +209,8 @@
       "sha256": "b2891e63988c9f25141b4fb23e714b1e7c4e8e25960959bdc71f73d7cecbd657"
     },
     "crates/nazo-state-server/src/resp.rs": {
-      "bytes": 10112,
-      "sha256": "348005a1bc414e760a1223b8a98d8d5f050812067e69885dc63021f3f648b9e7"
+      "bytes": 10121,
+      "sha256": "d58051dd9ab3a3e47bad7f8baa4460a7e79c3ffc779e2e3c3a6c03e622bb29e2"
     },
     "crates/nazo-state-server/tests/linux/admission.py": {
       "bytes": 4747,
@@ -1220,6 +1220,22 @@
       "bytes": 818,
       "sha256": "52a3b249b6e26f29356c128ecc9ef37bba277eb6c23902cd827b78a9b839ec1e"
     },
+    "research/local-memory/README.md": {
+      "bytes": 12661,
+      "sha256": "f6da5076eca5e6d39951e0ff8bbe09647841181a3046cc3e3080211751b3b478"
+    },
+    "research/local-memory/check_recovery.py": {
+      "bytes": 4777,
+      "sha256": "e69aa5e15cfbd8feffc6565e0d83b22528bf2c66168559f5d91d71d33755d8ba"
+    },
+    "research/local-memory/evidence.tar.gz": {
+      "bytes": 452064,
+      "sha256": "1d5ca7d2824117ed924385971cad74661bca379dbdddbe7f076fa4cc67aacf8a"
+    },
+    "research/local-memory/lifecycle.rs": {
+      "bytes": 6561,
+      "sha256": "f31ab49c8d71c72f87920c982a6c796cd35665d8abe3e3c335a8d858401af862"
+    },
     "research/write-contract/CHECKPOINT.md": {
       "bytes": 6383,
       "sha256": "75125a10c414e4428abff5ae7e927b03847ebd5920d3e65b9a927ad863769278"
@@ -1373,28 +1389,28 @@
       "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
     },
     "src/byte_memory/mod.rs": {
-      "bytes": 16284,
-      "sha256": "30be00e0fe998c329b37f35645d3eb0d3ef337970fbed14f42bd10231bfda365"
+      "bytes": 19305,
+      "sha256": "19b6348c20d710c2dbf31a2f6de62c9c2d54624ab7179cb116fcd771f5872643"
     },
     "src/byte_memory/table.rs": {
-      "bytes": 22906,
-      "sha256": "301cd53bf91fda0cc2b9e706e1564c8aa072ebb15fee48c6b418d258993983a6"
+      "bytes": 23332,
+      "sha256": "697a0c9918898d39de45c83eca08d3af32a9cd15ff3ca8246e65844e3b46cb88"
     },
     "src/byte_memory/table/compact.rs": {
-      "bytes": 25393,
-      "sha256": "652b316765635f9454032757c29944fb56fd35a3a4e1e30d13973231e85521af"
+      "bytes": 32378,
+      "sha256": "0f3c61c7336eaa7573e4673eba196f375ad8c9788b0c703b94f245dcaa453bfb"
     },
     "src/byte_memory/tests.rs": {
-      "bytes": 14238,
-      "sha256": "702b6f1dce5f9484f15bf43637967d45878bd8054a64314f436a6bdacec8b8ec"
+      "bytes": 21186,
+      "sha256": "ba08ee3e6711cf70b8b8d9531d18e64ea5067e5e667b7714fa7b89dc2209b9b3"
     },
     "src/clock.rs": {
       "bytes": 2090,
       "sha256": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958"
     },
     "src/commit.rs": {
-      "bytes": 20191,
-      "sha256": "ca178bdaea9f8086a7392c47dcfba8031679a536ae14ba172b110a0f064e1631"
+      "bytes": 21440,
+      "sha256": "bc4d9c16eb1ae07d1e9971c9a55c3f33323d7d07e0c1c29087a810589d9544bf"
     },
     "src/durable.rs": {
       "bytes": 24179,
@@ -1409,8 +1425,8 @@
       "sha256": "fe1ae3fe871b8567b5251d84a122d89d9c15a12519afc212d8168824ecff30a9"
     },
     "src/journal.rs": {
-      "bytes": 21775,
-      "sha256": "8b74b6c5165018969e91f86826892c007fffd8cb6c64069dc972314578295e86"
+      "bytes": 23525,
+      "sha256": "ffd7c9ee99595c962ae2a159e249764fa0150960cb34fabe90eb76464b399510"
     },
     "src/lib.rs": {
       "bytes": 1809,
@@ -1429,8 +1445,8 @@
       "sha256": "064555e2df058dc47db87bf88796669b360781f0e17c5443c938573e72666ee2"
     },
     "src/store.rs": {
-      "bytes": 43170,
-      "sha256": "5f99d232d30518b07f4f0c8e1745b8cb67a846261186501d1669bf27b12ed46f"
+      "bytes": 46363,
+      "sha256": "6645422fe7fdb9a117bed3aff274cf6bf7b75776c979e945ef339dfc5f70b6db"
     },
     "src/store/batch.rs": {
       "bytes": 12365,
@@ -1455,6 +1471,10 @@
     "tests/durable_rejected_drop.rs": {
       "bytes": 6132,
       "sha256": "3f18637931695337fed11efb2d2138c2f428c16fa7787234f100ca052487fc8e"
+    },
+    "tests/iterator_tests.rs": {
+      "bytes": 2172,
+      "sha256": "0ad4eb612bc6e4d09a3e67670b1a087b88bf3bc7bebf96a6c3bbd4848ab0f5de"
     },
     "tests/linearizability.rs": {
       "bytes": 9412,
@@ -1525,8 +1545,8 @@
       "sha256": "e720c6a432101e46c29f4fb2948cdacf43fbe0647b9848ceefe33b84dedd413d"
     },
     "tools/acceptance/check_write_contract.py": {
-      "bytes": 4771,
-      "sha256": "741a57ff5578ecfea380117759db940738a357346ab22db25150a0abf06ec682"
+      "bytes": 5838,
+      "sha256": "9d11d9c77e627f892664c6c75dc6da8bf849ae31c67e03b43069ad8664a55271"
     },
     "tools/acceptance/directory_sync_probe.c": {
       "bytes": 1439,
@@ -1537,8 +1557,8 @@
       "sha256": "58851ee84bb19aee86ca915a1e947e1264e3ac0b9b3c5fdd204215ce606b5b46"
     },
     "tools/acceptance/write_contract_probe.c": {
-      "bytes": 3010,
-      "sha256": "71cab7c1dc455d9d02525253a9c4acd771e76cbea734d86fa95848ff77d6fc5f"
+      "bytes": 4101,
+      "sha256": "e0382a5e1fb06ae1d4cc887752287cc0f2a7bdef75558602571041e21c811194"
     },
     "tools/source_manifest.py": {
       "bytes": 2416,

@@ -43,6 +43,18 @@ impl<const SYNC: bool> Committer<SYNC> {
         let ticket = state.next_ticket.checked_add(1).ok_or_else(|| {
             io::Error::other("commit ticket space exhausted; close and reopen the store")
         })?;
+        // A fresh caller may acquire the mutex before a waiting follower.
+        // Taking the journal directly is correct only when no older ticket
+        // is queued. Large payloads take the ordinary group path.
+        if !SYNC
+            && payload.len() <= crate::journal::SMALL_PAYLOAD
+            && state.pending.is_empty()
+            && let Some(journal) = state.journal.take()
+        {
+            state.next_ticket = ticket;
+            drop(state);
+            return self.write(journal, std::iter::once(payload.as_slice()), ticket);
+        }
         state.pending.push(payload);
         state.next_ticket = ticket;
 
@@ -57,21 +69,28 @@ impl<const SYNC: bool> Committer<SYNC> {
                 let completed = state.next_ticket;
                 let batch = std::mem::take(&mut state.pending);
                 drop(state);
-                let mut leader = Leadership {
-                    owner: self,
-                    journal: Some(journal),
-                };
-                let result = leader
-                    .journal
-                    .as_mut()
-                    .unwrap()
-                    .append_batch_with_sync::<SYNC>(batch.iter().map(Vec::as_slice));
-                // Release leadership after this batch, even if others queued
-                // during sync. The caller can now publish and release its shards.
-                return leader.finish(result, Some(completed));
+                return self.write(journal, batch.iter().map(Vec::as_slice), completed);
             }
             self.ready.wait(&mut state);
         }
+    }
+
+    fn write<'a>(
+        &self,
+        journal: Journal,
+        batch: impl Iterator<Item = &'a [u8]>,
+        completed: u64,
+    ) -> io::Result<()> {
+        let mut leader = Leadership {
+            owner: self,
+            journal: Some(journal),
+        };
+        let result = leader
+            .journal
+            .as_mut()
+            .unwrap()
+            .append_batch_with_sync::<SYNC>(batch);
+        leader.finish(result, Some(completed))
     }
 
     /// The caller holds every store shard, so no append may be active or queued.
@@ -278,6 +297,23 @@ mod tests {
         );
         drop(committer);
         assert_eq!(directory.replay(), vec![vec![1], vec![2]]);
+    }
+
+    #[test]
+    fn write_leader_drains_older_tickets_before_its_own() {
+        let directory = Directory::new();
+        let committer = Committer::<false>::new(Journal::open(&directory.0, |_| Ok(())).unwrap());
+        // A prior leader has returned the journal. A fresh writer acquires
+        // the mutex before a sleeping follower can drain its pending frame.
+        {
+            let mut state = committer.state.lock();
+            state.pending.push(vec![1]);
+            state.next_ticket = 1;
+        }
+        committer.append(vec![2]).unwrap();
+        assert_eq!(committer.written_prefix().unwrap(), 2);
+        drop(committer);
+        assert_eq!(directory.replay(), [vec![1], vec![2]]);
     }
 
     #[test]
