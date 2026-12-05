@@ -76,3 +76,32 @@ fn owned_take_preserves_heap_allocation_and_key_boundaries() {
         assert_eq!(db.get_owned(&key), Some(Vec::new()));
     }
 }
+
+#[test]
+fn widening_and_sweeping_preserve_each_deadline() {
+    let db = ByteStore::new(1);
+    let now = Instant::now();
+    let later = now + std::time::Duration::from_secs(60);
+    db.put(b"a", b"a", Some(later)).unwrap();
+    db.put(b"b", &[2; 75], Some(later)).unwrap();
+    db.put(b"c", &[3; 90], Some(now)).unwrap();
+    assert!(!db.expire_if(b"c", None, |_| panic!("expired key")).unwrap());
+    assert!(
+        !db.expire_if(b"missing", None, |_| panic!("absent key"))
+            .unwrap()
+    );
+    assert!(
+        !db.expire_if(b"a", None, |old| {
+            assert_eq!(old, Some(later));
+            false
+        })
+        .unwrap()
+    );
+    assert!(db.expire_if(b"b", None, |old| old == Some(later)).unwrap());
+    db.sweep().unwrap();
+    assert_eq!(db.get_owned(b"b").unwrap(), [2; 75]);
+    assert!(db.take(b"c").is_none());
+    let h = db.hash.hash_one(b"c".as_slice());
+    assert!(db.shards[0].table.read().find(h, b"c").is_none());
+    assert_eq!(db.take(b"a").unwrap(), b"a");
+}
