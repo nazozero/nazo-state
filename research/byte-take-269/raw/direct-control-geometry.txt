@@ -1,0 +1,3 @@
+GEOMETRY width=31 inline_live=1048576 inline_capacity=1835008 inline_bucket_bytes=117440512 heap_live=0 heap_capacity=0 heap_bucket_bytes=0 heap_payload_bytes=0 boxed_requested=0
+GEOMETRY width=64 inline_live=1048576 inline_capacity=1835008 inline_bucket_bytes=16777216 heap_live=0 heap_capacity=0 heap_bucket_bytes=0 heap_payload_bytes=0 boxed_requested=109051904
+GEOMETRY width=81 inline_live=1048576 inline_capacity=1835008 inline_bucket_bytes=16777216 heap_live=0 heap_capacity=0 heap_bucket_bytes=0 heap_payload_bytes=0 boxed_requested=125829120

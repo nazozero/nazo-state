@@ -1,0 +1,3 @@
+Predeclared direct-Instant intervention gate, after main matrix 9a5b777, before measuring 52dedf6.
+gb1 and bfk, three fresh repetitions each, all three arms rotated in matched order. Same public workloads, data and exact TTL.
+Require median of within-host/repetition direct/handles QPS >1.05 for embedded PERSIST, direct/base QPS >=0.95 on embedded and TCP PERSIST and direct/base PSS <=1.05 for fresh million-key 64 B service. A failure retains 9a5b777 as the measured PR head and stops this intervention. A pass triggers the unchanged full six-pair qualification of the new code. Keep all runs.

@@ -1,0 +1,6 @@
+GEOMETRY width=31 inline_live=1048576 inline_capacity=1835008 inline_bucket_bytes=117440512 heap_live=0 heap_capacity=0 heap_bucket_bytes=0 heap_payload_bytes=0
+GEOMETRY width=64 inline_live=1048576 inline_capacity=1835008 inline_bucket_bytes=184549376 heap_live=0 heap_capacity=0 heap_bucket_bytes=0 heap_payload_bytes=0
+GEOMETRY width=81 inline_live=1048576 inline_capacity=1835008 inline_bucket_bytes=218103808 heap_live=0 heap_capacity=0 heap_bucket_bytes=0 heap_payload_bytes=0
+GEOMETRY width=31 inline_live=1048576 inline_capacity=1835008 inline_bucket_bytes=117440512 heap_live=0 heap_capacity=0 heap_bucket_bytes=0 heap_payload_bytes=0
+GEOMETRY width=64 inline_live=0 inline_capacity=0 inline_bucket_bytes=0 heap_live=1048576 heap_capacity=1835008 heap_bucket_bytes=67108864 heap_payload_bytes=84934656
+GEOMETRY width=81 inline_live=0 inline_capacity=0 inline_bucket_bytes=0 heap_live=1048576 heap_capacity=1835008 heap_bucket_bytes=67108864 heap_payload_bytes=102760448

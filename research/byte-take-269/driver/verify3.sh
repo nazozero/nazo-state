@@ -1,0 +1,8 @@
+set -eu
+p=$PWD
+export CARGO_HOME="$p/cargo" RUSTUP_HOME="$p/rustup" PATH="$p/cargo/bin:$PATH" CC="$p/cc" CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER="$p/cc" CARGO_TARGET_DIR="$p/target"
+while test ! -e final/delivery;do sleep 2;done
+cargo test --locked --release --workspace --all-features --manifest-path source/Cargo.toml >tests3.log 2>&1
+python3 geo3.py new
+for w in 31 64 81; do WIDTH="$w" cargo test --release --locked --manifest-path source/Cargo.toml -p nazo-state --lib measure_geometry_269 -- --nocapture; done
+touch verified3
