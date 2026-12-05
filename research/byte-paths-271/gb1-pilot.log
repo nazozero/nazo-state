@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/tmp/nazo271.oRHlDFqz/panel/focus.py", line 15, in <module>
+    assert z['status']=='OK'
+           ^^^^^^^^^^^^^^^^^
+AssertionError
