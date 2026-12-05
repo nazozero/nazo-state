@@ -10,7 +10,7 @@ publish = false
 
 [features]
 default = []
-persistence = ["dep:crc32fast", "dep:serde", "dep:postcard"]
+persistence = ["dep:crc32fast", "dep:serde", "dep:postcard", "dep:try-specialize"]
 fixed-clock = ["persistence"]
 sharded-bytes = ["dep:nazo-shard-persistence"]
 
@@ -18,6 +18,7 @@ sharded-bytes = ["dep:nazo-shard-persistence"]
 nazo-shard-persistence = { path = "crates/nazo-shard-persistence", optional = true }
 
 [dependencies]
+try-specialize = { version = "0.1.2", default-features = false, features = ["alloc"], optional = true }
 ahash = { version = "0.8.12", default-features = false, features = ["std", "runtime-rng"] }
 hashbrown = { version = "0.17.2", default-features = false, features = ["inline-more"] }
 parking_lot = "0.13.0"

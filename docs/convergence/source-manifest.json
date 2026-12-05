@@ -17,12 +17,12 @@
       "sha256": "a29a2a8aab9f30f528ddf425ed9cc3d8ba30a799e19fe67b662e56e3f77ff03f"
     },
     "Cargo.lock": {
-      "bytes": 8606,
-      "sha256": "e42caf5fa903ac9c49d4fa2d46445f8313c9d275be9557dd75208febcbc23e04"
+      "bytes": 8823,
+      "sha256": "2914a92486edb2b59c75758e562677f99bdef54e33c9227860a6dfadae83c3fe"
     },
     "Cargo.toml": {
-      "bytes": 1174,
-      "sha256": "631b246fb55f1857c1934508ccd0f07abf2f56805fbf1ba875881273a4e5b33f"
+      "bytes": 1300,
+      "sha256": "e80fdcf1d94e27e9813742c86bc1ffcbd132a1ef1ecd4dd484d197991de35afc"
     },
     "README.md": {
       "bytes": 14484,
@@ -33,8 +33,8 @@
       "sha256": "2996027352abedbadc0e55fb823993eb4f9b33272b6ec1705c95e2a63a75b333"
     },
     "acceptance/Cargo.lock": {
-      "bytes": 13457,
-      "sha256": "8bf2b5e886fb387836e356325877148e1b928a1d18536a948ebf15290e30f2b8"
+      "bytes": 13674,
+      "sha256": "090a678a2cdbc67adc9dd5fe0efc79b2c50606c055f6f625b790fb60a037092d"
     },
     "acceptance/Cargo.toml": {
       "bytes": 739,
@@ -1149,8 +1149,8 @@
       "sha256": "ca178bdaea9f8086a7392c47dcfba8031679a536ae14ba172b110a0f064e1631"
     },
     "src/durable.rs": {
-      "bytes": 22672,
-      "sha256": "3a07c781c29ea0d77dfbee97d1dfc3429563c1fe145962b0cf43879cf9a434eb"
+      "bytes": 25283,
+      "sha256": "18c66b28e7531e4fa7f8d5d94471c7d3b5a449ae014c07aa15786f3e1dbdfd5b"
     },
     "src/durable/byte_recovery.rs": {
       "bytes": 4193,
