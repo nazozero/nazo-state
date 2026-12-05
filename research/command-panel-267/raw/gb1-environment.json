@@ -1,0 +1,30 @@
+{
+  "host": "gb1",
+  "server": [
+    359,
+    360,
+    361,
+    366
+  ],
+  "client": [
+    362,
+    363,
+    364,
+    365
+  ],
+  "elf": {
+    "Nazo": "567d6d788c610b9c60792d3bd130767c9d1166b14d5c104c985e40b1dc52aa3f",
+    "Kevy": "0e3ef5660d98bf715822abb73a380fcac1ecc4bd091fea74c47f1af0630fbf0b",
+    "KiviDB": "38fc2cea40c131e041f4914527a98719e5d34dffdfe2abdc1f07ecb86aa6723e",
+    "Redis": "16d7c56bd7fe15aff6a016689bef4e7ec96b3a4e86ff8e75d9eb1c4c766320aa",
+    "Valkey": "39cf9548105cf87cb8b87ca6bda96ac11fc0b167d44414f1c4284f79f0633d6f",
+    "KeyDB": "b109d296885f918e605bafc20d2000a01faa805c37a5d424f42d4faaaa7411e0",
+    "DiceDB": "3a1ede55e4b1f25fcf9320b2bbe31d84a26803c2e773ce6f7fab596328721e17",
+    "DragonflyDB": "ea5b802370c8f9ba342dd2829fec9e30f59932b382facd31cd5ff49bd912574b",
+    "Garnet": "42b4e7b379b87a5c5063513149b25d84b2f5c32a3a3322cbef58ab8f28f05753"
+  },
+  "libc": "glibc 2.41",
+  "cpu": "\t: AMD EPYC 9K65 192-Core Processor",
+  "quota": "800000",
+  "memory": "17179869184"
+}

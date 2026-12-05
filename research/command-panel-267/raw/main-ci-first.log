@@ -1,0 +1,82 @@
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	﻿2026-12-05T05:18:59.5475328Z ##[group]Run cargo +1.100.0 test --workspace --all-features --release --locked
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:18:59.5475763Z ^[[36;1mcargo +1.100.0 test --workspace --all-features --release --locked^[[0m
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:18:59.5504688Z shell: /usr/bin/bash -e {0}
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:18:59.5504904Z env:
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:18:59.5505091Z   CARGO_HOME: /home/runner/.cargo
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:18:59.5505313Z   CARGO_INCREMENTAL: 0
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:18:59.5505508Z   CARGO_TERM_COLOR: always
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:18:59.5505717Z   CACHE_ON_FAILURE: false
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:18:59.5505900Z ##[endgroup]
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:18:59.5845449Z ^[[1m^[[92m   Compiling^[[0m nazo-shard-persistence v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-shard-persistence)
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:18:59.8659340Z ^[[1m^[[92m   Compiling^[[0m nazo-state v0.1.0 (/home/runner/work/nazo-state/nazo-state)
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:19:11.4024273Z ^[[1m^[[92m   Compiling^[[0m nazo-state-server v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-state-server)
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9376897Z ^[[1m^[[92m    Finished^[[0m `release` profile [optimized + debuginfo] target(s) in 1m 41s
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9409066Z ^[[1m^[[92m     Running^[[0m unittests src/lib.rs (target/release/build/nazo-shard-persistence/a7face260e4afbba/out/nazo_shard_persistence-a7face260e4afbba)
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9419728Z 
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9419855Z running 13 tests
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9425693Z test disk::tests::child_checkpoint_publication ... ignored, entry point for parent-controlled process kill
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9426314Z test disk::tests::castagnoli_matches_reference_for_unaligned_and_split_input ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9475929Z test disk::tests::changing_mode_count_or_id_cannot_silently_reinitialize ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9523238Z test disk::tests::checkpoint_can_subsume_queued_tail_and_retires_all_old_generations ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9524649Z test disk::tests::interrupted_stream_keeps_selected_snapshot_and_wal ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9561441Z test disk::tests::corrupt_selected_snapshot_manifest_or_wal_header_fail_without_repair ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9562437Z test memory::tests::abort_releases_saved_values_after_unlock_and_next_cut_starts_clean ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9565391Z test memory::tests::cut_survives_dense_swaps_tail_reuse_and_repeated_overwrites ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9605008Z test disk::tests::pinned_checkpoint_ignores_later_appends_and_multiple_slot_reuses ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9606108Z test memory::tests::random_edits_match_an_independent_cut_oracle ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9606706Z test memory::tests::worker_holds_output_rows_while_writer_updates_and_deletes ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9653857Z test disk::tests::every_partial_tail_and_interior_bad_crc_repair_the_prefix ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9735690Z test disk::tests::process_kill_on_both_sides_of_shard_manifest_rename ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9736124Z 
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9736430Z test result: ok. 12 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9736907Z 
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9738496Z ^[[1m^[[92m     Running^[[0m tests/autonomy.rs (target/release/build/nazo-shard-persistence/581f360b3523b32f/out/autonomy-581f360b3523b32f)
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9746203Z 
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9746321Z running 18 tests
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9758876Z 
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9759057Z running 1 test
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9873303Z test concurrent_writes_and_deletes_restore_the_complete_original_shard_cut ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9873611Z 
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9874046Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.01s
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9875153Z 
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9943102Z test concurrent_incompatible_first_openers_select_one_complete_layout ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:40.9966945Z test concurrent_writes_and_deletes_restore_the_complete_original_shard_cut ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:41.0016895Z test crc_damaged_last_write_is_removed_and_repaired_wal_accepts_new_writes ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:41.0052649Z test checkpoint_rejects_valid_same_sequence_same_size_wal_from_another_image ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:41.0060331Z test disabled_never_creates_a_persistence_directory ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:41.0100330Z test default_wal_recovers_empty_bytes_deletes_and_the_sequence_of_each_shard ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:41.0129399Z test empty_interrupted_layout_can_resume_but_published_layout_detects_missing_shard ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:41.0177697Z test damaged_source_wal_preserves_previous_checkpoint_and_existing_restore_target ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:41.0254575Z test interrupted_identity_and_shard_creation_resume_only_with_a_matching_configuration ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:41.0303258Z test idle_snapshot_only_timer_publishes_with_no_wal_or_flush_request ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:41.0310727Z test mismatched_modes_shard_count_and_foreign_directories_preserve_data ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:41.0322675Z 
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:41.0322835Z running 1 test
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:41.0419587Z test checkpoint_restores_one_instant_of_a_cross_shard_write_history ... FAILED
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:41.0600263Z test multiple_rotations_then_a_post_snapshot_wal_suffix_reopen ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:41.0621426Z test os_drain_confirms_prefix_without_a_media_sync ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:41.0693482Z test one_blocked_snapshot_allows_other_shards_and_bounded_admission ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:41.0694125Z 
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:41.0694666Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.04s
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:41.0695110Z 
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:41.0714596Z test wrong_mode_after_partial_shard_initialization_preserves_the_original_layout ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:41.0734701Z test waiting_writers_complete_on_a_one_slot_shard_and_recover ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:41.0735136Z test one_blocked_snapshot_allows_other_shards_and_bounded_admission ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:42.0154597Z test every_sec_syncs_idle_dirty_wal_while_os_managed_needs_an_explicit_sync ... ok
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:42.0154948Z 
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:42.0155019Z failures:
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:42.0155126Z 
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:42.0155327Z ---- checkpoint_restores_one_instant_of_a_cross_shard_write_history stdout ----
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:42.0155617Z 
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:42.0155985Z thread 'checkpoint_restores_one_instant_of_a_cross_shard_write_history' (9716) panicked at crates/nazo-shard-persistence/tests/autonomy.rs:713:52:
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:42.0156680Z called `Result::unwrap()` on an `Err` value: Custom { kind: WouldBlock, error: "checkpoint archive in use" }
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:42.0157166Z note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:42.0157423Z 
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:42.0157427Z 
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:42.0157501Z failures:
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:42.0157807Z     checkpoint_restores_one_instant_of_a_cross_shard_write_history
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:42.0158113Z 
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:42.0158385Z test result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:42.0158789Z 
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:42.0159448Z ^[[1m^[[91merror^[[0m: test failed, to rerun pass `-p nazo-shard-persistence --test autonomy`
+correctness	Run cargo +1.100.0 test --workspace --all-features --release --locked	2026-12-05T05:20:42.0195851Z ##[error]Process completed with exit code 101.
