@@ -1,0 +1,12 @@
+{"host":"gb1","r":1,"arm":"inside","work":"lock","count":16384,"samples":512,"wait_ns":40.36328125,"hold_ns":884.7265625,"qps":4035702.56793252,"cpu_us":0.934406005859375}
+{"host":"gb1","r":1,"arm":"outside","work":"lock","count":16384,"samples":512,"wait_ns":44.87890625,"hold_ns":73.658203125,"qps":4016589.022581791,"cpu_us":0.9061136474609375}
+{"host":"gb1","r":2,"arm":"outside","work":"lock","count":16384,"samples":512,"wait_ns":47.36328125,"hold_ns":70.833984375,"qps":4121319.325274826,"cpu_us":0.8557142333984376}
+{"host":"gb1","r":2,"arm":"inside","work":"lock","count":16384,"samples":512,"wait_ns":39.712890625,"hold_ns":726.841796875,"qps":4620400.432824132,"cpu_us":0.814580322265625}
+{"host":"gb1","r":3,"arm":"inside","work":"lock","count":16384,"samples":512,"wait_ns":46.953125,"hold_ns":784.595703125,"qps":4288916.538113479,"cpu_us":0.874189208984375}
+{"host":"gb1","r":3,"arm":"outside","work":"lock","count":16384,"samples":512,"wait_ns":48.384765625,"hold_ns":76.25,"qps":3622281.630628089,"cpu_us":0.939922119140625}
+{"host":"gb1","r":4,"arm":"outside","work":"lock","count":16384,"samples":512,"wait_ns":48.630859375,"hold_ns":70.548828125,"qps":4285720.264676709,"cpu_us":1.1687720947265625}
+{"host":"gb1","r":4,"arm":"inside","work":"lock","count":16384,"samples":512,"wait_ns":41.5546875,"hold_ns":718.205078125,"qps":4614037.612404507,"cpu_us":0.827523681640625}
+{"host":"gb1","r":5,"arm":"inside","work":"lock","count":16384,"samples":512,"wait_ns":62.158203125,"hold_ns":828.470703125,"qps":4793452.069575272,"cpu_us":0.8119871826171875}
+{"host":"gb1","r":5,"arm":"outside","work":"lock","count":16384,"samples":512,"wait_ns":45.587890625,"hold_ns":73.759765625,"qps":4376758.089549368,"cpu_us":0.8393236694335937}
+{"host":"gb1","r":6,"arm":"outside","work":"lock","count":16384,"samples":512,"wait_ns":84.6953125,"hold_ns":73.564453125,"qps":3950291.522062947,"cpu_us":0.93258203125}
+{"host":"gb1","r":6,"arm":"inside","work":"lock","count":16384,"samples":512,"wait_ns":40.42578125,"hold_ns":681.392578125,"qps":4322830.820960558,"cpu_us":0.8453086547851563}

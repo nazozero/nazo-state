@@ -1,0 +1,12 @@
+{"host":"bfk","r":1,"arm":"outside","work":"lock","count":16384,"samples":512,"wait_ns":46.40234375,"hold_ns":72.08203125,"qps":4486807.67905742,"cpu_us":0.8191688232421875}
+{"host":"bfk","r":1,"arm":"inside","work":"lock","count":16384,"samples":512,"wait_ns":37.609375,"hold_ns":589.333984375,"qps":2709584.742577046,"cpu_us":0.6911222534179687}
+{"host":"bfk","r":2,"arm":"inside","work":"lock","count":16384,"samples":512,"wait_ns":40.58203125,"hold_ns":685.505859375,"qps":5066576.121409809,"cpu_us":0.7657973022460938}
+{"host":"bfk","r":2,"arm":"outside","work":"lock","count":16384,"samples":512,"wait_ns":43.970703125,"hold_ns":67.353515625,"qps":5205708.740850135,"cpu_us":0.755015380859375}
+{"host":"bfk","r":3,"arm":"outside","work":"lock","count":16384,"samples":512,"wait_ns":42.99609375,"hold_ns":69.32421875,"qps":5309249.8707847055,"cpu_us":0.7352972412109375}
+{"host":"bfk","r":3,"arm":"inside","work":"lock","count":16384,"samples":512,"wait_ns":62.49609375,"hold_ns":689.75,"qps":4936530.749368019,"cpu_us":0.7902274780273437}
+{"host":"bfk","r":4,"arm":"inside","work":"lock","count":16384,"samples":512,"wait_ns":44.599609375,"hold_ns":810.306640625,"qps":4620201.084777193,"cpu_us":0.8170321655273437}
+{"host":"bfk","r":4,"arm":"outside","work":"lock","count":16384,"samples":512,"wait_ns":46.958984375,"hold_ns":72.326171875,"qps":4339108.305827684,"cpu_us":0.8057540283203125}
+{"host":"bfk","r":5,"arm":"outside","work":"lock","count":16384,"samples":512,"wait_ns":47.240234375,"hold_ns":69.69921875,"qps":4638513.5919433,"cpu_us":0.7842429809570313}
+{"host":"bfk","r":5,"arm":"inside","work":"lock","count":16384,"samples":512,"wait_ns":43.43359375,"hold_ns":759.44921875,"qps":4646353.61632304,"cpu_us":0.8114824829101562}
+{"host":"bfk","r":6,"arm":"inside","work":"lock","count":16384,"samples":512,"wait_ns":40.4609375,"hold_ns":793.3984375,"qps":4733648.486151246,"cpu_us":0.7937463989257812}
+{"host":"bfk","r":6,"arm":"outside","work":"lock","count":16384,"samples":512,"wait_ns":45.9296875,"hold_ns":69.74609375,"qps":4950192.913706995,"cpu_us":0.7698966674804687}
