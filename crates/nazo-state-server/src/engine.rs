@@ -380,7 +380,7 @@ fn store(
 
 fn exists(db: &impl Engine, args: Args<'_>) -> io::Result<i64> {
     let first = args.at(1);
-    if args.len() == 2 || args.tail(2).all(|key| key == first) {
+    if args.tail(2).all(|key| key == first) {
         let count = (args.len() - 1) as i64;
         return Ok(if db.contains_key(first)? { count } else { 0 });
     }
@@ -584,6 +584,14 @@ pub fn execute_with_get(
             return Ok(false);
         }
     } else if is(verb, b"EXISTS") {
+        if exact(2) {
+            out.extend_from_slice(if db.contains_key(unary())? {
+                b":1\r\n"
+            } else {
+                b":0\r\n"
+            });
+            return Ok(false);
+        }
         if n >= 2 {
             int(out, exists(db, args)?);
             return Ok(false);
