@@ -1,9 +1,20 @@
 use super::HashBytes;
 #[derive(Clone, Copy)]
 struct Short<const N: usize> {
-    key_end: u8,
-    end: u8,
+    header: u32,
     data: [u8; N],
+}
+// The bounded key length and occupied byte count need 5 and 6 bits.
+const END_SHIFT: u32 = 5;
+const DEADLINE_SHIFT: u32 = 11;
+const DEADLINE_ESCAPE: u32 = u32::MAX >> DEADLINE_SHIFT;
+impl<const N: usize> Short<N> {
+    fn key_end(&self) -> usize {
+        (self.header & 31) as usize
+    }
+    fn end(&self) -> usize {
+        ((self.header >> END_SHIFT) & 63) as usize
+    }
 }
 impl<const N: usize> Storage for Short<N> {
     fn new(key: &[u8], value: &[u8]) -> Self {
@@ -12,19 +23,19 @@ impl<const N: usize> Storage for Short<N> {
         data[..key.len()].copy_from_slice(key);
         data[key.len()..end].copy_from_slice(value);
         Self {
-            key_end: key.len() as u8,
-            end: end as u8,
+            header: key.len() as u32 | ((end as u32) << END_SHIFT),
             data,
         }
     }
     fn key(&self) -> &[u8] {
-        &self.data[..self.key_end as usize]
+        &self.data[..self.key_end()]
     }
     fn value(&self) -> &[u8] {
-        &self.data[self.key_end as usize..self.end as usize]
+        &self.data[self.key_end()..self.end()]
     }
     fn value_mut(&mut self) -> &mut [u8] {
-        &mut self.data[self.key_end as usize..self.end as usize]
+        let range = self.key_end()..self.end();
+        &mut self.data[range]
     }
 }
 use super::{EntryRef, HashTable, Instant, RandomState, Storage};
@@ -64,7 +75,7 @@ impl Deadlines {
     // The small handle is an optimization, not a limit on live deadlines.
     // A key outside its addressable range still carries the exact same Instant.
     fn claim(&mut self, key: &[u8], at: Instant, limit: u32) -> u32 {
-        if self.free != PERMANENT {
+        if self.free < limit {
             let id = self.free;
             let slot = &mut self.slots[id as usize];
             let DeadlineSlot::Free(next) = *slot else {
@@ -82,12 +93,12 @@ impl Deadlines {
         self.excess.insert(key.into(), at);
         BY_KEY
     }
-    fn assign(&mut self, id: &mut u32, key: &[u8], at: Option<Instant>) {
+    fn assign(&mut self, id: &mut u32, key: &[u8], at: Option<Instant>, limit: u32) {
         if *id == PERMANENT && at.is_none() {
             return;
         }
         match (*id, at) {
-            (PERMANENT, Some(at)) => *id = self.claim(key, at, BY_KEY),
+            (PERMANENT, Some(at)) => *id = self.claim(key, at, limit),
             (BY_KEY, Some(at)) => *self.excess.get_mut(key).unwrap() = at,
             (BY_KEY, None) => {
                 self.excess.remove(key);
@@ -102,30 +113,8 @@ impl Deadlines {
         }
     }
 }
-trait Expiry: Copy {
-    const EMPTY: Self;
-    fn id<B: Body>(self, b: &B) -> u32;
-    fn set<B: Body>(&mut self, b: &mut B, id: u32);
-}
-impl Expiry for u32 {
-    const EMPTY: Self = PERMANENT;
-    fn id<B: Body>(self, _: &B) -> u32 {
-        self
-    }
-    fn set<B: Body>(&mut self, _: &mut B, id: u32) {
-        *self = id
-    }
-}
-impl Expiry for () {
-    const EMPTY: Self = ();
-    fn id<B: Body>(self, b: &B) -> u32 {
-        b.stored_deadline()
-    }
-    fn set<B: Body>(&mut self, b: &mut B, id: u32) {
-        b.set_stored_deadline(id)
-    }
-}
 trait Body: Sized + Storage {
+    const DEADLINE_LIMIT: u32 = BY_KEY;
     fn overwrite(&mut self, v: &[u8]);
     fn into_value(self) -> Vec<u8>;
     fn swap(&mut self, k: &[u8], v: &[u8]) -> Vec<u8> {
@@ -134,20 +123,15 @@ trait Body: Sized + Storage {
     fn matches(&self, k: &[u8], _: u8) -> bool {
         super::key_eq(self.key(), k)
     }
-    fn stored_deadline(&self) -> u32 {
-        unreachable!("inline deadline lives in the record")
-    }
-    fn set_stored_deadline(&mut self, _: u32) {
-        unreachable!("inline deadline lives in the record")
-    }
+    fn stored_deadline(&self) -> u32;
+    fn set_stored_deadline(&mut self, id: u32);
 }
-struct Item<B, T> {
+struct Item<B> {
     body: B,
-    deadline: T,
 }
-impl<B: Body, T: Expiry> Item<B, T> {
+impl<B: Body> Item<B> {
     fn expiry(&self, time: &Deadlines) -> Option<Instant> {
-        let id = self.deadline.id(&self.body);
+        let id = self.body.stored_deadline();
         if id == PERMANENT {
             None
         } else {
@@ -155,12 +139,12 @@ impl<B: Body, T: Expiry> Item<B, T> {
         }
     }
     fn assign(&mut self, time: &mut Deadlines, at: Option<Instant>) {
-        let mut id = self.deadline.id(&self.body);
+        let mut id = self.body.stored_deadline();
         if id == PERMANENT && at.is_none() {
             return;
         }
-        time.assign(&mut id, self.body.key(), at);
-        self.deadline.set(&mut self.body, id)
+        time.assign(&mut id, self.body.key(), at, B::DEADLINE_LIMIT);
+        self.body.set_stored_deadline(id)
     }
     fn entry(&self, time: &Deadlines, now: impl FnOnce() -> Instant) -> Option<EntryRef<'_, [u8]>> {
         let expires_at = self.expiry(time);
@@ -174,12 +158,30 @@ impl<B: Body, T: Expiry> Item<B, T> {
     }
 }
 impl<const N: usize> Body for Short<N> {
+    const DEADLINE_LIMIT: u32 = DEADLINE_ESCAPE - 1;
+    fn stored_deadline(&self) -> u32 {
+        match self.header >> DEADLINE_SHIFT {
+            0 => PERMANENT,
+            DEADLINE_ESCAPE => BY_KEY,
+            slot => slot - 1,
+        }
+    }
+    fn set_stored_deadline(&mut self, id: u32) {
+        let code = match id {
+            PERMANENT => 0,
+            BY_KEY => DEADLINE_ESCAPE,
+            slot => slot + 1,
+        };
+        debug_assert!(code <= DEADLINE_ESCAPE);
+        self.header = (self.header & ((1 << DEADLINE_SHIFT) - 1)) | (code << DEADLINE_SHIFT);
+    }
     fn into_value(self) -> Vec<u8> {
         self.value().to_vec()
     }
     fn overwrite(&mut self, v: &[u8]) {
-        let start = usize::from(self.key_end);
-        self.end = (start + v.len()) as u8;
+        let start = self.key_end();
+        self.header =
+            (self.header & !(63 << END_SHIFT)) | (((start + v.len()) as u32) << END_SHIFT);
         self.data[start..start + v.len()].copy_from_slice(v);
     }
 }
@@ -254,12 +256,12 @@ impl<const N: usize> Body for Wide<N> {
 // is inserted. Once populated, a wider value spills without moving its neighbours.
 const REPACK_LIMIT: usize = 16;
 pub(super) const MAX_VALUE: usize = 106;
-pub(super) const INLINE_CAPACITY: usize = 50;
+pub(super) const INLINE_CAPACITY: usize = 52;
 // The first three shapes budget key and value together. Wide shapes budget
 // payload independently because the key is held directly in the hash table.
 macro_rules! banks{
-    ($($name:ident:$body:ty:$expiry:ty:$room:expr),+) => {
-        enum Width{$($name(Bank<$body,$expiry>)),+}
+    ($($name:ident:$body:ty:$room:expr),+) => {
+        enum Width{$($name(Bank<$body>)),+}
         impl Width{
             fn room(&self,k:usize)->usize{match self{$(Self::$name(_)=>($room)(k)),+}}
             fn sized(k:usize,v:usize,largest:usize,used:usize)->Self{
@@ -270,13 +272,13 @@ macro_rules! banks{
         macro_rules! visit{($bank:expr,$b:ident=>$v:expr)=>{match $bank{$(Width::$name($b)=>$v),+}};}
     }
 }
-banks!(B24:Short<18>:u32:|k:usize|18-k,B40:Short<34>:u32:|k:usize|34-k,B56:Short<INLINE_CAPACITY>:u32:|k:usize|INLINE_CAPACITY-k,
-    W50:Wide<56>:():|_|50,W66:Wide<72>:():|_|66,W82:Wide<88>:():|_|82,W98:Wide<104>:():|_|98,W106:Wide<112>:():|_|MAX_VALUE);
-struct Bank<B: Body, T: Expiry> {
-    rows: HashTable<Item<B, T>>,
+banks!(B24:Short<20>:|k:usize|20-k,B40:Short<36>:|k:usize|36-k,B56:Short<INLINE_CAPACITY>:|k:usize|INLINE_CAPACITY-k,
+    W50:Wide<56>:|_|50,W66:Wide<72>:|_|66,W82:Wide<88>:|_|82,W98:Wide<104>:|_|98,W106:Wide<112>:|_|MAX_VALUE);
+struct Bank<B: Body> {
+    rows: HashTable<Item<B>>,
     key_size: u8,
 }
-impl<B: Body, T: Expiry> Default for Bank<B, T> {
+impl<B: Body> Default for Bank<B> {
     fn default() -> Self {
         Self {
             rows: HashTable::new(),
@@ -284,7 +286,7 @@ impl<B: Body, T: Expiry> Default for Bank<B, T> {
         }
     }
 }
-impl<B: Body, T: Expiry> Bank<B, T> {
+impl<B: Body> Bank<B> {
     fn entry(
         &self,
         i: usize,
@@ -378,7 +380,7 @@ impl<B: Body, T: Expiry> Bank<B, T> {
         let row = self
             .rows
             .find_mut(h, |r| r.body.matches(k, self.key_size))?;
-        if row.deadline.id(&row.body) != PERMANENT
+        if row.body.stored_deadline() != PERMANENT
             && row.expiry(time).is_some_and(|d| Instant::now() >= d)
         {
             return Some(false);
@@ -397,7 +399,7 @@ impl<B: Body, T: Expiry> Bank<B, T> {
         let row = self
             .rows
             .find_mut(h, |r| r.body.matches(k, self.key_size))?;
-        let live = row.deadline.id(&row.body) == PERMANENT
+        let live = row.body.stored_deadline() == PERMANENT
             || row.expiry(time).is_none_or(|d| Instant::now() < d);
         row.assign(time, None);
         let old = row.body.swap(k, v);
@@ -410,7 +412,7 @@ impl<B: Body, T: Expiry> Bank<B, T> {
     fn lookup(&self, h: u64, k: &[u8], time: &Deadlines) -> Option<&[u8]> {
         let row = self.rows.find(h, |r| r.body.matches(k, self.key_size))?;
 
-        if row.deadline.id(&row.body) == PERMANENT {
+        if row.body.stored_deadline() == PERMANENT {
             return Some(row.body.value());
         }
         row.entry(time, Instant::now).map(|e| e.value)
@@ -430,10 +432,7 @@ impl<B: Body, T: Expiry> Bank<B, T> {
             row.body.overwrite(v);
             row.assign(time, at);
         } else {
-            let mut row = Item {
-                body: B::new(k, v),
-                deadline: T::EMPTY,
-            };
+            let mut row = Item { body: B::new(k, v) };
             row.assign(time, at);
             if self.rows.is_empty() {
                 self.key_size = k.len() as u8
@@ -624,6 +623,41 @@ impl Compact {
 mod tests {
     use super::*;
     #[test]
+    fn short_lengths_and_all_deadline_encodings_are_independent() {
+        assert_eq!(std::mem::size_of::<Item<Short<20>>>(), 24);
+        assert_eq!(std::mem::size_of::<Item<Short<36>>>(), 40);
+        assert_eq!(std::mem::size_of::<Item<Short<52>>>(), 56);
+        for k in 0..=16 {
+            let key = &b"0123456789abcdef"[..k];
+            let mut row = Short::<52>::new(key, &[0x71; 52][..52 - k]);
+            for id in [0, 1, Short::<52>::DEADLINE_LIMIT - 1, BY_KEY, PERMANENT] {
+                row.set_stored_deadline(id);
+                for size in [0, 1, 52 - k] {
+                    row.overwrite(&[0xb4; 52][..size]);
+                    assert_eq!(row.key(), key);
+                    assert_eq!(row.value(), &[0xb4; 52][..size]);
+                    assert_eq!(row.stored_deadline(), id);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn high_free_deadline_slot_is_not_truncated_into_a_smaller_handle() {
+        let now = Instant::now();
+        let mut d = Deadlines::default();
+        assert_eq!(d.claim(b"a", now, BY_KEY), 0);
+        let mut high = d.claim(b"b", now, BY_KEY);
+        assert_eq!(high, 1);
+        d.assign(&mut high, b"b", None, BY_KEY);
+        let mut escaped = d.claim(b"c", now, 1);
+        assert_eq!(escaped, BY_KEY);
+        assert_eq!(d.get(escaped, b"c"), Some(now));
+        d.assign(&mut escaped, b"c", None, 1);
+        assert_eq!(d.claim(b"d", now, BY_KEY), 1);
+    }
+
+    #[test]
     fn full_deadline_directory_uses_the_key_and_recycles_freed_indices() {
         let mut deadlines = Deadlines::default();
         let now = Instant::now();
@@ -633,11 +667,11 @@ mod tests {
         assert_eq!(second, BY_KEY);
         assert_eq!(deadlines.get(second, b"second"), Some(now));
         let next = now + std::time::Duration::from_secs(7);
-        deadlines.assign(&mut second, b"second", Some(next));
+        deadlines.assign(&mut second, b"second", Some(next), 1);
         assert_eq!(deadlines.get(second, b"second"), Some(next));
-        deadlines.assign(&mut first, b"first", None);
+        deadlines.assign(&mut first, b"first", None, 1);
         assert_eq!(deadlines.claim(b"replacement", next, 1), 0);
-        deadlines.assign(&mut second, b"second", None);
+        deadlines.assign(&mut second, b"second", None, 1);
         assert!(deadlines.excess.is_empty());
     }
 }
