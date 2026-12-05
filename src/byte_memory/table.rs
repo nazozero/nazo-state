@@ -1,3 +1,4 @@
+use super::HashBytes;
 use super::{EntryRef, HashTable, Instant, RandomState};
 use crate::Change;
 
@@ -133,7 +134,7 @@ impl Rows<Heap> {
             row.body.replace_value(v)
         } else {
             self.rows
-                .insert_unique(h, Row::new(k, v, at), |r| hasher.hash_one(r.body.key()));
+                .insert_unique(h, Row::new(k, v, at), |r| hasher.hash_bytes(r.body.key()));
             None
         }
     }
@@ -212,7 +213,7 @@ impl<B: Storage> Rows<B> {
         }
         self.rows
             .insert_unique(hash, Row::new(key, value, at), |r| {
-                hasher.hash_one(r.body.key())
+                hasher.hash_bytes(r.body.key())
             });
         None
     }
@@ -412,7 +413,7 @@ impl Table {
                 body: Heap::owned(k, v),
                 expires_at: at,
             },
-            |row| hash.hash_one(row.body.key()),
+            |row| hash.hash_bytes(row.body.key()),
         );
     }
     pub(super) fn exchange_heap(

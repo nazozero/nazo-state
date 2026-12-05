@@ -11,6 +11,21 @@ use std::io;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::Instant;
 
+// Each input is one complete byte key. AHash::write mixes the full slice
+// and its length; there are no tuple-field boundaries to encode here.
+trait HashBytes {
+    fn hash_bytes(&self, key: &[u8]) -> u64;
+}
+impl HashBytes for RandomState {
+    #[inline]
+    fn hash_bytes(&self, key: &[u8]) -> u64 {
+        use std::hash::{BuildHasher, Hasher};
+        let mut state = self.build_hasher();
+        state.write(key);
+        state.finish()
+    }
+}
+
 const NEVER: u64 = u64::MAX;
 
 mod table;
@@ -91,7 +106,7 @@ impl ByteStore {
             if routes.len() == limit {
                 return Err(io::Error::new(io::ErrorKind::InvalidInput, "too many keys"));
             }
-            let h = self.hash.hash_one(key.as_ref());
+            let h = self.hash.hash_bytes(key.as_ref());
             routes.push((self.shard_id(h), h));
         }
         let mut ids: Vec<_> = routes.iter().map(|x| x.0).collect();
@@ -113,7 +128,7 @@ impl ByteStore {
         Ok(self.with_value(key, f))
     }
     fn with_value<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> R {
-        let h = self.hash.hash_one(key);
+        let h = self.hash.hash_bytes(key);
         let table = self.shards[self.shard_id(h)].table.read();
         let value = table.read(h, key);
         f(value)
@@ -128,7 +143,7 @@ impl ByteStore {
         key: &[u8],
         value: V,
     ) -> Option<Vec<u8>> {
-        let h = self.hash.hash_one(key);
+        let h = self.hash.hash_bytes(key);
         let table = &self.shards[self.shard_id(h)].table;
         if Table::needs_heap(key, value.as_ref().len()) {
             let owned = value.into();
@@ -140,7 +155,7 @@ impl ByteStore {
     /// Replace a live value, clearing its deadline. Missing or expired keys are unchanged.
     #[inline]
     pub fn replace_if_present(&self, key: &[u8], value: &[u8]) -> bool {
-        let h = self.hash.hash_one(key);
+        let h = self.hash.hash_bytes(key);
         let (changed, retired) = self.shards[self.shard_id(h)]
             .table
             .write()
@@ -151,7 +166,7 @@ impl ByteStore {
     /// Test whether a key has a live value without acquiring ownership.
     #[inline]
     pub fn contains_key(&self, key: &[u8]) -> bool {
-        let h = self.hash.hash_one(key);
+        let h = self.hash.hash_bytes(key);
         let shard = &self.shards[self.shard_id(h)];
         let table = shard.table.read();
         table.contains(h, key, shard.next.load(Ordering::Relaxed) == NEVER)
@@ -170,7 +185,7 @@ impl ByteStore {
     }
     /// Remove and return a live value. Large payloads transfer their existing buffer.
     pub fn take(&self, key: &[u8]) -> Option<Vec<u8>> {
-        let h = self.hash.hash_one(key);
+        let h = self.hash.hash_bytes(key);
         let (value, retired) = self.shards[self.shard_id(h)].table.write().take(h, key);
         drop(retired);
         value
@@ -184,7 +199,7 @@ impl ByteStore {
         Ok(())
     }
     fn store_bytes(&self, key: &[u8], val: &[u8], at: Option<Instant>) {
-        let h = self.hash.hash_one(key);
+        let h = self.hash.hash_bytes(key);
         let s = &self.shards[self.shard_id(h)];
         let retired = {
             let mut t = s.table.write();
@@ -225,7 +240,7 @@ impl ByteStore {
             Option<Instant>,
         ) -> Option<Vec<u8>>,
     ) -> io::Result<R> {
-        let h = self.hash.hash_one(key);
+        let h = self.hash.hash_bytes(key);
         let s = &self.shards[self.shard_id(h)];
         let mut t = s.table.write();
         let (out, at, retired) = t.update(&self.hash, h, key, f, replace_heap, put);
@@ -245,7 +260,7 @@ impl ByteStore {
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> Result<(Option<Instant>, R), E>,
     ) -> Result<R, E> {
-        let h = self.hash.hash_one(key);
+        let h = self.hash.hash_bytes(key);
         let shard = &self.shards[self.shard_id(h)];
         let mut table = shard.table.write();
         let Some((bucket, Some(entry))) = table.locate(h, key, Instant::now) else {
@@ -265,7 +280,7 @@ impl ByteStore {
     }
     /// Return the live key's deadline, or a present inner None for a permanent value.
     pub fn expiration(&self, key: &[u8]) -> Option<Option<Instant>> {
-        let h = self.hash.hash_one(key);
+        let h = self.hash.hash_bytes(key);
         self.shards[self.shard_id(h)]
             .table
             .read()
@@ -282,7 +297,7 @@ impl ByteStore {
         at: Option<Instant>,
         accept: impl FnOnce(Option<Instant>) -> bool,
     ) -> io::Result<bool> {
-        let hash = self.hash.hash_one(key);
+        let hash = self.hash.hash_bytes(key);
         let shard = &self.shards[self.shard_id(hash)];
         let mut t = shard.table.write();
         if !t.expire_if(hash, key, at, accept) {
@@ -351,7 +366,7 @@ impl ByteStore {
         let mut routes = [0u32; MAX_READ_KEYS];
         let routes = &mut routes[..keys.len()];
         for (i, &key) in keys.iter().enumerate() {
-            let hash = self.hash.hash_one(key);
+            let hash = self.hash.hash_bytes(key);
             hashes[i] = hash;
             // At most 65,536 shards and 64 input positions, as in Store::read_many_dyn.
             routes[i] = ((self.shard_id(hash) as u32) << 8) | i as u32;

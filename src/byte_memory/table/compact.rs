@@ -1,3 +1,4 @@
+use super::HashBytes;
 #[derive(Clone, Copy)]
 struct Short<const N: usize> {
     key_end: u8,
@@ -328,7 +329,7 @@ impl<B: Body, T: Expiry> Bank<B, T> {
             let at = item.expiry(time);
             item.assign(time, None);
             let k = item.body.key();
-            let h = hasher.hash_one(k);
+            let h = hasher.hash_bytes(k);
             visit!(next,b=>b.put(hasher,h,None,(k,item.body.value()),at,time));
         }
     }
@@ -443,7 +444,7 @@ impl<B: Body, T: Expiry> Bank<B, T> {
                 self.key_size = u8::MAX
             }
             self.rows
-                .insert_unique(h, row, |r| hasher.hash_one(r.body.key()));
+                .insert_unique(h, row, |r| hasher.hash_bytes(r.body.key()));
         }
     }
     fn sweep(&mut self, now: Instant, note: &mut impl FnMut(Instant), time: &mut Deadlines) {

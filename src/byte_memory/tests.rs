@@ -9,8 +9,8 @@ fn multiple_keys_are_visible_as_one_revision_including_duplicates() {
     let second = (0u64..)
         .map(|x| x.to_le_bytes().to_vec())
         .find(|k| {
-            m.shard_id(m.hash.hash_one(k.as_slice()))
-                != m.shard_id(m.hash.hash_one(first.as_slice()))
+            m.shard_id(m.hash.hash_bytes(k.as_slice()))
+                != m.shard_id(m.hash.hash_bytes(first.as_slice()))
         })
         .unwrap();
     let write = |i: u64| {
@@ -101,7 +101,7 @@ fn widening_and_sweeping_preserve_each_deadline() {
     db.sweep().unwrap();
     assert_eq!(db.get_owned(b"b").unwrap(), [2; 75]);
     assert!(db.take(b"c").is_none());
-    let h = db.hash.hash_one(b"c".as_slice());
+    let h = db.hash.hash_bytes(b"c".as_slice());
     assert!(db.shards[0].table.read().find(h, b"c").is_none());
     assert_eq!(db.take(b"a").unwrap(), b"a");
 }

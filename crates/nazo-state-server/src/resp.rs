@@ -111,30 +111,28 @@ fn header(buf: &[u8], cursor: usize, marker: u8) -> Result<Option<(usize, usize)
         return Err("expected multibulk command");
     }
     let after = &buf[cursor + 1..];
-    let cap = after.len().min(18);
-    let Some(cr) = after[..cap].iter().position(|byte| *byte == b'\r') else {
-        return if after.len() >= 18 {
-            Err("invalid frame length")
-        } else {
-            Ok(None)
-        };
-    };
-    match after.get(cr + 1) {
-        None => return Ok(None),
-        Some(b'\n') => {}
-        _ => return Err("bad header terminator"),
+    // With a 64-bit usize, all accepted headers (at most 17 digits)
+    // fit without overflowing. Defer malformed-digit diagnostics until CRLF.
+    let mut n = 0;
+    let mut valid = true;
+    for (i, &b) in after.iter().take(18).enumerate() {
+        if b == b'\r' {
+            return match after.get(i + 1) {
+                None => Ok(None),
+                Some(b'\n') if i > 0 && valid => Ok(Some((n, cursor + i + 3))),
+                Some(b'\n') => Err("invalid frame length"),
+                _ => Err("bad header terminator"),
+            };
+        }
+        let digit = b.wrapping_sub(b'0');
+        valid &= digit < 10;
+        n = n * 10 + usize::from(digit.min(9));
     }
-    let digits = &after[..cr];
-    if digits.is_empty() || !digits.iter().all(u8::is_ascii_digit) {
-        return Err("invalid frame length");
+    if after.len() >= 18 {
+        Err("invalid frame length")
+    } else {
+        Ok(None)
     }
-    let n = digits
-        .iter()
-        .try_fold(0usize, |n, byte| {
-            n.checked_mul(10)?.checked_add(usize::from(byte - b'0'))
-        })
-        .ok_or("invalid frame length")?;
-    Ok(Some((n, cursor + cr + 3)))
 }
 
 #[derive(Clone, Copy)]
