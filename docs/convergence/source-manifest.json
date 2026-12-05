@@ -521,20 +521,20 @@
       "sha256": "b22ef78700d7526d4e0abd621c463abedd0b31dc05517289aa75e337d9a3547c"
     },
     "research/benchmark-261/README.md": {
-      "bytes": 988,
-      "sha256": "0233c88dde02e4294b02a526e40b559b4ccb1c963df13f59b1a986fc2b53a345"
+      "bytes": 987,
+      "sha256": "ab82b48b75b5ba6bab9920d13eef397fd5352f83bb778bb9ad6a6625b914710f"
     },
     "research/benchmark-261/REPORT.md": {
-      "bytes": 8115,
-      "sha256": "e3dd989d95edc778bd92535d37dcd13bb96ec4bdb5b0181827ec4b4e128747ab"
+      "bytes": 8012,
+      "sha256": "86741279906686ae04d4bc00f992916bb944f8c4e991347dbc86d8f9839e6d54"
     },
     "research/benchmark-261/SHA256SUMS": {
-      "bytes": 150,
-      "sha256": "385cd19cf475d75f3496f3e306fc431d16c84a56093b09e4828a28ff78ce4d28"
+      "bytes": 148,
+      "sha256": "157428f4d7515a4fabc72aa974104c9eb032c802c865f96fa8ba9b00fe63d552"
     },
     "research/benchmark-261/absolute.csv": {
-      "bytes": 331697,
-      "sha256": "cacdd7e6dd1f891005630c0e8c78f3ce802a7aafbd1a2fffea2c1e89cdc550fe"
+      "bytes": 330238,
+      "sha256": "e553ac8d775377529764b08e90742d87a8610e3ea6aa64aac09f5fd88a2ef478"
     },
     "research/benchmark-261/bfk.tgz": {
       "bytes": 135650,
@@ -549,8 +549,8 @@
       "sha256": "d02865f029517b23f8a2bdfcbe1bf1c477de68e396dbadf42197875af6d2abfa"
     },
     "research/benchmark-261/verification.json": {
-      "bytes": 713,
-      "sha256": "ec134eeed5cb7d9c9c6c9e083c081f1569a120b246590d2d56c519acdbfe045b"
+      "bytes": 691,
+      "sha256": "9a492e7d573d74580f06529bc163b4caf424b5dbf4a23a6711420a2efee59dc5"
     },
     "research/doc1-92/CHECKPOINT.md": {
       "bytes": 2855,
