@@ -24,6 +24,9 @@ fn direct_expiry(k: &[u8], v: &[u8], vacant: bool, at: Option<Instant>) -> bool 
 trait Storage {
     fn new(key: &[u8], value: &[u8]) -> Self;
     fn key(&self) -> &[u8];
+    fn matches_key(&self, key: &[u8]) -> bool {
+        key_eq(self.key(), key)
+    }
     fn value(&self) -> &[u8];
     fn value_mut(&mut self) -> &mut [u8];
 }
@@ -68,6 +71,15 @@ impl Storage for Heap {
     }
     fn key(&self) -> &[u8] {
         &self.key[..self.key_len as usize]
+    }
+    fn matches_key(&self, key: &[u8]) -> bool {
+        if usize::from(self.key_len) != key.len() {
+            return false;
+        }
+        if let Ok(full) = <&[u8; SHORT_KEY]>::try_from(key) {
+            return &self.key == full;
+        }
+        self.key.get(..key.len()) == Some(key)
     }
     fn value(&self) -> &[u8] {
         &self.data
@@ -168,7 +180,7 @@ impl<B: Storage> Rows<B> {
         at: Option<Instant>,
         accept: F,
     ) -> bool {
-        let Some(row) = self.rows.find_mut(h, |row| key_eq(row.body.key(), key)) else {
+        let Some(row) = self.rows.find_mut(h, |row| row.body.matches_key(key)) else {
             return false;
         };
         if row.expires_at.is_some_and(|d| Instant::now() >= d) || !accept(row.expires_at) {
@@ -179,19 +191,19 @@ impl<B: Storage> Rows<B> {
     }
     fn lookup(&self, h: u64, k: &[u8]) -> Option<&[u8]> {
         self.rows
-            .find(h, |r| key_eq(r.body.key(), k))
+            .find(h, |r| r.body.matches_key(k))
             .and_then(|r| r.entry(Instant::now))
             .map(|e| e.value)
     }
     fn remove_key(&mut self, hash: u64, key: &[u8]) -> Option<Row<B>> {
         self.rows
-            .find_entry(hash, |r| key_eq(r.body.key(), key))
+            .find_entry(hash, |r| r.body.matches_key(key))
             .ok()
             .map(|entry| entry.remove().0)
     }
     fn find(&self, hash: u64, key: &[u8]) -> Option<usize> {
         self.rows
-            .find_bucket_index(hash, |row| key_eq(row.body.key(), key))
+            .find_bucket_index(hash, |row| row.body.matches_key(key))
     }
 
     fn entry(&self, bucket: usize, now: impl FnOnce() -> Instant) -> Option<EntryRef<'_, [u8]>> {
@@ -292,15 +304,17 @@ impl Table {
             return (out, at, retired);
         }
         if key.len() <= SHORT_KEY && self.short.is_empty() {
-            if let Ok(mut entry) = self.heap.rows.find_entry(h, |r| key_eq(r.body.key(), key)) {
+            if let Ok(mut entry) = self.heap.rows.find_entry(h, |r| r.body.matches_key(key)) {
                 let (change, out) = f(entry.get().entry(Instant::now));
                 return match change {
                     Change::Keep => (out, None, None),
                     Change::Delete => (out, None, Some(entry.remove().0.body.data)),
                     Change::Put { value, expires_at } => {
                         let row = entry.get_mut();
-                        row.expires_at = expires_at;
-                        (out, expires_at, replace_heap(&mut row.body, value))
+                        let old = std::mem::replace(&mut row.expires_at, expires_at);
+                        // A later deadline is already covered by the shard's lower bound.
+                        let earlier = expires_at.filter(|next| old.is_none_or(|old| *next < old));
+                        (out, earlier, replace_heap(&mut row.body, value))
                     }
                 };
             }
@@ -431,7 +445,7 @@ impl Table {
         v: Vec<u8>,
     ) -> (Option<Vec<u8>>, bool) {
         let v = Heap::bounded(v);
-        if let Some(row) = self.heap.rows.find_mut(h, |r| key_eq(r.body.key(), k)) {
+        if let Some(row) = self.heap.rows.find_mut(h, |r| r.body.matches_key(k)) {
             let live = row.expires_at.take().is_none_or(|at| Instant::now() < at);
             return (Some(row.body.exchange(v)), live);
         }
@@ -521,6 +535,13 @@ impl Table {
         v: &[u8],
         at: Option<Instant>,
     ) -> Option<Vec<u8>> {
+        if k.len() <= SHORT_KEY && !self.heap.rows.is_empty() && self.short.is_empty() {
+            if let Some(row) = self.heap.rows.find_mut(h, |r| r.body.matches_key(k)) {
+                row.expires_at = at;
+                return row.body.replace_value(v);
+            }
+            return self.put(hasher, h, None, k, v, at);
+        }
         if k.len() <= SHORT_KEY && self.short.fits(k, v) {
             if self.short.overwrite(h, k, v, at) {
                 return None;

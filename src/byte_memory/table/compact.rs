@@ -185,29 +185,33 @@ impl<const N: usize> Body for Short<N> {
         self.data[start..start + v.len()].copy_from_slice(v);
     }
 }
-// Keep the lookup key in the indexed row. Each live wide value owns one thin
-// box. Lengths and the optional deadline handle fit after its payload.
+// The table holds the bounded lengths and expiry handle alongside the key.
+// A borrow of the payload is needed only when the caller consumes its bytes.
 struct Wide<const N: usize> {
     key: [u8; 16],
     data: Box<[u8; N]>,
+    header: u32,
 }
+const WIDE_SHIFT: u32 = 12;
+const WIDE_ESCAPE: u32 = u32::MAX >> WIDE_SHIFT;
 impl<const N: usize> Wide<N> {
-    fn data(klen: usize, v: &[u8]) -> Box<[u8; N]> {
-        // Initialize the value once, and only zero the unused payload suffix.
-        let mut b = Vec::with_capacity(N);
-        b.extend_from_slice(v);
-        b.resize(N - 6, 0);
-        b.push(klen as u8);
-        b.push(v.len() as u8);
-        b.extend_from_slice(&PERMANENT.to_ne_bytes());
-        b.into_boxed_slice().try_into().expect("exact wide record")
+    fn data(v: &[u8]) -> Box<[u8; N]> {
+        let mut bytes = Vec::with_capacity(N);
+        bytes.extend_from_slice(v);
+        bytes.resize(N, 0);
+        bytes
+            .into_boxed_slice()
+            .try_into()
+            .expect("fixed width allocation")
     }
-    fn owned(b: Box<[u8; N]>) -> Vec<u8> {
-        let n = b[N - 5] as usize;
-        let b: Box<[u8]> = b;
-        let mut v = b.into_vec();
-        v.truncate(n);
-        v
+    fn owned(bytes: Box<[u8; N]>, len: usize) -> Vec<u8> {
+        let bytes: Box<[u8]> = bytes;
+        let mut value = bytes.into_vec();
+        value.truncate(len);
+        value
+    }
+    fn len(&self) -> usize {
+        ((self.header >> 5) & 127) as usize
     }
 }
 impl<const N: usize> Storage for Wide<N> {
@@ -216,42 +220,60 @@ impl<const N: usize> Storage for Wide<N> {
         key[..k.len()].copy_from_slice(k);
         Self {
             key,
-            data: Self::data(k.len(), v),
+            data: Self::data(v),
+            header: (k.len() as u32) | ((v.len() as u32) << 5),
         }
     }
     fn key(&self) -> &[u8] {
-        &self.key[..self.data[N - 6] as usize]
+        &self.key[..(self.header & 31) as usize]
     }
     fn value(&self) -> &[u8] {
-        &self.data[..self.data[N - 5] as usize]
+        &self.data[..self.len()]
     }
     fn value_mut(&mut self) -> &mut [u8] {
-        let n = self.data[N - 5] as usize;
-        &mut self.data[..n]
+        let len = self.len();
+        &mut self.data[..len]
     }
 }
 impl<const N: usize> Body for Wide<N> {
+    const DEADLINE_LIMIT: u32 = WIDE_ESCAPE - 1;
     fn overwrite(&mut self, v: &[u8]) {
         self.data[..v.len()].copy_from_slice(v);
-        self.data[N - 5] = v.len() as u8
+        self.header = (self.header & !(127 << 5)) | ((v.len() as u32) << 5);
     }
     fn into_value(self) -> Vec<u8> {
-        Self::owned(self.data)
+        let len = self.len();
+        Self::owned(self.data, len)
     }
     fn swap(&mut self, k: &[u8], v: &[u8]) -> Vec<u8> {
-        Self::owned(std::mem::replace(&mut self.data, Self::data(k.len(), v)))
+        let len = self.len();
+        let old = std::mem::replace(&mut self.data, Self::data(v));
+        self.header = (k.len() as u32) | ((v.len() as u32) << 5);
+        Self::owned(old, len)
     }
-    fn matches(&self, k: &[u8], size: u8) -> bool {
-        if size == u8::MAX {
-            return super::key_eq(self.key(), k);
+    fn matches(&self, k: &[u8], _: u8) -> bool {
+        if self.header & 31 != k.len() as u32 {
+            return false;
         }
-        k.len() == usize::from(size) && super::key_eq(&self.key[..usize::from(size)], k)
+        if let Ok(full) = <&[u8; 16]>::try_from(k) {
+            return &self.key == full;
+        }
+        self.key.get(..k.len()) == Some(k)
     }
     fn stored_deadline(&self) -> u32 {
-        u32::from_ne_bytes(self.data[N - 4..].try_into().unwrap())
+        match self.header >> WIDE_SHIFT {
+            0 => PERMANENT,
+            WIDE_ESCAPE => BY_KEY,
+            n => n - 1,
+        }
     }
     fn set_stored_deadline(&mut self, id: u32) {
-        self.data[N - 4..].copy_from_slice(&id.to_ne_bytes())
+        let tag = match id {
+            PERMANENT => 0,
+            BY_KEY => WIDE_ESCAPE,
+            n => n + 1,
+        };
+        self.header = (self.header & ((1 << WIDE_SHIFT) - 1)) | (tag << WIDE_SHIFT);
     }
 }
 // A shard has exactly one inline table. Small tables can widen before a new key
@@ -275,7 +297,7 @@ macro_rules! banks{
     }
 }
 banks!(B24:Short<20>:|k:usize|20-k,B40:Short<36>:|k:usize|36-k,B56:Short<INLINE_CAPACITY>:|k:usize|INLINE_CAPACITY-k,
-    W50:Wide<56>:|_|50,W66:Wide<72>:|_|66,W82:Wide<88>:|_|82,W98:Wide<104>:|_|98,W106:Wide<112>:|_|MAX_VALUE);
+    W50:Wide<50>:|_|50,W66:Wide<66>:|_|66,W82:Wide<82>:|_|82,W98:Wide<98>:|_|98,W106:Wide<106>:|_|MAX_VALUE);
 struct Bank<B: Body> {
     rows: HashTable<Item<B>>,
     key_size: u8,
