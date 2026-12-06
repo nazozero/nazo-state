@@ -295,6 +295,8 @@ mod persistence {
     #[test]
     fn failed_encoding_drops_only_staged_values_and_keeps_the_transaction_unpublished() {
         let directory = Directory::new();
+        // This control inspects or faults the single WAL directly.
+        drop(nazo_state::WriteStore::<u8, u8>::open(&directory.0).unwrap());
         let drops = counters(6);
         let state = DurableStore::<u64, Native>::open_with_shards(&directory.0, 2).unwrap();
         state.insert(0, Native::new(0, &drops)).unwrap();

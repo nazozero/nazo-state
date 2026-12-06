@@ -37,6 +37,8 @@ fn payload(key: u64) -> Vec<u8> {
 #[test]
 fn shrink_leaves_wal_unchanged_and_allows_transactions_and_recovery() {
     let directory = Directory::new();
+    // This control inspects or faults the single WAL directly.
+    drop(nazo_state::WriteStore::<u8, u8>::open(&directory.0).unwrap());
     let wal = directory.0.join("state.wal");
     let final_wal;
     {
@@ -104,6 +106,8 @@ fn shrink_leaves_wal_unchanged_and_allows_transactions_and_recovery() {
 #[test]
 fn shrink_rejects_a_failed_journal() {
     let directory = Directory::new();
+    // This control inspects or faults the single WAL directly.
+    drop(nazo_state::WriteStore::<u8, u8>::open(&directory.0).unwrap());
     let store = DurableStore::<u64, u64>::open_with_shards(&directory.0, 1).unwrap();
     store.insert(1, 7).unwrap();
     std::fs::create_dir(directory.0.join("checkpoint.tmp")).unwrap();

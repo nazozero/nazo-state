@@ -77,6 +77,8 @@ fn snapshot(store: &DurableStore<u64, u64>) -> Vec<Option<u64>> {
 #[test]
 fn old_format_one_frame_per_operation_and_expired_resident_receives_a_tombstone() {
     let dir = Directory::new();
+    // This control inspects or faults the single WAL directly.
+    drop(nazo_state::WriteStore::<u8, u8>::open(&dir.0).unwrap());
     let store = DurableStore::<u64, u64>::open_with_shards(&dir.0, 4).unwrap();
     let expires = Instant::now() + Duration::from_millis(200);
     store.insert_until(0, 10, expires).unwrap();
@@ -170,6 +172,8 @@ fn serialization_error_or_unwind_of_put_or_delete_preserves_full_wal_and_healthy
     for op in ["put", "delete"] {
         for fault in ["error", "panic"] {
             let dir = Directory::new();
+            // This control inspects or faults the single WAL directly.
+            drop(nazo_state::WriteStore::<u8, u8>::open(&dir.0).unwrap());
             let store = DurableStore::<Codec, Codec>::open_with_shards(&dir.0, 4).unwrap();
             store
                 .replace_many_owned(vec![(Codec(1), Codec(11)), (Codec(2), Codec(12))])
@@ -228,6 +232,9 @@ fn owned_many_fault_worker() {
     let dir = PathBuf::from(std::env::var_os("NAZO_OWNED_FAULT_DIR").unwrap());
     let op = std::env::var("NAZO_OWNED_OP").unwrap();
     let phase = std::env::var("NAZO_OWNED_PHASE").unwrap();
+    if phase != "reopen" {
+        drop(nazo_state::WriteStore::<u8, u8>::open(&dir).unwrap());
+    }
     let store = DurableStore::open_with_shards(&dir, 4).unwrap();
     if phase == "reopen" {
         let expected = match std::env::var("NAZO_OWNED_STATE").unwrap().as_str() {
@@ -332,6 +339,8 @@ fn rejected_values_and_keys_drop_after_unlock_on_serialization_error_or_panic() 
     for op in ["put", "delete"] {
         for fault in ["error", "panic"] {
             let dir = Directory::new();
+            // This control inspects or faults the single WAL directly.
+            drop(nazo_state::WriteStore::<u8, u8>::open(&dir.0).unwrap());
             let store = DurableStore::<Owner, Owner>::open_with_shards(&dir.0, 1).unwrap();
             store
                 .replace_many_owned(vec![

@@ -114,3 +114,69 @@ fn unrelated_valid_legacy_root_cannot_hide_committed_extents() -> io::Result<()>
     assert_eq!(db.read(&vec![2], |v| v.cloned())?, Some(vec![19]));
     Ok(())
 }
+
+#[test]
+fn default_sync_creates_extents_and_preserves_existing_wal() -> io::Result<()> {
+    let fresh = Temp::new();
+    let sync = S::open(&fresh.0)?;
+    sync.replace_many_owned(vec![(vec![1], vec![7]), (vec![2], vec![9])])?;
+    assert_eq!(root(&fresh.0), b"NZHYB257");
+    drop(sync);
+    assert_eq!(
+        W::open(&fresh.0)?.read(&vec![2], |v| v.cloned())?,
+        Some(vec![9])
+    );
+    let legacy = Temp::new();
+    drop(W::open(&legacy.0)?);
+    let format = root(&legacy.0);
+    drop(S::open(&legacy.0)?);
+    assert_eq!(root(&legacy.0), format);
+    Ok(())
+}
+
+#[test]
+fn missing_root_cannot_clean_committed_or_unrelated_lanes() -> io::Result<()> {
+    let dir = Temp::new();
+    let db = S::open(&dir.0)?;
+    db.replace_many_owned(vec![(vec![1], vec![7]), (vec![2], vec![9])])?;
+    drop(db);
+    let root_path = dir.0.join("state.wal");
+    let saved = fs::read(&root_path)?;
+    fs::remove_file(&root_path)?;
+    for marker in [None, Some(saved.clone()), Some(vec![0; 24])] {
+        if let Some(b) = marker {
+            fs::write(dir.0.join("prefix.tmp"), b)?;
+        }
+        assert!(matches!(S::open(&dir.0), Err(e) if e.kind()==io::ErrorKind::InvalidData));
+    }
+    fs::write(&root_path, saved)?;
+    assert_eq!(
+        S::open(&dir.0)?.read(&vec![1], |v| v.cloned())?,
+        Some(vec![7])
+    );
+    Ok(())
+}
+
+#[test]
+fn interrupted_empty_creation_is_retriable_but_cannot_discard_a_foreign_generation()
+-> io::Result<()> {
+    let d = Temp::new();
+    drop(S::open(&d.0)?);
+    let mark = d.0.join("state.wal");
+    let intent = d.0.join("prefix.tmp");
+    fs::rename(&mark, &intent)?;
+    let header = fs::read(&intent)?;
+    let generation = u64::from_le_bytes(header[8..16].try_into().unwrap());
+    fs::remove_file(d.0.join(format!("p256-{generation:016x}-2.proof")))?;
+    let foreign = d.0.join(format!("p256-{:016x}-0.data", !generation));
+    fs::write(&foreign, [])?;
+    assert!(matches!(S::open(&d.0), Err(e) if e.kind()==io::ErrorKind::InvalidData));
+    assert!(foreign.exists() && intent.exists() && !mark.exists());
+    fs::remove_file(foreign)?;
+    S::open(&d.0)?.insert(vec![2], vec![3])?;
+    assert_eq!(
+        S::open(&d.0)?.read(&vec![2], |x| x.cloned())?,
+        Some(vec![3])
+    );
+    Ok(())
+}

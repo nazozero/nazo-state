@@ -254,7 +254,12 @@ fn kill_after_checkpoint_file_appears_preserves_acknowledged_state() {
     let mut writer = Writer::start(&directory.0, "checkpoint");
     writer.wait_for("NAZO_COMMIT_ACKNOWLEDGED");
     let until = Instant::now() + Duration::from_secs(20);
-    while !directory.0.join("checkpoint.tmp").exists() {
+    let pending = if cfg!(target_os = "linux") {
+        "prefix.tmp"
+    } else {
+        "checkpoint.tmp"
+    };
+    while !directory.0.join(pending).exists() {
         assert!(
             Instant::now() < until,
             "checkpoint replacement was never observed"

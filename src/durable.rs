@@ -272,7 +272,7 @@ where
             shards,
             wall,
             monotonic,
-            false,
+            SYNC && cfg!(target_os = "linux"),
             #[cfg(feature = "fixed-clock")]
             None,
         )

@@ -115,6 +115,8 @@ impl Drop for Native {
 #[test]
 fn rejected_durable_candidate_drops_after_shard_release_and_never_enters_wal() {
     let directory = Directory::new();
+    // This control inspects or faults the single WAL directly.
+    drop(nazo_state::WriteStore::<u8, u8>::open(&directory.0).unwrap());
     let drops = Arc::new((0..5).map(|_| AtomicUsize::new(0)).collect::<Vec<_>>());
     let state = DurableStore::<u64, Native>::open_with_shards(&directory.0, 1).unwrap();
     assert!(state.insert(0, Native::new(0, &drops)).unwrap().is_none());

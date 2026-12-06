@@ -431,6 +431,8 @@ fn sync_borrows_skip_journal_writes_and_respect_failure_and_reopen() {
         }
     }
     let dir = Temp(std::env::temp_dir().join(format!("nazo-dynamic-read-{}", std::process::id())));
+    // This control inspects or faults the single WAL directly.
+    drop(nazo_state::WriteStore::<u8, u8>::open(&dir.0).unwrap());
     let store = DurableStore::<String, Owner>::open_with_shards(&dir.0, 4).unwrap();
     store
         .insert("present".into(), Owner("native".into()))
