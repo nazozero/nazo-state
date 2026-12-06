@@ -85,6 +85,22 @@ impl<const SYNC: bool> Committer<SYNC> {
             }
         }
     }
+    #[cfg(feature = "fixed-clock")]
+    pub(crate) fn append_frames(&self, frames: Vec<Vec<u8>>) -> io::Result<()> {
+        match self {
+            Self::Original(c) => c.append_frames(frames),
+            Self::Parallel(_) => Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "not a single WAL",
+            )),
+        }
+    }
+
+    #[cfg(feature = "fixed-clock")]
+    pub(crate) fn supports_independent_frames(&self) -> bool {
+        matches!(self, Self::Original(_))
+    }
+
     pub(crate) fn is_failed(&self) -> bool {
         match self {
             Self::Original(c) => c.is_failed(),

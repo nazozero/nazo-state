@@ -58,6 +58,26 @@ impl<const SYNC: bool> Committer<SYNC> {
         state.pending.push(payload);
         state.next_ticket = ticket;
 
+        self.await_write(state, ticket)
+    }
+
+    #[cfg(all(target_os = "linux", feature = "fixed-clock"))]
+    pub(crate) fn append_frames(&self, frames: Vec<Vec<u8>>) -> io::Result<()> {
+        let mut state = self.state.lock();
+        self.healthy()?;
+        let ticket = state.next_ticket.checked_add(1).ok_or_else(|| {
+            io::Error::other("commit ticket space exhausted; close and reopen the store")
+        })?;
+        state.pending.extend(frames);
+        state.next_ticket = ticket;
+        self.await_write(state, ticket)
+    }
+
+    fn await_write(
+        &self,
+        mut state: parking_lot::MutexGuard<'_, State>,
+        ticket: u64,
+    ) -> io::Result<()> {
         loop {
             self.healthy()?;
             if state.completed >= ticket {

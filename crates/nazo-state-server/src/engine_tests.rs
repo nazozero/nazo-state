@@ -182,7 +182,7 @@ fn bulk_recovery_matches_legacy_value_lengths_and_errors() {
 
 #[test]
 fn bulk_serialized_values_match_legacy_wal_and_reopen_both_ways() {
-    use nazo_state::WriteStore;
+    use nazo_state::{DurableStore, WriteStore};
     use std::{fs, time::SystemTime};
 
     let nonce = SystemTime::now()
@@ -221,7 +221,7 @@ fn bulk_serialized_values_match_legacy_wal_and_reopen_both_ways() {
         );
     }
     {
-        let generic = Sync::open(&old).unwrap();
+        let generic = DurableStore::<Vec<u8>, StoredBytes>::open(&old).unwrap();
         let bulk = DurableStore::<Vec<u8>, Vec<u8>>::open(&new).unwrap();
         let want = value(65537);
         assert!(

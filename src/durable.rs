@@ -189,6 +189,57 @@ where
     K: Eq + Hash + Serialize + DeserializeOwned,
     V: Serialize + DeserializeOwned,
 {
+    /// Independently admitted, unconditional puts of one key, in admission
+    /// order. Keep their individual WAL frames: a failed write can expose a
+    /// legal whole-frame prefix on reopen. Readers see only the confirmed end
+    /// of this group. A connection must not submit an unadmitted suffix here.
+    #[doc(hidden)]
+    #[cfg(all(target_os = "linux", feature = "fixed-clock"))]
+    pub fn sync_independent_puts(&self, key: K, mut values: Vec<V>) -> io::Result<()> {
+        self.healthy()?;
+        if values.len() > crate::MAX_WRITE_KEYS {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "too many independent puts",
+            ));
+        }
+        let Some(last) = values.pop() else {
+            return Ok(());
+        };
+        if !self.supports_independent_puts() {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "not a single WAL",
+            ));
+        }
+        let frames = values
+            .iter()
+            .chain(std::iter::once(&last))
+            .map(|value| {
+                let ops = [Operation::Put {
+                    key: &key,
+                    value,
+                    expires_at: None,
+                }];
+                self.journal.encode(ops.as_slice()).map_err(codec_error)
+            })
+            .collect::<io::Result<Vec<_>>>()?;
+        drop(values);
+        self.inner.mutate(
+            key,
+            || self.healthy(),
+            |_| (Change::set(last), ()),
+            |_, _| self.journal.append_frames(frames),
+        )?;
+        self.healthy()
+    }
+
+    #[doc(hidden)]
+    #[cfg(all(target_os = "linux", feature = "fixed-clock"))]
+    pub fn supports_independent_puts(&self) -> bool {
+        SYNC && self.journal.supports_independent_frames()
+    }
+
     /// Synchronize all completed writes captured at this call. Sync instances
     /// already establish this guarantee on every successful mutation.
     pub fn durability_barrier(&self) -> io::Result<()> {

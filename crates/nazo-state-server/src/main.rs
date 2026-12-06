@@ -4,8 +4,9 @@ mod limits;
 mod memory;
 mod reactor;
 mod resp;
+mod sync_group;
 
-use engine::{Engine, Memory, Sync, execute_with_get};
+use engine::{Engine, Memory, Persisted, execute_with_get};
 use resp::{Decoder, MAX_FRAME, error};
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
@@ -339,24 +340,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let socket = TcpListener::bind(address)?;
     match durable {
-        Some(path) if policy.as_deref() == Some(std::ffi::OsStr::new("write")) => reactor::serve(
-            socket,
-            nazo_state::WriteStore::<Vec<u8>, engine::StoredBytes>::open_with_shards_and_clock(
-                path,
-                nazo_state::default_shard_count(),
-                engine::clock(),
-            )?,
-            clients,
-        )?,
-        Some(path) => admission::serve(
-            socket,
-            Sync::open_with_shards_and_clock(
-                path,
-                nazo_state::default_shard_count(),
-                engine::clock(),
-            )?,
-            clients,
-        )?,
+        Some(path) if policy.as_deref() == Some(std::ffi::OsStr::new("write")) => {
+            reactor::serve(socket, Persisted::<false>::open(path, clients)?, clients)?
+        }
+        Some(path) => admission::serve(socket, Persisted::<true>::open(path, clients)?, clients)?,
         None => admission::serve(socket, Memory::default(), clients)?,
     }
     Ok(())

@@ -147,6 +147,9 @@ pub(super) fn serve<E: Engine + std::marker::Sync>(
                 thread::Builder::new()
                     .name(format!("nazo-io-{id}"))
                     .spawn_scoped(scope, move || {
+                        if E::MAY_BLOCK {
+                            crate::sync_group::bind_worker(id);
+                        }
                         let _stop = StopAccept(listener);
                         let bound = cpu.is_some_and(bind_worker);
                         reactor::run(source, db, capacity, id == 0, || {
