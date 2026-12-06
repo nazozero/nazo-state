@@ -13,8 +13,8 @@
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
     ".github/workflows/pr124-isolated.yml": {
-      "bytes": 2779,
-      "sha256": "44ae783f295277b1446323940fb77a9c2cf6e6e076e0ec6b0b58bbcfd4262e90"
+      "bytes": 2688,
+      "sha256": "37d749d636b65ac2aadccbc47c70fcfecebd16e08095024d7d23ec750ed1dc1b"
     },
     ".gitignore": {
       "bytes": 105,

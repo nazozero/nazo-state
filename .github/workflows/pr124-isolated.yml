@@ -1,69 +1,70 @@
-name: PR 124 isolated acceptance evidence
+name: PR 124 isolated stage attribution
 on:
   push:
     branches: [research/pr124-isolated-20261206]
 permissions:
   contents: read
 jobs:
-  validate:
+  stages:
     strategy:
       fail-fast: false
       matrix:
-        runner: [first, second]
+        label: [first, second]
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
       BASE: 44325f294f171bded4c1c1d11e3caa9b88b9e24f
       CANDIDATE: eb23981611aaca9ab85b9b755c6668052ade2013
+      EVIDENCE: 9e7d54a224b9ab9956b8781a2aa5174b8ffbf4a9
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Build both exact production trees at the same path
+      - name: Same-path instrumented builds with a duplicate baseline
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/acceptance"
+          out="$RUNNER_TEMP/stage-attribution"
           mkdir -p "$out"
-          suite=research/full-path-44325/independent-factor-gate
-          cp "$suite/selected/"{factor.py,gate-mixed.py} "$out/"
-          cp "$suite/summarize.py" "$out/"
-          g++ -O2 -pthread -std=c++17 research/full-path-44325/mixed-large-interference/mixed.cc -o "$out/mixed"
-          sed -i -e "s/pin('0-3')/pin('0-1')/" -e 's/{4,5,6,7}/{2,3}/' "$out/factor.py"
+          git fetch --no-tags --depth=1 origin "$BASE" "$CANDIDATE" "$EVIDENCE"
+          probe=research/full-path-44325/stage-isolation/step
+          for f in client.cc inject.py run.py summarize.py; do
+            git show "$EVIDENCE:$probe/$f" > "$out/$f"
+          done
+          g++ -O2 -pthread -std=c++17 "$out/client.cc" -o "$out/client"
           rustup toolchain install 1.100.0 --profile minimal
-          git fetch --no-tags --depth=1 origin "$BASE" "$CANDIDATE"
-          git switch --detach "$BASE"
-          cargo +1.100.0 build --release --locked -p nazo-state-server
-          cp target/release/nazo-state-server "$out/main-a"
-          git switch --detach "$CANDIDATE"
-          cargo +1.100.0 build --release --locked -p nazo-state-server
-          cp target/release/nazo-state-server "$out/recovery-trim"
-          git switch --detach "$BASE"
-          cargo +1.100.0 build --release --locked -p nazo-state-server
-          cp target/release/nazo-state-server "$out/main-b"
+          for arm in main-a candidate main-b; do
+            ref="$BASE"
+            if [ "$arm" = candidate ]; then ref="$CANDIDATE"; fi
+            git switch --detach "$ref"
+            python3 "$out/inject.py"
+            cargo +1.100.0 build --release --locked -p nazo-state-server
+            cp target/release/nazo-state-server "$out/$arm"
+            git restore -- crates/nazo-state-server/src/reactor.rs
+          done
           cd "$out"
           cmp main-a main-b
-          sha256sum main-a main-b recovery-trim mixed > executable-sha256.txt
-          { uname -srvmo; grep -m1 'model name' /proc/cpuinfo; grep Cpus_allowed_list /proc/self/status; stat -f -c '%T' .; } > environment.txt
-      - name: Verify matched mixed-traffic and Sync panels
+          sha256sum main-a main-b candidate client > executable-sha256.txt
+          { uname -srvmo; grep -m1 'model name' /proc/cpuinfo; grep Cpus_allowed_list /proc/self/status; } > environment.txt
+      - name: Capture client and real server-step timestamps
         shell: bash
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP/acceptance"
-          python3 gate-mixed.py
-          python3 factor.py sync
-          python3 summarize.py | tee results.txt
+          cd "$RUNNER_TEMP/stage-attribution"
+          python3 run.py
+          python3 summarize.py | tee summary.txt
+          find . -maxdepth 2 -type f -name '*.bin' -print0 | sort -z | xargs -0 sha256sum > trace-sha256.txt
+          test "$(wc -l < trace-sha256.txt)" = 36
           {
-            printf 'Matched results: elapsed and tail ratios (lower is better)\n\n'
             printf '\140\140\140text\n'
-            cat results.txt
+            cat summary.txt
             printf '\140\140\140\n'
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pr124-acceptance-${{ matrix.runner }}
+          name: pr124-stage-${{ matrix.label }}
           path: |
-            ${{ runner.temp }}/acceptance/*.jsonl
-            ${{ runner.temp }}/acceptance/*.txt
+            ${{ runner.temp }}/stage-attribution/*.jsonl
+            ${{ runner.temp }}/stage-attribution/*.txt
           if-no-files-found: warn
