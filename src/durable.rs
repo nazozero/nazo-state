@@ -1,3 +1,5 @@
+#[cfg(target_os = "linux")]
+mod overlap;
 #[cfg(not(target_os = "linux"))]
 use crate::commit::Committer;
 #[cfg(any(test, not(target_os = "linux")))]
@@ -132,6 +134,8 @@ impl<K, V> PersistentStore<K, V, false> {
 /// callback can overlap a later I/O failure on another shard.
 pub struct PersistentStore<K, V, const SYNC: bool> {
     inner: Store<K, V>,
+    #[cfg(target_os = "linux")]
+    put_lanes: Box<[overlap::Lane<K, V>]>,
     journal: Committer<SYNC>,
     #[cfg(feature = "fixed-clock")]
     clock: Option<crate::FixedClock>,
@@ -326,6 +330,14 @@ where
         #[cfg(not(target_os = "linux"))]
         let journal = Committer::new(Journal::open(path.as_ref(), replay)?);
         Ok(Self {
+            #[cfg(target_os = "linux")]
+            put_lanes: (0..if SYNC && matches!(&journal, Committer::Parallel(_)) {
+                inner.shard_count()
+            } else {
+                0
+            })
+                .map(|_| overlap::Lane::new())
+                .collect(),
             inner,
             journal,
             #[cfg(feature = "fixed-clock")]
@@ -392,6 +404,20 @@ where
     }
 
     pub fn insert(&self, key: K, value: V) -> io::Result<Option<V>> {
+        #[cfg(target_os = "linux")]
+        if SYNC && let Committer::Parallel(p) = &self.journal {
+            return self.blind_put(p, key, value, |k, v| {
+                self.journal
+                    .encode(
+                        &[Operation::Put {
+                            key: k,
+                            value: v,
+                            expires_at: None,
+                        }][..],
+                    )
+                    .map_err(codec_error)
+            });
+        }
         self.change(key, |_| (Change::set(value), ()))
             .map(|(_, old)| old)
     }
@@ -661,6 +687,29 @@ impl<const SYNC: bool> PersistentStore<Vec<u8>, Vec<u8>, SYNC> {
     /// Insert owned permanent bytes, using the usual journal format and returning
     /// the previous live value. The key and value retain their native ownership.
     pub fn insert_bytes(&self, key: Vec<u8>, value: Vec<u8>) -> io::Result<Option<Vec<u8>>> {
+        #[cfg(target_os = "linux")]
+        if SYNC && let Committer::Parallel(p) = &self.journal {
+            return self.blind_put(p, key, value, |k, v| {
+                let capacity = k
+                    .len()
+                    .checked_add(v.len())
+                    .and_then(|n| n.checked_add(3 + 2 * (usize::BITS as usize).div_ceil(7)))
+                    .ok_or_else(|| invalid("byte transaction length overflow"))?;
+                let mut frame = Vec::new();
+                frame
+                    .try_reserve_exact(capacity)
+                    .map_err(io::Error::other)?;
+                postcard::to_extend(
+                    &[Operation::Put {
+                        key: ByteSlice(k),
+                        value: ByteSlice(v),
+                        expires_at: None,
+                    }][..],
+                    frame,
+                )
+                .map_err(codec_error)
+            });
+        }
         self.healthy()?;
         let (_, old) = self.inner.mutate(
             key,
@@ -774,6 +823,8 @@ mod tests {
         let mut journal = Journal::open(&dir, |_| Ok(())).unwrap();
         journal.fail_writes();
         let store = PersistentStore::<_, _, SYNC> {
+            #[cfg(target_os = "linux")]
+            put_lanes: Box::default(),
             inner: Store::with_shards(0, 2),
             journal: Committer::new(journal),
             #[cfg(feature = "fixed-clock")]

@@ -2053,12 +2053,16 @@
       "sha256": "452c9990ca0b9fa65db3e99f78fc031262e67b61a695732cdb9128b6ce38dbe0"
     },
     "src/durable.rs": {
-      "bytes": 28742,
-      "sha256": "ea994f824150f045f9aa10ca9366795649917814cf745d6ac8689e7de9956009"
+      "bytes": 30668,
+      "sha256": "ca32781eb80d626909fd8ce515e5fd1e624fb7331dc699f9c464af08b803cc29"
     },
     "src/durable/byte_recovery.rs": {
-      "bytes": 4394,
-      "sha256": "63bcda08883087c616ce31ae1147e679607c98ee7fde7fa5ac5a676e2a823849"
+      "bytes": 4682,
+      "sha256": "4a4ee4549da35cc755f90705be2cd39ac8da23829bcc1efce4a4bbbf3a49dc9f"
+    },
+    "src/durable/overlap.rs": {
+      "bytes": 9177,
+      "sha256": "8c4f85d587043246db90f1a9619dace704f5d5ae5b124b1927d2fd15ebc3606a"
     },
     "src/engine.rs": {
       "bytes": 3848,
@@ -2077,16 +2081,16 @@
       "sha256": "a69b291deb96b22dd5122798125712284a3d469f95922ed45eaa8418dfb7a523"
     },
     "src/prefix.rs": {
-      "bytes": 26100,
-      "sha256": "13e198549c1cf86f4765db58af699d2a81b5b267c12ca5f97e09a2ecb5ca3c77"
+      "bytes": 28316,
+      "sha256": "ea71ab46fdfa8ef54c29221a84c5778c915b3a3d0f58064137f74f8fe39f653a"
     },
     "src/route.rs": {
       "bytes": 5149,
       "sha256": "05560e2cf6ede37b4daffecbb96386f186265935f972f72889c41c721f7882fb"
     },
     "src/store.rs": {
-      "bytes": 46363,
-      "sha256": "6645422fe7fdb9a117bed3aff274cf6bf7b75776c979e945ef339dfc5f70b6db"
+      "bytes": 47181,
+      "sha256": "692858e75c4b7ac744408f309baa4d91fe9c416708d68b9b917bf1d977165d3d"
     },
     "src/store/batch.rs": {
       "bytes": 12365,

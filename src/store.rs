@@ -100,7 +100,7 @@ pub(crate) struct Record<K, V> {
 }
 impl<K, V> Record<K, V> {
     #[inline]
-    fn live(&self) -> bool {
+    pub(crate) fn live(&self) -> bool {
         self.expires_at
             .is_none_or(|deadline| Instant::now() < deadline)
     }
@@ -537,11 +537,26 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         update: impl FnOnce(Option<EntryRef<'_, V>>) -> (Change<V>, R),
         before_publish: impl FnOnce(&K, &Change<V>) -> Result<(), E>,
     ) -> Result<(R, Option<V>), E> {
-        // Staged user objects outlive the guard even if serialization unwinds.
-        let (change, result);
         let hash = self.hash_builder.hash_one(&key);
         let shard = &self.shards[self.shard_for(hash)];
-        let mut table = shard.0.write();
+        self.mutate_locked(key, hash, shard.0.write(), admit, update, before_publish)
+    }
+
+    #[inline]
+    pub(crate) fn mutate_locked<R, E>(
+        &self,
+        key: K,
+        hash: u64,
+        table: RwLockWriteGuard<'_, Table<K, V>>,
+        admit: impl FnOnce() -> Result<(), E>,
+        update: impl FnOnce(Option<EntryRef<'_, V>>) -> (Change<V>, R),
+        before_publish: impl FnOnce(&K, &Change<V>) -> Result<(), E>,
+    ) -> Result<(R, Option<V>), E> {
+        let shard = &self.shards[self.shard_for(hash)];
+        // Before any user-produced staged value or result is dropped, release
+        // the table guard, including on early return or unwinding.
+        let (change, result);
+        let mut table = table;
         let index = table.entries.find_bucket_index(hash, |e| e.key == key);
         let current = index.map(|i| table.entries.get_bucket(i).unwrap());
         let live = current.is_some_and(Record::live);
@@ -798,6 +813,12 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         for shard in &self.shards {
             shard.0.write().entries.shrink_to_fit(|entry| entry.hash);
         }
+    }
+
+    #[cfg(all(feature = "persistence", target_os = "linux"))]
+    pub(crate) fn write_route(&self, key: &K) -> (u64, usize) {
+        let hash = self.hash_builder.hash_one(key);
+        (hash, self.shard_for(hash))
     }
 
     pub fn shard_count(&self) -> usize {
