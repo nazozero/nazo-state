@@ -2164,6 +2164,10 @@
       "bytes": 9298,
       "sha256": "2951c8101e76f4cec02d7a61243c7763650ef7bae32a85ab5a1f67e575c6abae"
     },
+    "tests/sync_overlap.rs": {
+      "bytes": 7220,
+      "sha256": "98cc0ce3256ba70ab93abcd72b3c4ad4743815aca8191313aa4eabb88add9bba"
+    },
     "tests/transaction_retirement.rs": {
       "bytes": 12382,
       "sha256": "6095937c728541f9e5afe569f92767fda9425071fbd339ec037cb350f4eff0b8"
