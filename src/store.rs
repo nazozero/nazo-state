@@ -282,6 +282,25 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         self.prepare_read(key).read(read)
     }
 
+    /// Remaining lifetime at one instant under shared protection.
+    /// Missing or expired keys return `None`; permanent keys return `Some(None)`.
+    pub fn ttl<Q>(&self, key: &Q) -> Option<Option<std::time::Duration>>
+    where
+        K: Borrow<Q>,
+        Q: Eq + Hash + ?Sized,
+    {
+        let query = self.prepare_read(key);
+        let table = query.shard.read();
+        let record = table.entries.find(query.hash, |e| e.key.borrow() == key)?;
+        match record.expires_at {
+            None => Some(None),
+            Some(deadline) => deadline
+                .checked_duration_since(Instant::now())
+                .filter(|remaining| !remaining.is_zero())
+                .map(Some),
+        }
+    }
+
     /// Borrow one atomic snapshot in input order. Missing and expired positions
     /// yield `None`. Repeated keys retain their positions. An empty input calls
     /// the closure with an empty slice. Over-limit input never calls the closure.

@@ -244,6 +244,11 @@ configuration, see [Reliability contracts](docs/RELIABILITY.md). Existing
 
 ## Explicit maintenance
 
+In Memory mode, `Store::ttl(&key)` and `ByteStore::ttl(key)` return the remaining
+lifetime under shared protection. A missing or expired key returns `None`, a
+permanent key returns `Some(None)`, and a live deadline returns
+`Some(Some(duration))`. Use `ByteStore::expiration` for an absolute deadline.
+
 `set_expiration(&key, deadline)` changes a live entry's deadline without replacing
 its native value; `None` cancels expiration. Missing or expired entries return
 false and are never revived. `WriteStore` writes the complete record to the OS
