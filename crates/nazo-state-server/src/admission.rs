@@ -223,8 +223,10 @@ fn dispatch(listener: &TcpListener, workers: &mut [Worker], nonblocking: bool) -
                     let w = &workers[i];
                     let active = w.active.load(Relaxed);
                     let remote = !w.nearby.contains(&incoming);
-                    (active < w.capacity)
-                        .then_some((i, (active + usize::from(remote), remote, active)))
+                    // A blocking worker can be in fdatasync. Prefer a less loaded
+                    // worker before considering receive-CPU locality.
+                    let load = active + usize::from(nonblocking && remote);
+                    (active < w.capacity).then_some((i, (load, remote, active)))
                 })
                 .min_by_key(|&(_, active)| active)
                 .map(|(i, _)| i)
