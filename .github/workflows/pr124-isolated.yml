@@ -1,0 +1,69 @@
+name: PR 124 isolated acceptance evidence
+on:
+  push:
+    branches: [research/pr124-isolated-20261206]
+permissions:
+  contents: read
+jobs:
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [first, second]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      BASE: 44325f294f171bded4c1c1d11e3caa9b88b9e24f
+      CANDIDATE: eb23981611aaca9ab85b9b755c6668052ade2013
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build both exact production trees at the same path
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/acceptance"
+          mkdir -p "$out"
+          suite=research/full-path-44325/independent-factor-gate
+          cp "$suite/selected/"{factor.py,gate-mixed.py} "$out/"
+          cp "$suite/summarize.py" "$out/"
+          g++ -O2 -pthread -std=c++17 research/full-path-44325/mixed-large-interference/mixed.cc -o "$out/mixed"
+          sed -i -e "s/pin('0-3')/pin('0-1')/" -e 's/{4,5,6,7}/{2,3}/' "$out/factor.py"
+          rustup toolchain install 1.100.0 --profile minimal
+          git fetch --no-tags --depth=1 origin "$BASE" "$CANDIDATE"
+          git switch --detach "$BASE"
+          cargo +1.100.0 build --release --locked -p nazo-state-server
+          cp target/release/nazo-state-server "$out/main-a"
+          git switch --detach "$CANDIDATE"
+          cargo +1.100.0 build --release --locked -p nazo-state-server
+          cp target/release/nazo-state-server "$out/recovery-trim"
+          git switch --detach "$BASE"
+          cargo +1.100.0 build --release --locked -p nazo-state-server
+          cp target/release/nazo-state-server "$out/main-b"
+          cd "$out"
+          cmp main-a main-b
+          sha256sum main-a main-b recovery-trim mixed > executable-sha256.txt
+          { uname -srvmo; grep -m1 'model name' /proc/cpuinfo; grep Cpus_allowed_list /proc/self/status; stat -f -c '%T' .; } > environment.txt
+      - name: Verify matched mixed-traffic and Sync panels
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/acceptance"
+          python3 gate-mixed.py
+          python3 factor.py sync
+          python3 summarize.py | tee results.txt
+          {
+            printf 'Matched results: elapsed and tail ratios (lower is better)\n\n'
+            printf '\140\140\140text\n'
+            cat results.txt
+            printf '\140\140\140\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr124-acceptance-${{ matrix.runner }}
+          path: |
+            ${{ runner.temp }}/acceptance/*.jsonl
+            ${{ runner.temp }}/acceptance/*.txt
+          if-no-files-found: warn
