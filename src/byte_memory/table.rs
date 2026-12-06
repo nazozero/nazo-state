@@ -361,6 +361,24 @@ impl Table {
             ),
         }
     }
+    pub(super) fn deadline(&self, h: u64, key: &[u8]) -> Option<Option<Instant>> {
+        if key.len() > SHORT_KEY {
+            return self
+                .long
+                .rows
+                .find(h, |row| row.body.matches_key(key))
+                .map(|row| row.expires_at);
+        }
+        if !self.short.is_empty()
+            && let Some(deadline) = self.short.deadline(h, key)
+        {
+            return Some(deadline);
+        }
+        self.heap
+            .rows
+            .find(h, |row| row.body.matches_key(key))
+            .map(|row| row.expires_at)
+    }
     // Ask the selected compact bank for the physical bucket and its live view
     // together. An expired bucket is still needed when applying a replacement.
     pub(super) fn locate(

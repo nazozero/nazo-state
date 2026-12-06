@@ -61,16 +61,22 @@ impl<const SYNC: bool> Committer<SYNC> {
             Journal::open_locked(path, lock, frame).map(|j| Self::Original(Original::new(j)))
         }
     }
+    pub(crate) fn frame_prefix_len(&self) -> usize {
+        if !SYNC && matches!(self, Self::Parallel(_)) {
+            crate::prefix::HEAD
+        } else {
+            0
+        }
+    }
     pub(crate) fn encode(
         &self,
         operations: &(impl Serialize + ?Sized),
     ) -> Result<Vec<u8>, postcard::Error> {
-        if SYNC {
-            return postcard::to_stdvec(operations);
-        }
-        match self {
-            Self::Original(_) => postcard::to_stdvec(operations),
-            Self::Parallel(_) => postcard::to_extend(operations, vec![0; crate::prefix::HEAD]),
+        let prefix = self.frame_prefix_len();
+        if prefix == 0 {
+            postcard::to_stdvec(operations)
+        } else {
+            postcard::to_extend(operations, vec![0; prefix])
         }
     }
     pub(crate) fn append(&self, b: Vec<u8>) -> io::Result<()> {

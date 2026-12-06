@@ -653,6 +653,9 @@ impl Compact {
     ) -> Option<(usize, Option<EntryRef<'_, [u8]>>)> {
         visit!(&self.width, b => b.find(h, k).map(|i| (i, b.entry(i, &self.time, now))))
     }
+    pub(super) fn deadline(&self, h: u64, key: &[u8]) -> Option<Option<Instant>> {
+        visit!(&self.width, bank => bank.rows.find(h, |row| row.body.matches(key, bank.key_size)).map(|row| row.expiry(&self.time)))
+    }
     pub(super) fn set_deadline(&mut self, i: usize, at: Option<Instant>) {
         visit!(&mut self.width, b => b.rows.get_bucket_mut(i).unwrap().assign(&mut self.time, at));
     }
