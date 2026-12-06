@@ -145,12 +145,12 @@
       "sha256": "91751a70c6268bdf1eee9f4afe7f89cb4bd3c413ae3f07b458013a249a207831"
     },
     "crates/nazo-shard-persistence/src/checkpoint.rs": {
-      "bytes": 13087,
-      "sha256": "0851a1fa7e033ef8111572d661ea8459f8d67f2072656b9a835369e42c70461e"
+      "bytes": 13984,
+      "sha256": "1d32c6970c4e8bf66f2f403ffb624da4e78379e7d4527ab5d0bfc21184e00563"
     },
     "crates/nazo-shard-persistence/src/disk.rs": {
-      "bytes": 35340,
-      "sha256": "bf2f530a97e6b517025157e3c43acda3f7efab3cb1bed840a7446bfe6025fc19"
+      "bytes": 35362,
+      "sha256": "9375181072535d59d3e1ee31d313b0b9de5e68064d40bf12a57bbfba4804ed92"
     },
     "crates/nazo-shard-persistence/src/lib.rs": {
       "bytes": 23292,
@@ -1001,8 +1001,8 @@
       "sha256": "8b2704702bfa5f37a2f7b0e8afee505c2c3f0d9f00c98f62b88ac46184eff792"
     },
     "research/full-path-44325/stage-isolation/README.md": {
-      "bytes": 5507,
-      "sha256": "fc61b13140e85be6ca6b616514ec66f5405201bba42e90db721554b81ec6359d"
+      "bytes": 8119,
+      "sha256": "a968b17205b3c21437016042c9bc9ed5fb7035a712489a30f7b123745514e2b8"
     },
     "research/full-path-44325/stage-isolation/handler/executable-sha256.txt": {
       "bytes": 222,
@@ -1027,6 +1027,46 @@
     "research/full-path-44325/stage-isolation/handler/symbols.txt": {
       "bytes": 6378,
       "sha256": "c73853c617de6c648bd30bd50e9998a2911d9e126e615db9d0663e7ff6f1dd61"
+    },
+    "research/full-path-44325/stage-isolation/hosted-trace/15964165343/environment.txt": {
+      "bytes": 159,
+      "sha256": "52287efadc36a0915d6c4ded11c9030c0524c9c83a2aa9ccee2b5b1e3ece43c6"
+    },
+    "research/full-path-44325/stage-isolation/hosted-trace/15964165343/executable-sha256.txt": {
+      "bytes": 295,
+      "sha256": "6d66d3c2026bf21d1b68923ea7d64263498666a2c39509d542ba8570ff88ce5a"
+    },
+    "research/full-path-44325/stage-isolation/hosted-trace/15964165343/summary.txt": {
+      "bytes": 876,
+      "sha256": "ca98045616e71bb10b201d1074e28095a53b92ee8a5320220083cf7b70b5089e"
+    },
+    "research/full-path-44325/stage-isolation/hosted-trace/15964165343/trace-sha256.txt": {
+      "bytes": 3186,
+      "sha256": "860a9669e746f87792c1d823d00355d86357424796e394fc1bd4d5ff968ad265"
+    },
+    "research/full-path-44325/stage-isolation/hosted-trace/15964165343/trace-summary.jsonl": {
+      "bytes": 5669,
+      "sha256": "ab556dca557bb8092a4d322c4a4f722faf5ea28e096eae908e87fe3470698cf5"
+    },
+    "research/full-path-44325/stage-isolation/hosted-trace/15964230079/environment.txt": {
+      "bytes": 168,
+      "sha256": "06eb286b8cc3d00e14d9a21f52db974efbf9060bcfdbab03dec0257f1491444b"
+    },
+    "research/full-path-44325/stage-isolation/hosted-trace/15964230079/executable-sha256.txt": {
+      "bytes": 295,
+      "sha256": "6d66d3c2026bf21d1b68923ea7d64263498666a2c39509d542ba8570ff88ce5a"
+    },
+    "research/full-path-44325/stage-isolation/hosted-trace/15964230079/summary.txt": {
+      "bytes": 880,
+      "sha256": "405e8b90d5ea8a47e27319a22e372aca8751b6fd68b986df31770f66b526a1fa"
+    },
+    "research/full-path-44325/stage-isolation/hosted-trace/15964230079/trace-sha256.txt": {
+      "bytes": 3186,
+      "sha256": "a4af0781db8429d4f7e4cf3a3792000d92f657c9e4a1ade652dac67bd9bbd2dd"
+    },
+    "research/full-path-44325/stage-isolation/hosted-trace/15964230079/trace-summary.jsonl": {
+      "bytes": 5668,
+      "sha256": "fa1a3e3305498aaaaf2284e34f87f20db4251d75d808366dbda84c0190fc3168"
     },
     "research/full-path-44325/stage-isolation/hosted/15962844881/environment.txt": {
       "bytes": 169,

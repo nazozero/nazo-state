@@ -51,3 +51,45 @@ after each build. Build `g++ -O2 -pthread -std=c++17 client.cc -o client`.
 Run `python3 run.py` on Linux with CPUs 0–3 available, then
 `python3 summarize.py`. The polling, durability and output production
 paths are not modified in the PR.
+
+## Hosted stage replication and the remaining acceptance boundary
+
+The two [hosted stage jobs](https://github.com/nazozero/nazo-state/actions/runs/47593690227)
+verified 1.8 million replies each, and the A/A instrumented binaries were
+byte-identical within each job. The downloaded artifacts matched the published
+SHA-256 digests. The AWS and Azure jobs did not reproduce the local machine's
+dominant presend delay: for their worst-100 cohorts the cross-process presend
+medians rounded to 0.00%. Server step thread CPU upper-bound fractions were
+19.01% and 28.84%, respectively. Most elapsed time was after client send and
+outside measured server-step CPU. This does not discriminate kernel delivery,
+reactor wait, thread descheduling, client receipt, or time inside a server
+step spent off-CPU.
+
+Instrumented candidate scheduled P99.9 medians were 0.885× and 1.006× in
+paired comparisons. A/A still ranged 0.147–2.138× and 0.357–4.229×; candidate
+ranges also remain wide (0.224–4.176× and 0.192–3.342×). These probes neither
+explain every uninstrumented outlier nor license removal of the endpoint gate.
+The next decision-changing input is a Linux CPU environment where the
+identical-binary control is repeatable, with both the no-large-object and
+mixed scheduled loads. Repeating the same noisy hosts or lowering load would
+not close the original gate.
+
+## Checkpoint archive lock correctness
+
+The evidence-only revision `9e7d54a` hit
+[`checkpoint archive in use`](https://github.com/nazozero/nazo-state/actions/runs/47593646687)
+in release CI. Archive locking code at that point matched main. Retaining a
+duplicate file description deterministically reproduced the same rejection
+after the original archive owner dropped. The minimal fix is the independent
+checkpoint guard change from [#117, `62086c5`](https://github.com/nazozero/nazo-state/commit/62086c5d475a9378c476b932f24469b5a2a1051b),
+without the unrelated generic replay decoder. The guard is constructed only
+after successful acquisition and explicitly unlocks when the archive owner
+exits, including on errors. Publication, lock sharing, filesystem ordering and
+WAL encoding are unchanged.
+
+The red regression fails with the same `WouldBlock` message; with the guard
+it verifies exclusion while the first owner is live, acquisition while its
+duplicate is still open, and that dropping the old duplicate cannot unlock a
+different new owner. The release autonomy suite passed eight times
+(18/18 each) locally. This is a deterministic reproducer for the ownership
+mechanism, not tracing proof of which process held the descriptor in CI.

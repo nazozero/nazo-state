@@ -1,4 +1,4 @@
-use super::disk::{self, PinnedShard};
+use super::disk::{self, DirectoryLock, PinnedShard};
 use super::{Config, EngineWith, Mode, Shard, ShardState, validate_directory};
 use std::fs::{self, File, TryLockError};
 use std::io::{self, Read, Write};
@@ -134,7 +134,7 @@ impl Root {
 
 struct Archive {
     dir: PathBuf,
-    directory: File,
+    directory: DirectoryLock,
     root: Root,
 }
 
@@ -154,8 +154,9 @@ impl Archive {
             }
             TryLockError::Error(e) => e,
         })?;
+        let directory = DirectoryLock(directory);
         // Finish any previous uncertain selector rename before reusing a slot.
-        directory.sync_all()?;
+        directory.0.sync_all()?;
         let mut has_image = false;
         let mut has_root = false;
         for e in fs::read_dir(&dir)? {
@@ -175,7 +176,7 @@ impl Archive {
                 epoch: 0,
                 shards: vec![(0, 0); count],
             };
-            empty.publish(&dir, &directory)?;
+            empty.publish(&dir, &directory.0)?;
             empty
         } else {
             return Err(invalid("missing checkpoint root"));
@@ -293,7 +294,7 @@ impl<S: ShardState> EngineWith<S> {
             root.shards.push((cut, checksum));
         }
         File::open(&target)?.sync_all()?;
-        root.publish(&archive.dir, &archive.directory)?;
+        root.publish(&archive.dir, &archive.directory.0)?;
         Ok(root.shards.into_iter().map(|(cut, _)| cut).collect())
     }
 
@@ -365,5 +366,27 @@ impl<S: ShardState> EngineWith<S> {
         }
         File::open(parent)?.sync_all()?;
         Self::open_with_state(&live, config)
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn archive_lock_ends_with_checkpoint_ownership() {
+        let path = std::env::temp_dir().join(format!("nazo-archive-lock-{}", std::process::id()));
+        fs::create_dir(&path).unwrap();
+        let open = || Archive::open(path.clone(), 2, true);
+        let owner = open().unwrap();
+        // dup and fork can both retain the same open file description.
+        let duplicate = owner.directory.0.try_clone().unwrap();
+        assert_eq!(open().err().unwrap().kind(), io::ErrorKind::WouldBlock);
+        drop(owner);
+        let next = open().unwrap();
+        drop(duplicate);
+        assert_eq!(open().err().unwrap().kind(), io::ErrorKind::WouldBlock);
+        drop(next);
+        fs::remove_dir_all(path).unwrap();
     }
 }
