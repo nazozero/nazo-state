@@ -499,8 +499,7 @@ fn counter(
     delta: i64,
     subtract: bool,
 ) -> io::Result<()> {
-    let mut line = [0; 24];
-    let reply = db.update_borrowed(key, |old| {
+    db.update(key, |old| {
         let current = old.map_or(Ok(0), |entry| number(entry.value.as_ref()));
         let next = current.map(|value| {
             if subtract {
@@ -509,27 +508,25 @@ fn counter(
                 value.checked_add(delta)
             }
         });
-        match next {
+        let change = match next {
             Ok(Some(value)) => {
-                let encoded = crate::resp::numeric_line(&mut line, b':', value);
-                let change = Change::Put {
-                    value: &encoded[1..encoded.len() - 2],
+                int(out, value);
+                Change::Put {
+                    value: value.to_string().into_bytes(),
                     expires_at: old.and_then(|entry| entry.expires_at),
-                };
-                (change, Ok(encoded.len()))
+                }
             }
-            Ok(None) => (
-                Change::Keep,
-                Err("-ERR increment or decrement would overflow"),
-            ),
-            Err(msg) => (Change::Keep, Err(msg)),
-        }
-    })?;
-    match reply {
-        Ok(n) => out.extend_from_slice(&line[line.len() - n..]),
-        Err(msg) => error(out, msg),
-    }
-    Ok(())
+            Ok(None) => {
+                error(out, "-ERR increment or decrement would overflow");
+                Change::Keep
+            }
+            Err(msg) => {
+                error(out, msg);
+                Change::Keep
+            }
+        };
+        (change, ())
+    })
 }
 
 /// Returns true to close the connection once this reply is sent.

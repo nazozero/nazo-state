@@ -181,8 +181,8 @@
       "sha256": "c820914d19cf64c9f3dae42023da7a9968c53e8517269f0a0799e82da24fa589"
     },
     "crates/nazo-state-server/src/engine.rs": {
-      "bytes": 24873,
-      "sha256": "3f5b8064439ae747da90abe38f902a2c50a1d6b8fb788fb20fca42499d0626a5"
+      "bytes": 24671,
+      "sha256": "099e5e80e64fa34219cabd4afeff09393cce3fa8fcdad9cfb34008839f89452a"
     },
     "crates/nazo-state-server/src/engine_tests.rs": {
       "bytes": 8642,
@@ -807,6 +807,114 @@
     "research/full-path-44325/hosted-workflow.yml": {
       "bytes": 4736,
       "sha256": "18792e232e223b8741effe2e8cb243b6b98e8e541496f3b582e85222e9eb614e"
+    },
+    "research/full-path-44325/independent-factor-gate/README.md": {
+      "bytes": 5863,
+      "sha256": "47d852afa95c8f85304e9306bf19e327c881c6fdd33155c464c346562fad123c"
+    },
+    "research/full-path-44325/independent-factor-gate/build-factors.sh": {
+      "bytes": 792,
+      "sha256": "0aa155da1959faf1b78fa471f5664bf4a52f6978750c9216b44fb49788a90110"
+    },
+    "research/full-path-44325/independent-factor-gate/counter.patch": {
+      "bytes": 1405,
+      "sha256": "df229630d1f50abe2f26bf01af55b2f9e37ca97874f78212585c0e0284221c20"
+    },
+    "research/full-path-44325/independent-factor-gate/counts.txt": {
+      "bytes": 105,
+      "sha256": "a01c604d2f8dce10960b457257e1ffdae304361a8c352292245a8c8662370dfc"
+    },
+    "research/full-path-44325/independent-factor-gate/decoder.patch": {
+      "bytes": 1058,
+      "sha256": "6e24f00c828729af25e0527f45e8f5f8d4c6bb5f6d1c0b76e0c0c0136031034d"
+    },
+    "research/full-path-44325/independent-factor-gate/environment.txt": {
+      "bytes": 172,
+      "sha256": "d5e24c1a120a6a443afa579472a77decd58d9277bf62b87fbae4c339a7f5bcc1"
+    },
+    "research/full-path-44325/independent-factor-gate/executable-sha256.txt": {
+      "bytes": 441,
+      "sha256": "577dfc2f712e109d9c5e6a22c6d88a2e75b2cdffb8574636a52a2ce40521410c"
+    },
+    "research/full-path-44325/independent-factor-gate/factor.py": {
+      "bytes": 6270,
+      "sha256": "f01252e02fea6e968aa6032b78a2ae2f2e8be0c7ab1d1af38ca750287b761bdf"
+    },
+    "research/full-path-44325/independent-factor-gate/hosted-template.yml": {
+      "bytes": 2752,
+      "sha256": "727cd47b9f14d045b2d6d69519125bdc9b4984285ee097395f0f0b8c397a51ae"
+    },
+    "research/full-path-44325/independent-factor-gate/reopen.jsonl": {
+      "bytes": 28389,
+      "sha256": "c8ca9e1add335c5465b1b192b5ae9bc590ea3a798c41e94fefaa11dd9ffaeb90"
+    },
+    "research/full-path-44325/independent-factor-gate/results.txt": {
+      "bytes": 3488,
+      "sha256": "5230000203c28c5cbea043cc3b4c69c2f4ddc3dcc211150eb2adfe7058bdeb02"
+    },
+    "research/full-path-44325/independent-factor-gate/selected/executable-sha256.txt": {
+      "bytes": 368,
+      "sha256": "deba130b7a850a020c57d15a29f699661595c7c085bf95b919b9b500da20e56f"
+    },
+    "research/full-path-44325/independent-factor-gate/selected/factor.py": {
+      "bytes": 6190,
+      "sha256": "e7f00345c9d0de8df6167a5ad5e29540f738436efa9fd0aabdf26cba5407ca18"
+    },
+    "research/full-path-44325/independent-factor-gate/selected/gate-mixed.py": {
+      "bytes": 1180,
+      "sha256": "952648dd7d50ba7e9498acc28185cc35b8ee34aa73655a01ebd28a65b173d222"
+    },
+    "research/full-path-44325/independent-factor-gate/selected/mixed.jsonl": {
+      "bytes": 15415,
+      "sha256": "d7bea69d0637cedbb980b9f4637af80cf187967d3a0c1bc186b832eded4a23af"
+    },
+    "research/full-path-44325/independent-factor-gate/selected/reopen.jsonl": {
+      "bytes": 7214,
+      "sha256": "f709c9cd0f8328d265f5ecdcf987e5204ef48985b98eee62dc74dbd42f69730f"
+    },
+    "research/full-path-44325/independent-factor-gate/selected/results.txt": {
+      "bytes": 2203,
+      "sha256": "b63d1af37314f2196b34471d5649058d4d52d9903c4043f39532039fe259199a"
+    },
+    "research/full-path-44325/independent-factor-gate/selected/sync.jsonl": {
+      "bytes": 5201,
+      "sha256": "dbf35f9cc93e9d5998d5200ea3fdd6a777dcf7fca4624e4d3c9b009e8d802957"
+    },
+    "research/full-path-44325/independent-factor-gate/selected/wire.jsonl": {
+      "bytes": 17770,
+      "sha256": "e6c43ddfc7058a796fb84187f3aa5e24a767ccfbc4060b0a9ebf7ba0c7c380f5"
+    },
+    "research/full-path-44325/independent-factor-gate/shrink-factor.rs": {
+      "bytes": 1599,
+      "sha256": "746d15c7d07f21f065ee0bbda322976551bd54a923b43f123f34b985b2c53417"
+    },
+    "research/full-path-44325/independent-factor-gate/shrink.jsonl": {
+      "bytes": 1795,
+      "sha256": "1379a1dbc68e528a9dbf3a13ac37e55c91657d21065bcd59209cc80492ffae26"
+    },
+    "research/full-path-44325/independent-factor-gate/shrink.py": {
+      "bytes": 551,
+      "sha256": "c01d4ae38b035e00d340a22f4e92c5bf84361f9af02a2cc8e9aac7a390b78e32"
+    },
+    "research/full-path-44325/independent-factor-gate/summarize.py": {
+      "bytes": 1950,
+      "sha256": "f8216982d4e3e496a53e5ed22eca6484b886b4343e4adbcb81b8c024ab55f839"
+    },
+    "research/full-path-44325/independent-factor-gate/sync.jsonl": {
+      "bytes": 8596,
+      "sha256": "5705d2aa642c2858acf72b4e61db3adaa051e85eac1905321daba7d8b700ce40"
+    },
+    "research/full-path-44325/independent-factor-gate/toolchain.txt": {
+      "bytes": 37,
+      "sha256": "56625f11cb9e645f8e638a6bcdf0565a20a8724585b537b8548886789b9f77be"
+    },
+    "research/full-path-44325/independent-factor-gate/verify.py": {
+      "bytes": 2048,
+      "sha256": "01a4de996c7a9db53cf9f49e46437b42a27eace4e41c373236eff431b6e0a97e"
+    },
+    "research/full-path-44325/independent-factor-gate/wire.jsonl": {
+      "bytes": 29480,
+      "sha256": "bfca77233cac0b6ef132ccf90abfcbbd6e9ee9b2111775ed50583c6610509599"
     },
     "research/full-path-44325/local-evidence.tar.gz": {
       "bytes": 485584,

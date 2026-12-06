@@ -1,0 +1,29 @@
+--- a/crates/nazo-state-server/src/engine.rs
++++ b/crates/nazo-state-server/src/engine.rs
+@@ -8,4 +8 @@
+-// Postcard uses the same length prefix for bytes and Vec<u8>. Serialize a
+-// RESP value in bulk; keep the existing Vec decoder and owned allocation.
+-#[derive(serde::Deserialize)]
+-#[serde(transparent)]
++// Postcard uses the same length prefix for bytes and Vec<u8>.
+@@ -16,0 +14,20 @@
++    }
++}
++
++impl<'de> serde::Deserialize<'de> for StoredBytes {
++    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
++        struct Bytes;
++
++        impl serde::de::Visitor<'_> for Bytes {
++            type Value = StoredBytes;
++
++            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++                formatter.write_str("a byte string")
++            }
++
++            fn visit_bytes<E: serde::de::Error>(self, bytes: &[u8]) -> Result<StoredBytes, E> {
++                Ok(StoredBytes(bytes.to_vec()))
++            }
++        }
++
++        deserializer.deserialize_byte_buf(Bytes)

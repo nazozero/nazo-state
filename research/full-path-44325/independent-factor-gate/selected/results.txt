@@ -1,0 +1,28 @@
+reopen 36
+(16384, 'sync') ready_ns main-b=0.940 [0.834,1.636] 4/6; recovery-trim=0.476 [0.273,1.745] 5/6
+(16384, 'write') ready_ns main-b=0.946 [0.701,1.136] 5/6; recovery-trim=0.457 [0.301,1.573] 5/6
+wire 54
+('GET',) wall_ns main-b=1.019 [0.933,1.427] 2/6; recovery-trim=0.944 [0.873,1.070] 5/6
+('GET',) server_cpu_ns main-b=1.011 [0.921,1.138] 2/6; recovery-trim=0.963 [0.945,1.022] 5/6
+('GET',) p99_ns main-b=1.015 [0.878,2.179] 3/6; recovery-trim=0.916 [0.683,1.069] 5/6
+('GET',) p999_ns main-b=0.907 [0.732,2.944] 4/6; recovery-trim=0.576 [0.505,1.490] 5/6
+('INCR',) wall_ns main-b=1.034 [0.769,1.300] 2/6; recovery-trim=0.970 [0.842,1.316] 5/6
+('INCR',) server_cpu_ns main-b=1.037 [0.891,1.145] 2/6; recovery-trim=1.005 [0.918,1.099] 1/6
+('INCR',) p99_ns main-b=1.162 [0.666,1.739] 2/6; recovery-trim=0.943 [0.736,1.627] 4/6
+('INCR',) p999_ns main-b=2.337 [0.161,2.819] 2/6; recovery-trim=1.402 [0.455,1.921] 2/6
+('SETEX',) wall_ns main-b=1.094 [0.966,1.350] 1/6; recovery-trim=1.014 [0.976,1.091] 2/6
+('SETEX',) server_cpu_ns main-b=1.020 [0.966,1.139] 2/6; recovery-trim=1.024 [0.966,1.111] 2/6
+('SETEX',) p99_ns main-b=1.034 [0.726,1.349] 3/6; recovery-trim=1.013 [0.913,1.138] 3/6
+('SETEX',) p999_ns main-b=1.043 [0.651,1.557] 3/6; recovery-trim=1.118 [0.634,1.892] 2/6
+sync 36
+(64,) wall_ns main-b=1.046 [0.890,1.413] 2/6; recovery-trim=0.937 [0.894,1.100] 4/6
+(64,) p99_ns main-b=1.217 [0.506,2.357] 1/6; recovery-trim=0.875 [0.727,1.082] 5/6
+(16384,) wall_ns main-b=0.987 [0.856,1.106] 3/6; recovery-trim=0.974 [0.831,1.176] 5/6
+(16384,) p99_ns main-b=1.062 [0.718,1.302] 3/6; recovery-trim=0.970 [0.639,1.139] 3/6
+mixed 36
+(0,) schedule_p999_ns main-b=0.670 [0.163,0.936] 6/6; recovery-trim=0.891 [0.227,5.879] 3/6
+(0,) send_p999_ns main-b=0.667 [0.144,2.202] 5/6; recovery-trim=1.837 [0.258,12.390] 2/6
+(0,) presend_p999_ns main-b=0.791 [0.327,1.250] 5/6; recovery-trim=0.752 [0.205,1.558] 4/6
+(20000000,) schedule_p999_ns main-b=1.142 [0.092,11.396] 3/6; recovery-trim=0.997 [0.437,3.989] 3/6
+(20000000,) send_p999_ns main-b=0.972 [0.095,9.778] 4/6; recovery-trim=1.983 [0.371,4.928] 1/6
+(20000000,) presend_p999_ns main-b=0.992 [0.055,11.669] 3/6; recovery-trim=0.952 [0.492,4.499] 3/6
