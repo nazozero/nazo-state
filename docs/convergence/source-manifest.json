@@ -2061,8 +2061,8 @@
       "sha256": "4a4ee4549da35cc755f90705be2cd39ac8da23829bcc1efce4a4bbbf3a49dc9f"
     },
     "src/durable/overlap.rs": {
-      "bytes": 9177,
-      "sha256": "8c4f85d587043246db90f1a9619dace704f5d5ae5b124b1927d2fd15ebc3606a"
+      "bytes": 9925,
+      "sha256": "889dad15c9ccff5c4fc9c87ea2759f7001e5151f4f3f88b1e2a9799a3ac9eb49"
     },
     "src/engine.rs": {
       "bytes": 3848,
@@ -2165,8 +2165,8 @@
       "sha256": "2951c8101e76f4cec02d7a61243c7763650ef7bae32a85ab5a1f67e575c6abae"
     },
     "tests/sync_overlap.rs": {
-      "bytes": 7220,
-      "sha256": "98cc0ce3256ba70ab93abcd72b3c4ad4743815aca8191313aa4eabb88add9bba"
+      "bytes": 11007,
+      "sha256": "3d9c30d38411b0a2158ec0221943ae65c65f044bcd8f9213464b2c75006fe0ed"
     },
     "tests/transaction_retirement.rs": {
       "bytes": 12382,

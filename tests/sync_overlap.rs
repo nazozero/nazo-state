@@ -216,3 +216,107 @@ mod ownership {
         }
     }
 }
+mod equality_unwind {
+    use super::TestDir;
+    use nazo_state::DurableStore;
+    use serde::{Deserialize, Serialize, Serializer};
+    use std::{
+        hash::{Hash, Hasher},
+        panic::{AssertUnwindSafe, catch_unwind},
+        sync::{
+            Arc, Barrier,
+            atomic::{AtomicUsize, Ordering},
+            mpsc,
+        },
+        thread,
+        time::{Duration, Instant},
+    };
+    #[derive(Deserialize)]
+    struct K(u8);
+    static ENCODED: AtomicUsize = AtomicUsize::new(0);
+    static FAIL: AtomicUsize = AtomicUsize::new(0);
+    impl Serialize for K {
+        fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+            ENCODED.fetch_add(1, Ordering::Release);
+            s.serialize_u8(self.0)
+        }
+    }
+    impl Hash for K {
+        fn hash<H: Hasher>(&self, h: &mut H) {
+            7u8.hash(h)
+        }
+    }
+    impl Eq for K {}
+    impl PartialEq for K {
+        fn eq(&self, o: &Self) -> bool {
+            let edge = if self.0 == 0 { 1 } else { 2 };
+            assert!(
+                FAIL.compare_exchange(edge, 0, Ordering::AcqRel, Ordering::Relaxed)
+                    .is_err(),
+                "one injected equality panic"
+            );
+            u8::from(self.0 >= 250) == u8::from(o.0 >= 250)
+        }
+    }
+    #[test]
+    fn either_equality_panic_returns_other_callers_and_keeps_the_handle_live() {
+        for point in [1, 2] {
+            let dir = TestDir::new("eq-unwind");
+            let db = Arc::new(DurableStore::<K, u64>::open_with_shards(&dir.0, 1).unwrap());
+            db.insert(K(0), 0).unwrap();
+            let enter = Arc::new(Barrier::new(2));
+            let release = Arc::new(Barrier::new(2));
+            let reader = {
+                let db = db.clone();
+                let e = enter.clone();
+                let r = release.clone();
+                thread::spawn(move || {
+                    db.read(&K(0), |_| {
+                        e.wait();
+                        r.wait();
+                    })
+                    .unwrap()
+                })
+            };
+            enter.wait();
+            ENCODED.store(0, Ordering::Release);
+            let (tx, rx) = mpsc::channel();
+            for id in [1, 2, 3] {
+                let db = db.clone();
+                let tx = tx.clone();
+                thread::spawn(move || {
+                    let x = catch_unwind(AssertUnwindSafe(|| {
+                        db.insert(K(id), u64::from(id)).unwrap()
+                    }));
+                    let _ = tx.send((id, x.ok()));
+                });
+            }
+            let end = Instant::now() + Duration::from_secs(4);
+            while ENCODED.load(Ordering::Acquire) < 3 && Instant::now() < end {
+                thread::yield_now();
+            }
+            FAIL.store(point, Ordering::Release);
+            release.wait();
+            reader.join().unwrap();
+            assert_eq!(ENCODED.load(Ordering::Acquire), 3);
+            let mut outcomes = vec![];
+            for _ in 0..3 {
+                outcomes.push(
+                    rx.recv_timeout(Duration::from_secs(4))
+                        .expect("peer abandoned by coordinator"),
+                );
+            }
+            assert_eq!(outcomes.iter().filter(|(_, x)| x.is_none()).count(), 1);
+            let last = db.read(&K(0), |x| *x.unwrap()).unwrap();
+            assert!(
+                outcomes
+                    .iter()
+                    .any(|(id, x)| u64::from(*id) == last && x.is_some())
+            );
+            assert_eq!(db.insert(K(4), 4).unwrap(), Some(last));
+            drop(db);
+            let reopened = DurableStore::<K, u64>::open_with_shards(&dir.0, 1).unwrap();
+            assert_eq!(reopened.read(&K(0), |v| *v.unwrap()).unwrap(), 4);
+        }
+    }
+}

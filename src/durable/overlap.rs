@@ -157,10 +157,20 @@ impl<K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwne
                 let held = pending.len();
                 q.reserved += held;
                 drop(q);
-                let mut others = Vec::new();
-                while pending.front().is_some_and(|w| w.put.key == first.key) {
-                    others.push(pending.pop_front().unwrap());
-                }
+                // Eq belongs to the application. Keep every peer owned by the queue
+                // until both the lookup and selection have returned normally.
+                let selection = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    let index = table
+                        .entries
+                        .find_bucket_index(hash, |r| r.key == first.key);
+                    let count = pending
+                        .iter()
+                        .take_while(|w| w.put.key == first.key)
+                        .count();
+                    (index, count)
+                }));
+                let count = selection.as_ref().map_or(0, |(_, n)| *n);
+                let others = pending.drain(..count).collect();
                 // Preserve FIFO order for collisions and unrelated keys. No
                 // user's Hash, Eq, Serialize or Drop runs under the queue lock.
                 if held != 0 {
@@ -174,7 +184,14 @@ impl<K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwne
                 // The native guard now orders publication against all other
                 // operations. The next coordinator may prepare its own group.
                 drop(_lead);
-                return self.commit_overlapping(prefix, lane, (hash, table), first, others);
+                let index = match selection {
+                    Ok((index, _)) => index,
+                    Err(payload) => {
+                        drop(table);
+                        std::panic::resume_unwind(payload)
+                    }
+                };
+                return self.commit_overlapping(prefix, lane, (hash, table), index, first, others);
             }
             lane.wake.wait(&mut q);
         }
@@ -185,13 +202,11 @@ impl<K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwne
         prefix: &crate::prefix::Prefix,
         lane: &Lane<K, V>,
         locked: (u64, RwLockWriteGuard<'_, crate::store::Table<K, V>>),
+        index: Option<usize>,
         first: Put<K, V>,
         others: Vec<Waiting<K, V>>,
     ) -> io::Result<Option<V>> {
         let (hash, mut table) = locked;
-        let index = table
-            .entries
-            .find_bucket_index(hash, |r| r.key == first.key);
         let live = index.is_some_and(|i| table.entries.get_bucket(i).unwrap().live());
         let result = self.healthy().and_then(|()| {
             if others.is_empty() {
