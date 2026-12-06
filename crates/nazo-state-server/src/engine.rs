@@ -71,6 +71,7 @@ pub trait Engine {
         Ok(false)
     }
     const MAY_BLOCK: bool = false;
+    const SYNC_EACH_WRITE: bool = false;
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Self::Bytes>) -> R) -> io::Result<R>;
     fn update<R>(
         &self,
@@ -226,6 +227,7 @@ impl<const SYNC: bool> Engine for Persisted<SYNC> {
         self.store.read_many_dyn(keys, read)
     }
     const MAY_BLOCK: bool = true;
+    const SYNC_EACH_WRITE: bool = SYNC;
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Self::Bytes>) -> R) -> io::Result<R> {
         self.store.read(key, f)
     }

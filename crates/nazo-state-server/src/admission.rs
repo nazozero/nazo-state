@@ -171,7 +171,7 @@ pub(super) fn serve<E: Engine + std::marker::Sync>(
         }
         println!("{}", listener.local_addr()?);
         io::stdout().flush()?;
-        let result = dispatch(&listener, &mut workers, !E::MAY_BLOCK);
+        let result = dispatch::<E>(&listener, &mut workers);
         drop(workers); // EOF wakes every surviving worker.
         for join in joins {
             join.join()
@@ -199,7 +199,7 @@ fn colocated(workers: &[Worker]) -> bool {
             .all(|w| affinity(w.tid).is_some_and(|m| unsafe { libc::CPU_EQUAL(&m, &mask) }))
 }
 
-fn dispatch(listener: &TcpListener, workers: &mut [Worker], nonblocking: bool) -> io::Result<()> {
+fn dispatch<E: Engine>(listener: &TcpListener, workers: &mut [Worker]) -> io::Result<()> {
     let mut next = 0;
     loop {
         let stream = match listener.accept() {
@@ -211,7 +211,7 @@ fn dispatch(listener: &TcpListener, workers: &mut [Worker], nonblocking: bool) -
             }
             Err(e) => return Err(e),
         };
-        let selected = if nonblocking && colocated(workers) {
+        let selected = if !E::MAY_BLOCK && colocated(workers) {
             workers
                 .iter()
                 .position(|w| w.active.load(Relaxed) < w.capacity)
@@ -223,9 +223,9 @@ fn dispatch(listener: &TcpListener, workers: &mut [Worker], nonblocking: bool) -
                     let w = &workers[i];
                     let active = w.active.load(Relaxed);
                     let remote = !w.nearby.contains(&incoming);
-                    // A blocking worker can be in fdatasync. Prefer a less loaded
+                    // A Sync worker can be in fdatasync. Prefer a less loaded
                     // worker before considering receive-CPU locality.
-                    let load = active + usize::from(nonblocking && remote);
+                    let load = active + usize::from(!E::SYNC_EACH_WRITE && remote);
                     (active < w.capacity).then_some((i, (load, remote, active)))
                 })
                 .min_by_key(|&(_, active)| active)
