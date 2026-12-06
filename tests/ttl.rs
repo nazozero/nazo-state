@@ -206,3 +206,25 @@ fn expiration_setter_waits_for_a_borrow_and_checks_liveness_after_admission() {
     assert_eq!(completed.load(Ordering::Acquire), 2);
     assert_eq!(store.read(&1, |v| v.copied()), None);
 }
+
+#[test]
+fn borrowed_ttl_preserves_native_values_and_distinguishes_all_deadlines() {
+    struct Token;
+    let store = nazo_state::Store::new();
+    store.insert(String::from("k"), Token);
+    assert_eq!(store.ttl("absent"), None);
+    assert_eq!(store.ttl("k"), Some(None));
+    let future = std::time::Instant::now() + std::time::Duration::from_secs(120);
+    assert!(store.set_expiration("k", Some(future)));
+    let remaining = store.ttl("k").flatten().unwrap();
+    assert!(!remaining.is_zero() && remaining <= std::time::Duration::from_secs(120));
+    assert!(store.set_expiration("k", None));
+    assert_eq!(store.ttl("k"), Some(None));
+    let soon = Instant::now() + Duration::from_millis(2);
+    store.insert_until(String::from("past"), Token, soon);
+    while let Some(remaining) = soon.checked_duration_since(Instant::now()) {
+        std::thread::sleep(remaining);
+    }
+    assert_eq!(store.ttl("past"), None);
+    assert!(store.remove("k").is_some());
+}
