@@ -1,0 +1,19 @@
+# Blocking connection placement on ft7
+
+Compared against b356de45 (immediate main) and 44325f29 (before #124) with Rust 1.100.0, the same native TCP client, disk, CPU masks, four Sync cells, and six balanced orders. One in-flight request per connection. All three arms verified the complete WAL and recovered values after SIGKILL. See plan.txt for the decision rules, pairs.csv for each round, summary.csv for absolute medians and paired ratios, and rounds.jsonl.gz for per-request samples. Production code changes only connection selection in the Linux service. Blocking workers select the least occupied worker with spare capacity, using receive locality to break ties. Memory keeps its former score. Established sockets keep their worker.
+
+## What limits concurrency
+
+The old score could prefer a busy local worker over an idle remote worker. A worker blocked in fdatasync cannot process its other socket. Without a second outstanding request from that worker the WAL has fewer requests to combine. The natural same-ELF control saw three distinct workers in 2/6 old-policy runs (738 and 768 fdatasyncs for 1024 independent SETs), and four distinct workers in 6/6 revised-policy runs (512–516 syncs). These counts are measured, not inferred from throughput. No client pacing, durability, encoder or store changes.
+
+A directed placement control pinned only TCP connection establishment to one CPU and restored each sender's affinity before the timed write loop. The original policy assigned the four connections to workers 0,0,1,2 in all three runs; the revision assigned 0,1,2,3. Original sync counts were 666/700/739, revised counts 515/511/512. One chosen service CPU for connection setup is a mechanism test, not a general workload or the driver for the formal panel.
+
+## Scope and costs
+
+In the uninstrumented panel the revised independent 16 KiB four-connection result improved over b356de45 in six of six rounds (+17.6% paired median) and was +2.3% paired against 44325f29. The same-key result was +1.6% and +89.0% respectively. For 64 B four-connection independent Sync the absolute medians against b356de45 were 1412.76 vs 1229.83 ops/s and P99 8.30 vs 9.65 ms. Paired ratios were 0.996 and 0.930 respectively. Write with 16 KiB independent keys, timing the write loop plus final barrier request, had absolute throughput 56845 vs 56089 ops/s and paired ratio 0.962. Same-key PSS increased 3.5% paired vs b356 and 5.8% vs 44325. Shared host, warm filesystem; no cold-device, power-loss, competitor or broad non-regression claim. No minimum latency delay to collect a batch.
+
+## Replay
+
+Build each checked-out revision with cargo +1.100.0 build --locked --release -p nazo-state-server. In an isolated directory copy these scripts and supply base-bin (b356de45), original-bin (44325f29), lean-bin (the revision containing this report). Use a filesystem supporting fdatasync and the documented CPU masks in bench.py or explicitly record substitutions. Run python3 panel.py > rounds.jsonl, gzip -cn rounds.jsonl > rounds.jsonl.gz, then python3 summarize.py. For Write run python3 write-check.py. Link each probe C file as its matching shared object with cc -O2 -fPIC -shared probe.c -o probe.so and similarly for probe-pre.c. Run python3 fault_contract.py lean-on and python3 fault_contract_pre.py lean-on. The pre- and post-syscall EIO controls also check that a pipelined suffix cannot receive a false success.
+
+For diagnostic runs apply diagnostic.diff with patch crates/nazo-state-server/src/admission.rs < diagnostic.diff in a disposable copy of the revised tree. Build this instrumented executable as lean-bin for diag.py and forced.py only. Both policies run in the same instrumented ELF. Diagnostics modified connection logging and selection only. Do not substitute these measurements for the uninstrumented panel. All 3 service identity hashes are in elf.sha256 and are for the actual uninstrumented files used on ft7.

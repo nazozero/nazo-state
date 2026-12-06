@@ -1,0 +1,36 @@
+START 0 False
+route 0 active [0, 0, 0, 0]
+route 0 active [1, 0, 0, 0]
+route 1 active [2, 0, 0, 0]
+route 2 active [2, 1, 0, 0]
+route 0 active [0, 0, 0, 0]
+START 0 True
+route 0 active [0, 0, 0, 0]
+route 1 active [1, 0, 0, 0]
+route 2 active [1, 1, 0, 0]
+route 3 active [1, 1, 1, 0]
+route 0 active [0, 0, 0, 0]
+START 1 True
+route 0 active [0, 0, 0, 0]
+route 1 active [1, 0, 0, 0]
+route 2 active [1, 1, 0, 0]
+route 3 active [1, 1, 1, 0]
+route 0 active [0, 0, 0, 0]
+START 1 False
+route 0 active [0, 0, 0, 0]
+route 0 active [1, 0, 0, 0]
+route 1 active [2, 0, 0, 0]
+route 2 active [2, 1, 0, 0]
+route 0 active [0, 0, 0, 0]
+START 2 False
+route 0 active [0, 0, 0, 0]
+route 0 active [1, 0, 0, 0]
+route 1 active [2, 0, 0, 0]
+route 2 active [2, 1, 0, 0]
+route 0 active [0, 0, 0, 0]
+START 2 True
+route 0 active [0, 0, 0, 0]
+route 1 active [1, 0, 0, 0]
+route 2 active [1, 1, 0, 0]
+route 3 active [1, 1, 1, 0]
+route 0 active [0, 0, 0, 0]

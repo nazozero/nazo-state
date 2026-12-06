@@ -1,0 +1,13 @@
+--- original
++++ diagnostic
+@@ -203,0 +204 @@
++    let split = std::env::var_os("DIAG_BALANCE").is_some();
+@@ -226,4 +227,2 @@
+-                    // A blocking worker can be in fdatasync. Prefer a less loaded
+-                    // worker before considering receive-CPU locality.
+-                    let load = active + usize::from(nonblocking && remote);
+-                    (active < w.capacity).then_some((i, (load, remote, active)))
++                    (active < w.capacity)
++                        .then_some((i, (active + usize::from(remote && (nonblocking || !split)), remote, active)))
+@@ -234,0 +234 @@
++            eprintln!("route {i} active {:?}", workers.iter().map(|w| w.active.load(Relaxed)).collect::<Vec<_>>());
