@@ -588,6 +588,9 @@ impl Compact {
     pub(super) fn is_empty(&self) -> bool {
         visit!(&self.width,b=>b.rows.is_empty())
     }
+    pub(super) fn shrink_to_fit(&mut self, hash: &RandomState) {
+        visit!(&mut self.width, bank => bank.rows.shrink_to_fit(|row| hash.hash_bytes(row.body.key())));
+    }
     #[inline(always)]
     pub(super) fn contains(&self, h: u64, k: &[u8], permanent: bool) -> bool {
         visit!(&self.width,b=>b.contains(h,k,&self.time,permanent))

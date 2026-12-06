@@ -1,0 +1,32 @@
+1024 keys after refill
+ after_pss: 150313 -> 82535; 6 pairs
+ refilled_pss: 150315 -> 82535; 6 pairs
+ shrink_ns: 91 -> 19961970; 6 pairs
+ refill_ns: 72 -> 76; 6 pairs
+ total_delta_ns: 19961894
+ large_calls: 0 -> 0; 3 pairs
+ large_alloc_bytes: 0 -> 0; 3 pairs
+2048 keys after refill
+ after_pss: 150313 -> 82477; 6 pairs
+ refilled_pss: 150313 -> 82477; 6 pairs
+ shrink_ns: 109 -> 20533256; 6 pairs
+ refill_ns: 203638 -> 174910; 6 pairs
+ total_delta_ns: 20496833
+ large_calls: 0 -> 0; 3 pairs
+ large_alloc_bytes: 0 -> 0; 3 pairs
+65536 keys after refill
+ after_pss: 150375 -> 82477; 6 pairs
+ refilled_pss: 150377 -> 82477; 6 pairs
+ shrink_ns: 112 -> 19148772; 6 pairs
+ refill_ns: 12593898 -> 8655681; 6 pairs
+ total_delta_ns: 16700556
+ large_calls: 0 -> 320; 3 pairs
+ large_alloc_bytes: 0 -> 8385536; 3 pairs
+1048576 keys after refill
+ after_pss: 150377 -> 82537; 6 pairs
+ refilled_pss: 150385 -> 150125; 6 pairs
+ shrink_ns: 90 -> 19859160; 6 pairs
+ refill_ns: 190391402 -> 233322348; 6 pairs
+ total_delta_ns: 56876223
+ large_calls: 0 -> 576; 3 pairs
+ large_alloc_bytes: 0 -> 138150912; 3 pairs

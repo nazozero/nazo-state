@@ -1,0 +1,12 @@
+{"arm": "base", "shared": false, "round": 0, "ops": 1024, "snapshot": [764, 0, 3, 256, 0], "fsync": 512}
+{"arm": "lean-on", "shared": false, "round": 0, "ops": 1024, "snapshot": [566, 203, 2, 252, 0], "fsync": 512}
+{"arm": "lean-on", "shared": false, "round": 1, "ops": 1024, "snapshot": [10, 1009, 0, 4, 0], "fsync": 516}
+{"arm": "base", "shared": false, "round": 1, "ops": 1024, "snapshot": [765, 0, 1, 257, 0], "fsync": 512}
+{"arm": "base", "shared": false, "round": 2, "ops": 1024, "snapshot": [766, 0, 1, 256, 0], "fsync": 512}
+{"arm": "lean-on", "shared": false, "round": 2, "ops": 1024, "snapshot": [482, 334, 1, 206, 0], "fsync": 512}
+{"arm": "base", "shared": true, "round": 0, "ops": 1024, "snapshot": [0, 0, 0, 1, 1022], "fsync": 512}
+{"arm": "lean-on", "shared": true, "round": 0, "ops": 1024, "snapshot": [0, 254, 0, 4, 765], "fsync": 767}
+{"arm": "lean-on", "shared": true, "round": 1, "ops": 1024, "snapshot": [0, 3, 0, 2, 1018], "fsync": 518}
+{"arm": "base", "shared": true, "round": 1, "ops": 1024, "snapshot": [0, 0, 0, 1, 1022], "fsync": 512}
+{"arm": "base", "shared": true, "round": 2, "ops": 1024, "snapshot": [0, 0, 0, 1, 1022], "fsync": 513}
+{"arm": "lean-on", "shared": true, "round": 2, "ops": 1024, "snapshot": [0, 0, 0, 2, 1021], "fsync": 513}

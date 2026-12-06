@@ -622,3 +622,51 @@ fn mass_expiry_schedules_reclamation_for_a_distant_survivor() {
         assert!(!db.contains_key(&i.to_be_bytes()));
     }
 }
+
+#[test]
+fn shrinking_sparse_tables_preserves_heap_owners_and_deadlines() {
+    let store = ByteStore::new(1);
+    let at = Instant::now() + std::time::Duration::from_secs(3600);
+    let keys: Vec<_> = (0..2048u32)
+        .map(|i| {
+            let mut key = i.to_be_bytes().to_vec();
+            if i % 3 == 2 {
+                key.resize(35, 0);
+            }
+            key
+        })
+        .collect();
+    let payloads = [vec![1; 64], vec![2; 1024], vec![3; 100]];
+    let survivors = &keys[..6];
+    for (i, key) in keys.iter().enumerate() {
+        store
+            .put(key, &payloads[i % 3], (i % 2 == 1).then_some(at))
+            .unwrap();
+    }
+    for key in &keys[6..] {
+        assert!(store.delete(key).unwrap());
+    }
+    let addresses: Vec<_> = survivors
+        .iter()
+        .map(|key| store.read(key, |v| v.unwrap().as_ptr() as usize))
+        .collect();
+    store.shrink_to_fit();
+    store.shrink_to_fit();
+    for (i, key) in survivors.iter().enumerate() {
+        assert_eq!(store.expiration(key), Some((i % 2 == 1).then_some(at)));
+        store.read(key, |v| {
+            let v = v.unwrap();
+            assert_eq!(v, payloads[i % 3]);
+            assert_eq!(v.as_ptr() as usize, addresses[i]);
+        });
+        assert_eq!(store.take(key).unwrap(), payloads[i % 3]);
+    }
+    store.shrink_to_fit();
+    for (i, key) in keys.iter().enumerate() {
+        assert!(!store.contains_key(key));
+        store.set(key, &payloads[i % 3]);
+    }
+    for (i, key) in keys.iter().enumerate() {
+        assert_eq!(store.get_owned(key).unwrap(), payloads[i % 3]);
+    }
+}

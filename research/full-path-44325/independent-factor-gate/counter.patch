@@ -1,0 +1,45 @@
+--- a/crates/nazo-state-server/src/engine.rs
++++ b/crates/nazo-state-server/src/engine.rs
+@@ -485 +485,2 @@
+-    db.update(key, |old| {
++    let mut line = [0; 24];
++    let reply = db.update_borrowed(key, |old| {
+@@ -494 +495 @@
+-        let change = match next {
++        match next {
+@@ -496,3 +497,3 @@
+-                int(out, value);
+-                Change::Put {
+-                    value: value.to_string().into_bytes(),
++                let encoded = crate::resp::numeric_line(&mut line, b':', value);
++                let change = Change::Put {
++                    value: &encoded[1..encoded.len() - 2],
+@@ -500,13 +501,15 @@
+-                }
+-            }
+-            Ok(None) => {
+-                error(out, "-ERR increment or decrement would overflow");
+-                Change::Keep
+-            }
+-            Err(msg) => {
+-                error(out, msg);
+-                Change::Keep
+-            }
+-        };
+-        (change, ())
+-    })
++                };
++                (change, Ok(encoded.len()))
++            }
++            Ok(None) => (
++                Change::Keep,
++                Err("-ERR increment or decrement would overflow"),
++            ),
++            Err(msg) => (Change::Keep, Err(msg)),
++        }
++    })?;
++    match reply {
++        Ok(n) => out.extend_from_slice(&line[line.len() - n..]),
++        Err(msg) => error(out, msg),
++    }
++    Ok(())

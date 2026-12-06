@@ -1,19 +1,37 @@
 use crate::resp::{Args, NIL, OK, bulk, error, int};
-use nazo_state::{Change, DurableStore, EntryRef, FixedClock};
+use crate::sync_group::SyncGroup;
+use nazo_state::{Change, EntryRef, FixedClock, PersistentStore};
 use std::io;
 use std::sync::OnceLock;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
 pub use crate::memory::Memory;
-// Postcard uses the same length prefix for bytes and Vec<u8>. Serialize a
-// RESP value in bulk; keep the existing Vec decoder and owned allocation.
-#[derive(serde::Deserialize)]
-#[serde(transparent)]
+// Postcard uses the same length prefix for bytes and Vec<u8>.
 pub struct StoredBytes(Vec<u8>);
 
 impl serde::Serialize for StoredBytes {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.serialize_bytes(&self.0)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for StoredBytes {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct Bytes;
+
+        impl serde::de::Visitor<'_> for Bytes {
+            type Value = StoredBytes;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("a byte string")
+            }
+
+            fn visit_bytes<E: serde::de::Error>(self, bytes: &[u8]) -> Result<StoredBytes, E> {
+                Ok(StoredBytes(bytes.to_vec()))
+            }
+        }
+
+        deserializer.deserialize_byte_buf(Bytes)
     }
 }
 
@@ -29,7 +47,11 @@ impl From<Vec<u8>> for StoredBytes {
     }
 }
 
-pub type Sync = DurableStore<Vec<u8>, StoredBytes>;
+impl From<StoredBytes> for Vec<u8> {
+    fn from(value: StoredBytes) -> Self {
+        value.0
+    }
+}
 
 #[cfg(test)]
 #[path = "engine_tests.rs"]
@@ -146,46 +168,73 @@ pub trait Engine {
     ) -> io::Result<R>;
 }
 
-impl<const SYNC: bool> Engine for nazo_state::PersistentStore<Vec<u8>, StoredBytes, SYNC> {
+pub(super) struct Persisted<const SYNC: bool> {
+    store: PersistentStore<Vec<u8>, StoredBytes, SYNC>,
+    group: Option<Box<SyncGroup>>,
+}
+impl<const SYNC: bool> Persisted<SYNC> {
+    pub(super) fn open(path: std::path::PathBuf, clients: usize) -> io::Result<Self> {
+        let store = PersistentStore::open_with_shards_and_clock(
+            path,
+            nazo_state::default_shard_count(),
+            clock(),
+        )?;
+        let group = (SYNC
+            && clients > 1
+            && store.supports_independent_puts()
+            && std::env::var_os("NAZO_TEST_DISABLE_GROUP").is_none())
+        .then(|| {
+            std::thread::available_parallelism()
+                .map_or(1, usize::from)
+                .min(clients)
+        })
+        .filter(|&workers| workers > 1)
+        .map(|workers| Box::new(SyncGroup::new(workers)));
+        Ok(Self { store, group })
+    }
+}
+
+impl<const SYNC: bool> Engine for Persisted<SYNC> {
     type Bytes = StoredBytes;
     fn barrier(&self) -> io::Result<bool> {
-        self.durability_barrier()?;
+        self.store.durability_barrier()?;
         Ok(true)
     }
     fn checkpoint(&self) -> io::Result<bool> {
-        nazo_state::PersistentStore::checkpoint(self)?;
+        PersistentStore::checkpoint(&self.store)?;
         Ok(true)
     }
     fn replace_many<'a>(
         &self,
         entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
     ) -> io::Result<()> {
-        self.replace_many_owned(
+        self.store.replace_many_owned(
             entries
                 .map(|(k, v)| (k.to_vec(), StoredBytes(v.to_vec())))
                 .collect(),
         )
     }
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
-        self.remove_many_owned(keys.map(<[u8]>::to_vec).collect())
+        self.store
+            .remove_many_owned(keys.map(<[u8]>::to_vec).collect())
     }
     fn read_many_dyn<R>(
         &self,
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&Self::Bytes>]) -> R,
     ) -> io::Result<R> {
-        self.read_many_dyn(keys, read)
+        self.store.read_many_dyn(keys, read)
     }
     const MAY_BLOCK: bool = true;
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Self::Bytes>) -> R) -> io::Result<R> {
-        self.read(key, f)
+        self.store.read(key, f)
     }
     fn update<R>(
         &self,
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, Self::Bytes>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        nazo_state::PersistentStore::update(self, key.to_vec(), |old| {
+        PersistentStore::update(&self.store, key.to_vec(), |old| {
             let (change, result) = f(old);
             let change = match change {
                 Change::Keep => Change::Keep,
@@ -199,17 +248,27 @@ impl<const SYNC: bool> Engine for nazo_state::PersistentStore<Vec<u8>, StoredByt
         })
     }
     fn put(&self, key: &[u8], val: &[u8], deadline: Option<Instant>) -> io::Result<()> {
+        if SYNC
+            && deadline.is_none()
+            && (4096..=65536).contains(&val.len())
+            && key.len() <= 256
+            && let Some(group) = &self.group
+        {
+            return group.put(&self.store, key, val);
+        }
         drop(match deadline {
-            Some(at) => self.insert_until(key.to_vec(), StoredBytes(val.to_vec()), at)?,
-            None => self.insert(key.to_vec(), StoredBytes(val.to_vec()))?,
+            Some(at) => self
+                .store
+                .insert_until(key.to_vec(), StoredBytes(val.to_vec()), at)?,
+            None => self.store.insert(key.to_vec(), StoredBytes(val.to_vec()))?,
         });
         Ok(())
     }
     fn delete(&self, key: &[u8]) -> io::Result<bool> {
-        Ok(self.remove(key.to_vec())?.is_some())
+        Ok(self.store.remove(key.to_vec())?.is_some())
     }
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool> {
-        self.set_expiration(key, deadline)
+        self.store.set_expiration(key, deadline)
     }
     fn expire_if(
         &self,
@@ -217,10 +276,10 @@ impl<const SYNC: bool> Engine for nazo_state::PersistentStore<Vec<u8>, StoredByt
         at: Option<Instant>,
         accept: impl FnOnce(Option<Instant>) -> bool,
     ) -> io::Result<bool> {
-        self.set_expiration_if(key, at, accept)
+        self.store.set_expiration_if(key, at, accept)
     }
     fn sweep(&self) -> io::Result<()> {
-        nazo_state::PersistentStore::sweep(self, 8)?;
+        PersistentStore::sweep(&self.store, 8)?;
         Ok(())
     }
 }
