@@ -602,25 +602,93 @@ impl Prefix {
         };
         let header = record(fs.generation, t, len, crc, prev, i);
         let result = (|| {
-            let l = &mut *lane;
-            let end = l
-                .data_pos
-                .checked_add(HEAD as u64 + len)
-                .ok_or_else(|| bad("data extent overflow"))?;
-            reserve(&mut l.data, end, DATA_CHUNK, &mut l.data_capacity)?;
-            let at = l.data_pos;
-            l.data_pos = end;
-            use std::os::unix::fs::FileExt;
-            l.data.write_all_at(b, at + HEAD as u64)?;
-            l.data.write_all_at(&header, at)?;
+            Self::write_data(&mut lane, &header, b)?;
             lane.data.sync_data()?;
             Ok(())
         })();
         if let Err(e) = result {
             return self.poison(e);
         }
+        self.confirm(&fs, i, &mut lane, std::iter::once((t, hash)), t)
+    }
+
+    fn write_data(lane: &mut Lane, header: &[u8; HEAD], bytes: &[u8]) -> io::Result<()> {
+        let end = lane
+            .data_pos
+            .checked_add(HEAD as u64 + bytes.len() as u64)
+            .ok_or_else(|| bad("data extent overflow"))?;
+        reserve(&mut lane.data, end, DATA_CHUNK, &mut lane.data_capacity)?;
+        let at = lane.data_pos;
+        lane.data_pos = end;
+        use std::os::unix::fs::FileExt;
+        lane.data.write_all_at(bytes, at + HEAD as u64)?;
+        lane.data.write_all_at(header, at)?;
+        Ok(())
+    }
+
+    pub(crate) fn append_group<'a>(
+        &self,
+        frames: impl Iterator<Item = &'a [u8]>,
+    ) -> io::Result<()> {
+        let fs = self.files.read();
+        let mut records: Vec<_> = frames
+            .map(|bytes| (bytes, crc32fast::hash(bytes), 0u32, 0u32))
+            .collect();
+        debug_assert!(records.len() >= 2);
+        let (i, mut lane) = fs
+            .lanes
+            .iter()
+            .enumerate()
+            .find_map(|(i, l)| l.try_lock().map(|g| (i, g)))
+            .unwrap_or_else(|| (0, fs.lanes[0].lock()));
+        let (first, last) = {
+            let mut s = self.s.lock();
+            self.check()?;
+            let last = s
+                .issued
+                .checked_add(records.len() as u64)
+                .filter(|&v| v < u64::MAX)
+                .ok_or_else(|| bad("ticket exhausted"))?;
+            let first = s.issued + 1;
+            let mut prev = s.issued_digest;
+            for (t, (bytes, crc, before, after)) in (first..=last).zip(&mut records) {
+                *before = prev;
+                prev = chain(prev, t, bytes.len() as u64, *crc);
+                *after = prev;
+            }
+            s.issued = last;
+            s.issued_digest = prev;
+            (first, last)
+        };
+        let data = (|| {
+            for (t, (bytes, crc, prev, _)) in (first..=last).zip(&records) {
+                let h = record(fs.generation, t, bytes.len() as u64, *crc, *prev, i);
+                Self::write_data(&mut lane, &h, bytes)?;
+            }
+            lane.data.sync_data()
+        })();
+        if let Err(e) = data {
+            return self.poison(e);
+        }
+        self.confirm(
+            &fs,
+            i,
+            &mut lane,
+            (first..=last).zip(records.iter().map(|x| x.3)),
+            last,
+        )
+    }
+
+    fn confirm(
+        &self,
+        fs: &Generation,
+        i: usize,
+        lane: &mut Lane,
+        tickets: impl Iterator<Item = (u64, u32)>,
+        t: u64,
+    ) -> io::Result<()> {
         let mut s = self.s.lock();
-        s.pending.insert(t, hash);
+        s.pending.extend(tickets);
         loop {
             let next = s.ready + 1;
             let Some(h) = s.pending.remove(&next) else {
@@ -640,7 +708,7 @@ impl Prefix {
                 let digest = s.ready_digest;
                 s.proof_in_flight = target;
                 drop(s);
-                let res = Self::prove(&mut lane, fs.generation, i, target, digest);
+                let res = Self::prove(lane, fs.generation, i, target, digest);
                 if let Err(e) = res {
                     return self.poison(e);
                 }

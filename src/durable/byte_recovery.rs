@@ -32,6 +32,14 @@ impl<const SYNC: bool> PersistentStore<Vec<u8>, Vec<u8>, SYNC> {
         #[cfg(not(target_os = "linux"))]
         let journal = Committer::new(Journal::open_frames(path.as_ref(), replay)?);
         Ok(Self {
+            #[cfg(target_os = "linux")]
+            put_lanes: (0..if SYNC && matches!(&journal, Committer::Parallel(_)) {
+                inner.shard_count()
+            } else {
+                0
+            })
+                .map(|_| overlap::Lane::new())
+                .collect(),
             inner,
             journal,
             clock: Some(clock),
