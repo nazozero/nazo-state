@@ -195,14 +195,56 @@ fn root(p: &Path, payload: Option<&[u8]>) -> io::Result<Generation> {
             assemble(p, g, true, prepared)
         })?
     } else {
-        let files = lanes(p, g, true)?;
+        // Persist the empty creation intent before any named lane can survive a crash.
         write_root()?;
-        files
+        File::open(p)?.sync_all()?;
+        lanes(p, g, true)?
     };
     File::open(p)?.sync_all()?;
     fs::rename(p.join("prefix.tmp"), p.join(MARK))?;
     File::open(p)?.sync_all()?;
     Ok(files)
+}
+// Called with the exclusive directory lock, only when the published root is absent.
+// A successful generation cannot still have its own unpublished creation root:
+// rename removes that name before the first handle is returned.
+pub(crate) fn discard_unpublished_empty_lanes(p: &Path) -> io::Result<()> {
+    let invalid = || bad("missing extent root");
+    let mut intent = match File::open(p.join("prefix.tmp")) {
+        Ok(f) => f,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Err(invalid()),
+        Err(e) => return Err(e),
+    };
+    let mut h = [0; 24];
+    if intent.metadata()?.len() != 24 {
+        return Err(invalid());
+    }
+    intent.read_exact(&mut h)?;
+    let g = u64at(&h, 8);
+    if &h[..8] != MAGIC || u64at(&h, 16) != !g {
+        return Err(invalid());
+    }
+    let mut expected = vec![p.join(format!("p256-{g:016x}.write"))];
+    for i in 0..LANES {
+        let (data, proof) = names(p, g, i);
+        expected.extend([data, proof]);
+    }
+    let mut unpublished = Vec::new();
+    for e in fs::read_dir(p)? {
+        let e = e?;
+        if !e.file_name().to_string_lossy().starts_with("p256-") {
+            continue;
+        }
+        if !expected.contains(&e.path()) || !e.file_type()?.is_file() || e.metadata()?.len() != 0 {
+            return Err(invalid());
+        }
+        unpublished.push(e.path());
+    }
+    for path in unpublished {
+        fs::remove_file(path)?;
+    }
+    // A new creation intent must not replace this one before the removals are durable.
+    File::open(p)?.sync_all()
 }
 struct LaneReader {
     r: BufReader<File>,

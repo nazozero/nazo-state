@@ -208,6 +208,7 @@ fn bulk_serialized_values_match_legacy_wal_and_reopen_both_ways() {
             bulk.insert(key.to_vec(), StoredBytes(value(len))).unwrap();
         }
         let batched_dir = root.join("batched");
+        drop(WriteStore::<u8, u8>::open(&batched_dir).unwrap());
         let batched = DurableStore::<Vec<u8>, StoredBytes>::open(&batched_dir).unwrap();
         batched
             .sync_independent_puts(

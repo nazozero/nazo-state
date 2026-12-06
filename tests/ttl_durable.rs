@@ -117,6 +117,8 @@ fn deadline(store: &DurableStore<String, Native>, key: &str) -> Option<Instant> 
 #[test]
 fn durable_deadline_changes_preserve_native_identity_and_serialize_full_puts() {
     let directory = Directory::new();
+    // This control inspects or faults the single WAL directly.
+    drop(nazo_state::WriteStore::<u8, u8>::open(&directory.0).unwrap());
     let probe = Arc::new(Probe::default());
     let store = DurableStore::<String, Native>::open_with_shards(&directory.0, 1).unwrap();
     store
@@ -245,6 +247,8 @@ fn shortening_to_the_past_and_expired_replacement_never_replay_an_older_incarnat
 #[test]
 fn absent_and_expired_deadline_changes_do_not_append_or_serialize() {
     let directory = Directory::new();
+    // This control inspects or faults the single WAL directly.
+    drop(nazo_state::WriteStore::<u8, u8>::open(&directory.0).unwrap());
     let probe = Arc::new(Probe::default());
     let store = DurableStore::<String, Native>::open_with_shards(&directory.0, 1).unwrap();
     store
@@ -274,6 +278,8 @@ fn absent_and_expired_deadline_changes_do_not_append_or_serialize() {
 #[test]
 fn serialization_failure_leaves_value_deadline_and_wal_unchanged_without_poisoning() {
     let directory = Directory::new();
+    // This control inspects or faults the single WAL directly.
+    drop(nazo_state::WriteStore::<u8, u8>::open(&directory.0).unwrap());
     let probe = Arc::new(Probe::default());
     let store = DurableStore::<String, Native>::open_with_shards(&directory.0, 1).unwrap();
     let original = Instant::now() + Duration::from_secs(120);
@@ -312,6 +318,8 @@ fn serialization_failure_leaves_value_deadline_and_wal_unchanged_without_poisoni
 #[test]
 fn mixed_transaction_encoding_failure_does_not_publish_any_change() {
     let directory = Directory::new();
+    // This control inspects or faults the single WAL directly.
+    drop(nazo_state::WriteStore::<u8, u8>::open(&directory.0).unwrap());
     let probe = Arc::new(Probe::default());
     probe.reject_serialization.store(true, Ordering::Relaxed);
     let store = DurableStore::<String, Native>::open_with_shards(&directory.0, 1).unwrap();
@@ -350,6 +358,8 @@ fn mixed_transaction_encoding_failure_does_not_publish_any_change() {
 #[test]
 fn failed_journal_rejects_deadline_changes_even_for_absent_keys() {
     let directory = Directory::new();
+    // This control inspects or faults the single WAL directly.
+    drop(nazo_state::WriteStore::<u8, u8>::open(&directory.0).unwrap());
     let probe = Arc::new(Probe::default());
     let store = DurableStore::<String, Native>::open_with_shards(&directory.0, 1).unwrap();
     store

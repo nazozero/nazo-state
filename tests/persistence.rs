@@ -68,6 +68,8 @@ fn expired_overwrite_never_revives_previous_value() {
 #[test]
 fn checkpoint_preserves_live_state_and_supports_subsequent_writes() {
     let dir = Directory::new();
+    // This control inspects or faults the single WAL directly.
+    drop(nazo_state::WriteStore::<u8, u8>::open(&dir.0).unwrap());
     {
         let store = DurableStore::<u64, u64>::open(&dir.0).unwrap();
         for i in 0..100 {
@@ -95,6 +97,8 @@ fn checkpoint_preserves_live_state_and_supports_subsequent_writes() {
 #[test]
 fn checkpoint_failure_poisoning_is_visible_to_every_api() {
     let dir = Directory::new();
+    // This control inspects or faults the single WAL directly.
+    drop(nazo_state::WriteStore::<u8, u8>::open(&dir.0).unwrap());
     let store = DurableStore::<u64, u64>::open(&dir.0).unwrap();
     let prepared = store.prepare_read(&1);
     store.insert(1, 7).unwrap();

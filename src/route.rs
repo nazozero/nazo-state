@@ -1,5 +1,5 @@
 //! The on-disk root selects the backend for the lifetime of a store. Creation
-//! of an extent root is explicit until the new format passes production review.
+//! of an extent root is decided by the opener only for a new directory.
 use crate::{
     commit::Committer as Original,
     journal::{self, Journal},
@@ -46,10 +46,7 @@ impl<const SYNC: bool> Committer<SYNC> {
             }
             Err(e) if e.kind() == io::ErrorKind::NotFound => {
                 if has_extent_files(&path)? {
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidData,
-                        "missing extent root",
-                    ));
+                    crate::prefix::discard_unpublished_empty_lanes(&path)?;
                 }
                 parallel_if_new
             }
