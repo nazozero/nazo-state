@@ -1,0 +1,25 @@
+diff --git a/crates/nazo-state-server/src/main.rs b/crates/nazo-state-server/src/main.rs
+index 8ac40a81..b582a7ae 100644
+--- a/crates/nazo-state-server/src/main.rs
++++ b/crates/nazo-state-server/src/main.rs
+@@ -16,0 +17 @@ const RECEIVE: usize = 16 * 1024;
++const MEMORY_RECEIVE_LIMIT: usize = 64 * 1024;
+@@ -113 +114 @@ impl Connection {
+-    fn receive(&mut self) -> io::Result<()> {
++    fn receive(&mut self, may_block: bool) -> io::Result<()> {
+@@ -122 +123,8 @@ impl Connection {
+-        let end = (len + self.decoder.receive_quantum(len, RECEIVE)).min(MAX_FRAME);
++        let quantum = self.decoder.receive_quantum(len, RECEIVE);
++        // Experiment: bound the read before another ready Memory peer gets its turn.
++        let quantum = if may_block {
++            quantum
++        } else {
++            quantum.min(MEMORY_RECEIVE_LIMIT)
++        };
++        let end = (len + quantum).min(MAX_FRAME);
+@@ -216 +224 @@ impl Connection {
+-            self.receive()?;
++            self.receive(E::MAY_BLOCK)?;
+@@ -408 +416 @@ mod tests {
+-        connection.receive().unwrap();
++        connection.receive(false).unwrap();
