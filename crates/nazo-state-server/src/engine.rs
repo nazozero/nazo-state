@@ -106,8 +106,9 @@ pub trait Engine {
         entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
     ) -> io::Result<()>;
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize>;
-    fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
-        self.update(key, |old| (Change::Keep, old.map(|entry| entry.expires_at)))
+    fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
+        let deadline = self.update(key, |old| (Change::Keep, old.map(|entry| entry.expires_at)))?;
+        Ok(deadline.map(|d| d.map(|at| at.saturating_duration_since(Instant::now()))))
     }
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool>;
     fn expire_if(
@@ -662,11 +663,11 @@ pub fn execute_with_get(
         }
     } else if is(verb, b"TTL") || is(verb, b"PTTL") {
         if exact(2) {
-            let result = match db.expiration(unary())? {
+            let result = match db.ttl(unary())? {
                 None => -2,
                 Some(None) => -1,
-                Some(Some(at)) => {
-                    let ms = at.saturating_duration_since(Instant::now()).as_millis();
+                Some(Some(remaining)) => {
+                    let ms = remaining.as_millis();
                     let units = if is(verb, b"TTL") {
                         (ms + 500) / 1000
                     } else {

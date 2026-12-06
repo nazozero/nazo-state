@@ -646,6 +646,61 @@ where
     }
 }
 
+// Postcard encodes a byte string and a sequence of u8 with the same
+// length prefix and byte payload. The byte string serializer copies the
+// contiguous payload in one call.
+struct ByteSlice<'a>(&'a [u8]);
+
+impl serde::Serialize for ByteSlice<'_> {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_bytes(self.0)
+    }
+}
+
+impl<const SYNC: bool> PersistentStore<Vec<u8>, Vec<u8>, SYNC> {
+    /// Insert owned permanent bytes, using the usual journal format and returning
+    /// the previous live value. The key and value retain their native ownership.
+    pub fn insert_bytes(&self, key: Vec<u8>, value: Vec<u8>) -> io::Result<Option<Vec<u8>>> {
+        self.healthy()?;
+        let (_, old) = self.inner.mutate(
+            key,
+            || self.healthy(),
+            |_| (Change::set(value), ()),
+            |key, change| {
+                let Change::Put { value, .. } = change else {
+                    unreachable!()
+                };
+                self.times()?;
+                #[cfg(target_os = "linux")]
+                let prefix = self.journal.frame_prefix_len();
+                #[cfg(not(target_os = "linux"))]
+                let prefix = 0;
+                // One put, its discriminant, two length prefixes and a None deadline.
+                const MAX_OVERHEAD: usize = 3 + 2 * (usize::BITS as usize).div_ceil(7);
+                let capacity = key
+                    .len()
+                    .checked_add(value.len())
+                    .and_then(|len| len.checked_add(prefix + MAX_OVERHEAD))
+                    .ok_or_else(|| invalid("byte transaction length overflow"))?;
+                let mut frame = Vec::new();
+                frame
+                    .try_reserve_exact(capacity)
+                    .map_err(io::Error::other)?;
+                frame.resize(prefix, 0);
+                let operations = [Operation::Put {
+                    key: ByteSlice(key),
+                    value: ByteSlice(value),
+                    expires_at: None,
+                }];
+                let frame = postcard::to_extend(&operations[..], frame).map_err(codec_error)?;
+                self.journal.append(frame)
+            },
+        )?;
+        self.healthy()?;
+        Ok(old)
+    }
+}
+
 impl From<TooManyWriteKeys> for io::Error {
     fn from(error: TooManyWriteKeys) -> Self {
         Self::new(io::ErrorKind::InvalidInput, error)

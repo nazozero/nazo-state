@@ -110,6 +110,7 @@ pub(super) fn run<E: Engine>(
     // Probe the whole epoll set so accepts and unrelated peers remain eligible.
     let poll_after_io = !E::MAY_BLOCK && matches!(source, admission::Source::Listener(_));
     let mut had_io = false;
+    let mut previous_turn = Instant::now();
     ready_to_accept()?;
     loop {
         let now = Instant::now();
@@ -163,13 +164,21 @@ pub(super) fn run<E: Engine>(
         let count = if poll_after_io && had_io && timeout > 0 {
             // Bound the cost of predicting another request. After a miss the
             // ordinary timed wait handles idle connections and maintenance.
-            (0..32)
+            // Keep the short probe after an idle gap. An active client may
+            // still be consuming its last reply before it sends the next one.
+            let probes = if now.duration_since(previous_turn) <= Duration::from_micros(32) {
+                128
+            } else {
+                32
+            };
+            (0..probes)
                 .map(|_| wait(0))
                 .find(|&n| n != 0)
                 .unwrap_or_else(|| wait(timeout))
         } else {
             wait(timeout)
         };
+        previous_turn = now;
         had_io = false;
         if count < 0 {
             let e = io::Error::last_os_error();

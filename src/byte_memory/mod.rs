@@ -281,13 +281,29 @@ impl ByteStore {
     }
     /// Return the live key's deadline, or a present inner None for a permanent value.
     pub fn expiration(&self, key: &[u8]) -> Option<Option<Instant>> {
+        self.read_deadline(key, |at, _| at)
+    }
+
+    /// Remaining lifetime of a live key, measured under its shared guard.
+    /// A permanent key returns `Some(None)`; an absent or expired key returns `None`.
+    pub fn ttl(&self, key: &[u8]) -> Option<Option<std::time::Duration>> {
+        self.read_deadline(key, |_, remaining| remaining)
+    }
+
+    fn read_deadline<R>(
+        &self,
+        key: &[u8],
+        live: impl FnOnce(Instant, std::time::Duration) -> R,
+    ) -> Option<Option<R>> {
         let h = self.hash.hash_bytes(key);
-        self.shards[self.shard_id(h)]
-            .table
-            .read()
-            .locate(h, key, Instant::now)
-            .and_then(|(_, entry)| entry)
-            .map(|e| e.expires_at)
+        let table = self.shards[self.shard_id(h)].table.read();
+        match table.deadline(h, key)? {
+            None => Some(None),
+            Some(at) => {
+                let remaining = at.checked_duration_since(Instant::now())?;
+                (!remaining.is_zero()).then(|| Some(live(at, remaining)))
+            }
+        }
     }
     pub fn expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
         self.expire_if(key, at, |_| true)

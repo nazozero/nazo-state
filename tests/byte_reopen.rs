@@ -241,3 +241,63 @@ fn generic_replay_checks_crc_before_deserialize_and_drops_on_later_failure() -> 
     }
     Ok(())
 }
+
+#[test]
+fn owned_byte_writes_match_generic_frames_and_reopen_in_either_mode() -> io::Result<()> {
+    let generic = Temp::new();
+    let bytes = Temp::new();
+    let old = W::open_with_shards(&generic.0, 4)?;
+    let new = W::open_with_shards(&bytes.0, 4)?;
+    for (i, len) in [0, 1, 64, 107, 108, 109, 127, 128, 255, 16383, 16384, 65537]
+        .into_iter()
+        .enumerate()
+    {
+        let key = vec![0, 255, (i % 3) as u8];
+        let value: Vec<u8> = (0..len).map(|j| (i + j) as u8).collect();
+        assert_eq!(
+            old.insert(key.clone(), value.clone())?,
+            new.insert_bytes(key, value)?
+        );
+    }
+    old.durability_barrier()?;
+    new.durability_barrier()?;
+    drop((old, new));
+    assert_eq!(
+        fs::read(generic.0.join("state.wal"))?,
+        fs::read(bytes.0.join("state.wal"))?
+    );
+    let store = S::open_with_shards(&bytes.0, 4)?;
+    let k = vec![0, 255, 9];
+    let v = vec![0xfe; 16384];
+    assert!(store.insert_bytes(k.clone(), v.clone())?.is_none());
+    let old_addr = store.read(&k, |v| v.unwrap().as_ptr() as usize)?;
+    let old = store.insert_bytes(k.clone(), vec![3; 129])?.unwrap();
+    assert_eq!(old.as_ptr() as usize, old_addr);
+    assert_eq!(old, v);
+    store.checkpoint()?;
+    drop(store);
+    W::open_with_shards(&bytes.0, 4)?.read(&k, |v| assert_eq!(v.unwrap(), &vec![3; 129]))?;
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn owned_bytes_follow_the_recorded_extent_format_after_reopen() -> io::Result<()> {
+    let dir = Temp::new();
+    let key = vec![0; 129];
+    let large = vec![9; 65537];
+    let expected = vec![71; 16384];
+    let sync = S::open_parallel_with_shards(&dir.0, 8)?;
+    assert!(sync.insert(key.clone(), large.clone())?.is_none());
+    drop(sync);
+    let write = W::open_with_shards(&dir.0, 8)?;
+    assert_eq!(
+        write.insert_bytes(key.clone(), expected.clone())?,
+        Some(large)
+    );
+    write.durability_barrier()?;
+    drop(write);
+    let reopened = S::open_with_shards(&dir.0, 8)?;
+    reopened.read(&key, |v| assert_eq!(v, Some(&expected)))?;
+    Ok(())
+}

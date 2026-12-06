@@ -670,3 +670,29 @@ fn shrinking_sparse_tables_preserves_heap_owners_and_deadlines() {
         assert_eq!(store.get_owned(key).unwrap(), payloads[i % 3]);
     }
 }
+
+#[test]
+fn remaining_ttl_preserves_expiration_across_key_and_value_representations() {
+    use std::time::Duration;
+    let db = ByteStore::new(1);
+    for (k, v) in [
+        (vec![], vec![]),
+        (vec![1; 16], vec![2; 64]),
+        (vec![3; 8], vec![4; 16384]),
+        (vec![5; 32], vec![6; 257]),
+    ] {
+        assert_eq!(db.ttl(&k), None);
+        db.set(&k, &v);
+        assert_eq!(db.ttl(&k), Some(None));
+        let end = Instant::now() + Duration::from_secs(60);
+        db.put(&k, &v, Some(end)).unwrap();
+        let before = Instant::now();
+        let left = db.ttl(&k).unwrap().unwrap();
+        let after = Instant::now();
+        assert!(left <= end - before && left >= end - after);
+        assert_eq!(db.expiration(&k), Some(Some(end)));
+        db.put(&k, &v, Some(Instant::now())).unwrap();
+        assert_eq!(db.ttl(&k), None);
+        assert_eq!(db.take(&k), None);
+    }
+}
