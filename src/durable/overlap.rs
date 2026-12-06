@@ -123,6 +123,22 @@ impl<K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwne
             self.healthy()?;
             return Ok(old);
         }
+        self.contended_put(prefix, (hash, id), key, value, encode)
+    }
+
+    // Keep preparation, coordination, unwind handling and completion off the
+    // much shorter direct-put path. Both paths use the same native shard guard.
+    #[inline(never)]
+    fn contended_put(
+        &self,
+        prefix: &crate::prefix::Prefix,
+        (hash, id): (u64, usize),
+        key: K,
+        value: V,
+        encode: impl FnOnce(&K, &V) -> io::Result<Vec<u8>>,
+    ) -> io::Result<Option<V>> {
+        let lane = &self.put_lanes[id];
+        let native = &self.inner.shards[id].0;
         let mut q = lane.queue.lock();
         while q.entries.len() + q.reserved >= crate::MAX_WRITE_KEYS {
             lane.wake.wait(&mut q);
