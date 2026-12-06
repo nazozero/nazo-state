@@ -181,12 +181,12 @@
       "sha256": "67a699dc463adb0b9f828f35d7e3919b6fed7de4d9d1dcecee9acdeef243781c"
     },
     "crates/nazo-state-server/src/engine.rs": {
-      "bytes": 25853,
-      "sha256": "2270e35008a3c8ca9c7f0333988bf5c4b00527831f4cd288a22f6fbb35105a58"
+      "bytes": 25957,
+      "sha256": "88109cf6954bd566f94ee6d8b7f24c7cf897ec8f8adf1825a8374d3d793dc80a"
     },
     "crates/nazo-state-server/src/engine_tests.rs": {
-      "bytes": 8690,
-      "sha256": "5f5c5dec3539b78dca18e33f4c9e17e9fbf971f962931b0f329257ae734ee6df"
+      "bytes": 9181,
+      "sha256": "69196d9b7b9ecad0bde30d25b6909e82987bf0cba7ed5a68aa3b8359674002f7"
     },
     "crates/nazo-state-server/src/limits.rs": {
       "bytes": 233,
@@ -919,6 +919,30 @@
     "research/full-path-44325/independent-factor-gate/wire.jsonl": {
       "bytes": 29480,
       "sha256": "bfca77233cac0b6ef132ccf90abfcbbd6e9ee9b2111775ed50583c6610509599"
+    },
+    "research/full-path-44325/landing-ft7/README.md": {
+      "bytes": 3486,
+      "sha256": "75df1a6b8c9ca8ae92a0628d9927b3bde138e35f58caf86cc48eccb48fcd1e53"
+    },
+    "research/full-path-44325/landing-ft7/absolute.csv": {
+      "bytes": 2488,
+      "sha256": "8a0045393a109591536c9cc62bdd9fc79e63391c916534fe90dd4609b8c0497f"
+    },
+    "research/full-path-44325/landing-ft7/elf.sha256": {
+      "bytes": 150,
+      "sha256": "1362e61169836842d144d6ba4e78f2dffd6042b541511180fceb1f29d2cad8df"
+    },
+    "research/full-path-44325/landing-ft7/gate-summary.json": {
+      "bytes": 12576,
+      "sha256": "483d46e986e9d5f25bd8b4ad9b660e9231b7f6d9bf642c4fa5ba2d9fde8ded9a"
+    },
+    "research/full-path-44325/landing-ft7/pairs.csv": {
+      "bytes": 16317,
+      "sha256": "83a65d55616a29e0c4311ab5fcc62483c745ac6ef2f4a8496a5d91a474fef2ce"
+    },
+    "research/full-path-44325/landing-ft7/receipts.tar.gz": {
+      "bytes": 360852,
+      "sha256": "8e4b7e5d6eff3981166ddb32b3d1c647519487e631a74457152160443f77a780"
     },
     "research/full-path-44325/local-evidence.tar.gz": {
       "bytes": 485584,
@@ -1881,8 +1905,8 @@
       "sha256": "452c9990ca0b9fa65db3e99f78fc031262e67b61a695732cdb9128b6ce38dbe0"
     },
     "src/durable.rs": {
-      "bytes": 26013,
-      "sha256": "0fc5fc8161d5dfef393e928aebf3e88331c2486fea853f9188368b46cabb9e10"
+      "bytes": 26421,
+      "sha256": "ae5ea271de92d4698643ed8fe7666aa736609101d9ffb4adf91e401620014ce8"
     },
     "src/durable/byte_recovery.rs": {
       "bytes": 4394,

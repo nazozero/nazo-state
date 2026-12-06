@@ -195,7 +195,10 @@ where
     /// of this group. A connection must not submit an unadmitted suffix here.
     #[doc(hidden)]
     #[cfg(all(target_os = "linux", feature = "fixed-clock"))]
-    pub fn sync_independent_puts(&self, key: K, mut values: Vec<V>) -> io::Result<()> {
+    pub fn sync_independent_puts(&self, key: K, mut values: Vec<V>) -> io::Result<()>
+    where
+        V: Into<Vec<u8>>,
+    {
         self.healthy()?;
         if values.len() > crate::MAX_WRITE_KEYS {
             return Err(io::Error::new(
@@ -212,19 +215,25 @@ where
                 "not a single WAL",
             ));
         }
-        let frames = values
-            .iter()
-            .chain(std::iter::once(&last))
-            .map(|value| {
-                let ops = [Operation::Put {
-                    key: &key,
-                    value,
-                    expires_at: None,
-                }];
-                self.journal.encode(ops.as_slice()).map_err(codec_error)
-            })
-            .collect::<io::Result<Vec<_>>>()?;
-        drop(values);
+        // Serialize each original transaction in order. Once its bytes are
+        // encoded, the discarded native value can supply the next frame's
+        // allocation. Only the final native value is installed in the store.
+        let encode = |value: &V, buffer: Vec<u8>| {
+            let ops = [Operation::Put {
+                key: &key,
+                value,
+                expires_at: None,
+            }];
+            postcard::to_io(ops.as_slice(), buffer).map_err(codec_error)
+        };
+        let mut frames = Vec::with_capacity(values.len() + 1);
+        let mut buffer = Vec::new();
+        for value in values {
+            frames.push(encode(&value, buffer)?);
+            buffer = value.into();
+            buffer.clear();
+        }
+        frames.push(encode(&last, buffer)?);
         self.inner.mutate(
             key,
             || self.healthy(),

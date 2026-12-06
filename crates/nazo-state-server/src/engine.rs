@@ -47,6 +47,12 @@ impl From<Vec<u8>> for StoredBytes {
     }
 }
 
+impl From<StoredBytes> for Vec<u8> {
+    fn from(value: StoredBytes) -> Self {
+        value.0
+    }
+}
+
 #[cfg(test)]
 #[path = "engine_tests.rs"]
 mod tests;
