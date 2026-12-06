@@ -1,0 +1,2 @@
+{"arm": "lean-on", "fault_at": null, "failed_case_frames": null, "syncs": 5, "reopen_expected": true, "same_connection_suffix_blocked": false, "independent_commands": 4}
+{"arm": "lean-on", "fault_at": 2, "failed_case_frames": 4, "syncs": 2, "reopen_expected": true, "same_connection_suffix_blocked": true, "independent_commands": 4}
