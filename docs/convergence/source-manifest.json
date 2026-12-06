@@ -1000,6 +1000,178 @@
       "bytes": 5855,
       "sha256": "8b2704702bfa5f37a2f7b0e8afee505c2c3f0d9f00c98f62b88ac46184eff792"
     },
+    "research/full-path-44325/stage-isolation/README.md": {
+      "bytes": 5507,
+      "sha256": "fc61b13140e85be6ca6b616514ec66f5405201bba42e90db721554b81ec6359d"
+    },
+    "research/full-path-44325/stage-isolation/handler/executable-sha256.txt": {
+      "bytes": 222,
+      "sha256": "f0364b177241a8ebedee6037ce147ea0f717a4235cfec2ff5a5369be2a18d112"
+    },
+    "research/full-path-44325/stage-isolation/handler/probe.rs": {
+      "bytes": 1858,
+      "sha256": "5a8b5e674ce38665b3611682ca363144c2c7062d9088e43c19d84359298ee2f5"
+    },
+    "research/full-path-44325/stage-isolation/handler/rows.jsonl": {
+      "bytes": 3246,
+      "sha256": "3340e79f9413b6a68dd34210c3b9914ab5138e4b7e10598a584db3bd00c2e991"
+    },
+    "research/full-path-44325/stage-isolation/handler/run.py": {
+      "bytes": 520,
+      "sha256": "04aca390d80ae8d9d987e9b9f2a401df3ab4a8669fa714f7fdd2cf042fd15530"
+    },
+    "research/full-path-44325/stage-isolation/handler/symbols.py": {
+      "bytes": 2394,
+      "sha256": "b96a5412f5fcf9694a8af2f857109963a035ac81865bdd87335f34a900745fa7"
+    },
+    "research/full-path-44325/stage-isolation/handler/symbols.txt": {
+      "bytes": 6378,
+      "sha256": "c73853c617de6c648bd30bd50e9998a2911d9e126e615db9d0663e7ff6f1dd61"
+    },
+    "research/full-path-44325/stage-isolation/hosted/15962844881/environment.txt": {
+      "bytes": 169,
+      "sha256": "c20001e1b38e749eebb6b777d1380c56ef13942e63ae40d0224aa0c2104232f3"
+    },
+    "research/full-path-44325/stage-isolation/hosted/15962844881/executable-sha256.txt": {
+      "bytes": 298,
+      "sha256": "580c9ca33f81ada3f0839ed6d6b9cf484d5a30fd5162712d501834084a07d05f"
+    },
+    "research/full-path-44325/stage-isolation/hosted/15962844881/mixed.jsonl": {
+      "bytes": 14344,
+      "sha256": "39317c6fc181ba2cc74e286d687f4129e6a1663cb125c8fdb78223fcbadd7515"
+    },
+    "research/full-path-44325/stage-isolation/hosted/15962844881/results.txt": {
+      "bytes": 924,
+      "sha256": "895e6b929c6b9e19bc437b1da565e4446d4134fa250088853670363e6fba919c"
+    },
+    "research/full-path-44325/stage-isolation/hosted/15962844881/sync.jsonl": {
+      "bytes": 5133,
+      "sha256": "193c3e23f66d54ca245b1e2c070678353b384f1ecb8e87fc6a26badc8b278e20"
+    },
+    "research/full-path-44325/stage-isolation/hosted/15963511050/environment.txt": {
+      "bytes": 169,
+      "sha256": "c20001e1b38e749eebb6b777d1380c56ef13942e63ae40d0224aa0c2104232f3"
+    },
+    "research/full-path-44325/stage-isolation/hosted/15963511050/executable-sha256.txt": {
+      "bytes": 298,
+      "sha256": "580c9ca33f81ada3f0839ed6d6b9cf484d5a30fd5162712d501834084a07d05f"
+    },
+    "research/full-path-44325/stage-isolation/hosted/15963511050/mixed.jsonl": {
+      "bytes": 14312,
+      "sha256": "8ca240a2659afe338b66eaa389c352130e2e1db52499f8d1c833316443f21baa"
+    },
+    "research/full-path-44325/stage-isolation/hosted/15963511050/results.txt": {
+      "bytes": 924,
+      "sha256": "41684e26cf714ef72439515123ff7737cb3e15caf0c9b55415cd9dfa9f89a45c"
+    },
+    "research/full-path-44325/stage-isolation/hosted/15963511050/sync.jsonl": {
+      "bytes": 5135,
+      "sha256": "0018395e674d75ef154b1e5b5e4740f1163ba43d5f4607c5dcac46c675bc6846"
+    },
+    "research/full-path-44325/stage-isolation/hosted/15963865391/environment.txt": {
+      "bytes": 169,
+      "sha256": "c20001e1b38e749eebb6b777d1380c56ef13942e63ae40d0224aa0c2104232f3"
+    },
+    "research/full-path-44325/stage-isolation/hosted/15963865391/executable-sha256.txt": {
+      "bytes": 298,
+      "sha256": "580c9ca33f81ada3f0839ed6d6b9cf484d5a30fd5162712d501834084a07d05f"
+    },
+    "research/full-path-44325/stage-isolation/hosted/15963865391/mixed.jsonl": {
+      "bytes": 14373,
+      "sha256": "3ee8b658bfa353f6161388b976a1c2f3fd1d8aa12fed21eb1e106169c0540e27"
+    },
+    "research/full-path-44325/stage-isolation/hosted/15963865391/results.txt": {
+      "bytes": 929,
+      "sha256": "a29ccfa23cee5c19c1424cd6aa6dc08aca281d3a830b80ccb9c6e743bfb577da"
+    },
+    "research/full-path-44325/stage-isolation/hosted/15963865391/sync.jsonl": {
+      "bytes": 5132,
+      "sha256": "befe42562800a1aa5a290e3661c82f3801068e486dd6a67a402ab929c03bc005"
+    },
+    "research/full-path-44325/stage-isolation/hosted/15963950049/environment.txt": {
+      "bytes": 178,
+      "sha256": "2d4678511f7c1c3a7498eb1ae3e9ba900fec153634dc658b83a53452357d7434"
+    },
+    "research/full-path-44325/stage-isolation/hosted/15963950049/executable-sha256.txt": {
+      "bytes": 298,
+      "sha256": "580c9ca33f81ada3f0839ed6d6b9cf484d5a30fd5162712d501834084a07d05f"
+    },
+    "research/full-path-44325/stage-isolation/hosted/15963950049/mixed.jsonl": {
+      "bytes": 14412,
+      "sha256": "f4fcb590f1df850142684d63c24080780599715d2e90860bbb08a35b34638287"
+    },
+    "research/full-path-44325/stage-isolation/hosted/15963950049/results.txt": {
+      "bytes": 923,
+      "sha256": "d66b0c671dece0730477d08025a2330d35e25034e5f020583c7727e8b91cfcca"
+    },
+    "research/full-path-44325/stage-isolation/hosted/15963950049/sync.jsonl": {
+      "bytes": 5178,
+      "sha256": "3bd3f5a8c3d1480fa0d0ae9dae72b57dc79f8b8335d24d96ccd819396b9d8253"
+    },
+    "research/full-path-44325/stage-isolation/hosted/analyze.py": {
+      "bytes": 1872,
+      "sha256": "5574ac3491e4c6187451b7cc2022fc2a4275cce06734bf91b0100660d8baddd3"
+    },
+    "research/full-path-44325/stage-isolation/hosted/fixed-summary.txt": {
+      "bytes": 2806,
+      "sha256": "829ed5273a4c06daa544d392c761d61a32a8ed32659f352b567d55cee583e113"
+    },
+    "research/full-path-44325/stage-isolation/shrink/executable-sha256.txt": {
+      "bytes": 72,
+      "sha256": "35217bc40eaeea8c791d3be70f0c50e9071afa5c0b68e5f15aece8217ad5cac2"
+    },
+    "research/full-path-44325/stage-isolation/shrink/probe.py": {
+      "bytes": 730,
+      "sha256": "77bc0b8995f332851c72c659ec58c608669dcd6df814c7846acf56548572ba28"
+    },
+    "research/full-path-44325/stage-isolation/shrink/probe.rs": {
+      "bytes": 2962,
+      "sha256": "3d4b807ebcde27131ab45b75608ef2178683c7472f6bd87f4b2c09eee98bfb94"
+    },
+    "research/full-path-44325/stage-isolation/shrink/results.jsonl": {
+      "bytes": 15329,
+      "sha256": "e9923569276e5ab50363aeb835ff47ef43d83b288a57f463abf8274b1585f183"
+    },
+    "research/full-path-44325/stage-isolation/shrink/summarize.py": {
+      "bytes": 1078,
+      "sha256": "23cf36a52c69b267ef28004444a4525893afd09e9391bcc359e9d0dc0060634e"
+    },
+    "research/full-path-44325/stage-isolation/shrink/summary.txt": {
+      "bytes": 1090,
+      "sha256": "0f33127516a3b414b04399a892a1d9a26894f2d379f1132961220513d0d192eb"
+    },
+    "research/full-path-44325/stage-isolation/step/client.cc": {
+      "bytes": 5072,
+      "sha256": "649063ab6e24cae052e645e57426d33fdb4c783c26e4df0d497ac3c27b764ea1"
+    },
+    "research/full-path-44325/stage-isolation/step/executable-sha256.txt": {
+      "bytes": 295,
+      "sha256": "39a04f1a0d4f01f1a8e117894f4ad2da4cb6d1c104a46c805b0df15b2e9a2a11"
+    },
+    "research/full-path-44325/stage-isolation/step/inject.py": {
+      "bytes": 1699,
+      "sha256": "de41f144712a85929ae1532b470425e72605c73ab1e437ed08dc5009098c587e"
+    },
+    "research/full-path-44325/stage-isolation/step/local-trace-sha256.txt": {
+      "bytes": 3186,
+      "sha256": "9d0565f0206570c820c7fd064dd7da73a91498d72bd34387d0d48b746322c79c"
+    },
+    "research/full-path-44325/stage-isolation/step/run.py": {
+      "bytes": 2867,
+      "sha256": "3bb68374362d485690bcc72236aee05ecaa3ef9abfeb7c16260f28bffae2ecf6"
+    },
+    "research/full-path-44325/stage-isolation/step/summarize.py": {
+      "bytes": 768,
+      "sha256": "e76904636cc0c56d4eb3a996e9637e4b1537cc5791d4c5aadba2abae83f85d70"
+    },
+    "research/full-path-44325/stage-isolation/step/summary.txt": {
+      "bytes": 873,
+      "sha256": "a5b0990c3d6ce49edd77e592d2a3b80522d3dfb377f05fcf1016a9f51756dcf5"
+    },
+    "research/full-path-44325/stage-isolation/step/trace-summary.jsonl": {
+      "bytes": 5665,
+      "sha256": "e4b2c33dceb7e13e208736293d547da995ba7bdc3026d72c0251020b0e4280e1"
+    },
     "research/full-path-44325/summarize.py": {
       "bytes": 3561,
       "sha256": "776e94378b41897924d80929190051352d43a26fc9b9a6c207587b741b5e2563"
