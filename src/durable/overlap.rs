@@ -3,7 +3,7 @@
 //! serialize on the native table guard. Each put keeps its own frame and result.
 use super::*;
 use parking_lot::{Condvar, Mutex, RwLockWriteGuard};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::{collections::VecDeque, sync::Arc};
 type Reply<K, V> = Arc<Mutex<Option<(K, io::Result<Option<V>>, Option<V>)>>>;
 struct Put<K, V> {
@@ -24,6 +24,9 @@ pub(super) struct Lane<K, V> {
     queue: Mutex<Queue<K, V>>,
     wake: Condvar,
     slow: AtomicBool,
+    // Scheduling hint only. Hash collisions and stale hints are harmless:
+    // only Eq under the native guard can admit another put into a batch.
+    writer_hash: AtomicU64,
 }
 
 impl<K, V> Lane<K, V> {
@@ -36,6 +39,7 @@ impl<K, V> Lane<K, V> {
             }),
             wake: Condvar::new(),
             slow: AtomicBool::new(false),
+            writer_hash: AtomicU64::new(0),
         }
     }
 }
@@ -90,9 +94,18 @@ impl<K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwne
         let (hash, id) = self.inner.write_route(&key);
         let lane = &self.put_lanes[id];
         let native = &self.inner.shards[id].0;
-        if !lane.slow.load(Ordering::Acquire)
-            && let Some(table) = native.try_write()
-        {
+        let direct = if lane.slow.load(Ordering::Acquire) {
+            None
+        } else {
+            native.try_write().or_else(|| {
+                // Distinct keys waiting for one shard cannot share this writer's flush.
+                // Readers do not publish a writer hint; preserve concurrent preparation there.
+                (native.is_locked_exclusive() && lane.writer_hash.load(Ordering::Relaxed) != hash)
+                    .then(|| native.write())
+            })
+        };
+        if let Some(table) = direct {
+            lane.writer_hash.store(hash, Ordering::Relaxed);
             let (_, old) = self.inner.mutate_locked(
                 key,
                 hash,
@@ -151,6 +164,7 @@ impl<K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwne
                 drop(q);
                 let _lead = Lead(lane);
                 let table = native.write();
+                lane.writer_hash.store(hash, Ordering::Relaxed);
                 let mut q = lane.queue.lock();
                 q.reserved -= 1;
                 let mut pending = std::mem::take(&mut q.entries);
