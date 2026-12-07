@@ -89,8 +89,8 @@ directory. The extent format also synchronizes each new lane and the directory
 before the rename. After the checkpoint returns successfully, earlier captured
 prefix receipts remain meaningful because their effects are present or superseded
 in that synchronized image. Logical tickets continue across checkpoints.
-Terminal journal I/O
-failure during checkpoint poisons the handle, including a directory error after
+
+Terminal journal I/O failure during checkpoint poisons the handle, including a directory error after
 rename: the outcome is uncertain, and reopening can find the old or replacement
 recovery state. Preparation errors in clock sampling, deadline conversion or
 serialization return before journal replacement and do not by themselves poison
@@ -99,7 +99,8 @@ an otherwise healthy handle.
 Native pending work is bounded by active callers holding shard write guards;
 there is no additional internal admission queue or worker. Applications must
 bound their callers and values. WAL history and unsynced exposure grow until
-the host requests barriers/checkpoints. Checkpoint needs disk space for the old and new files. Its encoding buffer
+the host requests barriers/checkpoints. Checkpoint needs disk space for the old and
+new files. Its encoding buffer
 grows with the flush window and the largest encoded row. Shard writers wait
 through checkpoint I/O, and readers can still wait for conflicting operations.
 No automatic cadence, disk quota, total-RSS bound or hard RPO is implied.

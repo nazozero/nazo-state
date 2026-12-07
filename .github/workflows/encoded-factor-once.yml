@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        panel: [typed]
+        panel: [numeric, owned-keys]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,8 +21,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: '1.100.0'
-      - name: Measure exact reservation with two repeated baselines
-        run: bash research/encoded-path-costs/factor.sh 236094b92203b7dbee0d26d190686141edb301d4 HEAD "${{ matrix.panel }}" "$RUNNER_TEMP/measurements"
+      - name: Measure independently built services and custom owned key encoders
+        run: bash research/encoded-path-costs/verify-integrated.sh 236094b92203b7dbee0d26d190686141edb301d4 "${{ matrix.panel }}" "$RUNNER_TEMP/measurements"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

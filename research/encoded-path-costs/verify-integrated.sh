@@ -28,13 +28,39 @@ case "$panel" in
         for arm in A B; do
             tree=$old
             if [ "$arm" = B ]; then tree=$repo; fi
-            cargo build --release --locked -p nazo-state-server --manifest-path "$tree/Cargo.toml"
-            cp "$CARGO_TARGET_DIR/release/nazo-state-server" "$tmp/$arm"
+            cargo build --release --locked -p nazo-state-server --manifest-path "$tree/Cargo.toml" --target-dir "$tmp/build-$arm"
+            cp "$tmp/build-$arm/release/nazo-state-server" "$tmp/$arm"
         done
+        if cmp -s "$tmp/A" "$tmp/B"; then echo "Identical numeric comparison binaries" >&2; exit 1; fi
         cp -r "$tools/numeric" "$tmp/numeric"
         archive="$repo/research/encoded-engine/continuation/evidence/0c263b82/counter-cause.tar.xz"
         tar -xOf "$archive" counter-cause/panel.py > "$tmp/numeric/tcp.py"
         sh "$tmp/numeric/run-wire.sh" "$repo" "$tmp/A" "$tmp/B" "$out" "$tmp/disk" "$a" "$b"
+        ;;
+    owned-keys)
+        mkdir -p "$tmp/consumer/src"
+        cp "$tools/typed/owned.rs" "$tmp/consumer/src/main.rs"
+        for arm in A B; do
+            tree=$old
+            if [ "$arm" = B ]; then tree=$repo; fi
+            cp "$tree/Cargo.lock" "$tmp/consumer/Cargo.lock"
+            cat > "$tmp/consumer/Cargo.toml" <<TOML
+[package]
+name="owned-codec-probe"
+version="0.1.0"
+edition="2024"
+[dependencies]
+nazo-state={path="$tree"}
+[profile.release]
+lto="thin"
+codegen-units=1
+debug=1
+TOML
+            cargo build --release --manifest-path "$tmp/consumer/Cargo.toml" --target-dir "$tmp/build-$arm"
+            cp "$tmp/build-$arm/release/owned-codec-probe" "$tmp/$arm"
+        done
+        if cmp -s "$tmp/A" "$tmp/B"; then echo "Identical owned-key comparison binaries" >&2; exit 1; fi
+        python3 "$tools/typed/owned.py" "$tmp" "$a" > "$out/rounds.csv"
         ;;
     checkpoint)
         for factor in stream guard early; do
