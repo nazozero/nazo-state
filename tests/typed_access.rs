@@ -180,6 +180,39 @@ fn concurrent_read_modify_write_and_wire_aliases_are_linearizable() -> io::Resul
 #[cfg(feature = "persistence")]
 #[test]
 fn durable_typed_updates_and_raw_access_recover_one_transaction_prefix() -> io::Result<()> {
+    struct Fixed<const N: usize>([u8; N]);
+    impl<const N: usize> Codec for Fixed<N> {
+        type Encoded<'a> = [u8; N];
+        type View<'a> = &'a [u8; N];
+
+        fn encode(&self) -> io::Result<[u8; N]> {
+            Ok(self.0)
+        }
+        fn into_encoded(self) -> io::Result<impl nazo_state::OwnedBytes> {
+            Ok(self.0)
+        }
+        fn decode(bytes: &[u8]) -> io::Result<&[u8; N]> {
+            bytes
+                .try_into()
+                .map_err(|_| io::ErrorKind::InvalidData.into())
+        }
+    }
+    fn write_fixed<const N: usize, const SYNC: bool>(
+        raw: &Arc<nazo_state::PersistentStore<SYNC>>,
+    ) -> io::Result<()> {
+        let typed = raw.typed::<[u8], Fixed<N>>();
+        let key = [N as u8];
+        typed.set_owned(&key, Fixed([0; N]))?;
+        typed.update(&key, |old| {
+            assert_eq!(old.unwrap().value, &[0; N]);
+            let next = std::array::from_fn(|i| i as u8 + 1);
+            Ok((Change::set(Fixed(next)), ()))
+        })?;
+        typed.update(&key, |_| Ok((Change::Keep, ())))?;
+        let rejected = typed.update::<()>(&key, |_| Err(io::Error::other("reject")));
+        assert!(rejected.is_err());
+        Ok(())
+    }
     fn check<const SYNC: bool>() -> io::Result<()> {
         let root = std::env::temp_dir().join(format!("nazo-codec-{}-{SYNC}", std::process::id()));
         std::fs::create_dir(&root)?;
@@ -213,6 +246,10 @@ fn durable_typed_updates_and_raw_access_recover_one_transaction_prefix() -> io::
                 .unwrap_err();
             raw.durability_barrier()?;
             raw.checkpoint()?;
+            write_fixed::<0, SYNC>(&raw)?;
+            write_fixed::<23, SYNC>(&raw)?;
+            write_fixed::<24, SYNC>(&raw)?;
+            write_fixed::<25, SYNC>(&raw)?;
         }
         let reopened = Arc::new(nazo_state::PersistentStore::<SYNC>::open_with_shards(
             &directory.0,
@@ -221,6 +258,12 @@ fn durable_typed_updates_and_raw_access_recover_one_transaction_prefix() -> io::
         let view = reopened.typed::<str, Label>();
         assert!(view.read("a", |v| v == Some("first"))?);
         assert!(view.read("b", |v| v == Some("foreign"))?);
+        for width in [0, 23, 24, 25] {
+            let expected: Vec<u8> = (1..=width).collect();
+            reopened.read(&[width], |bytes| {
+                assert_eq!(bytes, Some(expected.as_slice()));
+            })?;
+        }
         Ok(())
     }
     check::<true>()?;

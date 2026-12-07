@@ -343,6 +343,21 @@ impl Table {
     }
 
     #[cfg(feature = "persistence")]
+    pub(crate) fn visit_deadlines(&self, mut visit: impl FnMut(Instant)) {
+        self.short.visit_deadlines(&mut visit);
+        for row in &self.heap.rows {
+            if let Some(at) = row.expires_at {
+                visit(at);
+            }
+        }
+        for row in &self.long.rows {
+            if let Some(at) = row.expires_at {
+                visit(at);
+            }
+        }
+    }
+
+    #[cfg(feature = "persistence")]
     pub(crate) fn visit_rows(
         &self,
         mut visit: impl FnMut(super::transaction::SnapshotRow<'_>) -> std::io::Result<()>,

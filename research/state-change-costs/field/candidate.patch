@@ -1,0 +1,102 @@
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -377,7 +377,7 @@
+         let prefix = self.journal.frame_prefix_len();
+         #[cfg(not(target_os = "linux"))]
+         let prefix = 0;
+-        let frame = encode_put(key, value, Vec::new(), prefix)?;
++        let frame = encode_put(key, value, None, Vec::new(), prefix)?;
+         self.inner
+             .update_borrowed(key, |_| match self.journal.append(frame) {
+                 Ok(()) => (Change::set(value), Ok(())),
+@@ -631,8 +631,21 @@
+         self.healthy()?;
+         Ok(self.inner.resident_len())
+     }
+-    fn append(&self, operations: &[WalOp<'_>]) -> io::Result<()> {
+-        self.healthy()?;
++    fn append(&self, operations: &[WalOp<'_>]) -> io::Result<()> {
++        self.healthy()?;
++        if let [Operation::Put {
++            key,
++            value,
++            expires_at,
++        }] = operations
++        {
++            #[cfg(target_os = "linux")]
++            let prefix = self.journal.frame_prefix_len();
++            #[cfg(not(target_os = "linux"))]
++            let prefix = 0;
++            let frame = encode_put(key.0, value.0, *expires_at, Vec::new(), prefix)?;
++            return self.journal.append(frame);
++        }
+         #[cfg(target_os = "linux")]
+         let bytes = self.journal.encode(operations).map_err(codec_error)?;
+         #[cfg(not(target_os = "linux"))]
+@@ -666,11 +679,11 @@
+         let mut frames = Vec::with_capacity(values.len() + 1);
+         let mut buffer = Vec::new();
+         for value in values {
+-            frames.push(encode_put(&key, &value, buffer, 0)?);
++            frames.push(encode_put(&key, &value, None, buffer, 0)?);
+             buffer = value;
+             buffer.clear();
+         }
+-        frames.push(encode_put(&key, &last, buffer, 0)?);
++        frames.push(encode_put(&key, &last, None, buffer, 0)?);
+         self.inner
+             .update(&key, |_| match self.journal.append_frames(frames) {
+                 Ok(()) => (Change::set(last), Ok(())),
+@@ -688,20 +701,28 @@
+         Ok(())
+     }
+ }
+-fn encode_put(key: &[u8], value: &[u8], mut buf: Vec<u8>, prefix: usize) -> io::Result<Vec<u8>> {
++fn encode_put(
++    key: &[u8],
++    value: &[u8],
++    expires_at: Option<SystemTime>,
++    mut buf: Vec<u8>,
++    prefix: usize,
++) -> io::Result<Vec<u8>> {
++    // Serde encodes SystemTime as u64 seconds followed by u32 nanoseconds.
++    let deadline_bytes = if expires_at.is_some() { 10 + 5 } else { 0 };
+     let need = key
+         .len()
+         .checked_add(value.len())
+         .and_then(|n| n.checked_add(prefix))
+-        .and_then(|n| n.checked_add(3 + 2 * (usize::BITS as usize).div_ceil(7)))
++        .and_then(|n| n.checked_add(3 + 2 * (usize::BITS as usize).div_ceil(7) + deadline_bytes))
+         .ok_or_else(|| invalid("byte transaction length overflow"))?;
+     buf.try_reserve_exact(need).map_err(io::Error::other)?;
+     buf.resize(prefix, 0);
+     postcard::to_extend(
+         &[Operation::Put {
+             key: Bytes(key),
+-            value: Bytes(value),
+-            expires_at: None,
++            value: Bytes(value),
++            expires_at,
+         }][..],
+         buf,
+     )
+--- a/src/durable/overlap.rs
++++ b/src/durable/overlap.rs
+@@ -105,7 +105,7 @@
+             self.healthy()?;
+             let (bucket, live) = table.predecessor(hash, &key);
+             self.times()?;
+-            prefix.append_sync(&encode_put(&key, &value, Vec::new(), 0)?)?;
++            prefix.append_sync(&encode_put(&key, &value, None, Vec::new(), 0)?)?;
+             let old = self
+                 .inner
+                 .publish_put(&mut table, hash, &key, value, bucket);
+@@ -140,7 +140,7 @@
+         drop(q);
+         let preparing = Preparing { lane, armed: true };
+         self.times()?;
+-        let frame = encode_put(&key, &value, Vec::new(), 0)?;
++        let frame = encode_put(&key, &value, None, Vec::new(), 0)?;
+         let reply = Arc::new(Mutex::new(None));
+         let mut q = preparing.complete();
+         q.entries.push_back(Waiting {

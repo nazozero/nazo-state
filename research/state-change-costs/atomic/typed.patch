@@ -1,0 +1,334 @@
+diff --git a/src/byte_memory/mod.rs b/src/byte_memory/mod.rs
+--- a/src/byte_memory/mod.rs
++++ b/src/byte_memory/mod.rs
+@@ -260,22 +260,49 @@
+         key: &[u8],
+         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+     ) -> io::Result<R> {
+-        self.update_using(key, f, table::Heap::replace_owned, Table::put_owned)
+-    }
+-    /// Apply a conditional update using bytes borrowed from the caller.
+-    /// The callback runs once under the shard write lock. A stored value is independent of the input.
+-    pub fn update_borrowed<'a, R>(
+-        &self,
+-        key: &[u8],
+-        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
+-    ) -> io::Result<R> {
+-        self.update_using(key, f, table::Heap::replace_value, Table::put)
+-    }
+-    pub(crate) fn update_encoded<R, V: AsRef<[u8]> + Into<Vec<u8>>>(
+-        &self,
+-        key: &[u8],
+-        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<V>, R),
+-    ) -> io::Result<R> {
++        self.update_for_storage(key, f)
++    }
++    pub(crate) fn update_for_storage<R, V: crate::OwnedBytes>(
++        &self,
++        key: &[u8],
++        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<V>, R),
++    ) -> io::Result<R> {
++        self.update_using(
++            key,
++            f,
++            |heap, value| {
++                if V::OWNS_BUFFER {
++                    heap.replace_owned(value.into())
++                } else {
++                    heap.replace_value(value.as_ref())
++                }
++            },
++            |table, hash, h, bucket, key, value, at| {
++                if V::OWNS_BUFFER {
++                    table.put_owned(hash, h, bucket, key, value.into(), at)
++                } else {
++                    table.put(hash, h, bucket, key, value.as_ref(), at)
++                }
++            },
++        )
++    }
++    /// Apply a conditional update using bytes borrowed from the caller.
++    /// The callback runs once under the shard write lock. A stored value is independent of the input.
++    pub fn update_borrowed<'a, R>(
++        &self,
++        key: &[u8],
++        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
++    ) -> io::Result<R> {
++        self.update_using(key, f, table::Heap::replace_value, Table::put)
++    }
++    pub(crate) fn update_encoded<R, V: crate::OwnedBytes>(
++        &self,
++        key: &[u8],
++        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<V>, R),
++    ) -> io::Result<R> {
++        if !V::OWNS_BUFFER {
++            return self.update_for_storage(key, f);
++        }
+         self.update_using(
+             key,
+             f,
+diff --git a/src/durable.rs b/src/durable.rs
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -336,13 +336,19 @@
+         key: impl AsRef<[u8]>,
+         update: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+     ) -> io::Result<R> {
+-        let key = key.as_ref();
+-        self.healthy()?;
+-        // Rejected callback results and unused captures may have arbitrary destructors.
+-        // Keep their ownership in this outer scope until the shard guard is gone.
+-        let mut pending = Some(update);
+-        let mut rejected = None;
+-        let result = self.inner.update(key, |entry| {
++        self.update_encoded(key.as_ref(), update)
++    }
++    pub(crate) fn update_encoded<R, V: crate::OwnedBytes>(
++        &self,
++        key: &[u8],
++        update: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<V>, R),
++    ) -> io::Result<R> {
++        self.healthy()?;
++        // Rejected callback results and unused captures may have arbitrary destructors.
++        // Keep their ownership in this outer scope until the shard guard is gone.
++        let mut pending = Some(update);
++        let mut rejected = None;
++        let result = self.inner.update_for_storage(key, |entry| {
+             if let Err(e) = self.healthy() {
+                 return (Change::Keep, Err(e));
+             }
+diff --git a/src/codec/backend.rs b/src/codec/backend.rs
+--- a/src/codec/backend.rs
++++ b/src/codec/backend.rs
+@@ -24,124 +24,113 @@
+     fn delete_bytes(&self, key: &[u8]) -> io::Result<bool>;
+     fn ttl_bytes(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>>;
+     fn expire_bytes(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool>;
+-    fn update_bytes<R, W: AsRef<[u8]> + Into<Vec<u8>>>(
+-        &self,
+-        key: &[u8],
+-        edit: impl FnOnce(BytesEntry<'_>) -> (Change<W>, R),
+-    ) -> io::Result<R>;
+-    fn transaction_bytes<const N: usize, R, W: crate::OwnedBytes>(
+-        &self,
+-        keys: [&[u8]; N],
+-        edit: impl FnOnce([BytesEntry<'_>; N]) -> ([Change<W>; N], R),
+-    ) -> io::Result<R>;
+-}
+-
+-impl Backend for ByteStore {
+-    fn read_bytes<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+-        Ok(self.read(key, read))
+-    }
+-    fn read_many_bytes<R>(
+-        &self,
+-        keys: &[&[u8]],
+-        read: impl FnOnce(&[Option<&[u8]>]) -> R,
+-    ) -> io::Result<R> {
+-        self.read_many_dyn(keys, read)
+-    }
+-    fn update_field_bytes<const N: usize>(
+-        &self,
+-        key: &[u8],
+-        offset: usize,
+-        edit: impl FnOnce(&mut [u8; N]) -> io::Result<()>,
+-    ) -> io::Result<bool> {
+-        self.edit_field(key, offset, edit, |_, _| Ok(()))
+-    }
+-    fn put_bytes(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
+-        self.set(key, value);
+-        Ok(())
+-    }
+-    fn contains_bytes(&self, key: &[u8]) -> io::Result<bool> {
+-        Ok(self.contains_key(key))
+-    }
+-    fn delete_bytes(&self, key: &[u8]) -> io::Result<bool> {
+-        self.delete(key)
+-    }
+-    fn ttl_bytes(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
+-        Ok(self.ttl(key))
+-    }
+-    fn expire_bytes(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
+-        self.expire(key, at)
+-    }
+-    fn update_bytes<R, W: AsRef<[u8]> + Into<Vec<u8>>>(
+-        &self,
+-        key: &[u8],
+-        edit: impl FnOnce(BytesEntry<'_>) -> (Change<W>, R),
+-    ) -> io::Result<R> {
+-        self.update_encoded(key, edit)
+-    }
+-    fn transaction_bytes<const N: usize, R, W: crate::OwnedBytes>(
+-        &self,
+-        keys: [&[u8]; N],
+-        edit: impl FnOnce([BytesEntry<'_>; N]) -> ([Change<W>; N], R),
+-    ) -> io::Result<R> {
+-        self.try_transaction(&keys, |entries| {
+-            let (changes, out) = edit(std::array::from_fn(|i| entries[i]));
+-            Ok((changes, out))
+-        })
+-    }
+-}
+-
+-#[cfg(feature = "persistence")]
+-impl<const SYNC: bool> Backend for crate::PersistentStore<SYNC> {
+-    fn read_bytes<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+-        self.read(key, read)
+-    }
+-    fn read_many_bytes<R>(
+-        &self,
+-        keys: &[&[u8]],
+-        read: impl FnOnce(&[Option<&[u8]>]) -> R,
+-    ) -> io::Result<R> {
+-        self.read_many_dyn(keys, read)
+-    }
+-    fn update_field_bytes<const N: usize>(
+-        &self,
+-        key: &[u8],
+-        offset: usize,
+-        edit: impl FnOnce(&mut [u8; N]) -> io::Result<()>,
+-    ) -> io::Result<bool> {
+-        self.edit_field(key, offset, edit)
+-    }
+-    fn put_bytes(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
+-        self.put(key, value, None)
+-    }
+-    fn contains_bytes(&self, key: &[u8]) -> io::Result<bool> {
+-        self.read(key, |e| e.is_some())
+-    }
+-    fn delete_bytes(&self, key: &[u8]) -> io::Result<bool> {
+-        self.update(key, |entry| (Change::Delete, entry.is_some()))
+-    }
+-    fn ttl_bytes(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
+-        self.ttl(key)
+-    }
+-    fn expire_bytes(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
+-        self.set_expiration(key, at)
+-    }
+-    fn update_bytes<R, W: AsRef<[u8]> + Into<Vec<u8>>>(
+-        &self,
+-        key: &[u8],
+-        edit: impl FnOnce(BytesEntry<'_>) -> (Change<W>, R),
+-    ) -> io::Result<R> {
+-        self.update(key, |entry| {
+-            let (change, result) = edit(entry);
+-            let change = match change {
+-                Change::Keep => Change::Keep,
+-                Change::Delete => Change::Delete,
+-                Change::Put { value, expires_at } => Change::Put {
+-                    value: value.into(),
+-                    expires_at,
+-                },
+-            };
+-            (change, result)
+-        })
++    fn update_bytes<R, W: crate::OwnedBytes>(
++        &self,
++        key: &[u8],
++        edit: impl FnOnce(BytesEntry<'_>) -> (Change<W>, R),
++    ) -> io::Result<R>;
++    fn transaction_bytes<const N: usize, R, W: crate::OwnedBytes>(
++        &self,
++        keys: [&[u8]; N],
++        edit: impl FnOnce([BytesEntry<'_>; N]) -> ([Change<W>; N], R),
++    ) -> io::Result<R>;
++}
++
++impl Backend for ByteStore {
++    fn read_bytes<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
++        Ok(self.read(key, read))
++    }
++    fn read_many_bytes<R>(
++        &self,
++        keys: &[&[u8]],
++        read: impl FnOnce(&[Option<&[u8]>]) -> R,
++    ) -> io::Result<R> {
++        self.read_many_dyn(keys, read)
++    }
++    fn update_field_bytes<const N: usize>(
++        &self,
++        key: &[u8],
++        offset: usize,
++        edit: impl FnOnce(&mut [u8; N]) -> io::Result<()>,
++    ) -> io::Result<bool> {
++        self.edit_field(key, offset, edit, |_, _| Ok(()))
++    }
++    fn put_bytes(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
++        self.set(key, value);
++        Ok(())
++    }
++    fn contains_bytes(&self, key: &[u8]) -> io::Result<bool> {
++        Ok(self.contains_key(key))
++    }
++    fn delete_bytes(&self, key: &[u8]) -> io::Result<bool> {
++        self.delete(key)
++    }
++    fn ttl_bytes(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
++        Ok(self.ttl(key))
++    }
++    fn expire_bytes(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
++        self.expire(key, at)
++    }
++    fn update_bytes<R, W: crate::OwnedBytes>(
++        &self,
++        key: &[u8],
++        edit: impl FnOnce(BytesEntry<'_>) -> (Change<W>, R),
++    ) -> io::Result<R> {
++        self.update_encoded(key, edit)
++    }
++    fn transaction_bytes<const N: usize, R, W: crate::OwnedBytes>(
++        &self,
++        keys: [&[u8]; N],
++        edit: impl FnOnce([BytesEntry<'_>; N]) -> ([Change<W>; N], R),
++    ) -> io::Result<R> {
++        self.try_transaction(&keys, |entries| {
++            let (changes, out) = edit(std::array::from_fn(|i| entries[i]));
++            Ok((changes, out))
++        })
++    }
++}
++
++#[cfg(feature = "persistence")]
++impl<const SYNC: bool> Backend for crate::PersistentStore<SYNC> {
++    fn read_bytes<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
++        self.read(key, read)
++    }
++    fn read_many_bytes<R>(
++        &self,
++        keys: &[&[u8]],
++        read: impl FnOnce(&[Option<&[u8]>]) -> R,
++    ) -> io::Result<R> {
++        self.read_many_dyn(keys, read)
++    }
++    fn update_field_bytes<const N: usize>(
++        &self,
++        key: &[u8],
++        offset: usize,
++        edit: impl FnOnce(&mut [u8; N]) -> io::Result<()>,
++    ) -> io::Result<bool> {
++        self.edit_field(key, offset, edit)
++    }
++    fn put_bytes(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
++        self.put(key, value, None)
++    }
++    fn contains_bytes(&self, key: &[u8]) -> io::Result<bool> {
++        self.read(key, |e| e.is_some())
++    }
++    fn delete_bytes(&self, key: &[u8]) -> io::Result<bool> {
++        self.update(key, |entry| (Change::Delete, entry.is_some()))
++    }
++    fn ttl_bytes(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
++        self.ttl(key)
++    }
++    fn expire_bytes(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
++        self.set_expiration(key, at)
++    }
++    fn update_bytes<R, W: crate::OwnedBytes>(
++        &self,
++        key: &[u8],
++        edit: impl FnOnce(BytesEntry<'_>) -> (Change<W>, R),
++    ) -> io::Result<R> {
++        self.update_encoded(key, edit)
+     }
+     fn transaction_bytes<const N: usize, R, W: crate::OwnedBytes>(
+         &self,

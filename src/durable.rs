@@ -564,23 +564,29 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.inner.with_locked_tables(|tables| {
             self.healthy()?;
             let (wall, mono) = self.times()?;
-            // A checkpoint has one canonical Postcard sequence count. Under all shard
-            // guards, a NEVER hint proves every row of that shard is permanent.
-            // Check fallible TTL conversions before touching the replacement journal.
             let mut count = 0usize;
+            let mut first = None;
+            let mut last = mono;
             for (id, table) in tables.iter().enumerate() {
+                count += table.len();
                 if self.inner.shard_may_have_deadlines(id) {
-                    table.visit_rows(|(_, _, at)| {
-                        if at.is_none_or(|at| at > mono) {
-                            if let Some(stamp) = absolute_deadline(at, wall, mono)? {
-                                postcard::to_io(&stamp, io::sink()).map_err(codec_error)?;
-                            }
-                            count += 1;
+                    table.visit_deadlines(|at| {
+                        if at <= mono {
+                            count -= 1;
+                        } else {
+                            first = Some(first.map_or(at, |old: Instant| old.min(at)));
+                            last = last.max(at);
                         }
-                        Ok(())
-                    })?;
-                } else {
-                    count += table.len();
+                    });
+                }
+            }
+            // The wall-clock mapping is monotone, and Postcard's SystemTime
+            // domain is contiguous. Checking both endpoints rejects overflow or
+            // times before UNIX_EPOCH before creation of the replacement journal.
+            if let Some(first) = first {
+                for at in [first, last] {
+                    let stamp = absolute_deadline(Some(at), wall, mono)?;
+                    postcard::to_io(&stamp, io::sink()).map_err(codec_error)?;
                 }
             }
             self.journal.checkpoint(&mut |file| {
@@ -633,6 +639,21 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     }
     fn append(&self, operations: &[WalOp<'_>]) -> io::Result<()> {
         self.healthy()?;
+        if let [
+            Operation::Put {
+                key,
+                value,
+                expires_at: None,
+            },
+        ] = operations
+        {
+            #[cfg(target_os = "linux")]
+            let prefix = self.journal.frame_prefix_len();
+            #[cfg(not(target_os = "linux"))]
+            let prefix = 0;
+            let frame = encode_put(key.0, value.0, Vec::new(), prefix)?;
+            return self.journal.append(frame);
+        }
         #[cfg(target_os = "linux")]
         let bytes = self.journal.encode(operations).map_err(codec_error)?;
         #[cfg(not(target_os = "linux"))]
