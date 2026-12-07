@@ -1,0 +1,30 @@
+name: Isolated encoded access factors
+on:
+  push:
+    branches: [perf/encoded-path-costs]
+    paths: ['.github/workflows/encoded-factor-once.yml']
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        panel: [typed, conditional]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Run baseline repeats and candidate on the same runner
+        run: bash research/encoded-path-costs/factor.sh 236094b92203b7dbee0d26d190686141edb301d4 HEAD "${{ matrix.panel }}" "$RUNNER_TEMP/measurements"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: factor-${{ matrix.panel }}
+          path: ${{ runner.temp }}/measurements

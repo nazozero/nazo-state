@@ -9,6 +9,10 @@
       "bytes": 3478,
       "sha256": "38392fe59a17dd9cc95c88653391ec1d7ac61372e5ec25c845417d2a65c48207"
     },
+    ".github/workflows/encoded-factor-once.yml": {
+      "bytes": 929,
+      "sha256": "e9a45c0a7d57eea2816b777564e63d3089a0f6acae4192736e04fd59dc32a5da"
+    },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
       "sha256": "2670a53f8f5a804143b992206af831a359ec3caa695dfac03c0153a57d73feed"
@@ -2452,6 +2456,10 @@
     "research/encoded-path-costs/conditional/run.py": {
       "bytes": 4628,
       "sha256": "2935ef6c7c9e868f1372efe271096f0df88fd237c9df2df231b26c3c23c8ddcc"
+    },
+    "research/encoded-path-costs/factor.sh": {
+      "bytes": 2655,
+      "sha256": "c761c80b52e766e6f6c6a53fb64c546129b7f4c0c7e0a2b6bf305fdd2ab27d62"
     },
     "research/encoded-path-costs/typed/probe.rs": {
       "bytes": 2768,
