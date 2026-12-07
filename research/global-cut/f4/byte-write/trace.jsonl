@@ -1,0 +1,2 @@
+{"elf": "codec", "calls": {"write": 40961, "fdatasync": 2}, "write_size_histogram": {"8": 1, "20": 20480, "77": 20480}, "scope": "full process including prefill and reopen"}
+{"elf": "batch", "calls": {"write": 13279, "fdatasync": 2}, "write_size_histogram": {"8": 1, "97": 8166, "291": 1670, "194": 3232, "388": 210}, "scope": "full process including prefill and reopen"}

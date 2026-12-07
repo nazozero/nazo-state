@@ -1,0 +1,19 @@
+[package]
+name = "os-admission-control"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+nazo-state = {path = "../..", features=["persistence"]}
+nazo-shard-persistence = {path = "../global-cut/engine"}
+kevy-embedded = {version = "=7.0.0", default-features = false, features=["core","persist"]}
+kevy-persist = "=7.0.0"
+kevy-resp = "=7.0.0"
+parking_lot = "0.13"
+
+[workspace]
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

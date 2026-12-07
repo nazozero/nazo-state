@@ -1,0 +1,6 @@
+work,arm,ops_s,cpu_us_op,p95_us,p99_us,hot_hwm_mib,hot_final_pss_mib,read_ops,write_ops,paired_over_reference,wins,pairs
+strong,fixed-sync,1219.38,36.411,6976.06,10773.5,11.125,9.44,0.0,2048.0,0.6738,0,9
+strong,sync-kevy,1819.66,41.537,4611.55,8136.85,13.617,11.609,0.0,2048.0,1.0,0,9
+strong,sync-original-elf,1178.55,40.236,6858.07,10797.24,11.16,9.559,0.0,2048.0,0.6282,0,9
+maintenance,base-maintain,54161.19,15.684,16.67,27.91,42.227,24.437,6557.0,1635.0,1.0,0,9
+maintenance,fixed-maintain,53922.26,15.07,12.27,22.26,42.168,24.347,6557.0,1635.0,1.0075,5,9

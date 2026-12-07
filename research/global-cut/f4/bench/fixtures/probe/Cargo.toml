@@ -1,0 +1,16 @@
+[package]
+name = "paired-kevy"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "kevy_lib.rs"
+
+[dependencies]
+kevy-embedded = { version = "=7.0.0", default-features = false, features = ["core", "persist"] }
+
+[workspace]
+[[bin]]
+name = "ack"
+path = "ack.rs"

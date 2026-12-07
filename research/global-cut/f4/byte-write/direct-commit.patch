@@ -1,0 +1,143 @@
+diff --git a/src/commit.rs b/src/commit.rs
+index 5ee3c1a..c43bacb 100644
+--- a/src/commit.rs
++++ b/src/commit.rs
+@@ -4,18 +4,18 @@
+ use crate::journal::Journal;
+ use parking_lot::{Condvar, Mutex};
+ use std::io;
+-use std::sync::atomic::{AtomicBool, Ordering};
++use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+ 
+ struct State {
+     journal: Option<Journal>,
+     pending: Vec<Vec<u8>>,
+     next_ticket: u64,
+-    completed: u64,
+ }
+ 
+ pub(crate) struct Committer<const SYNC: bool = true> {
+     state: Mutex<State>,
+     ready: Condvar,
++    completed: AtomicU64,
+     failed: AtomicBool,
+ }
+ 
+@@ -26,9 +26,9 @@ impl<const SYNC: bool> Committer<SYNC> {
+                 journal: Some(journal),
+                 pending: Vec::new(),
+                 next_ticket: 0,
+-                completed: 0,
+             }),
+             ready: Condvar::new(),
++            completed: AtomicU64::new(0),
+             failed: AtomicBool::new(false),
+         }
+     }
+@@ -50,6 +50,23 @@ impl<const SYNC: bool> Committer<SYNC> {
+     pub(crate) fn submit(&self, payload: Vec<u8>) -> io::Result<()> {
+         let mut state = self.state.lock();
+         self.healthy()?;
++        if !SYNC {
++            // Barriers/checkpoints can own the journal outside this mutex.
++            // A regular Write holds it through the OS write of one complete frame.
++            while state.journal.is_none() {
++                self.ready.wait(&mut state);
++                self.healthy()?;
++            }
++            let next = state.next_ticket.checked_add(1).ok_or_else(|| {
++                io::Error::other("commit ticket space exhausted; close and reopen the store")
++            })?;
++            let mut fail = MarkFailedOnDrop(Some(&self.failed));
++            state.journal.as_mut().unwrap().append_ready(std::slice::from_ref(&payload))?;
++            state.next_ticket = next;
++            self.completed.store(next, Ordering::Release);
++            fail.0 = None;
++            return Ok(());
++        }
+         let ticket = state.next_ticket.checked_add(1).ok_or_else(|| {
+             io::Error::other("commit ticket space exhausted; close and reopen the store")
+         })?;
+@@ -58,7 +75,7 @@ impl<const SYNC: bool> Committer<SYNC> {
+ 
+         loop {
+             self.healthy()?;
+-            if state.completed >= ticket {
++            if self.completed.load(Ordering::Relaxed) >= ticket {
+                 return Ok(());
+             }
+             if let Some(journal) = state.journal.take() {
+@@ -114,9 +131,9 @@ impl<const SYNC: bool> Committer<SYNC> {
+     }
+ 
+     pub(crate) fn written_prefix(&self) -> io::Result<u64> {
+-        let state = self.state.lock();
++        let completed = self.completed.load(Ordering::Acquire);
+         self.healthy()?;
+-        Ok(state.completed)
++        Ok(completed)
+     }
+ 
+     pub(crate) fn sync_prefix(&self) -> io::Result<()> {
+@@ -162,7 +179,7 @@ impl<const SYNC: bool> Leadership<'_, SYNC> {
+             self.owner.failed.store(true, Ordering::Release);
+             state.pending.clear();
+         } else if let Some(completed) = completed {
+-            state.completed = completed;
++            self.owner.completed.store(completed, Ordering::Release);
+         }
+         state.journal = self.journal.take();
+         drop(state);
+@@ -184,6 +201,16 @@ impl<const SYNC: bool> Drop for Leadership<'_, SYNC> {
+     }
+ }
+ 
++struct MarkFailedOnDrop<'a>(Option<&'a AtomicBool>);
++
++impl Drop for MarkFailedOnDrop<'_> {
++    fn drop(&mut self) {
++        if let Some(flag) = self.0 {
++            flag.store(true, Ordering::Release);
++        }
++    }
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+@@ -357,7 +384,7 @@ mod tests {
+                 .sync_count(),
+             1
+         );
+-        assert_eq!(committer.state.lock().completed, 8);
++        assert_eq!(committer.completed.load(Ordering::Acquire), 8);
+         drop(committer);
+         let frames = directory.replay();
+         assert_eq!(frames.len(), 8);
+@@ -386,7 +413,7 @@ mod tests {
+         for writer in writers {
+             writer.join().unwrap();
+         }
+-        assert_eq!(committer.state.lock().completed, 256);
++        assert_eq!(committer.completed.load(Ordering::Acquire), 256);
+         drop(committer);
+         let frames = directory.replay();
+         assert_eq!(frames.len(), 256);
+@@ -432,7 +459,7 @@ mod tests {
+         assert!(committer.is_failed());
+         assert!(committer.append(vec![9]).is_err());
+         assert!(committer.checkpoint(&[9]).is_err());
+-        assert_eq!(committer.state.lock().completed, 0);
++        assert_eq!(committer.completed.load(Ordering::Acquire), 0);
+         drop(committer);
+         assert!(directory.replay().is_empty());
+     }
+@@ -476,7 +503,7 @@ mod tests {
+         committer.append(b"old".to_vec()).unwrap();
+         committer.checkpoint(b"snapshot").unwrap();
+         committer.append(b"new".to_vec()).unwrap();
+-        assert_eq!(committer.state.lock().completed, 2);
++        assert_eq!(committer.completed.load(Ordering::Acquire), 2);
+         drop(committer);
+         assert_eq!(directory.replay(), [b"snapshot".to_vec(), b"new".to_vec()]);
+     }

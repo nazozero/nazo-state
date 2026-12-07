@@ -1,0 +1,28 @@
+ready bytes=64 operations=8192 alloc=16384 realloc=24576 verified=256
+ready bytes=4096 operations=8192 alloc=16384 realloc=24576 verified=256
+ready blocked_io_excluded=true old_prefix=1 new_prefix=2 reopened_both=true
+ready matched 9 Write WAL frames byte-for-byte; Sync recovery, TTL overwrite, Checkpoint, Write reopen passed
+658b9140fd31819515bbee05e6b410911235982c5d84c82c0dd4b4cee91aff18  /tmp/tmp.udlSJEVHXr/ready/target/release/examples/alloc
+2a99f2ce0111a6cdb639429101f4e26952c0af49dbe82d8a76343625a9eec0ae  /tmp/tmp.udlSJEVHXr/ready/target/release/examples/prefix
+2ff413bf3b8ca92e894bec4c36297ffb72c65bd09e1e250f9a3da221e2ffa5f7  /tmp/tmp.udlSJEVHXr/ready/target/release/examples/cross
+ready-reserve bytes=64 operations=8192 alloc=16384 realloc=0 verified=256
+ready-reserve bytes=4096 operations=8192 alloc=16384 realloc=0 verified=256
+ready-reserve blocked_io_excluded=true old_prefix=1 new_prefix=2 reopened_both=true
+ready-reserve matched 9 Write WAL frames byte-for-byte; Sync recovery, TTL overwrite, Checkpoint, Write reopen passed
+0369fd878190d69e851abf64b7ad8de6214957be2941d84b89b47d7e8cab121a  /tmp/tmp.udlSJEVHXr/ready-reserve/target/release/examples/alloc
+f9f1d6af0544f03539c65f68d5cf6e54e93424cf0f5b2c97c81663d48c584628  /tmp/tmp.udlSJEVHXr/ready-reserve/target/release/examples/prefix
+67a58b489cd2d40f77c8f2f5aa8eb29a62fa57d7a984dca36af54d70ba87bba0  /tmp/tmp.udlSJEVHXr/ready-reserve/target/release/examples/cross
+direct bytes=64 operations=8192 alloc=8192 realloc=24576 verified=256
+direct bytes=4096 operations=8192 alloc=8192 realloc=24576 verified=256
+direct blocked_io_excluded=true old_prefix=1 new_prefix=2 reopened_both=true
+direct matched 9 Write WAL frames byte-for-byte; Sync recovery, TTL overwrite, Checkpoint, Write reopen passed
+80d5e4b010121d283b7ca7e4ff177f89d2310cdfcce4f05dcdcdef738b8429b6  /tmp/tmp.udlSJEVHXr/direct/target/release/examples/alloc
+781297101d89e00dce3c3af72ffe68c039ac0e1ea9fad81cfbe9eb7e4c1482c7  /tmp/tmp.udlSJEVHXr/direct/target/release/examples/prefix
+ce64611c5f82de838f991903a7c9b993a6d2b4ae05c49941ff5b9bad8e853142  /tmp/tmp.udlSJEVHXr/direct/target/release/examples/cross
+direct-reserve bytes=64 operations=8192 alloc=8192 realloc=0 verified=256
+direct-reserve bytes=4096 operations=8192 alloc=8192 realloc=0 verified=256
+direct-reserve blocked_io_excluded=true old_prefix=1 new_prefix=2 reopened_both=true
+direct-reserve matched 9 Write WAL frames byte-for-byte; Sync recovery, TTL overwrite, Checkpoint, Write reopen passed
+3cf4b39a431498b61f44afc698ddab5ca6ac8f9cb9b50b2fc4af925910861814  /tmp/tmp.udlSJEVHXr/direct-reserve/target/release/examples/alloc
+61dc9f24c204f985a768294595b5bd1a480c78c2b6124efe0fe0e3343112ab42  /tmp/tmp.udlSJEVHXr/direct-reserve/target/release/examples/prefix
+efab553f0c7720fad8c43dee439913c8edecbd6d13786b6faf70d7cce89d1aba  /tmp/tmp.udlSJEVHXr/direct-reserve/target/release/examples/cross

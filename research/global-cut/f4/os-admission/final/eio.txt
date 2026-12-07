@@ -1,0 +1,9 @@
+   Compiling os-admission-control v0.1.0 (/lab/src/research/os-admission)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.50s
+     Running tests/errors.rs (target/debug/build/os-admission-control/f3363ccd4f6d7294/out/errors-f3363ccd4f6d7294)
+
+running 1 test
+test append_eio_poison_and_reopen ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+

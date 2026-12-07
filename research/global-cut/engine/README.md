@@ -4,6 +4,8 @@
 
 ## 接入
 
+研究用的 `Engine::open_sealed` 为新目录建立写者见证。`save_checkpoint_with` 的 `ReuseSnapshot` 仅复用归档拥有并通过校验的快照。一次保存最多使用四路分片复制。使用范围、失败行为和实测代价见 [F4 对照](../f4/README.md)。
+
 对新的独立数据目录调用 `Engine::open(path, Config::default())`。通过 `try_put(key, value)`、`try_delete(key)` 写入，通过 `read(key, |value| …)` 借用值。读回调持有当前分片的锁，应保持简短，禁止重入引擎。可运行的示例演示保存、关闭和重新打开。
 
 ```sh

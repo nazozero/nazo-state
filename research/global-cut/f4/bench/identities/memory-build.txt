@@ -1,0 +1,27 @@
+50c3d2ca61d35730f5716a36dd803704712c5c7ccd14f19bc636907c1e46ad1b  prod.tar
+166273f1d2012e01f31f7742dcd624eba96edb1887fd74a8199a74eeed697758  harness/Cargo.lock
+7534353ae4f5420d0a82c2f0ce40a134c412ee39618c7ad74fd279a871f9200e  harness/Cargo.toml
+99c20af8f2de64847f234c1918f3063be0b515d55fd024a3c96cf252235d38cb  harness/panel.rs
+2800853bac2563d5f75c05f28d409363b459f16fbc66e9ef733d4847fcf482d9  harness/recovery.rs
+0c1f34bcf2e38c6d0585c68c45401266435f1c0405384a8cd2b2f6d65856ee95  harness/export.rs
+e63af9973fa286431a3499ab9b503c10c5537237e309a2fd45df2707801e03cc  panel
+848edbf280441a0d69a6bf9fc35864c4c890993897fe92004468c0ebf44d4ce6  recovery
+633156df95b8828b9d1d43bde2d060d9313805b34701505172e391307d19a264  export
+577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4  /root/.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/kevy-embedded-7.0.0.crate
+    Build ID: 10d0b939c753e83e837b651a936dc18bc98732ed
+    Build ID: b9ae3ad6af0c621593b26408ff57dc09dc551af3
+    Build ID: d8eab62018ec22d3fb63126c63c5307cf52735d3
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+name = "kevy-embedded"
+version = "7.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4"
+dependencies = [
+ "kevy-hash",

@@ -1,5 +1,6 @@
 use super::disk::{self, PinnedShard};
 use super::{Config, EngineWith, Event, Mode, ShardState, validate_directory};
+use sha2::{Digest, Sha256};
 use std::fs::{self, File, TryLockError};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -71,52 +72,95 @@ fn install_live(_: &Path, _: &Path) -> io::Result<()> {
     ))
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CheckpointMode {
+    FullCopy,
+    ReuseSnapshot,
+}
+
+const SEALED_MAGIC: &[u8; 8] = b"NZWCUT03";
 const MAGIC: &[u8; 8] = b"NZWCUT02";
 struct Root {
     epoch: u64,
     shards: Vec<(u64, u32)>,
+    seals: Option<Vec<disk::Seal>>,
 }
 
 impl Root {
     fn read(dir: &Path, count: usize) -> io::Result<Self> {
         let mut f = File::open(dir.join("epoch.root"))?;
-        let len = 24 + count as u64 * 12;
+        let mut magic = [0; 8];
+        f.read_exact(&mut magic)?;
+        let sealed = &magic == SEALED_MAGIC;
+        let stride = 12 + if sealed { disk::SEAL_LEN } else { 0 };
+        let trailer = if sealed { 32 } else { 4 };
+        let len = 20 + count as u64 * stride as u64 + trailer as u64;
         if f.metadata()?.len() != len {
             return Err(invalid("checkpoint root length mismatch"));
         }
-        let mut b = Vec::new();
+        let mut b = magic.to_vec();
         f.read_to_end(&mut b)?;
-        if b.len() as u64 != len
-            || &b[..8] != MAGIC
+        if b.len() as u64 != len {
+            return Err(invalid("short checkpoint root"));
+        }
+        let (body, digest) = b.split_at(b.len() - trailer);
+        let digest_ok = if sealed {
+            Sha256::digest(body).as_slice() == digest
+        } else {
+            (!disk::crc(!0, body)).to_le_bytes() == digest
+        };
+        if !digest_ok
+            || (!sealed && &b[..8] != MAGIC)
             || u32::from_le_bytes(b[16..20].try_into().unwrap()) as usize != count
-            || u32::from_le_bytes(b[b.len() - 4..].try_into().unwrap())
-                != !disk::crc(!0, &b[..b.len() - 4])
         {
             return Err(invalid("checkpoint root identity or checksum mismatch"));
         }
         let epoch = u64::from_le_bytes(b[8..16].try_into().unwrap());
-        let shards = b[20..b.len() - 4]
-            .chunks_exact(12)
+        let shards = body[20..]
+            .chunks_exact(stride)
             .map(|v| {
                 (
                     u64::from_le_bytes(v[..8].try_into().unwrap()),
-                    u32::from_le_bytes(v[8..].try_into().unwrap()),
+                    u32::from_le_bytes(v[8..12].try_into().unwrap()),
                 )
             })
             .collect();
-        Ok(Self { epoch, shards })
+        let seals = sealed
+            .then(|| {
+                body[20..]
+                    .chunks_exact(stride)
+                    .map(|v| disk::Seal::decode(&v[12..]))
+                    .collect::<io::Result<Vec<_>>>()
+            })
+            .transpose()?;
+        Ok(Self {
+            epoch,
+            shards,
+            seals,
+        })
     }
 
     fn publish(&self, dir: &Path, directory: &File) -> io::Result<()> {
         let mut b = Vec::with_capacity(24 + self.shards.len() * 12);
-        b.extend_from_slice(MAGIC);
+        b.extend_from_slice(if self.seals.is_some() {
+            SEALED_MAGIC
+        } else {
+            MAGIC
+        });
         b.extend_from_slice(&self.epoch.to_le_bytes());
         b.extend_from_slice(&(self.shards.len() as u32).to_le_bytes());
-        for (cut, crc) in &self.shards {
+        for (id, (cut, crc)) in self.shards.iter().enumerate() {
             b.extend_from_slice(&cut.to_le_bytes());
             b.extend_from_slice(&crc.to_le_bytes());
+            if let Some(seals) = &self.seals {
+                b.extend_from_slice(&seals[id].encode());
+            }
         }
-        b.extend_from_slice(&(!disk::crc(!0, &b)).to_le_bytes());
+        if self.seals.is_some() {
+            b.extend_from_slice(&Sha256::digest(&b));
+        } else {
+            b.extend_from_slice(&(!disk::crc(!0, &b)).to_le_bytes());
+        }
         let mut f = File::create(dir.join("epoch.next"))?;
         f.write_all(&b)?;
         f.sync_all()?;
@@ -172,6 +216,7 @@ impl Archive {
             let empty = Root {
                 epoch: 0,
                 shards: vec![(0, 0); count],
+                seals: None,
             };
             empty.publish(&dir, &directory)?;
             empty
@@ -189,11 +234,63 @@ impl Archive {
     }
 }
 
+// A save owns one unpublished directory per shard. Join every copy before
+// publishing. The caller participates and at most three extra threads exist.
+fn copy_shards<I: Send, O: Send>(
+    inputs: Vec<I>,
+    copy: impl Fn(I) -> io::Result<O> + Sync,
+) -> io::Result<Vec<O>> {
+    let lanes = std::thread::available_parallelism()
+        .map_or(1, |n| n.get())
+        .min(4);
+    let count = inputs.len();
+    if count <= 1 || lanes == 1 {
+        return inputs.into_iter().map(copy).collect();
+    }
+    let chunk = count.div_ceil(lanes);
+    let mut remaining = inputs.into_iter();
+    let copy = &copy;
+    std::thread::scope(|scope| {
+        let mut workers = Vec::new();
+        while remaining.len() > chunk {
+            let group: Vec<_> = remaining.by_ref().take(chunk).collect();
+            workers.push(std::thread::Builder::new().spawn_scoped(scope, move || {
+                group.into_iter().map(copy).collect::<io::Result<Vec<_>>>()
+            })?);
+        }
+        let last = remaining.map(copy).collect::<io::Result<Vec<_>>>();
+        let mut result = Vec::with_capacity(count);
+        for worker in workers {
+            result.extend(
+                worker
+                    .join()
+                    .map_err(|_| io::Error::other("archive worker panicked"))??,
+            );
+        }
+        result.extend(last?);
+        Ok(result)
+    })
+}
+
 impl<S: ShardState> EngineWith<S> {
     /// Publish a reusable whole-engine recovery point. The archive is an
     /// exclusively managed directory separate from the running database.
     /// The returned sequence vector is sampled under all native shard locks.
     pub fn save_checkpoint(&self, archive: impl AsRef<Path>) -> io::Result<Vec<u64>> {
+        self.save_checkpoint_with(archive, CheckpointMode::FullCopy)
+    }
+
+    pub fn save_checkpoint_with(
+        &self,
+        archive: impl AsRef<Path>,
+        mode: CheckpointMode,
+    ) -> io::Result<Vec<u64>> {
+        if mode == CheckpointMode::ReuseSnapshot && !self.sealed {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "snapshot reuse requires sealed source",
+            ));
+        }
         if self.config.mode != Mode::AsyncWalAndSnapshot {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -204,6 +301,9 @@ impl<S: ShardState> EngineWith<S> {
         separate(&path, &self.live_path)?;
         let count = self.shards.len();
         let archive = Archive::open(path, count, true)?;
+        if archive.root.epoch != 0 && archive.root.seals.is_some() != self.sealed {
+            return Err(invalid("checkpoint archive format mismatch"));
+        }
         let mut root = Root {
             epoch: archive
                 .root
@@ -211,6 +311,7 @@ impl<S: ShardState> EngineWith<S> {
                 .checked_add(1)
                 .ok_or_else(|| invalid("checkpoint epoch exhausted"))?,
             shards: Vec::with_capacity(count),
+            seals: self.sealed.then(|| Vec::with_capacity(count)),
         };
         let target = root.slot(&archive.dir);
         if target.try_exists()? {
@@ -248,7 +349,11 @@ impl<S: ShardState> EngineWith<S> {
         for shard in &self.shards {
             shard.shared.wake.notify_one();
         }
-        for (id, (cut, receiver)) in replies.into_iter().enumerate() {
+        let sealed = self.sealed;
+        let copy = |(id, (cut, receiver)): (
+            usize,
+            (u64, mpsc::Receiver<io::Result<(u64, PinnedShard)>>),
+        )| {
             let (seq, pinned) = receiver
                 .recv()
                 .map_err(|_| io::Error::other("checkpoint worker failed"))??;
@@ -259,7 +364,32 @@ impl<S: ShardState> EngineWith<S> {
             }
             let dir = target.join(format!("shard-{id}"));
             fs::create_dir(&dir)?;
-            root.shards.push((cut, pinned.publishable_copy(&dir, cut)?));
+            let previous = archive.root.slot(&archive.dir).join(format!("shard-{id}"));
+            let mut prior = None;
+            if sealed {
+                let seal = pinned
+                    .seal
+                    .as_ref()
+                    .ok_or_else(|| invalid("missing writer seal"))?;
+                if archive
+                    .root
+                    .seals
+                    .as_ref()
+                    .is_some_and(|old| seal.same_snapshot(&old[id]))
+                {
+                    prior = Some((previous.as_path(), mode == CheckpointMode::ReuseSnapshot));
+                }
+            }
+            let seal = pinned.seal.clone();
+            let checksum = pinned.copy_with_snapshot(&dir, cut, prior)?;
+            Ok(((cut, checksum), seal))
+        };
+        let inputs: Vec<_> = replies.into_iter().enumerate().collect();
+        for (entry, seal) in copy_shards(inputs, copy)? {
+            root.shards.push(entry);
+            if let Some(seals) = &mut root.seals {
+                seals.push(seal.ok_or_else(|| invalid("missing writer seal"))?);
+            }
         }
         File::open(&target)?.sync_all()?;
         root.publish(&archive.dir, &archive.directory)?;
@@ -314,14 +444,25 @@ impl<S: ShardState> EngineWith<S> {
             }
         };
         let prepare = (|| {
-            validate_directory(&stage, count, config.mode)?;
+            let sealed = archive.root.seals.is_some();
+            validate_directory(&stage, count, config.mode, sealed)?;
+            let branch = sealed
+                .then(|| disk::Branch::open(&stage, count))
+                .transpose()?;
             let slot = archive.root.slot(&archive.dir);
             for (id, (cut, expected)) in archive.root.shards.iter().enumerate() {
                 let name = format!("shard-{id}");
-                let pinned = PinnedShard::open(&slot.join(&name), id as u32, count as u32)?;
+                let mut pinned = PinnedShard::open(&slot.join(&name), id as u32, count as u32)?;
+                pinned.seal = archive.root.seals.as_ref().map(|seals| seals[id].clone());
                 if pinned.publishable_copy(&stage.join(name), *cut)? != *expected {
                     return Err(invalid("checkpoint shard checksum mismatch"));
                 }
+                if let Some((b, seals)) = branch.as_ref().zip(archive.root.seals.as_ref()) {
+                    b.install(&seals[id], id, true)?;
+                }
+            }
+            if let Some(b) = &branch {
+                b.finish_initialization()?;
             }
             File::open(stage.join("state.wal"))?.sync_all()?;
             File::open(&stage)?.sync_all()?;
@@ -337,6 +478,6 @@ impl<S: ShardState> EngineWith<S> {
             return Err(cause);
         }
         File::open(parent)?.sync_all()?;
-        Self::open_with_state(&live, config)
+        Self::open_mode(&live, config, archive.root.seals.is_some())
     }
 }

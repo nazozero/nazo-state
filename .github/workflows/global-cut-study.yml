@@ -17,8 +17,19 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: '1.100.0'
       - run: bash research/global-cut/verify.sh
+      - name: Verify the scored byte-write source and cross-frame failure behavior
+        run: |
+          study="$GITHUB_WORKSPACE/research/global-cut/f4/byte-write"
+          out="$RUNNER_TEMP/measured-byte-write"
+          mkdir "$out"
+          sh "$study/candidate.sh" "$GITHUB_WORKSPACE" "$out/base"
+          cargo test --manifest-path "$out/base/Cargo.toml" --workspace --all-features --lib --tests --locked
+          sh "$study/fault.sh" "$out"
+          sh "$study/vec-check.sh" "$out"
 

@@ -1,0 +1,47 @@
+{"case": "acknowledged_save", "live_rotations_per_shard": 1, "slot": "image.1", "tag": 0, "vector": [4, 4]}
+{"case": "acknowledged_save", "live_rotations_per_shard": 2, "slot": "image.0", "tag": 1, "vector": [8, 8]}
+{"case": "acknowledged_save", "live_rotations_per_shard": 3, "slot": "image.1", "tag": 2, "vector": [12, 12]}
+{"case": "confirmed_image_survives_two_live_slot_rotations", "tag": 2}
+{"case": "archive_in_use", "recovery_result": "REJECTED WouldBlock checkpoint archive in use", "stage": "before"}
+{"boundary": "before_selector_rename", "case": "process_kill", "recovered_pad": 12, "recovered_tag": 2, "signal": "SIGKILL"}
+{"case": "retry_after_before_kill", "recovered_tag": 4}
+{"case": "archive_in_use", "recovery_result": "REJECTED WouldBlock checkpoint archive in use", "stage": "after"}
+{"boundary": "after_selector_rename", "case": "process_kill", "recovered_pad": 14, "recovered_tag": 3, "signal": "SIGKILL"}
+{"case": "retry_after_after_kill", "recovered_tag": 4}
+{"case": "confirmed_file_damage_rejected", "damage": "missing", "error": "REJECTED InvalidData missing checkpoint root", "file": "epoch.root"}
+{"case": "confirmed_file_damage_rejected", "damage": "short", "error": "REJECTED InvalidData checkpoint root length mismatch", "file": "epoch.root"}
+{"case": "confirmed_file_damage_rejected", "damage": "changed", "error": "REJECTED InvalidData checkpoint root identity or checksum mismatch", "file": "epoch.root"}
+{"case": "confirmed_file_damage_rejected", "damage": "missing", "error": "REJECTED NotFound No such file or directory (os error 2)", "file": "image.1/shard-0/manifest"}
+{"case": "confirmed_file_damage_rejected", "damage": "short", "error": "REJECTED InvalidData invalid manifest length", "file": "image.1/shard-0/manifest"}
+{"case": "confirmed_file_damage_rejected", "damage": "changed", "error": "REJECTED InvalidData invalid manifest magic or CRC32C", "file": "image.1/shard-0/manifest"}
+{"case": "confirmed_file_damage_rejected", "damage": "missing", "error": "REJECTED NotFound No such file or directory (os error 2)", "file": "image.1/shard-0/snapshot.1"}
+{"case": "confirmed_file_damage_rejected", "damage": "short", "error": "REJECTED InvalidData checkpoint snapshot length mismatch", "file": "image.1/shard-0/snapshot.1"}
+{"case": "confirmed_file_damage_rejected", "damage": "changed", "error": "REJECTED InvalidData checkpoint snapshot CRC32C mismatch", "file": "image.1/shard-0/snapshot.1"}
+{"case": "confirmed_file_damage_rejected", "damage": "missing", "error": "REJECTED NotFound No such file or directory (os error 2)", "file": "image.1/shard-0/wal.1"}
+{"case": "confirmed_file_damage_rejected", "damage": "short", "error": "REJECTED InvalidData source does not match writer identity or sealed range", "file": "image.1/shard-0/wal.1"}
+{"case": "confirmed_file_damage_rejected", "damage": "changed", "error": "REJECTED InvalidData source bytes differ from writer seal", "file": "image.1/shard-0/wal.1"}
+{"case": "confirmed_file_damage_rejected", "damage": "missing", "error": "REJECTED NotFound No such file or directory (os error 2)", "file": "image.1/shard-1/manifest"}
+{"case": "confirmed_file_damage_rejected", "damage": "short", "error": "REJECTED InvalidData invalid manifest length", "file": "image.1/shard-1/manifest"}
+{"case": "confirmed_file_damage_rejected", "damage": "changed", "error": "REJECTED InvalidData invalid manifest magic or CRC32C", "file": "image.1/shard-1/manifest"}
+{"case": "confirmed_file_damage_rejected", "damage": "missing", "error": "REJECTED NotFound No such file or directory (os error 2)", "file": "image.1/shard-1/snapshot.1"}
+{"case": "confirmed_file_damage_rejected", "damage": "short", "error": "REJECTED InvalidData checkpoint snapshot length mismatch", "file": "image.1/shard-1/snapshot.1"}
+{"case": "confirmed_file_damage_rejected", "damage": "changed", "error": "REJECTED InvalidData checkpoint snapshot CRC32C mismatch", "file": "image.1/shard-1/snapshot.1"}
+{"case": "confirmed_file_damage_rejected", "damage": "missing", "error": "REJECTED NotFound No such file or directory (os error 2)", "file": "image.1/shard-1/wal.1"}
+{"case": "confirmed_file_damage_rejected", "damage": "short", "error": "REJECTED InvalidData source does not match writer identity or sealed range", "file": "image.1/shard-1/wal.1"}
+{"case": "confirmed_file_damage_rejected", "damage": "changed", "error": "REJECTED InvalidData source bytes differ from writer seal", "file": "image.1/shard-1/wal.1"}
+{"case": "whole_valid_final_WAL_record_lost", "error": "REJECTED InvalidData source does not match writer identity or sealed range", "file": "image.1/shard-0/wal.1"}
+{"case": "whole_valid_final_WAL_record_lost", "error": "REJECTED InvalidData source does not match writer identity or sealed range", "file": "image.1/shard-1/wal.1"}
+{"case": "stale_generation_file_rejected", "error": "REJECTED NotFound No such file or directory (os error 2)", "file": "image.1/shard-0/manifest"}
+{"case": "stale_generation_file_rejected", "error": "REJECTED InvalidData checkpoint snapshot length mismatch", "file": "image.1/shard-0/snapshot.1"}
+{"case": "stale_generation_file_rejected", "error": "REJECTED InvalidData source does not match writer identity or sealed range", "file": "image.1/shard-0/wal.1"}
+{"case": "stale_generation_file_rejected", "error": "REJECTED NotFound No such file or directory (os error 2)", "file": "image.1/shard-1/manifest"}
+{"case": "stale_generation_file_rejected", "error": "REJECTED InvalidData checkpoint snapshot length mismatch", "file": "image.1/shard-1/snapshot.1"}
+{"case": "stale_generation_file_rejected", "error": "REJECTED InvalidData source does not match writer identity or sealed range", "file": "image.1/shard-1/wal.1"}
+{"archive_tag": 1, "case": "two_live_rotations_during_pinned_file_copy", "live_tag": 21}
+{"case": "restored_handle_rotates_and_saves_to_new_checkpoint", "tag": 31}
+{"case": "kill_during_restored_directory_publication", "signal": "SIGKILL", "stage": "before", "target_at_kill": "absent"}
+{"case": "kill_during_restored_directory_publication", "signal": "SIGKILL", "stage": "after", "target_at_kill": "complete"}
+{"case": "normal_open_competes_with_restored_directory_install", "winner": "normal-open", "winner_preserved": true}
+{"ack": "", "case": "live_wal_damaged_before_save", "new_tag_check_error": "thread 'main' (5842) panicked at engine/examples/checkpoint_fault_driver.rs:74:17:\nshard 0 key always wrong for generation 2/10\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace", "new_tag_check_exit": 101, "previous_tag_recoverable": true, "save_error": "Error: Custom { kind: InvalidData, error: \"source bytes differ from writer seal\" }", "writer_exit": 1}
+{"case": "open_during_restore", "final_destination_mkdir_seen": false, "output": "", "restore_exit": 0}
+{"archive_tag": 1, "bytes": 167, "case": "valid_wal_from_independent_same_shape_checkpoint", "cuts": [4, 4], "donor_tag": 3, "rejected": true, "selectors_byte_identical": false, "stderr": "", "stdout": "REJECTED InvalidData source bytes differ from writer seal", "wal_shard": 0}

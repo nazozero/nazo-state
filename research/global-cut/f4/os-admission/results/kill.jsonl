@@ -1,0 +1,10 @@
+{"arm": "drain", "size": 64, "updates": 8192, "verified_latest_keys": 256, "deleted_absent": true, "returned_before_final_barrier": true}
+{"arm": "drain", "size": 4096, "updates": 8192, "verified_latest_keys": 256, "deleted_absent": true, "returned_before_final_barrier": true}
+{"arm": "written", "size": 64, "updates": 8192, "verified_latest_keys": 256, "deleted_absent": true, "returned_before_final_barrier": true}
+{"arm": "written", "size": 4096, "updates": 8192, "verified_latest_keys": 256, "deleted_absent": true, "returned_before_final_barrier": true}
+{"arm": "direct", "size": 64, "updates": 8192, "verified_latest_keys": 256, "deleted_absent": true, "returned_before_final_barrier": true}
+{"arm": "direct", "size": 4096, "updates": 8192, "verified_latest_keys": 256, "deleted_absent": true, "returned_before_final_barrier": true}
+{"arm": "stage", "size": 64, "updates": 8192, "verified_latest_keys": 256, "deleted_absent": true, "returned_before_final_barrier": true}
+{"arm": "stage", "size": 4096, "updates": 8192, "verified_latest_keys": 256, "deleted_absent": true, "returned_before_final_barrier": true}
+{"arm": "kevy", "size": 64, "updates": 8192, "verified_latest_keys": 256, "deleted_absent": true, "returned_before_final_barrier": true}
+{"arm": "kevy", "size": 4096, "updates": 8192, "verified_latest_keys": 256, "deleted_absent": true, "returned_before_final_barrier": true}

@@ -1,0 +1,40 @@
+     Running unittests src/lib.rs (../target-ready-clean/debug/build/nazo-state/4a4818bc300fc658/out/nazo_state-4a4818bc300fc658)
+test result: ok. 37 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.35s
+     Running tests/byte_reopen.rs (../target-ready-clean/debug/build/nazo-state/5c1b2cf570b32ea2/out/byte_reopen-5c1b2cf570b32ea2)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+     Running tests/crash.rs (../target-ready-clean/debug/build/nazo-state/d33b5fec41eb39c3/out/crash-d33b5fec41eb39c3)
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.91s
+     Running tests/directory_sync_retry.rs (../target-ready-clean/debug/build/nazo-state/9d2ca4c80c2821c7/out/directory_sync_retry-9d2ca4c80c2821c7)
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/durable_rejected_drop.rs (../target-ready-clean/debug/build/nazo-state/82dcb30ae225545f/out/durable_rejected_drop-82dcb30ae225545f)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/linearizability.rs (../target-ready-clean/debug/build/nazo-state/1f9fcbacb8be2f3e/out/linearizability-1f9fcbacb8be2f3e)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/native_lifecycle.rs (../target-ready-clean/debug/build/nazo-state/8dc4f8bc1d0623df/out/native_lifecycle-8dc4f8bc1d0623df)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/owned_many.rs (../target-ready-clean/debug/build/nazo-state/c32040b8b83d78af/out/owned_many-c32040b8b83d78af)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/owned_many_durable.rs (../target-ready-clean/debug/build/nazo-state/f746d8f586a23e4b/out/owned_many_durable-f746d8f586a23e4b)
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.21s
+     Running tests/persistence.rs (../target-ready-clean/debug/build/nazo-state/45f5d7ce422aab45/out/persistence-45f5d7ce422aab45)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+     Running tests/read_many.rs (../target-ready-clean/debug/build/nazo-state/d3eb0dbccf07cfd7/out/read_many-d3eb0dbccf07cfd7)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+     Running tests/state.rs (../target-ready-clean/debug/build/nazo-state/3586fae8ccee43dd/out/state-3586fae8ccee43dd)
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+     Running tests/storage_capacity.rs (../target-ready-clean/debug/build/nazo-state/d49a47ef3c421a10/out/storage_capacity-d49a47ef3c421a10)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+     Running tests/storage_reclaim.rs (../target-ready-clean/debug/build/nazo-state/2f8cd34ce80de894/out/storage_reclaim-2f8cd34ce80de894)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/transaction_retirement.rs (../target-ready-clean/debug/build/nazo-state/11b69360fe96a3cb/out/transaction_retirement-11b69360fe96a3cb)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/ttl.rs (../target-ready-clean/debug/build/nazo-state/8346c4cd3f2acec8/out/ttl-8346c4cd3f2acec8)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+     Running tests/ttl_durable.rs (../target-ready-clean/debug/build/nazo-state/7160749efbb6f1e3/out/ttl_durable-7160749efbb6f1e3)
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.03s
+     Running tests/write_contract.rs (../target-ready-clean/debug/build/nazo-state/a416d37a9cb16f05/out/write_contract-a416d37a9cb16f05)
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running unittests src/main.rs (../target-ready-clean/debug/build/nazo-state-server/c9d68845d15ce0e8/out/nazo_state_server-c9d68845d15ce0e8)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+     Running tests/tcp.rs (../target-ready-clean/debug/build/nazo-state-server/b30883c3536943f3/out/tcp-b30883c3536943f3)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s

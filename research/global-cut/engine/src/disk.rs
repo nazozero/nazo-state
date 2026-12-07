@@ -3,6 +3,12 @@ use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::{self, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
+#[path = "seal.rs"]
+mod seal;
+pub(crate) use seal::{Branch, SEAL_LEN, Seal};
+use seal::{WriterSeal, file_hash};
+use sha2::{Digest, Sha256};
+
 pub const MAX_RECORD_BYTES: usize = 64 * 1024 * 1024;
 const HEADER: usize = 36;
 const MANIFEST_LEN: usize = 52;
@@ -241,11 +247,15 @@ fn snapshot(
     ident: Identity,
     wal: bool,
     sync_generation: bool,
+    mut hash: Option<&mut Sha256>,
     stream: impl FnOnce(&mut Emit<'_>) -> io::Result<()>,
 ) -> io::Result<Manifest> {
     let mut out = BufWriter::with_capacity(BUFFER, File::create(dir.join(ident.name("snapshot")))?);
     let header = ident.header(SNAP_MAGIC);
     out.write_all(&header)?;
+    if let Some(h) = hash.as_mut() {
+        h.update(header);
+    }
     let mut length = HEADER as u64;
     let mut checksum = crc(!0, &header);
     stream(&mut |key, value| {
@@ -258,6 +268,9 @@ fn snapshot(
             .ok_or_else(|| invalid("snapshot length overflow"))?;
         for bytes in [&sizes[..], key, value] {
             out.write_all(bytes)?;
+            if let Some(h) = hash.as_mut() {
+                h.update(bytes);
+            }
             checksum = crc(checksum, bytes);
         }
         Ok(())
@@ -287,6 +300,7 @@ fn read_record<R: Read>(input: &mut R, buffer: &mut Vec<u8>, size: usize) -> io:
 fn load_snapshot(
     dir: &Path,
     root: Manifest,
+    expected: Option<&Seal>,
     apply: &mut impl FnMut(u64, &[u8], Option<&[u8]>),
 ) -> io::Result<()> {
     let mut input = BufReader::with_capacity(
@@ -301,6 +315,7 @@ fn load_snapshot(
     if header != root.identity.header(SNAP_MAGIC) {
         return Err(invalid("wrong snapshot generation"));
     }
+    let mut hash = expected.map(|_| Sha256::new_with_prefix(header));
     let mut left = root.snapshot_len - HEADER as u64;
     let mut checksum = crc(!0, &header);
     let mut record = Vec::new();
@@ -319,8 +334,18 @@ fn load_snapshot(
         }
         read_record(&mut input, &mut record, len)?;
         checksum = crc(crc(checksum, &sizes), &record);
+        if let Some(h) = &mut hash {
+            h.update(sizes);
+            h.update(&record);
+        }
         apply(root.identity.cut, &record[..key], Some(&record[key..]));
         left -= 8 + len as u64;
+    }
+    if expected
+        .zip(hash)
+        .is_some_and(|(s, h)| <[u8; 32]>::from(h.finalize()) != s.snapshot)
+    {
+        return Err(invalid("source snapshot differs from writer seal"));
     }
     let actual_crc = !checksum;
     if actual_crc != root.snapshot_crc {
@@ -339,13 +364,18 @@ struct Replayed {
 fn replay(
     dir: &Path,
     identity: Identity,
+    mut witness: Option<&mut WriterSeal>,
     apply: &mut impl FnMut(u64, &[u8], Option<&[u8]>),
 ) -> io::Result<Replayed> {
     let mut file = OpenOptions::new()
         .read(true)
         .write(true)
         .open(dir.join(identity.name("wal")))?;
-    let end = file.metadata()?.len();
+    let file_len = file.metadata()?.len();
+    let end = witness.as_ref().map_or(file_len, |w| w.expected.wal_len);
+    if end < HEADER as u64 || end > file_len {
+        return Err(invalid("short WAL or sealed prefix"));
+    }
     let mut offset = HEADER as u64;
     let mut seq = identity.cut;
     {
@@ -354,6 +384,9 @@ fn replay(
         input.read_exact(&mut header)?;
         if header != identity.header(WAL_MAGIC) {
             return Err(invalid("wrong WAL header or generation"));
+        }
+        if let Some(w) = &mut witness {
+            w.wal_hash.update(header);
         }
         let mut record = Vec::new();
         while end - offset >= (WAL_FIELDS + 4) as u64 {
@@ -381,12 +414,25 @@ fn replay(
                 2 if len == key => None,
                 _ => return Err(invalid("invalid WAL opcode or delete payload")),
             };
+            if let Some(w) = &mut witness {
+                w.appended(&fields, &record[..key], &record[key..], &trailer);
+            }
             apply(next, &record[..key], value);
             seq = next;
             offset += (WAL_FIELDS + 4 + len) as u64;
         }
     }
-    let repaired = end - offset;
+    // Verify the very bytes applied to the unpublished table before repair
+    // or further writes. A complete frame beyond the witness is unconfirmed.
+    if let Some(w) = witness {
+        if offset != end
+            || seq != w.expected.seq
+            || <[u8; 32]>::from(w.wal_hash.clone().finalize()) != w.expected.wal
+        {
+            return Err(invalid("source WAL differs from writer seal"));
+        }
+    }
+    let repaired = file_len - offset;
     if repaired != 0 {
         file.set_len(offset)?;
         file.sync_data()?;
@@ -405,6 +451,7 @@ pub(super) struct PinnedShard {
     snapshot: File,
     wal: File,
     wal_len: u64,
+    pub(crate) seal: Option<Seal>,
 }
 
 impl PinnedShard {
@@ -424,22 +471,42 @@ impl PinnedShard {
             snapshot,
             wal,
             wal_len,
+            seal: None,
         })
     }
 
     pub(super) fn publishable_copy(self, dir: &Path, cut: u64) -> io::Result<u32> {
+        self.copy_with_snapshot(dir, cut, None)
+    }
+
+    pub(super) fn copy_with_snapshot(
+        self,
+        dir: &Path,
+        cut: u64,
+        prior: Option<(&Path, bool)>,
+    ) -> io::Result<u32> {
+        if let Some(seal) = &self.seal {
+            if seal.seq != cut
+                || seal.manifest != self.root.encode()
+                || seal.wal_len != self.wal_len
+            {
+                return Err(invalid(
+                    "source does not match writer identity or sealed range",
+                ));
+            }
+        }
         let identity = self.root.identity;
-        let checksum = self.copy_to(dir)?;
+        let checksum = self.copy_to(dir, prior)?;
         // The archive must be recoverable even if the source storage has
         // silently damaged a frame. Ordinary live recovery may trim that tail.
-        let copied = replay(dir, identity, &mut |_, _, _| {})?;
+        let copied = replay(dir, identity, None, &mut |_, _, _| {})?;
         if copied.repaired != 0 || copied.seq != cut {
             return Err(invalid("checkpoint WAL does not contain the complete cut"));
         }
         Ok(checksum)
     }
 
-    pub(super) fn copy_to(self, dir: &Path) -> io::Result<u32> {
+    fn copy_to(self, dir: &Path, prior: Option<(&Path, bool)>) -> io::Result<u32> {
         let root = self.root;
         let manifest = root.encode();
         let mut file = File::create_new(dir.join("manifest"))?;
@@ -456,14 +523,44 @@ impl PinnedShard {
             ("wal", self.wal, self.wal_len),
         ] {
             let mut source = input.take(len);
-            let mut dest = File::create_new(dir.join(root.identity.name(kind)))?;
+            let name = root.identity.name(kind);
+            let target = dir.join(&name);
+            let mut linked = false;
+            if kind == "snapshot" {
+                if let Some((previous, reuse)) = prior {
+                    let object = previous.join(&name);
+                    let check = if reuse {
+                        fs::hard_link(&object, &target)?;
+                        linked = true;
+                        &target
+                    } else {
+                        &object
+                    };
+                    let fd = File::open(check)?;
+                    if fd.metadata()?.len() != len
+                        || <[u8; 32]>::from(file_hash(fd, len)?.finalize())
+                            != self.seal.as_ref().unwrap().snapshot
+                    {
+                        return Err(invalid(
+                            "selected archive snapshot differs from writer seal",
+                        ));
+                    }
+                }
+            }
+            let mut dest = (!linked).then(|| File::create_new(&target)).transpose()?;
+            let mut digest = self.seal.as_ref().map(|_| Sha256::new());
             let mut file_crc = !0;
             while source.limit() != 0 {
                 let n = source.read(&mut buf)?;
                 if n == 0 {
                     return Err(io::ErrorKind::UnexpectedEof.into());
                 }
-                dest.write_all(&buf[..n])?;
+                if let Some(out) = &mut dest {
+                    out.write_all(&buf[..n])?;
+                }
+                if let Some(h) = &mut digest {
+                    h.update(&buf[..n]);
+                }
                 checksum.update(&buf[..n]);
                 if kind == "snapshot" {
                     file_crc = crc(file_crc, &buf[..n]);
@@ -473,7 +570,19 @@ impl PinnedShard {
                 return Err(invalid("checkpoint snapshot CRC32C mismatch"));
             }
             checksum.update(&len.to_le_bytes());
-            dest.sync_all()?;
+            if let Some((seal, h)) = self.seal.as_ref().zip(digest) {
+                let expected = if kind == "wal" {
+                    seal.wal
+                } else {
+                    seal.snapshot
+                };
+                if <[u8; 32]>::from(h.finalize()) != expected {
+                    return Err(invalid("source bytes differ from writer seal"));
+                }
+            }
+            if let Some(out) = dest {
+                out.sync_all()?;
+            }
         }
         File::open(dir)?.sync_all()?;
         Ok(checksum.finalize())
@@ -500,15 +609,28 @@ pub(crate) struct Disk {
     seq: u64,
     repaired: u64,
     failed: bool,
+    witness: Option<WriterSeal>,
 }
 
 impl Disk {
     /// Apply into an unpublished shard. The caller must discard it on any error.
+    #[cfg(test)]
     pub(crate) fn open(
         dir: &Path,
         id: usize,
         shards: usize,
         wal: bool,
+        apply: impl FnMut(u64, &[u8], Option<&[u8]>),
+    ) -> io::Result<Self> {
+        Self::open_mode(dir, id, shards, wal, None, apply)
+    }
+
+    pub(crate) fn open_mode(
+        dir: &Path,
+        id: usize,
+        shards: usize,
+        wal: bool,
+        branch: Option<&Branch>,
         mut apply: impl FnMut(u64, &[u8], Option<&[u8]>),
     ) -> io::Result<Self> {
         if id >= shards || shards > u32::MAX as usize {
@@ -549,7 +671,7 @@ impl Disk {
             directory.sync_all()?;
             Manifest::read(dir, id, shards, wal)?
         } else {
-            if has_data && !initializing {
+            if branch.is_some_and(|b| b.established) || (has_data && !initializing) {
                 return Err(invalid("missing shard manifest"));
             }
             if !initializing {
@@ -562,17 +684,22 @@ impl Disk {
                 generation: 0,
                 cut: 0,
             };
-            let root = snapshot(dir, ident, wal, true, |_| Ok(()))?;
+            let mut hash = branch.map(|_| Sha256::new());
+            let root = snapshot(dir, ident, wal, true, hash.as_mut(), |_| Ok(()))?;
             if wal {
                 create_wal(dir, ident, true)?;
+            }
+            if let Some((b, h)) = branch.zip(hash) {
+                WriterSeal::generation(b, root, h, true)?;
             }
             install(dir, &directory, root, true)?;
             root
         };
-        load_snapshot(dir, root, &mut apply)?;
+        let mut witness = branch.map(|b| WriterSeal::recover(b, root)).transpose()?;
+        load_snapshot(dir, root, witness.as_ref().map(|w| &w.expected), &mut apply)?;
         let ident = root.identity;
         let (writer, bytes, seq, repaired) = if wal {
-            let replayed = replay(dir, ident, &mut apply)?;
+            let replayed = replay(dir, ident, witness.as_mut(), &mut apply)?;
             (
                 Some(replayed.writer),
                 replayed.bytes,
@@ -602,13 +729,14 @@ impl Disk {
             bytes,
             seq,
             repaired,
+            witness,
             failed: false,
         })
     }
 
     pub(super) fn pin_checkpoint(&self) -> io::Result<(u64, PinnedShard)> {
         self.healthy()?;
-        let pinned = PinnedShard::open(&self.path, self.identity.id, self.identity.shards)?;
+        let mut pinned = PinnedShard::open(&self.path, self.identity.id, self.identity.shards)?;
         // The sole IO owner flushed the cut batch before this point. A fresh
         // read handle pins each inode across unlink and later slot reuse.
         if pinned.root.identity.cut != self.identity.cut
@@ -617,6 +745,7 @@ impl Disk {
         {
             return Err(invalid("selected shard files changed while open"));
         }
+        pinned.seal = self.witness.as_ref().map(|w| w.expected.clone());
         Ok((self.seq, pinned))
     }
 
@@ -658,6 +787,9 @@ impl Disk {
         wal.write_all(key)?;
         wal.write_all(value)?;
         wal.write_all(&crc_bytes)?;
+        if let Some(w) = self.witness.as_mut() {
+            w.appended(&fields, key, value, &crc_bytes);
+        }
         self.bytes += (WAL_FIELDS + 4 + key.len() + value.len()) as u64;
         self.seq = seq;
         self.failed = false;
@@ -671,6 +803,9 @@ impl Disk {
             wal.flush()?;
             if sync {
                 wal.get_ref().sync_data()?;
+            }
+            if let Some(w) = self.witness.as_mut() {
+                w.flush(self.seq, self.bytes, sync)?;
             }
             self.failed = false;
         }
@@ -704,12 +839,23 @@ impl Disk {
             old.flush()?;
         }
         let has_wal = self.wal.is_some();
-        let root = snapshot(&self.path, ident, has_wal, sync_generation, stream)?;
+        let mut hash = self.witness.as_ref().map(|_| Sha256::new());
+        let root = snapshot(
+            &self.path,
+            ident,
+            has_wal,
+            sync_generation,
+            hash.as_mut(),
+            stream,
+        )?;
         let new_wal = if has_wal {
             Some(create_wal(&self.path, ident, sync_generation)?)
         } else {
             None
         };
+        if let Some((w, h)) = self.witness.as_mut().zip(hash) {
+            *w = WriterSeal::generation(&w.branch, root, h, sync_generation)?;
+        }
         install(&self.path, &self.directory, root, sync_generation)?;
         self.wal = new_wal;
         self.identity = ident;
