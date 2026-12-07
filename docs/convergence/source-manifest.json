@@ -17,6 +17,10 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
+    ".github/workflows/state-native-check.yml": {
+      "bytes": 888,
+      "sha256": "48a51757d757909c76d061a7fd645d7e1e86253f20c4f3d070e0026981877aa9"
+    },
     ".gitignore": {
       "bytes": 105,
       "sha256": "a29a2a8aab9f30f528ddf425ed9cc3d8ba30a799e19fe67b662e56e3f77ff03f"
@@ -4338,8 +4342,8 @@
       "sha256": "6a25780b89ae8d5016f4f8edadb384704bd2749b651b31cfa874ec88ea59ba37"
     },
     "research/state-change-costs/atomic/numeric.patch": {
-      "bytes": 1593,
-      "sha256": "dc75c87c01cd9ae37538e2e0c38a1a7b09e78a6342754256082108f8ea788010"
+      "bytes": 1520,
+      "sha256": "d14357ea36f83621b7ac07767f5a62bee022d6a87daf2bc536edea85cc759a50"
     },
     "research/state-change-costs/atomic/numeric.py": {
       "bytes": 3038,
