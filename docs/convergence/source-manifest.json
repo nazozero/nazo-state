@@ -14,12 +14,12 @@
       "sha256": "04aca4efcd6e4377dd9597dd93bc421a5453f9c0124af22a817eaa4f94ccb380"
     },
     ".github/workflows/encoded-integrated-once.yml": {
-      "bytes": 1004,
-      "sha256": "61bc5ef9f48ef1dbe53b724029a13febe315775f6e017e4a4dc5609e6a99f71c"
+      "bytes": 1025,
+      "sha256": "419c133d68b60e5fd39ddf86ae34c2d769724ee11302ab57c6501e7c2ddab985"
     },
     ".github/workflows/encoded-ordinary-once.yml": {
-      "bytes": 1004,
-      "sha256": "caf5ffc874d6f1c2973e1bea6f57e2658b54d82edb67724ece02154bcedfd4f7"
+      "bytes": 1001,
+      "sha256": "d9047f204c8f61333773409321af3dfa1909e9db6eab5d06fad2d19f3d29d3fc"
     },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
@@ -42,8 +42,8 @@
       "sha256": "6626008510c33923e3ef240007a7c54c7e170f5e9052d5ee3ef8c3e0a2545cac"
     },
     "README.md": {
-      "bytes": 9219,
-      "sha256": "bda6963f7678396244de248b5c4759c9e1964a2d87a8079608470666ceba6714"
+      "bytes": 9291,
+      "sha256": "dafa0f4e424683b7465e116059c7a8c4010e5be33a507e54b9032264680d3f86"
     },
     "acceptance/.gitignore": {
       "bytes": 41,
@@ -2457,6 +2457,10 @@
       "bytes": 4796,
       "sha256": "6a294528c65596e9bfaebf4640fea3e333c055d474c1f83d29f8540151300b33"
     },
+    "research/encoded-path-costs/README.md": {
+      "bytes": 8895,
+      "sha256": "410662276eb77592d10e8745252bc8798b69b86b0ee165cdcb2ef3a7a1f2a497"
+    },
     "research/encoded-path-costs/checkpoint/checkpoint.patch": {
       "bytes": 18159,
       "sha256": "6a7e20c73c10a78f55ba804fe6801aca738607982090b3205c4f1b4c75dea5d6"
@@ -2609,6 +2613,10 @@
       "bytes": 8943,
       "sha256": "d28f271f7935ae48c8b8181fdd9367063a49fae3259b12ac5d31b36e8349fa0b"
     },
+    "research/encoded-path-costs/receipts/clock-rollback.tar.gz": {
+      "bytes": 3216,
+      "sha256": "ba618b61369de805828920504113867eee285d7a45430848ba3d1e96c38b553f"
+    },
     "research/encoded-path-costs/receipts/factor-v1/factor-conditional/binaries.sha256": {
       "bytes": 190,
       "sha256": "69d7824ea028c1149f87b5c49b8ebb79e8fc7747fad027e6b3777d5b802bab4d"
@@ -2661,6 +2669,10 @@
       "bytes": 27876,
       "sha256": "f571e4523c88b49d81d4622fb29d30fc248b48176847e83c7db59b61a7832cb2"
     },
+    "research/encoded-path-costs/receipts/host-checkpoint.tar.gz": {
+      "bytes": 14177,
+      "sha256": "cebc22f3e88cf40413f30cec8753507469c83bc6977eae4b3fc2fd0d0f22d1e4"
+    },
     "research/encoded-path-costs/receipts/initial-integrated.tar.gz": {
       "bytes": 18118,
       "sha256": "2602988de36b717927aac1d2bffaafe7e64c6643745c6de45b437204fe13fc42"
@@ -2700,6 +2712,18 @@
     "research/encoded-path-costs/receipts/local-checkpoint-controls.tar.gz": {
       "bytes": 10833,
       "sha256": "9ef688299a743f5bbe1e129224a3ac779e2092c6b1bb3bf8f9cf7b16c96be24f"
+    },
+    "research/encoded-path-costs/receipts/owned-key-local.tar.gz": {
+      "bytes": 5519,
+      "sha256": "5f52c5f5fd14efdf46c879c4c452492bb8b80aef5f7c82d985920dc64cad14a2"
+    },
+    "research/encoded-path-costs/receipts/typed-drop-factor.tar.gz": {
+      "bytes": 12365,
+      "sha256": "9e33920e7225af825a5fd5428e189d392eb4366e34588f170c346b7fb0ad3516"
+    },
+    "research/encoded-path-costs/receipts/withdrawn-numeric-identity.tar.gz": {
+      "bytes": 367,
+      "sha256": "e00a11d25a9e73b92fa0b218b5e71d22da19eee2d45c8f9e6dd0a68fb0c45560"
     },
     "research/encoded-path-costs/summary.py": {
       "bytes": 1855,
@@ -4414,8 +4438,8 @@
       "sha256": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958"
     },
     "src/codec.rs": {
-      "bytes": 14602,
-      "sha256": "a6ada06df7c64c8a14c9d76318d85656ef86c13e07ec75005e6e2d476202ff3a"
+      "bytes": 14522,
+      "sha256": "4896802e9d9ca923230669f3097e844ab1bd25b85567e5b938ef48338a93240b"
     },
     "src/codec/backend.rs": {
       "bytes": 5338,

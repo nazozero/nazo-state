@@ -21,7 +21,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: '1.100.0'
-      - name: Exercise the final barrier contract and prolonged state model
+      - name: Verify the adopted encoded store, clean numeric binaries and prolonged state model
         run: bash research/encoded-path-costs/verify-integrated.sh 236094b92203b7dbee0d26d190686141edb301d4 "${{ matrix.panel }}" "$RUNNER_TEMP/measurements"
       - uses: actions/upload-artifact@v4
         if: always()

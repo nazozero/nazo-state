@@ -87,7 +87,7 @@ The byte backend with per-shard files keeps its separate on-disk layout.
 
 The Memory service stores short key/value pairs inline when they fit the active row width. Larger values can retain their own buffer, and long keys use the long-row representation. Removing a key releases its row. Allocator retention can keep process PSS above the live dataset size.
 
-[Production adoption decision and measured tradeoffs](research/encoded-engine/ADOPTION.md) · [Architecture and experimental history](research/encoded-engine/README.md)
+[Checkpoint, encoded updates and full-path measurements](research/encoded-path-costs/README.md) · [Unified storage adoption](research/encoded-engine/ADOPTION.md) · [Architecture and experimental history](research/encoded-engine/README.md)
 
 ## Build and test
 

@@ -256,11 +256,10 @@ impl<K: Codec + ?Sized, V: Codec + ?Sized, B: Backend> TypedStore<K, V, B> {
                 crate::TooManyKeys,
             ));
         }
-        // The request already supplies the exact number of encoded owners.
-        let mut encoded = Vec::with_capacity(keys.len());
-        for key in keys {
-            encoded.push(key.encode()?);
-        }
+        let encoded = keys
+            .iter()
+            .map(|key| key.encode())
+            .collect::<io::Result<Vec<_>>>()?;
         let refs: Vec<_> = encoded.iter().map(AsRef::as_ref).collect();
         self.bytes.read_many_bytes(&refs, |values| {
             read(TypedSnapshot {
