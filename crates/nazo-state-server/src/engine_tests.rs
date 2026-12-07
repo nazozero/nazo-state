@@ -58,6 +58,9 @@ impl Engine for PausedRead {
     fn sweep(&self) -> io::Result<()> {
         unreachable!()
     }
+    fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
+        Ok(self.inner.ttl(key))
+    }
 }
 fn run(wire: &[u8], distinct: bool) {
     let inner = Memory::new(64);

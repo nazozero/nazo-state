@@ -43,6 +43,57 @@ fn identity(store: &Store<String, Native>) -> (usize, usize, u64, Option<Instant
 }
 
 #[test]
+fn atomic_expiration_callback_borrows_the_native_owner_and_can_reject() {
+    let drops = Arc::new(AtomicUsize::new(0));
+    let store = Store::with_shards(0, 1);
+    store.insert(String::from("alpha"), Native::new(7, &drops));
+    let original = identity(&store);
+    let future = Instant::now() + Duration::from_secs(3600);
+
+    let bytes = store
+        .try_update_expiration("alpha", |entry| {
+            let entry = entry.unwrap();
+            assert_eq!(entry.expires_at, None);
+            assert_eq!(entry.value as *const Native as usize, original.0);
+            Ok::<_, ()>((Some(future), entry.value.bytes.clone()))
+        })
+        .unwrap();
+    assert_eq!(bytes, vec![7; 1024]);
+    let rejected = store.try_update_expiration("alpha", |entry| {
+        assert_eq!(entry.unwrap().expires_at, Some(future));
+        Err::<(Option<Instant>, ()), _>("rejected")
+    });
+    assert_eq!(rejected, Err("rejected"));
+    assert!(
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _: Result<(), ()> = store.try_update_expiration("alpha", |_| panic!("rejected"));
+        }))
+        .is_err()
+    );
+    assert_eq!(identity(&store), (original.0, original.1, 7, Some(future)));
+
+    for deadline in [None, Some(Instant::now())] {
+        store
+            .try_update_expiration("alpha", |entry| {
+                assert_eq!(entry.unwrap().value.bytes.as_ptr() as usize, original.1);
+                Ok::<_, ()>((deadline, ()))
+            })
+            .unwrap();
+    }
+    for key in ["alpha", "absent"] {
+        let returned = store.try_update_expiration(key, |entry| {
+            assert!(entry.is_none());
+            Ok::<_, ()>((Some(future), 123))
+        });
+        assert_eq!(returned, Ok(123));
+        assert!(store.read(key, |v| v.is_none()));
+    }
+    assert_eq!(drops.load(Ordering::Relaxed), 0);
+    assert_eq!(store.sweep(1).removed, 1);
+    assert_eq!(drops.load(Ordering::Relaxed), 1);
+}
+
+#[test]
 fn renewal_and_cancellation_preserve_non_clone_owner_and_native_address() {
     let drops = Arc::new(AtomicUsize::new(0));
     let store = Store::with_shards(4, 1);

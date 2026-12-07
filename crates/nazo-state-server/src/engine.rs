@@ -106,10 +106,7 @@ pub trait Engine {
         entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
     ) -> io::Result<()>;
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize>;
-    fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
-        let deadline = self.update(key, |old| (Change::Keep, old.map(|entry| entry.expires_at)))?;
-        Ok(deadline.map(|d| d.map(|at| at.saturating_duration_since(Instant::now()))))
-    }
+    fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>>;
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool>;
     fn expire_if(
         &self,
@@ -231,6 +228,9 @@ impl<const SYNC: bool> Engine for Persisted<SYNC> {
     const SYNC_EACH_WRITE: bool = SYNC;
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Self::Bytes>) -> R) -> io::Result<R> {
         self.store.read(key, f)
+    }
+    fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
+        self.store.ttl(key)
     }
     fn update<R>(
         &self,

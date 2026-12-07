@@ -475,6 +475,31 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
             .unwrap()
     }
 
+    /// Observe the live native value and choose its deadline under one write guard.
+    /// The callback runs once, including for missing or expired keys. In that
+    /// case its result is returned and no entry is created. An error or panic
+    /// leaves the deadline unchanged. The callback must not re-enter this store.
+    ///
+    /// As with [`Self::set_expiration`], an elapsed deadline hides the entry
+    /// immediately. Its native owner remains resident until ordinary reclamation.
+    pub fn try_update_expiration<Q, R, E>(
+        &self,
+        key: &Q,
+        update: impl FnOnce(Option<EntryRef<'_, V>>) -> Result<(Option<Instant>, R), E>,
+    ) -> Result<R, E>
+    where
+        K: Borrow<Q>,
+        Q: Eq + Hash + ?Sized,
+    {
+        self.edit_expiration(key, |record| {
+            let view = record.map(|entry| EntryRef {
+                value: &entry.value,
+                expires_at: entry.expires_at,
+            });
+            update(view).map(|(deadline, result)| (Some(deadline), result))
+        })
+    }
+
     pub(crate) fn change_expiration<Q, E>(
         &self,
         key: &Q,
@@ -486,19 +511,39 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         K: Borrow<Q>,
         Q: Eq + Hash + ?Sized,
     {
+        self.edit_expiration(key, |record| {
+            let Some(entry) = record.filter(|entry| accept(entry.expires_at)) else {
+                return Ok((None, false));
+            };
+            before_publish(&entry.key, &entry.value, expires_at)?;
+            Ok((Some(expires_at), true))
+        })
+    }
+
+    // The outer Option means apply the proposed change. The inner deadline
+    // can be None when the live entry should become permanent.
+    fn edit_expiration<Q, R, E>(
+        &self,
+        key: &Q,
+        edit: impl FnOnce(Option<&Record<K, V>>) -> Result<(Option<Option<Instant>>, R), E>,
+    ) -> Result<R, E>
+    where
+        K: Borrow<Q>,
+        Q: Eq + Hash + ?Sized,
+    {
         let hash = self.hash_builder.hash_one(key);
         let shard = &self.shards[self.shard_for(hash)];
         let mut table = shard.0.write();
-        let Some(entry) = table.entries.find_mut(hash, |e| e.key.borrow() == key) else {
-            return Ok(false);
-        };
-        if !entry.live() || !accept(entry.expires_at) {
-            return Ok(false);
+        let live = table
+            .entries
+            .find_mut(hash, |e| e.key.borrow() == key)
+            .filter(|e| e.live());
+        let (deadline, result) = edit(live.as_deref())?;
+        if let (Some(entry), Some(deadline)) = (live, deadline) {
+            shard.note_expiry(self.expiry_origin, deadline);
+            entry.expires_at = deadline;
         }
-        before_publish(&entry.key, &entry.value, expires_at)?;
-        shard.note_expiry(self.expiry_origin, expires_at);
-        entry.expires_at = expires_at;
-        Ok(true)
+        Ok(result)
     }
 
     /// Invoke the callback exactly once and atomically publish its change.
