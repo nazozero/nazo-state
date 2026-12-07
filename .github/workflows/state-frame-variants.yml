@@ -1,0 +1,44 @@
+name: Compare publication variants at identical frame widths
+on:
+  push:
+    branches: [perf/minimal-state-transitions]
+    paths: ['.github/workflows/state-frame-variants.yml']
+permissions:
+  contents: read
+jobs:
+  widths:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        clock: [normal, fixed, permanent]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Compare identical frame widths
+        env:
+          CLOCK: ${{ matrix.clock }}
+          BASE: 7d8481a85a79b727440be9f14f019db0a92627f6
+          CARGO_INCREMENTAL: 0
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+          git worktree add --detach "$RUNNER_TEMP/prototype" b677bf034e01f708d960f50839a2627bd1488949
+          python3 research/state-change-costs/field/matched.py "$RUNNER_TEMP/base" "$PWD" "$RUNNER_TEMP/rows" "$RUNNER_TEMP/disk" --clock "$CLOCK" --prototype "$RUNNER_TEMP/prototype"
+      - name: Preserve receipts
+        run: |
+          cd "$RUNNER_TEMP/rows"
+          tar -czf "$RUNNER_TEMP/evidence.tar.gz" .
+          echo "EVIDENCE_B64 $(base64 -w0 "$RUNNER_TEMP/evidence.tar.gz")"
+          echo "ROWS_BEGIN widths.csv"
+          cat widths.csv
+          echo "ROWS_END"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-frame-${{ matrix.clock }}
+          path: ${{ runner.temp }}/rows

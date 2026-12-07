@@ -41,17 +41,18 @@ fn main() -> io::Result<()> {
     let clock = FixedClock::new();
     let (db, at) = match args[5].as_str() {
         "fixed" => (WriteStore::open_with_shards_and_clock(dir, 4, clock)?,
-                    clock.to_instant(target).unwrap()),
+                    Some(clock.to_instant(target).unwrap())),
         "normal" => (WriteStore::open_with_shards(dir, 4)?,
-                     Instant::now() + target.duration_since(SystemTime::now()).unwrap()),
-        _ => panic!("expected fixed or normal"),
+                     Some(Instant::now() + target.duration_since(SystemTime::now()).unwrap())),
+        "permanent" => (WriteStore::open_with_shards(dir, 4)?, None),
+        _ => panic!("expected fixed, normal or permanent"),
     };
     let db = Arc::new(db);
     let rows = TypedStore::<[u8], [u8], _>::from_bytes(db.clone());
     let key = &b"field-key"[..];
     let mut expected = vec![0x3c; 524288];
     let offset = expected.len() / 2;
-    db.put(key, &expected, Some(at))?;
+    db.put(key, &expected, at)?;
     let mut samples = Vec::with_capacity(count);
     let before_counts = counters()?;
     let cpu_start = cpu();
@@ -78,7 +79,7 @@ fn main() -> io::Result<()> {
     drop(db);
     let check = WriteStore::open_with_shards(dir, 4)?;
     check.read(key, |v| assert_eq!(v, Some(expected.as_slice())))?;
-    assert!(check.ttl(key)?.flatten().is_some());
+    assert_eq!(check.ttl(key)?.flatten().is_some(), at.is_some());
     print!("{elapsed},{cost}");
     for n in before_counts.iter().chain(&after_counts) { print!(",{n}"); }
     println!();

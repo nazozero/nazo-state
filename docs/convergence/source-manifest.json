@@ -29,6 +29,10 @@
       "bytes": 1388,
       "sha256": "74093159fd8bed15e388a5d14bdc923f51392f8d8e0bb0de34894dafff14a8b9"
     },
+    ".github/workflows/state-frame-variants.yml": {
+      "bytes": 1568,
+      "sha256": "3a2dc502b9ec624a18bf46aba7a3329c3e59b34faeaa6ca4ecf5ae77ebfcf55c"
+    },
     ".github/workflows/state-sync-ref.yml": {
       "bytes": 1275,
       "sha256": "d95f943382e10f690f7a010b8d8473170e9acf44541e5d7850e91ede4e9e9f60"
@@ -4418,12 +4422,12 @@
       "sha256": "bfd17a7d60eebb0a39fbd15d51be0d9ace3be7e484a024981361d25068db9256"
     },
     "research/state-change-costs/field/matched.py": {
-      "bytes": 5846,
-      "sha256": "9c2e158cbcaa6b374730b84cb232eb2822004987b2a33c93a03bd2e7c40616ff"
+      "bytes": 6203,
+      "sha256": "5a6d19ca6e72649c3b3f765edb8201ae75799dd378483218185a426e4fd3534c"
     },
     "research/state-change-costs/field/matched.rs": {
-      "bytes": 3472,
-      "sha256": "49c321c2a0d07f4e53d08a12d1b152dda9287309e1cc4f39f00bde2ab46a6c4d"
+      "bytes": 3576,
+      "sha256": "5a0d4a60d300944dc965c412cecbd10ae28a6e43600b4ea8800fbd786d3059e9"
     },
     "research/state-change-costs/field/probe.rs": {
       "bytes": 4053,

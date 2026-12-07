@@ -20,12 +20,13 @@ p.add_argument("baseline", type=Path)
 p.add_argument("candidate", type=Path)
 p.add_argument("output", type=Path)
 p.add_argument("wal_volume", type=Path)
-p.add_argument("--clock", choices=("normal", "fixed"), required=True)
+p.add_argument("--clock", choices=("normal", "fixed", "permanent"), required=True)
+p.add_argument("--prototype", type=Path, help="measure this independent third source arm P in place of AA")
 args = p.parse_args()
 out = args.output.resolve()
 out.mkdir(exist_ok=True, parents=True)
 args.wal_volume.mkdir(exist_ok=True, parents=True)
-sizes = (100_000_000, 500_000_000)
+sizes = (0,) if args.clock == "permanent" else (100_000_000, 500_000_000)
 count = 1024
 cpu = min(os.sched_getaffinity(0))
 scripts = Path(__file__).resolve().parent
@@ -52,7 +53,10 @@ def read_wal(path, expected_payload):
 with tempfile.TemporaryDirectory() as td:
     tmp = Path(td)
     bins = {}
-    for arm, src in (("A", args.baseline.resolve()), ("B", args.candidate.resolve())):
+    trees = [("A", args.baseline.resolve()), ("B", args.candidate.resolve())]
+    if args.prototype:
+        trees.append(("P", args.prototype.resolve()))
+    for arm, src in trees:
         tree = tmp / arm
         tree.mkdir()
         for name in ("Cargo.toml", "README.md", "Cargo.lock"):
@@ -68,7 +72,7 @@ with tempfile.TemporaryDirectory() as td:
                          "revision": subprocess.check_output(["git", "-C", str(src), "rev-parse",
                                                              "HEAD", "HEAD:src"], text=True).splitlines()}
     assert identity["A"]["revision"][0] == "7d8481a85a79b727440be9f14f019db0a92627f6"
-    assert identity["A"]["exe_sha256"] != identity["B"]["exe_sha256"]
+    assert len({identity[arm]["exe_sha256"] for arm in bins}) == len(bins)
     (out / "identity.json").write_text(json.dumps(identity, indent=2) + "\n")
     bins["AA"] = bins["A"]
     fingerprints = {}
@@ -81,7 +85,8 @@ with tempfile.TemporaryDirectory() as td:
                          "top11_median_cpu_ns","top11_median_wall_minus_cpu_ns","payload_bytes",
                          "wal_bytes","wal_sha256","post_fsync_ns",*stats])
         trace.write("round,width_ns,order,arm,sequence,wall_ns,cpu_ns\n")
-        for r, order in enumerate(itertools.permutations(("A","AA","B"))):
+        arms = ("A", "P", "B") if args.prototype else ("A", "AA", "B")
+        for r, order in enumerate(itertools.permutations(arms)):
             width_order = sizes if r % 2 == 0 else tuple(reversed(sizes))
             for nano in width_order:
                 for idx, arm in enumerate(order):
@@ -101,9 +106,9 @@ with tempfile.TemporaryDirectory() as td:
                         with path.open("r+b") as f:
                             os.fdatasync(f.fileno())
                         drain = time.monotonic_ns() - start
-                        payload = 524313 if nano == sizes[0] else 524314
+                        payload = {0: 524304, 100_000_000: 524313, 500_000_000: 524314}[nano]
                         digest = read_wal(path, payload)
-                        if args.clock == "fixed":
+                        if args.clock in ("fixed", "permanent"):
                             assert fingerprints.setdefault(nano, digest) == digest
                         writer.writerow([r+1,nano,idx+1,arm,args.clock,count,wall,cost,min(w for w,c in tail),
                                          statistics.median(c for w,c in tail),
