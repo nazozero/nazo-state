@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 panel=$1
+candidate=${2:-dbfa80008352e31cea75b6faea7345abd93a4205}
 mkdir -p "$panel/receipt"
 repo=$(pwd)
 for arm in main candidate; do
     rev=73510f489343fdeea676553da01ef499e09e3566
-    if [[ $arm == candidate ]]; then rev=dbfa80008352e31cea75b6faea7345abd93a4205; fi
+    if [[ $arm == candidate ]]; then rev=$candidate; fi
     mkdir -p "$panel/$arm"
     git archive "$rev" Cargo.toml Cargo.lock rust-toolchain.toml src crates README.md | tar -xC "$panel/$arm"
     cargo build --release --locked -p nazo-state-server --manifest-path "$panel/$arm/Cargo.toml"

@@ -17,6 +17,10 @@
       "bytes": 2463,
       "sha256": "2670a53f8f5a804143b992206af831a359ec3caa695dfac03c0153a57d73feed"
     },
+    ".github/workflows/final-peers-138.yml": {
+      "bytes": 1436,
+      "sha256": "955a47740d0c98f8ff50d842c2f97e2a2df404618e07edb21fc5e3b48bb9e65c"
+    },
     ".github/workflows/global-cut-study.yml": {
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
@@ -3361,6 +3365,10 @@
       "bytes": 16734,
       "sha256": "b9eaee67043f73922f74ce7c7fc47f2a3ed763a9bac159c0405d3019ea44f964"
     },
+    "research/full-path-after-137/archive_acceptance.py": {
+      "bytes": 5018,
+      "sha256": "c3e65d8a1f818121dd685c301527aa3197126e8517690a2b87f06a0658d5d433"
+    },
     "research/full-path-after-137/archive_hosted.py": {
       "bytes": 4519,
       "sha256": "587350227fc7f11b03dc5ccb6886f95dc5dd1b05c3bf7049baa6bdaa5ae1f989"
@@ -3430,8 +3438,8 @@
       "sha256": "7dc2cba43c542e80ef7744110e65caf02fa63971b6153cc7809f4d9cb833d5d9"
     },
     "research/full-path-after-137/large-peer.sh": {
-      "bytes": 1877,
-      "sha256": "ed9d7a022260676215710715932ed003455c66580d587f71aa2f74f33da269be"
+      "bytes": 1904,
+      "sha256": "009543f0b784b0079c10e75ecdf9844e884271f29e64c8f0488541b28debdd95"
     },
     "research/full-path-after-137/offered.py": {
       "bytes": 5954,
@@ -3868,6 +3876,10 @@
     "research/full-path-after-137/wal-followup/study.py": {
       "bytes": 9764,
       "sha256": "b33c4103280d549e90f7180d859c17c0df7506e60416e50d26bc30c4d6f701c5"
+    },
+    "research/full-path-after-137/wal-followup/verify-equivalence.js": {
+      "bytes": 2440,
+      "sha256": "213d3b3284155c7aa7e539f93b0ca08749830eb02cee6c7cb3f713df98de5b91"
     },
     "research/full-path-after-137/wal-followup/verify.patch": {
       "bytes": 589,
