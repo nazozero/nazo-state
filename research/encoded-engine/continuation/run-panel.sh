@@ -55,7 +55,8 @@ case "$PANEL" in
       recovery)
         extra="$RUNNER_TEMP/private"
         git worktree add --detach "$extra" HEAD
-        git -C "$extra" apply "$study/continuation/private-replay.patch"
+        # Rebuild the descriptor-based private constructor with the final table layout.
+        git -C "$extra" checkout e2d1d359ee8b40cef37130a0d69f6d9f212e1248 -- src/durable/byte_recovery.rs
         cargo test --manifest-path "$extra/Cargo.toml" --locked --release --features fixed-clock --test byte_reopen
         private=$(find "$extra/target/release" -name 'libnazo_state-*.rlib')
         python3 "$study/continuation/recovery.py" "${libs[@]}" "$result/recovery.csv" --private "$private"

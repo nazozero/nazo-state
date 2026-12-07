@@ -1,0 +1,12 @@
+new8,1,0,0,106
+reject,0,0,0,0
+take8,0,0,0,0
+take8_owner,true,106
+release8,0,1,0,0
+new8_again,1,0,0,106
+grow9,0,0,0,0
+alternate,0,0,0,0
+replace_with8_return9,1,0,0,106
+return9_owner,true,106
+release9,0,1,0,0
+delete8,0,1,0,0

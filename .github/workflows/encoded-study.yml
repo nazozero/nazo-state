@@ -5,7 +5,11 @@ on:
     paths:
       - 'src/**'
       - 'crates/**'
-      - 'research/encoded-engine/**'
+      - 'research/encoded-engine/**/*.rs'
+      - 'research/encoded-engine/**/*.py'
+      - 'research/encoded-engine/**/*.sh'
+      - 'research/encoded-engine/**/*.patch'
+      - '!research/encoded-engine/continuation/evidence/**'
       - '.github/workflows/encoded-study.yml'
   workflow_dispatch:
 

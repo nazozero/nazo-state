@@ -6,14 +6,12 @@ use std::io::Read;
 
 pub(super) const WINDOW: usize = 64 * 1024;
 type OwnedOperation = Operation<Vec<u8>, Vec<u8>>;
-
 type BorrowedOperation<'a> = Operation<&'a [u8], &'a [u8]>;
-type BufferedFrame<'a> = smallvec::SmallVec<[BorrowedOperation<'a>; 1]>;
 
-fn decode_available<'a>(
-    mut input: &'a [u8],
+fn decode_available(
+    mut input: &[u8],
     left: &mut Option<usize>,
-    mut stage: impl FnMut(BorrowedOperation<'a>),
+    operations: &mut Vec<OwnedOperation>,
 ) -> Result<usize, postcard::Error> {
     let initial = input.len();
     if left.is_none() {
@@ -33,7 +31,18 @@ fn decode_available<'a>(
             Err(postcard::Error::DeserializeUnexpectedEnd) => break,
             Err(error) => return Err(error),
         };
-        stage(op);
+        operations.push(match op {
+            Operation::Put {
+                key,
+                value,
+                expires_at,
+            } => Operation::Put {
+                key: key.to_vec(),
+                value: value.to_vec(),
+                expires_at,
+            },
+            Operation::Delete { key } => Operation::Delete { key: key.to_vec() },
+        });
         *count -= 1;
         input = rest;
     }
@@ -49,20 +58,37 @@ pub(super) fn read_buffered<'a>(
     length: usize,
     checksum: u32,
     window: &'a mut Vec<u8>,
-) -> io::Result<BufferedFrame<'a>> {
+) -> io::Result<impl Iterator<Item = BorrowedOperation<'a>>> {
     window.resize(length, 0);
     reader.read_exact(window)?;
     if crc32fast::hash(window) != checksum {
         return Err(invalid("journal frame checksum mismatch"));
     }
-    let mut left = None;
-    let mut operations = BufferedFrame::new();
-    let used =
-        decode_available(window, &mut left, |op| operations.push(op)).map_err(codec_error)?;
-    if left != Some(0) || used != length {
+    let (count, mut suffix) = postcard::take_from_bytes::<usize>(window).map_err(codec_error)?;
+    let first = if count == 0 {
+        None
+    } else {
+        let (op, rest) =
+            postcard::take_from_bytes::<BorrowedOperation>(suffix).map_err(codec_error)?;
+        suffix = rest;
+        Some(op)
+    };
+    let mut check = suffix;
+    for _ in 1..count {
+        let (_, rest) =
+            postcard::take_from_bytes::<BorrowedOperation>(check).map_err(codec_error)?;
+        check = rest;
+    }
+    if !check.is_empty() {
         return Err(invalid("incomplete journal transaction"));
     }
-    Ok(operations)
+    // The immutable suffix was checked above. Revisit its fields in order
+    // without allocating or retaining a descriptor per operation.
+    Ok(first.into_iter().chain((1..count).map(move |_| {
+        let (op, rest) = postcard::take_from_bytes(suffix).expect("validated immutable frame");
+        suffix = rest;
+        op
+    })))
 }
 
 pub(super) fn read_operations(
@@ -85,20 +111,7 @@ pub(super) fn read_operations(
         crc.update(next);
         remaining -= n;
         if decode_error.is_none() {
-            match decode_available(window, &mut left, |op| {
-                operations.push(match op {
-                    Operation::Put {
-                        key,
-                        value,
-                        expires_at,
-                    } => Operation::Put {
-                        key: key.to_vec(),
-                        value: value.to_vec(),
-                        expires_at,
-                    },
-                    Operation::Delete { key } => Operation::Delete { key: key.to_vec() },
-                });
-            }) {
+            match decode_available(window, &mut left, operations) {
                 Ok(used) => {
                     window.drain(..used);
                 }

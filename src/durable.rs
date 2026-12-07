@@ -30,13 +30,10 @@ enum Operation<K, V> {
 }
 
 impl<K: AsRef<[u8]>, V> Operation<K, V> {
-    fn replay(
-        self,
-        table: &ByteStore,
-        wall: SystemTime,
-        mono: Instant,
-        put: impl FnOnce(&[u8], V, Option<Instant>) -> io::Result<()>,
-    ) -> io::Result<()> {
+    fn replay<'a>(self, table: &mut ByteStore, wall: SystemTime, mono: Instant) -> io::Result<()>
+    where
+        V: Into<std::borrow::Cow<'a, [u8]>>,
+    {
         match self {
             Self::Put {
                 key,
@@ -51,13 +48,17 @@ impl<K: AsRef<[u8]>, V> Operation<K, V> {
                                 invalid("recovered deadline exceeds the monotonic clock range")
                             })?)
                         }
-                        _ => return table.delete(key.as_ref()).map(drop),
+                        _ => {
+                            table.restore(key.as_ref(), None, None);
+                            return Ok(());
+                        }
                     },
                 };
-                put(key.as_ref(), value, deadline)
+                table.restore(key.as_ref(), Some(value.into()), deadline);
             }
-            Self::Delete { key } => table.delete(key.as_ref()).map(drop),
+            Self::Delete { key } => table.restore(key.as_ref(), None, None),
         }
+        Ok(())
     }
 }
 
@@ -185,30 +186,18 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         _parallel: bool,
         #[cfg(feature = "fixed-clock")] clock: Option<crate::FixedClock>,
     ) -> io::Result<Self> {
-        let inner = ByteStore::new(shards);
+        let mut inner = ByteStore::new(shards);
         let mut window = Vec::new();
         let mut operations = Vec::new();
         let replay = |reader: &mut dyn io::Read, length: usize, crc: u32| {
             if length <= byte_recovery::WINDOW {
                 for op in byte_recovery::read_buffered(reader, length, crc, &mut window)? {
-                    op.replay(&inner, wall, mono, |key, value, at| {
-                        inner.put(key, value, at)
-                    })?;
+                    op.replay(&mut inner, wall, mono)?;
                 }
             } else {
                 byte_recovery::read_operations(reader, length, crc, &mut window, &mut operations)?;
                 for op in operations.drain(..) {
-                    op.replay(&inner, wall, mono, |key, value, at| {
-                        inner.update(key, |_| {
-                            (
-                                Change::Put {
-                                    value,
-                                    expires_at: at,
-                                },
-                                (),
-                            )
-                        })
-                    })?;
+                    op.replay(&mut inner, wall, mono)?;
                 }
             }
             Ok(())

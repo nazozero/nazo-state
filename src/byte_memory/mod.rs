@@ -40,7 +40,7 @@ pub use transaction::BytePreparedRead;
 mod tests;
 pub(crate) use table::Table;
 
-#[repr(align(128))]
+// The protected table provides cache-line alignment for each shard.
 struct Shard {
     table: RwLock<Table>,
     next: AtomicU64,
@@ -220,6 +220,33 @@ impl ByteStore {
             old
         };
         drop(retired);
+    }
+    /// Replay a validated operation while the opener still owns every shard exclusively.
+    #[cfg(feature = "persistence")]
+    pub(crate) fn restore(
+        &mut self,
+        key: &[u8],
+        value: Option<std::borrow::Cow<'_, [u8]>>,
+        at: Option<Instant>,
+    ) {
+        use std::borrow::Cow;
+        let (hash, shard) = self.write_route(key);
+        self.note(&self.shards[shard], at);
+        let table = self.shards[shard].table.get_mut();
+        match value {
+            Some(Cow::Borrowed(bytes)) => {
+                table.upsert(&self.hash, hash, key, bytes, at);
+            }
+            Some(Cow::Owned(bytes)) => {
+                let bucket = table.find(hash, key);
+                table.put_owned(&self.hash, hash, bucket, key, bytes, at);
+            }
+            None => {
+                if let Some(bucket) = table.find(hash, key) {
+                    table.remove(bucket);
+                }
+            }
+        }
     }
     pub fn update<R>(
         &self,
