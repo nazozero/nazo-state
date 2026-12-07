@@ -605,16 +605,14 @@ where
         let mut operations = Vec::new();
         for table in &tables {
             for record in &table.entries {
-                if record
-                    .expires_at
-                    .is_some_and(|deadline| deadline <= monotonic)
-                {
+                let expires_at = record.deadline.get(table.metadata);
+                if expires_at.is_some_and(|deadline| deadline <= monotonic) {
                     continue;
                 }
                 operations.push(Operation::Put {
                     key: &record.key,
                     value: &record.value,
-                    expires_at: absolute_deadline(record.expires_at, wall, monotonic)?,
+                    expires_at: absolute_deadline(expires_at, wall, monotonic)?,
                 });
             }
         }

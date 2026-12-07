@@ -1,4 +1,4 @@
-use super::{Record, Store, Table};
+use super::{NativeDeadline, Record, Store, Table};
 use parking_lot::RwLockWriteGuard;
 use std::fmt;
 use std::hash::{BuildHasher, Hash};
@@ -148,7 +148,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
             let (key, value) = item.input;
             if let Some(index) = item.bucket {
                 let previous = entries.get_bucket_mut(index).unwrap();
-                previous.expires_at = None;
+                previous.deadline = NativeDeadline::PERMANENT;
                 retired.push((key, std::mem::replace(&mut previous.value, value)));
             } else {
                 entries.insert_unique(
@@ -157,7 +157,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
                         hash: item.hash,
                         key,
                         value,
-                        expires_at: None,
+                        deadline: NativeDeadline::PERMANENT,
                     },
                     |r| r.hash,
                 );
@@ -187,7 +187,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
             let table = &mut staged.guards[item.guard];
             if let Ok(found) = table.entries.find_entry(item.hash, |r| r.key == item.input) {
                 let record = found.remove().0;
-                live += usize::from(record.at(now).is_some());
+                live += usize::from(record.at(now, self.expiry_origin).is_some());
                 staged.records.push((item.guard, record));
             }
         }
@@ -237,7 +237,7 @@ mod tests {
         let mut records: Vec<_> = table
             .entries
             .iter()
-            .map(|r| (r.key, r.value, r.expires_at))
+            .map(|r| (r.key, r.value, r.deadline.get(table.metadata)))
             .collect();
         records.sort_unstable_by_key(|r| r.0);
         assert_eq!(records, [(1, 11, Some(later)), (2, 22, Some(now))]);

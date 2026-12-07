@@ -1876,54 +1876,6 @@
       "bytes": 6561,
       "sha256": "f31ab49c8d71c72f87920c982a6c796cd35665d8abe3e3c335a8d858401af862"
     },
-    "research/physical-store/README.md": {
-      "bytes": 23086,
-      "sha256": "2be3bc7d901f72de8fdd6461e95dfd76b3641fa8ae79f572fcccfdee2a36bd46"
-    },
-    "research/physical-store/SHA256SUMS": {
-      "bytes": 843,
-      "sha256": "d0d78050ac0d3eee3040be995b2c1d57e4d6f375f17a7b2ebc8bab7728deb9f7"
-    },
-    "research/physical-store/byte-ownership.tar.gz": {
-      "bytes": 114925,
-      "sha256": "3eaa4270d101259fbfd9a728215b55cb3ea3cab526c070aae451b15fd26e5373"
-    },
-    "research/physical-store/candidates.tar.gz": {
-      "bytes": 34654,
-      "sha256": "a5f382eb56d0d3579bc1a220d38d5eb686128cb5071d35e95fbe712f9e874b76"
-    },
-    "research/physical-store/dense-index.tar.gz": {
-      "bytes": 89126,
-      "sha256": "41e8569f564fb4f941d9ffbef2fb6fb1cddc2b2ad237e0b9176f1dbaa838e1ec"
-    },
-    "research/physical-store/final-lifetimes.tar.gz": {
-      "bytes": 6635,
-      "sha256": "71f4ac0f4ba2245cff6a471212e77d319956f9e460d747be9ce19510822bc0f3"
-    },
-    "research/physical-store/final-ttl.tar.gz": {
-      "bytes": 28479,
-      "sha256": "18ac279938ee4f7c39bbb0354c134b398d89627420786458f833a4d08362bad6"
-    },
-    "research/physical-store/integrated.tar.gz": {
-      "bytes": 238732,
-      "sha256": "6fec67c3d057648be15021c36c8383cc32b34d9dfe01837cb3301bfc4e5440ea"
-    },
-    "research/physical-store/lifetimes.tar.gz": {
-      "bytes": 17670,
-      "sha256": "9f55429ebee42c19f073decb64c3a231aa4705f1e83719116441b40dc64a7d21"
-    },
-    "research/physical-store/paired.csv": {
-      "bytes": 18160,
-      "sha256": "7c616f1060f7e37ee0e6f00c11b63585f762f2460cf66e543e4a352fe28584cd"
-    },
-    "research/physical-store/snapshots.tar.gz": {
-      "bytes": 84073,
-      "sha256": "d6d47e49e6dbf3d798423b2930cbec79e9bbb49f59777b5e2b0e9d2bb786e485"
-    },
-    "research/physical-store/tcp-lifecycle.tar.gz": {
-      "bytes": 20519,
-      "sha256": "e1b18f4cb1758803c09c934f6eb19f869320b1ae69adef150e4deecbe1b677c2"
-    },
     "research/unified-collections/README.md": {
       "bytes": 16342,
       "sha256": "7c305a522d5964dde46357511cbb2e2f7d40cce4e04ef921c885351054994cb8"

@@ -1,14 +1,15 @@
 mod batch;
 pub use batch::{MAX_WRITE_KEYS, TooManyWriteKeys};
 
+use crate::physical::time::NativeDeadline;
+use crate::physical::{NO_EXPIRY, Shard, expiry_tick};
 use ahash::RandomState;
-use hashbrown::HashTable;
 use parking_lot::{RwLock, RwLockWriteGuard};
 use std::borrow::Borrow;
 use std::convert::Infallible;
 use std::fmt;
 use std::hash::{BuildHasher, Hash};
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
 /// An immutable entry observed by an update or transaction.
@@ -96,28 +97,26 @@ pub(crate) struct Record<K, V> {
     pub(crate) hash: u64,
     pub(crate) key: K,
     pub(crate) value: V,
-    pub(crate) expires_at: Option<Instant>,
+    pub(crate) deadline: NativeDeadline,
 }
 impl<K, V> Record<K, V> {
     #[inline]
-    pub(crate) fn live(&self) -> bool {
-        self.expires_at
+    pub(crate) fn live(&self, origin: Instant) -> bool {
+        self.deadline
+            .get(origin)
             .is_none_or(|deadline| Instant::now() < deadline)
     }
     #[inline]
-    fn at(&self, now: Instant) -> Option<EntryRef<'_, V>> {
-        self.expires_at
-            .is_none_or(|deadline| now < deadline)
-            .then_some(EntryRef {
-                value: &self.value,
-                expires_at: self.expires_at,
-            })
+    fn at(&self, now: Instant, origin: Instant) -> Option<EntryRef<'_, V>> {
+        let expires_at = self.deadline.get(origin);
+        expires_at.is_none_or(|at| now < at).then_some(EntryRef {
+            value: &self.value,
+            expires_at,
+        })
     }
 }
 
-pub(crate) struct Table<K, V> {
-    pub(crate) entries: HashTable<Record<K, V>>,
-}
+pub(crate) type Table<K, V> = crate::physical::Rows<Record<K, V>, Instant>;
 
 impl<K, V> Table<K, V> {
     #[inline]
@@ -126,43 +125,13 @@ impl<K, V> Table<K, V> {
         K: Borrow<Q>,
         Q: Eq + ?Sized,
     {
-        self.entries
-            .find(hash, |e| e.key.borrow() == key)
+        self.lookup(hash, |e| e.key.borrow() == key)
             .filter(|e| {
-                e.expires_at
+                e.deadline
+                    .get(self.metadata)
                     .is_none_or(|deadline| *now.get_or_insert_with(Instant::now) < deadline)
             })
             .map(|e| &e.value)
-    }
-}
-
-// Infinity is distinct from the largest finite lower bound. Deadlines before
-// the origin and beyond the encoding range conservatively become due early.
-const NO_EXPIRY: u64 = u64::MAX;
-
-#[inline]
-fn expiry_tick(origin: Instant, instant: Instant) -> u64 {
-    instant
-        .checked_duration_since(origin)
-        .unwrap_or_default()
-        .as_nanos()
-        .min(u128::from(NO_EXPIRY - 1)) as u64
-}
-
-#[repr(align(128))]
-pub(crate) struct Shard<K, V>(pub(crate) RwLock<Table<K, V>>, AtomicU64);
-
-impl<K, V> Shard<K, V> {
-    // Called only while this shard's write guard is held. There is no competing
-    // publisher, so lowering the bound needs no atomic read-modify-write.
-    #[inline]
-    fn note_expiry(&self, origin: Instant, deadline: Option<Instant>) {
-        if let Some(deadline) = deadline {
-            let tick = expiry_tick(origin, deadline);
-            if tick < self.1.load(Ordering::Relaxed) {
-                self.1.store(tick, Ordering::Release);
-            }
-        }
     }
 }
 
@@ -193,10 +162,8 @@ where
     #[inline]
     pub fn read<R>(&self, read: impl FnOnce(Option<&V>) -> R) -> R {
         let table = self.shard.read();
-        let entry = table
-            .entries
-            .find(self.hash, |e| e.key.borrow() == self.query);
-        read(entry.filter(|e| e.live()).map(|e| &e.value))
+        let entry = table.lookup(self.hash, |e| e.key.borrow() == self.query);
+        read(entry.filter(|e| e.live(table.metadata)).map(|e| &e.value))
     }
 }
 
@@ -206,7 +173,7 @@ where
 /// Callbacks must not re-enter this store. They run under the affected shard locks.
 /// `Hash`, `Eq`, and destructors must not panic or re-enter the store.
 pub struct Store<K, V, S = RandomState> {
-    pub(crate) shards: Box<[Shard<K, V>]>,
+    pub(crate) shards: Box<[Shard<Table<K, V>>]>,
     hash_builder: S,
     sweep_cursor: AtomicUsize,
     expiry_origin: Instant,
@@ -240,20 +207,14 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
             "shards must be a power of two in 1..=65536"
         );
         let per_shard = capacity.div_ceil(shards);
+        let origin = Instant::now();
         Self {
             shards: (0..shards)
-                .map(|_| {
-                    Shard(
-                        RwLock::new(Table {
-                            entries: HashTable::with_capacity(per_shard),
-                        }),
-                        AtomicU64::new(NO_EXPIRY),
-                    )
-                })
+                .map(|_| Shard::new(Table::with_metadata(per_shard, origin)))
                 .collect(),
             hash_builder,
             sweep_cursor: AtomicUsize::new(0),
-            expiry_origin: Instant::now(),
+            expiry_origin: origin,
         }
     }
 
@@ -261,7 +222,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
     fn shard_for(&self, hash: u64) -> usize {
         // HashTable uses the low bits for bucket selection and the highest seven
         // for SIMD tags. Keep shard selection out of both regions.
-        ((hash >> 32) as usize) & (self.shards.len() - 1)
+        crate::physical::shard_id(hash, self.shards.len())
     }
 
     /// Borrow a live value. The closure's result cannot borrow from the value.
@@ -292,7 +253,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         let query = self.prepare_read(key);
         let table = query.shard.read();
         let record = table.entries.find(query.hash, |e| e.key.borrow() == key)?;
-        match record.expires_at {
+        match record.deadline.get(self.expiry_origin) {
             None => Some(None),
             Some(deadline) => deadline
                 .checked_duration_since(Instant::now())
@@ -497,16 +458,16 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         let Some(record) = table
             .entries
             .find_mut(hash, |e| e.key.borrow() == key)
-            .filter(|e| e.live())
+            .filter(|e| e.live(self.expiry_origin))
         else {
             return update(None).map(|(_, result)| result);
         };
         let (expires_at, result) = update(Some(EntryRef {
             value: &record.value,
-            expires_at: record.expires_at,
+            expires_at: record.deadline.get(self.expiry_origin),
         }))?;
         shard.note_expiry(self.expiry_origin, expires_at);
-        record.expires_at = expires_at;
+        record.deadline = NativeDeadline::new(self.expiry_origin, expires_at);
         Ok(result)
     }
 
@@ -527,12 +488,12 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         let Some(entry) = table.entries.find_mut(hash, |e| e.key.borrow() == key) else {
             return Ok(false);
         };
-        if !entry.live() || !accept(entry.expires_at) {
+        if !entry.live(self.expiry_origin) || !accept(entry.deadline.get(self.expiry_origin)) {
             return Ok(false);
         }
         before_publish(&entry.key, &entry.value, expires_at)?;
         shard.note_expiry(self.expiry_origin, expires_at);
-        entry.expires_at = expires_at;
+        entry.deadline = NativeDeadline::new(self.expiry_origin, expires_at);
         Ok(true)
     }
 
@@ -578,7 +539,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
             .find_entry(hash, |e| e.key.borrow() == key)
             .ok()
             .map(|e| e.remove().0);
-        let live = removed.as_ref().is_some_and(Record::live);
+        let live = removed.as_ref().is_some_and(|e| e.live(self.expiry_origin));
         drop(table);
         removed.and_then(|e| live.then_some(e.value))
     }
@@ -613,11 +574,11 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         let mut table = table;
         let index = table.entries.find_bucket_index(hash, |e| e.key == key);
         let current = index.map(|i| table.entries.get_bucket(i).unwrap());
-        let live = current.is_some_and(Record::live);
+        let live = current.is_some_and(|e| e.live(self.expiry_origin));
         admit()?;
         (change, result) = update(current.filter(|_| live).map(|e| EntryRef {
             value: &e.value,
-            expires_at: e.expires_at,
+            expires_at: e.deadline.get(self.expiry_origin),
         }));
         if matches!(change, Change::Keep) {
             return Ok((result, None));
@@ -630,7 +591,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
                 shard.note_expiry(self.expiry_origin, expires_at);
                 if let Some(index) = index {
                     let entry = table.entries.get_bucket_mut(index).unwrap();
-                    entry.expires_at = expires_at;
+                    entry.deadline = NativeDeadline::new(self.expiry_origin, expires_at);
                     Some(std::mem::replace(&mut entry.value, value))
                 } else {
                     table.entries.insert_unique(
@@ -639,7 +600,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
                             hash,
                             key,
                             value,
-                            expires_at,
+                            deadline: NativeDeadline::new(self.expiry_origin, expires_at),
                         },
                         |e| e.hash,
                     );
@@ -721,7 +682,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
                     .entries
                     .get_bucket(index)
                     .unwrap()
-                    .at(now)
+                    .at(now, self.expiry_origin)
             })
         });
         admit().map_err(TxError::Commit)?;
@@ -771,7 +732,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
                     self.shards[shard_ids[i]].note_expiry(self.expiry_origin, *expires_at);
                     if let Some(index) = index {
                         let entry = table.entries.get_bucket_mut(index).unwrap();
-                        entry.expires_at = *expires_at;
+                        entry.deadline = NativeDeadline::new(self.expiry_origin, *expires_at);
                         std::mem::swap(&mut entry.value, value);
                     } else {
                         let Change::Put { value, expires_at } =
@@ -785,7 +746,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
                                 hash: hashes[i],
                                 key: keys[i].take().unwrap(),
                                 value,
-                                expires_at,
+                                deadline: NativeDeadline::new(self.expiry_origin, expires_at),
                             },
                             |e| e.hash,
                         );
@@ -828,7 +789,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
             let before = table.entries.len();
             let mut next = None;
             let mut is_expired = |e: &Record<K, V>| {
-                if let Some(deadline) = e.expires_at {
+                if let Some(deadline) = e.deadline.get(self.expiry_origin) {
                     if deadline <= now {
                         return true;
                     }
@@ -1293,7 +1254,7 @@ mod capacity_tests {
             let mut values: Vec<_> = table
                 .entries
                 .iter()
-                .map(|record| (record.key, record.expires_at))
+                .map(|record| (record.key, record.deadline.get(table.metadata)))
                 .collect();
             values.sort_by_key(|&(key, _)| key);
             values
