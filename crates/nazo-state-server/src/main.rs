@@ -71,8 +71,12 @@ fn send_large_bulk(mut socket: impl Write, pending: &mut Vec<u8>, value: &[u8]) 
     if remaining == 0 {
         return Ok(());
     }
-    // The suffix, including the terminator, has a known final length.
-    pending.reserve(remaining);
+    let final_len = pending.len() + remaining;
+    // Keep the existing release decision when geometric growth can cross the
+    // retention bound. Else both growth policies keep or discard this buffer.
+    if final_len <= RETAIN_BUFFER / 2 || final_len > RETAIN_BUFFER {
+        pending.reserve(remaining);
+    }
     for chunk in [header, value, b"\r\n"] {
         let skip = sent.min(chunk.len());
         pending.extend_from_slice(&chunk[skip..]);
@@ -385,6 +389,46 @@ mod tests {
             send_large_bulk(&mut sink, &mut pending, b"a\0b").unwrap();
             assert_eq!(sink.1, expected[..n]);
             assert_eq!(pending, expected[n..]);
+        }
+    }
+
+    #[test]
+    fn blocked_bulk_writes_preserve_the_idle_buffer_release_boundary() {
+        struct Blocked;
+        impl Write for Blocked {
+            fn write(&mut self, _: &[u8]) -> io::Result<usize> {
+                Err(io::ErrorKind::WouldBlock.into())
+            }
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+        // Compare with the original header/value/terminator growth sequence.
+        // A capacity above RETAIN_BUFFER is freed when the connection drains.
+        for width in [
+            RETAIN_BUFFER / 2 - 32,
+            RETAIN_BUFFER / 2,
+            RETAIN_BUFFER * 3 / 4,
+            RETAIN_BUFFER + 1,
+        ] {
+            let value = vec![33; width];
+            let mut header = [0; 24];
+            let header = resp::numeric_line(&mut header, b'$', width as i64);
+            for capacity in [0, 64, RETAIN_BUFFER * 3 / 4] {
+                let mut pending = Vec::with_capacity(capacity);
+                pending.extend_from_slice(b"+OK\r\n");
+                let mut previous = Vec::with_capacity(capacity);
+                previous.extend_from_slice(&pending);
+                for part in [header, &value, b"\r\n".as_slice()] {
+                    previous.extend_from_slice(part);
+                }
+                send_large_bulk(Blocked, &mut pending, &value).unwrap();
+                assert_eq!(pending, previous);
+                assert_eq!(
+                    pending.capacity() > RETAIN_BUFFER,
+                    previous.capacity() > RETAIN_BUFFER
+                );
+            }
         }
     }
 

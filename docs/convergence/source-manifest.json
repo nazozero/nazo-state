@@ -210,8 +210,8 @@
       "sha256": "2437a8d482e9440204a9e41c95c06b488589420140d796ebb4bb905a5aa19855"
     },
     "crates/nazo-state-server/src/main.rs": {
-      "bytes": 15596,
-      "sha256": "e8fc62309225afd0e7a09c871b65cb298ab815bb366a1fb253f2f9e19161bdc9"
+      "bytes": 17412,
+      "sha256": "44199f89521bd44dad3e75027fedf587163f5383d10aa9360220030f2a82c339"
     },
     "crates/nazo-state-server/src/memory.rs": {
       "bytes": 4098,
@@ -3350,8 +3350,8 @@
       "sha256": "68e46459432790a928889614c4e15d7429c88d7187bc3ba6c7e90fcb71c4508a"
     },
     "research/full-path-after-137/README.md": {
-      "bytes": 935,
-      "sha256": "7bd0645c9653ab6a86aaff9e09590a56e48f1459ec6dc2f3899cff53753e5e80"
+      "bytes": 2524,
+      "sha256": "fdd00e68914500c443bc40496121b9a3307da79d2c64339926dd0440122477df"
     },
     "research/full-path-after-137/batch.py": {
       "bytes": 1839,
@@ -3376,6 +3376,26 @@
     "research/full-path-after-137/inherited.csv": {
       "bytes": 13680,
       "sha256": "7dc2cba43c542e80ef7744110e65caf02fa63971b6153cc7809f4d9cb833d5d9"
+    },
+    "research/full-path-after-137/offered.py": {
+      "bytes": 5036,
+      "sha256": "177dce5c378f64855fee362045996814925816a5a9fb7cff04d00e1cd9b248e7"
+    },
+    "research/full-path-after-137/receipts/batch.tar.gz": {
+      "bytes": 109810,
+      "sha256": "f2c7773b979255986f63d35d95846223a4c8ec92eddd898c4999d404f988ec65"
+    },
+    "research/full-path-after-137/receipts/durability.tar.gz": {
+      "bytes": 57086,
+      "sha256": "b30be995a469eb7e1aa53bd8ee731e2de636e6c203becbd0514c403b1e74e652"
+    },
+    "research/full-path-after-137/receipts/historical-paired.csv.gz": {
+      "bytes": 126318,
+      "sha256": "14be969973c37e517a16391ef7827a432c1920dad10a4dd5066e455b7c629725"
+    },
+    "research/full-path-after-137/receipts/typed-and-fields.tar.gz": {
+      "bytes": 68935,
+      "sha256": "d4dcd7cdb6dcddddc2e269af0cae8945f9a5681a3a6b14a1167b762e57980f58"
     },
     "research/global-cut/.gitattributes": {
       "bytes": 314,
