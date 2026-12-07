@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        panel: [counters, fields, large-checkpoint, writer, numeric, peers, sync-peers, embedded-soak, memory, write, sync]
+        panel: [counters, fields, overlap, large-checkpoint, writer, numeric, peers, sync-peers, embedded-soak, memory, write, sync]
     steps:
       - uses: actions/checkout@v4
         with:

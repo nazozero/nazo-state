@@ -16,6 +16,7 @@ previous=research/state-change-costs
 case "$panel" in
     counters) bash "$study/run-counters.sh" "$scratch/base" "$scratch" "$out" ;;
     fields) python3 "$study/field-compare.py" "$scratch/base" "$repo" "$out" ;;
+    overlap) python3 "$study/overlap.py" "$repo" "$out" ;;
     large-checkpoint) python3 "$study/large-checkpoint.py" "$scratch/base" "$repo" "$out" ;;
     writer) bash "$previous/checkpoint/reproduce.sh" "$scratch/base" "$repo" "$scratch/writer"
         cp "$scratch/writer/"{summary.csv,processes.csv,clock.log} "$out" ;;

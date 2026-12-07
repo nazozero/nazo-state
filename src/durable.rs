@@ -754,11 +754,31 @@ struct SnapshotFile<'a> {
 }
 
 impl SnapshotFile<'_> {
-    fn send(&mut self, bytes: &[u8]) -> io::Result<()> {
+    fn send(&mut self, field: &[u8]) -> io::Result<()> {
         use io::Write;
-        self.file.write_all(bytes)?;
-        self.crc.update(bytes);
-        self.bytes += bytes.len() as u64;
+        let prefix = self.buffer.len();
+        let sent = if field.is_empty() {
+            0
+        } else {
+            // IoSlice on Windows accepts at most u32::MAX bytes. write_all
+            // below also handles any suffix left by a short vectored write.
+            let initial = &field[..field.len().min(u32::MAX as usize)];
+            match self
+                .file
+                .write_vectored(&[io::IoSlice::new(&self.buffer), io::IoSlice::new(initial)])
+            {
+                Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+                Ok(n) => n,
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => 0,
+                Err(e) => return Err(e),
+            }
+        };
+        self.file.write_all(&self.buffer[sent.min(prefix)..])?;
+        self.file.write_all(&field[sent.saturating_sub(prefix)..])?;
+        self.crc.update(&self.buffer);
+        self.crc.update(field);
+        self.bytes += prefix as u64 + field.len() as u64;
+        self.buffer.clear();
         Ok(())
     }
 }
@@ -766,7 +786,7 @@ impl SnapshotFile<'_> {
 impl io::Write for SnapshotFile<'_> {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
         if bytes.len() >= byte_recovery::WINDOW {
-            if let Err(error) = self.flush().and_then(|()| self.send(bytes)) {
+            if let Err(error) = self.send(bytes) {
                 // Postcard flattens I/O errors. Keep the OS error for the caller.
                 let kind = error.kind();
                 self.error = Some(error);
@@ -779,13 +799,7 @@ impl io::Write for SnapshotFile<'_> {
     }
 
     fn flush(&mut self) -> io::Result<()> {
-        if !self.buffer.is_empty() {
-            let mut buffer = std::mem::take(&mut self.buffer);
-            self.send(&buffer)?;
-            buffer.clear();
-            self.buffer = buffer;
-        }
-        Ok(())
+        self.send(&[])
     }
 }
 
