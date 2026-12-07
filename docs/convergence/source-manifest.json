@@ -17,10 +17,6 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
-    ".github/workflows/state-native-check.yml": {
-      "bytes": 888,
-      "sha256": "48a51757d757909c76d061a7fd645d7e1e86253f20c4f3d070e0026981877aa9"
-    },
     ".gitignore": {
       "bytes": 105,
       "sha256": "a29a2a8aab9f30f528ddf425ed9cc3d8ba30a799e19fe67b662e56e3f77ff03f"
@@ -4552,6 +4548,10 @@
     "research/state-change-costs/receipts/matched-normal.tar.gz": {
       "bytes": 284183,
       "sha256": "7ba2f38fa93cba5b18c68b8ef7b930441ffcdd882a8a436495c7587ace351f12"
+    },
+    "research/state-change-costs/receipts/native-tests.txt": {
+      "bytes": 2606,
+      "sha256": "bd5ff83fd274e9052c3cda555cff0d29f755ae56186b842a3a1b066ec36a70ff"
     },
     "research/state-change-costs/receipts/release-checkpoint.tar.gz": {
       "bytes": 3354,

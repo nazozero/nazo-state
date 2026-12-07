@@ -1,0 +1,42 @@
+Source commit cb526cbc60d5b407c9038e5219412065a4c4406c
+Runtime src b5efd49a5bf7886f5a72931c14b0fefcabf73e44
+Runtime crates d62002058f7906c3f06e2b0cb67b4487411f296a
+cargo test -p nazo-state --locked --features fixed-clock,postcard-codec --test typed_access --test linearizability --test ttl_durable --test byte_reopen
+
+https://github.com/nazozero/nazo-state/actions/runs/47819394810/job/146629695600
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+host: aarch64-unknown-linux-gnu
+Linux aarch64
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+host: aarch64-unknown-linux-gnu
+     Running tests/byte_reopen.rs (target/debug/build/nazo-state/f188b30517712b42/out/byte_reopen-f188b30517712b42)
+running 6 tests
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+     Running tests/linearizability.rs (target/debug/build/nazo-state/1161efcdff5151e8/out/linearizability-1161efcdff5151e8)
+running 2 tests
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/ttl_durable.rs (target/debug/build/nazo-state/09939899e32577ed/out/ttl_durable-09939899e32577ed)
+running 9 tests
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.04s
+     Running tests/typed_access.rs (target/debug/build/nazo-state/9cb633947d7981d3/out/typed_access-9cb633947d7981d3)
+running 13 tests
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+https://github.com/nazozero/nazo-state/actions/runs/47819394810/job/146629696206
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+host: aarch64-apple-darwin
+Darwin arm64
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+host: aarch64-apple-darwin
+     Running tests/byte_reopen.rs (target/debug/build/nazo-state/473db88573745f3a/out/byte_reopen-473db88573745f3a)
+running 5 tests
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+     Running tests/linearizability.rs (target/debug/build/nazo-state/5bbf63f215af2284/out/linearizability-5bbf63f215af2284)
+running 2 tests
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+     Running tests/ttl_durable.rs (target/debug/build/nazo-state/d64803541e660959/out/ttl_durable-d64803541e660959)
+running 9 tests
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.15s
+     Running tests/typed_access.rs (target/debug/build/nazo-state/3d7f1527746ad5c3/out/typed_access-3d7f1527746ad5c3)
+running 13 tests
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
