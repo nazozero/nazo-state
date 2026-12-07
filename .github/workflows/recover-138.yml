@@ -1,0 +1,39 @@
+name: Recover frozen PR 138 evidence
+on:
+  push:
+    branches: [perf/full-path-after-137]
+    paths: [.github/workflows/recover-138.yml]
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify official artifact bytes and register immutable objects
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 research/full-path-after-137/archive_hosted.py "$RUNNER_TEMP/archives" --register
+  comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+      - name: Build checked command drivers and compare frozen servers
+        run: bash research/full-path-after-137/large-peer.sh "$RUNNER_TEMP/panel"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: large-peer
+          path: ${{ runner.temp }}/panel/receipt
