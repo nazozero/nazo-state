@@ -14,12 +14,12 @@
       "sha256": "a98601a3d06b1b0bec593cdeb0b411723846679adc92091e755351baaf6818f8"
     },
     ".github/workflows/encoded-integrated-once.yml": {
-      "bytes": 1012,
-      "sha256": "7678e5956b92255d8d397b1468861988cf64b3aa5a54dfafe122ce71d04ca069"
+      "bytes": 1004,
+      "sha256": "61bc5ef9f48ef1dbe53b724029a13febe315775f6e017e4a4dc5609e6a99f71c"
     },
     ".github/workflows/encoded-ordinary-once.yml": {
       "bytes": 1004,
-      "sha256": "4a4538ea1559b48a5b646e6affccb27bfb60ce3210d07b40c88838799d65f916"
+      "sha256": "caf5ffc874d6f1c2973e1bea6f57e2658b54d82edb67724ece02154bcedfd4f7"
     },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
@@ -262,8 +262,8 @@
       "sha256": "b508e4f41132d4ea6d65a4fb55f2724d83de96c88f1f878e9e614888b6e78109"
     },
     "docs/RELIABILITY.md": {
-      "bytes": 8200,
-      "sha256": "f477a48f7aff28f5203f263bdbeb9a55591b673bfd48f5e9f25c1b0f38ea9823"
+      "bytes": 8296,
+      "sha256": "8ea25e0849d1254712f869b57c1d27ac41776cea5f05e5ae2babed15620e62d8"
     },
     "docs/convergence/21001/CONTRACT.md": {
       "bytes": 3746,
@@ -2649,6 +2649,42 @@
       "bytes": 27876,
       "sha256": "f571e4523c88b49d81d4622fb29d30fc248b48176847e83c7db59b61a7832cb2"
     },
+    "research/encoded-path-costs/receipts/initial-integrated.tar.gz": {
+      "bytes": 18118,
+      "sha256": "2602988de36b717927aac1d2bffaafe7e64c6643745c6de45b437204fe13fc42"
+    },
+    "research/encoded-path-costs/receipts/isolated/A.binaries.sha256": {
+      "bytes": 226,
+      "sha256": "0eabbac465b30953d5bc3e862105a66d96bded541c8d1820a213a06713ec3496"
+    },
+    "research/encoded-path-costs/receipts/isolated/B.binaries.sha256": {
+      "bytes": 226,
+      "sha256": "bdd091b5c075b16c2944da97c3a285196ff9ed404ee186eea0c9fa03c5941308"
+    },
+    "research/encoded-path-costs/receipts/isolated/conditional-v2-local.jsonl": {
+      "bytes": 63862,
+      "sha256": "56035e92017713bf371b3ec7b7c36e147e5ab67a204f2dbcc674c53661497172"
+    },
+    "research/encoded-path-costs/receipts/isolated/typed-final/binaries.sha256": {
+      "bytes": 374,
+      "sha256": "16468d861d100e5f62388c238de0fa99117f863ba812c79ec747f365c34b15c2"
+    },
+    "research/encoded-path-costs/receipts/isolated/typed-final/commits.txt": {
+      "bytes": 82,
+      "sha256": "498fe3e1ff2101545ba7f5c66d67e4a1dc0e3a5d06bed916dc0e562b29b8e54c"
+    },
+    "research/encoded-path-costs/receipts/isolated/typed-final/toolchain.txt": {
+      "bytes": 198,
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6"
+    },
+    "research/encoded-path-costs/receipts/isolated/typed-final/typed.jsonl": {
+      "bytes": 27908,
+      "sha256": "592bbf898552c85b00862bc9e762092bf0b631c79b8b82b50625fcab208ecd1a"
+    },
+    "research/encoded-path-costs/receipts/local-checkpoint-controls.tar.gz": {
+      "bytes": 10833,
+      "sha256": "9ef688299a743f5bbe1e129224a3ac779e2092c6b1bb3bf8f9cf7b16c96be24f"
+    },
     "research/encoded-path-costs/typed/probe.rs": {
       "bytes": 2768,
       "sha256": "87319a1cb0f8fe51ea21422b93643f7c3b31b86f781e1e172b4a5c0ed74f2483"
@@ -2658,8 +2694,8 @@
       "sha256": "e828c025811926bd3b761046241a769bd59cf682289c1fcd9229367043123920"
     },
     "research/encoded-path-costs/verify-integrated.sh": {
-      "bytes": 2336,
-      "sha256": "2ef88415226a98f08fcc587afcbcfbc02a40c8adb9d0214b812ae36c4719aebf"
+      "bytes": 2460,
+      "sha256": "b804eb4e6b357dcf0a6785ad40c3744cce5f924cfbadfe2e400e274c3097b991"
     },
     "research/full-path-44325/RESULTS.md": {
       "bytes": 27015,
@@ -4358,8 +4394,8 @@
       "sha256": "97fbb1a05380b78431eafe5c0dcea19ff05fc709f85158b0efeb15be8cc0933a"
     },
     "src/commit.rs": {
-      "bytes": 23273,
-      "sha256": "a0e16b9566d9db9575c8b40c16b889df61d49c00c43ba9e2d8a8db3ba7d8b114"
+      "bytes": 24345,
+      "sha256": "e0587ec1296d02fb744a6e56b89d6b16d9496f634409d2dbfb116cd0ca1699c6"
     },
     "src/contract.rs": {
       "bytes": 2861,
@@ -4394,8 +4430,8 @@
       "sha256": "ff4b7617a3e6b6df4d27d9127fd34ba88ce7854929908fd54837aa51b01778de"
     },
     "src/prefix.rs": {
-      "bytes": 28812,
-      "sha256": "d40884e67875d51545b96244343edb0e60cf305017e40e033fb23c723d95cd89"
+      "bytes": 28909,
+      "sha256": "2e0e65b222194998363e8074cbb13c35de8c10dd97864e0e08b7182e08b7a5ba"
     },
     "src/route.rs": {
       "bytes": 5177,

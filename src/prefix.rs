@@ -767,8 +767,8 @@ impl Prefix {
     }
     pub(crate) fn barrier(&self) -> io::Result<()> {
         let fs = self.files.write();
-        self.check()?;
         let s = self.s.lock();
+        self.check()?;
         if s.ready == 0 || s.stable >= s.ready {
             return Ok(());
         }
@@ -782,6 +782,8 @@ impl Prefix {
             return self.poison(e);
         }
         let mut s = self.s.lock();
+        // Preparation can fail independently of this generation's proof.
+        self.check()?;
         s.stable = t;
         s.proof_in_flight = t;
         Ok(())

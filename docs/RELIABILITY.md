@@ -80,9 +80,10 @@ can continue. The checkpoint captures one time for all expiry decisions and
 converts live finite deadlines to their absolute WAL timestamps. It streams the
 existing frame format into a temporary file, fills in its length and checksum,
 and synchronizes the unpublished replacement. A Write barrier can still
-synchronize the published WAL during preparation.
+synchronize the published WAL during preparation. A barrier that finishes its
+I/O after a checkpoint preparation error rechecks the terminal health flag.
 
-Publication briefly needs exclusive journal ownership. It waits for an active
+Publication takes exclusive journal ownership. It waits for an active
 barrier, rechecks journal health, renames the replacement, and synchronizes the
 directory. The extent format also synchronizes each new lane and the directory
 before the rename. After the checkpoint returns successfully, earlier captured

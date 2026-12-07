@@ -37,15 +37,16 @@ case "$panel" in
         sh "$tmp/numeric/run-wire.sh" "$repo" "$tmp/A" "$tmp/B" "$out" "$tmp/disk" "$a" "$b"
         ;;
     checkpoint)
-        for factor in stream guard; do
+        for factor in stream guard early; do
             dir="$tmp/$factor"
             git clone --quiet --shared --no-checkout "$repo" "$dir"
             git -C "$dir" checkout --quiet --detach "$base"
             patch=checkpoint
             if [ "$factor" = guard ]; then patch=guard; fi
             git -C "$dir" apply "$tools/checkpoint/$patch.patch"
+            if [ "$factor" = early ]; then git -C "$dir" apply "$tools/checkpoint/guard.patch"; fi
         done
-        CHECKPOINT_BENCH_TARGET_DIR="$tmp/target" python3 "$tools/checkpoint/study.py" "$out" "$old" stream="$tmp/stream" guard="$tmp/guard" integrated="$repo"
+        CHECKPOINT_BENCH_TARGET_DIR="$tmp/target" python3 "$tools/checkpoint/study.py" "$out" "$old" stream="$tmp/stream" guard="$tmp/guard" early="$tmp/early" integrated="$repo"
         ;;
     *) exit 2 ;;
 esac

@@ -179,7 +179,10 @@ impl<const SYNC: bool> Committer<SYNC> {
                     journal: Some(journal),
                 };
                 let result = leader.journal.as_mut().unwrap().sync();
-                return leader.finish(result, None);
+                leader.finish(result, None)?;
+                // An overlapping checkpoint may have fenced this handle while
+                // the old descriptor was being synchronized.
+                return self.healthy();
             }
             self.ready.wait(&mut state);
         }
@@ -367,6 +370,29 @@ mod tests {
         assert_eq!(committer.written_prefix().unwrap(), 2);
         drop(committer);
         assert_eq!(directory.replay(), [vec![1], vec![2]]);
+    }
+
+    #[test]
+    fn unwinding_during_unpublished_preparation_fences_the_store() {
+        fn check<const SYNC: bool>() {
+            let directory = Directory::new();
+            let committer =
+                Committer::<SYNC>::new(Journal::open(&directory.0, |_| Ok(())).unwrap());
+            committer.append(vec![1]).unwrap();
+            let interrupted = catch_unwind(AssertUnwindSafe(|| {
+                let _ = committer.checkpoint(&mut |file| {
+                    file.write_all(&[2])?;
+                    panic!("interrupted replacement");
+                });
+            }));
+            assert!(interrupted.is_err());
+            assert!(committer.sync_prefix().is_err());
+            assert!(committer.append(vec![3]).is_err());
+            drop(committer);
+            assert_eq!(directory.replay(), [vec![1]]);
+        }
+        check::<false>();
+        check::<true>();
     }
 
     #[test]
