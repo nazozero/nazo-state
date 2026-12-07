@@ -17,6 +17,10 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
+    ".github/workflows/type-aware-portability.yml": {
+      "bytes": 1055,
+      "sha256": "1a4bb8a9e9d7933e349be18a8083fb3e5f751aaa4cba0d4f4a5727ec3ca082d0"
+    },
     ".github/workflows/type-aware-study.yml": {
       "bytes": 1056,
       "sha256": "1e65f47960afe57c26ab958eaa8b71e3513df9deacbc22a4f8e4f4a5d27f3f07"
