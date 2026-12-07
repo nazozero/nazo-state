@@ -1,0 +1,12 @@
+{
+  "source_sha256": "6527644b89d0965506d01971ab973c30fa6b985ca297b89dec2f45d362b4275c",
+  "rlib": {
+    "before": "c945af7988544d292d3362c13e65768fc76d63d6f01ab20023ba4eb2417526e4",
+    "trial": "9fa38108cd5ef1272a201c2e25fa444c4b6edde29ac68d48727fcdf745fd779c"
+  },
+  "binaries": {
+    "before": "02ab4665a1afda03a99451b69ee912a860a87d90e5ca214336e534b518ef3015",
+    "trial": "a4d3877807f2285372c2fa44af2e41f33d447560bce78abc3fbf9358b58c8636"
+  },
+  "cpu": "4"
+}

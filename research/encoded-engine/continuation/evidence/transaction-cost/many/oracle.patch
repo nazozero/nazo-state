@@ -1,0 +1,252 @@
+diff --git a/src/durable.rs b/src/durable.rs
+index e0cf659..2288458 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -733,6 +733,128 @@ fn invalid(msg: &'static str) -> io::Error {
+ mod tests {
+     use super::*;
+ 
++    #[cfg(target_os = "linux")]
++    #[test]
++    fn many_fixed_rows_reopen_the_default_sync_prefix() -> io::Result<()> {
++        let dir =
++            std::env::temp_dir().join(format!("nazo-many-fixed-prefix-{}", std::process::id()));
++        let keys = [0u64, 1, 2, 3, 4, 5, 6, 7];
++        {
++            let db = std::sync::Arc::new(PersistentStore::<true>::open_with_shards(&dir, 8)?);
++            let view = db.typed::<u64, u64>();
++            view.transaction(keys.each_ref(), |r| {
++                assert!(r.iter().all(Option::is_none));
++                Ok((keys.map(Change::set), ()))
++            })?;
++            view.transaction(keys.each_ref(), |r| {
++                Ok((r.map(|v| Change::set(v.unwrap().value + 10)), ()))
++            })?;
++            let rejected = view
++                .transaction(keys.each_ref(), |_| -> io::Result<([Change<u64>; 8], ())> {
++                    Err(io::Error::other("rejected"))
++                });
++            assert!(rejected.is_err());
++        }
++        {
++            let db = std::sync::Arc::new(PersistentStore::<true>::open_with_shards(&dir, 8)?);
++            let view = db.typed::<u64, u64>();
++            for key in keys {
++                assert_eq!(view.read(&key, |v| v)?, Some(key + 10));
++            }
++        }
++        std::fs::remove_dir_all(dir)
++    }
++
++    #[test]
++    fn many_fixed_rows_publish_only_after_write_or_sync() -> io::Result<()> {
++        use std::sync::Arc;
++        fn run<const SYNC: bool>() -> io::Result<()> {
++            let dir = std::env::temp_dir().join(format!(
++                "nazo-many-fixed-original-{SYNC}-{}",
++                std::process::id()
++            ));
++            // The failure injector is implemented by the original journal backend.
++            // Seed its root so both Write and Sync reopen that same format.
++            drop(Journal::open(&dir, |_| Ok(()))?);
++            let keys = [1u64, 2, 3, 4];
++            let until = Instant::now() + Duration::from_secs(3600);
++            {
++                let db = Arc::new(PersistentStore::<SYNC>::open_with_shards(&dir, 1)?);
++                let typed = db.typed::<u64, u64>();
++                for key in keys {
++                    typed.set(&key, &key)?;
++                    typed.expire(&key, Some(until))?;
++                }
++                typed.transaction(keys.each_ref(), |rows| {
++                    Ok((
++                        rows.map(|r| {
++                            let r = r.unwrap();
++                            Change::until(r.value + 10, r.expires_at.unwrap())
++                        }),
++                        (),
++                    ))
++                })?;
++            }
++            {
++                let db = Arc::new(PersistentStore::<SYNC>::open_with_shards(&dir, 1)?);
++                let typed = db.typed::<u64, u64>();
++                for key in keys {
++                    assert_eq!(typed.read(&key, |v| v)?, Some(key + 10));
++                    assert!(typed.ttl(&key)?.flatten().is_some());
++                }
++            }
++            let wal = dir.join("state.wal");
++            let before = std::fs::read(&wal)?;
++            {
++                let mut journal = Journal::open(&dir, |_| Ok(()))?;
++                journal.fail_writes();
++                let store = Arc::new(PersistentStore::<SYNC> {
++                    #[cfg(target_os = "linux")]
++                    put_lanes: Box::default(),
++                    inner: ByteStore::new(1),
++                    journal: Committer::new(journal),
++                    #[cfg(feature = "fixed-clock")]
++                    clock: None,
++                });
++                for key in keys {
++                    store
++                        .inner
++                        .put(&key.to_le_bytes(), &(key + 10).to_le_bytes(), Some(until))?;
++                }
++                let typed = store.typed::<u64, u64>();
++                let rejected = typed.transaction(keys.each_ref(), |rows| {
++                    Ok((
++                        rows.map(|e| {
++                            let e = e.unwrap();
++                            Change::until(e.value + 1, e.expires_at.unwrap())
++                        }),
++                        (),
++                    ))
++                });
++                assert!(rejected.is_err());
++                for key in keys {
++                    let bytes = store.inner.get_owned(&key.to_le_bytes()).unwrap();
++                    assert_eq!(bytes, (key + 10).to_le_bytes());
++                    assert_eq!(
++                        store.inner.expiration(&key.to_le_bytes()),
++                        Some(Some(until))
++                    );
++                }
++                assert_eq!(std::fs::read(&wal)?, before);
++            }
++            {
++                let db = Arc::new(PersistentStore::<SYNC>::open_with_shards(&dir, 1)?);
++                let typed = db.typed::<u64, u64>();
++                for key in keys {
++                    assert_eq!(typed.read(&key, |v| v)?, Some(key + 10));
++                }
++            }
++            std::fs::remove_dir_all(dir)
++        }
++        run::<false>()?;
++        run::<true>()
++    }
++
+     #[test]
+     fn rejected_field_wal_never_publishes_its_after_image() {
+         fn check<const SYNC: bool>() {
+diff --git a/tests/typed_access.rs b/tests/typed_access.rs
+index d4156df..0edf3c9 100644
+--- a/tests/typed_access.rs
++++ b/tests/typed_access.rs
+@@ -557,3 +557,114 @@ fn field_extent_can_exceed_the_callers_stack() {
+         .join()
+         .unwrap();
+ }
++
++#[test]
++fn many_keys_refreshes_locations_after_same_shard_changes() -> io::Result<()> {
++    let raw = Arc::new(ByteStore::new(1));
++    let store = TypedStore::<u64, Vec<u8>>::from_bytes(Arc::clone(&raw));
++    let deadline = Instant::now() + Duration::from_secs(3600);
++    for i in 0..128u64 {
++        let base = 8 * i;
++        let keys = std::array::from_fn::<_, 8, _>(|j| base + j as u64);
++        let [
++            new,
++            expired,
++            keep,
++            grow,
++            shrink,
++            remove,
++            keep_absent,
++            final_key,
++        ] = keys;
++        raw.put(&expired.to_le_bytes(), &[3; 128], Some(Instant::now()))?;
++        raw.put(&keep.to_le_bytes(), &[4; 512], Some(deadline))?;
++        store.set_owned(&grow, vec![5; 8])?;
++        store.set_owned(&shrink, vec![6; 512])?;
++        store.set_owned(&remove, vec![7; 8])?;
++        store.set_owned(&final_key, vec![8; 8])?;
++        let before = raw.read(&keep.to_le_bytes(), |v| v.unwrap().as_ptr());
++        store.transaction(keys.each_ref(), |r| {
++            assert!(r[0].is_none() && r[1].is_none() && r[6].is_none());
++            assert_eq!(r[2].as_ref().unwrap().expires_at, Some(deadline));
++            Ok((
++                [
++                    Change::set(vec![1; 8]),
++                    Change::until(vec![2; 16], deadline),
++                    Change::Keep,
++                    Change::set(vec![3; 4096]),
++                    Change::set(vec![4; 8]),
++                    Change::Delete,
++                    Change::Keep,
++                    Change::set(vec![5; 16]),
++                ],
++                (),
++            ))
++        })?;
++        for (k, bytes) in [
++            (new, vec![1; 8]),
++            (expired, vec![2; 16]),
++            (keep, vec![4; 512]),
++            (grow, vec![3; 4096]),
++            (shrink, vec![4; 8]),
++            (final_key, vec![5; 16]),
++        ] {
++            assert_eq!(raw.get_owned(&k.to_le_bytes()), Some(bytes));
++        }
++        assert_eq!(raw.expiration(&expired.to_le_bytes()), Some(Some(deadline)));
++        assert_eq!(raw.expiration(&keep.to_le_bytes()), Some(Some(deadline)));
++        assert_eq!(
++            raw.read(&keep.to_le_bytes(), |v| v.unwrap().as_ptr()),
++            before
++        );
++        assert!(!store.contains_key(&remove)? && !store.contains_key(&keep_absent)?);
++    }
++    Ok(())
++}
++
++#[test]
++fn many_fixed_rows_keep_locations_for_long_keys_and_recheck_after_changes() -> io::Result<()> {
++    let raw = Arc::new(ByteStore::new(1));
++    let db = TypedStore::<Vec<u8>, u64>::from_bytes(Arc::clone(&raw));
++    let keys = [vec![0; 63], vec![1; 3], vec![2; 128], vec![3; 256]];
++    let deadline = Instant::now() + Duration::from_secs(300);
++    assert_eq!(db.transaction([], |_| Ok(([], 7)))?, 7);
++    db.transaction([&keys[0]], |rows| {
++        assert!(rows[0].is_none());
++        Ok(([Change::set(1)], ()))
++    })?;
++    for (i, key) in keys[1..].iter().enumerate() {
++        db.set(key, &(i as u64 + 2))?;
++    }
++    db.expire(&keys[2], Some(deadline))?;
++    db.transaction(keys.each_ref(), |rows| {
++        Ok((
++            rows.map(|v| {
++                let e = v.unwrap();
++                Change::Put {
++                    value: e.value + 10,
++                    expires_at: e.expires_at,
++                }
++            }),
++            (),
++        ))
++    })?;
++    assert_eq!(raw.expiration(&keys[2]), Some(Some(deadline)));
++    db.transaction(keys.each_ref(), |rows| {
++        assert_eq!(rows.map(|x| x.unwrap().value), [11, 12, 13, 14]);
++        Ok((
++            [
++                Change::Delete,
++                Change::until(20, deadline),
++                Change::Keep,
++                Change::set(40),
++            ],
++            (),
++        ))
++    })?;
++    for (key, expected) in keys.iter().zip([None, Some(20), Some(13), Some(40)]) {
++        assert_eq!(db.read(key, |v| v)?, expected);
++    }
++    assert_eq!(raw.expiration(&keys[1]), Some(Some(deadline)));
++    assert_eq!(raw.expiration(&keys[2]), Some(Some(deadline)));
++    Ok(())
++}

@@ -2,7 +2,9 @@
 
 基线为合并 #131 后的 main `fa058c811984f910eafbca410b28c033d760a0de`。公开候选 [59eb337a](https://github.com/nazozero/nazo-state/commit/59eb337a8898a1c27e1bcde7cfe04c421153a220) 的 Git tree 是 `2c07b022af9a777ac240f849972534d3c64e457d`，与实验记录里的本地提交 `eb7cdb91` 完全相同。回调析构修正 [7582abb9](https://github.com/nazozero/nazo-state/commit/7582abb959922f387aadfab2d54b740229668344) 的 tree 是 `fee2003fc663f3c221e22a3b6ad92fb07f5ec98b`，与记录中的 `f2f7bf66` 相同。冻结树、可执行文件和运行环境应一并比对。
 
-## 当前裁决
+**本轮续研与采用决定见 [#133 续研报告](continuation/README.md)。** 最新生产候选为 `4418cf26`。以下内容保留原轮次的源码、对照和裁决，历史性能数字对应各段注明的运行时。
+
+## 此前轮次裁决
 
 生产候选删除了原生泛型物理存储，在 Rust 嵌入式 API 和现有 TCP 服务下采用同一数据合同。每个值的逻辑字节、相等性、期限、借用和确认边界都可独立于行布局陈述。无须向调用者暴露引擎选择。Rust 核心保留安全代码约束。[数据合同](../../docs/DATA_CONTRACT.md)
 

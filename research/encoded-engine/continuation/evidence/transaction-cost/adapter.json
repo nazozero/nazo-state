@@ -1,0 +1,18 @@
+{
+  "sha256": {
+    "extent": "6ff1d2404bffc541bb20a47c0bd9e5f38be014492d0d05956a845f45fe68530b",
+    "mutable": "fd7a978d69dd39d700760eb7a81cf0e5110dd4d8afb4a23fd4e4bb6fde77fb1c",
+    "errors": "1a8b6c415bb8d414d83e0cc6c4781a80aa80cd89bf661dcabcf9afc5e0bcc03b",
+    "nodrop": "1a8b6c415bb8d414d83e0cc6c4781a80aa80cd89bf661dcabcf9afc5e0bcc03b"
+  },
+  "cpu": 4,
+  "api_source": "4c6cc0d841856fe4c2e4d6b831774e5cba25d60b1be90685a9e996eeb752241e",
+  "command": [
+    "/home/agent/tx-round/diags.py",
+    "/home/agent/tx-round/diags.csv",
+    "extent",
+    "mutable",
+    "errors",
+    "nodrop"
+  ]
+}
