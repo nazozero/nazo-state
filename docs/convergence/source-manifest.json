@@ -2446,8 +2446,8 @@
       "sha256": "6a294528c65596e9bfaebf4640fea3e333c055d474c1f83d29f8540151300b33"
     },
     "research/encoded-path-costs/README.md": {
-      "bytes": 14973,
-      "sha256": "815fe1f24e21bcea4844337c5fbd28dc52059895b65e89e154e07921ef7b0cd2"
+      "bytes": 20167,
+      "sha256": "54d0b7b2b3d633a5e274ad9ddc98e56eeaf39edf1417a2070d85d04039ec213c"
     },
     "research/encoded-path-costs/checkpoint/checkpoint.patch": {
       "bytes": 18159,
@@ -2605,6 +2605,10 @@
       "bytes": 4798,
       "sha256": "257a7194b7f8c0512a0a3d78b5e810497fd012b267789bdf4acc1c3237776a24"
     },
+    "research/encoded-path-costs/receipts/checkpoint-adopted-races.tar.gz": {
+      "bytes": 8169,
+      "sha256": "a338ffbb383f63387b2e681128affcd7e036c3e58ead7938f151e83fc1151137"
+    },
     "research/encoded-path-costs/receipts/checkpoint-barrier-races.tar.gz": {
       "bytes": 8943,
       "sha256": "d28f271f7935ae48c8b8181fdd9367063a49fae3259b12ac5d31b36e8349fa0b"
@@ -2665,6 +2669,86 @@
       "bytes": 27876,
       "sha256": "f571e4523c88b49d81d4622fb29d30fc248b48176847e83c7db59b61a7832cb2"
     },
+    "research/encoded-path-costs/receipts/fixed-load-summary.tar.gz": {
+      "bytes": 87672,
+      "sha256": "3800dc6656618d705559b6408770b017be170f991ccad25f3f8d6d17161dc50e"
+    },
+    "research/encoded-path-costs/receipts/fixed-load-traces/index.csv": {
+      "bytes": 1545,
+      "sha256": "eb0d4c7409bc4f9ef190305bf9b3d7f10594e0a342ae0697bad281a93f0631bf"
+    },
+    "research/encoded-path-costs/receipts/fixed-load-traces/r1-A.bin.xz": {
+      "bytes": 442688,
+      "sha256": "f98ab53086ee2683952bed735c638f4d3690694df28f0afe17b3cd9cd777d1f1"
+    },
+    "research/encoded-path-costs/receipts/fixed-load-traces/r1-AA.bin.xz": {
+      "bytes": 442608,
+      "sha256": "ac805f2c97b6106a4388a49ba7c12fde5098b0d9d5082f953e079385aee9efa1"
+    },
+    "research/encoded-path-costs/receipts/fixed-load-traces/r1-B.bin.xz": {
+      "bytes": 440088,
+      "sha256": "eb3496fbaa45e7de5207d678e851ca22550aea40ba150cc7dbcaf534036245e6"
+    },
+    "research/encoded-path-costs/receipts/fixed-load-traces/r2-A.bin.xz": {
+      "bytes": 441540,
+      "sha256": "1a7336dedb6e9c73d77f1b90632bbe1d02b26f9c7d5c8aa4a1c10c09584f0907"
+    },
+    "research/encoded-path-costs/receipts/fixed-load-traces/r2-AA.bin.xz": {
+      "bytes": 465104,
+      "sha256": "d77cbbad262c2fd3e36a25b5be47f46362c49dbceec25100a5d6ee687d2d34b3"
+    },
+    "research/encoded-path-costs/receipts/fixed-load-traces/r2-B.bin.xz": {
+      "bytes": 451712,
+      "sha256": "531a3dd55e454989523cb1d9858889b58ea6c8d102df8e4b71419aeb0aba947f"
+    },
+    "research/encoded-path-costs/receipts/fixed-load-traces/r3-A.bin.xz": {
+      "bytes": 432840,
+      "sha256": "0fcde8e0af5be07e97974d506d0c6dfe1910540da6d774e1ad841d569e6e0cd5"
+    },
+    "research/encoded-path-costs/receipts/fixed-load-traces/r3-AA.bin.xz": {
+      "bytes": 451956,
+      "sha256": "e4b313c85392073ec1f9995695a6f14862fd9b87ff2d8c556af61707125a81a5"
+    },
+    "research/encoded-path-costs/receipts/fixed-load-traces/r3-B.bin.xz": {
+      "bytes": 436148,
+      "sha256": "b245799b22b0835bef8ffb1f75b03f2caaba7ee2c20cfd5f908da3da5abe1d3c"
+    },
+    "research/encoded-path-costs/receipts/fixed-load-traces/r4-A.bin.xz": {
+      "bytes": 460416,
+      "sha256": "845efcc995116bf87ed053dc4f75ae36b005cfe1c5345596f8eec5a1ac9cc983"
+    },
+    "research/encoded-path-costs/receipts/fixed-load-traces/r4-AA.bin.xz": {
+      "bytes": 463352,
+      "sha256": "62f826e42bc01683c3c4b8137e4486bf8cae04b4ded513d1a9fbafd74362f38c"
+    },
+    "research/encoded-path-costs/receipts/fixed-load-traces/r4-B.bin.xz": {
+      "bytes": 457756,
+      "sha256": "c77e47fffeabe1bce5c98b9da0c29c13fcd5011430026eece43027d8db9aa6b7"
+    },
+    "research/encoded-path-costs/receipts/fixed-load-traces/r5-A.bin.xz": {
+      "bytes": 441092,
+      "sha256": "6a6ba1f2b4b7ac498402002b03697e5a7af5b418804b13accd46608978dc54ed"
+    },
+    "research/encoded-path-costs/receipts/fixed-load-traces/r5-AA.bin.xz": {
+      "bytes": 437568,
+      "sha256": "59d95aea18f31bc761a72e07bac31158386a495a6ac2bd16657c564df97000c6"
+    },
+    "research/encoded-path-costs/receipts/fixed-load-traces/r5-B.bin.xz": {
+      "bytes": 440060,
+      "sha256": "1e9b05a69b7d692be77a03705ac7c4b3130f735ac067dc1bb2c74718d5c210b8"
+    },
+    "research/encoded-path-costs/receipts/fixed-load-traces/r6-A.bin.xz": {
+      "bytes": 436536,
+      "sha256": "b8161a096fc961eaece20f797eb54435d92b6657678d80c564bae51b86bcdc6a"
+    },
+    "research/encoded-path-costs/receipts/fixed-load-traces/r6-AA.bin.xz": {
+      "bytes": 438576,
+      "sha256": "28c680e52fbeb0e3009ad884635981b593c64e8c1c6ba9d57881106d65cb204d"
+    },
+    "research/encoded-path-costs/receipts/fixed-load-traces/r6-B.bin.xz": {
+      "bytes": 433572,
+      "sha256": "3e29ace046afd551ba2be4db7343309850be12f80a92fa8a8cdb67b9e083d252"
+    },
     "research/encoded-path-costs/receipts/host-checkpoint.tar.gz": {
       "bytes": 14177,
       "sha256": "cebc22f3e88cf40413f30cec8753507469c83bc6977eae4b3fc2fd0d0f22d1e4"
@@ -2705,6 +2789,10 @@
       "bytes": 27908,
       "sha256": "592bbf898552c85b00862bc9e762092bf0b631c79b8b82b50625fcab208ecd1a"
     },
+    "research/encoded-path-costs/receipts/linux-barrier-regression.tar.gz": {
+      "bytes": 7273,
+      "sha256": "4286e577218df60ed7c13e28ff4a84899a60f58f3cbae612a04b45fd3d98fdc6"
+    },
     "research/encoded-path-costs/receipts/local-checkpoint-controls.tar.gz": {
       "bytes": 10833,
       "sha256": "9ef688299a743f5bbe1e129224a3ac779e2092c6b1bb3bf8f9cf7b16c96be24f"
@@ -2712,6 +2800,10 @@
     "research/encoded-path-costs/receipts/owned-key-local.tar.gz": {
       "bytes": 5519,
       "sha256": "5f52c5f5fd14efdf46c879c4c452492bb8b80aef5f7c82d985920dc64cad14a2"
+    },
+    "research/encoded-path-costs/receipts/peer-adopted.tar.gz": {
+      "bytes": 172585,
+      "sha256": "d1082f2b4e639eaf06b6abb220aded8306e25a4e50c538117cbf9808a5137054"
     },
     "research/encoded-path-costs/receipts/peer-rounds-prior.tar.gz": {
       "bytes": 271403,
