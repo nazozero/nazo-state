@@ -2,13 +2,12 @@
 //! Callbacks borrow live bytes under the affected shard locks and must not re-enter the store.
 //! Use the generic Store for Rust values with ownership or destructor requirements.
 
+use crate::physical::{NO_EXPIRY as NEVER, expiry_tick};
 use crate::{Change, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS};
 use ahash::RandomState;
-use hashbrown::HashTable;
-use parking_lot::RwLock;
 
 use std::io;
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
 // Each input is one complete byte key. AHash::write mixes the full slice
@@ -26,18 +25,12 @@ impl HashBytes for RandomState {
     }
 }
 
-const NEVER: u64 = u64::MAX;
-
 mod table;
 #[cfg(test)]
 mod tests;
 use table::Table;
 
-#[repr(align(128))]
-struct Shard {
-    table: RwLock<Table>,
-    next: AtomicU64,
-}
+type Shard = crate::physical::Shard<table::Row, table::Deadlines>;
 
 /// Embedded binary state. Key length selects a representation within the same locked shard.
 pub struct ByteStore {
@@ -64,32 +57,21 @@ impl ByteStore {
     pub fn new(n: usize) -> Self {
         assert!(n.is_power_of_two() && n <= 65536);
         Self {
-            shards: (0..n)
-                .map(|_| Shard {
-                    table: RwLock::default(),
-                    next: AtomicU64::new(NEVER),
-                })
-                .collect(),
+            shards: (0..n).map(|_| Shard::new(0)).collect(),
             hash: RandomState::new(),
             origin: Instant::now(),
             cursor: AtomicUsize::new(0),
         }
     }
     fn shard_id(&self, h: u64) -> usize {
-        (h >> 32) as usize & (self.shards.len() - 1)
+        crate::physical::shard_id(h, self.shards.len())
     }
     fn tick(&self, at: Instant) -> u64 {
-        at.saturating_duration_since(self.origin)
-            .as_nanos()
-            .min(u128::from(NEVER - 1)) as u64
+        expiry_tick(self.origin, at)
     }
     // All updates to this shard's deadline summary happen under its write lock.
     fn note(&self, s: &Shard, at: Option<Instant>) {
-        if let Some(t) = at.map(|t| self.tick(t))
-            && t < s.next.load(Ordering::Relaxed)
-        {
-            s.next.store(t, Ordering::Release);
-        }
+        s.note_expiry(self.origin, at);
     }
 }
 impl ByteStore {
@@ -100,7 +82,7 @@ impl ByteStore {
     }
     fn with_value<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> R {
         let h = self.hash.hash_bytes(key);
-        let table = self.shards[self.shard_id(h)].table.read();
+        let table = self.shards[self.shard_id(h)].0.read();
         let value = table.read(h, key);
         f(value)
     }
@@ -115,7 +97,7 @@ impl ByteStore {
         value: V,
     ) -> Option<Vec<u8>> {
         let h = self.hash.hash_bytes(key);
-        let table = &self.shards[self.shard_id(h)].table;
+        let table = &self.shards[self.shard_id(h)].0;
         if Table::needs_heap(key, value.as_ref().len()) {
             let owned = value.into();
             let (old, live) = table.write().exchange_heap(&self.hash, h, key, owned);
@@ -128,7 +110,7 @@ impl ByteStore {
     pub fn replace_if_present(&self, key: &[u8], value: &[u8]) -> bool {
         let h = self.hash.hash_bytes(key);
         let (changed, retired) = self.shards[self.shard_id(h)]
-            .table
+            .0
             .write()
             .replace_if_present(&self.hash, h, key, value);
         drop(retired);
@@ -139,8 +121,8 @@ impl ByteStore {
     pub fn contains_key(&self, key: &[u8]) -> bool {
         let h = self.hash.hash_bytes(key);
         let shard = &self.shards[self.shard_id(h)];
-        let table = shard.table.read();
-        table.contains(h, key, shard.next.load(Ordering::Relaxed) == NEVER)
+        let table = shard.0.read();
+        table.contains(h, key, shard.1.load(Ordering::Relaxed) == NEVER)
     }
     /// Borrow the live value for the duration of the callback.
     pub fn read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> R {
@@ -157,7 +139,7 @@ impl ByteStore {
     /// Remove and return a live value. Large payloads transfer their existing buffer.
     pub fn take(&self, key: &[u8]) -> Option<Vec<u8>> {
         let h = self.hash.hash_bytes(key);
-        let (value, retired) = self.shards[self.shard_id(h)].table.write().take(h, key);
+        let (value, retired) = self.shards[self.shard_id(h)].0.write().take(h, key);
         drop(retired);
         value
     }
@@ -169,7 +151,7 @@ impl ByteStore {
         validate: impl FnOnce(&[u8]) -> Result<(), E>,
     ) -> Result<Option<Vec<u8>>, E> {
         let h = self.hash.hash_bytes(key);
-        let mut table = self.shards[self.shard_id(h)].table.write();
+        let mut table = self.shards[self.shard_id(h)].0.write();
         let Some((bucket, entry)) = table.locate(h, key, Instant::now) else {
             return Ok(None);
         };
@@ -194,7 +176,7 @@ impl ByteStore {
         let h = self.hash.hash_bytes(key);
         let s = &self.shards[self.shard_id(h)];
         let retired = {
-            let mut t = s.table.write();
+            let mut t = s.0.write();
             let old = t.upsert(&self.hash, h, key, val, at);
             self.note(s, at);
             old
@@ -206,7 +188,7 @@ impl ByteStore {
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.update_using(key, f, table::Heap::replace_owned, Table::put_owned)
+        self.update_using(key, f, Table::put_owned)
     }
     /// Apply a conditional update using bytes borrowed from the caller.
     /// The callback runs once under the shard write lock. A stored value is independent of the input.
@@ -215,18 +197,17 @@ impl ByteStore {
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
     ) -> io::Result<R> {
-        self.update_using(key, f, table::Heap::replace_value, Table::put)
+        self.update_using(key, f, Table::put)
     }
     fn update_using<R, V: AsRef<[u8]>>(
         &self,
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<V>, R),
-        replace_heap: impl FnOnce(&mut table::Heap, V) -> Option<Vec<u8>>,
         put: impl FnOnce(
             &mut Table,
             &RandomState,
             u64,
-            Option<table::Bucket>,
+            Option<usize>,
             &[u8],
             V,
             Option<Instant>,
@@ -234,8 +215,22 @@ impl ByteStore {
     ) -> io::Result<R> {
         let h = self.hash.hash_bytes(key);
         let s = &self.shards[self.shard_id(h)];
-        let mut t = s.table.write();
-        let (out, at, retired) = t.update(&self.hash, h, key, f, replace_heap, put);
+        let mut t = s.0.write();
+        let pos = t.find(h, key);
+        let (change, out) = f(pos.and_then(|i| t.entry(i, Instant::now)));
+        let (at, retired) = match change {
+            Change::Keep => (None, None),
+            Change::Delete => {
+                let retired = pos.and_then(|i| t.remove(i));
+                drop(t);
+                drop(retired);
+                return Ok(out);
+            }
+            Change::Put { value, expires_at } => (
+                expires_at,
+                put(&mut t, &self.hash, h, pos, key, value, expires_at),
+            ),
+        };
         self.note(s, at);
         drop(t);
         drop(retired);
@@ -243,7 +238,7 @@ impl ByteStore {
     }
     pub fn delete(&self, key: &[u8]) -> io::Result<bool> {
         let h = self.hash.hash_bytes(key);
-        let mut table = self.shards[self.shard_id(h)].table.write();
+        let mut table = self.shards[self.shard_id(h)].0.write();
         let Some((bucket, entry)) = table.locate(h, key, Instant::now) else {
             return Ok(false);
         };
@@ -263,7 +258,7 @@ impl ByteStore {
     ) -> Result<R, E> {
         let h = self.hash.hash_bytes(key);
         let shard = &self.shards[self.shard_id(h)];
-        let mut table = shard.table.write();
+        let mut table = shard.0.write();
         let Some((bucket, Some(entry))) = table.locate(h, key, Instant::now) else {
             return f(None).map(|(_, r)| r);
         };
@@ -296,7 +291,7 @@ impl ByteStore {
         live: impl FnOnce(Instant, std::time::Duration) -> R,
     ) -> Option<Option<R>> {
         let h = self.hash.hash_bytes(key);
-        let table = self.shards[self.shard_id(h)].table.read();
+        let table = self.shards[self.shard_id(h)].0.read();
         match table.deadline(h, key)? {
             None => Some(None),
             Some(at) => {
@@ -316,7 +311,7 @@ impl ByteStore {
     ) -> io::Result<bool> {
         let hash = self.hash.hash_bytes(key);
         let shard = &self.shards[self.shard_id(hash)];
-        let mut t = shard.table.write();
+        let mut t = shard.0.write();
         if !t.expire_if(hash, key, at, accept) {
             return Ok(false);
         }
@@ -332,14 +327,14 @@ impl ByteStore {
     ) -> [R; 2] {
         let hashes = keys.map(|key| self.hash.hash_bytes(key));
         let [a, b] = hashes.map(|hash| self.shard_id(hash));
-        let mut first = self.shards[a.min(b)].table.write();
+        let mut first = self.shards[a.min(b)].0.write();
         if a == b {
             return [
                 edit(0, &mut first, hashes[0]),
                 edit(1, &mut first, hashes[1]),
             ];
         }
-        let mut second = self.shards[a.max(b)].table.write();
+        let mut second = self.shards[a.max(b)].0.write();
         let (left, right) = if a < b {
             (&mut first, &mut second)
         } else {
@@ -370,17 +365,17 @@ impl ByteStore {
         )
     }
 
-    fn edit_keys<'a>(
+    fn edit_keys<'a, R>(
         &self,
         count: usize,
         key: impl Fn(usize) -> &'a [u8],
-        edit: impl FnMut(usize, &mut Table, u64) -> Option<Vec<u8>>,
+        edit: impl FnMut(usize, &mut Table, u64) -> Option<R>,
     ) -> io::Result<()> {
         match count {
             0 => {}
             2 => drop(self.edit_pair([key(0), key(1)], edit)),
-            1..=16 => self.edit_batch::<16>(count, key, edit),
-            17..=MAX_WRITE_KEYS => self.edit_batch::<MAX_WRITE_KEYS>(count, key, edit),
+            1..=16 => self.edit_batch::<16, _>(count, key, edit),
+            17..=MAX_WRITE_KEYS => self.edit_batch::<MAX_WRITE_KEYS, _>(count, key, edit),
             _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "too many keys")),
         }
         Ok(())
@@ -391,11 +386,11 @@ impl ByteStore {
     // guard before destroying retired buffers.
     // Keep the sorting and guard arrays off the single-key and two-key call frames.
     #[inline(never)]
-    fn edit_batch<'a, const N: usize>(
+    fn edit_batch<'a, const N: usize, R>(
         &self,
         count: usize,
         key: impl Fn(usize) -> &'a [u8],
-        mut edit: impl FnMut(usize, &mut Table, u64) -> Option<Vec<u8>>,
+        mut edit: impl FnMut(usize, &mut Table, u64) -> Option<R>,
     ) {
         let mut hashes = [0; N];
         let mut routes = [0u32; N];
@@ -410,7 +405,7 @@ impl ByteStore {
         let mut retired = Vec::new();
         let mut tables = [const { None }; N];
         for (slot, group) in tables.iter_mut().zip(groups()) {
-            *slot = Some(self.shards[(group[0] >> 8) as usize].table.write());
+            *slot = Some(self.shards[(group[0] >> 8) as usize].0.write());
         }
         for (table, group) in tables.iter_mut().zip(groups()) {
             let table = table.as_mut().unwrap();
@@ -481,7 +476,7 @@ impl ByteStore {
         let groups = || routes.chunk_by(|a, b| a >> 8 == b >> 8);
         let mut tables = [const { None }; N];
         for (slot, group) in tables.iter_mut().zip(groups()) {
-            *slot = Some(self.shards[(group[0] >> 8) as usize].table.read());
+            *slot = Some(self.shards[(group[0] >> 8) as usize].0.read());
         }
         let mut now = None;
         let mut views = [None; N];
@@ -503,7 +498,7 @@ impl ByteStore {
     /// Heap-backed payloads retain their allocations and all deadlines are preserved.
     pub fn shrink_to_fit(&self) {
         for shard in &self.shards {
-            shard.table.write().shrink_to_fit(&self.hash);
+            shard.0.write().shrink_to_fit(&self.hash);
         }
     }
 
@@ -518,26 +513,26 @@ impl ByteStore {
         let reclaim = (start / self.shards.len()) & (n - 1);
         for off in 0..n {
             let s = &self.shards[start.wrapping_add(off) & (self.shards.len() - 1)];
-            let next = s.next.load(Ordering::Acquire);
+            let next = s.1.load(Ordering::Acquire);
             if next > tick {
                 if off == reclaim
                     && next != NEVER
-                    && let Some(mut t) = s.table.try_write()
+                    && let Some(mut t) = s.0.try_write()
                     && t.reclaim_idle_deadlines()
                 {
                     // A few surviving handles pin a large arena. Schedule one
                     // regular scan; keep the write guard through publication.
-                    s.next.fetch_min(tick, Ordering::Release);
+                    s.1.fetch_min(tick, Ordering::Release);
                 }
                 continue;
             }
-            let mut t = s.table.write();
-            if s.next.load(Ordering::Relaxed) > tick {
+            let mut t = s.0.write();
+            if s.1.load(Ordering::Relaxed) > tick {
                 continue;
             }
             let mut next = NEVER;
             let expired = t.reap(now, |at| next = next.min(self.tick(at)));
-            s.next.store(next, Ordering::Release);
+            s.1.store(next, Ordering::Release);
             drop(t);
             drop(expired);
         }

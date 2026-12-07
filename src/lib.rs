@@ -23,6 +23,7 @@ mod byte_memory;
 mod engine;
 pub use engine::{CollectionKey, NazoState};
 mod memory_map;
+mod physical;
 pub use byte_memory::ByteStore;
 pub use memory_map::MemoryMap;
 mod store;
