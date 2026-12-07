@@ -21,6 +21,10 @@
       "bytes": 6006,
       "sha256": "c6fdff53c0737d639e839f990b1f986bcdf11505993e92e628191a6b0746737d"
     },
+    ".github/workflows/state-change-narrow.yml": {
+      "bytes": 6344,
+      "sha256": "c4c7caa7527dccc1f33ab26d053027ffc2c7eb19016611720ceb24ed52c15be6"
+    },
     ".github/workflows/state-field-width.yml": {
       "bytes": 1388,
       "sha256": "74093159fd8bed15e388a5d14bdc923f51392f8d8e0bb0de34894dafff14a8b9"
@@ -4350,8 +4354,8 @@
       "sha256": "e1b18f4cb1758803c09c934f6eb19f869320b1ae69adef150e4deecbe1b677c2"
     },
     "research/state-change-costs/atomic/factorial.py": {
-      "bytes": 7573,
-      "sha256": "98f7fe6bcaa869b2a4dbd8f79723d7c762685ee74dcba3141926f2f19101386d"
+      "bytes": 7625,
+      "sha256": "de3be0fb837b4209952fac555843e6de7f33d53aefa6bebfd9d5ed99cdbc093c"
     },
     "research/state-change-costs/atomic/numeric.patch": {
       "bytes": 1593,
@@ -4428,6 +4432,10 @@
     "research/state-change-costs/field/run.py": {
       "bytes": 4318,
       "sha256": "44b6013f206e00c02a53bfd57a2cce0c64c0c3d148501aadebd830dfdfc18422"
+    },
+    "research/state-change-costs/field/undated.patch": {
+      "bytes": 758,
+      "sha256": "37ce2a83de7f71e976a065182954804b657a67f07c0d3201ebc0dc63f49caa32"
     },
     "research/state-change-costs/fixed-arrival.sh": {
       "bytes": 2679,
@@ -4532,6 +4540,14 @@
     "research/state-change-costs/receipts/large-field.tar.gz": {
       "bytes": 1611,
       "sha256": "82630c93338d140075beb1c215a079e937d8158c2f1ebc4a4678a67927d27e98"
+    },
+    "research/state-change-costs/receipts/matched-fixed.tar.gz": {
+      "bytes": 281711,
+      "sha256": "4db0c0bfdcef53411aa9ef18ee3096a991d7b4357f0bc185127a2255b8b2f8b0"
+    },
+    "research/state-change-costs/receipts/matched-normal.tar.gz": {
+      "bytes": 284183,
+      "sha256": "7ba2f38fa93cba5b18c68b8ef7b930441ffcdd882a8a436495c7587ace351f12"
     },
     "research/state-change-costs/receipts/sync-peers.tar.gz": {
       "bytes": 2480,
@@ -4778,16 +4794,16 @@
       "sha256": "876da2525c1e3b9d42aba664be38d25323041436d2f8d0b160055d9a7060c67c"
     },
     "src/durable.rs": {
-      "bytes": 31337,
-      "sha256": "077321b41354c316befb7bca630862213ea5a303b4910446a1f303e7e73271b0"
+      "bytes": 31098,
+      "sha256": "ebb9c534ec29064d086f969732a839bffafe92fbafa4ba96cf208ff09866d7ef"
     },
     "src/durable/byte_recovery.rs": {
       "bytes": 4527,
       "sha256": "a6f16220f128b1b27070c50d219243360ddaba5d0b62e29ecc3ab05aa945de24"
     },
     "src/durable/overlap.rs": {
-      "bytes": 9105,
-      "sha256": "7f393be38bc59fe743c9fa832457bc8e6a074b46f1b7aa3eefefa1b10337ed56"
+      "bytes": 9093,
+      "sha256": "9d0e9d22c1f15fb5346ef4ce616a30cc1abb4eb5a0a83e80555d72ff85354f6f"
     },
     "src/engine.rs": {
       "bytes": 3959,

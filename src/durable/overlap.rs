@@ -105,7 +105,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             self.healthy()?;
             let (bucket, live) = table.predecessor(hash, &key);
             self.times()?;
-            prefix.append_sync(&encode_put(&key, &value, None, Vec::new(), 0)?)?;
+            prefix.append_sync(&encode_put(&key, &value, Vec::new(), 0)?)?;
             let old = self
                 .inner
                 .publish_put(&mut table, hash, &key, value, bucket);
@@ -140,7 +140,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         drop(q);
         let preparing = Preparing { lane, armed: true };
         self.times()?;
-        let frame = encode_put(&key, &value, None, Vec::new(), 0)?;
+        let frame = encode_put(&key, &value, Vec::new(), 0)?;
         let reply = Arc::new(Mutex::new(None));
         let mut q = preparing.complete();
         q.entries.push_back(Waiting {

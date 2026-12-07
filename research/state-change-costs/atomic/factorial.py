@@ -21,7 +21,7 @@ out.mkdir(parents=True,exist_ok=True)
 report=out/'report'
 report.mkdir()
 scripts=Path(__file__).resolve().parent
-wal_patch=scripts.parent/'field/candidate.patch'
+wal_patch=Path(sys.argv[4]).resolve() if len(sys.argv)>4 else scripts.parent/'field/candidate.patch'
 src=(scripts/'typed.rs').read_text()
 def once(old,new):
     global src
