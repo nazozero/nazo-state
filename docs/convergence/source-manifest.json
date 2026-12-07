@@ -17,9 +17,9 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
-    ".github/workflows/state-change-confirm.yml": {
-      "bytes": 5357,
-      "sha256": "73e8944985cbb455343ec9fcdaec2533055f1438acb700d7683d79fc9f361d77"
+    ".github/workflows/state-change-cross.yml": {
+      "bytes": 6006,
+      "sha256": "c6fdff53c0737d639e839f990b1f986bcdf11505993e92e628191a6b0746737d"
     },
     ".gitignore": {
       "bytes": 105,
@@ -4337,6 +4337,10 @@
       "bytes": 20519,
       "sha256": "e1b18f4cb1758803c09c934f6eb19f869320b1ae69adef150e4deecbe1b677c2"
     },
+    "research/state-change-costs/atomic/factorial.py": {
+      "bytes": 7573,
+      "sha256": "98f7fe6bcaa869b2a4dbd8f79723d7c762685ee74dcba3141926f2f19101386d"
+    },
     "research/state-change-costs/atomic/numeric.patch": {
       "bytes": 1593,
       "sha256": "dc75c87c01cd9ae37538e2e0c38a1a7b09e78a6342754256082108f8ea788010"
@@ -4402,8 +4406,12 @@
       "sha256": "34038d5099c87caf3a779df4e499280b1faa21e86cf99ac71be9b8ce736be8da"
     },
     "research/state-change-costs/field/run.py": {
-      "bytes": 3821,
-      "sha256": "7bcb87119b1766a77df4e5a43e542b72abdf956a7a4591f0abac16996c2ff36e"
+      "bytes": 4318,
+      "sha256": "44b6013f206e00c02a53bfd57a2cce0c64c0c3d148501aadebd830dfdfc18422"
+    },
+    "research/state-change-costs/fixed-arrival.sh": {
+      "bytes": 2679,
+      "sha256": "f89c9dae6c15b6c8bd93c20569dcab282be61736ca7f01ce3bc57a69ddec9ad7"
     },
     "research/state-change-costs/peers.py": {
       "bytes": 8610,

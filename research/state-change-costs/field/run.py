@@ -16,6 +16,7 @@ parser.add_argument("wal_volume", type=Path, help="directory on the measurement 
 parser.add_argument("--cpu", type=int, default=min(os.sched_getaffinity(0)))
 parser.add_argument("--rounds", type=int, default=6)
 parser.add_argument("--candidate", type=Path, help="compare this checkout in place of the isolated patch")
+parser.add_argument("--long-fields", action="store_true", help="longer Write windows for 512 KiB fields with and without TTL")
 args = parser.parse_args()
 source = args.baseline.resolve()
 scripts = Path(__file__).resolve().parent
@@ -53,17 +54,23 @@ with TemporaryDirectory() as temp:
     with (args.output / "windows.csv").open("w", newline="") as stream:
         rows = csv.writer(stream)
         rows.writerow("kind,round,arm,mode,size,ttl,n,wall_ns,cpu_ns,p99_ns,alloc,realloc,requested_bytes,directory_bytes".split(","))
-        for kind in ("allocation", "time"):
+        for kind in (("time",) if args.long_fields else ("allocation", "time")):
             rounds = 1 if kind == "allocation" else args.rounds
             for number in range(rounds):
                 order = ("A", "B") if number % 2 == 0 else ("B", "A")
-                for mode, size, ttl in itertools.product(("write", "sync"), (16, 4096, 524288), (0, 1)):
+                cases = itertools.product(("write", "sync"), (16, 4096, 524288), (0, 1))
+                if args.long_fields:
+                    order = list(itertools.permutations(("A", "AA", "B")))[number % 6]
+                    cases = itertools.product(("write",), (524288,), (0, 1))
+                for mode, size, ttl in cases:
                     count = 8 if kind == "allocation" else {16: 2048, 4096: 1024, 524288: 128}[size]
                     if mode == "sync":
                         count = min(count, 128)
+                    if args.long_fields:
+                        count = 1024
                     for arm in order:
                         with TemporaryDirectory(dir=args.wal_volume) as directory:
-                            line = subprocess.check_output([binaries[arm, kind], directory, mode,
+                            line = subprocess.check_output([binaries["A" if arm == "AA" else arm, kind], directory, mode,
                                                            str(size), str(count), str(ttl)], text=True)
                         rows.writerow([kind, number, arm, mode, size, ttl, count, *line.strip().split(",")])
                         stream.flush()

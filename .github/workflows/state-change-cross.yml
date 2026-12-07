@@ -1,8 +1,8 @@
-name: Final runtime and independent durable confirmation
+name: Cross-check durability and unrelated read tails
 on:
   push:
     branches: [perf/minimal-state-transitions]
-    paths: ['.github/workflows/state-change-confirm.yml']
+    paths: ['.github/workflows/state-change-cross.yml']
 permissions:
   contents: read
   actions: read
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        panel: [isolated-bounded, fields, durable-confirm, embedded-soak, checkpoint, shared, peers, embedded, memory, write, sync]
+        panel: [two-by-two, large-field, fixed-arrival]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,6 +41,17 @@ jobs:
           df -PT "$d/disk" >> "$out/source.txt"
           scripts=research/state-change-costs
           case "$PANEL" in
+            two-by-two)
+              python3 "$scripts/atomic/factorial.py" "$BASE" "$GITHUB_SHA" "$d/cross"
+              cp -r "$d/cross/report/." "$out/"
+              ;;
+            large-field)
+              python3 "$scripts/field/run.py" "$d/base" "$out" "$d/disk" --candidate "$PWD" --long-fields
+              ;;
+            fixed-arrival)
+              bash "$scripts/fixed-arrival.sh" "$BASE" "$GITHUB_SHA" "$d/fixed"
+              find "$d/fixed/report" -maxdepth 1 -type f -exec cp '{}' "$out/" \;
+              ;;
             checkpoint)
               bash "$scripts/checkpoint/reproduce.sh" "$d/base" "$PWD" "$d/factor"
               cp "$d/factor"/{summary.csv,processes.csv,clock.log} "$out/"
@@ -114,5 +125,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: confirmation-${{ matrix.panel }}
+          name: crosscheck-${{ matrix.panel }}
           path: ${{ runner.temp }}/rows
+      - uses: actions/upload-artifact@v4
+        if: matrix.panel == 'fixed-arrival' && success()
+        with:
+          name: lossless-arrivals
+          path: ${{ runner.temp }}/fixed/report/lossless
