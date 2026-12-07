@@ -4701,6 +4701,62 @@
       "bytes": 3936,
       "sha256": "7c55c7efc841a884fffab83dd96ff6463a1955e86de99e0956e8bc50c689ae87"
     },
+    "research/type-aware-costs/receipts/arrival-traces/E/round-1.zip": {
+      "bytes": 1422168,
+      "sha256": "a4d5a7159545f73c4266d108f2f81fbd601cb027091c14e163f54dd53711c79a"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/E/round-2.zip": {
+      "bytes": 1446716,
+      "sha256": "36b62d20d9b971513503b35e6080ee4d635414de817eb18b7ccf37b30f4c18c2"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/E/round-3.zip": {
+      "bytes": 1412412,
+      "sha256": "06caf82fcfad7cfa74e9e2e0e1809cecff658ef387aed5ca07d51eec5037c811"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/E/round-4.zip": {
+      "bytes": 1356476,
+      "sha256": "9e6d8b041c2de67f67c9c34dd2fe7025c884f0f0553999c447004de41a762718"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/E/round-5.zip": {
+      "bytes": 1470988,
+      "sha256": "ff48128f30bd2db49c7ced796b39718fcc1903fb051eb99b5f5016df32591cda"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/E/round-6.zip": {
+      "bytes": 1445628,
+      "sha256": "2cb3ec5755b1027bbf0ddecfbccd7a71cc7f93836963fa92bbdd4cbe180f8d1d"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/F/round-1.zip": {
+      "bytes": 1341880,
+      "sha256": "c58f5a8e607c5bd9a19832fa6386e1431dfe15c1513eb018afb81ec80839f947"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/F/round-2.zip": {
+      "bytes": 1352864,
+      "sha256": "a183c46f4141b69372bcdbac6d2c4faeb6eb74f84f0af2a529725c5779debcde"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/F/round-3.zip": {
+      "bytes": 1413576,
+      "sha256": "db0d71ed58c8b0114d6b25f419ea5b519070e091c9311e0271dcf7f1c41e2770"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/F/round-4.zip": {
+      "bytes": 1432332,
+      "sha256": "16b99c988c5aafdb62ee2da6e46462da2df0c20c53ca99e9b170f383b5b4f0cf"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/F/round-5.zip": {
+      "bytes": 1406252,
+      "sha256": "2c4fc9d7d9e8a4e96701fe082e96446c7893688705618ef62c24e4b0a34bee3c"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/F/round-6.zip": {
+      "bytes": 1325024,
+      "sha256": "fbb4123e91f8f1a93083560a5a7d394106da860ab28f8123515fa6e56ee8d3c9"
+    },
+    "research/type-aware-costs/receipts/arrivals-E-summary.tar.gz": {
+      "bytes": 77207,
+      "sha256": "51ee93aed72d172de1975149056f427e560a74c5a93cb850fd1f4ad4f31f8d77"
+    },
+    "research/type-aware-costs/receipts/arrivals-F-summary.tar.gz": {
+      "bytes": 73705,
+      "sha256": "fe0cb976e316a24ef1372cf4a8d6ccb56292079eb6c2c97a5b99ab5ba3fe5e17"
+    },
     "research/type-aware-costs/run-counters.sh": {
       "bytes": 1241,
       "sha256": "1de6b40997a5c11f05b1c5d6ee677d54da6636d8f05db40bb6e3164b2b9087c3"
