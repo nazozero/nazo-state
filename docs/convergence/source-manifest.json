@@ -2446,8 +2446,8 @@
       "sha256": "6a294528c65596e9bfaebf4640fea3e333c055d474c1f83d29f8540151300b33"
     },
     "research/encoded-path-costs/README.md": {
-      "bytes": 22848,
-      "sha256": "42384715fccc59ed1a100476f41ccbb4fa9ca9f951c159498ca3ff0a3ed762ed"
+      "bytes": 24933,
+      "sha256": "3b63177be245f1f7277fb2d2af93b90f603b316cc9bdc1843c0d029a9b2b3c50"
     },
     "research/encoded-path-costs/checkpoint/checkpoint.patch": {
       "bytes": 18159,
@@ -2620,6 +2620,10 @@
     "research/encoded-path-costs/receipts/clock-rollback.tar.gz": {
       "bytes": 3216,
       "sha256": "ba618b61369de805828920504113867eee285d7a45430848ba3d1e96c38b553f"
+    },
+    "research/encoded-path-costs/receipts/embedded-stability.tar.gz": {
+      "bytes": 20960,
+      "sha256": "0a53cd6031372129cbb7746be77e9340c26ce04f8c51747e1097d89722b237ab"
     },
     "research/encoded-path-costs/receipts/factor-v1/factor-conditional/binaries.sha256": {
       "bytes": 190,
