@@ -256,18 +256,25 @@ impl<K: Codec + ?Sized, V: Codec + ?Sized, B: Backend> TypedStore<K, V, B> {
                 crate::TooManyKeys,
             ));
         }
+        let snapshot = |refs: &[&[u8]]| {
+            self.bytes.read_many_bytes(refs, |values| {
+                read(TypedSnapshot {
+                    bytes: values,
+                    codec: PhantomData,
+                })
+            })?
+        };
+        if let [key] = keys {
+            return snapshot(&[key.encode()?.as_ref()]);
+        }
+        // Encoded owners may have arbitrary size and destructors. Keep multi-key
+        // owners on the heap and finish every encoding before borrowing their bytes.
         let mut encoded = Vec::with_capacity(keys.len());
         for key in keys {
             encoded.push(key.encode()?);
         }
-        let refs: smallvec::SmallVec<[&[u8]; crate::MAX_READ_KEYS]> =
-            encoded.iter().map(AsRef::as_ref).collect();
-        self.bytes.read_many_bytes(&refs, |values| {
-            read(TypedSnapshot {
-                bytes: values,
-                codec: PhantomData,
-            })
-        })?
+        let refs: Vec<_> = encoded.iter().map(AsRef::as_ref).collect();
+        snapshot(&refs)
     }
 
     /// Write a permanent value from a borrowed input. The previous value is
