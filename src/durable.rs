@@ -29,11 +29,8 @@ enum Operation<K, V> {
     },
 }
 
-impl<K: AsRef<[u8]>, V> Operation<K, V> {
-    fn replay<'a>(self, table: &mut ByteStore, wall: SystemTime, mono: Instant) -> io::Result<()>
-    where
-        V: Into<std::borrow::Cow<'a, [u8]>>,
-    {
+impl Operation<&[u8], &[u8]> {
+    fn replay(self, table: &mut ByteStore, wall: SystemTime, mono: Instant) -> io::Result<()> {
         match self {
             Self::Put {
                 key,
@@ -49,14 +46,14 @@ impl<K: AsRef<[u8]>, V> Operation<K, V> {
                             })?)
                         }
                         _ => {
-                            table.restore(key.as_ref(), None, None);
+                            table.restore(key, None, None);
                             return Ok(());
                         }
                     },
                 };
-                table.restore(key.as_ref(), Some(value.into()), deadline);
+                table.restore(key, Some(value), deadline);
             }
-            Self::Delete { key } => table.restore(key.as_ref(), None, None),
+            Self::Delete { key } => table.restore(key, None, None),
         }
         Ok(())
     }
@@ -188,17 +185,21 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     ) -> io::Result<Self> {
         let mut inner = ByteStore::new(shards);
         let mut window = Vec::new();
-        let mut operations = Vec::new();
         let replay = |reader: &mut dyn io::Read, length: usize, crc: u32| {
             if length <= byte_recovery::WINDOW {
                 for op in byte_recovery::read_buffered(reader, length, crc, &mut window)? {
                     op.replay(&mut inner, wall, mono)?;
                 }
             } else {
-                byte_recovery::read_operations(reader, length, crc, &mut window, &mut operations)?;
-                for op in operations.drain(..) {
-                    op.replay(&mut inner, wall, mono)?;
-                }
+                byte_recovery::read_operations(
+                    reader,
+                    length,
+                    crc,
+                    &mut window,
+                    &mut inner,
+                    wall,
+                    mono,
+                )?;
             }
             Ok(())
         };
@@ -731,26 +732,8 @@ struct SnapshotFile<'a> {
 
 impl SnapshotFile<'_> {
     fn send(&mut self, field: &[u8]) -> io::Result<()> {
-        use io::Write;
         let prefix = self.buffer.len();
-        let sent = if field.is_empty() {
-            0
-        } else {
-            // IoSlice on Windows accepts at most u32::MAX bytes. write_all
-            // below also handles any suffix left by a short vectored write.
-            let initial = &field[..field.len().min(u32::MAX as usize)];
-            match self
-                .file
-                .write_vectored(&[io::IoSlice::new(&self.buffer), io::IoSlice::new(initial)])
-            {
-                Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
-                Ok(n) => n,
-                Err(e) if e.kind() == io::ErrorKind::Interrupted => 0,
-                Err(e) => return Err(e),
-            }
-        };
-        self.file.write_all(&self.buffer[sent.min(prefix)..])?;
-        self.file.write_all(&field[sent.saturating_sub(prefix)..])?;
+        crate::journal::write_pair(self.file, &self.buffer, field)?;
         self.crc.update(&self.buffer);
         self.crc.update(field);
         self.bytes += prefix as u64 + field.len() as u64;

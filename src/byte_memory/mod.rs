@@ -230,23 +230,13 @@ impl ByteStore {
     }
     /// Replay a validated operation while the opener still owns every shard exclusively.
     #[cfg(feature = "persistence")]
-    pub(crate) fn restore(
-        &mut self,
-        key: &[u8],
-        value: Option<std::borrow::Cow<'_, [u8]>>,
-        at: Option<Instant>,
-    ) {
-        use std::borrow::Cow;
+    pub(crate) fn restore(&mut self, key: &[u8], value: Option<&[u8]>, at: Option<Instant>) {
         let (hash, shard) = self.write_route(key);
         self.note(&self.shards[shard], at);
         let table = self.shards[shard].table.get_mut();
         match value {
-            Some(Cow::Borrowed(bytes)) => {
+            Some(bytes) => {
                 table.upsert(&self.hash, hash, key, bytes, at);
-            }
-            Some(Cow::Owned(bytes)) => {
-                let bucket = table.find(hash, key);
-                table.put_owned(&self.hash, hash, bucket, key, bytes, at);
             }
             None => {
                 if let Some(bucket) = table.find(hash, key) {
@@ -289,9 +279,7 @@ impl ByteStore {
             },
             |table, hash, h, bucket, key, v, at| {
                 if Table::needs_heap(key, v.as_ref().len())
-                    || (bucket.is_none()
-                        && key.len() > table::SHORT_KEY
-                        && v.has_key_tail(key.len()))
+                    || (key.len() > table::SHORT_KEY && v.has_key_tail(key.len()))
                 {
                     table.put_owned(hash, h, bucket, key, v.into(), at)
                 } else {
@@ -614,14 +602,15 @@ impl ByteStore {
             // At most 65,536 shards and 64 input positions, as in Store::read_many_dyn.
             routes[i] = ((self.shard_id(hash) as u32) << 8) | i as u32;
         }
-        let mut now = None;
+        let mut instant = None;
+        let mut now = || *instant.get_or_insert_with(Instant::now);
         let mut views = [None; N];
         // Hash keys before taking any guard. A one-shard store already has a
         // single lock order and the positions are in caller order.
         if self.shards.len() == 1 && !keys.is_empty() {
             let table = self.shards[0].table.read();
             for (i, key) in keys.iter().enumerate() {
-                views[i] = table.snapshot_value(hashes[i], key, &mut now);
+                views[i] = table.read_at(hashes[i], key, &mut now);
             }
             return read(&views[..keys.len()]);
         }
@@ -635,7 +624,7 @@ impl ByteStore {
             let t = slot.as_ref().unwrap();
             for &route in group {
                 let i = (route & 0xff) as usize;
-                views[i] = t.snapshot_value(hashes[i], keys[i], &mut now);
+                views[i] = t.read_at(hashes[i], keys[i], &mut now);
             }
         }
         read(&views[..keys.len()])

@@ -1,17 +1,16 @@
 //! Postcard represents a byte sequence and a byte slice with the same length
 //! prefix and payload. Borrow complete frames that fit the input window. For
-//! larger frames, own the decoded operations before reusing the window.
+//! larger frames, replay complete operations into the opener's private table.
 use super::*;
 use std::io::Read;
 
 pub(super) const WINDOW: usize = 64 * 1024;
-type OwnedOperation = Operation<Vec<u8>, Vec<u8>>;
 type BorrowedOperation<'a> = Operation<&'a [u8], &'a [u8]>;
 
 fn decode_available(
     mut input: &[u8],
     left: &mut Option<usize>,
-    operations: &mut Vec<OwnedOperation>,
+    apply: &mut impl FnMut(BorrowedOperation<'_>),
 ) -> Result<usize, postcard::Error> {
     let initial = input.len();
     if left.is_none() {
@@ -31,18 +30,7 @@ fn decode_available(
             Err(postcard::Error::DeserializeUnexpectedEnd) => break,
             Err(error) => return Err(error),
         };
-        operations.push(match op {
-            Operation::Put {
-                key,
-                value,
-                expires_at,
-            } => Operation::Put {
-                key: key.to_vec(),
-                value: value.to_vec(),
-                expires_at,
-            },
-            Operation::Delete { key } => Operation::Delete { key: key.to_vec() },
-        });
+        apply(op);
         *count -= 1;
         input = rest;
     }
@@ -96,12 +84,15 @@ pub(super) fn read_operations(
     mut remaining: usize,
     checksum: u32,
     window: &mut Vec<u8>,
-    operations: &mut Vec<OwnedOperation>,
+    table: &mut ByteStore,
+    wall: SystemTime,
+    mono: Instant,
 ) -> io::Result<()> {
     window.clear();
     let mut crc = crc32fast::Hasher::new();
     let mut left = None;
     let mut decode_error = None;
+    let mut replay_error = None;
     while remaining > 0 {
         let old = window.len();
         let n = remaining.min(WINDOW);
@@ -111,7 +102,15 @@ pub(super) fn read_operations(
         crc.update(next);
         remaining -= n;
         if decode_error.is_none() {
-            match decode_available(window, &mut left, operations) {
+            // No caller can observe this table until open succeeds. A rejected
+            // frame discards the whole table. Keep the original error priority
+            // (I/O, checksum, syntax, then deadline conversion).
+            let decoded = decode_available(window, &mut left, &mut |op| {
+                if replay_error.is_none() {
+                    replay_error = op.replay(table, wall, mono).err();
+                }
+            });
+            match decoded {
                 Ok(used) => {
                     window.drain(..used);
                 }
@@ -133,5 +132,49 @@ pub(super) fn read_operations(
     if left != Some(0) || !window.is_empty() {
         return Err(invalid("incomplete journal transaction"));
     }
-    Ok(())
+    replay_error.map_or(Ok(()), Err)
+}
+
+#[cfg(all(test, target_os = "linux"))]
+#[test]
+fn frame_errors_take_precedence_over_deadline_conversion() {
+    let wall = SystemTime::UNIX_EPOCH;
+    let now = Instant::now();
+    let value = vec![0; WINDOW + 1];
+    let ops = [Operation::Put {
+        key: Bytes(b"key"),
+        value: Bytes(&value),
+        expires_at: Some(wall + Duration::from_secs(i64::MAX as u64)),
+    }];
+    let mut bytes = postcard::to_stdvec(&ops[..]).unwrap();
+    let check = |mut data: &[u8], crc, length| {
+        read_operations(
+            &mut data,
+            length,
+            crc,
+            &mut Vec::new(),
+            &mut ByteStore::new(1),
+            wall,
+            now,
+        )
+        .unwrap_err()
+    };
+    let crc = crc32fast::hash(&bytes);
+    assert!(
+        check(&bytes, crc, bytes.len())
+            .to_string()
+            .contains("monotonic clock range")
+    );
+    bytes.push(0);
+    let n = bytes.len();
+    let crc = crc32fast::hash(&bytes);
+    assert_eq!(
+        check(&bytes, crc, n).to_string(),
+        codec_error(postcard::Error::DeserializeBadEncoding).to_string()
+    );
+    assert!(check(&bytes, !crc, n).to_string().contains("checksum"));
+    assert_eq!(
+        check(&bytes, !crc, n + 1).kind(),
+        io::ErrorKind::UnexpectedEof
+    );
 }

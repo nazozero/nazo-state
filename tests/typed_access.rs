@@ -729,6 +729,8 @@ fn typed_publication_can_return_a_long_keys_packed_allocation() -> io::Result<()
     assert_eq!(payload.as_ptr(), original);
     assert_eq!(payload[0], 0x98);
     assert!(payload[1..].iter().all(|&byte| byte == 0x37));
+    // Replacing a live long key can publish the same owned allocation.
+    raw.put(&source, &[0x44; 1024], Some(deadline))?;
     view.set_owned(&source, payload)?;
     assert_eq!(raw.expiration(&source), Some(None));
     assert!(raw.read(&source, |v| v.unwrap().as_ptr() == original));

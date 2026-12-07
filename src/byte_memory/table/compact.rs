@@ -525,13 +525,19 @@ impl<B: Body> Bank<B> {
         self.rows
             .find_bucket_index(h, |r| r.body.matches(k, self.key_size))
     }
-    fn lookup(&self, h: u64, k: &[u8], time: &Deadlines) -> Option<&[u8]> {
+    fn lookup(
+        &self,
+        h: u64,
+        k: &[u8],
+        time: &Deadlines,
+        now: impl FnOnce() -> Instant,
+    ) -> Option<&[u8]> {
         let row = self.rows.find(h, |r| r.body.matches(k, self.key_size))?;
 
         if row.body.stored_deadline() == PERMANENT {
             return Some(row.body.value());
         }
-        row.entry(time, Instant::now).map(|e| e.value)
+        row.entry(time, now).map(|e| e.value)
     }
     fn put(
         &mut self,
@@ -710,8 +716,8 @@ impl Compact {
     pub(super) fn set_deadline(&mut self, i: usize, at: Option<Instant>) {
         visit!(&mut self.width, b => b.rows.get_bucket_mut(i).unwrap().assign(&mut self.time, at));
     }
-    pub(super) fn lookup(&self, h: u64, k: &[u8]) -> Option<&[u8]> {
-        visit!(&self.width,b=>b.lookup(h,k,&self.time))
+    pub(super) fn lookup(&self, h: u64, k: &[u8], now: impl FnOnce() -> Instant) -> Option<&[u8]> {
+        visit!(&self.width,b=>b.lookup(h,k,&self.time,now))
     }
     pub(super) fn entry(
         &self,
