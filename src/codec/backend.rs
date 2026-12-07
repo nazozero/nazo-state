@@ -140,9 +140,9 @@ impl<const SYNC: bool> Backend for crate::PersistentStore<SYNC> {
                     Change::Keep => Change::Keep,
                     Change::Delete => Change::Delete,
                     Change::Put { value, expires_at } => {
-                        let scratch = scratch;
+                        let buffer: &mut [u8] = scratch;
                         let bytes = value.as_ref();
-                        let used = &mut scratch[..bytes.len()];
+                        let used = &mut buffer[..bytes.len()];
                         used.copy_from_slice(bytes);
                         Change::Put {
                             value: &*used,

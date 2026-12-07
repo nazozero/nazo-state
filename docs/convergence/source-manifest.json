@@ -4646,8 +4646,8 @@
       "sha256": "4896802e9d9ca923230669f3097e844ab1bd25b85567e5b938ef48338a93240b"
     },
     "src/codec/backend.rs": {
-      "bytes": 6385,
-      "sha256": "8bae75ba59b0efb70b035b7a9369a58d5397f767773e0095574f04a81c7404b4"
+      "bytes": 6394,
+      "sha256": "d6d749913d60d5a21e8673bd2a722babc6214eeada6c21c2215d37bf0f839313"
     },
     "src/commit.rs": {
       "bytes": 24345,
@@ -4658,8 +4658,8 @@
       "sha256": "876da2525c1e3b9d42aba664be38d25323041436d2f8d0b160055d9a7060c67c"
     },
     "src/durable.rs": {
-      "bytes": 31298,
-      "sha256": "f39d77792decdad8097bce92dd49d7967385f12349345646f928483a13315bc4"
+      "bytes": 31337,
+      "sha256": "077321b41354c316befb7bca630862213ea5a303b4910446a1f303e7e73271b0"
     },
     "src/durable/byte_recovery.rs": {
       "bytes": 4527,

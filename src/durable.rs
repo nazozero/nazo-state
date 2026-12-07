@@ -639,11 +639,13 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     }
     fn append(&self, operations: &[WalOp<'_>]) -> io::Result<()> {
         self.healthy()?;
-        if let [Operation::Put {
-            key,
-            value,
-            expires_at,
-        }] = operations
+        if let [
+            Operation::Put {
+                key,
+                value,
+                expires_at,
+            },
+        ] = operations
         {
             #[cfg(target_os = "linux")]
             let prefix = self.journal.frame_prefix_len();
