@@ -491,13 +491,23 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         K: Borrow<Q>,
         Q: Eq + Hash + ?Sized,
     {
-        self.edit_expiration(key, |record| {
-            let view = record.map(|entry| EntryRef {
-                value: &entry.value,
-                expires_at: entry.expires_at,
-            });
-            update(view).map(|(deadline, result)| (Some(deadline), result))
-        })
+        let hash = self.hash_builder.hash_one(key);
+        let shard = &self.shards[self.shard_for(hash)];
+        let mut table = shard.0.write();
+        let Some(record) = table
+            .entries
+            .find_mut(hash, |e| e.key.borrow() == key)
+            .filter(|e| e.live())
+        else {
+            return update(None).map(|(_, result)| result);
+        };
+        let (expires_at, result) = update(Some(EntryRef {
+            value: &record.value,
+            expires_at: record.expires_at,
+        }))?;
+        shard.note_expiry(self.expiry_origin, expires_at);
+        record.expires_at = expires_at;
+        Ok(result)
     }
 
     pub(crate) fn change_expiration<Q, E>(
@@ -511,39 +521,19 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         K: Borrow<Q>,
         Q: Eq + Hash + ?Sized,
     {
-        self.edit_expiration(key, |record| {
-            let Some(entry) = record.filter(|entry| accept(entry.expires_at)) else {
-                return Ok((None, false));
-            };
-            before_publish(&entry.key, &entry.value, expires_at)?;
-            Ok((Some(expires_at), true))
-        })
-    }
-
-    // The outer Option means apply the proposed change. The inner deadline
-    // can be None when the live entry should become permanent.
-    fn edit_expiration<Q, R, E>(
-        &self,
-        key: &Q,
-        edit: impl FnOnce(Option<&Record<K, V>>) -> Result<(Option<Option<Instant>>, R), E>,
-    ) -> Result<R, E>
-    where
-        K: Borrow<Q>,
-        Q: Eq + Hash + ?Sized,
-    {
         let hash = self.hash_builder.hash_one(key);
         let shard = &self.shards[self.shard_for(hash)];
         let mut table = shard.0.write();
-        let live = table
-            .entries
-            .find_mut(hash, |e| e.key.borrow() == key)
-            .filter(|e| e.live());
-        let (deadline, result) = edit(live.as_deref())?;
-        if let (Some(entry), Some(deadline)) = (live, deadline) {
-            shard.note_expiry(self.expiry_origin, deadline);
-            entry.expires_at = deadline;
+        let Some(entry) = table.entries.find_mut(hash, |e| e.key.borrow() == key) else {
+            return Ok(false);
+        };
+        if !entry.live() || !accept(entry.expires_at) {
+            return Ok(false);
         }
-        Ok(result)
+        before_publish(&entry.key, &entry.value, expires_at)?;
+        shard.note_expiry(self.expiry_origin, expires_at);
+        entry.expires_at = expires_at;
+        Ok(true)
     }
 
     /// Invoke the callback exactly once and atomically publish its change.
@@ -907,6 +897,28 @@ mod tests {
     use std::cell::Cell;
     use std::sync::atomic::Ordering;
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn unused_deadline_predicate_retires_after_unlock() {
+        struct Probe<'a>(&'a Store<u8, u8>, &'a Cell<Option<bool>>);
+        impl Drop for Probe<'_> {
+            fn drop(&mut self) {
+                self.1.set(Some(self.0.shards[0].0.try_read().is_some()));
+            }
+        }
+
+        let store = Store::with_shards(0, 1);
+        store.insert_until(1, 1, Instant::now());
+        for key in [1, 2] {
+            let unlocked = Cell::new(None);
+            let probe = Probe(&store, &unlocked);
+            assert!(!store.set_expiration_if(&key, None, move |_| {
+                drop(probe);
+                panic!("predicate called for a missing or expired entry")
+            }));
+            assert_eq!(unlocked.get(), Some(true));
+        }
+    }
 
     #[test]
     fn failed_expiration_commit_preserves_value_deadline_and_gate() {
