@@ -1,0 +1,27 @@
+name: Bound final same-key Sync tail with two identical baseline arms
+on:
+  push:
+    branches: [perf/full-path-after-137]
+    paths: [.github/workflows/hot-tail-138.yml]
+permissions:
+  contents: read
+jobs:
+  hot-tail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+      - run: |
+          python3 research/full-path-after-137/wal-followup/hot-final.py "$RUNNER_TEMP/receipt"
+          cat "$RUNNER_TEMP/receipt/paired.csv"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-hot-tail
+          path: ${{ runner.temp }}/receipt

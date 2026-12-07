@@ -17,6 +17,10 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
+    ".github/workflows/hot-tail-138.yml": {
+      "bytes": 789,
+      "sha256": "c0feef4a87de3af72464790f15069bedae160ecbb05fcb65fbb7758c5dad3718"
+    },
     ".gitignore": {
       "bytes": 105,
       "sha256": "a29a2a8aab9f30f528ddf425ed9cc3d8ba30a799e19fe67b662e56e3f77ff03f"
@@ -3373,6 +3377,10 @@
       "bytes": 3913,
       "sha256": "50170d5e9636eed7568badf88f33f4e3e0327bbd1e7d48b8bec5365d5793b272"
     },
+    "research/full-path-after-137/continuation/PEER-REVIEW.md": {
+      "bytes": 2908,
+      "sha256": "15f55b146b09611adbd3ff98e9fc22990a922952dcd0108190c0f3fb3e7a5bdd"
+    },
     "research/full-path-after-137/continuation/TCP-REVIEW.md": {
       "bytes": 3420,
       "sha256": "ea50c7b5f1c08fa007dfd23841e95b36fb5c4db164dc02d1d272d9801f65d5a7"
@@ -3384,6 +3392,10 @@
     "research/full-path-after-137/continuation/arrival-reduction.csv": {
       "bytes": 1046,
       "sha256": "6e5c41437b9844dc6759834338430047e3f46b39770691e27329ccf0a8769cbb"
+    },
+    "research/full-path-after-137/continuation/check-peer-windows.py": {
+      "bytes": 3021,
+      "sha256": "e53da6bebe166fcaf3b21ecaf0eca4db5576fa1c2e10da0c2baa7a4b6fc9adce"
     },
     "research/full-path-after-137/continuation/embedded/README.md": {
       "bytes": 4694,
@@ -3932,6 +3944,10 @@
     "research/full-path-after-137/wal-followup/handoff.py": {
       "bytes": 6017,
       "sha256": "7e715c16494e3090df660b96450a599a200a3d4ae73812708875e12841692990"
+    },
+    "research/full-path-after-137/wal-followup/hot-final.py": {
+      "bytes": 4841,
+      "sha256": "c8aa11d7d5186bac45c2ee034fc1ab3a75e329d8a7e13516bc970724e3c0c2c7"
     },
     "research/full-path-after-137/wal-followup/reuse-same-release.patch": {
       "bytes": 1155,
