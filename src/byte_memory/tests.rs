@@ -881,3 +881,46 @@ fn detached_small_values_release_large_packed_keys() {
         assert_eq!(got.capacity() == n, detached);
     }
 }
+
+#[test]
+fn snapshot_routes_across_bitmap_words_preserve_values_and_guards() {
+    let db = ByteStore::new(256);
+    let shards = [0, 63, 64, 127, 128, 191, 192, 255];
+    let mut keys = [None; 8];
+    for n in 0u64.. {
+        let key = n.to_le_bytes();
+        if let Some(i) = shards.iter().position(|&id| id == db.write_route(&key).1) {
+            keys[i] = Some(key);
+            if keys.iter().all(Option::is_some) {
+                break;
+            }
+        }
+    }
+    let keys = keys.map(Option::unwrap);
+    let order = [7, 0, 4, 2, 2, 6, 5, 1, 3];
+    let query = order.map(|i| keys[i].as_slice());
+    for (i, key) in keys.iter().enumerate() {
+        match i {
+            0 => db.set(key, &[]),
+            1 => db.put(key, b"expired", Some(Instant::now())).unwrap(),
+            2 => (),
+            _ => db.set(key, key),
+        }
+    }
+    db.read_many_dyn(&query, |values| {
+        for (&i, value) in order.iter().zip(values) {
+            let expected = match i {
+                0 => Some([].as_slice()),
+                1 | 2 => None,
+                _ => Some(keys[i].as_slice()),
+            };
+            assert_eq!(*value, expected);
+        }
+        for id in shards {
+            assert!(db.shards[id].table.try_write().is_none());
+        }
+        assert!(db.shards[42].table.try_write().is_some());
+    })
+    .unwrap();
+    assert!(db.shards.iter().all(|s| s.table.try_write().is_some()));
+}

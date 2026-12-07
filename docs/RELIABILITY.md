@@ -86,10 +86,12 @@ I/O after a checkpoint preparation error rechecks the terminal health flag.
 Publication takes exclusive journal ownership. It waits for an active
 barrier, rechecks journal health, renames the replacement, and synchronizes the
 directory. The extent format also synchronizes each new lane and the directory
-before the rename. Once the new extent generation is published, shard writers
-can proceed while the checkpoint caller removes the old files and synchronizes
-their directory. A second checkpoint waits for that cleanup before locking any
-shards. Cleanup failure fences the store. Writes already acknowledged on the
+before the rename. Once the replacement is durable, shard writers can proceed
+while the checkpoint caller reclaims the old history. For the single-file WAL,
+this includes closing the last descriptor of the unlinked WAL inode. For the
+extent format, it includes removing the old files and synchronizing their
+directory. A second checkpoint waits for reclamation before locking any shards.
+An extent cleanup failure fences the store. Writes already acknowledged on the
 new generation retain their normal recovery guarantee.
 After the checkpoint returns successfully, earlier captured
 prefix receipts remain meaningful because their effects are present or superseded

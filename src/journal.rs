@@ -195,14 +195,18 @@ impl Journal {
         Ok(replacement)
     }
 
-    pub(crate) fn publish_checkpoint(&mut self, path: &Path, replacement: File) -> io::Result<()> {
+    pub(crate) fn publish_checkpoint(
+        &mut self,
+        path: &Path,
+        replacement: File,
+    ) -> io::Result<File> {
         self.check_healthy()?;
         self.poisoned = true;
         fs::rename(path, self.path.join(WAL_NAME))?;
         self.directory.sync_all()?;
-        self.file = replacement;
+        let old = std::mem::replace(&mut self.file, replacement);
         self.poisoned = false;
-        Ok(())
+        Ok(old)
     }
 
     #[cfg(test)]
@@ -211,7 +215,7 @@ impl Journal {
         let path = self.checkpoint_path();
         let replacement =
             Self::prepare_checkpoint(&path, payload).inspect_err(|_| self.poisoned = true)?;
-        self.publish_checkpoint(&path, replacement)
+        self.publish_checkpoint(&path, replacement).map(drop)
     }
 
     fn check_healthy(&self) -> io::Result<()> {

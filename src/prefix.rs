@@ -373,7 +373,6 @@ pub(crate) struct RetiredGeneration<'a> {
 }
 
 pub(crate) struct Prefix {
-    checkpoint: Mutex<()>,
     checkpointed_tickets: std::sync::atomic::AtomicU64,
     dir: PathBuf,
     _lock: super::journal::DirectoryLock,
@@ -593,7 +592,6 @@ impl Prefix {
             File::open(&p)?.sync_all()?;
         }
         Ok(Self {
-            checkpoint: Mutex::new(()),
             checkpointed_tickets: 0.into(),
             dir: p,
             _lock: lock,
@@ -836,10 +834,6 @@ impl Prefix {
         s.proof_in_flight = t;
         Ok(())
     }
-    pub(crate) fn checkpoint_guard(&self) -> parking_lot::MutexGuard<'_, ()> {
-        self.checkpoint.lock()
-    }
-
     pub(crate) fn snapshot(
         &self,
         b: &mut crate::journal::SnapshotPayload<'_>,

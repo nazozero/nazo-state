@@ -11,6 +11,24 @@ use std::{
     io::{self, Read},
     path::Path,
 };
+pub(crate) enum RetiredJournal<'a> {
+    Original(File),
+    Parallel(crate::prefix::RetiredGeneration<'a>),
+}
+
+impl RetiredJournal<'_> {
+    pub(crate) fn remove(self) -> io::Result<()> {
+        match self {
+            Self::Original(old) => {
+                // Its last close can reclaim the entire unlinked WAL history.
+                drop(old);
+                Ok(())
+            }
+            Self::Parallel(old) => old.remove(),
+        }
+    }
+}
+
 pub(crate) enum Committer<const SYNC: bool> {
     Original(Original<SYNC>),
     Parallel(Box<Prefix>),
@@ -125,10 +143,10 @@ impl<const SYNC: bool> Committer<SYNC> {
     pub(crate) fn checkpoint(
         &self,
         b: &mut journal::SnapshotPayload<'_>,
-    ) -> io::Result<Option<crate::prefix::RetiredGeneration<'_>>> {
+    ) -> io::Result<RetiredJournal<'_>> {
         match self {
-            Self::Original(c) => c.checkpoint(b).map(|()| None),
-            Self::Parallel(p) => p.snapshot(b).map(Some),
+            Self::Original(c) => c.checkpoint(b).map(RetiredJournal::Original),
+            Self::Parallel(p) => p.snapshot(b).map(RetiredJournal::Parallel),
         }
     }
     #[cfg(test)]

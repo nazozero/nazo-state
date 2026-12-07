@@ -328,3 +328,48 @@ fn rejecting_a_predicate_across_expiry_retains_the_resident_row_and_wal() {
     assert_eq!(store.resident_len().unwrap(), 1);
     assert_eq!(store.sweep(1).unwrap().removed, 1);
 }
+
+#[test]
+fn conditional_take_validates_before_logging_and_transfers_a_large_value() {
+    fn check<const SYNC: bool>() {
+        let directory = Directory::new();
+        drop(nazo_state::WriteStore::open(&directory.0).unwrap());
+        let store = nazo_state::PersistentStore::<SYNC>::open(&directory.0).unwrap();
+        let key = b"live";
+        let value = vec![73; 512 << 10];
+        let at = Instant::now() + Duration::from_secs(60);
+        store.insert_until(key.to_vec(), value, at).unwrap();
+        let initial = directory.wal();
+        assert_eq!(store.try_take(b"missing", |_| panic!()).unwrap(), None);
+        assert_eq!(
+            store
+                .try_take(key, |_| Err(std::io::Error::other("rejected")))
+                .unwrap_err()
+                .to_string(),
+            "rejected"
+        );
+        let panic = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _ = store.try_take(key, |_| panic!("reject before commit"));
+        }));
+        assert!(panic.is_err());
+        assert!(store.ttl(key).unwrap().unwrap().is_some());
+        assert_eq!(directory.wal(), initial);
+        let mut predecessor = std::ptr::null();
+        let taken = store
+            .try_take(key, |v| {
+                predecessor = v.as_ptr();
+                Ok(())
+            })
+            .unwrap()
+            .unwrap();
+        assert_eq!(taken.as_ptr(), predecessor);
+        assert_eq!(taken.len(), 512 << 10);
+        assert!(taken.iter().all(|&b| b == 73));
+        assert!(directory.wal().len() > initial.len());
+        drop(store);
+        let reopened = nazo_state::WriteStore::open(&directory.0).unwrap();
+        reopened.read(key, |v| assert!(v.is_none())).unwrap();
+    }
+    check::<false>();
+    check::<true>();
+}

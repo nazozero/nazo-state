@@ -117,7 +117,7 @@ impl<const SYNC: bool> Committer<SYNC> {
     pub(crate) fn checkpoint(
         &self,
         payload: &mut crate::journal::SnapshotPayload<'_>,
-    ) -> io::Result<()> {
+    ) -> io::Result<std::fs::File> {
         let path = self
             .checkpoint_state()?
             .journal
@@ -220,7 +220,7 @@ struct Leadership<'a, const SYNC: bool> {
 }
 
 impl<const SYNC: bool> Leadership<'_, SYNC> {
-    fn finish(mut self, result: io::Result<()>, completed: Option<u64>) -> io::Result<()> {
+    fn finish<T>(mut self, result: io::Result<T>, completed: Option<u64>) -> io::Result<T> {
         let mut state = self.owner.state.lock();
         if result.is_err() {
             self.owner.failed.store(true, Ordering::Release);

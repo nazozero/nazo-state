@@ -110,6 +110,7 @@ pub struct PersistentStore<const SYNC: bool> {
     #[cfg(target_os = "linux")]
     put_lanes: Box<[overlap::Lane]>,
     journal: Committer<SYNC>,
+    checkpoint: parking_lot::Mutex<()>,
     #[cfg(feature = "fixed-clock")]
     clock: Option<crate::FixedClock>,
 }
@@ -217,6 +218,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 .map(|_| overlap::Lane::new())
                 .collect(),
             journal,
+            checkpoint: parking_lot::Mutex::new(()),
             inner,
             #[cfg(feature = "fixed-clock")]
             clock,
@@ -291,6 +293,26 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     }
     pub fn remove(&self, key: impl AsRef<[u8]>) -> io::Result<Option<Vec<u8>>> {
         self.exchange(key.as_ref(), Change::Delete)
+    }
+    /// Validate a live value under its shard guard, then journal the deletion
+    /// and transfer ownership. Missing and expired keys return `Ok(None)`.
+    /// A rejected or panicking validator leaves the live row and WAL untouched.
+    /// The validator must not re-enter the store. I/O errors use the same
+    /// commit and recovery semantics as other journaled mutations.
+    pub fn try_take(
+        &self,
+        key: &[u8],
+        validate: impl FnOnce(&[u8]) -> io::Result<()>,
+    ) -> io::Result<Option<Vec<u8>>> {
+        self.healthy()?;
+        let mut pending = Some(validate);
+        let old = self.inner.try_take(key, |value| {
+            self.healthy()?;
+            pending.take().unwrap()(value)?;
+            self.append_change::<&[u8]>(key, &Change::Delete)
+        })?;
+        self.healthy()?;
+        Ok(old)
     }
     fn exchange(&self, key: &[u8], change: Change<Vec<u8>>) -> io::Result<Option<Vec<u8>>> {
         self.healthy()?;
@@ -584,11 +606,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.healthy()?;
         // Queue other checkpoints before they can take any shard from a
         // foreground writer while the previous generation is being removed.
-        #[cfg(target_os = "linux")]
-        let _checkpoint = match &self.journal {
-            Committer::Parallel(prefix) => Some(prefix.checkpoint_guard()),
-            Committer::Original(_) => None,
-        };
+        let _checkpoint = self.checkpoint.lock();
         let retired = self.inner.with_locked_tables(|tables| {
             self.healthy()?;
             let (wall, mono) = self.times()?;
@@ -658,11 +676,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             })
         })?;
         #[cfg(target_os = "linux")]
-        if let Some(old) = retired {
-            old.remove()?;
-        }
+        retired.remove()?;
         #[cfg(not(target_os = "linux"))]
-        let () = retired;
+        drop(retired);
         Ok(())
     }
     pub fn sweep(&self, budget: usize) -> io::Result<SweepStats> {
@@ -860,9 +876,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn rejected_field_wal_never_publishes_its_after_image() {
-        fn check<const SYNC: bool>() {
-            let name = format!("nazo-fail-field-{SYNC}-{}", std::process::id());
+    fn rejected_wal_keeps_the_original_field_and_conditional_take_value() {
+        fn check<const SYNC: bool>(take: bool) {
+            let name = format!("nazo-fail-mutation-{SYNC}-{take}-{}", std::process::id());
             let dir = std::env::temp_dir().join(name);
             let mut journal = Journal::open(&dir, |_| Ok(())).unwrap();
             journal.fail_writes();
@@ -871,25 +887,32 @@ mod tests {
                 put_lanes: Box::default(),
                 inner: ByteStore::new(1),
                 journal: Committer::new(journal),
+                checkpoint: parking_lot::Mutex::new(()),
                 #[cfg(feature = "fixed-clock")]
                 clock: None,
             };
             let wal = dir.join("state.wal");
             let before = std::fs::read(&wal).unwrap();
             store.inner.set(b"key", b"before");
-            let result = store.edit_field(b"key", 2, |n: &mut [u8; 2]| {
-                *n = [0, 0];
-                Ok(())
-            });
-            assert!(result.is_err());
+            if take {
+                assert!(store.try_take(b"key", |_| Ok(())).is_err());
+            } else {
+                let result = store.edit_field(b"key", 2, |n: &mut [u8; 2]| {
+                    *n = [0, 0];
+                    Ok(())
+                });
+                assert!(result.is_err());
+            }
             let value = store.inner.get_owned(b"key").unwrap();
             assert_eq!(value, b"before");
             assert_eq!(std::fs::read(wal).unwrap(), before);
             drop(store);
             std::fs::remove_dir_all(dir).unwrap();
         }
-        check::<false>();
-        check::<true>();
+        for take in [false, true] {
+            check::<false>(take);
+            check::<true>(take);
+        }
     }
 
     #[test]
@@ -916,6 +939,7 @@ mod tests {
                 put_lanes: Box::default(),
                 inner: ByteStore::new(2),
                 journal: Committer::new(journal),
+                checkpoint: parking_lot::Mutex::new(()),
                 #[cfg(feature = "fixed-clock")]
                 clock: None,
             };
