@@ -1,0 +1,13 @@
+{
+  "mode": "sync",
+  "seconds": 180.17911634600023,
+  "epochs": 297,
+  "data_commands": 323136,
+  "natural_expiry_verified": 296,
+  "final_reopen": true,
+  "process": 8,
+  "affinity": [
+    8
+  ],
+  "server_sha256": "f3ddffa45c2261e72d0b5e6013f5de189fe154eb0e73f96d7950213e713441cd"
+}

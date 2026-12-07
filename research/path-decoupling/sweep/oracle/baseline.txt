@@ -1,0 +1,6 @@
+width=1 earliest_slot=0 stale_examined=4099 due_examined=4097
+width=1 earliest_slot=2 stale_examined=4099 due_examined=4097
+width=1 earliest_slot=6 stale_examined=4099 due_examined=4097
+width=84 earliest_slot=0 stale_examined=4099 due_examined=4097
+width=84 earliest_slot=2 stale_examined=4099 due_examined=4097
+width=84 earliest_slot=6 stale_examined=4099 due_examined=4097
