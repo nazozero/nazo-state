@@ -17,6 +17,10 @@
       "bytes": 974,
       "sha256": "4a90bec8d1dfba6a5628a24129aeacbe7635bd659422fb7e0fc29bddfdd02e77"
     },
+    ".github/workflows/encoded-ordinary-once.yml": {
+      "bytes": 994,
+      "sha256": "f285ef6d573047888015ec62bb6c6353e5490fc1109967044ba926cd566d376e"
+    },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
       "sha256": "2670a53f8f5a804143b992206af831a359ec3caa695dfac03c0153a57d73feed"
@@ -2492,6 +2496,18 @@
     "research/encoded-path-costs/factor.sh": {
       "bytes": 2655,
       "sha256": "c761c80b52e766e6f6c6a53fb64c546129b7f4c0c7e0a2b6bf305fdd2ab27d62"
+    },
+    "research/encoded-path-costs/integrated/build.sh": {
+      "bytes": 1867,
+      "sha256": "2ef771c54f2a2eaa696fbb51719ed930931915adf507d086b02bcb9f83f8287d"
+    },
+    "research/encoded-path-costs/integrated/panel.py": {
+      "bytes": 4880,
+      "sha256": "44a959169795d71fa8c48d76a8a049fb6f4def0981a541aeccefa351531459ba"
+    },
+    "research/encoded-path-costs/integrated/reduce.py": {
+      "bytes": 2405,
+      "sha256": "6e8dac8e6343ff0446d95758b86f4790bdcfe5f950d391a6ec4436a5142884bf"
     },
     "research/encoded-path-costs/numeric/PHYSICAL.md": {
       "bytes": 2230,
