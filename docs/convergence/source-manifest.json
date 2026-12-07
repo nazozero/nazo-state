@@ -41,6 +41,10 @@
       "bytes": 1111,
       "sha256": "c3407d4f3567bea4908f2ab9c35189cadc6eaffe2adf58ab84d8e51a2950eece"
     },
+    ".github/workflows/state-two-by-two.yml": {
+      "bytes": 6172,
+      "sha256": "7a50f3b0c4d5a59019d9789a0841b44e2d7f47a0e5ed6aa1fe3abd7891f40a21"
+    },
     ".gitignore": {
       "bytes": 105,
       "sha256": "a29a2a8aab9f30f528ddf425ed9cc3d8ba30a799e19fe67b662e56e3f77ff03f"
@@ -4358,8 +4362,8 @@
       "sha256": "e1b18f4cb1758803c09c934f6eb19f869320b1ae69adef150e4deecbe1b677c2"
     },
     "research/state-change-costs/atomic/factorial.py": {
-      "bytes": 7625,
-      "sha256": "de3be0fb837b4209952fac555843e6de7f33d53aefa6bebfd9d5ed99cdbc093c"
+      "bytes": 7881,
+      "sha256": "6a25780b89ae8d5016f4f8edadb384704bd2749b651b31cfa874ec88ea59ba37"
     },
     "research/state-change-costs/atomic/numeric.patch": {
       "bytes": 1593,

@@ -86,12 +86,16 @@ for label in ('A','T','W','TW'):
         ident[label]['binary'][kind]=sha(target)
 for kind in ('time','alloc'):
     assert len({v['binary'][kind] for v in ident.values()})==4,kind
+wal_paths={l.removeprefix('+++ b/') for l in wal_patch.read_text().splitlines() if l.startswith('+++ b/')}
+assert 'src/durable.rs' in wal_paths and wal_paths <= set(ident['A']['sources'])
 for path in ident['A']['sources']:
     matrix=[ident[l]['sources'][path] for l in ('A','T','W','TW')]
     if path.endswith('codec/backend.rs'):
         assert matrix[0]==matrix[2] and matrix[1]==matrix[3] and matrix[0]!=matrix[1],path
-    else:
+    elif path in wal_paths:
         assert matrix[0]==matrix[1] and matrix[2]==matrix[3] and matrix[0]!=matrix[2],path
+    else:
+        assert len(set(matrix))==1,path
 metadata=dict(arms=ident, repeated=actual, base=version(['git','rev-parse',base]), frozen=version(['git','rev-parse',frozen]),
               rust=version(['rustc','-Vv']), model=platform.uname()._asdict(), affinity=cpu,
               device=version(['df','-PT',str(out)]), wal_patch_sha256=sha(wal_patch),probe_sha256=sha(report/'probe.rs'))
