@@ -12,6 +12,7 @@ def main():
     parser.add_argument("dir", type=Path, help="directory containing A, V, D and VD executables")
     parser.add_argument("out", type=Path)
     parser.add_argument("--cpu", type=int, default=min(os.sched_getaffinity(0)))
+    parser.add_argument("--arms", nargs="+", default=["A","AA","V","D","VD"])
     args = parser.parse_args()
     os.sched_setaffinity(0, {args.cpu})
     rng = random.Random(138)
@@ -26,7 +27,7 @@ def main():
         for r in range(1, 7):
             rng.shuffle(cases)
             for op,n,shards,shape in cases:
-                arms = ["A","AA","V","D","VD"]
+                arms = list(args.arms)
                 rng.shuffle(arms)
                 count = max(10000, 100000 // n)
                 for arm in arms:

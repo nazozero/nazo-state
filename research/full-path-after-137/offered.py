@@ -17,6 +17,7 @@ def main():
     p.add_argument('baseline', type=Path)
     p.add_argument('candidate', type=Path)
     p.add_argument('output', type=Path)
+    p.add_argument('--rate', type=int, choices=(100000,200000,400000), default=400000)
     args = p.parse_args()
     repo = Path(__file__).resolve().parents[2]
     out = args.output.resolve()
@@ -33,14 +34,17 @@ def main():
     with tempfile.TemporaryDirectory() as temp:
         build = Path(temp)
         (build/'src').mkdir()
-        (build/'src/main.rs').write_bytes(driver.read_bytes())
+        source = driver.read_bytes()
+        assert source.count(b')*2500)') == 1
+        source = source.replace(b')*2500)', b')*' + str(1_000_000_000 // args.rate).encode() + b')')
+        (build/'src/main.rs').write_bytes(source)
         (build/'Cargo.toml').write_text('[package]\nname="offered"\nversion="0.0.0"\nedition="2024"\n[dependencies]\nhdrhistogram={version="=7.6.0",default-features=false}\nlibc="=0.2.191"\nserde_json="1"\n')
         (build/'Cargo.lock').write_bytes((repo/'acceptance/Cargo.lock').read_bytes())
         subprocess.run(['cargo','build','--release','--manifest-path',str(build/'Cargo.toml')],check=True)
         client=build/'target/release/offered'
         digest=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
         (out/'identity.json').write_text(json.dumps({'baseline':digest(bins['A']),'candidate':digest(bins['C']),
-            'client':digest(client),'driver':digest(driver),'server_cpus':srv,'client_cpus':cli,
+            'client':digest(client),'driver':digest(driver),'compiled_source':hashlib.sha256(source).hexdigest(),'rate':args.rate,'server_cpus':srv,'client_cpus':cli,
             'rustc':subprocess.check_output(['rustc','-Vv'],text=True)},indent=2))
         (out/'Cargo.lock').write_bytes((build/'Cargo.lock').read_bytes())
         with (out/'windows.jsonl').open('w',buffering=1) as dest:
