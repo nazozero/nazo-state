@@ -15,3 +15,10 @@ A transaction observes all declared keys at one point, validates staged changes 
 An implementation may store a record together, split fields, use one or several physical banks, or group keys with common bytes. Selection is internal. Applications need no engine selector, physical width parameter or row-layout declaration. A field hint could assist an implementation, provided that unavailable, incorrect or inapplicable hints cannot change the logical results of raw reads, TTLs, ownership returns or durable replay.
 
 Representation choices have measurable consequences. Storing an early field next to an index can save a pointer chase. It can also force reconstruction of contiguous bytes, increase every index slot, or make growth and ownership transfer more expensive. A shared key prefix can reduce storage while concentrating writers on one guard. Comparisons must include those operations, the transition into and out of a shape, and the fallback path for unrelated records. [Physical alternatives and results](../research/encoded-engine/README.md)
+
+A persistent byte store can validate and remove a value in one operation with
+`store.try_take(key, |bytes| validate(bytes))`. The validator returns
+`io::Result<()>` under the shard write lock. A missing or expired key returns
+`Ok(None)` without calling the validator. A live value is returned as an owned
+`Vec<u8>` after the delete record reaches the store's Write or Sync boundary.
+A heap-backed value can transfer its allocation to the caller.

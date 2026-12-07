@@ -656,19 +656,12 @@ impl ByteStore {
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> R {
         let mut hashes = [0; N];
-        let mut routes = [0u32; N];
-        let routes = &mut routes[..keys.len()];
-        for (i, &key) in keys.iter().enumerate() {
-            let hash = self.hash.hash_bytes(key);
-            hashes[i] = hash;
-            // At most 65,536 shards and 64 input positions, as in Store::read_many_dyn.
-            routes[i] = ((self.shard_id(hash) as u32) << 8) | i as u32;
+        for (slot, key) in hashes.iter_mut().zip(keys) {
+            *slot = self.hash.hash_bytes(key);
         }
         let mut instant = None;
         let mut now = || *instant.get_or_insert_with(Instant::now);
         let mut views = [None; N];
-        // Hash keys before taking any guard. A one-shard store already has a
-        // single lock order and the positions are in caller order.
         if self.shards.len() == 1 && !keys.is_empty() {
             let table = self.shards[0].table.read();
             for (i, key) in keys.iter().enumerate() {
@@ -676,20 +669,59 @@ impl ByteStore {
             }
             return read(&views[..keys.len()]);
         }
-        routes.sort_unstable();
-        let groups = || routes.chunk_by(|a, b| a >> 8 == b >> 8);
         let mut tables = [const { None }; N];
-        for (slot, group) in tables.iter_mut().zip(groups()) {
-            *slot = Some(self.shards[(group[0] >> 8) as usize].table.read());
-        }
-        for (slot, group) in tables.iter().zip(groups()) {
-            let t = slot.as_ref().unwrap();
-            for &route in group {
-                let i = (route & 0xff) as usize;
-                views[i] = t.read_at(hashes[i], keys[i], &mut now);
-            }
+        let mut slots = [0; N];
+        self.lock_snapshot_shards(&hashes[..keys.len()], &mut tables, &mut slots);
+        for (i, key) in keys.iter().enumerate() {
+            let table = tables[usize::from(slots[i])].as_ref().unwrap();
+            views[i] = table.read_at(hashes[i], key, &mut now);
         }
         read(&views[..keys.len()])
+    }
+
+    // Assign each input position its guard slot. Every path locks in ascending
+    // shard order and finishes acquisition before reading a row or sampling time.
+    fn lock_snapshot_shards<'a>(
+        &'a self,
+        hashes: &[u64],
+        tables: &mut [Option<parking_lot::RwLockReadGuard<'a, Table>>],
+        slots: &mut [u8],
+    ) {
+        const DIRECT_SHARDS: usize = 256;
+        if self.shards.len() <= DIRECT_SHARDS {
+            let mut required = [0u64; DIRECT_SHARDS / 64];
+            for &hash in hashes {
+                let shard = self.shard_id(hash);
+                required[shard / 64] |= 1 << (shard % 64);
+            }
+            let mut guards = tables.iter_mut().enumerate();
+            let mut slot_for = [0u8; DIRECT_SHARDS];
+            for (group, mut bits) in required.into_iter().enumerate() {
+                while bits != 0 {
+                    let shard = group * 64 + bits.trailing_zeros() as usize;
+                    bits &= bits - 1;
+                    let (slot, guard) = guards.next().unwrap();
+                    *guard = Some(self.shards[shard].table.read());
+                    slot_for[shard] = slot as u8;
+                }
+            }
+            for (slot, &hash) in slots.iter_mut().zip(hashes) {
+                *slot = slot_for[self.shard_id(hash)];
+            }
+            return;
+        }
+        let mut routes = [0u32; MAX_READ_KEYS];
+        let routes = &mut routes[..hashes.len()];
+        for (i, (route, &hash)) in routes.iter_mut().zip(hashes).enumerate() {
+            *route = ((self.shard_id(hash) as u32) << 8) | i as u32;
+        }
+        routes.sort_unstable();
+        for (slot, group) in routes.chunk_by(|a, b| a >> 8 == b >> 8).enumerate() {
+            tables[slot] = Some(self.shards[(group[0] >> 8) as usize].table.read());
+            for &route in group {
+                slots[(route & 0xff) as usize] = slot as u8;
+            }
+        }
     }
     /// Release spare hash table capacity after a sustained reduction in resident keys.
     /// This explicit maintenance locks each shard separately. Rehashing a sparse
