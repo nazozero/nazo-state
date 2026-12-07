@@ -974,8 +974,8 @@
       "sha256": "b2fa7f404cca86f35778dbbfa1f5da702b678dada2d13ab265777c5cc91c0a6e"
     },
     "research/encoded-engine/continuation/README.md": {
-      "bytes": 21051,
-      "sha256": "837a99296378dbdfc1cfad47cf9cfa7aa20177fdb9b8b2422a244fe1f069dfb4"
+      "bytes": 22388,
+      "sha256": "05ef4cec701aafca2bb10025bced24b7db927f4fc31b6b7cce6447f73a5f887c"
     },
     "research/encoded-engine/continuation/evidence/0c263b82/README.md": {
       "bytes": 2708,
@@ -1146,8 +1146,8 @@
       "sha256": "83d54c287e7b648a957a9e3f208734cebe6f3fc6a4687834f8020be9a8287950"
     },
     "research/encoded-engine/continuation/evidence/field-scratch/README.md": {
-      "bytes": 4102,
-      "sha256": "4dee96d00f9fc57126301df9c38a49e6473dc09b0dc1a14038535a08027a8786"
+      "bytes": 4837,
+      "sha256": "5c085b6f23ec5682055fcfe7f2187d16c39f9a2d1702dd7b4864d9b7b9844fae"
     },
     "research/encoded-engine/continuation/evidence/field-scratch/SHA256SUMS": {
       "bytes": 393,
@@ -1156,6 +1156,14 @@
     "research/encoded-engine/continuation/evidence/field-scratch/binaries.json": {
       "bytes": 240,
       "sha256": "f6edb2b90583185cfafd86344057ab0428d1fbd8a99dc38d66e86bf753e99d6d"
+    },
+    "research/encoded-engine/continuation/evidence/field-scratch/checked-widths.csv": {
+      "bytes": 6820,
+      "sha256": "2d2147d7136024a648e66b26fdc7cf54ba455a5da2492ef7a5d5792be4f1e2ac"
+    },
+    "research/encoded-engine/continuation/evidence/field-scratch/checked-widths.tar.xz": {
+      "bytes": 885284,
+      "sha256": "ce6c5cfcec2ace97feefad338f1501e4794409d6d1fb636fc6b796b3e40c0345"
     },
     "research/encoded-engine/continuation/evidence/field-scratch/correctness.log": {
       "bytes": 6880,
@@ -1200,6 +1208,66 @@
     "research/encoded-engine/continuation/evidence/field-scratch/write.csv": {
       "bytes": 8252,
       "sha256": "9ddbdb5c3e07e3873a1c9531ba0af97be6527ca8e6a1b7871b12c84bef6834f2"
+    },
+    "research/encoded-engine/continuation/evidence/repeat-runs/679f9c4d/embedded.tar.gz": {
+      "bytes": 9223,
+      "sha256": "5d0c56c938eb46de21840d1599c8b3efd310ca397dc8fd5982e726c7b5d63178"
+    },
+    "research/encoded-engine/continuation/evidence/repeat-runs/679f9c4d/fields.tar.gz": {
+      "bytes": 6222,
+      "sha256": "efc2a0a4ac8d0f29f654e52582dcf170966b66ec12f48f7c8bd8265c5de2be40"
+    },
+    "research/encoded-engine/continuation/evidence/repeat-runs/679f9c4d/layout.tar.gz": {
+      "bytes": 5424,
+      "sha256": "91103a6a308973747f96baf3c1dba329802e115c383accf24da83aa7a2535e4f"
+    },
+    "research/encoded-engine/continuation/evidence/repeat-runs/679f9c4d/pair.tar.gz": {
+      "bytes": 2550,
+      "sha256": "acdcfd585de6155ed73350289cce0a00210eb891a710d81cda527964efef10b1"
+    },
+    "research/encoded-engine/continuation/evidence/repeat-runs/679f9c4d/paired.csv": {
+      "bytes": 75805,
+      "sha256": "41653523937f07e540eb0b7531ed393fa3836ddf56bff925333ab3ce25ea4925"
+    },
+    "research/encoded-engine/continuation/evidence/repeat-runs/679f9c4d/recovery.tar.gz": {
+      "bytes": 13279,
+      "sha256": "40dd442d41ae4df898bd59adba18180b98e870f2671fca5889ebbd992ad6d09e"
+    },
+    "research/encoded-engine/continuation/evidence/repeat-runs/679f9c4d/tcp.tar.gz": {
+      "bytes": 9367,
+      "sha256": "02cd9a8489aa234048ad0c0bfa47aff571443c985df1429d646ccd69749f0a2f"
+    },
+    "research/encoded-engine/continuation/evidence/repeat-runs/76c07a16/embedded.tar.gz": {
+      "bytes": 8835,
+      "sha256": "3bcaa9299bd5454eec98c45f08743153f6f718021dac64d5f33927de247fc6c5"
+    },
+    "research/encoded-engine/continuation/evidence/repeat-runs/76c07a16/fields.tar.gz": {
+      "bytes": 6349,
+      "sha256": "d7481ca2f95739ea49a29b99b7a9712d75d19dbc8351bc74915513179ee56d81"
+    },
+    "research/encoded-engine/continuation/evidence/repeat-runs/76c07a16/layout.tar.gz": {
+      "bytes": 5437,
+      "sha256": "557323b589aaf6bb867cc6b0d40ba087874f12b40607d6b4d5478ef3c74ef761"
+    },
+    "research/encoded-engine/continuation/evidence/repeat-runs/76c07a16/pair.tar.gz": {
+      "bytes": 2561,
+      "sha256": "3e48bfc470ff7220ebbbd28e18b74e04898e625d0f13c47f58d48eaf1a731890"
+    },
+    "research/encoded-engine/continuation/evidence/repeat-runs/76c07a16/paired.csv": {
+      "bytes": 75640,
+      "sha256": "548f58430b9a01cb063528769c27c0b2089ca48e8ab87ab05007ff5d36dc46ea"
+    },
+    "research/encoded-engine/continuation/evidence/repeat-runs/76c07a16/recovery.tar.gz": {
+      "bytes": 13356,
+      "sha256": "590aa3dc1860db8b9fedfed2684a3e71064736673d19482dc8f8e574e0a7d04d"
+    },
+    "research/encoded-engine/continuation/evidence/repeat-runs/76c07a16/tcp.tar.gz": {
+      "bytes": 9451,
+      "sha256": "fee57edcc9ab727405facfe17391ed440f0a3da5f8de8362d3b0844cd79cfd23"
+    },
+    "research/encoded-engine/continuation/evidence/repeat-runs/README.md": {
+      "bytes": 3188,
+      "sha256": "70beee90f9b1f6fe1a7a2f2f79e4fd239160693de039cfe378fd0ea885bf28ed"
     },
     "research/encoded-engine/continuation/evidence/replay-cursor/README.md": {
       "bytes": 1513,

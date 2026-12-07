@@ -18,3 +18,5 @@
 复现时在 0c263b82 和 4418cf26 为各库分别设置 CARGO_TARGET_DIR，执行 cargo build --release --locked --features fixed-clock --lib。用仓库 persistence/compile_bench.py 的 build 函数将 field-update/bench.rs 链接两次，执行 probe.py 的 before after output device 参数，并给出 --mode 与 --cpu。额外的 widths.py 期望工作目录的 build-before/release 和 build-after/release 中已经生成库，接收仓库、工作目录和 CPU 三个参数；若目录不同，先将归档中的 widths.rs 放入工作目录。四个消费端实物与 SHA256SUMS 均已保留。[消费端 ELF](field-consumers.tar.xz) · [额外宽度驱动](widths.rs) · [校验与回滚测试](correctness.log)
 
 对最终公开源树的另一次独立验证使用线程局部的故障分配器。32 B 行内操作成功，33 B 恰在 reserve 时返回 OutOfMemory 且回调未执行。三个未使用回调的捕获对象析构时可以在同一分片重新读取；33 B 编辑回调 panic 也恢复了值、地址和期限。另以 4096 B 数据和偏移 2049 的 33 B 字段在原始 WAL 写入处注入错误，Write 和 Sync 均恢复完整原对象、精确期限和原 WAL。该故障点位于回调已写完字段之后。驱动、记录与 GNU/Linux 环境身份均有归档。[独立分配失败、析构与 WAL 拒绝验证](field-fault-review.tar.gz)
+
+最后复核发现第一版宽度驱动的成功次数使部分 8 位模型计数回绕到初始值，削弱了终态校验分辨力。保留原实测，另将每进程调用次数改为 1,049,419，并断言所有 64 个键的期望计数都非零，再逐键核对 4096 个字节。使用同样的两个库重新链接两份消费端 ELF，重跑全部 144 个进程。8、32、33、512 B 成功场景的线程 CPU 中位比为 0.780、0.751、0.841、0.847；部分拒绝场景为 0.798、0.747、0.841、0.834。八格的 wall、CPU 和抽样 P99 中位数均较低。该复验保留完整非零终态及 A/A 对照。[校验加强后的逐过程数据](checked-widths.csv) · [源代码、ELF 和 SHA-256](checked-widths.tar.xz)
