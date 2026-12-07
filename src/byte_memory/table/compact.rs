@@ -968,7 +968,9 @@ mod tests {
             let mut observed = Vec::new();
             rows.visit_deadlines(&mut |at| observed.push(at));
             observed.sort_unstable();
-            let expected: Vec<_> = (1021..=1024).map(|s| now + Duration::from_secs(s)).collect();
+            let expected: Vec<_> = (1021..=1024)
+                .map(|s| now + Duration::from_secs(s))
+                .collect();
             assert_eq!(observed, expected);
         };
         #[cfg(feature = "persistence")]

@@ -17,6 +17,10 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
+    ".github/workflows/state-change-factors.yml": {
+      "bytes": 2958,
+      "sha256": "98411ab18b053452126e2ec0647fa5a4f1aac3ff597d9399f2c9ad572388f159"
+    },
     ".github/workflows/state-change-study.yml": {
       "bytes": 2504,
       "sha256": "bb7babc9687aac75dd673191cbf759b06684de25b2c027ba1d386db497dd2d6b"
@@ -4337,9 +4341,57 @@
       "bytes": 20519,
       "sha256": "e1b18f4cb1758803c09c934f6eb19f869320b1ae69adef150e4deecbe1b677c2"
     },
+    "research/state-change-costs/atomic/numeric.patch": {
+      "bytes": 1593,
+      "sha256": "dc75c87c01cd9ae37538e2e0c38a1a7b09e78a6342754256082108f8ea788010"
+    },
+    "research/state-change-costs/atomic/numeric.py": {
+      "bytes": 3038,
+      "sha256": "611663d091cbad611260eed5b455cecbe4e5cb1e58ef6e8ea1cdedd699ccf20b"
+    },
+    "research/state-change-costs/atomic/run.sh": {
+      "bytes": 1934,
+      "sha256": "9fac9d2ad3bf458ad651310f8c20e5bab3c6beaa3ec8d24768eb0c51e51df7f4"
+    },
+    "research/state-change-costs/atomic/typed.patch": {
+      "bytes": 12176,
+      "sha256": "4ab491380254237626b5c4c19f12305ac283e8135e30e51036cbe3ad14e0055d"
+    },
+    "research/state-change-costs/atomic/typed.py": {
+      "bytes": 1709,
+      "sha256": "dc8ac9e7e42c12706b00ffc30eff174670770da656533200124bea62d7a45421"
+    },
+    "research/state-change-costs/atomic/typed.rs": {
+      "bytes": 3585,
+      "sha256": "1aa415036636edf5eaa611d52e63b88ddfff190ee1e4eee1de0e30fc017b91e4"
+    },
+    "research/state-change-costs/checkpoint/probe.rs": {
+      "bytes": 3383,
+      "sha256": "e345e3d1086fd02b3b6fbe981ae0f41541daf7443c95e6204197fae0eb5332cb"
+    },
+    "research/state-change-costs/checkpoint/reproduce.sh": {
+      "bytes": 1333,
+      "sha256": "da80a6669662df106f32686424368b0f62fef4b9ad2fbf34b41807a8f8a54ef2"
+    },
+    "research/state-change-costs/checkpoint/run.py": {
+      "bytes": 3647,
+      "sha256": "468ff6611c2ff5b5d5abdc1481a5d8df7e62e5d0218099c3ab2d25aa04113573"
+    },
     "research/state-change-costs/conditional.py": {
       "bytes": 5818,
       "sha256": "e00caca6fae276d5d2da676674cedcbd0410e0dc1eb088a648fd7739c687d62f"
+    },
+    "research/state-change-costs/field/candidate.patch": {
+      "bytes": 4022,
+      "sha256": "bfd17a7d60eebb0a39fbd15d51be0d9ace3be7e484a024981361d25068db9256"
+    },
+    "research/state-change-costs/field/probe.rs": {
+      "bytes": 4053,
+      "sha256": "34038d5099c87caf3a779df4e499280b1faa21e86cf99ac71be9b8ce736be8da"
+    },
+    "research/state-change-costs/field/run.py": {
+      "bytes": 3381,
+      "sha256": "38d160cb757349234d46bb37f05b6f9b6247aaff33d71b41b11c26ddb48177f4"
     },
     "research/unified-collections/README.md": {
       "bytes": 16342,
@@ -4534,8 +4586,8 @@
       "sha256": "14f58e5554cb1a240e57810eb851a795c8690fbc59460258c2a614395f8b557e"
     },
     "src/byte_memory/table/compact.rs": {
-      "bytes": 37545,
-      "sha256": "82b5a22f7f49dea198f61b5a51175dfbcafa109c20a30045596a1810278897db"
+      "bytes": 37579,
+      "sha256": "863a96f787aac8d016a38df026d2cbf0d607eb76747f3df594efa79c43fa7d21"
     },
     "src/byte_memory/table/slot_index.rs": {
       "bytes": 1955,
