@@ -43,7 +43,20 @@ pub(crate) use table::Table;
 // The protected table provides cache-line alignment for each shard.
 struct Shard {
     table: RwLock<Table>,
-    next: AtomicU64,
+    // Short and long keys occupy disjoint physical tables. A wakeup in one
+    // must not require a scan of permanent rows in the other.
+    short_deadline: AtomicU64,
+    long_deadline: AtomicU64,
+}
+
+impl Shard {
+    fn deadline_hint(&self, key: &[u8]) -> &AtomicU64 {
+        if key.len() > table::SHORT_KEY {
+            &self.long_deadline
+        } else {
+            &self.short_deadline
+        }
+    }
 }
 
 /// Embedded binary state. Key length selects a representation within the same locked shard.
@@ -80,7 +93,8 @@ impl ByteStore {
             shards: (0..n)
                 .map(|_| Shard {
                     table: RwLock::default(),
-                    next: AtomicU64::new(NEVER),
+                    short_deadline: AtomicU64::new(NEVER),
+                    long_deadline: AtomicU64::new(NEVER),
                 })
                 .collect(),
             hash: RandomState::new(),
@@ -97,11 +111,12 @@ impl ByteStore {
             .min(u128::from(NEVER - 1)) as u64
     }
     // All updates to this shard's deadline summary happen under its write lock.
-    fn note(&self, s: &Shard, at: Option<Instant>) {
+    fn note(&self, s: &Shard, key: &[u8], at: Option<Instant>) {
+        let hint = s.deadline_hint(key);
         if let Some(t) = at.map(|t| self.tick(t))
-            && t < s.next.load(Ordering::Relaxed)
+            && t < hint.load(Ordering::Relaxed)
         {
-            s.next.store(t, Ordering::Release);
+            hint.store(t, Ordering::Release);
         }
     }
 }
@@ -167,7 +182,11 @@ impl ByteStore {
         let h = self.hash.hash_bytes(key);
         let shard = &self.shards[self.shard_id(h)];
         let table = shard.table.read();
-        table.contains(h, key, shard.next.load(Ordering::Relaxed) == NEVER)
+        table.contains(
+            h,
+            key,
+            shard.deadline_hint(key).load(Ordering::Relaxed) == NEVER,
+        )
     }
     /// Borrow the live value for the duration of the callback.
     pub fn read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> R {
@@ -223,7 +242,7 @@ impl ByteStore {
         let retired = {
             let mut t = s.table.write();
             let old = t.upsert(&self.hash, h, key, val, at);
-            self.note(s, at);
+            self.note(s, key, at);
             old
         };
         drop(retired);
@@ -232,7 +251,7 @@ impl ByteStore {
     #[cfg(feature = "persistence")]
     pub(crate) fn restore(&mut self, key: &[u8], value: Option<&[u8]>, at: Option<Instant>) {
         let (hash, shard) = self.write_route(key);
-        self.note(&self.shards[shard], at);
+        self.note(&self.shards[shard], key, at);
         let table = self.shards[shard].table.get_mut();
         match value {
             Some(bytes) => {
@@ -308,7 +327,7 @@ impl ByteStore {
         let s = &self.shards[self.shard_id(h)];
         let mut t = s.table.write();
         let (out, at, retired) = t.update(&self.hash, h, key, f, replace_heap, put);
-        self.note(s, at);
+        self.note(s, key, at);
         drop(t);
         drop(retired);
         Ok(out)
@@ -394,7 +413,7 @@ impl ByteStore {
             drop(retired);
         } else if old != at {
             table.set_deadline(bucket, at);
-            self.note(shard, at);
+            self.note(shard, key, at);
         }
         Ok(result)
     }
@@ -439,7 +458,7 @@ impl ByteStore {
         if !t.expire_if(hash, key, at, accept) {
             return Ok(false);
         }
-        self.note(shard, at);
+        self.note(shard, key, at);
         Ok(true)
     }
     // Keep both write guards through both edits. The caller receives both
@@ -582,6 +601,29 @@ impl ByteStore {
         if let [key] = keys {
             return Ok(self.read(key, |value| read(&[value])));
         }
+        if let &[left, right] = keys {
+            let (left_hash, a) = self.write_route(left);
+            let (right_hash, b) = self.write_route(right);
+            let mut at = None;
+            let mut now = || *at.get_or_insert_with(Instant::now);
+            let snapshot = |l: &Table, r: &Table| {
+                read(&[
+                    l.read_at(left_hash, left, &mut now),
+                    r.read_at(right_hash, right, &mut now),
+                ])
+            };
+            if a == b {
+                let table = self.shards[a].table.read();
+                return Ok(snapshot(&table, &table));
+            }
+            let first = self.shards[a.min(b)].table.read();
+            let second = self.shards[a.max(b)].table.read();
+            return Ok(if a < b {
+                snapshot(&first, &second)
+            } else {
+                snapshot(&second, &first)
+            });
+        }
         if keys.len() <= 8 {
             Ok(self.with_snapshot::<8, _>(keys, read))
         } else {
@@ -662,29 +704,40 @@ impl ByteStore {
         let reclaim = (start / self.shards.len()) % n;
         for off in 0..n {
             let s = &self.shards[start.wrapping_add(off) & (self.shards.len() - 1)];
-            let next = s.next.load(Ordering::Acquire);
-            if next > tick {
-                if off == reclaim
-                    && next != NEVER
-                    && let Some(mut t) = s.table.try_write()
-                    && t.reclaim_idle_deadlines()
-                {
-                    // A few surviving handles pin a large arena. Schedule one
-                    // regular scan; keep the write guard through publication.
-                    s.next.fetch_min(tick, Ordering::Release);
+            let short = s.short_deadline.load(Ordering::Acquire);
+            let due = short <= tick || s.long_deadline.load(Ordering::Acquire) <= tick;
+            let reclaim_short = off == reclaim && short > tick && short != NEVER;
+            let mut t = if due {
+                s.table.write()
+            } else if reclaim_short && let Some(t) = s.table.try_write() {
+                t
+            } else {
+                continue;
+            };
+            let mut expired = Vec::new();
+            if due {
+                let before = t.len();
+                for (long, hint) in [(false, &s.short_deadline), (true, &s.long_deadline)] {
+                    if hint.load(Ordering::Relaxed) <= tick {
+                        let mut earliest = None;
+                        stats.examined += t.reap(
+                            long,
+                            now,
+                            |at| earliest = Some(earliest.map_or(at, |old: Instant| old.min(at))),
+                            &mut expired,
+                        );
+                        hint.store(
+                            earliest.map_or(NEVER, |at| self.tick(at)),
+                            Ordering::Release,
+                        );
+                    }
                 }
-                continue;
+                stats.removed += before - t.len();
             }
-            let mut t = s.table.write();
-            if s.next.load(Ordering::Relaxed) > tick {
-                continue;
+            // A busy long-key table must not postpone short-key reclamation.
+            if reclaim_short && t.reclaim_idle_deadlines() {
+                s.short_deadline.fetch_min(tick, Ordering::Release);
             }
-            let mut next = NEVER;
-            let before = t.len();
-            let (examined, expired) = t.reap(now, |at| next = next.min(self.tick(at)));
-            stats.examined += examined;
-            stats.removed += before - t.len();
-            s.next.store(next, Ordering::Release);
             drop(t);
             drop(expired);
         }

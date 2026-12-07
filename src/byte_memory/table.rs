@@ -343,16 +343,20 @@ impl Table {
     }
 
     #[cfg(feature = "persistence")]
-    pub(crate) fn visit_deadlines(&self, mut visit: impl FnMut(Instant)) {
-        self.short.visit_deadlines(&mut visit);
-        for row in &self.heap.rows {
-            if let Some(at) = row.expires_at {
-                visit(at);
+    pub(crate) fn visit_deadlines(&self, [short, long]: [bool; 2], mut visit: impl FnMut(Instant)) {
+        if short {
+            self.short.visit_deadlines(&mut visit);
+            for row in &self.heap.rows {
+                if let Some(at) = row.expires_at {
+                    visit(at);
+                }
             }
         }
-        for row in &self.long.rows {
-            if let Some(at) = row.expires_at {
-                visit(at);
+        if long {
+            for row in &self.long.rows {
+                if let Some(at) = row.expires_at {
+                    visit(at);
+                }
             }
         }
     }
@@ -772,18 +776,23 @@ impl<B: Storage> Rows<B> {
 impl Table {
     pub(super) fn reap(
         &mut self,
+        long: bool,
         now: Instant,
         mut note: impl FnMut(Instant),
-    ) -> (usize, Vec<Vec<u8>>) {
-        let mut expired = Vec::new();
-        let examined =
-            self.short.sweep(now, &mut note) + self.heap.rows.len() + self.long.rows.len();
-        self.heap
-            .sweep(now, &mut note, |row| expired.push(row.body.data));
-        self.long.sweep(now, &mut note, |row| {
-            expired.push(row.body.bytes.into_vec())
-        });
-        (examined, expired)
+        expired: &mut Vec<Vec<u8>>,
+    ) -> usize {
+        if long {
+            let examined = self.long.rows.len();
+            self.long.sweep(now, &mut note, |row| {
+                expired.push(row.body.bytes.into_vec())
+            });
+            examined
+        } else {
+            let examined = self.short.sweep(now, &mut note) + self.heap.rows.len();
+            self.heap
+                .sweep(now, &mut note, |row| expired.push(row.body.data));
+            examined
+        }
     }
 }
 

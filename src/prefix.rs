@@ -122,12 +122,11 @@ fn open_lane(p: &Path, g: u64, i: usize, new: bool) -> io::Result<Mutex<Lane>> {
     let (d, c) = names(p, g, i);
     let data = file(&d, new)?;
     let proof = file(&c, new)?;
-    if new {
-        data.sync_all()?;
-        proof.sync_all()?;
-    }
-    let data_capacity = data.metadata()?.len();
-    let proof_capacity = proof.metadata()?.len();
+    let (data_capacity, proof_capacity) = if new {
+        (0, 0)
+    } else {
+        (data.metadata()?.len(), proof.metadata()?.len())
+    };
     Ok(Mutex::new(Lane {
         data,
         proof,
@@ -137,22 +136,26 @@ fn open_lane(p: &Path, g: u64, i: usize, new: bool) -> io::Result<Mutex<Lane>> {
         proof_capacity,
     }))
 }
-fn assemble(p: &Path, g: u64, new: bool, v: Vec<Mutex<Lane>>) -> io::Result<Generation> {
+fn lanes(p: &Path, g: u64, new: bool) -> io::Result<Generation> {
+    let mut lanes = (0..LANES)
+        .map(|i| open_lane(p, g, i, new))
+        .collect::<io::Result<Vec<_>>>()?;
     let plain = file(&p.join(format!("p256-{g:016x}.write")), new)?;
     if new {
+        // All names exist before the first sync. A filesystem may commit their
+        // creation together; each individual inode still has its own barrier.
+        for lane in &mut lanes {
+            let lane = lane.get_mut();
+            lane.data.sync_all()?;
+            lane.proof.sync_all()?;
+        }
         plain.sync_all()?;
     }
     Ok(Generation {
         plain: Mutex::new(plain),
         generation: g,
-        lanes: v.try_into().ok().unwrap(),
+        lanes: lanes.try_into().ok().unwrap(),
     })
-}
-fn lanes(p: &Path, g: u64, new: bool) -> io::Result<Generation> {
-    let records = (0..LANES)
-        .map(|i| open_lane(p, g, i, new))
-        .collect::<io::Result<Vec<_>>>()?;
-    assemble(p, g, new, records)
 }
 fn prepare_root(
     p: &Path,
@@ -179,23 +182,11 @@ fn prepare_root(
     };
     let files = if has_snapshot {
         std::thread::scope(|scope| -> io::Result<Generation> {
-            let mut jobs = Vec::with_capacity(LANES);
-            for i in 0..LANES {
-                let job = std::thread::Builder::new()
-                    .spawn_scoped(scope, move || open_lane(p, g, i, true))?;
-                jobs.push(job);
-            }
-            // This still synchronizes the snapshot and every new inode before
-            // publishing the root. Only independent preparation can overlap.
+            let files = std::thread::Builder::new().spawn_scoped(scope, || lanes(p, g, true))?;
             write_root()?;
-            let mut prepared = Vec::with_capacity(LANES);
-            for job in jobs {
-                prepared.push(
-                    job.join()
-                        .map_err(|_| io::Error::other("checkpoint worker panicked"))??,
-                );
-            }
-            assemble(p, g, true, prepared)
+            files
+                .join()
+                .map_err(|_| io::Error::other("checkpoint worker panicked"))?
         })?
     } else {
         // Persist the empty creation intent before any named lane can survive a crash.

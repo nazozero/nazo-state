@@ -155,7 +155,7 @@ impl ByteStore {
                 } else {
                     table.put(&self.hash, hash, bucket, key, value.as_ref(), expires_at)
                 };
-                self.note(&self.shards[shard], expires_at);
+                self.note(&self.shards[shard], key, expires_at);
                 old
             }
         }
@@ -226,11 +226,10 @@ impl ByteStore {
     }
 
     #[cfg(feature = "persistence")]
-    pub(crate) fn shard_may_have_deadlines(&self, shard: usize) -> bool {
-        self.shards[shard]
-            .next
-            .load(std::sync::atomic::Ordering::Relaxed)
-            != super::NEVER
+    pub(crate) fn shard_deadline_banks(&self, shard: usize) -> [bool; 2] {
+        let shard = &self.shards[shard];
+        [&shard.short_deadline, &shard.long_deadline]
+            .map(|hint| hint.load(std::sync::atomic::Ordering::Relaxed) != super::NEVER)
     }
 
     #[cfg(feature = "persistence")]
@@ -271,7 +270,7 @@ impl ByteStore {
             },
             Change::Put { value, expires_at } => {
                 let old = table.exchange_at(&self.hash, h, pos, key, value, expires_at);
-                self.note(s, expires_at);
+                self.note(s, key, expires_at);
                 old
             }
         };
