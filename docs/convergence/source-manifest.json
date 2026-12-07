@@ -21,6 +21,10 @@
       "bytes": 6006,
       "sha256": "c6fdff53c0737d639e839f990b1f986bcdf11505993e92e628191a6b0746737d"
     },
+    ".github/workflows/state-field-width.yml": {
+      "bytes": 1388,
+      "sha256": "74093159fd8bed15e388a5d14bdc923f51392f8d8e0bb0de34894dafff14a8b9"
+    },
     ".github/workflows/state-sync-ref.yml": {
       "bytes": 1275,
       "sha256": "d95f943382e10f690f7a010b8d8473170e9acf44541e5d7850e91ede4e9e9f60"
@@ -4404,6 +4408,14 @@
     "research/state-change-costs/field/candidate.patch": {
       "bytes": 4022,
       "sha256": "bfd17a7d60eebb0a39fbd15d51be0d9ace3be7e484a024981361d25068db9256"
+    },
+    "research/state-change-costs/field/matched.py": {
+      "bytes": 5846,
+      "sha256": "9c2e158cbcaa6b374730b84cb232eb2822004987b2a33c93a03bd2e7c40616ff"
+    },
+    "research/state-change-costs/field/matched.rs": {
+      "bytes": 3472,
+      "sha256": "49c321c2a0d07f4e53d08a12d1b152dda9287309e1cc4f39f00bde2ab46a6c4d"
     },
     "research/state-change-costs/field/probe.rs": {
       "bytes": 4053,

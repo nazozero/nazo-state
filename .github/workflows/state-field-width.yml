@@ -1,0 +1,43 @@
+name: Equal-width field write tails
+on:
+  push:
+    branches: [perf/minimal-state-transitions]
+    paths: ['.github/workflows/state-field-width.yml']
+permissions:
+  contents: read
+jobs:
+  widths:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        clock: [normal, fixed]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Compare identical frame widths
+        env:
+          CLOCK: ${{ matrix.clock }}
+          BASE: 7d8481a85a79b727440be9f14f019db0a92627f6
+          CARGO_INCREMENTAL: 0
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+          python3 research/state-change-costs/field/matched.py "$RUNNER_TEMP/base" "$PWD" "$RUNNER_TEMP/rows" "$RUNNER_TEMP/disk" --clock "$CLOCK"
+      - name: Preserve receipts
+        run: |
+          cd "$RUNNER_TEMP/rows"
+          tar -czf "$RUNNER_TEMP/evidence.tar.gz" .
+          echo "EVIDENCE_B64 $(base64 -w0 "$RUNNER_TEMP/evidence.tar.gz")"
+          echo "ROWS_BEGIN widths.csv"
+          cat widths.csv
+          echo "ROWS_END"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: equal-width-${{ matrix.clock }}
+          path: ${{ runner.temp }}/rows
