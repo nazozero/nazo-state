@@ -799,3 +799,18 @@ fn failed_field_commit_restores_all_bytes_and_the_original_deadline() {
         }
     }
 }
+
+#[cfg(feature = "persistence")]
+#[test]
+fn checkpoint_guard_allows_readers_and_excludes_writers_and_other_checkpoints() {
+    let db = ByteStore::new(4);
+    db.with_locked_tables(|tables| {
+        assert_eq!(tables.len(), 4);
+        for shard in &db.shards {
+            assert!(shard.table.try_read().is_some());
+            assert!(shard.table.try_write().is_none());
+            assert!(shard.table.try_upgradable_read().is_none());
+        }
+    });
+    assert!(db.shards.iter().all(|s| s.table.try_write().is_some()));
+}

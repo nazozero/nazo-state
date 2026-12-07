@@ -498,7 +498,7 @@ fn counter(
     delta: i64,
     subtract: bool,
 ) -> io::Result<()> {
-    db.update(key, |old| {
+    db.update_borrowed(key, move |old| {
         let current = old.map_or(Ok(0), |entry| number(entry.value.as_ref()));
         let next = current.map(|value| {
             if subtract {
@@ -509,9 +509,11 @@ fn counter(
         });
         let change = match next {
             Ok(Some(value)) => {
+                let start = out.len();
                 int(out, value);
                 Change::Put {
-                    value: value.to_string().into_bytes(),
+                    // Store the same canonical digits already emitted between ':' and CRLF.
+                    value: &out[start + 1..out.len() - 2],
                     expires_at: old.and_then(|entry| entry.expires_at),
                 }
             }

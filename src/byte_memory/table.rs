@@ -330,7 +330,7 @@ mod slot_index;
 pub(super) use slot_index::SharedSlot;
 
 impl Table {
-    pub(super) fn len(&self) -> usize {
+    pub(crate) fn len(&self) -> usize {
         self.short.len() + self.heap.rows.len() + self.long.rows.len()
     }
 

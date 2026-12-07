@@ -1,0 +1,37 @@
+--- a/src/byte_memory/transaction.rs
++++ b/src/byte_memory/transaction.rs
+@@ -228,9 +228,11 @@
+     #[cfg(feature = "persistence")]
+     pub(crate) fn with_locked_tables<R>(
+         &self,
+-        f: impl FnOnce(&[parking_lot::RwLockWriteGuard<'_, Table>]) -> R,
++        f: impl FnOnce(&[parking_lot::RwLockUpgradableReadGuard<'_, Table>]) -> R,
+     ) -> R {
+-        let tables: Vec<_> = self.shards.iter().map(|s| s.table.write()).collect();
++        // Only one checkpoint can acquire the first upgradable guard. All
++        // guards exclude writers while still permitting ordinary readers.
++        let tables: Vec<_> = self.shards.iter().map(|s| s.table.upgradable_read()).collect();
+         f(&tables)
+     }
+ 
+--- a/src/byte_memory/tests.rs
++++ b/src/byte_memory/tests.rs
+@@ -799,3 +799,18 @@
+         }
+     }
+ }
++
++#[cfg(feature = "persistence")]
++#[test]
++fn checkpoint_guard_allows_readers_and_excludes_writers_and_other_checkpoints() {
++    let db = ByteStore::new(4);
++    db.with_locked_tables(|tables| {
++        assert_eq!(tables.len(), 4);
++        for shard in &db.shards {
++            assert!(shard.table.try_read().is_some());
++            assert!(shard.table.try_write().is_none());
++            assert!(shard.table.try_upgradable_read().is_none());
++        }
++    });
++    assert!(db.shards.iter().all(|s| s.table.try_write().is_some()));
++}

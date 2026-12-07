@@ -1,0 +1,69 @@
+--- a/src/byte_memory/table.rs
++++ b/src/byte_memory/table.rs
+@@ -867,27 +867,24 @@
+                 .put(hash, h, idx, k, v, at)
+                 .and_then(|r| r.body.retire());
+         }
+-        // Insert into the destination before retiring the old row. Both tables share this shard lock.
+-        // A new, out-of-line value with an expiry can keep its timestamp in
+-        // the existing heap row instead of allocating an indirect deadline.
+-        let direct_expiry = direct_expiry(k, v, b.is_none(), at);
+-        let short = !direct_expiry
+-            && !matches!(b, Some(Bucket::Heap(_)))
+-            && self.short.admit(hash, k, v, b.is_none());
+-        match (short, b) {
+-            (true, Some(Bucket::Short(i))) => {
+-                self.short.put(hash, h, Some(i), k, v, at);
++        match b {
++            Some(Bucket::Short(i)) => {
++                if !self.short.overwrite_at(i, k, v, at) {
++                    self.heap.put(hash, h, None, k, v, at);
++                    self.short.remove(i);
++                }
+                 None
+             }
+-            (false, Some(Bucket::Heap(i))) => self.heap.set_heap(hash, h, Some(i), k, v, at),
+-            (true, old) => {
+-                self.short.put(hash, h, None, k, v, at);
+-                old.and_then(|b| self.remove(b))
+-            }
+-            (false, old) => {
+-                self.heap.put(hash, h, None, k, v, at);
+-                old.and_then(|b| self.remove(b))
++            Some(Bucket::Heap(i)) => self.heap.set_heap(hash, h, Some(i), k, v, at),
++            None => {
++                if !direct_expiry(k, v, true, at) && self.short.admit(hash, k, v, true) {
++                    self.short.put(hash, h, None, k, v, at);
++                } else {
++                    self.heap.put(hash, h, None, k, v, at);
++                }
++                None
+             }
++            Some(Bucket::Long(_)) => unreachable!(),
+         }
+     }
+     pub(super) fn remove(&mut self, b: Bucket) -> Option<Vec<u8>> {
+--- a/src/byte_memory/table/compact.rs
++++ b/src/byte_memory/table/compact.rs
+@@ -362,6 +362,21 @@
+                 unreachable!("oversized row")
+             }
+         }
++        impl Compact {
++            pub(super) fn overwrite_at(&mut self, i: usize, k: &[u8], v: &[u8], at: Option<Instant>) -> bool {
++                match &mut self.width {
++                    $(Width::$name(bank) => {
++                        if v.len() > ($room)(k.len()) {
++                            return false;
++                        }
++                        let row = bank.rows.get_bucket_mut(i).unwrap();
++                        row.body.overwrite(v);
++                        row.assign(&mut self.time, at);
++                    }),+
++                }
++                true
++            }
++        }
+         macro_rules! visit{($bank:expr,$b:ident=>$v:expr)=>{match $bank{$(Width::$name($b)=>$v),+}};}
+     }
+ }

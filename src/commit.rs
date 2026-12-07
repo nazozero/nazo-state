@@ -114,7 +114,10 @@ impl<const SYNC: bool> Committer<SYNC> {
     }
 
     /// The caller holds every store shard, so no append may be active or queued.
-    pub(crate) fn checkpoint(&self, payload: &[u8]) -> io::Result<()> {
+    pub(crate) fn checkpoint(
+        &self,
+        payload: &mut crate::journal::SnapshotPayload<'_>,
+    ) -> io::Result<()> {
         let mut state = self.state.lock();
         self.healthy()?;
         // Write barriers own only the journal, never shards. A checkpoint that
@@ -346,7 +349,10 @@ mod tests {
         let journal = committer.state.lock().journal.take().unwrap();
         let (send, recv) = mpsc::channel();
         let other = committer.clone();
-        let worker = thread::spawn(move || send.send(other.checkpoint(&[2])).unwrap());
+        let worker = thread::spawn(move || {
+            send.send(other.checkpoint(&mut crate::journal::snapshot_bytes(&[2])))
+                .unwrap()
+        });
         // Holding journal ownership models an overlapping barrier. It holds no
         // shard locks and returning it must allow the checkpoint to progress.
         committer.state.lock().journal = Some(journal);
@@ -476,7 +482,11 @@ mod tests {
         }
         assert!(committer.is_failed());
         assert!(committer.append(vec![9]).is_err());
-        assert!(committer.checkpoint(&[9]).is_err());
+        assert!(
+            committer
+                .checkpoint(&mut crate::journal::snapshot_bytes(&[9]))
+                .is_err()
+        );
         assert_eq!(committer.state.lock().completed, 0);
         drop(committer);
         assert!(directory.replay().is_empty());
@@ -519,7 +529,9 @@ mod tests {
         let directory = Directory::new();
         let committer = directory.committer();
         committer.append(b"old".to_vec()).unwrap();
-        committer.checkpoint(b"snapshot").unwrap();
+        committer
+            .checkpoint(&mut crate::journal::snapshot_bytes(b"snapshot"))
+            .unwrap();
         committer.append(b"new".to_vec()).unwrap();
         assert_eq!(committer.state.lock().completed, 2);
         drop(committer);
