@@ -9,6 +9,10 @@
       "bytes": 3478,
       "sha256": "38392fe59a17dd9cc95c88653391ec1d7ac61372e5ec25c845417d2a65c48207"
     },
+    ".github/workflows/composite-research.yml": {
+      "bytes": 1148,
+      "sha256": "cd40d2298e90cb787c31dc1f823cab2937332282e1b4fa5617ff93f4f4a9873c"
+    },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
       "sha256": "2670a53f8f5a804143b992206af831a359ec3caa695dfac03c0153a57d73feed"
@@ -206,8 +210,8 @@
       "sha256": "2437a8d482e9440204a9e41c95c06b488589420140d796ebb4bb905a5aa19855"
     },
     "crates/nazo-state-server/src/main.rs": {
-      "bytes": 15381,
-      "sha256": "4582e94260d25ce1213782123c1618fd562a5864e907a0ad03b1f4721be1f54e"
+      "bytes": 18441,
+      "sha256": "cb6bc84aaccc7fe73eb89fa47f46ce3320181bb6d7449b7e86ad17c618fe807d"
     },
     "crates/nazo-state-server/src/memory.rs": {
       "bytes": 4098,
@@ -3349,6 +3353,18 @@
       "bytes": 935,
       "sha256": "7bd0645c9653ab6a86aaff9e09590a56e48f1459ec6dc2f3899cff53753e5e80"
     },
+    "research/full-path-after-137/batch.py": {
+      "bytes": 1839,
+      "sha256": "138593ffb1fa262e4b6df393ae88cabaf095325c531fc57846eb3eefe0c9f648"
+    },
+    "research/full-path-after-137/batch.rs": {
+      "bytes": 2118,
+      "sha256": "6027b80a675d401c57dca95e60dda9ed3355b9139fc0cd3c0e74b2b165186f79"
+    },
+    "research/full-path-after-137/check.sh": {
+      "bytes": 1899,
+      "sha256": "24b6c37f2c88d35b1376b04d21fb3d2ac79e5cda11e74c74bc26888285ae3d82"
+    },
     "research/full-path-after-137/inherit.py": {
       "bytes": 1883,
       "sha256": "b53b2926fd11817850169f731c30e0b3124ec11cd35f2aa37c4eb1c9f8883204"
@@ -5182,8 +5198,8 @@
       "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
     },
     "src/byte_memory/mod.rs": {
-      "bytes": 25697,
-      "sha256": "a4670418072727823ccb3da9c3dcfe2afc41f9e52ecc54125aeaa06f506028fc"
+      "bytes": 25864,
+      "sha256": "502ee598d1ea38af4750c2003cf20bcd0ef158ccd6833d9ba529908d9e1b2ae8"
     },
     "src/byte_memory/snapshot.rs": {
       "bytes": 11259,
@@ -5214,8 +5230,8 @@
       "sha256": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958"
     },
     "src/codec.rs": {
-      "bytes": 14567,
-      "sha256": "1537e46a9dcf7f8bad0665240fcc52555defdd72448e10d64b0f2023d382b638"
+      "bytes": 14774,
+      "sha256": "225946879b75a4111d2897ba17e23eb8fd9f6cf40898fde9fa6b9f7feb731611"
     },
     "src/codec/backend.rs": {
       "bytes": 6394,
@@ -5262,8 +5278,8 @@
       "sha256": "ff4b7617a3e6b6df4d27d9127fd34ba88ce7854929908fd54837aa51b01778de"
     },
     "src/prefix.rs": {
-      "bytes": 28909,
-      "sha256": "2e0e65b222194998363e8074cbb13c35de8c10dd97864e0e08b7182e08b7a5ba"
+      "bytes": 30433,
+      "sha256": "41dfb66e35177b096407b5601f8442c4c5720ef0578d7720c7a35c4ee627b102"
     },
     "src/route.rs": {
       "bytes": 5177,
@@ -5310,8 +5326,8 @@
       "sha256": "e68b62ee73a64a1bbf1234e5dda7044898dfdee0e8efd028d51ef209784a3a4d"
     },
     "tests/parallel_prefix.rs": {
-      "bytes": 6326,
-      "sha256": "1a1eb19a3e6e6bf130c13d6e367a6db413c93b46de037a5a1964f701608e8a94"
+      "bytes": 7666,
+      "sha256": "686ab5a40f7b97d92b6566eeb687981b2eeb8d7d7fba42de6b7515e3d7561aee"
     },
     "tests/persistence.rs": {
       "bytes": 4593,
@@ -5346,8 +5362,8 @@
       "sha256": "65463c628ec20b8a503c7491a58b6aa1f97aa17c769a88551dc4f4e32fd38c4a"
     },
     "tests/typed_access.rs": {
-      "bytes": 24148,
-      "sha256": "b060a2e6f876f2b2cc570e9f4cc62a45ff86fe1dc6c09898b60b9629b4d3f4a9"
+      "bytes": 25324,
+      "sha256": "806877d62c32cba9b1f9bd7cdf6cd9d0e376f7c9bc8612d8a6b8e437ef0f00ec"
     },
     "tests/write_contract.rs": {
       "bytes": 8773,

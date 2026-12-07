@@ -661,3 +661,36 @@ fn decimal_view_shares_canonical_counter_bytes_with_raw_access() -> io::Result<(
     }
     Ok(())
 }
+
+#[test]
+fn typed_publication_can_return_a_long_keys_packed_allocation() -> io::Result<()> {
+    let raw = Arc::new(ByteStore::new(1));
+    let view = TypedStore::<[u8], Vec<u8>>::from_bytes(raw.clone());
+    let source = [b'a'; 32];
+    let target = [b'Z'; 32];
+    raw.set(&source, &[0x37; 1024]);
+    let mut payload = raw.take(&source).unwrap();
+    let original = payload.as_ptr();
+    payload[0] = 0x98;
+    let deadline = Instant::now() + Duration::from_secs(60);
+    view.update(&target, |entry| {
+        assert!(entry.is_none());
+        Ok((
+            Change::Put {
+                value: payload,
+                expires_at: Some(deadline),
+            },
+            (),
+        ))
+    })?;
+    assert_eq!(raw.expiration(&target), Some(Some(deadline)));
+    assert!(raw.read(&source, |v| v.is_none()));
+    let payload = raw.take(&target).unwrap();
+    assert_eq!(payload.as_ptr(), original);
+    assert_eq!(payload[0], 0x98);
+    assert!(payload[1..].iter().all(|&byte| byte == 0x37));
+    view.set_owned(&source, payload)?;
+    assert_eq!(raw.expiration(&source), Some(None));
+    assert!(raw.read(&source, |v| v.unwrap().as_ptr() == original));
+    Ok(())
+}

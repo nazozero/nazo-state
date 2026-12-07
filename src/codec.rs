@@ -14,9 +14,17 @@ mod private {
     pub trait Sealed {
         /// Whether the physical table may adopt this encoder's existing allocation.
         const OWNS_BUFFER: bool;
+
+        fn has_key_tail(&self, _key_len: usize) -> bool {
+            false
+        }
     }
     impl Sealed for Vec<u8> {
         const OWNS_BUFFER: bool = true;
+
+        fn has_key_tail(&self, key_len: usize) -> bool {
+            self.capacity() - self.len() == key_len
+        }
     }
     impl<const N: usize> Sealed for [u8; N] {
         const OWNS_BUFFER: bool = false;

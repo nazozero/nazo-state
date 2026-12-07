@@ -288,7 +288,11 @@ impl ByteStore {
                 }
             },
             |table, hash, h, bucket, key, v, at| {
-                if Table::needs_heap(key, v.as_ref().len()) {
+                if Table::needs_heap(key, v.as_ref().len())
+                    || (bucket.is_none()
+                        && key.len() > table::SHORT_KEY
+                        && v.has_key_tail(key.len()))
+                {
                     table.put_owned(hash, h, bucket, key, v.into(), at)
                 } else {
                     table.put(hash, h, bucket, key, v.as_ref(), at)
