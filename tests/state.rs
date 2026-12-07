@@ -292,3 +292,38 @@ fn prepared_reads_remain_store_bound_through_growth_expiry_and_reinsertion() {
     assert!(db.delete(b"k").unwrap());
     assert_eq!(value(), None);
 }
+
+#[test]
+fn sweep_visits_only_banks_that_may_own_a_deadline() -> io::Result<()> {
+    let db = ByteStore::new(1);
+    for i in 0..1024u32 {
+        db.set(&i.to_le_bytes(), b"x");
+    }
+    let due = Instant::now();
+    // Retire a compact deadline before its published wakeup.
+    db.put(b"short", b"x", Some(due))?;
+    db.set(b"short", b"x");
+    assert_eq!(db.sweep_budget(1).examined, 0);
+
+    // Heap and packed long-key rows keep their deadlines directly.
+    db.put(b"heap", &[7; 256], Some(due))?;
+    db.put(b"a long key that is packed", b"x", Some(due))?;
+    let stats = db.sweep_budget(1);
+    assert_eq!((stats.examined, stats.removed), (2, 2));
+    assert_eq!(db.resident_len(), 1025);
+
+    let later = due + Duration::from_secs(3600);
+    db.put(b"short", b"x", Some(due))?;
+    db.put(b"short", b"x", Some(later))?;
+    assert_eq!(db.sweep_budget(1).examined, 0);
+    assert_eq!(db.expiration(b"short"), Some(Some(later)));
+
+    db.put(b"short", b"x", Some(due))?;
+    let stats = db.sweep_budget(1);
+    assert_eq!((stats.examined, stats.removed), (1025, 1));
+    assert_eq!(
+        db.get_owned(&42u32.to_le_bytes()).as_deref(),
+        Some(&b"x"[..])
+    );
+    Ok(())
+}
