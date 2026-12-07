@@ -301,42 +301,14 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     }
     fn append_change<V: AsRef<[u8]>>(&self, key: &[u8], change: &Change<V>) -> io::Result<()> {
         self.healthy()?;
-        if let Some(op) = self.operation(key, change, &mut None)? {
+        if matches!(change, Change::Keep) {
+            return Ok(());
+        }
+        let (wall, mono) = self.times()?;
+        if let Some(op) = operation(key, change, || Ok((wall, mono)))? {
             self.append(&[op])?;
         }
         Ok(())
-    }
-    fn operation<'a, V: AsRef<[u8]>>(
-        &self,
-        key: &'a [u8],
-        change: &'a Change<V>,
-        times: &mut Option<(SystemTime, Instant)>,
-    ) -> io::Result<Option<WalOp<'a>>> {
-        let op = match change {
-            Change::Keep => return Ok(None),
-            Change::Delete => return Ok(Some(Operation::Delete { key: Bytes(key) })),
-            Change::Put { expires_at, value } => {
-                let stamp = if let Some(at) = expires_at {
-                    // All deadlines in this transaction share a single clock mapping.
-                    let (wall, mono) = match *times {
-                        Some(sample) => sample,
-                        None => *times.insert(self.times()?),
-                    };
-                    if *at <= mono {
-                        return Ok(Some(Operation::Delete { key: Bytes(key) }));
-                    }
-                    absolute_deadline(Some(*at), wall, mono)?
-                } else {
-                    None
-                };
-                Operation::Put {
-                    key: Bytes(key),
-                    value: Bytes(value.as_ref()),
-                    expires_at: stamp,
-                }
-            }
-        };
-        Ok(Some(op))
     }
     pub(crate) fn edit_field<const N: usize>(
         &self,
@@ -527,14 +499,18 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         changes: &[Change<W>],
     ) -> io::Result<()> {
         self.healthy()?;
-        if changes.iter().all(|change| matches!(change, Change::Keep)) {
+        if changes.iter().all(|op| matches!(op, Change::Keep)) {
             return Ok(());
         }
-        let mut times = None;
+        let mut sample = None;
+        let mut times = || match sample {
+            Some(pair) => Ok(pair),
+            None => Ok(*sample.insert(self.times()?)),
+        };
         let operations = keys
             .iter()
             .zip(changes)
-            .filter_map(|(key, change)| self.operation(key, change, &mut times).transpose())
+            .filter_map(|(k, c)| operation(k, c, &mut times).transpose())
             .collect::<io::Result<Vec<_>>>()?;
         self.append(&operations)
     }
@@ -821,6 +797,33 @@ fn encode_put(key: &[u8], value: &[u8], mut buf: Vec<u8>, prefix: usize) -> io::
         buf,
     )
     .map_err(codec_error)
+}
+fn operation<'a, V: AsRef<[u8]>>(
+    key: &'a [u8],
+    change: &'a Change<V>,
+    times: impl FnOnce() -> io::Result<(SystemTime, Instant)>,
+) -> io::Result<Option<WalOp<'a>>> {
+    let op = match change {
+        Change::Keep => return Ok(None),
+        Change::Delete => Operation::Delete { key: Bytes(key) },
+        Change::Put { value, expires_at } => {
+            let stamp = if let Some(at) = *expires_at {
+                let (wall, mono) = times()?;
+                if at <= mono {
+                    return Ok(Some(Operation::Delete { key: Bytes(key) }));
+                }
+                absolute_deadline(Some(at), wall, mono)?
+            } else {
+                None
+            };
+            Operation::Put {
+                key: Bytes(key),
+                value: Bytes(value.as_ref()),
+                expires_at: stamp,
+            }
+        }
+    };
+    Ok(Some(op))
 }
 fn absolute_deadline(
     deadline: Option<Instant>,

@@ -4669,6 +4669,10 @@
       "bytes": 5323,
       "sha256": "60d3c63cc9390fb24f66ae55a5c0c9f9cfdba0f47cfc706a80cb37a7abbd9c1c"
     },
+    "research/type-aware-costs/batch.rs": {
+      "bytes": 2090,
+      "sha256": "8123d986e8bc47b1efa7487c58a4441046969432ac1c64dd3d84babf6f51f6c5"
+    },
     "research/type-aware-costs/consumer.patch": {
       "bytes": 2722,
       "sha256": "5de5db6a1a4f213dc0ac73cef081a8f30ce5d14debbc9afb272bb5dacda24745"
@@ -4678,8 +4682,8 @@
       "sha256": "50201b297ded0b370a1d3fb74e558a1861b182a6963753697bbdb14d82e176d4"
     },
     "research/type-aware-costs/field-compare.py": {
-      "bytes": 2866,
-      "sha256": "7b3e054996d2e75269266dccc556378894e01303dcbfcfc3ea154ccab0c7ca60"
+      "bytes": 3973,
+      "sha256": "ccae5290fc25c65b2ee116a21f448cbec490f3b441fb1c29aee99b671e732fda"
     },
     "research/type-aware-costs/large-checkpoint.py": {
       "bytes": 2124,
@@ -4934,8 +4938,8 @@
       "sha256": "876da2525c1e3b9d42aba664be38d25323041436d2f8d0b160055d9a7060c67c"
     },
     "src/durable.rs": {
-      "bytes": 33974,
-      "sha256": "7a6fe092e582d36102230c2fa591987c586f35efda1d2b27acf91b97a1b67f4d"
+      "bytes": 33870,
+      "sha256": "8a028f23370a37658268d41da13b41ac7e1a9d0200289136494d32149c68fbaf"
     },
     "src/durable/byte_recovery.rs": {
       "bytes": 4527,
@@ -4978,8 +4982,8 @@
       "sha256": "32475857e45c53191860f1b6f32a5b0b5921488d55186cfe3c1ffc90fd479ad6"
     },
     "tests/byte_reopen.rs": {
-      "bytes": 10113,
-      "sha256": "53b87069f6a1c784eb1b836df99dd82115a215b9e89cf78906156dfe873221db"
+      "bytes": 10368,
+      "sha256": "39c9e9a5eacde643d6c7c40e31f92db6557e6c13824aaf205906fa8f66427b73"
     },
     "tests/compact_refill.rs": {
       "bytes": 1683,

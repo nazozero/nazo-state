@@ -31,8 +31,13 @@ with tempfile.TemporaryDirectory() as tmp:
                 left, right = source.index(start), source.index(end,source.index(start))
                 source = source[:left]+old[old.index(start):old.index(end,old.index(start))]+source[right:]
             left, right = old.index("fn operation<"),old.index("fn absolute_deadline(")
-            source = source.replace("fn absolute_deadline(",old[left:right]+"fn absolute_deadline(",1)
+            end = source.index("fn absolute_deadline(")
+            start = source.find("\nfn operation<")
+            start = end if start < 0 else start + 1
+            source = source[:start] + old[left:right] + source[end:]
             p.write_text(source)
+        shutil.copyfile(candidate/"research/type-aware-costs/batch.rs",t/"examples/batch.rs")
+        subprocess.run(["cargo","build","--release","--locked","--features","persistence","--example","batch"],cwd=t,check=True)
         subprocess.run(["cargo","build","--release","--locked","--features","persistence","--example","field"],cwd=t,check=True)
         bins[arm] = t/"target/release/examples/field"
     with (out/"hashes.txt").open("w") as f:
@@ -49,3 +54,15 @@ with tempfile.TemporaryDirectory() as tmp:
                     with tempfile.TemporaryDirectory(dir=out) as db:
                         line = subprocess.check_output([bins[arm],db,mode,str(width),str(count),str(int(ttl))],text=True)
                     writer.writerow([r,pos,arm,mode,width,int(ttl),count,*map(int,line.strip().split(","))])
+
+    with (out/"batch.csv").open("w",buffering=1) as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["round","position","arm","keys","change","count","wall_ns"])
+        cases = list(itertools.product((2,64),("permanent","mixed","keep")))
+        for r, order in enumerate(itertools.permutations(bins)):
+            for keys,change in cases[r:]+cases[:r]:
+                count = 65536 if keys == 2 else 8192
+                for pos,arm in enumerate(order):
+                    with tempfile.TemporaryDirectory(dir=out) as db:
+                        elapsed = int(subprocess.check_output([bins[arm].with_name("batch"),db,change,str(keys),str(count)],text=True))
+                    writer.writerow([r,pos,arm,keys,change,count,elapsed])
