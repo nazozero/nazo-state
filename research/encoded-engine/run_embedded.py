@@ -13,6 +13,8 @@ p = argparse.ArgumentParser()
 p.add_argument("baseline", type=Path)
 p.add_argument("candidate", type=Path)
 p.add_argument("output", type=Path)
+p.add_argument("--projection", action="store_true", help="include the projected field reader in the record workload")
+p.add_argument("--same-api", action="store_true", help="both arms expose the encoded API")
 p.add_argument("--modes", nargs="+", choices=["typed", "tx2", "record", "raw8", "raw64", "mixed", "ttl", "large"])
 p.add_argument("--rounds", type=int, default=6)
 args = p.parse_args()
@@ -37,16 +39,20 @@ nazo-state={{path="{root}"}}
 lto="thin"
 codegen-units=1
 [lints.rust]
-unexpected_cfgs={{level="warn",check-cfg=['cfg(baseline)']}}
+unexpected_cfgs={{level="warn",check-cfg=['cfg(baseline)','cfg(projection_bench)']}}
 ''')
         command = ["cargo","rustc","--offline","--release","--"]
-        if label == "baseline":
+        if label == "baseline" and not args.same_api:
             command.extend(["--cfg","baseline"])
+        if args.projection:
+            command.extend(["--cfg","projection_bench"])
         subprocess.run(command,cwd=project,check=True)
         bins[label] = project/"target/release/encoded-bench"
     metadata = {
         "rustc": subprocess.check_output(["rustc","-Vv"],text=True),
         "affinity": sorted(os.sched_getaffinity(0)),
+        "same_api": args.same_api,
+        "projection": args.projection,
         "binaries": {key:hashlib.sha256(path.read_bytes()).hexdigest() for key,path in bins.items()},
         "source": {label:subprocess.check_output(["git","rev-parse","HEAD"],cwd=path,text=True).strip() for label,path in [("baseline",args.baseline),("candidate",args.candidate)]},
         "benchmark_sha256": hashlib.sha256((here/"embedded.rs").read_bytes()).hexdigest(),

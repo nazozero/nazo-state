@@ -178,6 +178,22 @@ fn main() {
             let got = store.read(&key, |a| a.map(|a| a.revision)).unwrap();
             assert_eq!(got, Some(key));
         });
+        #[cfg(projection_bench)]
+        measured("project", n * 8, |i| {
+            let key = route(i);
+            #[cfg(baseline)]
+            let got = store.read(&key, |a| a.map(|a| a.revision));
+            #[cfg(not(baseline))]
+            let got = store
+                .read_projected(&key, |bytes| {
+                    let header = bytes.first_chunk::<8>().ok_or_else(|| {
+                        std::io::Error::new(std::io::ErrorKind::InvalidData, "missing revision")
+                    })?;
+                    Ok(u64::from_le_bytes(*header))
+                })
+                .unwrap();
+            assert_eq!(got, Some(key));
+        });
         measured("copy", n, |i| {
             let key = route(i);
             #[cfg(baseline)]

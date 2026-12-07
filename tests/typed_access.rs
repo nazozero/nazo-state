@@ -401,3 +401,34 @@ fn pair_relocates_then_changes_the_other_key_in_one_shard() {
         assert_eq!(db.get_owned(&existing).unwrap(), [11]);
     }
 }
+
+#[test]
+fn projection_validates_only_the_requested_field_without_full_decode() {
+    let db = nazo_state::NazoState::new();
+    let records = db.collection::<u32, str>("records");
+    let raw = db.bytes("records");
+    raw.set(&9u32.to_le_bytes(), &[3, 0xff]);
+    assert_eq!(
+        records.read(&9, |_| ()).unwrap_err().kind(),
+        io::ErrorKind::InvalidData
+    );
+    let first = |v: &[u8]| {
+        v.first()
+            .copied()
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing field"))
+    };
+    assert_eq!(records.read_projected(&9, first).unwrap(), Some(3));
+    assert_eq!(
+        records
+            .read_projected(&10, |_| -> io::Result<u8> {
+                panic!("projection on missing record")
+            })
+            .unwrap(),
+        None
+    );
+    raw.set(&9u32.to_le_bytes(), &[]);
+    assert_eq!(
+        records.read_projected(&9, first).unwrap_err().kind(),
+        io::ErrorKind::InvalidData
+    );
+}

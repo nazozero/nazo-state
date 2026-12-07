@@ -2,6 +2,8 @@
 
 Nazo-State stores binary keys and values in process and serves the same data model over TCP. Rust applications can borrow bytes directly or open a typed view. The memory, Write and Sync modes use the same physical table. The optional Linux `sharded-bytes` deployment has an independent asynchronous recovery contract.
 
+[Data and access contract](docs/DATA_CONTRACT.md)
+
 ## Embedded Rust
 
 ```rust

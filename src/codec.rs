@@ -209,6 +209,23 @@ impl<K: Codec + ?Sized, V: Codec + ?Sized, B: Backend> TypedStore<K, V, B> {
         })?
     }
 
+    /// Read a selected field using the collection's typed key and a byte projection.
+    /// Only live values invoke the projection. It validates the representation it
+    /// consumes and runs under the read guard; the collection's full value decoder
+    /// is skipped. The result must be independent of the borrowed input.
+    pub fn read_projected<R>(
+        &self,
+        key: &K,
+        project: impl FnOnce(&[u8]) -> io::Result<R>,
+    ) -> io::Result<Option<R>> {
+        let mut pending = Some(project);
+        self.bytes.read_bytes(key.encode()?.as_ref(), |bytes| {
+            bytes
+                .map(|value| pending.take().unwrap()(value))
+                .transpose()
+        })?
+    }
+
     /// Read one snapshot in input order, including repeated and missing keys.
     pub fn read_many<R>(
         &self,
