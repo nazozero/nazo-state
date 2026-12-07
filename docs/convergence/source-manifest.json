@@ -29,6 +29,10 @@
       "bytes": 1388,
       "sha256": "74093159fd8bed15e388a5d14bdc923f51392f8d8e0bb0de34894dafff14a8b9"
     },
+    ".github/workflows/state-final-trace.yml": {
+      "bytes": 1110,
+      "sha256": "1bc12f16e529fa6a286e1d42607916175f23435d3372cf5a640c774d9eaeec7e"
+    },
     ".github/workflows/state-frame-variants.yml": {
       "bytes": 1568,
       "sha256": "3a2dc502b9ec624a18bf46aba7a3329c3e59b34faeaa6ca4ecf5ae77ebfcf55c"
@@ -4589,6 +4593,10 @@
       "bytes": 4055,
       "sha256": "2ef6af92bb644a8e274b5336403e2c4863e2851ffcbe24ee9bce2ed378d890b9"
     },
+    "research/state-change-costs/receipts/release-fixed-arrival.tar.gz": {
+      "bytes": 58334,
+      "sha256": "22aef866dc304ee0bf38eef13b14a6c7b92ccb7f25ed7fd3b5f0811b3979b012"
+    },
     "research/state-change-costs/receipts/release-large-field.tar.gz": {
       "bytes": 1601,
       "sha256": "f25c3b981c285980756cc30df4385df95d9da39d988c5ce8e329155232f90fd0"
@@ -4612,6 +4620,10 @@
     "research/state-change-costs/receipts/release-two-by-two.tar.gz": {
       "bytes": 15836,
       "sha256": "569c6f01b921fbb7d3f6d6cc76d9f7d4496dc29ba58f52bfdf0499f1cc20917a"
+    },
+    "research/state-change-costs/receipts/repeat-checkpoint.tar.gz": {
+      "bytes": 3334,
+      "sha256": "5497d4dd856c26c7b213d0bc1c3fcca28f7fe9087865716d0d8dc4ca7b5e3739"
     },
     "research/state-change-costs/receipts/sync-peers.tar.gz": {
       "bytes": 2480,
