@@ -4565,9 +4565,69 @@
       "bytes": 284183,
       "sha256": "7ba2f38fa93cba5b18c68b8ef7b930441ffcdd882a8a436495c7587ace351f12"
     },
+    "research/state-change-costs/receipts/release-checkpoint.tar.gz": {
+      "bytes": 3354,
+      "sha256": "6189928a69f958ff5961c19a274c002e1f8a7344059b614e909eea65ca09665b"
+    },
+    "research/state-change-costs/receipts/release-conditions.tar.gz": {
+      "bytes": 6321,
+      "sha256": "78b642f2c70485ec3ceb42f633978feb57dc27e7c314cb3c4daa9e982504f4eb"
+    },
+    "research/state-change-costs/receipts/release-durable-confirm.tar.gz": {
+      "bytes": 6569,
+      "sha256": "89131781c5330643d5096ccf85073ef96d2d52c67a466183e272dfdfd2d66ba8"
+    },
+    "research/state-change-costs/receipts/release-embedded.tar.gz": {
+      "bytes": 18415,
+      "sha256": "838e093b499fa2d12b26f3ac15a7fa5c415a8c5c5c230142e52b8f53d00a7b81"
+    },
+    "research/state-change-costs/receipts/release-faults.tar.gz": {
+      "bytes": 4729,
+      "sha256": "d17fe61630d75b98bc2b9382b83ee7a005b6b299cb6d0033c5c8b78d0a9b2f86"
+    },
+    "research/state-change-costs/receipts/release-fields.tar.gz": {
+      "bytes": 4055,
+      "sha256": "2ef6af92bb644a8e274b5336403e2c4863e2851ffcbe24ee9bce2ed378d890b9"
+    },
+    "research/state-change-costs/receipts/release-large-field.tar.gz": {
+      "bytes": 1601,
+      "sha256": "f25c3b981c285980756cc30df4385df95d9da39d988c5ce8e329155232f90fd0"
+    },
+    "research/state-change-costs/receipts/release-numbers.tar.gz": {
+      "bytes": 3348,
+      "sha256": "75a6c236a7c7650bb4e23e8f344db43f10ac4b49a547c1be83ae754fcef55713"
+    },
+    "research/state-change-costs/receipts/release-peers.tar.gz": {
+      "bytes": 11820,
+      "sha256": "734bccc3c04fa7e333ba8219ae50f1fd98ba88a9e4f001770c6a3c8de237969a"
+    },
+    "research/state-change-costs/receipts/release-shared.tar.gz": {
+      "bytes": 2859,
+      "sha256": "960232aa74a9b5ac2589334251e4135a302635bc67aafd60a7a5e4b9a3dbec70"
+    },
+    "research/state-change-costs/receipts/release-sync-peers.tar.gz": {
+      "bytes": 2606,
+      "sha256": "b9d1e0711a1805a88306211a984bccb8305acb0e52e3ec535a2faf27411a1be6"
+    },
+    "research/state-change-costs/receipts/release-two-by-two.tar.gz": {
+      "bytes": 15836,
+      "sha256": "569c6f01b921fbb7d3f6d6cc76d9f7d4496dc29ba58f52bfdf0499f1cc20917a"
+    },
     "research/state-change-costs/receipts/sync-peers.tar.gz": {
       "bytes": 2480,
       "sha256": "0875ccecb38a83d26917f8f9b990f6bbb431045ee0413a2b747180dae76a5fc2"
+    },
+    "research/state-change-costs/receipts/three-fixed.tar.gz": {
+      "bytes": 273907,
+      "sha256": "44519db86287533d2a95f2da6d63de71413590070e1b78996b71bdbefcef911d"
+    },
+    "research/state-change-costs/receipts/three-normal.tar.gz": {
+      "bytes": 282638,
+      "sha256": "0c815bc7b5583a92a362691cc78e21325b2b57a7cc488b19f10d65d880f2e23d"
+    },
+    "research/state-change-costs/receipts/three-permanent.tar.gz": {
+      "bytes": 142435,
+      "sha256": "d1d3a7bf49453066561692767bf00d2509cc069611c94b00e55caaa6d127f881"
     },
     "research/state-change-costs/receipts/two-by-two.tar.gz": {
       "bytes": 16142,
