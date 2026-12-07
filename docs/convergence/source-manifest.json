@@ -5,21 +5,13 @@
       "bytes": 414,
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
-    ".github/workflows/check-arrival.yml": {
-      "bytes": 1096,
-      "sha256": "5ca37dfa3e1ba3cde685cfa34b07bc018175158f40335eb178fb7a050d5b7cbd"
-    },
     ".github/workflows/ci.yml": {
       "bytes": 3478,
       "sha256": "38392fe59a17dd9cc95c88653391ec1d7ac61372e5ec25c845417d2a65c48207"
     },
     ".github/workflows/composite-research.yml": {
-      "bytes": 1607,
-      "sha256": "8c69431a04092b763861da62084085d18ee0f53354e0abe8b51b43a50ea8fcde"
-    },
-    ".github/workflows/continuation-138.yml": {
-      "bytes": 1397,
-      "sha256": "e03571bdccb926af801d99a9b4e48878b3e6a06d5e0a448a6f2e0a85929cd99b"
+      "bytes": 1613,
+      "sha256": "d74fe0addaa8c6739ee913c11dfd069db793b1125a6d71b57b7c4582f1adb2de"
     },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
@@ -29,13 +21,9 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
-    ".github/workflows/native-recheck.yml": {
-      "bytes": 662,
-      "sha256": "8288b3c26946f3c8ab4edfe97bf5e124f1e08131f95eddce2ea63277bb22adad"
-    },
-    ".github/workflows/recover-138.yml": {
-      "bytes": 1178,
-      "sha256": "9e294ae59086f3271aad507655515b07676ffa5c5313cd9e17d151621d30428e"
+    ".github/workflows/handoff-138.yml": {
+      "bytes": 875,
+      "sha256": "9bc551c75a3ddc09d694a161b3793fcf97d8494a67e22249ff5be1531727fb91"
     },
     ".gitignore": {
       "bytes": 105,
@@ -3366,8 +3354,8 @@
       "sha256": "68e46459432790a928889614c4e15d7429c88d7187bc3ba6c7e90fcb71c4508a"
     },
     "research/full-path-after-137/HANDOFF.md": {
-      "bytes": 2344,
-      "sha256": "01166dfa995a15a0d479527f78c3059cf733dcda4e35975e12bbf0afc44a2a12"
+      "bytes": 3634,
+      "sha256": "a29fa58f3de16e13d56a46ae3d1a2023eb8bb7f7388c7a4eb08c8e60458970a8"
     },
     "research/full-path-after-137/README.md": {
       "bytes": 16734,
@@ -3389,6 +3377,10 @@
       "bytes": 3913,
       "sha256": "50170d5e9636eed7568badf88f33f4e3e0327bbd1e7d48b8bec5365d5793b272"
     },
+    "research/full-path-after-137/continuation/TCP-REVIEW.md": {
+      "bytes": 3420,
+      "sha256": "ea50c7b5f1c08fa007dfd23841e95b36fb5c4db164dc02d1d272d9801f65d5a7"
+    },
     "research/full-path-after-137/continuation/arrival-composition.csv": {
       "bytes": 379,
       "sha256": "4843c258ca99b26ae2acefbcd7bd849e29d69f2207467770b0d09467db153bb0"
@@ -3396,6 +3388,10 @@
     "research/full-path-after-137/continuation/arrival-reduction.csv": {
       "bytes": 1046,
       "sha256": "6e5c41437b9844dc6759834338430047e3f46b39770691e27329ccf0a8769cbb"
+    },
+    "research/full-path-after-137/continuation/embedded/README.md": {
+      "bytes": 4659,
+      "sha256": "762009a8707524c594c8d3939551ad621f85e6e28de088b75ac7ac55da036cc9"
     },
     "research/full-path-after-137/continuation/embedded/embedded.py": {
       "bytes": 9267,
@@ -3412,6 +3408,10 @@
     "research/full-path-after-137/continuation/rx-harness.inc": {
       "bytes": 3491,
       "sha256": "ad12689a77663eb79943af7d03c25bd0738d677bba673e8b657d1a8e9e5cf9e1"
+    },
+    "research/full-path-after-137/continuation/rx.csv": {
+      "bytes": 1081,
+      "sha256": "2bfe93e6ab9d406fe512712fa1a491a928789ed9d50c8b20ea8dfe9db79b54ea"
     },
     "research/full-path-after-137/continuation/rx.py": {
       "bytes": 4055,
@@ -3852,6 +3852,18 @@
     "research/full-path-after-137/wal-followup/chain.patch": {
       "bytes": 736,
       "sha256": "cceb79c1b26311b0d100076b36ba11370946be800eef15641d8d4bedf8559b97"
+    },
+    "research/full-path-after-137/wal-followup/handoff.py": {
+      "bytes": 6017,
+      "sha256": "7e715c16494e3090df660b96450a599a200a3d4ae73812708875e12841692990"
+    },
+    "research/full-path-after-137/wal-followup/reuse-same-release.patch": {
+      "bytes": 1155,
+      "sha256": "4b5584f0f421307010512e77bacfa1297f7519e0ddbad54fa650b02dd2085255"
+    },
+    "research/full-path-after-137/wal-followup/reuse.patch": {
+      "bytes": 1096,
+      "sha256": "9ea07af5067a1d667326beda42e61af5a7e2f259b05e01782103cb583491112d"
     },
     "research/full-path-after-137/wal-followup/study.py": {
       "bytes": 9764,
@@ -5766,8 +5778,8 @@
       "sha256": "ff4b7617a3e6b6df4d27d9127fd34ba88ce7854929908fd54837aa51b01778de"
     },
     "src/prefix.rs": {
-      "bytes": 30405,
-      "sha256": "c3df4b88e69925d4f6277c91be0a8148d59dd2aee213e28cc8fc2089a17d30b7"
+      "bytes": 30562,
+      "sha256": "1b56107b83f5a3a6c6cb0741e790e0af689bec888f5570b76e7f42011cb133d4"
     },
     "src/route.rs": {
       "bytes": 5177,

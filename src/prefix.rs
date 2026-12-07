@@ -45,8 +45,13 @@ fn record(g: u64, seq: u64, len: u64, crc: u32, prev: u32, id: usize) -> [u8; HE
     b
 }
 fn verify(h: &[u8; HEAD], g: u64, id: usize) -> io::Result<()> {
-    if *h != record(g, u64at(h, 8), u64at(h, 16), u32at(h, 32), u32at(h, 36), id)
+    let mut checksum = crc32fast::Hasher::new_with_initial(id as u32);
+    checksum.update(&h[..40]);
+    if h[44] != 0xa5
+        || u64at(h, 0) != g
         || u64at(h, 8) == 0
+        || u64at(h, 24) != !u64at(h, 16)
+        || u32at(h, 40) != checksum.finalize()
     {
         return Err(bad(
             "invalid generation, length, sequence or header checksum",

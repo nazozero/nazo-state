@@ -1,0 +1,30 @@
+name: Measure same-key Sync reply handoff
+on:
+  push:
+    branches: [perf/full-path-after-137]
+    paths: [.github/workflows/handoff-138.yml]
+permissions:
+  contents: read
+jobs:
+  handoff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+      - run: python3 research/full-path-after-137/wal-followup/handoff.py "$RUNNER_TEMP/receipt"
+      - if: always()
+        run: |
+          for f in paired.csv groups.csv; do
+            if test -f "$RUNNER_TEMP/receipt/$f"; then cat "$RUNNER_TEMP/receipt/$f"; fi
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: handoff
+          path: ${{ runner.temp }}/receipt
