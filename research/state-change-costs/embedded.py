@@ -1,6 +1,7 @@
 """Run the pinned public Rust consumer from #133 against the #135 baseline, candidate, and Kevy 7.0.0."""
 import argparse
 import hashlib
+import itertools
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,7 @@ parser.add_argument("baseline", type=Path)
 parser.add_argument("candidate", type=Path)
 parser.add_argument("output", type=Path)
 parser.add_argument("wal_directory", type=Path)
+parser.add_argument("--durable-confirm", action="store_true", help="rotate two identical baselines and the candidate on longer durable windows")
 args = parser.parse_args()
 baseline, candidate, output, volume = (p.resolve() for p in (
     args.baseline, args.candidate, args.output, args.wal_directory))
@@ -36,6 +38,11 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 def cases():
+    if args.durable_confirm:
+        yield "write", "set", 64, 2, 131072, 1024
+        yield "sync", "set", 64, 2, 8192, 128
+        yield "memory", "owned", 4096, 1, 1048576, 4096
+        return
     for callers in (1, 2):
         for work in ("borrow", "owned", "set", "mix80", "take-put", "atomic-incr"):
             yield "memory", work, 64, callers, 524288, 32 if work == "atomic-incr" else 32768
@@ -69,16 +76,17 @@ with tempfile.TemporaryDirectory() as temp:
         old = 'path="/home/agent/ns133-report"'
         assert before.count(old) == 1
         manifest.write_text(before.replace(old, "path=" + json.dumps(str(tree))))
-        build = scratch / "target"
+        build = scratch / ("target-" + arm)
         subprocess.run(["cargo", "build", "--release", "--locked", "--target-dir", str(build)],
                        cwd=consumer, check=True)
         binary = scratch / arm
         shutil.copy2(build / "release/embedded-adoption", binary)
         identity["executable_" + arm] = sha(binary)
+    assert identity["executable_A"] != identity["executable_B"]
     identity["kevy_executable"] = "B"
     (output / "identities.json").write_text(json.dumps(identity, indent=2) + "\n")
     with (output / "windows.jsonl").open("w") as stream:
-        for r in range(4):
+        for r in range(6 if args.durable_confirm else 4):
             for i, case in enumerate(cases()):
                 mode, work, size, callers, count, rows = case
                 seed = 0x33C0FFEE + r * 313
@@ -87,9 +95,12 @@ with tempfile.TemporaryDirectory() as temp:
                 order = order[start:] + order[:start]
                 if (r + i) % 2:
                     order.reverse()
+                if args.durable_confirm:
+                    order = list(itertools.permutations(("A", "AA", "B")))[(r + i) % 6]
                 for slot, arm in enumerate(order):
                     engine = "kevy" if arm == "K" else "nazo"
-                    binary = scratch / ("B" if arm == "K" else arm)
+                    source_arm = {"K": "B", "AA": "A"}.get(arm, arm)
+                    binary = scratch / source_arm
                     affinity = ",".join(str(n) for n in cpus[:callers])
                     with tempfile.TemporaryDirectory(dir=volume) as directory:
                         argv = ["taskset", "-c", affinity, str(binary), engine, mode, work,
@@ -99,5 +110,5 @@ with tempfile.TemporaryDirectory() as temp:
                     assert metrics["verified_rows"] == rows and metrics["ops"] == count
                     assert (metrics["reopen_ms"] is not None) == (mode != "memory")
                     metrics.update(arm=arm, round=r + 1, order=slot + 1, time=time.time(),
-                                   binary=identity["executable_B" if arm == "K" else "executable_" + arm])
+                                   binary=identity["executable_" + source_arm])
                     print(json.dumps(metrics, sort_keys=True), file=stream, flush=True)

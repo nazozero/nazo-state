@@ -1,8 +1,8 @@
-name: Adoption on the integrated runtime
+name: Final runtime and independent durable confirmation
 on:
   push:
     branches: [perf/minimal-state-transitions]
-    paths: ['.github/workflows/state-change-adoption.yml']
+    paths: ['.github/workflows/state-change-confirm.yml']
 permissions:
   contents: read
   actions: read
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        panel: [typed-small, stack-original, stack-small, checkpoint, faults, numbers, fields, conditions, shared, peers, embedded, memory, write, sync]
+        panel: [isolated-bounded, fields, durable-confirm, embedded-soak, checkpoint, shared, peers, embedded, memory, write, sync]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -80,8 +80,17 @@ jobs:
                 python3 "$scripts/conditional.py" "$A" "$B" "$d/disk" "$out/alloc.jsonl" --server-cpu "$srv" --client-cpu "$cli" --shim "$d/alloc.so"
               fi
               ;;
-            embedded)
-              python3 "$scripts/embedded.py" "$d/base" "$PWD" "$out" "$d/disk"
+            embedded|durable-confirm)
+              flags=()
+              if [[ "$PANEL" == durable-confirm ]]; then flags=(--durable-confirm); fi
+              python3 "$scripts/embedded.py" "$d/base" "$PWD" "$out" "$d/disk" "${flags[@]}"
+              ;;
+            embedded-soak)
+              bash "$scripts/embedded-soak.sh" "$PWD" "$out" "$d/disk"
+              ;;
+            isolated-bounded)
+              bash "$scripts/atomic/run.sh" "$BASE" typed-small "$d/factor"
+              cp "$d/factor"/{typed.jsonl,binaries.sha256} "$out/"
               ;;
             peers)
               python3 "$scripts/peers.py" "$BASE" "$GITHUB_SHA" "$d/peer"
@@ -105,5 +114,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: adoption-${{ matrix.panel }}
+          name: confirmation-${{ matrix.panel }}
           path: ${{ runner.temp }}/rows

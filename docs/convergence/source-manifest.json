@@ -17,9 +17,9 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
-    ".github/workflows/state-change-adoption.yml": {
-      "bytes": 4914,
-      "sha256": "1e5628a85eab56ebecf45cf08a8ea24873a769d06cdbda582ecb501c74d4ca4c"
+    ".github/workflows/state-change-confirm.yml": {
+      "bytes": 5357,
+      "sha256": "73e8944985cbb455343ec9fcdaec2533055f1438acb700d7683d79fc9f361d77"
     },
     ".gitignore": {
       "bytes": 105,
@@ -4385,9 +4385,13 @@
       "bytes": 5818,
       "sha256": "e00caca6fae276d5d2da676674cedcbd0410e0dc1eb088a648fd7739c687d62f"
     },
+    "research/state-change-costs/embedded-soak.sh": {
+      "bytes": 1413,
+      "sha256": "50ed708b1183bb8be2d3b5da4f0c79224fce77e468cfbe64a5fc90de7d0ba432"
+    },
     "research/state-change-costs/embedded.py": {
-      "bytes": 5116,
-      "sha256": "f5bc393dfc788de100f66c298370bc409ac84082a12f4c445f4cd6c2b3a1656b"
+      "bytes": 5731,
+      "sha256": "69ebde8620509e7c311f0a01906309fd02dc2f2699c33336751bff0e26bae0d8"
     },
     "research/state-change-costs/field/candidate.patch": {
       "bytes": 4022,
@@ -4398,8 +4402,8 @@
       "sha256": "34038d5099c87caf3a779df4e499280b1faa21e86cf99ac71be9b8ce736be8da"
     },
     "research/state-change-costs/field/run.py": {
-      "bytes": 3598,
-      "sha256": "7b81735bfe2aabe6d3da9c9155b9c2c8ba3351244fca94c950068a8a03e89a67"
+      "bytes": 3821,
+      "sha256": "7bcb87119b1766a77df4e5a43e542b72abdf956a7a4591f0abac16996c2ff36e"
     },
     "research/state-change-costs/peers.py": {
       "bytes": 8610,

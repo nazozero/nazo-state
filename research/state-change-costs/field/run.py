@@ -23,10 +23,10 @@ args.output.mkdir(exist_ok=True, parents=True)
 args.wal_volume.mkdir(exist_ok=True, parents=True)
 with TemporaryDirectory() as temp:
     work = Path(temp)
-    target = work / "target"
     binaries = {}
     for arm in ("A", "B"):
         tree = work / arm
+        target = work / ("target-" + arm)
         tree.mkdir()
         engine = args.candidate.resolve() if arm == "B" and args.candidate else source
         for name in ("Cargo.lock", "Cargo.toml", "README.md"):
@@ -43,6 +43,9 @@ with TemporaryDirectory() as temp:
             exe = work / f"{arm}-{kind}"
             shutil.copy2(target / "release" / "examples" / "field_probe", exe)
             binaries[arm, kind] = exe
+    for kind in ("time", "allocation"):
+        if binaries["A", kind].read_bytes() == binaries["B", kind].read_bytes():
+            raise RuntimeError(f"baseline and candidate have identical {kind} binaries")
     with (args.output / "binaries.sha256").open("w") as stream:
         for binary in binaries.values():
             print(hashlib.sha256(binary.read_bytes()).hexdigest(), binary.name, file=stream)
