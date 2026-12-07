@@ -1,0 +1,73 @@
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -1,5 +1,5 @@
+ use kevy_embedded::{AppendFsync, Config, Store as Kevy};
+-use nazo_state::{ByteStore, Change, EntryRef, PersistentStore};
++use nazo_state::{ByteStore, Change, DecimalI64, EntryRef, PersistentStore, TypedStore};
+ use std::hint::black_box;
+ use std::path::Path;
+ use std::sync::Barrier;
+@@ -92,6 +92,45 @@
+         self.fsync_aof().unwrap();
+     }
+ }
++// Reuse the same harness and key routing for all three deployment modes.
++macro_rules! typed_decimal_consumer {
++    ($backend:ty) => {
++        impl Engine for TypedStore<[u8], DecimalI64, $backend> {
++            fn borrow(&self, k: &[u8]) -> u8 {
++                self.raw().borrow(k)
++            }
++            fn owned(&self, k: &[u8]) -> Vec<u8> {
++                self.raw().owned(k)
++            }
++            fn put(&self, k: &[u8], v: &[u8]) {
++                Engine::put(self.raw(), k, v)
++            }
++            fn take(&self, k: &[u8]) -> Vec<u8> {
++                Engine::take(self.raw(), k)
++            }
++            fn fence(&self) {
++                self.raw().fence()
++            }
++            fn incr(&self, k: &[u8]) -> i64 {
++                self.update(k, |entry| {
++                    let e = entry.unwrap();
++                    let n = e.value.checked_add(1).unwrap();
++                    Ok((
++                        Change::Put {
++                            value: DecimalI64(n),
++                            expires_at: e.expires_at,
++                        },
++                        n,
++                    ))
++                })
++                .unwrap()
++            }
++        }
++    };
++}
++typed_decimal_consumer!(ByteStore);
++typed_decimal_consumer!(PersistentStore<false>);
++typed_decimal_consumer!(PersistentStore<true>);
+ fn mix(mut x: u64) -> u64 {
+     x ^= x >> 30;
+     x = x.wrapping_mul(0xbf58476d1ce4e5b9);
+@@ -322,6 +361,17 @@
+         path: a[9].clone(),
+     };
+     match (c.engine.as_str(), c.mode.as_str()) {
++        ("decimal", "memory") => run(&c, || {
++            TypedStore::from_bytes(std::sync::Arc::new(ByteStore::new(64)))
++        }),
++        ("decimal", "write") => run(&c, || {
++            std::sync::Arc::new(PersistentStore::<false>::open_with_shards(&c.path, 64).unwrap())
++                .typed::<[u8], DecimalI64>()
++        }),
++        ("decimal", "sync") => run(&c, || {
++            std::sync::Arc::new(PersistentStore::<true>::open_with_shards(&c.path, 64).unwrap())
++                .typed::<[u8], DecimalI64>()
++        }),
+         ("nazo", "memory") => run(&c, || ByteStore::new(64)),
+         ("nazo", "write") => run(&c, || {
+             PersistentStore::<false>::open_with_shards(Path::new(&c.path), 64).unwrap()

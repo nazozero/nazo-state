@@ -1,8 +1,10 @@
 //! Typed views over byte-addressed state.
 
 mod backend;
+mod decimal;
 use crate::{ByteStore, Change, EntryRef};
 use backend::Backend;
+pub use decimal::DecimalI64;
 use std::io;
 use std::marker::PhantomData;
 use std::sync::Arc;
@@ -22,7 +24,7 @@ mod private {
 }
 
 /// Owned encoder output eligible for physical publication. A custom codec
-/// returns a Vec or a fixed-size byte array. Keeping this boundary sealed
+/// can return a Vec or a fixed-size byte array. Keeping this boundary sealed
 /// ensures conversion and destruction cannot execute application code after
 /// publication begins.
 pub trait OwnedBytes: AsRef<[u8]> + Into<Vec<u8>> + private::Sealed {}

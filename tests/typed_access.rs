@@ -82,6 +82,39 @@ fn scoped_borrow_and_owned_large_payload_transfer() -> io::Result<()> {
 }
 
 #[test]
+fn fixed_integer_overwrite_reuses_heap_storage() -> io::Result<()> {
+    let raw = Arc::new(ByteStore::new(1));
+    let counters = TypedStore::<str, u64>::from_bytes(Arc::clone(&raw));
+    // A large predecessor put this key in a heap row. Exercise both an
+    // otherwise empty compact bank and one containing an unrelated key.
+    raw.set(b"counter", &[0; 1024]);
+    counters.set("counter", &0)?;
+    let at = Instant::now() + Duration::from_secs(60);
+    counters.expire("counter", Some(at))?;
+    for expected in 1..=2 {
+        let before = raw.read(b"counter", |bytes| bytes.unwrap().as_ptr());
+        counters.update("counter", |entry| {
+            let entry = entry.unwrap();
+            assert_eq!(entry.expires_at, Some(at));
+            Ok((
+                Change::Put {
+                    value: entry.value + 1,
+                    expires_at: entry.expires_at,
+                },
+                (),
+            ))
+        })?;
+        raw.read(b"counter", |bytes| {
+            let bytes = bytes.unwrap();
+            assert_eq!(bytes, &u64::to_le_bytes(expected));
+            assert_eq!(bytes.as_ptr(), before);
+        });
+        raw.set(b"other", b"x");
+    }
+    Ok(())
+}
+
+#[test]
 fn failed_decode_callback_or_late_encode_preserves_transaction_and_ttl() -> io::Result<()> {
     let labels = TypedStore::<str, Label>::from_bytes(Arc::new(ByteStore::new(1)));
     labels.set("a", &Label("red".into()))?;
@@ -599,4 +632,32 @@ fn field_extent_can_exceed_the_callers_stack() {
         .unwrap()
         .join()
         .unwrap();
+}
+
+#[test]
+fn decimal_view_shares_canonical_counter_bytes_with_raw_access() -> io::Result<()> {
+    use nazo_state::DecimalI64;
+    let db = NazoState::new();
+    let counts = db.collection::<str, DecimalI64>("counts");
+    let bytes = counts.raw();
+    for n in [i64::MIN, -100, -1, 0, 9, 10, 99, 100, i64::MAX] {
+        counts.set_owned("k", DecimalI64(n))?;
+        assert_eq!(counts.read("k", |v| v)?, Some(n));
+        assert!(bytes.read(b"k", |v| v == Some(n.to_string().as_bytes())));
+    }
+    // The canonicality check happens before the callback and rejects a raw writer's malformed value.
+    for invalid in [&b"+1"[..], b"-0", b"01", b"1\xff", b"9223372036854775808"] {
+        bytes.set(b"k", invalid);
+        assert_eq!(
+            counts
+                .update("k", |_| -> io::Result<(Change<DecimalI64>, ())> {
+                    panic!("malformed input reached user code")
+                })
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::InvalidData
+        );
+        assert!(bytes.read(b"k", |v| v == Some(invalid)));
+    }
+    Ok(())
 }

@@ -171,41 +171,13 @@ impl<'a> Args<'a> {
 pub const NIL: &[u8] = b"$-1\r\n";
 pub const OK: &[u8] = b"+OK\r\n";
 
-// Two ASCII digits for each possible remainder modulo 100.
-const DECIMAL_PAIRS: [[u8; 2]; 100] = {
-    let mut pairs = [[0; 2]; 100];
-    let mut i = 0;
-    while i < pairs.len() {
-        pairs[i] = [b'0' + i as u8 / 10, b'0' + i as u8 % 10];
-        i += 1;
-    }
-    pairs
-};
-
-// 20 decimal digits, an optional sign, the RESP marker and CRLF.
+// Reserve a byte before the longest signed integer for the RESP marker.
 pub fn numeric_line(buf: &mut [u8; 24], marker: u8, value: i64) -> &[u8] {
-    let mut pos = buf.len() - 2;
-    buf[pos..].copy_from_slice(b"\r\n");
-    let mut n = value.unsigned_abs();
-    while n >= 100 {
-        pos -= 2;
-        buf[pos..pos + 2].copy_from_slice(&DECIMAL_PAIRS[(n % 100) as usize]);
-        n /= 100;
-    }
-    if n >= 10 {
-        pos -= 2;
-        buf[pos..pos + 2].copy_from_slice(&DECIMAL_PAIRS[n as usize]);
-    } else {
-        pos -= 1;
-        buf[pos] = b'0' + n as u8;
-    }
-    if value < 0 {
-        pos -= 1;
-        buf[pos] = b'-';
-    }
-    pos -= 1;
-    buf[pos] = marker;
-    &buf[pos..]
+    let digits = nazo_state::DecimalI64(value).write_suffix((&mut buf[2..22]).try_into().unwrap());
+    let start = 22 - digits.len() - 1;
+    buf[start] = marker;
+    buf[22..].copy_from_slice(b"\r\n");
+    &buf[start..]
 }
 
 /// Check lengths inside the same borrowed snapshot before emitting any prefix.

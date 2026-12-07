@@ -21,7 +21,7 @@ pub use postcard_codec::Postcard;
 mod contract;
 mod engine;
 pub use byte_memory::{BytePreparedRead, ByteStore};
-pub use codec::{Codec, OwnedBytes, TypedEntry, TypedSnapshot, TypedStore};
+pub use codec::{Codec, DecimalI64, OwnedBytes, TypedEntry, TypedSnapshot, TypedStore};
 pub use contract::{
     Change, DuplicateKey, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS, SweepStats, TooManyKeys,
     TooManyWriteKeys, default_shard_count,

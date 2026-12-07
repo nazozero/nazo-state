@@ -301,14 +301,42 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     }
     fn append_change<V: AsRef<[u8]>>(&self, key: &[u8], change: &Change<V>) -> io::Result<()> {
         self.healthy()?;
-        if matches!(change, Change::Keep) {
-            return Ok(());
-        }
-        let (wall, mono) = self.times()?;
-        if let Some(op) = operation(key, change, wall, mono)? {
+        if let Some(op) = self.operation(key, change, &mut None)? {
             self.append(&[op])?;
         }
         Ok(())
+    }
+    fn operation<'a, V: AsRef<[u8]>>(
+        &self,
+        key: &'a [u8],
+        change: &'a Change<V>,
+        times: &mut Option<(SystemTime, Instant)>,
+    ) -> io::Result<Option<WalOp<'a>>> {
+        let op = match change {
+            Change::Keep => return Ok(None),
+            Change::Delete => return Ok(Some(Operation::Delete { key: Bytes(key) })),
+            Change::Put { expires_at, value } => {
+                let stamp = if let Some(at) = expires_at {
+                    // All deadlines in this transaction share a single clock mapping.
+                    let (wall, mono) = match *times {
+                        Some(sample) => sample,
+                        None => *times.insert(self.times()?),
+                    };
+                    if *at <= mono {
+                        return Ok(Some(Operation::Delete { key: Bytes(key) }));
+                    }
+                    absolute_deadline(Some(*at), wall, mono)?
+                } else {
+                    None
+                };
+                Operation::Put {
+                    key: Bytes(key),
+                    value: Bytes(value.as_ref()),
+                    expires_at: stamp,
+                }
+            }
+        };
+        Ok(Some(op))
     }
     pub(crate) fn edit_field<const N: usize>(
         &self,
@@ -499,14 +527,14 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         changes: &[Change<W>],
     ) -> io::Result<()> {
         self.healthy()?;
-        if changes.iter().all(|op| matches!(op, Change::Keep)) {
+        if changes.iter().all(|change| matches!(change, Change::Keep)) {
             return Ok(());
         }
-        let (wall, mono) = self.times()?;
+        let mut times = None;
         let operations = keys
             .iter()
             .zip(changes)
-            .filter_map(|(k, c)| operation(k, c, wall, mono).transpose())
+            .filter_map(|(key, change)| self.operation(key, change, &mut times).transpose())
             .collect::<io::Result<Vec<_>>>()?;
         self.append(&operations)
     }
@@ -591,14 +619,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             }
             self.journal.checkpoint(&mut |file| {
                 use io::Write;
-                let mut bytes = postcard::to_stdvec(&count).map_err(codec_error)?;
-                let mut crc = crc32fast::Hasher::new();
-                let mut total = 0u64;
-                let mut flush = |bytes: &[u8]| -> io::Result<()> {
-                    file.write_all(bytes)?;
-                    crc.update(bytes);
-                    total += bytes.len() as u64;
-                    Ok(())
+                let mut output = SnapshotFile {
+                    file,
+                    crc: crc32fast::Hasher::new(),
+                    bytes: 0,
+                    error: None,
+                    buffer: postcard::to_stdvec(&count).map_err(codec_error)?,
                 };
                 for table in tables {
                     table.visit_rows(|(key, value, at)| {
@@ -608,19 +634,29 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                                 value: Bytes(value),
                                 expires_at: absolute_deadline(at, wall, mono)?,
                             };
-                            postcard::to_io(&put, &mut bytes).map_err(codec_error)?;
-                            // Flush between rows, so scratch growth depends on the chunk
-                            // and largest row, independently of the total snapshot size.
-                            if bytes.len() >= byte_recovery::WINDOW {
-                                flush(&bytes)?;
-                                bytes.clear();
+                            if key.len().max(value.len()) >= byte_recovery::WINDOW {
+                                // Leave a window-sized field in its borrowed row.
+                                // Only the surrounding Postcard metadata is staged.
+                                let mut encoder = postcard::Serializer {
+                                    output: postcard::ser_flavors::io::WriteFlavor::new(
+                                        &mut output,
+                                    ),
+                                };
+                                put.serialize(&mut encoder).map_err(|error| {
+                                    output.error.take().unwrap_or_else(|| codec_error(error))
+                                })?;
+                            } else {
+                                postcard::to_io(&put, &mut output.buffer).map_err(codec_error)?;
+                            }
+                            if output.buffer.len() >= byte_recovery::WINDOW {
+                                output.flush()?;
                             }
                         }
                         Ok(())
                     })?;
                 }
-                flush(&bytes)?;
-                Ok((total, crc.finalize()))
+                output.flush()?;
+                Ok((output.bytes, output.crc.finalize()))
             })
         })
     }
@@ -709,6 +745,50 @@ fn healthy<const SYNC: bool>(j: &Committer<SYNC>) -> io::Result<()> {
         Ok(())
     }
 }
+struct SnapshotFile<'a> {
+    file: &'a mut std::fs::File,
+    crc: crc32fast::Hasher,
+    bytes: u64,
+    error: Option<io::Error>,
+    buffer: Vec<u8>,
+}
+
+impl SnapshotFile<'_> {
+    fn send(&mut self, bytes: &[u8]) -> io::Result<()> {
+        use io::Write;
+        self.file.write_all(bytes)?;
+        self.crc.update(bytes);
+        self.bytes += bytes.len() as u64;
+        Ok(())
+    }
+}
+
+impl io::Write for SnapshotFile<'_> {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        if bytes.len() >= byte_recovery::WINDOW {
+            if let Err(error) = self.flush().and_then(|()| self.send(bytes)) {
+                // Postcard flattens I/O errors. Keep the OS error for the caller.
+                let kind = error.kind();
+                self.error = Some(error);
+                return Err(kind.into());
+            }
+        } else {
+            self.buffer.extend_from_slice(bytes);
+        }
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        if !self.buffer.is_empty() {
+            let mut buffer = std::mem::take(&mut self.buffer);
+            self.send(&buffer)?;
+            buffer.clear();
+            self.buffer = buffer;
+        }
+        Ok(())
+    }
+}
+
 fn encode_put(key: &[u8], value: &[u8], mut buf: Vec<u8>, prefix: usize) -> io::Result<Vec<u8>> {
     let need = key
         .len()
@@ -727,25 +807,6 @@ fn encode_put(key: &[u8], value: &[u8], mut buf: Vec<u8>, prefix: usize) -> io::
         buf,
     )
     .map_err(codec_error)
-}
-fn operation<'a, V: AsRef<[u8]>>(
-    key: &'a [u8],
-    change: &'a Change<V>,
-    wall: SystemTime,
-    mono: Instant,
-) -> io::Result<Option<WalOp<'a>>> {
-    Ok(match change {
-        Change::Keep => None,
-        Change::Delete => Some(Operation::Delete { key: Bytes(key) }),
-        Change::Put { expires_at, .. } if expires_at.is_some_and(|at| at <= mono) => {
-            Some(Operation::Delete { key: Bytes(key) })
-        }
-        Change::Put { value, expires_at } => Some(Operation::Put {
-            key: Bytes(key),
-            value: Bytes(value.as_ref()),
-            expires_at: absolute_deadline(*expires_at, wall, mono)?,
-        }),
-    })
 }
 fn absolute_deadline(
     deadline: Option<Instant>,
