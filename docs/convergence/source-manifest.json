@@ -30,8 +30,8 @@
       "sha256": "6626008510c33923e3ef240007a7c54c7e170f5e9052d5ee3ef8c3e0a2545cac"
     },
     "README.md": {
-      "bytes": 8343,
-      "sha256": "1edafab5d4a5c7c66dc8c156287b8ecb7f23031338eb6220f3d27720a8462a3f"
+      "bytes": 9219,
+      "sha256": "bda6963f7678396244de248b5c4759c9e1964a2d87a8079608470666ceba6714"
     },
     "acceptance/.gitignore": {
       "bytes": 41,
@@ -957,9 +957,13 @@
       "bytes": 2855,
       "sha256": "e51bef4a07800e773f9bbbb3a1a3c3053d364d7fca05d41972f72a7415da8c29"
     },
+    "research/encoded-engine/ADOPTION.md": {
+      "bytes": 11249,
+      "sha256": "5b81f37926671728851beaccd916d2bf8f058ca83bf6f12b423089909710759a"
+    },
     "research/encoded-engine/README.md": {
-      "bytes": 18773,
-      "sha256": "132ebb3b2ccdeed6f5233207a69111da76f4204a9af6e48e41033aac9c7e9365"
+      "bytes": 18889,
+      "sha256": "bfe514ec81d12b4d36a4c448c07c2a355a1f8e2ba8430fa311e6fc60779080a2"
     },
     "research/encoded-engine/SHARDS.md": {
       "bytes": 3594,
@@ -974,8 +978,8 @@
       "sha256": "b2fa7f404cca86f35778dbbfa1f5da702b678dada2d13ab265777c5cc91c0a6e"
     },
     "research/encoded-engine/continuation/README.md": {
-      "bytes": 22388,
-      "sha256": "05ef4cec701aafca2bb10025bced24b7db927f4fc31b6b7cce6447f73a5f887c"
+      "bytes": 22626,
+      "sha256": "6585433809cdb90e530b0f9c0805dd6d92bbad33031f1662c7b2bb0489c17024"
     },
     "research/encoded-engine/continuation/evidence/0c263b82/README.md": {
       "bytes": 2708,
@@ -1084,6 +1088,274 @@
     "research/encoded-engine/continuation/evidence/4418cf26/tcp.tar.gz": {
       "bytes": 9430,
       "sha256": "ce4dd8635eac95bfff26a0aec520697f43693a93c52853f9d6bdb27e24adb41f"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/.gitattributes": {
+      "bytes": 277,
+      "sha256": "4035a2e8da925e2750ad3784dd7c3b32d8714699a338c75985e3985f7d08a5c4"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/bounds/README.md": {
+      "bytes": 2110,
+      "sha256": "98d553e50ba9f5449b809c2952fe99f5f5361c9f360dff93eb90050fac21a24f"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/bounds/SHA256SUMS": {
+      "bytes": 308,
+      "sha256": "6dc1532ccf28715f8f85e22a28611771ce0c7e42be89f3668a2207ba3fc4adc9"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/bounds/bound.py": {
+      "bytes": 5402,
+      "sha256": "ed32199be1471b5e9b2970b9d4a933a678ee38a0b9579fc5ce005f010a5f6d10"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/bounds/results.jsonl": {
+      "bytes": 2476,
+      "sha256": "167fecd3d5e8420856ee2d6d646ec9e43ace1d60e5bb68424d1c949549a121fd"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/bounds/server.log": {
+      "bytes": 667,
+      "sha256": "4ace3e86c6fd146b369700eebd42512ddbc1888d5754fe7f78a1e94511e19a45"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/concurrency-review/REVIEW.md": {
+      "bytes": 6079,
+      "sha256": "29c5f6e115f6f34fb2272322a78098279a3292a2e544724dbf4cf196f1519ff5"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/concurrency-review/SHA256SUMS": {
+      "bytes": 401,
+      "sha256": "2a816229bceb426827f1c5f7dc1f64a54592402f7e0c3d507b1458d86b6944d9"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/concurrency-review/atomic_field_checkpoint.rs": {
+      "bytes": 5794,
+      "sha256": "e4d4e821bfc94e41a994255b6bfb9f7fbb33a17fc8fb2c58f270141e4668abed"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/concurrency-review/portable-rerun.log": {
+      "bytes": 693,
+      "sha256": "beb1a2aeb703c97fa7dd26e2da22bc09ea7a89195d02a918b809d40caaea0ffb"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/concurrency-review/run.log": {
+      "bytes": 693,
+      "sha256": "beb1a2aeb703c97fa7dd26e2da22bc09ea7a89195d02a918b809d40caaea0ffb"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/concurrency-review/run.sh": {
+      "bytes": 931,
+      "sha256": "3d78ef1eef495e19ed43ec4e61e0cc4bccd1d0b7f7d2578b17f20b5cb7c1fb10"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/correctness/README.md": {
+      "bytes": 960,
+      "sha256": "560410366372f4b04a3156f783627169d055e8ec630bd4be24e17584ea8e1b65"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/correctness/counts.csv": {
+      "bytes": 138,
+      "sha256": "23ee0881792278b6459fab42490bde38a696c5552a7c2de18a1f6fddb56f9645"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/correctness/local-logs.tar.gz": {
+      "bytes": 10687,
+      "sha256": "1ba3a1543f60df9fbfc0d19735ffe1ee61911e5698a7b1617eda389c5d7e432c"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/embedded/README.md": {
+      "bytes": 10221,
+      "sha256": "cb22527017036315df97a6abd43f943b7ea665bbfee0d1eeb7bf12e08904813b"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/embedded/SHA256SUMS": {
+      "bytes": 638,
+      "sha256": "1bffe58451488a1ccf118613d1ca90fe7d3d1092ebcba5bd68fd39231e579754"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/embedded/driver/Cargo.lock": {
+      "bytes": 12585,
+      "sha256": "c2d43b1112049ee81b6bb25908eb85f36628222a829a833db4bd6f36c9afa7b1"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/embedded/driver/Cargo.toml": {
+      "bytes": 346,
+      "sha256": "a39a104ef0abb828deb4e25b27e4b324d2563ce71799d97d7fd20d157373a1fc"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/embedded/driver/src/main.rs": {
+      "bytes": 10378,
+      "sha256": "c42c410b58bd7964638a3f6d0c3e64426fe478fe5f5e905cfbf31c933592d3da"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/embedded/rounds.jsonl": {
+      "bytes": 67809,
+      "sha256": "2578ebd65977b5a5792565e47b379c1673e4edcdc5dde2b958ac3469edcdf359"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/embedded/run.py": {
+      "bytes": 1733,
+      "sha256": "33589ddc3f17bf926e2ad2cda0e5e45d11e7bd62107ee90dec6db7d918f1008e"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/embedded/summarize.py": {
+      "bytes": 1763,
+      "sha256": "9a980f05d6a67c2ab50b982ef1a78b234099e60baccab9153d3ebc18b44406ab"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/embedded/summary.csv": {
+      "bytes": 2706,
+      "sha256": "11b5f0dbc718a5cb1ccf9d9cef45039aa84cfe0ad4c3204a69244c8ec6636e42"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/interface-review/REVIEW.md": {
+      "bytes": 7450,
+      "sha256": "974df1f5a53191d873cca49ee5ed740537cf38ba0a5f19c52b7723adf95fdf08"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/interface-review/SHA256SUMS": {
+      "bytes": 557,
+      "sha256": "c4ce764f87910aefccbc7979d8a2a6275c645255a92c47c09868cc0e5a7949a5"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/interface-review/boundary.log": {
+      "bytes": 103,
+      "sha256": "d40746cf044b79e44a47f51f1e10cab5590e2b99dbfb5ed97679b219b831bb92"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/interface-review/boundary.rs": {
+      "bytes": 3101,
+      "sha256": "4fa9a0fe7ffe623c98e28d635a2214e59c8906083bb73ccc67baaf3315350d96"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/interface-review/identities.txt": {
+      "bytes": 640,
+      "sha256": "5570097bf6c2fedc81a18c51fdf629cf7485497d998770ab75e40f5a0d2e05fa"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/interface-review/run.sh": {
+      "bytes": 1086,
+      "sha256": "2d0d71788b52d032dcb920b2a9bab8139a365e81674f8a6106960ff70ab15aa1"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/interface-review/typed-access-elf.txt": {
+      "bytes": 175,
+      "sha256": "be4b8889cbae10f29ed8ef7f0cb178ede03d773031b5b9023e0bf673d64a1237"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/interface-review/typed-access.log": {
+      "bytes": 973,
+      "sha256": "27bd5a02d02257a88276811a83a6d1c59f49f097efc9c96422bbc02771674635"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/longrun/README.md": {
+      "bytes": 3483,
+      "sha256": "3c2b5ea7661b2c4a9f86b0788822ac592e57f3b8d22a7f18a2bf6c618f8e81af"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/longrun/continuous.py": {
+      "bytes": 3727,
+      "sha256": "105464d9508c1b0deedfc8934234291a6f885b6075c5529c73a7c99cc43aeba6"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/longrun/memory.csv": {
+      "bytes": 179941,
+      "sha256": "003de82e6db8f072524fd80f3b0facf34139f72b56d2a9fc18683decc35d42a1"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/longrun/memory.json": {
+      "bytes": 292,
+      "sha256": "c69fe3d5ac79b840f19f64a352494964ed6398ed9eb5ffca7fe2f336bf0238d5"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/longrun/summarize.py": {
+      "bytes": 2114,
+      "sha256": "3c1ff1a6aed808c2a12e94168fd565ba5695628af2d64b1feac3171dc9063a27"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/longrun/summary.json": {
+      "bytes": 1742,
+      "sha256": "9ca8da780513b0a66a801d0c9b495b1e9cec80e983ffc171c2e1f4bf1315a941"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/longrun/sync.csv": {
+      "bytes": 198406,
+      "sha256": "cb72502e0e23d7ce88d1830d79d7bb05bac00098ee54f8faec323fe4d94c2630"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/longrun/sync.json": {
+      "bytes": 288,
+      "sha256": "2453d5127ccb1ee9f2247436c496d015fec87505dc576c288f6dc9c119419eb2"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/longrun/write.csv": {
+      "bytes": 201074,
+      "sha256": "8f82294783fcb0b98a6179cb2f50b47f940ed9200aa9bc8759441e14223a01e3"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/longrun/write.json": {
+      "bytes": 290,
+      "sha256": "309c4d576e63a5e607baa66174f8bbc2b00623f85a09bcf5933eb241e3a51427"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/migration/README.md": {
+      "bytes": 2156,
+      "sha256": "2cd916d194a5f6a757bb58bea59f31860588a67ecc9d69b7f21f498050cc0d3f"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/migration/candidate.rs": {
+      "bytes": 1896,
+      "sha256": "5425ef5ebe7402724eb2b10c990c8bb92f641558f24094f04ae0c9389a72e48e"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/migration/fixture/converted.wal": {
+      "bytes": 68,
+      "sha256": "9602fbbb31f7d8c1712aefa5fb81a9538da21af886a5bdf432f9e5bb6cb059c4"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/migration/fixture/deadline": {
+      "bytes": 10,
+      "sha256": "77776412dda9ee19de61ffc8fcfac28e4fcc436d39d2e6a4c48f586f3d5c6764"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/migration/fixture/original.wal": {
+      "bytes": 54,
+      "sha256": "262880d9e9da4233a877e9bd104a13ded2d6b7a4457c09f6a22d6e6c9b4e5e55"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/migration/fixture/rows": {
+      "bytes": 24,
+      "sha256": "f6bf7f386e902c40a687fcba86692445395dcd072c10f4400b909faf1ccd0371"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/migration/legacy.rs": {
+      "bytes": 1666,
+      "sha256": "745c9697ae1d50f4cc40c94a045ee72fe56796019cac0b816b9b30ac94d4ec7f"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/migration/run.log": {
+      "bytes": 77,
+      "sha256": "bab83b41eec00da60d8353552420cc8c776dc3995009401c2b0ece9b2724c16c"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/migration/run.sh": {
+      "bytes": 1115,
+      "sha256": "a8d49eddd3549e4c1547df34f8ac2ba5a97b84a0129f394ae8da16acfeda42de"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/tcp-memory/README.md": {
+      "bytes": 5183,
+      "sha256": "c1d9ca006679c0409c883ca5ce22f35dd1dbafba58d4a39ab334c6659b4251d1"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/tcp-memory/SHA256SUMS": {
+      "bytes": 774,
+      "sha256": "322694af632a3eafea6956ed5da739e7ed9e17f63f504dd270c8e2804c2d56d5"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/tcp-memory/client.cc": {
+      "bytes": 7108,
+      "sha256": "54fd6114fc1aaece85866ac32abe22c25f7384d25177480a130ac203c4ee8429"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/tcp-memory/identity.json": {
+      "bytes": 4058,
+      "sha256": "954a873f0093c2faf3936428536c9141a5f42a604fbaeca6b58ce3dfab6b7936"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/tcp-memory/launch.log.gz": {
+      "bytes": 13367,
+      "sha256": "950224505463a29833d6c77a52134a443ecaeabb84cc41421a65ab4b2e97e9e4"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/tcp-memory/raw.jsonl": {
+      "bytes": 70740,
+      "sha256": "55f10d7e41bd1a4c20f3d8b2bd056ca461707be98938ffbe8935c32dc7513080"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/tcp-memory/run.py": {
+      "bytes": 5333,
+      "sha256": "159789b32dfba5054fe0cc530c9ec9d8b17100c67c669168ac208119fc91d9be"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/tcp-memory/summarize.py": {
+      "bytes": 2491,
+      "sha256": "71cf995d1e88a886fc2b73b90776890198ea11a5b948bf676e640226d7ac72cd"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/tcp-memory/summary.csv": {
+      "bytes": 7286,
+      "sha256": "8580c5a59c8b8aeca383f57db6985d6ba13ec96dc361cf71d48f3b656cd3d2a0"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/tcp-memory/tables.md": {
+      "bytes": 2030,
+      "sha256": "ab02eb7373c64c793b64fb187f1e047d1bbde3845c0902c247a4f163496eb472"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/tcp-memory/upstream.json": {
+      "bytes": 1637,
+      "sha256": "193569b08407f460e8c7fbfa2e4c26c7c9c507d8ae386cf8b125659104eef981"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/tcp-sync/README.md": {
+      "bytes": 2826,
+      "sha256": "c83faf65643967661145028d760c947f732b712327e67445a03818e3256491c6"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/tcp-sync/compare.py": {
+      "bytes": 6107,
+      "sha256": "3659565cb09758f66903358c01969e3ed748e875e0845b4aafb468aa0817c427"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/tcp-sync/identity.json": {
+      "bytes": 374,
+      "sha256": "634b2201f8f881b4790f7c852c3096cae897032bcaf31fe70aa2f45f5b32c884"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/tcp-sync/initial-incomplete.csv": {
+      "bytes": 201,
+      "sha256": "1da9639e38ee72efb1061acb444c920a83b3e8e0e18e96da74b96a1630c2a1d8"
+    },
+    "research/encoded-engine/continuation/evidence/adoption/tcp-sync/results.csv": {
+      "bytes": 2956,
+      "sha256": "92abfe7cad9b8c445f643844b6970dc2b8f3c139a4bf745f1b577eccc3bede97"
     },
     "research/encoded-engine/continuation/evidence/e2d1d359/README.md": {
       "bytes": 1527,

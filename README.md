@@ -22,7 +22,7 @@ fn main() -> std::io::Result<()> {
 }
 ```
 
-Open handles during initialization. Each handle shares its collection directly, so operations skip the name registry. Each named collection accepts one declared Rust codec pair and grants explicit access to its raw bytes. A standalone `ByteStore::default()` offers the same byte operations. Callbacks borrow under shard locks and must finish before re-entering the same store.
+Applications upgrading from the native Rust API use `db.bytes(name)` for `open::<[u8], [u8]>(name)`, and `db.collection::<K, V>(name)` with declared codecs for a typed collection. The typed handle reports encoding and decoding errors through `io::Result`. Open handles during initialization. Each handle shares its collection directly, so operations skip the name registry. Each named collection accepts one declared Rust codec pair and grants explicit access to its raw bytes. A standalone `ByteStore::default()` offers the same byte operations. Callbacks borrow under shard locks and must finish before re-entering the same store.
 
 Integer codecs use fixed-width little-endian bytes. Strings use UTF-8 and validate on typed read. Byte sequences use their contents verbatim. Enable `postcard-codec` and use `Postcard<T>` for Serde records. It decodes an owned `T` on each selected read. Implement `Codec` for custom key identity, borrowed fields or application-specific versioning. A codec may return an owned buffer, a stack array, or a view borrowing the input. A typed read invokes the decoder only for a hit. Multi-key snapshots support decoding just the selected positions. A write through the raw interface can create bytes that a typed reader rejects.
 
@@ -45,7 +45,7 @@ Rust object addresses, capacity, custom destructors and application-defined equa
 
 For Write and Sync, enable `persistence` on a 64-bit target. Open one directory per instance and use `Arc::new(WriteStore::open(path)?).typed::<K,V>()` when typed access is needed. Both modes recover byte operations from complete checksummed frames. Absolute persisted deadlines assume a trustworthy wall clock across restarts. A terminal journal I/O error requires closing and reopening the handle. An operation returning an I/O error may already have reached durable storage. Checkpointing holds the shard guards through replacement of the journal. [Reliability contracts](docs/RELIABILITY.md)
 
-**Existing directories.** A directory created with the previous byte key/value WAL schema can be reopened with the same byte schema. Previous generic directories have no reliable type identifier in the WAL. For any other schema, open the directory with the original binary and types, export the logical records and deadlines, then write their new encodings to a fresh directory. An application that must coordinate multiple keys should preserve transaction boundaries during switchover.
+**Existing directories.** A directory created with the previous byte key/value WAL schema can be reopened with the same byte schema. Previous generic directories have no reliable type identifier in the WAL. For any other schema, open the directory with the original binary and types, export the logical records and deadlines, then write their new encodings to a fresh directory. The legacy public API provides no general key iterator. A complete export requires an application key inventory or an exporter that understands the original checkpoint schema. Quiesce writers or take a consistent cut before exporting. Preserve absolute expiration instants, including records that expire during the cutover. For a schema change, verify logical values, key identity and deadlines after reopening the new directory before switching readers and writers. The [two-version migration fixture](research/encoded-engine/continuation/evidence/adoption/migration/README.md) illustrates this using an application with a complete key list.
 
 ## Linux loopback service
 
@@ -87,7 +87,7 @@ The byte backend with per-shard files keeps its separate on-disk layout.
 
 The Memory service stores short key/value pairs inline when they fit the active row width. Larger values can retain their own buffer, and long keys use the long-row representation. Removing a key releases its row. Allocator retention can keep process PSS above the live dataset size.
 
-[Architecture, measurements and adoption review](research/encoded-engine/README.md)
+[Production adoption decision and measured tradeoffs](research/encoded-engine/ADOPTION.md) · [Architecture and experimental history](research/encoded-engine/README.md)
 
 ## Build and test
 
