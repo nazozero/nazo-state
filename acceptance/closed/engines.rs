@@ -1,4 +1,4 @@
-use crate::config::{Config, Data, Key, Work, checked_value};
+use crate::config::{Config, Data, Work, checked_value};
 use crate::{kevy_reference, resp};
 use nazo_state::DurableStore;
 use serde_json::{Value, json};
@@ -42,38 +42,26 @@ pub trait Backend: Sync {
 }
 
 pub struct Nazo {
-    bytes: Option<nazo_state::Store<Key, Vec<u8>>>,
-    numbers: Option<nazo_state::Store<Key, i64>>,
+    bytes: nazo_state::ByteStore,
     shards: usize,
 }
 pub struct NazoWorker<'a>(&'a Nazo);
 impl Nazo {
     pub fn new(c: &Config, d: &Data) -> Self {
-        if c.workload == Work::Tx2 {
-            let s = nazo_state::Store::with_shards(c.keys, c.shards);
-            for k in &d.keys {
-                s.insert(*k, 0);
+        let bytes = nazo_state::ByteStore::new(c.shards);
+        let deadline = Instant::now() + Duration::from_millis(c.ttl_ms);
+        for (i, k) in d.keys.iter().enumerate() {
+            if c.workload == Work::Tx2 {
+                bytes.set(k, &0i64.to_le_bytes());
+            } else {
+                bytes
+                    .put(k, d.value(i, 0), c.workload.ttl().then_some(deadline))
+                    .unwrap();
             }
-            Self {
-                bytes: None,
-                numbers: Some(s),
-                shards: c.shards,
-            }
-        } else {
-            let s = nazo_state::Store::with_shards(c.keys, c.shards);
-            let deadline = Instant::now() + Duration::from_millis(c.ttl_ms);
-            for (i, k) in d.keys.iter().enumerate() {
-                if c.workload.ttl() {
-                    s.insert_until(*k, d.value(i, 0).to_vec(), deadline);
-                } else {
-                    s.insert(*k, d.value(i, 0).to_vec());
-                }
-            }
-            Self {
-                bytes: Some(s),
-                numbers: None,
-                shards: c.shards,
-            }
+        }
+        Self {
+            bytes,
+            shards: c.shards,
         }
     }
 }
@@ -91,24 +79,25 @@ impl Worker for NazoWorker<'_> {
         if c.workload == Work::Tx2 {
             return self
                 .0
-                .numbers
-                .as_ref()
-                .unwrap()
-                .transaction([d.keys[i], d.keys[(i + 1) % d.keys.len()]], |v| {
-                    let a = *v[0].unwrap().value + 1;
-                    let b = *v[1].unwrap().value - 1;
+                .bytes
+                .transaction([&d.keys[i], &d.keys[(i + 1) % d.keys.len()]], |v| {
+                    let a = i64::from_le_bytes(v[0].unwrap().value.try_into().unwrap()) + 1;
+                    let b = i64::from_le_bytes(v[1].unwrap().value.try_into().unwrap()) - 1;
                     (
-                        [nazo_state::Change::set(a), nazo_state::Change::set(b)],
+                        [
+                            nazo_state::Change::set(a.to_le_bytes().to_vec()),
+                            nazo_state::Change::set(b.to_le_bytes().to_vec()),
+                        ],
                         a as u64,
                     )
                 })
                 .map_err(err);
         }
-        let s = self.0.bytes.as_ref().unwrap();
+        let s = &self.0.bytes;
         match c.workload {
-            Work::Read | Work::TtlRead => s.read(&d.keys[i], |v| {
-                checked_value(v.map(Vec::as_slice), d, i, true, full)
-            }),
+            Work::Read | Work::TtlRead => {
+                s.read(&d.keys[i], |v| checked_value(v, d, i, true, full))
+            }
             Work::Miss => s.read(&d.absent[i], |v| {
                 if v.is_none() {
                     Ok(0)
@@ -116,21 +105,22 @@ impl Worker for NazoWorker<'_> {
                     Err("false hit".into())
                 }
             }),
-            Work::Mixed20 | Work::Mixed50 if !write => s.read(&d.keys[i], |v| {
-                checked_value(v.map(Vec::as_slice), d, i, true, full)
-            }),
+            Work::Mixed20 | Work::Mixed50 if !write => {
+                s.read(&d.keys[i], |v| checked_value(v, d, i, true, full))
+            }
             Work::Write | Work::ChangingWrite | Work::Mixed20 | Work::Mixed50 => {
-                s.insert(d.keys[i], d.value(i, version).to_vec());
+                s.set(&d.keys[i], d.value(i, version));
                 Ok(0)
             }
             Work::Churn => {
                 let old = s.remove(&d.keys[i]);
                 let sum = checked_value(old.as_deref(), d, i, false, full)?;
-                s.insert_until(
-                    d.keys[i],
-                    d.value(i, version).to_vec(),
-                    Instant::now() + Duration::from_millis(c.ttl_ms),
-                );
+                s.put(
+                    &d.keys[i],
+                    d.value(i, version),
+                    Some(Instant::now() + Duration::from_millis(c.ttl_ms)),
+                )
+                .map_err(err)?;
                 Ok(sum)
             }
             Work::Tx2 => unreachable!(),
@@ -143,34 +133,22 @@ impl Backend for Nazo {
         Ok(NazoWorker(self))
     }
     fn maintain(&self) -> Result<()> {
-        if let Some(s) = &self.bytes {
-            s.sweep(self.shards);
-        }
+        self.bytes.sweep_budget(self.shards);
         Ok(())
     }
-    fn snapshot(&self, d: &Data, c: &Config) -> Result<Vec<Vec<u8>>> {
+    fn snapshot(&self, d: &Data, _: &Config) -> Result<Vec<Vec<u8>>> {
         d.keys
             .iter()
             .map(|k| {
-                if c.workload == Work::Tx2 {
-                    self.numbers
-                        .as_ref()
-                        .unwrap()
-                        .read(k, |v| v.map(|v| v.to_le_bytes().to_vec()))
-                        .ok_or_else(|| "missing counter".into())
-                } else {
-                    self.bytes
-                        .as_ref()
-                        .unwrap()
-                        .read(k, |v| v.cloned())
-                        .ok_or_else(|| "missing final byte value".into())
-                }
+                self.bytes
+                    .get_owned(k)
+                    .ok_or_else(|| "missing final value".into())
             })
             .collect()
     }
 }
 pub struct Durable {
-    store: DurableStore<Key, Vec<u8>>,
+    store: DurableStore,
     shards: usize,
 }
 pub struct DurableWorker<'a>(&'a Durable);
@@ -179,7 +157,9 @@ impl Durable {
         let store = DurableStore::open_with_shards(path, c.shards).map_err(err)?;
         if initialize {
             for (i, k) in d.keys.iter().enumerate() {
-                store.insert(*k, d.value(i, 0).to_vec()).map_err(err)?;
+                store
+                    .insert(k.to_vec(), d.value(i, 0).to_vec())
+                    .map_err(err)?;
             }
         }
         Ok(Self {
@@ -200,7 +180,7 @@ impl Worker for DurableWorker<'_> {
     ) -> Result<u64> {
         self.0
             .store
-            .insert(d.keys[i], d.value(i, version).to_vec())
+            .insert(d.keys[i].to_vec(), d.value(i, version).to_vec())
             .map_err(err)?;
         Ok(0)
     }
@@ -219,7 +199,7 @@ impl Backend for Durable {
             .iter()
             .map(|k| {
                 self.store
-                    .read(k, |v| v.cloned())
+                    .read(k, |v| v.map(<[u8]>::to_vec))
                     .map_err(err)?
                     .ok_or_else(|| "missing recovered value".into())
             })

@@ -1,0 +1,77 @@
+{
+  "elf_sha256": "d9852136d4cb8df6057cc3ee2d6960930bc64fb62bee62c8cd042a4686cf405f",
+  "cases": [
+    {
+      "mode": "write",
+      "acked_frames": 4,
+      "frame_boundaries": [
+        121,
+        8457,
+        8488,
+        8576,
+        8601
+      ],
+      "complete_sigkill_reopen": true,
+      "torn_offsets": [
+        122,
+        140,
+        141,
+        4299,
+        8456,
+        8458,
+        8476,
+        8477,
+        8482,
+        8487,
+        8489,
+        8507,
+        8508,
+        8542,
+        8575,
+        8577,
+        8595,
+        8596,
+        8598,
+        8600
+      ],
+      "crc_corruption_rejected": true,
+      "wal_sha256": "afec246c4689d9ef4e028bc9705cc0deecab04a907f21ab10b21619c3fe0751c"
+    },
+    {
+      "mode": "sync",
+      "acked_frames": 4,
+      "frame_boundaries": [
+        121,
+        8457,
+        8488,
+        8576,
+        8601
+      ],
+      "complete_sigkill_reopen": true,
+      "torn_offsets": [
+        122,
+        140,
+        141,
+        4299,
+        8456,
+        8458,
+        8476,
+        8477,
+        8482,
+        8487,
+        8489,
+        8507,
+        8508,
+        8542,
+        8575,
+        8577,
+        8595,
+        8596,
+        8598,
+        8600
+      ],
+      "crc_corruption_rejected": true,
+      "wal_sha256": "305b9032600d582904e2092f4522acb4794701952a42a87e91d04ea27c6c2050"
+    }
+  ]
+}

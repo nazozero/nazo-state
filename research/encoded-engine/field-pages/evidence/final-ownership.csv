@@ -1,0 +1,11 @@
+representation,key_length,same_input_and_stored,same_stored_and_taken
+native_body,8,true,true
+native_body,60,true,true
+current_wire,8,true,true
+cover_wire,8,true,true
+page_cold,8,false,false
+indexed_cold,8,false,false
+current_wire,60,false,true
+cover_wire,60,true,true
+page_cold,60,false,false
+indexed_cold,60,false,false

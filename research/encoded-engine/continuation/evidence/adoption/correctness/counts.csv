@@ -1,0 +1,5 @@
+configuration,primary_passed,failed,ignored,nested_child_passes
+core,77,0,0,0
+persistence,135,0,7,0
+workspace,203,0,9,2
+release,203,0,9,2

@@ -1,0 +1,20 @@
+--- a/src/byte_memory/table/compact.rs
++++ b/src/byte_memory/table/compact.rs
+@@ -328,7 +328,7 @@
+         macro_rules! visit{($bank:expr,$b:ident=>$v:expr)=>{match $bank{$(Width::$name($b)=>$v),+}};}
+     }
+ }
+-banks!(B24:Short<20>:|k:usize|20-k,B40:Short<36>:|k:usize|36-k,B56:Short<INLINE_CAPACITY>:|k:usize|INLINE_CAPACITY-k,
++banks!(B20:Short<16>:|k:usize|16-k,B24:Short<20>:|k:usize|20-k,B40:Short<36>:|k:usize|36-k,B56:Short<INLINE_CAPACITY>:|k:usize|INLINE_CAPACITY-k,
+     W50:Wide<50>:|_|50,W66:Wide<66>:|_|66,W82:Wide<82>:|_|82,W98:Wide<98>:|_|98,W106:Wide<106>:|_|MAX_VALUE);
+ struct Bank<B: Body> {
+     rows: HashTable<Item<B>>,
+@@ -587,7 +587,7 @@
+ impl Default for Compact {
+     fn default() -> Self {
+         Self {
+-            width: Width::B24(Bank::default()),
++            width: Width::B20(Bank::default()),
+             time: Deadlines::default(),
+         }
+     }

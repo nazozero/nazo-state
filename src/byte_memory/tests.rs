@@ -60,7 +60,7 @@ fn multiple_keys_are_visible_as_one_revision_including_duplicates() {
 
 #[test]
 fn owned_take_preserves_heap_allocation_and_key_boundaries() {
-    let db = crate::Store::bytes();
+    let db = ByteStore::default();
     for n in [0, 16, 17, 254, 255, 256, 1024] {
         let key = vec![0xff; n];
         let value = vec![0xa6; 16384];
@@ -137,28 +137,6 @@ fn exchange_transfers_live_64b_and_updates_atomically() {
 }
 
 #[test]
-fn map_application_code_reuses_both_types() {
-    use crate::MemoryMap;
-    fn roundtrip<M: MemoryMap<Vec<u8>, Vec<u8>>>(db: &M, key: &M::Query, k: Vec<u8>, v: Vec<u8>) {
-        assert!(db.insert(k, v).is_none());
-        assert!(db.read(key, |v| v.is_some()));
-        assert_eq!(db.remove(key).unwrap(), b"value");
-        assert!(db.remove(key).is_none());
-    }
-    let k = b"key".to_vec();
-    let v = b"value".to_vec();
-    roundtrip(&ByteStore::default(), &k, k.clone(), v.clone());
-    roundtrip(&crate::Store::new(), &k, k.clone(), v);
-    struct Native(Box<u8>);
-    let db = crate::Store::new();
-    let value = Native(Box::new(4));
-    let ptr = &*value.0 as *const u8;
-    crate::MemoryMap::insert(&db, 1, value);
-    let out = crate::MemoryMap::remove(&db, &1).unwrap();
-    assert_eq!(&*out.0 as *const u8, ptr);
-}
-
-#[test]
 fn wide_growth_handles_mixed_key_lengths_and_deadlines() {
     for initially_finite in [false, true] {
         let db = ByteStore::new(1);
@@ -206,13 +184,12 @@ fn wide_growth_handles_mixed_key_lengths_and_deadlines() {
 
 #[test]
 fn owned_heap_values_transfer_through_update_and_map() {
-    use crate::MemoryMap;
     let db = ByteStore::new(1);
     let key = b"alpha".to_vec();
     db.set(&key, b"compact");
     let a = vec![1; 16_384];
     let pa = a.as_ptr();
-    assert_eq!(MemoryMap::insert(&db, key.clone(), a).unwrap(), b"compact");
+    assert_eq!(db.insert_bytes(&key, a).unwrap(), b"compact");
     db.read(&key, |v| assert_eq!(v.unwrap().as_ptr(), pa));
     let b = vec![2; 16_385];
     let pb = b.as_ptr();
@@ -232,19 +209,18 @@ fn owned_heap_values_transfer_through_update_and_map() {
     let old = db.insert(&key, &[3; 128]).unwrap();
     assert_eq!(old.as_ptr(), pb);
     db.expire(&key, Some(Instant::now())).unwrap();
-    assert!(MemoryMap::insert(&db, key.clone(), vec![4; 128]).is_none());
+    assert!(db.insert_bytes(&key, vec![4; 128]).is_none());
     assert_eq!(db.take(&key).unwrap(), vec![4; 128]);
 }
 
 #[test]
 fn owned_growth_slack_and_borrowed_update_preserve_exact_state() {
-    use crate::MemoryMap;
     let db = ByteStore::new(1);
     let k = b"cap";
     let mut v = Vec::with_capacity(16384 + 128);
     v.resize(16384, 1);
     let ptr = v.as_ptr();
-    MemoryMap::insert(&db, k.to_vec(), v);
+    db.insert_bytes(k, v);
     db.update_borrowed(k, |old| {
         assert_eq!(old.unwrap().value.as_ptr(), ptr);
         (Change::set(&[9; 16400][..]), ())
@@ -255,7 +231,7 @@ fn owned_growth_slack_and_borrowed_update_preserve_exact_state() {
     assert_eq!(old, vec![9; 16400]);
     let mut excess = Vec::with_capacity(1024 * 1024);
     excess.resize(128, 4);
-    MemoryMap::insert(&db, k.to_vec(), excess);
+    db.insert_bytes(k, excess);
     let old = db.take(k).unwrap();
     assert_eq!(old, vec![4; 128]);
     assert!(old.capacity() < 1024 * 1024);
@@ -694,5 +670,98 @@ fn remaining_ttl_preserves_expiration_across_key_and_value_representations() {
         db.put(&k, &v, Some(Instant::now())).unwrap();
         assert_eq!(db.ttl(&k), None);
         assert_eq!(db.take(&k), None);
+    }
+}
+
+#[test]
+fn equal_hashes_still_compare_the_whole_key() {
+    let hash = ahash::RandomState::new();
+    for (a, b) in [
+        (b"12345678".as_slice(), b"12345679".as_slice()),
+        (b"12345678".as_slice(), b"12345678\0".as_slice()),
+        (
+            b"a common long key ending-1".as_slice(),
+            b"a common long key ending-2".as_slice(),
+        ),
+    ] {
+        let mut t = Table::default();
+        let h = 5;
+        t.upsert(&hash, h, a, b"a", None);
+        t.upsert(&hash, h, b, b"b", None);
+        assert_eq!(t.read(h, a), Some(b"a".as_slice()));
+        assert_eq!(t.read(h, b), Some(b"b".as_slice()));
+        assert_eq!(t.take(h, a).0.as_deref(), Some(b"a".as_slice()));
+        assert_eq!(t.read(h, b), Some(b"b".as_slice()));
+    }
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn journaled_exchange_keeps_the_precommit_predecessor_and_its_deadline_handle_is_recycled() {
+    use std::time::Duration;
+    for size in [2, 64, 4096] {
+        let store = ByteStore::new(1);
+        let val = vec![13; size];
+        let until = Instant::now() + Duration::from_millis(15);
+        store.put(b"k", &val, Some(until)).unwrap();
+        let actual = store
+            .exchange_committed(b"k", Change::set(vec![17; size]), |_| {
+                std::thread::sleep(
+                    until.saturating_duration_since(Instant::now()) + Duration::from_millis(1),
+                );
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(actual, Some(val));
+        store.sweep().unwrap();
+        assert_eq!(store.ttl(b"k"), Some(None));
+        assert_eq!(store.get_owned(b"k"), Some(vec![17; size]));
+    }
+}
+
+#[test]
+fn failed_field_commit_restores_all_bytes_and_the_original_deadline() {
+    for (key, len) in [
+        (&b"k"[..], 8),
+        (b"k", 80),
+        (b"k", 512),
+        (b"0123456789abcdefghij", 512),
+    ] {
+        let db = ByteStore::new(1);
+        let initial = vec![9; len];
+        let at = Instant::now() + std::time::Duration::from_secs(60);
+        db.put(key, &initial, Some(at)).unwrap();
+        let address = db.read(key, |v| v.unwrap().as_ptr());
+        for panic_in_commit in [false, true] {
+            let attempt = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                db.edit_field(
+                    key,
+                    3,
+                    |s: &mut [u8; 2]| {
+                        *s = [23, 42];
+                        Ok(())
+                    },
+                    |value, deadline| {
+                        assert_eq!(&value[3..5], &[23, 42]);
+                        assert_eq!(deadline, Some(at));
+                        if panic_in_commit {
+                            panic!("injected unwind")
+                        }
+                        Err(io::Error::other("injected failure"))
+                    },
+                )
+            }));
+            if panic_in_commit {
+                assert!(attempt.is_err());
+            } else {
+                assert!(attempt.unwrap().is_err());
+            }
+            db.read(key, |v| {
+                let v = v.unwrap();
+                assert_eq!(v, initial);
+                assert_eq!(v.as_ptr(), address);
+            });
+            assert_eq!(db.expiration(key), Some(Some(at)));
+        }
     }
 }

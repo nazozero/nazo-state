@@ -1,0 +1,14 @@
+{
+  "sha256": {
+    "plain": "f6e5f96319240ddee4539c3338ba49913025429c403558202910bd1f91618167",
+    "inline": "1b636d2146962ee0e11ef1a1e70f8b5b62386d030bd91165752ade58a98fffbb"
+  },
+  "cpu": 4,
+  "api_source": "e640c2c696d3bb150f09610a2ca5edf968f743891ef1d11be370fc90f3b7b06a",
+  "command": [
+    "/home/agent/tx-round/panel2.py",
+    "/home/agent/tx-round/second.csv",
+    "plain",
+    "inline"
+  ]
+}

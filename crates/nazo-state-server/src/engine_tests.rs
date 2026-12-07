@@ -156,8 +156,8 @@ fn mget_checks_the_entire_reply_before_appending() {
 fn bulk_recovery_matches_legacy_value_lengths_and_errors() {
     fn compare(encoded: &[u8]) {
         let legacy = postcard::take_from_bytes::<Vec<u8>>(encoded);
-        let bulk = postcard::take_from_bytes::<StoredBytes>(encoded)
-            .map(|(value, remaining)| (value.0, remaining));
+        let bulk = postcard::take_from_bytes::<&[u8]>(encoded)
+            .map(|(value, remaining)| (value.to_vec(), remaining));
         assert_eq!(legacy, bulk);
     }
 
@@ -201,25 +201,29 @@ fn bulk_serialized_values_match_legacy_wal_and_reopen_both_ways() {
             .collect::<Vec<_>>()
     };
     {
-        let generic = WriteStore::<Vec<u8>, Vec<u8>>::open(&old).unwrap();
-        let bulk = WriteStore::<Vec<u8>, StoredBytes>::open(&new).unwrap();
+        let generic = WriteStore::open(&old).unwrap();
+        let bulk = WriteStore::open(&new).unwrap();
         for len in lengths {
             generic.insert(key.to_vec(), value(len)).unwrap();
-            bulk.insert(key.to_vec(), StoredBytes(value(len))).unwrap();
+            bulk.put(&key, &value(len), None).unwrap();
         }
         let batched_dir = root.join("batched");
-        drop(WriteStore::<u8, u8>::open(&batched_dir).unwrap());
-        let batched = DurableStore::<Vec<u8>, StoredBytes>::open(&batched_dir).unwrap();
+        drop(WriteStore::open(&batched_dir).unwrap());
+        let batched = DurableStore::open(&batched_dir).unwrap();
         batched
-            .sync_independent_puts(
-                key.to_vec(),
-                lengths.into_iter().map(|n| StoredBytes(value(n))).collect(),
-            )
+            .sync_independent_puts(key.to_vec(), lengths.into_iter().map(value).collect())
             .unwrap();
         assert_eq!(
             fs::read(old.join("state.wal")).unwrap(),
             fs::read(batched_dir.join("state.wal")).unwrap()
         );
+        // Frozen NZSTATE1 frames written by the original sequence-of-u8 codec.
+        let wal = fs::read(old.join("state.wal")).unwrap();
+        assert_eq!(wal.len(), 99257);
+        let hash = wal.iter().fold(0xcbf29ce484222325_u64, |h, b| {
+            (h ^ u64::from(*b)).wrapping_mul(0x100000001b3)
+        });
+        assert_eq!(hash, 0xd48635c94f4300c3);
         generic.durability_barrier().unwrap();
         bulk.durability_barrier().unwrap();
         assert_eq!(
@@ -234,12 +238,12 @@ fn bulk_serialized_values_match_legacy_wal_and_reopen_both_ways() {
         );
     }
     {
-        let generic = DurableStore::<Vec<u8>, StoredBytes>::open(&old).unwrap();
-        let bulk = DurableStore::<Vec<u8>, Vec<u8>>::open(&new).unwrap();
+        let generic = DurableStore::open(&old).unwrap();
+        let bulk = DurableStore::open(&new).unwrap();
         let want = value(65537);
         assert!(
             generic
-                .read(&key[..], |v| v.map(AsRef::as_ref) == Some(want.as_slice()))
+                .read(&key[..], |v| v == Some(want.as_slice()))
                 .unwrap()
         );
         assert!(bulk.read(&key[..], |v| v == Some(&want)).unwrap());

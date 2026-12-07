@@ -1,6 +1,6 @@
 //! Volatile embedded storage for binary keys and values.
 //! Callbacks borrow live bytes under the affected shard locks and must not re-enter the store.
-//! Use the generic Store for Rust values with ownership or destructor requirements.
+//! Typed handles encode their keys and values before using these same shards.
 
 use crate::{Change, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS};
 use ahash::RandomState;
@@ -20,6 +20,9 @@ impl HashBytes for RandomState {
     #[inline]
     fn hash_bytes(&self, key: &[u8]) -> u64 {
         use std::hash::{BuildHasher, Hasher};
+        if let Ok(word) = <[u8; 8]>::try_from(key) {
+            return self.hash_one(u64::from_le_bytes(word));
+        }
         let mut state = self.build_hasher();
         state.write(key);
         state.finish()
@@ -28,12 +31,16 @@ impl HashBytes for RandomState {
 
 const NEVER: u64 = u64::MAX;
 
+#[cfg(feature = "sharded-bytes")]
+pub(crate) mod snapshot;
 mod table;
+mod transaction;
+pub use transaction::BytePreparedRead;
 #[cfg(test)]
 mod tests;
-use table::Table;
+pub(crate) use table::Table;
 
-#[repr(align(128))]
+// The protected table provides cache-line alignment for each shard.
 struct Shard {
     table: RwLock<Table>,
     next: AtomicU64,
@@ -46,11 +53,17 @@ pub struct ByteStore {
     origin: Instant,
     cursor: AtomicUsize,
 }
-impl crate::Store<Vec<u8>, Vec<u8>> {
-    /// Create a volatile store for binary keys and values with default sharding.
-    /// Use [`Store::new`](crate::Store::new) when the original owned objects must be retained.
-    pub fn bytes() -> ByteStore {
-        ByteStore::default()
+/// Restores the field if building or submitting the WAL frame fails or unwinds.
+struct FieldEdit<'a> {
+    value: &'a mut [u8],
+    offset: usize,
+    previous: Option<&'a [u8]>,
+}
+impl Drop for FieldEdit<'_> {
+    fn drop(&mut self) {
+        if let Some(bytes) = self.previous {
+            self.value[self.offset..self.offset + bytes.len()].copy_from_slice(bytes);
+        }
     }
 }
 
@@ -107,9 +120,16 @@ impl ByteStore {
     /// Insert or replace a permanent value, returning the previous live bytes.
     #[inline]
     pub fn insert(&self, key: &[u8], value: &[u8]) -> Option<Vec<u8>> {
-        self.insert_bytes(key, value)
+        self.exchange_bytes(key, value)
     }
-    pub(crate) fn insert_bytes<V: AsRef<[u8]> + Into<Vec<u8>>>(
+
+    /// Exchange an owned value and return the previous live bytes. A heap-backed
+    /// row can retain the input buffer. Compact rows use their physical width.
+    pub fn insert_bytes(&self, key: &[u8], value: Vec<u8>) -> Option<Vec<u8>> {
+        self.exchange_bytes(key, value)
+    }
+
+    fn exchange_bytes<V: AsRef<[u8]> + Into<Vec<u8>>>(
         &self,
         key: &[u8],
         value: V,
@@ -201,6 +221,33 @@ impl ByteStore {
         };
         drop(retired);
     }
+    /// Replay a validated operation while the opener still owns every shard exclusively.
+    #[cfg(feature = "persistence")]
+    pub(crate) fn restore(
+        &mut self,
+        key: &[u8],
+        value: Option<std::borrow::Cow<'_, [u8]>>,
+        at: Option<Instant>,
+    ) {
+        use std::borrow::Cow;
+        let (hash, shard) = self.write_route(key);
+        self.note(&self.shards[shard], at);
+        let table = self.shards[shard].table.get_mut();
+        match value {
+            Some(Cow::Borrowed(bytes)) => {
+                table.upsert(&self.hash, hash, key, bytes, at);
+            }
+            Some(Cow::Owned(bytes)) => {
+                let bucket = table.find(hash, key);
+                table.put_owned(&self.hash, hash, bucket, key, bytes, at);
+            }
+            None => {
+                if let Some(bucket) = table.find(hash, key) {
+                    table.remove(bucket);
+                }
+            }
+        }
+    }
     pub fn update<R>(
         &self,
         key: &[u8],
@@ -217,6 +264,25 @@ impl ByteStore {
     ) -> io::Result<R> {
         self.update_using(key, f, table::Heap::replace_value, Table::put)
     }
+    pub(crate) fn update_encoded<R, V: AsRef<[u8]> + Into<Vec<u8>>>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<V>, R),
+    ) -> io::Result<R> {
+        self.update_using(
+            key,
+            f,
+            |heap, v| heap.replace_owned(v.into()),
+            |table, hash, h, bucket, key, v, at| {
+                if Table::needs_heap(key, v.as_ref().len()) {
+                    table.put_owned(hash, h, bucket, key, v.into(), at)
+                } else {
+                    table.put(hash, h, bucket, key, v.as_ref(), at)
+                }
+            },
+        )
+    }
+
     fn update_using<R, V: AsRef<[u8]>>(
         &self,
         key: &[u8],
@@ -241,6 +307,53 @@ impl ByteStore {
         drop(retired);
         Ok(out)
     }
+    pub(crate) fn edit_field<const N: usize>(
+        &self,
+        key: &[u8],
+        offset: usize,
+        edit: impl FnOnce(&mut [u8; N]) -> io::Result<()>,
+        commit: impl FnOnce(&[u8], Option<Instant>) -> io::Result<()>,
+    ) -> io::Result<bool> {
+        // Large rollback buffers and unused callbacks retire after the shard guard.
+        let mut inline = [0u8; 32];
+        let mut overflow = Vec::new();
+        let mut pending = Some(edit);
+        let (hash, shard) = self.write_route(key);
+        let mut table = self.shards[shard].table.write();
+        let Some((bucket, Some(entry))) = table.locate(hash, key, Instant::now) else {
+            return Ok(false);
+        };
+        let expires_at = entry.expires_at;
+        let field = entry
+            .value
+            .get(offset..)
+            .and_then(|s| s.get(..N))
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "field exceeds value"))?;
+        let saved: &[u8] = if let Some(scratch) = inline.get_mut(..N) {
+            scratch.copy_from_slice(field);
+            scratch
+        } else {
+            overflow
+                .try_reserve_exact(N)
+                .map_err(|_| io::ErrorKind::OutOfMemory)?;
+            overflow.extend_from_slice(field);
+            &overflow
+        };
+
+        // The private committer needs a contiguous after-image for the existing
+        // WAL format. Readers and checkpoint capture use the same shard lock.
+        let mut staged = FieldEdit {
+            value: table.value_mut(bucket),
+            offset,
+            previous: Some(saved),
+        };
+        let field = staged.value[offset..].first_chunk_mut::<N>().unwrap();
+        pending.take().unwrap()(field)?;
+        commit(staged.value, expires_at)?;
+        staged.previous = None;
+        Ok(true)
+    }
+
     pub fn delete(&self, key: &[u8]) -> io::Result<bool> {
         let h = self.hash.hash_bytes(key);
         let mut table = self.shards[self.shard_id(h)].table.write();
@@ -508,14 +621,26 @@ impl ByteStore {
     }
 
     pub fn sweep(&self) -> io::Result<()> {
-        let n = self.shards.len().min(8);
+        self.sweep_budget(8);
+        Ok(())
+    }
+
+    pub fn sweep_budget(&self, budget: usize) -> crate::SweepStats {
+        let n = self.shards.len().min(budget);
+        let mut stats = crate::SweepStats {
+            shards: n,
+            ..Default::default()
+        };
+        if n == 0 {
+            return stats;
+        }
         let start = self.cursor.fetch_add(n, Ordering::Relaxed);
         let now = Instant::now();
         let tick = self.tick(now);
         // One shard per call gets a chance to retire an idle arena even if all
         // its former deadlines were far in the future. The offset advances
         // after each full rotation. This path never waits or scans rows.
-        let reclaim = (start / self.shards.len()) & (n - 1);
+        let reclaim = (start / self.shards.len()) % n;
         for off in 0..n {
             let s = &self.shards[start.wrapping_add(off) & (self.shards.len() - 1)];
             let next = s.next.load(Ordering::Acquire);
@@ -536,11 +661,14 @@ impl ByteStore {
                 continue;
             }
             let mut next = NEVER;
+            stats.examined += t.len();
+            let before = t.len();
             let expired = t.reap(now, |at| next = next.min(self.tick(at)));
+            stats.removed += before - t.len();
             s.next.store(next, Ordering::Release);
             drop(t);
             drop(expired);
         }
-        Ok(())
+        stats
     }
 }

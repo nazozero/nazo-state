@@ -8,8 +8,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-type W = WriteStore<Vec<u8>, Vec<u8>>;
-type S = DurableStore<Vec<u8>, Vec<u8>>;
+type W = WriteStore;
+type S = DurableStore;
 struct Temp(PathBuf);
 impl Temp {
     fn new() -> Self {
@@ -50,10 +50,16 @@ fn old_checkpoint_new_append_old_reopen() -> io::Result<()> {
         assert!(
             matches!(W::open_bytes_with_shards_and_clock(&path.0,4,clock),Err(e) if e.kind()==io::ErrorKind::WouldBlock)
         );
-        assert_eq!(new.read(&key, |v| v.cloned())?, Some(large.clone()));
-        assert_eq!(new.read(&vec![1], |v| v.cloned())?, None);
-        assert_eq!(new.read(&Vec::new(), |v| v.cloned())?, Some(Vec::new()));
-        new.update(key.clone(), |entry| {
+        assert_eq!(
+            new.read(&key, |v| v.map(<[u8]>::to_vec))?,
+            Some(large.clone())
+        );
+        assert_eq!(new.read(&[1], |v| v.map(<[u8]>::to_vec))?, None);
+        assert_eq!(
+            new.read(&Vec::new(), |v| v.map(<[u8]>::to_vec))?,
+            Some(Vec::new())
+        );
+        new.update(&key, |entry| {
             assert_eq!(entry.unwrap().expires_at, Some(deadline));
             (nazo_state::Change::Keep, ())
         })?;
@@ -62,7 +68,7 @@ fn old_checkpoint_new_append_old_reopen() -> io::Result<()> {
     }
     let old = W::open_with_shards_and_clock(&path.0, 4, clock)?;
     assert_eq!(old.resident_len()?, 1);
-    assert_eq!(old.read(&vec![5], |v| v.cloned())?, Some(large));
+    assert_eq!(old.read(&[5], |v| v.map(<[u8]>::to_vec))?, Some(large));
     Ok(())
 }
 
@@ -120,7 +126,7 @@ fn malformed_complete_frames_fail_closed_and_torn_tail_is_atomic() -> io::Result
     for end in 0..tail.len() {
         fs::write(&wal, [prefix.as_slice(), &tail[..end]].concat())?;
         let db = W::open_bytes_with_shards_and_clock(&path.0, 4, clock)?;
-        assert_eq!(db.read(&vec![1], |v| v.cloned())?, Some(vec![7]));
+        assert_eq!(db.read(&[1], |v| v.map(<[u8]>::to_vec))?, Some(vec![7]));
         assert_eq!(fs::read(&wal)?, prefix);
     }
     fs::write(&wal, [prefix.as_slice(), &tail].concat())?;
@@ -187,7 +193,7 @@ fn byte_window_edges_and_repeated_keys_preserve_order_and_deadlines() -> io::Res
                 W::open_with_shards_and_clock(&path.0, 4, clock)?
             };
             assert_eq!(db.resident_len()?, 1);
-            db.update(b"k".to_vec(), |entry| {
+            db.update(b"k", |entry| {
                 let entry = entry.unwrap();
                 assert_eq!(entry.value, &value);
                 assert_eq!(
@@ -197,46 +203,6 @@ fn byte_window_edges_and_repeated_keys_preserve_order_and_deadlines() -> io::Res
                 (nazo_state::Change::Keep, ())
             })?;
         }
-        assert_eq!(fs::read(&wal)?, bytes);
-    }
-    Ok(())
-}
-
-#[test]
-fn generic_replay_checks_crc_before_deserialize_and_drops_on_later_failure() -> io::Result<()> {
-    use serde::{Deserialize, Deserializer, Serialize};
-    static BUILT: AtomicUsize = AtomicUsize::new(0);
-    static DROPPED: AtomicUsize = AtomicUsize::new(0);
-    #[derive(Serialize)]
-    struct Counted(u8);
-    impl<'de> Deserialize<'de> for Counted {
-        fn deserialize<D: Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
-            let value = u8::deserialize(de)?;
-            BUILT.fetch_add(1, Ordering::SeqCst);
-            Ok(Self(value))
-        }
-    }
-    impl Drop for Counted {
-        fn drop(&mut self) {
-            DROPPED.fetch_add(1, Ordering::SeqCst);
-        }
-    }
-    let path = Temp::new();
-    let wal = path.0.join("state.wal");
-    let payload = [1, 0, 1, 7, 0]; // Put(u8, Counted(u8), None)
-    let crc = crc32fast::hash(&payload);
-    let bad = frame(&payload, !crc);
-    for (good, expected) in [(false, 0), (true, 1)] {
-        let mut bytes = b"NZSTATE1".to_vec();
-        if good {
-            bytes.extend(frame(&payload, crc));
-        }
-        bytes.extend(&bad);
-        fs::write(&wal, &bytes)?;
-        let recovered = WriteStore::<u8, Counted>::open(&path.0);
-        assert!(matches!(recovered,Err(e) if e.kind()==io::ErrorKind::InvalidData));
-        assert_eq!(BUILT.load(Ordering::SeqCst), expected);
-        assert_eq!(DROPPED.load(Ordering::SeqCst), expected);
         assert_eq!(fs::read(&wal)?, bytes);
     }
     Ok(())
@@ -298,6 +264,6 @@ fn owned_bytes_follow_the_recorded_extent_format_after_reopen() -> io::Result<()
     write.durability_barrier()?;
     drop(write);
     let reopened = S::open_with_shards(&dir.0, 8)?;
-    reopened.read(&key, |v| assert_eq!(v, Some(&expected)))?;
+    reopened.read(&key, |v| assert_eq!(v, Some(expected.as_slice())))?;
     Ok(())
 }

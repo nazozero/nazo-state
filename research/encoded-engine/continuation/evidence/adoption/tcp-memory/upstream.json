@@ -1,0 +1,42 @@
+{
+  "kivi": {
+    "id": 13986214661,
+    "node_id": "MDg6QXJ0aWZhY3QxMzk4NjIxNDY2MQ==",
+    "name": "dist-linux-amd64-default",
+    "size_in_bytes": 19900288,
+    "url": "https://api.github.com/repos/kividbio/kividb/actions/artifacts/13986214661",
+    "archive_download_url": "https://api.github.com/repos/kividbio/kividb/actions/artifacts/13986214661/zip",
+    "expired": false,
+    "digest": "sha256:95c8c03a2bc8c13cee86985dd6782679d82417f4fe29ab845e182496bdc346f3",
+    "created_at": "2026-11-12T21:51:14Z",
+    "updated_at": "2026-11-12T21:51:14Z",
+    "expires_at": "2027-02-10T21:44:53Z",
+    "workflow_run": {
+      "id": 43313277727,
+      "repository_id": 1421490995,
+      "head_repository_id": 1421490995,
+      "head_branch": "v1.2.2",
+      "head_sha": "32aa67e065f0cbfabc28ffe4b3edf2ac035ba6eb"
+    }
+  },
+  "kevy": {
+    "id": 11137765087,
+    "node_id": "MDg6QXJ0aWZhY3QxMTEzNzc2NTA4Nw==",
+    "name": "kevy-x86_64-unknown-linux-gnu",
+    "size_in_bytes": 4621693,
+    "url": "https://api.github.com/repos/goliajp/kevy/actions/artifacts/11137765087",
+    "archive_download_url": "https://api.github.com/repos/goliajp/kevy/actions/artifacts/11137765087/zip",
+    "expired": false,
+    "digest": "sha256:ec0fec2d2faa97aaf167b9eded8bb196540c1e5ce5a0485821e8f3b6dbb4f672",
+    "created_at": "2026-10-01T02:10:48Z",
+    "updated_at": "2026-10-01T02:10:48Z",
+    "expires_at": "2026-12-30T02:08:04Z",
+    "workflow_run": {
+      "id": 36804380221,
+      "repository_id": 1252316888,
+      "head_repository_id": 1252316888,
+      "head_branch": "v7.0.0",
+      "head_sha": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+    }
+  }
+}

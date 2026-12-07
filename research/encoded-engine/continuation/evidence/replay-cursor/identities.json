@@ -1,0 +1,12 @@
+{
+  "private": {
+    "src_tree": "96a78820aa59ec1039816fc17692d7c7bcf70db6",
+    "patch_sha256": "ae6e12dde6c297abc64c189709967b7019cab89a41cb91b077a9882dbda68738",
+    "executable_sha256": "37ebf0c694d1b6d46788e79bb2f7eee27e255be016fec6d06e2e0be4950d1128"
+  },
+  "cursor": {
+    "src_tree": "96a78820aa59ec1039816fc17692d7c7bcf70db6",
+    "patch_sha256": "246275b7b90a6a96752a62d027854db705f9cc8119ba2435df8302158fc71eed",
+    "executable_sha256": "c9318309ea9d3339299790324719e2145d7f7890f740f4c0d6c2c2b463806c07"
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "client": {
+    "path": "/home/agent/adoption-peers/build/client",
+    "sha256": "8a9132245c2623761f8c62184cfe1597a88c8a8deafa9a398a94599754d3f01e",
+    "size_bytes": 60000
+  },
+  "host": {
+    "client_affinity": "3,4",
+    "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpu_ticks_per_s": 100,
+    "kernel": "Linux 6.18.64 x86_64 GNU/Linux",
+    "server_affinity": "0-2"
+  },
+  "kevy": {
+    "args": [
+      "--bind",
+      "127.0.0.1",
+      "--port",
+      "19931",
+      "--dir",
+      "TEMP-DIR",
+      "--threads",
+      "3",
+      "--no-aof"
+    ],
+    "build": "upstream GNU x86_64 release, reactor auto selected epoll",
+    "path": "/home/agent/adoption-peers/build/kevy-v7.0.0-x86_64-unknown-linux-gnu/kevy",
+    "sha256": "0e3ef5660d98bf715822abb73a380fcac1ecc4bd091fea74c47f1af0630fbf0b",
+    "size_bytes": 6407520,
+    "source_commit": "e756b61f68c90f889757914eed4ebe608e1ea0dd",
+    "upstream_zip_digest": "sha256:ec0fec2d2faa97aaf167b9eded8bb196540c1e5ce5a0485821e8f3b6dbb4f672",
+    "version": "kevy 7.0.0",
+    "workflow_artifact": 11137765087
+  },
+  "kivi": {
+    "args": [
+      "--bind",
+      "127.0.0.1",
+      "--port",
+      "19931",
+      "--dir",
+      "TEMP-DIR",
+      "--threads",
+      "3",
+      "--update-check",
+      "no"
+    ],
+    "build": "release default Linux amd64, no Lua/TLS, --io-model auto selected tokio",
+    "path": "/home/agent/adoption-peers/build/kividb/kividb",
+    "sha256": "38fc2cea40c131e041f4914527a98719e5d34dffdfe2abdc1f07ecb86aa6723e",
+    "size_bytes": 17376592,
+    "source_commit": "32aa67e065f0cbfabc28ffe4b3edf2ac035ba6eb",
+    "upstream_zip_digest": "sha256:95c8c03a2bc8c13cee86985dd6782679d82417f4fe29ab845e182496bdc346f3",
+    "version": "kividb 1.2.2",
+    "workflow_artifact": 13986214661
+  },
+  "nazo": {
+    "archived_source_crates_tree": "8419b97a57905733e74b2582a9e8718503cc6f0d",
+    "archived_source_src_tree": "9f94709459a55a1f842507c29f2264541db3575d",
+    "args": [
+      "127.0.0.1:19931",
+      "64"
+    ],
+    "build": "cargo release nazo-state-server; fixed-clock from its existing Cargo dependency, workspace thin LTO, codegen-units=1",
+    "crates_tree": "8419b97a57905733e74b2582a9e8718503cc6f0d",
+    "path": "/home/agent/field-qc/build-after/release/nazo-state-server",
+    "sha256": "1d93382ad3be4d2bb115c6e70075c3ca5c60f1381cd994e34587044db5b6b1e5",
+    "size_bytes": 1575536,
+    "source_archive_checked_at": "8076b7631e0fd27b319f87eb3632338f2f63c691",
+    "source_commit": "4418cf2685dcedfa5831b2ae2d3f773f25363cc7",
+    "src_tree": "9f94709459a55a1f842507c29f2264541db3575d"
+  },
+  "redis": {
+    "args": [
+      "--bind",
+      "127.0.0.1",
+      "--port",
+      "19931",
+      "--save",
+      "",
+      "--appendonly",
+      "no",
+      "--dir",
+      "TEMP-DIR",
+      "--io-threads",
+      "3"
+    ],
+    "build": "upstream tag 8.12.0; .make-settings OPT=-O2 MALLOC=libc BUILD_TLS=no",
+    "path": "/home/agent/adoption-redis/src/redis-server",
+    "sha256": "3b4b9dcea1ee7cd0123cc41cff5d6e059746019395de22bc8eaa38310ebc9022",
+    "size_bytes": 14188544,
+    "source_commit": "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2",
+    "version": "Redis server v=8.12.0 sha=215f2e33:0 malloc=libc bits=64 build=e7955ad3f28b544d"
+  },
+  "valkey": {
+    "args": [
+      "--bind",
+      "127.0.0.1",
+      "--port",
+      "19931",
+      "--save",
+      "",
+      "--appendonly",
+      "no",
+      "--dir",
+      "TEMP-DIR",
+      "--io-threads",
+      "3"
+    ],
+    "build": "upstream 9.2.1 source tarball; .make-settings OPT=-O3 -flto=auto -ffat-lto-objects -fno-omit-frame-pointer, MALLOC=jemalloc, BUILD_TLS=no",
+    "path": "/workspace/scratch/f24e11454917/toolchain/valkey-9.2.1/src/valkey-server",
+    "sha256": "8cc017f08079d4561883d5e6bf5302f85e22ec420c9456dd659776a881db4937",
+    "size_bytes": 23143264,
+    "source_tarball_sha256": "fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71",
+    "version": "Valkey server v=9.2.1 sha=00000000:1 malloc=jemalloc-5.3.0 bits=64 build=1c365ce4e70ce510"
+  }
+}

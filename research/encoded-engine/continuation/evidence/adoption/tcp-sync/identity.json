@@ -1,0 +1,12 @@
+{
+  "binary_sha256": {
+    "Nazo": "1d93382ad3be4d2bb115c6e70075c3ca5c60f1381cd994e34587044db5b6b1e5",
+    "Valkey": "8cc017f08079d4561883d5e6bf5302f85e22ec420c9456dd659776a881db4937",
+    "Redis": "3b4b9dcea1ee7cd0123cc41cff5d6e059746019395de22bc8eaa38310ebc9022"
+  },
+  "uname": "6.18.64",
+  "server_cpu": 5,
+  "client_cpu": 6,
+  "clock_ticks": 100,
+  "fs": "ext2/ext3"
+}

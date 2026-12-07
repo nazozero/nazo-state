@@ -1,0 +1,17 @@
+--- a/src/byte_memory/table.rs
++++ b/src/byte_memory/table.rs
+@@ -618,13 +618,7 @@
+         if k.len() > SHORT_KEY {
+             return self.long.lookup(h, k);
+         }
+-        if self.heap.rows.is_empty() {
+-            return self.short.lookup(h, k);
+-        }
+-        if self.short.is_empty() {
+-            return self.heap.lookup(h, k);
+-        }
+-        self.short.lookup(h, k).or_else(|| self.heap.lookup(h, k))
++        self.short.lookup(h,k).or_else(|| self.heap.lookup(h,k))
+     }
+     pub(super) fn upsert(
+         &mut self,

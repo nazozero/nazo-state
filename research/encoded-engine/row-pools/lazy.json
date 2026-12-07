@@ -1,0 +1,16 @@
+{
+  "main": "fa058c811984f910eafbca410b28c033d760a0de",
+  "current_tree": "5e49b5da09e232fb1aa0c06249a4068d8bfd60f3",
+  "rows": 262144,
+  "cpu": 8,
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "replacement_sha256": "a8b062b3dfaefb6055ab0d1a8f1b38fb8496d92f4b18680329fa7ec61614a1c5",
+  "driver_sha256": "38d4c8925fbb9e710a64e90cdb8695f1a99f6bb473024a690af3131a34736b97",
+  "lazy_patch_sha256": "c95cb43ad30766362dacb4e43b01468ee25e6ce5ab5b183a0ef14e2c790647ef",
+  "binary_sha256": {
+    "main": "cef5b64f0248b1af18edb3901ec97c422c6c2110c631ddec36148fce7dc46350",
+    "current": "9ca9db96a348489f0db6b1d0ce62a239c7a68b6fc3ea3796b1a7ac4257f75fe8",
+    "pool20": "793b76eaa0f0b737a0929d6e885cb11f20320ae98db1e975381d0102ff5863d5",
+    "pool24": "916747aa6cad30a32eea15e20d39b24451abfa9125e0e558a4c1fdd2d254d80a"
+  }
+}

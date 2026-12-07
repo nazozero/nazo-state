@@ -1,0 +1,5 @@
+# Keep the exact bytes covered by the original laboratory checksum lists.
+embedded/summary.csv -text whitespace=cr-at-eol
+tcp-memory/summary.csv -text whitespace=cr-at-eol
+interface-review/typed-access.log whitespace=-blank-at-eof
+tcp-memory/tables.md whitespace=-blank-at-eof

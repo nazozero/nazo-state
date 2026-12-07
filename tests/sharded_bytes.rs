@@ -58,20 +58,20 @@ fn typed_and_sharded_openers_reject_each_others_directories() -> io::Result<()> 
     let parent = Directory::new("formats")?;
     let old = parent.0.join("typed");
     let new = parent.0.join("bytes");
-    let typed = DurableStore::<u64, u64>::open(&old)?;
-    typed.insert(3, 19)?;
+    let typed = DurableStore::open(&old)?;
+    typed.insert(vec![3], vec![19])?;
     drop(typed);
     let wal = fs::read(old.join("state.wal"))?;
     assert!(sharded_bytes::open(&old).is_err());
     assert_eq!(fs::read(old.join("state.wal"))?, wal);
-    let typed = WriteStore::<u64, u64>::open(&old)?;
-    assert_eq!(typed.read(&3, |v| v.copied())?, Some(19));
+    let typed = WriteStore::open(&old)?;
+    assert_eq!(typed.read(&[3], |v| v.map(|b| b[0]))?, Some(19));
     drop(typed);
     let db = sharded_bytes::open(&new)?;
     db.try_put(vec![3], vec![19]).unwrap();
     db.close()?;
-    assert!(DurableStore::<u64, u64>::open(&new).is_err());
-    assert!(WriteStore::<u64, u64>::open(&new).is_err());
+    assert!(DurableStore::open(&new).is_err());
+    assert!(WriteStore::open(&new).is_err());
     let db = sharded_bytes::open(&new)?;
     db.read(&[3], |v| assert_eq!(v, Some([19].as_slice())));
     db.close()

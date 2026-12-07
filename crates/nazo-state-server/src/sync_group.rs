@@ -1,6 +1,5 @@
 //! Natural batching for concurrent, unconditional replacements of one live
 //! key. Every write keeps its own ordinary frame and ACK follows the barrier.
-use crate::engine::StoredBytes;
 use nazo_state::PersistentStore;
 use std::{
     cell::Cell,
@@ -17,7 +16,7 @@ const FOLLOWERS: usize = 16;
 #[derive(Default)]
 struct Batch {
     key: Vec<u8>,
-    pending: Vec<StoredBytes>,
+    pending: Vec<Vec<u8>>,
     active: bool,
     failed: bool,
     issued: u64,
@@ -74,11 +73,11 @@ impl SyncGroup {
 
     pub(super) fn put<const SYNC: bool>(
         &self,
-        db: &PersistentStore<Vec<u8>, StoredBytes, SYNC>,
+        db: &PersistentStore<SYNC>,
         key: &[u8],
         value: &[u8],
     ) -> io::Result<()> {
-        let put = || db.insert(key.to_vec(), value.to_vec().into()).map(drop);
+        let put = || db.put(key, value, None);
         let hash = self.hash.hash_one(key);
         let hint = hash | 1;
         if let Some(worker) = WORKER.get()
@@ -112,7 +111,7 @@ impl SyncGroup {
             return leader.finish(put(), through);
         }
         let ticket = batch.issued.checked_add(1).ok_or_else(group_failed)?;
-        batch.pending.push(value.to_vec().into());
+        batch.pending.push(value.to_vec());
         batch.issued = ticket;
 
         loop {

@@ -5,7 +5,7 @@ mod resp;
 
 use hdrhistogram::Histogram;
 use kevy_embedded::{AppendFsync, Config as KevyConfig};
-use nazo_state::{Change, DurableStore, Store};
+use nazo_state::{ByteStore, Change, DurableStore};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::hint::black_box;
@@ -200,8 +200,8 @@ fn mix(mut v: u64) -> u64 {
 
 enum Engine {
     Noop,
-    Nazo(Store<Key, Vec<u8>>),
-    Durable(DurableStore<Key, Vec<u8>>),
+    Nazo(ByteStore),
+    Durable(DurableStore),
     Kevy(kevy_embedded::Store),
     Resp(String),
 }
@@ -216,7 +216,7 @@ impl Engine {
         }
         let engine = match c.engine.as_str() {
             "noop" => Self::Noop,
-            "nazo" => Self::Nazo(Store::with_shards(c.keys, c.shards)),
+            "nazo" => Self::Nazo(ByteStore::new(c.shards)),
             "nazo-durable" => {
                 Self::Durable(DurableStore::open_with_shards(&c.dir, c.shards).map_err(err)?)
             }
@@ -251,16 +251,17 @@ impl Engine {
 
                 Self::Nazo(s) => {
                     if let Some(t) = deadline {
-                        s.insert_until(*key, value.clone(), t);
+                        s.put(key, value, Some(t)).map_err(err)?;
                     } else {
-                        s.insert(*key, value.clone());
+                        s.set(key, value);
                     }
                 }
                 Self::Durable(s) => {
                     if let Some(t) = deadline {
-                        s.insert_until(*key, value.clone(), t).map_err(err)?;
+                        s.insert_until(key.to_vec(), value.clone(), t)
+                            .map_err(err)?;
                     } else {
-                        s.insert(*key, value.clone()).map_err(err)?;
+                        s.insert(key.to_vec(), value.clone()).map_err(err)?;
                     }
                 }
                 Self::Kevy(s) => {
@@ -301,10 +302,10 @@ impl Engine {
                 }
 
                 Self::Nazo(s) => {
-                    drop(s.insert(*key, expected.to_vec()));
+                    s.set(key, expected);
                 }
                 Self::Durable(s) => {
-                    drop(s.insert(*key, expected.to_vec()).map_err(err)?);
+                    drop(s.insert(key.to_vec(), expected.to_vec()).map_err(err)?);
                 }
                 Self::Kevy(s) => {
                     s.set(key, expected).map_err(err)?;
@@ -324,10 +325,8 @@ impl Engine {
         } else {
             let valid = match self {
                 Self::Noop => black_box(expected) == expected,
-                Self::Nazo(s) => s.read(key, |v| v.is_some_and(|v| v.as_slice() == expected)),
-                Self::Durable(s) => s
-                    .read(key, |v| v.is_some_and(|v| v.as_slice() == expected))
-                    .map_err(err)?,
+                Self::Nazo(s) => s.read(key, |v| v == Some(expected)),
+                Self::Durable(s) => s.read(key, |v| v == Some(expected)).map_err(err)?,
                 Self::Kevy(s) => s.get_with(key, |v| v == Some(expected)).map_err(err)?,
                 Self::Resp(_) => {
                     client
@@ -358,10 +357,11 @@ impl Engine {
         // the placement of expected.to_vec() before ordinary Store::insert.
         let [left, right] = expected.map(<[u8]>::to_vec);
         let valid = store
-            .transaction([*keys[0], *keys[1]], |entries| {
-                let valid = entries.iter().zip(expected).all(|(entry, bytes)| {
-                    entry.as_ref().is_some_and(|e| e.value.as_slice() == bytes)
-                });
+            .transaction([keys[0].as_slice(), keys[1].as_slice()], |entries| {
+                let valid = entries
+                    .iter()
+                    .zip(expected)
+                    .all(|(entry, bytes)| entry.as_ref().is_some_and(|e| e.value == bytes));
                 ([Change::set(left), Change::set(right)], valid)
             })
             .map_err(err)?;
@@ -374,7 +374,7 @@ impl Engine {
     fn maintain(&self, c: &Config) -> Result<()> {
         match self {
             Self::Nazo(s) => {
-                s.sweep(c.shards);
+                s.sweep_budget(c.shards);
             }
             Self::Durable(s) => {
                 s.sweep(c.shards).map_err(err)?;

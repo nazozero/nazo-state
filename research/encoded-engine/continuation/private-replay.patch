@@ -1,0 +1,115 @@
+diff --git a/src/byte_memory/mod.rs b/src/byte_memory/mod.rs
+index 90719b1..0ff8158 100644
+--- a/src/byte_memory/mod.rs
++++ b/src/byte_memory/mod.rs
+@@ -221,6 +221,33 @@ impl ByteStore {
+         };
+         drop(retired);
+     }
++    /// Replay a validated operation while the opener still owns every shard exclusively.
++    #[cfg(feature = "persistence")]
++    pub(crate) fn restore(
++        &mut self,
++        key: &[u8],
++        value: Option<std::borrow::Cow<'_, [u8]>>,
++        at: Option<Instant>,
++    ) {
++        use std::borrow::Cow;
++        let (hash, shard) = self.write_route(key);
++        self.note(&self.shards[shard], at);
++        let table = self.shards[shard].table.get_mut();
++        match value {
++            Some(Cow::Borrowed(bytes)) => {
++                table.upsert(&self.hash, hash, key, bytes, at);
++            }
++            Some(Cow::Owned(bytes)) => {
++                let bucket = table.find(hash, key);
++                table.put_owned(&self.hash, hash, bucket, key, bytes, at);
++            }
++            None => {
++                if let Some(bucket) = table.find(hash, key) {
++                    table.remove(bucket);
++                }
++            }
++        }
++    }
+     pub fn update<R>(
+         &self,
+         key: &[u8],
+diff --git a/src/durable.rs b/src/durable.rs
+index e0cf659..de79859 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -30,13 +30,10 @@ enum Operation<K, V> {
+ }
+ 
+ impl<K: AsRef<[u8]>, V> Operation<K, V> {
+-    fn replay(
+-        self,
+-        table: &ByteStore,
+-        wall: SystemTime,
+-        mono: Instant,
+-        put: impl FnOnce(&[u8], V, Option<Instant>) -> io::Result<()>,
+-    ) -> io::Result<()> {
++    fn replay<'a>(self, table: &mut ByteStore, wall: SystemTime, mono: Instant) -> io::Result<()>
++    where
++        V: Into<std::borrow::Cow<'a, [u8]>>,
++    {
+         match self {
+             Self::Put {
+                 key,
+@@ -51,13 +48,17 @@ impl<K: AsRef<[u8]>, V> Operation<K, V> {
+                                 invalid("recovered deadline exceeds the monotonic clock range")
+                             })?)
+                         }
+-                        _ => return table.delete(key.as_ref()).map(drop),
++                        _ => {
++                            table.restore(key.as_ref(), None, None);
++                            return Ok(());
++                        }
+                     },
+                 };
+-                put(key.as_ref(), value, deadline)
++                table.restore(key.as_ref(), Some(value.into()), deadline);
+             }
+-            Self::Delete { key } => table.delete(key.as_ref()).map(drop),
++            Self::Delete { key } => table.restore(key.as_ref(), None, None),
+         }
++        Ok(())
+     }
+ }
+ 
+@@ -185,30 +186,18 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
+         _parallel: bool,
+         #[cfg(feature = "fixed-clock")] clock: Option<crate::FixedClock>,
+     ) -> io::Result<Self> {
+-        let inner = ByteStore::new(shards);
++        let mut inner = ByteStore::new(shards);
+         let mut window = Vec::new();
+         let mut operations = Vec::new();
+         let replay = |reader: &mut dyn io::Read, length: usize, crc: u32| {
+             if length <= byte_recovery::WINDOW {
+                 for op in byte_recovery::read_buffered(reader, length, crc, &mut window)? {
+-                    op.replay(&inner, wall, mono, |key, value, at| {
+-                        inner.put(key, value, at)
+-                    })?;
++                    op.replay(&mut inner, wall, mono)?;
+                 }
+             } else {
+                 byte_recovery::read_operations(reader, length, crc, &mut window, &mut operations)?;
+                 for op in operations.drain(..) {
+-                    op.replay(&inner, wall, mono, |key, value, at| {
+-                        inner.update(key, |_| {
+-                            (
+-                                Change::Put {
+-                                    value,
+-                                    expires_at: at,
+-                                },
+-                                (),
+-                            )
+-                        })
+-                    })?;
++                    op.replay(&mut inner, wall, mono)?;
+                 }
+             }
+             Ok(())

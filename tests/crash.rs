@@ -126,14 +126,20 @@ fn crash_writer() {
     let directory = PathBuf::from(std::env::var_os("NAZO_CRASH_DIRECTORY").unwrap());
     match std::env::var("NAZO_CRASH_MODE").unwrap().as_str() {
         "consume" => {
-            let store = DurableStore::<String, u64>::open(&directory).unwrap();
+            let store = DurableStore::open(&directory).unwrap();
             announce("NAZO_READY");
             for i in 0..TOKENS {
                 store
                     .transaction([format!("token:{i}"), format!("receipt:{i}")], |entries| {
-                        assert_eq!(entries[0].unwrap().value, &(i as u64));
+                        assert_eq!(entries[0].unwrap().value, &(i as u64).to_le_bytes());
                         assert!(entries[1].is_none());
-                        ([Change::Delete, Change::set(i as u64)], ())
+                        (
+                            [
+                                Change::Delete,
+                                Change::set((i as u64).to_le_bytes().to_vec()),
+                            ],
+                            (),
+                        )
                     })
                     .unwrap();
                 announce(&format!("ACK {i}"));
@@ -143,9 +149,9 @@ fn crash_writer() {
             }
         }
         "checkpoint" => {
-            let store = DurableStore::<String, Vec<u8>>::open(&directory).unwrap();
+            let store = DurableStore::open(&directory).unwrap();
             store
-                .transaction(["token".into(), "receipt".into()], |entries| {
+                .transaction(["token", "receipt"], |entries| {
                     assert_eq!(entries[0].unwrap().value, &[7]);
                     assert!(entries[1].is_none());
                     ([Change::Delete, Change::set(vec![7])], ())
@@ -167,11 +173,16 @@ fn acknowledged_consumption_and_receipts_survive_kill_atomically() {
     for kill_after in [0, 1, 7, 31] {
         let directory = Directory::new();
         {
-            let store = DurableStore::<String, u64>::open(&directory.0).unwrap();
+            let store = DurableStore::open(&directory.0).unwrap();
             store
                 .transaction(
                     std::array::from_fn::<_, TOKENS, _>(|i| format!("token:{i}")),
-                    |_| (std::array::from_fn(|i| Change::set(i as u64)), ()),
+                    |_| {
+                        (
+                            std::array::from_fn(|i| Change::set((i as u64).to_le_bytes().to_vec())),
+                            (),
+                        )
+                    },
                 )
                 .unwrap();
         }
@@ -196,15 +207,19 @@ fn acknowledged_consumption_and_receipts_survive_kill_atomically() {
             );
         }
 
-        let recovered = DurableStore::<String, u64>::open(&directory.0).unwrap();
+        let recovered = DurableStore::open(&directory.0).unwrap();
         let mut committed = 0;
         let mut encountered_uncommitted = false;
         for i in 0..TOKENS {
             let token = recovered
-                .read(&format!("token:{i}"), |v| v.copied())
+                .read(format!("token:{i}").as_bytes(), |v| {
+                    v.map(|v| u64::from_le_bytes(v.try_into().unwrap()))
+                })
                 .unwrap();
             let receipt = recovered
-                .read(&format!("receipt:{i}"), |v| v.copied())
+                .read(format!("receipt:{i}").as_bytes(), |v| {
+                    v.map(|v| u64::from_le_bytes(v.try_into().unwrap()))
+                })
                 .unwrap();
             match (token, receipt) {
                 (None, Some(value)) => {
@@ -227,11 +242,16 @@ fn acknowledged_consumption_and_receipts_survive_kill_atomically() {
             "an acknowledged commit was lost"
         );
         // Recovery must also leave the store usable for the next durable write.
-        recovered.insert("after-recovery".into(), 1).unwrap();
+        recovered
+            .insert(b"after-recovery".to_vec(), 1u64.to_le_bytes().to_vec())
+            .unwrap();
         drop(recovered);
-        let reopened = DurableStore::<String, u64>::open(&directory.0).unwrap();
+        let reopened = DurableStore::open(&directory.0).unwrap();
         assert_eq!(
-            reopened.read("after-recovery", |v| v.copied()).unwrap(),
+            reopened
+                .read(b"after-recovery", |v| v
+                    .map(|v| u64::from_le_bytes(v.try_into().unwrap())))
+                .unwrap(),
             Some(1)
         );
     }
@@ -241,9 +261,9 @@ fn acknowledged_consumption_and_receipts_survive_kill_atomically() {
 fn kill_after_checkpoint_file_appears_preserves_acknowledged_state() {
     let directory = Directory::new();
     {
-        let store = DurableStore::<String, Vec<u8>>::open(&directory.0).unwrap();
+        let store = DurableStore::open(&directory.0).unwrap();
         store
-            .transaction(["bulk".into(), "token".into()], |_| {
+            .transaction(["bulk", "token"], |_| {
                 (
                     [Change::set(vec![0xa5; BULK_BYTES]), Change::set(vec![7])],
                     (),
@@ -272,15 +292,17 @@ fn kill_after_checkpoint_file_appears_preserves_acknowledged_state() {
     }
     writer.kill();
 
-    let recovered = DurableStore::<String, Vec<u8>>::open(&directory.0).unwrap();
-    assert!(recovered.read("token", |v| v.is_none()).unwrap());
+    let recovered = DurableStore::open(&directory.0).unwrap();
+    assert!(recovered.read(b"token", |v| v.is_none()).unwrap());
     assert_eq!(
-        recovered.read("receipt", |v| v.cloned()).unwrap(),
+        recovered
+            .read(b"receipt", |v| v.map(<[u8]>::to_vec))
+            .unwrap(),
         Some(vec![7])
     );
     assert!(
         recovered
-            .read("bulk", |v| {
+            .read(b"bulk", |v| {
                 v.is_some_and(|v| v.len() == BULK_BYTES && v.iter().all(|byte| *byte == 0xa5))
             })
             .unwrap()

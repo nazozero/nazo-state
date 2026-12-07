@@ -5,8 +5,8 @@ use std::{
     path::{Path, PathBuf},
     sync::atomic::{AtomicUsize, Ordering},
 };
-type S = DurableStore<Vec<u8>, Vec<u8>>;
-type W = WriteStore<Vec<u8>, Vec<u8>>;
+type S = DurableStore;
+type W = WriteStore;
 struct Temp(PathBuf);
 impl Temp {
     fn new() -> Self {
@@ -52,9 +52,12 @@ fn existing_format_wins_and_both_contracts_reopen() -> io::Result<()> {
     assert_eq!(w.written_prefix()?.sequence(), end.sequence());
     drop(w);
     let s = S::open(&d.0)?;
-    assert!(s.read(&vec![1], |v| v.is_none())?);
-    assert_eq!(s.read(&vec![2], |v| v.cloned())?, Some(vec![31; 16384]));
-    assert_eq!(s.read(&vec![3], |v| v.cloned())?, Some(vec![]));
+    assert!(s.read(&[1], |v| v.is_none())?);
+    assert_eq!(
+        s.read(&[2], |v| v.map(<[u8]>::to_vec))?,
+        Some(vec![31; 16384])
+    );
+    assert_eq!(s.read(&[3], |v| v.map(<[u8]>::to_vec))?, Some(vec![]));
     Ok(())
 }
 #[test]
@@ -75,7 +78,7 @@ fn rollback_of_data_cannot_discard_certified_prefix() -> io::Result<()> {
     fs::write(&data, [])?;
     assert!(matches!(W::open(&d.0),Err(e) if e.kind()==io::ErrorKind::InvalidData));
     fs::write(&data, saved)?;
-    assert_eq!(S::open(&d.0)?.read(&vec![1], |v| v.unwrap().len())?, 16384);
+    assert_eq!(S::open(&d.0)?.read(&[1], |v| v.unwrap().len())?, 16384);
     Ok(())
 }
 
@@ -92,7 +95,7 @@ fn a_checkpoint_truncated_to_an_empty_root_is_rejected() -> io::Result<()> {
     assert!(matches!(S::open(&d.0),Err(e) if e.kind()==io::ErrorKind::InvalidData));
     assert_eq!(fs::read(&root)?, &original[..24]);
     fs::write(&root, original)?;
-    assert!(S::open(&d.0)?.read(&vec![1], |v| v.unwrap().as_slice() == [7; 16384])?);
+    assert!(S::open(&d.0)?.read(&[1], |v| v.unwrap() == [7; 16384])?);
     Ok(())
 }
 
@@ -110,8 +113,8 @@ fn unrelated_valid_legacy_root_cannot_hide_committed_extents() -> io::Result<()>
     assert!(matches!(S::open(&dir.0), Err(e) if e.kind()==io::ErrorKind::InvalidData));
     fs::write(root, real)?;
     let db = S::open(&dir.0)?;
-    assert_eq!(db.read(&vec![1], |v| v.cloned())?, Some(vec![17]));
-    assert_eq!(db.read(&vec![2], |v| v.cloned())?, Some(vec![19]));
+    assert_eq!(db.read(&[1], |v| v.map(<[u8]>::to_vec))?, Some(vec![17]));
+    assert_eq!(db.read(&[2], |v| v.map(<[u8]>::to_vec))?, Some(vec![19]));
     Ok(())
 }
 
@@ -123,7 +126,7 @@ fn default_sync_creates_extents_and_preserves_existing_wal() -> io::Result<()> {
     assert_eq!(root(&fresh.0), b"NZHYB257");
     drop(sync);
     assert_eq!(
-        W::open(&fresh.0)?.read(&vec![2], |v| v.cloned())?,
+        W::open(&fresh.0)?.read(&[2], |v| v.map(<[u8]>::to_vec))?,
         Some(vec![9])
     );
     let legacy = Temp::new();
@@ -151,7 +154,7 @@ fn missing_root_cannot_clean_committed_or_unrelated_lanes() -> io::Result<()> {
     }
     fs::write(&root_path, saved)?;
     assert_eq!(
-        S::open(&dir.0)?.read(&vec![1], |v| v.cloned())?,
+        S::open(&dir.0)?.read(&[1], |v| v.map(<[u8]>::to_vec))?,
         Some(vec![7])
     );
     Ok(())
@@ -175,7 +178,7 @@ fn interrupted_empty_creation_is_retriable_but_cannot_discard_a_foreign_generati
     fs::remove_file(foreign)?;
     S::open(&d.0)?.insert(vec![2], vec![3])?;
     assert_eq!(
-        S::open(&d.0)?.read(&vec![2], |x| x.cloned())?,
+        S::open(&d.0)?.read(&[2], |x| x.map(<[u8]>::to_vec))?,
         Some(vec![3])
     );
     Ok(())

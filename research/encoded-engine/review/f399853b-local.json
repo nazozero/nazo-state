@@ -1,0 +1,158 @@
+{
+  "format": {
+    "argv": [
+      "cargo",
+      "fmt",
+      "--all",
+      "--",
+      "--check"
+    ],
+    "exit": 0,
+    "seconds": 0.254,
+    "passed": 0,
+    "failed": 0,
+    "ignored": 0
+  },
+  "acceptance_format": {
+    "argv": [
+      "cargo",
+      "fmt",
+      "--manifest-path",
+      "acceptance/Cargo.toml",
+      "--",
+      "--check"
+    ],
+    "exit": 0,
+    "seconds": 0.092,
+    "passed": 0,
+    "failed": 0,
+    "ignored": 0
+  },
+  "clippy": {
+    "argv": [
+      "cargo",
+      "clippy",
+      "--workspace",
+      "--all-targets",
+      "--all-features",
+      "--locked",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit": 0,
+    "seconds": 10.243,
+    "passed": 0,
+    "failed": 0,
+    "ignored": 0
+  },
+  "memory": {
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "nazo-state",
+      "--no-default-features",
+      "--locked"
+    ],
+    "exit": 0,
+    "seconds": 17.448,
+    "passed": 71,
+    "failed": 0,
+    "ignored": 0
+  },
+  "persistence": {
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "nazo-state",
+      "--features",
+      "persistence",
+      "--locked"
+    ],
+    "exit": 0,
+    "seconds": 326.731,
+    "passed": 127,
+    "failed": 0,
+    "ignored": 7
+  },
+  "all": {
+    "argv": [
+      "cargo",
+      "test",
+      "--workspace",
+      "--all-features",
+      "--locked"
+    ],
+    "exit": 0,
+    "seconds": 22.961,
+    "passed": 197,
+    "failed": 0,
+    "ignored": 9
+  },
+  "acceptance_tests": {
+    "argv": [
+      "cargo",
+      "test",
+      "--manifest-path",
+      "acceptance/Cargo.toml",
+      "--locked"
+    ],
+    "exit": 0,
+    "seconds": 7.869,
+    "passed": 19,
+    "failed": 0,
+    "ignored": 3
+  },
+  "acceptance_clippy": {
+    "argv": [
+      "cargo",
+      "clippy",
+      "--manifest-path",
+      "acceptance/Cargo.toml",
+      "--all-targets",
+      "--locked",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit": 0,
+    "seconds": 4.094,
+    "passed": 0,
+    "failed": 0,
+    "ignored": 0
+  },
+  "acceptance_python": {
+    "argv": [
+      "python",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "acceptance",
+      "-p",
+      "test_*.py"
+    ],
+    "exit": 0,
+    "seconds": 0.106,
+    "passed": 0,
+    "failed": 0,
+    "ignored": 0
+  },
+  "release": {
+    "argv": [
+      "cargo",
+      "test",
+      "--workspace",
+      "--all-features",
+      "--locked",
+      "--release"
+    ],
+    "exit": 0,
+    "seconds": 252.39,
+    "passed": 197,
+    "failed": 0,
+    "ignored": 9
+  }
+}

@@ -1,51 +1,12 @@
 //! Postcard represents a byte sequence and a byte slice with the same length
-//! prefix and payload. Borrow from the input window, then allocate each owned
-//! key or value once. Stage transactions privately until the original CRC passes.
+//! prefix and payload. Borrow complete frames that fit the input window. For
+//! larger frames, own the decoded operations before reusing the window.
 use super::*;
 use std::io::Read;
 
-const WINDOW: usize = 64 * 1024;
+pub(super) const WINDOW: usize = 64 * 1024;
 type OwnedOperation = Operation<Vec<u8>, Vec<u8>>;
-
-impl<const SYNC: bool> PersistentStore<Vec<u8>, Vec<u8>, SYNC> {
-    /// Open a byte-key, byte-value store with the same journal and clock
-    /// contract as [Self::open_with_shards_and_clock]. Large frames need
-    /// scratch space proportional to the largest individual operation.
-    pub fn open_bytes_with_shards_and_clock(
-        path: impl AsRef<Path>,
-        shards: usize,
-        clock: crate::FixedClock,
-    ) -> io::Result<Self> {
-        let (wall, monotonic) = clock.sample().ok_or_else(|| invalid("clock range"))?;
-        let inner = Store::with_shards(0, shards);
-        let mut window = Vec::new();
-        let mut operations = Vec::new();
-        let replay = |reader: &mut dyn Read, length: usize, crc: u32| {
-            read_operations(reader, length, crc, &mut window, &mut operations)?;
-            for operation in operations.drain(..) {
-                apply_recovered(&inner, wall, monotonic, operation)?;
-            }
-            Ok(())
-        };
-        #[cfg(target_os = "linux")]
-        let journal = Committer::open_frames(path.as_ref(), false, replay)?;
-        #[cfg(not(target_os = "linux"))]
-        let journal = Committer::new(Journal::open_frames(path.as_ref(), replay)?);
-        Ok(Self {
-            #[cfg(target_os = "linux")]
-            put_lanes: (0..if SYNC && matches!(&journal, Committer::Parallel(_)) {
-                inner.shard_count()
-            } else {
-                0
-            })
-                .map(|_| overlap::Lane::new())
-                .collect(),
-            inner,
-            journal,
-            clock: Some(clock),
-        })
-    }
-}
+type BorrowedOperation<'a> = Operation<&'a [u8], &'a [u8]>;
 
 fn decode_available(
     mut input: &[u8],
@@ -91,7 +52,46 @@ fn decode_available(
     Ok(initial - input.len())
 }
 
-fn read_operations(
+/// Check the entire frame and its exact ending before handing out operations.
+pub(super) fn read_buffered<'a>(
+    reader: &mut dyn Read,
+    length: usize,
+    checksum: u32,
+    window: &'a mut Vec<u8>,
+) -> io::Result<impl Iterator<Item = BorrowedOperation<'a>>> {
+    window.resize(length, 0);
+    reader.read_exact(window)?;
+    if crc32fast::hash(window) != checksum {
+        return Err(invalid("journal frame checksum mismatch"));
+    }
+    let (count, mut suffix) = postcard::take_from_bytes::<usize>(window).map_err(codec_error)?;
+    let first = if count == 0 {
+        None
+    } else {
+        let (op, rest) =
+            postcard::take_from_bytes::<BorrowedOperation>(suffix).map_err(codec_error)?;
+        suffix = rest;
+        Some(op)
+    };
+    let mut check = suffix;
+    for _ in 1..count {
+        let (_, rest) =
+            postcard::take_from_bytes::<BorrowedOperation>(check).map_err(codec_error)?;
+        check = rest;
+    }
+    if !check.is_empty() {
+        return Err(invalid("incomplete journal transaction"));
+    }
+    // The immutable suffix was checked above. Revisit its fields in order
+    // without allocating or retaining a descriptor per operation.
+    Ok(first.into_iter().chain((1..count).map(move |_| {
+        let (op, rest) = postcard::take_from_bytes(suffix).expect("validated immutable frame");
+        suffix = rest;
+        op
+    })))
+}
+
+pub(super) fn read_operations(
     reader: &mut dyn Read,
     mut remaining: usize,
     checksum: u32,

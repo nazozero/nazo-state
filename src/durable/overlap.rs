@@ -1,35 +1,35 @@
 //! Only overlapping unconditional permanent puts of an equal key can share a
 //! flush. Conditional callbacks, readers, TTL and multikey operations still
-//! serialize on the native table guard. Each put keeps its own frame and result.
+//! serialize on the byte table guard. Each put keeps its own frame and result.
 use super::*;
 use parking_lot::{Condvar, Mutex, RwLockWriteGuard};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::{collections::VecDeque, sync::Arc};
-type Reply<K, V> = Arc<Mutex<Option<(K, io::Result<Option<V>>, Option<V>)>>>;
-struct Put<K, V> {
-    key: K,
-    value: V,
+type Reply = Arc<Mutex<Option<io::Result<Option<Vec<u8>>>>>>;
+struct Put {
+    key: Vec<u8>,
+    value: Vec<u8>,
     frame: Vec<u8>,
 }
-struct Waiting<K, V> {
-    put: Put<K, V>,
-    reply: Reply<K, V>,
+struct Waiting {
+    put: Put,
+    reply: Reply,
 }
-struct Queue<K, V> {
+struct Queue {
     active: bool,
     reserved: usize,
-    entries: VecDeque<Waiting<K, V>>,
+    entries: VecDeque<Waiting>,
 }
-pub(super) struct Lane<K, V> {
-    queue: Mutex<Queue<K, V>>,
+pub(super) struct Lane {
+    queue: Mutex<Queue>,
     wake: Condvar,
     slow: AtomicBool,
     // Scheduling hint only. Hash collisions and stale hints are harmless:
-    // only Eq under the native guard can admit another put into a batch.
+    // only Eq under the shard guard can admit another put into a batch.
     writer_hash: AtomicU64,
 }
 
-impl<K, V> Lane<K, V> {
+impl Lane {
     pub(super) fn new() -> Self {
         Self {
             queue: Mutex::new(Queue {
@@ -43,21 +43,20 @@ impl<K, V> Lane<K, V> {
         }
     }
 }
-// A stalled or panicking user serializer must never prevent someone else's
-// durable write from returning. Reserve bounded capacity without holding the mutex.
-struct Preparing<'a, K, V> {
-    lane: &'a Lane<K, V>,
+// Reserve bounded capacity before preparing the byte frame outside the mutex.
+struct Preparing<'a> {
+    lane: &'a Lane,
     armed: bool,
 }
-impl<'a, K, V> Preparing<'a, K, V> {
-    fn complete(mut self) -> parking_lot::MutexGuard<'a, Queue<K, V>> {
+impl<'a> Preparing<'a> {
+    fn complete(mut self) -> parking_lot::MutexGuard<'a, Queue> {
         let mut q = self.lane.queue.lock();
         q.reserved -= 1;
         self.armed = false;
         q
     }
 }
-impl<K, V> Drop for Preparing<'_, K, V> {
+impl Drop for Preparing<'_> {
     fn drop(&mut self) {
         if self.armed {
             let mut q = self.lane.queue.lock();
@@ -69,8 +68,8 @@ impl<K, V> Drop for Preparing<'_, K, V> {
         }
     }
 }
-struct Lead<'a, K, V>(&'a Lane<K, V>);
-impl<K, V> Drop for Lead<'_, K, V> {
+struct Lead<'a>(&'a Lane);
+impl Drop for Lead<'_> {
     fn drop(&mut self) {
         let mut q = self.0.queue.lock();
         q.active = false;
@@ -80,20 +79,17 @@ impl<K, V> Drop for Lead<'_, K, V> {
         self.0.wake.notify_all();
     }
 }
-impl<K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwned, const SYNC: bool>
-    PersistentStore<K, V, SYNC>
-{
+impl<const SYNC: bool> PersistentStore<SYNC> {
     pub(super) fn blind_put(
         &self,
         prefix: &crate::prefix::Prefix,
-        key: K,
-        value: V,
-        encode: impl FnOnce(&K, &V) -> io::Result<Vec<u8>>,
-    ) -> io::Result<Option<V>> {
+        key: Vec<u8>,
+        value: Vec<u8>,
+    ) -> io::Result<Option<Vec<u8>>> {
         self.healthy()?;
         let (hash, id) = self.inner.write_route(&key);
         let lane = &self.put_lanes[id];
-        let native = &self.inner.shards[id].0;
+        let native = self.inner.write_table(id);
         let direct = if lane.slow.load(Ordering::Acquire) {
             None
         } else {
@@ -104,26 +100,20 @@ impl<K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwne
                     .then(|| native.write())
             })
         };
-        if let Some(table) = direct {
+        if let Some(mut table) = direct {
             lane.writer_hash.store(hash, Ordering::Relaxed);
-            let (_, old) = self.inner.mutate_locked(
-                key,
-                hash,
-                table,
-                || self.healthy(),
-                |_| (Change::set(value), ()),
-                |key, change| {
-                    let Change::Put { value, .. } = change else {
-                        unreachable!()
-                    };
-                    self.times()?;
-                    prefix.append_sync(&encode(key, value)?)
-                },
-            )?;
             self.healthy()?;
-            return Ok(old);
+            let (bucket, live) = table.predecessor(hash, &key);
+            self.times()?;
+            prefix.append_sync(&encode_put(&key, &value, Vec::new(), 0)?)?;
+            let old = self
+                .inner
+                .publish_put(&mut table, hash, &key, value, bucket);
+            drop(table);
+            self.healthy()?;
+            return Ok(if live { old } else { None });
         }
-        self.contended_put(prefix, (hash, id), key, value, encode)
+        self.contended_put(prefix, (hash, id), key, value)
     }
 
     // Keep preparation, coordination, unwind handling and completion off the
@@ -133,25 +123,24 @@ impl<K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwne
         &self,
         prefix: &crate::prefix::Prefix,
         (hash, id): (u64, usize),
-        key: K,
-        value: V,
-        encode: impl FnOnce(&K, &V) -> io::Result<Vec<u8>>,
-    ) -> io::Result<Option<V>> {
+        key: Vec<u8>,
+        value: Vec<u8>,
+    ) -> io::Result<Option<Vec<u8>>> {
         let lane = &self.put_lanes[id];
-        let native = &self.inner.shards[id].0;
+        let native = self.inner.write_table(id);
         let mut q = lane.queue.lock();
         while q.entries.len() + q.reserved >= crate::MAX_WRITE_KEYS {
             lane.wake.wait(&mut q);
         }
         self.healthy()?;
         lane.slow.store(true, Ordering::Release);
-        // A follower serializes its own objects on its original thread. Do
+        // A follower serializes its own frame on its original thread. Do
         // not reserve or enqueue a journal ticket before preparation succeeds.
         q.reserved += 1;
         drop(q);
         let preparing = Preparing { lane, armed: true };
         self.times()?;
-        let frame = encode(&key, &value)?;
+        let frame = encode_put(&key, &value, Vec::new(), 0)?;
         let reply = Arc::new(Mutex::new(None));
         let mut q = preparing.complete();
         q.entries.push_back(Waiting {
@@ -160,10 +149,8 @@ impl<K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwne
         });
         loop {
             let done = reply.lock().take();
-            if let Some((retired_key, res, discarded)) = done {
+            if let Some(res) = done {
                 drop(q);
-                drop(retired_key);
-                drop(discarded);
                 self.healthy()?;
                 return res;
             }
@@ -187,22 +174,12 @@ impl<K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwne
                 let held = pending.len();
                 q.reserved += held;
                 drop(q);
-                // Eq belongs to the application. Keep every peer owned by the queue
-                // until both the lookup and selection have returned normally.
-                let selection = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    let index = table
-                        .entries
-                        .find_bucket_index(hash, |r| r.key == first.key);
-                    let count = pending
-                        .iter()
-                        .take_while(|w| w.put.key == first.key)
-                        .count();
-                    (index, count)
-                }));
-                let count = selection.as_ref().map_or(0, |(_, n)| *n);
+                let count = pending
+                    .iter()
+                    .take_while(|w| w.put.key == first.key)
+                    .count();
                 let others = pending.drain(..count).collect();
-                // Preserve FIFO order for collisions and unrelated keys. No
-                // user's Hash, Eq, Serialize or Drop runs under the queue lock.
+                // Unrelated keys retain their place in the bounded FIFO.
                 if held != 0 {
                     let mut q = lane.queue.lock();
                     while let Some(w) = pending.pop_back() {
@@ -214,14 +191,7 @@ impl<K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwne
                 // The native guard now orders publication against all other
                 // operations. The next coordinator may prepare its own group.
                 drop(_lead);
-                let index = match selection {
-                    Ok((index, _)) => index,
-                    Err(payload) => {
-                        drop(table);
-                        std::panic::resume_unwind(payload)
-                    }
-                };
-                return self.commit_overlapping(prefix, lane, (hash, table), index, first, others);
+                return self.commit_overlapping(prefix, lane, (hash, table), first, others);
             }
             lane.wake.wait(&mut q);
         }
@@ -230,14 +200,13 @@ impl<K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwne
     fn commit_overlapping(
         &self,
         prefix: &crate::prefix::Prefix,
-        lane: &Lane<K, V>,
-        locked: (u64, RwLockWriteGuard<'_, crate::store::Table<K, V>>),
-        index: Option<usize>,
-        first: Put<K, V>,
-        others: Vec<Waiting<K, V>>,
-    ) -> io::Result<Option<V>> {
+        lane: &Lane,
+        locked: (u64, RwLockWriteGuard<'_, crate::byte_memory::Table>),
+        first: Put,
+        others: Vec<Waiting>,
+    ) -> io::Result<Option<Vec<u8>>> {
         let (hash, mut table) = locked;
-        let live = index.is_some_and(|i| table.entries.get_bucket(i).unwrap().live());
+        let (bucket, live) = table.predecessor(hash, &first.key);
         let result = self.healthy().and_then(|()| {
             if others.is_empty() {
                 prefix.append_sync(&first.frame)
@@ -250,14 +219,14 @@ impl<K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwne
         });
         if let Err(e) = result {
             drop(table);
-            for Waiting { put, reply } in others {
+            for Waiting { reply, .. } in others {
                 let error = e.raw_os_error().map_or_else(
                     || io::Error::new(e.kind(), e.to_string()),
                     io::Error::from_raw_os_error,
                 );
-                *reply.lock() = Some((put.key, Err(error), Some(put.value)));
+                *reply.lock() = Some(Err(error));
             }
-            // Deliver all outcomes before an arbitrary user destructor runs.
+            // Deliver all outcomes before waking the waiting callers.
             {
                 let _q = lane.queue.lock();
                 lane.wake.notify_all();
@@ -273,38 +242,16 @@ impl<K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwne
         for Waiting { put, reply } in others {
             replies.push((reply, put.key, std::mem::replace(&mut last, put.value)));
         }
-        let (retired_key, previous) = if let Some(i) = index {
-            let entry = table.entries.get_bucket_mut(i).unwrap();
-            entry.expires_at = None;
-            (Some(key), Some(std::mem::replace(&mut entry.value, last)))
-        } else {
-            table.entries.insert_unique(
-                hash,
-                crate::store::Record {
-                    hash,
-                    key,
-                    value: last,
-                    expires_at: None,
-                },
-                |r| r.hash,
-            );
-            (None, None)
-        };
+        let previous = self.inner.publish_put(&mut table, hash, &key, last, bucket);
         drop(table);
-        for (reply, key, previous) in replies {
-            *reply.lock() = Some((key, Ok(Some(previous)), None));
+        for (reply, _key, previous) in replies {
+            *reply.lock() = Some(Ok(Some(previous)));
         }
         {
             let _q = lane.queue.lock();
             lane.wake.notify_all();
         }
-        drop(retired_key);
         self.healthy()?;
-        if live {
-            Ok(previous)
-        } else {
-            drop(previous);
-            Ok(None)
-        }
+        Ok(if live { previous } else { None })
     }
 }

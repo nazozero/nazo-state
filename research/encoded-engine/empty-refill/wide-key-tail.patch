@@ -1,0 +1,129 @@
+--- a/src/byte_memory/table/compact.rs
++++ b/src/byte_memory/table/compact.rs
+@@ -221,7 +221,7 @@
+ // A borrow of the payload is needed only when the caller consumes its bytes.
+ struct Wide<const N: usize> {
+     key: [u8; 16],
+-    data: Box<[u8; N]>,
++    data: Option<Box<[u8; N]>>,
+     header: u32,
+ }
+ const WIDE_SHIFT: u32 = 12;
+@@ -250,9 +250,15 @@
+     fn new(k: &[u8], v: &[u8]) -> Self {
+         let mut key = [0; 16];
+         key[..k.len()].copy_from_slice(k);
++        let data = if let Some(tail) = key[k.len()..].get_mut(..v.len()) {
++            tail.copy_from_slice(v);
++            None
++        } else {
++            Some(Self::data(v))
++        };
+         Self {
+             key,
+-            data: Self::data(v),
++            data,
+             header: (k.len() as u32) | ((v.len() as u32) << 5),
+         }
+     }
+@@ -260,28 +266,43 @@
+         &self.key[..(self.header & 31) as usize]
+     }
+     fn value(&self) -> &[u8] {
+-        &self.data[..self.len()]
++        let len = self.len();
++        let start = (self.header & 31) as usize;
++        match &self.data {
++            Some(bytes) => &bytes[..len],
++            None => &self.key[start..start + len],
++        }
+     }
+     fn value_mut(&mut self) -> &mut [u8] {
+         let len = self.len();
+-        &mut self.data[..len]
++        let start = (self.header & 31) as usize;
++        match &mut self.data {
++            Some(bytes) => &mut bytes[..len],
++            None => &mut self.key[start..start + len],
++        }
+     }
+ }
+ impl<const N: usize> Body for Wide<N> {
+     const DEADLINE_LIMIT: u32 = WIDE_ESCAPE - 1;
+     fn overwrite(&mut self, v: &[u8]) {
+-        self.data[..v.len()].copy_from_slice(v);
++        let start = (self.header & 31) as usize;
++        if let Some(bytes) = &mut self.data {
++            // A borrowed rewrite may reuse this owner even when the new value is short.
++            bytes[..v.len()].copy_from_slice(v);
++        } else if let Some(tail) = self.key[start..].get_mut(..v.len()) {
++            tail.copy_from_slice(v);
++        } else {
++            self.data = Some(Self::data(v));
++        }
+         self.header = (self.header & !(127 << 5)) | ((v.len() as u32) << 5);
+     }
+     fn into_value(self) -> Vec<u8> {
+         let len = self.len();
+-        Self::owned(self.data, len)
+-    }
+-    fn swap(&mut self, k: &[u8], v: &[u8]) -> Vec<u8> {
+-        let len = self.len();
+-        let old = std::mem::replace(&mut self.data, Self::data(v));
+-        self.header = (k.len() as u32) | ((v.len() as u32) << 5);
+-        Self::owned(old, len)
++        let start = (self.header & 31) as usize;
++        match self.data {
++            Some(bytes) => Self::owned(bytes, len),
++            None => self.key[start..start + len].to_vec(),
++        }
+     }
+     fn matches(&self, k: &[u8], _: u8) -> bool {
+         if self.header & 31 != k.len() as u32 {
+@@ -806,4 +827,46 @@
+     use super::*;
++    #[test]
++    fn wide_key_tail_keeps_exact_boundaries_and_owners_across_promotion() {
++        use std::time::Duration;
++
++        assert_eq!(size_of::<Wide<106>>(), 32);
++        let now = Instant::now();
++        let deadline = now + Duration::from_secs(3600);
++        for key_len in 0..=16 {
++            let key = &b"\0one\0twostring!!"[..key_len];
++            let inline = 16 - key_len;
++            let mut row = Item {
++                body: Wide::<106>::new(key, &[19; 16][..inline]),
++            };
++            assert!(row.body.data.is_none());
++            let mut time = Deadlines::default();
++            row.assign(&mut time, Some(deadline));
++            assert_eq!(row.body.key(), key);
++            assert_eq!(row.body.value(), &[19; 16][..inline]);
++            row.body.value_mut().fill(71);
++            assert_eq!(row.body.key(), key);
++            assert_eq!(row.body.value(), &[71; 16][..inline]);
++
++            row.body.overwrite(&[31; 17][..inline + 1]);
++            let owner = row.body.value().as_ptr();
++            assert!(row.body.data.is_some());
++            for _ in 0..8 {
++                row.body.overwrite(&[41; 16][..inline]);
++                row.body.overwrite(&[31; 17][..inline + 1]);
++                assert_eq!(row.body.key(), key);
++                assert_eq!(row.body.value().as_ptr(), owner);
++                assert_eq!(row.expiry(&time), Some(deadline));
++            }
++            row.assign(&mut time, None);
++            let previous = row.body.swap(key, &[83; 16][..inline]);
++            assert_eq!(previous.as_ptr(), owner);
++            assert_eq!(previous.as_slice(), &[31; 17][..inline + 1]);
++            assert_eq!(row.body.key(), key);
++            assert!(row.body.data.is_none());
++            assert_eq!(row.body.into_value(), &[83; 16][..inline]);
++        }
++    }
++
+     #[test]
+     fn short_lengths_and_all_deadline_encodings_are_independent() {
+         assert_eq!(std::mem::size_of::<Item<Short<20>>>(), 24);

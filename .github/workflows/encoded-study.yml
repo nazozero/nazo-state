@@ -1,0 +1,72 @@
+name: Encoded engine adoption study
+
+on:
+  # Changed files on a push are relative to the preceding head. Archiving a
+  # finished study must not launch the same six benchmark jobs recursively.
+  push:
+    branches: [refactor/unified-encoded-engine]
+    paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'rust-toolchain.toml'
+      - '.cargo/**'
+      - 'tests/**'
+      - 'src/**'
+      - 'crates/**'
+      - 'research/encoded-engine/**/*.rs'
+      - 'research/encoded-engine/**/*.py'
+      - 'research/encoded-engine/**/*.sh'
+      - 'research/encoded-engine/**/*.cc'
+      - 'research/encoded-engine/**/*.patch'
+      - '!research/encoded-engine/continuation/evidence/**'
+      - '.github/workflows/encoded-study.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        panel: [tcp, recovery, fields, layout, embedded, pair]
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_RELEASE_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+      MAIN: fa058c811984f910eafbca410b28c033d760a0de
+      PRIOR: b100afcb6656d7e0ff3c0ba221b2ab22025e22d8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Freeze inputs
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/main" "$MAIN"
+          git worktree add --detach "$RUNNER_TEMP/prior" "$PRIOR"
+          mkdir -p "$RUNNER_TEMP/results"
+          git rev-parse HEAD HEAD^{tree} > "$RUNNER_TEMP/results/source.txt"
+          rustc -Vv >> "$RUNNER_TEMP/results/source.txt"
+          lscpu >> "$RUNNER_TEMP/results/source.txt"
+          df -T "$RUNNER_TEMP" >> "$RUNNER_TEMP/results/source.txt"
+      - name: Compare actual processes
+        env:
+          PANEL: ${{ matrix.panel }}
+        run: bash research/encoded-engine/continuation/run-panel.sh
+      - name: Record compact comparison in log
+        if: always()
+        run: python3 research/encoded-engine/continuation/summary.py "$RUNNER_TEMP/results"
+      - name: Retain raw measurements and identities
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: encoded-${{ matrix.panel }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/results
+          if-no-files-found: error

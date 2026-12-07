@@ -1,0 +1,18 @@
+{
+  "base": "fa058c811984f910eafbca410b28c033d760a0de",
+  "source_tree": "5e49b5da09e232fb1aa0c06249a4068d8bfd60f3",
+  "cpu": 8,
+  "updates_per_loop": 524288,
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "source_sha256": {
+    "churn.rs": "8e3cf081f96aace85c74982bdebf0cb1b3737e80f1b1a5792c4737b26e2cb8bb",
+    "compact.rs": "a8b062b3dfaefb6055ab0d1a8f1b38fb8496d92f4b18680329fa7ec61614a1c5",
+    "lazy-deadline.patch.gz": "c95cb43ad30766362dacb4e43b01468ee25e6ce5ab5b183a0ef14e2c790647ef"
+  },
+  "binary_sha256": {
+    "main": "814f0937d330c70f5179f92929f79b9c0ac49e78fdfc1e0a8f04974685761bc1",
+    "current": "f1515ecbb66b5186c74cb7218a4be6540c23cdb37bf7adf47c7fc47dba44c339",
+    "pool20": "1327275ee7e768b1895a1c99c7f58af619e0faa2848b557ddd5a4c7c15d213b9",
+    "pool24": "317fda665d2658e67f7fe1dbcfcbc22cdb4353e5ef43bc1234be63e1edeb995c"
+  }
+}

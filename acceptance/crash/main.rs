@@ -76,7 +76,7 @@ impl Options {
 }
 
 enum Backend {
-    Nazo(DurableStore<Key, Vec<u8>>),
+    Nazo(DurableStore),
     Kevy(kevy_reference::Kevy),
     Server(resp::Client),
 }
@@ -155,7 +155,7 @@ impl Backend {
     fn put(&mut self, key: Key, value: Vec<u8>) -> Result<()> {
         match self {
             Self::Nazo(store) => {
-                store.insert(key, value).map_err(error)?;
+                store.insert(key.to_vec(), value).map_err(error)?;
             }
             Self::Kevy(store) => store.set(&key, &value).map_err(error)?,
             Self::Server(client) => match client.execute(&[b"SET", &key, &value]).map_err(error)? {
@@ -168,7 +168,9 @@ impl Backend {
 
     fn get(&mut self, key: Key) -> Result<Option<Vec<u8>>> {
         match self {
-            Self::Nazo(store) => store.read(&key, |value| value.cloned()).map_err(error),
+            Self::Nazo(store) => store
+                .read(&key, |value| value.map(<[u8]>::to_vec))
+                .map_err(error),
             Self::Kevy(store) => store.get(&key).map_err(error),
             Self::Server(client) => match client.execute(&[b"GET", &key]).map_err(error)? {
                 resp::Reply::Bulk(bytes) => Ok(Some(bytes.to_vec())),

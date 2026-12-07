@@ -91,7 +91,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nazo-shard-persistence"
+name = "nazo-shard-journal"
 version = "0.1.0"
 dependencies = [
  "crc32fast",
@@ -101,16 +101,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "nazo-shard-persistence"
+version = "0.1.0"
+dependencies = [
+ "nazo-state",
+]
+
+[[package]]
 name = "nazo-state"
 version = "0.1.0"
 dependencies = [
  "ahash",
  "crc32fast",
  "hashbrown",
- "nazo-shard-persistence",
+ "nazo-shard-journal",
  "parking_lot",
  "postcard",
  "serde",
+ "smallvec",
 ]
 
 [[package]]
@@ -120,7 +128,6 @@ dependencies = [
  "libc",
  "nazo-state",
  "postcard",
- "serde",
 ]
 
 [[package]]

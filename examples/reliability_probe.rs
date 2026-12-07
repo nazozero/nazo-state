@@ -5,7 +5,7 @@
 #![allow(unexpected_cfgs)]
 #[cfg(all(feature = "persistence", target_os = "linux"))]
 mod probe {
-    use nazo_state::{DurableStore, Store};
+    use nazo_state::{ByteStore, DurableStore};
     use std::alloc::{GlobalAlloc, Layout, System};
     use std::fs;
     use std::path::Path;
@@ -46,42 +46,46 @@ mod probe {
         fn barrier(&self) {}
         fn checkpoint(&self) {}
     }
-    impl Engine for Store<u64, Vec<u8>> {
+    impl Engine for ByteStore {
         fn put(&self, k: u64, v: Vec<u8>) {
-            self.insert(k, v);
+            self.insert_bytes(&k.to_le_bytes(), v);
         }
         fn get(&self, k: &u64) -> u64 {
-            self.read(k, |v| v.unwrap()[0] as u64)
+            self.read(&k.to_le_bytes(), |v| v.unwrap()[0] as u64)
         }
         fn copy(&self, k: &u64) -> Vec<u8> {
-            self.read(k, |v| v.unwrap().clone())
+            self.read(&k.to_le_bytes(), |v| v.unwrap().to_vec())
         }
     }
     #[cfg(not(write_candidate))]
-    impl Engine for DurableStore<u64, Vec<u8>> {
+    impl Engine for DurableStore {
         fn put(&self, k: u64, v: Vec<u8>) {
-            self.insert(k, v).unwrap();
+            self.insert(k.to_le_bytes().to_vec(), v).unwrap();
         }
         fn get(&self, k: &u64) -> u64 {
-            self.read(k, |v| v.unwrap()[0] as u64).unwrap()
+            self.read(&k.to_le_bytes(), |v| v.unwrap()[0] as u64)
+                .unwrap()
         }
         fn copy(&self, k: &u64) -> Vec<u8> {
-            self.read(k, |v| v.unwrap().clone()).unwrap()
+            self.read(&k.to_le_bytes(), |v| v.unwrap().to_vec())
+                .unwrap()
         }
         fn checkpoint(&self) {
             self.checkpoint().unwrap();
         }
     }
     #[cfg(write_candidate)]
-    impl<const S: bool> Engine for nazo_state::PersistentStore<u64, Vec<u8>, S> {
+    impl<const S: bool> Engine for nazo_state::PersistentStore<S> {
         fn put(&self, k: u64, v: Vec<u8>) {
-            self.insert(k, v).unwrap();
+            self.insert(k.to_le_bytes().to_vec(), v).unwrap();
         }
         fn get(&self, k: &u64) -> u64 {
-            self.read(k, |v| v.unwrap()[0] as u64).unwrap()
+            self.read(&k.to_le_bytes(), |v| v.unwrap()[0] as u64)
+                .unwrap()
         }
         fn copy(&self, k: &u64) -> Vec<u8> {
-            self.read(k, |v| v.unwrap().clone()).unwrap()
+            self.read(&k.to_le_bytes(), |v| v.unwrap().to_vec())
+                .unwrap()
         }
         fn barrier(&self) {
             self.durability_barrier().unwrap();
@@ -96,10 +100,12 @@ mod probe {
             self.insert(k, v).unwrap().receipt.wait_written().unwrap();
         }
         fn get(&self, k: &u64) -> u64 {
-            self.read(k, |v| v.unwrap()[0] as u64).unwrap()
+            self.read(&k.to_le_bytes(), |v| v.unwrap()[0] as u64)
+                .unwrap()
         }
         fn copy(&self, k: &u64) -> Vec<u8> {
-            self.read(k, |v| v.unwrap().clone()).unwrap()
+            self.read(&k.to_le_bytes(), |v| v.unwrap().to_vec())
+                .unwrap()
         }
         fn barrier(&self) {
             self.barrier().unwrap().wait_durable().unwrap();
@@ -313,12 +319,16 @@ mod probe {
         let path = Path::new(&args[10]);
         assert!(!path.exists(), "fresh directory required");
         let output = match c.mode.as_str() {
-            "memory" => run(Store::with_shards(1024, 256), &c, path, |_| {}),
+            "memory" => run(ByteStore::new(256), &c, path, |_| {}),
             "sync" => run(DurableStore::open(path).unwrap(), &c, path, |expected| {
-                let s = DurableStore::<u64, Vec<u8>>::open(path).unwrap();
+                let s = DurableStore::open(path).unwrap();
                 assert_eq!(s.resident_len().unwrap(), 1024);
                 for (k, v) in expected {
-                    assert_eq!(s.read(&k, |got| got.cloned()).unwrap(), Some(v));
+                    assert_eq!(
+                        s.read(&k.to_le_bytes(), |got| got.map(<[u8]>::to_vec))
+                            .unwrap(),
+                        Some(v)
+                    );
                 }
             }),
             #[cfg(write_candidate)]
@@ -327,10 +337,14 @@ mod probe {
                 &c,
                 path,
                 |expected| {
-                    let s = nazo_state::WriteStore::<u64, Vec<u8>>::open(path).unwrap();
+                    let s = nazo_state::WriteStore::open(path).unwrap();
                     assert_eq!(s.resident_len().unwrap(), 1024);
                     for (k, v) in expected {
-                        assert_eq!(s.read(&k, |got| got.cloned()).unwrap(), Some(v));
+                        assert_eq!(
+                            s.read(&k.to_le_bytes(), |got| got.map(<[u8]>::to_vec))
+                                .unwrap(),
+                            Some(v)
+                        );
                     }
                 },
             ),
@@ -347,9 +361,13 @@ mod probe {
                 &c,
                 path,
                 |expected| {
-                    let s = DurableStore::<u64, Vec<u8>>::open(path).unwrap();
+                    let s = DurableStore::open(path).unwrap();
                     for (k, v) in expected {
-                        assert_eq!(s.read(&k, |got| got.cloned()).unwrap(), Some(v));
+                        assert_eq!(
+                            s.read(&k.to_le_bytes(), |got| got.map(<[u8]>::to_vec))
+                                .unwrap(),
+                            Some(v)
+                        );
                     }
                 },
             ),

@@ -1,7 +1,6 @@
-# State and durability contract
+# Historical native state and durability contract
 
-This document defines the behavior that implementations and benchmarks must preserve.
-Performance results are valid only for the contract they actually exercise.
+This is the native-object contract used by the earlier generations of the engine and their benchmarks. The current candidate preserves single-key linearizability, atomic multi-key publication, scoped borrows, expiry and the requested durability level under a wire-record contract. Current ownership, key equality and schema behavior are specified separately. [Data and access contract](DATA_CONTRACT.md) · [Instance-level reliability](RELIABILITY.md)
 
 ## Scope
 

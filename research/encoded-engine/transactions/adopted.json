@@ -1,0 +1,31 @@
+{
+  "git_objects_and_patches": {
+    "main": [
+      "fa058c811984f910eafbca410b28c033d760a0de",
+      null
+    ],
+    "before": [
+      "fee2003fc663f3c221e22a3b6ad92fb07f5ec98b",
+      null
+    ],
+    "adopted": [
+      "5e49b5da09e232fb1aa0c06249a4068d8bfd60f3",
+      null
+    ]
+  },
+  "binary_sha256": {
+    "main": "5bec7d96af577513dbacc0b94e096478ccca7de76deb1a2241ba9b4e47727cdb",
+    "before": "12d50542922621a52b9648c47eb9b611b53d508b79fd26ec487fc118a810971e",
+    "adopted": "54024c56e190f0fc87183bc4fb85e5af9bacd337609e7e0ded7585f7118f5a4f"
+  },
+  "driver_sha256": "a4150fc1d2cbc11b9bac5265e7c520b61d4a4a8ca8bcaaf9f3ca333e4a6270c5",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "cpu": 8,
+  "shards": 256,
+  "transactions_per_process": 524288,
+  "paired_wall_median": {
+    "main": 1.0,
+    "before": 2.782900132383083,
+    "adopted": 1.596291184592069
+  }
+}

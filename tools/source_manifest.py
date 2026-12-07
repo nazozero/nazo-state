@@ -41,7 +41,9 @@ def main():
     if args.action == "freeze":
         data = {"schema": "nazo-final-source-v1",
                 "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
-                "upstream_main": "5498d2ee9c779de99644a19342225681ce82d7e4",
+                "upstream_main": "fa058c811984f910eafbca410b28c033d760a0de",
+                "physical_research": "3636369e32088c26218d7a77b3178ccda28458dd",
+                "convergence_main": "5498d2ee9c779de99644a19342225681ce82d7e4",
                 "native_base": "af3f425c13d345e168eddb91dec60ee53baee237",
                 "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
                 "inherited_f9": "0315067ab2db031e88f5e73a81ff8d7a663ae543",

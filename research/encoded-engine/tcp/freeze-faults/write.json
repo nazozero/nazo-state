@@ -1,0 +1,182 @@
+{
+  "test_elf_sha256": "3cc6b339f9b62cd9499c6981c35d2164b80268ca080ce848f2fd04713be94b12",
+  "cases": [
+    {
+      "phase": "enospc",
+      "events": [
+        "header-fault"
+      ],
+      "recovered": 1,
+      "passed": true,
+      "poison_checked": true
+    },
+    {
+      "phase": "eio",
+      "events": [
+        "header-fault"
+      ],
+      "recovered": 1,
+      "passed": true,
+      "poison_checked": true
+    },
+    {
+      "phase": "zero",
+      "events": [
+        "header-fault"
+      ],
+      "recovered": 1,
+      "passed": true,
+      "poison_checked": true
+    },
+    {
+      "phase": "partial-header",
+      "events": [
+        "short-header"
+      ],
+      "recovered": 1,
+      "passed": true,
+      "poison_checked": true
+    },
+    {
+      "phase": "partial",
+      "events": [
+        "short-payload"
+      ],
+      "recovered": 1,
+      "passed": true,
+      "poison_checked": true
+    },
+    {
+      "phase": "writeback-eio",
+      "events": [
+        "written-eio"
+      ],
+      "recovered": 2,
+      "passed": true,
+      "poison_checked": true
+    },
+    {
+      "phase": "short-ok",
+      "events": [
+        "short-payload"
+      ],
+      "recovered": 2,
+      "passed": true,
+      "poison_checked": false
+    },
+    {
+      "phase": "eintr-ok",
+      "events": [
+        "header-fault"
+      ],
+      "recovered": 2,
+      "passed": true,
+      "poison_checked": false
+    },
+    {
+      "phase": "sync-eio",
+      "events": [
+        "sync-eio"
+      ],
+      "recovered": 2,
+      "passed": true,
+      "poison_checked": true
+    },
+    {
+      "phase": "sync-post-eio",
+      "events": [
+        "sync-returned"
+      ],
+      "recovered": 2,
+      "passed": true,
+      "poison_checked": true
+    },
+    {
+      "phase": "checkpoint-temp-eio",
+      "events": [
+        "temp-eio"
+      ],
+      "recovered": 2,
+      "passed": true,
+      "poison_checked": true
+    },
+    {
+      "phase": "checkpoint-dir-eio",
+      "events": [
+        "directory-eio"
+      ],
+      "recovered": 2,
+      "passed": true,
+      "poison_checked": true
+    },
+    {
+      "phase": "kill-header",
+      "events": [
+        "short-header"
+      ],
+      "recovered": 1,
+      "passed": true,
+      "poison_checked": false
+    },
+    {
+      "phase": "kill-partial",
+      "events": [
+        "short-payload"
+      ],
+      "recovered": 1,
+      "passed": true,
+      "poison_checked": false
+    },
+    {
+      "phase": "kill-written",
+      "events": [
+        "written"
+      ],
+      "recovered": 2,
+      "passed": true,
+      "poison_checked": false
+    },
+    {
+      "phase": "ack",
+      "events": [],
+      "recovered": 2,
+      "passed": true,
+      "poison_checked": false
+    },
+    {
+      "phase": "kill-sync",
+      "events": [
+        "sync-returned"
+      ],
+      "recovered": 2,
+      "passed": true,
+      "poison_checked": false
+    },
+    {
+      "phase": "kill-checkpoint-temp",
+      "events": [
+        "temp-synced"
+      ],
+      "recovered": 2,
+      "passed": true,
+      "poison_checked": false
+    },
+    {
+      "phase": "kill-checkpoint-renamed",
+      "events": [
+        "renamed"
+      ],
+      "recovered": 2,
+      "passed": true,
+      "poison_checked": false
+    },
+    {
+      "phase": "constructed-whole-suffix-loss",
+      "passed": true
+    },
+    {
+      "phase": "constructed-complete-bad-crc-rejected",
+      "passed": true
+    }
+  ]
+}

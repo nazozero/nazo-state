@@ -1,0 +1,146 @@
+diff --git a/src/byte_memory/transaction.rs b/src/byte_memory/transaction.rs
+index 883f452..f6777c8 100644
+--- a/src/byte_memory/transaction.rs
++++ b/src/byte_memory/transaction.rs
+@@ -172,51 +172,123 @@ impl ByteStore {
+         if let [a, b] = keys {
+             return self.try_pair([a, b], f);
+         }
+-        // Sort before acquiring guards. Equal hashes still require full byte equality.
+-        let routes: SmallVec<[_; 4]> = keys.iter().map(|key| self.write_route(key)).collect();
++        // The sort permutation is dead after locking. Reuse its words for bucket
++        // indices; the bank tag fits beside the (at most 65,536) shard/guard slot.
++        #[derive(Clone, Copy)]
++        enum Bank {
++            Missing,
++            Short,
++            Heap,
++            Long,
++        }
++        struct Route {
++            hash: u64,
++            slot: u32,
++            bank: Bank,
++        }
++        let mut routes: SmallVec<[Route; 4]> = keys
++            .iter()
++            .map(|key| {
++                let (hash, shard) = self.write_route(key);
++                Route {
++                    hash,
++                    slot: shard as u32,
++                    bank: Bank::Missing,
++                }
++            })
++            .collect();
+         let mut order: SmallVec<[_; 4]> = (0..keys.len()).collect();
+-        order.sort_unstable_by_key(|&i| (routes[i].1, routes[i].0, keys[i]));
++        order.sort_unstable_by_key(|&i| (routes[i].slot, routes[i].hash, keys[i]));
+         if order.windows(2).any(|p| keys[p[0]] == keys[p[1]]) {
+             return Err(io::Error::new(io::ErrorKind::InvalidInput, DuplicateKey));
+         }
+         let mut locks: SmallVec<[_; 4]> =
+             SmallVec::with_capacity(keys.len().min(self.shards.len()));
+-        let mut positions = SmallVec::<[usize; 4]>::from_elem(0, keys.len());
+-        for group in order.chunk_by(|&a, &b| routes[a].1 == routes[b].1) {
+-            let pos = locks.len();
+-            locks.push(self.shards[routes[group[0]].1].table.write());
+-            for &i in group {
+-                positions[i] = pos;
++        let mut last_shard = None;
++        for &i in &order {
++            let route = &mut routes[i];
++            let shard = route.slot;
++            if last_shard != Some(shard) {
++                locks.push((self.shards[shard as usize].table.write(), false));
++                last_shard = Some(shard);
+             }
++            route.slot = (locks.len() - 1) as u32;
+         }
+         let mut now = None;
+         let entries: SmallVec<[_; 4]> = keys
+             .iter()
+             .enumerate()
+             .map(|(i, key)| {
+-                locks[positions[i]]
+-                    .locate(routes[i].0, key, || *now.get_or_insert_with(Instant::now))
+-                    .and_then(|(_, e)| e)
++                let route = &mut routes[i];
++                let row = locks[route.slot as usize]
++                    .0
++                    .locate(route.hash, key, || *now.get_or_insert_with(Instant::now));
++                if let Some((bucket, entry)) = row {
++                    (route.bank, order[i]) = match bucket {
++                        Bucket::Short(index) => (Bank::Short, index),
++                        Bucket::Heap(index) => (Bank::Heap, index),
++                        Bucket::Long(index) => (Bank::Long, index),
++                    };
++                    entry
++                } else {
++                    None
++                }
+             })
+             .collect();
+         let (changes, out) = f(&entries)?;
+-        drop(entries);
+         if changes.as_ref().len() != keys.len() {
+             return Err(io::Error::new(
+                 io::ErrorKind::InvalidInput,
+                 "wrong transaction change count",
+             ));
+         }
++        if changes
++            .as_ref()
++            .iter()
++            .all(|change| matches!(change, Change::Keep))
++        {
++            return Ok(out);
++        }
++        let all_in_place = !W::OWNS_BUFFER
++            && changes
++                .as_ref()
++                .iter()
++                .zip(&entries)
++                .all(|(change, e)| match change {
++                    Change::Keep => true,
++                    Change::Delete => false,
++                    Change::Put { value, expires_at } => e.is_some_and(|entry| {
++                        entry.value.len() == value.as_ref().len() && entry.expires_at == *expires_at
++                    }),
++                });
++        drop(entries);
+         let mut retired: SmallVec<[_; 4]> = SmallVec::new();
+         for (i, change) in changes.into_iter().enumerate() {
+             if matches!(change, Change::Keep) {
+                 continue;
+             }
+-            let hash = routes[i].0;
+-            let t = &mut locks[positions[i]];
+-            // A prior write to this shard can relocate rows, including across banks.
+-            let bucket = t.find(hash, keys[i]);
+-            if let Some(old) = self.apply_change(t, routes[i], keys[i], bucket, change) {
++            let route = &routes[i];
++            let hash = route.hash;
++            let (t, changed) = &mut locks[route.slot as usize];
++            let cached = match route.bank {
++                Bank::Missing => None,
++                Bank::Short => Some(Bucket::Short(order[i])),
++                Bank::Heap => Some(Bucket::Heap(order[i])),
++                Bank::Long => Some(Bucket::Long(order[i])),
++            };
++            if all_in_place && let Change::Put { value, .. } = change {
++                t.value_mut(cached.unwrap()).copy_from_slice(value.as_ref());
++                continue;
++            }
++            let bucket = if *changed {
++                t.find(hash, keys[i])
++            } else {
++                cached
++            };
++            *changed = true;
++            if let Some(old) =
++                self.apply_change(t, (hash, self.shard_id(hash)), keys[i], bucket, change)
++            {
+                 retired.push(old);
+             }
+         }
