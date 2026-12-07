@@ -315,7 +315,8 @@ impl ByteStore {
         commit: impl FnOnce(&[u8], Option<Instant>) -> io::Result<()>,
     ) -> io::Result<bool> {
         // Large rollback buffers and unused callbacks retire after the shard guard.
-        let mut saved = smallvec::SmallVec::<[u8; 32]>::new();
+        let mut inline = [0u8; 32];
+        let mut overflow = Vec::new();
         let mut pending = Some(edit);
         let (hash, shard) = self.write_route(key);
         let mut table = self.shards[shard].table.write();
@@ -328,17 +329,23 @@ impl ByteStore {
             .get(offset..)
             .and_then(|s| s.get(..N))
             .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "field exceeds value"))?;
-        saved
-            .try_reserve_exact(N)
-            .map_err(|_| io::ErrorKind::OutOfMemory)?;
-        saved.extend_from_slice(field);
+        let saved: &[u8] = if let Some(scratch) = inline.get_mut(..N) {
+            scratch.copy_from_slice(field);
+            scratch
+        } else {
+            overflow
+                .try_reserve_exact(N)
+                .map_err(|_| io::ErrorKind::OutOfMemory)?;
+            overflow.extend_from_slice(field);
+            &overflow
+        };
 
         // The private committer needs a contiguous after-image for the existing
         // WAL format. Readers and checkpoint capture use the same shard lock.
         let mut staged = FieldEdit {
             value: table.value_mut(bucket),
             offset,
-            previous: Some(&saved),
+            previous: Some(saved),
         };
         let field = staged.value[offset..].first_chunk_mut::<N>().unwrap();
         pending.take().unwrap()(field)?;
