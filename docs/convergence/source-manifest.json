@@ -17,6 +17,10 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
+    ".github/workflows/state-change-study.yml": {
+      "bytes": 2504,
+      "sha256": "bb7babc9687aac75dd673191cbf759b06684de25b2c027ba1d386db497dd2d6b"
+    },
     ".gitignore": {
       "bytes": 105,
       "sha256": "a29a2a8aab9f30f528ddf425ed9cc3d8ba30a799e19fe67b662e56e3f77ff03f"
@@ -195,7 +199,7 @@
     },
     "crates/nazo-state-server/src/engine.rs": {
       "bytes": 24483,
-      "sha256": "8bd1727dc791d8ff90baf1b5622c20ec73cae8cd660a2851b9cd2d3765ce40c9"
+      "sha256": "29235dcd735a40d3bbf24ca40fe9a0e39ba74185ae9cfd9e43b21b70ed847174"
     },
     "crates/nazo-state-server/src/engine_tests.rs": {
       "bytes": 9386,
@@ -4333,6 +4337,10 @@
       "bytes": 20519,
       "sha256": "e1b18f4cb1758803c09c934f6eb19f869320b1ae69adef150e4deecbe1b677c2"
     },
+    "research/state-change-costs/conditional.py": {
+      "bytes": 5818,
+      "sha256": "e00caca6fae276d5d2da676674cedcbd0410e0dc1eb088a648fd7739c687d62f"
+    },
     "research/unified-collections/README.md": {
       "bytes": 16342,
       "sha256": "7c305a522d5964dde46357511cbb2e2f7d40cce4e04ef921c885351054994cb8"
@@ -4522,12 +4530,12 @@
       "sha256": "227e3aa55516c6bab52d14d80faa18429b40b373a4af3967ce2b3986b2ee99db"
     },
     "src/byte_memory/table.rs": {
-      "bytes": 29359,
-      "sha256": "dfd44e9c06efe2c4a9bca4f26c0cd4c285b56e71573dba95c2c2272922a030fe"
+      "bytes": 29795,
+      "sha256": "14f58e5554cb1a240e57810eb851a795c8690fbc59460258c2a614395f8b557e"
     },
     "src/byte_memory/table/compact.rs": {
-      "bytes": 36084,
-      "sha256": "d11f386e377ccc0052f7ca0173e4fe1b8915d93c2d9a058fb7ea8f8d4d671774"
+      "bytes": 37545,
+      "sha256": "82b5a22f7f49dea198f61b5a51175dfbcafa109c20a30045596a1810278897db"
     },
     "src/byte_memory/table/slot_index.rs": {
       "bytes": 1955,
@@ -4562,8 +4570,8 @@
       "sha256": "876da2525c1e3b9d42aba664be38d25323041436d2f8d0b160055d9a7060c67c"
     },
     "src/durable.rs": {
-      "bytes": 30424,
-      "sha256": "83f5172536662a011d9d41ba5d5faf7b45f61e1f6147bf10615cf6498555c5fb"
+      "bytes": 30625,
+      "sha256": "480df73fd49184a7ea1d1f70d759b9e21a06182d2768b02dbb8eb1083eabd486"
     },
     "src/durable/byte_recovery.rs": {
       "bytes": 4527,

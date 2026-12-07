@@ -74,9 +74,9 @@ pub trait Engine {
         self.get(key, |v| v.is_some())
     }
     fn replace_if_present(&self, key: &[u8], value: &[u8]) -> io::Result<bool> {
-        self.update(key, |old| {
+        self.update_borrowed(key, |old| {
             if old.is_some() {
-                (Change::set(value.to_vec()), true)
+                (Change::set(value), true)
             } else {
                 (Change::Keep, false)
             }

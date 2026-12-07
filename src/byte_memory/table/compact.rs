@@ -627,6 +627,31 @@ impl Compact {
     }
 
     #[cfg(feature = "persistence")]
+    pub(super) fn visit_deadlines(&self, visit: &mut impl FnMut(Instant)) {
+        let time = &self.time;
+        // After a large removal the deadline directory can have more holes than
+        // there are remaining rows. Walk the smaller representation in that case.
+        if time.slots.len().saturating_add(time.excess.capacity()) > self.len() {
+            visit!(&self.width, bank => {
+                for row in &bank.rows {
+                    if let Some(at) = row.expiry(time) {
+                        visit(at);
+                    }
+                }
+            });
+        } else {
+            for slot in &time.slots {
+                if let DeadlineSlot::Live(at) = *slot {
+                    visit(at);
+                }
+            }
+            for &at in time.excess.values() {
+                visit(at);
+            }
+        }
+    }
+
+    #[cfg(feature = "persistence")]
     pub(super) fn visit_rows(
         &self,
         visit: &mut impl FnMut(super::super::transaction::SnapshotRow<'_>) -> std::io::Result<()>,
@@ -938,6 +963,17 @@ mod tests {
         visit!(&mut compact.width, bank => bank.rows.get_bucket_mut(i).unwrap().body.set_stored_deadline(BY_KEY));
         compact.time.excess.insert(key.as_slice().into(), at);
 
+        #[cfg(feature = "persistence")]
+        let check_snapshot_deadlines = |rows: &Compact| {
+            let mut observed = Vec::new();
+            rows.visit_deadlines(&mut |at| observed.push(at));
+            observed.sort_unstable();
+            let expected: Vec<_> = (1021..=1024).map(|s| now + Duration::from_secs(s)).collect();
+            assert_eq!(observed, expected);
+        };
+        #[cfg(feature = "persistence")]
+        check_snapshot_deadlines(&compact);
+
         // Internal notification observes the completed transition. Even an
         // unwinding notification cannot leave partially rebound handles.
         let unwind = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -947,6 +983,8 @@ mod tests {
         let mut earliest = None;
         compact.sweep(now, &mut |at| earliest = Some(at));
         assert_eq!(earliest, Some(at));
+        #[cfg(feature = "persistence")]
+        check_snapshot_deadlines(&compact);
         assert_eq!(compact.time.slots.len(), 3);
         assert!(compact.time.slots.capacity() < WARM_DEADLINES);
         for (i, key) in keys.iter().enumerate() {
