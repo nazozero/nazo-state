@@ -4449,37 +4449,41 @@
       "bytes": 9922,
       "sha256": "4eed3c8701bf1e523fe1bfa71cb431cfb319b12780a1ef21d2b27d53e10a4143"
     },
-    "research/state-change-costs/receipts/final-checkpoint.tar.gz": {
-      "bytes": 3314,
-      "sha256": "5ca1c9c99e1a840c13af612a0e4600ef0e96b237a35b1ebdb7ff0837276f2dc2"
-    },
-    "research/state-change-costs/receipts/final-durable-confirm.tar.gz": {
-      "bytes": 6667,
-      "sha256": "3d304a2f7044f330ad81d1ca7fbe678ba284e3d2eca4cbb592bcd0ee0e9a8053"
-    },
-    "research/state-change-costs/receipts/final-embedded.tar.gz": {
-      "bytes": 18680,
-      "sha256": "6de34f1bbb8353bda1b43db77efb51481b82b871f515736509030368964827cf"
-    },
-    "research/state-change-costs/receipts/final-fields.tar.gz": {
-      "bytes": 4043,
-      "sha256": "b0d3c42660b06f842884f23e420fe9950c8a78e05a1fe8137c08f68e04dd4e65"
-    },
-    "research/state-change-costs/receipts/final-isolated-bounded.tar.gz": {
-      "bytes": 2446,
-      "sha256": "466ee87be151bfad08e1ffb2ceecfbce7d7ea196c35d812c67e3e83de1f2867f"
-    },
-    "research/state-change-costs/receipts/final-peers.tar.gz": {
-      "bytes": 11848,
-      "sha256": "0c8cdf51be4b1da686f53662e04b79ebdba1d66bfe22615e319678f3c8000f84"
-    },
-    "research/state-change-costs/receipts/final-shared.tar.gz": {
-      "bytes": 2857,
-      "sha256": "dfdbf09b2ea83f158dbbb309cd6ca62eee24e9fc7a3653a6a9a64af9e3b90dcc"
-    },
     "research/state-change-costs/receipts/fixed-arrival.tar.gz": {
       "bytes": 60221,
       "sha256": "0abd414e52288ad5f0df8acb6aedbcfc8ceb70bc9f7ef022f75a8694a84c0ebc"
+    },
+    "research/state-change-costs/receipts/full-checkpoint.tar.gz": {
+      "bytes": 3314,
+      "sha256": "5ca1c9c99e1a840c13af612a0e4600ef0e96b237a35b1ebdb7ff0837276f2dc2"
+    },
+    "research/state-change-costs/receipts/full-durable-confirm.tar.gz": {
+      "bytes": 6667,
+      "sha256": "3d304a2f7044f330ad81d1ca7fbe678ba284e3d2eca4cbb592bcd0ee0e9a8053"
+    },
+    "research/state-change-costs/receipts/full-embedded.tar.gz": {
+      "bytes": 18680,
+      "sha256": "6de34f1bbb8353bda1b43db77efb51481b82b871f515736509030368964827cf"
+    },
+    "research/state-change-costs/receipts/full-fields.tar.gz": {
+      "bytes": 4043,
+      "sha256": "b0d3c42660b06f842884f23e420fe9950c8a78e05a1fe8137c08f68e04dd4e65"
+    },
+    "research/state-change-costs/receipts/full-fixed-arrival-timestamps.zip": {
+      "bytes": 5789482,
+      "sha256": "f9839e157bbe28d00461d92b324562ece1622ceb0023563156e4dfb145f17969"
+    },
+    "research/state-change-costs/receipts/full-isolated-bounded.tar.gz": {
+      "bytes": 2446,
+      "sha256": "466ee87be151bfad08e1ffb2ceecfbce7d7ea196c35d812c67e3e83de1f2867f"
+    },
+    "research/state-change-costs/receipts/full-peers.tar.gz": {
+      "bytes": 11848,
+      "sha256": "0c8cdf51be4b1da686f53662e04b79ebdba1d66bfe22615e319678f3c8000f84"
+    },
+    "research/state-change-costs/receipts/full-shared.tar.gz": {
+      "bytes": 2857,
+      "sha256": "dfdbf09b2ea83f158dbbb309cd6ca62eee24e9fc7a3653a6a9a64af9e3b90dcc"
     },
     "research/state-change-costs/receipts/integrated-checkpoint.tar.gz": {
       "bytes": 3302,
