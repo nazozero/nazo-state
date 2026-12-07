@@ -1,0 +1,39 @@
+name: Matched sync acknowledgement comparison
+on:
+  push:
+    branches: [perf/minimal-state-transitions]
+    paths: ['.github/workflows/state-sync-ref.yml']
+permissions:
+  contents: read
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Compare and verify recovered state
+        env:
+          BASE: 7d8481a85a79b727440be9f14f019db0a92627f6
+          CARGO_INCREMENTAL: 0
+          CARGO_PROFILE_RELEASE_DEBUG: 0
+        run: python3 research/state-change-costs/peers.py "$BASE" "$GITHUB_SHA" "$RUNNER_TEMP/sync-peer" --sync
+      - name: Preserve receipts
+        run: |
+          cd "$RUNNER_TEMP/sync-peer/evidence"
+          tar -czf "$RUNNER_TEMP/evidence.tar.gz" .
+          echo "EVIDENCE_B64 $(base64 -w0 "$RUNNER_TEMP/evidence.tar.gz")"
+          for f in results.csv identity.json; do
+            echo "ROWS_BEGIN $f"
+            cat "$f"
+            echo "ROWS_END"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: matched-sync-acks
+          path: ${{ runner.temp }}/sync-peer/evidence

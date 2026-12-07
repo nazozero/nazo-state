@@ -1,4 +1,4 @@
-"""Rebuild two Nazo commits plus pinned peers and run three reply-checked TCP Memory rounds."""
+"""Rebuild two Nazo commits plus pinned peers and run reply-checked TCP Memory or per-command synchronous persistence comparisons."""
 import argparse
 import hashlib
 import importlib.util
@@ -18,6 +18,7 @@ p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('baseline')
 p.add_argument('candidate')
 p.add_argument('output', type=Path)
+p.add_argument('--sync', action='store_true', help='run the #133 per-ACK SIGKILL/reopen comparison')
 args = p.parse_args()
 repo = Path(subprocess.check_output(['git', 'rev-parse', '--show-toplevel'], text=True).strip())
 out = args.output.resolve()
@@ -117,11 +118,33 @@ def optional_peer(name, slug):
         return
     omitted[name] = attempts
 
-source_tree('baseline', args.baseline)
+if not args.sync:
+    source_tree('baseline', args.baseline)
 source_tree('candidate', args.candidate)
 c_server('redis','redis/redis',old['redis']['source_commit'],'8.12.0',['OPT=-O2','MALLOC=libc'])
 c_server('valkey','valkey-io/valkey','d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef','9.2.1',
          ['MALLOC=jemalloc','OPT=-O3 -flto=auto -ffat-lto-objects -fno-omit-frame-pointer'])
+if args.sync:
+    driver = common.parent/'tcp-sync/compare.py'
+    device = out/'device'
+    device.mkdir()
+    cpus = sorted(os.sched_getaffinity(0))
+    if len(cpus)<2:
+        raise RuntimeError('Two allowed CPUs are required')
+    run(['python3',str(driver),str(repo),str(device),str(evidence),str(bins['candidate']),
+         str(bins['valkey']),str(bins['redis']),'--server-cpu',str(cpus[0]),
+         '--client-cpu',str(cpus[-1]),'--rounds','6'])
+    identity = json.loads((evidence/'identity.json').read_text())
+    identity.update(sources=sources,compare_sha256=digest(driver.read_bytes()),
+                    device=output(['df','-PT',str(device)]),rustc=output(['rustc','-Vv']),
+                    cc=output(['cc','--version']).splitlines()[0])
+    (evidence/'identity.json').write_text(json.dumps(identity,indent=2)+'\n')
+    import csv
+    with (evidence/'results.csv').open() as f:
+        rows=list(csv.DictReader(f))
+    assert len(rows)==36 and len({(r['round'],r['width'],r['engine']) for r in rows})==36
+    assert all(int(r['set_acks'])==1536 and int(r['keys_verified_after_sigkill'])==128 for r in rows)
+    raise SystemExit(0)
 optional_peer('kevy','goliajp/kevy')
 optional_peer('kivi','kividbio/kividb')
 client = work/'client'
