@@ -102,6 +102,18 @@ impl Connection {
         })
     }
 
+    // Reclaim only fully consumed storage after a quiet interval. Incomplete
+    // commands and unsent replies still own their backing bytes.
+    fn release_idle_buffers(&mut self) {
+        if self.rx.capacity() > REPLY_BATCH && self.decoder.start == self.rx.len() {
+            self.rx = Vec::new();
+            self.decoder.consumed(0);
+        }
+        if self.tx.capacity() > REPLY_BATCH && self.tx.is_empty() {
+            self.tx = Vec::new();
+        }
+    }
+
     fn ready_work(&self) -> bool {
         self.buffered && self.tx.is_empty()
     }
@@ -430,6 +442,34 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn idle_reclamation_preserves_partial_input_and_pending_output() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let _client = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let mut peer = Connection::new(listener.accept().unwrap().0).unwrap();
+        peer.rx.reserve(RETAIN_BUFFER);
+        peer.tx.reserve(RETAIN_BUFFER);
+        peer.rx.extend_from_slice(b"*1\r\n$4\r\nPI");
+        assert!(peer.decoder.parse(&peer.rx).unwrap().is_none());
+        peer.tx.extend_from_slice(b"+OK\r\n");
+        peer.sent = 1;
+        peer.release_idle_buffers();
+        assert_eq!(&peer.tx[peer.sent..], b"OK\r\n");
+        peer.rx.extend_from_slice(b"NG\r\n");
+        let Some(resp::Frame::Command(end)) = peer.decoder.parse(&peer.rx).unwrap() else {
+            panic!()
+        };
+        assert_eq!(peer.decoder.command(&peer.rx).at(0), b"PING");
+        peer.decoder.consumed(end);
+        peer.sent = 0;
+        peer.tx.clear();
+        peer.release_idle_buffers();
+        assert_eq!(
+            (peer.rx.capacity(), peer.tx.capacity(), peer.decoder.start),
+            (0, 0, 0)
+        );
     }
 
     #[test]

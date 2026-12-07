@@ -111,7 +111,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 .publish_put(&mut table, hash, &key, value, bucket);
             drop(table);
             self.healthy()?;
-            return Ok(if live { old } else { None });
+            return Ok(detached_value(key.len(), if live { old } else { None }));
         }
         self.contended_put(prefix, (hash, id), key, value)
     }
@@ -252,6 +252,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             lane.wake.notify_all();
         }
         self.healthy()?;
-        Ok(if live { previous } else { None })
+        Ok(detached_value(
+            key.len(),
+            if live { previous } else { None },
+        ))
     }
 }

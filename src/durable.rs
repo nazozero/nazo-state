@@ -2,7 +2,7 @@
 mod byte_recovery;
 #[cfg(target_os = "linux")]
 mod overlap;
-use crate::byte_memory::BytePreparedRead;
+use crate::byte_memory::{BytePreparedRead, detached_value};
 #[cfg(not(target_os = "linux"))]
 use crate::commit::Committer;
 #[cfg(any(test, not(target_os = "linux")))]
@@ -298,7 +298,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             .inner
             .exchange_committed(key, change, |change| self.append_change(key, change))?;
         self.healthy()?;
-        Ok(old)
+        Ok(detached_value(key.len(), old))
     }
     fn append_change<V: AsRef<[u8]>>(&self, key: &[u8], change: &Change<V>) -> io::Result<()> {
         self.healthy()?;
@@ -515,7 +515,20 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             .collect::<io::Result<Vec<_>>>()?;
         self.append(&operations)
     }
-    pub fn replace_many_owned(&self, mut entries: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()> {
+    pub fn replace_many_owned(&self, entries: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()> {
+        self.replace_batch(entries)
+    }
+
+    /// Atomically replace a batch from input slices. Repeated keys use the last
+    /// value. The store owns its published bytes when this call returns.
+    pub fn replace_many_borrowed(&self, entries: Vec<(&[u8], &[u8])>) -> io::Result<()> {
+        self.replace_batch(entries)
+    }
+
+    fn replace_batch<K: AsRef<[u8]> + Ord, V: Into<Vec<u8>>>(
+        &self,
+        mut entries: Vec<(K, V)>,
+    ) -> io::Result<()> {
         self.healthy()?;
         if entries.len() > crate::MAX_WRITE_KEYS {
             return Err(io::Error::new(
@@ -531,11 +544,13 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         entries.reverse();
         entries.sort_by(|left, right| left.0.cmp(&right.0));
         entries.dedup_by(|left, right| left.0 == right.0);
+        // Allocate only surviving values before taking the shard guards. The
+        // owned path passes its Vec through to physical publication unchanged.
         let (keys, changes): (Vec<_>, Vec<_>) = entries
             .into_iter()
-            .map(|(key, value)| (key, Change::set(value)))
+            .map(|(key, value)| (key, Change::set(value.into())))
             .unzip();
-        let borrowed: Vec<_> = keys.iter().map(Vec::as_slice).collect();
+        let borrowed: Vec<_> = keys.iter().map(AsRef::as_ref).collect();
         self.inner.try_transaction(&borrowed, |_| {
             self.append_changes(&borrowed, &changes)?;
             Ok((changes, ()))
@@ -582,7 +597,14 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     }
     pub fn checkpoint(&self) -> io::Result<()> {
         self.healthy()?;
-        self.inner.with_locked_tables(|tables| {
+        // Queue other checkpoints before they can take any shard from a
+        // foreground writer while the previous generation is being removed.
+        #[cfg(target_os = "linux")]
+        let _checkpoint = match &self.journal {
+            Committer::Parallel(prefix) => Some(prefix.checkpoint_guard()),
+            Committer::Original(_) => None,
+        };
+        let retired = self.inner.with_locked_tables(|tables| {
             self.healthy()?;
             let (wall, mono) = self.times()?;
             let mut count = 0usize;
@@ -649,7 +671,14 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 output.flush()?;
                 Ok((output.bytes, output.crc.finalize()))
             })
-        })
+        })?;
+        #[cfg(target_os = "linux")]
+        if let Some(old) = retired {
+            old.remove()?;
+        }
+        #[cfg(not(target_os = "linux"))]
+        let () = retired;
+        Ok(())
     }
     pub fn sweep(&self, budget: usize) -> io::Result<SweepStats> {
         self.healthy()?;

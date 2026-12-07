@@ -306,3 +306,38 @@ fn checkpoint_counts_live_rows_across_a_varint_boundary_and_reopens_after_an_app
     check::<false>()?;
     check::<true>()
 }
+
+#[test]
+fn small_returned_predecessors_release_large_keys_across_reopen() -> io::Result<()> {
+    let check = |path: Temp| -> io::Result<()> {
+        let key = vec![137; 131_071];
+        {
+            let db = W::open_with_shards_and_clock(&path.0, 4, FixedClock::new())?;
+            assert!(db.insert(key.clone(), vec![17])?.is_none());
+            let old = db.insert(key.clone(), vec![18])?.unwrap();
+            assert_eq!(old, [17]);
+            assert!(old.capacity() < key.len());
+            db.durability_barrier()?;
+        }
+        {
+            let db = S::open_with_shards_and_clock(&path.0, 4, FixedClock::new())?;
+            let old = db.insert(key.clone(), vec![19])?.unwrap();
+            assert_eq!(old, [18]);
+            assert!(old.capacity() < key.len());
+            let old = db.remove(&key)?.unwrap();
+            assert_eq!(old, [19]);
+            assert!(old.capacity() < key.len());
+        }
+        let db = W::open_with_shards_and_clock(&path.0, 4, FixedClock::new())?;
+        assert!(db.read(&key, |v| v.is_none())?);
+        Ok(())
+    };
+    check(Temp::new())?;
+    #[cfg(target_os = "linux")]
+    {
+        let parallel = Temp::new();
+        drop(S::open_parallel_with_shards(&parallel.0, 4)?);
+        check(parallel)?;
+    }
+    Ok(())
+}

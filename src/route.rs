@@ -122,10 +122,13 @@ impl<const SYNC: bool> Committer<SYNC> {
             Self::Parallel(p) => p.barrier(),
         }
     }
-    pub(crate) fn checkpoint(&self, b: &mut journal::SnapshotPayload<'_>) -> io::Result<()> {
+    pub(crate) fn checkpoint(
+        &self,
+        b: &mut journal::SnapshotPayload<'_>,
+    ) -> io::Result<Option<crate::prefix::RetiredGeneration<'_>>> {
         match self {
-            Self::Original(c) => c.checkpoint(b),
-            Self::Parallel(p) => p.snapshot(b),
+            Self::Original(c) => c.checkpoint(b).map(|()| None),
+            Self::Parallel(p) => p.snapshot(b).map(Some),
         }
     }
     #[cfg(test)]

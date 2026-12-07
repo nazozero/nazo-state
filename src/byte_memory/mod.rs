@@ -59,6 +59,19 @@ impl Shard {
     }
 }
 
+// A packed row appends the key after the value. After unlocking, detach a
+// disproportionately small result if the released key exceeds the ordinary
+// slack budget. At most one eighth of the discarded key length is copied.
+pub(crate) fn detached_value(key_len: usize, value: Option<Vec<u8>>) -> Option<Vec<u8>> {
+    if key_len > table::MAX_VALUE_SLACK
+        && let Some(v) = &value
+        && v.len() <= key_len / 8
+    {
+        return Some(v.to_vec());
+    }
+    value
+}
+
 /// Embedded binary state. Key length selects a representation within the same locked shard.
 pub struct ByteStore {
     shards: Box<[Shard]>,
@@ -152,18 +165,21 @@ impl ByteStore {
     ) -> Option<Vec<u8>> {
         let h = self.hash.hash_bytes(key);
         let table = &self.shards[self.shard_id(h)].table;
-        if Table::needs_heap(key, value.as_ref().len()) {
+        let (old, live) = if Table::needs_heap(key, value.as_ref().len()) {
             let owned = value.into();
-            let (old, live) = table.write().exchange_heap(&self.hash, h, key, owned);
-            return if live { old } else { None };
-        }
-        // take() leaves the packed key's space at the end of its returned value.
-        if key.len() > table::SHORT_KEY && has_key_tail(&value) {
+            table.write().exchange_heap(&self.hash, h, key, owned)
+        } else if key.len() > table::SHORT_KEY && has_key_tail(&value) {
+            // take() leaves suitably sized packed keys available for reinsertion.
             let packed = table::Packed::from_value(key, value.into());
-            let (old, live) = table.write().exchange_packed(&self.hash, h, key, packed);
-            return if live { old } else { None };
+            table.write().exchange_packed(&self.hash, h, key, packed)
+        } else {
+            table.write().exchange(&self.hash, h, key, value.as_ref())
+        };
+        if live {
+            detached_value(key.len(), old)
+        } else {
+            None
         }
-        table.write().exchange(&self.hash, h, key, value.as_ref())
     }
     /// Replace a live value, clearing its deadline. Missing or expired keys are unchanged.
     #[inline]
@@ -200,12 +216,14 @@ impl ByteStore {
     pub fn get_owned(&self, key: &[u8]) -> Option<Vec<u8>> {
         self.with_value(key, |v| v.map(<[u8]>::to_vec))
     }
-    /// Remove and return a live value. Large payloads transfer their existing buffer.
+    /// Remove and return a live value. Suitable heap-backed values transfer their
+    /// allocation. A disproportionately large packed key is released separately
+    /// so that retaining the returned value need not retain the key's storage.
     pub fn take(&self, key: &[u8]) -> Option<Vec<u8>> {
         let h = self.hash.hash_bytes(key);
         let (value, retired) = self.shards[self.shard_id(h)].table.write().take(h, key);
         drop(retired);
-        value
+        detached_value(key.len(), value)
     }
     /// Validate a live value before taking ownership. Rejection or panic leaves it in the store.
     /// The validator runs once under the same write guard and must not re-enter the store.
@@ -221,7 +239,9 @@ impl ByteStore {
         };
         if let Some(entry) = entry {
             validate(entry.value)?;
-            return Ok(Some(table.take_live_at(bucket)));
+            let value = table.take_live_at(bucket);
+            drop(table);
+            return Ok(detached_value(key.len(), Some(value)));
         }
         let expired = table.remove(bucket);
         drop(table);

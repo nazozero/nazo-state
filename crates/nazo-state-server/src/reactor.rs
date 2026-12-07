@@ -95,7 +95,7 @@ pub(super) fn run<E: Engine>(
         limit,
         libc::POLLIN,
     )?;
-    let mut peers: Vec<Option<(Connection, Option<admission::Permit>)>> =
+    let mut peers: Vec<Option<(Connection, Option<admission::Permit>, Instant)>> =
         (0..limit).map(|_| None).collect();
     let mut free: Vec<_> = (0..limit).rev().collect();
     let mut ready = Vec::with_capacity(limit);
@@ -103,6 +103,7 @@ pub(super) fn run<E: Engine>(
     let mut queued = vec![false; limit];
     let mut pending = vec![0; limit];
     let mut events = vec![libc::epoll_event { events: 0, u64: 0 }; limit + 1];
+    let mut reclaim_slot = 0;
     let mut next_sweep = Instant::now() + MAINTENANCE;
     let mut maintenance_failed = false;
     let mut accept_resume: Option<Instant> = None;
@@ -137,11 +138,21 @@ pub(super) fn run<E: Engine>(
             }
             // Idle peers are visited on the maintenance tick, never per request.
             for (index, peer) in peers.iter_mut().enumerate() {
-                if peer.as_ref().is_some_and(|(p, _)| p.pending_timed_out(now)) {
+                let Some((p, _, _)) = peer else {
+                    continue;
+                };
+                if p.pending_timed_out(now) {
                     *peer = None; // closing the socket removes its epoll interest
                     free.push(index);
                 }
             }
+            // Bound allocator work on the reactor even when a whole pool goes idle.
+            if let Some((p, _, last_turn)) = &mut peers[reclaim_slot]
+                && now.duration_since(*last_turn) >= WAIT_LIMIT
+            {
+                p.release_idle_buffers();
+            }
+            reclaim_slot = (reclaim_slot + 1) % peers.len();
             next_sweep = now + MAINTENANCE;
         }
         let timeout = if ready.is_empty() {
@@ -207,9 +218,10 @@ pub(super) fn run<E: Engine>(
         for index in running.drain(..) {
             queued[index] = false;
             let mask = std::mem::take(&mut pending[index]);
-            let Some((peer, _)) = peers[index].as_mut() else {
+            let Some((peer, _, last_turn)) = peers[index].as_mut() else {
                 continue;
             };
+            *last_turn = now;
             let before = peer.interests();
             if !matches!(peer.step(db, mask), Ok(true)) {
                 peers[index] = None;
@@ -267,7 +279,7 @@ pub(super) fn run<E: Engine>(
                                         accept_resume = Some(Instant::now() + MAINTENANCE);
                                         break;
                                     }
-                                    peers[index] = Some((peer, permit));
+                                    peers[index] = Some((peer, permit, now));
                                 }
                                 Err(_) => free.push(index),
                             }
