@@ -825,6 +825,16 @@ impl<L: LongStorage> Table<L> {
             .find(h, k)
             .map(|i| (Bucket::Heap(i), self.heap.entry(i, now)))
     }
+    pub(super) fn snapshot_value(
+        &self,
+        hash: u64,
+        key: &[u8],
+        now: &mut Option<Instant>,
+    ) -> Option<&[u8]> {
+        self.locate(hash, key, || *now.get_or_insert_with(Instant::now))
+            .and_then(|(_, entry)| entry)
+            .map(|entry| entry.value)
+    }
     pub(super) fn read(&self, h: u64, k: &[u8]) -> Option<&[u8]> {
         if k.len() > SHORT_KEY {
             return self.long.lookup(h, k);

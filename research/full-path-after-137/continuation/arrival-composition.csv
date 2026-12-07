@@ -1,0 +1,7 @@
+host,arm,requests,threshold_us,tail_requests,late_send_larger_than_wire,median_send_lag_share
+ip-10-0-138-98,A,393216,281.903,394,171,0.0593
+ip-10-0-138-98,AA,393216,227.61,394,96,0.0353
+ip-10-0-138-98,B,393216,135.943,394,121,0.0838
+runnervm5g69j,A,393216,640.337,394,100,0.0129
+runnervm5g69j,AA,393216,510.931,394,169,0.2179
+runnervm5g69j,B,393216,543.49,394,177,0.2644

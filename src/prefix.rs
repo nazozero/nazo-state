@@ -45,8 +45,13 @@ fn record(g: u64, seq: u64, len: u64, crc: u32, prev: u32, id: usize) -> [u8; HE
     b
 }
 fn verify(h: &[u8; HEAD], g: u64, id: usize) -> io::Result<()> {
-    if *h != record(g, u64at(h, 8), u64at(h, 16), u32at(h, 32), u32at(h, 36), id)
+    let mut checksum = crc32fast::Hasher::new_with_initial(id as u32);
+    checksum.update(&h[..40]);
+    if h[44] != 0xa5
+        || u64at(h, 0) != g
         || u64at(h, 8) == 0
+        || u64at(h, 24) != !u64at(h, 16)
+        || u32at(h, 40) != checksum.finalize()
     {
         return Err(bad(
             "invalid generation, length, sequence or header checksum",
@@ -247,6 +252,60 @@ pub(crate) fn discard_unpublished_empty_lanes(p: &Path) -> io::Result<()> {
     // A new creation intent must not replace this one before the removals are durable.
     File::open(p)?.sync_all()
 }
+// Proofs in one lane are strictly increasing. Keep one certificate from
+// each lane while the data cursors replay their common ticket sequence.
+struct ProofReader<'a> {
+    reader: BufReader<&'a File>,
+    remaining: u64,
+    end: u64,
+    last: u64,
+    current: Option<(u64, u32)>,
+}
+
+impl<'a> ProofReader<'a> {
+    fn new(file: &'a File, generation: u64, lane: usize) -> io::Result<Self> {
+        let length = file.metadata()?.len();
+        let mut proof = Self {
+            reader: BufReader::with_capacity(length.min(8192) as usize, file),
+            remaining: length / HEAD as u64,
+            end: 0,
+            last: 0,
+            current: None,
+        };
+        proof.advance(generation, lane)?;
+        Ok(proof)
+    }
+
+    fn advance(&mut self, generation: u64, lane: usize) -> io::Result<()> {
+        self.current = None;
+        let mut header = [0; HEAD];
+        if self.remaining > 0 {
+            self.remaining -= 1;
+            self.reader.read_exact(&mut header)?;
+            if header[HEAD - 1] == 0 {
+                // An incomplete proof can be followed only by unsealed slots.
+                for _ in 0..self.remaining {
+                    self.reader.read_exact(&mut header)?;
+                    if header[HEAD - 1] != 0 {
+                        return Err(bad("sealed proof after a missing proof"));
+                    }
+                }
+                self.remaining = 0;
+                return Ok(());
+            }
+            verify(&header, generation, lane + LANES + 1)?;
+            let ticket = u64at(&header, 8);
+            if u64at(&header, 16) != 0 || ticket <= self.last {
+                return Err(bad("invalid proof"));
+            }
+            self.end += HEAD as u64;
+            self.last = ticket;
+            self.current = Some((ticket, u32at(&header, 32)));
+        }
+        Ok(())
+    }
+}
+
 struct LaneReader {
     r: BufReader<File>,
     len: u64,
@@ -332,7 +391,7 @@ impl Prefix {
         lock: super::journal::DirectoryLock,
         mut frame: impl FnMut(&mut dyn Read, usize, u32) -> io::Result<()>,
     ) -> io::Result<Self> {
-        let files = match File::open(p.join(MARK)) {
+        let mut files = match File::open(p.join(MARK)) {
             Ok(mut f) => {
                 let mut h = [0; 24];
                 f.read_exact(&mut h)?;
@@ -379,43 +438,11 @@ impl Prefix {
         };
         let g = files.generation;
         // Every intact proof certifies both existence and identity of its entire prefix.
-        let mut proofs = BTreeMap::new();
-        let mut latest = [0; LANES];
-        let mut proof_ends = [0; LANES];
+        let mut proofs = Vec::with_capacity(LANES);
         let mut cursors = Vec::new();
-        for (i, slot) in files.lanes.iter().enumerate() {
-            let mut lane = slot.lock();
-            let sz = lane.proof.metadata()?.len();
-            let end = sz / HEAD as u64 * HEAD as u64;
-            let mut r = BufReader::new(&mut lane.proof);
-            let mut last = 0;
-            let mut actual = 0;
-            for _ in 0..end / HEAD as u64 {
-                let mut h = [0; HEAD];
-                r.read_exact(&mut h)?;
-                if h[HEAD - 1] == 0 {
-                    for _ in actual / HEAD as u64 + 1..end / HEAD as u64 {
-                        r.read_exact(&mut h)?;
-                        if h[HEAD - 1] != 0 {
-                            return Err(bad("sealed proof after a missing proof"));
-                        }
-                    }
-                    break;
-                }
-                actual += HEAD as u64;
-                verify(&h, g, i + LANES + 1)?;
-                let t = u64at(&h, 8);
-                if u64at(&h, 16) != 0 || t <= last {
-                    return Err(bad("invalid proof"));
-                }
-                last = t;
-                let hash = u32at(&h, 32);
-                if proofs.insert(t, hash).is_some_and(|old| old != hash) {
-                    return Err(bad("conflicting proof"));
-                }
-            }
-            latest[i] = last;
-            proof_ends[i] = actual;
+        for (i, slot) in files.lanes.iter_mut().enumerate() {
+            let lane = slot.get_mut();
+            proofs.push(ProofReader::new(&lane.proof, g, i)?);
             let mut cur = LaneReader::new(&lane.data)?;
             cur.next(g, i)?;
             cursors.push(cur);
@@ -423,7 +450,13 @@ impl Prefix {
         let mut plain = LaneReader::new(&files.plain.lock())?;
         plain.next(g, LANES)?;
         cursors.push(plain);
-        let proven = proofs.last_key_value().map_or(0, |(&t, _)| t);
+        let earliest_proof = |proofs: &[ProofReader<'_>]| {
+            proofs
+                .iter()
+                .filter_map(|proof| proof.current.map(|(t, _)| t))
+                .min()
+        };
+        let mut next_proof = earliest_proof(&proofs);
         let mut seq = 0;
         let mut digest = BASE;
         let mut gap = false;
@@ -448,8 +481,18 @@ impl Prefix {
                     return Err(bad("branched transaction history"));
                 }
                 digest = chain(digest, t, n, crc);
-                if proofs.remove(&t).is_some_and(|proof| proof != digest) {
-                    return Err(bad("proof digest mismatch"));
+                if next_proof == Some(t) {
+                    for (lane, proof) in proofs.iter_mut().enumerate() {
+                        if let Some((ticket, expected)) = proof.current
+                            && ticket == t
+                        {
+                            if expected != digest {
+                                return Err(bad("proof digest mismatch"));
+                            }
+                            proof.advance(g, lane)?;
+                        }
+                    }
+                    next_proof = earliest_proof(&proofs);
                 }
                 frame(&mut cur.r.by_ref().take(n), n as usize, crc)?;
                 seq = t;
@@ -471,9 +514,16 @@ impl Prefix {
             cur.pos += HEAD as u64 + n;
             cur.next(g, i)?;
         }
-        if !proofs.is_empty() {
+        if next_proof.is_some() {
             return Err(bad("confirmed prefix is missing data"));
         }
+        let mut proof_ends = [0; LANES];
+        let mut latest = [0; LANES];
+        for (i, proof) in proofs.into_iter().enumerate() {
+            proof_ends[i] = proof.end;
+            latest[i] = proof.last;
+        }
+        let proven = latest.into_iter().max().unwrap_or(0);
         // File offsets are shared with cloned readers; reset all of them before reuse.
         for (i, slot) in files.lanes.iter().enumerate() {
             let mut l = slot.lock();

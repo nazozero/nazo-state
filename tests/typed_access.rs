@@ -34,6 +34,46 @@ impl Codec for Label {
 }
 
 #[test]
+fn snapshot_projects_each_selected_position_from_its_borrowed_wire_bytes() -> io::Result<()> {
+    let raw = Arc::new(ByteStore::new(4));
+    let view = TypedStore::<str, Label>::from_bytes(raw.clone());
+    view.set("first", &Label("valid".into()))?;
+    raw.set(b"partial", &[3, 0xff]);
+    raw.put(b"expired", &[7], Some(Instant::now()))?;
+    view.read_many(
+        &["first", "partial", "absent", "partial", "expired"],
+        |snapshot| {
+            assert_eq!(snapshot.get(0)?, Some("valid"));
+            assert!(snapshot.get(1).is_err());
+            let field = |v: &[u8]| Ok(v[0]);
+            assert_eq!(snapshot.project(1, field)?, Some(3));
+            assert_eq!(
+                snapshot.project(2, |_| -> io::Result<u8> { panic!() })?,
+                None
+            );
+            assert_eq!(
+                snapshot.project(4, |_| -> io::Result<u8> { panic!() })?,
+                None
+            );
+            assert!(std::panic::catch_unwind(|| snapshot.project(5, field)).is_err());
+            let borrowed = snapshot.project(3, |v| Ok(&v[..1]))?.unwrap();
+            assert_eq!(borrowed, &[3]);
+            assert_eq!(
+                snapshot.project(1, |v| Ok(v.as_ptr()))?,
+                Some(borrowed.as_ptr())
+            );
+            assert!(
+                snapshot
+                    .project(1, |_| Err::<u8, _>(io::ErrorKind::InvalidData.into()))
+                    .is_err()
+            );
+            Ok(())
+        },
+    )?;
+    Ok(())
+}
+
+#[test]
 fn portable_keys_and_embedded_nulls_share_exact_bytes() -> io::Result<()> {
     let db = NazoState::new();
     let typed = db.collection::<u64, str>("labels");
@@ -659,5 +699,38 @@ fn decimal_view_shares_canonical_counter_bytes_with_raw_access() -> io::Result<(
         );
         assert!(bytes.read(b"k", |v| v == Some(invalid)));
     }
+    Ok(())
+}
+
+#[test]
+fn typed_publication_can_return_a_long_keys_packed_allocation() -> io::Result<()> {
+    let raw = Arc::new(ByteStore::new(1));
+    let view = TypedStore::<[u8], Vec<u8>>::from_bytes(raw.clone());
+    let source = [b'a'; 32];
+    let target = [b'Z'; 32];
+    raw.set(&source, &[0x37; 1024]);
+    let mut payload = raw.take(&source).unwrap();
+    let original = payload.as_ptr();
+    payload[0] = 0x98;
+    let deadline = Instant::now() + Duration::from_secs(60);
+    view.update(&target, |entry| {
+        assert!(entry.is_none());
+        Ok((
+            Change::Put {
+                value: payload,
+                expires_at: Some(deadline),
+            },
+            (),
+        ))
+    })?;
+    assert_eq!(raw.expiration(&target), Some(Some(deadline)));
+    assert!(raw.read(&source, |v| v.is_none()));
+    let payload = raw.take(&target).unwrap();
+    assert_eq!(payload.as_ptr(), original);
+    assert_eq!(payload[0], 0x98);
+    assert!(payload[1..].iter().all(|&byte| byte == 0x37));
+    view.set_owned(&source, payload)?;
+    assert_eq!(raw.expiration(&source), Some(None));
+    assert!(raw.read(&source, |v| v.unwrap().as_ptr() == original));
     Ok(())
 }

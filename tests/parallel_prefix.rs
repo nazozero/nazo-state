@@ -183,3 +183,38 @@ fn interrupted_empty_creation_is_retriable_but_cannot_discard_a_foreign_generati
     );
     Ok(())
 }
+
+#[test]
+fn proofs_from_different_lanes_must_agree_at_every_shared_ticket() -> io::Result<()> {
+    let dir = Temp::new();
+    let db = S::open_parallel_with_shards(&dir.0, 8)?;
+    for n in 0u8..3 {
+        db.put(b"k", &[n], None)?;
+    }
+    drop(db);
+    let mut proofs = fs::read_dir(&dir.0)?
+        .map(|item| item.map(|item| item.path()))
+        .collect::<io::Result<Vec<_>>>()?;
+    proofs.retain(|p| p.extension().is_some_and(|e| e == "proof"));
+    proofs.sort();
+    // A single writer uses lane 0. Reproduce a second valid certificate for
+    // its middle ticket, then corrupt only that digest and reseal the header.
+    let bytes = fs::read(&proofs[0])?;
+    let mut middle = bytes[45..90].to_vec();
+    for conflict in [false, true] {
+        if conflict {
+            middle[32] ^= 1;
+        }
+        let mut hash = crc32fast::Hasher::new_with_initial(6); // lane 1 proof
+        hash.update(&middle[..40]);
+        middle[40..44].copy_from_slice(&hash.finalize().to_le_bytes());
+        fs::write(&proofs[1], &middle)?;
+        if conflict {
+            assert!(matches!(S::open(&dir.0), Err(e) if e.kind() == io::ErrorKind::InvalidData));
+            assert_eq!(fs::read(&proofs[1])?, middle);
+        } else {
+            assert!(S::open(&dir.0)?.read(b"k", |v| v == Some(&[2][..]))?);
+        }
+    }
+    Ok(())
+}

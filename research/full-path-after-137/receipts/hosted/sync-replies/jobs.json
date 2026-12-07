@@ -1,0 +1,94 @@
+[
+ {
+  "id": 146777090225,
+  "run_id": 47861665974,
+  "workflow_name": "Measure same-key Sync reply handoff",
+  "head_branch": "perf/full-path-after-137",
+  "run_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/47861665974",
+  "run_attempt": 1,
+  "node_id": "CR_kwDOV_PAnM8AAAAiLJiosQ",
+  "head_sha": "b8c1a6ee4ffde7a4759fd5a151e344e34ee3af74",
+  "url": "https://api.github.com/repos/nazozero/nazo-state/actions/jobs/146777090225",
+  "html_url": "https://github.com/nazozero/nazo-state/actions/runs/47861665974/job/146777090225",
+  "status": "completed",
+  "conclusion": "success",
+  "created_at": "2026-12-07T16:03:36Z",
+  "started_at": "2026-12-07T16:03:39Z",
+  "completed_at": "2026-12-07T16:06:29Z",
+  "name": "handoff",
+  "steps": [
+   {
+    "name": "Set up job",
+    "status": "completed",
+    "conclusion": "success",
+    "number": 1,
+    "started_at": "2026-12-07T16:03:39Z",
+    "completed_at": "2026-12-07T16:03:40Z"
+   },
+   {
+    "name": "Run actions/checkout@v4",
+    "status": "completed",
+    "conclusion": "success",
+    "number": 2,
+    "started_at": "2026-12-07T16:03:40Z",
+    "completed_at": "2026-12-07T16:04:00Z"
+   },
+   {
+    "name": "Run dtolnay/rust-toolchain@stable",
+    "status": "completed",
+    "conclusion": "success",
+    "number": 3,
+    "started_at": "2026-12-07T16:04:00Z",
+    "completed_at": "2026-12-07T16:04:09Z"
+   },
+   {
+    "name": "Run python3 research/full-path-after-137/wal-followup/handoff.py \"$RUNNER_TEMP/receipt\"",
+    "status": "completed",
+    "conclusion": "success",
+    "number": 4,
+    "started_at": "2026-12-07T16:04:09Z",
+    "completed_at": "2026-12-07T16:06:25Z"
+   },
+   {
+    "name": "Run for f in paired.csv groups.csv; do",
+    "status": "completed",
+    "conclusion": "success",
+    "number": 5,
+    "started_at": "2026-12-07T16:06:25Z",
+    "completed_at": "2026-12-07T16:06:25Z"
+   },
+   {
+    "name": "Run actions/upload-artifact@v4",
+    "status": "completed",
+    "conclusion": "success",
+    "number": 6,
+    "started_at": "2026-12-07T16:06:25Z",
+    "completed_at": "2026-12-07T16:06:26Z"
+   },
+   {
+    "name": "Post Run actions/checkout@v4",
+    "status": "completed",
+    "conclusion": "success",
+    "number": 12,
+    "started_at": "2026-12-07T16:06:26Z",
+    "completed_at": "2026-12-07T16:06:26Z"
+   },
+   {
+    "name": "Complete job",
+    "status": "completed",
+    "conclusion": "success",
+    "number": 13,
+    "started_at": "2026-12-07T16:06:26Z",
+    "completed_at": "2026-12-07T16:06:27Z"
+   }
+  ],
+  "check_run_url": "https://api.github.com/repos/nazozero/nazo-state/check-runs/146777090225",
+  "labels": [
+   "ubuntu-latest"
+  ],
+  "runner_id": 1000035528,
+  "runner_name": "GitHub Actions 1000035528",
+  "runner_group_id": 0,
+  "runner_group_name": "GitHub Actions"
+ }
+]

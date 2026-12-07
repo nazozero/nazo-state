@@ -1,0 +1,86 @@
+[
+ {
+  "id": 146761034565,
+  "run_id": 47857135953,
+  "workflow_name": "Frozen native macOS acceptance",
+  "head_branch": "perf/full-path-after-137",
+  "run_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/47857135953",
+  "run_attempt": 1,
+  "node_id": "CR_kwDOV_PAnM8AAAAiK6OrRQ",
+  "head_sha": "0ef29df260fef99d8642fec3798c479c0efbcfc0",
+  "url": "https://api.github.com/repos/nazozero/nazo-state/actions/jobs/146761034565",
+  "html_url": "https://github.com/nazozero/nazo-state/actions/runs/47857135953/job/146761034565",
+  "status": "completed",
+  "conclusion": "success",
+  "created_at": "2026-12-07T15:41:25Z",
+  "started_at": "2026-12-07T15:41:28Z",
+  "completed_at": "2026-12-07T15:43:05Z",
+  "name": "macos",
+  "steps": [
+   {
+    "name": "Set up job",
+    "status": "completed",
+    "conclusion": "success",
+    "number": 1,
+    "started_at": "2026-12-07T15:41:29Z",
+    "completed_at": "2026-12-07T15:41:30Z"
+   },
+   {
+    "name": "Run actions/checkout@v4",
+    "status": "completed",
+    "conclusion": "success",
+    "number": 2,
+    "started_at": "2026-12-07T15:41:30Z",
+    "completed_at": "2026-12-07T15:41:44Z"
+   },
+   {
+    "name": "Run dtolnay/rust-toolchain@stable",
+    "status": "completed",
+    "conclusion": "success",
+    "number": 3,
+    "started_at": "2026-12-07T15:41:44Z",
+    "completed_at": "2026-12-07T15:42:11Z"
+   },
+   {
+    "name": "Run git rev-parse HEAD HEAD:src HEAD:crates && uname -a",
+    "status": "completed",
+    "conclusion": "success",
+    "number": 4,
+    "started_at": "2026-12-07T15:42:11Z",
+    "completed_at": "2026-12-07T15:42:11Z"
+   },
+   {
+    "name": "Run cargo test --locked -p nazo-state --features persistence --lib --test typed_access --test parallel_prefix",
+    "status": "completed",
+    "conclusion": "success",
+    "number": 5,
+    "started_at": "2026-12-07T15:42:11Z",
+    "completed_at": "2026-12-07T15:43:00Z"
+   },
+   {
+    "name": "Post Run actions/checkout@v4",
+    "status": "completed",
+    "conclusion": "success",
+    "number": 10,
+    "started_at": "2026-12-07T15:43:00Z",
+    "completed_at": "2026-12-07T15:43:01Z"
+   },
+   {
+    "name": "Complete job",
+    "status": "completed",
+    "conclusion": "success",
+    "number": 11,
+    "started_at": "2026-12-07T15:43:01Z",
+    "completed_at": "2026-12-07T15:43:02Z"
+   }
+  ],
+  "check_run_url": "https://api.github.com/repos/nazozero/nazo-state/check-runs/146761034565",
+  "labels": [
+   "macos-15-intel"
+  ],
+  "runner_id": 1000035510,
+  "runner_name": "GitHub Actions 1000035510",
+  "runner_group_id": 0,
+  "runner_group_name": "GitHub Actions"
+ }
+]
