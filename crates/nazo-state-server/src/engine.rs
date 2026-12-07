@@ -163,7 +163,8 @@ impl<const SYNC: bool> Engine for Persisted<SYNC> {
         &self,
         entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
     ) -> io::Result<()> {
-        self.store.replace_many_borrowed(entries.collect())
+        self.store
+            .replace_many_owned(entries.map(|(k, v)| (k.to_vec(), v.to_vec())).collect())
     }
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
         self.store.remove_many_borrowed(keys.collect())

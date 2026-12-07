@@ -160,54 +160,6 @@ fn old_format_one_frame_per_operation_and_expired_resident_receives_a_tombstone(
 }
 
 #[test]
-fn borrowed_replacements_match_owned_frames_and_outlive_input() {
-    let dir = Directory::new();
-    let store = nazo_state::WriteStore::open(&dir.0).unwrap();
-    let key = vec![0xf1; 16384];
-    {
-        let value = vec![0x91; 32768];
-        let entries = vec![
-            (key.as_slice(), b"old".as_slice()),
-            (b"", b""),
-            (&key, &value),
-        ];
-        store
-            .replace_many_owned(
-                entries
-                    .iter()
-                    .map(|(k, v)| (k.to_vec(), v.to_vec()))
-                    .collect(),
-            )
-            .unwrap();
-        store.replace_many_borrowed(entries).unwrap();
-    }
-    assert!(
-        store
-            .read(&key, |v| v.unwrap().iter().all(|&b| b == 0x91))
-            .unwrap()
-    );
-    assert!(store.replace_many_borrowed(vec![]).is_ok());
-    assert_eq!(
-        store
-            .replace_many_borrowed(vec![(b"", b""); 65])
-            .unwrap_err()
-            .kind(),
-        io::ErrorKind::InvalidInput
-    );
-    drop(store);
-    let journal = frames(&dir.0);
-    assert_eq!(journal.len(), 2);
-    assert_eq!(journal[0], journal[1]);
-    let store = DurableStore::open(&dir.0).unwrap();
-    assert!(
-        store
-            .read(&key, |v| v == Some(&vec![0x91; 32768][..]))
-            .unwrap()
-    );
-    assert!(store.read(b"", |v| v == Some(&[][..])).unwrap());
-}
-
-#[test]
 fn borrowed_delete_matches_owned_tombstones_and_counts() {
     let dir = Directory::new();
     let store = nazo_state::WriteStore::open(&dir.0).unwrap();

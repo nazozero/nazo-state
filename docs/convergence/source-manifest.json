@@ -194,8 +194,8 @@
       "sha256": "d2eef1a00a1fdf7040649cf2e2fb4836f3aa91b07dc9f98b0164835dae82086a"
     },
     "crates/nazo-state-server/src/engine.rs": {
-      "bytes": 23695,
-      "sha256": "9d3d5b09afb44a0d9a05a19db278660576d3e65cde1d9fb2776c7529e9d71c08"
+      "bytes": 23744,
+      "sha256": "3ff448f876f7ed92051271e79223890d4a6727f5b55856665edd94dec740d008"
     },
     "crates/nazo-state-server/src/engine_tests.rs": {
       "bytes": 9386,
@@ -4094,12 +4094,8 @@
       "sha256": "d6202550a72278fc12ef051ed027cfc5fcf47726903ca74813874a01f1fe7485"
     },
     "research/full-path-after-140/README.md": {
-      "bytes": 3062,
-      "sha256": "4494aebaf6ff4c130fe7274321e74a8ff563d3777c5435e39dbc493252fab731"
-    },
-    "research/full-path-after-140/batch_put.py": {
-      "bytes": 4344,
-      "sha256": "0999540fb2247d875de8a0f276f1bcd7c4bbdced211fd701bef179321c27d677"
+      "bytes": 3030,
+      "sha256": "418311a5831c23a69ede755f6658bb1d825e889167c932b2f10d1f1d0d985559"
     },
     "research/full-path-after-140/checkpoint_fault.py": {
       "bytes": 2326,
@@ -6006,8 +6002,8 @@
       "sha256": "876da2525c1e3b9d42aba664be38d25323041436d2f8d0b160055d9a7060c67c"
     },
     "src/durable.rs": {
-      "bytes": 34746,
-      "sha256": "f19f1ddf9f379b7c7e430f641cecd357f6e5533a9862f40452f77968794f8ceb"
+      "bytes": 34117,
+      "sha256": "880a2c0857facf202b73d5145e5adc5a6ea96ec0977aa223159ac7128916bbce"
     },
     "src/durable/byte_recovery.rs": {
       "bytes": 5908,
@@ -6078,8 +6074,8 @@
       "sha256": "e49887dc1c1962357a8129a0b31b70949c79a9074df5a2a4267176bd25c929fe"
     },
     "tests/owned_many_durable.rs": {
-      "bytes": 10056,
-      "sha256": "ca73d25c9a3b0faa94bb1565407c5f2ef7efa2e76abc694c8c41b0d0c1ff7179"
+      "bytes": 8659,
+      "sha256": "adefda316ca2e5180d8fccf51aba30fd0d52a9a89c53942fce7c569a94c0bdd9"
     },
     "tests/parallel_prefix.rs": {
       "bytes": 7666,
