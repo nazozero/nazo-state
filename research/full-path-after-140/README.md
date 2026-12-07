@@ -1,4 +1,4 @@
-# #140 后的大对象、空闲连接和 Checkpoint
+# #140 后的大对象生命周期与 Checkpoint
 
 基线为 1feb2764。采用结果、同机竞品、不利对照及故障窗口计数见对应 PR。Linux x86-64，AMD EPYC 9V74，Rust 1.100.0，仓库 release 配置，持久化目录为 ext4。A、B 分别为基线、候选的独立临时检出。
 
@@ -8,10 +8,9 @@
 P=research/full-path-after-140
 taskset -c 3 python3 "$P/tcp_lifecycle.py" "$BASE" "$CAND" "$VALKEY" 2
 taskset -c 3 python3 "$P/tcp_lifecycle.py" "$BASE" "$CAND" "$BASE" 2 --replica
-taskset -c 7 python3 "$P/idle_tcp.py" "$BASE" "$CAND"
 ```
 
-删除吞吐包括回填、收齐确认、删除和消费全部回复。删除 P99 为八条流水的返回时间。空闲面板测量 32 个已清空连接，另有一个活跃的 PING 连接，分别计入首次突发、空闲、重新使用的 CPU。
+删除吞吐包括回填、收齐确认、删除和消费全部回复。删除 P99 为八条流水的返回时间。撤回的 TCP 空闲回收见 a3a7c01d 及其中的 idle_tcp.py。消融时仅将该版的服务端 main.rs、reactor.rs 还原至 #140，三臂轮换比较 512 KiB 值的 SET + DEL，每窗 256 批。
 
 在两个临时检出的 examples 目录中复制 retained.rs、unlock.rs、cp_gate.rs，在各自根目录运行以下命令。retained 的输出依次包含样本形状、测量段墙钟和线程 CPU、P99、返回值总容量、PSS 增量 KiB，以及最终释放这些返回值的墙钟和线程 CPU，时间单位均为 ns。
 
