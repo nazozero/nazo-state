@@ -20,6 +20,18 @@ static int same(int fd, const char *name) {
     return stat(path, &a) == 0 && fstat(fd, &b) == 0 && a.st_dev == b.st_dev && a.st_ino == b.st_ino;
 }
 static int mode(const char *s) { const char *p=getenv("NAZO_WRITE_PHASE"); return p && !strcmp(p,s); }
+// Each FIFO has exactly two participants. Its first open tells the test this
+// syscall was reached; the reverse open waits until the test releases it.
+static void gate(const char *name) {
+    char path[4096];
+    snprintf(path, sizeof path, "%s/%s", getenv("NAZO_WRITE_DIR"), name);
+    int entered = open(path, O_WRONLY | O_CLOEXEC);
+    if (entered < 0) _exit(102);
+    close(entered);
+    int released = open(path, O_RDONLY | O_CLOEXEC);
+    if (released < 0) _exit(103);
+    close(released);
+}
 static void event(const char *s) {
     char path[4096]; snprintf(path, sizeof path, "%s/events", getenv("NAZO_WRITE_DIR"));
     int fd=open(path, O_WRONLY|O_CREAT|O_APPEND|O_CLOEXEC, 0600);
@@ -71,6 +83,11 @@ ssize_t write(int fd, const void *buf, size_t n) {
     return syscall(SYS_write,fd,buf,n);
 }
 int fdatasync(int fd) {
+    if (same(fd,"barrier-target")) {
+        int result = (int)syscall(SYS_fdatasync,fd);
+        if (result == 0) gate("barrier-gate");
+        return result;
+    }
     if (same(fd,"state.wal")) {
         if (mode("sync-eio")) { event("sync-eio\n"); errno=EIO; return -1; }
         int result=(int)syscall(SYS_fdatasync,fd);
@@ -82,6 +99,11 @@ int fdatasync(int fd) {
     return (int)syscall(SYS_fdatasync,fd);
 }
 int fsync(int fd) {
+    if (same(fd,"checkpoint-target")) {
+        gate("checkpoint-gate");
+        errno = EIO;
+        return -1;
+    }
     if (same(fd,"checkpoint.tmp")) {
         if (mode("checkpoint-temp-eio")) { event("temp-eio\n"); errno=EIO; return -1; }
         int result=(int)syscall(SYS_fsync,fd);

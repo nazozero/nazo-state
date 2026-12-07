@@ -9,18 +9,6 @@
       "bytes": 3478,
       "sha256": "38392fe59a17dd9cc95c88653391ec1d7ac61372e5ec25c845417d2a65c48207"
     },
-    ".github/workflows/encoded-factor-once.yml": {
-      "bytes": 949,
-      "sha256": "04aca4efcd6e4377dd9597dd93bc421a5453f9c0124af22a817eaa4f94ccb380"
-    },
-    ".github/workflows/encoded-integrated-once.yml": {
-      "bytes": 1025,
-      "sha256": "419c133d68b60e5fd39ddf86ae34c2d769724ee11302ab57c6501e7c2ddab985"
-    },
-    ".github/workflows/encoded-ordinary-once.yml": {
-      "bytes": 1001,
-      "sha256": "d9047f204c8f61333773409321af3dfa1909e9db6eab5d06fad2d19f3d29d3fc"
-    },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
       "sha256": "2670a53f8f5a804143b992206af831a359ec3caa695dfac03c0153a57d73feed"
@@ -2458,8 +2446,8 @@
       "sha256": "6a294528c65596e9bfaebf4640fea3e333c055d474c1f83d29f8540151300b33"
     },
     "research/encoded-path-costs/README.md": {
-      "bytes": 8895,
-      "sha256": "410662276eb77592d10e8745252bc8798b69b86b0ee165cdcb2ef3a7a1f2a497"
+      "bytes": 14973,
+      "sha256": "815fe1f24e21bcea4844337c5fbd28dc52059895b65e89e154e07921ef7b0cd2"
     },
     "research/encoded-path-costs/checkpoint/checkpoint.patch": {
       "bytes": 18159,
@@ -2605,6 +2593,14 @@
       "bytes": 670,
       "sha256": "f5e1730d53c08972543135a34a3a063ed6aec33b2b3383640ecd7ec9d59a1e6f"
     },
+    "research/encoded-path-costs/receipts/adopted-checkpoint-numeric.tar.gz": {
+      "bytes": 21949,
+      "sha256": "b48819d76fdb2a1007e5fecb28fd509465c390f625225630ada686fef5f50413"
+    },
+    "research/encoded-path-costs/receipts/audited-factors.tar.gz": {
+      "bytes": 10319,
+      "sha256": "329ef30d92b3b0d2bddefdcc4f84e88c0e67d941573ade3ed51fab4df31f540f"
+    },
     "research/encoded-path-costs/receipts/barrier-recheck.tar.gz": {
       "bytes": 4798,
       "sha256": "257a7194b7f8c0512a0a3d78b5e810497fd012b267789bdf4acc1c3237776a24"
@@ -2717,9 +2713,17 @@
       "bytes": 5519,
       "sha256": "5f52c5f5fd14efdf46c879c4c452492bb8b80aef5f7c82d985920dc64cad14a2"
     },
+    "research/encoded-path-costs/receipts/peer-rounds-prior.tar.gz": {
+      "bytes": 271403,
+      "sha256": "33158a9f9485874b6e5a553ef58d3ed09286a302306c0880a5019141db1bf4b6"
+    },
     "research/encoded-path-costs/receipts/typed-drop-factor.tar.gz": {
       "bytes": 12365,
       "sha256": "9e33920e7225af825a5fd5428e189d392eb4366e34588f170c346b7fb0ad3516"
+    },
+    "research/encoded-path-costs/receipts/typed-owner-factors.tar.gz": {
+      "bytes": 14658,
+      "sha256": "1f7b5a2369f2f97113f2b1cdff1b5869ce456f32fdaec8a21d1578f7b754e904"
     },
     "research/encoded-path-costs/receipts/withdrawn-numeric-identity.tar.gz": {
       "bytes": 367,
@@ -4570,8 +4574,8 @@
       "sha256": "5e5ce254a860bbc0c1f37a4fd4ffe2d0bd9e5fab8fec2faa5a443a56fd6b389d"
     },
     "tests/write_contract.rs": {
-      "bytes": 6037,
-      "sha256": "cdcce62b4898702b1e57580e3f2f7a22a12256564d9c05ecc398f03b2eb3db59"
+      "bytes": 8773,
+      "sha256": "75e52e069c053ddd5f1022fe6237f32ad85d4cb199bb88f5b4a7a6e0ee242f3a"
     },
     "tools/acceptance/check_directory_sync.py": {
       "bytes": 4956,
@@ -4582,8 +4586,8 @@
       "sha256": "e720c6a432101e46c29f4fb2948cdacf43fbe0647b9848ceefe33b84dedd413d"
     },
     "tools/acceptance/check_write_contract.py": {
-      "bytes": 5838,
-      "sha256": "9d11d9c77e627f892664c6c75dc6da8bf849ae31c67e03b43069ad8664a55271"
+      "bytes": 6737,
+      "sha256": "ed9f3d0a848d9bad71d3b7bd5a10c1735c9ad2230b120cd50804e4fdcc3a92db"
     },
     "tools/acceptance/directory_sync_probe.c": {
       "bytes": 1439,
@@ -4594,8 +4598,8 @@
       "sha256": "58851ee84bb19aee86ca915a1e947e1264e3ac0b9b3c5fdd204215ce606b5b46"
     },
     "tools/acceptance/write_contract_probe.c": {
-      "bytes": 4101,
-      "sha256": "e0382a5e1fb06ae1d4cc887752287cc0f2a7bdef75558602571041e21c811194"
+      "bytes": 4886,
+      "sha256": "d9e6a41b5e9b93df93a6d927f97968ee80f050c23e54c39faee64f47b3348f43"
     },
     "tools/source_manifest.py": {
       "bytes": 2577,
