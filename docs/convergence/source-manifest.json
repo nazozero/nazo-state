@@ -29,6 +29,10 @@
       "bytes": 1275,
       "sha256": "d95f943382e10f690f7a010b8d8473170e9acf44541e5d7850e91ede4e9e9f60"
     },
+    ".github/workflows/state-trace-archive.yml": {
+      "bytes": 1111,
+      "sha256": "c3407d4f3567bea4908f2ab9c35189cadc6eaffe2adf58ab84d8e51a2950eece"
+    },
     ".gitignore": {
       "bytes": 105,
       "sha256": "a29a2a8aab9f30f528ddf425ed9cc3d8ba30a799e19fe67b662e56e3f77ff03f"
@@ -4461,6 +4465,10 @@
       "bytes": 2857,
       "sha256": "dfdbf09b2ea83f158dbbb309cd6ca62eee24e9fc7a3653a6a9a64af9e3b90dcc"
     },
+    "research/state-change-costs/receipts/fixed-arrival.tar.gz": {
+      "bytes": 60221,
+      "sha256": "0abd414e52288ad5f0df8acb6aedbcfc8ceb70bc9f7ef022f75a8694a84c0ebc"
+    },
     "research/state-change-costs/receipts/integrated-checkpoint.tar.gz": {
       "bytes": 3302,
       "sha256": "ef9814779a5d3f5aee2b104456c58a829751c85f0b9aede3a59e767457a1d193"
@@ -4524,6 +4532,10 @@
     "research/state-change-costs/receipts/large-field.tar.gz": {
       "bytes": 1611,
       "sha256": "82630c93338d140075beb1c215a079e937d8158c2f1ebc4a4678a67927d27e98"
+    },
+    "research/state-change-costs/receipts/sync-peers.tar.gz": {
+      "bytes": 2480,
+      "sha256": "0875ccecb38a83d26917f8f9b990f6bbb431045ee0413a2b747180dae76a5fc2"
     },
     "research/state-change-costs/receipts/two-by-two.tar.gz": {
       "bytes": 16142,
