@@ -149,7 +149,7 @@ fn lanes(p: &Path, g: u64, new: bool) -> io::Result<Generation> {
         .collect::<io::Result<Vec<_>>>()?;
     assemble(p, g, new, records)
 }
-fn root(
+fn prepare_root(
     p: &Path,
     payload: Option<&mut crate::journal::SnapshotPayload<'_>>,
 ) -> io::Result<Generation> {
@@ -199,9 +199,12 @@ fn root(
         lanes(p, g, true)?
     };
     File::open(p)?.sync_all()?;
-    fs::rename(p.join("prefix.tmp"), p.join(MARK))?;
-    File::open(p)?.sync_all()?;
     Ok(files)
+}
+
+fn publish_root(p: &Path) -> io::Result<()> {
+    fs::rename(p.join("prefix.tmp"), p.join(MARK))?;
+    File::open(p)?.sync_all()
 }
 // Called with the exclusive directory lock, only when the published root is absent.
 // A successful generation cannot still have its own unpublished creation root:
@@ -366,7 +369,11 @@ impl Prefix {
                 {
                     return Err(bad("root missing with existing lane files"));
                 }
-                root(&p, None)?
+                {
+                    let files = prepare_root(&p, None)?;
+                    publish_root(&p)?;
+                    files
+                }
             }
             Err(e) => return Err(e),
         };
@@ -780,12 +787,18 @@ impl Prefix {
         Ok(())
     }
     pub(crate) fn snapshot(&self, b: &mut crate::journal::SnapshotPayload<'_>) -> io::Result<()> {
-        let mut fs = self.files.write();
         self.check()?;
-        let ng = match root(&self.dir, Some(b)) {
+        // The shard guards already exclude writers and other checkpoints.
+        // Barriers can still sync/prove the currently published generation.
+        let ng = match prepare_root(&self.dir, Some(b)) {
             Ok(x) => x,
             Err(e) => return self.poison(e),
         };
+        let mut fs = self.files.write();
+        self.check()?;
+        if let Err(error) = publish_root(&self.dir) {
+            return self.poison(error);
+        }
         let old = fs.generation;
         *fs = ng;
         let mut s = self.s.lock();

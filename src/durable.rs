@@ -603,7 +603,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                                 expires_at: absolute_deadline(at, wall, mono)?,
                             };
                             postcard::to_io(&put, &mut bytes).map_err(codec_error)?;
-                            // Retain at most one chunk plus the largest encoded row.
+                            // Flush between rows, so scratch growth depends on the chunk
+                            // and largest row, independently of the total snapshot size.
                             if bytes.len() >= byte_recovery::WINDOW {
                                 flush(&bytes)?;
                                 bytes.clear();

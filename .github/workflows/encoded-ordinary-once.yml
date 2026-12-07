@@ -17,7 +17,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: '1.100.0'
-      - name: Build both arms from the same directory and locked dependencies
+      - name: Build the staged publication and matched baseline from the same directory
         run: |
           bash research/encoded-path-costs/integrated/build.sh "$PWD" 236094b92203b7dbee0d26d190686141edb301d4 A "$RUNNER_TEMP/ordinary"
           bash research/encoded-path-costs/integrated/build.sh "$PWD" HEAD B "$RUNNER_TEMP/ordinary"

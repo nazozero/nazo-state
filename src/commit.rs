@@ -113,15 +113,40 @@ impl<const SYNC: bool> Committer<SYNC> {
         leader.finish(result, Some(completed))
     }
 
-    /// The caller holds every store shard, so no append may be active or queued.
+    /// The caller excludes all writes and other checkpoints for this store.
     pub(crate) fn checkpoint(
         &self,
         payload: &mut crate::journal::SnapshotPayload<'_>,
     ) -> io::Result<()> {
+        let path = self
+            .checkpoint_state()?
+            .journal
+            .as_ref()
+            .unwrap()
+            .checkpoint_path();
+        // Preparation can fail or unwind while a barrier still owns the old
+        // journal. Fence future admission without taking that descriptor away.
+        let mut fence = PreparationFence(Some(self));
+        let replacement = Journal::prepare_checkpoint(&path, payload)?;
+        let mut state = self.checkpoint_state()?;
+        let journal = state.journal.take();
+        drop(state);
+        let mut leader = Leadership {
+            owner: self,
+            journal,
+        };
+        fence.0 = None;
+        let result = leader
+            .journal
+            .as_mut()
+            .unwrap()
+            .publish_checkpoint(&path, replacement);
+        leader.finish(result, None)
+    }
+
+    fn checkpoint_state(&self) -> io::Result<parking_lot::MutexGuard<'_, State>> {
         let mut state = self.state.lock();
         self.healthy()?;
-        // Write barriers own only the journal, never shards. A checkpoint that
-        // already owns all shards can safely wait for that barrier to return it.
         if !SYNC {
             while state.journal.is_none() && state.pending.is_empty() {
                 self.ready.wait(&mut state);
@@ -131,17 +156,10 @@ impl<const SYNC: bool> Committer<SYNC> {
         if state.journal.is_none() || !state.pending.is_empty() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "checkpoint requires all store shards to be exclusively held",
+                "checkpoint requires all store writers to be excluded",
             ));
         }
-        let journal = state.journal.take().unwrap();
-        drop(state);
-        let mut leader = Leadership {
-            owner: self,
-            journal: Some(journal),
-        };
-        let result = leader.journal.as_mut().unwrap().checkpoint(payload);
-        leader.finish(result, None)
+        Ok(state)
     }
 
     pub(crate) fn written_prefix(&self) -> io::Result<u64> {
@@ -174,6 +192,18 @@ impl<const SYNC: bool> Committer<SYNC> {
             ))
         } else {
             Ok(())
+        }
+    }
+}
+
+struct PreparationFence<'a, const SYNC: bool>(Option<&'a Committer<SYNC>>);
+
+impl<const SYNC: bool> Drop for PreparationFence<'_, SYNC> {
+    fn drop(&mut self) {
+        if let Some(owner) = self.0 {
+            let _state = owner.state.lock();
+            owner.failed.store(true, Ordering::Release);
+            owner.ready.notify_all();
         }
     }
 }

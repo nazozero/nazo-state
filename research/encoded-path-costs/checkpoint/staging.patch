@@ -1,0 +1,206 @@
+--- a/src/commit.rs
++++ b/src/commit.rs
+@@ -113,15 +113,40 @@
+         leader.finish(result, Some(completed))
+     }
+ 
+-    /// The caller holds every store shard, so no append may be active or queued.
++    /// The caller excludes all writes and other checkpoints for this store.
+     pub(crate) fn checkpoint(
+         &self,
+         payload: &mut crate::journal::SnapshotPayload<'_>,
+     ) -> io::Result<()> {
++        let path = self
++            .checkpoint_state()?
++            .journal
++            .as_ref()
++            .unwrap()
++            .checkpoint_path();
++        // Preparation can fail or unwind while a barrier still owns the old
++        // journal. Fence future admission without taking that descriptor away.
++        let mut fence = PreparationFence(Some(self));
++        let replacement = Journal::prepare_checkpoint(&path, payload)?;
++        let mut state = self.checkpoint_state()?;
++        let journal = state.journal.take();
++        drop(state);
++        let mut leader = Leadership {
++            owner: self,
++            journal,
++        };
++        fence.0 = None;
++        let result = leader
++            .journal
++            .as_mut()
++            .unwrap()
++            .publish_checkpoint(&path, replacement);
++        leader.finish(result, None)
++    }
++
++    fn checkpoint_state(&self) -> io::Result<parking_lot::MutexGuard<'_, State>> {
+         let mut state = self.state.lock();
+         self.healthy()?;
+-        // Write barriers own only the journal, never shards. A checkpoint that
+-        // already owns all shards can safely wait for that barrier to return it.
+         if !SYNC {
+             while state.journal.is_none() && state.pending.is_empty() {
+                 self.ready.wait(&mut state);
+@@ -131,17 +156,10 @@
+         if state.journal.is_none() || !state.pending.is_empty() {
+             return Err(io::Error::new(
+                 io::ErrorKind::InvalidInput,
+-                "checkpoint requires all store shards to be exclusively held",
++                "checkpoint requires all store writers to be excluded",
+             ));
+         }
+-        let journal = state.journal.take().unwrap();
+-        drop(state);
+-        let mut leader = Leadership {
+-            owner: self,
+-            journal: Some(journal),
+-        };
+-        let result = leader.journal.as_mut().unwrap().checkpoint(payload);
+-        leader.finish(result, None)
++        Ok(state)
+     }
+ 
+     pub(crate) fn written_prefix(&self) -> io::Result<u64> {
+@@ -177,6 +195,18 @@
+         }
+     }
+ }
++
++struct PreparationFence<'a, const SYNC: bool>(Option<&'a Committer<SYNC>>);
++
++impl<const SYNC: bool> Drop for PreparationFence<'_, SYNC> {
++    fn drop(&mut self) {
++        if let Some(owner) = self.0 {
++            let _state = owner.state.lock();
++            owner.failed.store(true, Ordering::Release);
++            owner.ready.notify_all();
++        }
++    }
++}
+ 
+ /// No user code runs while this guard owns the journal. The guard still makes
+ /// unwinding fail closed and wakes followers instead of losing the leadership
+--- a/src/journal.rs
++++ b/src/journal.rs
+@@ -170,30 +170,47 @@
+         self.file = File::open(self.path.join(WAL_NAME)).unwrap();
+     }
+ 
+-    /// Replace the journal by one caller-provided snapshot frame.
+-    ///
+-    /// The caller must exclude concurrent logical writes and construct a snapshot
+-    /// of all committed state. The same directory lock remains held throughout.
+-    pub(crate) fn checkpoint(&mut self, payload: &mut SnapshotPayload<'_>) -> io::Result<()> {
+-        self.check_healthy()?;
+-        self.poisoned = true;
+-        let temp_path = self.path.join(TEMP_NAME);
++    pub(crate) fn checkpoint_path(&self) -> PathBuf {
++        self.path.join(TEMP_NAME)
++    }
++
++    /// Write and sync only the unpublished inode. A barrier on the active WAL
++    /// can proceed independently until the caller takes ownership for rename.
++    pub(crate) fn prepare_checkpoint(
++        path: &Path,
++        payload: &mut SnapshotPayload<'_>,
++    ) -> io::Result<File> {
+         let mut replacement = OpenOptions::new()
+             .read(true)
+             .write(true)
+             .create(true)
+             .truncate(true)
+-            .open(&temp_path)?;
++            .open(path)?;
+         replacement.write_all(MAGIC)?;
+         write_snapshot_frame(&mut replacement, payload, frame_header_from_parts)?;
+         replacement.sync_all()?;
+-        fs::rename(&temp_path, self.path.join(WAL_NAME))?;
++        Ok(replacement)
++    }
++
++    pub(crate) fn publish_checkpoint(&mut self, path: &Path, replacement: File) -> io::Result<()> {
++        self.check_healthy()?;
++        self.poisoned = true;
++        fs::rename(path, self.path.join(WAL_NAME))?;
+         self.directory.sync_all()?;
+         self.file = replacement;
+         self.poisoned = false;
+         Ok(())
+     }
+ 
++    #[cfg(test)]
++    fn checkpoint(&mut self, payload: &mut SnapshotPayload<'_>) -> io::Result<()> {
++        self.check_healthy()?;
++        let path = self.checkpoint_path();
++        let replacement =
++            Self::prepare_checkpoint(&path, payload).inspect_err(|_| self.poisoned = true)?;
++        self.publish_checkpoint(&path, replacement)
++    }
++
+     fn check_healthy(&self) -> io::Result<()> {
+         if self.poisoned {
+             Err(io::Error::other(
+--- a/src/prefix.rs
++++ b/src/prefix.rs
+@@ -149,7 +149,7 @@
+         .collect::<io::Result<Vec<_>>>()?;
+     assemble(p, g, new, records)
+ }
+-fn root(
++fn prepare_root(
+     p: &Path,
+     payload: Option<&mut crate::journal::SnapshotPayload<'_>>,
+ ) -> io::Result<Generation> {
+@@ -199,10 +199,13 @@
+         lanes(p, g, true)?
+     };
+     File::open(p)?.sync_all()?;
+-    fs::rename(p.join("prefix.tmp"), p.join(MARK))?;
+-    File::open(p)?.sync_all()?;
+     Ok(files)
+ }
++
++fn publish_root(p: &Path) -> io::Result<()> {
++    fs::rename(p.join("prefix.tmp"), p.join(MARK))?;
++    File::open(p)?.sync_all()
++}
+ // Called with the exclusive directory lock, only when the published root is absent.
+ // A successful generation cannot still have its own unpublished creation root:
+ // rename removes that name before the first handle is returned.
+@@ -366,7 +369,11 @@
+                 {
+                     return Err(bad("root missing with existing lane files"));
+                 }
+-                root(&p, None)?
++                {
++                    let files = prepare_root(&p, None)?;
++                    publish_root(&p)?;
++                    files
++                }
+             }
+             Err(e) => return Err(e),
+         };
+@@ -780,12 +787,18 @@
+         Ok(())
+     }
+     pub(crate) fn snapshot(&self, b: &mut crate::journal::SnapshotPayload<'_>) -> io::Result<()> {
+-        let mut fs = self.files.write();
+         self.check()?;
+-        let ng = match root(&self.dir, Some(b)) {
++        // The shard guards already exclude writers and other checkpoints.
++        // Barriers can still sync/prove the currently published generation.
++        let ng = match prepare_root(&self.dir, Some(b)) {
+             Ok(x) => x,
+             Err(e) => return self.poison(e),
+         };
++        let mut fs = self.files.write();
++        self.check()?;
++        if let Err(error) = publish_root(&self.dir) {
++            return self.poison(error);
++        }
+         let old = fs.generation;
+         *fs = ng;
+         let mut s = self.s.lock();

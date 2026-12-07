@@ -170,28 +170,45 @@ impl Journal {
         self.file = File::open(self.path.join(WAL_NAME)).unwrap();
     }
 
-    /// Replace the journal by one caller-provided snapshot frame.
-    ///
-    /// The caller must exclude concurrent logical writes and construct a snapshot
-    /// of all committed state. The same directory lock remains held throughout.
-    pub(crate) fn checkpoint(&mut self, payload: &mut SnapshotPayload<'_>) -> io::Result<()> {
-        self.check_healthy()?;
-        self.poisoned = true;
-        let temp_path = self.path.join(TEMP_NAME);
+    pub(crate) fn checkpoint_path(&self) -> PathBuf {
+        self.path.join(TEMP_NAME)
+    }
+
+    /// Write and sync only the unpublished inode. A barrier on the active WAL
+    /// can proceed independently until the caller takes ownership for rename.
+    pub(crate) fn prepare_checkpoint(
+        path: &Path,
+        payload: &mut SnapshotPayload<'_>,
+    ) -> io::Result<File> {
         let mut replacement = OpenOptions::new()
             .read(true)
             .write(true)
             .create(true)
             .truncate(true)
-            .open(&temp_path)?;
+            .open(path)?;
         replacement.write_all(MAGIC)?;
         write_snapshot_frame(&mut replacement, payload, frame_header_from_parts)?;
         replacement.sync_all()?;
-        fs::rename(&temp_path, self.path.join(WAL_NAME))?;
+        Ok(replacement)
+    }
+
+    pub(crate) fn publish_checkpoint(&mut self, path: &Path, replacement: File) -> io::Result<()> {
+        self.check_healthy()?;
+        self.poisoned = true;
+        fs::rename(path, self.path.join(WAL_NAME))?;
         self.directory.sync_all()?;
         self.file = replacement;
         self.poisoned = false;
         Ok(())
+    }
+
+    #[cfg(test)]
+    fn checkpoint(&mut self, payload: &mut SnapshotPayload<'_>) -> io::Result<()> {
+        self.check_healthy()?;
+        let path = self.checkpoint_path();
+        let replacement =
+            Self::prepare_checkpoint(&path, payload).inspect_err(|_| self.poisoned = true)?;
+        self.publish_checkpoint(&path, replacement)
     }
 
     fn check_healthy(&self) -> io::Result<()> {
