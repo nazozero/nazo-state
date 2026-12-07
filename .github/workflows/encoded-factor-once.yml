@@ -21,7 +21,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: '1.100.0'
-      - name: Run baseline repeats and candidate on the same runner
+      - name: Measure exact reservation with two repeated baselines
         run: bash research/encoded-path-costs/factor.sh 236094b92203b7dbee0d26d190686141edb301d4 HEAD "${{ matrix.panel }}" "$RUNNER_TEMP/measurements"
       - uses: actions/upload-artifact@v4
         if: always()

@@ -11,7 +11,7 @@
     },
     ".github/workflows/encoded-factor-once.yml": {
       "bytes": 916,
-      "sha256": "0807118ca44c85eec5805ff5b7f703c667fa3df119e2bdf82b393466af888c15"
+      "sha256": "a98601a3d06b1b0bec593cdeb0b411723846679adc92091e755351baaf6818f8"
     },
     ".github/workflows/encoded-integrated-once.yml": {
       "bytes": 974,
@@ -2549,6 +2549,10 @@
       "bytes": 193,
       "sha256": "64fa18c4d583b1d0eab06042a7102914fd9fddc178eca8bf026d561c804ec86b"
     },
+    "research/encoded-path-costs/numeric/isolated-evidence.tar.gz": {
+      "bytes": 14861,
+      "sha256": "eff1b7021857ba7aa6c495a0554680d3bcec24ceb0fa280afbc57c0f84e2e6dc"
+    },
     "research/encoded-path-costs/numeric/occupied-compact.patch": {
       "bytes": 2921,
       "sha256": "12767b97a16a580e659f0779354ef5da528b6784bd019eeea7bdec783791dff7"
@@ -2620,6 +2624,26 @@
     "research/encoded-path-costs/receipts/factor-v1/factor-typed/typed.jsonl": {
       "bytes": 27800,
       "sha256": "2a5d0d2513e204814d860b25eea47eeb4907ad74523ef5c03cae3cf5b425550e"
+    },
+    "research/encoded-path-costs/receipts/factor-v2/factor-typed/binaries.sha256": {
+      "bytes": 374,
+      "sha256": "524df766ddf80e1ffa37918adbef26d392d0aae068762fca3bca161715fca6b5"
+    },
+    "research/encoded-path-costs/receipts/factor-v2/factor-typed/commits.txt": {
+      "bytes": 82,
+      "sha256": "4681f197937447d4c859ae920b44f3eda1727d05bcc668a76816f8ffb3c8967c"
+    },
+    "research/encoded-path-costs/receipts/factor-v2/factor-typed/toolchain.txt": {
+      "bytes": 198,
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6"
+    },
+    "research/encoded-path-costs/receipts/factor-v2/factor-typed/typed.jsonl": {
+      "bytes": 27796,
+      "sha256": "5ab16bd2e0e7cb2ba45fea9a532022b7adb57b93618d9ce125acf8dda11446fb"
+    },
+    "research/encoded-path-costs/receipts/factor-v2/local-typed.jsonl": {
+      "bytes": 27876,
+      "sha256": "f571e4523c88b49d81d4622fb29d30fc248b48176847e83c7db59b61a7832cb2"
     },
     "research/encoded-path-costs/typed/probe.rs": {
       "bytes": 2768,
@@ -4322,8 +4346,8 @@
       "sha256": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958"
     },
     "src/codec.rs": {
-      "bytes": 14890,
-      "sha256": "71cdfbec7c66c15c83ac01d7e9297e4d22251066693d62af64072ff715b65a89"
+      "bytes": 14602,
+      "sha256": "a6ada06df7c64c8a14c9d76318d85656ef86c13e07ec75005e6e2d476202ff3a"
     },
     "src/codec/backend.rs": {
       "bytes": 5338,
