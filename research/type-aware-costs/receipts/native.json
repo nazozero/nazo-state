@@ -1,0 +1,64 @@
+{
+  "workflow": 47832287599,
+  "native": [
+    {
+      "job": 146673999216,
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/47832287599/job/146673999216",
+      "lines": [
+        "1.100.0-aarch64-unknown-linux-gnu installed - rustc 1.100.0 (0ef1bc386 2026-11-09)",
+        "1.100.0-aarch64-unknown-linux-gnu unchanged - rustc 1.100.0 (0ef1bc386 2026-11-09)",
+        "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+        "host: aarch64-unknown-linux-gnu",
+        "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+        "host: aarch64-unknown-linux-gnu",
+        "20285829656b7afc99bd6a22fec8991db6317da8",
+        "565fa050e3c760056030706ce74f059fd5e32986",
+        "cargo test -p nazo-state --locked --features fixed-clock,postcard-codec --test typed_access --test byte_reopen --test linearizability --test ttl_durable",
+        "Finished `test` profile [unoptimized + debuginfo] target(s) in 8.90s",
+        "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
+        "test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.09s",
+        "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s"
+      ]
+    },
+    {
+      "job": 146673999676,
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/47832287599/job/146673999676",
+      "lines": [
+        "1.100.0-aarch64-apple-darwin installed - rustc 1.100.0 (0ef1bc386 2026-11-09)",
+        "1.100.0-aarch64-apple-darwin unchanged - rustc 1.100.0 (0ef1bc386 2026-11-09)",
+        "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+        "host: aarch64-apple-darwin",
+        "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+        "host: aarch64-apple-darwin",
+        "20285829656b7afc99bd6a22fec8991db6317da8",
+        "565fa050e3c760056030706ce74f059fd5e32986",
+        "cargo test -p nazo-state --locked --features fixed-clock,postcard-codec --test typed_access --test byte_reopen --test linearizability --test ttl_durable",
+        "Finished `test` profile [unoptimized + debuginfo] target(s) in 16.26s",
+        "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s",
+        "test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.20s",
+        "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s"
+      ]
+    },
+    {
+      "job": 146673999682,
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/47832287599/job/146673999682",
+      "lines": [
+        "1.100.0-x86_64-pc-windows-msvc installed - rustc 1.100.0 (0ef1bc386 2026-11-09)",
+        "1.100.0-x86_64-pc-windows-msvc unchanged - rustc 1.100.0 (0ef1bc386 2026-11-09)",
+        "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+        "host: x86_64-pc-windows-msvc",
+        "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+        "host: x86_64-pc-windows-msvc",
+        "20285829656b7afc99bd6a22fec8991db6317da8",
+        "565fa050e3c760056030706ce74f059fd5e32986",
+        "cargo test -p nazo-state --locked --no-default-features --test typed_access",
+        "Finished `test` profile [unoptimized + debuginfo] target(s) in 9.90s",
+        "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "cargo check -p nazo-state --locked --features persistence",
+        "Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.14s"
+      ]
+    }
+  ]
+}

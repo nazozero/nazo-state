@@ -30,8 +30,8 @@
       "sha256": "6626008510c33923e3ef240007a7c54c7e170f5e9052d5ee3ef8c3e0a2545cac"
     },
     "README.md": {
-      "bytes": 9291,
-      "sha256": "dafa0f4e424683b7465e116059c7a8c4010e5be33a507e54b9032264680d3f86"
+      "bytes": 9934,
+      "sha256": "67f90557327882065d1e0b6d6dbe122872d34c35f934cc7da72e2695d819b778"
     },
     "acceptance/.gitignore": {
       "bytes": 41,
@@ -194,8 +194,8 @@
       "sha256": "d2eef1a00a1fdf7040649cf2e2fb4836f3aa91b07dc9f98b0164835dae82086a"
     },
     "crates/nazo-state-server/src/engine.rs": {
-      "bytes": 24483,
-      "sha256": "29235dcd735a40d3bbf24ca40fe9a0e39ba74185ae9cfd9e43b21b70ed847174"
+      "bytes": 23774,
+      "sha256": "0064a065b2639b25313d784643d066ee11e0fa6a60c6397f1c1ad7b8199ddcb2"
     },
     "crates/nazo-state-server/src/engine_tests.rs": {
       "bytes": 9386,
@@ -222,8 +222,8 @@
       "sha256": "3d238e40cd6212ae86e32fe5e6a962a41942f50018bb6f98d433da0c8583ee1f"
     },
     "crates/nazo-state-server/src/resp.rs": {
-      "bytes": 10579,
-      "sha256": "d3430eed8e1f5cd935fc7ddeeeadb521b78e3e4881a2e6ad7ccb10f6917cad60"
+      "bytes": 9974,
+      "sha256": "ad0007bc1caaf68b512cd63fbe20bdba5af27a5cb91eace948a70f6958ae848b"
     },
     "crates/nazo-state-server/src/sync_group.rs": {
       "bytes": 6182,
@@ -246,12 +246,12 @@
       "sha256": "935e677c4845248091da5957254da5606e4594302588b36968ea37b62c1467a2"
     },
     "docs/DATA_CONTRACT.md": {
-      "bytes": 4453,
-      "sha256": "b508e4f41132d4ea6d65a4fb55f2724d83de96c88f1f878e9e614888b6e78109"
+      "bytes": 4719,
+      "sha256": "0c04783abd9de102dc290945333a102daa6ea07790d230414dfadf526f37e1d9"
     },
     "docs/RELIABILITY.md": {
-      "bytes": 8297,
-      "sha256": "be889445143d94934a8672002905e294c775819b3928049049f726c53b73782d"
+      "bytes": 8573,
+      "sha256": "cd824d656e56aab29fbe7ef887e0f57eb6b607bab5ee3042bb1b3dd8b0c09fdd"
     },
     "docs/convergence/21001/CONTRACT.md": {
       "bytes": 3746,
@@ -4665,6 +4665,330 @@
       "bytes": 5323,
       "sha256": "60d3c63cc9390fb24f66ae55a5c0c9f9cfdba0f47cfc706a80cb37a7abbd9c1c"
     },
+    "research/type-aware-costs/README.md": {
+      "bytes": 22846,
+      "sha256": "204191bf3b5fe27925c82c9487d78bded42fe100084773e0078266bd707ba826"
+    },
+    "research/type-aware-costs/batch.rs": {
+      "bytes": 2090,
+      "sha256": "8123d986e8bc47b1efa7487c58a4441046969432ac1c64dd3d84babf6f51f6c5"
+    },
+    "research/type-aware-costs/check_stability.py": {
+      "bytes": 2532,
+      "sha256": "a33bc46e2386c1d62f7ff43e798de5e17f629df3effbbc43ba921877fe39434c"
+    },
+    "research/type-aware-costs/consumer.patch": {
+      "bytes": 2722,
+      "sha256": "5de5db6a1a4f213dc0ac73cef081a8f30ce5d14debbc9afb272bb5dacda24745"
+    },
+    "research/type-aware-costs/counters.py": {
+      "bytes": 3201,
+      "sha256": "50201b297ded0b370a1d3fb74e558a1861b182a6963753697bbdb14d82e176d4"
+    },
+    "research/type-aware-costs/field-compare.py": {
+      "bytes": 3973,
+      "sha256": "ccae5290fc25c65b2ee116a21f448cbec490f3b441fb1c29aee99b671e732fda"
+    },
+    "research/type-aware-costs/interop.py": {
+      "bytes": 2748,
+      "sha256": "c478f12ae7fa20e9386dd8a8c15deb0ab2b79a016875cb2d399d088b40e864c7"
+    },
+    "research/type-aware-costs/interop.rs": {
+      "bytes": 1892,
+      "sha256": "aad211d1ab3dd042a021f0b938fc62e71121aa4a66df9f24b9ac1b56ba3937c6"
+    },
+    "research/type-aware-costs/large-checkpoint.py": {
+      "bytes": 2124,
+      "sha256": "7c24cf969dfeecf458f9dc4c9e35e96d4d48aacac86fc4a86cf22e746808814c"
+    },
+    "research/type-aware-costs/overlap.py": {
+      "bytes": 2728,
+      "sha256": "57b16aa67690dce9aa20fee836eb755b9536221c6e21f0794b61ca191066936a"
+    },
+    "research/type-aware-costs/overlap.rs": {
+      "bytes": 3936,
+      "sha256": "7c55c7efc841a884fffab83dd96ff6463a1955e86de99e0956e8bc50c689ae87"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/E/round-1.zip": {
+      "bytes": 1422168,
+      "sha256": "a4d5a7159545f73c4266d108f2f81fbd601cb027091c14e163f54dd53711c79a"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/E/round-2.zip": {
+      "bytes": 1446716,
+      "sha256": "36b62d20d9b971513503b35e6080ee4d635414de817eb18b7ccf37b30f4c18c2"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/E/round-3.zip": {
+      "bytes": 1412412,
+      "sha256": "06caf82fcfad7cfa74e9e2e0e1809cecff658ef387aed5ca07d51eec5037c811"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/E/round-4.zip": {
+      "bytes": 1356476,
+      "sha256": "9e6d8b041c2de67f67c9c34dd2fe7025c884f0f0553999c447004de41a762718"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/E/round-5.zip": {
+      "bytes": 1470988,
+      "sha256": "ff48128f30bd2db49c7ced796b39718fcc1903fb051eb99b5f5016df32591cda"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/E/round-6.zip": {
+      "bytes": 1445628,
+      "sha256": "2cb3ec5755b1027bbf0ddecfbccd7a71cc7f93836963fa92bbdd4cbe180f8d1d"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/F/round-1.zip": {
+      "bytes": 1341880,
+      "sha256": "c58f5a8e607c5bd9a19832fa6386e1431dfe15c1513eb018afb81ec80839f947"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/F/round-2.zip": {
+      "bytes": 1352864,
+      "sha256": "a183c46f4141b69372bcdbac6d2c4faeb6eb74f84f0af2a529725c5779debcde"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/F/round-3.zip": {
+      "bytes": 1413576,
+      "sha256": "db0d71ed58c8b0114d6b25f419ea5b519070e091c9311e0271dcf7f1c41e2770"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/F/round-4.zip": {
+      "bytes": 1432332,
+      "sha256": "16b99c988c5aafdb62ee2da6e46462da2df0c20c53ca99e9b170f383b5b4f0cf"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/F/round-5.zip": {
+      "bytes": 1406252,
+      "sha256": "2c4fc9d7d9e8a4e96701fe082e96446c7893688705618ef62c24e4b0a34bee3c"
+    },
+    "research/type-aware-costs/receipts/arrival-traces/F/round-6.zip": {
+      "bytes": 1325024,
+      "sha256": "fbb4123e91f8f1a93083560a5a7d394106da860ab28f8123515fa6e56ee8d3c9"
+    },
+    "research/type-aware-costs/receipts/arrivals-E-summary.tar.gz": {
+      "bytes": 77207,
+      "sha256": "51ee93aed72d172de1975149056f427e560a74c5a93cb850fd1f4ad4f31f8d77"
+    },
+    "research/type-aware-costs/receipts/arrivals-F-summary.tar.gz": {
+      "bytes": 73705,
+      "sha256": "fe0cb976e316a24ef1372cf4a8d6ccb56292079eb6c2c97a5b99ab5ba3fe5e17"
+    },
+    "research/type-aware-costs/receipts/checkpoint-faults.tar.gz": {
+      "bytes": 12901,
+      "sha256": "2b5f2b7cec40beb3d93fe3a784321db04b85089f9aa38b720266b852f080cd12"
+    },
+    "research/type-aware-costs/receipts/checkpoint-mechanics.tar.gz": {
+      "bytes": 36563,
+      "sha256": "b32873ceec4f46ff078bb1534f25711b34edbba9961bfa99c2ad693aebf730c2"
+    },
+    "research/type-aware-costs/receipts/counter-events/index.csv": {
+      "bytes": 13075,
+      "sha256": "4f0022c4a65b83240883a962ee169a5883955e22bf40fa451b55916c2056063a"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-1-keys-1-rate-0.zip": {
+      "bytes": 226780,
+      "sha256": "cb7241311e37d2bf2e83c62b67d520bf474e0759064cff52b5128ed08d76f354"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-1-keys-1-rate-1000000.zip": {
+      "bytes": 1234166,
+      "sha256": "3742b11e81af700aff8e5d3c6aff5a4f955ef3bd20a594a8b3e1c2fbaa9e7193"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-1-keys-1-rate-4000000.zip": {
+      "bytes": 1023464,
+      "sha256": "0a9e7ba0359f1840355ddba7dbc5f57277e0cd0b9c5540c6e0ec7159a960fe44"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-1-keys-32-rate-0.zip": {
+      "bytes": 323565,
+      "sha256": "87726942fa096d2865c5b6e1daf572e0513510b884ec793e27b4c113114e9425"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-1-keys-32-rate-1000000.zip": {
+      "bytes": 1646696,
+      "sha256": "ad96f5bc6c218946952e776be90d353ca800c455b71fc94b24de75b1896f6e75"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-1-keys-32-rate-4000000.zip": {
+      "bytes": 1432218,
+      "sha256": "f9b0f818014f03dba41c8f332734bad16ef85f2c34d6a1a3880ab29c974be954"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-2-keys-1-rate-0.zip": {
+      "bytes": 210370,
+      "sha256": "248120a31b6f989d26e055eab90f2cf011ba8b5b833809d2f9476abb5c9346aa"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-2-keys-1-rate-1000000.zip": {
+      "bytes": 1244956,
+      "sha256": "db96860621d36621d4a4678ff1d411379c087c4a82a49829f2a5309a8153d932"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-2-keys-1-rate-4000000.zip": {
+      "bytes": 915205,
+      "sha256": "2165f1c071b5783ad812d897b69d0b788eaf5d579ab83eebde0142fa1a38c3d3"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-2-keys-32-rate-0.zip": {
+      "bytes": 311824,
+      "sha256": "a201ef7393cff3e4a2f6c8c638eeb9aa15f12ae549ebfb3a7bbef517ea48aaa2"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-2-keys-32-rate-1000000.zip": {
+      "bytes": 1652596,
+      "sha256": "8add0e9c0d7b735e13059a1aaee4570600895ff18ca7c94b0e8c6485fad8f7f0"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-2-keys-32-rate-4000000.zip": {
+      "bytes": 1405889,
+      "sha256": "db296bc46750e4bd1d889aa1d862904271da20f5f50caa1d64b5b4c46cc13ef4"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-3-keys-1-rate-0.zip": {
+      "bytes": 259647,
+      "sha256": "23d6ae4c79183de66ed2003004999937d395411fed7ec56f22cd57296b9ffd63"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-3-keys-1-rate-1000000.zip": {
+      "bytes": 1251265,
+      "sha256": "703a570534ef1cbd01dbc7d4a9032c065a06b120b4c704dbdae9a3a5087349d2"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-3-keys-1-rate-4000000.zip": {
+      "bytes": 1076024,
+      "sha256": "e280812bd770d44379277735c300fc9285fc57212e4f2141ce5aa7679989701d"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-3-keys-32-rate-0.zip": {
+      "bytes": 317155,
+      "sha256": "28a6932927a322ebbb6f40ce96b51455e3001109ab7d1884946a3644bb5612c4"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-3-keys-32-rate-1000000.zip": {
+      "bytes": 1648502,
+      "sha256": "16866bb3a4b012b3cf1e655972045eb89f6d82a4ef43677a393f80e0c910bdd5"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-3-keys-32-rate-4000000.zip": {
+      "bytes": 1471488,
+      "sha256": "a1bf32107d5291a2e36372a02db61a2254737166649cf8e5b9c96f01b8c9dc34"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-4-keys-1-rate-0.zip": {
+      "bytes": 248862,
+      "sha256": "c098253248b718ed426e1d93c0f9a006f40e1ec48a9d474b881b0f3ff161b30d"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-4-keys-1-rate-1000000.zip": {
+      "bytes": 1263353,
+      "sha256": "7596faca059da7c647b7023653cf21025ccead823ae2c99f058455a736c7c120"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-4-keys-1-rate-4000000.zip": {
+      "bytes": 1056942,
+      "sha256": "5b33b876fc2542f60203908d3f2497fa494517dbb07d5271e35b889d2f4118e5"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-4-keys-32-rate-0.zip": {
+      "bytes": 310849,
+      "sha256": "d9aa796fb738e1a787374d33db88a9d6cb3b5e8da04a40c3e1c5c8145ce4824a"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-4-keys-32-rate-1000000.zip": {
+      "bytes": 1677562,
+      "sha256": "a17eb45bb3a30de48253ca9d8f4926c20e0e110ce588ef5283d69feef401eed9"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-4-keys-32-rate-4000000.zip": {
+      "bytes": 1435289,
+      "sha256": "fa7dd18dce85ae8d71c841f4154709a267e60350107e1dac5e8b8db0c829ab3e"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-5-keys-1-rate-0.zip": {
+      "bytes": 228013,
+      "sha256": "11c84c01943234c42e69d3fa22c92899954a5f9c2d2c2f73d808da7310898bc7"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-5-keys-1-rate-1000000.zip": {
+      "bytes": 1235195,
+      "sha256": "493dc1c4c32badc0961ed07e5c48c30aa64c1b05e12723dfd0fd8f4df0649f1c"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-5-keys-1-rate-4000000.zip": {
+      "bytes": 1011262,
+      "sha256": "a0c11c56319eab3553e2aee0abf1f990cd657ee6d5603c4da1b6256cbb580ff2"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-5-keys-32-rate-0.zip": {
+      "bytes": 303146,
+      "sha256": "30a37ae0812625927aab770a462178824559b44ec887bd641d0c943c2820071a"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-5-keys-32-rate-1000000.zip": {
+      "bytes": 1670385,
+      "sha256": "5e29ae5dcbb6264fa43335e99a1119c5e26ecc8e917b535c1767306c3ebd274d"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-5-keys-32-rate-4000000.zip": {
+      "bytes": 1444822,
+      "sha256": "fe168ff82ca1d1bd1884bd0375230910686878aa00f78491c9b1f64bc7192499"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-6-keys-1-rate-0.zip": {
+      "bytes": 254459,
+      "sha256": "7c2889aabce52140569f7ae3bca8f4d1448ae56549e46f6704be97446fc54727"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-6-keys-1-rate-1000000.zip": {
+      "bytes": 1275276,
+      "sha256": "8ab8eec91ae6194392af83dcf64a438476a6f48b513d76a02b66041c5eaf39b3"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-6-keys-1-rate-4000000.zip": {
+      "bytes": 992166,
+      "sha256": "38f88442b1814ef32718a88db916f9fdb67dc932d14a0fd766dc90acab182fe9"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-6-keys-32-rate-0.zip": {
+      "bytes": 312280,
+      "sha256": "e0e6da8d6ac8e2c57f402f7ef65b0482ef8e2e35d136d88d1efdbf576e1e9622"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-6-keys-32-rate-1000000.zip": {
+      "bytes": 1663914,
+      "sha256": "ef92287f5f0007ba108602b327336706565c9e2b59334f0686c0dc03c7e7d044"
+    },
+    "research/type-aware-costs/receipts/counter-events/round-6-keys-32-rate-4000000.zip": {
+      "bytes": 1426539,
+      "sha256": "e3c843b2d4a21e2c2ce9a35c8583f1046cb706de5fdf116652eeb9d39ae39cd9"
+    },
+    "research/type-aware-costs/receipts/counter-fairness.tar.gz": {
+      "bytes": 932131,
+      "sha256": "4f353c17fe516b1a3edea322e78b5d340b24b107e5dbe5f52f6e99537b9252aa"
+    },
+    "research/type-aware-costs/receipts/counter-interop-rerun.json": {
+      "bytes": 3580,
+      "sha256": "f590cf5e0d0a904ed5d37baa031c2454bf21c4dc76bdc3fb3f09cf3dd41c4e21"
+    },
+    "research/type-aware-costs/receipts/counter-interop.json": {
+      "bytes": 3580,
+      "sha256": "2bff803904d552e8537f18c7bdd81901b4d75be27deade1ab2ebd03b30ba1eff"
+    },
+    "research/type-aware-costs/receipts/cross-version.json": {
+      "bytes": 2081,
+      "sha256": "f14ba25921850a6000dbc3396417bbbe429841a0bba4847e15b0ce79ad06d9dc"
+    },
+    "research/type-aware-costs/receipts/embedded-allocation.tar.gz": {
+      "bytes": 37383,
+      "sha256": "f70b3952e7d634f42a56894af26f9e9d73503d647bd5edaccd2b66d7c8610f09"
+    },
+    "research/type-aware-costs/receipts/embedded-hot-sync.tar.gz": {
+      "bytes": 6885,
+      "sha256": "ca16aff8b4a0e77bc7d0876555893167404b20ae37dc110daa2144dde64eadae"
+    },
+    "research/type-aware-costs/receipts/field-access.tar.gz": {
+      "bytes": 43894,
+      "sha256": "889e87c42f1ffcaede6faf2915a4660f473b4df2c60fdd6d7a87e5df95e3658f"
+    },
+    "research/type-aware-costs/receipts/hosted-D.tar.gz": {
+      "bytes": 4527637,
+      "sha256": "b919ef73b585e6443ec978d6642943f83f64fff7cc0ac45868741a7d3e85d9b8"
+    },
+    "research/type-aware-costs/receipts/hosted-E.tar.gz": {
+      "bytes": 5291156,
+      "sha256": "dacb6ef07746ec7787521719a99ed4496ca3d3fb48bdefb0eb20bc7e6d8a64b8"
+    },
+    "research/type-aware-costs/receipts/hosted-F.tar.gz": {
+      "bytes": 5421972,
+      "sha256": "7df5429aed9763cbe8cf5bbaf55299edd1a86c09c81423d1ebf77924c118df2a"
+    },
+    "research/type-aware-costs/receipts/hosted-rollups.tar.gz": {
+      "bytes": 82600,
+      "sha256": "84ca3e30dc872c8121998924b84e97fec53c4ade749f15b40ee249cadf4408e9"
+    },
+    "research/type-aware-costs/receipts/linux-ci.txt": {
+      "bytes": 14270,
+      "sha256": "21b2757f674e137670cbd24c0ef7bda6911239070c3698a09c1877eb36454752"
+    },
+    "research/type-aware-costs/receipts/native.json": {
+      "bytes": 3673,
+      "sha256": "e89712fedc7d88b5531e23085cd8513d31c87263421c98b7d3004481e9e9eec0"
+    },
+    "research/type-aware-costs/receipts/stability-F.json": {
+      "bytes": 1657,
+      "sha256": "2e157c8ee6ca9a354fd9a069a1d16dbb1083fe3eaf9b4c464d1cb86a5a31f146"
+    },
+    "research/type-aware-costs/receipts/typed-memory-soak.tar.gz": {
+      "bytes": 9835,
+      "sha256": "fad0bb599b74436795cc6dd41e38b22fc771fcd099a41b72feda0c64c3c78672"
+    },
+    "research/type-aware-costs/run-counters.sh": {
+      "bytes": 1241,
+      "sha256": "1de6b40997a5c11f05b1c5d6ee677d54da6636d8f05db40bb6e3164b2b9087c3"
+    },
+    "research/type-aware-costs/verify.sh": {
+      "bytes": 2901,
+      "sha256": "ca1f522ae8ca68afe97da94a9d082cee2801230cd7f7a28d9d880c1d6f03a93f"
+    },
     "research/unified-collections/README.md": {
       "bytes": 16342,
       "sha256": "7c305a522d5964dde46357511cbb2e2f7d40cce4e04ef921c885351054994cb8"
@@ -4846,8 +5170,8 @@
       "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
     },
     "src/byte_memory/mod.rs": {
-      "bytes": 25417,
-      "sha256": "46625bb6b1ce76d5da005d6aa7f639c333b6d1812c6664101199d8e6ab354215"
+      "bytes": 25697,
+      "sha256": "a4670418072727823ccb3da9c3dcfe2afc41f9e52ecc54125aeaa06f506028fc"
     },
     "src/byte_memory/snapshot.rs": {
       "bytes": 11259,
@@ -4878,12 +5202,16 @@
       "sha256": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958"
     },
     "src/codec.rs": {
-      "bytes": 14522,
-      "sha256": "4896802e9d9ca923230669f3097e844ab1bd25b85567e5b938ef48338a93240b"
+      "bytes": 14567,
+      "sha256": "1537e46a9dcf7f8bad0665240fcc52555defdd72448e10d64b0f2023d382b638"
     },
     "src/codec/backend.rs": {
       "bytes": 6394,
       "sha256": "d6d749913d60d5a21e8673bd2a722babc6214eeada6c21c2215d37bf0f839313"
+    },
+    "src/codec/decimal.rs": {
+      "bytes": 3293,
+      "sha256": "dded36897b4efd3d3d4a90ada6c87753eb46b68586ec89ea8f7d29e9ca24e94b"
     },
     "src/commit.rs": {
       "bytes": 24345,
@@ -4894,8 +5222,8 @@
       "sha256": "876da2525c1e3b9d42aba664be38d25323041436d2f8d0b160055d9a7060c67c"
     },
     "src/durable.rs": {
-      "bytes": 31098,
-      "sha256": "ebb9c534ec29064d086f969732a839bffafe92fbafa4ba96cf208ff09866d7ef"
+      "bytes": 33870,
+      "sha256": "8a028f23370a37658268d41da13b41ac7e1a9d0200289136494d32149c68fbaf"
     },
     "src/durable/byte_recovery.rs": {
       "bytes": 4527,
@@ -4914,8 +5242,8 @@
       "sha256": "3d6840f03fc74a6273fabc7d9af8b116a0e54bcb942f67c7e078e6d2a26b70cd"
     },
     "src/lib.rs": {
-      "bytes": 1646,
-      "sha256": "80e49078489d59b3275ac876920d6b3e15430c07ffa4f049a899e85ffaa99218"
+      "bytes": 1658,
+      "sha256": "f42e525be946a80c1ea20ed9243f64690d8e13dee5c31deb72a211fbbf264fd6"
     },
     "src/postcard_codec.rs": {
       "bytes": 1858,
@@ -4938,8 +5266,8 @@
       "sha256": "32475857e45c53191860f1b6f32a5b0b5921488d55186cfe3c1ffc90fd479ad6"
     },
     "tests/byte_reopen.rs": {
-      "bytes": 10113,
-      "sha256": "53b87069f6a1c784eb1b836df99dd82115a215b9e89cf78906156dfe873221db"
+      "bytes": 10368,
+      "sha256": "39c9e9a5eacde643d6c7c40e31f92db6557e6c13824aaf205906fa8f66427b73"
     },
     "tests/compact_refill.rs": {
       "bytes": 1683,
@@ -5006,8 +5334,8 @@
       "sha256": "65463c628ec20b8a503c7491a58b6aa1f97aa17c769a88551dc4f4e32fd38c4a"
     },
     "tests/typed_access.rs": {
-      "bytes": 21845,
-      "sha256": "2cb56164333562787fc9011fd8994f53acb77c30c0899a4be04ce5f85aa24740"
+      "bytes": 24148,
+      "sha256": "b060a2e6f876f2b2cc570e9f4cc62a45ff86fe1dc6c09898b60b9629b4d3f4a9"
     },
     "tests/write_contract.rs": {
       "bytes": 8773,

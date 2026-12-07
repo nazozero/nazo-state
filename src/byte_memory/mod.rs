@@ -271,7 +271,7 @@ impl ByteStore {
     ) -> io::Result<R> {
         self.update_using(key, f, table::Heap::replace_value, Table::put)
     }
-    pub(crate) fn update_encoded<R, V: AsRef<[u8]> + Into<Vec<u8>>>(
+    pub(crate) fn update_encoded<R, V: crate::OwnedBytes>(
         &self,
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<V>, R),
@@ -279,7 +279,14 @@ impl ByteStore {
         self.update_using(
             key,
             f,
-            |heap, v| heap.replace_owned(v.into()),
+            |heap, v| {
+                // Keep the same inline stack budget as journaled typed updates.
+                if !V::OWNS_BUFFER && size_of::<V>() <= size_of::<Vec<u8>>() {
+                    heap.replace_value(v.as_ref())
+                } else {
+                    heap.replace_owned(v.into())
+                }
+            },
             |table, hash, h, bucket, key, v, at| {
                 if Table::needs_heap(key, v.as_ref().len()) {
                     table.put_owned(hash, h, bucket, key, v.into(), at)

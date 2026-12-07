@@ -1,0 +1,153 @@
+{
+  "binaries": {
+    "probe": "08c9a0ccff18f54f54fb9b411be6def034d25050ddc0446c5c4900ce5b33b8c1",
+    "baseline": "475bece1de5e5341f9e69166c8b25e56f924a16355f6e46ce450d8aac3b6183f",
+    "candidate": "923de8380b743a23deefa796fb8789bea30ff89c6f9bce2d3e313ab97219ab53"
+  },
+  "windows": [
+    {
+      "format": "single",
+      "mode": "write",
+      "server": "baseline",
+      "checkpoint": false,
+      "incr_acks": 2048,
+      "last_ack": 12046,
+      "expires_at_ms": "1796654250276"
+    },
+    {
+      "format": "single",
+      "mode": "write",
+      "server": "baseline",
+      "checkpoint": true,
+      "incr_acks": 2048,
+      "last_ack": 12046,
+      "expires_at_ms": "1796654250302"
+    },
+    {
+      "format": "single",
+      "mode": "write",
+      "server": "candidate",
+      "checkpoint": false,
+      "incr_acks": 2048,
+      "last_ack": 12046,
+      "expires_at_ms": "1796654250320"
+    },
+    {
+      "format": "single",
+      "mode": "write",
+      "server": "candidate",
+      "checkpoint": true,
+      "incr_acks": 2048,
+      "last_ack": 12046,
+      "expires_at_ms": "1796654250337"
+    },
+    {
+      "format": "single",
+      "mode": "sync",
+      "server": "baseline",
+      "checkpoint": false,
+      "incr_acks": 2048,
+      "last_ack": 12046,
+      "expires_at_ms": "1796654250352"
+    },
+    {
+      "format": "single",
+      "mode": "sync",
+      "server": "baseline",
+      "checkpoint": true,
+      "incr_acks": 2048,
+      "last_ack": 12046,
+      "expires_at_ms": "1796654251620"
+    },
+    {
+      "format": "single",
+      "mode": "sync",
+      "server": "candidate",
+      "checkpoint": false,
+      "incr_acks": 2048,
+      "last_ack": 12046,
+      "expires_at_ms": "1796654252745"
+    },
+    {
+      "format": "single",
+      "mode": "sync",
+      "server": "candidate",
+      "checkpoint": true,
+      "incr_acks": 2048,
+      "last_ack": 12046,
+      "expires_at_ms": "1796654253869"
+    },
+    {
+      "format": "extent",
+      "mode": "write",
+      "server": "baseline",
+      "checkpoint": false,
+      "incr_acks": 2048,
+      "last_ack": 12046,
+      "expires_at_ms": "1796654254960"
+    },
+    {
+      "format": "extent",
+      "mode": "write",
+      "server": "baseline",
+      "checkpoint": true,
+      "incr_acks": 2048,
+      "last_ack": 12046,
+      "expires_at_ms": "1796654254992"
+    },
+    {
+      "format": "extent",
+      "mode": "write",
+      "server": "candidate",
+      "checkpoint": false,
+      "incr_acks": 2048,
+      "last_ack": 12046,
+      "expires_at_ms": "1796654255019"
+    },
+    {
+      "format": "extent",
+      "mode": "write",
+      "server": "candidate",
+      "checkpoint": true,
+      "incr_acks": 2048,
+      "last_ack": 12046,
+      "expires_at_ms": "1796654255040"
+    },
+    {
+      "format": "extent",
+      "mode": "sync",
+      "server": "baseline",
+      "checkpoint": false,
+      "incr_acks": 2048,
+      "last_ack": 12046,
+      "expires_at_ms": "1796654255064"
+    },
+    {
+      "format": "extent",
+      "mode": "sync",
+      "server": "baseline",
+      "checkpoint": true,
+      "incr_acks": 2048,
+      "last_ack": 12046,
+      "expires_at_ms": "1796654255853"
+    },
+    {
+      "format": "extent",
+      "mode": "sync",
+      "server": "candidate",
+      "checkpoint": false,
+      "incr_acks": 2048,
+      "last_ack": 12046,
+      "expires_at_ms": "1796654256601"
+    },
+    {
+      "format": "extent",
+      "mode": "sync",
+      "server": "candidate",
+      "checkpoint": true,
+      "incr_acks": 2048,
+      "last_ack": 12046,
+      "expires_at_ms": "1796654257408"
+    }
+  ]
+}

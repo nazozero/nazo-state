@@ -100,8 +100,11 @@ Native pending work is bounded by active callers holding shard write guards;
 there is no additional internal admission queue or worker. Applications must
 bound their callers and values. WAL history and unsynced exposure grow until
 the host requests barriers/checkpoints. Checkpoint needs disk space for the old and
-new files. Its encoding buffer
-grows with the flush window and the largest encoded row. Shard writers wait
+new files. The encoder stages small rows until it reaches the 64 KiB flush window.
+It writes a key or value of at least 64 KiB from the guarded row, gathering the
+pending framing and the borrowed field in a vectored write. Short writes finish
+before checksum and length accounting advance. Staging can exceed the window
+by the small fields and framing of one row. Shard writers wait
 through checkpoint I/O, and readers can still wait for conflicting operations.
 No automatic cadence, disk quota, total-RSS bound or hard RPO is implied.
 

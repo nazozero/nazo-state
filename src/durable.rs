@@ -305,7 +305,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             return Ok(());
         }
         let (wall, mono) = self.times()?;
-        if let Some(op) = operation(key, change, wall, mono)? {
+        if let Some(op) = operation(key, change, || Ok((wall, mono)))? {
             self.append(&[op])?;
         }
         Ok(())
@@ -502,11 +502,15 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         if changes.iter().all(|op| matches!(op, Change::Keep)) {
             return Ok(());
         }
-        let (wall, mono) = self.times()?;
+        let mut sample = None;
+        let mut times = || match sample {
+            Some(pair) => Ok(pair),
+            None => Ok(*sample.insert(self.times()?)),
+        };
         let operations = keys
             .iter()
             .zip(changes)
-            .filter_map(|(k, c)| operation(k, c, wall, mono).transpose())
+            .filter_map(|(k, c)| operation(k, c, &mut times).transpose())
             .collect::<io::Result<Vec<_>>>()?;
         self.append(&operations)
     }
@@ -591,14 +595,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             }
             self.journal.checkpoint(&mut |file| {
                 use io::Write;
-                let mut bytes = postcard::to_stdvec(&count).map_err(codec_error)?;
-                let mut crc = crc32fast::Hasher::new();
-                let mut total = 0u64;
-                let mut flush = |bytes: &[u8]| -> io::Result<()> {
-                    file.write_all(bytes)?;
-                    crc.update(bytes);
-                    total += bytes.len() as u64;
-                    Ok(())
+                let mut output = SnapshotFile {
+                    file,
+                    crc: crc32fast::Hasher::new(),
+                    bytes: 0,
+                    error: None,
+                    buffer: postcard::to_stdvec(&count).map_err(codec_error)?,
                 };
                 for table in tables {
                     table.visit_rows(|(key, value, at)| {
@@ -608,19 +610,29 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                                 value: Bytes(value),
                                 expires_at: absolute_deadline(at, wall, mono)?,
                             };
-                            postcard::to_io(&put, &mut bytes).map_err(codec_error)?;
-                            // Flush between rows, so scratch growth depends on the chunk
-                            // and largest row, independently of the total snapshot size.
-                            if bytes.len() >= byte_recovery::WINDOW {
-                                flush(&bytes)?;
-                                bytes.clear();
+                            if key.len().max(value.len()) >= byte_recovery::WINDOW {
+                                // Leave a window-sized field in its borrowed row.
+                                // Only the surrounding Postcard metadata is staged.
+                                let mut encoder = postcard::Serializer {
+                                    output: postcard::ser_flavors::io::WriteFlavor::new(
+                                        &mut output,
+                                    ),
+                                };
+                                put.serialize(&mut encoder).map_err(|error| {
+                                    output.error.take().unwrap_or_else(|| codec_error(error))
+                                })?;
+                            } else {
+                                postcard::to_io(&put, &mut output.buffer).map_err(codec_error)?;
+                            }
+                            if output.buffer.len() >= byte_recovery::WINDOW {
+                                output.flush()?;
                             }
                         }
                         Ok(())
                     })?;
                 }
-                flush(&bytes)?;
-                Ok((total, crc.finalize()))
+                output.flush()?;
+                Ok((output.bytes, output.crc.finalize()))
             })
         })
     }
@@ -709,6 +721,64 @@ fn healthy<const SYNC: bool>(j: &Committer<SYNC>) -> io::Result<()> {
         Ok(())
     }
 }
+struct SnapshotFile<'a> {
+    file: &'a mut std::fs::File,
+    crc: crc32fast::Hasher,
+    bytes: u64,
+    error: Option<io::Error>,
+    buffer: Vec<u8>,
+}
+
+impl SnapshotFile<'_> {
+    fn send(&mut self, field: &[u8]) -> io::Result<()> {
+        use io::Write;
+        let prefix = self.buffer.len();
+        let sent = if field.is_empty() {
+            0
+        } else {
+            // IoSlice on Windows accepts at most u32::MAX bytes. write_all
+            // below also handles any suffix left by a short vectored write.
+            let initial = &field[..field.len().min(u32::MAX as usize)];
+            match self
+                .file
+                .write_vectored(&[io::IoSlice::new(&self.buffer), io::IoSlice::new(initial)])
+            {
+                Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+                Ok(n) => n,
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => 0,
+                Err(e) => return Err(e),
+            }
+        };
+        self.file.write_all(&self.buffer[sent.min(prefix)..])?;
+        self.file.write_all(&field[sent.saturating_sub(prefix)..])?;
+        self.crc.update(&self.buffer);
+        self.crc.update(field);
+        self.bytes += prefix as u64 + field.len() as u64;
+        self.buffer.clear();
+        Ok(())
+    }
+}
+
+impl io::Write for SnapshotFile<'_> {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        if bytes.len() >= byte_recovery::WINDOW {
+            if let Err(error) = self.send(bytes) {
+                // Postcard flattens I/O errors. Keep the OS error for the caller.
+                let kind = error.kind();
+                self.error = Some(error);
+                return Err(kind.into());
+            }
+        } else {
+            self.buffer.extend_from_slice(bytes);
+        }
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.send(&[])
+    }
+}
+
 fn encode_put(key: &[u8], value: &[u8], mut buf: Vec<u8>, prefix: usize) -> io::Result<Vec<u8>> {
     let need = key
         .len()
@@ -731,21 +801,29 @@ fn encode_put(key: &[u8], value: &[u8], mut buf: Vec<u8>, prefix: usize) -> io::
 fn operation<'a, V: AsRef<[u8]>>(
     key: &'a [u8],
     change: &'a Change<V>,
-    wall: SystemTime,
-    mono: Instant,
+    times: impl FnOnce() -> io::Result<(SystemTime, Instant)>,
 ) -> io::Result<Option<WalOp<'a>>> {
-    Ok(match change {
-        Change::Keep => None,
-        Change::Delete => Some(Operation::Delete { key: Bytes(key) }),
-        Change::Put { expires_at, .. } if expires_at.is_some_and(|at| at <= mono) => {
-            Some(Operation::Delete { key: Bytes(key) })
+    let op = match change {
+        Change::Keep => return Ok(None),
+        Change::Delete => Operation::Delete { key: Bytes(key) },
+        Change::Put { value, expires_at } => {
+            let stamp = if let Some(at) = *expires_at {
+                let (wall, mono) = times()?;
+                if at <= mono {
+                    return Ok(Some(Operation::Delete { key: Bytes(key) }));
+                }
+                absolute_deadline(Some(at), wall, mono)?
+            } else {
+                None
+            };
+            Operation::Put {
+                key: Bytes(key),
+                value: Bytes(value.as_ref()),
+                expires_at: stamp,
+            }
         }
-        Change::Put { value, expires_at } => Some(Operation::Put {
-            key: Bytes(key),
-            value: Bytes(value.as_ref()),
-            expires_at: absolute_deadline(*expires_at, wall, mono)?,
-        }),
-    })
+    };
+    Ok(Some(op))
 }
 fn absolute_deadline(
     deadline: Option<Instant>,

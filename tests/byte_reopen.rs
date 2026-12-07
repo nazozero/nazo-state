@@ -274,10 +274,17 @@ fn checkpoint_counts_live_rows_across_a_varint_boundary_and_reopens_after_an_app
     fn check<const SYNC: bool>() -> io::Result<()> {
         use nazo_state::PersistentStore;
         let temp = Temp::new();
+        let key = |id: u8| if id == 0 { vec![id; 65536] } else { vec![id] };
+        let value = |id: u8| match id {
+            0 => vec![id; 65535],
+            1 => vec![id; 65536],
+            2 => vec![id; 65537],
+            _ => vec![id; 2048],
+        };
         {
             let db = PersistentStore::<SYNC>::open_with_shards(&temp.0, 8)?;
             for keys in [0u8..64, 64..127] {
-                let values = keys.map(|id| (vec![id], vec![id; 2048])).collect();
+                let values = keys.map(|id| (key(id), value(id))).collect();
                 db.replace_many_owned(values)?;
             }
             let expiry = Instant::now() + Duration::from_millis(35);
@@ -290,7 +297,7 @@ fn checkpoint_counts_live_rows_across_a_varint_boundary_and_reopens_after_an_app
         let db = PersistentStore::<SYNC>::open_with_shards(&temp.0, 8)?;
         assert_eq!(db.resident_len()?, 128);
         for id in 0u8..127 {
-            db.read(&[id], |v| assert_eq!(v.unwrap(), vec![id; 2048]))?;
+            db.read(&key(id), |v| assert_eq!(v.unwrap(), value(id)))?;
         }
         db.read(&[127], |v| assert!(v.is_none()))?;
         db.read(&[128], |v| assert_eq!(v, Some(&[128][..])))?;

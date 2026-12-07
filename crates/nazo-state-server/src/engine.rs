@@ -1,6 +1,6 @@
 use crate::resp::{Args, NIL, OK, bulk, error, int};
 use crate::sync_group::SyncGroup;
-use nazo_state::{Change, EntryRef, FixedClock, PersistentStore};
+use nazo_state::{Change, Codec, EntryRef, FixedClock, PersistentStore};
 use std::io;
 use std::sync::OnceLock;
 use std::time::{Duration, Instant, UNIX_EPOCH};
@@ -242,31 +242,7 @@ fn is(word: &[u8], upper: &[u8]) -> bool {
 }
 
 fn number(bytes: &[u8]) -> Syntax<i64> {
-    if bytes == b"0" {
-        return Ok(0);
-    }
-    let (negative, digits) = match bytes {
-        [b'1'..=b'9', ..] => (false, bytes),
-        [b'-', b'1'..=b'9', ..] => (true, &bytes[1..]),
-        _ => return Err(INTEGER),
-    };
-    if digits.len() > 19 {
-        return Err(INTEGER);
-    }
-    let mut magnitude = 0_u64;
-    for &byte in digits {
-        let digit = byte.wrapping_sub(b'0');
-        if digit > 9 {
-            return Err(INTEGER);
-        }
-        // Even nineteen decimal digits fit u64.
-        magnitude = magnitude * 10 + u64::from(digit);
-    }
-    if negative && magnitude == i64::MIN.unsigned_abs() {
-        return Ok(i64::MIN);
-    }
-    let value = i64::try_from(magnitude).map_err(|_| INTEGER)?;
-    Ok(if negative { -value } else { value })
+    nazo_state::DecimalI64::decode(bytes).map_err(|_| INTEGER)
 }
 
 fn deadline(unit: &[u8], value: &[u8], now: Instant, set: bool) -> Syntax<Instant> {
