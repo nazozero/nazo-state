@@ -237,7 +237,7 @@ impl<K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwne
         others: Vec<Waiting<K, V>>,
     ) -> io::Result<Option<V>> {
         let (hash, mut table) = locked;
-        let live = index.is_some_and(|i| table.entries.get_bucket(i).unwrap().live(table.metadata));
+        let live = index.is_some_and(|i| table.entries.get_bucket(i).unwrap().live());
         let result = self.healthy().and_then(|()| {
             if others.is_empty() {
                 prefix.append_sync(&first.frame)
@@ -275,7 +275,7 @@ impl<K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwne
         }
         let (retired_key, previous) = if let Some(i) = index {
             let entry = table.entries.get_bucket_mut(i).unwrap();
-            entry.deadline = crate::physical::time::NativeDeadline::PERMANENT;
+            entry.expires_at = None;
             (Some(key), Some(std::mem::replace(&mut entry.value, last)))
         } else {
             table.entries.insert_unique(
@@ -284,7 +284,7 @@ impl<K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwne
                     hash,
                     key,
                     value: last,
-                    deadline: crate::physical::time::NativeDeadline::PERMANENT,
+                    expires_at: None,
                 },
                 |r| r.hash,
             );
