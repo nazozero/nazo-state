@@ -1,0 +1,1 @@
+subprocess.CalledProcessError: Command '['taskset', '-c', '6', '/dev/shm/nazo-projection-probe/tmpjm5zntos/current/target/release/field-page-current', 'page', 'large']' died with <Signals.SIGKILL: 9>.

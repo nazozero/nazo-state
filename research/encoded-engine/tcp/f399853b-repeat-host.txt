@@ -1,0 +1,3 @@
+ 14:24:03 up  4:04,  0 users,  load average: 3.00, 6.92, 8.15
+6ce97e4da717c39b3d331fd566ea2f4f071813e172b91753a8c907597e9ae2b7  /home/agent/nazo-main-frozen-9218/release/nazo-state-server
+d9852136d4cb8df6057cc3ee2d6960930bc64fb62bee62c8cd042a4686cf405f  /home/agent/nazo-f399853b-9218/release/nazo-state-server

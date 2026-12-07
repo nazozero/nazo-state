@@ -26,3 +26,7 @@
 taskset -c 7 python3 run.py ../main ../candidate results.csv
 taskset -c 4-7 python3 run.py ../main ../candidate contention.csv --contention
 ```
+
+四个并发写入者各自仅写自己的 16 个键，比较键前缀集中到一个页与分散到四个页。每进程 1,048,576 次写，六轮覆盖三臂全部顺序。集中时，页原型相对编码候选的配对耗时为 2.554×，分散时为 1.081×。集中时两臂抽样 P99 的独立中位数为 8,458 ns 和 125.5 ns。两种情况下都没有业务键冲突，差异反映了物理路由能造成的分片竞争。其他并发度与拓扑需要分别测试。
+
+本次并发结果用已构建的 main 和 6189b0f0 release 库单独链接相同消费者，固定 CPU 4–7。初次从零编译依赖的尝试在本机资源争用时退出，最终测量的可执行文件及各库已记录。[并发结果](contention.csv) · [确切身份](contention.json) · [使用 release 库复现](run_contention.py)
