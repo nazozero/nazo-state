@@ -7,46 +7,6 @@ use std::io::Read;
 const WINDOW: usize = 64 * 1024;
 type OwnedOperation = Operation<Vec<u8>, Vec<u8>>;
 
-impl<const SYNC: bool> PersistentStore<Vec<u8>, Vec<u8>, SYNC> {
-    /// Open a byte-key, byte-value store with the same journal and clock
-    /// contract as [Self::open_with_shards_and_clock]. Large frames need
-    /// scratch space proportional to the largest individual operation.
-    pub fn open_bytes_with_shards_and_clock(
-        path: impl AsRef<Path>,
-        shards: usize,
-        clock: crate::FixedClock,
-    ) -> io::Result<Self> {
-        let (wall, monotonic) = clock.sample().ok_or_else(|| invalid("clock range"))?;
-        let inner = Store::with_shards(0, shards);
-        let mut window = Vec::new();
-        let mut operations = Vec::new();
-        let replay = |reader: &mut dyn Read, length: usize, crc: u32| {
-            read_operations(reader, length, crc, &mut window, &mut operations)?;
-            for operation in operations.drain(..) {
-                apply_recovered(&inner, wall, monotonic, operation)?;
-            }
-            Ok(())
-        };
-        #[cfg(target_os = "linux")]
-        let journal = Committer::open_frames(path.as_ref(), false, replay)?;
-        #[cfg(not(target_os = "linux"))]
-        let journal = Committer::new(Journal::open_frames(path.as_ref(), replay)?);
-        Ok(Self {
-            #[cfg(target_os = "linux")]
-            put_lanes: (0..if SYNC && matches!(&journal, Committer::Parallel(_)) {
-                inner.shard_count()
-            } else {
-                0
-            })
-                .map(|_| overlap::Lane::new())
-                .collect(),
-            inner,
-            journal,
-            clock: Some(clock),
-        })
-    }
-}
-
 fn decode_available(
     mut input: &[u8],
     left: &mut Option<usize>,
@@ -91,7 +51,7 @@ fn decode_available(
     Ok(initial - input.len())
 }
 
-fn read_operations(
+pub(super) fn read_operations(
     reader: &mut dyn Read,
     mut remaining: usize,
     checksum: u32,

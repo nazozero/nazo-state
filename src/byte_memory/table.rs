@@ -35,6 +35,22 @@ struct Packed {
     bytes: Box<[u8]>,
     value_len: usize,
 }
+impl Packed {
+    fn from_value(key: &[u8], mut value: Vec<u8>) -> Self {
+        let value_len = value.len();
+        value.reserve_exact(key.len());
+        value.extend_from_slice(key);
+        Self {
+            bytes: value.into_boxed_slice(),
+            value_len,
+        }
+    }
+    fn into_value(self) -> Vec<u8> {
+        let mut bytes = self.bytes.into_vec();
+        bytes.truncate(self.value_len);
+        bytes
+    }
+}
 impl Storage for Packed {
     fn new(key: &[u8], value: &[u8]) -> Self {
         let mut data = Vec::with_capacity(
@@ -267,12 +283,36 @@ pub(super) enum Bucket {
 }
 #[derive(Default)]
 #[repr(align(64))]
-pub(super) struct Table {
+pub(crate) struct Table {
     short: Compact,
     heap: Rows<Heap>,
     long: Rows<Packed>,
 }
 impl Table {
+    pub(super) fn len(&self) -> usize {
+        self.short.len() + self.heap.rows.len() + self.long.rows.len()
+    }
+
+    #[cfg(feature = "persistence")]
+    pub(crate) fn live(&self, hash: u64, key: &[u8]) -> bool {
+        self.read(hash, key).is_some()
+    }
+
+    #[cfg(feature = "persistence")]
+    pub(crate) fn visit_rows(
+        &self,
+        mut visit: impl FnMut(super::transaction::SnapshotRow<'_>) -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        self.short.visit_rows(&mut visit)?;
+        for row in &self.heap.rows {
+            visit((row.body.key(), row.body.value(), row.expires_at))?;
+        }
+        for row in &self.long.rows {
+            visit((row.body.key(), row.body.value(), row.expires_at))?;
+        }
+        Ok(())
+    }
+
     pub(super) fn shrink_to_fit(&mut self, hash: &RandomState) {
         self.short.shrink_to_fit(hash);
         self.heap
@@ -500,6 +540,20 @@ impl Table {
         v: Vec<u8>,
         at: Option<Instant>,
     ) -> Option<Vec<u8>> {
+        if k.len() > SHORT_KEY {
+            let row = Row {
+                body: Packed::from_value(k, v),
+                expires_at: at,
+            };
+            if let Some(Bucket::Long(i)) = b {
+                let prior = std::mem::replace(self.long.rows.get_bucket_mut(i).unwrap(), row);
+                return Some(prior.body.into_value());
+            }
+            self.long
+                .rows
+                .insert_unique(h, row, |r| hash.hash_bytes(r.body.key()));
+            return None;
+        }
         if let Some(Bucket::Heap(i)) = b {
             let row = self.heap.rows.get_bucket_mut(i).unwrap();
             row.expires_at = at;
@@ -512,6 +566,32 @@ impl Table {
         self.install_heap(hash, h, k, v, at);
         b.and_then(|pos| self.remove(pos))
     }
+    /// Return the predecessor observed under this guard before the journal append.
+    /// Heap and long rows can exchange owners without erasing or reinserting their bucket.
+    #[cfg(feature = "persistence")]
+    pub(super) fn exchange_at(
+        &mut self,
+        hash: &RandomState,
+        h: u64,
+        b: Option<Bucket>,
+        k: &[u8],
+        v: Vec<u8>,
+        at: Option<Instant>,
+    ) -> Option<Vec<u8>> {
+        match b {
+            Some(Bucket::Short(i)) if self.short.fits(k, &v) => {
+                Some(self.short.swap_at(i, k, &v, at))
+            }
+            Some(Bucket::Short(i)) => {
+                // The guard prevents observation of the layout change.
+                let old = self.short.take_live_at(i);
+                self.put_owned(hash, h, None, k, v, at);
+                Some(old)
+            }
+            other => self.put_owned(hash, h, other, k, v, at),
+        }
+    }
+
     pub(super) fn exchange(
         &mut self,
         hash: &RandomState,

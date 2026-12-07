@@ -1,0 +1,357 @@
+//! Typed views over byte-addressed state.
+
+mod backend;
+use crate::{ByteStore, Change, EntryRef};
+use backend::Backend;
+use std::io;
+use std::marker::PhantomData;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+mod private {
+    pub trait Sealed {}
+    impl Sealed for Vec<u8> {}
+    impl<const N: usize> Sealed for [u8; N] {}
+}
+
+/// Owned encoder output eligible for physical publication. A custom codec
+/// returns a Vec or a fixed-size byte array. Keeping this boundary sealed
+/// ensures conversion and destruction cannot execute application code after
+/// publication begins.
+pub trait OwnedBytes: AsRef<[u8]> + Into<Vec<u8>> + private::Sealed {}
+impl OwnedBytes for Vec<u8> {}
+impl<const N: usize> OwnedBytes for [u8; N] {}
+
+/// Wire representation of a key or value. Key equality is exact encoded byte
+/// equality: each logical key needs one canonical, collision-free encoding.
+/// Applications sharing a collection must agree on its encoding across versions
+/// and languages. The engine adds no type tag or framing to these bytes.
+///
+/// An encoding may borrow the input, own a buffer, or keep a small fixed-width
+/// representation on the stack. A decoded view can borrow its input until the
+/// read callback returns. Decoders must validate any invariants of their view.
+pub trait Codec {
+    type Encoded<'a>: AsRef<[u8]> + Into<Vec<u8>>
+    where
+        Self: 'a;
+    type View<'a>;
+
+    fn encode(&self) -> io::Result<Self::Encoded<'_>>;
+    fn decode(bytes: &[u8]) -> io::Result<Self::View<'_>>;
+
+    /// Produce the same wire representation when ownership can be transferred.
+    /// The default preserves an encoder's owned buffer when it converts to Vec.
+    fn into_encoded(self) -> io::Result<impl OwnedBytes>
+    where
+        Self: Sized,
+    {
+        Ok(Into::<Vec<u8>>::into(self.encode()?))
+    }
+}
+
+macro_rules! integer_codecs {
+    ($($ty:ty),+ $(,)?) => {$(
+        impl Codec for $ty {
+            type Encoded<'a> = [u8; size_of::<Self>()];
+            type View<'a> = Self;
+
+            #[inline]
+            fn encode(&self) -> io::Result<Self::Encoded<'_>> {
+                Ok(self.to_le_bytes())
+            }
+            #[inline]
+            fn decode(bytes: &[u8]) -> io::Result<Self> {
+                let bytes = bytes.try_into()
+                    .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid integer width"))?;
+                Ok(Self::from_le_bytes(bytes))
+            }
+            #[inline]
+            fn into_encoded(self) -> io::Result<impl OwnedBytes> {
+                Ok(self.to_le_bytes())
+            }
+        }
+    )+};
+}
+integer_codecs!(u8, u16, u32, u64, u128, i8, i16, i32, i64, i128);
+
+impl Codec for [u8] {
+    type Encoded<'a> = &'a [u8];
+    type View<'a> = &'a [u8];
+
+    fn encode(&self) -> io::Result<&[u8]> {
+        Ok(self)
+    }
+    fn decode(bytes: &[u8]) -> io::Result<&[u8]> {
+        Ok(bytes)
+    }
+}
+
+impl Codec for Vec<u8> {
+    type Encoded<'a> = &'a [u8];
+    type View<'a> = &'a [u8];
+
+    fn encode(&self) -> io::Result<&[u8]> {
+        Ok(self)
+    }
+    fn decode(bytes: &[u8]) -> io::Result<&[u8]> {
+        Ok(bytes)
+    }
+    fn into_encoded(self) -> io::Result<impl OwnedBytes> {
+        Ok(self)
+    }
+}
+
+impl Codec for str {
+    type Encoded<'a> = &'a [u8];
+    type View<'a> = &'a str;
+
+    fn encode(&self) -> io::Result<&[u8]> {
+        Ok(self.as_bytes())
+    }
+    fn decode(bytes: &[u8]) -> io::Result<&str> {
+        str::from_utf8(bytes).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+    }
+}
+
+impl Codec for String {
+    type Encoded<'a> = &'a [u8];
+    type View<'a> = &'a str;
+
+    fn encode(&self) -> io::Result<&[u8]> {
+        Ok(self.as_bytes())
+    }
+    fn decode(bytes: &[u8]) -> io::Result<&str> {
+        str::decode(bytes)
+    }
+    fn into_encoded(self) -> io::Result<impl OwnedBytes> {
+        Ok(self.into_bytes())
+    }
+}
+
+/// A decoded value with its exclusive monotonic deadline.
+pub struct TypedEntry<V> {
+    pub value: V,
+    pub expires_at: Option<Instant>,
+}
+
+/// One ordered atomic snapshot. Each call to `get` decodes only its requested
+/// position. An ignored malformed value cannot fail another position.
+pub struct TypedSnapshot<'a, V: Codec + ?Sized> {
+    bytes: &'a [Option<&'a [u8]>],
+    codec: PhantomData<fn(&V)>,
+}
+impl<V: Codec + ?Sized> TypedSnapshot<'_, V> {
+    pub fn len(&self) -> usize {
+        self.bytes.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.bytes.is_empty()
+    }
+    /// Return the decoded entry at this position. Panics if the index is out of bounds.
+    pub fn get(&self, index: usize) -> io::Result<Option<V::View<'_>>> {
+        self.bytes[index].map(V::decode).transpose()
+    }
+}
+
+/// A codec-specific view over a byte collection. Clones share the same storage.
+pub struct TypedStore<K: ?Sized, V: ?Sized, B = ByteStore> {
+    bytes: Arc<B>,
+    types: PhantomData<fn(&K, &V)>,
+}
+
+impl<K: ?Sized, V: ?Sized, B> Clone for TypedStore<K, V, B> {
+    fn clone(&self) -> Self {
+        Self::from_bytes(Arc::clone(&self.bytes))
+    }
+}
+
+impl<K: ?Sized, V: ?Sized, B> TypedStore<K, V, B> {
+    /// Attach a view to bytes using the caller's wire schema.
+    pub fn from_bytes(bytes: Arc<B>) -> Self {
+        Self {
+            bytes,
+            types: PhantomData,
+        }
+    }
+
+    /// Direct byte operations on the same physical collection.
+    pub fn raw(&self) -> &B {
+        &self.bytes
+    }
+}
+
+impl<K: Codec + ?Sized, V: Codec + ?Sized, B: Backend> TypedStore<K, V, B> {
+    /// Decode a live value under shared protection. Missing values skip decoding.
+    /// The callback and codec must not re-enter this collection.
+    ///
+    /// ```compile_fail
+    /// use nazo_state::NazoState;
+    /// let users = NazoState::new().collection::<u64, str>("users");
+    /// let escaped = users.read(&1, |v| v.unwrap()).unwrap();
+    /// println!("{escaped}");
+    /// ```
+    pub fn read<R>(
+        &self,
+        key: &K,
+        read: impl for<'a> FnOnce(Option<V::View<'a>>) -> R,
+    ) -> io::Result<R> {
+        self.bytes.read_bytes(key.encode()?.as_ref(), |bytes| {
+            Ok(read(bytes.map(V::decode).transpose()?))
+        })?
+    }
+
+    /// Read one snapshot in input order, including repeated and missing keys.
+    pub fn read_many<R>(
+        &self,
+        keys: &[&K],
+        read: impl for<'a> FnOnce(TypedSnapshot<'a, V>) -> io::Result<R>,
+    ) -> io::Result<R> {
+        if keys.len() > crate::MAX_READ_KEYS {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                crate::TooManyKeys,
+            ));
+        }
+        let encoded = keys
+            .iter()
+            .map(|key| key.encode())
+            .collect::<io::Result<Vec<_>>>()?;
+        let refs: Vec<_> = encoded.iter().map(AsRef::as_ref).collect();
+        self.bytes.read_many_bytes(&refs, |values| {
+            read(TypedSnapshot {
+                bytes: values,
+                codec: PhantomData,
+            })
+        })?
+    }
+
+    /// Write a permanent value from a borrowed input. The previous value is
+    /// neither decoded nor returned.
+    pub fn set(&self, key: &K, value: &V) -> io::Result<()> {
+        self.bytes
+            .put_bytes(key.encode()?.as_ref(), value.encode()?.as_ref())
+    }
+
+    /// Delete by wire key without inspecting or decoding the value.
+    pub fn delete(&self, key: &K) -> io::Result<bool> {
+        self.bytes.delete_bytes(key.encode()?.as_ref())
+    }
+
+    /// Look up a wire key without decoding the value.
+    pub fn contains_key(&self, key: &K) -> io::Result<bool> {
+        self.bytes.contains_bytes(key.encode()?.as_ref())
+    }
+
+    /// Missing or expired keys yield None, while permanent keys yield Some(None).
+    pub fn ttl(&self, key: &K) -> io::Result<Option<Option<Duration>>> {
+        self.bytes.ttl_bytes(key.encode()?.as_ref())
+    }
+
+    /// Change the deadline of a live key without decoding or copying its value.
+    pub fn expire(&self, key: &K, at: Option<Instant>) -> io::Result<bool> {
+        self.bytes.expire_bytes(key.encode()?.as_ref(), at)
+    }
+}
+
+impl<K: Codec + ?Sized, V: Codec, B: Backend> TypedStore<K, V, B> {
+    /// Consume a value whose encoder can transfer the underlying allocation.
+    pub fn set_owned(&self, key: &K, value: V) -> io::Result<()> {
+        let key = key.encode()?;
+        let value = value.into_encoded()?;
+        self.bytes
+            .update_bytes(key.as_ref(), |_| (Change::set(value), ()))
+    }
+
+    /// Atomically observe the live value and stage a replacement, deletion or
+    /// no change. A codec error, callback error or panic leaves the old state
+    /// intact. The callback and codec must not re-enter this collection.
+    pub fn update<R>(
+        &self,
+        key: &K,
+        edit: impl for<'a> FnOnce(Option<TypedEntry<V::View<'a>>>) -> io::Result<(Change<V>, R)>,
+    ) -> io::Result<R> {
+        self.bytes.update_bytes(key.encode()?.as_ref(), |entry| {
+            let stage = || {
+                let (change, result) = edit(decode_entry::<V>(entry)?)?;
+                let change = encode_change(change, V::into_encoded)?;
+                Ok((change, result))
+            };
+            match stage() {
+                Ok((change, result)) => (change, Ok(result)),
+                Err(error) => (Change::Keep, Err(error)),
+            }
+        })?
+    }
+
+    /// Apply one atomic set of changes to distinct wire keys. All decodes
+    /// and encodes succeed before the first mutation or journal append.
+    pub fn transaction<const N: usize, R>(
+        &self,
+        keys: [&K; N],
+        edit: impl for<'a> FnOnce(
+            [Option<TypedEntry<V::View<'a>>>; N],
+        ) -> io::Result<([Change<V>; N], R)>,
+    ) -> io::Result<R> {
+        let keys = try_array::<N, _>(|i| keys[i].encode())?;
+        self.bytes
+            .transaction_bytes(keys.each_ref().map(AsRef::as_ref), |entries| {
+                let stage = || {
+                    let entries = try_array(|i| decode_entry::<V>(entries[i]))?;
+                    let (changes, result) = edit(entries)?;
+                    let mut changes = changes.into_iter();
+                    let encoded = try_array(|_| {
+                        encode_change(changes.next().unwrap(), |v| Ok(v.into_encoded()?.into()))
+                    })?;
+                    Ok((encoded, result))
+                };
+                match stage() {
+                    Ok((changes, result)) => (changes, Ok(result)),
+                    Err(e) => (std::array::from_fn(|_| Change::Keep), Err(e)),
+                }
+            })?
+    }
+}
+
+#[cfg(feature = "persistence")]
+impl<const SYNC: bool> crate::PersistentStore<SYNC> {
+    /// Attach typed codecs to this journaled byte store. Every operation,
+    /// including direct byte access through the view, uses its durability policy.
+    pub fn typed<K: Codec + ?Sized, V: Codec + ?Sized>(self: &Arc<Self>) -> TypedStore<K, V, Self> {
+        TypedStore::from_bytes(Arc::clone(self))
+    }
+}
+
+fn decode_entry<V: Codec + ?Sized>(
+    entry: Option<EntryRef<'_, [u8]>>,
+) -> io::Result<Option<TypedEntry<V::View<'_>>>> {
+    entry
+        .map(|e| {
+            Ok(TypedEntry {
+                value: V::decode(e.value)?,
+                expires_at: e.expires_at,
+            })
+        })
+        .transpose()
+}
+
+fn encode_change<T, W>(
+    change: Change<T>,
+    encode: impl FnOnce(T) -> io::Result<W>,
+) -> io::Result<Change<W>> {
+    Ok(match change {
+        Change::Keep => Change::Keep,
+        Change::Delete => Change::Delete,
+        Change::Put { value, expires_at } => Change::Put {
+            value: encode(value)?,
+            expires_at,
+        },
+    })
+}
+
+fn try_array<const N: usize, T>(mut get: impl FnMut(usize) -> io::Result<T>) -> io::Result<[T; N]> {
+    let mut slots = [const { None }; N];
+    for (i, slot) in slots.iter_mut().enumerate() {
+        *slot = Some(get(i)?);
+    }
+    Ok(slots.map(Option::unwrap))
+}

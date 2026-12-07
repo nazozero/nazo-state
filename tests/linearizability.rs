@@ -1,6 +1,6 @@
 //! Check recorded invocation/response histories against a sequential specification.
 //! The model deliberately knows nothing about hashes, buckets, locks, or storage layout.
-use nazo_state::{Change, Store};
+use nazo_state::{ByteStore, Change};
 use std::collections::HashSet;
 use std::sync::{
     Barrier,
@@ -61,35 +61,57 @@ fn model(operation: Operation, state: &mut [Option<u64>; 2]) -> Outcome {
     }
 }
 
-fn execute(store: &Store<usize, u64>, operation: Operation, pause: bool) -> Outcome {
+fn execute(store: &ByteStore, operation: Operation, pause: bool) -> Outcome {
+    let number = |v: &[u8]| u64::from_le_bytes(v.try_into().unwrap());
     match operation {
-        Operation::Read(key) => Outcome::Value(store.read(&key, |v| v.copied())),
-        Operation::Put(key, value) => Outcome::Value(store.insert(key, value)),
-        Operation::Claim(key, value) => Outcome::Claimed(store.insert_if_absent(key, value, None)),
-        Operation::Take(key) => Outcome::Value(store.remove(&key)),
-        Operation::Compare(key, expected, value) => Outcome::Claimed(store.update(key, |entry| {
-            let changed = entry.map(|e| *e.value) == expected;
-            if pause {
-                std::thread::yield_now();
-            }
-            (
-                if changed {
-                    Change::set(value)
-                } else {
-                    Change::Keep
-                },
-                changed,
-            )
-        })),
+        Operation::Read(k) => Outcome::Value(store.read(&[k as u8], |v| v.map(number))),
+        Operation::Put(k, v) => Outcome::Value(
+            store
+                .insert(&[k as u8], &v.to_le_bytes())
+                .as_deref()
+                .map(number),
+        ),
+        Operation::Take(k) => Outcome::Value(store.take(&[k as u8]).as_deref().map(number)),
+        Operation::Claim(k, v) => Outcome::Claimed(
+            store
+                .update(&[k as u8], |e| {
+                    if e.is_none() {
+                        (Change::set(v.to_le_bytes().to_vec()), true)
+                    } else {
+                        (Change::Keep, false)
+                    }
+                })
+                .unwrap(),
+        ),
+        Operation::Compare(k, want, v) => Outcome::Claimed(
+            store
+                .update(&[k as u8], |e| {
+                    let changed = e.map(|e| number(e.value)) == want;
+                    if pause {
+                        std::thread::yield_now();
+                    }
+                    (
+                        if changed {
+                            Change::set(v.to_le_bytes().to_vec())
+                        } else {
+                            Change::Keep
+                        },
+                        changed,
+                    )
+                })
+                .unwrap(),
+        ),
         Operation::Swap | Operation::ReadPair => Outcome::Pair(
             store
-                .transaction([0, 1], |entries| {
-                    let old = entries.map(|e| e.map(|e| *e.value));
+                .transaction([&[0], &[1]], |entries| {
+                    let old = entries.map(|e| e.map(|e| number(e.value)));
                     if pause {
                         std::thread::yield_now();
                     }
                     let changes = if matches!(operation, Operation::Swap) {
-                        [old[1], old[0]].map(|v| v.map_or(Change::Delete, Change::set))
+                        [old[1], old[0]].map(|v| {
+                            v.map_or(Change::Delete, |n| Change::set(n.to_le_bytes().to_vec()))
+                        })
                     } else {
                         [Change::Keep, Change::Keep]
                     };
@@ -170,10 +192,10 @@ fn plan(seed: u64, thread: usize, step: usize) -> Operation {
 fn concurrent_histories_have_a_legal_serialization() {
     for shards in [1, 4, 256] {
         for seed in 0..64 {
-            let store = Store::with_shards(0, shards);
+            let store = ByteStore::new(shards);
             let initial = [Some(1), Some(2)];
-            store.insert(0, 1);
-            store.insert(1, 2);
+            store.set(&[0], &1u64.to_le_bytes());
+            store.set(&[1], &2u64.to_le_bytes());
             let order = AtomicU64::new(0);
             let start = Barrier::new(3);
             let mut events = std::thread::scope(|scope| {

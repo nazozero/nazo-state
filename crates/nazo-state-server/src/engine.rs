@@ -6,53 +6,6 @@ use std::sync::OnceLock;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
 pub use crate::memory::Memory;
-// Postcard uses the same length prefix for bytes and Vec<u8>.
-pub struct StoredBytes(Vec<u8>);
-
-impl serde::Serialize for StoredBytes {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_bytes(&self.0)
-    }
-}
-
-impl<'de> serde::Deserialize<'de> for StoredBytes {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        struct Bytes;
-
-        impl serde::de::Visitor<'_> for Bytes {
-            type Value = StoredBytes;
-
-            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                formatter.write_str("a byte string")
-            }
-
-            fn visit_bytes<E: serde::de::Error>(self, bytes: &[u8]) -> Result<StoredBytes, E> {
-                Ok(StoredBytes(bytes.to_vec()))
-            }
-        }
-
-        deserializer.deserialize_byte_buf(Bytes)
-    }
-}
-
-impl AsRef<[u8]> for StoredBytes {
-    fn as_ref(&self) -> &[u8] {
-        &self.0
-    }
-}
-
-impl From<Vec<u8>> for StoredBytes {
-    fn from(value: Vec<u8>) -> Self {
-        Self(value)
-    }
-}
-
-impl From<StoredBytes> for Vec<u8> {
-    fn from(value: StoredBytes) -> Self {
-        value.0
-    }
-}
-
 #[cfg(test)]
 #[path = "engine_tests.rs"]
 mod tests;
@@ -171,7 +124,7 @@ pub trait Engine {
 }
 
 pub(super) struct Persisted<const SYNC: bool> {
-    store: PersistentStore<Vec<u8>, StoredBytes, SYNC>,
+    store: PersistentStore<SYNC>,
     group: Option<Box<SyncGroup>>,
 }
 impl<const SYNC: bool> Persisted<SYNC> {
@@ -197,7 +150,7 @@ impl<const SYNC: bool> Persisted<SYNC> {
 }
 
 impl<const SYNC: bool> Engine for Persisted<SYNC> {
-    type Bytes = StoredBytes;
+    type Bytes = [u8];
     fn barrier(&self) -> io::Result<bool> {
         self.store.durability_barrier()?;
         Ok(true)
@@ -210,11 +163,8 @@ impl<const SYNC: bool> Engine for Persisted<SYNC> {
         &self,
         entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
     ) -> io::Result<()> {
-        self.store.replace_many_owned(
-            entries
-                .map(|(k, v)| (k.to_vec(), StoredBytes(v.to_vec())))
-                .collect(),
-        )
+        self.store
+            .replace_many_owned(entries.map(|(k, v)| (k.to_vec(), v.to_vec())).collect())
     }
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
         self.store
@@ -237,18 +187,14 @@ impl<const SYNC: bool> Engine for Persisted<SYNC> {
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, Self::Bytes>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        PersistentStore::update(&self.store, key.to_vec(), |old| {
-            let (change, result) = f(old);
-            let change = match change {
-                Change::Keep => Change::Keep,
-                Change::Delete => Change::Delete,
-                Change::Put { value, expires_at } => Change::Put {
-                    value: StoredBytes(value),
-                    expires_at,
-                },
-            };
-            (change, result)
-        })
+        self.store.update(key, f)
+    }
+    fn update_borrowed<'a, R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
+    ) -> io::Result<R> {
+        self.store.update_borrowed(key, f)
     }
     fn put(&self, key: &[u8], val: &[u8], deadline: Option<Instant>) -> io::Result<()> {
         if SYNC
@@ -259,16 +205,14 @@ impl<const SYNC: bool> Engine for Persisted<SYNC> {
         {
             return group.put(&self.store, key, val);
         }
-        drop(match deadline {
-            Some(at) => self
-                .store
-                .insert_until(key.to_vec(), StoredBytes(val.to_vec()), at)?,
-            None => self.store.insert(key.to_vec(), StoredBytes(val.to_vec()))?,
-        });
-        Ok(())
+        self.store.put(key, val, deadline)
     }
     fn delete(&self, key: &[u8]) -> io::Result<bool> {
-        Ok(self.store.remove(key.to_vec())?.is_some())
+        self.store
+            .update(key, |entry| (Change::Delete, entry.is_some()))
+    }
+    fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
+        self.store.ttl(key)
     }
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool> {
         self.store.set_expiration(key, deadline)

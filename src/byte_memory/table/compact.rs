@@ -183,6 +183,14 @@ impl<B: Body> Item<B> {
 }
 impl<const N: usize> Body for Short<N> {
     const DEADLINE_LIMIT: u32 = DEADLINE_ESCAPE - 1;
+    #[inline]
+    fn matches(&self, k: &[u8], _: u8) -> bool {
+        if let Ok(word) = <&[u8; 8]>::try_from(k) {
+            return self.key_end() == 8 && self.data[..8] == *word;
+        }
+        super::key_eq(self.key(), k)
+    }
+
     fn stored_deadline(&self) -> u32 {
         match self.header >> DEADLINE_SHIFT {
             0 => PERMANENT,
@@ -585,6 +593,23 @@ impl Default for Compact {
     }
 }
 impl Compact {
+    pub(super) fn len(&self) -> usize {
+        visit!(&self.width, bank => bank.rows.len())
+    }
+
+    #[cfg(feature = "persistence")]
+    pub(super) fn visit_rows(
+        &self,
+        visit: &mut impl FnMut(super::super::transaction::SnapshotRow<'_>) -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        visit!(&self.width, bank => {
+            for row in &bank.rows {
+                visit((row.body.key(), row.body.value(), row.expiry(&self.time)))?;
+            }
+        });
+        Ok(())
+    }
+
     pub(super) fn is_empty(&self) -> bool {
         visit!(&self.width,b=>b.rows.is_empty())
     }
@@ -710,6 +735,24 @@ impl Compact {
         at: Option<Instant>,
     ) {
         visit!(&mut self.width,b=>b.put(hb,h,i,(k,v),at,&mut self.time))
+    }
+    #[cfg(feature = "persistence")]
+    pub(super) fn swap_at(
+        &mut self,
+        i: usize,
+        key: &[u8],
+        value: &[u8],
+        at: Option<Instant>,
+    ) -> Vec<u8> {
+        visit!(&mut self.width, bank => {
+            let row = bank.rows.get_bucket_mut(i).unwrap();
+            // Some bodies replace the entire header when swapping. Release the old
+            // deadline handle while its key and handle are still available.
+            row.assign(&mut self.time, None);
+            let previous = row.body.swap(key, value);
+            row.assign(&mut self.time, at);
+            previous
+        })
     }
     pub(super) fn take_live_at(&mut self, i: usize) -> Vec<u8> {
         visit!(&mut self.width, bank => {

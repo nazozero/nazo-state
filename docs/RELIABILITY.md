@@ -1,19 +1,19 @@
 # Instance-level reliability
 
-The default `Store` is memory-only. The existing `DurableStore` and server
+The default `ByteStore` is memory-only. The existing `DurableStore` and server
 directory argument retain Sync-before-publish. `WriteStore` is a separate,
 explicit instance type using the same transaction frames and recovery format.
 
 | Instance | Successful mutation | Publication | Stable confirmation |
 |---|---|---|---|
-| `Store` | Native atomic change completed | Under the original shard guards | None |
+| `ByteStore` | Atomic byte change completed | Under the original shard guards | None |
 | `WriteStore` | Entire transaction frame written to the OS | After the complete write | Explicit prefix barrier or checkpoint |
 | `DurableStore` | Entire batch synchronized | After successful synchronization | Every successful mutation |
 
 ```rust,no_run
 use nazo_state::WriteStore;
 # fn main() -> std::io::Result<()> {
-let state = WriteStore::<String, Vec<u8>>::open("state")?;
+let state = WriteStore::open("state")?;
 state.insert("session".into(), vec![1, 2, 3])?;
 let prefix = state.written_prefix()?;
 // Additional writes do not change the captured minimum prefix.
@@ -69,11 +69,7 @@ constructed torn-file tests certify physical power loss.
 
 Recovery still rejects complete invalid headers/CRC/payloads, discards only the
 recognized incomplete final frame, and installs no externally accessible store
-until open succeeds. Sequential decoding and native lifecycle restrictions are
-unchanged: arbitrary external-resource `Deserialize` / G3 recovery is not solved.
-Absolute TTL, trusted wall-clock assumptions, supported panic behavior, no
-panicking/reentrant Hash/Eq/Drop, and no interior-mutability rollback remain as
-documented by the original APIs. The WAL is not authenticated storage or a
+until open succeeds. Recovery interprets keys and values as byte strings. Applications open typed views after recovery and validate field layouts in their codecs. Existing data must use the same byte schema, since the WAL contains no application type identifier. Persisted absolute deadlines require a trustworthy wall clock across restarts. The WAL is not authenticated storage or a
 freshness witness against replacement by an older valid file.
 
 ## Checkpoint, dependency domains and resource limits

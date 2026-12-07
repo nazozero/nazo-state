@@ -3,7 +3,7 @@ name = "nazo-state"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.100"
-description = "Native typed, runtime-independent embedded state storage"
+description = "Embedded byte state with typed views, atomic transactions and optional persistence"
 repository = "https://github.com/nazozero/nazo-state"
 readme = "README.md"
 publish = false
@@ -12,12 +12,10 @@ publish = false
 default = []
 persistence = ["dep:crc32fast", "dep:serde", "dep:postcard"]
 fixed-clock = ["persistence"]
-sharded-bytes = ["dep:nazo-shard-persistence"]
-
-[target.'cfg(target_os = "linux")'.dependencies]
-nazo-shard-persistence = { path = "crates/nazo-shard-persistence", optional = true }
+sharded-bytes = ["dep:nazo-shard-journal"]
 
 [dependencies]
+nazo-shard-journal = { path = "crates/nazo-shard-journal", optional = true }
 ahash = { version = "0.8.12", default-features = false, features = ["std", "runtime-rng"] }
 hashbrown = { version = "0.17.2", default-features = false, features = ["inline-more"] }
 parking_lot = "0.13.0"
@@ -32,5 +30,5 @@ codegen-units = 1
 
 [workspace]
 resolver = "3"
-members = [".", "crates/nazo-state-server", "crates/nazo-shard-persistence"]
+members = [".", "crates/nazo-state-server", "crates/nazo-shard-persistence", "crates/nazo-shard-journal", "crates/nazo-state-wasi"]
 default-members = ["."]

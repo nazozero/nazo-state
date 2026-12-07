@@ -1,6 +1,6 @@
 //! Volatile embedded storage for binary keys and values.
 //! Callbacks borrow live bytes under the affected shard locks and must not re-enter the store.
-//! Use the generic Store for Rust values with ownership or destructor requirements.
+//! Typed handles encode their keys and values before using these same shards.
 
 use crate::{Change, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS};
 use ahash::RandomState;
@@ -20,6 +20,9 @@ impl HashBytes for RandomState {
     #[inline]
     fn hash_bytes(&self, key: &[u8]) -> u64 {
         use std::hash::{BuildHasher, Hasher};
+        if let Ok(word) = <[u8; 8]>::try_from(key) {
+            return self.hash_one(u64::from_le_bytes(word));
+        }
         let mut state = self.build_hasher();
         state.write(key);
         state.finish()
@@ -28,10 +31,14 @@ impl HashBytes for RandomState {
 
 const NEVER: u64 = u64::MAX;
 
+#[cfg(feature = "sharded-bytes")]
+pub(crate) mod snapshot;
 mod table;
+mod transaction;
+pub use transaction::BytePreparedRead;
 #[cfg(test)]
 mod tests;
-use table::Table;
+pub(crate) use table::Table;
 
 #[repr(align(128))]
 struct Shard {
@@ -46,14 +53,6 @@ pub struct ByteStore {
     origin: Instant,
     cursor: AtomicUsize,
 }
-impl crate::Store<Vec<u8>, Vec<u8>> {
-    /// Create a volatile store for binary keys and values with default sharding.
-    /// Use [`Store::new`](crate::Store::new) when the original owned objects must be retained.
-    pub fn bytes() -> ByteStore {
-        ByteStore::default()
-    }
-}
-
 impl Default for ByteStore {
     fn default() -> Self {
         Self::new(crate::default_shard_count())
@@ -109,7 +108,7 @@ impl ByteStore {
     pub fn insert(&self, key: &[u8], value: &[u8]) -> Option<Vec<u8>> {
         self.insert_bytes(key, value)
     }
-    pub(crate) fn insert_bytes<V: AsRef<[u8]> + Into<Vec<u8>>>(
+    pub fn insert_bytes<V: AsRef<[u8]> + Into<Vec<u8>>>(
         &self,
         key: &[u8],
         value: V,
@@ -217,6 +216,25 @@ impl ByteStore {
     ) -> io::Result<R> {
         self.update_using(key, f, table::Heap::replace_value, Table::put)
     }
+    pub(crate) fn update_encoded<R, V: AsRef<[u8]> + Into<Vec<u8>>>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<V>, R),
+    ) -> io::Result<R> {
+        self.update_using(
+            key,
+            f,
+            |heap, v| heap.replace_owned(v.into()),
+            |table, hash, h, bucket, key, v, at| {
+                if Table::needs_heap(key, v.as_ref().len()) {
+                    table.put_owned(hash, h, bucket, key, v.into(), at)
+                } else {
+                    table.put(hash, h, bucket, key, v.as_ref(), at)
+                }
+            },
+        )
+    }
+
     fn update_using<R, V: AsRef<[u8]>>(
         &self,
         key: &[u8],
@@ -508,14 +526,26 @@ impl ByteStore {
     }
 
     pub fn sweep(&self) -> io::Result<()> {
-        let n = self.shards.len().min(8);
+        self.sweep_budget(8);
+        Ok(())
+    }
+
+    pub fn sweep_budget(&self, budget: usize) -> crate::SweepStats {
+        let n = self.shards.len().min(budget);
+        let mut stats = crate::SweepStats {
+            shards: n,
+            ..Default::default()
+        };
+        if n == 0 {
+            return stats;
+        }
         let start = self.cursor.fetch_add(n, Ordering::Relaxed);
         let now = Instant::now();
         let tick = self.tick(now);
         // One shard per call gets a chance to retire an idle arena even if all
         // its former deadlines were far in the future. The offset advances
         // after each full rotation. This path never waits or scans rows.
-        let reclaim = (start / self.shards.len()) & (n - 1);
+        let reclaim = (start / self.shards.len()) % n;
         for off in 0..n {
             let s = &self.shards[start.wrapping_add(off) & (self.shards.len() - 1)];
             let next = s.next.load(Ordering::Acquire);
@@ -536,11 +566,14 @@ impl ByteStore {
                 continue;
             }
             let mut next = NEVER;
+            stats.examined += t.len();
+            let before = t.len();
             let expired = t.reap(now, |at| next = next.min(self.tick(at)));
+            stats.removed += before - t.len();
             s.next.store(next, Ordering::Release);
             drop(t);
             drop(expired);
         }
-        Ok(())
+        stats
     }
 }

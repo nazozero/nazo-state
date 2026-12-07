@@ -1,0 +1,27 @@
+name: WASI embedded hosts
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  guest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+          targets: wasm32-wasip1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: cargo build --release --locked --target wasm32-wasip1 -p nazo-state-wasi
+      - run: node crates/nazo-state-wasi/hosts/test.mjs target/wasm32-wasip1/release/nazo_state_wasi.wasm
+      - run: python -m pip install wasmtime==39.0.0
+      - run: python crates/nazo-state-wasi/hosts/test.py target/wasm32-wasip1/release/nazo_state_wasi.wasm

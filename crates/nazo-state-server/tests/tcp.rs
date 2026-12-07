@@ -235,10 +235,7 @@ fn rejected_oversized_return_preserves_native_bytes_and_expiration() {
     let clock = FixedClock::new();
     let target = UNIX_EPOCH + Duration::from_millis(future_ms());
     let expected = vec![0xa7; limits::MAX_BULK + 1];
-    let open = || {
-        DurableStore::<Vec<u8>, Vec<u8>>::open_with_shards_and_clock(&directory.0, 64, clock)
-            .unwrap()
-    };
+    let open = || DurableStore::open_with_shards_and_clock(&directory.0, 64, clock).unwrap();
     open()
         .insert_until(
             b"large".to_vec(),
@@ -286,10 +283,7 @@ fn native_deadline_beyond_resp_millisecond_range_is_preserved() {
     let clock = FixedClock::new();
     let target =
         UNIX_EPOCH + Duration::from_millis(future_ms()) + Duration::from_millis(i64::MAX as u64);
-    let open = || {
-        DurableStore::<Vec<u8>, Vec<u8>>::open_with_shards_and_clock(&directory.0, 64, clock)
-            .unwrap()
-    };
+    let open = || DurableStore::open_with_shards_and_clock(&directory.0, 64, clock).unwrap();
     open()
         .insert_until(
             b"far".to_vec(),

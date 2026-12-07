@@ -4,7 +4,7 @@ mod config;
 use config::{Config, Data, Rng, checked_value};
 use hdrhistogram::Histogram;
 use kevy_embedded::{Config as KevyConfig, Store as Kevy};
-use nazo_state::Store;
+use nazo_state::ByteStore;
 use std::hint::black_box;
 use std::sync::{Barrier, mpsc};
 use std::time::Instant;
@@ -97,7 +97,7 @@ fn main() {
     assert!(rep < 4 && cpus.len() == 4);
     let c = Config::parse().unwrap();
     let d = Data::new(&c);
-    let nazo = Store::with_shards(c.keys, c.shards);
+    let nazo = ByteStore::new(c.shards);
     let kevy = Kevy::open(
         KevyConfig::default()
             .with_shards(c.shards)
@@ -105,11 +105,11 @@ fn main() {
     )
     .unwrap();
     for (i, k) in d.keys.iter().enumerate() {
-        nazo.insert(*k, d.value(i, 0).to_vec());
+        nazo.set(k, d.value(i, 0));
         kevy.set(k, d.value(i, 0)).unwrap();
     }
     for (i, k) in d.keys.iter().enumerate() {
-        nazo.read(k, |v| assert_eq!(v.unwrap().as_slice(), d.value(i, 0)));
+        nazo.read(k, |v| assert_eq!(v.unwrap(), d.value(i, 0)));
         kevy.get_with(k, |v| assert_eq!(v.unwrap(), d.value(i, 0)))
             .unwrap();
     }
@@ -147,9 +147,7 @@ fn main() {
                     let start = cpu(libc::CLOCK_THREAD_CPUTIME_ID);
                     let sum = if engine == 0 {
                         phase(mode, seed, d.keys.len(), &mut h, &mut role, |i| {
-                            nazo.read(&d.keys[i], |v| {
-                                checked_value(v.map(Vec::as_slice), d, i, true, false).unwrap()
-                            })
+                            nazo.read(&d.keys[i], |v| checked_value(v, d, i, true, false).unwrap())
                         })
                     } else {
                         phase(mode, seed, d.keys.len(), &mut h, &mut role, |i| {

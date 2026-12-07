@@ -1,33 +1,11 @@
-//! A shard's storage contract and a byte table with incremental snapshot capture.
+//! Physical byte index with stable snapshot positions and shared payload ownership.
+use super::{HashBytes, Table};
+use ahash::RandomState;
+use nazo_shard_journal::{ShardState, SnapshotRow as Row};
+use std::{collections::HashMap, sync::Arc, time::Instant};
 
-use std::collections::{HashMap, hash_map::Entry};
-use std::sync::Arc;
-
-pub type Row = (Arc<[u8]>, Arc<Vec<u8>>);
-
-/// All calls for a particular shard are serialized by its owner. Different
-/// shards share no lock. Snapshot rows own their byte buffers, so the caller
-/// can perform file I/O after releasing the shard.
-///
-/// A scan begins at exactly the state seen by `begin_snapshot`. Each key at
-/// that cut must be returned once, even if writers subsequently remove or
-/// replace it. There is at most one scan in progress per shard. Implementations
-/// must bound each scan step by `limit` units of traversal; an entire table
-/// scan under the shard's lock would stall writers. Implementations must keep
-/// apply atomic and infallible, and must neither re-enter the engine nor do
-/// blocking I/O while called under its shard lock.
-pub trait ShardState: Default + Send + 'static {
-    fn get(&self, key: &[u8]) -> Option<&[u8]>;
-    fn apply(&mut self, key: Arc<[u8]>, value: Option<Arc<Vec<u8>>>);
-    fn begin_snapshot(&mut self);
-    /// Append owned rows to `out`, inspecting at most `limit` positions
-    /// including any holes in the implementation. Return true on the last
-    /// chunk (including an empty cut); repeated calls after that append no rows.
-    /// The caller must supply a nonzero limit.
-    fn snapshot_chunk(&mut self, limit: usize, out: &mut Vec<Row>) -> bool;
-    /// Complete or abandon the active scan. Drop the result outside the shard
-    /// lock, especially on error when many preserved values may still be held.
-    fn end_snapshot(&mut self) -> impl Send + 'static;
+fn slot_number(bytes: &[u8]) -> usize {
+    usize::from_le_bytes(bytes.try_into().expect("physical slot width"))
 }
 
 struct Cut {
@@ -46,7 +24,9 @@ impl Cut {
     }
 }
 
-/// Dense byte table. A logical deletion fills its hole with the last row.
+/// The ordinary physical byte table maps each live key to a dense scan position.
+/// The row directory owns the key and value references shared by the WAL worker
+/// and the snapshot writer. A logical deletion fills its hole with the last row.
 ///
 /// Snapshot start stores only the cut length and a cursor. A still-unscanned
 /// slot always contains its cut row either in `previous` or in the live array.
@@ -58,34 +38,44 @@ impl Cut {
 /// may retain their high-water marks. Scans visit dense logical rows only.
 #[derive(Default)]
 pub struct MemoryShard {
-    positions: HashMap<Arc<[u8]>, usize>,
+    positions: Table,
+    hash: RandomState,
     rows: Vec<Row>,
     cut: Option<Cut>,
 }
 
 impl ShardState for MemoryShard {
     fn get(&self, key: &[u8]) -> Option<&[u8]> {
-        let slot = *self.positions.get(key)?;
+        let encoded = self.positions.read(self.hash.hash_bytes(key), key)?;
+        let slot = slot_number(encoded);
         Some(self.rows[slot].1.as_slice())
     }
 
     fn apply(&mut self, key: Arc<[u8]>, value: Option<Arc<Vec<u8>>>) {
+        let hash = self.hash.hash_bytes(&key);
+        let location = self
+            .positions
+            .locate(hash, &key, Instant::now)
+            .map(|(bucket, entry)| {
+                (
+                    bucket,
+                    slot_number(entry.expect("slot indexes have no deadline").value),
+                )
+            });
         if let Some(value) = value {
-            match self.positions.entry(key) {
-                Entry::Occupied(entry) => {
-                    let slot = *entry.get();
-                    if let Some(cut) = &mut self.cut {
-                        cut.protect(slot, &self.rows);
-                    }
-                    self.rows[slot].1 = value;
+            if let Some((_, slot)) = location {
+                if let Some(cut) = &mut self.cut {
+                    cut.protect(slot, &self.rows);
                 }
-                Entry::Vacant(entry) => {
-                    let slot = self.rows.len();
-                    self.rows.push((Arc::clone(entry.key()), value));
-                    entry.insert(slot);
-                }
+                self.rows[slot].1 = value;
+            } else {
+                let slot = self.rows.len();
+                self.positions
+                    .put(&self.hash, hash, None, &key, &slot.to_le_bytes(), None);
+                self.rows.push((key, value));
             }
-        } else if let Some(slot) = self.positions.remove(key.as_ref()) {
+        } else if let Some((bucket, slot)) = location {
+            self.positions.remove(bucket);
             let last = self.rows.len() - 1;
             if let Some(cut) = &mut self.cut {
                 cut.protect(slot, &self.rows);
@@ -95,7 +85,10 @@ impl ShardState for MemoryShard {
             }
             self.rows.swap_remove(slot);
             if slot != last {
-                *self.positions.get_mut(self.rows[slot].0.as_ref()).unwrap() = slot;
+                let moved_key = &self.rows[slot].0;
+                let moved_hash = self.hash.hash_bytes(moved_key);
+                self.positions
+                    .upsert(&self.hash, moved_hash, moved_key, &slot.to_le_bytes(), None);
             }
         }
     }

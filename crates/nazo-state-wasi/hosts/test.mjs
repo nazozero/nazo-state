@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { openStore } from "./nazo.mjs";
+
+const module = await WebAssembly.compile(await readFile(process.argv[2]));
+const a = await openStore(module);
+const b = await openStore(module);
+const empty = new Uint8Array();
+const key = Uint8Array.of(0, 255, 0, 4);
+const value = new Uint8Array(512 * 1024).fill(0xc3);
+assert.equal(a.get(empty), undefined);
+a.set(empty, empty);
+assert.deepEqual(a.get(empty), empty);
+a.set(key, value);
+value[0] = 0;
+const read = a.get(key);
+assert.equal(read[0], 0xc3);
+assert.equal(read.length, value.length);
+assert(read.every(n => n === 0xc3));
+assert.equal(b.get(key), undefined);
+a.set(key, Uint8Array.of(1));
+assert.deepEqual(a.get(key), Uint8Array.of(1));
+assert.equal(a.delete(key), true);
+assert.equal(a.delete(key), false);
+assert(read.every(n => n === 0xc3));
+assert.throws(() => a.set(key, "invalid"), TypeError);
+assert.equal(a.get(key), undefined);
+console.log("Node.js WASI: binary keys, empty values, overwrite, delete, owned reads, isolation passed");
