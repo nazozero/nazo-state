@@ -214,6 +214,40 @@ fn owned_heap_values_transfer_through_update_and_map() {
 }
 
 #[test]
+fn packed_exchange_reuses_exact_tail_room_and_checks_the_predecessor() {
+    let store = ByteStore::new(1);
+    let a = b"long-key-with-flag-a";
+    let b = b"long-key-with-flag-b";
+    let mut value = Vec::with_capacity(4096 + a.len());
+    value.resize(4096, 3);
+    let original = value.as_ptr();
+    assert!(store.insert_bytes(a, value).is_none());
+    let mut value = store.take(a).unwrap();
+    assert_eq!(value.as_ptr(), original);
+    value[0] = 7;
+
+    store
+        .put(
+            b,
+            b"old",
+            Some(Instant::now() + std::time::Duration::from_secs(60)),
+        )
+        .unwrap();
+    assert_eq!(store.insert_bytes(b, value).unwrap(), b"old");
+    assert_eq!(store.expiration(b), Some(None));
+    let recovered = store.take(b).unwrap();
+    assert_eq!(recovered.as_ptr(), original);
+    assert_eq!(recovered[0], 7);
+    assert!(recovered[1..].iter().all(|&v| v == 3));
+
+    store.put(a, b"expired", Some(Instant::now())).unwrap();
+    assert!(store.insert_bytes(a, recovered).is_none());
+    let final_value = store.take(a).unwrap();
+    assert_eq!(final_value.as_ptr(), original);
+    assert!(!store.contains_key(b));
+}
+
+#[test]
 fn owned_growth_slack_and_borrowed_update_preserve_exact_state() {
     let db = ByteStore::new(1);
     let k = b"cap";

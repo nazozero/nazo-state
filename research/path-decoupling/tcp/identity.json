@@ -1,0 +1,65 @@
+{
+  "kevy": {
+    "path": "/home/agent/adoption-peers/build/kevy-v7.0.0-x86_64-unknown-linux-gnu/kevy",
+    "sha256": "0e3ef5660d98bf715822abb73a380fcac1ecc4bd091fea74c47f1af0630fbf0b",
+    "bytes": 6407520
+  },
+  "kivi": {
+    "path": "/home/agent/adoption-peers/build/kividb/kividb",
+    "sha256": "38fc2cea40c131e041f4914527a98719e5d34dffdfe2abdc1f07ecb86aa6723e",
+    "bytes": 17376592
+  },
+  "redis": {
+    "path": "/home/agent/adoption-redis/src/redis-server",
+    "sha256": "3b4b9dcea1ee7cd0123cc41cff5d6e059746019395de22bc8eaa38310ebc9022",
+    "bytes": 14188544
+  },
+  "valkey": {
+    "path": "/workspace/scratch/f24e11454917/toolchain/valkey-9.2.1/src/valkey-server",
+    "sha256": "8cc017f08079d4561883d5e6bf5302f85e22ec420c9456dd659776a881db4937",
+    "bytes": 23143264
+  },
+  "baseline": {
+    "path": "/tmp/path-build-baseline/release/nazo-state-server",
+    "sha256": "1d93382ad3be4d2bb115c6e70075c3ca5c60f1381cd994e34587044db5b6b1e5",
+    "bytes": 1575536
+  },
+  "candidate": {
+    "path": "/tmp/path-build-final/release/nazo-state-server",
+    "sha256": "f3ddffa45c2261e72d0b5e6013f5de189fe154eb0e73f96d7950213e713441cd",
+    "bytes": 1576176
+  },
+  "client": {
+    "path": "/home/agent/adoption-peers/build/client",
+    "sha256": "8a9132245c2623761f8c62184cfe1597a88c8a8deafa9a398a94599754d3f01e",
+    "bytes": 60000
+  },
+  "harness": {
+    "path": "/tmp/nazo-path-base/research/encoded-engine/continuation/evidence/adoption/tcp-memory/run.py",
+    "sha256": "159789b32dfba5054fe0cc530c9ec9d8b17100c67c669168ac208119fc91d9be",
+    "bytes": 5333
+  },
+  "panel": {
+    "path": "/tmp/path-controls/panel.py",
+    "sha256": "4ddb75a38053118bcddfbccbc9bffc32dacc1219cb14ba6986fd5ce8f77711b6",
+    "bytes": 2722
+  },
+  "server_cpus": "0-2",
+  "client_cpus": "3,4",
+  "clock_ticks_per_s": 100,
+  "host": {
+    "system": "Linux",
+    "node": "e250985ba3b5",
+    "release": "6.18.64",
+    "version": "#1 SMP Fri Nov 20 00:21:14 UTC 2026",
+    "machine": "x86_64",
+    "processor": ""
+  },
+  "cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}

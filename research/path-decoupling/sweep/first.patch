@@ -1,0 +1,114 @@
+diff --git a/src/byte_memory/mod.rs b/src/byte_memory/mod.rs
+index 914bcd5..775c87d 100644
+--- a/src/byte_memory/mod.rs
++++ b/src/byte_memory/mod.rs
+@@ -661,9 +661,9 @@ impl ByteStore {
+                 continue;
+             }
+             let mut next = NEVER;
+-            stats.examined += t.len();
+             let before = t.len();
+-            let expired = t.reap(now, |at| next = next.min(self.tick(at)));
++            let (examined, expired) = t.reap(now, |at| next = next.min(self.tick(at)));
++            stats.examined += examined;
+             stats.removed += before - t.len();
+             s.next.store(next, Ordering::Release);
+             drop(t);
+diff --git a/src/byte_memory/table.rs b/src/byte_memory/table.rs
+index 79b1277..5f4fc1d 100644
+--- a/src/byte_memory/table.rs
++++ b/src/byte_memory/table.rs
+@@ -723,15 +723,20 @@ impl<B: Storage> Rows<B> {
+     }
+ }
+ impl Table {
+-    pub(super) fn reap(&mut self, now: Instant, mut note: impl FnMut(Instant)) -> Vec<Vec<u8>> {
++    pub(super) fn reap(
++        &mut self,
++        now: Instant,
++        mut note: impl FnMut(Instant),
++    ) -> (usize, Vec<Vec<u8>>) {
+         let mut expired = Vec::new();
+-        self.short.sweep(now, &mut note);
++        let examined =
++            self.short.sweep(now, &mut note) + self.heap.rows.len() + self.long.rows.len();
+         self.heap
+             .sweep(now, &mut note, |row| expired.push(row.body.data));
+         self.long.sweep(now, &mut note, |row| {
+             expired.push(row.body.bytes.into_vec())
+         });
+-        expired
++        (examined, expired)
+     }
+ }
+ 
+diff --git a/src/byte_memory/table/compact.rs b/src/byte_memory/table/compact.rs
+index e95b200..8b0205f 100644
+--- a/src/byte_memory/table/compact.rs
++++ b/src/byte_memory/table/compact.rs
+@@ -542,11 +542,36 @@ impl<B: Body> Bank<B> {
+                 .insert_unique(h, row, |r| hasher.hash_bytes(r.body.key()));
+         }
+     }
+-    fn sweep(&mut self, now: Instant, note: &mut impl FnMut(Instant), time: &mut Deadlines) {
++    fn sweep(
++        &mut self,
++        now: Instant,
++        note: &mut impl FnMut(Instant),
++        time: &mut Deadlines,
++    ) -> usize {
+         if time.slots.is_empty() && time.excess.is_empty() {
+-            return;
++            return 0;
+         }
+         let compact = time.sparse();
++        let rows = self.rows.len();
++        // A cancelled or renewed deadline can wake this shard early. If the
++        // entire directory is small, it can rule out expired rows without
++        // touching the primary table. Keep the row walk for arena repacking.
++        if !compact && time.excess.is_empty() && time.slots.len() <= rows / 8 {
++            let mut next = None;
++            for slot in &time.slots {
++                if let DeadlineSlot::Live(at) = *slot {
++                    if at <= now {
++                        next = None;
++                        break;
++                    }
++                    next = Some(next.map_or(at, |old: Instant| old.min(at)));
++                }
++            }
++            if let Some(at) = next {
++                note(at);
++                return 0;
++            }
++        }
+         // Rebind handles in the bank's regular maintenance scan.
+         // A replacement fits in at most one eighth of the existing capacity.
+         // BY_KEY rows remain in their own hash table.
+@@ -593,6 +618,7 @@ impl<B: Body> Bank<B> {
+         if let Some(at) = earliest {
+             note(at);
+         }
++        rows
+     }
+ }
+ pub(super) struct Compact {
+@@ -775,8 +801,8 @@ impl Compact {
+         }
+         self.time.sparse() || self.time.sparse_excess()
+     }
+-    pub(super) fn sweep(&mut self, now: Instant, note: &mut impl FnMut(Instant)) {
+-        visit!(&mut self.width,b=>b.sweep(now,note,&mut self.time));
++    pub(super) fn sweep(&mut self, now: Instant, note: &mut impl FnMut(Instant)) -> usize {
++        let examined = visit!(&mut self.width,b=>b.sweep(now,note,&mut self.time));
+         if self.time.sparse_excess() {
+             let mut replacement = std::collections::HashMap::new();
+             if replacement.try_reserve(self.time.excess.len()).is_ok() {
+@@ -785,6 +811,7 @@ impl Compact {
+             }
+         }
+         self.reclaim_idle();
++        examined
+     }
+ }
+ 

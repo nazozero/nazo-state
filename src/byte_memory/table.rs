@@ -3,7 +3,7 @@ use super::{EntryRef, HashTable, Instant, RandomState};
 use crate::Change;
 
 // Small identifiers fit two machine words. Larger keys occupy a single allocation with the payload.
-const SHORT_KEY: usize = 16;
+pub(super) const SHORT_KEY: usize = 16;
 // Inline width is local to a shard; larger values keep a separate owned buffer.
 mod compact;
 use compact::Compact;
@@ -36,7 +36,7 @@ pub(crate) struct Packed {
     value_len: usize,
 }
 impl Packed {
-    fn from_value(key: &[u8], mut value: Vec<u8>) -> Self {
+    pub(super) fn from_value(key: &[u8], mut value: Vec<u8>) -> Self {
         let value_len = value.len();
         value.reserve_exact(key.len());
         value.extend_from_slice(key);
@@ -541,6 +541,42 @@ impl Table {
         self.install_heap(hash, h, k, v, None);
         (old.and_then(|i| self.short.take(i)), true)
     }
+    pub(super) fn exchange_packed(
+        &mut self,
+        hash: &RandomState,
+        h: u64,
+        key: &[u8],
+        value: Packed,
+    ) -> (Option<Vec<u8>>, bool) {
+        let bucket = self.long.find(h, key);
+        let Some(old) = self.put_packed(hash, h, bucket, value, None) else {
+            return (None, false);
+        };
+        let live = old.expires_at.is_none_or(|at| Instant::now() < at);
+        (Some(old.body.into_value()), live)
+    }
+
+    fn put_packed(
+        &mut self,
+        hash: &RandomState,
+        h: u64,
+        bucket: Option<usize>,
+        body: Packed,
+        expires_at: Option<Instant>,
+    ) -> Option<Row<Packed>> {
+        let row = Row { body, expires_at };
+        if let Some(i) = bucket {
+            return Some(std::mem::replace(
+                self.long.rows.get_bucket_mut(i).unwrap(),
+                row,
+            ));
+        }
+        self.long
+            .rows
+            .insert_unique(h, row, |r| hash.hash_bytes(r.body.key()));
+        None
+    }
+
     pub(super) fn put_owned(
         &mut self,
         hash: &RandomState,
@@ -551,18 +587,14 @@ impl Table {
         at: Option<Instant>,
     ) -> Option<Vec<u8>> {
         if k.len() > SHORT_KEY {
-            let row = Row {
-                body: Packed::from_value(k, v),
-                expires_at: at,
+            let bucket = match b {
+                Some(Bucket::Long(i)) => Some(i),
+                None => None,
+                _ => unreachable!(),
             };
-            if let Some(Bucket::Long(i)) = b {
-                let prior = std::mem::replace(self.long.rows.get_bucket_mut(i).unwrap(), row);
-                return Some(prior.body.into_value());
-            }
-            self.long
-                .rows
-                .insert_unique(h, row, |r| hash.hash_bytes(r.body.key()));
-            return None;
+            return self
+                .put_packed(hash, h, bucket, Packed::from_value(k, v), at)
+                .map(|prior| prior.body.into_value());
         }
         if let Some(Bucket::Heap(i)) = b {
             let row = self.heap.rows.get_bucket_mut(i).unwrap();
@@ -723,15 +755,20 @@ impl<B: Storage> Rows<B> {
     }
 }
 impl Table {
-    pub(super) fn reap(&mut self, now: Instant, mut note: impl FnMut(Instant)) -> Vec<Vec<u8>> {
+    pub(super) fn reap(
+        &mut self,
+        now: Instant,
+        mut note: impl FnMut(Instant),
+    ) -> (usize, Vec<Vec<u8>>) {
         let mut expired = Vec::new();
-        self.short.sweep(now, &mut note);
+        let examined =
+            self.short.sweep(now, &mut note) + self.heap.rows.len() + self.long.rows.len();
         self.heap
             .sweep(now, &mut note, |row| expired.push(row.body.data));
         self.long.sweep(now, &mut note, |row| {
             expired.push(row.body.bytes.into_vec())
         });
-        expired
+        (examined, expired)
     }
 }
 

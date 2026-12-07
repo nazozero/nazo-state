@@ -1,0 +1,9 @@
+variant,mode,partial_bytes,reply,reopened_value,reopened_ttl
+baseline,write,0,MISCONF,original,original
+baseline,write,7,MISCONF,original,original
+candidate,write,0,MISCONF,original,original
+candidate,write,7,MISCONF,original,original
+baseline,sync,0,MISCONF,original,original
+baseline,sync,7,MISCONF,original,original
+candidate,sync,0,MISCONF,original,original
+candidate,sync,7,MISCONF,original,original

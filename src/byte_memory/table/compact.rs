@@ -76,6 +76,23 @@ impl Deadlines {
             && self.excess.capacity() > WARM_DEADLINES
             && self.excess.len() <= self.excess.capacity() / 8
     }
+    // A cancelled or renewed deadline can wake this shard early. A short,
+    // complete directory can establish the next wakeup without touching rows.
+    fn next_without_row_scan(&self, now: Instant, rows: usize) -> Option<Instant> {
+        if self.slots.len() > rows / 8 || !self.excess.is_empty() || self.sparse() {
+            return None;
+        }
+        let mut next = None;
+        for slot in &self.slots {
+            if let DeadlineSlot::Live(at) = *slot {
+                if at <= now {
+                    return None;
+                }
+                next = Some(next.map_or(at, |old: Instant| old.min(at)));
+            }
+        }
+        next
+    }
     fn get(&self, id: u32, key: &[u8]) -> Option<Instant> {
         match id {
             PERMANENT => None,
@@ -543,9 +560,6 @@ impl<B: Body> Bank<B> {
         }
     }
     fn sweep(&mut self, now: Instant, note: &mut impl FnMut(Instant), time: &mut Deadlines) {
-        if time.slots.is_empty() && time.excess.is_empty() {
-            return;
-        }
         let compact = time.sparse();
         // Rebind handles in the bank's regular maintenance scan.
         // A replacement fits in at most one eighth of the existing capacity.
@@ -775,8 +789,19 @@ impl Compact {
         }
         self.time.sparse() || self.time.sparse_excess()
     }
-    pub(super) fn sweep(&mut self, now: Instant, note: &mut impl FnMut(Instant)) {
-        visit!(&mut self.width,b=>b.sweep(now,note,&mut self.time));
+    pub(super) fn sweep(&mut self, now: Instant, note: &mut impl FnMut(Instant)) -> usize {
+        let examined = if self.time.slots.is_empty() && self.time.excess.is_empty() {
+            0
+        } else {
+            let rows = self.len();
+            if let Some(at) = self.time.next_without_row_scan(now, rows) {
+                note(at);
+                0
+            } else {
+                visit!(&mut self.width,b=>b.sweep(now,note,&mut self.time));
+                rows
+            }
+        };
         if self.time.sparse_excess() {
             let mut replacement = std::collections::HashMap::new();
             if replacement.try_reserve(self.time.excess.len()).is_ok() {
@@ -785,6 +810,7 @@ impl Compact {
             }
         }
         self.reclaim_idle();
+        examined
     }
 }
 

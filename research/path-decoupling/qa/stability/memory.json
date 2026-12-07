@@ -1,0 +1,14 @@
+{
+  "mode": "memory",
+  "seconds": 180.1584469240006,
+  "epochs": 1183,
+  "data_commands": 1287104,
+  "natural_expiry_verified": 1182,
+  "final_reopen": false,
+  "process": 15,
+  "affinity": [
+    7,
+    8
+  ],
+  "server_sha256": "f3ddffa45c2261e72d0b5e6013f5de189fe154eb0e73f96d7950213e713441cd"
+}

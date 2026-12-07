@@ -120,25 +120,32 @@ impl ByteStore {
     /// Insert or replace a permanent value, returning the previous live bytes.
     #[inline]
     pub fn insert(&self, key: &[u8], value: &[u8]) -> Option<Vec<u8>> {
-        self.exchange_bytes(key, value)
+        self.exchange_bytes(key, value, |_| false)
     }
 
     /// Exchange an owned value and return the previous live bytes. A heap-backed
     /// row can retain the input buffer. Compact rows use their physical width.
     pub fn insert_bytes(&self, key: &[u8], value: Vec<u8>) -> Option<Vec<u8>> {
-        self.exchange_bytes(key, value)
+        self.exchange_bytes(key, value, |v| v.capacity() - v.len() == key.len())
     }
 
     fn exchange_bytes<V: AsRef<[u8]> + Into<Vec<u8>>>(
         &self,
         key: &[u8],
         value: V,
+        has_key_tail: impl FnOnce(&V) -> bool,
     ) -> Option<Vec<u8>> {
         let h = self.hash.hash_bytes(key);
         let table = &self.shards[self.shard_id(h)].table;
         if Table::needs_heap(key, value.as_ref().len()) {
             let owned = value.into();
             let (old, live) = table.write().exchange_heap(&self.hash, h, key, owned);
+            return if live { old } else { None };
+        }
+        // take() leaves the packed key's space at the end of its returned value.
+        if key.len() > table::SHORT_KEY && has_key_tail(&value) {
+            let packed = table::Packed::from_value(key, value.into());
+            let (old, live) = table.write().exchange_packed(&self.hash, h, key, packed);
             return if live { old } else { None };
         }
         table.write().exchange(&self.hash, h, key, value.as_ref())
@@ -661,9 +668,9 @@ impl ByteStore {
                 continue;
             }
             let mut next = NEVER;
-            stats.examined += t.len();
             let before = t.len();
-            let expired = t.reap(now, |at| next = next.min(self.tick(at)));
+            let (examined, expired) = t.reap(now, |at| next = next.min(self.tick(at)));
+            stats.examined += examined;
             stats.removed += before - t.len();
             s.next.store(next, Ordering::Release);
             drop(t);
