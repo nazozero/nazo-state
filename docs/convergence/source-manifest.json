@@ -2446,8 +2446,8 @@
       "sha256": "6a294528c65596e9bfaebf4640fea3e333c055d474c1f83d29f8540151300b33"
     },
     "research/encoded-path-costs/README.md": {
-      "bytes": 20167,
-      "sha256": "54d0b7b2b3d633a5e274ad9ddc98e56eeaf39edf1417a2070d85d04039ec213c"
+      "bytes": 22848,
+      "sha256": "42384715fccc59ed1a100476f41ccbb4fa9ca9f951c159498ca3ff0a3ed762ed"
     },
     "research/encoded-path-costs/checkpoint/checkpoint.patch": {
       "bytes": 18159,
@@ -2596,6 +2596,10 @@
     "research/encoded-path-costs/receipts/adopted-checkpoint-numeric.tar.gz": {
       "bytes": 21949,
       "sha256": "b48819d76fdb2a1007e5fecb28fd509465c390f625225630ada686fef5f50413"
+    },
+    "research/encoded-path-costs/receipts/adopted-tcp-soaks.tar.gz": {
+      "bytes": 617851,
+      "sha256": "19c15353d1f9252c5536b49b64d5babf12750d6f115cc47e39e61599dfad9ef4"
     },
     "research/encoded-path-costs/receipts/audited-factors.tar.gz": {
       "bytes": 10319,
@@ -2808,6 +2812,10 @@
     "research/encoded-path-costs/receipts/peer-rounds-prior.tar.gz": {
       "bytes": 271403,
       "sha256": "33158a9f9485874b6e5a553ef58d3ed09286a302306c0880a5019141db1bf4b6"
+    },
+    "research/encoded-path-costs/receipts/soak-history.json": {
+      "bytes": 8380,
+      "sha256": "ac17de1f31b927f7e1c41844869e70823d5d3b221bfc7e58db795ccff44933e2"
     },
     "research/encoded-path-costs/receipts/typed-drop-factor.tar.gz": {
       "bytes": 12365,

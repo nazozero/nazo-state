@@ -1,0 +1,323 @@
+[
+  {
+    "source": "4d1d249891896407203aa92523e61d063efd62ac",
+    "run_id": 47790489647,
+    "runtime_by_mode": {
+      "memory": {
+        "service_sha256": "38a4b700962a209f5f169928ef76725ab908c8780c0f488d84c36f2ad9832f47",
+        "source": "4d1d249891896407203aa92523e61d063efd62ac"
+      },
+      "write": {
+        "service_sha256": "38a4b700962a209f5f169928ef76725ab908c8780c0f488d84c36f2ad9832f47",
+        "source": "4d1d249891896407203aa92523e61d063efd62ac"
+      },
+      "sync": {
+        "service_sha256": "38a4b700962a209f5f169928ef76725ab908c8780c0f488d84c36f2ad9832f47",
+        "source": "4d1d249891896407203aa92523e61d063efd62ac"
+      }
+    },
+    "summary_by_mode": [
+      {
+        "mode": "memory",
+        "seconds": 1800.058902,
+        "epochs": 11993,
+        "data_commands": 13048384,
+        "natural_expirations_checked": 11992,
+        "completed_checkpoints": 0,
+        "pss_kib_quarter_medians": [
+          3268.0,
+          3312.0,
+          3328,
+          3328.0
+        ],
+        "pss_kib_min_max": [
+          2164,
+          3572
+        ],
+        "max_rss_hwm_kib": 5272,
+        "max_wal_snapshot_bytes": 0,
+        "fds_at_samples": [
+          17
+        ],
+        "threads_at_samples": [
+          5
+        ],
+        "final_live_keys": 623,
+        "final_live_value_bytes": 889415,
+        "verified_after_sigkill": false
+      },
+      {
+        "mode": "write",
+        "seconds": 1800.056477,
+        "epochs": 11989,
+        "data_commands": 13044032,
+        "natural_expirations_checked": 11988,
+        "completed_checkpoints": 1499,
+        "pss_kib_quarter_medians": [
+          3275.0,
+          3331.0,
+          3591.0,
+          3599
+        ],
+        "pss_kib_min_max": [
+          2191,
+          3611
+        ],
+        "max_rss_hwm_kib": 5348,
+        "max_wal_snapshot_bytes": 6505986,
+        "fds_at_samples": [
+          9
+        ],
+        "threads_at_samples": [
+          1
+        ],
+        "final_live_keys": 601,
+        "final_live_value_bytes": 774273,
+        "verified_after_sigkill": true
+      },
+      {
+        "mode": "sync",
+        "seconds": 1800.170085,
+        "epochs": 8042,
+        "data_commands": 8749696,
+        "natural_expirations_checked": 8041,
+        "completed_checkpoints": 1006,
+        "pss_kib_quarter_medians": [
+          3943,
+          4007.0,
+          4015.0,
+          4039
+        ],
+        "pss_kib_min_max": [
+          2363,
+          4239
+        ],
+        "max_rss_hwm_kib": 5976,
+        "max_wal_snapshot_bytes": 6505875,
+        "fds_at_samples": [
+          20
+        ],
+        "threads_at_samples": [
+          5
+        ],
+        "final_live_keys": 626,
+        "final_live_value_bytes": 888774,
+        "verified_after_sigkill": true
+      }
+    ]
+  },
+  {
+    "source": "07b44c7d5510cdfdee4924a861ff5ba49c46efaa",
+    "run_id": 47792227850,
+    "runtime_by_mode": {
+      "memory": {
+        "service_sha256": "1a349ce6a871220b92c08251b6f7060c49824b1a314ab0ec38e8835fe71ae60e",
+        "source": "07b44c7d5510cdfdee4924a861ff5ba49c46efaa"
+      },
+      "write": {
+        "service_sha256": "1a349ce6a871220b92c08251b6f7060c49824b1a314ab0ec38e8835fe71ae60e",
+        "source": "07b44c7d5510cdfdee4924a861ff5ba49c46efaa"
+      },
+      "sync": {
+        "service_sha256": "1a349ce6a871220b92c08251b6f7060c49824b1a314ab0ec38e8835fe71ae60e",
+        "source": "07b44c7d5510cdfdee4924a861ff5ba49c46efaa"
+      }
+    },
+    "summary_by_mode": [
+      {
+        "mode": "memory",
+        "seconds": 1800.061358,
+        "epochs": 11993,
+        "data_commands": 13048384,
+        "natural_expirations_checked": 11992,
+        "completed_checkpoints": 0,
+        "pss_kib_quarter_medians": [
+          3285,
+          3317.0,
+          3349.0,
+          3341.0
+        ],
+        "pss_kib_min_max": [
+          2209,
+          3569
+        ],
+        "max_rss_hwm_kib": 5304,
+        "max_wal_snapshot_bytes": 0,
+        "fds_at_samples": [
+          17
+        ],
+        "threads_at_samples": [
+          5
+        ],
+        "final_live_keys": 623,
+        "final_live_value_bytes": 889415,
+        "verified_after_sigkill": false
+      },
+      {
+        "mode": "write",
+        "seconds": 1800.107744,
+        "epochs": 11960,
+        "data_commands": 13012480,
+        "natural_expirations_checked": 11959,
+        "completed_checkpoints": 1495,
+        "pss_kib_quarter_medians": [
+          3261.0,
+          3293,
+          3433,
+          3433.0
+        ],
+        "pss_kib_min_max": [
+          2229,
+          3549
+        ],
+        "max_rss_hwm_kib": 5464,
+        "max_wal_snapshot_bytes": 6505898,
+        "fds_at_samples": [
+          9
+        ],
+        "threads_at_samples": [
+          1
+        ],
+        "final_live_keys": 608,
+        "final_live_value_bytes": 734013,
+        "verified_after_sigkill": true
+      },
+      {
+        "mode": "sync",
+        "seconds": 1800.121625,
+        "epochs": 7369,
+        "data_commands": 8017472,
+        "natural_expirations_checked": 7368,
+        "completed_checkpoints": 922,
+        "pss_kib_quarter_medians": [
+          4041.0,
+          4109,
+          4141,
+          4289
+        ],
+        "pss_kib_min_max": [
+          2321,
+          4321
+        ],
+        "max_rss_hwm_kib": 6056,
+        "max_wal_snapshot_bytes": 6505875,
+        "fds_at_samples": [
+          20
+        ],
+        "threads_at_samples": [
+          5
+        ],
+        "final_live_keys": 606,
+        "final_live_value_bytes": 826708,
+        "verified_after_sigkill": true
+      }
+    ]
+  },
+  {
+    "source": "1d2e751fcdb6cfdf0fae79ae3141e84e6e4161de",
+    "run_id": 47792811473,
+    "runtime_by_mode": {
+      "memory": {
+        "service_sha256": "76ff75ecb661981a1a5f3d19fbfd3eb9420803353511ed4192cb312ee7080fc1",
+        "source": "1d2e751fcdb6cfdf0fae79ae3141e84e6e4161de"
+      },
+      "write": {
+        "service_sha256": "76ff75ecb661981a1a5f3d19fbfd3eb9420803353511ed4192cb312ee7080fc1",
+        "source": "1d2e751fcdb6cfdf0fae79ae3141e84e6e4161de"
+      },
+      "sync": {
+        "service_sha256": "76ff75ecb661981a1a5f3d19fbfd3eb9420803353511ed4192cb312ee7080fc1",
+        "source": "1d2e751fcdb6cfdf0fae79ae3141e84e6e4161de"
+      }
+    },
+    "summary_by_mode": [
+      {
+        "mode": "memory",
+        "seconds": 1800.016393,
+        "epochs": 11993,
+        "data_commands": 13048384,
+        "natural_expirations_checked": 11992,
+        "completed_checkpoints": 0,
+        "pss_kib_quarter_medians": [
+          3283.0,
+          3323,
+          3335.0,
+          3335.0
+        ],
+        "pss_kib_min_max": [
+          2199,
+          3559
+        ],
+        "max_rss_hwm_kib": 5296,
+        "max_wal_snapshot_bytes": 0,
+        "fds_at_samples": [
+          17
+        ],
+        "threads_at_samples": [
+          5
+        ],
+        "final_live_keys": 623,
+        "final_live_value_bytes": 889415,
+        "verified_after_sigkill": false
+      },
+      {
+        "mode": "write",
+        "seconds": 1800.019318,
+        "epochs": 11852,
+        "data_commands": 12894976,
+        "natural_expirations_checked": 11851,
+        "completed_checkpoints": 1482,
+        "pss_kib_quarter_medians": [
+          3203.0,
+          3259.0,
+          3375,
+          3391
+        ],
+        "pss_kib_min_max": [
+          2183,
+          3531
+        ],
+        "max_rss_hwm_kib": 5268,
+        "max_wal_snapshot_bytes": 6505809,
+        "fds_at_samples": [
+          9
+        ],
+        "threads_at_samples": [
+          1
+        ],
+        "final_live_keys": 582,
+        "final_live_value_bytes": 579130,
+        "verified_after_sigkill": true
+      },
+      {
+        "mode": "sync",
+        "seconds": 1800.071127,
+        "epochs": 10695,
+        "data_commands": 11636160,
+        "natural_expirations_checked": 10694,
+        "completed_checkpoints": 1337,
+        "pss_kib_quarter_medians": [
+          3606,
+          3654.0,
+          3866.0,
+          3842.0
+        ],
+        "pss_kib_min_max": [
+          2350,
+          3962
+        ],
+        "max_rss_hwm_kib": 5656,
+        "max_wal_snapshot_bytes": 6505823,
+        "fds_at_samples": [
+          20
+        ],
+        "threads_at_samples": [
+          5
+        ],
+        "final_live_keys": 586,
+        "final_live_value_bytes": 737694,
+        "verified_after_sigkill": true
+      }
+    ]
+  }
+]
