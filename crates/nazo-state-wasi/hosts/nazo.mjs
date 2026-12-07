@@ -2,6 +2,10 @@
 import { WASI } from "node:wasi";
 import { readFile } from "node:fs/promises";
 
+const typedArray = Object.getPrototypeOf(Uint8Array.prototype);
+const tag = Object.getOwnPropertyDescriptor(typedArray, Symbol.toStringTag).get;
+const byteLength = Object.getOwnPropertyDescriptor(typedArray, "byteLength").get;
+
 export async function openStore(path) {
   const wasi = new WASI({ version: "preview1" });
   const module = path instanceof WebAssembly.Module
@@ -21,11 +25,14 @@ export async function openStore(path) {
   wasi.initialize(instance);
 
   function stage(prepare, bytes) {
-    if (!(bytes instanceof Uint8Array)) throw new TypeError("expected Uint8Array");
-    if (bytes.length > 0x7fffffff) throw new RangeError("input exceeds WASM32 capacity");
-    const pointer = prepare(bytes.length) >>> 0;
+    // Intrinsic accessors also accept Buffers and cross-realm byte arrays.
+    // A user-defined length getter must not run between staging a key and committing.
+    if (tag.call(bytes) !== "Uint8Array") throw new TypeError("expected Uint8Array");
+    const length = byteLength.call(bytes);
+    if (length > 0x7fffffff) throw new RangeError("input exceeds WASM32 capacity");
+    const pointer = prepare(length) >>> 0;
     if (!pointer) throw new RangeError("guest allocation failed");
-    new Uint8Array(guest.memory.buffer, pointer, bytes.length).set(bytes);
+    new Uint8Array(guest.memory.buffer, pointer, length).set(bytes);
   }
 
   return {

@@ -1,5 +1,5 @@
 //! Physical byte index with stable snapshot positions and shared payload ownership.
-use super::{HashBytes, Table};
+use super::{HashBytes, Table, table::SharedSlot};
 use ahash::RandomState;
 use nazo_shard_journal::{ShardState, SnapshotRow as Row};
 use std::{collections::HashMap, sync::Arc, time::Instant};
@@ -38,7 +38,7 @@ impl Cut {
 /// may retain their high-water marks. Scans visit dense logical rows only.
 #[derive(Default)]
 pub struct MemoryShard {
-    positions: Table,
+    positions: Table<SharedSlot>,
     hash: RandomState,
     rows: Vec<Row>,
     cut: Option<Cut>,
@@ -70,8 +70,7 @@ impl ShardState for MemoryShard {
                 self.rows[slot].1 = value;
             } else {
                 let slot = self.rows.len();
-                self.positions
-                    .put(&self.hash, hash, None, &key, &slot.to_le_bytes(), None);
+                self.positions.insert_slot(&self.hash, hash, &key, slot);
                 self.rows.push((key, value));
             }
         } else if let Some((bucket, slot)) = location {
@@ -144,6 +143,36 @@ mod tests {
             assert_eq!(result.insert(key[0], value[0]), None, "duplicate cut key");
         }
         result
+    }
+
+    #[test]
+    fn long_keys_share_queue_ownership_and_survive_swap_delete_during_a_cut() {
+        let mut table = MemoryShard::default();
+        let short: Arc<[u8]> = Arc::from([1]);
+        let a: Arc<[u8]> = Arc::from(vec![0x41; 131_071]);
+        let b: Arc<[u8]> = Arc::from(vec![0x42; 4096]);
+        let value = Arc::new(vec![42; 16384]);
+        for k in [&short, &a, &b] {
+            table.apply(k.clone(), Some(value.clone()));
+        }
+        assert_eq!(Arc::strong_count(&a), 3); // caller, scan directory, primary index
+        assert_eq!(table.get(&b).unwrap().as_ptr(), value.as_ptr());
+        table.begin_snapshot();
+        table.apply(short.clone(), None);
+        table.apply(a.clone(), Some(Arc::new(vec![7])));
+        table.apply(b.clone(), None);
+        let mut rows = Vec::new();
+        while !table.snapshot_chunk(1, &mut rows) {}
+        assert_eq!(rows.len(), 3);
+        for (i, k) in [&short, &a, &b].into_iter().enumerate() {
+            assert!(Arc::ptr_eq(k, &rows[i].0));
+            assert!(Arc::ptr_eq(&value, &rows[i].1));
+        }
+        drop(table.end_snapshot());
+        assert_eq!(table.get(&a), Some(&[7][..]));
+        assert_eq!(table.get(&b), None);
+        drop(rows);
+        assert_eq!(Arc::strong_count(&b), 1);
     }
 
     #[test]

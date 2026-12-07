@@ -14,6 +14,10 @@ compile_error!("nazo-state persistence requires a 64-bit target");
 
 mod byte_memory;
 mod codec;
+#[cfg(feature = "postcard-codec")]
+mod postcard_codec;
+#[cfg(feature = "postcard-codec")]
+pub use postcard_codec::Postcard;
 mod contract;
 mod engine;
 pub use byte_memory::{BytePreparedRead, ByteStore};

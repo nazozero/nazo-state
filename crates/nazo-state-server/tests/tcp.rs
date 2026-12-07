@@ -268,7 +268,7 @@ fn rejected_oversized_return_preserves_native_bytes_and_expiration() {
         }
     }
     open()
-        .update(b"large".to_vec(), |entry| {
+        .update(b"large", |entry| {
             let entry = entry.unwrap();
             assert_eq!(entry.value, &expected);
             assert_eq!(clock.to_wall(entry.expires_at.unwrap()), Some(target));
@@ -317,7 +317,7 @@ fn native_deadline_beyond_resp_millisecond_range_is_preserved() {
         expect(conn.get_mut(), &[&[b"GET", b"far"]], b"$1\r\nv\r\n");
     }
     open()
-        .update(b"far".to_vec(), |entry| {
+        .update(b"far", |entry| {
             let entry = entry.unwrap();
             assert_eq!(entry.value, b"v");
             assert_eq!(clock.to_wall(entry.expires_at.unwrap()), Some(target));

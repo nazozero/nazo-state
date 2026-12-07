@@ -161,7 +161,7 @@ fn write_fault_worker() {
     );
     assert!(
         store
-            .update(&[0], |_| -> (Change<Vec<u8>>, ()) {
+            .update([0], |_| -> (Change<Vec<u8>>, ()) {
                 panic!("poison write callback")
             })
             .is_err()

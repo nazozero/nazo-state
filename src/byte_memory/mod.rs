@@ -106,9 +106,16 @@ impl ByteStore {
     /// Insert or replace a permanent value, returning the previous live bytes.
     #[inline]
     pub fn insert(&self, key: &[u8], value: &[u8]) -> Option<Vec<u8>> {
-        self.insert_bytes(key, value)
+        self.exchange_bytes(key, value)
     }
-    pub fn insert_bytes<V: AsRef<[u8]> + Into<Vec<u8>>>(
+
+    /// Exchange an owned value and return the previous live bytes. A heap-backed
+    /// row can retain the input buffer. Compact rows use their physical width.
+    pub fn insert_bytes(&self, key: &[u8], value: Vec<u8>) -> Option<Vec<u8>> {
+        self.exchange_bytes(key, value)
+    }
+
+    fn exchange_bytes<V: AsRef<[u8]> + Into<Vec<u8>>>(
         &self,
         key: &[u8],
         value: V,

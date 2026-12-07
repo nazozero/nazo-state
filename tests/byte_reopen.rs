@@ -193,7 +193,7 @@ fn byte_window_edges_and_repeated_keys_preserve_order_and_deadlines() -> io::Res
                 W::open_with_shards_and_clock(&path.0, 4, clock)?
             };
             assert_eq!(db.resident_len()?, 1);
-            db.update(b"k".to_vec(), |entry| {
+            db.update(b"k", |entry| {
                 let entry = entry.unwrap();
                 assert_eq!(entry.value, &value);
                 assert_eq!(

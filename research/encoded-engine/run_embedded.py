@@ -1,6 +1,8 @@
 """Run interleaved fresh baseline/candidate processes. Requires pinned cargo/rustc on PATH."""
 import argparse
 import csv
+import hashlib
+import json
 import os
 from pathlib import Path
 import resource
@@ -41,11 +43,20 @@ unexpected_cfgs={{level="warn",check-cfg=['cfg(baseline)']}}
             command.extend(["--cfg","baseline"])
         subprocess.run(command,cwd=project,check=True)
         bins[label] = project/"target/release/encoded-bench"
+    metadata = {
+        "rustc": subprocess.check_output(["rustc","-Vv"],text=True),
+        "affinity": sorted(os.sched_getaffinity(0)),
+        "binaries": {key:hashlib.sha256(path.read_bytes()).hexdigest() for key,path in bins.items()},
+        "source": {label:subprocess.check_output(["git","rev-parse","HEAD"],cwd=path,text=True).strip() for label,path in [("baseline",args.baseline),("candidate",args.candidate)]},
+        "benchmark_sha256": hashlib.sha256((here/"embedded.rs").read_bytes()).hexdigest(),
+    }
+    assert len(set(metadata["binaries"].values()))==2
+    args.output.with_suffix(".json").write_text(json.dumps(metadata,indent=2)+"\n")
     with args.output.open("w") as dest:
         writer = csv.writer(dest)
         writer.writerow(["round","engine","mode","phase","ops","wall_ns","pss_kib","sample_p95_ns","sample_p99_ns","sample_p999_ns","phase_thread_cpu_ns","timed_samples","whole_process_cpu_s"])
         for r in range(args.rounds):
-            for mode,n in [("typed",1048576),("record",65536),("raw8",1048576),("raw64",131072),("mixed",131072),("ttl",65536),("large",256)]:
+            for mode,n in [("typed",1048576),("tx2",524288),("record",65536),("raw8",1048576),("raw64",131072),("mixed",131072),("ttl",65536),("large",256)]:
                 for label in (["baseline","candidate"] if r%2==0 else ["candidate","baseline"]):
                     start=resource.getrusage(resource.RUSAGE_CHILDREN)
                     result=subprocess.check_output([str(bins[label]),mode,str(n)],text=True)

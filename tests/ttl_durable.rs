@@ -299,3 +299,32 @@ fn acknowledged_deadline_changes_survive_process_kill() {
     assert!(deadline(&recovered, b"renew").unwrap() > Instant::now() + Duration::from_secs(300));
     assert_eq!(deadline(&recovered, b"cancel"), None);
 }
+
+#[test]
+fn rejecting_a_predicate_across_expiry_retains_the_resident_row_and_wal() {
+    let directory = Directory::new();
+    let store = nazo_state::WriteStore::open_with_shards(&directory.0, 1).unwrap();
+    let at = Instant::now() + Duration::from_millis(500);
+    store
+        .insert_until(b"k".to_vec(), b"v".to_vec(), at)
+        .unwrap();
+    let before = directory.wal();
+    let mut ran = false;
+    assert!(
+        !store
+            .set_expiration_if(b"k", None, |observed| {
+                assert_eq!(observed, Some(at));
+                ran = true;
+                std::thread::sleep(
+                    at.saturating_duration_since(Instant::now()) + Duration::from_millis(2),
+                );
+                false
+            })
+            .unwrap()
+    );
+    assert!(ran);
+    assert_eq!(directory.wal(), before);
+    assert_eq!(store.ttl(b"k").unwrap(), None);
+    assert_eq!(store.resident_len().unwrap(), 1);
+    assert_eq!(store.sweep(1).unwrap().removed, 1);
+}

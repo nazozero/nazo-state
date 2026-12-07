@@ -262,3 +262,46 @@ fn panicking_application_encoder_cannot_publish_a_value_or_a_deadline() {
     assert_eq!(db.raw().expiration(b"x"), Some(at));
     assert_eq!(db.raw().get_owned(b"x"), Some(value));
 }
+
+#[cfg(feature = "postcard-codec")]
+#[test]
+fn serde_records_are_unframed_and_invalid_wire_cannot_mutate_a_value() -> io::Result<()> {
+    use nazo_state::Postcard;
+    use serde::{Deserialize, Serialize};
+    #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+    struct User {
+        name: String,
+        visits: u32,
+    }
+    let users = NazoState::new().collection::<u64, Postcard<User>>("users");
+    users.set_owned(
+        &9,
+        Postcard(User {
+            name: "Ada".into(),
+            visits: 300,
+        }),
+    )?;
+    let encoded = b"\x03Ada\xac\x02";
+    assert_eq!(
+        users.raw().get_owned(&9_u64.to_le_bytes()).as_deref(),
+        Some(&encoded[..])
+    );
+    users.update(&9, |user| {
+        let mut user = user.unwrap().value;
+        user.visits += 1;
+        Ok((Change::set(Postcard(user)), ()))
+    })?;
+    assert_eq!(users.read(&9, |user| user.unwrap().visits)?, 301);
+    for malformed in [&encoded[..4], &[encoded.as_slice(), &[0]].concat()[..]] {
+        users.raw().set(&9_u64.to_le_bytes(), malformed);
+        let rejected = users.update(&9, |_| -> io::Result<(Change<Postcard<User>>, ())> {
+            panic!("malformed input reached callback")
+        });
+        assert_eq!(rejected.unwrap_err().kind(), io::ErrorKind::InvalidData);
+        assert_eq!(
+            users.raw().get_owned(&9_u64.to_le_bytes()).as_deref(),
+            Some(malformed)
+        );
+    }
+    Ok(())
+}

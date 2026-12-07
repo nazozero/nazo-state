@@ -118,6 +118,7 @@ dependencies = [
  "parking_lot",
  "postcard",
  "serde",
+ "smallvec",
 ]
 
 [[package]]

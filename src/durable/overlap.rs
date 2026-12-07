@@ -103,13 +103,15 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         if let Some(mut table) = direct {
             lane.writer_hash.store(hash, Ordering::Relaxed);
             self.healthy()?;
-            let live = table.live(hash, &key);
+            let (bucket, live) = table.predecessor(hash, &key);
             self.times()?;
             prefix.append_sync(&encode_put(&key, &value, Vec::new(), 0)?)?;
-            let old = self.inner.publish_put(&mut table, hash, &key, value, live);
+            let old = self
+                .inner
+                .publish_put(&mut table, hash, &key, value, bucket);
             drop(table);
             self.healthy()?;
-            return Ok(old);
+            return Ok(if live { old } else { None });
         }
         self.contended_put(prefix, (hash, id), key, value)
     }
@@ -204,7 +206,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         others: Vec<Waiting>,
     ) -> io::Result<Option<Vec<u8>>> {
         let (hash, mut table) = locked;
-        let live = table.live(hash, &first.key);
+        let (bucket, live) = table.predecessor(hash, &first.key);
         let result = self.healthy().and_then(|()| {
             if others.is_empty() {
                 prefix.append_sync(&first.frame)
@@ -240,7 +242,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         for Waiting { put, reply } in others {
             replies.push((reply, put.key, std::mem::replace(&mut last, put.value)));
         }
-        let previous = self.inner.publish_put(&mut table, hash, &key, last, live);
+        let previous = self.inner.publish_put(&mut table, hash, &key, last, bucket);
         drop(table);
         for (reply, _key, previous) in replies {
             *reply.lock() = Some(Ok(Some(previous)));
@@ -250,6 +252,6 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             lane.wake.notify_all();
         }
         self.healthy()?;
-        Ok(previous)
+        Ok(if live { previous } else { None })
     }
 }

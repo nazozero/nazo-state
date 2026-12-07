@@ -30,9 +30,13 @@ class Store:
         if "_initialize" in self._guest:
             self._guest["_initialize"](self._state)
 
-    def _stage(self, export, data):
+    @staticmethod
+    def _view(data):
         if not isinstance(data, (bytes, bytearray)):
             raise TypeError("expected bytes or bytearray")
+        return memoryview(data)
+
+    def _stage(self, export, data):
         if len(data) > 0x7fffffff:
             raise OverflowError("input exceeds WASM32 capacity")
         pointer = self._guest[export](self._state, len(data)) & 0xffffffff
@@ -45,12 +49,14 @@ class Store:
             memoryview(guest).cast("B")[:] = data
 
     def set(self, key, value):
+        key, value = self._view(key), self._view(value)
         with self._lock:
             self._stage("nazo_key", key)
             self._stage("nazo_value", value)
             self._guest["nazo_set"](self._state)
 
     def get(self, key):
+        key = self._view(key)
         with self._lock:
             self._stage("nazo_key", key)
             if not self._guest["nazo_get"](self._state):
@@ -59,6 +65,7 @@ class Store:
             return result
 
     def delete(self, key):
+        key = self._view(key)
         with self._lock:
             self._stage("nazo_key", key)
             return bool(self._guest["nazo_delete"](self._state))

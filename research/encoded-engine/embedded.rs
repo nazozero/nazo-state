@@ -107,6 +107,46 @@ fn main() {
     let n: usize = env::args().nth(2).unwrap().parse().unwrap();
     assert!(n.is_power_of_two());
     let route = |i: usize| (i.wrapping_mul(2654435761) & (n - 1)) as u64;
+    if mode == "tx2" {
+        #[cfg(baseline)]
+        let store = nazo_state::Store::<u64, u64>::with_shards(0, 256);
+        #[cfg(not(baseline))]
+        let store = nazo_state::TypedStore::<u64, u64>::from_bytes(std::sync::Arc::new(
+            ByteStore::new(256),
+        ));
+        measured("increment_pair", n, |i| {
+            let a = route(i) % 64;
+            let b = a + 64;
+            #[cfg(baseline)]
+            let sum = store
+                .transaction([a, b], |r| {
+                    let [x, y] = r.map(|r| r.map_or(0, |v| *v.value));
+                    (
+                        [
+                            nazo_state::Change::set(x + 1),
+                            nazo_state::Change::set(y + 1),
+                        ],
+                        (x, y),
+                    )
+                })
+                .unwrap();
+            #[cfg(not(baseline))]
+            let sum = store
+                .transaction([&a, &b], |r| {
+                    let [x, y] = r.map(|r| r.map_or(0, |v| v.value));
+                    Ok((
+                        [
+                            nazo_state::Change::set(x + 1),
+                            nazo_state::Change::set(y + 1),
+                        ],
+                        (x, y),
+                    ))
+                })
+                .unwrap();
+            assert_eq!(sum.0, sum.1);
+        });
+        return;
+    }
     if mode == "record" {
         #[cfg(baseline)]
         let store = nazo_state::Store::<u64, Account>::with_shards(0, 256);

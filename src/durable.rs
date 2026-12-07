@@ -411,26 +411,32 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     ) -> io::Result<bool> {
         self.healthy()?;
         let mut pending = Some(accept);
-        let result = self.inner.try_update_expiration(key, |entry| {
-            self.healthy()?;
+        // A rejected predicate leaves the resident entry untouched, even if its
+        // deadline passes while the predicate is running.
+        let attempt = self.inner.try_update_expiration(key, |entry| {
+            self.healthy().map_err(Some)?;
             let Some(e) = entry else {
-                return Ok::<_, io::Error>((None, false));
+                return Err(None);
             };
             if !pending.take().unwrap()(e.expires_at) {
-                return Ok((e.expires_at, false));
+                return Err(None);
             }
-            // A successful renewal always carries the complete value, even for an unchanged deadline.
             self.append_change(
                 key,
                 &Change::Put {
                     value: e.value,
                     expires_at: at,
                 },
-            )?;
-            Ok((at, true))
-        })?;
+            )
+            .map_err(Some)?;
+            Ok((at, ()))
+        });
         self.healthy()?;
-        Ok(result)
+        match attempt {
+            Ok(()) => Ok(true),
+            Err(None) => Ok(false),
+            Err(Some(error)) => Err(error),
+        }
     }
     pub fn transaction<const N: usize, R>(
         &self,

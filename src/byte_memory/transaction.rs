@@ -2,6 +2,7 @@
 use super::{ByteStore, HashBytes, Table};
 use crate::{Change, DuplicateKey, EntryRef};
 use parking_lot::RwLock;
+use smallvec::SmallVec;
 use std::{io, time::Instant};
 
 /// Cached route for repeated reads of the same immutable key.
@@ -58,24 +59,28 @@ impl ByteStore {
     ) -> io::Result<R> {
         self.try_transaction(&keys, |entries| {
             let (changes, result) = f(std::array::from_fn(|i| entries[i]));
-            Ok((Vec::from(changes), result))
+            Ok((changes, result))
         })
     }
 
-    pub(crate) fn try_transaction<R>(
+    pub(crate) fn try_transaction<R, C>(
         &self,
         keys: &[&[u8]],
-        f: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<Change<Vec<u8>>>, R)>,
-    ) -> io::Result<R> {
+        f: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(C, R)>,
+    ) -> io::Result<R>
+    where
+        C: AsRef<[Change<Vec<u8>>]> + IntoIterator<Item = Change<Vec<u8>>>,
+    {
         // Sort before acquiring guards. Equal hashes still require full byte equality.
-        let routes: Vec<_> = keys.iter().map(|key| self.write_route(key)).collect();
-        let mut order: Vec<_> = (0..keys.len()).collect();
+        let routes: SmallVec<[_; 4]> = keys.iter().map(|key| self.write_route(key)).collect();
+        let mut order: SmallVec<[_; 4]> = (0..keys.len()).collect();
         order.sort_unstable_by_key(|&i| (routes[i].1, routes[i].0, keys[i]));
         if order.windows(2).any(|p| keys[p[0]] == keys[p[1]]) {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, DuplicateKey));
         }
-        let mut locks = Vec::new();
-        let mut positions = vec![0; keys.len()];
+        let mut locks: SmallVec<[_; 4]> =
+            SmallVec::with_capacity(keys.len().min(self.shards.len()));
+        let mut positions = SmallVec::<[usize; 4]>::from_elem(0, keys.len());
         for group in order.chunk_by(|&a, &b| routes[a].1 == routes[b].1) {
             let pos = locks.len();
             locks.push(self.shards[routes[group[0]].1].table.write());
@@ -84,7 +89,7 @@ impl ByteStore {
             }
         }
         let mut now = None;
-        let entries: Vec<_> = keys
+        let entries: SmallVec<[_; 4]> = keys
             .iter()
             .enumerate()
             .map(|(i, key)| {
@@ -94,13 +99,14 @@ impl ByteStore {
             })
             .collect();
         let (changes, out) = f(&entries)?;
-        if changes.len() != keys.len() {
+        drop(entries);
+        if changes.as_ref().len() != keys.len() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "wrong transaction change count",
             ));
         }
-        let mut retired = Vec::new();
+        let mut retired: SmallVec<[_; 4]> = SmallVec::new();
         for (i, change) in changes.into_iter().enumerate() {
             if matches!(change, Change::Keep) {
                 continue;
@@ -174,10 +180,8 @@ impl ByteStore {
         h: u64,
         key: &[u8],
         value: Vec<u8>,
-        live: bool,
+        bucket: Option<super::table::Bucket>,
     ) -> Option<Vec<u8>> {
-        let bucket = table.find(h, key);
-        let previous = table.exchange_at(&self.hash, h, bucket, key, value, None);
-        if live { previous } else { None }
+        table.exchange_at(&self.hash, h, bucket, key, value, None)
     }
 }

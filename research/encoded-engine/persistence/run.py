@@ -1,6 +1,7 @@
 """Build with the same rustc and release rlibs as the baseline/candidate TCP server.
 python run.py BASE_RELEASE_DIR CANDIDATE_RELEASE_DIR EXT4_SCRATCH > raw.csv
 """
+from compile_bench import build
 import csv, fcntl, hashlib, os, subprocess, sys, tempfile
 from pathlib import Path
 here=Path(__file__).resolve().parent
@@ -11,10 +12,7 @@ def sha(path):
 with tempfile.TemporaryDirectory(dir=scratch) as tmp:
     work=Path(tmp)
     for label,release in [('main',base),('candidate',candidate)]:
-        [rlib]=release.rglob('libnazo_state-*.rlib')
-        deps=[arg for d in sorted({p.parent for ext in ('*.rlib','*.so') for p in release.rglob(ext)}) for arg in ['-L', 'dependency='+str(d)]]
-        subtree=[str(w) for w in ('--cfg','baseline')] if label=='main' else []
-        subprocess.run(['rustc','--edition=2024','-C','opt-level=3','-C','codegen-units=1',*subtree,here/'embedded.rs','--extern','nazo_state='+str(rlib),*deps,'-o',work/label],check=True)
+        build(here/'embedded.rs',work/label,release,label=='main')
     db=work/'fixture'
     subprocess.run([work/'main','seed',db,'write','explicit','independent','changing'],check=True)
     expected=sha(db/'state.wal')
