@@ -718,3 +718,50 @@ fn journaled_exchange_keeps_the_precommit_predecessor_and_its_deadline_handle_is
         assert_eq!(store.get_owned(b"k"), Some(vec![17; size]));
     }
 }
+
+#[test]
+fn failed_field_commit_restores_all_bytes_and_the_original_deadline() {
+    for (key, len) in [
+        (&b"k"[..], 8),
+        (b"k", 80),
+        (b"k", 512),
+        (b"0123456789abcdefghij", 512),
+    ] {
+        let db = ByteStore::new(1);
+        let initial = vec![9; len];
+        let at = Instant::now() + std::time::Duration::from_secs(60);
+        db.put(key, &initial, Some(at)).unwrap();
+        let address = db.read(key, |v| v.unwrap().as_ptr());
+        for panic_in_commit in [false, true] {
+            let attempt = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                db.edit_field(
+                    key,
+                    3,
+                    |s: &mut [u8; 2]| {
+                        *s = [23, 42];
+                        Ok(())
+                    },
+                    |value, deadline| {
+                        assert_eq!(&value[3..5], &[23, 42]);
+                        assert_eq!(deadline, Some(at));
+                        if panic_in_commit {
+                            panic!("injected unwind")
+                        }
+                        Err(io::Error::other("injected failure"))
+                    },
+                )
+            }));
+            if panic_in_commit {
+                assert!(attempt.is_err());
+            } else {
+                assert!(attempt.unwrap().is_err());
+            }
+            db.read(key, |v| {
+                let v = v.unwrap();
+                assert_eq!(v, initial);
+                assert_eq!(v.as_ptr(), address);
+            });
+            assert_eq!(db.expiration(key), Some(Some(at)));
+        }
+    }
+}

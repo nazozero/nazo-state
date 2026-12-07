@@ -388,12 +388,6 @@ impl Table {
             Option<Instant>,
         ) -> Option<Vec<u8>>,
     ) -> (R, Option<Instant>, Option<Vec<u8>>) {
-        if key.len() <= SHORT_KEY && self.heap.rows.is_empty() {
-            let (out, at, spill) = self.short.update(hash, h, key, f);
-            let retired = spill
-                .and_then(|v| put(self, hash, h, v.index.map(Bucket::Short), key, v.value, at));
-            return (out, at, retired);
-        }
         if key.len() <= SHORT_KEY && self.short.is_empty() {
             if let Ok(mut entry) = self.heap.rows.find_entry(h, |r| r.body.matches_key(key)) {
                 let (change, out) = f(entry.get().entry(Instant::now));
@@ -460,6 +454,13 @@ impl Table {
             Bucket::Short(i) => self.short.entry(i, now),
             Bucket::Heap(i) => self.heap.entry(i, now),
             Bucket::Long(i) => self.long.entry(i, now),
+        }
+    }
+    pub(super) fn value_mut(&mut self, bucket: Bucket) -> &mut [u8] {
+        match bucket {
+            Bucket::Short(i) => self.short.value_mut(i),
+            Bucket::Heap(i) => self.heap.rows.get_bucket_mut(i).unwrap().body.value_mut(),
+            Bucket::Long(i) => self.long.rows.get_bucket_mut(i).unwrap().body.value_mut(),
         }
     }
     pub(super) fn set_deadline(&mut self, b: Bucket, at: Option<Instant>) {

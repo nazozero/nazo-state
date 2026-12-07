@@ -29,6 +29,38 @@ enum Operation<K, V> {
     },
 }
 
+impl<K: AsRef<[u8]>, V> Operation<K, V> {
+    fn replay(
+        self,
+        table: &ByteStore,
+        wall: SystemTime,
+        mono: Instant,
+        put: impl FnOnce(&[u8], V, Option<Instant>) -> io::Result<()>,
+    ) -> io::Result<()> {
+        match self {
+            Self::Put {
+                key,
+                value,
+                expires_at,
+            } => {
+                let deadline = match expires_at {
+                    None => None,
+                    Some(stamp) => match stamp.duration_since(wall) {
+                        Ok(remaining) if !remaining.is_zero() => {
+                            Some(mono.checked_add(remaining).ok_or_else(|| {
+                                invalid("recovered deadline exceeds the monotonic clock range")
+                            })?)
+                        }
+                        _ => return table.delete(key.as_ref()).map(drop),
+                    },
+                };
+                put(key.as_ref(), value, deadline)
+            }
+            Self::Delete { key } => table.delete(key.as_ref()).map(drop),
+        }
+    }
+}
+
 /// The existing Postcard WAL encodes byte sequences and byte slices identically.
 #[derive(Clone, Copy)]
 struct Bytes<'a>(&'a [u8]);
@@ -157,44 +189,26 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let mut window = Vec::new();
         let mut operations = Vec::new();
         let replay = |reader: &mut dyn io::Read, length: usize, crc: u32| {
-            byte_recovery::read_operations(reader, length, crc, &mut window, &mut operations)?;
-            // The entire frame and its CRC have been validated. The store is still private.
-            for operation in operations.drain(..) {
-                match operation {
-                    Operation::Put {
-                        key,
-                        value,
-                        expires_at,
-                    } => {
-                        let deadline = match expires_at {
-                            None => None,
-                            Some(stamp) => match stamp.duration_since(wall) {
-                                Ok(remaining) if !remaining.is_zero() => {
-                                    Some(mono.checked_add(remaining).ok_or_else(|| {
-                                        invalid(
-                                            "recovered deadline exceeds the monotonic clock range",
-                                        )
-                                    })?)
-                                }
-                                _ => {
-                                    inner.delete(&key)?;
-                                    continue;
-                                }
-                            },
-                        };
-                        inner.update(&key, |_| {
+            if length <= byte_recovery::WINDOW {
+                for op in byte_recovery::read_buffered(reader, length, crc, &mut window)? {
+                    op.replay(&inner, wall, mono, |key, value, at| {
+                        inner.put(key, value, at)
+                    })?;
+                }
+            } else {
+                byte_recovery::read_operations(reader, length, crc, &mut window, &mut operations)?;
+                for op in operations.drain(..) {
+                    op.replay(&inner, wall, mono, |key, value, at| {
+                        inner.update(key, |_| {
                             (
                                 Change::Put {
                                     value,
-                                    expires_at: deadline,
+                                    expires_at: at,
                                 },
                                 (),
                             )
-                        })?;
-                    }
-                    Operation::Delete { key } => {
-                        inner.delete(&key)?;
-                    }
+                        })
+                    })?;
                 }
             }
             Ok(())
@@ -307,6 +321,27 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         }
         Ok(())
     }
+    pub(crate) fn edit_field<const N: usize>(
+        &self,
+        key: &[u8],
+        offset: usize,
+        edit: impl FnOnce(&mut [u8; N]) -> io::Result<()>,
+    ) -> io::Result<bool> {
+        self.healthy()?;
+        let mut pending = Some(edit);
+        let updated = self.inner.edit_field(
+            key,
+            offset,
+            |field| {
+                self.healthy()?;
+                pending.take().unwrap()(field)
+            },
+            |value, expires_at| self.append_change(key, &Change::Put { value, expires_at }),
+        )?;
+        self.healthy()?;
+        Ok(updated)
+    }
+
     pub fn update<R>(
         &self,
         key: impl AsRef<[u8]>,
@@ -697,6 +732,39 @@ fn invalid(msg: &'static str) -> io::Error {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rejected_field_wal_never_publishes_its_after_image() {
+        fn check<const SYNC: bool>() {
+            let name = format!("nazo-fail-field-{SYNC}-{}", std::process::id());
+            let dir = std::env::temp_dir().join(name);
+            let mut journal = Journal::open(&dir, |_| Ok(())).unwrap();
+            journal.fail_writes();
+            let store = PersistentStore::<SYNC> {
+                #[cfg(target_os = "linux")]
+                put_lanes: Box::default(),
+                inner: ByteStore::new(1),
+                journal: Committer::new(journal),
+                #[cfg(feature = "fixed-clock")]
+                clock: None,
+            };
+            let wal = dir.join("state.wal");
+            let before = std::fs::read(&wal).unwrap();
+            store.inner.set(b"key", b"before");
+            let result = store.edit_field(b"key", 2, |n: &mut [u8; 2]| {
+                *n = [0, 0];
+                Ok(())
+            });
+            assert!(result.is_err());
+            let value = store.inner.get_owned(b"key").unwrap();
+            assert_eq!(value, b"before");
+            assert_eq!(std::fs::read(wal).unwrap(), before);
+            drop(store);
+            std::fs::remove_dir_all(dir).unwrap();
+        }
+        check::<false>();
+        check::<true>();
+    }
 
     #[test]
     fn concurrent_failure_after_admission_prevents_publication() {

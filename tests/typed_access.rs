@@ -432,3 +432,92 @@ fn projection_validates_only_the_requested_field_without_full_decode() {
         io::ErrorKind::InvalidData
     );
 }
+
+#[test]
+fn field_edits_preserve_ownership_and_serialize_contenders() -> io::Result<()> {
+    let records = NazoState::new().collection::<str, Vec<u8>>("records");
+    let key = "record";
+    let initial = vec![0x3c; 16 * 1024];
+    let address = initial.as_ptr();
+    records.set_owned(key, initial)?;
+    let at = Instant::now() + Duration::from_secs(60);
+    records.expire(key, Some(at))?;
+    records.update_field(key, 7, |n: &mut [u8; 8]| {
+        *n = 0u64.to_le_bytes();
+        Ok(())
+    })?;
+    std::thread::scope(|s| {
+        for _ in 0..4 {
+            s.spawn(|| {
+                for _ in 0..1000 {
+                    let updated = records.update_field(key, 7, |n| {
+                        *n = (u64::from_le_bytes(*n) + 1).to_le_bytes();
+                        Ok(())
+                    });
+                    assert!(updated.unwrap());
+                }
+            });
+        }
+    });
+    let out_of_range = records.update_field::<8>(key, usize::MAX, |_| panic!("invalid range"));
+    assert_eq!(out_of_range.unwrap_err().kind(), io::ErrorKind::InvalidData);
+    let rejected = records.update_field::<8>(key, 7, |n| {
+        *n = [7; 8];
+        Err(io::Error::other("rejected"))
+    });
+    assert!(rejected.is_err());
+    let unwind = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let _ = records.update_field::<8>(key, 7, |n| {
+            *n = [8; 8];
+            panic!("rejected")
+        });
+    }));
+    assert!(unwind.is_err());
+    assert!(records.update_field::<0>(key, 16 * 1024, |_| Ok(()))?);
+    assert!(!records.update_field::<8>("missing", usize::MAX, |_| panic!("absent"))?);
+    records.read(key, |v| {
+        let v = v.unwrap();
+        assert_eq!(v.as_ptr(), address);
+        assert_eq!(u64::from_le_bytes(v[7..15].try_into().unwrap()), 4000);
+        assert!(v[..7].iter().chain(&v[15..]).all(|&b| b == 0x3c));
+    })?;
+    assert_eq!(records.raw().expiration(key.as_bytes()), Some(Some(at)));
+    records.raw().put(b"expired", b"body", Some(Instant::now()))?;
+    assert!(!records.update_field::<1>("expired", 0, |_| panic!("expired"))?);
+    Ok(())
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn field_edits_recover_with_the_same_schema_and_deadline() -> io::Result<()> {
+    fn run<const SYNC: bool>() -> io::Result<()> {
+        let name = format!("nazo-field-reopen-{}-{SYNC}", std::process::id());
+        let dir = std::env::temp_dir().join(name);
+        let initial = [9u8; 128];
+        {
+            let store = nazo_state::PersistentStore::<SYNC>::open_with_shards(&dir, 1)?;
+            let db = Arc::new(store);
+            let typed = db.typed::<str, [u8]>();
+            typed.set("a", &initial)?;
+            typed.expire("a", Some(Instant::now() + Duration::from_secs(600)))?;
+            typed.update_field("a", 96, |v: &mut [u8; 2]| {
+                *v = [1, 2];
+                Ok(())
+            })?;
+            let rejected = typed.update_field::<4>("a", 1, |_| Err(io::Error::other("reject")));
+            assert!(rejected.is_err());
+        }
+        {
+            let db = nazo_state::PersistentStore::<SYNC>::open_with_shards(&dir, 1)?;
+            db.read(b"a", |v| {
+                let mut expected = initial;
+                expected[96..98].copy_from_slice(&[1, 2]);
+                assert_eq!(v, Some(expected.as_slice()));
+            })?;
+            assert!(db.ttl(b"a")?.flatten().unwrap() > Duration::from_secs(500));
+        }
+        std::fs::remove_dir_all(dir)
+    }
+    run::<false>()?;
+    run::<true>()
+}

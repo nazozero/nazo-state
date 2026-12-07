@@ -226,6 +226,22 @@ impl<K: Codec + ?Sized, V: Codec + ?Sized, B: Backend> TypedStore<K, V, B> {
         })?
     }
 
+    /// Atomically modify a fixed-width field at a byte offset in the wire schema.
+    /// The callback edits a copy of just that field. Missing and expired keys return
+    /// false. For a live value the range must fit, and an error or panic leaves
+    /// the value intact. Unrelated bytes, the value allocation and its deadline
+    /// are preserved. A durable view journals the complete resulting value.
+    /// The callback runs under the shard lock and must not re-enter the collection.
+    pub fn update_field<const N: usize>(
+        &self,
+        key: &K,
+        offset: usize,
+        edit: impl FnOnce(&mut [u8; N]) -> io::Result<()>,
+    ) -> io::Result<bool> {
+        self.bytes
+            .update_field_bytes(key.encode()?.as_ref(), offset, edit)
+    }
+
     /// Read one snapshot in input order, including repeated and missing keys.
     pub fn read_many<R>(
         &self,

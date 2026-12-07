@@ -39,7 +39,6 @@ impl<const N: usize> Storage for Short<N> {
     }
 }
 use super::{EntryRef, HashTable, Instant, RandomState, Storage};
-use crate::Change;
 
 const PERMANENT: u32 = u32::MAX;
 const BY_KEY: u32 = u32::MAX - 1;
@@ -575,11 +574,6 @@ impl<B: Body> Bank<B> {
         }
     }
 }
-// A value which does not belong in the current bank must be placed by Table.
-pub(super) struct Spill<V> {
-    pub(super) index: Option<usize>,
-    pub(super) value: V,
-}
 pub(super) struct Compact {
     width: Width,
     time: Deadlines,
@@ -614,7 +608,17 @@ impl Compact {
         visit!(&self.width,b=>b.rows.is_empty())
     }
     pub(super) fn shrink_to_fit(&mut self, hash: &RandomState) {
-        visit!(&mut self.width, bank => bank.rows.shrink_to_fit(|row| hash.hash_bytes(row.body.key())));
+        if self.is_empty() {
+            self.width = Width::B24(Bank::default());
+        } else {
+            visit!(&mut self.width, bank => bank.rows.shrink_to_fit(|row| hash.hash_bytes(row.body.key())));
+        }
+        if self.time.slots.is_empty() {
+            self.time.slots.shrink_to_fit();
+        }
+        if self.time.excess.is_empty() {
+            self.time.excess.shrink_to_fit();
+        }
     }
     #[inline(always)]
     pub(super) fn contains(&self, h: u64, k: &[u8], permanent: bool) -> bool {
@@ -625,47 +629,6 @@ impl Compact {
     }
     pub(super) fn exchange(&mut self, h: u64, k: &[u8], v: &[u8]) -> Option<Option<Vec<u8>>> {
         visit!(&mut self.width,b=>b.exchange(h,k,v,&mut self.time))
-    }
-    pub(super) fn update<R, V: AsRef<[u8]>>(
-        &mut self,
-        hash: &RandomState,
-        h: u64,
-        key: &[u8],
-        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<V>, R),
-    ) -> (R, Option<Instant>, Option<Spill<V>>) {
-        let room = self.width.room(key.len());
-        visit!(&mut self.width, bank => {
-            if let Ok(mut occupied) = bank.rows.find_entry(h, |r| r.body.matches(key, bank.key_size)) {
-                let (change, out) = f(occupied.get().entry(&self.time, Instant::now));
-                return match change {
-                    Change::Keep => (out, None, None),
-                    Change::Delete => {
-                        occupied.remove().0.assign(&mut self.time, None);
-                        (out, None, None)
-                    }
-                    Change::Put { value, expires_at } => {
-                        if value.as_ref().len() > room {
-                            (out, expires_at, Some(Spill { index: Some(occupied.bucket_index()), value }))
-                        } else {
-                            let row = occupied.get_mut();
-                            row.body.overwrite(value.as_ref());
-                            row.assign(&mut self.time, expires_at);
-                            (out, expires_at, None)
-                        }
-                    }
-                };
-            }
-            let (change, out) = f(None);
-            if let Change::Put { value, expires_at } = change {
-                if value.as_ref().len() > room || super::direct_expiry(key, value.as_ref(), true, expires_at) {
-                    return (out, expires_at, Some(Spill { index: None, value }));
-                }
-                bank.put(hash, h, None, (key, value.as_ref()), expires_at, &mut self.time);
-                (out, expires_at, None)
-            } else {
-                (out, None, None)
-            }
-        })
     }
     pub(super) fn find(&self, h: u64, k: &[u8]) -> Option<usize> {
         visit!(&self.width,b=>b.find(h,k))
@@ -680,6 +643,9 @@ impl Compact {
     }
     pub(super) fn deadline(&self, h: u64, key: &[u8]) -> Option<Option<Instant>> {
         visit!(&self.width, bank => bank.rows.find(h, |row| row.body.matches(key, bank.key_size)).map(|row| row.expiry(&self.time)))
+    }
+    pub(super) fn value_mut(&mut self, index: usize) -> &mut [u8] {
+        visit!(&mut self.width, bank => bank.rows.get_bucket_mut(index).unwrap().body.value_mut())
     }
     pub(super) fn set_deadline(&mut self, i: usize, at: Option<Instant>) {
         visit!(&mut self.width, b => b.rows.get_bucket_mut(i).unwrap().assign(&mut self.time, at));

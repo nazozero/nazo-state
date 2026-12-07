@@ -1,16 +1,19 @@
 //! Postcard represents a byte sequence and a byte slice with the same length
-//! prefix and payload. Borrow from the input window, then allocate each owned
-//! key or value once. Stage transactions privately until the original CRC passes.
+//! prefix and payload. Borrow complete frames that fit the input window. For
+//! larger frames, own the decoded operations before reusing the window.
 use super::*;
 use std::io::Read;
 
-const WINDOW: usize = 64 * 1024;
+pub(super) const WINDOW: usize = 64 * 1024;
 type OwnedOperation = Operation<Vec<u8>, Vec<u8>>;
 
-fn decode_available(
-    mut input: &[u8],
+type BorrowedOperation<'a> = Operation<&'a [u8], &'a [u8]>;
+type BufferedFrame<'a> = smallvec::SmallVec<[BorrowedOperation<'a>; 1]>;
+
+fn decode_available<'a>(
+    mut input: &'a [u8],
     left: &mut Option<usize>,
-    operations: &mut Vec<OwnedOperation>,
+    mut stage: impl FnMut(BorrowedOperation<'a>),
 ) -> Result<usize, postcard::Error> {
     let initial = input.len();
     if left.is_none() {
@@ -30,18 +33,7 @@ fn decode_available(
             Err(postcard::Error::DeserializeUnexpectedEnd) => break,
             Err(error) => return Err(error),
         };
-        operations.push(match op {
-            Operation::Put {
-                key,
-                value,
-                expires_at,
-            } => Operation::Put {
-                key: key.to_vec(),
-                value: value.to_vec(),
-                expires_at,
-            },
-            Operation::Delete { key } => Operation::Delete { key: key.to_vec() },
-        });
+        stage(op);
         *count -= 1;
         input = rest;
     }
@@ -49,6 +41,28 @@ fn decode_available(
         return Err(postcard::Error::DeserializeBadEncoding);
     }
     Ok(initial - input.len())
+}
+
+/// Check the entire frame and its exact ending before handing out operations.
+pub(super) fn read_buffered<'a>(
+    reader: &mut dyn Read,
+    length: usize,
+    checksum: u32,
+    window: &'a mut Vec<u8>,
+) -> io::Result<BufferedFrame<'a>> {
+    window.resize(length, 0);
+    reader.read_exact(window)?;
+    if crc32fast::hash(window) != checksum {
+        return Err(invalid("journal frame checksum mismatch"));
+    }
+    let mut left = None;
+    let mut operations = BufferedFrame::new();
+    let used =
+        decode_available(window, &mut left, |op| operations.push(op)).map_err(codec_error)?;
+    if left != Some(0) || used != length {
+        return Err(invalid("incomplete journal transaction"));
+    }
+    Ok(operations)
 }
 
 pub(super) fn read_operations(
@@ -71,7 +85,20 @@ pub(super) fn read_operations(
         crc.update(next);
         remaining -= n;
         if decode_error.is_none() {
-            match decode_available(window, &mut left, operations) {
+            match decode_available(window, &mut left, |op| {
+                operations.push(match op {
+                    Operation::Put {
+                        key,
+                        value,
+                        expires_at,
+                    } => Operation::Put {
+                        key: key.to_vec(),
+                        value: value.to_vec(),
+                        expires_at,
+                    },
+                    Operation::Delete { key } => Operation::Delete { key: key.to_vec() },
+                });
+            }) {
                 Ok(used) => {
                     window.drain(..used);
                 }

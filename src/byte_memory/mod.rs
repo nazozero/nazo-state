@@ -53,6 +53,20 @@ pub struct ByteStore {
     origin: Instant,
     cursor: AtomicUsize,
 }
+/// Restores the field if building or submitting the WAL frame fails or unwinds.
+struct FieldEdit<'a, const N: usize> {
+    value: &'a mut [u8],
+    offset: usize,
+    previous: Option<[u8; N]>,
+}
+impl<const N: usize> Drop for FieldEdit<'_, N> {
+    fn drop(&mut self) {
+        if let Some(bytes) = &self.previous {
+            self.value[self.offset..self.offset + N].copy_from_slice(bytes);
+        }
+    }
+}
+
 impl Default for ByteStore {
     fn default() -> Self {
         Self::new(crate::default_shard_count())
@@ -266,6 +280,42 @@ impl ByteStore {
         drop(retired);
         Ok(out)
     }
+    pub(crate) fn edit_field<const N: usize>(
+        &self,
+        key: &[u8],
+        offset: usize,
+        edit: impl FnOnce(&mut [u8; N]) -> io::Result<()>,
+        commit: impl FnOnce(&[u8], Option<Instant>) -> io::Result<()>,
+    ) -> io::Result<bool> {
+        // Keep an uncalled edit outside the guard, including on a malformed field.
+        let mut pending = Some(edit);
+        let (hash, shard) = self.write_route(key);
+        let mut table = self.shards[shard].table.write();
+        let Some((bucket, Some(entry))) = table.locate(hash, key, Instant::now) else {
+            return Ok(false);
+        };
+        let expires_at = entry.expires_at;
+        let field = entry
+            .value
+            .get(offset..)
+            .and_then(|s| s.first_chunk::<N>())
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "field exceeds value"))?;
+        let mut next = *field;
+        pending.take().unwrap()(&mut next)?;
+
+        // The private committer needs a contiguous after-image for the existing
+        // WAL format. Readers and checkpoint capture use the same shard lock.
+        let mut staged = FieldEdit {
+            value: table.value_mut(bucket),
+            offset,
+            previous: Some(next),
+        };
+        staged.value[offset..offset + N].swap_with_slice(staged.previous.as_mut().unwrap());
+        commit(staged.value, expires_at)?;
+        staged.previous = None;
+        Ok(true)
+    }
+
     pub fn delete(&self, key: &[u8]) -> io::Result<bool> {
         let h = self.hash.hash_bytes(key);
         let mut table = self.shards[self.shard_id(h)].table.write();

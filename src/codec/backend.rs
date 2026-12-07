@@ -13,6 +13,12 @@ pub trait Backend {
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R>;
+    fn update_field_bytes<const N: usize>(
+        &self,
+        key: &[u8],
+        offset: usize,
+        edit: impl FnOnce(&mut [u8; N]) -> io::Result<()>,
+    ) -> io::Result<bool>;
     fn put_bytes(&self, key: &[u8], value: &[u8]) -> io::Result<()>;
     fn contains_bytes(&self, key: &[u8]) -> io::Result<bool>;
     fn delete_bytes(&self, key: &[u8]) -> io::Result<bool>;
@@ -40,6 +46,14 @@ impl Backend for ByteStore {
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
         self.read_many_dyn(keys, read)
+    }
+    fn update_field_bytes<const N: usize>(
+        &self,
+        key: &[u8],
+        offset: usize,
+        edit: impl FnOnce(&mut [u8; N]) -> io::Result<()>,
+    ) -> io::Result<bool> {
+        self.edit_field(key, offset, edit, |_, _| Ok(()))
     }
     fn put_bytes(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
         self.set(key, value);
@@ -87,6 +101,14 @@ impl<const SYNC: bool> Backend for crate::PersistentStore<SYNC> {
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
         self.read_many_dyn(keys, read)
+    }
+    fn update_field_bytes<const N: usize>(
+        &self,
+        key: &[u8],
+        offset: usize,
+        edit: impl FnOnce(&mut [u8; N]) -> io::Result<()>,
+    ) -> io::Result<bool> {
+        self.edit_field(key, offset, edit)
     }
     fn put_bytes(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
         self.put(key, value, None)
