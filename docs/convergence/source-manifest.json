@@ -4333,6 +4333,10 @@
       "bytes": 20519,
       "sha256": "e1b18f4cb1758803c09c934f6eb19f869320b1ae69adef150e4deecbe1b677c2"
     },
+    "research/state-change-costs/README.md": {
+      "bytes": 27009,
+      "sha256": "41757b4aac562f7a80a32a9b1e3c8f751af05052f111f33eacd7a5e8b848a537"
+    },
     "research/state-change-costs/atomic/factorial.py": {
       "bytes": 7881,
       "sha256": "6a25780b89ae8d5016f4f8edadb384704bd2749b651b31cfa874ec88ea59ba37"
@@ -4565,6 +4569,10 @@
       "bytes": 6569,
       "sha256": "89131781c5330643d5096ccf85073ef96d2d52c67a466183e272dfdfd2d66ba8"
     },
+    "research/state-change-costs/receipts/release-embedded-soak.tar.gz": {
+      "bytes": 5491,
+      "sha256": "c25f57cce90be3833513a07b66c1cfafdd9a347d0cc7104e3c01914d9bb2b775"
+    },
     "research/state-change-costs/receipts/release-embedded.tar.gz": {
       "bytes": 18415,
       "sha256": "838e093b499fa2d12b26f3ac15a7fa5c415a8c5c5c230142e52b8f53d00a7b81"
@@ -4589,6 +4597,10 @@
       "bytes": 1601,
       "sha256": "f25c3b981c285980756cc30df4385df95d9da39d988c5ce8e329155232f90fd0"
     },
+    "research/state-change-costs/receipts/release-memory.tar.gz": {
+      "bytes": 173022,
+      "sha256": "140e96e7b0112200d7f81ec600e30c6ee3500bebd263e47ca2e781cd4eb29079"
+    },
     "research/state-change-costs/receipts/release-numbers.tar.gz": {
       "bytes": 3348,
       "sha256": "75a6c236a7c7650bb4e23e8f344db43f10ac4b49a547c1be83ae754fcef55713"
@@ -4605,9 +4617,17 @@
       "bytes": 2606,
       "sha256": "b9d1e0711a1805a88306211a984bccb8305acb0e52e3ec535a2faf27411a1be6"
     },
+    "research/state-change-costs/receipts/release-sync.tar.gz": {
+      "bytes": 205418,
+      "sha256": "e54f31b29bc2aa9968bd9817e63df603eb7d64170540cf651678fa4180df1600"
+    },
     "research/state-change-costs/receipts/release-two-by-two.tar.gz": {
       "bytes": 15836,
       "sha256": "569c6f01b921fbb7d3f6d6cc76d9f7d4496dc29ba58f52bfdf0499f1cc20917a"
+    },
+    "research/state-change-costs/receipts/release-write.tar.gz": {
+      "bytes": 230116,
+      "sha256": "9c7a15ec048a2100d110226155e6a09d5508c3dd57b58001a2373c08d1b2056c"
     },
     "research/state-change-costs/receipts/repeat-checkpoint.tar.gz": {
       "bytes": 3334,
