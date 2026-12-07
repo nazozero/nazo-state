@@ -1,0 +1,156 @@
+[
+  {
+    "job": "correctness",
+    "workflow": "Engine and inline service correctness",
+    "source": "7582abb959922f387aadfab2d54b740229668344",
+    "link": "https://github.com/nazozero/nazo-state/actions/runs/47752657384/job/146408821564",
+    "conclusion": "success",
+    "steps": [
+      {
+        "step": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "step": "Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "step": "Run dtolnay/rust-toolchain@stable",
+        "conclusion": "success"
+      },
+      {
+        "step": "Run Swatinem/rust-cache@v2",
+        "conclusion": "success"
+      },
+      {
+        "step": "Check frozen source identity",
+        "conclusion": "success"
+      },
+      {
+        "step": "Run cargo +1.100.0 fmt --all -- --check",
+        "conclusion": "success"
+      },
+      {
+        "step": "Run cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+        "conclusion": "success"
+      },
+      {
+        "step": "Run cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+        "conclusion": "success"
+      },
+      {
+        "step": "Run cargo +1.100.0 test -p nazo-state --features persistence --locked",
+        "conclusion": "success"
+      },
+      {
+        "step": "Run cargo +1.100.0 test --workspace --all-features --locked",
+        "conclusion": "success"
+      },
+      {
+        "step": "Run cargo +1.100.0 test --workspace --all-features --release --locked",
+        "conclusion": "success"
+      },
+      {
+        "step": "Run cargo +1.100.0 build --release --workspace --locked",
+        "conclusion": "success"
+      },
+      {
+        "step": "Verify Linux admission under injected syscall failures",
+        "conclusion": "success"
+      },
+      {
+        "step": "Verify Write prefix faults and service contracts",
+        "conclusion": "success"
+      },
+      {
+        "step": "Verify directory-sync failure and retry",
+        "conclusion": "success"
+      },
+      {
+        "step": "Verify bounded durable batches under WAL faults",
+        "conclusion": "success"
+      },
+      {
+        "step": "Check acceptance tools",
+        "conclusion": "success"
+      },
+      {
+        "step": "Retain correctness receipt",
+        "conclusion": "success"
+      },
+      {
+        "step": "Post Run Swatinem/rust-cache@v2",
+        "conclusion": "success"
+      },
+      {
+        "step": "Post Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "step": "Complete job",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "job": "guest",
+    "workflow": "WASI embedded hosts",
+    "source": "7582abb959922f387aadfab2d54b740229668344",
+    "link": "https://github.com/nazozero/nazo-state/actions/runs/47752657376/job/146408821713",
+    "conclusion": "success",
+    "steps": [
+      {
+        "step": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "step": "Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "step": "Run dtolnay/rust-toolchain@stable",
+        "conclusion": "success"
+      },
+      {
+        "step": "Run actions/setup-node@v4",
+        "conclusion": "success"
+      },
+      {
+        "step": "Run actions/setup-python@v5",
+        "conclusion": "success"
+      },
+      {
+        "step": "Run cargo build --release --locked --target wasm32-wasip1 -p nazo-state-wasi",
+        "conclusion": "success"
+      },
+      {
+        "step": "Run node crates/nazo-state-wasi/hosts/test.mjs target/wasm32-wasip1/release/nazo_state_wasi.wasm",
+        "conclusion": "success"
+      },
+      {
+        "step": "Run python -m pip install wasmtime==39.0.0",
+        "conclusion": "success"
+      },
+      {
+        "step": "Run python crates/nazo-state-wasi/hosts/test.py target/wasm32-wasip1/release/nazo_state_wasi.wasm",
+        "conclusion": "success"
+      },
+      {
+        "step": "Post Run actions/setup-python@v5",
+        "conclusion": "success"
+      },
+      {
+        "step": "Post Run actions/setup-node@v4",
+        "conclusion": "success"
+      },
+      {
+        "step": "Post Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "step": "Complete job",
+        "conclusion": "success"
+      }
+    ]
+  }
+]

@@ -1,0 +1,18 @@
+eb7cdb91c6a353f0f9b05a5a2e8ebf15c098f688
+2c07b022af9a777ac240f849972534d3c64e457d
+fa058c811984f910eafbca410b28c033d760a0de
+3bfbfe35d79fa5bd32d83894f59745c41f19dfb0
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+6ce97e4da717c39b3d331fd566ea2f4f071813e172b91753a8c907597e9ae2b7  /home/agent/nazo-main-frozen-9218/release/nazo-state-server
+84f10703204ca934f2f7aaea4e471ba6c6bfbef8eba8fb833e406567a2048c27  /home/agent/nazo-eb7cd-frozen-9218/release/nazo-state-server
+6bc91b727f125819ba4bf1af41ed8e614af2d3c3096ca4617a278eddcc60eac4  /home/agent/nazo-main-frozen-9218/release/build/nazo-state/f549c85d046fb1fe/out/libnazo_state-f549c85d046fb1fe.rlib
+ccdd89fb23b5dcdf948cfacc71b606dc56177855c2e985ce99e7c52a80b8489f  /home/agent/nazo-eb7cd-frozen-9218/release/build/nazo-state/c7953175d2b6ce02/out/libnazo_state-c7953175d2b6ce02.rlib
+/dev/vdb ext4 rw,nosuid,nodev,relatime
+pid 9's current affinity list: 0-8
+Linux 6.18.64 x86_64

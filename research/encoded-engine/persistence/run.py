@@ -21,7 +21,9 @@ with tempfile.TemporaryDirectory(dir=scratch) as tmp:
     for rnd in range(int(os.environ.get('ROUNDS','6'))):
         for op,m,k,p in ([(o,m,k,p) for o in ['puts'] for m in ['write','sync'] for k,p in [('shared','same'),('shared','changing'),('independent','changing')]]+[('open',m,'independent','changing') for m in ['write','sync']]):
             variants=[('main','generic'),('candidate','explicit'),('main','explicit')]
-            variants=variants[rnd%3:]+variants[:rnd%3]
+            if op=='open': variants.append(('candidate','default'))
+            rotation=rnd%len(variants)
+            variants=variants[rotation:]+variants[:rotation]
             if rnd%2:variants.reverse()
             for label,api in variants:
                 with open('/tmp/nazo-unified-9218-bench.lock','a') as lock, tempfile.TemporaryDirectory(dir=scratch) as tmpdb:

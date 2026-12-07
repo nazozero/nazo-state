@@ -36,6 +36,11 @@ with tempfile.TemporaryDirectory(dir=scratch) as temp:
     subprocess.run(['c++','-std=c++20','-O2','-pthread',here/'puts.cc','-o',work/'puts'],check=True)
     cases=[(m,key,pattern) for m in ('memory','write','sync') for key,pattern in [('shared','changing'),('shared','same'),('independent','changing')]]
     cases.extend([('memory', 'queue',p) for p in ('p1','mixed','loaded')])
+    selected=os.environ.get('TCP_CASES')
+    if selected:
+        requested={tuple(case.split(':')) for case in selected.split(',')}
+        assert requested <= set(cases)
+        cases=[case for case in cases if case in requested]
     for rnd in range(int(os.environ.get('ROUNDS','6'))):
         for mode,key,pattern in cases:
             for idx in ([0,1] if rnd%2==0 else [1,0]):
@@ -47,7 +52,7 @@ with tempfile.TemporaryDirectory(dir=scratch) as temp:
                         if key=='queue':
                             step,large={'p1':(0,0),'mixed':(25000,600000),'loaded':(25000,300000)}[pattern]
                             cmd=[work/'queue',port,'12000',str(step),str(large)]
-                        else: cmd=[work/'puts',port,'256',key,pattern]
+                        else: cmd=[work/'puts',port,os.environ.get('TCP_PUTS_PER_CALLER','256'),key,pattern]
                         data=json.loads(subprocess.check_output(cmd,timeout=90))
                         data['cpu_ns_including_warmup']=cpu_ns(server.pid)-before
                         mem=Path(f'/proc/{server.pid}/smaps_rollup').read_text().splitlines()

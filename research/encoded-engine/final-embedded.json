@@ -1,0 +1,15 @@
+{
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "affinity": [
+    8
+  ],
+  "binaries": {
+    "baseline": "7ecf656da1c033224db557ca365e323ab2b00ea0f64a30e57a9fabe434a3ba58",
+    "candidate": "6f0007c91ad986bce59ba9546b97607d5879900d97192d3b2eeb8ec70c3222b0"
+  },
+  "source": {
+    "baseline": "fa058c811984f910eafbca410b28c033d760a0de",
+    "candidate": "eb7cdb91c6a353f0f9b05a5a2e8ebf15c098f688"
+  },
+  "benchmark_sha256": "a4150fc1d2cbc11b9bac5265e7c520b61d4a4a8ca8bcaaf9f3ca333e4a6270c5"
+}

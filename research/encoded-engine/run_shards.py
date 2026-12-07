@@ -25,7 +25,7 @@ with TemporaryDirectory(dir=os.environ.get("NAZO_BENCH_WORK")) as tmp:
                        env={**os.environ, "CARGO_TARGET_DIR": str(pkg / "target")})
         executables[arm] = pkg / "target/release/shards-probe"
     with Path(sys.argv[3]).open("w") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["round","arm","keys","key_bytes","value_bytes","pss_delta_kib","fill_ns",
                     "snapshot_and_check_ns","aliased_values"])
         for n,k,v in [(262144,8,8), (65536,64,64), (8192,4096,8), (128,131071,1), (2048,8,16384)]:
