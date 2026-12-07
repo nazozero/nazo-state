@@ -776,17 +776,6 @@ impl<const INLINE: usize, C: Clock> Bank<INLINE, C> {
         self.install(hasher, h, i, Record::owned(key, v), at)
             .and_then(Record::retire)
     }
-    pub(super) fn upsert(
-        &mut self,
-        hasher: &RandomState,
-        h: u64,
-        key: &[u8],
-        v: &[u8],
-        at: Option<Instant>,
-    ) -> Option<Vec<u8>> {
-        let i = self.find(h, key);
-        self.put(hasher, h, i, key, v, at)
-    }
     pub(super) fn replace_if_present(
         &mut self,
         hasher: &RandomState,
@@ -803,12 +792,11 @@ impl<const INLINE: usize, C: Clock> Bank<INLINE, C> {
         &mut self,
         hasher: &RandomState,
         h: u64,
+        pos: Option<usize>,
         key: &mut Vec<u8>,
         value: Vec<u8>,
     ) -> (Option<Vec<u8>>, bool) {
-        let entry = self.locate(h, key, Instant::now);
-        let live = entry.is_some_and(|(_, e)| e.is_some());
-        let pos = entry.map(|(i, _)| i);
+        let live = pos.is_some_and(|i| self.entry(i, Instant::now).is_some());
         if let Some(i) = pos
             && let row = self.entries.get_bucket_mut(i).unwrap()
             && let Body::Separate { owners, .. } = &mut row.body
@@ -840,12 +828,11 @@ impl<const INLINE: usize, C: Clock> Bank<INLINE, C> {
         &mut self,
         hasher: &RandomState,
         h: u64,
+        pos: Option<usize>,
         key: &[u8],
         v: Vec<u8>,
     ) -> (Option<Vec<u8>>, bool) {
-        let entry = self.locate(h, key, Instant::now);
-        let live = entry.is_some_and(|(_, e)| e.is_some());
-        let pos = entry.map(|(i, _)| i);
+        let live = pos.is_some_and(|i| self.entry(i, Instant::now).is_some());
         if let Some(i) = pos
             && let row = self.entries.get_bucket_mut(i).unwrap()
             && let Body::Heap { body, .. } = &mut row.body
@@ -870,12 +857,11 @@ impl<const INLINE: usize, C: Clock> Bank<INLINE, C> {
         &mut self,
         hasher: &RandomState,
         h: u64,
+        pos: Option<usize>,
         key: &[u8],
         v: &[u8],
     ) -> Option<Vec<u8>> {
-        let entry = self.locate(h, key, Instant::now);
-        let live = entry.is_some_and(|(_, e)| e.is_some());
-        let pos = entry.map(|(i, _)| i);
+        let live = pos.is_some_and(|i| self.entry(i, Instant::now).is_some());
         let old = self.install(hasher, h, pos, Record::new(key, v), None);
         old.and_then(|row| live.then(|| row.take_value()))
     }
@@ -1234,19 +1220,6 @@ impl<C: Clock> Groups<C> {
     fn page(&self, h: u64) -> &Page<C> {
         &self.pages[page_id(h)]
     }
-    fn writing(
-        &mut self,
-        hash: &RandomState,
-        h: u64,
-        key: &[u8],
-        value_len: usize,
-    ) -> &mut Page<C> {
-        let p = &mut self.pages[page_id(h)];
-        if p.may_grow() && visit!(&*p,b=>b.find(h,key)).is_none() {
-            p.choose(hash, Some(key.len() + value_len));
-        }
-        p
-    }
     pub(super) fn needs_heap(key: &[u8], len: usize) -> bool {
         Bank::<LEAN, C>::needs_heap(key, len)
     }
@@ -1292,9 +1265,6 @@ impl<C: Clock> Groups<C> {
         at: Option<Instant>,
     ) -> Option<Vec<u8>> {
         let p = &mut self.pages[page_id(h)];
-        if idx.is_none() {
-            p.on_vacancy(hash, k.len() + v.len());
-        }
         visit!(p,b=>b.put(hash,h,idx.map(|i|i>>PAGE_BITS),k,v,at))
     }
     pub(super) fn put_owned(
@@ -1307,21 +1277,7 @@ impl<C: Clock> Groups<C> {
         at: Option<Instant>,
     ) -> Option<Vec<u8>> {
         let p = &mut self.pages[page_id(h)];
-        if idx.is_none() {
-            p.on_vacancy(hash, k.len() + v.len());
-        }
         visit!(p,b=>b.put_owned(hash,h,idx.map(|i|i>>PAGE_BITS),k,v,at))
-    }
-    pub(super) fn upsert(
-        &mut self,
-        hash: &RandomState,
-        h: u64,
-        k: &[u8],
-        v: &[u8],
-        at: Option<Instant>,
-    ) -> Option<Vec<u8>> {
-        let p = self.writing(hash, h, k, v.len());
-        visit!(p,b=>b.upsert(hash,h,k,v,at))
     }
     pub(super) fn replace_if_present(
         &mut self,
@@ -1336,28 +1292,31 @@ impl<C: Clock> Groups<C> {
         &mut self,
         hash: &RandomState,
         h: u64,
+        pos: Option<usize>,
         k: &mut Vec<u8>,
         v: Vec<u8>,
     ) -> (Option<Vec<u8>>, bool) {
-        visit!(self.writing(hash, h, k, v.len()), b => b.exchange_separate(hash,h,k,v))
+        visit!(&mut self.pages[page_id(h)],b=>b.exchange_separate(hash,h,pos.map(|i|i>>PAGE_BITS),k,v))
     }
     pub(super) fn exchange_heap(
         &mut self,
         hash: &RandomState,
         h: u64,
+        pos: Option<usize>,
         k: &[u8],
         v: Vec<u8>,
     ) -> (Option<Vec<u8>>, bool) {
-        visit!(self.writing(hash,h,k,v.len()),b=>b.exchange_heap(hash,h,k,v))
+        visit!(&mut self.pages[page_id(h)],b=>b.exchange_heap(hash,h,pos.map(|i|i>>PAGE_BITS),k,v))
     }
     pub(super) fn exchange(
         &mut self,
         hash: &RandomState,
         h: u64,
+        pos: Option<usize>,
         k: &[u8],
         v: &[u8],
     ) -> Option<Vec<u8>> {
-        visit!(self.writing(hash,h,k,v.len()),b=>b.exchange(hash,h,k,v))
+        visit!(&mut self.pages[page_id(h)],b=>b.exchange(hash,h,pos.map(|i|i>>PAGE_BITS),k,v))
     }
     pub(super) fn take_live_at(&mut self, i: usize) -> Taken {
         match &mut self.pages[i & (PAGE_COUNT - 1)] {
@@ -1472,17 +1431,62 @@ impl<C: Clock> Groups<C> {
         }
     }
 }
+impl Groups<()> {
+    fn escape_entry_bytes(&self) -> u128 {
+        let entries = self
+            .pages
+            .iter()
+            .map(|p| visit!(p,b=>b.metadata.excess.len()))
+            .sum::<usize>();
+        entries as u128
+            * size_of::<(Box<[u8]>, Instant)>().saturating_sub(size_of::<DeadlineSlot>()) as u128
+    }
+}
+impl Groups<Stamp> {
+    // Replay handle claims in the source iteration order used by convert_clock.
+    // The sparse projection already charges every timed row for one arena slot.
+    // An escaped row instead owns a hash-map entry and a copy of its whole key.
+    fn escape_bytes_cover(&self, mut savings: u128) -> bool {
+        for page in &self.pages {
+            let mut next_slot = 0;
+            let covered = visit!(page, bank => {
+                bank.entries.iter().filter(|row| row.when.bits() != 0).any(|row| {
+                    if next_slot < row.direct_limit() {
+                        next_slot += 1;
+                        return false;
+                    }
+                    let extra = size_of::<(Box<[u8]>, Instant)>()
+                        .saturating_sub(size_of::<DeadlineSlot>()) as u128
+                        + row.key().len() as u128;
+                    savings = savings.saturating_sub(extra);
+                    savings == 0
+                })
+            });
+            if covered {
+                return true;
+            }
+        }
+        false
+    }
+}
 impl Table {
     fn rebalance(&mut self, s: &RandomState, incoming: Option<bool>) {
         let (len, cap, timed) = selected!(&*self,g=>g.counts());
         let extras = usize::from(incoming.is_some());
         let active = timed + usize::from(incoming == Some(true));
+        let slot_bytes = active as u128 * size_of::<DeadlineSlot>() as u128;
+        let word_bytes = (cap.max(len + extras) as u128 * 8).div_ceil(7) * size_of::<u64>() as u128;
         let direct = if len == 0 {
             active != 0
+        } else if let Self::Direct(groups) = self {
+            slot_bytes >= word_bytes
+                || (active > DIRECT_LIMIT as usize
+                    && groups.escape_bytes_cover(word_bytes - slot_bytes))
         } else {
-            // Compare exact-time arena bytes against one word per reserved bucket.
-            active as u128 * size_of::<DeadlineSlot>() as u128
-                > (cap.max(len + extras) as u128 * 8).div_ceil(7) * size_of::<u64>() as u128
+            let Self::Plain(groups) = self else {
+                unreachable!()
+            };
+            slot_bytes + groups.escape_entry_bytes() > word_bytes
         };
         match self {
             Self::Plain(g) if direct => *self = Self::Direct(g.convert(s)),
@@ -1490,9 +1494,12 @@ impl Table {
             _ => {}
         }
     }
-    fn before_new(&mut self, s: &RandomState, h: u64, at: Option<Instant>) {
+    // Rebalancing may move every bucket. Run it only after establishing
+    // vacancy, so each occupied index remains valid until the operation ends.
+    fn before_new(&mut self, s: &RandomState, h: u64, len: usize, timed: bool) {
         if selected!(&*self,g=>g.page(h).may_grow()) {
-            self.rebalance(s, Some(at.is_some()));
+            self.rebalance(s, Some(timed));
+            selected!(self,g=>g.pages[page_id(h)].on_vacancy(s,len));
         }
     }
     pub(super) fn needs_heap(k: &[u8], n: usize) -> bool {
@@ -1547,7 +1554,7 @@ impl Table {
         at: Option<Instant>,
     ) -> Option<Vec<u8>> {
         if i.is_none() {
-            self.before_new(s, h, at);
+            self.before_new(s, h, k.len() + v.len(), at.is_some());
         }
         selected!(self,g=>g.put(s,h,i,k,v,at))
     }
@@ -1561,7 +1568,7 @@ impl Table {
         at: Option<Instant>,
     ) -> Option<Vec<u8>> {
         if i.is_none() {
-            self.before_new(s, h, at);
+            self.before_new(s, h, k.len() + v.len(), at.is_some());
         }
         selected!(self,g=>g.put_owned(s,h,i,k,v,at))
     }
@@ -1573,10 +1580,8 @@ impl Table {
         v: &[u8],
         at: Option<Instant>,
     ) -> Option<Vec<u8>> {
-        if selected!(&*self,g=>g.page(h).may_grow()) && self.find(h, k).is_none() {
-            self.rebalance(s, Some(at.is_some()));
-        }
-        selected!(self,g=>g.upsert(s,h,k,v,at))
+        let i = self.find(h, k);
+        self.put(s, h, i, k, v, at)
     }
     pub(super) fn replace_if_present(
         &mut self,
@@ -1594,10 +1599,11 @@ impl Table {
         k: &mut Vec<u8>,
         value: Vec<u8>,
     ) -> (Option<Vec<u8>>, bool) {
-        if selected!(&*self,g=>g.page(h).may_grow()) && self.find(h, k).is_none() {
-            self.rebalance(s, Some(false));
+        let i = self.find(h, k);
+        if i.is_none() {
+            self.before_new(s, h, k.len() + value.len(), false);
         }
-        selected!(self,g=>g.exchange_separate(s,h,k,value))
+        selected!(self,g=>g.exchange_separate(s,h,i,k,value))
     }
     pub(super) fn exchange_heap(
         &mut self,
@@ -1606,10 +1612,11 @@ impl Table {
         k: &[u8],
         v: Vec<u8>,
     ) -> (Option<Vec<u8>>, bool) {
-        if selected!(&*self,g=>g.page(h).may_grow()) && self.find(h, k).is_none() {
-            self.rebalance(s, Some(false));
+        let i = self.find(h, k);
+        if i.is_none() {
+            self.before_new(s, h, k.len() + v.len(), false);
         }
-        selected!(self,g=>g.exchange_heap(s,h,k,v))
+        selected!(self,g=>g.exchange_heap(s,h,i,k,v))
     }
     pub(super) fn exchange(
         &mut self,
@@ -1618,10 +1625,11 @@ impl Table {
         k: &[u8],
         v: &[u8],
     ) -> Option<Vec<u8>> {
-        if selected!(&*self,g=>g.page(h).may_grow()) && self.find(h, k).is_none() {
-            self.rebalance(s, Some(false));
+        let i = self.find(h, k);
+        if i.is_none() {
+            self.before_new(s, h, k.len() + v.len(), false);
         }
-        selected!(self,g=>g.exchange(s,h,k,v))
+        selected!(self,g=>g.exchange(s,h,i,k,v))
     }
     pub(super) fn take_live_at(&mut self, i: usize) -> Taken {
         selected!(self,g=>g.take_live_at(i))
@@ -1645,7 +1653,7 @@ impl Table {
             Self::Plain(g) => {
                 let (_, c, t) = g.counts();
                 c > WARM_DEADLINES
-                    && t as u128 * size_of::<DeadlineSlot>() as u128
+                    && t as u128 * size_of::<DeadlineSlot>() as u128 + g.escape_entry_bytes()
                         > (c as u128 * 8).div_ceil(7) * 8
             }
         };
