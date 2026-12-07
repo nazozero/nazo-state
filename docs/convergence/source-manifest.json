@@ -5,6 +5,10 @@
       "bytes": 414,
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
+    ".github/workflows/check-arrival.yml": {
+      "bytes": 1096,
+      "sha256": "5ca37dfa3e1ba3cde685cfa34b07bc018175158f40335eb178fb7a050d5b7cbd"
+    },
     ".github/workflows/ci.yml": {
       "bytes": 3478,
       "sha256": "38392fe59a17dd9cc95c88653391ec1d7ac61372e5ec25c845417d2a65c48207"
