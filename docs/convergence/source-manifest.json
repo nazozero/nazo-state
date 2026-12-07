@@ -17,42 +17,6 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
-    ".github/workflows/state-change-cross.yml": {
-      "bytes": 6006,
-      "sha256": "c6fdff53c0737d639e839f990b1f986bcdf11505993e92e628191a6b0746737d"
-    },
-    ".github/workflows/state-change-narrow.yml": {
-      "bytes": 6344,
-      "sha256": "c4c7caa7527dccc1f33ab26d053027ffc2c7eb19016611720ceb24ed52c15be6"
-    },
-    ".github/workflows/state-field-width.yml": {
-      "bytes": 1388,
-      "sha256": "74093159fd8bed15e388a5d14bdc923f51392f8d8e0bb0de34894dafff14a8b9"
-    },
-    ".github/workflows/state-final-trace.yml": {
-      "bytes": 1110,
-      "sha256": "1bc12f16e529fa6a286e1d42607916175f23435d3372cf5a640c774d9eaeec7e"
-    },
-    ".github/workflows/state-frame-variants.yml": {
-      "bytes": 1568,
-      "sha256": "3a2dc502b9ec624a18bf46aba7a3329c3e59b34faeaa6ca4ecf5ae77ebfcf55c"
-    },
-    ".github/workflows/state-overlap-tail.yml": {
-      "bytes": 6219,
-      "sha256": "7093692475355b409eb4acf002b2a95c6dffddfa8e646f6050960450bf58e3d8"
-    },
-    ".github/workflows/state-sync-ref.yml": {
-      "bytes": 1275,
-      "sha256": "d95f943382e10f690f7a010b8d8473170e9acf44541e5d7850e91ede4e9e9f60"
-    },
-    ".github/workflows/state-trace-archive.yml": {
-      "bytes": 1111,
-      "sha256": "c3407d4f3567bea4908f2ab9c35189cadc6eaffe2adf58ab84d8e51a2950eece"
-    },
-    ".github/workflows/state-two-by-two.yml": {
-      "bytes": 6172,
-      "sha256": "7a50f3b0c4d5a59019d9789a0841b44e2d7f47a0e5ed6aa1fe3abd7891f40a21"
-    },
     ".gitignore": {
       "bytes": 105,
       "sha256": "a29a2a8aab9f30f528ddf425ed9cc3d8ba30a799e19fe67b662e56e3f77ff03f"
@@ -4497,6 +4461,22 @@
       "bytes": 2857,
       "sha256": "dfdbf09b2ea83f158dbbb309cd6ca62eee24e9fc7a3653a6a9a64af9e3b90dcc"
     },
+    "research/state-change-costs/receipts/full-soak-embedded-soak.tar.gz": {
+      "bytes": 5528,
+      "sha256": "45a1a634cc6d39d2e6b6c4dc609c1f1382f54813dc5f8d6eb8a72b43ba2eea98"
+    },
+    "research/state-change-costs/receipts/full-soak-memory.tar.gz": {
+      "bytes": 171171,
+      "sha256": "fb0af0afda7b64761dadfb3ca8fce06c683619f285532fa230b6654707a91927"
+    },
+    "research/state-change-costs/receipts/full-soak-sync.tar.gz": {
+      "bytes": 205412,
+      "sha256": "428e02c1ac4b108659d5a5afd535dd671308324033a5861b4cb7ae1ea371af1f"
+    },
+    "research/state-change-costs/receipts/full-soak-write.tar.gz": {
+      "bytes": 231814,
+      "sha256": "3d0662b71a8ccb2bd48578b975f75dbf2a4393abe70c19b8dca98cf661d06c0f"
+    },
     "research/state-change-costs/receipts/integrated-checkpoint.tar.gz": {
       "bytes": 3302,
       "sha256": "ef9814779a5d3f5aee2b104456c58a829751c85f0b9aede3a59e767457a1d193"
@@ -4593,6 +4573,10 @@
       "bytes": 4055,
       "sha256": "2ef6af92bb644a8e274b5336403e2c4863e2851ffcbe24ee9bce2ed378d890b9"
     },
+    "research/state-change-costs/receipts/release-fixed-arrival-timestamps.zip": {
+      "bytes": 6511113,
+      "sha256": "8b967a14b3aedce7280598e82deab6731a913ea3a98cde0c014a7a544a1f4237"
+    },
     "research/state-change-costs/receipts/release-fixed-arrival.tar.gz": {
       "bytes": 58334,
       "sha256": "22aef866dc304ee0bf38eef13b14a6c7b92ccb7f25ed7fd3b5f0811b3979b012"
@@ -4624,6 +4608,10 @@
     "research/state-change-costs/receipts/repeat-checkpoint.tar.gz": {
       "bytes": 3334,
       "sha256": "5497d4dd856c26c7b213d0bc1c3fcca28f7fe9087865716d0d8dc4ca7b5e3739"
+    },
+    "research/state-change-costs/receipts/repeat-shared.tar.gz": {
+      "bytes": 1788480,
+      "sha256": "86b768289999d9b1cc49a5885bcfe7a2cf8f4dbec9b1981a8873a4141f91296a"
     },
     "research/state-change-costs/receipts/sync-peers.tar.gz": {
       "bytes": 2480,
