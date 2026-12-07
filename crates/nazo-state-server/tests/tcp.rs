@@ -172,6 +172,29 @@ fn ordered_replies_and_transaction_refusal_in_both_modes() {
 }
 
 #[test]
+fn conditional_set_keeps_or_removes_the_exact_deadline() {
+    let directory = Directory::new();
+    let at = future_ms().to_string();
+    for path in [None, Some(directory.0.as_path())] {
+        let server = Server::start(path);
+        expect(
+            &mut server.connect(),
+            &[
+                &[b"SET", b"k", b"a", b"NX", b"PXAT", at.as_bytes()],
+                &[b"SET", b"k", b"b", b"PXAT", b"1", b"NX"],
+                &[b"SET", b"k", b"b", b"XX", b"GET", b"KEEPTTL"],
+                &[b"PEXPIREAT", b"k", at.as_bytes(), b"GT"],
+                &[b"PEXPIREAT", b"k", at.as_bytes(), b"LT"],
+                &[b"SET", b"k", b"c", b"KEEPTTL", b"EX", b"1"],
+                &[b"SET", b"k", b"c", b"XX", b"PXAT", b"1", b"GET"],
+                &[b"GET", b"k"],
+            ],
+            b"+OK\r\n$-1\r\n$1\r\na\r\n:0\r\n:0\r\n-ERR syntax error\r\n$1\r\nb\r\n$-1\r\n",
+        );
+    }
+}
+
+#[test]
 fn exact_absolute_deadline_survives_reopen() {
     let directory = Directory::new();
     let ms = future_ms();
