@@ -24,7 +24,7 @@ pub trait Backend {
     fn delete_bytes(&self, key: &[u8]) -> io::Result<bool>;
     fn ttl_bytes(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>>;
     fn expire_bytes(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool>;
-    fn update_bytes<R, W: AsRef<[u8]> + Into<Vec<u8>>>(
+    fn update_bytes<R, W: crate::OwnedBytes>(
         &self,
         key: &[u8],
         edit: impl FnOnce(BytesEntry<'_>) -> (Change<W>, R),
@@ -71,7 +71,7 @@ impl Backend for ByteStore {
     fn expire_bytes(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
         self.expire(key, at)
     }
-    fn update_bytes<R, W: AsRef<[u8]> + Into<Vec<u8>>>(
+    fn update_bytes<R, W: crate::OwnedBytes>(
         &self,
         key: &[u8],
         edit: impl FnOnce(BytesEntry<'_>) -> (Change<W>, R),
@@ -125,11 +125,34 @@ impl<const SYNC: bool> Backend for crate::PersistentStore<SYNC> {
     fn expire_bytes(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
         self.set_expiration(key, at)
     }
-    fn update_bytes<R, W: AsRef<[u8]> + Into<Vec<u8>>>(
+    fn update_bytes<R, W: crate::OwnedBytes>(
         &self,
         key: &[u8],
         edit: impl FnOnce(BytesEntry<'_>) -> (Change<W>, R),
     ) -> io::Result<R> {
+        // Keep inline bytes alive through WAL append and publication. The scratch
+        // space is bounded by the size of the original ownership-transfer handle.
+        if !W::OWNS_BUFFER && size_of::<W>() <= size_of::<Vec<u8>>() {
+            let scratch = &mut [0; size_of::<Vec<u8>>()];
+            return self.update_borrowed(key, move |entry| {
+                let (change, result) = edit(entry);
+                let change = match change {
+                    Change::Keep => Change::Keep,
+                    Change::Delete => Change::Delete,
+                    Change::Put { value, expires_at } => {
+                        let scratch = scratch;
+                        let bytes = value.as_ref();
+                        let used = &mut scratch[..bytes.len()];
+                        used.copy_from_slice(bytes);
+                        Change::Put {
+                            value: &*used,
+                            expires_at,
+                        }
+                    }
+                };
+                (change, result)
+            });
+        }
         self.update(key, |entry| {
             let (change, result) = edit(entry);
             let change = match change {

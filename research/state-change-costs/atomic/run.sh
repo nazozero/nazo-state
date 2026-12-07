@@ -9,12 +9,14 @@ export CARGO_INCREMENTAL=0
 for arm in A B; do
     dir="$out/$arm"
     mkdir -p "$dir/tree"
-    git -C "$repo" archive "$base" Cargo.toml Cargo.lock src crates | tar -x -C "$dir/tree"
-    if [ "$arm" = B ]; then (cd "$dir/tree" && patch -p1 < "$scripts/$factor.patch"); fi
+    rev=$base
+    if [[ "$arm" == B && -n "${CANDIDATE_REF:-}" ]]; then rev=$CANDIDATE_REF; fi
+    git -C "$repo" archive "$rev" Cargo.toml Cargo.lock src crates | tar -x -C "$dir/tree"
+    if [[ "$arm" = B && -z "${CANDIDATE_REF:-}" ]]; then (cd "$dir/tree" && patch -p1 < "$scripts/$factor.patch"); fi
     if [ "$factor" = numeric ]; then
         cargo build --locked --release -p nazo-state-server --manifest-path "$dir/tree/Cargo.toml" --target-dir "$dir/target"
         cp "$dir/target/release/nazo-state-server" "$dir/server"
-    elif [ "$factor" = typed ]; then
+    elif [[ "$factor" = typed || "$factor" = typed-small ]]; then
         mkdir -p "$dir/tree/examples"
         cp "$scripts/typed.rs" "$dir/tree/examples/typed_atomic.rs"
         for kind in time alloc; do

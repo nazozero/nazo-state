@@ -15,6 +15,7 @@ parser.add_argument("output", type=Path)
 parser.add_argument("wal_volume", type=Path, help="directory on the measurement filesystem")
 parser.add_argument("--cpu", type=int, default=min(os.sched_getaffinity(0)))
 parser.add_argument("--rounds", type=int, default=6)
+parser.add_argument("--candidate", type=Path, help="compare this checkout in place of the isolated patch")
 args = parser.parse_args()
 source = args.baseline.resolve()
 scripts = Path(__file__).resolve().parent
@@ -27,11 +28,12 @@ with TemporaryDirectory() as temp:
     for arm in ("A", "B"):
         tree = work / arm
         tree.mkdir()
+        engine = args.candidate.resolve() if arm == "B" and args.candidate else source
         for name in ("Cargo.lock", "Cargo.toml", "README.md"):
-            shutil.copyfile(source / name, tree / name)
+            shutil.copyfile(engine / name, tree / name)
         for name in ("src", "crates", "examples"):
-            shutil.copytree(source / name, tree / name)
-        if arm == "B":
+            shutil.copytree(engine / name, tree / name)
+        if arm == "B" and not args.candidate:
             subprocess.run(["git", "apply", str(scripts / "candidate.patch")], cwd=tree, check=True)
         shutil.copyfile(scripts / "probe.rs", tree / "examples" / "field_probe.rs")
         for kind, cfg in (("time", []), ("allocation", ["--", "--cfg", "count_alloc"])):

@@ -377,7 +377,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let prefix = self.journal.frame_prefix_len();
         #[cfg(not(target_os = "linux"))]
         let prefix = 0;
-        let frame = encode_put(key, value, Vec::new(), prefix)?;
+        let frame = encode_put(key, value, None, Vec::new(), prefix)?;
         self.inner
             .update_borrowed(key, |_| match self.journal.append(frame) {
                 Ok(()) => (Change::set(value), Ok(())),
@@ -639,6 +639,19 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     }
     fn append(&self, operations: &[WalOp<'_>]) -> io::Result<()> {
         self.healthy()?;
+        if let [Operation::Put {
+            key,
+            value,
+            expires_at,
+        }] = operations
+        {
+            #[cfg(target_os = "linux")]
+            let prefix = self.journal.frame_prefix_len();
+            #[cfg(not(target_os = "linux"))]
+            let prefix = 0;
+            let frame = encode_put(key.0, value.0, *expires_at, Vec::new(), prefix)?;
+            return self.journal.append(frame);
+        }
         #[cfg(target_os = "linux")]
         let bytes = self.journal.encode(operations).map_err(codec_error)?;
         #[cfg(not(target_os = "linux"))]
@@ -672,11 +685,11 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let mut frames = Vec::with_capacity(values.len() + 1);
         let mut buffer = Vec::new();
         for value in values {
-            frames.push(encode_put(&key, &value, buffer, 0)?);
+            frames.push(encode_put(&key, &value, None, buffer, 0)?);
             buffer = value;
             buffer.clear();
         }
-        frames.push(encode_put(&key, &last, buffer, 0)?);
+        frames.push(encode_put(&key, &last, None, buffer, 0)?);
         self.inner
             .update(&key, |_| match self.journal.append_frames(frames) {
                 Ok(()) => (Change::set(last), Ok(())),
@@ -694,12 +707,20 @@ fn healthy<const SYNC: bool>(j: &Committer<SYNC>) -> io::Result<()> {
         Ok(())
     }
 }
-fn encode_put(key: &[u8], value: &[u8], mut buf: Vec<u8>, prefix: usize) -> io::Result<Vec<u8>> {
+fn encode_put(
+    key: &[u8],
+    value: &[u8],
+    expires_at: Option<SystemTime>,
+    mut buf: Vec<u8>,
+    prefix: usize,
+) -> io::Result<Vec<u8>> {
+    // Serde encodes SystemTime as u64 seconds followed by u32 nanoseconds.
+    let deadline_bytes = if expires_at.is_some() { 10 + 5 } else { 0 };
     let need = key
         .len()
         .checked_add(value.len())
         .and_then(|n| n.checked_add(prefix))
-        .and_then(|n| n.checked_add(3 + 2 * (usize::BITS as usize).div_ceil(7)))
+        .and_then(|n| n.checked_add(3 + 2 * (usize::BITS as usize).div_ceil(7) + deadline_bytes))
         .ok_or_else(|| invalid("byte transaction length overflow"))?;
     buf.try_reserve_exact(need).map_err(io::Error::other)?;
     buf.resize(prefix, 0);
@@ -707,7 +728,7 @@ fn encode_put(key: &[u8], value: &[u8], mut buf: Vec<u8>, prefix: usize) -> io::
         &[Operation::Put {
             key: Bytes(key),
             value: Bytes(value),
-            expires_at: None,
+            expires_at,
         }][..],
         buf,
     )
