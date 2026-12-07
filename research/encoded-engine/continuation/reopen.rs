@@ -52,7 +52,7 @@ fn measure<const SYNC: bool>(path: &Path, n: usize, keys: usize, width: usize) {
         let id = k + (n - 1 - k) / keys * keys;
         store
             .read(&(k as u64).to_le_bytes()[..], |v| {
-                assert_eq!(v.unwrap(), bytes(id, width))
+                assert_eq!(&v.unwrap()[..], bytes(id, width).as_slice())
             })
             .unwrap();
     }

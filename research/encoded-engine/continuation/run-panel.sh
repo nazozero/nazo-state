@@ -23,11 +23,12 @@ case "$PANEL" in
   pair)
     extra="$RUNNER_TEMP/pair"
     git worktree add --detach "$extra" HEAD
-    git -C "$extra" apply "$study/field-update/pair-extent.patch"
+    # Control differs only by restoring the previous pair publication path.
+    git -C "$extra" checkout e51fb83d206799dd69afe2ffc4febdf309d10b6a -- src/byte_memory/transaction.rs
     cargo test --manifest-path "$extra/Cargo.toml" --locked --all-features -p nazo-state --test typed_access
     cargo fetch --manifest-path "$base/Cargo.toml" --locked
     cargo fetch --locked
-    taskset -c "$cpu" python3 "$study/run_embedded.py" "$root" "$extra" "$result/pair.csv" --same-api --modes tx2 --rounds 8
+    taskset -c "$cpu" python3 "$study/run_embedded.py" "$extra" "$root" "$result/pair.csv" --same-api --modes tx2 --rounds 8
     ;;
   tcp|fields|recovery)
     trees=("$base" "$prior" "$root")
@@ -52,7 +53,12 @@ case "$PANEL" in
         python3 "$study/field-update/run.py" "${libs[@]}" "$result/fields" "$RUNNER_TEMP/field-wal" --cpu "$cpu" --rounds 6
         ;;
       recovery)
-        python3 "$study/continuation/recovery.py" "${libs[@]}" "$result/recovery.csv"
+        extra="$RUNNER_TEMP/private"
+        git worktree add --detach "$extra" HEAD
+        git -C "$extra" apply "$study/continuation/private-replay.patch"
+        cargo test --manifest-path "$extra/Cargo.toml" --locked --release --features fixed-clock --test byte_reopen
+        private=$(find "$extra/target/release" -name 'libnazo_state-*.rlib')
+        python3 "$study/continuation/recovery.py" "${libs[@]}" "$result/recovery.csv" --private "$private"
         ;;
     esac
     ;;

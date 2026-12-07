@@ -91,6 +91,8 @@ impl ByteStore {
             table.locate(hash, keys[i], || *now.get_or_insert_with(Instant::now))
         });
         let buckets = rows.map(|row| row.map(|(bucket, _)| bucket));
+        let extents =
+            rows.map(|row| row.and_then(|(_, e)| e.map(|e| (e.value.len(), e.expires_at))));
         let (changes, result) = edit(&rows.map(|row| row.and_then(|(_, entry)| entry)))?;
         if changes.as_ref().len() != 2 {
             return Err(io::Error::new(
@@ -117,6 +119,16 @@ impl ByteStore {
             } else {
                 buckets[i]
             };
+            // An unchanged extent and deadline need no routing, reallocation or
+            // sibling lookup. Owned buffers keep their usual transfer path.
+            if !W::OWNS_BUFFER
+                && let Some(bucket) = bucket
+                && let Change::Put { value, expires_at } = &change
+                && extents[i] == Some((value.as_ref().len(), *expires_at))
+            {
+                table.value_mut(bucket).copy_from_slice(value.as_ref());
+                continue;
+            }
             retired[i] = self.apply_change(table, routes[i], keys[i], bucket, change);
             changed = true;
         }
