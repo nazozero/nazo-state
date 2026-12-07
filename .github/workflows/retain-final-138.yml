@@ -1,0 +1,51 @@
+name: Retain and independently reduce final PR 138 evidence
+on:
+  push:
+    branches: [perf/full-path-after-137]
+    paths: [.github/workflows/retain-final-138.yml]
+permissions: {contents: read}
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate independent reducer against the previous full frozen panel
+        run: |
+          sed 's/b8c1a6ee4ffde7a4759fd5a151e344e34ee3af74/dbfa80008352e31cea75b6faea7345abd93a4205/' research/full-path-after-137/continuation/reduce_final.py > "$RUNNER_TEMP/ref.py"
+          python3 "$RUNNER_TEMP/ref.py" research/full-path-after-137/receipts/hosted/frozen > "$RUNNER_TEMP/ref.json"
+  final-large:
+    runs-on: ubuntu-latest
+    permissions: {contents: write, actions: read}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 research/full-path-after-137/archive_acceptance.py "$RUNNER_TEMP/large" --register final-large:47862056192:706a8061205e9ffd0de770c6ec2f1a20a228147e
+  final-acceptance:
+    runs-on: ubuntu-latest
+    permissions: {contents: write, actions: read}
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Recover verified final artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 research/full-path-after-137/archive_acceptance.py "$RUNNER_TEMP/final" --register \
+            final-ci:47861665707:b8c1a6ee4ffde7a4759fd5a151e344e34ee3af74 \
+            adopted:47861665924:b8c1a6ee4ffde7a4759fd5a151e344e34ee3af74
+      - name: Verify timestamp tapes, process windows, resource samples and reopens
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/reductions/adopted"
+          python3 research/full-path-after-137/continuation/reduce_final.py "$RUNNER_TEMP/final/adopted" > "$RUNNER_TEMP/reductions/adopted/summary.json"
+          PYTHONPATH=research/full-path-after-137 python3 -c 'import sys; from pathlib import Path; from archive_hosted import register; register(Path(sys.argv[1]))' "$RUNNER_TEMP/reductions"

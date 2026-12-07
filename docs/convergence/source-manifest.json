@@ -29,6 +29,10 @@
       "bytes": 875,
       "sha256": "9bc551c75a3ddc09d694a161b3793fcf97d8494a67e22249ff5be1531727fb91"
     },
+    ".github/workflows/retain-final-138.yml": {
+      "bytes": 2316,
+      "sha256": "fcb8203582ec7e0f7537f93bb6e0502015e865cac790a0e8536a78484495dafe"
+    },
     ".gitignore": {
       "bytes": 105,
       "sha256": "a29a2a8aab9f30f528ddf425ed9cc3d8ba30a799e19fe67b662e56e3f77ff03f"
@@ -3398,8 +3402,8 @@
       "sha256": "6e5c41437b9844dc6759834338430047e3f46b39770691e27329ccf0a8769cbb"
     },
     "research/full-path-after-137/continuation/embedded/README.md": {
-      "bytes": 4659,
-      "sha256": "762009a8707524c594c8d3939551ad621f85e6e28de088b75ac7ac55da036cc9"
+      "bytes": 4694,
+      "sha256": "93c226af425cda6eef5c41b4bc99db5efb3e9b419b2d2a3ae69a6acd82e2e39a"
     },
     "research/full-path-after-137/continuation/embedded/embedded.py": {
       "bytes": 9267,
@@ -3408,6 +3412,10 @@
     "research/full-path-after-137/continuation/embedded/probe.rs": {
       "bytes": 6259,
       "sha256": "c180d88ed29e7387de5f9371a9fc86f95db3f8076c3b635f03d3923cf9a13ede"
+    },
+    "research/full-path-after-137/continuation/reduce_final.py": {
+      "bytes": 15078,
+      "sha256": "51655118006535b7d6a22f5398268b459a65b0a0801b7b71e2505e355de5ac61"
     },
     "research/full-path-after-137/continuation/repeats.py": {
       "bytes": 4200,
@@ -3904,6 +3912,10 @@
     "research/full-path-after-137/receipts/writer-attribution/writer.part-004": {
       "bytes": 124891,
       "sha256": "51dfa8a4549529095b92b282257d009de5d3c609aab38868468c063121beb7e4"
+    },
+    "research/full-path-after-137/wal-followup/REVIEW.md": {
+      "bytes": 5104,
+      "sha256": "d85f7743ff1687d7aa6741505f9eb92e76142096a705d62657bda2c60544c5c7"
     },
     "research/full-path-after-137/wal-followup/VERIFY-REVIEW.md": {
       "bytes": 3276,

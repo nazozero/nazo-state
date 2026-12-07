@@ -38,4 +38,4 @@ TypedStore::read_many 在分片锁外完成可失败的键编码，再把编码�
 
 双调用者的类型化入口相对原始回调，配对吞吐 1.3445 倍、CPU 0.7420 倍、P99 0.3457 倍。该格仍有约 30.6% 的吞吐差距（以 Kevy 为分母）。单调用者的配对吞吐 1.1644 倍、CPU 0.8589 倍、P99 1.000。不同工作负载下的锁交接和单热键尾部继续继承 #137 的反例。[先前独立研究](../../../type-aware-costs/README.md)
 
-原始托管归档有 11 个文件，ZIP 大小 16,905 B，SHA-256 为 `3639b8b64f691fa2e5409db0d4be6193493ae809f0f0929c540bd00f99de02f8`。它包含 `allocations.csv`、`A-stack.csv`、`B-stack.csv`、`identity.json`、两份契约检查收据、两个汇总、两个原始窗口集以及反事实补丁。栈探针测量进入快照回调时的活跃调用深度，编码过程的瞬时栈峰值不在该采样点内。[原始归档](https://github.com/nazozero/nazo-state/actions/runs/47860598309/artifacts/16078422990)
+原始托管归档有 11 个文件，ZIP 大小 16,905 B，SHA-256 为 `3639b8b64f691fa2e5409db0d4be6193493ae809f0f0929c540bd00f99de02f8`。它包含 `allocations.csv`、`A-stack.csv`、`B-stack.csv`、`identity.json`、两份契约检查收据、两个汇总、两个原始窗口集以及反事实补丁。两臂的回调入口栈深度差表全部为零。该探针没有分辨两种实现的峰值栈占用；1,024 B 是类型内联区的静态大小。[原始归档](https://github.com/nazozero/nazo-state/actions/runs/47860598309/artifacts/16078422990)
