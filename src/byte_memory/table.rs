@@ -4,6 +4,7 @@ use crate::Change;
 
 // Small identifiers fit two machine words. Larger keys occupy a single allocation with the payload.
 pub(super) const SHORT_KEY: usize = 16;
+pub(super) const MAX_VALUE_SLACK: usize = 4096;
 // Inline width is local to a shard; larger values keep a separate owned buffer.
 mod compact;
 use compact::Compact;
@@ -123,7 +124,7 @@ impl Heap {
     pub(super) fn replace_value(&mut self, value: &[u8]) -> Option<Vec<u8>> {
         let capacity = self.data.capacity();
         let len = value.len();
-        let slack = (len / 4).min(4096);
+        let slack = (len / 4).min(MAX_VALUE_SLACK);
         if len <= capacity && capacity - len <= slack {
             self.data.clear();
             self.data.extend_from_slice(value);
@@ -147,7 +148,7 @@ impl Heap {
     }
     // Avoid pinning an unrelated, oversized caller allocation for a small value.
     fn bounded(mut v: Vec<u8>) -> Vec<u8> {
-        if v.capacity() - v.len() > (v.len() / 4).min(4096) {
+        if v.capacity() - v.len() > (v.len() / 4).min(MAX_VALUE_SLACK) {
             v.shrink_to_fit();
         }
         v
@@ -659,10 +660,10 @@ impl Table {
         h: u64,
         k: &[u8],
         v: &[u8],
-    ) -> Option<Vec<u8>> {
+    ) -> (Option<Vec<u8>>, bool) {
         let pos = if k.len() <= SHORT_KEY && self.short.fits(k, v) {
             if let Some(old) = self.short.exchange(h, k, v) {
-                return old;
+                return (old, true);
             }
             self.heap.find(h, k).map(Bucket::Heap)
         } else {
@@ -672,25 +673,21 @@ impl Table {
             Some(Bucket::Heap(i)) => {
                 let row = self.heap.rows.get_bucket_mut(i).unwrap();
                 let live = row.expires_at.take().is_none_or(|at| Instant::now() < at);
-                live.then_some(row.body.exchange(v.into()))
+                (Some(row.body.exchange(v.into())), live)
             }
             Some(Bucket::Long(i)) => {
                 let row = self.long.rows.get_bucket_mut(i).unwrap();
                 let live = row.expires_at.take().is_none_or(|at| Instant::now() < at);
                 let old = std::mem::replace(&mut row.body, Packed::new(k, v));
-                live.then(|| {
-                    let mut bytes = old.bytes.into_vec();
-                    bytes.truncate(old.value_len);
-                    bytes
-                })
+                (Some(old.into_value()), live)
             }
             Some(Bucket::Short(i)) => {
                 self.heap.put(hash, h, None, k, v, None);
-                self.short.take(i)
+                (self.short.take(i), true)
             }
             None => {
                 self.put(hash, h, None, k, v, None);
-                None
+                (None, false)
             }
         }
     }

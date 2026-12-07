@@ -367,7 +367,13 @@ struct Frontier {
     opening_ticket: u64,
 }
 
+pub(crate) struct RetiredGeneration<'a> {
+    owner: &'a Prefix,
+    id: u64,
+}
+
 pub(crate) struct Prefix {
+    checkpoint: Mutex<()>,
     checkpointed_tickets: std::sync::atomic::AtomicU64,
     dir: PathBuf,
     _lock: super::journal::DirectoryLock,
@@ -587,6 +593,7 @@ impl Prefix {
             File::open(&p)?.sync_all()?;
         }
         Ok(Self {
+            checkpoint: Mutex::new(()),
             checkpointed_tickets: 0.into(),
             dir: p,
             _lock: lock,
@@ -829,7 +836,14 @@ impl Prefix {
         s.proof_in_flight = t;
         Ok(())
     }
-    pub(crate) fn snapshot(&self, b: &mut crate::journal::SnapshotPayload<'_>) -> io::Result<()> {
+    pub(crate) fn checkpoint_guard(&self) -> parking_lot::MutexGuard<'_, ()> {
+        self.checkpoint.lock()
+    }
+
+    pub(crate) fn snapshot(
+        &self,
+        b: &mut crate::journal::SnapshotPayload<'_>,
+    ) -> io::Result<RetiredGeneration<'_>> {
         self.check()?;
         // The shard guards already exclude writers and other checkpoints.
         // Barriers can still sync/prove the currently published generation.
@@ -859,18 +873,30 @@ impl Prefix {
         };
         self.checkpointed_tickets
             .fetch_add(logical, Ordering::Relaxed);
-        drop(s);
+        Ok(RetiredGeneration {
+            owner: self,
+            id: old,
+        })
+    }
+}
+
+impl RetiredGeneration<'_> {
+    /// The root and its directory are already durable. Only a single retired
+    /// generation may be outstanding. Foreground writes use the new generation.
+    pub(crate) fn remove(self) -> io::Result<()> {
+        let old = self.id;
+        let owner = self.owner;
         let res = (|| {
-            fs::remove_file(self.dir.join(format!("p256-{old:016x}.write")))?;
+            fs::remove_file(owner.dir.join(format!("p256-{old:016x}.write")))?;
             for i in 0..LANES {
-                let (d, p) = names(&self.dir, old, i);
+                let (d, p) = names(&owner.dir, old, i);
                 fs::remove_file(d)?;
                 fs::remove_file(p)?;
             }
-            File::open(&self.dir)?.sync_all()
+            File::open(&owner.dir)?.sync_all()
         })();
         if let Err(e) = res {
-            return self.poison(e);
+            return owner.poison(e);
         }
         Ok(())
     }

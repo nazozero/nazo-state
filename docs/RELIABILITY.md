@@ -75,7 +75,7 @@ freshness witness against replacement by an older valid file.
 ## Checkpoint, dependency domains and resource limits
 
 Checkpoint takes one upgradable read guard per shard, in shard order. This
-serializes checkpoints and excludes mutations throughout the cut. Ordinary reads
+excludes mutations through durable publication. Ordinary reads
 can continue. The checkpoint captures one time for all expiry decisions and
 converts live finite deadlines to their absolute WAL timestamps. It streams the
 existing frame format into a temporary file, fills in its length and checksum,
@@ -86,7 +86,12 @@ I/O after a checkpoint preparation error rechecks the terminal health flag.
 Publication takes exclusive journal ownership. It waits for an active
 barrier, rechecks journal health, renames the replacement, and synchronizes the
 directory. The extent format also synchronizes each new lane and the directory
-before the rename. After the checkpoint returns successfully, earlier captured
+before the rename. Once the new extent generation is published, shard writers
+can proceed while the checkpoint caller removes the old files and synchronizes
+their directory. A second checkpoint waits for that cleanup before locking any
+shards. Cleanup failure fences the store. Writes already acknowledged on the
+new generation retain their normal recovery guarantee.
+After the checkpoint returns successfully, earlier captured
 prefix receipts remain meaningful because their effects are present or superseded
 in that synchronized image. Logical tickets continue across checkpoints.
 
@@ -104,8 +109,7 @@ new files. The encoder stages small rows until it reaches the 64 KiB flush windo
 It writes a key or value of at least 64 KiB from the guarded row, gathering the
 pending framing and the borrowed field in a vectored write. Short writes finish
 before checksum and length accounting advance. Staging can exceed the window
-by the small fields and framing of one row. Shard writers wait
-through checkpoint I/O, and readers can still wait for conflicting operations.
+by the small fields and framing of one row. Readers can still wait for conflicting operations.
 No automatic cadence, disk quota, total-RSS bound or hard RPO is implied.
 
 One instance/directory is one reliability and transaction domain. A transaction

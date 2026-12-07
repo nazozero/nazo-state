@@ -844,3 +844,40 @@ fn checkpoint_guard_allows_readers_and_excludes_writers_and_other_checkpoints() 
     });
     assert!(db.shards.iter().all(|s| s.table.try_write().is_some()));
 }
+
+#[test]
+fn detached_small_values_release_large_packed_keys() {
+    let db = ByteStore::new(1);
+    let key = vec![0x9f; 131_071];
+    let expected = [0x80, 0xff];
+    db.set(&key, &expected);
+    assert_eq!(db.try_take(&key, |_| Err(())), Err(()));
+    let got = db.try_take(&key, |_| Ok::<_, ()>(())).unwrap().unwrap();
+    assert_eq!(got, expected);
+    assert!(got.capacity() < key.len());
+
+    db.set(&key, &[]);
+    let empty = db.insert(&key, &expected).unwrap();
+    assert!(empty.is_empty());
+    assert_eq!(empty.capacity(), 0);
+
+    let mut replacement = Vec::with_capacity(expected.len() + key.len());
+    replacement.extend_from_slice(&expected);
+    let old = db.insert_bytes(&key, replacement).unwrap();
+    assert_eq!(old, expected);
+    assert!(old.capacity() < key.len());
+    let old = db.remove(&key).unwrap();
+    assert_eq!(old, expected);
+    assert!(old.capacity() < key.len());
+    assert!(db.remove(&key).is_none());
+
+    // Exactly one eighth qualifies. Larger payloads retain their whole allocation.
+    for (width, n, detached) in [(4096, 1, false), (4097, 512, true), (4097, 513, false)] {
+        let key = vec![0xa3; width];
+        let value = vec![0xbc; n];
+        db.set(&key, &value);
+        let got = db.take(&key).unwrap();
+        assert_eq!(got, value);
+        assert_eq!(got.capacity() == n, detached);
+    }
+}

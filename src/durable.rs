@@ -2,7 +2,7 @@
 mod byte_recovery;
 #[cfg(target_os = "linux")]
 mod overlap;
-use crate::byte_memory::BytePreparedRead;
+use crate::byte_memory::{BytePreparedRead, detached_value};
 #[cfg(not(target_os = "linux"))]
 use crate::commit::Committer;
 #[cfg(any(test, not(target_os = "linux")))]
@@ -298,7 +298,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             .inner
             .exchange_committed(key, change, |change| self.append_change(key, change))?;
         self.healthy()?;
-        Ok(old)
+        Ok(detached_value(key.len(), old))
     }
     fn append_change<V: AsRef<[u8]>>(&self, key: &[u8], change: &Change<V>) -> io::Result<()> {
         self.healthy()?;
@@ -582,7 +582,14 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     }
     pub fn checkpoint(&self) -> io::Result<()> {
         self.healthy()?;
-        self.inner.with_locked_tables(|tables| {
+        // Queue other checkpoints before they can take any shard from a
+        // foreground writer while the previous generation is being removed.
+        #[cfg(target_os = "linux")]
+        let _checkpoint = match &self.journal {
+            Committer::Parallel(prefix) => Some(prefix.checkpoint_guard()),
+            Committer::Original(_) => None,
+        };
+        let retired = self.inner.with_locked_tables(|tables| {
             self.healthy()?;
             let (wall, mono) = self.times()?;
             let mut count = 0usize;
@@ -649,7 +656,14 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 output.flush()?;
                 Ok((output.bytes, output.crc.finalize()))
             })
-        })
+        })?;
+        #[cfg(target_os = "linux")]
+        if let Some(old) = retired {
+            old.remove()?;
+        }
+        #[cfg(not(target_os = "linux"))]
+        let () = retired;
+        Ok(())
     }
     pub fn sweep(&self, budget: usize) -> io::Result<SweepStats> {
         self.healthy()?;
