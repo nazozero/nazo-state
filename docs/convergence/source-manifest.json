@@ -25,8 +25,8 @@
       "sha256": "631b246fb55f1857c1934508ccd0f07abf2f56805fbf1ba875881273a4e5b33f"
     },
     "README.md": {
-      "bytes": 17749,
-      "sha256": "1a9ed0ae322d20e53ce2e7412201e65a31421816fae72c6f1b7dcbab7f47ff1e"
+      "bytes": 18201,
+      "sha256": "c6f49ca5b726a577bc6f3a8fab0e35850c0b9061dae1b7f3a0bd4aa847a13343"
     },
     "acceptance/.gitignore": {
       "bytes": 41,
@@ -1876,6 +1876,34 @@
       "bytes": 6561,
       "sha256": "f31ab49c8d71c72f87920c982a6c796cd35665d8abe3e3c335a8d858401af862"
     },
+    "research/unified-collections/README.md": {
+      "bytes": 16342,
+      "sha256": "7c305a522d5964dde46357511cbb2e2f7d40cce4e04ef921c885351054994cb8"
+    },
+    "research/unified-collections/durable-write.tar.gz": {
+      "bytes": 47664,
+      "sha256": "364e001d5864dbda66695e514650da579dc83dd794708dd3ca5e4861a6e0f4ab"
+    },
+    "research/unified-collections/layout.tar.gz": {
+      "bytes": 11287,
+      "sha256": "dcd395f080cccd1afda612320fbdb499091c2d4be22e3cd771ab1e541f4c579e"
+    },
+    "research/unified-collections/native-final.tar.gz": {
+      "bytes": 1611610,
+      "sha256": "a46fab6dabef6c928e388bddcade955b349e2826c52dec01a67aca309763d56d"
+    },
+    "research/unified-collections/native.tar.gz": {
+      "bytes": 2353586,
+      "sha256": "d173a7b2e832c02b6fdf743d4bd44c2f3e20a6448cd0d15e37f661f56c9d9791"
+    },
+    "research/unified-collections/persistent-ttl.tar.gz": {
+      "bytes": 68445,
+      "sha256": "aecea99e78db14e79ace4b6f23b31ea259dc5b9bbea526b3b91730c4c7a996bf"
+    },
+    "research/unified-collections/validation.tar.gz": {
+      "bytes": 75450,
+      "sha256": "26c143775bc4f43c36a785b030164b5439b4b4b4bf9983de999541c9c72a6c9b"
+    },
     "research/write-contract/CHECKPOINT.md": {
       "bytes": 6383,
       "sha256": "75125a10c414e4428abff5ae7e927b03847ebd5920d3e65b9a927ad863769278"
@@ -2165,8 +2193,8 @@
       "sha256": "2951c8101e76f4cec02d7a61243c7763650ef7bae32a85ab5a1f67e575c6abae"
     },
     "tests/sync_overlap.rs": {
-      "bytes": 11007,
-      "sha256": "3d9c30d38411b0a2158ec0221943ae65c65f044bcd8f9213464b2c75006fe0ed"
+      "bytes": 11037,
+      "sha256": "304830acf2c4e66b4cb92da367d006028fb2380e1cad5b8f5ec6c627d80d7c7f"
     },
     "tests/transaction_retirement.rs": {
       "bytes": 12382,

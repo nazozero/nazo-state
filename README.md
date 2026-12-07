@@ -254,6 +254,13 @@ In Memory mode, `Store::ttl(&key)` and `ByteStore::ttl(key)` return the remainin
 lifetime under shared protection. A missing or expired key returns `None`, a
 permanent key returns `Some(None)`, and a live deadline returns
 `Some(Some(duration))`. Use `ByteStore::expiration` for an absolute deadline.
+`WriteStore::ttl` and `DurableStore::ttl` accept borrowed keys and return the
+same states in an `io::Result`. A failed journal rejects the query.
+
+Use `try_update_expiration` on a memory collection to inspect the live value
+and choose its deadline in one atomic operation. The callback borrows the
+value and can return an application result. A callback error preserves the
+deadline. Native collections keep the original Rust object and its allocation.
 
 `set_expiration(&key, deadline)` changes a live entry's deadline without replacing
 its native value; `None` cancels expiration. Missing or expired entries return
