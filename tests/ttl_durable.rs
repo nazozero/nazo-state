@@ -115,6 +115,32 @@ fn deadline(store: &DurableStore<String, Native>, key: &str) -> Option<Instant> 
 }
 
 #[test]
+fn borrowed_persistent_ttl_observes_deadlines_without_writing_the_wal() {
+    fn check<const SYNC: bool>() {
+        let directory = Directory::new();
+        // Use one inspectable journal for both ACK policies.
+        drop(nazo_state::WriteStore::<String, u8>::open(&directory.0).unwrap());
+        let store = nazo_state::PersistentStore::<String, u8, SYNC>::open(&directory.0).unwrap();
+        let until = Instant::now() + Duration::from_secs(120);
+        store.insert_until("timed".into(), 1, until).unwrap();
+        store.insert("permanent".into(), 2).unwrap();
+        store
+            .insert_until("expired".into(), 3, Instant::now())
+            .unwrap();
+        let wal = directory.wal();
+        let upper = until.duration_since(Instant::now());
+        let ttl = store.ttl("timed").unwrap().unwrap().unwrap();
+        assert!((until.duration_since(Instant::now())..=upper).contains(&ttl));
+        assert_eq!(store.ttl("permanent").unwrap(), Some(None));
+        assert_eq!(store.ttl("missing").unwrap(), None);
+        assert_eq!(store.ttl("expired").unwrap(), None);
+        assert_eq!(directory.wal(), wal);
+    }
+    check::<false>();
+    check::<true>();
+}
+
+#[test]
 fn durable_deadline_changes_preserve_native_identity_and_serialize_full_puts() {
     let directory = Directory::new();
     // This control inspects or faults the single WAL directly.
@@ -371,6 +397,7 @@ fn failed_journal_rejects_deadline_changes_even_for_absent_keys() {
     assert!(store.checkpoint().is_err());
     let serialized = probe.serializations.load(Ordering::Relaxed);
     for key in ["key", "absent"] {
+        assert!(store.ttl(key).is_err());
         assert!(store.set_expiration(key, None).is_err());
         assert!(
             store

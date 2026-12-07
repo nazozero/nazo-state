@@ -288,6 +288,7 @@ mod equality_unwind {
                     let x = catch_unwind(AssertUnwindSafe(|| {
                         db.insert(K(id), u64::from(id)).unwrap()
                     }));
+                    drop(db);
                     let _ = tx.send((id, x.ok()));
                 });
             }

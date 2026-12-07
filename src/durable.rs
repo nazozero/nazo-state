@@ -13,7 +13,7 @@ use std::borrow::Borrow;
 use std::hash::Hash;
 use std::io;
 use std::path::Path;
-use std::time::{Instant, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 #[derive(Serialize, Deserialize)]
 enum Operation<K, V> {
@@ -365,6 +365,20 @@ where
             self.healthy()?;
             Ok(read(value))
         })
+    }
+
+    /// Read the remaining lifetime at one instant under shared shard protection.
+    /// Returns the same missing, permanent and expiring states as [`Store::ttl`].
+    /// A failed journal rejects the observation, including for missing keys.
+    pub fn ttl<Q>(&self, key: &Q) -> io::Result<Option<Option<Duration>>>
+    where
+        K: Borrow<Q>,
+        Q: Eq + Hash + ?Sized,
+    {
+        self.healthy()?;
+        let remaining = self.inner.ttl(key);
+        self.healthy()?;
+        Ok(remaining)
     }
 
     /// Borrow an ordered dynamic snapshot. See [`Store::read_many_dyn`].

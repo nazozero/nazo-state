@@ -12,19 +12,19 @@ application-specific data model. It forbids `unsafe` in its own implementation.
 Nazo-State requires a 64-bit address space. The primary targets are x86_64 and
 AArch64. Other 64-bit architectures require separate qualification.
 
-## Embedded byte memory store
+## Named in-memory collections
 
-Create a single engine and retain its named collection handles.
+Create one engine, declare the key and value types, and share each handle with workers.
 
-```
+```rust
 use nazo_state::NazoState;
 struct User { name: String }
 struct Session(u64);
 
 let db = NazoState::new();
-let users = db.collection::<u64, User>("users");
-let sessions = db.collection::<String, Session>("sessions");
-let cache = db.bytes("cache");
+let users = db.open::<u64, User>("users");
+let sessions = db.open::<String, Session>("sessions");
+let cache = db.open::<[u8], [u8]>("cache");
 users.insert(7, User { name: "Ada".into() });
 sessions.insert("browser".into(), Session(7));
 cache.set(b"ready", b"yes");
@@ -32,15 +32,21 @@ assert!(users.read(&7, |u| u.is_some_and(|u| u.name == "Ada")));
 assert_eq!(sessions.remove("browser").unwrap().0, 7);
 ```
 
+Use `[u8], [u8]` when keys and values are binary content. Use native types when
+their Rust representation matters. For example, `Vec<u8>, Vec<u8>` stores the
+original vectors, exposes `&Vec<u8>` on reads and transfers ownership on removal.
+The compiler selects the concrete handle at declaration. Existing `collection`
+and `bytes` calls share the same named handles as the corresponding `open` calls.
+
 Both collections support `insert`, `read` and `remove`. Insert returns the
 previous live value. Read borrows under the shard lock. Remove returns ownership.
-Share the returned Arc with workers. A repeated declaration in the same engine
+A repeated declaration in the same engine
 reuses the collection. Conflicting declarations panic. Atomic operations apply
 within one collection. Registered types must be Send + Sync + 'static. Standalone
 Store remains available for local and borrowed types. Use MemoryMap for code
 generic over the two representations. Read callbacks must not re-enter the store.
 
-Each shard selects a record width while its table is small. Narrow records fit
+For binary content, each shard selects a record width while its table is small. Narrow records fit
 in a bucket. Wider records use one allocation per live key. Large values own
 a separate buffer that can be moved out. Deadlines remain exact monotonic
 instants. Use `replace_many` or `read_many_dyn` when several keys must be
@@ -248,6 +254,13 @@ In Memory mode, `Store::ttl(&key)` and `ByteStore::ttl(key)` return the remainin
 lifetime under shared protection. A missing or expired key returns `None`, a
 permanent key returns `Some(None)`, and a live deadline returns
 `Some(Some(duration))`. Use `ByteStore::expiration` for an absolute deadline.
+`WriteStore::ttl` and `DurableStore::ttl` accept borrowed keys and return the
+same states in an `io::Result`. A failed journal rejects the query.
+
+Use `try_update_expiration` on a memory collection to inspect the live value
+and choose its deadline in one atomic operation. The callback borrows the
+value and can return an application result. A callback error preserves the
+deadline. Native collections keep the original Rust object and its allocation.
 
 `set_expiration(&key, deadline)` changes a live entry's deadline without replacing
 its native value; `None` cancels expiration. Missing or expired entries return
@@ -258,7 +271,7 @@ storage; use an explicit prefix barrier or checkpoint when needed.
 
 Both the typed `Store` and `ByteStore` offer `shrink_to_fit()` after a sustained
 decrease in key count. For a named byte collection, call
-`db.bytes("cache").shrink_to_fit()`. It locks one shard at a time and may
+`cache.shrink_to_fit()`. It locks one shard at a time and may
 temporarily allocate a smaller bucket array while the old one still exists.
 Heap-backed values keep their allocations. Refill can allocate buckets again.
 Expiration cleanup uses `sweep()`; the allocator determines when released

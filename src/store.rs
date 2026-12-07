@@ -475,6 +475,41 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
             .unwrap()
     }
 
+    /// Observe the live native value and choose its deadline under one write guard.
+    /// The callback runs once, including for missing or expired keys. In that
+    /// case its result is returned and no entry is created. An error or panic
+    /// leaves the deadline unchanged. The callback must not re-enter this store.
+    ///
+    /// As with [`Self::set_expiration`], an elapsed deadline hides the entry
+    /// immediately. Its native owner remains resident until ordinary reclamation.
+    pub fn try_update_expiration<Q, R, E>(
+        &self,
+        key: &Q,
+        update: impl FnOnce(Option<EntryRef<'_, V>>) -> Result<(Option<Instant>, R), E>,
+    ) -> Result<R, E>
+    where
+        K: Borrow<Q>,
+        Q: Eq + Hash + ?Sized,
+    {
+        let hash = self.hash_builder.hash_one(key);
+        let shard = &self.shards[self.shard_for(hash)];
+        let mut table = shard.0.write();
+        let Some(record) = table
+            .entries
+            .find_mut(hash, |e| e.key.borrow() == key)
+            .filter(|e| e.live())
+        else {
+            return update(None).map(|(_, result)| result);
+        };
+        let (expires_at, result) = update(Some(EntryRef {
+            value: &record.value,
+            expires_at: record.expires_at,
+        }))?;
+        shard.note_expiry(self.expiry_origin, expires_at);
+        record.expires_at = expires_at;
+        Ok(result)
+    }
+
     pub(crate) fn change_expiration<Q, E>(
         &self,
         key: &Q,
@@ -862,6 +897,28 @@ mod tests {
     use std::cell::Cell;
     use std::sync::atomic::Ordering;
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn unused_deadline_predicate_retires_after_unlock() {
+        struct Probe<'a>(&'a Store<u8, u8>, &'a Cell<Option<bool>>);
+        impl Drop for Probe<'_> {
+            fn drop(&mut self) {
+                self.1.set(Some(self.0.shards[0].0.try_read().is_some()));
+            }
+        }
+
+        let store = Store::with_shards(0, 1);
+        store.insert_until(1, 1, Instant::now());
+        for key in [1, 2] {
+            let unlocked = Cell::new(None);
+            let probe = Probe(&store, &unlocked);
+            assert!(!store.set_expiration_if(&key, None, move |_| {
+                drop(probe);
+                panic!("predicate called for a missing or expired entry")
+            }));
+            assert_eq!(unlocked.get(), Some(true));
+        }
+    }
 
     #[test]
     fn failed_expiration_commit_preserves_value_deadline_and_gate() {
