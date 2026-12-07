@@ -1,8 +1,8 @@
 """Recover the original Actions ZIPs and index every member by SHA-256."""
 import argparse
+import base64
 import hashlib
 import json
-import os
 import subprocess
 from pathlib import Path
 from zipfile import ZipFile
@@ -75,14 +75,12 @@ def register(root):
         remote_path = PREFIX + "/" + f.relative_to(root).as_posix()
         raw = f.read_bytes()
         oid = subprocess.check_output(["git", "hash-object", str(f)], text=True).strip()
-        import base64
         payload = json.dumps({"encoding": "base64", "content": base64.b64encode(raw).decode()}).encode()
         result = json.loads(subprocess.check_output(["gh", "api", "-X", "POST", f"repos/{REPO}/git/blobs", "--input", "-"], input=payload))
         assert result["sha"] == oid
         print("ARCHIVE_FILE " + json.dumps([remote_path, oid, len(raw), digest(raw)]), flush=True)
 
 if __name__ == "__main__":
-    import sys
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--register", action="store_true")
