@@ -14,6 +14,16 @@ df -PT "$scratch" >> "$out/source.txt"
 study=research/type-aware-costs
 previous=research/state-change-costs
 case "$panel" in
+    interop)
+        joint="$scratch/interop-engine"
+        mkdir -p "$joint/examples"
+        cp -R "$repo"/{Cargo.toml,Cargo.lock,rust-toolchain.toml,README.md,src,crates} "$joint/"
+        cp "$repo/$study/interop.rs" "$joint/examples/interop.rs"
+        cargo build --release --locked --manifest-path "$scratch/base/Cargo.toml" -p nazo-state-server --target-dir "$scratch/base-target"
+        cargo build --release --locked --manifest-path "$joint/Cargo.toml" -p nazo-state-server --target-dir "$joint/target"
+        cargo build --release --locked --manifest-path "$joint/Cargo.toml" -p nazo-state --features fixed-clock --example interop --target-dir "$joint/target"
+        PYTHONDONTWRITEBYTECODE=1 python3 "$repo/$study/interop.py" "$repo" "$joint/target/release/examples/interop" \
+            "$scratch/base-target/release/nazo-state-server" "$joint/target/release/nazo-state-server" "$out" "$out/interop.json" ;;
     counters) bash "$study/run-counters.sh" "$scratch/base" "$scratch" "$out" ;;
     fields) python3 "$study/field-compare.py" "$scratch/base" "$repo" "$out" ;;
     overlap) python3 "$study/overlap.py" "$repo" "$out" ;;

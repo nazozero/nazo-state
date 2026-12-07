@@ -22,6 +22,8 @@ fn main() -> std::io::Result<()> {
 }
 ```
 
+Use `nazo_state::DecimalI64` for the canonical ASCII representation accepted by RESP counters. A named memory collection can use `db.collection::<str, DecimalI64>("counts")`. On a persistent store, `db.typed::<str, DecimalI64>()` can read and update the same counter bytes that the TCP service opens from that directory. On a hit the callback receives the decoded integer, and an update can publish `Change::Put { value: DecimalI64(next), expires_at }`. The primitive `i64` codec writes eight little-endian bytes. [Wire contract](docs/DATA_CONTRACT.md)
+
 Applications upgrading from the native Rust API use `db.bytes(name)` for `open::<[u8], [u8]>(name)`, and `db.collection::<K, V>(name)` with declared codecs for a typed collection. The typed handle reports encoding and decoding errors through `io::Result`. Open handles during initialization. Each handle shares its collection directly, so operations skip the name registry. Each named collection accepts one declared Rust codec pair and grants explicit access to its raw bytes. A standalone `ByteStore::default()` offers the same byte operations. Callbacks borrow under shard locks and must finish before re-entering the same store.
 
 Integer codecs use fixed-width little-endian bytes. Strings use UTF-8 and validate on typed read. Byte sequences use their contents verbatim. Enable `postcard-codec` and use `Postcard<T>` for Serde records. It decodes an owned `T` on each selected read. Implement `Codec` for custom key identity, borrowed fields or application-specific versioning. A codec may return an owned buffer, a stack array, or a view borrowing the input. A typed read invokes the decoder only for a hit. Multi-key snapshots support decoding just the selected positions. A write through the raw interface can create bytes that a typed reader rejects.
@@ -87,7 +89,7 @@ The byte backend with per-shard files keeps its separate on-disk layout.
 
 The Memory service stores short key/value pairs inline when they fit the active row width. Larger values can retain their own buffer, and long keys use the long-row representation. Removing a key releases its row. Allocator retention can keep process PSS above the live dataset size.
 
-[Checkpoint, encoded updates and full-path measurements](research/encoded-path-costs/README.md) · [Unified storage adoption](research/encoded-engine/ADOPTION.md) · [Architecture and experimental history](research/encoded-engine/README.md)
+[Type-aware updates and checkpoint measurements](research/type-aware-costs/README.md) · [Checkpoint, encoded updates and full-path measurements](research/encoded-path-costs/README.md) · [Unified storage adoption](research/encoded-engine/ADOPTION.md) · [Architecture and experimental history](research/encoded-engine/README.md)
 
 ## Build and test
 

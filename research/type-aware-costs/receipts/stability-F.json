@@ -1,0 +1,98 @@
+{
+  "memory": {
+    "seconds": 1800.000620669,
+    "epochs": 166009,
+    "checked_data_commands": 180617792,
+    "natural_expiries": 166008,
+    "checkpoints": 0,
+    "final_reopen": false,
+    "fd_range": [
+      17,
+      17
+    ],
+    "thread_range": [
+      5,
+      5
+    ],
+    "pss_kib_range": [
+      2187,
+      3615
+    ],
+    "first_and_last_quarter_median_pss_kib": [
+      3327.0,
+      3343.0
+    ]
+  },
+  "write": {
+    "seconds": 1800.005120034,
+    "epochs": 164276,
+    "checked_data_commands": 178732288,
+    "natural_expiries": 164275,
+    "checkpoints": 20535,
+    "final_reopen": true,
+    "fd_range": [
+      9,
+      9
+    ],
+    "thread_range": [
+      1,
+      1
+    ],
+    "pss_kib_range": [
+      2179,
+      3635
+    ],
+    "first_and_last_quarter_median_pss_kib": [
+      3471,
+      3519
+    ]
+  },
+  "sync": {
+    "seconds": 1800.212621578,
+    "epochs": 6265,
+    "checked_data_commands": 6816320,
+    "natural_expiries": 6264,
+    "checkpoints": 784,
+    "final_reopen": true,
+    "fd_range": [
+      20,
+      20
+    ],
+    "thread_range": [
+      5,
+      5
+    ],
+    "pss_kib_range": [
+      2311,
+      3891
+    ],
+    "first_and_last_quarter_median_pss_kib": [
+      3483.0,
+      3751.0
+    ]
+  },
+  "embedded_soak": {
+    "checked_ops": 574848,
+    "checkpoints": 60,
+    "barriers": 1801,
+    "reopens": 6,
+    "full_checks": 66,
+    "ttl_expired_checked": 900,
+    "cycled_keys": 512,
+    "take_hits": 95768,
+    "refills_after_take": 47803,
+    "seconds": 1800.464,
+    "fd_range": [
+      9,
+      9
+    ],
+    "thread_range": [
+      1,
+      1
+    ],
+    "pss_kib_range": [
+      2779,
+      2807
+    ]
+  }
+}
