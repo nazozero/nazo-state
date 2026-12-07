@@ -1,6 +1,9 @@
 """Measure concurrent SET XX on a shared key, including TCP, WAL acknowledgement, and cross-reopen."""
 import argparse
 import concurrent.futures
+from contextlib import nullcontext
+import gzip
+import itertools
 import json
 import os
 from pathlib import Path
@@ -16,6 +19,7 @@ from write_contract import frame, reply, server
 parser = argparse.ArgumentParser(description=__doc__)
 for name in ("baseline", "candidate", "disk", "output"):
     parser.add_argument(name, type=Path)
+parser.add_argument("--long-sync", action="store_true", help="record 8,192 acknowledgements per Sync window and every worker's response times")
 a = parser.parse_args()
 arms = {"A": a.baseline.resolve(), "AA": a.baseline.resolve(), "B": a.candidate.resolve()}
 cpus = sorted(os.sched_getaffinity(0))
@@ -23,8 +27,8 @@ server_cores, client_cores = set(cpus[:max(1, len(cpus)//2)]), set(cpus[max(1, l
 os.sched_setaffinity(0, client_cores)
 a.disk.mkdir(parents=True, exist_ok=True)
 
-def measure(arm, mode, width, callers):
-    count = 128 if width == 524288 else 512
+def measure(arm, mode, width, callers, rnd, trace):
+    count = 8_192 // callers if a.long_sync else (128 if width == 524288 else 512)
     key = b"shared"
     def payload(worker, turn):
         return bytes([worker, turn % 251]) * (width // 2)
@@ -71,13 +75,23 @@ def measure(arm, mode, width, callers):
             sock.sendall(frame(b"GET", key) + frame(b"PTTL", key))
             assert reply(stream) == actual and reply(stream) == b":-1\r\n"
     n = callers * count
-    return dict(ops=n, elapsed=elapsed, server_cpu=used, p99_ns=sorted(lat)[(n*99+99)//100-1],
+    if trace is not None:
+        for i, ns in enumerate(lat):
+            trace.write(f"{rnd},{arm},{width},{i // count},{i % count},{ns}\n")
+    ordered = sorted(lat)
+    return dict(ops=n, elapsed=elapsed, server_cpu=used, p99_ns=ordered[(n*99+99)//100-1],
+                p999_ns=ordered[(n*999+999)//1000-1],
                 pss_kib=pss, server_cpus=sorted(server_cores), client_cpus=sorted(client_cores))
 
-import itertools
-with a.output.open("x") as output:
+cases = (("sync",4096,4),("write",524288,4),("sync",524288,4),("sync",65536,1))
+if a.long_sync:
+    cases = (("sync",4096,4),("sync",65536,1))
+trace_context = gzip.open(a.output.with_suffix(".calls.csv.gz"), "xt") if a.long_sync else nullcontext()
+with a.output.open("x") as output, trace_context as trace:
+    if trace is not None:
+        trace.write("round,arm,width,worker,sequence,latency_ns\n")
     for rnd, order in enumerate(itertools.permutations(arms)):
-        for mode,width,callers in (("sync",4096,4),("write",524288,4),("sync",524288,4),("sync",65536,1)):
+        for mode,width,callers in cases:
             for arm in order:
                 print(json.dumps(dict(round=rnd,arm=arm,mode=mode,width=width,callers=callers,
-                                      **measure(arm,mode,width,callers))), file=output, flush=True)
+                                      **measure(arm,mode,width,callers,rnd,trace))), file=output, flush=True)
