@@ -278,17 +278,25 @@ impl<K: Codec + ?Sized, V: Codec + ?Sized, B: Backend> TypedStore<K, V, B> {
                 crate::TooManyKeys,
             ));
         }
-        let encoded = keys
-            .iter()
-            .map(|key| key.encode())
-            .collect::<io::Result<Vec<_>>>()?;
-        let refs: Vec<_> = encoded.iter().map(AsRef::as_ref).collect();
-        self.bytes.read_many_bytes(&refs, |values| {
+        let snapshot = |values: &[Option<&[u8]>]| {
             read(TypedSnapshot {
                 bytes: values,
                 codec: PhantomData,
             })
-        })?
+        };
+        // A custom encoding may be a large inline object. Reserve speculative
+        // slots only for small handles; larger results grow as encoding succeeds.
+        let small = size_of::<K::Encoded<'_>>() <= size_of::<Vec<u8>>();
+        if small && let [key] = keys {
+            let encoded = key.encode()?;
+            return self.bytes.read_many_bytes(&[encoded.as_ref()], snapshot)?;
+        }
+        let mut encoded = Vec::with_capacity(if small { keys.len() } else { 0 });
+        for key in keys {
+            encoded.push(key.encode()?);
+        }
+        let refs: Vec<_> = encoded.iter().map(AsRef::as_ref).collect();
+        self.bytes.read_many_bytes(&refs, snapshot)?
     }
 
     /// Write a permanent value from a borrowed input. The previous value is

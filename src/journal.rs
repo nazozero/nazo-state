@@ -130,10 +130,13 @@ impl Journal {
         self.poisoned = true;
         for payload in payloads {
             let payload = payload.as_ref();
-            if !SYNC && payload.len() <= SMALL_PAYLOAD {
+            if SYNC {
+                self.file.write_all(&frame_header(payload))?;
+                self.file.write_all(payload)?;
+            } else if payload.len() <= SMALL_PAYLOAD {
                 write_small(&mut self.file, payload)?;
             } else {
-                write_frame(&mut self.file, payload)?;
+                write_pair(&mut self.file, &frame_header(payload), payload)?;
             }
         }
         if SYNC {
@@ -261,9 +264,21 @@ pub(crate) fn snapshot_bytes(bytes: &[u8]) -> impl FnMut(&mut File) -> io::Resul
     }
 }
 
-fn write_frame(file: &mut File, payload: &[u8]) -> io::Result<()> {
-    file.write_all(&frame_header(payload))?;
-    file.write_all(payload)
+/// Write two borrowed fields in order, finishing at the current file offset after a short write.
+pub(crate) fn write_pair(file: &mut File, prefix: &[u8], field: &[u8]) -> io::Result<()> {
+    if field.is_empty() {
+        return file.write_all(prefix);
+    }
+    // IoSlice on Windows accepts at most u32::MAX bytes. Both callers have small prefixes.
+    let initial = &field[..field.len().min(u32::MAX as usize)];
+    let sent = match file.write_vectored(&[io::IoSlice::new(prefix), io::IoSlice::new(initial)]) {
+        Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+        Ok(n) => n,
+        Err(error) if error.kind() == io::ErrorKind::Interrupted => 0,
+        Err(error) => return Err(error),
+    };
+    file.write_all(&prefix[sent.min(prefix.len())..])?;
+    file.write_all(&field[sent.saturating_sub(prefix.len())..])
 }
 
 fn write_small(file: &mut File, payload: &[u8]) -> io::Result<()> {

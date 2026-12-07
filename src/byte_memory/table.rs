@@ -226,10 +226,10 @@ impl<B: Storage, D: StoredDeadline> Rows<B, D> {
         row.expires_at = D::store(at);
         true
     }
-    fn lookup(&self, h: u64, k: &[u8]) -> Option<&[u8]> {
+    fn lookup(&self, h: u64, k: &[u8], now: impl FnOnce() -> Instant) -> Option<&[u8]> {
         self.rows
             .find(h, |r| r.body.matches_key(k))
-            .and_then(|r| r.entry(Instant::now))
+            .and_then(|r| r.entry(now))
             .map(|e| e.value)
     }
     fn remove_key(&mut self, hash: u64, key: &[u8]) -> Option<Row<B, D>> {
@@ -488,13 +488,13 @@ impl Table {
     #[inline]
     pub(super) fn contains(&self, h: u64, k: &[u8], permanent: bool) -> bool {
         if k.len() > SHORT_KEY {
-            return self.long.lookup(h, k).is_some();
+            return self.long.lookup(h, k, Instant::now).is_some();
         }
         if self.heap.rows.is_empty() {
             return self.short.contains(h, k, permanent);
         }
         (!self.short.is_empty() && self.short.contains(h, k, permanent))
-            || self.heap.lookup(h, k).is_some()
+            || self.heap.lookup(h, k, Instant::now).is_some()
     }
     pub(super) fn replace_if_present(
         &mut self,
@@ -825,27 +825,28 @@ impl<L: LongStorage> Table<L> {
             .find(h, k)
             .map(|i| (Bucket::Heap(i), self.heap.entry(i, now)))
     }
-    pub(super) fn snapshot_value(
-        &self,
-        hash: u64,
-        key: &[u8],
-        now: &mut Option<Instant>,
-    ) -> Option<&[u8]> {
-        self.locate(hash, key, || *now.get_or_insert_with(Instant::now))
-            .and_then(|(_, entry)| entry)
-            .map(|entry| entry.value)
-    }
     pub(super) fn read(&self, h: u64, k: &[u8]) -> Option<&[u8]> {
+        self.read_at(h, k, Instant::now)
+    }
+
+    pub(super) fn read_at(
+        &self,
+        h: u64,
+        k: &[u8],
+        mut now: impl FnMut() -> Instant,
+    ) -> Option<&[u8]> {
         if k.len() > SHORT_KEY {
-            return self.long.lookup(h, k);
+            return self.long.lookup(h, k, now);
         }
         if self.heap.rows.is_empty() {
-            return self.short.lookup(h, k);
+            return self.short.lookup(h, k, now);
         }
         if self.short.is_empty() {
-            return self.heap.lookup(h, k);
+            return self.heap.lookup(h, k, now);
         }
-        self.short.lookup(h, k).or_else(|| self.heap.lookup(h, k))
+        self.short
+            .lookup(h, k, &mut now)
+            .or_else(|| self.heap.lookup(h, k, now))
     }
     pub(super) fn upsert(
         &mut self,

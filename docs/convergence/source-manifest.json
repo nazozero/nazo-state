@@ -4049,6 +4049,26 @@
       "bytes": 589,
       "sha256": "ef9baee7d0cf601ccf935ace9d2acaf5ef34afd8522fd8b096b672d5f278fdbe"
     },
+    "research/full-path-after-138/README.md": {
+      "bytes": 2974,
+      "sha256": "c78316a02dc724a4887a73a18ff505bdfec013f29a3436bf77daf5a2af57d059"
+    },
+    "research/full-path-after-138/memory.rs": {
+      "bytes": 5814,
+      "sha256": "724c64a7e30024aa35bdf16adca24707249ecd02b2c4ff137cf95470f06f7815"
+    },
+    "research/full-path-after-138/reopen.rs": {
+      "bytes": 1946,
+      "sha256": "68797f63c521472d2c3b1537345421447d008b6342d8aff839ba9a1aecb7a88c"
+    },
+    "research/full-path-after-138/results.csv": {
+      "bytes": 8497,
+      "sha256": "40a99fd805ba62e13897bb0eb130b3eb77ac69a34c75449efe1459b0f55215e1"
+    },
+    "research/full-path-after-138/write.rs": {
+      "bytes": 2361,
+      "sha256": "301e06ef3520789a9d809ee937040e4dbc3608b31763798bf0493a004300ff16"
+    },
     "research/global-cut/.gitattributes": {
       "bytes": 314,
       "sha256": "e4c77004335e598f5f126f739cafb8275bb18279f128746edc62bd6bf43e6ed5"
@@ -5874,20 +5894,20 @@
       "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
     },
     "src/byte_memory/mod.rs": {
-      "bytes": 26335,
-      "sha256": "58e634d70a974644b3fcf3a5adb065add6c3806510a5812991ce293942d48b97"
+      "bytes": 26038,
+      "sha256": "b51f9b730eb5668510ccb60e01c99fe617c293eecc7c96b0bc7f4db241f9a20d"
     },
     "src/byte_memory/snapshot.rs": {
       "bytes": 11259,
       "sha256": "227e3aa55516c6bab52d14d80faa18429b40b373a4af3967ce2b3986b2ee99db"
     },
     "src/byte_memory/table.rs": {
-      "bytes": 30102,
-      "sha256": "14144bbea0f46f976e492ea4b1efdb3a26a4743509f987387b33eca4e2d8cf65"
+      "bytes": 30092,
+      "sha256": "21b5845694177a940fe43ca01dcd5feffab88b517b5f1c198fcf2f13c01b7a40"
     },
     "src/byte_memory/table/compact.rs": {
-      "bytes": 37579,
-      "sha256": "863a96f787aac8d016a38df026d2cbf0d607eb76747f3df594efa79c43fa7d21"
+      "bytes": 37683,
+      "sha256": "a76079d528414f5880486a0df68705216617662d233a76d320fe1614337b9e1e"
     },
     "src/byte_memory/table/slot_index.rs": {
       "bytes": 1955,
@@ -5906,8 +5926,8 @@
       "sha256": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958"
     },
     "src/codec.rs": {
-      "bytes": 15276,
-      "sha256": "768120f4e1f154fe71d42650211a1580cb69cf05065a0b9bfca9d81dc6a9ebd7"
+      "bytes": 15759,
+      "sha256": "d5a2c7b8aba0e54cf87b91c4afeb0c28bfb5704dc035d759b1da632bb8f987bb"
     },
     "src/codec/backend.rs": {
       "bytes": 6394,
@@ -5926,12 +5946,12 @@
       "sha256": "876da2525c1e3b9d42aba664be38d25323041436d2f8d0b160055d9a7060c67c"
     },
     "src/durable.rs": {
-      "bytes": 33870,
-      "sha256": "8a028f23370a37658268d41da13b41ac7e1a9d0200289136494d32149c68fbaf"
+      "bytes": 32992,
+      "sha256": "914bf0634ce759d798c97a8a2b4c02f5e92207dcdc67edf8e0d6810b5d51fe2d"
     },
     "src/durable/byte_recovery.rs": {
-      "bytes": 4527,
-      "sha256": "a6f16220f128b1b27070c50d219243360ddaba5d0b62e29ecc3ab05aa945de24"
+      "bytes": 5908,
+      "sha256": "86e0b47ecab2216a3bb3cf5f0c7ddfa57f836901685be8d6821bbbc9859fc69a"
     },
     "src/durable/overlap.rs": {
       "bytes": 9093,
@@ -5942,8 +5962,8 @@
       "sha256": "e24e9723a95dc00d633f2edc31ab0328a58174d02f2abbf18e68009d54fb27a5"
     },
     "src/journal.rs": {
-      "bytes": 26322,
-      "sha256": "3d6840f03fc74a6273fabc7d9af8b116a0e54bcb942f67c7e078e6d2a26b70cd"
+      "bytes": 27169,
+      "sha256": "4fd7b3a6bea42fc91191e2b7aba48903a82134d419b171d0a7edadef6b743b7c"
     },
     "src/lib.rs": {
       "bytes": 1658,
@@ -6038,8 +6058,8 @@
       "sha256": "65463c628ec20b8a503c7491a58b6aa1f97aa17c769a88551dc4f4e32fd38c4a"
     },
     "tests/typed_access.rs": {
-      "bytes": 26825,
-      "sha256": "c86ad17446e8da2f5b233e7a09fbe138612642a86391b168bca209b147305d0d"
+      "bytes": 26951,
+      "sha256": "fa22520017b8f56bbe44b6f355f60c37e2b87d8f1fb08fcda5c56307a34069b4"
     },
     "tests/write_contract.rs": {
       "bytes": 8773,
