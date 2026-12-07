@@ -258,8 +258,7 @@ struct ProofReader<'a> {
 }
 
 impl<'a> ProofReader<'a> {
-    fn new(mut file: &'a File, generation: u64, lane: usize) -> io::Result<Self> {
-        file.rewind()?;
+    fn new(file: &'a File, generation: u64, lane: usize) -> io::Result<Self> {
         let length = file.metadata()?.len();
         let mut proof = Self {
             reader: BufReader::with_capacity(length.min(8192) as usize, file),

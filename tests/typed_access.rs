@@ -34,6 +34,46 @@ impl Codec for Label {
 }
 
 #[test]
+fn snapshot_projects_each_selected_position_from_its_borrowed_wire_bytes() -> io::Result<()> {
+    let raw = Arc::new(ByteStore::new(4));
+    let view = TypedStore::<str, Label>::from_bytes(raw.clone());
+    view.set("first", &Label("valid".into()))?;
+    raw.set(b"partial", &[3, 0xff]);
+    raw.put(b"expired", &[7], Some(Instant::now()))?;
+    view.read_many(
+        &["first", "partial", "absent", "partial", "expired"],
+        |snapshot| {
+            assert_eq!(snapshot.get(0)?, Some("valid"));
+            assert!(snapshot.get(1).is_err());
+            let field = |v: &[u8]| Ok(v[0]);
+            assert_eq!(snapshot.project(1, field)?, Some(3));
+            assert_eq!(
+                snapshot.project(2, |_| -> io::Result<u8> { panic!() })?,
+                None
+            );
+            assert_eq!(
+                snapshot.project(4, |_| -> io::Result<u8> { panic!() })?,
+                None
+            );
+            assert!(std::panic::catch_unwind(|| snapshot.project(5, field)).is_err());
+            let borrowed = snapshot.project(3, |v| Ok(&v[..1]))?.unwrap();
+            assert_eq!(borrowed, &[3]);
+            assert_eq!(
+                snapshot.project(1, |v| Ok(v.as_ptr()))?,
+                Some(borrowed.as_ptr())
+            );
+            assert!(
+                snapshot
+                    .project(1, |_| Err::<u8, _>(io::ErrorKind::InvalidData.into()))
+                    .is_err()
+            );
+            Ok(())
+        },
+    )?;
+    Ok(())
+}
+
+#[test]
 fn portable_keys_and_embedded_nulls_share_exact_bytes() -> io::Result<()> {
     let db = NazoState::new();
     let typed = db.collection::<u64, str>("labels");

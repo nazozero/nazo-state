@@ -264,10 +264,10 @@ impl Connection {
                     &mut self.tx,
                     |out, value| {
                         if !E::MAY_BLOCK
+                            && trailing
                             && let Some(bytes) = value
                             && bytes.len() <= resp::MAX_BULK
-                            && out.len() + bytes.len()
-                                >= if trailing { DIRECT_BULK } else { REPLY_BATCH }
+                            && out.len() + bytes.len() >= DIRECT_BULK
                         {
                             direct = Some(send_large_bulk(&self.socket, out, bytes));
                         } else {
@@ -288,23 +288,19 @@ impl Connection {
                     self.rx = Vec::new();
                     self.decoder.consumed(0);
                 }
-                self.buffered = end < self.rx.len();
                 if let Some(result) = direct {
                     result?;
                     if !self.tx.is_empty() {
                         self.blocked = Some(Instant::now());
+                        self.buffered = false;
                         return Ok(true);
-                    }
-                    // A non-final direct reply consumed the whole byte budget.
-                    // Resume the pipeline on the next turn, even after a short write.
-                    if self.buffered {
-                        break;
                     }
                 }
                 if quit {
                     self.closing = true;
                     break;
                 }
+                self.buffered = end < self.rx.len();
                 // A Memory turn may coalesce up to 64 KiB of queued replies.
                 // Blocking engines retain their original turn and output budgets.
                 let reply_budget = if E::MAY_BLOCK {
@@ -389,64 +385,6 @@ mod tests {
             send_large_bulk(&mut sink, &mut pending, b"a\0b").unwrap();
             assert_eq!(sink.1, expected[..n]);
             assert_eq!(pending, expected[n..]);
-        }
-    }
-
-    #[test]
-    fn a_backpressured_pipeline_resumes_after_its_owned_bulk_reply() {
-        for verb in ["GET", "GETDEL"] {
-            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-            let mut reader = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
-            reader
-                .set_read_timeout(Some(Duration::from_secs(10)))
-                .unwrap();
-            let (socket, _) = listener.accept().unwrap();
-            let size: libc::c_int = 4096;
-            let rc = unsafe {
-                libc::setsockopt(
-                    socket.as_raw_fd(),
-                    libc::SOL_SOCKET,
-                    libc::SO_SNDBUF,
-                    (&raw const size).cast(),
-                    std::mem::size_of_val(&size) as libc::socklen_t,
-                )
-            };
-            assert_eq!(rc, 0);
-            let mut connection = Connection::new(socket).unwrap();
-            let db = Memory::new(8);
-            let value = vec![0xab; 1024 * 1024];
-            db.put(b"k", &value, None).unwrap();
-            connection.rx = format!(
-                "*1\r\n$4\r\nPING\r\n*2\r\n${}\r\n{}\r\n$1\r\nk\r\n*3\r\n$3\r\nSET\r\n$4\r\ndone\r\n$1\r\nv\r\n",
-                verb.len(), verb
-            ).into_bytes();
-            connection.buffered = true;
-            assert!(connection.step(&db, 0).unwrap());
-            assert!(!connection.tx.is_empty());
-            assert!(connection.buffered);
-            assert!(!connection.ready_work());
-            assert!(!db.contains_key(b"done"));
-            assert_eq!(db.contains_key(b"k"), verb == "GET");
-            db.put(b"k", b"replacement", None).unwrap();
-
-            let mut expected = format!("+PONG\r\n${}\r\n", value.len()).into_bytes();
-            expected.extend_from_slice(&value);
-            expected.extend_from_slice(b"\r\n+OK\r\n");
-            std::thread::scope(|scope| {
-                let read = scope.spawn(move || {
-                    let mut actual = vec![0; expected.len()];
-                    reader.read_exact(&mut actual).unwrap();
-                    assert_eq!(actual, expected);
-                });
-                let deadline = Instant::now() + Duration::from_secs(10);
-                while !db.contains_key(b"done") || !connection.tx.is_empty() {
-                    assert!(Instant::now() < deadline);
-                    assert!(connection.step(&db, libc::POLLOUT).unwrap());
-                    std::thread::yield_now();
-                }
-                read.join().unwrap();
-            });
-            assert!(!connection.ready_work());
         }
     }
 

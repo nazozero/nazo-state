@@ -152,7 +152,8 @@ pub struct TypedEntry<V> {
 }
 
 /// One ordered atomic snapshot. Each call to `get` decodes only its requested
-/// position. An ignored malformed value cannot fail another position.
+/// position. A field projection skips the full value decoder. An ignored malformed
+/// value cannot fail another position.
 pub struct TypedSnapshot<'a, V: Codec + ?Sized> {
     bytes: &'a [Option<&'a [u8]>],
     codec: PhantomData<fn(&V)>,
@@ -166,7 +167,18 @@ impl<V: Codec + ?Sized> TypedSnapshot<'_, V> {
     }
     /// Return the decoded entry at this position. Panics if the index is out of bounds.
     pub fn get(&self, index: usize) -> io::Result<Option<V::View<'_>>> {
-        self.bytes[index].map(V::decode).transpose()
+        self.project(index, V::decode)
+    }
+
+    /// Read a field directly from this position's wire bytes. The projector
+    /// validates the bytes it consumes and is skipped for a missing or expired value.
+    /// Its result may borrow from the snapshot. Panics for an out-of-bounds index.
+    pub fn project<'a, R>(
+        &'a self,
+        index: usize,
+        project: impl FnOnce(&'a [u8]) -> io::Result<R>,
+    ) -> io::Result<Option<R>> {
+        self.bytes[index].map(project).transpose()
     }
 }
 

@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        panel: [peers, sync-peers, embedded, arrival, writer, memory, write, sync, embedded-soak]
+        panel: [peers, sync-peers, embedded, arrival, writer, interop, hot-sync, memory, write, sync, embedded-soak]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,3 +38,18 @@ jobs:
         with:
           name: composite-${{ matrix.panel }}
           path: ${{ runner.temp }}/receipt
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+      - run: cargo test --locked --features persistence --test typed_access --test parallel_prefix

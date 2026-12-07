@@ -564,14 +564,20 @@ impl ByteStore {
 
     fn remove_key_slice<K: AsRef<[u8]>>(&self, keys: &[K]) -> io::Result<usize> {
         let mut now = None;
+        if let [key] = keys {
+            return self.delete(key.as_ref()).map(usize::from);
+        }
         let mut count = 0;
         self.edit_keys(
             keys.len(),
             |i| keys[i].as_ref(),
             |i, table, hash| {
-                let stamp = *now.get_or_insert_with(Instant::now);
                 let bucket = table.find(hash, keys[i].as_ref())?;
-                count += usize::from(table.entry(bucket, || stamp).is_some());
+                count += usize::from(
+                    table
+                        .entry(bucket, || *now.get_or_insert_with(Instant::now))
+                        .is_some(),
+                );
                 table.remove(bucket)
             },
         )?;
@@ -608,22 +614,28 @@ impl ByteStore {
             // At most 65,536 shards and 64 input positions, as in Store::read_many_dyn.
             routes[i] = ((self.shard_id(hash) as u32) << 8) | i as u32;
         }
+        let mut now = None;
+        let mut views = [None; N];
+        // Hash keys before taking any guard. A one-shard store already has a
+        // single lock order and the positions are in caller order.
+        if self.shards.len() == 1 && !keys.is_empty() {
+            let table = self.shards[0].table.read();
+            for (i, key) in keys.iter().enumerate() {
+                views[i] = table.snapshot_value(hashes[i], key, &mut now);
+            }
+            return read(&views[..keys.len()]);
+        }
         routes.sort_unstable();
         let groups = || routes.chunk_by(|a, b| a >> 8 == b >> 8);
         let mut tables = [const { None }; N];
         for (slot, group) in tables.iter_mut().zip(groups()) {
             *slot = Some(self.shards[(group[0] >> 8) as usize].table.read());
         }
-        let mut now = None;
-        let mut views = [None; N];
         for (slot, group) in tables.iter().zip(groups()) {
             let t = slot.as_ref().unwrap();
             for &route in group {
                 let i = (route & 0xff) as usize;
-                views[i] = t
-                    .locate(hashes[i], keys[i], || *now.get_or_insert_with(Instant::now))
-                    .and_then(|(_, entry)| entry)
-                    .map(|entry| entry.value);
+                views[i] = t.snapshot_value(hashes[i], keys[i], &mut now);
             }
         }
         read(&views[..keys.len()])
