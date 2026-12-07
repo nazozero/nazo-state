@@ -102,7 +102,7 @@ fn widening_and_sweeping_preserve_each_deadline() {
     assert_eq!(db.get_owned(b"b").unwrap(), [2; 75]);
     assert!(db.take(b"c").is_none());
     let h = db.hash.hash_bytes(b"c".as_slice());
-    assert!(db.shards[0].0.read().find(h, b"c").is_none());
+    assert!(db.shards[0].table.read().find(h, b"c").is_none());
     assert_eq!(db.take(b"a").unwrap(), b"a");
 }
 
@@ -595,11 +595,11 @@ fn sparse_future_deadlines_release_borrowers_before_maintenance() {
     });
     // The busy shard is retried on the next rotation. The published wake-up
     // is consumed by the following normal sweep, which restores the exact TTL.
-    assert_eq!(db.shards[0].1.load(Ordering::Relaxed), db.tick(future));
+    assert_eq!(db.shards[0].next.load(Ordering::Relaxed), db.tick(future));
     db.sweep().unwrap();
-    assert!(db.shards[0].1.load(Ordering::Relaxed) < db.tick(future));
+    assert!(db.shards[0].next.load(Ordering::Relaxed) < db.tick(future));
     db.sweep().unwrap();
-    assert_eq!(db.shards[0].1.load(Ordering::Relaxed), db.tick(future));
+    assert_eq!(db.shards[0].next.load(Ordering::Relaxed), db.tick(future));
     assert_eq!(db.expiration(&survivor), Some(Some(future)));
 }
 
@@ -614,10 +614,10 @@ fn mass_expiry_schedules_reclamation_for_a_distant_survivor() {
     let survivor = 1024u32.to_be_bytes();
     db.put(&survivor, b"x", Some(future)).unwrap();
     db.sweep().unwrap();
-    assert!(db.shards[0].1.load(Ordering::Relaxed) < db.tick(future));
+    assert!(db.shards[0].next.load(Ordering::Relaxed) < db.tick(future));
     assert_eq!(db.expiration(&survivor), Some(Some(future)));
     db.sweep().unwrap();
-    assert_eq!(db.shards[0].1.load(Ordering::Relaxed), db.tick(future));
+    assert_eq!(db.shards[0].next.load(Ordering::Relaxed), db.tick(future));
     for i in 0..1024u32 {
         assert!(!db.contains_key(&i.to_be_bytes()));
     }

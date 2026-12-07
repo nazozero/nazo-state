@@ -1,14 +1,14 @@
 mod batch;
 pub use batch::{MAX_WRITE_KEYS, TooManyWriteKeys};
 
-use crate::physical::{NO_EXPIRY, Shard, expiry_tick};
 use ahash::RandomState;
+use hashbrown::HashTable;
 use parking_lot::{RwLock, RwLockWriteGuard};
 use std::borrow::Borrow;
 use std::convert::Infallible;
 use std::fmt;
 use std::hash::{BuildHasher, Hash};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::Instant;
 
 /// An immutable entry observed by an update or transaction.
@@ -115,7 +115,9 @@ impl<K, V> Record<K, V> {
     }
 }
 
-pub(crate) type Table<K, V> = crate::physical::Rows<Record<K, V>>;
+pub(crate) struct Table<K, V> {
+    pub(crate) entries: HashTable<Record<K, V>>,
+}
 
 impl<K, V> Table<K, V> {
     #[inline]
@@ -124,12 +126,43 @@ impl<K, V> Table<K, V> {
         K: Borrow<Q>,
         Q: Eq + ?Sized,
     {
-        self.lookup(hash, |e| e.key.borrow() == key)
+        self.entries
+            .find(hash, |e| e.key.borrow() == key)
             .filter(|e| {
                 e.expires_at
                     .is_none_or(|deadline| *now.get_or_insert_with(Instant::now) < deadline)
             })
             .map(|e| &e.value)
+    }
+}
+
+// Infinity is distinct from the largest finite lower bound. Deadlines before
+// the origin and beyond the encoding range conservatively become due early.
+const NO_EXPIRY: u64 = u64::MAX;
+
+#[inline]
+fn expiry_tick(origin: Instant, instant: Instant) -> u64 {
+    instant
+        .checked_duration_since(origin)
+        .unwrap_or_default()
+        .as_nanos()
+        .min(u128::from(NO_EXPIRY - 1)) as u64
+}
+
+#[repr(align(128))]
+pub(crate) struct Shard<K, V>(pub(crate) RwLock<Table<K, V>>, AtomicU64);
+
+impl<K, V> Shard<K, V> {
+    // Called only while this shard's write guard is held. There is no competing
+    // publisher, so lowering the bound needs no atomic read-modify-write.
+    #[inline]
+    fn note_expiry(&self, origin: Instant, deadline: Option<Instant>) {
+        if let Some(deadline) = deadline {
+            let tick = expiry_tick(origin, deadline);
+            if tick < self.1.load(Ordering::Relaxed) {
+                self.1.store(tick, Ordering::Release);
+            }
+        }
     }
 }
 
@@ -160,7 +193,9 @@ where
     #[inline]
     pub fn read<R>(&self, read: impl FnOnce(Option<&V>) -> R) -> R {
         let table = self.shard.read();
-        let entry = table.lookup(self.hash, |e| e.key.borrow() == self.query);
+        let entry = table
+            .entries
+            .find(self.hash, |e| e.key.borrow() == self.query);
         read(entry.filter(|e| e.live()).map(|e| &e.value))
     }
 }
@@ -171,7 +206,7 @@ where
 /// Callbacks must not re-enter this store. They run under the affected shard locks.
 /// `Hash`, `Eq`, and destructors must not panic or re-enter the store.
 pub struct Store<K, V, S = RandomState> {
-    pub(crate) shards: Box<[Shard<Record<K, V>>]>,
+    pub(crate) shards: Box<[Shard<K, V>]>,
     hash_builder: S,
     sweep_cursor: AtomicUsize,
     expiry_origin: Instant,
@@ -206,7 +241,16 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         );
         let per_shard = capacity.div_ceil(shards);
         Self {
-            shards: (0..shards).map(|_| Shard::new(per_shard)).collect(),
+            shards: (0..shards)
+                .map(|_| {
+                    Shard(
+                        RwLock::new(Table {
+                            entries: HashTable::with_capacity(per_shard),
+                        }),
+                        AtomicU64::new(NO_EXPIRY),
+                    )
+                })
+                .collect(),
             hash_builder,
             sweep_cursor: AtomicUsize::new(0),
             expiry_origin: Instant::now(),
@@ -217,7 +261,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
     fn shard_for(&self, hash: u64) -> usize {
         // HashTable uses the low bits for bucket selection and the highest seven
         // for SIMD tags. Keep shard selection out of both regions.
-        crate::physical::shard_id(hash, self.shards.len())
+        ((hash >> 32) as usize) & (self.shards.len() - 1)
     }
 
     /// Borrow a live value. The closure's result cannot borrow from the value.
