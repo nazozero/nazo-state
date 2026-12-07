@@ -305,3 +305,79 @@ fn serde_records_are_unframed_and_invalid_wire_cannot_mutate_a_value() -> io::Re
     }
     Ok(())
 }
+
+#[test]
+fn rejected_typed_edits_release_their_guards_before_dropping_application_owners() {
+    use std::sync::mpsc;
+    use std::time::Duration;
+    // A destructor can read the same key after the edit has ended. A bounded
+    // rendezvous turns an accidental lock-held drop into a finite test failure.
+    struct Probe {
+        start: mpsc::Sender<()>,
+        finished: mpsc::Receiver<()>,
+    }
+    impl Drop for Probe {
+        fn drop(&mut self) {
+            self.start.send(()).unwrap();
+            self.finished
+                .recv_timeout(Duration::from_secs(2))
+                .expect("typed guard held during Drop");
+        }
+    }
+    struct Reject(bool);
+    impl nazo_state::Codec for Reject {
+        type Encoded<'a> = [u8; 1];
+        type View<'a> = ();
+        fn encode(&self) -> io::Result<[u8; 1]> {
+            if self.0 {
+                panic!("injected encoder panic");
+            }
+            Err(io::Error::other("injected encoder error"))
+        }
+        fn decode(b: &[u8]) -> io::Result<()> {
+            (b == [1])
+                .then_some(())
+                .ok_or_else(|| io::Error::other("invalid"))
+        }
+    }
+    for transaction in [false, true] {
+        for case in ["bad-read", "bad-input", "error", "panic"] {
+            let db = nazo_state::NazoState::new();
+            let state = db.collection::<str, Reject>("items");
+            let raw = db.bytes("items");
+            raw.set(b"a", if case.starts_with("bad-") { &[2] } else { &[1] });
+            let (start, started) = mpsc::channel();
+            let (done, finished) = mpsc::channel();
+            let probe = Probe { start, finished };
+            std::thread::scope(|scope| {
+                let competing = Arc::clone(&raw);
+                scope.spawn(move || {
+                    started.recv_timeout(Duration::from_secs(5)).unwrap();
+                    competing.update(b"a", |_| (Change::Keep, ())).unwrap();
+                    done.send(()).unwrap();
+                });
+                let attempt = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    if case == "bad-read" {
+                        state.read("a", move |_| probe)
+                    } else if transaction {
+                        state.transaction(["a"], move |_| {
+                            Ok(([nazo_state::Change::set(Reject(case == "panic"))], probe))
+                        })
+                    } else {
+                        state.update("a", move |_| {
+                            Ok((nazo_state::Change::set(Reject(case == "panic")), probe))
+                        })
+                    }
+                }));
+                match (case, attempt) {
+                    ("panic", Err(_)) | ("bad-read" | "bad-input" | "error", Ok(Err(_))) => {}
+                    _ => panic!("unexpected outcome"),
+                }
+            });
+            assert_eq!(
+                raw.get_owned(b"a"),
+                Some(vec![if case.starts_with("bad-") { 2 } else { 1 }])
+            );
+        }
+    }
+}

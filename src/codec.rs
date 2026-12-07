@@ -195,8 +195,10 @@ impl<K: Codec + ?Sized, V: Codec + ?Sized, B: Backend> TypedStore<K, V, B> {
         key: &K,
         read: impl for<'a> FnOnce(Option<V::View<'a>>) -> R,
     ) -> io::Result<R> {
+        let mut pending = Some(read);
         self.bytes.read_bytes(key.encode()?.as_ref(), |bytes| {
-            Ok(read(bytes.map(V::decode).transpose()?))
+            let decoded = bytes.map(V::decode).transpose()?;
+            Ok(pending.take().unwrap()(decoded))
         })?
     }
 
@@ -270,17 +272,24 @@ impl<K: Codec + ?Sized, V: Codec, B: Backend> TypedStore<K, V, B> {
         key: &K,
         edit: impl for<'a> FnOnce(Option<TypedEntry<V::View<'a>>>) -> io::Result<(Change<V>, R)>,
     ) -> io::Result<R> {
+        // The backend runs the closure under its shard guard. A codec may fail
+        // before the edit is invoked, or after it has produced an arbitrary R.
+        // Keep both owners in this frame so dropping them can safely use the store.
+        let mut pending = Some(edit);
+        let mut returned = None;
         self.bytes.update_bytes(key.encode()?.as_ref(), |entry| {
-            let stage = || {
-                let (change, result) = edit(decode_entry::<V>(entry)?)?;
-                let change = encode_change(change, V::into_encoded)?;
-                Ok((change, result))
+            let mut stage = || {
+                let decoded = decode_entry::<V>(entry)?;
+                let (change, result) = pending.take().unwrap()(decoded)?;
+                returned = Some(result);
+                encode_change(change, V::into_encoded)
             };
             match stage() {
-                Ok((change, result)) => (change, Ok(result)),
+                Ok(change) => (change, Ok(())),
                 Err(error) => (Change::Keep, Err(error)),
             }
-        })?
+        })??;
+        Ok(returned.unwrap())
     }
 
     /// Apply one atomic set of changes to distinct wire keys. All decodes
@@ -293,22 +302,28 @@ impl<K: Codec + ?Sized, V: Codec, B: Backend> TypedStore<K, V, B> {
         ) -> io::Result<([Change<V>; N], R)>,
     ) -> io::Result<R> {
         let keys = try_array::<N, _>(|i| keys[i].encode())?;
+        let mut pending = Some(edit);
+        let mut returned = None;
+        let mut remaining = None;
         self.bytes
             .transaction_bytes(keys.each_ref().map(AsRef::as_ref), |entries| {
-                let stage = || {
+                let mut stage = || {
                     let entries = try_array(|i| decode_entry::<V>(entries[i]))?;
-                    let (changes, result) = edit(entries)?;
-                    let mut changes = changes.into_iter();
-                    let encoded = try_array(|_| {
+                    let (changes, result) = pending.take().unwrap()(entries)?;
+                    returned = Some(result);
+                    // In a rejected transaction, later application-owned values
+                    // have not entered a codec. Retire them outside all shard locks.
+                    let changes = remaining.insert(changes.into_iter());
+                    try_array(|_| {
                         encode_change(changes.next().unwrap(), |v| Ok(v.into_encoded()?.into()))
-                    })?;
-                    Ok((encoded, result))
+                    })
                 };
                 match stage() {
-                    Ok((changes, result)) => (changes, Ok(result)),
+                    Ok(changes) => (changes, Ok(())),
                     Err(e) => (std::array::from_fn(|_| Change::Keep), Err(e)),
                 }
-            })?
+            })??;
+        Ok(returned.unwrap())
     }
 }
 

@@ -91,9 +91,10 @@ pub struct PersistentPreparedRead<'a, const SYNC: bool> {
 }
 impl<const SYNC: bool> PersistentPreparedRead<'_, SYNC> {
     pub fn read<R>(&self, f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+        let mut pending = Some(f);
         self.prepared.read(|value| {
             healthy(self.journal)?;
-            Ok(f(value))
+            Ok(pending.take().unwrap()(value))
         })
     }
 }
@@ -241,9 +242,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         }
     }
     pub fn read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+        let mut pending = Some(f);
         self.inner.read(key, |entry| {
             self.healthy()?;
-            Ok(f(entry))
+            Ok(pending.take().unwrap()(entry))
         })
     }
     pub fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
@@ -257,9 +259,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         keys: &[&[u8]],
         f: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
+        let mut pending = Some(f);
         let result = self.inner.read_many_dyn(keys, |entries| {
             self.healthy()?;
-            Ok::<_, io::Error>(f(entries))
+            Ok::<_, io::Error>(pending.take().unwrap()(entries))
         })??;
         self.healthy()?;
         Ok(result)

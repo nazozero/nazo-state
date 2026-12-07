@@ -13,6 +13,7 @@ p = argparse.ArgumentParser()
 p.add_argument("baseline", type=Path)
 p.add_argument("candidate", type=Path)
 p.add_argument("output", type=Path)
+p.add_argument("--modes", nargs="+", choices=["typed", "tx2", "record", "raw8", "raw64", "mixed", "ttl", "large"])
 p.add_argument("--rounds", type=int, default=6)
 args = p.parse_args()
 here = Path(__file__).resolve().parent
@@ -53,10 +54,12 @@ unexpected_cfgs={{level="warn",check-cfg=['cfg(baseline)']}}
     assert len(set(metadata["binaries"].values()))==2
     args.output.with_suffix(".json").write_text(json.dumps(metadata,indent=2)+"\n")
     with args.output.open("w") as dest:
-        writer = csv.writer(dest)
+        writer = csv.writer(dest, lineterminator="\n")
         writer.writerow(["round","engine","mode","phase","ops","wall_ns","pss_kib","sample_p95_ns","sample_p99_ns","sample_p999_ns","phase_thread_cpu_ns","timed_samples","whole_process_cpu_s"])
         for r in range(args.rounds):
             for mode,n in [("typed",1048576),("tx2",524288),("record",65536),("raw8",1048576),("raw64",131072),("mixed",131072),("ttl",65536),("large",256)]:
+                if args.modes and mode not in args.modes:
+                    continue
                 for label in (["baseline","candidate"] if r%2==0 else ["candidate","baseline"]):
                     start=resource.getrusage(resource.RUSAGE_CHILDREN)
                     result=subprocess.check_output([str(bins[label]),mode,str(n)],text=True)

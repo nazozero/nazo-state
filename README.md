@@ -85,7 +85,9 @@ or when the CPU budget is unknown. Explicit shard
 constructors keep the requested count.
 The byte backend with per-shard files keeps its separate on-disk layout.
 
-The Memory service holds each binary key and value in one owned allocation. Equal-length replacements reuse that allocation. Removing a key releases its row; process PSS can remain high when the allocator retains freed pages.
+The Memory service stores short key/value pairs inline when they fit the active row width. Larger values can retain their own buffer, and long keys use the long-row representation. Removing a key releases its row. Allocator retention can keep process PSS above the live dataset size.
+
+[Architecture, measurements and adoption review](research/encoded-engine/README.md)
 
 ## Build and test
 
