@@ -1,6 +1,8 @@
 # Engine design
 
-## Final candidate
+The current Rust candidate uses a byte record contract and typed accessors. The implementation and physical alternatives are documented with their measurements. The sections below preserve the earlier native design used by the historical benchmarks. [Data contract](DATA_CONTRACT.md) · [Physical design and adoption review](../research/encoded-engine/README.md)
+
+## Historical native candidate
 
 The candidate retains F9's production architecture. Source selection and
 performance qualification are separate; see [convergence](convergence/README.md),

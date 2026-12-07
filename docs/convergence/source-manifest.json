@@ -510,8 +510,8 @@
       "sha256": "9f2c05b2953850b32cd45cda70f6234eca3cb79c00c8f9e735a7736a1fe1c6ba"
     },
     "docs/design.md": {
-      "bytes": 5955,
-      "sha256": "5a90295356c091d444c8ab6dc6268f1e6c02d231dcedf56ec02f50a19669a5d4"
+      "bytes": 6331,
+      "sha256": "cd494e5c3750488e1e36b2fa635cc0156d7d120c49dcf290eb37c61382a047a3"
     },
     "docs/milestones/phase-one.md": {
       "bytes": 9382,
@@ -526,8 +526,8 @@
       "sha256": "16746457ad030be9481fa5fb661ff136c4a1843d44c49ee96025b9a04ab6b608"
     },
     "docs/semantics.md": {
-      "bytes": 10478,
-      "sha256": "d41c6d2fe5ef26d7da935647f6e2d866ead6d3e6254b2c7d7c1bc179ccdda971"
+      "bytes": 10786,
+      "sha256": "7f143910e70c615966c776ad8b970e6ccf7a20fa1aac63fac617918aa1f387f8"
     },
     "examples/bounded_write.rs": {
       "bytes": 1239,
@@ -1100,10 +1100,6 @@
     "research/encoded-engine/key-pages/run_contention.py": {
       "bytes": 2002,
       "sha256": "2e2e4c5bad37bf73ac5fd842993b9a78e3751df5939265ad9132f3249646f0e3"
-    },
-    "research/encoded-engine/persistence/checkpoint-screen.csv": {
-      "bytes": 0,
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     "research/encoded-engine/persistence/checkpoint.rs": {
       "bytes": 2384,
