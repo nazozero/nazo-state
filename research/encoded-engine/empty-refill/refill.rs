@@ -15,11 +15,22 @@ fn pss_kib() -> u64 {
         .unwrap()
 }
 
+// A permutation modulo 2^60 yields distinct nanosecond deadlines in mixed order.
+fn deadline(at: Instant, index: usize) -> Instant {
+    const MASK: u64 = (1 << 60) - 1;
+    let mut x = index as u64;
+    x ^= x >> 30;
+    x = x.wrapping_mul(0xbf58_476d_1ce4_e5b9) & MASK;
+    x ^= x >> 27;
+    x = x.wrapping_mul(0x94d0_49bb_1331_11eb) & MASK;
+    at + Duration::from_nanos(x ^ (x >> 31))
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let scenario = args.next().unwrap();
     let n: usize = args.next().unwrap().parse().unwrap();
-    assert!(n.is_power_of_two());
+    assert!(n.is_power_of_two() && (n as u64) < (1 << 60));
     let store = ByteStore::new(1);
     let at = Instant::now() + Duration::from_secs(3600);
     if scenario != "fresh" {
@@ -47,7 +58,7 @@ fn main() {
         let key = (i as u64).to_le_bytes();
         let mut value = [0x71; 100];
         value[..8].copy_from_slice(&key);
-        let deadline = (scenario == "ttl").then(|| at + Duration::from_nanos(i as u64));
+        let deadline = (scenario == "ttl").then(|| deadline(at, i));
         store.put(&key, &value[..value_len(i)], deadline).unwrap();
     }
     let put_ns = start.elapsed().as_nanos();
@@ -70,7 +81,7 @@ fn main() {
             let key = (i as u64).to_le_bytes();
             assert_eq!(
                 store.expiration(&key),
-                Some(Some(at + Duration::from_nanos(i as u64)))
+                Some(Some(deadline(at, i)))
             );
         }
     }

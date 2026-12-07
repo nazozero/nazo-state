@@ -54,15 +54,15 @@ pub struct ByteStore {
     cursor: AtomicUsize,
 }
 /// Restores the field if building or submitting the WAL frame fails or unwinds.
-struct FieldEdit<'a, const N: usize> {
+struct FieldEdit<'a> {
     value: &'a mut [u8],
     offset: usize,
-    previous: Option<[u8; N]>,
+    previous: Option<&'a [u8]>,
 }
-impl<const N: usize> Drop for FieldEdit<'_, N> {
+impl Drop for FieldEdit<'_> {
     fn drop(&mut self) {
-        if let Some(bytes) = &self.previous {
-            self.value[self.offset..self.offset + N].copy_from_slice(bytes);
+        if let Some(bytes) = self.previous {
+            self.value[self.offset..self.offset + bytes.len()].copy_from_slice(bytes);
         }
     }
 }
@@ -287,7 +287,8 @@ impl ByteStore {
         edit: impl FnOnce(&mut [u8; N]) -> io::Result<()>,
         commit: impl FnOnce(&[u8], Option<Instant>) -> io::Result<()>,
     ) -> io::Result<bool> {
-        // Keep an uncalled edit outside the guard, including on a malformed field.
+        // Large rollback buffers and unused callbacks retire after the shard guard.
+        let mut saved = smallvec::SmallVec::<[u8; 32]>::new();
         let mut pending = Some(edit);
         let (hash, shard) = self.write_route(key);
         let mut table = self.shards[shard].table.write();
@@ -298,19 +299,22 @@ impl ByteStore {
         let field = entry
             .value
             .get(offset..)
-            .and_then(|s| s.first_chunk::<N>())
+            .and_then(|s| s.get(..N))
             .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "field exceeds value"))?;
-        let mut next = *field;
-        pending.take().unwrap()(&mut next)?;
+        saved
+            .try_reserve_exact(N)
+            .map_err(|_| io::ErrorKind::OutOfMemory)?;
+        saved.extend_from_slice(field);
 
         // The private committer needs a contiguous after-image for the existing
         // WAL format. Readers and checkpoint capture use the same shard lock.
         let mut staged = FieldEdit {
             value: table.value_mut(bucket),
             offset,
-            previous: Some(next),
+            previous: Some(&saved),
         };
-        staged.value[offset..offset + N].swap_with_slice(staged.previous.as_mut().unwrap());
+        let field = staged.value[offset..].first_chunk_mut::<N>().unwrap();
+        pending.take().unwrap()(field)?;
         commit(staged.value, expires_at)?;
         staged.previous = None;
         Ok(true)

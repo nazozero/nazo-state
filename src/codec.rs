@@ -227,10 +227,12 @@ impl<K: Codec + ?Sized, V: Codec + ?Sized, B: Backend> TypedStore<K, V, B> {
     }
 
     /// Atomically modify a fixed-width field at a byte offset in the wire schema.
-    /// The callback edits a copy of just that field. Missing and expired keys return
-    /// false. For a live value the range must fit, and an error or panic leaves
-    /// the value intact. Unrelated bytes, the value allocation and its deadline
-    /// are preserved. A durable view journals the complete resulting value.
+    /// The caller supplies the offset and field encoding. An absent or expired key
+    /// returns false. An invalid range, callback error or panic leaves the original
+    /// bytes intact. Only the chosen field is saved for rollback; the full codec is
+    /// skipped. Unrelated bytes, the allocation and deadline are preserved.
+    /// Durable views journal the entire resulting value. On a journal or subsequent
+    /// health-check error, recovery follows the store's ordinary commit protocol.
     /// The callback runs under the shard lock and must not re-enter the collection.
     pub fn update_field<const N: usize>(
         &self,

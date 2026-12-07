@@ -1,4 +1,4 @@
-"""Run the public ByteStore refill experiment on Linux release builds of three checkouts."""
+"""Run the public ByteStore refill experiment on Linux release builds of independent checkouts."""
 import argparse
 import csv
 import hashlib
@@ -45,13 +45,16 @@ def main():
     p.add_argument("parent", type=Path, help="unmodified #133 head checkout")
     p.add_argument("candidate", type=Path, help="checkout containing the proposed change")
     p.add_argument("output", type=Path)
+    p.add_argument("--prototype", type=Path, help="optional separate checkout with wide-key-tail.patch applied")
     p.add_argument("--cpu", type=int, default=min(os.sched_getaffinity(0)))
     p.add_argument("--keys", type=int, default=262144)
     args = p.parse_args()
     driver = Path(__file__).with_name("refill.rs")
     trees = dict(main=args.baseline.resolve(), control=args.parent.resolve(),
                  candidate=args.candidate.resolve())
-    if len(set(trees.values())) != 3:
+    if args.prototype:
+        trees["prototype"] = args.prototype.resolve()
+    if len(set(trees.values())) != len(trees):
         raise ValueError("use a separate checkout for each arm")
     if args.keys <= 0 or args.keys & (args.keys - 1):
         raise ValueError("--keys must be a positive power of two")
@@ -64,6 +67,7 @@ def main():
             "driver_sha256": sha256(driver),
             "trees": {arm: run("git", "rev-parse", "HEAD^{tree}", cwd=tree) for arm, tree in trees.items()},
             "revisions": {arm: run("git", "rev-parse", "HEAD", cwd=tree) for arm, tree in trees.items()},
+            "tracked_diff_sha256": {arm: hashlib.sha256(subprocess.check_output(["git", "diff", "--binary", "HEAD"], cwd=tree)).hexdigest() for arm, tree in trees.items()},
             "tracked_changes": {arm: run("git", "diff", "--name-only", "HEAD", cwd=tree) for arm, tree in trees.items()},
             "rustc": {arm: run("rustc", "-Vv", cwd=tree) for arm, tree in trees.items()},
             "binaries_sha256": {arm: sha256(binary) for arm, binary in bins.items()},
@@ -74,7 +78,12 @@ def main():
             out = csv.writer(file)
             out.writerow(["round", "order", "scenario", "arm", "keys", "shrink_ns", "put_ns",
                           "hit_ns", "take_ns", "initial_pss_kib", "filled_pss_kib", "returned_capacity_bytes"])
-            for i, order in enumerate(itertools.permutations(trees), 1):
+            if len(trees) == 4:
+                arms = list(trees)
+                orders = [tuple(arms[(j + shift) % 4] for j in (0, 1, 3, 2)) for shift in range(4)]
+            else:
+                orders = itertools.permutations(trees)
+            for i, order in enumerate(orders, 1):
                 for scenario in scenarios:
                     for pos, arm in enumerate(order, 1):
                         result = run("taskset", "-c", str(args.cpu), str(bins[arm]), scenario, str(args.keys))

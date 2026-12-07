@@ -482,7 +482,9 @@ fn field_edits_preserve_ownership_and_serialize_contenders() -> io::Result<()> {
         assert!(v[..7].iter().chain(&v[15..]).all(|&b| b == 0x3c));
     })?;
     assert_eq!(records.raw().expiration(key.as_bytes()), Some(Some(at)));
-    records.raw().put(b"expired", b"body", Some(Instant::now()))?;
+    records
+        .raw()
+        .put(b"expired", b"body", Some(Instant::now()))?;
     assert!(!records.update_field::<1>("expired", 0, |_| panic!("expired"))?);
     Ok(())
 }
@@ -520,4 +522,38 @@ fn field_edits_recover_with_the_same_schema_and_deadline() -> io::Result<()> {
     }
     run::<false>()?;
     run::<true>()
+}
+
+#[test]
+fn field_extent_can_exceed_the_callers_stack() {
+    const N: usize = 1024 * 1024;
+    std::thread::Builder::new()
+        .stack_size(128 * 1024)
+        .spawn(|| {
+            let records = NazoState::new().collection::<str, Vec<u8>>("records");
+            records.set_owned("a", vec![5; N + 2]).unwrap();
+            let rejected = records.update_field::<N>("a", 1, |field| {
+                field.fill(3);
+                Err(io::Error::other("rejected"))
+            });
+            assert!(rejected.is_err());
+            records
+                .read("a", |entry| assert!(entry.unwrap().iter().all(|&b| b == 5)))
+                .unwrap();
+            let updated = records.update_field::<N>("a", 1, |field| {
+                field.fill(7);
+                Ok(())
+            });
+            assert!(updated.unwrap());
+            records
+                .read("a", |entry| {
+                    let bytes = entry.unwrap();
+                    assert_eq!((bytes[0], bytes[N + 1]), (5, 5));
+                    assert!(bytes[1..=N].iter().all(|&b| b == 7));
+                })
+                .unwrap();
+        })
+        .unwrap()
+        .join()
+        .unwrap();
 }
