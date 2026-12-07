@@ -9,29 +9,13 @@
       "bytes": 3478,
       "sha256": "38392fe59a17dd9cc95c88653391ec1d7ac61372e5ec25c845417d2a65c48207"
     },
-    ".github/workflows/composite-research.yml": {
-      "bytes": 1613,
-      "sha256": "d74fe0addaa8c6739ee913c11dfd069db793b1125a6d71b57b7c4582f1adb2de"
-    },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
       "sha256": "2670a53f8f5a804143b992206af831a359ec3caa695dfac03c0153a57d73feed"
     },
-    ".github/workflows/final-peers-138.yml": {
-      "bytes": 1436,
-      "sha256": "955a47740d0c98f8ff50d842c2f97e2a2df404618e07edb21fc5e3b48bb9e65c"
-    },
     ".github/workflows/global-cut-study.yml": {
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
-    },
-    ".github/workflows/handoff-138.yml": {
-      "bytes": 875,
-      "sha256": "9bc551c75a3ddc09d694a161b3793fcf97d8494a67e22249ff5be1531727fb91"
-    },
-    ".github/workflows/retain-final-138.yml": {
-      "bytes": 2316,
-      "sha256": "fcb8203582ec7e0f7537f93bb6e0502015e865cac790a0e8536a78484495dafe"
     },
     ".gitignore": {
       "bytes": 105,
@@ -3520,6 +3504,26 @@
     "research/full-path-after-137/receipts/hosted/correctness/jobs.json": {
       "bytes": 5816,
       "sha256": "06aaf8aaeb6959c3e9492f2a7b0e9e42ab4d14f23b0299fd651d7757543459ab"
+    },
+    "research/full-path-after-137/receipts/hosted/final-large/README.md": {
+      "bytes": 2104,
+      "sha256": "9160ce92e2e1473afc83732b7116b1e9c1bf25841fbaa9a725b406ff24d7176a"
+    },
+    "research/full-path-after-137/receipts/hosted/final-large/index.json": {
+      "bytes": 752,
+      "sha256": "9be0d0a3441360feee1b47a875773c67b3e3a81227cc01c06776fd5806d27048"
+    },
+    "research/full-path-after-137/receipts/hosted/final-large/jobs.json": {
+      "bytes": 4714,
+      "sha256": "b456bf8f8e6f76cb8b0955674da8a7dbe4ab610d59d1d3b4fa2ec7772171191e"
+    },
+    "research/full-path-after-137/receipts/hosted/final-large/large-commands.csv": {
+      "bytes": 2883,
+      "sha256": "da4984e51f74765e6d2f0df329131ea29879d386b9c023b5a452d20d400b06ee"
+    },
+    "research/full-path-after-137/receipts/hosted/final-large/large-peer-final.zip": {
+      "bytes": 16460,
+      "sha256": "f61f4b1a1a66571e3fd767cec597dc382d9aadca42cf8c50d033ad2e473a96be"
     },
     "research/full-path-after-137/receipts/hosted/frozen-large/index.json": {
       "bytes": 746,

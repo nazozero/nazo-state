@@ -1,0 +1,19 @@
+{
+ "artifacts": {
+  "large-peer-final": {
+   "id": 16076874852,
+   "members": {
+    "candidate.txt": "48355981407e5dfe85c558aa54f3cf7bbb4c90689b27917c123b99b7aadea2d6",
+    "main.txt": "92cf08567583d0d4fb07f09ef7b6a70d09c0229acfbba375b1ef48d580650b90",
+    "versions.txt": "6bd5673b82c054d1ab3614bc9dc3ad4a3ca5118f414ab46a579beb22563bee6b",
+    "windows.identity.json": "1fe4065b38e5861f005d255d1b658e99f2700fdd597c7d8ec89749b4ee8114ea",
+    "windows.jsonl": "d481f6d6867d0c04d738c9a2542fc5a0d5f1605684ad5c181f9550683f58ea1c"
+   },
+   "sha256": "f61f4b1a1a66571e3fd767cec597dc382d9aadca42cf8c50d033ad2e473a96be",
+   "zip_bytes": 16460
+  }
+ },
+ "conclusion": "success",
+ "run": 47862056192,
+ "workflow_sha": "706a8061205e9ffd0de770c6ec2f1a20a228147e"
+}
