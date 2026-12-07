@@ -1,6 +1,6 @@
 //! Publication and snapshot primitives shared by volatile and journaled byte operations.
-use super::{ByteStore, HashBytes, Table};
-use crate::{Change, DuplicateKey, EntryRef};
+use super::{ByteStore, HashBytes, Table, table::Bucket};
+use crate::{Change, DuplicateKey, EntryRef, OwnedBytes};
 use parking_lot::RwLock;
 use smallvec::SmallVec;
 use std::{io, time::Instant};
@@ -63,14 +63,103 @@ impl ByteStore {
         })
     }
 
-    pub(crate) fn try_transaction<R, C>(
+    /// Two routes need at most two guards; caller order and lock order may differ.
+    fn try_pair<R, C, W: OwnedBytes>(
+        &self,
+        keys: [&[u8]; 2],
+        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(C, R)>,
+    ) -> io::Result<R>
+    where
+        C: AsRef<[Change<W>]> + IntoIterator<Item = Change<W>>,
+    {
+        let routes = keys.map(|key| self.write_route(key));
+        if routes[0].0 == routes[1].0 && keys[0] == keys[1] {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, DuplicateKey));
+        }
+        let [a, b] = routes.map(|r| r.1);
+        let low_id = a.min(b);
+        let mut low = self.shards[low_id].table.write();
+        let mut high = (a != b).then(|| self.shards[a.max(b)].table.write());
+        let mut now = None;
+        let rows = std::array::from_fn::<_, 2, _>(|i| {
+            let (hash, shard) = routes[i];
+            let table = if shard == low_id {
+                &*low
+            } else {
+                high.as_deref().unwrap()
+            };
+            table.locate(hash, keys[i], || *now.get_or_insert_with(Instant::now))
+        });
+        let buckets = rows.map(|row| row.map(|(bucket, _)| bucket));
+        let (changes, result) = edit(&rows.map(|row| row.and_then(|(_, entry)| entry)))?;
+        if changes.as_ref().len() != 2 {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "wrong transaction change count",
+            ));
+        }
+        let mut retired = [None, None];
+        let mut changed = false;
+        for (i, change) in changes.into_iter().enumerate() {
+            if matches!(change, Change::Keep) {
+                continue;
+            }
+            let (hash, shard) = routes[i];
+            let table = if shard == low_id {
+                &mut *low
+            } else {
+                high.as_deref_mut().unwrap()
+            };
+            // Insertion, repacking or migration may invalidate the other bucket
+            // only when both keys share a shard and the first was changed.
+            let bucket = if a == b && changed {
+                table.find(hash, keys[i])
+            } else {
+                buckets[i]
+            };
+            retired[i] = self.apply_change(table, routes[i], keys[i], bucket, change);
+            changed = true;
+        }
+        drop(high);
+        drop(low);
+        drop(retired);
+        Ok(result)
+    }
+
+    fn apply_change<W: OwnedBytes>(
+        &self,
+        table: &mut Table,
+        (hash, shard): (u64, usize),
+        key: &[u8],
+        bucket: Option<Bucket>,
+        change: Change<W>,
+    ) -> Option<Vec<u8>> {
+        match change {
+            Change::Keep => None,
+            Change::Delete => bucket.and_then(|b| table.remove(b)),
+            Change::Put { value, expires_at } => {
+                let old = if W::OWNS_BUFFER {
+                    table.put_owned(&self.hash, hash, bucket, key, value.into(), expires_at)
+                } else {
+                    table.put(&self.hash, hash, bucket, key, value.as_ref(), expires_at)
+                };
+                self.note(&self.shards[shard], expires_at);
+                old
+            }
+        }
+    }
+
+    pub(crate) fn try_transaction<R, C, W: OwnedBytes>(
         &self,
         keys: &[&[u8]],
         f: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(C, R)>,
     ) -> io::Result<R>
     where
-        C: AsRef<[Change<Vec<u8>>]> + IntoIterator<Item = Change<Vec<u8>>>,
+        C: AsRef<[Change<W>]> + IntoIterator<Item = Change<W>>,
     {
+        if let [a, b] = keys {
+            return self.try_pair([a, b], f);
+        }
         // Sort before acquiring guards. Equal hashes still require full byte equality.
         let routes: SmallVec<[_; 4]> = keys.iter().map(|key| self.write_route(key)).collect();
         let mut order: SmallVec<[_; 4]> = (0..keys.len()).collect();
@@ -111,20 +200,11 @@ impl ByteStore {
             if matches!(change, Change::Keep) {
                 continue;
             }
-            let (hash, shard) = routes[i];
+            let hash = routes[i].0;
             let t = &mut locks[positions[i]];
             // A prior write to this shard can relocate rows, including across banks.
             let bucket = t.find(hash, keys[i]);
-            let old = match change {
-                Change::Delete => bucket.and_then(|b| t.remove(b)),
-                Change::Put { value, expires_at } => {
-                    let old = t.put_owned(&self.hash, hash, bucket, keys[i], value, expires_at);
-                    self.note(&self.shards[shard], expires_at);
-                    old
-                }
-                Change::Keep => unreachable!(),
-            };
-            if let Some(old) = old {
+            if let Some(old) = self.apply_change(t, routes[i], keys[i], bucket, change) {
                 retired.push(old);
             }
         }

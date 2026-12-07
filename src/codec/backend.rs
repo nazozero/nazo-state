@@ -23,10 +23,10 @@ pub trait Backend {
         key: &[u8],
         edit: impl FnOnce(BytesEntry<'_>) -> (Change<W>, R),
     ) -> io::Result<R>;
-    fn transaction_bytes<const N: usize, R>(
+    fn transaction_bytes<const N: usize, R, W: crate::OwnedBytes>(
         &self,
         keys: [&[u8]; N],
-        edit: impl FnOnce([BytesEntry<'_>; N]) -> ([Change<Vec<u8>>; N], R),
+        edit: impl FnOnce([BytesEntry<'_>; N]) -> ([Change<W>; N], R),
     ) -> io::Result<R>;
 }
 
@@ -64,12 +64,15 @@ impl Backend for ByteStore {
     ) -> io::Result<R> {
         self.update_encoded(key, edit)
     }
-    fn transaction_bytes<const N: usize, R>(
+    fn transaction_bytes<const N: usize, R, W: crate::OwnedBytes>(
         &self,
         keys: [&[u8]; N],
-        edit: impl FnOnce([BytesEntry<'_>; N]) -> ([Change<Vec<u8>>; N], R),
+        edit: impl FnOnce([BytesEntry<'_>; N]) -> ([Change<W>; N], R),
     ) -> io::Result<R> {
-        self.transaction(keys, edit)
+        self.try_transaction(&keys, |entries| {
+            let (changes, out) = edit(std::array::from_fn(|i| entries[i]));
+            Ok((changes, out))
+        })
     }
 }
 
@@ -118,11 +121,11 @@ impl<const SYNC: bool> Backend for crate::PersistentStore<SYNC> {
             (change, result)
         })
     }
-    fn transaction_bytes<const N: usize, R>(
+    fn transaction_bytes<const N: usize, R, W: crate::OwnedBytes>(
         &self,
         keys: [&[u8]; N],
-        edit: impl FnOnce([BytesEntry<'_>; N]) -> ([Change<Vec<u8>>; N], R),
+        edit: impl FnOnce([BytesEntry<'_>; N]) -> ([Change<W>; N], R),
     ) -> io::Result<R> {
-        self.transaction(keys, edit)
+        self.transaction_encoded(keys, edit)
     }
 }

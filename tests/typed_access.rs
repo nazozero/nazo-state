@@ -381,3 +381,23 @@ fn rejected_typed_edits_release_their_guards_before_dropping_application_owners(
         }
     }
 }
+
+#[test]
+fn pair_relocates_then_changes_the_other_key_in_one_shard() {
+    let db = ByteStore::new(1);
+    for id in 0..128u16 {
+        let existing = (id + 256).to_le_bytes();
+        let inserted = id.to_le_bytes();
+        db.set(&existing, &[7]);
+        // New width classes and hash-table growth can move the previous bucket.
+        let n = [8, 16, 32, 4096][usize::from(id) % 4];
+        db.transaction([&inserted, &existing], |[a, b]| {
+            assert!(a.is_none());
+            assert_eq!(b.unwrap().value, [7]);
+            ([Change::set(vec![23; n]), Change::set(vec![11])], ())
+        })
+        .unwrap();
+        assert_eq!(db.get_owned(&inserted).unwrap(), vec![23; n]);
+        assert_eq!(db.get_owned(&existing).unwrap(), [11]);
+    }
+}

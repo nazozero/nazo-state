@@ -2397,20 +2397,20 @@
       "sha256": "8e05138df8530db499ff1cb95399bf346964f2767537736730635cd5dbec0ba2"
     },
     "src/byte_memory/transaction.rs": {
-      "bytes": 6659,
-      "sha256": "6e53d12ffac45be88ae559aa38aa65cab7a58cf884bb617f45724dff423ab3fb"
+      "bytes": 9609,
+      "sha256": "e485c00881ca044c0a5795966efd2e1086c2e421c1a472600a7f995ef9bb3232"
     },
     "src/clock.rs": {
       "bytes": 2090,
       "sha256": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958"
     },
     "src/codec.rs": {
-      "bytes": 12719,
-      "sha256": "9589dcf8c0fb879b01fdbed31a51fccc64c940289c92631d0fbf259c5f3f7401"
+      "bytes": 12868,
+      "sha256": "85d5f40c78d682e375bd41e4a83877d18642410e66d384695e27bcbc703b1d86"
     },
     "src/codec/backend.rs": {
-      "bytes": 4477,
-      "sha256": "abb7ed2c835baa9ab7060bf482ad618cbb77b2fd71b5d67d45e87bd821fc81e5"
+      "bytes": 4662,
+      "sha256": "8a4ce15e90fe3430b5a43675fb9a26d602e7e9295144d19a537de0bf95367f16"
     },
     "src/commit.rs": {
       "bytes": 22129,
@@ -2421,8 +2421,8 @@
       "sha256": "876da2525c1e3b9d42aba664be38d25323041436d2f8d0b160055d9a7060c67c"
     },
     "src/durable.rs": {
-      "bytes": 27085,
-      "sha256": "4864de0d7d396667c4189806d2f6079c692764199eaacce32750374ae608ca84"
+      "bytes": 27385,
+      "sha256": "685261e1a54bd7ca34fa0ecc2969dfeb68be1e44fc5c5bf9cdcfc07f9b374b2b"
     },
     "src/durable/byte_recovery.rs": {
       "bytes": 3075,
@@ -2529,8 +2529,8 @@
       "sha256": "65463c628ec20b8a503c7491a58b6aa1f97aa17c769a88551dc4f4e32fd38c4a"
     },
     "tests/typed_access.rs": {
-      "bytes": 13766,
-      "sha256": "d93896cd9615238a6b3f2280dd6e376a5910cd356a618a9aff7299beee5b2761"
+      "bytes": 14527,
+      "sha256": "093b1ad2340a389b8d897bd590f90a3388bc03e0af349cc02d2233da2dd9c708"
     },
     "tests/write_contract.rs": {
       "bytes": 6037,

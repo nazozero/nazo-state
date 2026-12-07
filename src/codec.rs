@@ -9,9 +9,16 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 mod private {
-    pub trait Sealed {}
-    impl Sealed for Vec<u8> {}
-    impl<const N: usize> Sealed for [u8; N] {}
+    pub trait Sealed {
+        /// Whether the physical table may adopt this encoder's existing allocation.
+        const OWNS_BUFFER: bool;
+    }
+    impl Sealed for Vec<u8> {
+        const OWNS_BUFFER: bool = true;
+    }
+    impl<const N: usize> Sealed for [u8; N] {
+        const OWNS_BUFFER: bool = false;
+    }
 }
 
 /// Owned encoder output eligible for physical publication. A custom codec
@@ -314,9 +321,7 @@ impl<K: Codec + ?Sized, V: Codec, B: Backend> TypedStore<K, V, B> {
                     // In a rejected transaction, later application-owned values
                     // have not entered a codec. Retire them outside all shard locks.
                     let changes = remaining.insert(changes.into_iter());
-                    try_array(|_| {
-                        encode_change(changes.next().unwrap(), |v| Ok(v.into_encoded()?.into()))
-                    })
+                    try_array(|_| encode_change(changes.next().unwrap(), V::into_encoded))
                 };
                 match stage() {
                     Ok(changes) => (changes, Ok(())),

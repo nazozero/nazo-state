@@ -446,8 +446,15 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         keys: [impl AsRef<[u8]>; N],
         update: impl FnOnce([Option<EntryRef<'_, [u8]>>; N]) -> ([Change<Vec<u8>>; N], R),
     ) -> io::Result<R> {
+        self.transaction_encoded(keys.each_ref().map(AsRef::as_ref), update)
+    }
+
+    pub(crate) fn transaction_encoded<const N: usize, R, W: crate::OwnedBytes>(
+        &self,
+        keys: [&[u8]; N],
+        update: impl FnOnce([Option<EntryRef<'_, [u8]>>; N]) -> ([Change<W>; N], R),
+    ) -> io::Result<R> {
         self.healthy()?;
-        let keys = keys.each_ref().map(|k| k.as_ref());
         let mut pending = Some(update);
         let mut rejected = None;
         let result = self.inner.try_transaction(&keys, |entries| {
@@ -457,12 +464,16 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 rejected = Some((changes, result));
                 return Err(error);
             }
-            Ok((Vec::from(changes), result))
+            Ok((changes, result))
         })?;
         self.healthy()?;
         Ok(result)
     }
-    fn append_changes(&self, keys: &[&[u8]], changes: &[Change<Vec<u8>>]) -> io::Result<()> {
+    fn append_changes<W: AsRef<[u8]>>(
+        &self,
+        keys: &[&[u8]],
+        changes: &[Change<W>],
+    ) -> io::Result<()> {
         self.healthy()?;
         if changes.iter().all(|op| matches!(op, Change::Keep)) {
             return Ok(());
@@ -517,7 +528,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             return Ok(0);
         }
         let removed = self.inner.try_transaction(&distinct, |entries| {
-            let changes: Vec<_> = distinct.iter().map(|_| Change::Delete).collect();
+            let changes: Vec<_> = distinct.iter().map(|_| Change::<[u8; 0]>::Delete).collect();
             self.append_changes(&distinct, &changes)?;
             Ok((changes, entries.iter().flatten().count()))
         })?;
