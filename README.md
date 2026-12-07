@@ -45,8 +45,6 @@ For Write and Sync, enable `persistence` on a 64-bit target. Open one directory 
 
 **Existing directories.** A directory created with the previous byte key/value WAL schema can be reopened with the same byte schema. Previous generic directories have no reliable type identifier in the WAL. For any other schema, open the directory with the original binary and types, export the logical records and deadlines, then write their new encodings to a fresh directory. An application that must coordinate multiple keys should preserve transaction boundaries during switchover.
 
-Python and Node.js can run the volatile byte table in process using the same `wasm32-wasip1` reactor. Its current bindings implement get, set and delete. Their host/guest copies and ownership rules are documented with working examples. [Embedded WASI hosts](crates/nazo-state-wasi/README.md)
-
 ## Linux loopback service
 
 Build the separate `nazo-state-server` workspace member for a bounded RESP2

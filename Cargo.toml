@@ -32,5 +32,5 @@ codegen-units = 1
 
 [workspace]
 resolver = "3"
-members = [".", "crates/nazo-state-server", "crates/nazo-shard-persistence", "crates/nazo-shard-journal", "crates/nazo-state-wasi"]
+members = [".", "crates/nazo-state-server", "crates/nazo-shard-persistence", "crates/nazo-shard-journal"]
 default-members = ["."]

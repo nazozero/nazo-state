@@ -8,10 +8,6 @@
       "bytes": 3478,
       "sha256": "38392fe59a17dd9cc95c88653391ec1d7ac61372e5ec25c845417d2a65c48207"
     },
-    ".github/workflows/embedded-wasi.yml": {
-      "bytes": 851,
-      "sha256": "354547a3c2d0eec041beb96e32495a15dea55b969c0fe20be0952435c936a712"
-    },
     ".github/workflows/global-cut-study.yml": {
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
@@ -21,16 +17,16 @@
       "sha256": "a29a2a8aab9f30f528ddf425ed9cc3d8ba30a799e19fe67b662e56e3f77ff03f"
     },
     "Cargo.lock": {
-      "bytes": 8761,
-      "sha256": "6716e05b9bb0261e7be28bba7572fe85fc8efd919126efc9683f365db1a67994"
+      "bytes": 8671,
+      "sha256": "ebaaabd7dcf705fd434e2bd48d1711ccd68b3865394821bdb91c6ccc1ea5bc45"
     },
     "Cargo.toml": {
-      "bytes": 1258,
-      "sha256": "6785e95c9f06064752850bc267ea6ad6f36c86434f8260a91191049fed9ae30a"
+      "bytes": 1232,
+      "sha256": "6626008510c33923e3ef240007a7c54c7e170f5e9052d5ee3ef8c3e0a2545cac"
     },
     "README.md": {
-      "bytes": 8585,
-      "sha256": "99c9c9e42b5b3cf7b04170ded7d68342bd9a5eaef28b2dee5f98168c63ca91cd"
+      "bytes": 8292,
+      "sha256": "8366cd24f4341b13d770e8145fa93430c297dc526f42b7ffd7a5512b9bb43a58"
     },
     "acceptance/.gitignore": {
       "bytes": 41,
@@ -243,34 +239,6 @@
     "crates/nazo-state-server/tests/tcp.rs": {
       "bytes": 13752,
       "sha256": "3729ee0d30d969fb6fb94faa6813ea5491c45f257f1778b8dd41ca31f337b4eb"
-    },
-    "crates/nazo-state-wasi/Cargo.toml": {
-      "bytes": 188,
-      "sha256": "4fefdf03ab08e5985a57e2031291f19bf8339a87ee4b9b43509414483f4fb1bd"
-    },
-    "crates/nazo-state-wasi/README.md": {
-      "bytes": 2888,
-      "sha256": "f5197fd6b8e1a1295497b5d8496e026cdb498793bf72e21508e982eea77e1a56"
-    },
-    "crates/nazo-state-wasi/hosts/nazo.mjs": {
-      "bytes": 1942,
-      "sha256": "99ab7e2c11da2d64f563deefee6c59a199518f76a426ba94176bfe03f26ba2f3"
-    },
-    "crates/nazo-state-wasi/hosts/nazo.py": {
-      "bytes": 2648,
-      "sha256": "f40e9c35248e7c070d8dda7932ea7f9939b7f7b21461ca1eec033246784dbd64"
-    },
-    "crates/nazo-state-wasi/hosts/test.mjs": {
-      "bytes": 1083,
-      "sha256": "5f03f53386cc83c6b8ed58c7ea769801face2d9b00586147ac01ca5ed36ac415"
-    },
-    "crates/nazo-state-wasi/hosts/test.py": {
-      "bytes": 913,
-      "sha256": "54980b5f8f7bc6bc36533cf8f66ee78383a82a955934c2b5be77919797a769be"
-    },
-    "crates/nazo-state-wasi/src/lib.rs": {
-      "bytes": 3943,
-      "sha256": "8d27b72c1ad7df92a3ff95387492fb315ba8cb4ac95b66c45615157717138a43"
     },
     "docs/RELIABILITY.md": {
       "bytes": 7792,
