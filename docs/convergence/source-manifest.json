@@ -3358,8 +3358,8 @@
       "sha256": "68e46459432790a928889614c4e15d7429c88d7187bc3ba6c7e90fcb71c4508a"
     },
     "research/full-path-after-137/HANDOFF.md": {
-      "bytes": 3634,
-      "sha256": "a29fa58f3de16e13d56a46ae3d1a2023eb8bb7f7388c7a4eb08c8e60458970a8"
+      "bytes": 6013,
+      "sha256": "e68bf17269221d9274de802f4452360b1bc53fc7ea17ea74cff3a70878f1d6b9"
     },
     "research/full-path-after-137/README.md": {
       "bytes": 16734,
@@ -3513,6 +3513,22 @@
       "bytes": 5816,
       "sha256": "06aaf8aaeb6959c3e9492f2a7b0e9e42ab4d14f23b0299fd651d7757543459ab"
     },
+    "research/full-path-after-137/receipts/hosted/frozen-large/index.json": {
+      "bytes": 746,
+      "sha256": "5d6a61d3013687122b47ec33cd102a8bbf136cedf6cb71766299bb3411d034e3"
+    },
+    "research/full-path-after-137/receipts/hosted/frozen-large/jobs.json": {
+      "bytes": 4612,
+      "sha256": "bd2b630aff551e7a7d2f94fa200b2e2aed4a23fd03644fe5f2c195dcb1181bb9"
+    },
+    "research/full-path-after-137/receipts/hosted/frozen-large/large-commands.csv": {
+      "bytes": 2884,
+      "sha256": "7682de780d4acfd9c336211520ab5c068b0cf9d9035209fdca72c79bc6994789"
+    },
+    "research/full-path-after-137/receipts/hosted/frozen-large/large-peer.zip": {
+      "bytes": 16465,
+      "sha256": "5f8fee01757ae565882a70485c57403929403b3c07155b1e0e7d5f90f6a495f4"
+    },
     "research/full-path-after-137/receipts/hosted/frozen/composite-arrival.zip": {
       "bytes": 6617400,
       "sha256": "c5831be194e0a02c5ff42a15f86aaba4de0cacbec3f59355c2afbb494e02e326"
@@ -3564,6 +3580,26 @@
     "research/full-path-after-137/receipts/hosted/index.json": {
       "bytes": 38960,
       "sha256": "0e0fdcfc39f8ae5e6516eec78c626250679fcf5e73668f7b91eaca8364dc566f"
+    },
+    "research/full-path-after-137/receipts/hosted/isolated/continuation-embedded.zip": {
+      "bytes": 16905,
+      "sha256": "3639b8b64f691fa2e5409db0d4be6193493ae809f0f0929c540bd00f99de02f8"
+    },
+    "research/full-path-after-137/receipts/hosted/isolated/continuation-rx.zip": {
+      "bytes": 3094,
+      "sha256": "f6175ac1e5b51a39b1acfffb9e59bcc91b7c0e7cbe85c98d1833677870d083bc"
+    },
+    "research/full-path-after-137/receipts/hosted/isolated/continuation-wal.zip": {
+      "bytes": 19302,
+      "sha256": "f303ef373b23d1bc56302bf6903881e713dd10fc5c2b3b31d3b324bb8b926fdb"
+    },
+    "research/full-path-after-137/receipts/hosted/isolated/index.json": {
+      "bytes": 2834,
+      "sha256": "9d6065f2961c86fc2fd1cc3c298d12e91d3b8f8b6a591bdda8aadccc28aa0957"
+    },
+    "research/full-path-after-137/receipts/hosted/isolated/jobs.json": {
+      "bytes": 8236,
+      "sha256": "afeaedf3fc57387a473c960daa9379bee71ab592d3cab021a38c35a1850fb74e"
     },
     "research/full-path-after-137/receipts/hosted/native-intel/jobs.json": {
       "bytes": 2598,
@@ -3656,6 +3692,18 @@
     "research/full-path-after-137/receipts/hosted/stage-2/jobs.json": {
       "bytes": 32067,
       "sha256": "91c5a1473c3d2416c7fb762d1c54fe860347da22b8d30ab163d0e58b8e673a85"
+    },
+    "research/full-path-after-137/receipts/hosted/sync-replies/handoff.zip": {
+      "bytes": 16372,
+      "sha256": "8863385ab91f5dbc50158cd23e394f1c0b59d24eea99b1bdebfd6d073fd997fb"
+    },
+    "research/full-path-after-137/receipts/hosted/sync-replies/index.json": {
+      "bytes": 643,
+      "sha256": "68b831bbcc93f1fdfb0d693411de7223ee73c21df0fde87314314d74a81bdcb7"
+    },
+    "research/full-path-after-137/receipts/hosted/sync-replies/jobs.json": {
+      "bytes": 2782,
+      "sha256": "b62def0e7cc906ca54c5b3025e0d9695631cb618101fbe28f0b591a3647cae94"
     },
     "research/full-path-after-137/receipts/independent-reduction.tar.gz": {
       "bytes": 34930,
@@ -3856,6 +3904,10 @@
     "research/full-path-after-137/receipts/writer-attribution/writer.part-004": {
       "bytes": 124891,
       "sha256": "51dfa8a4549529095b92b282257d009de5d3c609aab38868468c063121beb7e4"
+    },
+    "research/full-path-after-137/wal-followup/VERIFY-REVIEW.md": {
+      "bytes": 3276,
+      "sha256": "945f59e300780f1b19310cad2b1c5369d243ec3b4e4791ab119408c662e50d71"
     },
     "research/full-path-after-137/wal-followup/chain.patch": {
       "bytes": 736,

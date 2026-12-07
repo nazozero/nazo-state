@@ -18,3 +18,13 @@
 此提交的唯一产品改动是在 prefix::verify 中直接核对已有 45 B 票头。写入器的序列化、持久化及确认逻辑沿用 dbfa8000。合法头恰好满足 generation、非零 sequence、len 与其补码、以相同 lane 标识为种子的前 40 B CRC、末尾封记这五个条件。其余字段原本从输入读出再写回原位，直接对原字节计算 CRC 等价。三个长历史形状分别取得耗时比 0.866、0.840、0.873，均 10/10 轮较低。128 条时为 1.071；16 KiB 独立键 Sync P99、样本 P99.9 比为 1.039、1.212，保留此次不利观测。合并四次链摘要更新的另一实现长历史 CPU 增至 1.147 倍，未采用。[独立因子、恢复与写入测试](https://github.com/nazozero/nazo-state/actions/runs/47860598309/job/146773341614)
 
 同一批实验拒绝了栈内联引用列表和限制接收容量两个原型。逐笔数值基准已经补测生产 DecimalI64 入口，结果、Kevy 对照与 API 适用范围见[嵌入式复核](continuation/embedded/README.md)；接收缓冲与时戳见[TCP 复核](continuation/TCP-REVIEW.md)。下一步为复核新产品树的正式 CI、四个 30 分钟面板、同行与跨版本验收，并对同键 Sync 回复所有权做一次限界对照和归档。
+
+## 第四个补充实验及归档进度
+
+最终产品为 `b8c1a6ee4ffde7a4759fd5a151e344e34ee3af74`，src 树 `74629ed93e96ef118f21e8a15cb8f2b08d449c72`，crates 树 `23f848a6bd1bb159a4cc4d18b0e572b9f6ddd66d`。V 的实际 prefix.rs 字节与独立实验中的 verify.patch 完全相同。两名复核者分别从等价条件和所有调用路径核对了接受集合，1,037,205 对独立扰动没有发现旧/新谓词分歧。[证明和调用链](wal-followup/VERIFY-REVIEW.md) · [实测介质和对照](receipts/hosted/isolated/continuation-wal.zip)
+
+四调用者逐笔 Sync 的同键等待者回复实验已经完成。320 个无插桩窗口核对前值与重启后的状态，合计 327,680 笔 ACK。另有 20 个插桩窗口，4,666 个非空组真实包含 8,784 个等待者。复用回复列表可以少申请一个 Vec；让 WAL 帧在解锁后才释放时，64 KiB 负载实测一个组最多把 196,680 B 容量带过解锁点，墙钟与 CPU 比为 1.041、1.008。保持原释放时点的版本在 16 KiB 同键同值/逐笔变值的墙钟比为 1.006/0.985，CPU 比为 1.011/1.001。独立键 P99/P99.9 为 1.125/1.254，四个独立键插桩窗都没有触发分组。两版均不采用。[所有原始窗口和机制计数](receipts/hosted/sync-replies/handoff.zip)
+
+原冻结阶段和复验 ZIP 已在 5ff1628b 登记。类型化、接收、WAL、同步回复和第一台大对象历史补测均完成归档。后者的 512 KiB 删除在 dbfa8000、Redis、Valkey 上分别为 18,325、35,330、49,219 条/s，删除后 PSS 分别为 5,733、53,235、53,128 KiB。旧的分配器干预证实延后归还页面会改变 PSS 和回填成本；当前数字不足以把所有差距归于分配器。所有臂关闭持久化。128 个观测的每轮大对象格只报告吞吐和资源。[第一台详细表](receipts/hosted/frozen-large/large-commands.csv) · [旧版重填与页回收对照](../full-path-44325/RESULTS.md)
+
+当前未完成事项是取得新产品两条集成运行的完整原件，逐格核对兼容性、持续运行和同行面板，再记录采用与合并结果。已进入 [新产品综合验收](https://github.com/nazozero/nazo-state/actions/runs/47861665924) 和 [最终大对象同行复验](https://github.com/nazozero/nazo-state/actions/runs/47862056192)。如须接管，先读取此两次运行及本目录的 receipt 索引。
