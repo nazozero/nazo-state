@@ -17,10 +17,6 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
-    ".github/workflows/hot-tail-138.yml": {
-      "bytes": 789,
-      "sha256": "c0feef4a87de3af72464790f15069bedae160ecbb05fcb65fbb7758c5dad3718"
-    },
     ".gitignore": {
       "bytes": 105,
       "sha256": "a29a2a8aab9f30f528ddf425ed9cc3d8ba30a799e19fe67b662e56e3f77ff03f"
@@ -3349,13 +3345,17 @@
       "bytes": 84102,
       "sha256": "68e46459432790a928889614c4e15d7429c88d7187bc3ba6c7e90fcb71c4508a"
     },
+    "research/full-path-after-137/ADOPTION.md": {
+      "bytes": 10354,
+      "sha256": "1cff13ab092584b127f34ee5a9563589f72429b41caa5c1e9eb40a0ae2b4d32c"
+    },
     "research/full-path-after-137/HANDOFF.md": {
-      "bytes": 6013,
-      "sha256": "e68bf17269221d9274de802f4452360b1bc53fc7ea17ea74cff3a70878f1d6b9"
+      "bytes": 7889,
+      "sha256": "146e3df60b9f817a34141ccdc81289c2d187649a86005d963c6db4cb2185c362"
     },
     "research/full-path-after-137/README.md": {
-      "bytes": 16734,
-      "sha256": "b9eaee67043f73922f74ce7c7fc47f2a3ed763a9bac159c0405d3019ea44f964"
+      "bytes": 17082,
+      "sha256": "4ccb6534266308e92d371386a14ec7e7a0634087840a7914519ae3af9c6e5ae2"
     },
     "research/full-path-after-137/archive_acceptance.py": {
       "bytes": 5018,
@@ -3494,8 +3494,64 @@
       "sha256": "f5401ca32d05733723bc068935f49a09b716f60e7845fed111741462f8739e3a"
     },
     "research/full-path-after-137/receipts/hosted/README.md": {
-      "bytes": 2253,
-      "sha256": "97fe5b308f9924588beebc7bf85c4f7fc4f725146fe1622a00e90226c1c19680"
+      "bytes": 3284,
+      "sha256": "47beb284345e59e19627bc0e3b2058947cb427cfe18c4ab2858e058bf3fd0e8d"
+    },
+    "research/full-path-after-137/receipts/hosted/adopted/composite-arrival.zip": {
+      "bytes": 6705537,
+      "sha256": "d8fa634345e401fd5cf5afc01ac18491f6e8d5f035c006b545c5ebb08f44b014"
+    },
+    "research/full-path-after-137/receipts/hosted/adopted/composite-embedded-soak.zip": {
+      "bytes": 6461,
+      "sha256": "961eafb4dbbe5b7a25aab558fc265eb4e52ebb0b4519f22a9edccba04c11ed88"
+    },
+    "research/full-path-after-137/receipts/hosted/adopted/composite-embedded.zip": {
+      "bytes": 17873,
+      "sha256": "153b658d1fe26e2e19597dde15f36105894c40799ee89aba626df2be4e61038b"
+    },
+    "research/full-path-after-137/receipts/hosted/adopted/composite-hot-sync.zip": {
+      "bytes": 3187,
+      "sha256": "42cfd6e0560e1b5899d7c2423c5fb076520b38f6ed4af4e63387e2d16086252c"
+    },
+    "research/full-path-after-137/receipts/hosted/adopted/composite-interop.zip": {
+      "bytes": 1419,
+      "sha256": "4c560b7ed489512bc309b05a482d953ce8b5a7239c0e972b802c243e84f65503"
+    },
+    "research/full-path-after-137/receipts/hosted/adopted/composite-memory.zip": {
+      "bytes": 1194706,
+      "sha256": "679832843b567b66b744e12d280be5a93e6c6d0df9cc67fb38fb62ed19b8d2a0"
+    },
+    "research/full-path-after-137/receipts/hosted/adopted/composite-peers.zip": {
+      "bytes": 12381,
+      "sha256": "3b724450df46dcb6748a3ae7afb44daad9dc676db111a6b14a96249ca6ecf7c2"
+    },
+    "research/full-path-after-137/receipts/hosted/adopted/composite-sync-peers.zip": {
+      "bytes": 3037,
+      "sha256": "f43b569f6ea222525c3ee8b52cb7336de1442b91f796c972f46864ba1ff4c7ac"
+    },
+    "research/full-path-after-137/receipts/hosted/adopted/composite-sync.zip": {
+      "bytes": 424360,
+      "sha256": "6b395c6a5f5542297e706cda03121c58557fea3fa063049078b22cb6c1a3451f"
+    },
+    "research/full-path-after-137/receipts/hosted/adopted/composite-write.zip": {
+      "bytes": 1575790,
+      "sha256": "2f33c5cca2b6853c311ffd0a0b3d5c02b3621f3265a90a0f9c5154dee4a233a0"
+    },
+    "research/full-path-after-137/receipts/hosted/adopted/composite-writer.zip": {
+      "bytes": 3275,
+      "sha256": "d2c75cb6ebde8047c23073ee303dc57f7283ddf8328867168d09d3b70a5bcf1b"
+    },
+    "research/full-path-after-137/receipts/hosted/adopted/index.json": {
+      "bytes": 10353,
+      "sha256": "f635773c147f54879f55f4793ed6e2db346559486dec14a089b295fc3f8828a4"
+    },
+    "research/full-path-after-137/receipts/hosted/adopted/jobs.json": {
+      "bytes": 32079,
+      "sha256": "4213bb029dfd973504ca432afb5c078ebbf7d52477d9b98afd311a4eed8cbe5e"
+    },
+    "research/full-path-after-137/receipts/hosted/adopted/summary.json": {
+      "bytes": 51450,
+      "sha256": "29962a0810b4edacd5f1543b7f2363bd815efd0b6fec16988dd2adfd4e3076b3"
     },
     "research/full-path-after-137/receipts/hosted/arrival-repeats/arrival-first.zip": {
       "bytes": 6828212,
@@ -3516,6 +3572,18 @@
     "research/full-path-after-137/receipts/hosted/correctness/jobs.json": {
       "bytes": 5816,
       "sha256": "06aaf8aaeb6959c3e9492f2a7b0e9e42ab4d14f23b0299fd651d7757543459ab"
+    },
+    "research/full-path-after-137/receipts/hosted/final-ci/directory-sync-47861665707-1.zip": {
+      "bytes": 3379,
+      "sha256": "8e05f6a10971b68d9efd673a31fc5e71b2fe70cbca4d5e6b1f2850f27cea668b"
+    },
+    "research/full-path-after-137/receipts/hosted/final-ci/index.json": {
+      "bytes": 699,
+      "sha256": "616bd996a18299f7139be40030faa8a6376faedbcb8ea16580051945436edfe4"
+    },
+    "research/full-path-after-137/receipts/hosted/final-ci/jobs.json": {
+      "bytes": 5816,
+      "sha256": "58c980c7795addda7423d95dbac73193f802975f9848c17065918b31d02c8dfd"
     },
     "research/full-path-after-137/receipts/hosted/final-large/README.md": {
       "bytes": 2104,
@@ -3600,6 +3668,18 @@
     "research/full-path-after-137/receipts/hosted/frozen/jobs.json": {
       "bytes": 30714,
       "sha256": "5ccbfdeea2bec95ae6fa9e02f45b5edac6ac2bdfd1bbaa03501858929ed5d289"
+    },
+    "research/full-path-after-137/receipts/hosted/hot-holdout/final-hot-tail.zip": {
+      "bytes": 4923,
+      "sha256": "edd2434d23356d8dee36d4761228b3bc494f12545897303d098bbe467bbcd97b"
+    },
+    "research/full-path-after-137/receipts/hosted/hot-holdout/index.json": {
+      "bytes": 562,
+      "sha256": "7b52a51773ff09f342fb3e4916fe21666f56fbea931dd6293da427c129340cee"
+    },
+    "research/full-path-after-137/receipts/hosted/hot-holdout/jobs.json": {
+      "bytes": 2590,
+      "sha256": "8d2093855c31b36b5cfc689055ffef042d0afe5997ae28a6d2ddaf7ecfa53b3b"
     },
     "research/full-path-after-137/receipts/hosted/index.json": {
       "bytes": 38960,

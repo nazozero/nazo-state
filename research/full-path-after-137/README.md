@@ -1,6 +1,8 @@
 # 统一字节存储的批量读取、所有权、TCP 短写与 WAL 恢复
 
-基线是 #137 合入后的 `73510f489343fdeea676553da01ef499e09e3566`。采用候选冻结于 `dbfa80008352e31cea75b6faea7345abd93a4205`，核心树 `a2f45bbe2aaf0eef91b75664bec67f3b0ba97cad`，服务所在 crates 树 `23f848a6bd1bb159a4cc4d18b0e572b9f6ddd66d`。原始字节、类型化接口与 TCP 使用同一份行数据。此次更改省去的是确定可避免的解码、分配、锁与路由准备、恢复证明索引，以及 TCP 短写后的缓冲扩容。各项收益覆盖不同工作负载。端到端结论按实际运行过的组合给出。[变更与审查](https://github.com/nazozero/nazo-state/pull/138) · [数据合同](../../docs/DATA_CONTRACT.md) · [可靠性合同](../../docs/RELIABILITY.md)
+最终采用产品为 `b8c1a6ee`。本页的六项变更及其表格对应首轮冻结 `dbfa8000`。接管后新增的 WAL 头部直接校验、最终主线与四款同行的端到端成绩、53 份官方 ZIP 所记录的分阶段研究，以及生产采用决定见[最终采用报告](ADOPTION.md)。[按时间整理的接续记录](HANDOFF.md)
+
+基线是 #137 合入后的 `73510f489343fdeea676553da01ef499e09e3566`。首轮候选冻结于 `dbfa80008352e31cea75b6faea7345abd93a4205`，核心树 `a2f45bbe2aaf0eef91b75664bec67f3b0ba97cad`，服务所在 crates 树 `23f848a6bd1bb159a4cc4d18b0e572b9f6ddd66d`。原始字节、类型化接口与 TCP 使用同一份行数据。此次更改省去的是确定可避免的解码、分配、锁与路由准备、恢复证明索引，以及 TCP 短写后的缓冲扩容。各项收益覆盖不同工作负载。端到端结论按实际运行过的组合给出。[变更与审查](https://github.com/nazozero/nazo-state/pull/138) · [数据合同](../../docs/DATA_CONTRACT.md) · [可靠性合同](../../docs/RELIABILITY.md)
 
 ## 继承的证据和可复现边界
 

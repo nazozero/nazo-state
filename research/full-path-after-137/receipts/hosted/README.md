@@ -30,3 +30,15 @@ for stage, run in json.loads((root / "index.json").read_text()).items():
                       for i in archive.infolist() if not i.is_dir()}
         assert actual == item["members"]
 ```
+
+## 接管后新增的官方原件
+
+| 目录 | 对象与内容 |
+|---|---|
+| [isolated](isolated/) | 首轮冻结的类型化与数值、WAL 四臂与相同 ELF 对照、TCP 接收试验 |
+| [sync-replies](sync-replies/) | 锁交接回复列表、帧释放边界与插桩计数 |
+| [frozen-large](frozen-large/) 与 [final-large](final-large/) | 首轮冻结与最终产品分别重建，512 KiB 命令、共享键及闭环尾部 |
+| [adopted](adopted/) 与 [final-ci](final-ci/) | b8c1a6ee 的 11 个完整面板、正式 CI 故障注入收据和成功的原生平台作业 |
+| [hot-holdout](hot-holdout/) | b8c1a6ee 与相同基线 ELF 的两臂对照，四调用者逐笔 Sync 的 72 个窗口 |
+
+这些目录各自携带 index.json 和 jobs.json。目录索引给出运行提交及每个 ZIP 和成员的 SHA-256；实验构建的产品 SHA 见 ZIP 内身份文件。执行 `python3 research/full-path-after-137/continuation/reduce_final.py research/full-path-after-137/receipts/hosted/adopted` 可再生最终 summary.json。
