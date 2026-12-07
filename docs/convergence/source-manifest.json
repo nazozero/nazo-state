@@ -17,6 +17,10 @@
       "bytes": 1607,
       "sha256": "8c69431a04092b763861da62084085d18ee0f53354e0abe8b51b43a50ea8fcde"
     },
+    ".github/workflows/continuation-138.yml": {
+      "bytes": 1397,
+      "sha256": "e03571bdccb926af801d99a9b4e48878b3e6a06d5e0a448a6f2e0a85929cd99b"
+    },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
       "sha256": "2670a53f8f5a804143b992206af831a359ec3caa695dfac03c0153a57d73feed"
@@ -3385,6 +3389,34 @@
       "bytes": 3913,
       "sha256": "50170d5e9636eed7568badf88f33f4e3e0327bbd1e7d48b8bec5365d5793b272"
     },
+    "research/full-path-after-137/continuation/arrival-composition.csv": {
+      "bytes": 379,
+      "sha256": "4843c258ca99b26ae2acefbcd7bd849e29d69f2207467770b0d09467db153bb0"
+    },
+    "research/full-path-after-137/continuation/arrival-reduction.csv": {
+      "bytes": 1046,
+      "sha256": "6e5c41437b9844dc6759834338430047e3f46b39770691e27329ccf0a8769cbb"
+    },
+    "research/full-path-after-137/continuation/embedded/embedded.py": {
+      "bytes": 9267,
+      "sha256": "c2d015d348d54a228a034ccc73b1b4c3c41a19399895421bf3498813778f2262"
+    },
+    "research/full-path-after-137/continuation/embedded/probe.rs": {
+      "bytes": 6259,
+      "sha256": "c180d88ed29e7387de5f9371a9fc86f95db3f8076c3b635f03d3923cf9a13ede"
+    },
+    "research/full-path-after-137/continuation/repeats.py": {
+      "bytes": 4200,
+      "sha256": "ac33f26368ccade27a32f24bc213f079d8afabc818fad13ceffa257a98ecc40f"
+    },
+    "research/full-path-after-137/continuation/rx-harness.inc": {
+      "bytes": 3491,
+      "sha256": "ad12689a77663eb79943af7d03c25bd0738d677bba673e8b657d1a8e9e5cf9e1"
+    },
+    "research/full-path-after-137/continuation/rx.py": {
+      "bytes": 4055,
+      "sha256": "822b946079c1d2698f84b2236f97c48c2d18530f90fee92fafe8f5d5c9d84d6c"
+    },
     "research/full-path-after-137/historical.py": {
       "bytes": 1892,
       "sha256": "22b500e0c60020f1175591b444f0971f0b69ffa96cdf34d4240454eb2cd1917d"
@@ -3648,6 +3680,18 @@
     "research/full-path-after-137/receipts/writer-attribution/writer.part-004": {
       "bytes": 124891,
       "sha256": "51dfa8a4549529095b92b282257d009de5d3c609aab38868468c063121beb7e4"
+    },
+    "research/full-path-after-137/wal-followup/chain.patch": {
+      "bytes": 736,
+      "sha256": "cceb79c1b26311b0d100076b36ba11370946be800eef15641d8d4bedf8559b97"
+    },
+    "research/full-path-after-137/wal-followup/study.py": {
+      "bytes": 9764,
+      "sha256": "b33c4103280d549e90f7180d859c17c0df7506e60416e50d26bc30c4d6f701c5"
+    },
+    "research/full-path-after-137/wal-followup/verify.patch": {
+      "bytes": 589,
+      "sha256": "ef9baee7d0cf601ccf935ace9d2acaf5ef34afd8522fd8b096b672d5f278fdbe"
     },
     "research/global-cut/.gitattributes": {
       "bytes": 314,
