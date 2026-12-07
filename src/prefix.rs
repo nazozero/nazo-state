@@ -149,7 +149,11 @@ fn lanes(p: &Path, g: u64, new: bool) -> io::Result<Generation> {
         .collect::<io::Result<Vec<_>>>()?;
     assemble(p, g, new, records)
 }
-fn root(p: &Path, payload: Option<&[u8]>) -> io::Result<Generation> {
+fn prepare_root(
+    p: &Path,
+    payload: Option<&mut crate::journal::SnapshotPayload<'_>>,
+) -> io::Result<Generation> {
+    let has_snapshot = payload.is_some();
     let mut x = [0; 8];
     File::open("/dev/urandom")?.read_exact(&mut x)?;
     let g = u64::from_le_bytes(x);
@@ -159,22 +163,16 @@ fn root(p: &Path, payload: Option<&[u8]>) -> io::Result<Generation> {
         tmp.write_all(&x)?;
         // Bind the presence of a snapshot to the durable root, independently of EOF.
         // A checkpoint truncated to the creation-header length must fail closed.
-        let generation_check = if payload.is_some() { g } else { !g };
+        let generation_check = if has_snapshot { g } else { !g };
         tmp.write_all(&generation_check.to_le_bytes())?;
-        if let Some(b) = payload {
-            tmp.write_all(&record(
-                g,
-                1,
-                b.len() as u64,
-                crc32fast::hash(b),
-                0,
-                LANES + 10,
-            ))?;
-            tmp.write_all(b)?;
+        if let Some(body) = payload {
+            crate::journal::write_snapshot_frame(&mut tmp, body, |len, crc| {
+                record(g, 1, len, crc, 0, LANES + 10)
+            })?;
         }
         tmp.sync_all()
     };
-    let files = if payload.is_some() {
+    let files = if has_snapshot {
         std::thread::scope(|scope| -> io::Result<Generation> {
             let mut jobs = Vec::with_capacity(LANES);
             for i in 0..LANES {
@@ -201,9 +199,12 @@ fn root(p: &Path, payload: Option<&[u8]>) -> io::Result<Generation> {
         lanes(p, g, true)?
     };
     File::open(p)?.sync_all()?;
-    fs::rename(p.join("prefix.tmp"), p.join(MARK))?;
-    File::open(p)?.sync_all()?;
     Ok(files)
+}
+
+fn publish_root(p: &Path) -> io::Result<()> {
+    fs::rename(p.join("prefix.tmp"), p.join(MARK))?;
+    File::open(p)?.sync_all()
 }
 // Called with the exclusive directory lock, only when the published root is absent.
 // A successful generation cannot still have its own unpublished creation root:
@@ -368,7 +369,11 @@ impl Prefix {
                 {
                     return Err(bad("root missing with existing lane files"));
                 }
-                root(&p, None)?
+                {
+                    let files = prepare_root(&p, None)?;
+                    publish_root(&p)?;
+                    files
+                }
             }
             Err(e) => return Err(e),
         };
@@ -762,8 +767,8 @@ impl Prefix {
     }
     pub(crate) fn barrier(&self) -> io::Result<()> {
         let fs = self.files.write();
-        self.check()?;
         let s = self.s.lock();
+        self.check()?;
         if s.ready == 0 || s.stable >= s.ready {
             return Ok(());
         }
@@ -777,17 +782,25 @@ impl Prefix {
             return self.poison(e);
         }
         let mut s = self.s.lock();
+        // Preparation can fail independently of this generation's proof.
+        self.check()?;
         s.stable = t;
         s.proof_in_flight = t;
         Ok(())
     }
-    pub(crate) fn snapshot(&self, b: &[u8]) -> io::Result<()> {
-        let mut fs = self.files.write();
+    pub(crate) fn snapshot(&self, b: &mut crate::journal::SnapshotPayload<'_>) -> io::Result<()> {
         self.check()?;
-        let ng = match root(&self.dir, Some(b)) {
+        // The shard guards already exclude writers and other checkpoints.
+        // Barriers can still sync/prove the currently published generation.
+        let ng = match prepare_root(&self.dir, Some(b)) {
             Ok(x) => x,
             Err(e) => return self.poison(e),
         };
+        let mut fs = self.files.write();
+        self.check()?;
+        if let Err(error) = publish_root(&self.dir) {
+            return self.poison(error);
+        }
         let old = fs.generation;
         *fs = ng;
         let mut s = self.s.lock();

@@ -311,9 +311,20 @@ struct SetOptions {
     get: bool,
     keep: bool,
     until: Option<Instant>,
+    due: bool,
 }
 
-fn set_options(args: Args<'_>, now: Instant) -> Syntax<SetOptions> {
+impl SetOptions {
+    fn set_deadline(&mut self, unit: &[u8], value: &[u8]) -> Syntax<()> {
+        let now = Instant::now();
+        let until = deadline(unit, value, now, true)?;
+        self.until = Some(until);
+        self.due = until <= now;
+        Ok(())
+    }
+}
+
+fn set_options(args: Args<'_>) -> Syntax<SetOptions> {
     let mut opt = SetOptions::default();
     let mut tail = args.tail(3);
     while let Some(arg) = tail.next() {
@@ -326,7 +337,7 @@ fn set_options(args: Args<'_>, now: Instant) -> Syntax<SetOptions> {
         } else if is(arg, b"KEEPTTL") && opt.until.is_none() {
             opt.keep = true;
         } else if matches_time(arg) && !opt.keep && opt.until.is_none() {
-            opt.until = Some(deadline(arg, tail.next().ok_or(SYNTAX)?, now, true)?);
+            opt.set_deadline(arg, tail.next().ok_or(SYNTAX)?)?;
         } else {
             return Err(SYNTAX);
         }
@@ -346,10 +357,9 @@ fn store(
     key: &[u8],
     value: &[u8],
     opt: SetOptions,
-    now: Instant,
 ) -> io::Result<()> {
     if !opt.nx && !opt.xx && !opt.get && !opt.keep {
-        if opt.until.is_some_and(|until| until <= now) {
+        if opt.due {
             db.delete(key)?;
         } else {
             db.put(key, value, opt.until)?;
@@ -373,7 +383,7 @@ fn store(
         }
         let change = if !accepted {
             Change::Keep
-        } else if opt.until.is_some_and(|until| until <= now) {
+        } else if opt.due {
             Change::Delete
         } else {
             let expires_at = if opt.keep {
@@ -488,7 +498,7 @@ fn counter(
     delta: i64,
     subtract: bool,
 ) -> io::Result<()> {
-    db.update(key, |old| {
+    db.update_borrowed(key, move |old| {
         let current = old.map_or(Ok(0), |entry| number(entry.value.as_ref()));
         let next = current.map(|value| {
             if subtract {
@@ -499,9 +509,11 @@ fn counter(
         });
         let change = match next {
             Ok(Some(value)) => {
+                let start = out.len();
                 int(out, value);
                 Change::Put {
-                    value: value.to_string().into_bytes(),
+                    // Store the same canonical digits already emitted between ':' and CRLF.
+                    value: &out[start + 1..out.len() - 2],
                     expires_at: old.and_then(|entry| entry.expires_at),
                 }
             }
@@ -550,9 +562,8 @@ pub fn execute_with_get(
             return Ok(false);
         }
         if n > 3 {
-            let now = Instant::now();
-            match set_options(args, now) {
-                Ok(opt) => store(db, out, unary(), args.at(2), opt, now)?,
+            match set_options(args) {
+                Ok(opt) => store(db, out, unary(), args.at(2), opt)?,
                 Err(msg) => error(out, msg),
             }
             return Ok(false);
@@ -664,25 +675,15 @@ pub fn execute_with_get(
                 get: true,
                 ..SetOptions::default()
             };
-            store(db, out, unary(), args.at(2), options, Instant::now())?;
+            store(db, out, unary(), args.at(2), options)?;
             return Ok(false);
         }
     } else if is(verb, b"SETEX") || is(verb, b"PSETEX") {
         if exact(4) {
-            let now = Instant::now();
             let unit = if is(verb, b"SETEX") { b"EX" } else { b"PX" };
-            match deadline(unit, args.at(2), now, true) {
-                Ok(until) => store(
-                    db,
-                    out,
-                    unary(),
-                    args.at(3),
-                    SetOptions {
-                        until: Some(until),
-                        ..SetOptions::default()
-                    },
-                    now,
-                )?,
+            let mut options = SetOptions::default();
+            match options.set_deadline(unit, args.at(2)) {
+                Ok(()) => store(db, out, unary(), args.at(3), options)?,
                 Err(msg) => error(out, msg),
             }
             return Ok(false);

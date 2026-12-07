@@ -564,31 +564,58 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.inner.with_locked_tables(|tables| {
             self.healthy()?;
             let (wall, mono) = self.times()?;
-            // Postcard prefixes a variable-length sequence with its element count.
-            // Reserve its maximum prefix and fill it backwards after visiting the live
-            // entries, so neither the references nor the encoded payload are copied.
-            const PREFIX: usize = usize::BITS.div_ceil(7) as usize;
+            // A checkpoint has one canonical Postcard sequence count. Under all shard
+            // guards, a NEVER hint proves every row of that shard is permanent.
+            // Check fallible TTL conversions before touching the replacement journal.
             let mut count = 0usize;
-            let mut bytes = vec![0; PREFIX];
-            for table in tables {
-                table.visit_rows(|(key, value, at)| {
-                    if at.is_none_or(|at| at > mono) {
-                        let put = Operation::Put {
-                            key: Bytes(key),
-                            value: Bytes(value),
-                            expires_at: absolute_deadline(at, wall, mono)?,
-                        };
-                        postcard::to_io(&put, &mut bytes).map_err(codec_error)?;
-                        count += 1;
-                    }
-                    Ok(())
-                })?;
+            for (id, table) in tables.iter().enumerate() {
+                if self.inner.shard_may_have_deadlines(id) {
+                    table.visit_rows(|(_, _, at)| {
+                        if at.is_none_or(|at| at > mono) {
+                            if let Some(stamp) = absolute_deadline(at, wall, mono)? {
+                                postcard::to_io(&stamp, io::sink()).map_err(codec_error)?;
+                            }
+                            count += 1;
+                        }
+                        Ok(())
+                    })?;
+                } else {
+                    count += table.len();
+                }
             }
-            let mut prefix = [0; PREFIX];
-            let encoded = postcard::to_slice(&count, &mut prefix).map_err(codec_error)?;
-            let start = PREFIX - encoded.len();
-            bytes[start..PREFIX].copy_from_slice(encoded);
-            self.journal.checkpoint(&bytes[start..])
+            self.journal.checkpoint(&mut |file| {
+                use io::Write;
+                let mut bytes = postcard::to_stdvec(&count).map_err(codec_error)?;
+                let mut crc = crc32fast::Hasher::new();
+                let mut total = 0u64;
+                let mut flush = |bytes: &[u8]| -> io::Result<()> {
+                    file.write_all(bytes)?;
+                    crc.update(bytes);
+                    total += bytes.len() as u64;
+                    Ok(())
+                };
+                for table in tables {
+                    table.visit_rows(|(key, value, at)| {
+                        if at.is_none_or(|at| at > mono) {
+                            let put = Operation::Put {
+                                key: Bytes(key),
+                                value: Bytes(value),
+                                expires_at: absolute_deadline(at, wall, mono)?,
+                            };
+                            postcard::to_io(&put, &mut bytes).map_err(codec_error)?;
+                            // Flush between rows, so scratch growth depends on the chunk
+                            // and largest row, independently of the total snapshot size.
+                            if bytes.len() >= byte_recovery::WINDOW {
+                                flush(&bytes)?;
+                                bytes.clear();
+                            }
+                        }
+                        Ok(())
+                    })?;
+                }
+                flush(&bytes)?;
+                Ok((total, crc.finalize()))
+            })
         })
     }
     pub fn sweep(&self, budget: usize) -> io::Result<SweepStats> {

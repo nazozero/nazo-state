@@ -1,0 +1,433 @@
+diff --git a/src/byte_memory/table.rs b/src/byte_memory/table.rs
+index bfd6e28..384f793 100644
+--- a/src/byte_memory/table.rs
++++ b/src/byte_memory/table.rs
+@@ -330,7 +330,7 @@ mod slot_index;
+ pub(super) use slot_index::SharedSlot;
+ 
+ impl Table {
+-    pub(super) fn len(&self) -> usize {
++    pub(crate) fn len(&self) -> usize {
+         self.short.len() + self.heap.rows.len() + self.long.rows.len()
+     }
+ 
+diff --git a/src/byte_memory/transaction.rs b/src/byte_memory/transaction.rs
+index 883f452..5a9de27 100644
+--- a/src/byte_memory/transaction.rs
++++ b/src/byte_memory/transaction.rs
+@@ -225,6 +225,14 @@ impl ByteStore {
+         Ok(out)
+     }
+ 
++    #[cfg(feature = "persistence")]
++    pub(crate) fn shard_may_have_deadlines(&self, shard: usize) -> bool {
++        self.shards[shard]
++            .next
++            .load(std::sync::atomic::Ordering::Relaxed)
++            != super::NEVER
++    }
++
+     #[cfg(feature = "persistence")]
+     pub(crate) fn with_locked_tables<R>(
+         &self,
+diff --git a/src/commit.rs b/src/commit.rs
+index b53fac8..fba6219 100644
+--- a/src/commit.rs
++++ b/src/commit.rs
+@@ -114,7 +114,10 @@ impl<const SYNC: bool> Committer<SYNC> {
+     }
+ 
+     /// The caller holds every store shard, so no append may be active or queued.
+-    pub(crate) fn checkpoint(&self, payload: &[u8]) -> io::Result<()> {
++    pub(crate) fn checkpoint(
++        &self,
++        payload: &mut crate::journal::SnapshotPayload<'_>,
++    ) -> io::Result<()> {
+         let mut state = self.state.lock();
+         self.healthy()?;
+         // Write barriers own only the journal, never shards. A checkpoint that
+@@ -346,7 +349,10 @@ mod tests {
+         let journal = committer.state.lock().journal.take().unwrap();
+         let (send, recv) = mpsc::channel();
+         let other = committer.clone();
+-        let worker = thread::spawn(move || send.send(other.checkpoint(&[2])).unwrap());
++        let worker = thread::spawn(move || {
++            send.send(other.checkpoint(&mut crate::journal::snapshot_bytes(&[2])))
++                .unwrap()
++        });
+         // Holding journal ownership models an overlapping barrier. It holds no
+         // shard locks and returning it must allow the checkpoint to progress.
+         committer.state.lock().journal = Some(journal);
+@@ -476,7 +482,11 @@ mod tests {
+         }
+         assert!(committer.is_failed());
+         assert!(committer.append(vec![9]).is_err());
+-        assert!(committer.checkpoint(&[9]).is_err());
++        assert!(
++            committer
++                .checkpoint(&mut crate::journal::snapshot_bytes(&[9]))
++                .is_err()
++        );
+         assert_eq!(committer.state.lock().completed, 0);
+         drop(committer);
+         assert!(directory.replay().is_empty());
+@@ -519,7 +529,9 @@ mod tests {
+         let directory = Directory::new();
+         let committer = directory.committer();
+         committer.append(b"old".to_vec()).unwrap();
+-        committer.checkpoint(b"snapshot").unwrap();
++        committer
++            .checkpoint(&mut crate::journal::snapshot_bytes(b"snapshot"))
++            .unwrap();
+         committer.append(b"new".to_vec()).unwrap();
+         assert_eq!(committer.state.lock().completed, 2);
+         drop(committer);
+diff --git a/src/durable.rs b/src/durable.rs
+index de79859..241e769 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -564,31 +564,57 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
+         self.inner.with_locked_tables(|tables| {
+             self.healthy()?;
+             let (wall, mono) = self.times()?;
+-            // Postcard prefixes a variable-length sequence with its element count.
+-            // Reserve its maximum prefix and fill it backwards after visiting the live
+-            // entries, so neither the references nor the encoded payload are copied.
+-            const PREFIX: usize = usize::BITS.div_ceil(7) as usize;
++            // A checkpoint has one canonical Postcard sequence count. Under all shard
++            // guards, a NEVER hint proves every row of that shard is permanent.
++            // Check fallible TTL conversions before touching the replacement journal.
+             let mut count = 0usize;
+-            let mut bytes = vec![0; PREFIX];
+-            for table in tables {
+-                table.visit_rows(|(key, value, at)| {
+-                    if at.is_none_or(|at| at > mono) {
+-                        let put = Operation::Put {
+-                            key: Bytes(key),
+-                            value: Bytes(value),
+-                            expires_at: absolute_deadline(at, wall, mono)?,
+-                        };
+-                        postcard::to_io(&put, &mut bytes).map_err(codec_error)?;
+-                        count += 1;
+-                    }
+-                    Ok(())
+-                })?;
++            for (id, table) in tables.iter().enumerate() {
++                if self.inner.shard_may_have_deadlines(id) {
++                    table.visit_rows(|(_, _, at)| {
++                        if at.is_none_or(|at| at > mono) {
++                            if let Some(stamp) = absolute_deadline(at, wall, mono)? {
++                                postcard::to_io(&stamp, io::sink()).map_err(codec_error)?;
++                            }
++                            count += 1;
++                        }
++                        Ok(())
++                    })?;
++                } else {
++                    count += table.len();
++                }
+             }
+-            let mut prefix = [0; PREFIX];
+-            let encoded = postcard::to_slice(&count, &mut prefix).map_err(codec_error)?;
+-            let start = PREFIX - encoded.len();
+-            bytes[start..PREFIX].copy_from_slice(encoded);
+-            self.journal.checkpoint(&bytes[start..])
++            self.journal.checkpoint(&mut |file| {
++                use io::Write;
++                let mut bytes = postcard::to_stdvec(&count).map_err(codec_error)?;
++                let mut crc = crc32fast::Hasher::new();
++                let mut total = 0u64;
++                let mut flush = |bytes: &[u8]| -> io::Result<()> {
++                    file.write_all(bytes)?;
++                    crc.update(bytes);
++                    total += bytes.len() as u64;
++                    Ok(())
++                };
++                for table in tables {
++                    table.visit_rows(|(key, value, at)| {
++                        if at.is_none_or(|at| at > mono) {
++                            let put = Operation::Put {
++                                key: Bytes(key),
++                                value: Bytes(value),
++                                expires_at: absolute_deadline(at, wall, mono)?,
++                            };
++                            postcard::to_io(&put, &mut bytes).map_err(codec_error)?;
++                            // Retain at most one chunk plus the largest encoded row.
++                            if bytes.len() >= byte_recovery::WINDOW {
++                                flush(&bytes)?;
++                                bytes.clear();
++                            }
++                        }
++                        Ok(())
++                    })?;
++                }
++                flush(&bytes)?;
++                Ok((total, crc.finalize()))
++            })
+         })
+     }
+     pub fn sweep(&self, budget: usize) -> io::Result<SweepStats> {
+diff --git a/src/journal.rs b/src/journal.rs
+index cd104fb..dc39667 100644
+--- a/src/journal.rs
++++ b/src/journal.rs
+@@ -174,7 +174,7 @@ impl Journal {
+     ///
+     /// The caller must exclude concurrent logical writes and construct a snapshot
+     /// of all committed state. The same directory lock remains held throughout.
+-    pub(crate) fn checkpoint(&mut self, payload: &[u8]) -> io::Result<()> {
++    pub(crate) fn checkpoint(&mut self, payload: &mut SnapshotPayload<'_>) -> io::Result<()> {
+         self.check_healthy()?;
+         self.poisoned = true;
+         let temp_path = self.path.join(TEMP_NAME);
+@@ -185,7 +185,7 @@ impl Journal {
+             .truncate(true)
+             .open(&temp_path)?;
+         replacement.write_all(MAGIC)?;
+-        write_frame(&mut replacement, payload)?;
++        write_snapshot_frame(&mut replacement, payload, frame_header_from_parts)?;
+         replacement.sync_all()?;
+         fs::rename(&temp_path, self.path.join(WAL_NAME))?;
+         self.directory.sync_all()?;
+@@ -206,14 +206,44 @@ impl Journal {
+ }
+ 
+ fn frame_header(payload: &[u8]) -> [u8; FRAME_HEADER_LEN] {
+-    let length = payload.len() as u64;
++    frame_header_from_parts(payload.len() as u64, crc32fast::hash(payload))
++}
++
++fn frame_header_from_parts(length: u64, checksum: u32) -> [u8; FRAME_HEADER_LEN] {
+     let mut header = [0; FRAME_HEADER_LEN];
+     header[..8].copy_from_slice(&length.to_le_bytes());
+     header[8..16].copy_from_slice(&(!length).to_le_bytes());
+-    header[16..].copy_from_slice(&crc32fast::hash(payload).to_le_bytes());
++    header[16..].copy_from_slice(&checksum.to_le_bytes());
+     header
+ }
+ 
++// Both WAL formats publish a fresh file after the complete checkpoint is synced.
++// This private temporary file can be backpatched without changing the on-disk header.
++pub(crate) type SnapshotPayload<'a> = dyn FnMut(&mut File) -> io::Result<(u64, u32)> + 'a;
++
++pub(crate) fn write_snapshot_frame<const N: usize>(
++    file: &mut File,
++    payload: &mut SnapshotPayload<'_>,
++    header: impl FnOnce(u64, u32) -> [u8; N],
++) -> io::Result<()> {
++    let position = file.stream_position()?;
++    file.seek_relative(N as i64)?;
++    let (length, checksum) = payload(file)?;
++    file.seek(SeekFrom::Start(position))?;
++    file.write_all(&header(length, checksum))?;
++    // The single-file journal appends through this descriptor after publication.
++    file.seek(SeekFrom::End(0))?;
++    Ok(())
++}
++
++#[cfg(test)]
++pub(crate) fn snapshot_bytes(bytes: &[u8]) -> impl FnMut(&mut File) -> io::Result<(u64, u32)> + '_ {
++    |file| {
++        file.write_all(bytes)?;
++        Ok((bytes.len() as u64, crc32fast::hash(bytes)))
++    }
++}
++
+ fn write_frame(file: &mut File, payload: &[u8]) -> io::Result<()> {
+     file.write_all(&frame_header(payload))?;
+     file.write_all(payload)
+@@ -483,6 +513,25 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn an_interrupted_checkpoint_body_preserves_the_published_root() {
++        let dir = TestDirectory::new();
++        let mut journal = dir.open();
++        journal.append(b"committed").unwrap();
++        let before = fs::read(dir.wal()).unwrap();
++        let err = journal
++            .checkpoint(&mut |file| {
++                file.write_all(b"partial replacement")?;
++                Err(io::Error::from(io::ErrorKind::WriteZero))
++            })
++            .unwrap_err();
++        assert_eq!(err.kind(), io::ErrorKind::WriteZero);
++        assert!(journal.append(b"later").is_err());
++        assert_eq!(fs::read(dir.wal()).unwrap(), before);
++        drop(journal);
++        assert_eq!(dir.replay().unwrap(), [b"committed".to_vec()]);
++    }
++
+     #[test]
+     fn checkpoint_replaces_history_and_preserves_directory_lock() {
+         let dir = TestDirectory::new();
+@@ -492,7 +541,9 @@ mod tests {
+             Journal::open(&dir.0, |_| Ok(())).err().unwrap().kind(),
+             io::ErrorKind::WouldBlock
+         );
+-        journal.checkpoint(b"snapshot").unwrap();
++        journal
++            .checkpoint(&mut crate::journal::snapshot_bytes(b"snapshot"))
++            .unwrap();
+         assert_eq!(
+             Journal::open(&dir.0, |_| Ok(())).err().unwrap().kind(),
+             io::ErrorKind::WouldBlock
+@@ -546,7 +597,9 @@ mod tests {
+         fs::write(dir.0.join(TEMP_NAME), b"incomplete checkpoint").unwrap();
+         assert_eq!(dir.replay().unwrap(), [b"committed".to_vec()]);
+         let mut journal = dir.open();
+-        journal.checkpoint(b"replacement").unwrap();
++        journal
++            .checkpoint(&mut crate::journal::snapshot_bytes(b"replacement"))
++            .unwrap();
+         drop(journal);
+         assert_eq!(dir.replay().unwrap(), [b"replacement".to_vec()]);
+     }
+@@ -560,7 +613,11 @@ mod tests {
+         assert!(journal.append(b"fail").is_err());
+         journal.file = OpenOptions::new().append(true).open(dir.wal()).unwrap();
+         assert!(journal.append(b"must not continue").is_err());
+-        assert!(journal.checkpoint(b"must not continue").is_err());
++        assert!(
++            journal
++                .checkpoint(&mut crate::journal::snapshot_bytes(b"must not continue"))
++                .is_err()
++        );
+         drop(journal);
+         assert!(dir.replay().unwrap().is_empty());
+     }
+@@ -572,7 +629,11 @@ mod tests {
+         journal.append(b"committed").unwrap();
+         // A directory at the temporary filename makes creation fail.
+         fs::create_dir(dir.0.join(TEMP_NAME)).unwrap();
+-        assert!(journal.checkpoint(b"fail").is_err());
++        assert!(
++            journal
++                .checkpoint(&mut crate::journal::snapshot_bytes(b"fail"))
++                .is_err()
++        );
+         fs::remove_dir(dir.0.join(TEMP_NAME)).unwrap();
+         assert!(journal.append(b"must not continue").is_err());
+         drop(journal);
+@@ -587,7 +648,11 @@ mod tests {
+         let backup = dir.0.join("saved.wal");
+         fs::rename(dir.wal(), &backup).unwrap();
+         fs::create_dir(dir.wal()).unwrap();
+-        assert!(journal.checkpoint(b"fail").is_err());
++        assert!(
++            journal
++                .checkpoint(&mut crate::journal::snapshot_bytes(b"fail"))
++                .is_err()
++        );
+         fs::remove_dir(dir.wal()).unwrap();
+         fs::rename(backup, dir.wal()).unwrap();
+         assert!(journal.append(b"must not continue").is_err());
+diff --git a/src/prefix.rs b/src/prefix.rs
+index 8ab0baf..fe9141e 100644
+--- a/src/prefix.rs
++++ b/src/prefix.rs
+@@ -149,7 +149,11 @@ fn lanes(p: &Path, g: u64, new: bool) -> io::Result<Generation> {
+         .collect::<io::Result<Vec<_>>>()?;
+     assemble(p, g, new, records)
+ }
+-fn root(p: &Path, payload: Option<&[u8]>) -> io::Result<Generation> {
++fn root(
++    p: &Path,
++    payload: Option<&mut crate::journal::SnapshotPayload<'_>>,
++) -> io::Result<Generation> {
++    let has_snapshot = payload.is_some();
+     let mut x = [0; 8];
+     File::open("/dev/urandom")?.read_exact(&mut x)?;
+     let g = u64::from_le_bytes(x);
+@@ -159,22 +163,16 @@ fn root(p: &Path, payload: Option<&[u8]>) -> io::Result<Generation> {
+         tmp.write_all(&x)?;
+         // Bind the presence of a snapshot to the durable root, independently of EOF.
+         // A checkpoint truncated to the creation-header length must fail closed.
+-        let generation_check = if payload.is_some() { g } else { !g };
++        let generation_check = if has_snapshot { g } else { !g };
+         tmp.write_all(&generation_check.to_le_bytes())?;
+-        if let Some(b) = payload {
+-            tmp.write_all(&record(
+-                g,
+-                1,
+-                b.len() as u64,
+-                crc32fast::hash(b),
+-                0,
+-                LANES + 10,
+-            ))?;
+-            tmp.write_all(b)?;
++        if let Some(body) = payload {
++            crate::journal::write_snapshot_frame(&mut tmp, body, |len, crc| {
++                record(g, 1, len, crc, 0, LANES + 10)
++            })?;
+         }
+         tmp.sync_all()
+     };
+-    let files = if payload.is_some() {
++    let files = if has_snapshot {
+         std::thread::scope(|scope| -> io::Result<Generation> {
+             let mut jobs = Vec::with_capacity(LANES);
+             for i in 0..LANES {
+@@ -781,7 +779,7 @@ impl Prefix {
+         s.proof_in_flight = t;
+         Ok(())
+     }
+-    pub(crate) fn snapshot(&self, b: &[u8]) -> io::Result<()> {
++    pub(crate) fn snapshot(&self, b: &mut crate::journal::SnapshotPayload<'_>) -> io::Result<()> {
+         let mut fs = self.files.write();
+         self.check()?;
+         let ng = match root(&self.dir, Some(b)) {
+diff --git a/src/route.rs b/src/route.rs
+index 25d0551..e72bc1a 100644
+--- a/src/route.rs
++++ b/src/route.rs
+@@ -122,7 +122,7 @@ impl<const SYNC: bool> Committer<SYNC> {
+             Self::Parallel(p) => p.barrier(),
+         }
+     }
+-    pub(crate) fn checkpoint(&self, b: &[u8]) -> io::Result<()> {
++    pub(crate) fn checkpoint(&self, b: &mut journal::SnapshotPayload<'_>) -> io::Result<()> {
+         match self {
+             Self::Original(c) => c.checkpoint(b),
+             Self::Parallel(p) => p.snapshot(b),
+diff --git a/tests/byte_reopen.rs b/tests/byte_reopen.rs
+index 4d6ab1b..e5fa502 100644
+--- a/tests/byte_reopen.rs
++++ b/tests/byte_reopen.rs
+@@ -267,3 +267,35 @@ fn owned_bytes_follow_the_recorded_extent_format_after_reopen() -> io::Result<()
+     reopened.read(&key, |v| assert_eq!(v, Some(expected.as_slice())))?;
+     Ok(())
+ }
++
++#[test]
++fn checkpoint_counts_live_rows_across_a_varint_boundary_and_reopens_after_an_append()
++-> io::Result<()> {
++    fn check<const SYNC: bool>() -> io::Result<()> {
++        use nazo_state::PersistentStore;
++        let temp = Temp::new();
++        {
++            let db = PersistentStore::<SYNC>::open_with_shards(&temp.0, 8)?;
++            for keys in [0u8..64, 64..127] {
++                let values = keys.map(|id| (vec![id], vec![id; 2048])).collect();
++                db.replace_many_owned(values)?;
++            }
++            let expiry = Instant::now() + Duration::from_millis(35);
++            db.insert_until(vec![127], vec![127; 71_045], expiry)?;
++            std::thread::sleep(expiry.saturating_duration_since(Instant::now()));
++            db.checkpoint()?;
++            db.put(&[128], &[128], None)?;
++            db.durability_barrier()?;
++        }
++        let db = PersistentStore::<SYNC>::open_with_shards(&temp.0, 8)?;
++        assert_eq!(db.resident_len()?, 128);
++        for id in 0u8..127 {
++            db.read(&[id], |v| assert_eq!(v.unwrap(), vec![id; 2048]))?;
++        }
++        db.read(&[127], |v| assert!(v.is_none()))?;
++        db.read(&[128], |v| assert_eq!(v, Some(&[128][..])))?;
++        Ok(())
++    }
++    check::<false>()?;
++    check::<true>()
++}

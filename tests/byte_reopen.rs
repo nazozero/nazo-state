@@ -267,3 +267,35 @@ fn owned_bytes_follow_the_recorded_extent_format_after_reopen() -> io::Result<()
     reopened.read(&key, |v| assert_eq!(v, Some(expected.as_slice())))?;
     Ok(())
 }
+
+#[test]
+fn checkpoint_counts_live_rows_across_a_varint_boundary_and_reopens_after_an_append()
+-> io::Result<()> {
+    fn check<const SYNC: bool>() -> io::Result<()> {
+        use nazo_state::PersistentStore;
+        let temp = Temp::new();
+        {
+            let db = PersistentStore::<SYNC>::open_with_shards(&temp.0, 8)?;
+            for keys in [0u8..64, 64..127] {
+                let values = keys.map(|id| (vec![id], vec![id; 2048])).collect();
+                db.replace_many_owned(values)?;
+            }
+            let expiry = Instant::now() + Duration::from_millis(35);
+            db.insert_until(vec![127], vec![127; 71_045], expiry)?;
+            std::thread::sleep(expiry.saturating_duration_since(Instant::now()));
+            db.checkpoint()?;
+            db.put(&[128], &[128], None)?;
+            db.durability_barrier()?;
+        }
+        let db = PersistentStore::<SYNC>::open_with_shards(&temp.0, 8)?;
+        assert_eq!(db.resident_len()?, 128);
+        for id in 0u8..127 {
+            db.read(&[id], |v| assert_eq!(v.unwrap(), vec![id; 2048]))?;
+        }
+        db.read(&[127], |v| assert!(v.is_none()))?;
+        db.read(&[128], |v| assert_eq!(v, Some(&[128][..])))?;
+        Ok(())
+    }
+    check::<false>()?;
+    check::<true>()
+}

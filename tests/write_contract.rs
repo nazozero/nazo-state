@@ -98,6 +98,68 @@ fn concurrent_transactions_barriers_and_retirement_preserve_atomic_state() {
     }
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+#[ignore = "the Linux Write acceptance runner supplies the syscall gates"]
+fn checkpoint_failure_fences_inflight_write_barrier() {
+    use std::os::unix::fs::symlink;
+    let dir = PathBuf::from(std::env::var_os("NAZO_WRITE_DIR").unwrap());
+    let (wal, temp) = match std::env::var("NAZO_WRITE_PHASE").unwrap().as_str() {
+        "barrier-single" => (dir.join("state.wal"), "checkpoint.tmp"),
+        "barrier-parallel" => {
+            drop(DurableStore::open_parallel_with_shards(&dir, 2).unwrap());
+            let wal = fs::read_dir(&dir)
+                .unwrap()
+                .map(|entry| entry.unwrap().path())
+                .find(|p| p.extension().is_some_and(|ext| ext == "write"))
+                .unwrap();
+            (wal, "prefix.tmp")
+        }
+        phase => panic!("unexpected phase {phase}"),
+    };
+    let store = WriteStore::open_with_shards(&dir, 2).unwrap();
+    store.insert(vec![0], vec![1]).unwrap();
+    let root = fs::read(dir.join("state.wal")).unwrap();
+    symlink(wal.file_name().unwrap(), dir.join("barrier-target")).unwrap();
+    symlink(temp, dir.join("checkpoint-target")).unwrap();
+    fs::write(dir.join("armed"), []).unwrap();
+
+    let checkpoint_gate = dir.join("checkpoint-gate");
+    let barrier_gate = dir.join("barrier-gate");
+    std::thread::scope(|scope| {
+        let checkpoint = scope.spawn(|| store.checkpoint());
+        fs::File::open(&checkpoint_gate).unwrap();
+        let barrier = scope.spawn(|| store.sync());
+        fs::File::open(&barrier_gate).unwrap();
+        // Both syscalls are in flight. Fail preparation and observe the fence
+        // before the successful sync on the published descriptor can return.
+        fs::OpenOptions::new()
+            .write(true)
+            .open(checkpoint_gate)
+            .unwrap();
+        let checkpoint_result = checkpoint.join().unwrap();
+        let fenced = store.written_prefix().is_err();
+        fs::OpenOptions::new()
+            .write(true)
+            .open(barrier_gate)
+            .unwrap();
+        let result = barrier.join().unwrap();
+        assert_eq!(checkpoint_result.unwrap_err().raw_os_error(), Some(5)); // Linux EIO
+        assert!(fenced);
+        assert!(
+            result.is_err(),
+            "in-flight barrier reported success after the fence"
+        );
+    });
+    assert!(store.insert(vec![1], vec![2]).is_err());
+    assert_eq!(fs::read(dir.join("state.wal")).unwrap(), root);
+    fs::remove_file(dir.join("armed")).unwrap();
+    drop(store);
+    let reopened = WriteStore::open_with_shards(&dir, 2).unwrap();
+    assert_eq!(reopened.read(&[0], |v| v.map(|b| b[0])).unwrap(), Some(1));
+    assert!(reopened.read(&[1], |v| v.is_none()).unwrap());
+}
+
 // Linux syscall faults are activated only by the external runner. Keeping this
 // separate prevents preload/environment state from leaking into concurrent tests.
 #[test]

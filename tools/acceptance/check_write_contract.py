@@ -16,13 +16,13 @@ import tempfile
 import time
 
 
-def run(binary, directory, phase, shim=None, expected=None, marker=None):
+def run(binary, directory, phase, shim=None, expected=None, marker=None, worker="write_fault_worker"):
     env = dict(os.environ, NAZO_WRITE_DIR=str(directory), NAZO_WRITE_PHASE=phase)
     if expected is not None:
         env["NAZO_WRITE_EXPECT"] = str(expected)
     if shim:
         env["LD_PRELOAD"] = str(shim)
-    args = [str(binary), "--exact", "write_fault_worker", "--ignored", "--nocapture", "--test-threads=1"]
+    args = [str(binary), "--exact", worker, "--ignored", "--nocapture", "--test-threads=1"]
     proc = subprocess.Popen(args, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     kill = phase.startswith("kill") or phase == "ack"
     if kill:
@@ -37,7 +37,11 @@ def run(binary, directory, phase, shim=None, expected=None, marker=None):
                 raise AssertionError((phase, proc.communicate()[0]))
             time.sleep(.002)
         proc.kill()
-    output = proc.communicate(timeout=20)[0]
+    try:
+        output = proc.communicate(timeout=20)[0]
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        raise AssertionError((phase, "worker timed out", proc.communicate()[0])) from None
     assert proc.returncode == (-signal.SIGKILL if kill else 0), (phase, proc.returncode, output)
     return output
 
@@ -79,6 +83,16 @@ def main():
                 assert ("POISON" in output) == poison_expected, (phase, output)
                 receipt["cases"].append({"phase": phase, "events": events.splitlines(), "recovered": 1 if old else 2,
                                          "passed": True, "poison_checked": "POISON" in output})
+                print(phase, "passed", flush=True)
+        for phase in ("barrier-single", "barrier-parallel"):
+            with tempfile.TemporaryDirectory(prefix="write-barrier-", dir=a.data_root) as state:
+                directory = Path(state)
+                for name in ("checkpoint-gate", "barrier-gate"):
+                    os.mkfifo(directory / name)
+                output = run(binary, directory, phase, shim, worker="checkpoint_failure_fences_inflight_write_barrier")
+                assert "1 passed;" in output, (phase, output)
+                receipt["cases"].append({"phase": phase, "passed": True, "old_barrier_rejected": True,
+                                         "published_root_reopened": True})
                 print(phase, "passed", flush=True)
         # A simulated whole unsynced suffix loss must recover the saved synced
         # prefix. A complete bad-CRC frame must fail rather than silently rollback.

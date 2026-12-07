@@ -170,28 +170,45 @@ impl Journal {
         self.file = File::open(self.path.join(WAL_NAME)).unwrap();
     }
 
-    /// Replace the journal by one caller-provided snapshot frame.
-    ///
-    /// The caller must exclude concurrent logical writes and construct a snapshot
-    /// of all committed state. The same directory lock remains held throughout.
-    pub(crate) fn checkpoint(&mut self, payload: &[u8]) -> io::Result<()> {
-        self.check_healthy()?;
-        self.poisoned = true;
-        let temp_path = self.path.join(TEMP_NAME);
+    pub(crate) fn checkpoint_path(&self) -> PathBuf {
+        self.path.join(TEMP_NAME)
+    }
+
+    /// Write and sync only the unpublished inode. A barrier on the active WAL
+    /// can proceed independently until the caller takes ownership for rename.
+    pub(crate) fn prepare_checkpoint(
+        path: &Path,
+        payload: &mut SnapshotPayload<'_>,
+    ) -> io::Result<File> {
         let mut replacement = OpenOptions::new()
             .read(true)
             .write(true)
             .create(true)
             .truncate(true)
-            .open(&temp_path)?;
+            .open(path)?;
         replacement.write_all(MAGIC)?;
-        write_frame(&mut replacement, payload)?;
+        write_snapshot_frame(&mut replacement, payload, frame_header_from_parts)?;
         replacement.sync_all()?;
-        fs::rename(&temp_path, self.path.join(WAL_NAME))?;
+        Ok(replacement)
+    }
+
+    pub(crate) fn publish_checkpoint(&mut self, path: &Path, replacement: File) -> io::Result<()> {
+        self.check_healthy()?;
+        self.poisoned = true;
+        fs::rename(path, self.path.join(WAL_NAME))?;
         self.directory.sync_all()?;
         self.file = replacement;
         self.poisoned = false;
         Ok(())
+    }
+
+    #[cfg(test)]
+    fn checkpoint(&mut self, payload: &mut SnapshotPayload<'_>) -> io::Result<()> {
+        self.check_healthy()?;
+        let path = self.checkpoint_path();
+        let replacement =
+            Self::prepare_checkpoint(&path, payload).inspect_err(|_| self.poisoned = true)?;
+        self.publish_checkpoint(&path, replacement)
     }
 
     fn check_healthy(&self) -> io::Result<()> {
@@ -206,12 +223,42 @@ impl Journal {
 }
 
 fn frame_header(payload: &[u8]) -> [u8; FRAME_HEADER_LEN] {
-    let length = payload.len() as u64;
+    frame_header_from_parts(payload.len() as u64, crc32fast::hash(payload))
+}
+
+fn frame_header_from_parts(length: u64, checksum: u32) -> [u8; FRAME_HEADER_LEN] {
     let mut header = [0; FRAME_HEADER_LEN];
     header[..8].copy_from_slice(&length.to_le_bytes());
     header[8..16].copy_from_slice(&(!length).to_le_bytes());
-    header[16..].copy_from_slice(&crc32fast::hash(payload).to_le_bytes());
+    header[16..].copy_from_slice(&checksum.to_le_bytes());
     header
+}
+
+// Both WAL formats publish a fresh file after the complete checkpoint is synced.
+// This private temporary file can be backpatched without changing the on-disk header.
+pub(crate) type SnapshotPayload<'a> = dyn FnMut(&mut File) -> io::Result<(u64, u32)> + 'a;
+
+pub(crate) fn write_snapshot_frame<const N: usize>(
+    file: &mut File,
+    payload: &mut SnapshotPayload<'_>,
+    header: impl FnOnce(u64, u32) -> [u8; N],
+) -> io::Result<()> {
+    let position = file.stream_position()?;
+    file.seek_relative(N as i64)?;
+    let (length, checksum) = payload(file)?;
+    file.seek(SeekFrom::Start(position))?;
+    file.write_all(&header(length, checksum))?;
+    // The single-file journal appends through this descriptor after publication.
+    file.seek(SeekFrom::End(0))?;
+    Ok(())
+}
+
+#[cfg(test)]
+pub(crate) fn snapshot_bytes(bytes: &[u8]) -> impl FnMut(&mut File) -> io::Result<(u64, u32)> + '_ {
+    |file| {
+        file.write_all(bytes)?;
+        Ok((bytes.len() as u64, crc32fast::hash(bytes)))
+    }
 }
 
 fn write_frame(file: &mut File, payload: &[u8]) -> io::Result<()> {
@@ -484,6 +531,25 @@ mod tests {
     }
 
     #[test]
+    fn an_interrupted_checkpoint_body_preserves_the_published_root() {
+        let dir = TestDirectory::new();
+        let mut journal = dir.open();
+        journal.append(b"committed").unwrap();
+        let before = fs::read(dir.wal()).unwrap();
+        let err = journal
+            .checkpoint(&mut |file| {
+                file.write_all(b"partial replacement")?;
+                Err(io::Error::from(io::ErrorKind::WriteZero))
+            })
+            .unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::WriteZero);
+        assert!(journal.append(b"later").is_err());
+        assert_eq!(fs::read(dir.wal()).unwrap(), before);
+        drop(journal);
+        assert_eq!(dir.replay().unwrap(), [b"committed".to_vec()]);
+    }
+
+    #[test]
     fn checkpoint_replaces_history_and_preserves_directory_lock() {
         let dir = TestDirectory::new();
         let mut journal = dir.open();
@@ -492,7 +558,9 @@ mod tests {
             Journal::open(&dir.0, |_| Ok(())).err().unwrap().kind(),
             io::ErrorKind::WouldBlock
         );
-        journal.checkpoint(b"snapshot").unwrap();
+        journal
+            .checkpoint(&mut crate::journal::snapshot_bytes(b"snapshot"))
+            .unwrap();
         assert_eq!(
             Journal::open(&dir.0, |_| Ok(())).err().unwrap().kind(),
             io::ErrorKind::WouldBlock
@@ -546,7 +614,9 @@ mod tests {
         fs::write(dir.0.join(TEMP_NAME), b"incomplete checkpoint").unwrap();
         assert_eq!(dir.replay().unwrap(), [b"committed".to_vec()]);
         let mut journal = dir.open();
-        journal.checkpoint(b"replacement").unwrap();
+        journal
+            .checkpoint(&mut crate::journal::snapshot_bytes(b"replacement"))
+            .unwrap();
         drop(journal);
         assert_eq!(dir.replay().unwrap(), [b"replacement".to_vec()]);
     }
@@ -560,7 +630,11 @@ mod tests {
         assert!(journal.append(b"fail").is_err());
         journal.file = OpenOptions::new().append(true).open(dir.wal()).unwrap();
         assert!(journal.append(b"must not continue").is_err());
-        assert!(journal.checkpoint(b"must not continue").is_err());
+        assert!(
+            journal
+                .checkpoint(&mut crate::journal::snapshot_bytes(b"must not continue"))
+                .is_err()
+        );
         drop(journal);
         assert!(dir.replay().unwrap().is_empty());
     }
@@ -572,7 +646,11 @@ mod tests {
         journal.append(b"committed").unwrap();
         // A directory at the temporary filename makes creation fail.
         fs::create_dir(dir.0.join(TEMP_NAME)).unwrap();
-        assert!(journal.checkpoint(b"fail").is_err());
+        assert!(
+            journal
+                .checkpoint(&mut crate::journal::snapshot_bytes(b"fail"))
+                .is_err()
+        );
         fs::remove_dir(dir.0.join(TEMP_NAME)).unwrap();
         assert!(journal.append(b"must not continue").is_err());
         drop(journal);
@@ -587,7 +665,11 @@ mod tests {
         let backup = dir.0.join("saved.wal");
         fs::rename(dir.wal(), &backup).unwrap();
         fs::create_dir(dir.wal()).unwrap();
-        assert!(journal.checkpoint(b"fail").is_err());
+        assert!(
+            journal
+                .checkpoint(&mut crate::journal::snapshot_bytes(b"fail"))
+                .is_err()
+        );
         fs::remove_dir(dir.wal()).unwrap();
         fs::rename(backup, dir.wal()).unwrap();
         assert!(journal.append(b"must not continue").is_err());

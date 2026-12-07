@@ -226,11 +226,25 @@ impl ByteStore {
     }
 
     #[cfg(feature = "persistence")]
+    pub(crate) fn shard_may_have_deadlines(&self, shard: usize) -> bool {
+        self.shards[shard]
+            .next
+            .load(std::sync::atomic::Ordering::Relaxed)
+            != super::NEVER
+    }
+
+    #[cfg(feature = "persistence")]
     pub(crate) fn with_locked_tables<R>(
         &self,
-        f: impl FnOnce(&[parking_lot::RwLockWriteGuard<'_, Table>]) -> R,
+        f: impl FnOnce(&[parking_lot::RwLockUpgradableReadGuard<'_, Table>]) -> R,
     ) -> R {
-        let tables: Vec<_> = self.shards.iter().map(|s| s.table.write()).collect();
+        // Only one checkpoint can acquire the first upgradable guard. All
+        // guards exclude writers while still permitting ordinary readers.
+        let tables: Vec<_> = self
+            .shards
+            .iter()
+            .map(|s| s.table.upgradable_read())
+            .collect();
         f(&tables)
     }
 

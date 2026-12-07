@@ -1,0 +1,26 @@
+[
+  {
+    "mode": "write",
+    "phase": "eio",
+    "counter_after_reopen": 41,
+    "suffix_absent": true,
+    "prior_ping": true,
+    "failed_counter_reply": "-MISCONF storage operation failed"
+  },
+  {
+    "mode": "sync",
+    "phase": "eio",
+    "counter_after_reopen": 41,
+    "suffix_absent": true,
+    "prior_ping": true,
+    "failed_counter_reply": "-MISCONF storage operation failed"
+  },
+  {
+    "mode": "sync",
+    "phase": "sync-post-eio",
+    "counter_after_reopen": 42,
+    "suffix_absent": true,
+    "prior_ping": true,
+    "failed_counter_reply": "-MISCONF storage operation failed"
+  }
+]

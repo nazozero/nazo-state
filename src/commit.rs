@@ -113,12 +113,40 @@ impl<const SYNC: bool> Committer<SYNC> {
         leader.finish(result, Some(completed))
     }
 
-    /// The caller holds every store shard, so no append may be active or queued.
-    pub(crate) fn checkpoint(&self, payload: &[u8]) -> io::Result<()> {
+    /// The caller excludes all writes and other checkpoints for this store.
+    pub(crate) fn checkpoint(
+        &self,
+        payload: &mut crate::journal::SnapshotPayload<'_>,
+    ) -> io::Result<()> {
+        let path = self
+            .checkpoint_state()?
+            .journal
+            .as_ref()
+            .unwrap()
+            .checkpoint_path();
+        // Preparation can fail or unwind while a barrier still owns the old
+        // journal. Fence future admission without taking that descriptor away.
+        let mut fence = PreparationFence(Some(self));
+        let replacement = Journal::prepare_checkpoint(&path, payload)?;
+        let mut state = self.checkpoint_state()?;
+        let journal = state.journal.take();
+        drop(state);
+        let mut leader = Leadership {
+            owner: self,
+            journal,
+        };
+        fence.0 = None;
+        let result = leader
+            .journal
+            .as_mut()
+            .unwrap()
+            .publish_checkpoint(&path, replacement);
+        leader.finish(result, None)
+    }
+
+    fn checkpoint_state(&self) -> io::Result<parking_lot::MutexGuard<'_, State>> {
         let mut state = self.state.lock();
         self.healthy()?;
-        // Write barriers own only the journal, never shards. A checkpoint that
-        // already owns all shards can safely wait for that barrier to return it.
         if !SYNC {
             while state.journal.is_none() && state.pending.is_empty() {
                 self.ready.wait(&mut state);
@@ -128,17 +156,10 @@ impl<const SYNC: bool> Committer<SYNC> {
         if state.journal.is_none() || !state.pending.is_empty() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "checkpoint requires all store shards to be exclusively held",
+                "checkpoint requires all store writers to be excluded",
             ));
         }
-        let journal = state.journal.take().unwrap();
-        drop(state);
-        let mut leader = Leadership {
-            owner: self,
-            journal: Some(journal),
-        };
-        let result = leader.journal.as_mut().unwrap().checkpoint(payload);
-        leader.finish(result, None)
+        Ok(state)
     }
 
     pub(crate) fn written_prefix(&self) -> io::Result<u64> {
@@ -158,7 +179,10 @@ impl<const SYNC: bool> Committer<SYNC> {
                     journal: Some(journal),
                 };
                 let result = leader.journal.as_mut().unwrap().sync();
-                return leader.finish(result, None);
+                leader.finish(result, None)?;
+                // An overlapping checkpoint may have fenced this handle while
+                // the old descriptor was being synchronized.
+                return self.healthy();
             }
             self.ready.wait(&mut state);
         }
@@ -171,6 +195,18 @@ impl<const SYNC: bool> Committer<SYNC> {
             ))
         } else {
             Ok(())
+        }
+    }
+}
+
+struct PreparationFence<'a, const SYNC: bool>(Option<&'a Committer<SYNC>>);
+
+impl<const SYNC: bool> Drop for PreparationFence<'_, SYNC> {
+    fn drop(&mut self) {
+        if let Some(owner) = self.0 {
+            let _state = owner.state.lock();
+            owner.failed.store(true, Ordering::Release);
+            owner.ready.notify_all();
         }
     }
 }
@@ -337,6 +373,29 @@ mod tests {
     }
 
     #[test]
+    fn unwinding_during_unpublished_preparation_fences_the_store() {
+        fn check<const SYNC: bool>() {
+            let directory = Directory::new();
+            let committer =
+                Committer::<SYNC>::new(Journal::open(&directory.0, |_| Ok(())).unwrap());
+            committer.append(vec![1]).unwrap();
+            let interrupted = catch_unwind(AssertUnwindSafe(|| {
+                let _ = committer.checkpoint(&mut |file| {
+                    file.write_all(&[2])?;
+                    panic!("interrupted replacement");
+                });
+            }));
+            assert!(interrupted.is_err());
+            assert!(committer.sync_prefix().is_err());
+            assert!(committer.append(vec![3]).is_err());
+            drop(committer);
+            assert_eq!(directory.replay(), [vec![1]]);
+        }
+        check::<false>();
+        check::<true>();
+    }
+
+    #[test]
     fn write_checkpoint_waits_for_journal_only_barrier() {
         let directory = Directory::new();
         let committer = Arc::new(Committer::<false>::new(
@@ -346,7 +405,10 @@ mod tests {
         let journal = committer.state.lock().journal.take().unwrap();
         let (send, recv) = mpsc::channel();
         let other = committer.clone();
-        let worker = thread::spawn(move || send.send(other.checkpoint(&[2])).unwrap());
+        let worker = thread::spawn(move || {
+            send.send(other.checkpoint(&mut crate::journal::snapshot_bytes(&[2])))
+                .unwrap()
+        });
         // Holding journal ownership models an overlapping barrier. It holds no
         // shard locks and returning it must allow the checkpoint to progress.
         committer.state.lock().journal = Some(journal);
@@ -476,7 +538,11 @@ mod tests {
         }
         assert!(committer.is_failed());
         assert!(committer.append(vec![9]).is_err());
-        assert!(committer.checkpoint(&[9]).is_err());
+        assert!(
+            committer
+                .checkpoint(&mut crate::journal::snapshot_bytes(&[9]))
+                .is_err()
+        );
         assert_eq!(committer.state.lock().completed, 0);
         drop(committer);
         assert!(directory.replay().is_empty());
@@ -519,7 +585,9 @@ mod tests {
         let directory = Directory::new();
         let committer = directory.committer();
         committer.append(b"old".to_vec()).unwrap();
-        committer.checkpoint(b"snapshot").unwrap();
+        committer
+            .checkpoint(&mut crate::journal::snapshot_bytes(b"snapshot"))
+            .unwrap();
         committer.append(b"new".to_vec()).unwrap();
         assert_eq!(committer.state.lock().completed, 2);
         drop(committer);

@@ -74,17 +74,23 @@ freshness witness against replacement by an older valid file.
 
 ## Checkpoint, dependency domains and resource limits
 
-Checkpoint takes every shard, encodes the current live state, synchronizes the
-replacement file, renames it, synchronizes the directory, then returns journal
-ownership. Only then is replacement successful. It is itself a durable recovery
-point; a preceding explicit barrier is unnecessary if only this recovery point
-is needed. Earlier captured prefix receipts remain meaningful after successful
-checkpoint because their state effects are incorporated or superseded by later
-state in that synchronized image. Tickets do not reset during checkpoint.
+Checkpoint takes one upgradable read guard per shard, in shard order. This
+serializes checkpoints and excludes mutations throughout the cut. Ordinary reads
+can continue. The checkpoint captures one time for all expiry decisions and
+converts live finite deadlines to their absolute WAL timestamps. It streams the
+existing frame format into a temporary file, fills in its length and checksum,
+and synchronizes the unpublished replacement. A Write barrier can still
+synchronize the published WAL during preparation. A barrier that finishes its
+I/O after a checkpoint preparation error rechecks the terminal health flag.
 
-A concurrent Write barrier owns no shard, so checkpoint can safely wait for it.
-This adds no waiting branch to compiled Sync checkpoint. Terminal journal I/O
-failure during checkpoint poisons the handle, including a directory error after
+Publication takes exclusive journal ownership. It waits for an active
+barrier, rechecks journal health, renames the replacement, and synchronizes the
+directory. The extent format also synchronizes each new lane and the directory
+before the rename. After the checkpoint returns successfully, earlier captured
+prefix receipts remain meaningful because their effects are present or superseded
+in that synchronized image. Logical tickets continue across checkpoints.
+
+Terminal journal I/O failure during checkpoint poisons the handle, including a directory error after
 rename: the outcome is uncertain, and reopening can find the old or replacement
 recovery state. Preparation errors in clock sampling, deadline conversion or
 serialization return before journal replacement and do not by themselves poison
@@ -93,8 +99,10 @@ an otherwise healthy handle.
 Native pending work is bounded by active callers holding shard write guards;
 there is no additional internal admission queue or worker. Applications must
 bound their callers and values. WAL history and unsynced exposure grow until
-the host requests barriers/checkpoints. Checkpoint holds all shards and needs
-an encoded live snapshot plus old/new disk space; it has real maintenance stalls.
+the host requests barriers/checkpoints. Checkpoint needs disk space for the old and
+new files. Its encoding buffer
+grows with the flush window and the largest encoded row. Shard writers wait
+through checkpoint I/O, and readers can still wait for conflicting operations.
 No automatic cadence, disk quota, total-RSS bound or hard RPO is implied.
 
 One instance/directory is one reliability and transaction domain. A transaction
