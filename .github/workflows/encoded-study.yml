@@ -1,13 +1,22 @@
 name: Encoded engine adoption study
 
 on:
-  pull_request:
+  # Changed files on a push are relative to the preceding head. Archiving a
+  # finished study must not launch the same six benchmark jobs recursively.
+  push:
+    branches: [refactor/unified-encoded-engine]
     paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'rust-toolchain.toml'
+      - '.cargo/**'
+      - 'tests/**'
       - 'src/**'
       - 'crates/**'
       - 'research/encoded-engine/**/*.rs'
       - 'research/encoded-engine/**/*.py'
       - 'research/encoded-engine/**/*.sh'
+      - 'research/encoded-engine/**/*.cc'
       - 'research/encoded-engine/**/*.patch'
       - '!research/encoded-engine/continuation/evidence/**'
       - '.github/workflows/encoded-study.yml'
@@ -18,7 +27,6 @@ permissions:
 
 jobs:
   compare:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.number == 133
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:
@@ -34,7 +42,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable

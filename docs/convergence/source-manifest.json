@@ -10,8 +10,8 @@
       "sha256": "38392fe59a17dd9cc95c88653391ec1d7ac61372e5ec25c845417d2a65c48207"
     },
     ".github/workflows/encoded-study.yml": {
-      "bytes": 2281,
-      "sha256": "18d63d80fa7390b5ae92dfaea397d0ebc374fb7f8915bae25982bc5320ebed37"
+      "bytes": 2463,
+      "sha256": "2670a53f8f5a804143b992206af831a359ec3caa695dfac03c0153a57d73feed"
     },
     ".github/workflows/global-cut-study.yml": {
       "bytes": 591,
