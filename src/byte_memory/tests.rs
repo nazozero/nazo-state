@@ -607,12 +607,37 @@ fn sparse_future_deadlines_release_borrowers_before_maintenance() {
     });
     // The busy shard is retried on the next rotation. The published wake-up
     // is consumed by the following normal sweep, which restores the exact TTL.
-    assert_eq!(db.shards[0].next.load(Ordering::Relaxed), db.tick(future));
+    assert_eq!(
+        db.shards[0].short_deadline.load(Ordering::Relaxed),
+        db.tick(future)
+    );
     db.sweep().unwrap();
-    assert!(db.shards[0].next.load(Ordering::Relaxed) < db.tick(future));
+    assert!(db.shards[0].short_deadline.load(Ordering::Relaxed) < db.tick(future));
     db.sweep().unwrap();
-    assert_eq!(db.shards[0].next.load(Ordering::Relaxed), db.tick(future));
+    assert_eq!(
+        db.shards[0].short_deadline.load(Ordering::Relaxed),
+        db.tick(future)
+    );
     assert_eq!(db.expiration(&survivor), Some(Some(future)));
+}
+
+#[test]
+fn recurring_long_key_expiry_cannot_starve_short_deadline_reclamation() {
+    let db = ByteStore::new(1);
+    let future = Instant::now() + std::time::Duration::from_secs(86400);
+    for i in 0..1024u32 {
+        db.put(&i.to_be_bytes(), b"x", Some(future)).unwrap();
+    }
+    for i in 1..1024u32 {
+        assert!(db.expire(&i.to_be_bytes(), None).unwrap());
+    }
+    assert!(db.shards[0].table.write().reclaim_idle_deadlines());
+    for _ in 0..2 {
+        db.put(&[42; 17], b"long", Some(Instant::now())).unwrap();
+        assert_eq!(db.sweep_budget(1).removed, 1);
+    }
+    assert!(!db.shards[0].table.write().reclaim_idle_deadlines());
+    assert_eq!(db.expiration(&0u32.to_be_bytes()), Some(Some(future)));
 }
 
 #[test]
@@ -626,10 +651,13 @@ fn mass_expiry_schedules_reclamation_for_a_distant_survivor() {
     let survivor = 1024u32.to_be_bytes();
     db.put(&survivor, b"x", Some(future)).unwrap();
     db.sweep().unwrap();
-    assert!(db.shards[0].next.load(Ordering::Relaxed) < db.tick(future));
+    assert!(db.shards[0].short_deadline.load(Ordering::Relaxed) < db.tick(future));
     assert_eq!(db.expiration(&survivor), Some(Some(future)));
     db.sweep().unwrap();
-    assert_eq!(db.shards[0].next.load(Ordering::Relaxed), db.tick(future));
+    assert_eq!(
+        db.shards[0].short_deadline.load(Ordering::Relaxed),
+        db.tick(future)
+    );
     for i in 0..1024u32 {
         assert!(!db.contains_key(&i.to_be_bytes()));
     }

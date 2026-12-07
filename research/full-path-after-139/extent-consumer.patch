@@ -1,0 +1,47 @@
+--- a/research/type-aware-costs/overlap.rs
++++ b/research/type-aware-costs/overlap.rs
+@@ -119,8 +119,44 @@
+ fn main() {
+     let args: Vec<_> = env::args().collect();
++    if args[1] == "seed" {
++        drop(nazo_state::DurableStore::open_with_shards(&args[3], 4).unwrap());
++    }
+     let db = WriteStore::open_with_shards(&args[3], 4).unwrap();
+     match args[1].as_str() {
+         "seed" => seed(&db, &args[2]),
++        "repeat" => {
++            let count: usize = args[4].parse().unwrap();
++            let mut times = Vec::with_capacity(count);
++            let mut spent = 0;
++            let mut total = 0;
++            for _ in 0..count {
++                let mut before = Timespec {
++                    seconds: 0,
++                    nanoseconds: 0,
++                };
++                let mut after = Timespec {
++                    seconds: 0,
++                    nanoseconds: 0,
++                };
++                assert_eq!(unsafe { clock_gettime(2, &mut before) }, 0);
++                let start = Instant::now();
++                db.checkpoint().unwrap();
++                let elapsed = start.elapsed().as_nanos();
++                assert_eq!(unsafe { clock_gettime(2, &mut after) }, 0);
++                spent += (after.seconds - before.seconds) * 1_000_000_000
++                    + (after.nanoseconds - before.nanoseconds);
++                total += elapsed;
++                times.push(elapsed);
++            }
++            times.sort_unstable();
++            println!(
++                "{},{},{},{}",
++                count,
++                total,
++                spent,
++                times[(99 * count).div_ceil(100) - 1]
++            );
++        }
+         "measure" => measure(&db, &args[2]),
+         "verify" => verify(&db, &args[2]),
+         _ => panic!("unknown phase"),

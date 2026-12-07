@@ -160,6 +160,43 @@ fn old_format_one_frame_per_operation_and_expired_resident_receives_a_tombstone(
 }
 
 #[test]
+fn borrowed_delete_matches_owned_tombstones_and_counts() {
+    let dir = Directory::new();
+    let store = nazo_state::WriteStore::open(&dir.0).unwrap();
+    let key = vec![0xff; 16 * 1024];
+    let views = vec![key.as_slice(), b"", key.as_slice(), b"absent"];
+    for borrowed in [false, true] {
+        store.put(&key, b"value", None).unwrap();
+        store.put(b"", b"other", None).unwrap();
+        let removed = if borrowed {
+            store.remove_many_borrowed(views.clone()).unwrap()
+        } else {
+            store
+                .remove_many_owned(views.iter().map(|k| k.to_vec()).collect())
+                .unwrap()
+        };
+        assert_eq!(removed, 2);
+    }
+    let journal = frames(&dir.0);
+    assert_eq!(journal.len(), 6);
+    assert_eq!(journal[2], journal[5]);
+    assert_eq!(journal[5].len(), 3);
+    assert_eq!(store.remove_many_borrowed(vec![]).unwrap(), 0);
+    assert_eq!(
+        store
+            .remove_many_borrowed(vec![b""; 65])
+            .unwrap_err()
+            .kind(),
+        io::ErrorKind::InvalidInput
+    );
+    drop(store);
+    let reopened = DurableStore::open(&dir.0).unwrap();
+    for key in views {
+        assert!(reopened.read(key, |v| v.is_none()).unwrap());
+    }
+}
+
+#[test]
 #[ignore]
 fn owned_many_fault_worker() {
     let dir = PathBuf::from(std::env::var_os("NAZO_OWNED_FAULT_DIR").unwrap());

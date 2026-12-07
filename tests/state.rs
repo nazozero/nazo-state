@@ -305,6 +305,21 @@ fn sweep_visits_only_banks_that_may_own_a_deadline() -> io::Result<()> {
     db.set(b"short", b"x");
     assert_eq!(db.sweep_budget(1).examined, 0);
 
+    // The two key lengths occupy disjoint tables even in the same shard.
+    // A wakeup for either one must leave the other table alone.
+    let long = b"a long key that is packed";
+    let later = due + Duration::from_secs(3600);
+    db.put(long, b"long", Some(later))?;
+    db.put(b"heap", &[7; 256], Some(due))?;
+    let stats = db.sweep_budget(1);
+    assert_eq!((stats.examined, stats.removed), (1, 1));
+    assert_eq!(db.expiration(long), Some(Some(later)));
+    db.put(b"heap", &[7; 256], Some(later))?;
+    db.expire(long, Some(due))?;
+    let stats = db.sweep_budget(1);
+    assert_eq!((stats.examined, stats.removed), (1, 1));
+    assert_eq!(db.expiration(b"heap"), Some(Some(later)));
+
     // Heap and packed long-key rows keep their deadlines directly.
     db.put(b"heap", &[7; 256], Some(due))?;
     db.put(b"a long key that is packed", b"x", Some(due))?;
@@ -312,7 +327,6 @@ fn sweep_visits_only_banks_that_may_own_a_deadline() -> io::Result<()> {
     assert_eq!((stats.examined, stats.removed), (2, 2));
     assert_eq!(db.resident_len(), 1025);
 
-    let later = due + Duration::from_secs(3600);
     db.put(b"short", b"x", Some(due))?;
     db.put(b"short", b"x", Some(later))?;
     assert_eq!(db.sweep_budget(1).examined, 0);

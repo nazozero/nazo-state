@@ -543,6 +543,19 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.healthy()
     }
     pub fn remove_many_owned(&self, mut keys: Vec<Vec<u8>>) -> io::Result<usize> {
+        self.dedup_delete_keys(&mut keys)?;
+        let distinct: Vec<_> = keys.iter().map(Vec::as_slice).collect();
+        self.remove_distinct(&distinct)
+    }
+
+    /// Delete a batch using the caller's key views as sorting scratch.
+    /// Duplicate keys count once. All tombstones share one journal frame.
+    pub fn remove_many_borrowed(&self, mut keys: Vec<&[u8]>) -> io::Result<usize> {
+        self.dedup_delete_keys(&mut keys)?;
+        self.remove_distinct(&keys)
+    }
+
+    fn dedup_delete_keys<K: Ord>(&self, keys: &mut Vec<K>) -> io::Result<()> {
         self.healthy()?;
         if keys.len() > crate::MAX_WRITE_KEYS {
             return Err(io::Error::new(
@@ -552,13 +565,16 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         }
         keys.sort_unstable();
         keys.dedup();
-        let distinct: Vec<_> = keys.iter().map(Vec::as_slice).collect();
+        Ok(())
+    }
+
+    fn remove_distinct(&self, distinct: &[&[u8]]) -> io::Result<usize> {
         if distinct.is_empty() {
             return Ok(0);
         }
-        let removed = self.inner.try_transaction(&distinct, |entries| {
+        let removed = self.inner.try_transaction(distinct, |entries| {
             let changes: Vec<_> = distinct.iter().map(|_| Change::<[u8; 0]>::Delete).collect();
-            self.append_changes(&distinct, &changes)?;
+            self.append_changes(distinct, &changes)?;
             Ok((changes, entries.iter().flatten().count()))
         })?;
         self.healthy()?;
@@ -574,16 +590,14 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             let mut last = mono;
             for (id, table) in tables.iter().enumerate() {
                 count += table.len();
-                if self.inner.shard_may_have_deadlines(id) {
-                    table.visit_deadlines(|at| {
-                        if at <= mono {
-                            count -= 1;
-                        } else {
-                            first = Some(first.map_or(at, |old: Instant| old.min(at)));
-                            last = last.max(at);
-                        }
-                    });
-                }
+                table.visit_deadlines(self.inner.shard_deadline_banks(id), |at| {
+                    if at <= mono {
+                        count -= 1;
+                    } else {
+                        first = Some(first.map_or(at, |old: Instant| old.min(at)));
+                        last = last.max(at);
+                    }
+                });
             }
             // The wall-clock mapping is monotone, and Postcard's SystemTime
             // domain is contiguous. Checking both endpoints rejects overflow or
