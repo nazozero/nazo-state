@@ -5,7 +5,7 @@ use crate::{
     resp::{self, Args, error},
     resp_codec::RespVersion,
 };
-use nazo_state::{Change, DatabaseId, EntryRef, MAX_WRITE_KEYS};
+use nazo_state::{Change, DatabaseId, EntryRef, KeyWatch, MAX_WRITE_KEYS};
 use std::{io, time::Instant};
 
 const QUEUE_BYTES: usize = 256 * 1024;
@@ -15,6 +15,36 @@ pub(super) struct Transaction {
     commands: Vec<Command>,
     bytes: usize,
     poisoned: bool,
+}
+
+// WATCH stores physical keys because SELECT outside MULTI does not unwatch.
+#[derive(Default)]
+pub(super) struct Watches(Vec<(Vec<u8>, KeyWatch)>);
+
+impl Watches {
+    pub(super) fn register(&mut self, db: &impl Engine, id: u64, args: Args<'_>) -> io::Result<()> {
+        let mut pending = Vec::<Vec<u8>>::new();
+        for key in args.tail(1) {
+            if key.len() > 4096 {
+                return Err(io::Error::other("watch key too large"));
+            }
+            DatabaseId(id).with_key(key, |physical| -> io::Result<()> {
+                if !self.0.iter().any(|(key, _)| key == physical)
+                    && !pending.iter().any(|key| key == physical)
+                {
+                    if pending.len() + self.0.len() == MAX_WRITE_KEYS {
+                        return Err(io::Error::other("watch key limit exceeded"));
+                    }
+                    pending.push(physical.to_vec());
+                }
+                Ok(())
+            })?;
+        }
+        let refs: Vec<_> = pending.iter().map(Vec::as_slice).collect();
+        let tokens = db.watch_keys(&refs)?;
+        self.0.extend(pending.into_iter().zip(tokens));
+        Ok(())
+    }
 }
 
 struct Command {
@@ -34,6 +64,11 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
     let verb = a.at(0);
     let is = |v: &[u8]| verb.eq_ignore_ascii_case(v);
     let n = a.len();
+    if is(b"UNWATCH") {
+        return (n == 1)
+            .then_some(Keys::None)
+            .ok_or("wrong number of arguments");
+    }
     if is(b"PING") {
         return (n <= 2)
             .then_some(Keys::None)
@@ -123,6 +158,7 @@ impl Transaction {
         db: &impl Engine,
         id: u64,
         ver: RespVersion,
+        watches: Option<&Watches>,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
         if self.poisoned {
@@ -154,24 +190,59 @@ impl Transaction {
             b'*',
             self.commands.len() as i64,
         ));
-        DatabaseId(id).with_keys(&keys, |physical| {
+        let committed = DatabaseId(id).with_keys(&keys, |physical| {
+            let mut locked = Vec::new();
+            let physical = if let Some(watches) = watches {
+                locked.extend_from_slice(physical);
+                for (key, _) in &watches.0 {
+                    if !locked.contains(&key.as_slice()) {
+                        locked.push(key);
+                    }
+                }
+                if locked.len() > MAX_WRITE_KEYS {
+                    reply.clear();
+                    error(&mut reply, "-EXECABORT transaction key limit exceeded");
+                    return Ok(true);
+                }
+                &locked
+            } else {
+                physical
+            };
             db.commit_commands(physical, |original| {
+                let at = Instant::now();
+                // All watched keys, including those in other DBs and not
+                // mentioned by any queued command, are locked here.
+                if watches.is_some_and(|w| w.0.iter().any(|(_, token)| !token.unchanged_at(at))) {
+                    return Ok(((0..original.len()).map(|_| Change::Keep).collect(), false));
+                }
                 let mut rows = AtomicRows {
                     original,
-                    at: Instant::now(),
+                    at,
                     changes: (0..original.len()).map(|_| Change::Keep).collect(),
                 };
                 let staged = Staged::new(&keys, &mut rows);
                 for command in &self.commands {
-                    let close = execute_version(&staged, command.args(), &mut reply, ver)?;
+                    let args = command.args();
+                    if args.at(0).eq_ignore_ascii_case(b"UNWATCH") {
+                        reply.extend_from_slice(resp::OK);
+                        continue;
+                    }
+                    let close = execute_version(&staged, args, &mut reply, ver)?;
                     if close || reply.len() > resp::MAX_FRAME {
                         return Err(io::Error::other("transaction result exceeds service limit"));
                     }
                 }
-                Ok((rows.changes, ()))
+                Ok((rows.changes, true))
             })
         })?;
-        out.extend_from_slice(&reply);
+        if committed {
+            out.extend_from_slice(&reply);
+        } else {
+            out.extend_from_slice(match ver {
+                RespVersion::Resp2 => b"*-1\r\n",
+                RespVersion::Resp3 => b"_\r\n",
+            });
+        }
         Ok(())
     }
 }
@@ -206,7 +277,9 @@ impl Rows for AtomicRows<'_> {
     }
 
     fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()> {
-        if !matches!(change, Change::Keep) {
+        if !matches!(change, Change::Keep)
+            && (!matches!(change, Change::Delete) || self.entry(index).is_some())
+        {
             self.changes[index] = change;
         }
         Ok(())

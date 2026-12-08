@@ -10,6 +10,7 @@ publish = false
 
 [features]
 default = []
+key-watch = []
 postcard-codec = ["dep:serde", "dep:postcard"]
 persistence = ["dep:crc32fast", "dep:serde", "dep:postcard"]
 fixed-clock = ["persistence"]

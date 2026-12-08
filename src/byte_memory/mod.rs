@@ -35,9 +35,13 @@ const NEVER: u64 = u64::MAX;
 pub(crate) mod snapshot;
 mod table;
 mod transaction;
+#[cfg(feature = "key-watch")]
+mod watch;
 pub use transaction::BytePreparedRead;
 #[cfg(feature = "persistence")]
 pub(crate) use transaction::RowChange;
+#[cfg(feature = "key-watch")]
+pub use watch::KeyWatch;
 #[cfg(test)]
 mod tests;
 pub(crate) use table::Table;
@@ -258,6 +262,7 @@ impl ByteStore {
         };
         if let Some(entry) = entry {
             validate(entry.value)?;
+            table.touch(key);
             let value = table.take_live_at(bucket);
             drop(table);
             return Ok(detached_value(key.len(), Some(value)));
@@ -496,6 +501,8 @@ impl ByteStore {
         pending.take().unwrap()(field)?;
         commit(staged.value, expires_at)?;
         staged.previous = None;
+        drop(staged);
+        table.touch(key);
         Ok(true)
     }
 
@@ -506,6 +513,9 @@ impl ByteStore {
             return Ok(false);
         };
         let live = entry.is_some();
+        if live {
+            table.touch(key);
+        }
         let retired = table.remove(bucket);
         drop(table);
         drop(retired);
@@ -528,10 +538,12 @@ impl ByteStore {
         let old = entry.expires_at;
         let (at, result) = f(Some(entry))?;
         if at.is_some_and(|time| Instant::now() >= time) {
+            table.touch(key);
             let retired = table.remove(bucket);
             drop(table);
             drop(retired);
         } else if old != at {
+            table.touch(key);
             table.set_deadline(bucket, at);
             self.note(shard, key, at);
         }
@@ -578,6 +590,7 @@ impl ByteStore {
         if !t.expire_if(hash, key, at, accept) {
             return Ok(false);
         }
+        t.touch(key);
         self.note(shard, key, at);
         Ok(true)
     }
@@ -759,11 +772,13 @@ impl ByteStore {
             prepare,
             |now, i, table, hash| {
                 let bucket = table.find(hash, keys[i].as_ref())?;
-                count += usize::from(
-                    table
-                        .entry(bucket, || *now.get_or_insert_with(Instant::now))
-                        .is_some(),
-                );
+                if table
+                    .entry(bucket, || *now.get_or_insert_with(Instant::now))
+                    .is_some()
+                {
+                    count += 1;
+                    table.touch(keys[i].as_ref());
+                }
                 table.remove(bucket)
             },
         )?;

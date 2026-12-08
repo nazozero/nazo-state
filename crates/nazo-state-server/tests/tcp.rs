@@ -144,7 +144,7 @@ fn atomic_writes_keep_pipeline_order_and_the_last_duplicate_value() {
 }
 
 #[test]
-fn ordered_replies_and_transaction_refusal_in_both_modes() {
+fn ordered_replies_and_watch_own_write_in_both_modes() {
     let directory = Directory::new();
     for storage in [None, Some(directory.0.as_path())] {
         let server = Server::start(storage);
@@ -165,11 +165,16 @@ fn ordered_replies_and_transaction_refusal_in_both_modes() {
         let mut batch = server.connect();
         expect(
             &mut batch,
-            &[&[b"WATCH", key], &[b"SET", key, b"changed"]],
-            b"-ERR transactions are not supported; closing connection\r\n",
+            &[
+                &[b"WATCH", key],
+                &[b"SET", key, b"changed"],
+                &[b"MULTI"],
+                &[b"DEL", key],
+                &[b"EXEC"],
+            ],
+            b"+OK\r\n+OK\r\n+OK\r\n+QUEUED\r\n*-1\r\n",
         );
-        assert_eq!(batch.read(&mut [0u8; 1]).unwrap(), 0);
-        expect(&mut conn, &[&[b"GET", key]], b"$1\r\nv\r\n");
+        expect(&mut conn, &[&[b"GET", key]], b"$7\r\nchanged\r\n");
     }
 }
 

@@ -7,6 +7,10 @@ use std::time::Instant;
 
 impl Engine for Memory {
     const ATOMIC_COMMANDS: bool = true;
+    fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
+        Memory::watch_keys(self, keys)
+    }
+
     fn commit_commands<R>(
         &self,
         keys: &[&[u8]],

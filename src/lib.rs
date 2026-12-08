@@ -23,6 +23,9 @@ mod database;
 mod engine;
 pub mod native;
 pub mod pubsub;
+#[cfg(feature = "key-watch")]
+#[doc(hidden)]
+pub use byte_memory::KeyWatch;
 pub use byte_memory::{BytePreparedRead, ByteStore};
 pub use codec::{Codec, DecimalI64, OwnedBytes, TypedEntry, TypedSnapshot, TypedStore};
 pub use contract::{

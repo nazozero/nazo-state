@@ -474,3 +474,125 @@ fn unsupported_publish_first_transaction_cannot_execute_following_writes() {
     assert_eq!(conn.read(&mut [0; 1]).unwrap(), 0);
     expect(&mut server.connect(), &[&[b"GET", b"k"]], b"$-1\r\n");
 }
+
+#[test]
+fn watch_is_precise_across_commands_expiry_and_logical_databases() {
+    for mode in [None, Some("write-group"), Some("sync-group")] {
+        let dir = Directory::new();
+        let server = Server::start_mode(mode.map(|_| dir.0.as_path()), mode);
+        for v in [RespVersion::Resp2, RespVersion::Resp3] {
+            let mut tx = server.connect();
+            let mut other = server.connect();
+            hello(&mut tx, v);
+            let exec = |tx: &mut std::net::TcpStream, aborted: bool| {
+                expect(
+                    tx,
+                    &[&[b"MULTI"], &[b"INCR", b"side-effect"]],
+                    b"+OK\r\n+QUEUED\r\n",
+                );
+                let reply: &[u8] = if !aborted {
+                    b"*1\r\n:1\r\n"
+                } else if v == RespVersion::Resp2 {
+                    b"*-1\r\n"
+                } else {
+                    b"_\r\n"
+                };
+                expect(tx, &[&[b"EXEC"]], reply);
+                if !aborted {
+                    expect(tx, &[&[b"DEL", b"side-effect"]], b":1\r\n");
+                }
+            };
+            expect(&mut other, &[&[b"SET", b"c", b"1"]], b"+OK\r\n");
+            // Same-value SET and ABA invalidate; refreshing a WATCH can't hide either.
+            expect(&mut tx, &[&[b"WATCH", b"c", b"missing"]], b"+OK\r\n");
+            expect(&mut other, &[&[b"SET", b"c", b"1"]], b"+OK\r\n");
+            expect(&mut tx, &[&[b"WATCH", b"c"]], b"+OK\r\n");
+            exec(&mut tx, true);
+            expect(&mut tx, &[&[b"WATCH", b"c"]], b"+OK\r\n");
+            expect(
+                &mut other,
+                &[&[b"SET", b"c", b"2"], &[b"SET", b"c", b"1"]],
+                b"+OK\r\n+OK\r\n",
+            );
+            exec(&mut tx, true);
+            // Failed conditional write and DEL of a missing watched key are no-ops.
+            expect(&mut tx, &[&[b"WATCH", b"c", b"missing"]], b"+OK\r\n");
+            expect(
+                &mut other,
+                &[
+                    &[b"SETNX", b"c", b"ignored"],
+                    &[b"DEL", b"missing"],
+                    &[b"SET", b"other", b"1"],
+                ],
+                b":0\r\n:0\r\n+OK\r\n",
+            );
+            exec(&mut tx, false);
+            expect(
+                &mut other,
+                &[&[b"PSETEX", b"ttl", b"100", b"v"]],
+                b"+OK\r\n",
+            );
+            expect(&mut tx, &[&[b"WATCH", b"ttl"]], b"+OK\r\n");
+            std::thread::sleep(std::time::Duration::from_millis(135));
+            exec(&mut tx, true);
+            // Discarded and empty EXECs release their watch registrations.
+            expect(
+                &mut tx,
+                &[&[b"WATCH", b"c"], &[b"UNWATCH"]],
+                b"+OK\r\n+OK\r\n",
+            );
+            expect(&mut other, &[&[b"INCR", b"c"]], b":2\r\n");
+            exec(&mut tx, false);
+            expect(
+                &mut tx,
+                &[&[b"SELECT", b"71"], &[b"WATCH", b"c"], &[b"SELECT", b"0"]],
+                b"+OK\r\n+OK\r\n+OK\r\n",
+            );
+            expect(&mut other, &[&[b"SET", b"c", b"3"]], b"+OK\r\n");
+            exec(&mut tx, false);
+            expect(
+                &mut tx,
+                &[&[b"SELECT", b"71"], &[b"WATCH", b"c"], &[b"SELECT", b"0"]],
+                b"+OK\r\n+OK\r\n+OK\r\n",
+            );
+            expect(
+                &mut other,
+                &[
+                    &[b"SELECT", b"71"],
+                    &[b"SET", b"c", b"3"],
+                    &[b"SELECT", b"0"],
+                ],
+                b"+OK\r\n+OK\r\n+OK\r\n",
+            );
+            exec(&mut tx, true);
+            expect(
+                &mut tx,
+                &[&[b"WATCH", b"missing"], &[b"MULTI"], &[b"DISCARD"]],
+                b"+OK\r\n+OK\r\n+OK\r\n",
+            );
+            expect(
+                &mut other,
+                &[
+                    &[b"MULTI"],
+                    &[b"SET", b"missing", b"1"],
+                    &[b"DEL", b"missing"],
+                    &[b"EXEC"],
+                ],
+                b"+OK\r\n+QUEUED\r\n+QUEUED\r\n*2\r\n+OK\r\n:1\r\n",
+            );
+            exec(&mut tx, false);
+            expect(&mut tx, &[&[b"WATCH", b"missing"]], b"+OK\r\n");
+            expect(
+                &mut other,
+                &[
+                    &[b"MULTI"],
+                    &[b"SET", b"missing", b"1"],
+                    &[b"DEL", b"missing"],
+                    &[b"EXEC"],
+                ],
+                b"+OK\r\n+QUEUED\r\n+QUEUED\r\n*2\r\n+OK\r\n:1\r\n",
+            );
+            exec(&mut tx, true);
+        }
+    }
+}

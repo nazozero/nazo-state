@@ -18,7 +18,7 @@ name = "linux_wal_io"
 required-features = ["research-uring"]
 
 [dependencies]
-nazo-state = { path = "../..", features = ["fixed-clock"] }
+nazo-state = { path = "../..", features = ["fixed-clock", "key-watch"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "=0.2.191"

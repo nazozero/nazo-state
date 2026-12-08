@@ -331,6 +331,8 @@ pub(crate) struct Table<L: LongStorage = Packed> {
     // can wake the same shard without touching unrelated heap rows.
     heap_deadline: Option<Instant>,
     long: Rows<L, L::Deadline>,
+    #[cfg(feature = "key-watch")]
+    pub(super) watches: super::watch::Watches,
 }
 impl<L: LongStorage> Default for Table<L> {
     fn default() -> Self {
@@ -339,6 +341,8 @@ impl<L: LongStorage> Default for Table<L> {
             heap: Rows::default(),
             heap_deadline: None,
             long: Rows::default(),
+            #[cfg(feature = "key-watch")]
+            watches: Default::default(),
         }
     }
 }
@@ -364,6 +368,14 @@ fn note_earlier(bound: &mut Option<Instant>, deadline: Option<Instant>) {
         && bound.is_none_or(|old| deadline < old)
     {
         *bound = Some(deadline);
+    }
+}
+
+impl<L: LongStorage> Table<L> {
+    #[inline]
+    pub(super) fn touch(&mut self, _key: &[u8]) {
+        #[cfg(feature = "key-watch")]
+        self.watches.touch(_key);
     }
 }
 
@@ -449,7 +461,14 @@ impl Table {
     ) -> (R, Option<Instant>, Option<Vec<u8>>) {
         if key.len() <= SHORT_KEY && self.short.is_empty() {
             if let Ok(mut entry) = self.heap.rows.find_entry(h, |r| r.body.matches_key(key)) {
-                let (change, out) = f(entry.get().entry(Instant::now));
+                let prev = entry.get().entry(Instant::now);
+                let (change, out) = f(prev);
+                #[cfg(feature = "key-watch")]
+                if matches!(change, Change::Put { .. })
+                    || (matches!(change, Change::Delete) && prev.is_some())
+                {
+                    self.watches.touch(key);
+                }
                 return match change {
                     Change::Keep => (out, None, None),
                     Change::Delete => (out, None, Some(entry.remove().0.body.data)),
@@ -475,10 +494,16 @@ impl Table {
         }
         let located = self.locate(h, key, Instant::now);
         let index = located.map(|(i, _)| i);
-        let (change, out) = f(located.and_then(|(_, entry)| entry));
+        let prev = located.and_then(|(_, entry)| entry);
+        let (change, out) = f(prev);
         match change {
             Change::Keep => (out, None, None),
-            Change::Delete => (out, None, index.and_then(|i| self.remove(i))),
+            Change::Delete => {
+                if prev.is_some() {
+                    self.touch(key);
+                }
+                (out, None, index.and_then(|i| self.remove(i)))
+            }
             Change::Put { value, expires_at } => (
                 out,
                 expires_at,
@@ -553,6 +578,9 @@ impl Table {
     ) -> (bool, Option<Vec<u8>>) {
         let i = if k.len() <= SHORT_KEY && self.short.fits(k, v) {
             if let Some(changed) = self.short.replace_if_present(h, k, v) {
+                if changed {
+                    self.touch(k);
+                }
                 return (changed, None);
             }
             self.heap.find(h, k).map(Bucket::Heap)
@@ -596,6 +624,7 @@ impl Table {
         k: &[u8],
         v: Vec<u8>,
     ) -> (Option<Vec<u8>>, bool) {
+        self.touch(k);
         let v = Heap::bounded(v);
         if let Some(row) = self.heap.rows.find_mut(h, |r| r.body.matches_key(k)) {
             let live = row.expires_at.take().is_none_or(|at| Instant::now() < at);
@@ -612,6 +641,7 @@ impl Table {
         key: &[u8],
         value: Packed,
     ) -> (Option<Vec<u8>>, bool) {
+        self.touch(key);
         let bucket = self.long.find(h, key);
         let Some(old) = self.put_packed(hash, h, bucket, value, None) else {
             return (None, false);
@@ -651,6 +681,7 @@ impl Table {
         at: Option<Instant>,
     ) -> Option<Vec<u8>> {
         if k.len() > SHORT_KEY {
+            self.touch(k);
             let bucket = match b {
                 Some(Bucket::Long(i)) => Some(i),
                 None => None,
@@ -661,6 +692,7 @@ impl Table {
                 .map(|prior| prior.body.into_value());
         }
         if let Some(Bucket::Heap(i)) = b {
+            self.touch(k);
             note_earlier(&mut self.heap_deadline, at);
             let row = self.heap.rows.get_bucket_mut(i).unwrap();
             row.expires_at = at;
@@ -669,6 +701,7 @@ impl Table {
         if !Self::needs_heap(k, v.len()) {
             return self.put(hash, h, b, k, &v, at);
         }
+        self.touch(k);
         let v = Heap::bounded(v);
         self.install_heap(hash, h, k, v, at);
         b.and_then(|pos| self.remove(pos))
@@ -687,6 +720,7 @@ impl Table {
     ) -> Option<Vec<u8>> {
         match b {
             Some(Bucket::Short(i)) if self.short.fits(k, &v) => {
+                self.touch(k);
                 Some(self.short.swap_at(i, k, &v, at))
             }
             Some(Bucket::Short(i)) => {
@@ -706,6 +740,7 @@ impl Table {
         k: &[u8],
         v: &[u8],
     ) -> (Option<Vec<u8>>, bool) {
+        self.touch(k);
         let pos = if k.len() <= SHORT_KEY && self.short.fits(k, v) {
             if let Some(old) = self.short.exchange(h, k, v) {
                 return (old, true);
@@ -754,6 +789,9 @@ impl Table {
             if !self.short.is_empty()
                 && let Some(old) = self.short.take_key(h, key)
             {
+                if old.is_some() {
+                    self.touch(key);
+                }
                 return (old, None);
             }
             let Some(row) = self.heap.remove_key(h, key) else {
@@ -774,6 +812,7 @@ impl Table {
         if at.is_some_and(|t| Instant::now() >= t) {
             (None, Some(bytes))
         } else {
+            self.touch(key);
             bytes.truncate(value_len);
             (Some(bytes), None)
         }
@@ -925,12 +964,15 @@ impl<L: LongStorage> Table<L> {
             if let Some(row) = self.heap.rows.find_mut(h, |r| r.body.matches_key(k)) {
                 note_earlier(&mut self.heap_deadline, at);
                 row.expires_at = at;
-                return row.body.replace_value(v);
+                let old = row.body.replace_value(v);
+                self.touch(k);
+                return old;
             }
             return self.put(hasher, h, None, k, v, at);
         }
         if k.len() <= SHORT_KEY && self.short.fits(k, v) {
             if self.short.overwrite(h, k, v, at) {
+                self.touch(k);
                 return None;
             }
             let old = self.heap.find(h, k).map(Bucket::Heap);
@@ -948,6 +990,7 @@ impl<L: LongStorage> Table<L> {
         v: &[u8],
         at: Option<Instant>,
     ) -> Option<Vec<u8>> {
+        self.touch(k);
         if k.len() > SHORT_KEY {
             let idx = match b {
                 Some(Bucket::Long(i)) => Some(i),

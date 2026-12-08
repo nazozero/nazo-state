@@ -688,6 +688,13 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         })
     }
 
+    #[cfg(feature = "key-watch")]
+    #[doc(hidden)]
+    pub fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<crate::KeyWatch>> {
+        self.healthy()?;
+        self.inner.watch_keys(keys)
+    }
+
     /// Atomically edit up to [crate::MAX_WRITE_KEYS] distinct keys chosen at runtime.
     /// The callback returns one change in caller order for every key, and must not
     /// re-enter the store. A callback or cardinality error publishes nothing and

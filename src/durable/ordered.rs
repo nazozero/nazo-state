@@ -45,6 +45,8 @@ impl OrderedBatch<'_> {
                 expires_at: *at,
             },
             RowChange::Value(Change::Delete) => return None,
+            #[cfg(feature = "key-watch")]
+            RowChange::MissingDelete => return None,
             RowChange::Value(Change::Put { value, expires_at }) => EntryRef {
                 value: value.as_slice(),
                 expires_at: *expires_at,
@@ -65,6 +67,13 @@ impl OrderedBatch<'_> {
 
     /// Stage one change. Keep preserves previous writes to this position.
     pub fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()> {
+        #[cfg(feature = "key-watch")]
+        let miss = matches!(change, Change::Delete)
+            && !matches!(
+                self.changes.get(index),
+                Some(RowChange::Value(Change::Delete))
+            )
+            && self.entry(index).is_none();
         let current = self.changes.get_mut(index).ok_or_else(|| {
             io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -85,6 +94,10 @@ impl OrderedBatch<'_> {
                 self.owned_bytes = self.owned_bytes.saturating_add(value.capacity());
             }
             *current = RowChange::Value(change);
+            #[cfg(feature = "key-watch")]
+            if miss {
+                *current = RowChange::MissingDelete;
+            }
             self.dirty |= 1u64 << index;
             self.deadline_only &= !(1u64 << index);
         }
@@ -128,6 +141,8 @@ impl OrderedBatch<'_> {
             }
             RowChange::Value(Change::Put { expires_at, .. }) => *expires_at = at,
             RowChange::Value(Change::Delete) => unreachable!(),
+            #[cfg(feature = "key-watch")]
+            RowChange::MissingDelete => unreachable!(),
         }
         if compact {
             self.deadline_only |= bit;
@@ -163,6 +178,10 @@ impl OrderedBatch<'_> {
                 };
                 let op = match &self.changes[i] {
                     RowChange::Value(change) => operation(self.keys[i], change, times)?,
+                    #[cfg(feature = "key-watch")]
+                    RowChange::MissingDelete => Some(Operation::Delete {
+                        key: super::Bytes(self.keys[i]),
+                    }),
                     RowChange::Expiration(at) => Some(super::put_operation(
                         self.keys[i],
                         self.original[i].unwrap().value,

@@ -99,6 +99,7 @@ pub(super) struct Session {
     pub(super) version: RespVersion,
     sub: Option<Box<Subscriber>>,
     transaction: Option<Box<crate::transaction::Transaction>>,
+    watches: Option<Box<crate::transaction::Watches>>,
     name: Vec<u8>,
     id: i64,
 }
@@ -111,6 +112,7 @@ impl Default for Session {
             version: RespVersion::Resp2,
             sub: None,
             transaction: None,
+            watches: None,
             name: Vec::new(),
             id: ID.fetch_add(1, Ordering::Relaxed),
         }
@@ -268,7 +270,7 @@ impl Session {
         if !buffered
             && !matches!(
                 (verb.len(), verb.first().map(u8::to_ascii_uppercase)),
-                (5, Some(b'M')) | (4, Some(b'E')) | (7, Some(b'D'))
+                (5, Some(b'M' | b'W')) | (4, Some(b'E')) | (7, Some(b'D' | b'U'))
             )
         {
             return None;
@@ -277,7 +279,29 @@ impl Session {
         if !buffered && self.version == RespVersion::Resp2 && self.subscribed() {
             return None;
         }
-        if is(b"MULTI") {
+        if is(b"WATCH") {
+            if args.len() < 2 {
+                error(out, "-ERR wrong number of arguments");
+            } else if buffered {
+                error(out, "-ERR WATCH inside MULTI is not allowed");
+            } else if self
+                .watches
+                .get_or_insert_with(Box::default)
+                .register(db, self.db, args)
+                .is_err()
+            {
+                error(out, "-ERR failed to register watched keys");
+            } else {
+                out.extend_from_slice(resp::OK);
+            }
+        } else if is(b"UNWATCH") && !buffered {
+            if args.len() != 1 {
+                error(out, "-ERR wrong number of arguments");
+            } else {
+                self.watches = None;
+                out.extend_from_slice(resp::OK);
+            }
+        } else if is(b"MULTI") {
             if args.len() != 1 {
                 error(out, "-ERR wrong number of arguments");
             } else if buffered {
@@ -290,8 +314,15 @@ impl Session {
             if args.len() != 1 {
                 error(out, "-ERR wrong number of arguments");
             } else if let Some(transaction) = self.transaction.take() {
+                let watches = self.watches.take();
                 if is(b"EXEC") {
-                    return Some(transaction.execute(db, self.db, self.version, out));
+                    return Some(transaction.execute(
+                        db,
+                        self.db,
+                        self.version,
+                        watches.as_deref(),
+                        out,
+                    ));
                 }
                 out.extend_from_slice(resp::OK);
             } else {

@@ -9,6 +9,9 @@ pub(crate) enum RowChange<W> {
     Value(Change<W>),
     #[cfg(feature = "persistence")]
     Expiration(Option<Instant>),
+    // A logged DELETE on a miss remains a tombstone without invalidations.
+    #[cfg(all(feature = "persistence", feature = "key-watch"))]
+    MissingDelete,
 }
 
 impl<W> From<Change<W>> for RowChange<W> {
@@ -157,6 +160,7 @@ impl ByteStore {
                 && let RowChange::Value(Change::Put { value, expires_at }) = &change
                 && extents[i] == Some((value.as_ref().len(), *expires_at))
             {
+                table.touch(keys[i]);
                 table.value_mut(bucket).copy_from_slice(value.as_ref());
                 continue;
             }
@@ -181,6 +185,7 @@ impl ByteStore {
         match change {
             #[cfg(feature = "persistence")]
             RowChange::Expiration(at) => {
+                table.touch(key);
                 table.set_deadline(
                     bucket.expect("deadline change was staged for a locked live row"),
                     at,
@@ -189,7 +194,12 @@ impl ByteStore {
                 None
             }
             RowChange::Value(Change::Keep) => None,
-            RowChange::Value(Change::Delete) => bucket.and_then(|b| table.remove(b)),
+            #[cfg(all(feature = "persistence", feature = "key-watch"))]
+            RowChange::MissingDelete => bucket.and_then(|b| table.remove(b)),
+            RowChange::Value(Change::Delete) => {
+                table.touch(key);
+                bucket.and_then(|b| table.remove(b))
+            }
             RowChange::Value(Change::Put { value, expires_at }) => {
                 let old = if W::OWNS_BUFFER {
                     table.put_owned(&self.hash, hash, bucket, key, value.into(), expires_at)
@@ -323,7 +333,10 @@ impl ByteStore {
         let old = match change {
             Change::Keep => return Ok(None),
             Change::Delete => match pos {
-                Some(b) if live => Some(table.take_live_at(b)),
+                Some(b) if live => {
+                    table.touch(key);
+                    Some(table.take_live_at(b))
+                }
                 Some(b) => table.remove(b),
                 None => None,
             },
