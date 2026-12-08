@@ -78,7 +78,7 @@ impl Owner {
             Backend::Full(rt,f)=>rt.block_on(async{
                 let BufResult(mut s,b)=f.write_all_at(req.bytes,start).await;
                 if s.is_ok()&&req.sync{
-                    #[cfg(not(target_vendor="apple"))] {s=f.sync_data().await;}
+                    #[cfg(not(target_vendor="apple"))] {s=fs_sync(f).await;}
                     #[cfg(target_vendor="apple")] {s=self.barrier.sync_data();}
                 }
                 (s,b)
@@ -92,7 +92,7 @@ impl Owner {
                     match r{Ok(0)=>{s=Err(io::ErrorKind::WriteZero.into());break;},Ok(n)=>used+=n,Err(e) if e.kind()==io::ErrorKind::Interrupted=>{},Err(e)=>{s=Err(e);break;}}
                 }
                 if s.is_ok()&&req.sync{
-                    #[cfg(not(target_vendor="apple"))] {s=complete(driver,op::Sync::new(f.clone(),true)).0.map(|_|());}
+                    #[cfg(not(target_vendor="apple"))] {s=retry_interrupted(||complete(driver,op::Sync::new(f.clone(),true)).0.map(|_|()));}
                     #[cfg(target_vendor="apple")] {s=self.barrier.sync_data();}
                 }
                 (s,buf)
@@ -107,4 +107,23 @@ fn complete<T:OpCode+'static>(d:&mut Proactor,op:T)->BufResult<usize,T>{
         loop {match d.poll(None){Ok(())=>break,Err(e) if e.kind()==io::ErrorKind::Interrupted=>{},Err(e)=>{eprintln!("file owner wait failed before terminal completion: {e}");std::process::abort();}}}
         res=d.pop(key);
     }}}
+}
+
+#[cfg(not(target_vendor="apple"))]
+pub(super) fn retry_interrupted(mut io: impl FnMut() -> io::Result<()>) -> io::Result<()> {
+    loop {
+        match io() {
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            result => return result,
+        }
+    }
+}
+#[cfg(not(target_vendor="apple"))]
+pub(super) async fn fs_sync(file: &compio_fs::File) -> io::Result<()> {
+    loop {
+        match file.sync_data().await {
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            result => return result,
+        }
+    }
 }

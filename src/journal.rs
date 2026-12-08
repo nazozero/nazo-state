@@ -320,11 +320,11 @@ pub(crate) fn write_pair(file: &mut File, prefix: &[u8], field: &[u8]) -> io::Re
 }
 
 fn write_frame<const SYNC: bool>(file: &mut File, payload: &[u8]) -> io::Result<()> {
-    if SYNC {
+    if !SYNC && payload.len() <= SMALL_PAYLOAD {
+        write_small(file, payload)
+    } else if SYNC && !cfg!(target_os = "macos") {
         file.write_all(&frame_header(payload))?;
         file.write_all(payload)
-    } else if payload.len() <= SMALL_PAYLOAD {
-        write_small(file, payload)
     } else {
         write_pair(file, &frame_header(payload), payload)
     }

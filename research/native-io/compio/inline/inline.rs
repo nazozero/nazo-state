@@ -73,8 +73,8 @@ impl Inline{
         #[cfg(not(target_vendor="apple"))]
         match &mut self.io{
             FileIo::Direct(f)=>f.sync_data(),
-            FileIo::CompioFs(f)=>runtime(|rt|rt.block_on(f.sync_data())),
-            FileIo::Driver(f)=>driver(|drv|super::study::complete(drv,op::Sync::new(f.clone(),true)).0.map(|_|())),
+            FileIo::CompioFs(f)=>runtime(|rt|rt.block_on(super::study::fs_sync(f))),
+            FileIo::Driver(f)=>driver(|drv|super::study::retry_interrupted(||super::study::complete(drv,op::Sync::new(f.clone(),true)).0.map(|_|()))),
         }
     }
 }
