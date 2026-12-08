@@ -39,8 +39,12 @@ jobs:
         run: |
           set -euo pipefail
           python3 research/full-path-after-147/recovery/measure.py "$RUNNER_TEMP/base-server" "$RUNNER_TEMP/candidate-server" "$RUNNER_TEMP" "$RUNNER_TEMP/recovery-windows.csv"
+      - name: Exercise one-rename split-tail file protocol across repeated cuts and crashes
+        run: python3 research/full-path-after-147/recovery/split_cut.py "$RUNNER_TEMP" "$RUNNER_TEMP/split-windows.csv"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: recovery-windows
-          path: ${{ runner.temp }}/recovery-windows.csv
+          path: |
+            ${{ runner.temp }}/recovery-windows.csv
+            ${{ runner.temp }}/split-windows.csv

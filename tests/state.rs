@@ -334,7 +334,9 @@ fn sweep_visits_only_banks_that_may_own_a_deadline() -> io::Result<()> {
 
     db.put(b"short", b"x", Some(due))?;
     let stats = db.sweep_budget(1);
-    assert_eq!((stats.examined, stats.removed), (1025, 1));
+    // The compact directory identifies its single due slot among 1,025 rows.
+    assert_eq!((stats.examined, stats.removed), (1, 1));
+    assert_eq!(db.resident_len(), 1024);
     assert_eq!(
         db.get_owned(&42u32.to_le_bytes()).as_deref(),
         Some(&b"x"[..])
