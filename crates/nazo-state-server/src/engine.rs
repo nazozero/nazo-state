@@ -147,12 +147,18 @@ impl<const SYNC: bool> Persisted<SYNC> {
         path: std::path::PathBuf,
         clients: usize,
         grouped_pipeline: bool,
+        compact_wal: bool,
     ) -> io::Result<Self> {
         let store = PersistentStore::open_with_shards_and_clock(
             path,
             nazo_state::default_shard_count(),
             clock(),
         )?;
+        let store = if compact_wal {
+            store.with_compact_wal()
+        } else {
+            store
+        };
         let group = (SYNC
             && clients > 1
             && store.supports_independent_puts()

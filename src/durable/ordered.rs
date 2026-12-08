@@ -1,5 +1,5 @@
 //! Stage a sequence against borrowed store rows, preserving its individual WAL frames.
-use super::{Operation, PersistentStore, WalOp, codec_error, invalid, operation};
+use super::{Operation, PersistentStore, WalOp, can_shorten_deadline, codec_error, invalid, operation};
 use crate::{Change, EntryRef, MAX_WRITE_KEYS, TooManyWriteKeys};
 use smallvec::SmallVec;
 use std::{
@@ -18,6 +18,9 @@ pub struct OrderedBatch<'a> {
     changes: Vec<Change<Vec<u8>>>,
     // Bit i marks a key touched since the last command boundary.
     dirty: u64,
+    deadline_only: u64,
+    compact_wal: bool,
+    fixed_clock: bool,
     observed: Cell<Option<Instant>>,
     frames: Vec<Vec<u8>>,
     commands: usize,
@@ -68,6 +71,7 @@ impl OrderedBatch<'_> {
         if !matches!(change, Change::Keep) {
             *current = change;
             self.dirty |= 1u64 << index;
+            self.deadline_only &= !(1u64 << index);
         }
         Ok(())
     }
@@ -81,9 +85,14 @@ impl OrderedBatch<'_> {
                 "invalid ordered expiration",
             ));
         }
-        if self.entry(index).is_none() {
+        let Some(entry) = self.entry(index) else {
             return Ok(());
-        }
+        };
+        let bit = 1u64 << index;
+        // A same-command set may have replaced the body without producing its
+        // own frame yet. Only reference a previous completed command.
+        let compact = self.compact_wal && self.dirty & bit == 0
+            && can_shorten_deadline(entry.expires_at, at, self.fixed_clock);
         if at.is_some_and(|deadline| deadline <= Instant::now()) {
             // An already-due change deletes the resident row itself. Do not
             // copy a large value just to publish it with an expired deadline.
@@ -99,7 +108,12 @@ impl OrderedBatch<'_> {
             Change::Put { expires_at, .. } => *expires_at = at,
             Change::Delete => unreachable!(),
         }
-        self.dirty |= 1u64 << index;
+        if compact {
+            self.deadline_only |= bit;
+        } else {
+            self.deadline_only &= !bit;
+        }
+        self.dirty |= bit;
         Ok(())
     }
 
@@ -123,13 +137,18 @@ impl OrderedBatch<'_> {
                     Some(pair) => Ok(pair),
                     None => Ok(*sample.insert((self.times)()?)),
                 })? {
-                    operations.push(op);
+                    operations.push(if self.deadline_only & (1u64 << i) != 0 {
+                        op.deadline_only()
+                    } else {
+                        op
+                    });
                 }
             }
             let frame = encode_after_images(operations.as_slice(), self.prefix)?;
             self.bytes = self.bytes.saturating_add(frame.len() - self.prefix);
             self.frames.push(frame);
             self.dirty = 0;
+            self.deadline_only = 0;
         }
         self.commands += 1;
         self.observed.set(None);
@@ -198,6 +217,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 original,
                 changes: (0..keys.len()).map(|_| Change::Keep).collect(),
                 dirty: 0,
+                deadline_only: 0,
+                compact_wal: self.compact_wal,
+                fixed_clock: self.fixed_deadline_mapping(),
                 observed: Cell::new(None),
                 frames: Vec::new(),
                 commands: 0,

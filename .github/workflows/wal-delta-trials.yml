@@ -1,0 +1,64 @@
+name: Compact WAL research trials
+on:
+  push:
+    branches: [research/wal-replay-deltas]
+    paths:
+      - 'research/compact-wal/**'
+      - 'src/**'
+      - 'crates/**'
+      - 'tests/**'
+      - '.github/workflows/wal-delta-trials.yml'
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        panel: [format, fields, rank, tcp]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+          components: rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Run selected trial
+        shell: bash
+        run: |
+          set -eu
+          case "${{ matrix.panel }}" in
+            format)
+              cargo fmt --all
+              python3 - <<'PY'
+          import subprocess, json, base64, zlib
+          data = subprocess.check_output(['git','diff','--no-color','-U1'])
+          print("NAZO_FMT=" + base64.b64encode(zlib.compress(data)).decode())
+          print(data.decode())
+          PY
+              cargo test --locked --workspace --all-features
+              ;;
+            fields)
+              python3 research/compact-wal/fields.py "$RUNNER_TEMP/fields.csv" "$RUNNER_TEMP"
+              cat "$RUNNER_TEMP/fields.csv"
+              ;;
+            rank)
+              python3 research/compact-wal/snapshot_rank.py "$RUNNER_TEMP/rank.csv"
+              ;;
+            tcp)
+              if [[ -f research/compact-wal/deadlines.py ]]; then
+                cargo build --release --locked -p nazo-state-server
+                python3 research/compact-wal/deadlines.py target/release/nazo-state-server "$RUNNER_TEMP"
+              fi
+              ;;
+          esac
+      - if: always() && matrix.panel != 'format'
+        uses: actions/upload-artifact@v4
+        with:
+          name: compact-wal-${{ matrix.panel }}
+          path: ${{ runner.temp }}/*.csv
+          if-no-files-found: ignore

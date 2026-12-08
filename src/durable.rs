@@ -1,5 +1,7 @@
 //! Persistent byte transactions with selectable visibility and acknowledgement boundaries.
 mod byte_recovery;
+#[cfg(test)]
+mod field_tests;
 mod ordered;
 mod publish_first;
 pub use ordered::OrderedBatch;
@@ -31,6 +33,15 @@ enum Operation<K, V> {
     Delete {
         key: K,
     },
+    Deadline {
+        key: K,
+        expires_at: SystemTime,
+    },
+    Field {
+        key: K,
+        offset: usize,
+        bytes: V,
+    },
 }
 
 impl Operation<&[u8], &[u8]> {
@@ -43,13 +54,9 @@ impl Operation<&[u8], &[u8]> {
             } => {
                 let deadline = match expires_at {
                     None => None,
-                    Some(stamp) => match stamp.duration_since(wall) {
-                        Ok(remaining) if !remaining.is_zero() => {
-                            Some(mono.checked_add(remaining).ok_or_else(|| {
-                                invalid("recovered deadline exceeds the monotonic clock range")
-                            })?)
-                        }
-                        _ => {
+                    Some(stamp) => match recovered_deadline(stamp, wall, mono)? {
+                        Some(at) => Some(at),
+                        None => {
                             table.restore(key, None, None);
                             return Ok(());
                         }
@@ -58,8 +65,45 @@ impl Operation<&[u8], &[u8]> {
                 table.restore(key, Some(value), deadline);
             }
             Self::Delete { key } => table.restore(key, None, None),
+            Self::Deadline { key, expires_at } => {
+                if let Some(at) = recovered_deadline(expires_at, wall, mono)? {
+                    table.restore_deadline(key, at)?;
+                } else {
+                    table.restore(key, None, None);
+                }
+            }
+            Self::Field { key, offset, bytes } => table.restore_field(key, offset, bytes, mono)?,
         }
         Ok(())
+    }
+}
+
+fn recovered_deadline(
+    stamp: SystemTime,
+    wall: SystemTime,
+    mono: Instant,
+) -> io::Result<Option<Instant>> {
+    match stamp.duration_since(wall) {
+        Ok(remaining) if !remaining.is_zero() => mono.checked_add(remaining).map(Some).ok_or_else(|| {
+            invalid("recovered deadline exceeds the monotonic clock range")
+        }),
+        _ => Ok(None),
+    }
+}
+
+// A live compact record must imply a live replay predecessor at every restart
+// wall time. Independent clock samples cannot prove this for two finite times.
+fn can_shorten_deadline(old: Option<Instant>, new: Option<Instant>, fixed_clock: bool) -> bool {
+    new.is_some_and(|new| old.is_none_or(|old| fixed_clock && new <= old))
+}
+
+impl<K, V> Operation<K, V> {
+    fn deadline_only(self) -> Self {
+        match self {
+            Self::Put { key, expires_at: Some(expires_at), .. } => Self::Deadline { key, expires_at },
+            // The deadline can pass between admission and serialization.
+            op => op,
+        }
     }
 }
 
@@ -111,6 +155,7 @@ impl PersistentStore<false> {
 /// A failed journal closes admission until the store is reopened.
 pub struct PersistentStore<const SYNC: bool> {
     inner: ByteStore,
+    compact_wal: bool,
     #[cfg(target_os = "linux")]
     put_lanes: Box<[std::sync::OnceLock<Box<overlap::Lane>>]>,
     journal: Committer<SYNC>,
@@ -150,6 +195,13 @@ impl PersistentStore<true> {
     }
 }
 impl<const SYNC: bool> PersistentStore<SYNC> {
+    /// Allow value-relative WAL records on this writer. Current openers accept
+    /// these records. To downgrade, quiesce writers and checkpoint the store.
+    pub fn with_compact_wal(mut self) -> Self {
+        self.compact_wal = true;
+        self
+    }
+
     pub fn open(path: impl AsRef<Path>) -> io::Result<Self> {
         Self::open_with_shards(path, crate::default_shard_count())
     }
@@ -222,12 +274,23 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             checkpoint: parking_lot::Mutex::new(false),
             checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
             inner,
+            compact_wal: false,
             #[cfg(feature = "fixed-clock")]
             clock,
         })
     }
     fn healthy(&self) -> io::Result<()> {
         healthy(&self.journal)
+    }
+    fn fixed_deadline_mapping(&self) -> bool {
+        #[cfg(feature = "fixed-clock")]
+        {
+            self.clock.is_some()
+        }
+        #[cfg(not(feature = "fixed-clock"))]
+        {
+            false
+        }
     }
     fn times(&self) -> io::Result<(SystemTime, Instant)> {
         #[cfg(feature = "fixed-clock")]
@@ -350,7 +413,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 self.healthy()?;
                 pending.take().unwrap()(field)
             },
-            |value, expires_at| self.append_change(key, &Change::Put { value, expires_at }),
+            |value, expires_at| {
+                if self.compact_wal && expires_at.is_none() && N < value.len() {
+                    self.append(&[Operation::Field {
+                        key: Bytes(key),
+                        offset,
+                        bytes: Bytes(&value[offset..][..N]),
+                    }])
+                } else {
+                    self.append_change(key, &Change::Put { value, expires_at })
+                }
+            },
         )?;
         self.healthy()?;
         Ok(updated)
@@ -489,14 +562,18 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 return Err(None);
             }
             let Some(e) = entry else { return Err(None) };
-            self.append_change(
-                key,
-                &Change::Put {
-                    value: e.value,
-                    expires_at: at,
-                },
-            )
-            .map_err(Some)?;
+            let change = Change::Put {
+                value: e.value,
+                expires_at: at,
+            };
+            if self.compact_wal && can_shorten_deadline(e.expires_at, at, self.fixed_deadline_mapping()) {
+                let op = operation(key, &change, || self.times())
+                    .map_err(Some)?
+                    .expect("an expiration changes a live key");
+                self.append(&[op.deadline_only()]).map_err(Some)?;
+            } else {
+                self.append_change(key, &change).map_err(Some)?;
+            }
             Ok((at, ()))
         });
         self.healthy()?;
@@ -1001,6 +1078,7 @@ mod tests {
             let store = PersistentStore::<SYNC> {
                 #[cfg(target_os = "linux")]
                 put_lanes: Box::default(),
+                compact_wal: true,
                 inner: ByteStore::new(1),
                 journal: Committer::new(journal),
                 checkpoint: parking_lot::Mutex::new(false),
@@ -1040,6 +1118,7 @@ mod tests {
             let mut journal = Journal::open(&dir, |_| Ok(())).unwrap();
             journal.fail_writes();
             let store = PersistentStore::<SYNC> {
+                compact_wal: false,
                 inner: ByteStore::new(2),
                 #[cfg(target_os = "linux")]
                 put_lanes: Box::default(),
@@ -1097,6 +1176,7 @@ mod tests {
             let store = PersistentStore::<SYNC> {
                 #[cfg(target_os = "linux")]
                 put_lanes: Box::default(),
+                compact_wal: false,
                 inner: ByteStore::new(2),
                 journal: Committer::new(journal),
                 checkpoint: parking_lot::Mutex::new(false),

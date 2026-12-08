@@ -291,6 +291,44 @@ impl ByteStore {
             }
         }
     }
+    #[cfg(feature = "persistence")]
+    pub(crate) fn restore_deadline(&mut self, key: &[u8], at: Instant) -> io::Result<()> {
+        let (hash, shard) = self.write_route(key);
+        self.note(&self.shards[shard], key, Some(at));
+        let table = self.shards[shard].table.get_mut();
+        let bucket = table.find(hash, key).ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidData, "deadline lacks a replayable value")
+        })?;
+        table.set_deadline(bucket, Some(at));
+        Ok(())
+    }
+    /// Apply a field redo to its permanent predecessor in the private recovery table.
+    #[cfg(feature = "persistence")]
+    pub(crate) fn restore_field(
+        &mut self,
+        key: &[u8],
+        offset: usize,
+        bytes: &[u8],
+        mono: Instant,
+    ) -> io::Result<()> {
+        let (hash, shard) = self.write_route(key);
+        let table = self.shards[shard].table.get_mut();
+        let Some((bucket, Some(EntryRef { expires_at: None, .. }))) =
+            table.locate(hash, key, || mono)
+        else {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "field redo requires a permanent predecessor",
+            ));
+        };
+        let field = table
+            .value_mut(bucket)
+            .get_mut(offset..)
+            .and_then(|rest| rest.get_mut(..bytes.len()))
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "field redo exceeds value"))?;
+        field.copy_from_slice(bytes);
+        Ok(())
+    }
     pub fn update<R>(
         &self,
         key: &[u8],

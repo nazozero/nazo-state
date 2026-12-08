@@ -1,0 +1,95 @@
+#![cfg(feature = "fixed-clock")]
+
+use nazo_state::{Change, FixedClock, WriteStore};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    time::{Duration, Instant, SystemTime},
+};
+
+struct Directory(PathBuf);
+
+impl Directory {
+    fn new(name: &str) -> Self {
+        let unique = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap();
+        let path = std::env::temp_dir().join(format!("nazo-delta-{name}-{}-{}", std::process::id(), unique.as_nanos()));
+        fs::create_dir(&path).unwrap();
+        Self(path)
+    }
+}
+
+impl Drop for Directory {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn frame_tags(dir: &Path) -> Vec<u8> {
+    let bytes = fs::read(dir.join("state.wal")).unwrap();
+    assert_eq!(&bytes[..8], b"NZSTATE1");
+    let mut rest = &bytes[8..];
+    let mut tags = Vec::new();
+    while !rest.is_empty() {
+        let length = u64::from_le_bytes(rest[..8].try_into().unwrap()) as usize;
+        let (frame, next) = rest.split_at(20 + length);
+        assert_eq!(frame[20], 1);
+        tags.push(frame[21]);
+        rest = next;
+    }
+    tags
+}
+
+#[test]
+fn compact_expiration_uses_only_proven_predecessors() {
+    let dir = Directory::new("lineage");
+    let key = b"same";
+    let body = vec![37; 8192];
+    let soon = Instant::now() + Duration::from_secs(3600);
+    let later = soon + Duration::from_secs(3600);
+    {
+        let store = WriteStore::open_with_shards_and_clock(&dir.0, 1, FixedClock::new()).unwrap().with_compact_wal();
+        store.put(key, &body, None).unwrap();
+        store.set_expiration(key, Some(later)).unwrap();
+        store.set_expiration(key, Some(soon)).unwrap();
+        store.set_expiration(key, Some(later)).unwrap();
+        store.set_expiration(key, None).unwrap();
+        assert_eq!(frame_tags(&dir.0), [0, 2, 2, 0, 0]);
+    }
+    {
+        let store = WriteStore::open_with_shards(&dir.0, 1).unwrap().with_compact_wal();
+        assert!(store.read(key, |v| v == Some(&body[..])).unwrap());
+        store.set_expiration(key, Some(later)).unwrap();
+        store.set_expiration(key, Some(soon)).unwrap();
+        assert_eq!(&frame_tags(&dir.0)[5..], [2, 0]);
+        store.checkpoint().unwrap();
+        assert_eq!(frame_tags(&dir.0), [0]);
+    }
+    let store = WriteStore::open_with_shards(&dir.0, 1).unwrap();
+    assert!(store.read(key, |v| v == Some(&body[..])).unwrap());
+    assert!(store.ttl(key).unwrap().flatten().is_some());
+}
+
+#[test]
+fn ordered_expiration_never_refers_to_an_unlogged_replacement() {
+    let dir = Directory::new("commands");
+    let key = b"row";
+    let at = Instant::now() + Duration::from_secs(3600);
+    {
+        let store = WriteStore::open_with_shards_and_clock(&dir.0, 1, FixedClock::new()).unwrap().with_compact_wal();
+        store.put(key, b"old", None).unwrap();
+        store.ordered_batch(&[key], |b| {
+            b.set(0, Change::set(b"new".to_vec()))?;
+            b.expire(0, Some(at))?;
+            b.finish_command()?;
+            b.expire(0, Some(at))?;
+            b.finish_command()?;
+            b.expire(0, Some(at))?;
+            b.set(0, Change::set(b"final".to_vec()))?;
+            b.finish_command()
+        }).unwrap();
+        assert_eq!(frame_tags(&dir.0), [0, 0, 2, 0]);
+    }
+    let store = WriteStore::open_with_shards(&dir.0, 1).unwrap();
+    assert!(store.read(key, |v| v == Some(b"final")).unwrap());
+    assert_eq!(store.ttl(key).unwrap(), Some(None));
+}

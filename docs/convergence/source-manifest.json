@@ -17,6 +17,10 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
+    ".github/workflows/wal-delta-trials.yml": {
+      "sha256": "cb30c07221a838aeca787a91ec0960e4fa890a0575fc43ce644426301fb15592",
+      "bytes": 2043
+    },
     ".gitignore": {
       "bytes": 105,
       "sha256": "a29a2a8aab9f30f528ddf425ed9cc3d8ba30a799e19fe67b662e56e3f77ff03f"
@@ -206,8 +210,8 @@
       "sha256": "952415114d5be22387a5a3e2b4617dda7aa645c7f94a4842a7ce5984abe0c438"
     },
     "crates/nazo-state-server/src/engine.rs": {
-      "bytes": 25313,
-      "sha256": "913291aeef139f49f6ebe6521dae94800abadedc19bac1372f8f20fc65e1434d"
+      "sha256": "951f59377c7ef3a102454295a5ef07d4593eb21236530304a663f6c26d6624c6",
+      "bytes": 25460
     },
     "crates/nazo-state-server/src/engine_tests.rs": {
       "bytes": 9386,
@@ -218,8 +222,8 @@
       "sha256": "2437a8d482e9440204a9e41c95c06b488589420140d796ebb4bb905a5aa19855"
     },
     "crates/nazo-state-server/src/main.rs": {
-      "bytes": 26793,
-      "sha256": "c5f12a2d46f27b55709b29431d2db40bbb3c1eb8d5acdfbe6b49060b2ff4c73e"
+      "sha256": "168b4850ba0237e08b04f4989b6dc482bd33ae56c97442361c9beecfafb5dff9",
+      "bytes": 27201
     },
     "crates/nazo-state-server/src/memory.rs": {
       "bytes": 4098,
@@ -234,8 +238,8 @@
       "sha256": "71e3c177b48a130f40c7b0a236e4fa9ea05d55b1143b360e35ab60c0d0ddf49e"
     },
     "crates/nazo-state-server/src/published.rs": {
-      "bytes": 3765,
-      "sha256": "8ab1dfd049785f8a21ff5a6ab01a4a2ff2e75c5976dcff4d9fac1d4dd504d064"
+      "sha256": "d6c6ece63d2e2e14b60f8422b7f8b1e34e3124366cf7c914b5ba1998c3cdf263",
+      "bytes": 3896
     },
     "crates/nazo-state-server/src/reactor.rs": {
       "bytes": 10310,
@@ -980,6 +984,14 @@
     "research/command-panel-267/tables.py": {
       "bytes": 5073,
       "sha256": "2f0c10539b4a01755561c0635470ebadcd0a9edfc4f70a9325ab4e54537246bd"
+    },
+    "research/compact-wal/fields.py": {
+      "sha256": "54ebf629fa31e8d5f3bd53c3b4439d8da9e0da28fd38aebafea21f8498b03694",
+      "bytes": 3356
+    },
+    "research/compact-wal/snapshot_rank.py": {
+      "sha256": "a2103db7eb3af3e5b75e05bff0629066fcc9185bc737a3b0cc870f25579064eb",
+      "bytes": 5619
     },
     "research/doc1-92/CHECKPOINT.md": {
       "bytes": 2855,
@@ -6302,8 +6314,8 @@
       "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
     },
     "src/byte_memory/mod.rs": {
-      "bytes": 32317,
-      "sha256": "2b5a31788fda9452e0c0c31a331709f0ec6867c167dad9fe0185f10fb4b9c2a3"
+      "sha256": "0eba7273b77340eadf601b4dd28c870fe6795dba76d0038f4ed08a2e22f664c7",
+      "bytes": 33842
     },
     "src/byte_memory/snapshot.rs": {
       "bytes": 11259,
@@ -6354,24 +6366,28 @@
       "sha256": "876da2525c1e3b9d42aba664be38d25323041436d2f8d0b160055d9a7060c67c"
     },
     "src/durable.rs": {
-      "bytes": 42016,
-      "sha256": "916f56e373bae4b1e66e80492f2c557086dd98385476364e397aaed05cab0701"
+      "sha256": "3833523d159397e835bb423e70d58c17a28cee9c7ad864d7d4ab850768c6d5b5",
+      "bytes": 44733
     },
     "src/durable/byte_recovery.rs": {
       "bytes": 5908,
       "sha256": "86e0b47ecab2216a3bb3cf5f0c7ddfa57f836901685be8d6821bbbc9859fc69a"
     },
+    "src/durable/field_tests.rs": {
+      "sha256": "b18e057f25e8b44d941ca2d66742eac2d477b673be38fea7c7d3e1f5683770d7",
+      "bytes": 2854
+    },
     "src/durable/ordered.rs": {
-      "bytes": 9128,
-      "sha256": "384c0726a571f0e479dafbdd23edac5433f54b2e16e2faa5f17f4a56b9c0d485"
+      "sha256": "fdc03a5f7855a2c873940f42c5bae442ff9b5595f858ffb16327d96c84b24c8b",
+      "bytes": 10062
     },
     "src/durable/overlap.rs": {
       "bytes": 15412,
       "sha256": "bd979baab8267b72443d18e2146f01763b9b878ce622628330a0a7f6c8d7738d"
     },
     "src/durable/publish_first.rs": {
-      "bytes": 5632,
-      "sha256": "3c389f95482a1bccefe1356da3ae91b54b00a9c8f4b2734e002bc2acc12c4063"
+      "sha256": "61efdf4b0f309c33767307b1dcfb0f5d4cda3fa5eb4787f346d0a07b114a2160",
+      "bytes": 5813
     },
     "src/engine.rs": {
       "bytes": 3959,
@@ -6408,6 +6424,10 @@
     "tests/byte_reopen.rs": {
       "bytes": 11652,
       "sha256": "09803aa6809a5e114b1ce06709bf750d15fcf1b62bcfe7609ecdf58962785c6c"
+    },
+    "tests/compact_deadline.rs": {
+      "sha256": "004396bb6125d48aef3faf82b830cea0ce32d4382d743cc3df7772c953530729",
+      "bytes": 3427
     },
     "tests/compact_refill.rs": {
       "bytes": 1683,
