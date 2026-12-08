@@ -5473,6 +5473,14 @@
       "bytes": 20519,
       "sha256": "e1b18f4cb1758803c09c934f6eb19f869320b1ae69adef150e4deecbe1b677c2"
     },
+    "research/pre-release-engine/README.md": {
+      "bytes": 8439,
+      "sha256": "dfa5e5983aa98a3b11183970535e96cf060ecc624f33b0573d3aff3a5c25ca41"
+    },
+    "research/pre-release-engine/trials.zip": {
+      "bytes": 182245,
+      "sha256": "5ab58fe035a6b42546fa592386eb55e0fcf2003b6471752e8da853d33dcf1036"
+    },
     "research/state-change-costs/README.md": {
       "bytes": 27009,
       "sha256": "41757b4aac562f7a80a32a9b1e3c8f751af05052f111f33eacd7a5e8b848a537"
