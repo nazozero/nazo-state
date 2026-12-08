@@ -27,10 +27,10 @@ impl ByteStore {
         let lock=&self.shards[0].table;
         let row=lock.read();
         let part=std::ptr::from_ref(&*row).addr();
-        // Only observe the address. The lock is never manipulated through this reference.
-        let raw=std::ptr::from_ref(unsafe {lock.raw()}).addr();
+        // Distance from the RwLock wrapper base to the guarded table.
+        let base=std::ptr::from_ref(lock).addr();
         [std::mem::size_of::<Shard>(),std::mem::align_of::<Shard>(),std::mem::size_of::<Table>(),
-         std::mem::align_of::<Table>(),raw.abs_diff(part),usize::from(raw/64==part/64)]
+         std::mem::align_of::<Table>(),base.abs_diff(part),usize::from(base/64==part/64)]
     }
 }
 ''')
@@ -115,3 +115,4 @@ if __name__=='__main__':
         prepare(Path(sys.argv[2]),sys.argv[3])
     else:
         measure(sys.argv[2:4])
+

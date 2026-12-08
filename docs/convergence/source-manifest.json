@@ -4290,8 +4290,8 @@
       "sha256": "6bcb6876af4fd7d2cb043a3dd7c749525af09d940fc5b8b6662bc4fa639a3168"
     },
     "research/full-path-after-147/handoff.py": {
-      "bytes": 6937,
-      "sha256": "e58db9795edb2da3dc631f2800ba3d27b570053c13202f8e90a68cbd98e28c60"
+      "bytes": 6906,
+      "sha256": "07b3d6dfe38dfbd3efbabcde32657fb1ba698d1e5230ff5dd57a09841c7a9ad3"
     },
     "research/full-path-after-147/idle.py": {
       "bytes": 8145,
