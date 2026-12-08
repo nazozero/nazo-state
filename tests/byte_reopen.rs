@@ -147,7 +147,7 @@ fn byte_window_edges_and_repeated_keys_preserve_order_and_deadlines() -> io::Res
     }
     let clock = FixedClock::new();
     let future = SystemTime::now() + Duration::from_secs(3600);
-    for size in [65535, 65536, 65537] {
+    for size in [32640, 32768, 65535, 65536, 65537] {
         let path = Temp::new();
         let wal = path.0.join("state.wal");
         let value = vec![0xe7; size];

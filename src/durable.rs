@@ -666,6 +666,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             Err(Some(error)) => Err(error),
         }
     }
+    /// Observes the keys together and applies the callback's changes atomically.
+    /// If a single key can settle a failed request, an application may check it
+    /// with [Self::read] first. Recheck every success condition in the callback.
+    /// See `cargo run --features persistence --example consume_once -- ./new-receipt-db`.
     pub fn transaction<const N: usize, R>(
         &self,
         keys: [impl AsRef<[u8]>; N],
