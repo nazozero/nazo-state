@@ -5,3 +5,4 @@
 /acceptance/results/
 *.profraw
 perf.data*
+/native-results/

@@ -18,12 +18,12 @@
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
     ".github/workflows/native-io-study.yml": {
-      "bytes": 1379,
-      "sha256": "19322580c438ea51600e88c5b0f43d2827b527c813edea820b0475fc809dedef"
+      "bytes": 1416,
+      "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
     ".gitignore": {
-      "bytes": 105,
-      "sha256": "a29a2a8aab9f30f528ddf425ed9cc3d8ba30a799e19fe67b662e56e3f77ff03f"
+      "bytes": 122,
+      "sha256": "908236270ec6ea4917bdb7eda64af32930cd9114924aa47f04c04cbe882fba36"
     },
     "Cargo.lock": {
       "bytes": 11617,
@@ -4742,12 +4742,12 @@
       "sha256": "8a62f7daef3f43e213d4da1fba862baf081f6699f0336f6ca7e974619845f13a"
     },
     "research/native-io/run.py": {
-      "bytes": 32037,
-      "sha256": "e95b3c408c722af96fbac1ea5ab125cf99ba563adb9a8dee50dbe659f50475f1"
+      "bytes": 32640,
+      "sha256": "3d42333e3e71552f8341b88c984c3d6f9d6dbe071e729623a9dab45c7f3e7c45"
     },
     "research/native-io/windows-mux-payload.patch": {
-      "bytes": 23002,
-      "sha256": "9b9ba65ed37c12920953a6c31c746908ecaf84b7f8592b25a5b2a992a0126a57"
+      "bytes": 29394,
+      "sha256": "aee8e4160112de7be1a879dc3d2ebbe3978798e408ae771b9ecd98c0f839b306"
     },
     "research/native-io/windows-resp-payload.patch": {
       "bytes": 11932,

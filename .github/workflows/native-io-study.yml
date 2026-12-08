@@ -8,6 +8,7 @@ on:
       - 'Cargo.*'
       - 'research/native-io/*.py'
       - 'research/native-io/*.rs'
+      - 'research/native-io/*.patch'
       - '.github/workflows/native-io-study.yml'
   workflow_dispatch:
 permissions:

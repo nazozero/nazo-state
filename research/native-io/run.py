@@ -118,7 +118,7 @@ def launch(binary, label, mode=None, path=None, limit=16, deny_ring=False):
         port = free.getsockname()[1]
     env = os.environ.copy()
     env.pop("NAZO_NETWORK_IO", None)
-    if label in ("uring", "uring-payload", "epoll", "iocp-payload", "afd-owner"):
+    if label in ("uring", "uring-payload", "epoll", "iocp-payload", "afd-owner", "iocp-mux-batch"):
         env["NAZO_NETWORK_IO"] = label
     if label == "valkey":
         args = ["--bind", "127.0.0.1", "--port", str(port), "--save", "", "--appendonly", "no"]
@@ -555,14 +555,22 @@ def study(tmp, base, rounds):
                    cwd=tmp / "candidate", check=True)
             patch = tree / "research/native-io/windows-mux-payload.patch"
             sp.run(["git", "apply", str(patch)], cwd=tree, check=True)
-            sp.run(["cargo", "test", "--locked", "-p", "nazo-state-server", "--bin", "nazo-state-server",
-                    "--target-dir", str(tmp / "build-iocp-mux"),
-                    "multiplexed_shutdown_drains_pending_receive_and_releases_permit"],
-                   cwd=tree, check=True, timeout=300)
+            command = ["cargo", "test", "--locked", "-p", "nazo-state-server", "--bin", "nazo-state-server",
+                       "--target-dir", str(tmp / "build-iocp-mux")]
+            shutdown = "multiplexed_shutdown_drains_pending_receive_and_releases_permit"
+            cached = "batch_mixed_statuses_and_cached_shutdown"
+            for backend, test in (("iocp-mux", shutdown), ("iocp-mux-batch", shutdown),
+                                  ("iocp-mux-batch", cached)):
+                output = sp.check_output(command + [test], cwd=tree, text=True, timeout=300,
+                                         env={**os.environ, "NAZO_NETWORK_IO": backend})
+                if "1 passed" not in output:
+                    raise RuntimeError(f"{backend} {test} missing: {output[-500:]}")
+                record(version=backend, passed_test=test)
             return build(tree, tmp / "build-iocp-mux", "server", "iocp-mux")
         server = attempt("iocp-mux", "build fixed-owner shared completion port", multiplexed_server)
         if server:
             servers["iocp-mux"] = server
+            servers["iocp-mux-batch"] = server
 
     for name, binary in servers.items():
         attempt(name, "network contracts", lambda: controls(binary, name, tmp))

@@ -12,7 +12,7 @@ index be6014a..21aec8d 100644
  [target.'cfg(windows)'.dev-dependencies]
  windows-sys = { version = "0.101", features = ["Win32_System_IO"] }
 diff --git a/crates/nazo-state-server/src/admission.rs b/crates/nazo-state-server/src/admission.rs
-index 9914e62..d271e67 100644
+index 9914e62..7653b8b 100644
 --- a/crates/nazo-state-server/src/admission.rs
 +++ b/crates/nazo-state-server/src/admission.rs
 @@ -168,9 +168,23 @@ pub(super) fn serve<E: Engine + std::marker::Sync>(
@@ -51,7 +51,7 @@ index 9914e62..d271e67 100644
                              #[cfg(target_os = "linux")]
                              let placement = (bound, unsafe { libc::gettid() });
                              #[cfg(not(target_os = "linux"))]
-@@ -335,3 +349,50 @@ fn dispatch<E: Engine>(
+@@ -335,3 +349,55 @@ fn dispatch<E: Engine>(
          }
      }
  }
@@ -101,6 +101,11 @@ index 9914e62..d271e67 100644
 +            result => panic!("socket remained usable after worker exit: {result:?}"),
 +        }
 +    });
++}
++
++#[cfg(test)]
++pub(super) fn mux_test_permit() -> Permit {
++    Permit(Arc::new(AtomicUsize::new(1)))
 +}
 diff --git a/crates/nazo-state-server/src/main.rs b/crates/nazo-state-server/src/main.rs
 index e607707..97580cb 100644
@@ -253,10 +258,10 @@ index e607707..97580cb 100644
                  clients,
 diff --git a/crates/nazo-state-server/src/windows_mux.rs b/crates/nazo-state-server/src/windows_mux.rs
 new file mode 100644
-index 0000000..df3ea5e
+index 0000000..bc41567
 --- /dev/null
 +++ b/crates/nazo-state-server/src/windows_mux.rs
-@@ -0,0 +1,406 @@
+@@ -0,0 +1,565 @@
 +//! Research backend. One IOCP per existing admission worker. Exactly one
 +//! kernel operation owns either the input or unsent output of any peer.
 +use super::*;
@@ -269,7 +274,10 @@ index 0000000..df3ea5e
 +use windows_sys::Win32::{
 +    Foundation::{ERROR_NOT_FOUND, INVALID_HANDLE_VALUE, WAIT_TIMEOUT},
 +    Networking::WinSock::{WSA_IO_PENDING, WSABUF, WSAGetLastError, WSARecv, WSASend},
-+    System::IO::{CancelIoEx, CreateIoCompletionPort, GetQueuedCompletionStatus, OVERLAPPED},
++    System::IO::{
++        CancelIoEx, CreateIoCompletionPort, GetQueuedCompletionStatus, GetQueuedCompletionStatusEx,
++        OVERLAPPED, OVERLAPPED_ENTRY,
++    },
 +};
 +
 +#[derive(Copy, Clone)]
@@ -351,6 +359,9 @@ index 0000000..df3ea5e
 +
 +struct Owner {
 +    port: OwnedHandle,
++    events: Vec<OVERLAPPED_ENTRY>,
++    next_event: usize,
++    end_event: usize,
 +    wake: TcpStream,
 +    wake_packet: Packet,
 +    wake_bytes: Box<[u8; 16]>,
@@ -365,8 +376,31 @@ index 0000000..df3ea5e
 +    bytes: io::Result<usize>,
 +}
 +
++fn transfer_result(status: usize, bytes: u32) -> Option<io::Result<usize>> {
++    let status = status as u32;
++    match status {
++        0x103 => None, // STATUS_PENDING is never a terminal proof.
++        0xc000_0120 => Some(Err(io::Error::from_raw_os_error(
++            windows_sys::Win32::Foundation::ERROR_OPERATION_ABORTED as i32,
++        ))),
++        s if (s as i32) < 0 => Some(Err(io::Error::other(format!(
++            "overlapped NTSTATUS {s:#010x}"
++        )))),
++        _ => Some(Ok(bytes as usize)), // NT_SUCCESS includes informational statuses.
++    }
++}
++
 +impl Owner {
 +    fn new(wake: TcpStream, limit: usize) -> io::Result<Self> {
++        Self::with_batch(
++            wake,
++            limit,
++            std::env::var_os("NAZO_NETWORK_IO").as_deref()
++                == Some(std::ffi::OsStr::new("iocp-mux-batch")),
++        )
++    }
++
++    fn with_batch(wake: TcpStream, limit: usize, batch: bool) -> io::Result<Self> {
 +        let raw = unsafe { CreateIoCompletionPort(INVALID_HANDLE_VALUE, ptr::null_mut(), 0, 1) };
 +        if raw.is_null() {
 +            return Err(io::Error::last_os_error());
@@ -376,6 +410,11 @@ index 0000000..df3ea5e
 +        let this = Self {
 +            port,
 +            wake,
++            events: (0..if batch { 32 } else { 0 })
++                .map(|_| OVERLAPPED_ENTRY::default())
++                .collect(),
++            next_event: 0,
++            end_event: 0,
 +            wake_packet: Packet::new(),
 +            wake_bytes: Box::new([0; 16]),
 +            peers: (0..limit).map(|_| None).collect(),
@@ -412,7 +451,7 @@ index 0000000..df3ea5e
 +        }
 +    }
 +
-+    fn wait(&self, ms: u32) -> io::Result<Option<Completion>> {
++    fn wait_one(&self, ms: u32) -> io::Result<Option<Completion>> {
 +        let mut key = 0;
 +        let mut bytes = 0;
 +        let mut op = ptr::null_mut();
@@ -435,6 +474,65 @@ index 0000000..df3ea5e
 +            key,
 +            ptr: op,
 +            bytes: error.map_or(Ok(bytes as usize), Err),
++        }))
++    }
++
++    fn wait(&mut self, ms: u32) -> io::Result<Option<Completion>> {
++        if self.events.is_empty() {
++            return self.wait_one(ms);
++        }
++        if self.next_event == self.end_event {
++            let mut count = 0;
++            // Each outstanding operation has stable owner-provided storage.
++            // Keep the dequeued-but-undispatched entries in Owner: on unwind,
++            // teardown drains these before waiting for further cancellations.
++            let ok = unsafe {
++                GetQueuedCompletionStatusEx(
++                    self.port.as_raw_handle(),
++                    self.events.as_mut_ptr(),
++                    self.events.len() as u32,
++                    &mut count,
++                    ms,
++                    0,
++                )
++            };
++            if ok == 0 {
++                let e = io::Error::last_os_error();
++                return if e.raw_os_error() == Some(WAIT_TIMEOUT as i32) {
++                    Ok(None)
++                } else {
++                    Err(e)
++                };
++            }
++            self.next_event = 0;
++            self.end_event = count as usize;
++            if count == 0 || self.end_event > self.events.len() {
++                std::process::abort();
++            }
++        }
++        let ev = &self.events[self.next_event];
++        self.next_event += 1;
++        let key = ev.lpCompletionKey;
++        let packet = if key == self.peers.len() {
++            &self.wake_packet
++        } else if let Some(peer) = self.peers.get(key).and_then(Option::as_ref) {
++            &peer.packet
++        } else {
++            std::process::abort()
++        };
++        let op = packet.op.get();
++        if ev.lpOverlapped != op || packet.pending.is_none() {
++            std::process::abort();
++        }
++        // GetQueuedCompletionStatusEx reports the success of the dequeue.
++        // The status of this request is in its verified terminal OVERLAPPED.
++        // No call back into Winsock is necessary to distinguish each result.
++        let bytes = transfer_result(unsafe { (*op).Internal }, ev.dwNumberOfBytesTransferred)
++            .unwrap_or_else(|| std::process::abort());
++        Ok(Some(Completion {
++            key,
++            ptr: op,
++            bytes,
 +        }))
 +    }
 +
@@ -661,5 +759,71 @@ index 0000000..df3ea5e
 +        if let Some(i) = owner.runnable.pop_front() {
 +            owner.step(i, db, 0);
 +        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use windows_sys::Win32::System::IO::PostQueuedCompletionStatus;
++
++    fn pair() -> (TcpStream, TcpStream) {
++        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
++        let client = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
++        (client, listener.accept().unwrap().0)
++    }
++
++    #[test]
++    fn batch_mixed_statuses_and_cached_shutdown() {
++        assert!(transfer_result(0x103, 4).is_none());
++        assert!(transfer_result(0x8000_0005, 17).unwrap().is_err());
++        assert_eq!(transfer_result(0x4000_0001, 9).unwrap().unwrap(), 9);
++        let (_dispatcher, wake) = pair();
++        let mut owner = Owner::with_batch(wake, 2, true).unwrap();
++        let mut clients = Vec::new();
++        // Post controlled outcomes to the real port so all three are queued
++        // before the first dequeue. Native receive/cancel is tested separately.
++        for (i, status) in [0usize, 0xc000_0120].into_iter().enumerate() {
++            let (client, stream) = pair();
++            clients.push(client);
++            let mut packet = Packet::new();
++            packet.pending = Some((Kind::Read, 16));
++            let ptr = packet.op.get();
++            unsafe {
++                (*ptr).Internal = status;
++            }
++            owner.peers[i] = Some(Peer {
++                conn: Connection::new(stream).unwrap(),
++                packet,
++                retiring: false,
++                deadline: None,
++                _permit: admission::mux_test_permit(),
++            });
++            assert_ne!(
++                unsafe { PostQueuedCompletionStatus(owner.port.as_raw_handle(), 3, i, ptr) },
++                0
++            );
++        }
++        let ptr = owner.wake_packet.op.get();
++        owner.wake_packet.pending = Some((Kind::Read, 16));
++        assert_ne!(
++            unsafe { PostQueuedCompletionStatus(owner.port.as_raw_handle(), 0, 2, ptr) },
++            0
++        );
++        let first = owner.wait(1000).unwrap().unwrap();
++        assert_eq!(first.key, 0);
++        assert_eq!(first.bytes.unwrap(), 3);
++        owner.peers[0].as_mut().unwrap().packet.take(first.ptr);
++        assert_eq!(owner.end_event, 3);
++        let second = owner.wait(0).unwrap().unwrap();
++        assert_eq!(second.key, 1);
++        assert_eq!(
++            second.bytes.unwrap_err().raw_os_error(),
++            Some(windows_sys::Win32::Foundation::ERROR_OPERATION_ABORTED as i32)
++        );
++        owner.peers[1].as_mut().unwrap().packet.take(second.ptr);
++        // Its wake packet is already dequeued and still pending in the owner.
++        // Waiting only on the OS queue here would hang.
++        drop(owner);
 +    }
 +}
