@@ -399,11 +399,11 @@ pub(crate) fn scan(
     length: u64,
     frame: &mut impl FnMut(&mut dyn Read, usize, u32, u64) -> io::Result<()>,
 ) -> io::Result<Option<u64>> {
-    let mut reader = BufReader::new(&mut *file);
-    let mut magic = [0; MAGIC.len()];
     if length < MAGIC.len() as u64 {
         return Err(invalid("incomplete journal header"));
     }
+    let mut reader = BufReader::with_capacity(length.min(8 * 1024) as usize, file);
+    let mut magic = [0; MAGIC.len()];
     reader.read_exact(&mut magic)?;
     if &magic != MAGIC {
         return Err(invalid("invalid journal magic or version"));

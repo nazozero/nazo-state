@@ -1,5 +1,7 @@
 mod admission;
 mod collect;
+mod commands;
+mod database;
 mod engine;
 mod limits;
 mod memory;
@@ -8,6 +10,8 @@ mod pipeline;
 mod published;
 mod reactor;
 mod resp;
+use nazo_state_server::resp_codec;
+mod session;
 mod sync_group;
 
 use engine::{Engine, Memory, Persisted, ReadReply, execute_with_reply};
@@ -31,6 +35,9 @@ struct Connection {
     rx: Vec<u8>,
     tx: Vec<u8>,
     decoder: Decoder,
+    extended: Option<Box<resp_codec::Decoder>>,
+    session: session::Session,
+    pushes: bool,
     sent: usize,
     closing: bool,
     buffered: bool,
@@ -95,6 +102,7 @@ fn send_large_array<V: AsRef<[u8]> + ?Sized>(
     pending: &mut Vec<u8>,
     values: &[Option<&V>],
     size: usize,
+    version: resp_codec::RespVersion,
 ) -> io::Result<()> {
     use std::io::IoSlice;
 
@@ -118,7 +126,7 @@ fn send_large_array<V: AsRef<[u8]> + ?Sized>(
             parts.push(IoSlice::new(bytes));
             parts.push(IoSlice::new(b"\r\n"));
         } else {
-            parts.push(IoSlice::new(resp::NIL));
+            parts.push(IoSlice::new(resp::nil(version)));
         }
     }
     let sent = match socket.write_vectored(&parts) {
@@ -154,6 +162,9 @@ impl Connection {
             rx: Vec::new(),
             tx: Vec::new(),
             decoder: Decoder::default(),
+            extended: None,
+            session: session::Session::default(),
+            pushes: false,
             sent: 0,
             closing: false,
             buffered: false,
@@ -164,7 +175,7 @@ impl Connection {
     }
 
     fn ready_work(&self) -> bool {
-        self.buffered && self.tx.is_empty()
+        (self.buffered || self.pushes) && self.tx.is_empty()
     }
 
     fn interests(&self) -> i16 {
@@ -286,7 +297,24 @@ impl Connection {
         Ok(())
     }
 
+    #[cfg(test)]
     fn step<E: Engine>(&mut self, db: &E, events: i16, exclusive: bool) -> io::Result<bool> {
+        self.step_with_session(
+            db,
+            events,
+            exclusive,
+            &mut session::Delivery::new(&nazo_state::pubsub::PubSub::default()),
+            0,
+        )
+    }
+    fn step_with_session<E: Engine>(
+        &mut self,
+        db: &E,
+        events: i16,
+        exclusive: bool,
+        delivery: &mut session::Delivery<'_>,
+        slot: usize,
+    ) -> io::Result<bool> {
         if events & native_io::ERROR != 0 {
             return Ok(false);
         }
@@ -295,6 +323,13 @@ impl Connection {
             if !self.tx.is_empty() || self.closing {
                 return Ok(!self.tx.is_empty());
             }
+        }
+        self.pushes = self.session.drain(&mut self.tx)?;
+        if self.pushes
+            && (self.session.ack_pending() || (!self.buffered && events & native_io::READ == 0))
+        {
+            self.flush()?;
+            return Ok(true);
         }
         if events & (native_io::READ | native_io::HUP) != 0
             && !self.buffered
@@ -320,8 +355,14 @@ impl Connection {
                     self.decoder.consumed(0);
                     break;
                 }
+                let mut alternate = None;
+                let mut inline = false;
                 let mut end = match self.decoder.parse(&self.rx) {
                     Ok(Some(resp::Frame::Command(end))) => end,
+                    Ok(Some(resp::Frame::Inline(end))) => {
+                        inline = true;
+                        end
+                    }
                     Ok(Some(resp::Frame::EmptyLine(end))) => {
                         // The official CLI puts a blank line before its ECHO sentinel.
                         self.decoder.consumed(end);
@@ -330,10 +371,43 @@ impl Connection {
                         continue;
                     }
                     Ok(None) => {
-                        if !self.closing && self.partial.is_none() {
+                        if self.closing {
+                            self.protocol_error("truncated request");
+                            break;
+                        }
+                        if self.partial.is_none() {
                             self.partial = Some(Instant::now());
                         }
                         break;
+                    }
+                    Err(_) if self.session.version == resp_codec::RespVersion::Resp3 => {
+                        let start = self.decoder.start;
+                        let decoder = self.extended.get_or_insert_with(Default::default);
+                        match decoder.normalize_request(&self.rx[start..], self.session.version) {
+                            Ok(Some((wire, length))) => {
+                                let mut normal = Decoder::default();
+                                if !matches!(normal.parse(&wire), Ok(Some(resp::Frame::Command(_))))
+                                {
+                                    self.protocol_error("invalid RESP3 command");
+                                    break;
+                                }
+                                alternate = Some((normal, wire));
+                                self.extended = None;
+                                start + length
+                            }
+                            Ok(None) => {
+                                if self.closing {
+                                    self.protocol_error("truncated request");
+                                    break;
+                                }
+                                self.partial.get_or_insert_with(Instant::now);
+                                break;
+                            }
+                            Err(why) => {
+                                self.protocol_error(&why.to_string());
+                                break;
+                            }
+                        }
                     }
                     Err(why) => {
                         self.protocol_error(why);
@@ -344,13 +418,27 @@ impl Connection {
                 let mut reply = self.tx.len();
                 let trailing = end == self.rx.len();
                 let mut direct = None;
-                let args = self.decoder.command(&self.rx);
-                let group = if E::MAY_BLOCK
+                let args = match &alternate {
+                    Some((decoder, wire)) => decoder.command(wire),
+                    None if inline => self.decoder.inline_command(),
+                    None => self.decoder.command(&self.rx),
+                };
+                let control = self.session.command(args, &mut self.tx, delivery, slot)?;
+                let version = self.session.version;
+                let group = if !control
+                    && E::MAY_BLOCK
                     && !trailing
                     && remaining > 0
                     && end - self.decoder.start <= collect::BATCH_BYTES
                 {
-                    db.pipeline(args, &self.rx[end..], remaining, &mut self.tx)
+                    db.pipeline_in(
+                        self.session.db,
+                        version,
+                        args,
+                        &self.rx[end..],
+                        remaining,
+                        &mut self.tx,
+                    )
                 } else {
                     Ok(None)
                 };
@@ -364,33 +452,45 @@ impl Connection {
                         reply = self.tx.len();
                         Err(error)
                     }
+                    Ok(None) if control => Ok(false),
                     Ok(None) => {
-                        execute_with_reply(db, args, &mut self.tx, |out, reply| match reply {
-                            ReadReply::Array(values) => match resp::array_size(values) {
-                                Ok(size)
+                        let database = database::Database::new(db, self.session.db);
+                        execute_with_reply(&database, args, &mut self.tx, version, |out, reply| {
+                            match reply {
+                                ReadReply::Array(values) => {
+                                    match resp::array_size_version(values, version) {
+                                        Ok(size)
+                                            if !E::MAY_BLOCK
+                                                && trailing
+                                                && out.is_empty()
+                                                && size >= DIRECT_BULK =>
+                                        {
+                                            direct = Some(send_large_array(
+                                                &self.socket,
+                                                out,
+                                                values,
+                                                size,
+                                                version,
+                                            ));
+                                            // A short write must not turn an oversized array into an idle buffer.
+                                            self.release_tx =
+                                                size > RETAIN_BUFFER && !out.is_empty();
+                                        }
+                                        Ok(size) => resp::append_array(out, values, size, version),
+                                        Err(msg) => error(out, msg),
+                                    }
+                                }
+                                ReadReply::Value(value) => {
                                     if !E::MAY_BLOCK
                                         && trailing
-                                        && out.is_empty()
-                                        && size >= DIRECT_BULK =>
-                                {
-                                    direct =
-                                        Some(send_large_array(&self.socket, out, values, size));
-                                    // A short write must not turn an oversized array into an idle buffer.
-                                    self.release_tx = size > RETAIN_BUFFER && !out.is_empty();
-                                }
-                                Ok(size) => resp::append_array(out, values, size),
-                                Err(msg) => error(out, msg),
-                            },
-                            ReadReply::Value(value) => {
-                                if !E::MAY_BLOCK
-                                    && trailing
-                                    && let Some(bytes) = value
-                                    && bytes.len() <= resp::MAX_BULK
-                                    && out.len() + bytes.len() >= DIRECT_BULK
-                                {
-                                    direct = Some(send_large_bulk(&self.socket, out, bytes));
-                                } else {
-                                    resp::bulk(out, value);
+                                        && let Some(bytes) = value
+                                        && bytes.len() <= resp::MAX_BULK
+                                        && out.len() + bytes.len() >= DIRECT_BULK
+                                    {
+                                        direct = Some(send_large_bulk(&self.socket, out, bytes));
+                                    } else {
+                                        resp::bulk(out, value);
+                                    }
                                 }
                             }
                         })
@@ -423,6 +523,12 @@ impl Connection {
                     break;
                 }
                 self.buffered = end < self.rx.len();
+                if control {
+                    self.pushes = self.session.drain(&mut self.tx)?;
+                    if self.session.ack_pending() {
+                        break;
+                    }
+                }
                 // A Memory turn may coalesce up to 64 KiB of queued replies.
                 // Blocking engines retain their original turn and output budgets.
                 let reply_budget = if E::MAY_BLOCK {
@@ -565,7 +671,14 @@ mod tests {
                 bytes: Vec::new(),
             };
             let mut pending = Vec::new();
-            send_large_array(&mut sock, &mut pending, &values, size).unwrap();
+            send_large_array(
+                &mut sock,
+                &mut pending,
+                &values,
+                size,
+                resp_codec::RespVersion::Resp2,
+            )
+            .unwrap();
             assert_eq!(sock.bytes, &frame[..n]);
             assert_eq!(pending, &frame[n..]);
         }
@@ -575,7 +688,14 @@ mod tests {
                 bytes: Vec::new(),
             };
             let mut pending = Vec::new();
-            send_large_array(&mut sock, &mut pending, &values, size).unwrap();
+            send_large_array(
+                &mut sock,
+                &mut pending,
+                &values,
+                size,
+                resp_codec::RespVersion::Resp2,
+            )
+            .unwrap();
             assert!(sock.bytes.is_empty());
             assert_eq!(pending, frame);
         }
@@ -591,7 +711,14 @@ mod tests {
                 bytes: Vec::new(),
             };
             let mut pending = Vec::new();
-            let err = send_large_array(&mut sock, &mut pending, &values, size).unwrap_err();
+            let err = send_large_array(
+                &mut sock,
+                &mut pending,
+                &values,
+                size,
+                resp_codec::RespVersion::Resp2,
+            )
+            .unwrap_err();
             assert_eq!(err.kind(), expected);
             assert!(pending.is_empty());
         }

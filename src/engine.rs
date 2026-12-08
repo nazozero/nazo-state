@@ -1,8 +1,9 @@
 use crate::{ByteStore, Codec, TypedStore};
+use crate::{Keyspace, native::Native};
 use parking_lot::Mutex;
 use std::any::TypeId;
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 #[derive(Default)]
 struct Collection {
@@ -26,12 +27,37 @@ struct Collection {
 /// ```
 #[derive(Default)]
 pub struct NazoState {
+    channels: OnceLock<crate::pubsub::PubSub>,
+    default_db: OnceLock<Native<Keyspace<Arc<ByteStore>>>>,
     collections: Mutex<HashMap<String, Collection>>,
 }
 
 impl NazoState {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Open a numeric Redis-style database. Handles can outlive the registry.
+    /// Selecting the maximum id costs exactly as much as selecting DB 1.
+    pub fn select(&self, id: u64) -> Native<Keyspace<Arc<ByteStore>>> {
+        self.backend().sibling(id)
+    }
+
+    /// Publish on a channel shared across this instance's numeric databases.
+    pub fn publish(&self, channel: &[u8], payload: &[u8]) -> usize {
+        self.channels
+            .get()
+            .map_or(0, |broker| broker.publish(channel, payload))
+    }
+
+    /// Subscribe with a bounded inbox. Additional channels use the same inbox.
+    pub fn subscribe(&self, channel: &[u8], byte_budget: usize) -> crate::pubsub::Subscription {
+        let mut subscription = self
+            .channels
+            .get_or_init(Default::default)
+            .subscriber(byte_budget, || {});
+        subscription.subscribe(channel);
+        subscription
     }
 
     fn with_collection<R>(&self, name: &str, open: impl FnOnce(&mut Collection) -> R) -> R {
@@ -65,6 +91,15 @@ impl NazoState {
     /// interoperation with another implementation of a collection's wire schema.
     pub fn bytes(&self, name: &str) -> Arc<ByteStore> {
         self.with_collection(name, |collection| Arc::clone(&collection.bytes))
+    }
+}
+
+impl std::ops::Deref for NazoState {
+    type Target = Native<Keyspace<Arc<ByteStore>>>;
+
+    fn deref(&self) -> &Self::Target {
+        self.default_db
+            .get_or_init(|| Keyspace::select(Arc::<ByteStore>::default(), 0))
     }
 }
 

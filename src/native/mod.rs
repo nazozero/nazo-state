@@ -1,0 +1,270 @@
+//! Redis-style operations on the same byte engine used for strings and typed views.
+//!
+//! A collection occupies one physical key. Its kind, size and packed elements
+//! commit together, so expiry, deletion, snapshots and crash recovery need no
+//! secondary namespace or side table. Scalar lookups borrow the raw payload.
+use crate::{ByteStore, Change, EntryRef};
+use std::{
+    borrow::Cow,
+    io,
+    sync::Arc,
+    time::{Duration, Instant},
+};
+
+mod bitmap;
+mod hash;
+mod list;
+mod packed;
+#[cfg(feature = "persistence")]
+mod published;
+mod set;
+mod sorted_set;
+mod stream;
+mod string;
+pub use stream::{StreamEntry, StreamFields, StreamFieldsRef, StreamRead, StreamRecords};
+pub use string::counter_value;
+
+/// Physical reads, updates and atomic batches supplied by an engine or logical database.
+pub trait NativeBackend {
+    fn native_read_many<R>(
+        &self,
+        keys: &[&[u8]],
+        read: impl FnOnce(&[Option<&[u8]>]) -> R,
+    ) -> io::Result<R>;
+    fn native_put_many(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()>;
+    fn native_ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>>;
+    fn native_expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool>;
+    fn native_read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R>;
+    fn native_update<R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+    ) -> io::Result<R>;
+    fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
+        self.native_update(key, |_| (Change::set(value.to_vec()), ()))
+    }
+}
+
+macro_rules! forward_backend {
+    ($ty:ty) => {
+        impl<B: NativeBackend + ?Sized> NativeBackend for $ty {
+            fn native_read_many<R>(
+                &self,
+                keys: &[&[u8]],
+                read: impl FnOnce(&[Option<&[u8]>]) -> R,
+            ) -> io::Result<R> {
+                (**self).native_read_many(keys, read)
+            }
+            fn native_put_many(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {
+                (**self).native_put_many(pairs)
+            }
+            fn native_ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
+                (**self).native_ttl(key)
+            }
+            fn native_expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
+                (**self).native_expire(key, at)
+            }
+            fn native_read<R>(
+                &self,
+                key: &[u8],
+                f: impl FnOnce(Option<&[u8]>) -> R,
+            ) -> io::Result<R> {
+                (**self).native_read(key, f)
+            }
+            fn native_update<R>(
+                &self,
+                key: &[u8],
+                f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+            ) -> io::Result<R> {
+                (**self).native_update(key, f)
+            }
+            fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
+                (**self).native_put(key, value)
+            }
+        }
+    };
+}
+forward_backend!(&B);
+forward_backend!(Arc<B>);
+
+impl NativeBackend for ByteStore {
+    fn native_read_many<R>(
+        &self,
+        keys: &[&[u8]],
+        read: impl FnOnce(&[Option<&[u8]>]) -> R,
+    ) -> io::Result<R> {
+        self.read_many_dyn(keys, read)
+    }
+    fn native_put_many(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {
+        self.replace_many_slice(pairs)
+    }
+    fn native_ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
+        Ok(self.ttl(key))
+    }
+    fn native_expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
+        self.expire_if(key, at, |old| at.is_some() || old.is_some())
+    }
+    fn native_read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+        Ok(self.read(key, f))
+    }
+    fn native_update<R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+    ) -> io::Result<R> {
+        self.update_encoded(key, f)
+    }
+    fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
+        self.set(key, value);
+        Ok(())
+    }
+}
+
+#[cfg(feature = "persistence")]
+impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
+    fn native_read_many<R>(
+        &self,
+        keys: &[&[u8]],
+        read: impl FnOnce(&[Option<&[u8]>]) -> R,
+    ) -> io::Result<R> {
+        self.read_many_dyn(keys, read)
+    }
+    fn native_put_many(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {
+        self.replace_many_owned(
+            pairs
+                .iter()
+                .map(|(k, v)| (k.to_vec(), v.to_vec()))
+                .collect(),
+        )
+    }
+    fn native_ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
+        self.ttl(key)
+    }
+    fn native_expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
+        self.set_expiration_if(key, at, |old| at.is_some() || old.is_some())
+    }
+    fn native_read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+        self.read(key, f)
+    }
+    fn native_update<R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+    ) -> io::Result<R> {
+        self.update(key, f)
+    }
+    fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
+        self.put(key, value, None)
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Native<B>(B);
+impl<B> Native<B> {
+    pub fn new(backend: B) -> Self {
+        Self(backend)
+    }
+    pub fn backend(&self) -> &B {
+        &self.0
+    }
+}
+
+const ESC: u8 = 0xff;
+
+fn invalid(message: &'static str) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidInput, message)
+}
+fn wrong_type() -> io::Error {
+    invalid("WRONGTYPE Operation against a key holding the wrong kind of value")
+}
+fn corrupt() -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, "invalid encoded collection")
+}
+
+/// Most strings are also their physical representation and can be borrowed directly.
+pub fn encode_string(value: &[u8]) -> Cow<'_, [u8]> {
+    if value.first() != Some(&ESC) {
+        return Cow::Borrowed(value);
+    }
+    let mut out = Vec::with_capacity(value.len() + 1);
+    out.push(ESC);
+    out.extend_from_slice(value);
+    Cow::Owned(out)
+}
+pub fn encode_owned_string(mut value: Vec<u8>) -> Vec<u8> {
+    if value.first() == Some(&ESC) {
+        value.insert(0, ESC);
+    }
+    value
+}
+pub fn decode_string(value: &[u8]) -> io::Result<&[u8]> {
+    match value {
+        [ESC, ESC, ..] => Ok(&value[1..]),
+        [ESC, ..] => Err(wrong_type()),
+        _ => Ok(value),
+    }
+}
+
+/// Logical Redis type of a live physical value.
+pub fn value_type(value: &[u8]) -> io::Result<&'static str> {
+    match value {
+        [ESC, b'h', ..] => Ok("hash"),
+        [ESC, b'l', ..] => Ok("list"),
+        [ESC, b's', ..] => Ok("set"),
+        [ESC, b'z', ..] => Ok("zset"),
+        [ESC, b'x', ..] => Ok("stream"),
+        _ => decode_string(value).map(|_| "string"),
+    }
+}
+
+impl<B: NativeBackend> Native<B> {
+    /// Borrow a string under its shard guard without decoding or copying its bytes.
+    pub fn read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+        self.0
+            .native_read(key, |value| Ok(f(value.map(decode_string).transpose()?)))?
+    }
+    pub fn get(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>> {
+        self.read(key, |v| v.map(<[u8]>::to_vec))
+    }
+    pub fn set(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
+        self.0.native_put(key, &encode_string(value))
+    }
+    pub fn del(&self, key: &[u8]) -> io::Result<bool> {
+        self.0.native_update(key, |entry| {
+            if entry.is_some() {
+                (Change::Delete, true)
+            } else {
+                (Change::Keep, false)
+            }
+        })
+    }
+    pub fn exists(&self, key: &[u8]) -> io::Result<bool> {
+        self.0.native_read(key, |value| value.is_some())
+    }
+    pub fn key_type(&self, key: &[u8]) -> io::Result<&'static str> {
+        self.0
+            .native_read(key, |value| value.map_or(Ok("none"), value_type))?
+    }
+
+    // A failed edit must neither mutate the table nor append a journal record.
+    // Successful replacements retain the live key's absolute deadline.
+    fn edit<R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<&[u8]>) -> io::Result<(Change<Vec<u8>>, R)>,
+    ) -> io::Result<R> {
+        self.0
+            .native_update(key, |entry| match f(entry.map(|e| e.value)) {
+                Ok((mut change, result)) => {
+                    if let Change::Put { expires_at, .. } = &mut change {
+                        *expires_at = entry.and_then(|e| e.expires_at);
+                    }
+                    (change, Ok(result))
+                }
+                Err(e) => (Change::Keep, Err(e)),
+            })?
+    }
+}
+
+#[cfg(test)]
+mod tests;

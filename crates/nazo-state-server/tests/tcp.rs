@@ -1,3 +1,5 @@
+mod protocol;
+
 #[path = "../src/limits.rs"]
 mod limits;
 
@@ -383,7 +385,7 @@ fn pipe_separators_are_silent_across_turns_and_do_not_mask_bad_frames() {
         let mut result = vec![0; 15];
         conn.read_exact(&mut result).unwrap();
         assert_eq!(result, b"+OK\r\n$4\r\n\0\r\n\xff\r\n");
-        for bad in [b"\rX".as_slice(), b"\n", b"*1\r\n\r\n", b"*1\r\n$1\r\nX!!"] {
+        for bad in [b"\rX".as_slice(), b"*1\r\n\r\n", b"*1\r\n$1\r\nX!!"] {
             let mut peer = server.connect();
             peer.write_all(bad).unwrap();
             let mut output = Vec::new();
@@ -440,5 +442,202 @@ fn claim_each_transition_once(server: Server) {
             );
         }
         expect(&mut setup, &[&[b"PTTL", &key]], b":-1\r\n");
+    }
+}
+
+#[test]
+fn selection_is_local_and_cannot_alias_even_through_binary_keys_and_recovery() {
+    let dir = Directory::new();
+    let id = b"18446744073709551615";
+    let fake = [b"\xff".as_slice(), &u64::MAX.to_be_bytes(), b"x"].concat();
+    let server = Server::start(Some(&dir.0));
+    let mut selected = server.connect();
+    let mut default = server.connect();
+    expect(
+        &mut selected,
+        &[
+            &[b"SELECT", id],
+            &[b"MSET", b"x", b"high", b"", b"empty"],
+            &[b"EXPIRE", b"", b"600"],
+            &[b"SELECT", b"0"],
+            &[b"MGET", b"x", &fake],
+        ],
+        b"+OK\r\n+OK\r\n:1\r\n+OK\r\n*2\r\n$-1\r\n$-1\r\n",
+    );
+    expect(
+        &mut default,
+        &[&[b"SET", &fake, b"\xffh"], &[b"SET", b"x", b"zero"]],
+        b"+OK\r\n+OK\r\n",
+    );
+    expect(
+        &mut selected,
+        &[
+            &[b"SELECT", id],
+            &[b"GET", b"x"],
+            &[b"DEL", &fake],
+            &[b"PERSIST", b""],
+        ],
+        b"+OK\r\n$4\r\nhigh\r\n:0\r\n:1\r\n",
+    );
+    drop((selected, default, server));
+    let server = Server::start(Some(&dir.0));
+    expect(
+        &mut server.connect(),
+        &[
+            &[b"MGET", b"x", &fake],
+            &[b"SELECT", id],
+            &[b"MGET", b"x", b""],
+            &[b"TTL", b""],
+        ],
+        b"*2\r\n$4\r\nzero\r\n$2\r\n\xffh\r\n+OK\r\n*2\r\n$4\r\nhigh\r\n$5\r\nempty\r\n:-1\r\n",
+    );
+}
+
+#[test]
+fn string_returning_mutations_reject_collections_without_changing_type_or_ttl() {
+    let directory = Directory::new();
+    for path in [None, Some(directory.0.as_path())] {
+        let server = Server::start(path);
+        let mut client = server.connect();
+        expect(
+            &mut client,
+            &[&[b"SELECT", b"9999"], &[b"HSET", b"k", b"f", b"v"]],
+            b"+OK\r\n:1\r\n",
+        );
+        let requests: &[&[&[u8]]] = &[
+            &[b"GET", b"k"],
+            &[b"GETEX", b"k", b"PXAT", b"1"],
+            &[b"GETDEL", b"k"],
+            &[b"GETSET", b"k", b"oops"],
+            &[b"SET", b"k", b"oops", b"GET"],
+            &[b"STRLEN", b"k"],
+            &[b"INCR", b"k"],
+            &[b"APPEND", b"k", b"oops"],
+            &[b"SETBIT", b"k", b"42", b"1"],
+            &[b"LPOP", b"k"],
+            &[b"SET", b"k", b"oops", b"GET", b"NX"],
+        ];
+        for cmd in requests {
+            expect(&mut client,&[*cmd,&[b"TYPE",b"k"],&[b"TTL",b"k"],&[b"HGET",b"k",b"f"]],
+                b"-WRONGTYPE Operation against a key holding the wrong kind of value\r\n+hash\r\n:-1\r\n$1\r\nv\r\n");
+        }
+        expect(
+            &mut client,
+            &[
+                &[b"MGET", b"k", b"absent"],
+                &[b"SET", b"k", b"\xffh", b"XX"],
+                &[b"GETDEL", b"k"],
+            ],
+            b"*2\r\n$-1\r\n$-1\r\n+OK\r\n$2\r\n\xffh\r\n",
+        );
+    }
+}
+
+#[test]
+fn half_closed_truncated_frame_cannot_execute_a_partial_command() {
+    use std::net::Shutdown;
+    let server = Server::start(None);
+    let mut client = server.connect();
+    let mut bytes = frame(&[b"SET", b"complete", b"ok"]);
+    bytes.extend_from_slice(b"*3\r\n$3\r\nSET\r\n$7\r\npartial\r\n$3\r\nab");
+    client.write_all(&bytes).unwrap();
+    client.shutdown(Shutdown::Write).unwrap();
+    let mut replies = Vec::new();
+    client.read_to_end(&mut replies).unwrap();
+    assert_eq!(
+        replies,
+        b"+OK\r\n-ERR Protocol error: truncated request\r\n"
+    );
+    expect(
+        &mut server.connect(),
+        &[&[b"MGET", b"complete", b"partial"]],
+        b"*2\r\n$2\r\nok\r\n$-1\r\n",
+    );
+}
+
+#[test]
+fn numeric_databases_share_native_and_tcp_checkpoint_contents() {
+    use nazo_state::Keyspace;
+    let directory = Directory::new();
+    {
+        let store = DurableStore::open(&directory.0).unwrap();
+        let high = Keyspace::select(&store, u64::MAX);
+        let zero = Keyspace::select(&store, 0);
+        high.hset(b"\xffh", b"", b"\0\xff").unwrap();
+        assert!(high.expire(b"\xffh", 3600).unwrap());
+        zero.mset(&[(b"\xffh", b"\xffh"), (b"n", b"13")]).unwrap();
+        store.checkpoint().unwrap();
+    }
+    {
+        let server = Server::start(Some(&directory.0));
+        expect(
+            &mut server.connect(),
+            &[
+                &[b"GET", b"\xffh"],
+                &[b"SELECT", b"18446744073709551615"],
+                &[b"HGET", b"\xffh", b""],
+                &[b"PERSIST", b"\xffh"],
+                &[b"HSET", b"\xffh", b"f", b"wire"],
+                &[b"NZCHECKPOINT"],
+            ],
+            b"$2\r\n\xffh\r\n+OK\r\n$2\r\n\0\xff\r\n:1\r\n:1\r\n+OK\r\n",
+        );
+    }
+    let store = DurableStore::open(&directory.0).unwrap();
+    let high = Keyspace::select(&store, u64::MAX);
+    let zero = Keyspace::select(&store, 0);
+    assert_eq!(
+        high.hget(b"\xffh", b"f").unwrap().as_deref(),
+        Some(&b"wire"[..])
+    );
+    assert_eq!(high.ttl(b"\xffh").unwrap(), -1);
+    assert_eq!(
+        zero.mget(&[b"n", b"\xffh", b"n"]).unwrap(),
+        [
+            Some(b"13".to_vec()),
+            Some(b"\xffh".to_vec()),
+            Some(b"13".to_vec())
+        ]
+    );
+}
+
+#[test]
+fn inline_commands_share_selected_db_and_never_recover_malformed_frames_as_writes() {
+    let server = Server::start(None);
+    let mut conn = server.connect();
+    for chunk in [
+        b"   \t\r\n\nSEL".as_slice(),
+        b"ECT 20\nSET 'my key' \"a\\x",
+        b"00\\xff\"\r",
+        b"\n",
+    ] {
+        conn.write_all(chunk).unwrap();
+    }
+    expect(
+        &mut conn,
+        &[&[b"GET", b"my key"]],
+        b"+OK\r\n+OK\r\n$3\r\na\0\xff\r\n",
+    );
+    conn.write_all(b"ECHO 'd\\'e'\nECHO \"\"\n").unwrap();
+    expect(
+        &mut conn,
+        &[&[b"PING"]],
+        b"$3\r\nd'e\r\n$0\r\n\r\n+PONG\r\n",
+    );
+    for bad in [
+        b"*1\r\nSET protected wrong\r\n".as_slice(),
+        b"SET protected \"unterminated\r\n",
+        b"SET protected v\0alue\r\n",
+    ] {
+        let mut peer = server.connect();
+        peer.write_all(bad).unwrap();
+        let mut response = Vec::new();
+        peer.read_to_end(&mut response).unwrap();
+        assert!(response.starts_with(b"-ERR Protocol error:"));
+        expect(
+            &mut server.connect(),
+            &[&[b"GET", b"protected"]],
+            b"$-1\r\n",
+        );
     }
 }

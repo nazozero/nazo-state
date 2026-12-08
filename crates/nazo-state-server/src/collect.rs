@@ -81,6 +81,8 @@ impl Keys {
 
 pub(super) fn execute(
     db: &impl BatchStore,
+    id: u64,
+    version: crate::resp_codec::RespVersion,
     first: Args<'_>,
     input: &[u8],
     remaining: usize,
@@ -135,7 +137,11 @@ pub(super) fn execute(
             .iter()
             .map(|(range, _, _)| next.arguments(window, range.clone())),
     );
-    let count = crate::pipeline::run(db, commands, &keys, out)?;
+    // Prefixing preserves order within a database. The private batch indexes logical
+    // keys while the journal and the shared shards receive their physical names.
+    let count = nazo_state::DatabaseId(id).with_keys(&keys, |physical| {
+        crate::pipeline::run(db, commands, &keys, physical, out, version)
+    })?;
     let extra = count - 1;
     let bytes = if extra == 0 { 0 } else { parsed[extra - 1].2 };
     Ok(Some((bytes, extra)))

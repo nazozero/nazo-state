@@ -1,3 +1,4 @@
+mod inline;
 pub use crate::limits::{MAX_BULK, MAX_FRAME};
 const ARGS: usize = 64;
 // The first argument is the verb. All accepted key arrays fit one snapshot.
@@ -6,6 +7,7 @@ const _: () = assert!(ARGS - 1 <= nazo_state::MAX_WRITE_KEYS);
 
 pub enum Frame {
     Command(usize),
+    Inline(usize),
     EmptyLine(usize),
 }
 
@@ -17,6 +19,7 @@ pub struct Decoder {
     filled: usize,
     bulk: Option<usize>,
     spans: Vec<(usize, usize)>,
+    inline: Option<Box<inline::Inline>>,
 }
 
 impl Decoder {
@@ -28,6 +31,28 @@ impl Decoder {
                     Some(b'\n') => Ok(Some(Frame::EmptyLine(self.cursor + 2))),
                     _ => Err("expected multibulk command"),
                 };
+            }
+            if let Some(&first) = bytes.get(self.cursor)
+                && first != b'*'
+            {
+                // A RESP marker always stays on the framed path. A malformed
+                // array or attribute must never become an inline command.
+                if !(first.is_ascii_alphanumeric()
+                    || first.is_ascii_whitespace()
+                    || matches!(first, b'\'' | b'"'))
+                {
+                    return Err("expected multibulk command");
+                }
+                let inline = self.inline.get_or_insert_with(Default::default);
+                return inline.parse(&bytes[self.start..]).map(|n| {
+                    n.map(|n| {
+                        if inline.args().len() == 0 {
+                            Frame::EmptyLine(self.start + n)
+                        } else {
+                            Frame::Inline(self.start + n)
+                        }
+                    })
+                });
             }
             let Some((n, end)) = header(bytes, self.cursor, b'*')? else {
                 return Ok(None);
@@ -85,6 +110,10 @@ impl Decoder {
         self.arguments(bytes, self.spans.len() - self.filled..self.spans.len())
     }
 
+    pub fn inline_command(&self) -> Args<'_> {
+        self.inline.as_ref().expect("parsed inline command").args()
+    }
+
     pub fn arguments<'a>(&'a self, bytes: &'a [u8], range: std::ops::Range<usize>) -> Args<'a> {
         Args {
             bytes,
@@ -131,7 +160,7 @@ fn header(buf: &[u8], cursor: usize, marker: u8) -> Result<Option<(usize, usize)
     let after = &buf[cursor + 1..];
     // With a 64-bit usize, all accepted headers (at most 17 digits)
     // fit without overflowing. Defer malformed-digit diagnostics until CRLF.
-    let mut n = 0;
+    let mut n: usize = 0;
     let mut valid = true;
     for (i, &b) in after.iter().take(18).enumerate() {
         if b == b'\r' {
@@ -144,7 +173,13 @@ fn header(buf: &[u8], cursor: usize, marker: u8) -> Result<Option<(usize, usize)
         }
         let digit = b.wrapping_sub(b'0');
         valid &= digit < 10;
-        n = n * 10 + usize::from(digit.min(9));
+        match n
+            .checked_mul(10)
+            .and_then(|n| n.checked_add(usize::from(digit.min(9))))
+        {
+            Some(next) => n = next,
+            None => valid = false,
+        }
     }
     if after.len() >= 18 {
         Err("invalid frame length")
@@ -190,7 +225,21 @@ pub fn numeric_line(buf: &mut [u8; 24], marker: u8, value: i64) -> &[u8] {
 }
 
 /// Check lengths inside the same borrowed snapshot before emitting any prefix.
+#[cfg(test)]
 pub fn array_size<V: AsRef<[u8]> + ?Sized>(values: &[Option<&V>]) -> Result<usize, &'static str> {
+    array_size_version(values, crate::resp_codec::RespVersion::Resp2)
+}
+pub fn nil(version: crate::resp_codec::RespVersion) -> &'static [u8] {
+    if version == crate::resp_codec::RespVersion::Resp3 {
+        b"_\r\n"
+    } else {
+        NIL
+    }
+}
+pub fn array_size_version<V: AsRef<[u8]> + ?Sized>(
+    values: &[Option<&V>],
+    version: crate::resp_codec::RespVersion,
+) -> Result<usize, &'static str> {
     let digits = |n: usize| n.checked_ilog10().unwrap_or(0) as usize + 1;
     let mut size = 3 + digits(values.len());
     for value in values {
@@ -199,7 +248,7 @@ pub fn array_size<V: AsRef<[u8]> + ?Sized>(values: &[Option<&V>]) -> Result<usiz
                 return Err("-ERR value exceeds service limit");
             }
             Some(v) => v.as_ref().len() + digits(v.as_ref().len()) + 5,
-            None => NIL.len(),
+            None => nil(version).len(),
         };
         if size > MAX_FRAME {
             return Err("-ERR array reply exceeds service limit");
@@ -208,9 +257,17 @@ pub fn array_size<V: AsRef<[u8]> + ?Sized>(values: &[Option<&V>]) -> Result<usiz
     Ok(size)
 }
 
+#[cfg(test)]
 pub fn bulk_array<V: AsRef<[u8]> + ?Sized>(out: &mut Vec<u8>, values: &[Option<&V>]) {
-    match array_size(values) {
-        Ok(size) => append_array(out, values, size),
+    bulk_array_version(out, values, crate::resp_codec::RespVersion::Resp2)
+}
+pub fn bulk_array_version<V: AsRef<[u8]> + ?Sized>(
+    out: &mut Vec<u8>,
+    values: &[Option<&V>],
+    version: crate::resp_codec::RespVersion,
+) {
+    match array_size_version(values, version) {
+        Ok(size) => append_array(out, values, size, version),
         Err(msg) => error(out, msg),
     }
 }
@@ -219,6 +276,7 @@ pub fn append_array<V: AsRef<[u8]> + ?Sized>(
     out: &mut Vec<u8>,
     values: &[Option<&V>],
     size: usize,
+    version: crate::resp_codec::RespVersion,
 ) {
     out.reserve(size);
     out.extend_from_slice(numeric_line(&mut [0; 24], b'*', values.len() as i64));
@@ -228,7 +286,7 @@ pub fn append_array<V: AsRef<[u8]> + ?Sized>(
             let mut buf = [0; 24];
             append_bulk(out, numeric_line(&mut buf, b'$', value.len() as i64), value);
         } else {
-            out.extend_from_slice(NIL);
+            out.extend_from_slice(nil(version));
         }
     }
 }

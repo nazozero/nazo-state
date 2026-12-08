@@ -1,0 +1,292 @@
+use super::*;
+use std::time::{Duration, Instant};
+
+#[test]
+fn byte_strings_are_disjoint_from_every_collection_tag() -> io::Result<()> {
+    let db = Native::new(ByteStore::new(2));
+    for second in 0..=255u8 {
+        for raw in [&[ESC, second, 0, 9][..], &[second], &[]] {
+            assert_eq!(decode_string(&encode_string(raw))?, raw);
+            db.set(b"key", raw)?;
+            assert_eq!(db.key_type(b"key")?, "string");
+            assert_eq!(db.get(b"key")?.as_deref(), Some(raw));
+            assert!(
+                db.sadd(b"key", &[b"x"])
+                    .unwrap_err()
+                    .to_string()
+                    .starts_with("WRONGTYPE")
+            );
+        }
+    }
+    for i in 0..8 {
+        db.setbit(b"bits", i, true)?;
+    }
+    assert_eq!(db.get(b"bits")?, Some(vec![ESC]));
+    assert_eq!(db.bitcount(b"bits")?, 8);
+    assert!(db.setbit(b"bits", 0, false)?);
+    assert_eq!(db.get(b"bits")?, Some(vec![0x7f]));
+    assert!(!db.setbit(b"bits", 16, false)?);
+    assert_eq!(db.get(b"bits")?, Some(vec![0x7f, 0, 0]));
+    assert!(db.setbit(b"bits", u64::MAX, false).is_err());
+    Ok(())
+}
+
+#[test]
+fn collection_mutations_preserve_deadlines_and_delete_empty_aggregates() -> io::Result<()> {
+    let raw = ByteStore::new(1);
+    let db = Native::new(&raw);
+    assert_eq!(
+        db.hset_multiple(b"h", &[(b"a", b"1"), (b"a", b"2"), (b"b", b"3")])?,
+        2
+    );
+    let due = Instant::now() + Duration::from_secs(60);
+    raw.expire(b"h", Some(due))?;
+    assert_eq!(db.hset(b"h", b"a", b"second")?, 0);
+    assert_eq!(raw.expiration(b"h"), Some(Some(due)));
+    assert_eq!(db.hget(b"h", b"a")?, Some(b"second".to_vec()));
+    assert_eq!(db.hlen(b"h")?, 2);
+    assert!(db.hexists(b"h", b"b")?);
+    assert!(db.get(b"h").is_err());
+    assert!(db.getbit(b"h", 8).is_err());
+    assert!(db.zadd(b"h", b"x", 1.).is_err());
+    assert_eq!(db.hdel(b"h", &[b"a", b"a", b"missing", b"b"])?, 2);
+    assert!(!db.exists(b"h")?);
+    assert_eq!(db.sadd(b"s", &[b"z", b"a", b"z"])?, 2);
+    assert!(db.sismember(b"s", b"a")?);
+    assert_eq!(db.srem(b"s", &[b"z", b"z", b"a"])?, 2);
+    assert!(!db.exists(b"s")?);
+    db.rpush(b"l", &[b"tail"])?;
+    db.lpush(b"l", &[b"second", b"first"])?;
+    assert_eq!(
+        db.lrange(b"l", -2, -1)?,
+        [b"second".to_vec(), b"tail".to_vec()]
+    );
+    assert!(db.lrange(b"l", 0, -10)?.is_empty());
+    assert_eq!(db.lpop(b"l")?, Some(b"first".to_vec()));
+    assert_eq!(db.rpop(b"l")?, Some(b"tail".to_vec()));
+    assert_eq!(db.rpop(b"l")?, Some(b"second".to_vec()));
+    assert!(!db.exists(b"l")?);
+    Ok(())
+}
+
+#[test]
+fn scores_use_numeric_then_binary_order_and_reject_nan_atomically() -> io::Result<()> {
+    let db = Native::new(ByteStore::new(2));
+    let key = b"z";
+    assert_eq!(
+        db.zadd_multiple(
+            key,
+            &[
+                (0., b"b"),
+                (-0., b"a"),
+                (f64::NEG_INFINITY, b"-"),
+                (f64::INFINITY, b"+")
+            ]
+        )?,
+        4
+    );
+    assert_eq!(
+        db.zrange(key, 0, -1)?,
+        [b"-".to_vec(), b"a".to_vec(), b"b".to_vec(), b"+".to_vec()]
+    );
+    assert!(
+        db.zadd_multiple(key, &[(3., b"a"), (f64::NAN, b"bad")])
+            .is_err()
+    );
+    assert_eq!(db.zscore(key, b"a")?, Some(0.));
+    assert_eq!(
+        db.zadd_multiple(key, &[(1., b"x"), (2., b"x"), (2., b"b")])?,
+        1
+    );
+    assert_eq!(
+        db.zrange_withscores(key, -3, -2)?,
+        [(b"b".to_vec(), 2.), (b"x".to_vec(), 2.)]
+    );
+    assert_eq!(db.zrem(key, &[b"x", b"+", b"-", b"a", b"b"])?, 5);
+    assert!(!db.exists(key)?);
+    Ok(())
+}
+
+#[test]
+fn stream_id_order_ranges_and_empty_stream_high_water_mark() -> io::Result<()> {
+    let db = Native::new(ByteStore::new(1));
+    let fields: &[(&[u8], &[u8])] = &[(b"f", b"one"), (b"f", b"two")];
+    assert!(db.xadd(b"x", b"0-0", fields).is_err());
+    assert!(!db.exists(b"x")?);
+    assert_eq!(db.xadd(b"x", b"0-*", fields)?, b"0-1");
+    assert_eq!(db.xadd(b"x", b"1", fields)?, b"1-0");
+    assert_eq!(db.xadd(b"x", b"1-*", fields)?, b"1-1");
+    assert_eq!(db.xrange(b"x", b"1", b"1", None)?.len(), 2);
+    let range = db.xrange(b"x", b"(1-0", b"+", Some(1))?;
+    assert_eq!(range[0].0, b"1-1");
+    assert_eq!(
+        range[0].1,
+        [
+            (b"f".to_vec(), b"one".to_vec()),
+            (b"f".to_vec(), b"two".to_vec())
+        ]
+    );
+    assert_eq!(db.xrange(b"x", b"+1", b"+1", None)?.len(), 2);
+    assert!(
+        db.xrange(
+            b"x",
+            b"(18446744073709551615-18446744073709551615",
+            b"+",
+            None
+        )
+        .is_err()
+    );
+    assert!(db.xrange(b"x", b"-", b"(0-0", None).is_err());
+    assert_eq!(db.xdel(b"x", &[b"0-1", b"1", b"1", b"1-1"])?, 3);
+    assert_eq!(db.key_type(b"x")?, "stream");
+    assert_eq!(db.xlen(b"x")?, 0);
+    assert!(db.xadd(b"x", b"1-0", fields).is_err());
+    assert_eq!(db.xadd(b"x", b"1-*", fields)?, b"1-2");
+    db.xadd(b"x", b"18446744073709551615-18446744073709551615", fields)?;
+    assert!(db.xadd(b"x", b"*", fields).is_err());
+    assert_eq!(db.xlen(b"x")?, 2);
+    Ok(())
+}
+
+#[test]
+fn concurrent_collection_updates_linearize_under_the_existing_guard() {
+    let db = Native::new(ByteStore::new(4));
+    std::thread::scope(|scope| {
+        for id in 0..4 {
+            let db = &db;
+            scope.spawn(move || {
+                for i in 0..100u8 {
+                    db.sadd(b"shared", &[&[id, i]]).unwrap();
+                }
+            });
+        }
+    });
+    assert_eq!(db.scard(b"shared").unwrap(), 400);
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn packed_types_and_string_escapes_survive_wal_and_checkpoint() -> io::Result<()> {
+    use crate::DurableStore;
+    let temp = std::env::temp_dir().join(format!("nazo-native-families-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&temp);
+    let open = || DurableStore::open_with_shards(&temp, 4).map(Native::new);
+    {
+        let db = open()?;
+        db.set(b"str", &[ESC, b'h'])?;
+        db.hset(b"h", b"\0", b"\0v")?;
+        db.rpush(b"l", &[b"a", b"b"])?;
+        db.sadd(b"s", &[b"s"])?;
+        db.zadd(b"z", b"z", -42.25)?;
+        db.xadd(b"x", b"24-2", &[(b"f", b"v")])?;
+        db.setbit(b"b", 8, true)?;
+    }
+    for i in 0..2 {
+        let db = open()?;
+        assert_eq!(db.get(b"str")?, Some(vec![ESC, b'h']));
+        assert_eq!(db.hget(b"h", b"\0")?, Some(b"\0v".to_vec()));
+        assert_eq!(db.llen(b"l")?, 2);
+        assert!(db.sismember(b"s", b"s")?);
+        assert_eq!(db.zscore(b"z", b"z")?, Some(-42.25));
+        assert_eq!(db.xrange(b"x", b"-", b"+", None)?[0].0, b"24-2");
+        assert!(db.getbit(b"b", 8)?);
+        if i == 0 {
+            db.backend().checkpoint()?;
+        }
+    }
+    std::fs::remove_dir_all(temp)
+}
+
+#[test]
+fn bounded_replies_abort_before_mutation_and_visitors_stop_early() -> io::Result<()> {
+    let db = Native::new(ByteStore::new(2));
+    db.rpush(b"l", &[b"large", b"other"])?;
+    assert!(db.lpop_bounded(b"l", 2).is_err());
+    assert!(db.rpop_bounded(b"l", 2).is_err());
+    assert_eq!(db.llen(b"l")?, 2);
+    let mut reads = 0;
+    assert!(
+        db.visit_lrange(b"l", 0, -1, |_| {
+            reads += 1;
+            Err(io::Error::other("stop"))
+        })
+        .is_err()
+    );
+    assert_eq!(reads, 1);
+    db.set(b"large", &[ESC; 64])?;
+    assert!(db.setbit_bounded(b"large", 0, true, 8)?);
+    assert!(db.setbit_bounded(b"large", 0, false, 8).is_err());
+    assert!(db.setbit_bounded(b"unseen", 64, false, 8).is_err());
+    assert!(!db.exists(b"unseen")?);
+    assert_eq!(db.get(b"large")?, Some(vec![ESC; 64]));
+    Ok(())
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn publish_first_uses_the_same_native_schema_and_command_boundaries() -> io::Result<()> {
+    let temp = std::env::temp_dir().join(format!("nazo-native-published-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&temp);
+    {
+        let store = crate::PublishFirstStore::<true>::open_with_shards(&temp, 4)?;
+        let db = crate::Keyspace::select(&store, 9999);
+        db.mset(&[(b"b", b"old"), (b"a", b"one"), (b"b", b"\xffnew")])?;
+        assert_eq!(
+            db.mget(&[b"b", b"b", b"a"])?,
+            [
+                Some(b"\xffnew".to_vec()),
+                Some(b"\xffnew".to_vec()),
+                Some(b"one".to_vec())
+            ]
+        );
+        db.hset(b"h", b"f", b"v")?;
+        assert!(
+            db.backend()
+                .native_expire(b"h", Some(Instant::now() + Duration::from_secs(180)))?
+        );
+        assert!(db.backend().native_expire(b"h", None)?);
+        assert!(!db.backend().native_expire(b"h", None)?);
+    }
+    let store = crate::DurableStore::open_with_shards(&temp, 4)?;
+    let db = crate::Keyspace::select(store, 9999);
+    assert_eq!(db.hget(b"h", b"f")?, Some(b"v".to_vec()));
+    assert_eq!(db.get(b"b")?, Some(b"\xffnew".to_vec()));
+    drop(db);
+    std::fs::remove_dir_all(temp)
+}
+
+#[test]
+fn nonblocking_xread_snapshots_streams_in_request_order() -> io::Result<()> {
+    let db = Native::new(ByteStore::new(4));
+    for key in [b"a", b"b"] {
+        for id in [b"5-0", b"5-1"] {
+            db.xadd(key, id, &[(b"f", key), (b"f", b"\xff")])?;
+        }
+    }
+    let keys: &[&[u8]] = &[b"b", b"absent", b"a", b"a"];
+    let rows = db.xread_options(keys, &[b"5", b"0", b"$", b"0"], Some(1))?;
+    assert_eq!(rows.len(), 2);
+    assert_eq!(
+        rows[0],
+        (b"b".to_vec(), db.xrange(b"b", b"5-1", b"+", None)?)
+    );
+    assert_eq!(
+        rows[1],
+        (b"a".to_vec(), db.xrange(b"a", b"-", b"+", Some(1))?)
+    );
+    assert!(db.xread(&[b"a", b"missing"], &[b"5-1", b"$"])?.is_empty());
+    assert_eq!(db.xread(&[b"a"], &[b"+"])?[0].1[0].0, b"5-1");
+    db.xdel(b"a", &[b"5-1"])?;
+    assert!(db.xread(&[b"a"], &[b"+"])?.is_empty());
+    db.set(b"bad", b"string")?;
+    assert!(
+        db.visit_xread(&[b"a", b"bad"], &[b"0", b"$"], None, |_, _| panic!(
+            "partial result before WRONGTYPE"
+        ))
+        .unwrap_err()
+        .to_string()
+        .starts_with("WRONGTYPE")
+    );
+    assert!(db.xread(&[b"a"], &[b"0", b"1"]).is_err());
+    Ok(())
+}
