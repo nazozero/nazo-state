@@ -1,0 +1,33 @@
+//! Per-owner socket registration and nonblocking receive. No engine, WAL or runtime dependencies.
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "linux")]
+mod linux_socket;
+#[cfg(target_os = "linux")]
+pub(super) use linux::Poller;
+#[cfg(target_os = "linux")]
+pub(super) use linux_socket::{accept_retry, bytes_available, recv, resource_pressure};
+
+#[cfg(not(target_os = "linux"))]
+mod portable;
+#[cfg(not(target_os = "linux"))]
+pub(super) use portable::{Poller, accept_retry, bytes_available, recv, resource_pressure};
+
+pub(super) const READ: i16 = 1;
+pub(super) const WRITE: i16 = 4;
+pub(super) const ERROR: i16 = 8;
+pub(super) const HUP: i16 = 16;
+
+#[cfg(unix)]
+pub(super) type RawSocket = std::os::fd::RawFd;
+#[cfg(windows)]
+pub(super) type RawSocket = std::os::windows::io::RawSocket;
+
+#[cfg(unix)]
+pub(super) fn raw_socket(s: &impl std::os::fd::AsRawFd) -> RawSocket {
+    s.as_raw_fd()
+}
+#[cfg(windows)]
+pub(super) fn raw_socket(s: &impl std::os::windows::io::AsRawSocket) -> RawSocket {
+    s.as_raw_socket()
+}

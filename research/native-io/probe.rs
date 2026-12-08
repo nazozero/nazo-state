@@ -1,0 +1,141 @@
+//! Copied into each measured revision's examples by run.py.
+use nazo_state::{NazoState, PersistentStore};
+use std::hint::black_box;
+use std::io::{self, Read, Write};
+use std::net::TcpStream;
+use std::path::Path;
+use std::sync::{Arc, Barrier};
+use std::thread;
+use std::time::{Duration, Instant};
+
+fn report(start: Instant, count: usize, mut nanos: Vec<u128>) {
+    let elapsed = start.elapsed().as_nanos();
+    nanos.sort_unstable();
+    let rank = (nanos.len() * 99).div_ceil(100) - 1;
+    println!(
+        "{{\"count\":{count},\"wall_ns\":{elapsed},\"p99_ns\":{},\"samples\":{}}}",
+        nanos[rank],
+        nanos.len()
+    );
+}
+
+fn tcp(
+    addr: &str,
+    clients: usize,
+    depth: usize,
+    rounds: usize,
+    value_len: usize,
+) -> io::Result<()> {
+    let gate = Arc::new(Barrier::new(clients + 1));
+    let request = b"*2\r\n$3\r\nGET\r\n$1\r\nk\r\n".repeat(depth);
+    let mut bulk = format!("${value_len}\r\n").into_bytes();
+    bulk.resize(bulk.len() + value_len, b'v');
+    bulk.extend_from_slice(b"\r\n");
+    let expected = bulk.repeat(depth);
+    let mut clients_tasks = Vec::new();
+    for _ in 0..clients {
+        // Fail before spawning a thread if admission is unavailable.
+        let stream = TcpStream::connect(addr)?;
+        stream.set_nodelay(true)?;
+        stream.set_read_timeout(Some(Duration::from_secs(8)))?;
+        stream.set_write_timeout(Some(Duration::from_secs(8)))?;
+        clients_tasks.push(stream);
+    }
+    let threads: Vec<_> = clients_tasks
+        .into_iter()
+        .map(|mut stream| {
+            let (gate, request, expected) = (gate.clone(), request.clone(), expected.clone());
+            thread::spawn(move || -> io::Result<Vec<u128>> {
+                let mut buf = vec![0; expected.len()];
+                let mut samples = Vec::with_capacity(rounds);
+                gate.wait();
+                for _ in 0..rounds {
+                    let now = Instant::now();
+                    stream.write_all(&request)?;
+                    stream.read_exact(&mut buf)?;
+                    samples.push(now.elapsed().as_nanos());
+                    assert_eq!(buf, expected, "invalid reply");
+                }
+                Ok(samples)
+            })
+        })
+        .collect();
+    let start = Instant::now();
+    gate.wait();
+    let mut latency = Vec::with_capacity(clients * rounds);
+    for worker in threads {
+        latency.extend(worker.join().unwrap()?);
+    }
+    report(start, clients * rounds * depth, latency);
+    Ok(())
+}
+
+fn embedded_memory() {
+    let db = NazoState::new();
+    let store = db.bytes("work");
+    let keys: Vec<_> = (0..1024u64).map(u64::to_le_bytes).collect();
+    for key in &keys {
+        store.set(key, b"value");
+    }
+    let mut samples = Vec::with_capacity(4096);
+    let start = Instant::now();
+    for i in 0..1_048_576usize {
+        let key = &keys[(i * 101) % keys.len()];
+        if i.is_multiple_of(251) {
+            let t = Instant::now();
+            assert!(store.read(key, |v| black_box(v) == Some(b"value")));
+            samples.push(t.elapsed().as_nanos());
+        } else {
+            assert!(store.read(key, |v| black_box(v) == Some(b"value")));
+        }
+    }
+    report(start, 1_048_576, samples);
+}
+
+fn embedded_wal<const SYNC: bool>(path: &Path) -> io::Result<()> {
+    let store = PersistentStore::<SYNC>::open(path)?;
+    let mut samples = Vec::new();
+    let start = Instant::now();
+    for index in 0..256u64 {
+        let t = Instant::now();
+        store.insert(index.to_le_bytes().to_vec(), vec![index as u8; 1024])?;
+        samples.push(t.elapsed().as_nanos());
+    }
+    report(start, 256, samples);
+    drop(store);
+    let store = PersistentStore::<SYNC>::open(path)?;
+    for index in 0..256u64 {
+        store.read(&index.to_le_bytes(), |v| {
+            assert_eq!(v.unwrap(), &[index as u8; 1024])
+        })?;
+    }
+    store.checkpoint()?;
+    drop(store);
+    let store = PersistentStore::<SYNC>::open(path)?;
+    for index in 0..256u64 {
+        store.read(&index.to_le_bytes(), |v| {
+            assert_eq!(v.unwrap(), &[index as u8; 1024])
+        })?;
+    }
+    Ok(())
+}
+
+fn main() -> io::Result<()> {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    match args[0].as_str() {
+        "tcp" => tcp(
+            &args[1],
+            args[2].parse().unwrap(),
+            args[3].parse().unwrap(),
+            args[4].parse().unwrap(),
+            args[5].parse().unwrap(),
+        ),
+        "memory" => {
+            embedded_memory();
+            Ok(())
+        }
+        "write" => embedded_wal::<false>(Path::new(&args[1])),
+        "sync" => embedded_wal::<true>(Path::new(&args[1])),
+        _ => unreachable!(),
+    }
+}

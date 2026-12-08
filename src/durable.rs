@@ -950,12 +950,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.journal.append(bytes)
     }
     #[doc(hidden)]
-    #[cfg(all(target_os = "linux", feature = "fixed-clock"))]
+    #[cfg(feature = "fixed-clock")]
     pub fn supports_independent_puts(&self) -> bool {
-        SYNC && self.journal.is_ordinary()
+        SYNC && self.ordinary_wal()
     }
     #[doc(hidden)]
-    #[cfg(all(target_os = "linux", feature = "fixed-clock"))]
+    #[cfg(feature = "fixed-clock")]
     pub fn sync_independent_puts(&self, key: Vec<u8>, mut values: Vec<Vec<u8>>) -> io::Result<()> {
         self.healthy()?;
         if values.len() > crate::MAX_WRITE_KEYS {

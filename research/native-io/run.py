@@ -1,0 +1,332 @@
+"""Build and measure two Git revisions and one native RESP peer on the same host."""
+import argparse
+import contextlib
+import ctypes
+import hashlib
+import json
+import os
+import platform
+from pathlib import Path
+import random
+import shutil
+import socket
+import subprocess as sp
+import sys
+import tempfile
+import time
+import urllib.request
+import zipfile
+
+import psutil
+
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = Path(os.environ.get("NATIVE_IO_RESULTS", ROOT / "native-results"))
+FAILURES = []
+WINDOWS = os.name == "nt"
+LINUX = sys.platform.startswith("linux")
+EXE = ".exe" if WINDOWS else ""
+OUT.mkdir(exist_ok=True)
+
+
+def record(**data):
+    with (OUT / "results.jsonl").open("a", encoding="utf8") as output:
+        print(json.dumps(data, sort_keys=True), file=output)
+    print(data, flush=True)
+
+
+def attempt(version, phase, action):
+    try:
+        return action()
+    except Exception as error:
+        entry = dict(version=version, phase=phase, status="failed", error=str(error))
+        FAILURES.append(entry)
+        record(**entry)
+        return None
+
+
+def build(tree, target, package, name, allow_failure=False):
+    command = ["cargo", "build", "--release", "--locked", "--target-dir", str(target)]
+    command += (["-p", "nazo-state", "--features", "persistence", "--example", "io_probe"]
+                if package == "embedded" else ["-p", "nazo-state-server"])
+    with (OUT / f"{name}-{package}.log").open("w", encoding="utf8") as output:
+        result = sp.run(command, cwd=tree, stdout=output, stderr=sp.STDOUT)
+    if result.returncode:
+        if allow_failure:
+            record(version=name, build=package, result="unsupported baseline", code=result.returncode)
+            return None
+        raise RuntimeError((OUT / f"{name}-{package}.log").read_text(encoding="utf8")[-4500:])
+    path = (target / "release/examples/io_probe" if package == "embedded"
+            else target / "release/nazo-state-server")
+    path = path.with_suffix(EXE)
+    record(version=name, build=package, sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+    return path
+
+
+def peer_binary(tmp):
+    if override := os.environ.get("NATIVE_IO_PEER"):
+        return Path(override)
+    if WINDOWS:
+        url = ("https://github.com/microsoft/garnet/releases/download/v2.2.15/"
+               "win-x64-based-readytorun.zip")
+        data = urllib.request.urlopen(url, timeout=120).read()
+        assert hashlib.sha256(data).hexdigest() == "4edb21afc42d036b2e7feca27e982377988097428e32d0cdf300c07ca822d42a"
+        archive = tmp / "garnet.zip"
+        archive.write_bytes(data)
+        with zipfile.ZipFile(archive) as file:
+            file.extractall(tmp / "garnet")
+        return next(p for p in (tmp / "garnet").rglob("*.exe") if p.name.lower() == "garnetserver.exe")
+    archive = tmp / "valkey.tar.gz"
+    urllib.request.urlretrieve("https://github.com/valkey-io/valkey/archive/refs/tags/9.2.1.tar.gz", archive)
+    assert hashlib.sha256(archive.read_bytes()).hexdigest() == "fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71"
+    sp.run(["tar", "-xzf", str(archive)], cwd=tmp, check=True)
+    source = tmp / "valkey-9.2.1"
+    with (OUT / "valkey-build.log").open("w") as output:
+        sp.run(["make", "-j3", "BUILD_TLS=no", "valkey-server"], cwd=source,
+               stdout=output, stderr=sp.STDOUT, check=True)
+    return source / "src/valkey-server"
+
+
+def frame(*parts):
+    return b"*%d\r\n" % len(parts) + b"".join(b"$%d\r\n" % len(p) + p + b"\r\n" for p in parts)
+
+
+def expect(sock, expected):
+    buf = bytearray()
+    while len(buf) < len(expected):
+        data = sock.recv(len(expected) - len(buf))
+        if not data:
+            break
+        buf.extend(data)
+    assert buf == expected, (len(buf), buf[:80], len(expected))
+
+
+def connect(port):
+    sock = socket.create_connection(("127.0.0.1", port), timeout=8)
+    sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+    return sock
+
+
+@contextlib.contextmanager
+def launch(binary, label, mode=None, path=None):
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+    env = os.environ.copy()
+    env.pop("NAZO_NETWORK_IO", None)
+    if label in ("uring", "epoll"):
+        env["NAZO_NETWORK_IO"] = label
+    if label == "valkey":
+        args = ["--bind", "127.0.0.1", "--port", str(port), "--save", "", "--appendonly", "no"]
+    elif label == "garnet":
+        args = ["--bind", "127.0.0.1", "--port", str(port)]
+    else:
+        args = [f"127.0.0.1:{port}", "16"]
+        if mode:
+            args += [str(path), mode]
+    with (OUT / f"{label}-service.log").open("ab") as output:
+        proc = sp.Popen([str(binary), *args], env=env, stdout=output, stderr=sp.STDOUT)
+        try:
+            deadline = time.monotonic() + 30
+            while time.monotonic() < deadline:
+                if proc.poll() is not None:
+                    raise RuntimeError(f"{label} exited with {proc.returncode}; see service log")
+                try:
+                    sock = connect(port)
+                except OSError:
+                    time.sleep(.03)
+                    continue
+                with sock:
+                    sock.sendall(frame(b"PING"))
+                    expect(sock, b"+PONG\r\n")
+                break
+            else:
+                raise TimeoutError(f"{label} startup")
+            yield port, psutil.Process(proc.pid)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+            proc.wait(timeout=10)
+
+
+def controls(binary, label, tmp):
+    value = b"j" * 131072
+    with launch(binary, label) as (port, _):
+        with connect(port) as sock:
+            packet = frame(b"SET", b"fragment", value)
+            for pos in range(0, len(packet), 997):
+                sock.sendall(packet[pos:pos + 997])
+            expect(sock, b"+OK\r\n")
+            sock.sendall(frame(b"GET", b"fragment") + frame(b"PING"))
+            sock.shutdown(socket.SHUT_WR)
+            expect(sock, b"$131072\r\n" + value + b"\r\n+PONG\r\n")
+        # Leave a connection backpressured; a different client must still progress.
+        with connect(port) as slow, connect(port) as fast:
+            slow.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 8192)
+            slow.sendall(frame(b"GET", b"fragment") * 96)
+            fast.sendall(frame(b"PING"))
+            expect(fast, b"+PONG\r\n")
+        for _ in range(64):
+            with connect(port) as sock:
+                sock.sendall(frame(b"PING"))
+                expect(sock, b"+PONG\r\n")
+    record(version=label, fragmented_half_close_backpressure_churn="passed")
+
+
+def wal_control(binary, label, tmp, mode):
+    value = b"j" * 131072
+    path = tmp / f"tcp-wal-{label}-{mode}"
+    with launch(binary, label, mode, path) as (port, _), connect(port) as sock:
+        sock.sendall(frame(b"SET", b"after", value))
+        expect(sock, b"+OK\r\n")
+    # launch() killed the whole process after the ACK.
+    with launch(binary, label, mode, path) as (port, _), connect(port) as sock:
+        sock.sendall(frame(b"GET", b"after"))
+        expect(sock, b"$131072\r\n" + value + b"\r\n")
+    record(version=label, tcp_reopen_after_process_kill=mode)
+
+
+def cpu_seconds(proc):
+    c = proc.cpu_times()
+    return c.user + c.system
+
+
+def bench(binary, label, probe, iteration):
+    with launch(binary, label) as (port, proc):
+        for clients, depth, rounds, size in [(1, 1, 16000, 24), (8, 16, 5000, 24), (4, 1, 600, 65536)]:
+            with connect(port) as sock:
+                sock.sendall(frame(b"SET", b"k", b"v" * size))
+                expect(sock, b"+OK\r\n")
+            args = [str(probe), "tcp", f"127.0.0.1:{port}", str(clients), str(depth)]
+            sp.check_output(args + ["80", str(size)], timeout=45)
+            before = cpu_seconds(proc)
+            result = json.loads(sp.check_output(args + [str(rounds), str(size)], timeout=90))
+            cpu = cpu_seconds(proc) - before
+            record(version=label, round=iteration, mode="tcp-get", clients=clients, depth=depth,
+                   bytes=size, server_cpu_ns_per_op=round(cpu * 1e9 / result["count"], 2),
+                   rss_after_bytes=proc.memory_info().rss, **result)
+
+
+def ring_setup_errno():
+    # io_uring_setup is 425 on the CI's Linux x86-64. Measure the actual policy.
+    if platform.machine() not in ("x86_64", "aarch64"):
+        return None
+    libc = ctypes.CDLL(None, use_errno=True)
+    fd = libc.syscall(425, 8, ctypes.create_string_buffer(120))
+    if fd < 0:
+        return ctypes.get_errno()
+    os.close(fd)
+    return 0
+
+
+def study(tmp, base, rounds):
+    source = Path(__file__).with_name("probe.rs")
+    servers = {}
+    probes = {}
+    for name, revision in (("main", base), ("candidate", "HEAD")):
+        tree = tmp / name
+        # Use an isolated checkout for the fixture; never write to the original tree.
+        sp.run(["git", "clone", "-q", "--no-hardlinks", "--no-checkout", str(ROOT), str(tree)], check=True)
+        sp.run(["git", "checkout", "-q", "--detach", revision], cwd=tree, check=True)
+        record(version=name, commit=sp.check_output(["git", "rev-parse", "HEAD"], cwd=tree, text=True).strip())
+        shutil.copyfile(source, tree / "examples/io_probe.rs")
+        allow_failure = name == "main" and not LINUX
+        probes[name] = attempt(name, "build-embedded", lambda: build(
+            tree, tmp / f"build-{name}", "embedded", name, allow_failure))
+        server = attempt(name, "build-server", lambda: build(
+            tree, tmp / f"build-{name}", "server", name, allow_failure))
+        if server:
+            servers[name] = server
+
+    if LINUX and "candidate" in servers:
+        servers["epoll"] = servers["candidate"]
+        errno = ring_setup_errno()
+        record(io_uring_setup_errno=errno)
+        if errno in (1, 13, 38):  # EPERM, EACCES, ENOSYS
+            record(version="uring", status="unavailable: kernel policy or missing syscall")
+            def strict_unavailable():
+                try:
+                    with launch(servers["candidate"], "uring"):
+                        pass
+                except RuntimeError:
+                    record(uring_strict_unavailable="startup rejected")
+                    return
+                raise AssertionError("strict uring silently fell back")
+            attempt("uring", "strict backend selection", strict_unavailable)
+        else:
+            servers["uring"] = servers["candidate"]
+            def ring_tests():
+                result = sp.check_output(
+                    ["cargo", "test", "--locked", "-p", "nazo-state-server",
+                     "readiness_rearm_cancel_and_slot_reuse", "--", "--ignored"],
+                    cwd=tmp / "candidate", timeout=150, text=True)
+                if "1 passed" not in result:
+                    raise RuntimeError(f"native ring test did not execute: {result[-500:]}")
+                record(uring_rearm_cancel_slot_reuse="passed")
+            attempt("uring", "native rearm/cancel", ring_tests)
+
+        def socket_batches():
+            tree = tmp / "candidate"
+            target = tmp / "build-candidate"
+            sp.run(["cargo", "build", "--release", "--locked", "-p", "nazo-state-server",
+                    "--example", "linux_socket_batch", "--target-dir", str(target)], cwd=tree, check=True)
+            exe = target / "release/examples/linux_socket_batch"
+            for r in range(4):
+                modes = ["direct", "uring"] if "uring" in servers else ["direct"]
+                if r % 2:
+                    modes.reverse()
+                for mode in modes:
+                    output = sp.check_output([str(exe), mode, "16", "64", "2000"],
+                                             cwd=tree, text=True, timeout=90)
+                    record(round=r, socket_batch=mode, output=output.strip())
+        attempt("candidate", "direct send/receive vs ring", socket_batches)
+
+    for name, binary in servers.items():
+        attempt(name, "network contracts", lambda: controls(binary, name, tmp))
+        for mode in ("write", "sync"):
+            attempt(name, f"tcp-{mode}-reopen", lambda: wal_control(binary, name, tmp, mode))
+
+    peer = "garnet" if WINDOWS else "valkey"
+    peer_exe = attempt(peer, "prepare peer", lambda: peer_binary(tmp))
+    if peer_exe:
+        servers[peer] = peer_exe
+        record(peer=peer, version="2.2.15" if WINDOWS else "9.2.1",
+               binary_sha256=hashlib.sha256(peer_exe.read_bytes()).hexdigest())
+    rng = random.Random(49103)
+    order = list(servers)
+    rng.shuffle(order)
+    for r in range(rounds):
+        for name in order[r % len(order):] + order[:r % len(order)]:
+            client = probes["candidate"] or probes["main"]
+            if client:
+                attempt(name, f"tcp-get round {r}", lambda: bench(servers[name], name, client, r))
+        embedded_order = ["main", "candidate"] if r % 2 == 0 else ["candidate", "main"]
+        for name in embedded_order:
+            if probe := probes[name]:
+                for mode in ("memory", "write", "sync"):
+                    args = [str(probe), mode, str(tmp / f"emb-{name}-{mode}-{r}")]
+                    result = sp.run(args, capture_output=True, text=True, timeout=90)
+                    if result.returncode and name == "main" and WINDOWS:
+                        record(version=name, round=r, mode=mode, result="baseline failed", error=result.stderr[-400:])
+                        continue
+                    if result.returncode:
+                        detail = dict(version=name, round=r, mode=mode, status="failed",
+                                      code=result.returncode, error=result.stderr[-800:])
+                        record(**detail)
+                        FAILURES.append(detail)
+                    else:
+                        record(version=name, round=r, mode=mode, **json.loads(result.stdout))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--base", required=True)
+    parser.add_argument("--rounds", type=int, default=4)
+    args = parser.parse_args()
+    record(os=platform.platform(), cpu=platform.processor(), logical_cpus=psutil.cpu_count(),
+           toolchain=sp.check_output(["rustc", "-Vv"], text=True), peer_transport="native loopback TCP")
+    # GitHub runner temp resides on disk; local callers may set TMPDIR to their WAL volume.
+    with tempfile.TemporaryDirectory(prefix="native-io-", dir=os.getenv("RUNNER_TEMP")) as directory:
+        study(Path(directory), args.base, args.rounds)
+    if FAILURES:
+        raise SystemExit(f"{len(FAILURES)} failed controls/windows; details in results.jsonl")

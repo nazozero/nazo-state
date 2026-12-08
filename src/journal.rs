@@ -81,7 +81,7 @@ impl Journal {
         lock: DirectoryLock,
         replay: impl FnOnce(&mut File) -> io::Result<Option<u64>>,
     ) -> io::Result<Self> {
-        let directory = File::open(&path)?;
+        let directory = open_directory(&path)?;
         let wal_path = path.join(WAL_NAME);
         let mut file = match OpenOptions::new()
             .read(true)
@@ -447,6 +447,22 @@ pub(crate) fn lock_directory(dir: &Path) -> io::Result<(PathBuf, DirectoryLock)>
 
     Ok((path, lock))
 }
+
+fn open_directory(path: &Path) -> io::Result<File> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        // FILE_FLAG_BACKUP_SEMANTICS permits opening the directory itself.
+        // FlushFileBuffers needs write access. Propagate an ACL or FS refusal.
+        OpenOptions::new()
+            .write(true)
+            .custom_flags(0x0200_0000)
+            .open(path)
+    }
+    #[cfg(not(windows))]
+    File::open(path)
+}
+
 fn create_directory(path: &Path) -> io::Result<PathBuf> {
     let path = if path.is_absolute() {
         path.to_owned()
@@ -474,7 +490,7 @@ fn create_directory(path: &Path) -> io::Result<PathBuf> {
     // names are durable. Re-establish the ancestor chain before returning a
     // writer; the WAL and its containing directory are synced by `open`.
     for parent in path.ancestors().skip(1) {
-        File::open(parent)?.sync_all()?;
+        open_directory(parent)?.sync_all()?;
     }
     Ok(path)
 }

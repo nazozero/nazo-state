@@ -1,7 +1,10 @@
 //! Distribute newly accepted connections; all later I/O stays with their owner.
 use super::*;
-use std::os::fd::RawFd;
-use std::os::unix::net::UnixStream;
+use native_io::{RawSocket, raw_socket};
+#[cfg(windows)]
+use std::net::TcpStream as WakeStream;
+#[cfg(unix)]
+use std::os::unix::net::UnixStream as WakeStream;
 use std::sync::{
     Arc,
     atomic::{AtomicUsize, Ordering::Relaxed},
@@ -20,14 +23,14 @@ type Admission = (TcpStream, Option<Permit>);
 
 pub(super) enum Source {
     Listener(TcpListener),
-    Assigned(UnixStream, mpsc::Receiver<(TcpStream, Permit)>),
+    Assigned(WakeStream, mpsc::Receiver<(TcpStream, Permit)>),
 }
 
 impl Source {
-    pub(super) fn fd(&self) -> RawFd {
+    pub(super) fn fd(&self) -> RawSocket {
         match self {
-            Self::Listener(s) => s.as_raw_fd(),
-            Self::Assigned(s, _) => s.as_raw_fd(),
+            Self::Listener(s) => raw_socket(s),
+            Self::Assigned(s, _) => raw_socket(s),
         }
     }
 
@@ -47,24 +50,29 @@ impl Source {
 }
 
 struct Worker {
+    #[cfg(target_os = "linux")]
     tid: libc::pid_t,
     tx: mpsc::SyncSender<(TcpStream, Permit)>,
-    wake: UnixStream,
+    wake: WakeStream,
     active: Arc<AtomicUsize>,
     capacity: usize,
+    #[cfg(target_os = "linux")]
     nearby: Vec<i32>,
 }
 
+#[cfg(target_os = "linux")]
 struct StopAccept<'a>(&'a TcpListener);
+#[cfg(target_os = "linux")]
 impl Drop for StopAccept<'_> {
     fn drop(&mut self) {
         // Wake the dispatcher on worker failure, including unwinding.
         unsafe {
-            libc::shutdown(self.0.as_raw_fd(), libc::SHUT_RD);
+            libc::shutdown(raw_socket(self.0), libc::SHUT_RD);
         }
     }
 }
 
+#[cfg(target_os = "linux")]
 fn worker_cpus(count: usize) -> Vec<usize> {
     let mut mask: libc::cpu_set_t = unsafe { std::mem::zeroed() };
     if unsafe { libc::sched_getaffinity(0, std::mem::size_of_val(&mask), &mut mask) } != 0 {
@@ -79,6 +87,7 @@ fn worker_cpus(count: usize) -> Vec<usize> {
         Vec::new()
     }
 }
+#[cfg(target_os = "linux")]
 fn bind_worker(cpu: usize) -> bool {
     let mut mask: libc::cpu_set_t = unsafe { std::mem::zeroed() };
     unsafe {
@@ -86,6 +95,7 @@ fn bind_worker(cpu: usize) -> bool {
         libc::sched_setaffinity(0, std::mem::size_of_val(&mask), &mask) == 0
     }
 }
+#[cfg(target_os = "linux")]
 fn siblings(cpu: usize) -> Vec<i32> {
     let mut result = vec![cpu as i32];
     if let Ok(text) = std::fs::read_to_string(format!(
@@ -100,12 +110,13 @@ fn siblings(cpu: usize) -> Vec<i32> {
     }
     result
 }
+#[cfg(target_os = "linux")]
 fn incoming_cpu(stream: &TcpStream) -> i32 {
     let mut cpu: libc::c_int = -1;
     let mut len = std::mem::size_of_val(&cpu) as libc::socklen_t;
     if unsafe {
         libc::getsockopt(
-            stream.as_raw_fd(),
+            raw_socket(stream),
             libc::SOL_SOCKET,
             libc::SO_INCOMING_CPU,
             (&mut cpu as *mut libc::c_int).cast(),
@@ -116,6 +127,36 @@ fn incoming_cpu(stream: &TcpStream) -> i32 {
         cpu
     } else {
         -1
+    }
+}
+
+#[cfg(unix)]
+fn wake_pair() -> io::Result<(WakeStream, WakeStream)> {
+    WakeStream::pair()
+}
+
+#[cfg(windows)]
+fn wake_pair() -> io::Result<(WakeStream, WakeStream)> {
+    let listener = TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))?;
+    let writer = TcpStream::connect(listener.local_addr()?)?;
+    writer.set_nodelay(true)?;
+    let local = writer.local_addr()?;
+    loop {
+        let (reader, peer) = listener.accept()?;
+        if peer == local {
+            return Ok((writer, reader));
+        }
+    }
+}
+
+// On systems where shutdown(listener) cannot interrupt accept, the dispatcher
+// monitors a separate socket. Any exiting worker signals EOF to the dispatcher.
+#[cfg(not(target_os = "linux"))]
+struct StopAccept<'a>(&'a WakeStream);
+#[cfg(not(target_os = "linux"))]
+impl Drop for StopAccept<'_> {
+    fn drop(&mut self) {
+        let _ = self.0.shutdown(std::net::Shutdown::Both);
     }
 }
 
@@ -130,19 +171,35 @@ pub(super) fn serve<E: Engine + std::marker::Sync>(
     if count == 1 {
         return reactor::serve(listener, db, limit);
     }
+    #[cfg(target_os = "linux")]
     let cpus = worker_cpus(count);
+    #[cfg(target_os = "linux")]
+    let stop = &listener;
+    #[cfg(not(target_os = "linux"))]
+    let (signal, stopped) = wake_pair()?;
+    #[cfg(not(target_os = "linux"))]
+    let stop = &signal;
+    #[cfg(not(target_os = "linux"))]
+    let mut accept_poll = {
+        listener.set_nonblocking(true)?;
+        let mut poll = native_io::Poller::new(2)?;
+        poll.add(raw_socket(&listener), 0, native_io::READ)?;
+        poll.add(raw_socket(&stopped), 1, native_io::READ)?;
+        poll
+    };
     thread::scope(|scope| {
         let mut workers = Vec::with_capacity(count);
         let mut joins = Vec::with_capacity(count);
         for id in 0..count {
+            #[cfg(target_os = "linux")]
             let cpu = cpus.get(id).copied();
             let capacity = limit / count + usize::from(id < limit % count);
             let (tx, rx) = mpsc::sync_channel(capacity);
-            let (wake, reader) = UnixStream::pair()?;
+            let (wake, reader) = wake_pair()?;
             reader.set_nonblocking(true)?;
             let source = Source::Assigned(reader, rx);
             let (initialized, ready) = mpsc::sync_channel(0);
-            let (listener, db) = (&listener, &db);
+            let db = &db;
             joins.push(
                 thread::Builder::new()
                     .name(format!("nazo-io-{id}"))
@@ -150,20 +207,28 @@ pub(super) fn serve<E: Engine + std::marker::Sync>(
                         if E::MAY_BLOCK {
                             crate::sync_group::bind_worker(id);
                         }
-                        let _stop = StopAccept(listener);
+                        let _stop = StopAccept(stop);
+                        #[cfg(target_os = "linux")]
                         let bound = cpu.is_some_and(bind_worker);
                         reactor::run(source, db, capacity, id == 0, || {
-                            initialized
-                                .send((bound, unsafe { libc::gettid() }))
-                                .map_err(io::Error::other)
+                            #[cfg(target_os = "linux")]
+                            let placement = (bound, unsafe { libc::gettid() });
+                            #[cfg(not(target_os = "linux"))]
+                            let placement = ();
+                            initialized.send(placement).map_err(io::Error::other)
                         })
                     })?,
             );
+            #[cfg(target_os = "linux")]
             let (bound, tid) = ready.recv().map_err(io::Error::other)?;
+            #[cfg(not(target_os = "linux"))]
+            ready.recv().map_err(io::Error::other)?;
             workers.push(Worker {
+                #[cfg(target_os = "linux")]
                 tid,
                 tx,
                 wake,
+                #[cfg(target_os = "linux")]
                 nearby: cpu.filter(|_| bound).map(siblings).unwrap_or_default(),
                 active: Arc::default(),
                 capacity,
@@ -171,7 +236,21 @@ pub(super) fn serve<E: Engine + std::marker::Sync>(
         }
         println!("{}", listener.local_addr()?);
         io::stdout().flush()?;
-        let result = dispatch::<E>(&listener, &mut workers);
+        #[cfg(target_os = "linux")]
+        let next_socket = || listener.accept().map(|(s, _)| s);
+        #[cfg(not(target_os = "linux"))]
+        let next_socket = || loop {
+            let count = accept_poll.wait(-1)?;
+            let events = accept_poll.events().take(count);
+            if events.into_iter().any(|(index, _)| index == 1) {
+                return Err(io::Error::other("I/O worker stopped"));
+            }
+            match listener.accept() {
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => continue,
+                result => break result.map(|(s, _)| s),
+            }
+        };
+        let result = dispatch::<E>(next_socket, &mut workers);
         drop(workers); // EOF wakes every surviving worker.
         for join in joins {
             join.join()
@@ -184,6 +263,7 @@ pub(super) fn serve<E: Engine + std::marker::Sync>(
 // A running service can lose its original CPU set. Several nonblocking
 // reactors on one CPU only add runnable threads. Check placement at admission;
 // existing sockets retain their owner and blocking engines retain parallel I/O.
+#[cfg(target_os = "linux")]
 fn colocated(workers: &[Worker]) -> bool {
     fn affinity(tid: libc::pid_t) -> Option<libc::cpu_set_t> {
         let mut mask = unsafe { std::mem::zeroed() };
@@ -199,18 +279,22 @@ fn colocated(workers: &[Worker]) -> bool {
             .all(|w| affinity(w.tid).is_some_and(|m| unsafe { libc::CPU_EQUAL(&m, &mask) }))
 }
 
-fn dispatch<E: Engine>(listener: &TcpListener, workers: &mut [Worker]) -> io::Result<()> {
+fn dispatch<E: Engine>(
+    mut next_socket: impl FnMut() -> io::Result<TcpStream>,
+    workers: &mut [Worker],
+) -> io::Result<()> {
     let mut next = 0;
     loop {
-        let stream = match listener.accept() {
-            Ok((s, _)) => s,
-            Err(e) if reactor::accept_retry(&e) => continue,
-            Err(e) if reactor::resource_pressure(&e) => {
+        let stream = match next_socket() {
+            Ok(s) => s,
+            Err(e) if native_io::accept_retry(&e) => continue,
+            Err(e) if native_io::resource_pressure(&e) => {
                 thread::sleep(MAINTENANCE);
                 continue;
             }
             Err(e) => return Err(e),
         };
+        #[cfg(target_os = "linux")]
         let selected = if !E::MAY_BLOCK && colocated(workers) {
             workers
                 .iter()
@@ -231,6 +315,15 @@ fn dispatch<E: Engine>(listener: &TcpListener, workers: &mut [Worker]) -> io::Re
                 .min_by_key(|&(_, active)| active)
                 .map(|(i, _)| i)
         };
+        #[cfg(not(target_os = "linux"))]
+        let selected = (0..workers.len())
+            .map(|n| (next + n) % workers.len())
+            .filter_map(|i| {
+                let active = workers[i].active.load(Relaxed);
+                (active < workers[i].capacity).then_some((i, active))
+            })
+            .min_by_key(|&(_, active)| active)
+            .map(|(i, _)| i);
         if let Some(i) = selected {
             next = (i + 1) % workers.len();
             let w = &mut workers[i];

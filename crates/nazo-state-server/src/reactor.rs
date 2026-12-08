@@ -1,50 +1,6 @@
 //! Per-owner event loop, level-triggered readiness, bounded local work.
 use super::*;
-use std::os::fd::{FromRawFd, OwnedFd};
-
-/// Linux may return a pending connection's network error from accept.
-pub(super) fn accept_retry(e: &io::Error) -> bool {
-    matches!(
-        e.raw_os_error(),
-        Some(
-            libc::EINTR
-                | libc::ECONNABORTED
-                | libc::ECONNRESET
-                | libc::ETIMEDOUT
-                | libc::EPERM
-                | libc::ESOCKTNOSUPPORT
-                | libc::EPROTONOSUPPORT
-                | libc::ENETDOWN
-                | libc::EPROTO
-                | libc::ENOPROTOOPT
-                | libc::EHOSTDOWN
-                | libc::ENONET
-                | libc::EHOSTUNREACH
-                | libc::EOPNOTSUPP
-                | libc::ENETUNREACH
-        )
-    )
-}
-
-pub(super) fn resource_pressure(e: &io::Error) -> bool {
-    matches!(
-        e.raw_os_error(),
-        Some(
-            libc::EMFILE | libc::ENFILE | libc::ENOBUFS | libc::ENOMEM | libc::ENOSPC | libc::ENOSR
-        )
-    )
-}
-
-fn interest(epoll: &OwnedFd, operation: i32, fd: i32, index: usize, mask: i16) -> io::Result<()> {
-    let mut event = libc::epoll_event {
-        events: mask as u32,
-        u64: index as u64,
-    };
-    if unsafe { libc::epoll_ctl(epoll.as_raw_fd(), operation, fd, &mut event) } < 0 {
-        return Err(io::Error::last_os_error());
-    }
-    Ok(())
-}
+use native_io::{Poller, READ, accept_retry, raw_socket, resource_pressure};
 
 fn schedule(
     index: usize,
@@ -82,19 +38,6 @@ pub(super) fn run<E: Engine>(
     sweep: bool,
     ready_to_accept: impl FnOnce() -> io::Result<()>,
 ) -> io::Result<()> {
-    let fd = unsafe { libc::epoll_create1(libc::EPOLL_CLOEXEC) };
-    if fd < 0 {
-        return Err(io::Error::last_os_error());
-    }
-    // Successful creation transfers exclusive fd ownership to this scope.
-    let epoll = unsafe { OwnedFd::from_raw_fd(fd) };
-    interest(
-        &epoll,
-        libc::EPOLL_CTL_ADD,
-        source.fd(),
-        limit,
-        libc::POLLIN,
-    )?;
     let mut peers: Vec<Option<(Connection, Option<admission::Permit>)>> =
         (0..limit).map(|_| None).collect();
     let mut free: Vec<_> = (0..limit).rev().collect();
@@ -102,12 +45,14 @@ pub(super) fn run<E: Engine>(
     let mut running = Vec::with_capacity(limit);
     let mut queued = vec![false; limit];
     let mut pending = vec![0; limit];
-    let mut events = vec![libc::epoll_event { events: 0, u64: 0 }; limit + 1];
+    // Drop registrations before their sockets, including on an early error.
+    let mut poller = Poller::new(limit + 1)?;
+    poller.add(source.fd(), limit, READ)?;
     let mut next_sweep = Instant::now() + MAINTENANCE;
     let mut maintenance_failed = false;
     let mut accept_resume: Option<Instant> = None;
     // A lone Memory reactor can receive the next request before parking.
-    // Probe the whole epoll set so accepts and unrelated peers remain eligible.
+    // Probe the whole readiness set so accepts and unrelated peers remain eligible.
     let poll_after_io = !E::MAY_BLOCK && matches!(source, admission::Source::Listener(_));
     let mut had_io = false;
     let mut previous_turn = Instant::now();
@@ -116,13 +61,7 @@ pub(super) fn run<E: Engine>(
     loop {
         let now = Instant::now();
         if accept_resume.is_some_and(|at| now >= at) {
-            match interest(
-                &epoll,
-                libc::EPOLL_CTL_ADD,
-                source.fd(),
-                limit,
-                libc::POLLIN,
-            ) {
+            match poller.add(source.fd(), limit, READ) {
                 Ok(()) => accept_resume = None,
                 Err(e) if resource_pressure(&e) => accept_resume = Some(now + MAINTENANCE),
                 Err(e) => return Err(e),
@@ -138,8 +77,11 @@ pub(super) fn run<E: Engine>(
             }
             // Idle peers are visited on the maintenance tick, never per request.
             for (index, peer) in peers.iter_mut().enumerate() {
-                if peer.as_ref().is_some_and(|(p, _)| p.pending_timed_out(now)) {
-                    *peer = None; // closing the socket removes its epoll interest
+                if let Some((p, _)) = peer
+                    && p.pending_timed_out(now)
+                {
+                    poller.closing(raw_socket(&p.socket), index)?;
+                    *peer = None;
                     free.push(index);
                 }
             }
@@ -158,14 +100,6 @@ pub(super) fn run<E: Engine>(
                 .div_ceil(1_000_000)
                 .max(1) as i32
         };
-        let mut wait = |ms| unsafe {
-            libc::epoll_wait(
-                epoll.as_raw_fd(),
-                events.as_mut_ptr(),
-                events.len() as i32,
-                ms,
-            )
-        };
         let count = if poll_after_io && had_io && timeout > 0 {
             // Bound the cost of predicting another request. After a miss the
             // ordinary timed wait handles idle connections and maintenance.
@@ -177,35 +111,26 @@ pub(super) fn run<E: Engine>(
                 32
             };
             (0..probes)
-                .map(|_| wait(0))
-                .find(|&n| n != 0)
-                .unwrap_or_else(|| wait(timeout))
+                .map(|_| poller.wait(0))
+                .find(|n| !matches!(n, Ok(0)))
+                .unwrap_or_else(|| poller.wait(timeout))
         } else {
-            wait(timeout)
+            poller.wait(timeout)
         };
         previous_turn = now;
         had_io = false;
-        if count < 0 {
-            let e = io::Error::last_os_error();
-            if e.kind() == io::ErrorKind::Interrupted {
-                continue;
-            }
-            return Err(e);
-        }
+        let count = match count {
+            Ok(n) => n,
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        };
         let mut accepting = false;
-        for event in &events[..count as usize] {
-            let index = event.u64 as usize;
+        for (index, mask) in poller.events().take(count) {
             if index == limit {
                 accepting = true;
             } else {
                 had_io = true;
-                schedule(
-                    index,
-                    event.events as i16,
-                    &mut pending,
-                    &mut queued,
-                    &mut ready,
-                );
+                schedule(index, mask, &mut pending, &mut queued, &mut ready);
             }
         }
         std::mem::swap(&mut running, &mut ready);
@@ -226,22 +151,18 @@ pub(super) fn run<E: Engine>(
                 input = std::mem::take(&mut peer.rx);
             }
             if !matches!(result, Ok(true)) {
+                poller.closing(raw_socket(&peer.socket), index)?;
                 peers[index] = None;
                 free.push(index);
                 continue;
             }
             if peer.interests() != before
-                && let Err(e) = interest(
-                    &epoll,
-                    libc::EPOLL_CTL_MOD,
-                    peer.socket.as_raw_fd(),
-                    index,
-                    peer.interests(),
-                )
+                && let Err(e) = poller.modify(raw_socket(&peer.socket), index, peer.interests())
             {
                 if !resource_pressure(&e) {
                     return Err(e);
                 }
+                poller.closing(raw_socket(&peer.socket), index)?;
                 peers[index] = None;
                 free.push(index);
                 continue;
@@ -260,10 +181,8 @@ pub(super) fn run<E: Engine>(
                         if let Some(index) = free.pop() {
                             match Connection::new(socket) {
                                 Ok(peer) => {
-                                    if let Err(e) = interest(
-                                        &epoll,
-                                        libc::EPOLL_CTL_ADD,
-                                        peer.socket.as_raw_fd(),
+                                    if let Err(e) = poller.add(
+                                        raw_socket(&peer.socket),
                                         index,
                                         peer.interests(),
                                     ) {
@@ -271,13 +190,7 @@ pub(super) fn run<E: Engine>(
                                         if !resource_pressure(&e) {
                                             return Err(e);
                                         }
-                                        interest(
-                                            &epoll,
-                                            libc::EPOLL_CTL_DEL,
-                                            source.fd(),
-                                            limit,
-                                            0,
-                                        )?;
+                                        poller.delete(source.fd(), limit)?;
                                         accept_resume = Some(Instant::now() + MAINTENANCE);
                                         break;
                                     }
@@ -290,7 +203,7 @@ pub(super) fn run<E: Engine>(
                     Err(e) if accept_retry(&e) => continue,
                     Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
                     Err(e) if resource_pressure(&e) => {
-                        interest(&epoll, libc::EPOLL_CTL_DEL, source.fd(), limit, 0)?;
+                        poller.delete(source.fd(), limit)?;
                         accept_resume = Some(Instant::now() + MAINTENANCE);
                         break;
                     }
