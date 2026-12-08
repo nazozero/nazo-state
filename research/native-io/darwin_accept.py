@@ -76,8 +76,10 @@ def churn(binary, arm, clients, count_calls=False):
         with run.launch(binary, label, limit=128) as (port, server):
             def connect_ping():
                 with socket.create_connection(("127.0.0.1", port), timeout=5) as sock:
-                    sock.sendall(b"*1\r\n$4\r\nPING\r\n")
-                    run.expect(sock, b"+PONG\r\n")
+                    sock.sendall(b"*1\r\n$4\r\nPING\r\n*1\r\n$4\r\nQUIT\r\n")
+                    run.expect(sock, b"+PONG\r\n+OK\r\n")
+                    if sock.recv(1) != b"":
+                        raise RuntimeError("server did not close after QUIT")
 
             # Only the first connection of each measured thread is synchronized.
             batches = 2048 // clients

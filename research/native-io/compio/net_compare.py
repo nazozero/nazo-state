@@ -25,13 +25,22 @@ def network(tmp, upstream, kind):
         binary=build(tmp,upstream,net,net=net,wal=True)
         arms[net]=(binary,"native","auto")
         arms[net+"-file"]=(binary,net,"auto")
-        if run.LINUX:
+        if run.LINUX and net=="full":
             arms[net+"-poll"]=(binary,"native","poll")
+        if net=="driver":
+            arms["driver-ready"]=(binary,"native","ready")
+            if run.LINUX:
+                arms["driver-ring"]=(binary,"native","uring")
+                arms["driver-ring-ready"]=(binary,"native","uring-ready")
+    def options(wal, backend):
+        return env(NAZO_FILE_IO=wal, NAZO_COMPIO_DRIVER=backend,
+                   NAZO_COMPIO_BACKEND="ring" if backend and backend.startswith("uring") else "poll",
+                   NAZO_COMPIO_SUBMIT="ready" if backend and backend.endswith("ready") else "payload")
     failures=[]
     active={}
     for name,(binary,wal,backend) in arms.items():
         try:
-            with env(NAZO_FILE_IO=wal,NAZO_COMPIO_DRIVER=backend):
+            with options(wal,backend):
                 if name!="native-repeat":
                     run.controls(binary,name,tmp)
                     run.wal_control(binary,name,tmp,"write")
@@ -49,7 +58,7 @@ def network(tmp, upstream, kind):
         else: order.reverse()
         for name in order:
             binary,wal,backend=active[name]
-            with env(NAZO_FILE_IO=wal,NAZO_COMPIO_DRIVER=backend):
+            with options(wal,backend):
                 if not name.endswith("-file"):
                     run.bench(binary,name,probe,block)
                     run.bench(binary,name,probe,block,limit=1)
