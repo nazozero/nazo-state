@@ -5474,12 +5474,12 @@
       "sha256": "e1b18f4cb1758803c09c934f6eb19f869320b1ae69adef150e4deecbe1b677c2"
     },
     "research/pre-release-engine/README.md": {
-      "bytes": 8439,
-      "sha256": "dfa5e5983aa98a3b11183970535e96cf060ecc624f33b0573d3aff3a5c25ca41"
+      "bytes": 9759,
+      "sha256": "d4174e1b402a39b0464b7a02afe443be387d0d61562f618d5f5a0f59a4d3dd26"
     },
     "research/pre-release-engine/trials.zip": {
-      "bytes": 182245,
-      "sha256": "5ab58fe035a6b42546fa592386eb55e0fcf2003b6471752e8da853d33dcf1036"
+      "bytes": 188164,
+      "sha256": "055093d6b6132422792543d5e31ae6bd860ced9accbc42cfc1268b896d35b542"
     },
     "research/state-change-costs/README.md": {
       "bytes": 27009,
