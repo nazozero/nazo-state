@@ -1,0 +1,40 @@
+name: TCP source and placement controls
+on:
+  push:
+    branches: [research/native-io-regression-controls]
+    paths:
+      - '.github/workflows/native-tcp-controls.yml'
+      - 'crates/nazo-state-server/src/reactor.rs'
+      - 'research/native-io/linux_paired.py'
+      - 'research/native-io/probe.rs'
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        placement: [shared, split]
+    env:
+      CARGO_PROFILE_RELEASE_DEBUG: '0'
+      RUSTUP_TOOLCHAIN: '1.100.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install psutil==7.2.2
+      - run: python research/native-io/linux_paired.py --candidate crates/nazo-state-server/src/reactor.rs --placement ${{ matrix.placement }} --out native-results --blocks 6
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tcp-${{ matrix.placement }}-${{ github.run_id }}
+          path: native-results/

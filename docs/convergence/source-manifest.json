@@ -22,8 +22,12 @@
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
     ".github/workflows/native-regression.yml": {
-      "bytes": 1120,
-      "sha256": "1bd4cadb6b28de8a82c3549c320db2aa120887a230714e06e271481fada1916c"
+      "bytes": 1105,
+      "sha256": "3a96398df65adfc7c892e4ac062a562ef2f5edcb4300158c3378a5d7e45dc233"
+    },
+    ".github/workflows/native-tcp-controls.yml": {
+      "bytes": 1259,
+      "sha256": "d2f09fdfa4a4537b9cb1bc8cb2d5e2609f85479afc65d8fd237c2994c9d0daa3"
     },
     ".gitignore": {
       "bytes": 122,
@@ -294,8 +298,8 @@
       "sha256": "95611df2d579e123108d9e059cb333be6791e6822c039b7c0349f2a1d1345a8a"
     },
     "crates/nazo-state-server/src/reactor.rs": {
-      "bytes": 9418,
-      "sha256": "4f452e8899f84a6cc2a2c80961e274ac2e6cc3bdd8da9ccff510c8de889eecc7"
+      "bytes": 9417,
+      "sha256": "c32773b5110b98ba7bc93848d9e8cabd69b33fc57e23a1cf10fea3914eb2d046"
     },
     "crates/nazo-state-server/src/resp.rs": {
       "bytes": 10639,
@@ -4748,6 +4752,10 @@
     "research/native-io/linux-resp-payload.patch": {
       "bytes": 16072,
       "sha256": "2a2b59c30ef1a060b612b1f2c44c2473d285ceeb57b0a4a22ecebc647c863790"
+    },
+    "research/native-io/linux_paired.py": {
+      "bytes": 8327,
+      "sha256": "267753f19ade9599f6a7491be60864bfe096c5baf36844bc82fc1f4f407997e4"
     },
     "research/native-io/probe.rs": {
       "bytes": 8756,

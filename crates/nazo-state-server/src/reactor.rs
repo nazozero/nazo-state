@@ -2,16 +2,11 @@
 use super::*;
 use native_io::{Poller, READ, accept_retry, raw_socket, resource_pressure};
 
-fn schedule(
-    index: usize,
-    mask: i16,
-    pending: &mut [i16],
-    queued: &mut [bool],
-    ready: &mut Vec<usize>,
-) {
-    pending[index] |= mask;
-    if !queued[index] {
-        queued[index] = true;
+fn schedule(index: usize, mask: i16, pending: &mut [Option<i16>], ready: &mut Vec<usize>) {
+    if let Some(current) = &mut pending[index] {
+        *current |= mask;
+    } else {
+        pending[index] = Some(mask);
         ready.push(index);
     }
 }
@@ -42,9 +37,7 @@ pub(super) fn run<E: Engine>(
         (0..limit).map(|_| None).collect();
     let mut free: Vec<_> = (0..limit).rev().collect();
     let mut ready = Vec::with_capacity(limit);
-    let mut running = Vec::with_capacity(limit);
-    let mut queued = vec![false; limit];
-    let mut pending = vec![0; limit];
+    let mut pending = vec![None; limit];
     // Drop registrations before their sockets, including on an early error.
     let mut poller = Poller::new(limit + 1)?;
     poller.add(source.fd(), limit, READ)?;
@@ -132,13 +125,7 @@ pub(super) fn run<E: Engine>(
             if mask == native_io::REGISTER_PRESSURE {
                 registration_pressure = true;
                 if index < limit {
-                    schedule(
-                        index,
-                        native_io::ERROR,
-                        &mut pending,
-                        &mut queued,
-                        &mut ready,
-                    );
+                    schedule(index, native_io::ERROR, &mut pending, &mut ready);
                 }
                 continue;
             }
@@ -146,7 +133,7 @@ pub(super) fn run<E: Engine>(
                 accepting = true;
             } else {
                 had_io = true;
-                schedule(index, mask, &mut pending, &mut queued, &mut ready);
+                schedule(index, mask, &mut pending, &mut ready);
             }
         }
         #[cfg(all(target_os = "linux", feature = "research-uring"))]
@@ -154,10 +141,12 @@ pub(super) fn run<E: Engine>(
             poller.delete(source.fd(), limit)?;
             accept_resume = Some(Instant::now() + MAINTENANCE);
         }
-        std::mem::swap(&mut running, &mut ready);
-        for index in running.drain(..) {
-            queued[index] = false;
-            let mask = std::mem::take(&mut pending[index]);
+        // A connection can continue only its own turn. Store continuations in
+        // the consumed prefix while the unvisited suffix keeps its original order.
+        let mut continued = 0;
+        for position in 0..ready.len() {
+            let index = ready[position];
+            let mask = pending[index].take().expect("scheduled peer has a mask");
             let Some((peer, _)) = peers[index].as_mut() else {
                 continue;
             };
@@ -189,9 +178,12 @@ pub(super) fn run<E: Engine>(
                 continue;
             }
             if peer.ready_work() {
-                schedule(index, 0, &mut pending, &mut queued, &mut ready);
+                pending[index] = Some(0);
+                ready[continued] = index;
+                continued += 1;
             }
         }
+        ready.truncate(continued);
         // All old event tokens and locally queued entries for closed peers have
         // been consumed before a slot is reused. No fd/slot ABA in this loop.
         if accepting && accept_resume.is_none() {

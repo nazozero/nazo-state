@@ -4,10 +4,8 @@ on:
     branches: [research/native-io-regression-controls]
     paths:
       - '.github/workflows/native-regression.yml'
-      - 'crates/**'
-      - 'src/**'
-      - 'research/native-io/*.rs'
-      - 'research/native-io/*.py'
+      - 'research/native-io/embedded_regression.py'
+      - 'research/native-io/probe.rs'
 permissions:
   contents: read
 jobs:
