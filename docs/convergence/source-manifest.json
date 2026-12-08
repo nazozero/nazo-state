@@ -4730,8 +4730,8 @@
       "sha256": "f31ab49c8d71c72f87920c982a6c796cd35665d8abe3e3c335a8d858401af862"
     },
     "research/native-io/README.md": {
-      "bytes": 11113,
-      "sha256": "fed4a1e41a51e4259792395af4eb339a3bf7161a80b5b493e691d8c72284c7ca"
+      "bytes": 11278,
+      "sha256": "ecfd38e85672e62ae60cdc978b3c8a78223618bd1f854d9a6c68e8bcdeee1526"
     },
     "research/native-io/kevy.rs": {
       "bytes": 2568,

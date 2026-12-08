@@ -62,7 +62,7 @@ Windows 在完整 RESP 服务上比较相同线程布局的 AFD 与预挂 WSARec
 
 macOS 上 Kevy 的逐笔 Sync 吞吐较高、P99 较低。Windows 上 Kevy 7.0.0 的原生构建因 `kevy-sys` 依赖 Unix 套接字及终端接口失败。TCP 对照使用 Garnet。Windows 上候选 Write 和 Sync 需要能打开并刷新状态目录及其祖先。只拒绝临时父目录写权限、保持状态子目录可写，服务在接受请求前即返回系统拒绝访问错误；恢复 ACL 后读回原值。
 
-WAL 的绝对到期时间沿用原 Postcard 秒及纳秒编码。Windows 的恢复和 checkpoint 在把时间投影到单调时钟前保留原始纳秒，避免来自其他平台、相差 1 ns 的前驱合并。独立夹具用原字节编码构造普通及二次回放记录，检查正确前驱、相差 1 ns 的错误前驱、checkpoint 字节与再次重开。既有 WAL 时间域以有符号 64 位秒及纳秒表示；超出上界的写入在发布前失败，恢复也会拒绝随后被覆盖的越界记录。公共 `FixedClock::to_wall` 对无法由系统墙钟精确表示的时刻返回 `None`；TCP 的毫秒参数使用可精确互转的一对采样值。
+WAL 的绝对到期时间沿用原 Postcard 秒及纳秒编码。Windows 的恢复和 checkpoint 在把时间投影到单调时钟前保留原始纳秒，避免来自其他平台、相差 1 ns 的前驱合并。独立夹具用原字节编码构造普通及二次回放记录，检查正确前驱、相差 1 ns 的错误前驱、checkpoint 字节与再次重开。既有 WAL 时间戳从 Unix 纪元起算，秒数上限为 `i64::MAX`，每秒内的纳秒上限为 999,999,999；超出上界的写入在发布前失败，恢复也会拒绝随后被覆盖的越界记录。公共 `FixedClock::to_wall` 对无法由系统墙钟精确表示的时刻返回 `None`；TCP 的毫秒参数使用可精确互转的一对采样值。
 
 ## 验证与复现
 
@@ -74,4 +74,4 @@ WAL 的绝对到期时间沿用原 Postcard 秒及纳秒编码。Windows 的恢�
 python research/native-io/run.py --base 14851df222f968d3a28d2e65f2cdbf646b3de6f4
 ```
 
-[三平台正确性与 Linux 故障注入](https://github.com/nazozero/nazo-state/actions/runs/48025351718)
+[最终三平台正确性与 Linux 故障注入](https://github.com/nazozero/nazo-state/actions/runs/48026260249) · [最终运行代码的原生比较](https://github.com/nazozero/nazo-state/actions/runs/48026249618)
