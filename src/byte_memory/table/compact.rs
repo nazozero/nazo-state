@@ -60,7 +60,11 @@ struct Deadlines {
     slots: Vec<DeadlineSlot>,
     free: u32,
     live: u32,
-    excess: std::collections::HashMap<Box<[u8]>, Instant>,
+    #[expect(
+        clippy::box_collection,
+        reason = "keep the overflow map header outside every ordinary shard"
+    )]
+    excess: Option<Box<std::collections::HashMap<Box<[u8]>, Instant>>>,
 }
 impl Default for Deadlines {
     fn default() -> Self {
@@ -78,15 +82,20 @@ impl Deadlines {
             && self.slots.capacity() > WARM_DEADLINES
             && self.live as usize <= self.slots.capacity() / 8
     }
+    fn has_excess(&self) -> bool {
+        self.excess.as_ref().is_some_and(|rows| !rows.is_empty())
+    }
     fn sparse_excess(&self) -> bool {
-        !self.excess.is_empty()
-            && self.excess.capacity() > WARM_DEADLINES
-            && self.excess.len() <= self.excess.capacity() / 8
+        self.excess.as_ref().is_some_and(|rows| {
+            !rows.is_empty()
+                && rows.capacity() > WARM_DEADLINES
+                && rows.len() <= rows.capacity() / 8
+        })
     }
     // A cancelled or renewed deadline can wake this shard early. A short,
     // complete directory can establish the next wakeup without touching rows.
     fn next_without_row_scan(&self, now: Instant, rows: usize) -> Option<Instant> {
-        if self.slots.len() > rows / 8 || !self.excess.is_empty() || self.sparse() {
+        if self.slots.len() > rows / 8 || self.has_excess() || self.sparse() {
             return None;
         }
         let mut next = None;
@@ -103,7 +112,7 @@ impl Deadlines {
     fn get(&self, id: u32, key: &[u8]) -> Option<Instant> {
         match id {
             PERMANENT => None,
-            BY_KEY => Some(self.excess[key]),
+            BY_KEY => Some(self.excess.as_ref().unwrap()[key]),
             i => match self.slots[i as usize] {
                 DeadlineSlot::Live(at) => Some(at),
                 DeadlineSlot::Free(_) => unreachable!("occupied deadline slot"),
@@ -130,7 +139,7 @@ impl Deadlines {
             self.live += 1;
             return id;
         }
-        self.excess.insert(key.into(), at);
+        self.excess.get_or_insert_default().insert(key.into(), at);
         BY_KEY
     }
     fn assign(&mut self, id: &mut u32, key: &[u8], at: Option<Instant>, limit: u32) {
@@ -139,9 +148,9 @@ impl Deadlines {
         }
         match (*id, at) {
             (PERMANENT, Some(at)) => *id = self.claim(key, at, limit),
-            (BY_KEY, Some(at)) => *self.excess.get_mut(key).unwrap() = at,
+            (BY_KEY, Some(at)) => *self.excess.as_mut().unwrap().get_mut(key).unwrap() = at,
             (BY_KEY, None) => {
-                self.excess.remove(key);
+                self.excess.as_mut().unwrap().remove(key);
                 *id = PERMANENT;
             }
             (i, Some(at)) => self.slots[i as usize] = DeadlineSlot::Live(at),
@@ -616,7 +625,12 @@ impl Compact {
         let time = &self.time;
         // After a large removal the deadline directory can have more holes than
         // there are remaining rows. Walk the smaller representation in that case.
-        if time.slots.len().saturating_add(time.excess.capacity()) > self.len() {
+        if time
+            .slots
+            .len()
+            .saturating_add(time.excess.as_ref().map_or(0, |rows| rows.capacity()))
+            > self.len()
+        {
             visit!(&self.width, bank => {
                 for row in &bank.rows {
                     if let Some(at) = row.expiry(time) {
@@ -630,8 +644,10 @@ impl Compact {
                     visit(at);
                 }
             }
-            for &at in time.excess.values() {
-                visit(at);
+            if let Some(rows) = &time.excess {
+                for &at in rows.values() {
+                    visit(at);
+                }
             }
         }
     }
@@ -661,8 +677,8 @@ impl Compact {
         if self.time.slots.is_empty() {
             self.time.slots.shrink_to_fit();
         }
-        if self.time.excess.is_empty() {
-            self.time.excess.shrink_to_fit();
+        if !self.time.has_excess() {
+            self.time.excess = None;
         }
     }
     #[inline(always)]
@@ -794,13 +810,18 @@ impl Compact {
         if self.time.slots.is_empty() && self.time.slots.capacity() > WARM_DEADLINES {
             self.time.slots = Vec::new();
         }
-        if self.time.excess.is_empty() && self.time.excess.capacity() > WARM_DEADLINES {
-            self.time.excess = Default::default();
+        if self
+            .time
+            .excess
+            .as_ref()
+            .is_some_and(|rows| rows.is_empty() && rows.capacity() > WARM_DEADLINES)
+        {
+            self.time.excess = None;
         }
         self.time.sparse() || self.time.sparse_excess()
     }
     pub(super) fn sweep(&mut self, now: Instant, note: &mut impl FnMut(Instant)) -> usize {
-        let examined = if self.time.slots.is_empty() && self.time.excess.is_empty() {
+        let examined = if self.time.slots.is_empty() && !self.time.has_excess() {
             0
         } else {
             let rows = self.len();
@@ -814,9 +835,10 @@ impl Compact {
         };
         if self.time.sparse_excess() {
             let mut replacement = std::collections::HashMap::new();
-            if replacement.try_reserve(self.time.excess.len()).is_ok() {
-                replacement.extend(self.time.excess.drain());
-                self.time.excess = replacement;
+            let rows = self.time.excess.as_deref_mut().unwrap();
+            if replacement.try_reserve(rows.len()).is_ok() {
+                replacement.extend(rows.drain());
+                *rows = replacement;
             }
         }
         self.reclaim_idle();
@@ -919,7 +941,7 @@ mod tests {
         deadlines.assign(&mut first, b"first", None, 1);
         assert_eq!(deadlines.claim(b"replacement", next, 1), 0);
         deadlines.assign(&mut second, b"second", None, 1);
-        assert!(deadlines.excess.is_empty());
+        assert!(!deadlines.has_excess());
     }
     #[test]
     fn compact_sweep_rebinds_exact_deadlines_and_preserves_keyed_escapes() {
@@ -946,7 +968,11 @@ mod tests {
         let i = compact.find(hash.hash_bytes(key), key).unwrap();
         compact.set_deadline(i, None);
         visit!(&mut compact.width, bank => bank.rows.get_bucket_mut(i).unwrap().body.set_stored_deadline(BY_KEY));
-        compact.time.excess.insert(key.as_slice().into(), at);
+        compact
+            .time
+            .excess
+            .get_or_insert_default()
+            .insert(key.as_slice().into(), at);
 
         #[cfg(feature = "persistence")]
         let check_snapshot_deadlines = |rows: &Compact| {
@@ -985,7 +1011,7 @@ mod tests {
         }
         compact.sweep(now + Duration::from_secs(1023), &mut |_| {});
         assert_eq!(compact.time.live, 1);
-        assert!(compact.time.excess.is_empty());
+        assert!(!compact.time.has_excess());
         assert_eq!(
             compact.take_key(hash.hash_bytes(&keys[1023]), &keys[1023]),
             Some(Some(b"v".to_vec()))
@@ -1015,6 +1041,12 @@ mod tests {
         assert!(compact.reclaim_idle());
         compact.sweep(now, &mut |_| {});
         assert_eq!(compact.time.get(BY_KEY, &keys[0]), Some(later));
-        assert!(compact.time.excess.capacity() <= WARM_DEADLINES);
+        assert!(
+            compact
+                .time
+                .excess
+                .as_ref()
+                .is_none_or(|rows| rows.capacity() <= WARM_DEADLINES)
+        );
     }
 }

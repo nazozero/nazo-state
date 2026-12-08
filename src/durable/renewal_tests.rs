@@ -274,3 +274,52 @@ fn renewal_writer_compares_the_saved_value_bytes_with_the_owned_recovery_entry()
     drop(store);
     fs::remove_dir_all(dir)
 }
+
+#[test]
+fn recovery_checks_a_late_corrupt_frame_before_rebuilding_or_repairing() -> io::Result<()> {
+    for orphan in [false, true] {
+        for damage_checksum in [false, true] {
+            let dir = path("late-frame");
+            let wal = dir.join("state.wal");
+            let mut journal = Journal::open(&dir, |_| Ok(()))?;
+            let key = Bytes(b"pending");
+            if !orphan {
+                let base = Operation::Put {
+                    key,
+                    value: Bytes(&[7; 128]),
+                    expires_at: Some(SystemTime::UNIX_EPOCH),
+                };
+                journal.append(&postcard::to_stdvec(&[base][..]).unwrap())?;
+            }
+            let renew: WalOp = Operation::Renew {
+                key,
+                value_len: 128,
+                expires_at: None,
+            };
+            journal.append(&postcard::to_stdvec(&[renew][..]).unwrap())?;
+            let invalid_op = [1, 127]; // one operation with an unknown variant
+            journal.append(&invalid_op)?;
+            drop(journal);
+            let mut input = fs::read(&wal)?;
+            if damage_checksum {
+                *input.last_mut().unwrap() ^= 1;
+            }
+            input.extend_from_slice(b"torn");
+            fs::write(&wal, &input)?;
+            let error = WriteStore::open(&dir).err().unwrap();
+            assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+            let expected = if damage_checksum {
+                "journal frame checksum mismatch".to_owned()
+            } else {
+                let error = postcard::from_bytes::<Vec<Operation<&[u8], &[u8]>>>(&invalid_op)
+                    .err()
+                    .unwrap();
+                codec_error(error).to_string()
+            };
+            assert_eq!(error.to_string(), expected);
+            assert_eq!(fs::read(&wal)?, input);
+            fs::remove_dir_all(dir)?;
+        }
+    }
+    Ok(())
+}

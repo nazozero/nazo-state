@@ -124,17 +124,18 @@ fn first(
         if table.restore_renewal(key, value_len, deadline, mono)? {
             return Ok(());
         }
-        touched();
         if let Some(row) = waiting.get_mut(key) {
             if row.value_len != value_len {
                 return Err(invalid("renewal length mismatch"));
             }
             if deadline.is_some() {
+                touched();
                 row.final_stamp = expires_at;
             } else {
                 waiting.remove(key);
             }
         } else if deadline.is_some() {
+            touched();
             waiting.insert(
                 key.to_vec(),
                 Pending {
