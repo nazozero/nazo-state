@@ -1,0 +1,8 @@
+size=32 ttl=false frame=46 vs capacities 90/46
+size=32 ttl=true frame=56 vs capacities 90/56
+size=4096 ttl=false frame=4111 vs capacities 8220/4111
+size=4096 ttl=true frame=4121 vs capacities 8220/4121
+size=16384 ttl=false frame=16400 vs capacities 32798/16400
+size=16384 ttl=true frame=16410 vs capacities 32798/16410
+size=524288 ttl=false frame=524304 vs capacities 1048606/524304
+size=524288 ttl=true frame=524314 vs capacities 1048606/524314

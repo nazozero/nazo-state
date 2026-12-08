@@ -153,21 +153,36 @@ impl<const SYNC: bool> Committer<SYNC> {
     /// Under pressure a caller can drain previously published work while it
     /// still owns its shards. No I/O leader ever needs those guards.
     pub(crate) fn queue_visible(&self, frames: Vec<Vec<u8>>) -> io::Result<u64> {
-        let count = frames.len() as u64;
+        // Tickets on a publish-first handle also bound the in-flight allocations.
+        // Give small buffers room to overlap while retaining the limit of one
+        // MAX_WRITE_KEYS group of arbitrarily large frames.
+        const FULL: u64 = 4;
+        const BUDGET: u64 = FULL * crate::MAX_WRITE_KEYS as u64;
+        let charge = frames
+            .iter()
+            .map(|frame| {
+                frame
+                    .capacity()
+                    .div_ceil(crate::journal::SMALL_PAYLOAD)
+                    .clamp(1, FULL as usize) as u64
+            })
+            .sum::<u64>();
         debug_assert!(frames.len() <= crate::MAX_WRITE_KEYS);
         let mut state = self.state.lock();
-        while count > 0
-            && state.next_ticket - state.completed > crate::MAX_WRITE_KEYS as u64 - count
-        {
+        while charge > 0 && state.next_ticket - state.completed > BUDGET - charge {
             let through = state.next_ticket;
             self.await_write(state, through)?;
             state = self.state.lock();
         }
-        if count == 0 {
+        if charge == 0 {
             self.healthy()?;
             return Ok(state.next_ticket);
         }
-        self.reserve(&mut state, count, std::iter::once(Payload::Ordered(frames)))
+        self.reserve(
+            &mut state,
+            charge,
+            std::iter::once(Payload::Ordered(frames)),
+        )
     }
 
     pub(crate) fn complete_visible(&self, ticket: u64) -> io::Result<()> {
@@ -411,41 +426,46 @@ mod tests {
 
     #[test]
     fn early_admission_bounds_pending_and_inflight_frames() {
-        let directory = Directory::new();
-        let journal = directory.committer();
-        let limit = crate::MAX_WRITE_KEYS;
-        thread::scope(|scope| {
-            let gate = Leadership {
-                owner: &journal,
-                journal: journal.state.lock().journal.take(),
-            };
-            let first = journal.queue_visible(vec![vec![1]; limit]).unwrap();
-            assert_eq!(first, limit as u64);
-            let (started, wait) = mpsc::channel();
-            let (released, reply) = mpsc::channel();
-            let journal = &journal;
-            scope.spawn(move || {
-                started.send(()).unwrap();
-                let ticket = journal.queue_visible(vec![vec![2]]).unwrap();
-                released.send(ticket).unwrap();
-                journal.complete_visible(ticket).unwrap();
+        for (length, groups) in [(1, 4), (4 * crate::journal::SMALL_PAYLOAD, 1)] {
+            let directory = Directory::new();
+            let journal = directory.committer();
+            let limit = crate::MAX_WRITE_KEYS;
+            thread::scope(|scope| {
+                let gate = Leadership {
+                    owner: &journal,
+                    journal: journal.state.lock().journal.take(),
+                };
+                let mut first = 0;
+                for _ in 0..groups {
+                    first = journal.queue_visible(vec![vec![1; length]; limit]).unwrap();
+                }
+                assert_eq!(first, (4 * limit) as u64);
+                let (started, wait) = mpsc::channel();
+                let (released, reply) = mpsc::channel();
+                let journal = &journal;
+                scope.spawn(move || {
+                    started.send(()).unwrap();
+                    let ticket = journal.queue_visible(vec![vec![2]]).unwrap();
+                    released.send(ticket).unwrap();
+                    journal.complete_visible(ticket).unwrap();
+                });
+                wait.recv().unwrap();
+                assert!(matches!(
+                    reply.recv_timeout(Duration::from_millis(30)),
+                    Err(mpsc::RecvTimeoutError::Timeout)
+                ));
+                assert_eq!(journal.state.lock().next_ticket, first);
+                gate.finish(Ok(()), None).unwrap();
+                assert_eq!(
+                    reply.recv_timeout(Duration::from_secs(3)).unwrap(),
+                    first + 1
+                );
             });
-            wait.recv().unwrap();
-            assert!(matches!(
-                reply.recv_timeout(Duration::from_millis(30)),
-                Err(mpsc::RecvTimeoutError::Timeout)
-            ));
-            assert_eq!(journal.state.lock().next_ticket, first);
-            gate.finish(Ok(()), None).unwrap();
-            assert_eq!(
-                reply.recv_timeout(Duration::from_secs(3)).unwrap(),
-                first + 1
-            );
-        });
-        drop(journal);
-        let mut expected = vec![vec![1]; limit];
-        expected.push(vec![2]);
-        assert_eq!(directory.replay(), expected);
+            drop(journal);
+            let mut expected = vec![vec![1; length]; groups * limit];
+            expected.push(vec![2]);
+            assert_eq!(directory.replay(), expected);
+        }
     }
 
     #[test]

@@ -84,6 +84,11 @@ impl OrderedBatch<'_> {
         if self.entry(index).is_none() {
             return Ok(());
         }
+        if at.is_some_and(|deadline| deadline <= Instant::now()) {
+            // An already-due change deletes the resident row itself. Do not
+            // copy a large value just to publish it with an expired deadline.
+            return self.set(index, Change::Delete);
+        }
         match &mut self.changes[index] {
             Change::Keep => {
                 self.changes[index] = Change::Put {

@@ -1,0 +1,13 @@
+mode,checkpoint,seed_frames,new_frames,pre_checkpoint_bytes,after_frames,after_bytes,old_write_read_back_by_new
+write,False,3,6,2097521,9,2097521,True
+write,True,3,6,2097519,1,524373,True
+sync,False,3,6,2097520,9,2097520,True
+sync,True,3,6,2097521,1,524373,True
+write-group,False,3,6,2097521,9,2097521,True
+write-group,True,3,6,2097521,1,524373,True
+sync-group,False,3,6,2097520,9,2097520,True
+sync-group,True,3,6,2097519,1,524373,True
+write-published,False,3,6,2097521,9,2097521,True
+write-published,True,3,6,2097521,1,524373,True
+sync-published,False,3,6,2097521,9,2097521,True
+sync-published,True,3,6,2097520,1,524373,True

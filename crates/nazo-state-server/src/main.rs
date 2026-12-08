@@ -182,7 +182,7 @@ impl Connection {
             .any(|start| now.duration_since(start) >= WAIT_LIMIT)
     }
 
-    fn receive(&mut self) -> io::Result<()> {
+    fn receive(&mut self) -> io::Result<bool> {
         // Reclaim consumed pipeline prefixes independently of the legal frame size.
         if self.rx.len() + RECEIVE > 1024 * 1024 && self.decoder.start > 0 {
             self.decoder.compact(&mut self.rx);
@@ -194,9 +194,36 @@ impl Connection {
         let end = (len + self.decoder.receive_quantum(len, RECEIVE)).min(MAX_FRAME);
         if len == end {
             self.protocol_error("frame size exceeds limit");
-            return Ok(());
+            return Ok(false);
         }
-        let size = end - len;
+        self.read_available(end - len)
+    }
+
+    fn read_group_tail(&mut self) {
+        let limit = crate::collect::BATCH_BYTES
+            .saturating_sub(self.rx.len() - self.decoder.start)
+            .min(MAX_FRAME - self.rx.len())
+            .min(REPLY_BATCH);
+        if limit > 0 {
+            let mut available: libc::c_int = 0;
+            // This socket has one reader. A failed hint leaves ordinary poll
+            // admission intact; the descriptor stays nonblocking.
+            let status =
+                unsafe { libc::ioctl(self.socket.as_raw_fd(), libc::FIONREAD, &mut available) };
+            if status == 0
+                && available > 0
+                && self.read_available(limit.min(available as usize)).is_err()
+            {
+                // A reset on the optional second read still permits executing
+                // complete requests that the first read already delivered.
+                self.closing = true;
+            }
+        }
+    }
+
+    fn read_available(&mut self, size: usize) -> io::Result<bool> {
+        let len = self.rx.len();
+        let end = len + size;
         if end > self.rx.capacity() && self.rx.capacity() >= MAX_FRAME / 2 {
             self.rx.reserve_exact(MAX_FRAME - len);
         } else {
@@ -227,7 +254,7 @@ impl Connection {
                 return Err(e);
             }
         }
-        Ok(())
+        Ok(n == size as isize)
     }
 
     fn protocol_error(&mut self, why: &str) {
@@ -274,7 +301,7 @@ impl Connection {
         Ok(())
     }
 
-    fn step<E: Engine>(&mut self, db: &E, events: i16) -> io::Result<bool> {
+    fn step<E: Engine>(&mut self, db: &E, events: i16, exclusive: bool) -> io::Result<bool> {
         if events & (libc::POLLERR | libc::POLLNVAL) != 0 {
             return Ok(false);
         }
@@ -284,8 +311,15 @@ impl Connection {
                 return Ok(!self.tx.is_empty());
             }
         }
-        if events & (libc::POLLIN | libc::POLLHUP) != 0 && !self.buffered && !self.closing {
-            self.receive()?;
+        if events & (libc::POLLIN | libc::POLLHUP) != 0
+            && !self.buffered
+            && !self.closing
+            && self.receive()?
+            && exclusive
+            && db.grouped_input()
+        {
+            // A second connection on this worker keeps its original turn budget.
+            self.read_group_tail();
         }
 
         self.buffered = false;
@@ -485,6 +519,32 @@ mod tests {
     use super::*;
 
     #[test]
+    fn grouped_receive_uses_queued_bytes_and_respects_unconsumed_input_limit() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut sender = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (socket, _) = listener.accept().unwrap();
+        let mut connection = Connection::new(socket).unwrap();
+        connection.read_group_tail();
+        assert_eq!(connection.rx.capacity(), 0);
+        sender.write_all(b"abcd").unwrap();
+        let limit = Instant::now() + Duration::from_secs(3);
+        let mut pending = [0; 4];
+        while !matches!(connection.socket.peek(&mut pending), Ok(4)) {
+            assert!(Instant::now() < limit);
+            std::thread::yield_now();
+        }
+        connection.rx.resize(collect::BATCH_BYTES - 1, 0);
+        connection.read_group_tail();
+        assert_eq!(connection.rx.len(), collect::BATCH_BYTES);
+        assert_eq!(connection.rx.last(), Some(&b'a'));
+        connection.read_group_tail();
+        assert_eq!(connection.rx.len(), collect::BATCH_BYTES);
+        connection.rx.clear();
+        connection.read_group_tail();
+        assert_eq!(connection.rx, b"bcd");
+    }
+
+    #[test]
     fn partial_array_writes_own_exactly_the_unsent_frame() {
         struct Sink {
             result: io::Result<usize>,
@@ -650,12 +710,12 @@ mod tests {
             .extend_from_slice(b"*3\r\n$3\r\nSET\r\n$1\r\nk\r\n$1\r\nv\r\n");
         connection.buffered = true;
         for turns in 1..=2 {
-            assert!(connection.step(&db, 0).unwrap());
+            assert!(connection.step(&db, 0, false).unwrap());
             assert_eq!(connection.decoder.start, turns * COMMAND_BUDGET * 2);
             assert!(connection.ready_work());
             assert!(!db.get(b"k", |v| v.is_some()).unwrap());
         }
-        assert!(connection.step(&db, 0).unwrap());
+        assert!(connection.step(&db, 0, false).unwrap());
         let mut response = [0; 5];
         peer.read_exact(&mut response).unwrap();
         assert_eq!(&response, b"+OK\r\n");

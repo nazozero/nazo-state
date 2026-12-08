@@ -1,0 +1,467 @@
+diff --git a/src/byte_memory/mod.rs b/src/byte_memory/mod.rs
+index ad11e28..99e3ca7 100644
+--- a/src/byte_memory/mod.rs
++++ b/src/byte_memory/mod.rs
+@@ -36,6 +36,8 @@ pub(crate) mod snapshot;
+ mod table;
+ mod transaction;
+ pub use transaction::BytePreparedRead;
++#[cfg(feature = "persistence")]
++pub(crate) use transaction::RowChange;
+ #[cfg(test)]
+ mod tests;
+ pub(crate) use table::Table;
+diff --git a/src/byte_memory/transaction.rs b/src/byte_memory/transaction.rs
+index 1286992..115ad8d 100644
+--- a/src/byte_memory/transaction.rs
++++ b/src/byte_memory/transaction.rs
+@@ -5,6 +5,19 @@ use parking_lot::RwLock;
+ use smallvec::SmallVec;
+ use std::{io, time::Instant};
+ 
++pub(crate) enum RowChange<W> {
++    Value(Change<W>),
++    #[cfg(feature = "persistence")]
++    Expiration(Option<Instant>),
++}
++
++impl<W> From<Change<W>> for RowChange<W> {
++    #[inline]
++    fn from(change: Change<W>) -> Self {
++        Self::Value(change)
++    }
++}
++
+ /// Cached route for repeated reads of the same immutable key.
+ #[derive(Copy, Clone)]
+ pub struct BytePreparedRead<'a> {
+@@ -64,13 +77,13 @@ impl ByteStore {
+     }
+ 
+     /// Two routes need at most two guards; caller order and lock order may differ.
+-    fn try_pair<R, C, W: OwnedBytes>(
++    fn try_pair<R, C, W: OwnedBytes, T: Into<RowChange<W>>>(
+         &self,
+         keys: [&[u8]; 2],
+         edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(C, R)>,
+     ) -> io::Result<R>
+     where
+-        C: AsRef<[Change<W>]> + IntoIterator<Item = Change<W>>,
++        C: AsRef<[T]> + IntoIterator<Item = T>,
+     {
+         let routes = keys.map(|key| self.write_route(key));
+         if routes[0].0 == routes[1].0 && keys[0] == keys[1] {
+@@ -103,7 +116,8 @@ impl ByteStore {
+         let mut retired = [None, None];
+         let mut changed = false;
+         for (i, change) in changes.into_iter().enumerate() {
+-            if matches!(change, Change::Keep) {
++            let change = change.into();
++            if matches!(change, RowChange::Value(Change::Keep)) {
+                 continue;
+             }
+             let (hash, shard) = routes[i];
+@@ -123,7 +137,7 @@ impl ByteStore {
+             // sibling lookup. Owned buffers keep their usual transfer path.
+             if !W::OWNS_BUFFER
+                 && let Some(bucket) = bucket
+-                && let Change::Put { value, expires_at } = &change
++                && let RowChange::Value(Change::Put { value, expires_at }) = &change
+                 && extents[i] == Some((value.as_ref().len(), *expires_at))
+             {
+                 table.value_mut(bucket).copy_from_slice(value.as_ref());
+@@ -138,18 +152,28 @@ impl ByteStore {
+         Ok(result)
+     }
+ 
++    #[inline]
+     fn apply_change<W: OwnedBytes>(
+         &self,
+         table: &mut Table,
+         (hash, shard): (u64, usize),
+         key: &[u8],
+         bucket: Option<Bucket>,
+-        change: Change<W>,
++        change: RowChange<W>,
+     ) -> Option<Vec<u8>> {
+         match change {
+-            Change::Keep => None,
+-            Change::Delete => bucket.and_then(|b| table.remove(b)),
+-            Change::Put { value, expires_at } => {
++            #[cfg(feature = "persistence")]
++            RowChange::Expiration(at) => {
++                table.set_deadline(
++                    bucket.expect("deadline change was staged for a locked live row"),
++                    at,
++                );
++                self.note(&self.shards[shard], key, at);
++                None
++            }
++            RowChange::Value(Change::Keep) => None,
++            RowChange::Value(Change::Delete) => bucket.and_then(|b| table.remove(b)),
++            RowChange::Value(Change::Put { value, expires_at }) => {
+                 let old = if W::OWNS_BUFFER {
+                     table.put_owned(&self.hash, hash, bucket, key, value.into(), expires_at)
+                 } else {
+@@ -161,13 +185,13 @@ impl ByteStore {
+         }
+     }
+ 
+-    pub(crate) fn try_transaction<R, C, W: OwnedBytes>(
++    pub(crate) fn try_transaction<R, C, W: OwnedBytes, T: Into<RowChange<W>>>(
+         &self,
+         keys: &[&[u8]],
+         f: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(C, R)>,
+     ) -> io::Result<R>
+     where
+-        C: AsRef<[Change<W>]> + IntoIterator<Item = Change<W>>,
++        C: AsRef<[T]> + IntoIterator<Item = T>,
+     {
+         if let [a, b] = keys {
+             return self.try_pair([a, b], f);
+@@ -209,7 +233,8 @@ impl ByteStore {
+         }
+         let mut retired: SmallVec<[_; 4]> = SmallVec::new();
+         for (i, change) in changes.into_iter().enumerate() {
+-            if matches!(change, Change::Keep) {
++            let change = change.into();
++            if matches!(change, RowChange::Value(Change::Keep)) {
+                 continue;
+             }
+             let hash = routes[i].0;
+diff --git a/src/durable.rs b/src/durable.rs
+index d78f600..e40298d 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -950,24 +950,33 @@ fn operation<'a, V: AsRef<[u8]>>(
+         Change::Keep => return Ok(None),
+         Change::Delete => Operation::Delete { key: Bytes(key) },
+         Change::Put { value, expires_at } => {
+-            let stamp = if let Some(at) = *expires_at {
+-                let (wall, mono) = times()?;
+-                if at <= mono {
+-                    return Ok(Some(Operation::Delete { key: Bytes(key) }));
+-                }
+-                absolute_deadline(Some(at), wall, mono)?
+-            } else {
+-                None
+-            };
+-            Operation::Put {
+-                key: Bytes(key),
+-                value: Bytes(value.as_ref()),
+-                expires_at: stamp,
+-            }
++            put_operation(key, value.as_ref(), *expires_at, times)?
+         }
+     };
+     Ok(Some(op))
+ }
++
++fn put_operation<'a>(
++    key: &'a [u8],
++    value: &'a [u8],
++    expires_at: Option<Instant>,
++    times: impl FnOnce() -> io::Result<(SystemTime, Instant)>,
++) -> io::Result<WalOp<'a>> {
++    let stamp = if let Some(at) = expires_at {
++        let (wall, mono) = times()?;
++        if at <= mono {
++            return Ok(Operation::Delete { key: Bytes(key) });
++        }
++        absolute_deadline(Some(at), wall, mono)?
++    } else {
++        None
++    };
++    Ok(Operation::Put {
++        key: Bytes(key),
++        value: Bytes(value),
++        expires_at: stamp,
++    })
++}
+ fn absolute_deadline(
+     deadline: Option<Instant>,
+     wall: SystemTime,
+diff --git a/src/durable/ordered.rs b/src/durable/ordered.rs
+index e94d727..3e9f4b0 100644
+--- a/src/durable/ordered.rs
++++ b/src/durable/ordered.rs
+@@ -1,5 +1,6 @@
+ //! Stage a sequence against borrowed store rows, preserving its individual WAL frames.
+ use super::{Operation, PersistentStore, WalOp, codec_error, invalid, operation};
++use crate::byte_memory::RowChange;
+ use crate::{Change, EntryRef, MAX_WRITE_KEYS, TooManyWriteKeys};
+ use smallvec::SmallVec;
+ use std::{
+@@ -15,7 +16,7 @@ const _: () = assert!(MAX_WRITE_KEYS <= u64::BITS as usize);
+ pub struct OrderedBatch<'a> {
+     keys: &'a [&'a [u8]],
+     original: &'a [Option<EntryRef<'a, [u8]>>],
+-    changes: Vec<Change<Vec<u8>>>,
++    changes: Vec<RowChange<Vec<u8>>>,
+     // Bit i marks a key touched since the last command boundary.
+     dirty: u64,
+     observed: Cell<Option<Instant>>,
+@@ -31,9 +32,13 @@ impl OrderedBatch<'_> {
+     /// Out-of-range indices return None. Each logical command observes one snapshot time.
+     pub fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>> {
+         let entry = match self.changes.get(index)? {
+-            Change::Keep => self.original[index]?,
+-            Change::Delete => return None,
+-            Change::Put { value, expires_at } => EntryRef {
++            RowChange::Value(Change::Keep) => self.original[index]?,
++            RowChange::Expiration(at) => EntryRef {
++                value: self.original[index]?.value,
++                expires_at: *at,
++            },
++            RowChange::Value(Change::Delete) => return None,
++            RowChange::Value(Change::Put { value, expires_at }) => EntryRef {
+                 value: value.as_slice(),
+                 expires_at: *expires_at,
+             },
+@@ -66,7 +71,7 @@ impl OrderedBatch<'_> {
+             ));
+         }
+         if !matches!(change, Change::Keep) {
+-            *current = change;
++            *current = RowChange::Value(change);
+             self.dirty |= 1u64 << index;
+         }
+         Ok(())
+@@ -90,14 +95,11 @@ impl OrderedBatch<'_> {
+             return self.set(index, Change::Delete);
+         }
+         match &mut self.changes[index] {
+-            Change::Keep => {
+-                self.changes[index] = Change::Put {
+-                    value: self.original[index].unwrap().value.to_vec(),
+-                    expires_at: at,
+-                };
++            row @ (RowChange::Value(Change::Keep) | RowChange::Expiration(_)) => {
++                *row = RowChange::Expiration(at)
+             }
+-            Change::Put { expires_at, .. } => *expires_at = at,
+-            Change::Delete => unreachable!(),
++            RowChange::Value(Change::Put { expires_at, .. }) => *expires_at = at,
++            RowChange::Value(Change::Delete) => unreachable!(),
+         }
+         self.dirty |= 1u64 << index;
+         Ok(())
+@@ -119,10 +121,20 @@ impl OrderedBatch<'_> {
+             while dirty != 0 {
+                 let i = dirty.trailing_zeros() as usize;
+                 dirty &= dirty - 1;
+-                if let Some(op) = operation(self.keys[i], &self.changes[i], || match sample {
++                let times = || match sample {
+                     Some(pair) => Ok(pair),
+                     None => Ok(*sample.insert((self.times)()?)),
+-                })? {
++                };
++                let op = match &self.changes[i] {
++                    RowChange::Value(change) => operation(self.keys[i], change, times)?,
++                    RowChange::Expiration(at) => Some(super::put_operation(
++                        self.keys[i],
++                        self.original[i].unwrap().value,
++                        *at,
++                        times,
++                    )?),
++                };
++                if let Some(op) = op {
+                     operations.push(op);
+                 }
+             }
+@@ -196,7 +208,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
+             let mut batch = OrderedBatch {
+                 keys,
+                 original,
+-                changes: (0..keys.len()).map(|_| Change::Keep).collect(),
++                changes: (0..keys.len())
++                    .map(|_| RowChange::Value(Change::Keep))
++                    .collect(),
+                 dirty: 0,
+                 observed: Cell::new(None),
+                 frames: Vec::new(),
+diff --git a/examples/ttl_alloc.rs b/examples/ttl_alloc.rs
+new file mode 100644
+--- /dev/null
++++ b/examples/ttl_alloc.rs
+@@ -0,0 +1,116 @@
++use nazo_state::{Change, FixedClock, PersistentStore};
++use std::{
++    alloc::{GlobalAlloc, Layout, System},
++    path::PathBuf,
++    sync::atomic::{AtomicUsize, Ordering::Relaxed},
++    time::{Duration, Instant},
++};
++static SIZE: AtomicUsize = AtomicUsize::new(usize::MAX);
++static EXACT: AtomicUsize = AtomicUsize::new(0);
++static LARGE: AtomicUsize = AtomicUsize::new(0);
++struct Meter;
++unsafe impl GlobalAlloc for Meter {
++    unsafe fn alloc(&self, l: Layout) -> *mut u8 {
++        let size = SIZE.load(Relaxed);
++        if l.size() >= size {
++            LARGE.fetch_add(1, Relaxed);
++            if l.size() == size {
++                EXACT.fetch_add(1, Relaxed);
++            }
++        }
++        unsafe { System.alloc(l) }
++    }
++    unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
++        unsafe { System.dealloc(p, l) }
++    }
++}
++#[global_allocator]
++static HEAP: Meter = Meter;
++fn main() {
++    let args = std::env::args().collect::<Vec<_>>();
++    let dir = PathBuf::from(&args[1]);
++    let size = args[2].parse::<usize>().unwrap();
++    let n = 16;
++    let db =
++        PersistentStore::<false>::open_with_shards_and_clock(&dir, 1, FixedClock::new()).unwrap();
++    let keys = (0..n)
++        .map(|i| format!("key-{i}").into_bytes())
++        .collect::<Vec<_>>();
++    let refs = keys.iter().map(Vec::as_slice).collect::<Vec<_>>();
++    let value = (0..size)
++        .map(|i| ((i * 73) % 255) as u8)
++        .collect::<Vec<_>>();
++    for k in &keys {
++        db.put(k, &value, None).unwrap();
++    }
++    for at in [Some(Instant::now() + Duration::from_secs(90)), None] {
++        let mut addresses = [0usize; 16];
++        for (i, k) in keys.iter().enumerate() {
++            addresses[i] = db.read(k, |v| v.unwrap().as_ptr() as usize).unwrap();
++        }
++        SIZE.store(size, Relaxed);
++        EXACT.store(0, Relaxed);
++        LARGE.store(0, Relaxed);
++        db.ordered_batch(&refs, |batch| {
++            for (i, _) in keys.iter().enumerate() {
++                assert_eq!(batch.entry(i).unwrap().value.len(), size);
++                batch.expire(i, at)?;
++                batch.finish_command()?;
++            }
++            Ok(())
++        })
++        .unwrap();
++        SIZE.store(usize::MAX, Relaxed);
++        let kept = keys
++            .iter()
++            .enumerate()
++            .filter(|&(i, k)| {
++                db.read(k, |v| v.unwrap().as_ptr() as usize == addresses[i])
++                    .unwrap()
++            })
++            .count();
++        println!(
++            "{} {} {} {} {}",
++            size,
++            at.is_some(),
++            EXACT.load(Relaxed),
++            LARGE.load(Relaxed),
++            kept
++        );
++    }
++    // Same-shard relocation plus a later overwrite/delete and retention of metadata-only edits.
++    db.ordered_batch(&refs, |b| {
++        b.expire(0, Some(Instant::now() + Duration::from_millis(120)))?;
++        b.finish_command()?;
++        b.set(1, Change::set(vec![0; 64]))?;
++        b.finish_command()?;
++        b.expire(1, Some(Instant::now() + Duration::from_secs(100)))?;
++        b.finish_command()?;
++        b.expire(1, None)?;
++        b.finish_command()?;
++        b.expire(2, Some(Instant::now() - Duration::from_millis(1)))?;
++        b.finish_command()?;
++        assert!(b.entry(2).is_none());
++        b.expire(2, None)?;
++        b.finish_command()?;
++        b.set(3, Change::Delete)?;
++        b.finish_command()?;
++        b.set(3, Change::set(vec![11]))?;
++        b.finish_command()?;
++        Ok(())
++    })
++    .unwrap();
++    drop(db);
++    std::thread::sleep(Duration::from_millis(160));
++    let db = PersistentStore::<false>::open_with_shards(&dir, 1).unwrap();
++    assert!(db.read(&keys[0], |v| v.is_none()).unwrap());
++    db.read(&keys[1], |v| assert_eq!(v.unwrap(), &[0; 64]))
++        .unwrap();
++    assert_eq!(db.ttl(&keys[1]).unwrap(), Some(None));
++    assert!(db.read(&keys[2], |v| v.is_none()).unwrap());
++    db.read(&keys[3], |v| assert_eq!(v.unwrap(), &[11]))
++        .unwrap();
++    for k in &keys[4..] {
++        db.read(k, |v| assert_eq!(v.unwrap(), value)).unwrap();
++    }
++}
+diff --git a/examples/ttl_native.rs b/examples/ttl_native.rs
+new file mode 100644
+--- /dev/null
++++ b/examples/ttl_native.rs
+@@ -0,0 +1,59 @@
++use nazo_state::{FixedClock, PersistentStore};
++use std::time::{Duration, Instant};
++fn main() {
++    let a: Vec<_> = std::env::args().collect();
++    let size = a[2].parse::<usize>().unwrap();
++    let count = a[3].parse::<usize>().unwrap();
++    let key_count = 16;
++    let db =
++        PersistentStore::<false>::open_with_shards_and_clock(&a[1], 8, FixedClock::new()).unwrap();
++    let keys = (0..key_count)
++        .map(|i| format!("key-{i}"))
++        .collect::<Vec<_>>();
++    let refs = keys.iter().map(|k| k.as_bytes()).collect::<Vec<_>>();
++    for k in &refs {
++        db.put(k, &vec![0xAB; size], None).unwrap();
++    }
++    let cpu = || {
++        std::fs::read_to_string("/proc/thread-self/schedstat")
++            .unwrap()
++            .split_whitespace()
++            .next()
++            .unwrap()
++            .parse::<u64>()
++            .unwrap()
++    };
++    let before = cpu();
++    let mut lat = Vec::new();
++    let start = Instant::now();
++    for g in 0..count / key_count {
++        let stamp = (g % 2 == 0).then(|| Instant::now() + Duration::from_secs(120));
++        let t = Instant::now();
++        db.ordered_batch(&refs, |b| {
++            for i in 0..key_count {
++                b.expire(i, stamp)?;
++                b.finish_command()?;
++            }
++            Ok(())
++        })
++        .unwrap();
++        lat.push(t.elapsed().as_nanos());
++    }
++    let through = count as f64 / start.elapsed().as_secs_f64();
++    let used = (cpu() - before) as f64 / count as f64;
++    lat.sort();
++    let rss = std::fs::read_to_string("/proc/self/status")
++        .unwrap()
++        .lines()
++        .find(|x| x.starts_with("VmHWM:"))
++        .unwrap()
++        .split_whitespace()
++        .nth(1)
++        .unwrap()
++        .parse::<usize>()
++        .unwrap();
++    println!(
++        "{through:.1} {used:.1} {} {rss}",
++        lat[(lat.len() * 99 - 1) / 100] / 1000
++    );
++}

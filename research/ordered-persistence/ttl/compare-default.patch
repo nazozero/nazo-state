@@ -1,0 +1,38 @@
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -489,14 +489,16 @@
+                 return Err(None);
+             }
+             let Some(e) = entry else { return Err(None) };
+-            self.append_change(
+-                key,
+-                &Change::Put {
+-                    value: e.value,
+-                    expires_at: at,
+-                },
+-            )
+-            .map_err(Some)?;
++            let change = Change::Put {
++                value: e.value,
++                expires_at: at,
++            };
++            let times = self.times().map_err(Some)?;
++            let op = operation(key, &change, || Ok(times))
++                .map_err(Some)?
++                .expect("a replacement has a journal operation");
++            let frame = ordered::encode_after_images(&[op], self.frame_prefix_len()).map_err(Some)?;
++            self.journal.append(frame).map_err(Some)?;
+             Ok((at, ()))
+         });
+         self.healthy()?;
+--- a/src/durable/ordered.rs
++++ b/src/durable/ordered.rs
+@@ -145,7 +145,7 @@
+ // The deadline follows the value in a Put. Let Postcard count its fields
+ // (serialize_bytes counts a slice in O(1)) so writing the deadline cannot
+ // double the capacity of an already complete large value.
+-fn encode_after_images(operations: &[WalOp<'_>], prefix: usize) -> io::Result<Vec<u8>> {
++pub(super) fn encode_after_images(operations: &[WalOp<'_>], prefix: usize) -> io::Result<Vec<u8>> {
+     let mut buf = Vec::new();
+     if matches!(operations, [Operation::Put { .. }]) {
+         let size = postcard::experimental::serialized_size(operations).map_err(codec_error)?;

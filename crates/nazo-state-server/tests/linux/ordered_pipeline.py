@@ -95,6 +95,11 @@ def early_read(shim):
         directory = Path(tmp)
         process, writer = start(directory, shim, 'sync-published', None)
         try:
+            # A one-worker server cannot run an observer during a blocked syscall.
+            if len(list(Path('/proc', str(process.pid), 'task').iterdir())) < 3:
+                writer.close()
+                print('single worker: concurrent TCP read gate skipped', flush=True)
+                return
             with writer, socket.create_connection(writer.getpeername(), 3) as observer:
                 observer.settimeout(3)
                 with observer.makefile('rb') as stream, writer.makefile('rb') as acknowledgements:
@@ -129,5 +134,4 @@ with tempfile.TemporaryDirectory() as build:
                  ('sync','POST_EIO',1), ('sync-group','POST_EIO',16), ('write-group','CUT',1),
                  ('sync-published','POST_EIO',16), ('write-published','CUT',1)]:
         test(shim, *case)
-    if len(os.sched_getaffinity(0)) >= 2:
-        early_read(shim)
+    early_read(shim)

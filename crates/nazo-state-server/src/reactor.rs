@@ -211,7 +211,7 @@ pub(super) fn run<E: Engine>(
                 continue;
             };
             let before = peer.interests();
-            if !matches!(peer.step(db, mask), Ok(true)) {
+            if !matches!(peer.step(db, mask, free.len() + 1 == limit), Ok(true)) {
                 peers[index] = None;
                 free.push(index);
                 continue;

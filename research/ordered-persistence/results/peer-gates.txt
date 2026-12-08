@@ -1,0 +1,4 @@
+always fdatasync read_while_held b'after' write_ack_while_held False SIGKILL_reopen b'after'
+everysec write read_while_held b'(no reply)' write_ack_while_held False SIGKILL_reopen b'after'
+always fdatasync visible b'after' earlyACK False reply b'' code 1 reopen b'after' failures 1
+everysec write visible b'(no reply)' earlyACK False reply b'+OK\r\n' code None reopen b'before' failures 1

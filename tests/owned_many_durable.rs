@@ -391,3 +391,32 @@ fn ordered_deadline_is_shared_within_a_command_and_renewed_at_next_command() {
         .unwrap();
     reopened.read(b"b", |v| assert!(v.is_none())).unwrap();
 }
+
+#[test]
+fn immediately_due_ordered_expiration_removes_the_resident_value_and_logs_delete() {
+    let dir = Directory::new();
+    let db = nazo_state::WriteStore::open(&dir.0).unwrap();
+    let value = vec![0xa5; 512 * 1024];
+    db.put(b"large", &value, None).unwrap();
+    assert_eq!(db.resident_len().unwrap(), 1);
+    db.ordered_batch(&[b"large"], |batch| {
+        assert_eq!(batch.entry(0).unwrap().value, value);
+        batch.expire(0, Some(Instant::now()))?;
+        batch.finish_command()?;
+        assert!(batch.entry(0).is_none());
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(db.resident_len().unwrap(), 0);
+    assert_eq!(
+        frames(&dir.0).last().unwrap(),
+        &[Operation::Delete {
+            key: b"large".to_vec()
+        }]
+    );
+    drop(db);
+    assert_eq!(
+        DurableStore::open(&dir.0).unwrap().resident_len().unwrap(),
+        0
+    );
+}

@@ -40,6 +40,9 @@ impl<const SYNC: bool> Published<SYNC> {
 impl<const SYNC: bool> Engine for Published<SYNC> {
     type Bytes = [u8];
     const MAY_BLOCK: bool = true;
+    fn grouped_input(&self) -> bool {
+        true
+    }
     const SYNC_EACH_WRITE: bool = SYNC;
 
     fn pipeline(

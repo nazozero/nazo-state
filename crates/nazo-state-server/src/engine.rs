@@ -24,6 +24,9 @@ pub trait Engine {
         Ok(false)
     }
     const MAY_BLOCK: bool = false;
+    fn grouped_input(&self) -> bool {
+        false
+    }
     const SYNC_EACH_WRITE: bool = false;
     /// Execute a bounded prefix already present in this connection's input.
     fn pipeline(
@@ -171,6 +174,9 @@ impl<const SYNC: bool> Persisted<SYNC> {
 
 impl<const SYNC: bool> Engine for Persisted<SYNC> {
     type Bytes = [u8];
+    fn grouped_input(&self) -> bool {
+        self.grouped_pipeline
+    }
     fn barrier(&self) -> io::Result<bool> {
         self.store.durability_barrier()?;
         Ok(true)
