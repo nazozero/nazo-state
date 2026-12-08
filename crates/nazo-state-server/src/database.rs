@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 pub(super) struct Database<'a, E> {
     engine: &'a E,
     id: DatabaseId,
+    lists: Option<&'a crate::blocking_list::Broker>,
 }
 
 impl<'a, E> Database<'a, E> {
@@ -14,11 +15,23 @@ impl<'a, E> Database<'a, E> {
         Self {
             engine,
             id: DatabaseId(id),
+            lists: None,
         }
     }
 }
 
+impl<'a, E> Database<'a, E> {
+    pub(super) fn with_lists(mut self, lists: &'a crate::blocking_list::Broker) -> Self {
+        self.lists = Some(lists);
+        self
+    }
+}
 impl<E: Engine> Engine for Database<'_, E> {
+    fn list_pushed(&self, key: &[u8]) {
+        if let Some(lists) = self.lists {
+            lists.pushed(self.id, key);
+        }
+    }
     fn scan_keys(
         &self,
         _id: u64,

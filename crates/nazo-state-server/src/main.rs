@@ -1,4 +1,5 @@
 mod admission;
+mod blocking_list;
 mod collect;
 mod commands;
 mod database;
@@ -187,6 +188,12 @@ impl Connection {
         }
     }
 
+    fn unregister_list_deadline(&self, delivery: &mut session::Delivery<'_>, slot: usize) {
+        if let Some(at) = self.session.list_wait.as_ref().and_then(|w| w.deadline) {
+            delivery.deadlines.remove(&(at, slot));
+        }
+    }
+
     fn pending_timed_out(&self, now: Instant) -> bool {
         self.blocked
             .into_iter()
@@ -304,7 +311,10 @@ impl Connection {
             db,
             events,
             exclusive,
-            &mut session::Delivery::new(&nazo_state::pubsub::PubSub::default()),
+            &mut session::Delivery::new(
+                &nazo_state::pubsub::PubSub::default(),
+                &std::sync::Arc::default(),
+            ),
             0,
         )
     }
@@ -324,6 +334,27 @@ impl Connection {
             if !self.tx.is_empty() || self.closing {
                 return Ok(!self.tx.is_empty());
             }
+        }
+        if self.session.list_wait.is_some() {
+            if events & native_io::HUP != 0 {
+                return Ok(false);
+            }
+            if events & native_io::READ != 0 {
+                self.receive()?;
+                if self.closing {
+                    return Ok(false);
+                }
+            }
+            if !self.session.list_wait.as_ref().unwrap().poll(
+                db,
+                self.session.version,
+                &mut self.tx,
+            )? {
+                return Ok(true);
+            }
+            self.unregister_list_deadline(delivery, slot);
+            self.session.list_wait = None;
+            self.buffered = self.decoder.start < self.rx.len();
         }
         self.pushes = self.session.drain(&mut self.tx)?;
         if self.pushes
@@ -427,7 +458,14 @@ impl Connection {
                 let transaction = self.session.transaction(db, args, &mut self.tx);
                 let (control, transaction_error) = match transaction {
                     None => (
-                        self.session.command(args, &mut self.tx, delivery, slot)?,
+                        self.session.command(args, &mut self.tx, delivery, slot)?
+                            || self.session.blocking_list(
+                                db,
+                                args,
+                                &mut self.tx,
+                                delivery,
+                                slot,
+                            )?,
                         None,
                     ),
                     Some(result) => (true, result.err()),
@@ -464,7 +502,8 @@ impl Connection {
                     }
                     Ok(None) if control => Ok(false),
                     Ok(None) => {
-                        let database = database::Database::new(db, self.session.db);
+                        let database =
+                            database::Database::new(db, self.session.db).with_lists(delivery.lists);
                         execute_with_reply(&database, args, &mut self.tx, version, |out, reply| {
                             match reply {
                                 ReadReply::Array(values) => {
@@ -533,6 +572,10 @@ impl Connection {
                     break;
                 }
                 self.buffered = end < self.rx.len();
+                if self.session.list_wait.is_some() {
+                    self.buffered = false;
+                    break;
+                }
                 if control {
                     self.pushes = self.session.drain(&mut self.tx)?;
                     if self.session.ack_pending() {

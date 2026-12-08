@@ -188,6 +188,7 @@ pub(super) fn serve<E: Engine + std::marker::Sync>(
         poll
     };
     let broker = nazo_state::pubsub::PubSub::default();
+    let lists = std::sync::Arc::<crate::blocking_list::Broker>::default();
     thread::scope(|scope| {
         let mut workers = Vec::with_capacity(count);
         let mut joins = Vec::with_capacity(count);
@@ -202,6 +203,7 @@ pub(super) fn serve<E: Engine + std::marker::Sync>(
             let (initialized, ready) = mpsc::sync_channel(0);
             let db = &db;
             let broker = &broker;
+            let lists = &lists;
             joins.push(
                 thread::Builder::new()
                     .name(format!("nazo-io-{id}"))
@@ -212,7 +214,7 @@ pub(super) fn serve<E: Engine + std::marker::Sync>(
                         let _stop = StopAccept(stop);
                         #[cfg(target_os = "linux")]
                         let bound = cpu.is_some_and(bind_worker);
-                        reactor::run(source, db, broker, capacity, id == 0, || {
+                        reactor::run(source, db, broker, lists, capacity, id == 0, || {
                             #[cfg(target_os = "linux")]
                             let placement = (bound, unsafe { libc::gettid() });
                             #[cfg(not(target_os = "linux"))]

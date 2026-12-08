@@ -269,8 +269,16 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
             })?;
             reply.finish(if resp3 { count } else { 2 * count })?;
         }
-        b"LPUSH" if n >= 3 => int(out, db.lpush(key(), &tail())? as i64),
-        b"RPUSH" if n >= 3 => int(out, db.rpush(key(), &tail())? as i64),
+        b"LPUSH" if n >= 3 => {
+            let len = db.lpush(key(), &tail())?;
+            adapter.0.list_pushed(key());
+            int(out, len as i64);
+        }
+        b"RPUSH" if n >= 3 => {
+            let len = db.rpush(key(), &tail())?;
+            adapter.0.list_pushed(key());
+            int(out, len as i64);
+        }
         b"LPOP" if n == 2 => item(out, db.lpop_bounded(key(), resp::MAX_BULK)?.as_deref(), v),
         b"RPOP" if n == 2 => item(out, db.rpop_bounded(key(), resp::MAX_BULK)?.as_deref(), v),
         b"LINDEX" if n == 3 => {

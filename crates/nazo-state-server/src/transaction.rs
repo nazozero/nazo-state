@@ -215,11 +215,7 @@ impl Transaction {
                 if watches.is_some_and(|w| w.0.iter().any(|(_, token)| !token.unchanged_at(at))) {
                     return Ok(((0..original.len()).map(|_| Change::Keep).collect(), false));
                 }
-                let mut rows = AtomicRows {
-                    original,
-                    at,
-                    changes: (0..original.len()).map(|_| Change::Keep).collect(),
-                };
+                let mut rows = AtomicRows::new(original, at);
                 let staged = Staged::new(&keys, &mut rows);
                 for command in &self.commands {
                     let args = command.args();
@@ -253,10 +249,20 @@ impl Command {
     }
 }
 
-struct AtomicRows<'a> {
+pub(super) struct AtomicRows<'a> {
     original: &'a [Option<EntryRef<'a, [u8]>>],
-    changes: Vec<Change<Vec<u8>>>,
+    pub(super) changes: Vec<Change<Vec<u8>>>,
     at: Instant,
+}
+
+impl<'a> AtomicRows<'a> {
+    pub(super) fn new(original: &'a [Option<EntryRef<'a, [u8]>>], at: Instant) -> Self {
+        Self {
+            original,
+            at,
+            changes: (0..original.len()).map(|_| Change::Keep).collect(),
+        }
+    }
 }
 
 impl Rows for AtomicRows<'_> {

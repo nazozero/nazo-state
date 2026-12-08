@@ -6,7 +6,7 @@ use crate::{
 };
 use nazo_state::pubsub::{PubSub, Subscription};
 use std::{
-    collections::HashSet,
+    collections::{BTreeSet, HashSet},
     io::{self, Read, Write},
     sync::{
         Arc, Mutex,
@@ -14,13 +14,13 @@ use std::{
     },
 };
 
-struct Wake {
+pub(super) struct Wake {
     writer: WakeStream,
     slots: Mutex<HashSet<usize>>,
 }
 
 impl Wake {
-    fn ready(&self, slot: usize) {
+    pub(super) fn ready(&self, slot: usize) {
         let mut slots = self.slots.lock().unwrap();
         let empty = slots.is_empty();
         slots.insert(slot);
@@ -38,14 +38,21 @@ impl Wake {
 /// A worker allocates its shared notification descriptor at the first SUBSCRIBE.
 pub(super) struct Delivery<'a> {
     broker: &'a PubSub,
+    pub(super) lists: &'a Arc<crate::blocking_list::Broker>,
+    pub(super) deadlines: BTreeSet<(std::time::Instant, usize)>,
     pipe: Option<(WakeStream, Arc<Wake>)>,
 }
 
 impl<'a> Delivery<'a> {
-    pub(super) fn new(broker: &'a PubSub) -> Self {
-        Self { broker, pipe: None }
+    pub(super) fn new(broker: &'a PubSub, lists: &'a Arc<crate::blocking_list::Broker>) -> Self {
+        Self {
+            broker,
+            lists,
+            deadlines: BTreeSet::new(),
+            pipe: None,
+        }
     }
-    fn subscriber(&mut self, slot: usize) -> io::Result<Subscription> {
+    pub(super) fn notifier(&mut self) -> io::Result<Arc<Wake>> {
         if self.pipe.is_none() {
             let (writer, reader) = wake_pair()?;
             writer.set_nonblocking(true)?;
@@ -58,7 +65,10 @@ impl<'a> Delivery<'a> {
                 }),
             ));
         }
-        let w = self.pipe.as_ref().unwrap().1.clone();
+        Ok(self.pipe.as_ref().unwrap().1.clone())
+    }
+    fn subscriber(&mut self, slot: usize) -> io::Result<Subscription> {
+        let w = self.notifier()?;
         Ok(self
             .broker
             .subscriber(resp::MAX_FRAME, move || w.ready(slot)))
@@ -99,6 +109,7 @@ pub(super) struct Session {
     pub(super) version: RespVersion,
     sub: Option<Box<Subscriber>>,
     transaction: Option<Box<crate::transaction::Transaction>>,
+    pub(super) list_wait: Option<Box<crate::blocking_list::Block>>,
     watches: Option<Box<crate::transaction::Watches>>,
     name: Vec<u8>,
     id: i64,
@@ -112,6 +123,7 @@ impl Default for Session {
             version: RespVersion::Resp2,
             sub: None,
             transaction: None,
+            list_wait: None,
             watches: None,
             name: Vec::new(),
             id: ID.fetch_add(1, Ordering::Relaxed),
@@ -341,6 +353,52 @@ impl Session {
             return None;
         }
         Some(Ok(()))
+    }
+
+    pub(super) fn blocking_list<E: crate::engine::Engine>(
+        &mut self,
+        db: &E,
+        a: Args<'_>,
+        out: &mut Vec<u8>,
+        delivery: &mut Delivery<'_>,
+        slot: usize,
+    ) -> io::Result<bool> {
+        let word = a.at(0);
+        if word.len() != 5 || !matches!(word[0], b'B' | b'b') {
+            return Ok(false);
+        }
+        let left = word.eq_ignore_ascii_case(b"BLPOP");
+        if !left && !word.eq_ignore_ascii_case(b"BRPOP") {
+            return Ok(false);
+        }
+        if !E::ATOMIC_COMMANDS {
+            error(out, "-ERR blocking lists are not supported in this mode");
+            return Ok(true);
+        }
+        let database = nazo_state::DatabaseId(self.db);
+        let request = match crate::blocking_list::Request::parse(database, a, left) {
+            Ok(value) => value,
+            Err(e) => {
+                error(out, e);
+                return Ok(true);
+            }
+        };
+        let wake = delivery.notifier()?;
+        let wait = match crate::blocking_list::Block::register(delivery.lists, wake, slot, request)
+        {
+            Ok(wait) => wait,
+            Err(e) => {
+                error(out, e);
+                return Ok(true);
+            }
+        };
+        if !wait.poll(db, self.version, out)? {
+            if let Some(at) = wait.deadline {
+                delivery.deadlines.insert((at, slot));
+            }
+            self.list_wait = Some(Box::new(wait));
+        }
+        Ok(true)
     }
 
     /// Process connection-level commands before trying the storage pipeline.

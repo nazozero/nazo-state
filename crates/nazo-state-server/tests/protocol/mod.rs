@@ -746,3 +746,87 @@ fn stream_group_pending_claim_and_deleted_body_survive_sync_reopen() {
         ], b"%1\r\n$1\r\ns\r\n*1\r\n*2\r\n$3\r\n2-0\r\n*2\r\n$1\r\nf\r\n$1\r\nb\r\n_\r\n*4\r\n:0\r\n_\r\n_\r\n_\r\n:1\r\n:1\r\n:1\r\n");
     }
 }
+
+#[test]
+fn blocking_list_wake_timeout_disconnect_and_durable_ack() {
+    use std::{io::Write, time::Duration};
+    for mode in [None, Some("write-group"), Some("sync-group")] {
+        let dir = Directory::new();
+        let path = mode.map(|_| dir.0.as_path());
+        let server = Server::start_mode(path, mode);
+        let mut one = server.connect();
+        let mut two = server.connect();
+        let mut producer = server.connect();
+        // PONG only proves the worker saw the prefix; wait until each socket
+        // has no response, then use a distinct push to test ordered wakeup.
+        let send = |conn: &mut std::net::TcpStream, cmds: &[&[&[u8]]]| {
+            let data: Vec<_> = cmds.iter().flat_map(|args| super::frame(args)).collect();
+            conn.write_all(&data).unwrap();
+        };
+        let read = |conn: &mut std::net::TcpStream, expected: &[u8]| {
+            let mut actual = vec![0; expected.len()];
+            conn.read_exact(&mut actual).unwrap();
+            assert_eq!(&actual, expected);
+        };
+        expect(&mut one, &[&[b"SELECT", b"71"]], b"+OK\r\n");
+        expect(&mut two, &[&[b"SELECT", b"71"]], b"+OK\r\n");
+        expect(&mut producer, &[&[b"SELECT", b"71"]], b"+OK\r\n");
+        send(&mut one, &[&[b"PING"], &[b"BLPOP", b"k", b"2"], &[b"PING"]]);
+        read(&mut one, b"+PONG\r\n");
+        send(&mut two, &[&[b"PING"], &[b"BRPOP", b"k", b"2"]]);
+        read(&mut two, b"+PONG\r\n");
+        expect(&mut producer, &[&[b"PING"]], b"+PONG\r\n");
+        expect(&mut producer, &[&[b"RPUSH", b"k", b"a", b"b"]], b":2\r\n");
+        read(&mut one, b"*2\r\n$1\r\nk\r\n$1\r\na\r\n+PONG\r\n");
+        read(&mut two, b"*2\r\n$1\r\nk\r\n$1\r\nb\r\n");
+        expect(
+            &mut producer,
+            &[
+                &[b"RPUSH", b"first", b"front"],
+                &[b"RPUSH", b"second", b"other"],
+            ],
+            b":1\r\n:1\r\n",
+        );
+        expect(
+            &mut one,
+            &[&[b"BLPOP", b"first", b"second", b"1"]],
+            b"*2\r\n$5\r\nfirst\r\n$5\r\nfront\r\n",
+        );
+        expect(
+            &mut one,
+            &[&[b"BLPOP", b"empty", b"0.015"], &[b"PING"]],
+            b"*-1\r\n+PONG\r\n",
+        );
+        hello(&mut two, RespVersion::Resp3);
+        expect(&mut two, &[&[b"BRPOP", b"empty", b"0.015"]], b"_\r\n");
+        send(&mut one, &[&[b"PING"], &[b"BLPOP", b"drop", b"0"]]);
+        read(&mut one, b"+PONG\r\n");
+        drop(one);
+        // The disconnect must remove the first waiter instead of stealing the next item.
+        // Give the reactor time to observe EOF independently of the writer.
+        std::thread::sleep(Duration::from_millis(35));
+        expect(&mut producer, &[&[b"RPUSH", b"drop", b"c"]], b":1\r\n");
+        expect(
+            &mut two,
+            &[&[b"BLPOP", b"drop", b"1"]],
+            b"*2\r\n$4\r\ndrop\r\n$1\r\nc\r\n",
+        );
+        if mode == Some("write-group") {
+            expect(&mut producer, &[&[b"NZSYNC"]], b"+OK\r\n");
+        }
+        drop((producer, two, server));
+        if mode.is_some() {
+            let reopened = Server::start_mode(path, mode);
+            expect(
+                &mut reopened.connect(),
+                &[
+                    &[b"SELECT", b"71"],
+                    &[b"LLEN", b"k"],
+                    &[b"LLEN", b"second"],
+                    &[b"LLEN", b"drop"],
+                ],
+                b"+OK\r\n:0\r\n:1\r\n:0\r\n",
+            );
+        }
+    }
+}
