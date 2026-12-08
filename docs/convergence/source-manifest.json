@@ -33,6 +33,10 @@
       "bytes": 1366,
       "sha256": "0ad90c38540bfd5bb40e6c26d9b07a29672a1b9b15f85df335171261883076fe"
     },
+    ".github/workflows/native-wal-controls.yml": {
+      "bytes": 1020,
+      "sha256": "2db3fd8406901647c7f5b9fe879aad6aaba69191d247b1b9ed478f72a617e850"
+    },
     ".gitignore": {
       "bytes": 122,
       "sha256": "908236270ec6ea4917bdb7eda64af32930cd9114924aa47f04c04cbe882fba36"
@@ -4776,6 +4780,14 @@
     "research/native-io/single_owner_wait.py": {
       "bytes": 5963,
       "sha256": "2ef1eb95edd4eccac607bd23cba93b3601ee23ef5b0c3e6cda2d857d85cde662"
+    },
+    "research/native-io/wal/file_panel.rs": {
+      "bytes": 4962,
+      "sha256": "4624c1c32314a8f63b9c44e5103248046dfd7d389a40a0c9e643c093c4cc21c2"
+    },
+    "research/native-io/wal/native_run.py": {
+      "bytes": 3843,
+      "sha256": "dac817de64f603a17a6e11a01d8c4ff506d5e51d93d7f6893f6c797dbb5a9008"
     },
     "research/native-io/windows-mux-payload.patch": {
       "bytes": 29394,
