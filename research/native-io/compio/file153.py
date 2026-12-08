@@ -3,7 +3,7 @@ import os,platform,random,sys,tempfile
 from pathlib import Path
 import compare as c
 from compare import run
-BASE='438ce30df0bc21c97ef13f4be264105cf7bdd121'
+BASE=os.environ.get('NAZO_FILE_BASE','438ce30df0bc21c97ef13f4be264105cf7bdd121')
 def reply(f):
     line=f.readline()
     assert line.endswith(b'\r\n'),line
@@ -39,12 +39,15 @@ def main(up):
     c.BASE=BASE
     assert c.git(up,'rev-parse','HEAD')==c.COMPIO
     assert not c.git(up,'status','--porcelain','--untracked-files=no')
-    run.record(base=BASE,compio=c.COMPIO,host=platform.platform(),study='native TCP matched WAL on #153')
+    run.record(base=BASE,compio=c.COMPIO,host=platform.platform(),study='native TCP matched WAL')
     arms=[('native-A','native'),('native-B','native'),('owner-native','owner-native'),('full','full'),('driver','driver')]
     with tempfile.TemporaryDirectory() as temp:
         tmp=Path(temp)
         binary=c.build(tmp,up,'file153',wal=True,replay=True)
         tree=tmp/'src-file153'
+        if BASE=='14de192ec8b928d2766b1e342141b2c1334be474':
+            import subprocess
+            subprocess.run([sys.executable,str(c.HERE/'recovery/current/qual.py'),str(tree),str(tmp/'build'),str(run.OUT/'replay-current.jsonl')],check=True)
         assert c.git(tree,'diff','--exit-code',BASE,'--','src/lib.rs')==''
         assert '#![forbid(unsafe_code)]' in (tree/'src/lib.rs').read_text()
         assert 'unsafe' not in (tree/'src/compio_wal_study.rs').read_text()

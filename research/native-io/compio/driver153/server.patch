@@ -53,10 +53,10 @@ index dce79af..9671981 100644
                              #[cfg(not(target_os = "linux"))]
 diff --git a/crates/nazo-state-server/src/direct.rs b/crates/nazo-state-server/src/direct.rs
 new file mode 100644
-index 0000000..99793f3
+index 0000000..b56df41
 --- /dev/null
 +++ b/crates/nazo-state-server/src/direct.rs
-@@ -0,0 +1,592 @@
+@@ -0,0 +1,594 @@
 +//! Experimental fixed-worker Compio driver. Each submitted operation owns its buffer.
 +use super::*;
 +use compio_buf::{BufResult, IntoInner, IoBufExt};
@@ -317,7 +317,9 @@ index 0000000..99793f3
 +                    send_one(c, d, fd, since).await?;
 +                }
 +                if c.pushes {
-+                    wake.fire();
++                    // The current peer owns this continuation. Mark more work and requeue it once.
++                    wake.ready.set(true);
++                    yield_turn().await;
 +                }
 +            }
 +        }

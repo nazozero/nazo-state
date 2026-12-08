@@ -1,5 +1,5 @@
 """Qualify a #153 transport through original production TCP, session, recovery and timeout paths."""
-import itertools
+import os
 from pathlib import Path
 import random
 import shutil
@@ -12,7 +12,7 @@ import compare as c
 from compare import run
 from full153.session_control import checks
 
-MAIN="438ce30df0bc21c97ef13f4be264105cf7bdd121"
+MAIN=os.environ.get("NAZO_NET_BASE","438ce30df0bc21c97ef13f4be264105cf7bdd121")
 
 def settings(kind, owners, submit, backend, wal):
     return c.env(NAZO_COMPIO_OWNERS=owners, NAZO_COMPIO_TIMER="lazy", NAZO_COMPIO_DRIVER="auto",

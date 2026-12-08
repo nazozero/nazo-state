@@ -16,6 +16,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     env:
+      NAZO_NET_BASE: '14de192ec8b928d2766b1e342141b2c1334be474'
       CARGO_PROFILE_RELEASE_DEBUG: '0'
       RUSTUP_TOOLCHAIN: '1.100.0'
     steps:

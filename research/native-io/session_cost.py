@@ -29,7 +29,7 @@ def main(tmp):
             a=src.index('    pub(super) fn command(');b=src.index('        if self.sub.is_none()',a)
             c=src.index('        if v == RespVersion::Resp2 && self.subscribed()',b)
             head=src[a:b];sig=head[:head.index('        let verb')]
-            split='    #[inline]\n'+sig+'        let verb = a.at(0);\n'+src[b:c]+'        self.dispatch(a,out,delivery,slot)\n    }\n'+head.replace('pub(super) fn command','fn dispatch')
+            split=sig+'        let verb = a.at(0);\n'+src[b:c]+'        self.dispatch(a,out,delivery,slot)\n    }\n'+head.replace('pub(super) fn command','fn dispatch')
             session.write_text(src[:a]+split+src[c:])
         binary=run.build(tree,tmp/'target','server',arm)
         dest=tmp/(arm+run.EXE);shutil.copy2(binary,dest);exes[arm]=dest

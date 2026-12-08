@@ -38,7 +38,7 @@ def build(tmp, upstream, name, *, net=None, wal=False, one=False, replay=False):
     if wal:
         sp.run([sys.executable, str(HERE / "file/apply.py"), str(tree), str(upstream)], check=True)
     if replay:
-        sp.run([sys.executable, str(HERE / "recovery/apply.py"), str(tree), str(upstream)], check=True)
+        sp.run([sys.executable, str(HERE / ("recovery/current/apply.py" if "length.clamp(1, 32 * 1024)" in (tree/"src/journal.rs").read_text() else "recovery/apply.py")), str(tree), str(upstream)], check=True)
     if one:
         p=tree/"crates/nazo-state-server/src/admission.rs"
         src=p.read_text()
