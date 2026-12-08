@@ -85,10 +85,10 @@ index e123b6c..a1062c7 100644
              .map(|row| match row.history {
 diff --git a/src/durable/replay_spans.rs b/src/durable/replay_spans.rs
 new file mode 100644
-index 0000000..1a2149a
+index 0000000..2d99caf
 --- /dev/null
 +++ b/src/durable/replay_spans.rs
-@@ -0,0 +1,162 @@
+@@ -0,0 +1,213 @@
 +//! Keep a bounded locator, not a second body, while a full overwrite can still supersede it.
 +use super::{Op, Pending, byte_recovery, first, invalid};
 +use crate::ByteStore;
@@ -250,6 +250,57 @@ index 0000000..1a2149a
 +    })?;
 +    index.drain(table, waiting)?;
 +    Ok(suffix)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::{fs::OpenOptions, io::Write};
++
++    #[test]
++    fn recheck_reread_frame_before_materialization() {
++        let path = std::env::temp_dir().join(format!("nazo-mechanism-span-{}", std::process::id()));
++        let mut file = OpenOptions::new()
++            .create_new(true)
++            .read(true)
++            .write(true)
++            .open(&path)
++            .unwrap();
++        let original = b"x01234y";
++        file.write_all(original).unwrap();
++        let mut index = Spans {
++            slots: std::array::from_fn(|_| None),
++            hash: ahash::RandomState::new(),
++            buffer: Vec::new(),
++            file: file.try_clone().unwrap(),
++        };
++        let span = || Span {
++            key: b"row".as_slice().into(),
++            frame: FrameRange {
++                start: 0,
++                len: original.len(),
++                value_start: 1,
++                value_len: 5,
++                crc: crc32fast::hash(original),
++            },
++        };
++        let mut table = ByteStore::new(1);
++        let mut waiting = HashMap::new();
++        index.materialize(span(), &mut table, &mut waiting).unwrap();
++        assert_eq!(file.stream_position().unwrap(), 7);
++        assert_eq!(table.read(b"row", |v| v.unwrap().to_vec()), b"01234");
++        file.seek(SeekFrom::Start(2)).unwrap();
++        file.write_all(b"X").unwrap();
++        let err = index
++            .materialize(span(), &mut table, &mut waiting)
++            .unwrap_err();
++        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
++        assert_eq!(file.stream_position().unwrap(), 3);
++        assert_eq!(table.read(b"row", |v| v.unwrap().to_vec()), b"01234");
++        drop(index);
++        drop(file);
++        std::fs::remove_file(path).unwrap();
++    }
 +}
 diff --git a/src/durable/replay_window.rs b/src/durable/replay_window.rs
 new file mode 100644

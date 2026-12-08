@@ -17,6 +17,10 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
+    ".github/workflows/physical-mechanisms.yml": {
+      "bytes": 2402,
+      "sha256": "c47dbb837dfeb9cbc64ac6fdbf77082d95e82e92e09cdad760fd730b5b64ff6b"
+    },
     ".gitignore": {
       "bytes": 105,
       "sha256": "a29a2a8aab9f30f528ddf425ed9cc3d8ba30a799e19fe67b662e56e3f77ff03f"
@@ -5384,6 +5388,182 @@
     "research/path-decoupling/tcp/start.sh": {
       "bytes": 506,
       "sha256": "ba741808e13e15b367edcc9853bcbfda6f2cc007ad820134c3f4276ee40373b2"
+    },
+    "research/physical-mechanisms/README.md": {
+      "bytes": 4673,
+      "sha256": "1cf1816b60b042500ab406daddc93f3c8c60fa7be49f2bedd37da6fcefab37d2"
+    },
+    "research/physical-mechanisms/cuts/NOTES.md": {
+      "bytes": 4517,
+      "sha256": "e6562c8cad1351fbe0a902cfc9fd82f8422b8bdb26334b4f3ec5d5b161837854"
+    },
+    "research/physical-mechanisms/cuts/frontier.rs": {
+      "bytes": 21901,
+      "sha256": "cd5800f2f9bf0a9534272d9738c32bd5d59675b1f751cbc255668da53563d761"
+    },
+    "research/physical-mechanisms/cuts/raw.csv": {
+      "bytes": 28283,
+      "sha256": "2b10da67e9158bfab6767c113de10032ab58db5741221445083648b0236318e8"
+    },
+    "research/physical-mechanisms/cuts/run.py": {
+      "bytes": 1733,
+      "sha256": "8ee15577499008ca05d4266318123a18fae3baed89a1e01050c28b54b391baa6"
+    },
+    "research/physical-mechanisms/hosted/arrival.csv": {
+      "bytes": 1316,
+      "sha256": "5ee882de16f14c2c374e865999a99183bd47d846971f9d73f5f7264e028ac206"
+    },
+    "research/physical-mechanisms/hosted/host.txt": {
+      "bytes": 3538,
+      "sha256": "d45968df18fba2afdf3ce48544e23e16d282ad46e166a59506aca08cdf85c6c5"
+    },
+    "research/physical-mechanisms/hosted/reopen.csv": {
+      "bytes": 22437,
+      "sha256": "66ce2a8c35fb9e8af4545afb6ad7c5fb02e8e965939fe49950a04b98a78650ec"
+    },
+    "research/physical-mechanisms/hosted/txn.csv": {
+      "bytes": 14467,
+      "sha256": "b202d63113853e38f57f078fb3616beff8806ee0cd33d48925104af74c7e2aee"
+    },
+    "research/physical-mechanisms/layout/NOTES.md": {
+      "bytes": 8153,
+      "sha256": "666f81863c8426f11e3ee1cb160122780c9b7859b755ef57098f9a83f551127d"
+    },
+    "research/physical-mechanisms/layout/anchor-million.csv": {
+      "bytes": 5865,
+      "sha256": "9829b72d79e19d6e0750406fd72dbb9a1b5f7a195083b66f4e46486d8b12fadb"
+    },
+    "research/physical-mechanisms/layout/bench.rs": {
+      "bytes": 11567,
+      "sha256": "b070a23a8cb4d8cf9cda0968c9a0bd524f033afb2cb06f3a00fa0e37e3edb501"
+    },
+    "research/physical-mechanisms/layout/build-anchor.sh": {
+      "bytes": 863,
+      "sha256": "02266878c0f918bf66fd71762a0d99e89cb70c246922f533769db05df910ddf0"
+    },
+    "research/physical-mechanisms/layout/drift.csv": {
+      "bytes": 9200,
+      "sha256": "413abd77b6ff4d0bea25014af65c5ec56fd7159d36cef7d6e4e7d1c832587e27"
+    },
+    "research/physical-mechanisms/layout/leaf.rs": {
+      "bytes": 9978,
+      "sha256": "e29c63f3ed9e45469eddeb6667d4ebce2c87399fe830d767e53838bce05ae5e9"
+    },
+    "research/physical-mechanisms/layout/million.csv": {
+      "bytes": 15586,
+      "sha256": "a40a2bd8be235ba1ab3f75481d5452ab2b29746700109d76ca26ce6e3095f38c"
+    },
+    "research/physical-mechanisms/layout/outlier.csv": {
+      "bytes": 1310,
+      "sha256": "498781bb5bb446f8d81661f1458e8467f95793dbd4c4c00e85c0d4fe71a8a27d"
+    },
+    "research/physical-mechanisms/layout/quotient.csv": {
+      "bytes": 13552,
+      "sha256": "2ef6e37cd2b607903ad9b08b2e202b78ffce72ca64b25abd78dbc19abbda8759"
+    },
+    "research/physical-mechanisms/layout/quotient.rs": {
+      "bytes": 3489,
+      "sha256": "11a053297f12c83e87823b3a60781ab731ef657dc5a0d5ac74617381c97700dc"
+    },
+    "research/physical-mechanisms/layout/run.py": {
+      "bytes": 2403,
+      "sha256": "0e0f17b7900ea6dc11ef606faa151b314243380547adcdabaa1453ae1a345536"
+    },
+    "research/physical-mechanisms/layout/screen.csv": {
+      "bytes": 14168,
+      "sha256": "1966fbe926d426397ee9f94483b2853d620c470107a77d61e6bd5df76a9210f7"
+    },
+    "research/physical-mechanisms/layout/summarize.py": {
+      "bytes": 1708,
+      "sha256": "675b171a6f56331791ef94156fdea994856a93989736eba26ab24a9413cd6fd2"
+    },
+    "research/physical-mechanisms/replay/NOTES.md": {
+      "bytes": 5200,
+      "sha256": "a1b3ac4ad508e471550aab4febaa4bbb4f8192b8088f278ae90a9ddc8af03c0a"
+    },
+    "research/physical-mechanisms/replay/borrow.csv": {
+      "bytes": 43131,
+      "sha256": "f955ada21d6035bab35a35f9ec38e5c608b0b5e887e5fbb324b4bffab35fa11d"
+    },
+    "research/physical-mechanisms/replay/build.sh": {
+      "bytes": 1017,
+      "sha256": "f8b7eef42815377246da2d8943647c6e6814397ff67a788b4ab5a7d4e63daaa0"
+    },
+    "research/physical-mechanisms/replay/confirmed.csv": {
+      "bytes": 53809,
+      "sha256": "b7fbdf6110745fb9531f729046b4de4463296945a89779930f53c640fd858835"
+    },
+    "research/physical-mechanisms/replay/disk.csv": {
+      "bytes": 23549,
+      "sha256": "df2b40a5a2168b1ba6e0541a1c28bb41cf4acaad15cae351991d6049839963e6"
+    },
+    "research/physical-mechanisms/replay/disk.py": {
+      "bytes": 2561,
+      "sha256": "835d52d1d386246947a5dd38a497bcd6bdafa427f990536261f925b6c1418f50"
+    },
+    "research/physical-mechanisms/replay/probe.rs": {
+      "bytes": 3266,
+      "sha256": "682723ebda79142579ffb484c9f80b8255684751c6f279f11e6466e62f2b6091"
+    },
+    "research/physical-mechanisms/replay/recovery.patch": {
+      "bytes": 19222,
+      "sha256": "5a46917cb64b07917b68c5f53ef9e3ed041827f3a70704a98a32c8026ac226c4"
+    },
+    "research/physical-mechanisms/replay/rounds.csv": {
+      "bytes": 24924,
+      "sha256": "cb1b809d8acfe72e9a28c110c43a1fcb820e5e72af1f5b4d9f4fb19b37528204"
+    },
+    "research/physical-mechanisms/replay/run.py": {
+      "bytes": 2214,
+      "sha256": "9cb7f0874a26276f0a4b9068c14abb8323780faa2f1c39109a7948cc8f7d45e5"
+    },
+    "research/physical-mechanisms/replay/verify.py": {
+      "bytes": 5837,
+      "sha256": "13c18407441580ff44df5d9165150fa942823a17143f66d5c763734282a9b593"
+    },
+    "research/physical-mechanisms/txn/NOTES.md": {
+      "bytes": 6231,
+      "sha256": "6f9654f07fd5c42f7413f0a7abebaa96f7d9f41a62f96244543d0ef8ef4a8626"
+    },
+    "research/physical-mechanisms/txn/arrival.csv": {
+      "bytes": 1278,
+      "sha256": "3784104dacaa925a0ecb611b2fbf664beafc2a61053f52363bae1fb527d76e96"
+    },
+    "research/physical-mechanisms/txn/bridge.rs": {
+      "bytes": 4157,
+      "sha256": "b179f6e8feae6960bbdc1c1daff215cfc7d15534c41f53073e0fcfd6bf9eef4a"
+    },
+    "research/physical-mechanisms/txn/build_bridge.py": {
+      "bytes": 1248,
+      "sha256": "67707701f50b1598db6c84bc5fd6d16e1c57c2fd21b1643eb329c206527cfcc1"
+    },
+    "research/physical-mechanisms/txn/controls.csv": {
+      "bytes": 2770,
+      "sha256": "525b989880f3410ac84e34feadb9c24881f5f5a97000fba601356b8059afdc4b"
+    },
+    "research/physical-mechanisms/txn/guard.rs": {
+      "bytes": 18263,
+      "sha256": "f2f0961ed1d54f09eea41f26f1240d7d999f1785aed82214508a2bd1a6b90867"
+    },
+    "research/physical-mechanisms/txn/main.csv": {
+      "bytes": 14458,
+      "sha256": "9353795905a99741bd8b131d07f3dfacb45b0bec04ccbb616f791df0d481ca54"
+    },
+    "research/physical-mechanisms/txn/pacing.rs": {
+      "bytes": 3299,
+      "sha256": "a334d09f61c4e486d58b51dc1aa901d0e6d24ba4bea1239cb49f6183cd2f94e4"
+    },
+    "research/physical-mechanisms/txn/rounds.csv": {
+      "bytes": 15982,
+      "sha256": "bd131233377f6fe2a7ec62da880031a1bd75af06430c091614b64d0272bee652"
+    },
+    "research/physical-mechanisms/txn/run.py": {
+      "bytes": 1971,
+      "sha256": "6dedcb0b93d7f62e048369eef9e5d4782176026637dabb35bc954de5495f7484"
+    },
+    "research/physical-mechanisms/txn/run_pacing.py": {
+      "bytes": 733,
+      "sha256": "405a183da76634765595b43898cc526eaa88bd3dbc9522e8cf9cf6a9722ee34f"
     },
     "research/physical-store-2/README.md": {
       "bytes": 28522,
