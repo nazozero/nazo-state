@@ -41,7 +41,7 @@ macOS 直接 kevent 的短连接建连、PING、关闭在首轮配对中吞吐�
 
 Windows 在完整 RESP 服务上比较相同线程布局的 AFD 与预挂 WSARecv，然后比较每个固定 worker 用同一完成端口服务多个连接的方案。每连接一线程的实现在 64 个空闲连接时用了 69 个线程。固定 worker 的 AFD 和预挂版都用了 8 个线程。每个连接先完成一次 PING，1→64 个空闲连接时，两者工作集分别增加 64 KiB 和 1,072 KiB；工作集不含内核内存和栈地址空间预留。固定 worker 预挂版在 P16 GET 的四个配对窗口中均降低了 CPU、提高了吞吐；64 KiB GET 吞吐在四个窗口中均下降，连接上限为 1 时的 P1 吞吐下降约 42%。预挂的每项收发占有独立 OVERLAPPED，关闭时需取得终态才可归还缓冲与槽位。[同线程布局对照](https://github.com/nazozero/nazo-state/actions/runs/48020171430) · [固定 worker 原生测试](https://github.com/nazozero/nazo-state/actions/runs/48022353281/job/147326323168)
 
-在相同二进制、相同固定 worker 上再比较逐项出队和最多 32 项的 `GetQueuedCompletionStatusEx`。P16 GET 为 1.052 / 1.058 百万命令/s，批次 P99 为 334 / 266 µs，P99.9 为 2,918 / 1,015 µs。逐轮先相除再取中位数，批取/单取的 GET 吞吐比为 0.969、混合吞吐比为 0.916，两者均只在四轮中的一轮更快。混合负载的 P99 从 332 降至 276 µs，但 P99.9 从 1,826 升至 1,881 µs。单连接上限的 P1，生产 AFD 为 42,970 次/s，批取预挂为 23,053 次/s。每个连接同一时刻最多有一个在途操作；P16 衡量协议流水线深度。逐项与批取均通过真实挂起接收的 shutdown/permit 测试，另测同批不同 NTSTATUS、已出队但尚未分派时的析构。[同一二进制配对](https://github.com/nazozero/nazo-state/actions/runs/48023913375/job/147331630678)
+在相同二进制、相同固定 worker 上再比较逐项出队和最多 32 项的 `GetQueuedCompletionStatusEx`。P16 GET 为 1.052 / 1.058 百万命令/s，批次 P99 为 334 / 266 µs，P99.9 为 2,918 / 1,015 µs。逐轮先相除再取中位数，批取/单取的 GET 吞吐比为 0.969、混合吞吐比为 0.916，两者均只在四轮中的一轮更快。混合负载的 P99 从 332 降至 276 µs，但 P99.9 从 1,826 升至 1,881 µs。单连接上限的 P1，生产 AFD 为 42,970 次/s，批取预挂为 23,053 次/s。每个连接同一时刻最多有一个在途操作；P16 衡量协议流水线深度。逐项与批取均通过真实挂起接收的 shutdown/permit 测试，另测同批不同 NTSTATUS、已出队但尚未分派时的析构。另一次 Windows 原生运行中，批取对单取的 P16 GET 和混合吞吐比分别为 1.114 与 1.078，两个 P99 比分别为 0.806 与 0.860；连接上限为 1 时，批取相对生产 AFD 的 P1 吞吐比仍只有 0.406。[同一二进制配对](https://github.com/nazozero/nazo-state/actions/runs/48023913375/job/147331630678) · [独立复测](https://github.com/nazozero/nazo-state/actions/runs/48024554584/job/147333828696)
 
 ## 普通 WAL 与嵌入式
 
@@ -62,7 +62,7 @@ Windows 在完整 RESP 服务上比较相同线程布局的 AFD 与预挂 WSARec
 
 macOS 上 Kevy 的逐笔 Sync 吞吐较高、P99 较低。Windows 上 Kevy 7.0.0 的原生构建因 `kevy-sys` 依赖 Unix 套接字及终端接口失败。TCP 对照使用 Garnet。Windows 上候选 Write 和 Sync 需要能打开并刷新状态目录及其祖先。只拒绝临时父目录写权限、保持状态子目录可写，服务在接受请求前即返回系统拒绝访问错误；恢复 ACL 后读回原值。
 
-WAL 的绝对到期时间沿用原 Postcard 秒及纳秒编码。Windows 的恢复和 checkpoint 在把时间投影到单调时钟前保留原始纳秒，避免来自其他平台、相差 1 ns 的前驱合并。独立夹具用原字节编码构造普通及二次回放记录，检查正确前驱、相差 1 ns 的错误前驱、checkpoint 字节与再次重开。公共 `FixedClock::to_wall` 对无法由系统墙钟精确表示的时刻返回 `None`；TCP 的毫秒参数使用可精确互转的一对采样值。
+WAL 的绝对到期时间沿用原 Postcard 秒及纳秒编码。Windows 的恢复和 checkpoint 在把时间投影到单调时钟前保留原始纳秒，避免来自其他平台、相差 1 ns 的前驱合并。独立夹具用原字节编码构造普通及二次回放记录，检查正确前驱、相差 1 ns 的错误前驱、checkpoint 字节与再次重开。既有 WAL 时间域以有符号 64 位秒及纳秒表示；超出上界的写入在发布前失败，恢复也会拒绝随后被覆盖的越界记录。公共 `FixedClock::to_wall` 对无法由系统墙钟精确表示的时刻返回 `None`；TCP 的毫秒参数使用可精确互转的一对采样值。
 
 ## 验证与复现
 

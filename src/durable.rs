@@ -33,7 +33,23 @@ use std::{
 // the same Postcard layout as Duration. Windows SystemTime has 100 ns ticks;
 // keep all the bits on the wire until the mapping to a monotonic deadline.
 #[cfg(windows)]
-type WireStamp = Duration;
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[serde(try_from = "Duration")]
+struct WireStamp(Duration);
+
+#[cfg(windows)]
+impl TryFrom<Duration> for WireStamp {
+    type Error = &'static str;
+
+    fn try_from(stamp: Duration) -> Result<Self, Self::Error> {
+        // Postcard's original Unix SystemTime tops out at (i64::MAX, 999_999_999).
+        if stamp.as_secs() > i64::MAX as u64 {
+            return Err("expiration exceeds the WAL timestamp range");
+        }
+        Ok(Self(stamp))
+    }
+}
+
 #[cfg(not(windows))]
 type WireStamp = SystemTime;
 
@@ -127,9 +143,10 @@ fn recovered_deadline(
     let remaining = stamp.duration_since(wall).ok();
     #[cfg(windows)]
     let remaining = match wall.duration_since(SystemTime::UNIX_EPOCH) {
-        Ok(base) => stamp.checked_sub(base),
+        Ok(base) => stamp.0.checked_sub(base),
         Err(before) => Some(
             stamp
+                .0
                 .checked_add(before.duration())
                 .ok_or_else(|| invalid("recovered deadline exceeds the monotonic clock range"))?,
         ),
@@ -1152,7 +1169,8 @@ fn absolute_deadline(
             let stamp = match wall.duration_since(SystemTime::UNIX_EPOCH) {
                 Ok(base) => base.checked_add(elapsed),
                 Err(before) => elapsed.checked_sub(before.duration()),
-            };
+            }
+            .and_then(|stamp| WireStamp::try_from(stamp).ok());
             stamp.ok_or_else(|| invalid("expiration exceeds the wall clock range"))
         })
         .transpose()

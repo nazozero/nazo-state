@@ -4730,8 +4730,8 @@
       "sha256": "f31ab49c8d71c72f87920c982a6c796cd35665d8abe3e3c335a8d858401af862"
     },
     "research/native-io/README.md": {
-      "bytes": 10628,
-      "sha256": "1c400e5366398abe2561f5438895487f6f198fed60da15a64b402ec3d3fdf602"
+      "bytes": 11113,
+      "sha256": "fed4a1e41a51e4259792395af4eb339a3bf7161a80b5b493e691d8c72284c7ca"
     },
     "research/native-io/kevy.rs": {
       "bytes": 2568,
@@ -6466,8 +6466,8 @@
       "sha256": "e968791cccd91a7c5da2799ac4da0beabe011a300dc43ba10bc32f607a090151"
     },
     "src/durable.rs": {
-      "bytes": 47846,
-      "sha256": "d765413a96009daba90115a2fd85fcec537991dae00a7ef06968f1d82ea6f72e"
+      "bytes": 48445,
+      "sha256": "ac6a55d46189b0d2a729d247440a2c45cbea8e66a39e92b3b310b0a4e403f653"
     },
     "src/durable/byte_recovery.rs": {
       "bytes": 8108,
@@ -6534,8 +6534,8 @@
       "sha256": "32475857e45c53191860f1b6f32a5b0b5921488d55186cfe3c1ffc90fd479ad6"
     },
     "tests/byte_reopen.rs": {
-      "bytes": 13503,
-      "sha256": "27ca6bae73f6035e07487ca447dcb9ae6c2e4fe2d09d680ff9c7951b95ff274c"
+      "bytes": 14985,
+      "sha256": "c47356d2c04cf6f3097e0f1014f8d8f097298015050fb4ac26ead45c8a6ef878"
     },
     "tests/compact_deadline.rs": {
       "bytes": 7847,
