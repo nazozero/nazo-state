@@ -133,6 +133,7 @@ def launch(binary, label, mode=None, path=None, limit=16, deny_ring=False):
     if deny_ring:
         command = [sys.executable, __file__, "--deny-ring-run", *command]
     with (OUT / logfile).open("ab") as output:
+        log_start = output.tell()
         proc = sp.Popen(command, env=env, stdout=output, stderr=sp.STDOUT)
         try:
             # A fresh Windows runner may spend over 30s loading the peer's .NET image.
@@ -140,6 +141,14 @@ def launch(binary, label, mode=None, path=None, limit=16, deny_ring=False):
             while time.monotonic() < deadline:
                 if proc.poll() is not None:
                     raise RuntimeError(f"{label} exited with {proc.returncode}; see service log")
+                if limit == 1:
+                    # A readiness connection would occupy the only admission slot.
+                    with (OUT / logfile).open("rb") as log:
+                        log.seek(log_start)
+                        if f"127.0.0.1:{port}".encode() in log.read().splitlines():
+                            break
+                    time.sleep(.03)
+                    continue
                 try:
                     sock = connect(port)
                 except OSError:
@@ -241,7 +250,12 @@ def bench(binary, label, probe, iteration, limit=16):
         panels = [("tcp", 1, 1, 16000, 24), ("tcp", 8, 16, 5000, 24),
                   ("tcp", 4, 1, 600, 65536), ("tcp-mixed", 8, 16, 5000, 24)]
         if limit == 1:
-            panels = panels[:1]
+            _, clients, depth, rounds, size = panels[0]
+            args = [str(probe), "tcp-single", f"127.0.0.1:{port}", str(rounds), str(size)]
+            row = metered_probe(args, proc)
+            record(version=label, round=iteration, connection_limit=limit, mode="tcp-get",
+                   clients=clients, depth=depth, bytes=size, **row)
+            return
         for op, clients, depth, rounds, size in panels:
             with connect(port) as sock:
                 sock.sendall(frame(b"SET", b"k", b"v" * size))
@@ -310,20 +324,27 @@ def durable_panel(binary, label, path, mode, iteration):
 def embedded(probe, mode, path):
     # The child pauses before the measured loop and before releasing the store.
     # Reopen and checkpoint validation then runs outside its measured window.
-    with sp.Popen([str(probe), mode, str(path)], stdin=sp.PIPE, stdout=sp.PIPE,
+    return metered_probe([str(probe), mode, str(path)])
+
+
+def metered_probe(args, server=None):
+    with sp.Popen(args, stdin=sp.PIPE, stdout=sp.PIPE,
                   stderr=sp.PIPE, text=True) as child:
         timer = threading.Timer(90, child.kill)
         timer.start()
         try:
             if child.stdout.readline().strip() != "ready":
                 raise RuntimeError(child.stderr.read()[-800:] or "probe exited before measurement")
-            proc = psutil.Process(child.pid)
+            proc = server or psutil.Process(child.pid)
             start = cpu_seconds(proc)
             child.stdin.write("\n")
             child.stdin.flush()
-            row = json.loads(child.stdout.readline())
+            result = child.stdout.readline()
+            if not result:
+                raise RuntimeError(child.stderr.read()[-800:] or "probe exited during measurement")
+            row = json.loads(result)
             row.update(cpu_result(cpu_seconds(proc) - start, row["count"]))
-            row["rss_at_loop_end_bytes"] = proc.memory_info().rss
+            row["rss_after_bytes" if server else "rss_at_loop_end_bytes"] = proc.memory_info().rss
             _, err = child.communicate("\n")
             if child.returncode:
                 raise RuntimeError(err[-800:] or f"probe exited {child.returncode}")
@@ -543,6 +564,13 @@ def study(tmp, base, rounds):
             tree = tmp / "candidate"
             patch = tree / "research/native-io/windows-resp-payload.patch"
             sp.run(["git", "apply", str(patch)], cwd=tree, check=True)
+            test = "windows_resp::tests::single_slot_owner_releases_permit_after_socket_eof"
+            output = sp.check_output(["cargo", "test", "--locked", "-p", "nazo-state-server",
+                                      "--bin", "nazo-state-server", "--target-dir", str(tmp / "build-iocp"),
+                                      test, "--", "--exact"], cwd=tree, text=True, timeout=300)
+            if "1 passed" not in output:
+                raise RuntimeError(f"{test} missing: {output[-500:]}")
+            record(version="iocp-payload", passed_test=test)
             return build(tree, tmp / "build-iocp", "server", "iocp-payload")
         server = attempt("iocp-payload", "build preposted receive RESP server", overlapped_server)
         if server:

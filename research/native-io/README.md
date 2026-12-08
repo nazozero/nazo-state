@@ -64,6 +64,8 @@ macOS 上 Kevy 的逐笔 Sync 吞吐较高、P99 较低。Windows 上 Kevy 7.0.0
 
 WAL 的绝对到期时间沿用原 Postcard 秒及纳秒编码。Windows 的恢复和 checkpoint 在把时间投影到单调时钟前保留原始纳秒，避免来自其他平台、相差 1 ns 的前驱合并。独立夹具用原字节编码构造普通及二次回放记录，检查正确前驱、相差 1 ns 的错误前驱、checkpoint 字节与再次重开。既有 WAL 时间戳从 Unix 纪元起算，秒数上限为 `i64::MAX`，每秒内的纳秒上限为 999,999,999；超出上界的写入在发布前失败，恢复也会拒绝随后被覆盖的越界记录。公共 `FixedClock::to_wall` 对无法由系统墙钟精确表示的时刻返回 `None`；TCP 的毫秒参数使用可精确互转的一对采样值。
 
+在较早一轮 Windows 单连接上限的研究原型中，一个 P1 窗口在压测前发生 WinError 10053。旧运行器分别为就绪、预置、预热和测量建连，前一连接收到 PONG 不能证明其唯一配额已归还。日志只能把错误定位到 Python 的就绪或预置阶段。修订后的 P1 对照等待本次进程公布监听地址，在同一条连接上完成 PING、SET、预热和计时 GET；失败窗口保留在原始记录中。 [原失败窗口](https://github.com/nazozero/nazo-state/actions/runs/48026249618/job/147339519597)
+
 ## 验证与复现
 
 三平台运行碎片请求、半关闭、背压下其他连接继续服务、连接槽复用、Write/Sync 已确认后杀进程重开。Linux 另验证了资源压力与 WAL 故障注入、ring 混合短读/EOF/EAGAIN，以及在真实过滤 `io_uring_setup` 后默认服务仍响应 PING、强制 ring 返回 EPERM。Windows 覆盖预挂 I/O 取消、终态与配额回收。测试覆盖进程中断；物理断电、跨主机网卡和上述三种环境以外的平台未验证。
@@ -74,4 +76,4 @@ WAL 的绝对到期时间沿用原 Postcard 秒及纳秒编码。Windows 的恢�
 python research/native-io/run.py --base 14851df222f968d3a28d2e65f2cdbf646b3de6f4
 ```
 
-[最终三平台正确性与 Linux 故障注入](https://github.com/nazozero/nazo-state/actions/runs/48026260249) · [最终运行代码的原生比较](https://github.com/nazozero/nazo-state/actions/runs/48026249618)
+[最终三平台正确性与 Linux 故障注入](https://github.com/nazozero/nazo-state/actions/runs/48026260249) · [生产代码原生比较及单槽研究原型的一次失败](https://github.com/nazozero/nazo-state/actions/runs/48026249618)

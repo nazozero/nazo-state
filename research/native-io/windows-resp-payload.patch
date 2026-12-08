@@ -107,7 +107,7 @@ diff --git a/crates/nazo-state-server/src/windows_resp.rs b/crates/nazo-state-se
 new file mode 100644
 --- /dev/null
 +++ b/crates/nazo-state-server/src/windows_resp.rs
-@@ -0,0 +1,171 @@
+@@ -0,0 +1,218 @@
 +//! Research control. Each admitted connection gets an owner in both arms so a
 +//! blocked payload completion cannot delay another peer. This does not model
 +//! the resident cost of the production multiplexed owner.
@@ -277,5 +277,52 @@ new file mode 100644
 +            let _permit = permit;
 +            let _ = connection(stream, &*db, payload);
 +        })?;
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::io::{Read, Write};
++    use std::net::Shutdown;
++
++    #[test]
++    fn single_slot_owner_releases_permit_after_socket_eof() {
++        let timeout = Duration::from_secs(8);
++        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
++        let addr = listener.local_addr().unwrap();
++        let active = Arc::new(AtomicUsize::new(0));
++        for payload in [false, true] {
++            for _ in 0..2 {
++                let mut client = TcpStream::connect(addr).unwrap();
++                client.set_read_timeout(Some(timeout)).unwrap();
++                let (socket, _) = listener.accept().unwrap();
++                assert_eq!(active.fetch_add(1, Ordering::Relaxed), 0);
++                let permit = Permit(active.clone());
++                let (finished, observe) = mpsc::sync_channel(1);
++                let (release, resume) = mpsc::sync_channel(1);
++                let owner = thread::spawn(move || {
++                    let _permit = permit;
++                    let result = connection(socket, &Memory::default(), payload);
++                    // Force preemption at the same point as the owner's
++                    // return path in serve(), after connection drops its socket.
++                    let _ = finished.send(());
++                    let _ = resume.recv_timeout(timeout);
++                    result
++                });
++
++                client.write_all(b"*1\r\n$4\r\nPING\r\n").unwrap();
++                let mut reply = [0; 7];
++                client.read_exact(&mut reply).unwrap();
++                assert_eq!(&reply, b"+PONG\r\n");
++                client.shutdown(Shutdown::Write).unwrap();
++                assert_eq!(client.read(&mut reply).unwrap(), 0);
++                observe.recv_timeout(timeout).unwrap();
++                assert_eq!(active.load(Ordering::Relaxed), 1);
++                release.send(()).unwrap();
++                owner.join().unwrap().unwrap();
++                assert_eq!(active.load(Ordering::Relaxed), 0);
++            }
++        }
 +    }
 +}

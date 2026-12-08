@@ -4730,8 +4730,8 @@
       "sha256": "f31ab49c8d71c72f87920c982a6c796cd35665d8abe3e3c335a8d858401af862"
     },
     "research/native-io/README.md": {
-      "bytes": 11278,
-      "sha256": "ecfd38e85672e62ae60cdc978b3c8a78223618bd1f854d9a6c68e8bcdeee1526"
+      "bytes": 11873,
+      "sha256": "b6654489b735aabe48bd9b6d0819241c35b41c2678674a78de7db3dc94bd6158"
     },
     "research/native-io/kevy.rs": {
       "bytes": 2568,
@@ -4742,20 +4742,20 @@
       "sha256": "2a2b59c30ef1a060b612b1f2c44c2473d285ceeb57b0a4a22ecebc647c863790"
     },
     "research/native-io/probe.rs": {
-      "bytes": 6666,
-      "sha256": "8a62f7daef3f43e213d4da1fba862baf081f6699f0336f6ca7e974619845f13a"
+      "bytes": 8316,
+      "sha256": "89ac031c81cc7b58a3ef24aa6f3b3941156726b077786cdaae8e1c341612f6ac"
     },
     "research/native-io/run.py": {
-      "bytes": 32640,
-      "sha256": "3d42333e3e71552f8341b88c984c3d6f9d6dbe071e729623a9dab45c7f3e7c45"
+      "bytes": 34246,
+      "sha256": "81773606e2b8cc87f55fa49d1d9edb7736bf5023d71502aedc081e20e5a03f21"
     },
     "research/native-io/windows-mux-payload.patch": {
       "bytes": 29394,
       "sha256": "aee8e4160112de7be1a879dc3d2ebbe3978798e408ae771b9ecd98c0f839b306"
     },
     "research/native-io/windows-resp-payload.patch": {
-      "bytes": 11932,
-      "sha256": "425f86215b3c230c5ee21c08cef38f745d83d09250f7cc5895c85c8ad08be9e6"
+      "bytes": 14017,
+      "sha256": "8ced791a96719036f8ca6be5b6b603a51df8d9910a573bac5b8b1533ba456314"
     },
     "research/ordered-persistence/README.md": {
       "bytes": 26971,

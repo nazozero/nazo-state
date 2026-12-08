@@ -111,6 +111,42 @@ fn tcp(
     Ok(())
 }
 
+// Keep the sole admitted peer for setup, warm-up and the measured requests.
+fn tcp_single(addr: &str, rounds: usize, value_len: usize) -> io::Result<()> {
+    let mut stream = TcpStream::connect(addr)?;
+    stream.set_nodelay(true)?;
+    stream.set_read_timeout(Some(Duration::from_secs(8)))?;
+    stream.set_write_timeout(Some(Duration::from_secs(8)))?;
+    let (get, value) = packets(0, 1, value_len, false).pop().unwrap();
+    let mut set = b"*3\r\n$3\r\nSET\r\n$1\r\nk\r\n".to_vec();
+    set.extend_from_slice(&value);
+    let mut buffer = vec![0; value.len().max(7)];
+    let mut exchange = |request: &[u8], expected: &[u8]| -> io::Result<()> {
+        stream.write_all(request)?;
+        let reply = &mut buffer[..expected.len()];
+        stream.read_exact(reply)?;
+        assert_eq!(reply, expected, "invalid reply");
+        Ok(())
+    };
+    let stage = |name, err: io::Error| io::Error::new(err.kind(), format!("{name}: {err}"));
+    exchange(b"*1\r\n$4\r\nPING\r\n", b"+PONG\r\n").map_err(|e| stage("initial PING", e))?;
+    exchange(&set, b"+OK\r\n").map_err(|e| stage("seed SET", e))?;
+    for _ in 0..80 {
+        exchange(&get, &value).map_err(|e| stage("warm-up GET", e))?;
+    }
+    let mut samples = Vec::with_capacity(rounds);
+    start_meter();
+    let start = Instant::now();
+    for _ in 0..rounds {
+        let now = Instant::now();
+        exchange(&get, &value).map_err(|e| stage("measured GET", e))?;
+        samples.push(now.elapsed().as_nanos());
+    }
+    report(start, rounds, samples);
+    await_meter();
+    Ok(())
+}
+
 fn await_meter() {
     io::stdout().flush().unwrap();
     let mut ack = String::new();
@@ -179,6 +215,7 @@ fn embedded_wal<const SYNC: bool>(path: &Path) -> io::Result<()> {
 fn main() -> io::Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     match args[0].as_str() {
+        "tcp-single" => tcp_single(&args[1], args[2].parse().unwrap(), args[3].parse().unwrap()),
         "tcp" | "tcp-mixed" => tcp(
             &args[1],
             args[2].parse().unwrap(),
