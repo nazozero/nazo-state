@@ -4257,6 +4257,10 @@
       "bytes": 5820,
       "sha256": "67f7c14e9f6cd66526606cdc47e1ab55c1b20cdca0d8af34448e707636798311"
     },
+    "research/full-path-after-143/tcp_checkpoint.py": {
+      "bytes": 5547,
+      "sha256": "fb89c74397cf94ea913cbefac45cca64221ac8b1798e6bf92edbe978704ed7e0"
+    },
     "research/full-path-after-143/tcp_controls.py": {
       "bytes": 1425,
       "sha256": "a4cec6b90895d653777f81fba38cae162352a6309a10616376246809daa87b8b"
@@ -4282,8 +4286,8 @@
       "sha256": "07e2d9190150f0b6dd1ac04cacfa619c6b49454db97de814ebc19e8b197bbe0b"
     },
     "research/full-path-after-143/wal.py": {
-      "bytes": 12760,
-      "sha256": "725dcad62f45d327b0803cee6f0429f0c09b2fa8123c02b8974dd681a43274e2"
+      "bytes": 13449,
+      "sha256": "9cee1ca5cb53e9d737923792c547a0a00998205f7d35ab658eed48a7766fd404"
     },
     "research/full-path-after-143/wal_contract.rs": {
       "bytes": 6331,
@@ -6158,24 +6162,24 @@
       "sha256": "dded36897b4efd3d3d4a90ada6c87753eb46b68586ec89ea8f7d29e9ca24e94b"
     },
     "src/commit.rs": {
-      "bytes": 26281,
-      "sha256": "4ad5d75a946cdfb3bbd769bea514b5ee402c12a50a563f70faeb34cbc2dcd0fb"
+      "bytes": 26279,
+      "sha256": "1e41cc873a5c26a2777fe8b4cc32e567da6850edf62bcc97a3b3fc319b073c23"
     },
     "src/contract.rs": {
       "bytes": 2861,
       "sha256": "876da2525c1e3b9d42aba664be38d25323041436d2f8d0b160055d9a7060c67c"
     },
     "src/durable.rs": {
-      "bytes": 39308,
-      "sha256": "c80da45aeee8b437be743b0336c70d2f1db0e9b1ab68530a1c237c1ada28622e"
+      "bytes": 39407,
+      "sha256": "168f1b7ffdbff7603d01023ea0bc7815ea6855d625cec9bc28cc4ed5536821ff"
     },
     "src/durable/byte_recovery.rs": {
       "bytes": 5908,
       "sha256": "86e0b47ecab2216a3bb3cf5f0c7ddfa57f836901685be8d6821bbbc9859fc69a"
     },
     "src/durable/overlap.rs": {
-      "bytes": 15316,
-      "sha256": "1397d229f6abe4835821e4c993b2851f63809838fecc5779cad03acd6c858cbc"
+      "bytes": 15412,
+      "sha256": "bd979baab8267b72443d18e2146f01763b9b878ce622628330a0a7f6c8d7738d"
     },
     "src/engine.rs": {
       "bytes": 3959,

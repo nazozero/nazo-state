@@ -90,6 +90,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         assert part.count(old)==1
         source=source[:start]+part.replace(old,"direct.unwrap_or_else(|| {STUDY_BYPASS.fetch_add(1, Ordering::Relaxed);native.write()})")+source[end:]
         overlap.write_text(source)
+    dur = directory/"src/durable.rs"
+    source = dur.read_text()
+    gate = "let mut completed = self.checkpoint.lock();" if "checkpoint_capture" in source else "let _checkpoint = self.checkpoint.lock();"
+    assert source.count(gate)==1
+    hook = """
+        if let Some(file) = std::env::var_os("CUT_ENTERS") {
+            use std::io::Write;
+            std::fs::OpenOptions::new().append(true).create(true).open(file)?.write_all(b"e")?;
+        }
+        """
+    dur.write_text(source.replace(gate,hook+gate))
     target = directory.parent/"target"
     env = {**os.environ, "CARGO_TARGET_DIR": str(target)}
     subprocess.run([CARGO, "build", "--locked", "--release", "-p", "nazo-state-server",
@@ -246,6 +257,8 @@ with tempfile.TemporaryDirectory(dir=DISK) as tmp:
         subprocess.run(["cc","-O2","-fPIC","-shared",root/(name+".c"),"-o",root/(name+".so")],check=True)
     spec=importlib.util.spec_from_file_location("wal_windows",root/"windows.py")
     mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
+    subprocess.run([sys.executable,HERE/"tcp_checkpoint.py",binaries["A"]["nazo-state-server"],
+                    binaries["B"]["nazo-state-server"],OUT,root],check=True)
     with (OUT/"coordination.csv").open("w") as out:
         print("case,shards,slot_storage_bytes,active_lanes,heap_lane_bytes,ready_pss_kib,total_pss_kib",file=out)
         for arm in ["A","B"]:

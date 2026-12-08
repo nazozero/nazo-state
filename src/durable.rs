@@ -722,8 +722,13 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     })?;
                 }
                 output.flush()?;
-                let next = self.checkpoint_capture.load(Ordering::Relaxed).checked_add(1);
-                if first.is_none() && let Some(next) = next {
+                let next = self
+                    .checkpoint_capture
+                    .load(Ordering::Relaxed)
+                    .checked_add(1);
+                if first.is_none()
+                    && let Some(next) = next
+                {
                     // No live row can expire between a peer's arrival and the
                     // upcoming root replacement. Writers are still excluded.
                     // Peers arriving after this boundary perform a fresh cut.

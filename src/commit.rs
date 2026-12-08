@@ -67,7 +67,7 @@ impl<const SYNC: bool> Committer<SYNC> {
     #[cfg(target_os = "linux")]
     pub(crate) fn try_group_slot(&self) -> Option<GroupSlot<'_>> {
         self.group_slots
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1))
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1))
             .ok()?;
         Some(GroupSlot(&self.group_slots))
     }
