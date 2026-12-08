@@ -137,15 +137,32 @@ fn puts<const N: usize>(args: &[String], threads: usize, count: usize) {
             (windows,last)
         }}
     }
+    // New Linux Sync stores default to the extent format. Select the ordinary
+    // format by creating an empty Write store before opening it in Sync mode.
+    if args[1] == "sync" {
+        drop(PersistentStore::<false>::open_with_shards(path, 256).unwrap());
+    }
     let (windows,last) = match args[1].as_str() {
         "memory" => run!(ByteStore::new(256)),
         "write" => run!(PersistentStore::<false>::open_with_shards(path,256).unwrap()),
-        "sync" => run!(PersistentStore::<true>::open_with_shards(path,256).unwrap()),
+        "sync" | "extent" => run!(PersistentStore::<true>::open_with_shards(path,256).unwrap()),
         _ => panic!("bad persistence mode"),
     };
     let mut wal = 0;
     if args[1] != "memory" {
-        wal = check_wal::<N>(path,hot,threads,count);
+        if args[1] == "extent" {
+            use std::io::Read;
+            let mut root = std::fs::File::open(path.join("state.wal")).unwrap();
+            let mut magic = [0; 8];
+            root.read_exact(&mut magic).unwrap();
+            assert_eq!(&magic, b"NZHYB257");
+            wal = std::fs::read_dir(path).unwrap().map(|entry| {
+                let meta = entry.unwrap().metadata().unwrap();
+                if meta.is_file() { meta.len() as usize } else { 0 }
+            }).sum();
+        } else {
+            wal = check_wal::<N>(path,hot,threads,count);
+        }
         let reopened = PersistentStore::<false>::open_with_shards(path,4).unwrap();
         for (key,x) in last.into_iter().enumerate() {
             reopened.read(&(key as u64).to_le_bytes(), |v| {

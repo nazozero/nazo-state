@@ -54,6 +54,8 @@ cases = [
     ('sync','inline','partition',4,160,8),
     ('sync','vec','hot',4,120,8),
     ('sync','borrowed','hot',4,120,8),
+    ('extent','inline','hot',4,120,8),
+    ('extent','inline','hot',4,80,16384),
     ('write','inline','hot',4,500,8),
     ('memory','inline','hot',1,500000,8),
     ('memory','inline','hot',2,180000,8),
@@ -61,6 +63,8 @@ cases = [
     ('counter','-','-',2,160000,8),
     ('million','-','-',1,240000,8)
 ]
+if os.environ.get('TYPED_ATTRIBUTION') == '1':
+    cases = [c for c in cases if c[0]=='sync' and (c[1]=='borrowed' or (c[1]=='inline' and c[3]==4))]
 with tempfile.TemporaryDirectory() as build, open(output,'w',newline='',buffering=1) as out:
     build = Path(build)
     src = build/'trace.c'
@@ -75,14 +79,14 @@ with tempfile.TemporaryDirectory() as build, open(output,'w',newline='',bufferin
                 with tempfile.TemporaryDirectory(dir=disk) as path:
                     trace = build/'trace.bin'
                     env = dict(os.environ)
-                    if case[0] == 'sync':
+                    if case[0] in ('sync','extent'):
                         trace.unlink(missing_ok=True)
                         env.update(LD_PRELOAD=str(so),NAZO_TYPED_FLUSH=str(trace))
                     run = subprocess.run([after if arm=='B' else before,*map(str,case),path],
                                          env=env,text=True,stdout=subprocess.PIPE,check=True)
                     rate,cpu,p99,p999,start,end,wal = run.stdout.strip().split(',')
                     flushes = 0
-                    if case[0] == 'sync':
+                    if case[0] in ('sync','extent'):
                         flushes = sum(int(start)<=a<=b<=int(end) for a,b in
                                       struct.iter_unpack('=QQ',trace.read_bytes()))
                     writer.writerow([i,arm,*case,rate,cpu,p99,p999,flushes,wal])

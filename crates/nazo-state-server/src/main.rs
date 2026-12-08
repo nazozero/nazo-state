@@ -414,6 +414,58 @@ mod tests {
     use super::*;
 
     #[test]
+    fn partial_array_writes_own_exactly_the_unsent_frame() {
+        struct Sink {
+            result: io::Result<usize>,
+            bytes: Vec<u8>,
+        }
+        impl Write for Sink {
+            fn write(&mut self, _: &[u8]) -> io::Result<usize> {
+                unreachable!()
+            }
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+            fn write_vectored(&mut self, slices: &[io::IoSlice<'_>]) -> io::Result<usize> {
+                let n = *self.result.as_ref().map_err(|e| io::Error::from(e.kind()))?;
+                self.bytes.extend(slices.iter().flat_map(|s| s.iter().copied()).take(n));
+                Ok(self.bytes.len())
+            }
+        }
+
+        let values: [Option<&[u8]>; 4] = [Some(b"abc"), None, Some(b""), Some(b"xyz")];
+        let mut frame = Vec::new();
+        resp::bulk_array(&mut frame, &values);
+        let size = resp::array_size(&values).unwrap();
+        assert_eq!(size, frame.len());
+
+        for n in 1..=size {
+            let mut sock = Sink { result: Ok(n), bytes: Vec::new() };
+            let mut pending = Vec::new();
+            send_large_array(&mut sock, &mut pending, &values, size).unwrap();
+            assert_eq!(sock.bytes, &frame[..n]);
+            assert_eq!(pending, &frame[n..]);
+        }
+        for error in [io::ErrorKind::Interrupted, io::ErrorKind::WouldBlock] {
+            let mut sock = Sink { result: Err(error.into()), bytes: Vec::new() };
+            let mut pending = Vec::new();
+            send_large_array(&mut sock, &mut pending, &values, size).unwrap();
+            assert!(sock.bytes.is_empty());
+            assert_eq!(pending, frame);
+        }
+        for (result, expected) in [
+            (Ok(0), io::ErrorKind::WriteZero),
+            (Err(io::ErrorKind::BrokenPipe.into()), io::ErrorKind::BrokenPipe),
+        ] {
+            let mut sock = Sink { result, bytes: Vec::new() };
+            let mut pending = Vec::new();
+            let err = send_large_array(&mut sock, &mut pending, &values, size).unwrap_err();
+            assert_eq!(err.kind(), expected);
+            assert!(pending.is_empty());
+        }
+    }
+
+    #[test]
     fn partial_bulk_writes_preserve_the_queued_prefix_and_reply_order() {
         struct Sink(usize, Vec<u8>);
         impl Write for Sink {
