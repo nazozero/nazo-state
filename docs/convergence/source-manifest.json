@@ -5969,6 +5969,14 @@
       "bytes": 5323,
       "sha256": "60d3c63cc9390fb24f66ae55a5c0c9f9cfdba0f47cfc706a80cb37a7abbd9c1c"
     },
+    "research/stream-allocation/README.md": {
+      "bytes": 4941,
+      "sha256": "aeba8aa7dbc8bdc553a08526790d466e3b7656faf14fde32f1a68d1b82949d56"
+    },
+    "research/stream-allocation/receipts.tar.gz": {
+      "bytes": 59581,
+      "sha256": "06ce7dedf2b5a9acf5418cebf4ee9523ce11659f957cd14dbb9e4f228e55d142"
+    },
     "research/type-aware-costs/README.md": {
       "bytes": 22846,
       "sha256": "204191bf3b5fe27925c82c9487d78bded42fe100084773e0078266bd707ba826"
@@ -6614,16 +6622,16 @@
       "sha256": "c10c187e06f3ce8db104618c4cba4fd18395282469453912da93af6bbe42db6d"
     },
     "src/native/stream.rs": {
-      "bytes": 13732,
-      "sha256": "54150b711bb1c0e06794314706aa019d7d6d22fa753e3e99b68ab9f553602e44"
+      "bytes": 14661,
+      "sha256": "d4af044ba974d036053534bbcf3511b31deb6e4361ca3ec58b0a38e007b6e234"
     },
     "src/native/string.rs": {
       "bytes": 8608,
       "sha256": "9b48bb4f7e720f16358978ed254b3627f8f3e8b573c772e1ec733b6a6da2b0e5"
     },
     "src/native/tests.rs": {
-      "bytes": 13200,
-      "sha256": "c9210b4ed2225708836f280f1bc0067424d561b3f24d14463d84b7ea6aaa8ad2"
+      "bytes": 14158,
+      "sha256": "b9100e0bfc3d59b95132fad8c8d2423f09ef01edfebe5939c4124924d237afec"
     },
     "src/postcard_codec.rs": {
       "bytes": 1858,

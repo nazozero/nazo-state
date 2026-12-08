@@ -361,3 +361,30 @@ fn ordered_collections_cross_index_boundary_with_binary_items_and_repeated_write
     assert!(!db.sismember(b"s", &names[63])?);
     Ok(())
 }
+
+#[test]
+fn stream_delete_keeps_disjoint_runs_in_order() -> io::Result<()> {
+    let db = Native::new(ByteStore::new(1));
+    let ids: Vec<_> = (1..=24).map(|i| format!("{i}-0").into_bytes()).collect();
+    for id in &ids {
+        db.xadd(b"x", id, &[(b"f", id)])?;
+    }
+    let removed = [0, 2, 5, 8, 11, 14, 17, 20, 23];
+    let mut requests: Vec<_> = removed
+        .iter()
+        .rev()
+        .map(|&i: &usize| ids[i].as_slice())
+        .collect();
+    requests.extend([b"3-0".as_slice(), b"100-0"]);
+    assert_eq!(db.xdel(b"x", &requests)?, removed.len());
+    assert_eq!(db.xdel(b"x", &requests)?, 0);
+    let expected: Vec<_> = ids
+        .into_iter()
+        .enumerate()
+        .filter(|(i, _)| !removed.contains(i))
+        .map(|(_, id)| (id.clone(), vec![(b"f".to_vec(), id)]))
+        .collect();
+    assert_eq!(db.xrange(b"x", b"-", b"+", None)?, expected);
+    assert!(db.xadd(b"x", b"24-0", &[(b"f", b"v")]).is_err());
+    Ok(())
+}
