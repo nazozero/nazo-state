@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/native-darwin-bounds.yml'
       - 'research/native-io/wal/darwin_writev.rs'
+      - 'research/native-io/wal/darwin_limits.rs'
 permissions:
   contents: read
 jobs:
@@ -31,6 +32,10 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install psutil==7.2.2
       - run: rustc -O research/native-io/wal/darwin_writev.rs -o "$RUNNER_TEMP/submit-bounds" && "$RUNNER_TEMP/submit-bounds" | tee submit-bounds.txt
+      - name: Verify production large-frame and ordered-group short-write prefixes
+        run: |
+          cat research/native-io/wal/darwin_limits.rs >> src/journal.rs
+          cargo test --locked --release -p nazo-state --features persistence --lib darwin_file_size_edges
       - uses: actions/upload-artifact@v4
         if: always()
         with:

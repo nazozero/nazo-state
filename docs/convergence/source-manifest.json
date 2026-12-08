@@ -50,8 +50,8 @@
       "sha256": "df9f81f867639bcb300c5b006527e880dfe2648e0fad1b1b027c75cb4918c18c"
     },
     ".github/workflows/native-darwin-bounds.yml": {
-      "bytes": 1152,
-      "sha256": "eeb93a1b4f23b26eb468ffa6b9df7f5fe5bb7e5aadb07d2b361727f7019e9c4f"
+      "bytes": 1478,
+      "sha256": "b92de293b5ff0d64731137edd92f6cf37272b48c866d2e2ed28fcc110e82e278"
     },
     ".github/workflows/native-darwin-sources.yml": {
       "bytes": 1165,
@@ -4908,6 +4908,10 @@
     "research/native-io/single_owner_wait.py": {
       "bytes": 5963,
       "sha256": "2ef1eb95edd4eccac607bd23cba93b3601ee23ef5b0c3e6cda2d857d85cde662"
+    },
+    "research/native-io/wal/darwin_limits.rs": {
+      "bytes": 2047,
+      "sha256": "33bd074b21d2dd9aee69f36e58018eebff5b4d1c077012af4b9cf0c3344cf366"
     },
     "research/native-io/wal/darwin_sources.py": {
       "bytes": 3055,
