@@ -34,6 +34,8 @@ Rust object addresses, capacity, custom destructors and application-defined equa
 
 `update` runs the callback with the current live value under the shard write guard. `transaction` locks its distinct keys in shard order, observes one time after acquiring the locks, and publishes all staged changes together. A rejected or panicking callback preserves the previous state. `replace_many_slice` accepts up to 64 submitted positions and uses the last value for a repeated key. `read_many_dyn` preserves input order and repeated positions.
 
+For applications that frequently retry a consumed token, a read of the source can settle a failed attempt before acquiring the receipt's shard. A live source still requires a transaction that rechecks the token and receipt together. Run `cargo run --features persistence --example consume_once -- ./new-receipt-db` to consume a token in Sync mode and verify its receipt after reopening. Write mode uses the same two public calls. [Example source](examples/consume_once/redeem.rs).
+
 `ttl` distinguishes a missing key, a permanent key, and a remaining lifetime. Deadlines are exclusive. Reads immediately respect expiration. `sweep_budget` reclaims expired resident entries from a bounded number of shard positions, and `shrink_to_fit` releases excess table capacity after sustained deletion. Each store has independent state.
 
 ## Recovery and deployment

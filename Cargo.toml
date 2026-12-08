@@ -37,3 +37,7 @@ codegen-units = 1
 resolver = "3"
 members = [".", "crates/nazo-linux-io", "crates/nazo-state-server", "crates/nazo-shard-persistence", "crates/nazo-shard-journal"]
 default-members = ["."]
+
+[[example]]
+name = "consume_once"
+required-features = ["persistence"]
