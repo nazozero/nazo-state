@@ -5,6 +5,19 @@ use parking_lot::RwLock;
 use smallvec::SmallVec;
 use std::{io, time::Instant};
 
+pub(crate) enum RowChange<W> {
+    Value(Change<W>),
+    #[cfg(feature = "persistence")]
+    Expiration(Option<Instant>),
+}
+
+impl<W> From<Change<W>> for RowChange<W> {
+    #[inline]
+    fn from(change: Change<W>) -> Self {
+        Self::Value(change)
+    }
+}
+
 /// Cached route for repeated reads of the same immutable key.
 #[derive(Copy, Clone)]
 pub struct BytePreparedRead<'a> {
@@ -64,13 +77,13 @@ impl ByteStore {
     }
 
     /// Two routes need at most two guards; caller order and lock order may differ.
-    fn try_pair<R, C, W: OwnedBytes>(
+    fn try_pair<R, C, W: OwnedBytes, T: Into<RowChange<W>>>(
         &self,
         keys: [&[u8]; 2],
         edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(C, R)>,
     ) -> io::Result<R>
     where
-        C: AsRef<[Change<W>]> + IntoIterator<Item = Change<W>>,
+        C: AsRef<[T]> + IntoIterator<Item = T>,
     {
         let routes = keys.map(|key| self.write_route(key));
         if routes[0].0 == routes[1].0 && keys[0] == keys[1] {
@@ -103,7 +116,8 @@ impl ByteStore {
         let mut retired = [None, None];
         let mut changed = false;
         for (i, change) in changes.into_iter().enumerate() {
-            if matches!(change, Change::Keep) {
+            let change = change.into();
+            if matches!(change, RowChange::Value(Change::Keep)) {
                 continue;
             }
             let (hash, shard) = routes[i];
@@ -123,7 +137,7 @@ impl ByteStore {
             // sibling lookup. Owned buffers keep their usual transfer path.
             if !W::OWNS_BUFFER
                 && let Some(bucket) = bucket
-                && let Change::Put { value, expires_at } = &change
+                && let RowChange::Value(Change::Put { value, expires_at }) = &change
                 && extents[i] == Some((value.as_ref().len(), *expires_at))
             {
                 table.value_mut(bucket).copy_from_slice(value.as_ref());
@@ -138,18 +152,28 @@ impl ByteStore {
         Ok(result)
     }
 
+    #[inline]
     fn apply_change<W: OwnedBytes>(
         &self,
         table: &mut Table,
         (hash, shard): (u64, usize),
         key: &[u8],
         bucket: Option<Bucket>,
-        change: Change<W>,
+        change: RowChange<W>,
     ) -> Option<Vec<u8>> {
         match change {
-            Change::Keep => None,
-            Change::Delete => bucket.and_then(|b| table.remove(b)),
-            Change::Put { value, expires_at } => {
+            #[cfg(feature = "persistence")]
+            RowChange::Expiration(at) => {
+                table.set_deadline(
+                    bucket.expect("deadline change was staged for a locked live row"),
+                    at,
+                );
+                self.note(&self.shards[shard], key, at);
+                None
+            }
+            RowChange::Value(Change::Keep) => None,
+            RowChange::Value(Change::Delete) => bucket.and_then(|b| table.remove(b)),
+            RowChange::Value(Change::Put { value, expires_at }) => {
                 let old = if W::OWNS_BUFFER {
                     table.put_owned(&self.hash, hash, bucket, key, value.into(), expires_at)
                 } else {
@@ -161,13 +185,13 @@ impl ByteStore {
         }
     }
 
-    pub(crate) fn try_transaction<R, C, W: OwnedBytes>(
+    pub(crate) fn try_transaction<R, C, W: OwnedBytes, T: Into<RowChange<W>>>(
         &self,
         keys: &[&[u8]],
         f: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(C, R)>,
     ) -> io::Result<R>
     where
-        C: AsRef<[Change<W>]> + IntoIterator<Item = Change<W>>,
+        C: AsRef<[T]> + IntoIterator<Item = T>,
     {
         if let [a, b] = keys {
             return self.try_pair([a, b], f);
@@ -209,7 +233,8 @@ impl ByteStore {
         }
         let mut retired: SmallVec<[_; 4]> = SmallVec::new();
         for (i, change) in changes.into_iter().enumerate() {
-            if matches!(change, Change::Keep) {
+            let change = change.into();
+            if matches!(change, RowChange::Value(Change::Keep)) {
                 continue;
             }
             let hash = routes[i].0;

@@ -464,7 +464,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let address: SocketAddr = args
         .next()
         .ok_or(
-            "usage: nazo-state-server LOOPBACK:PORT CONNECTION_LIMIT [DURABLE_DIRECTORY [MODE]]",
+            "usage: nazo-state-server LOOPBACK:PORT CONNECTION_LIMIT [DURABLE_DIRECTORY [MODE] [--compact-wal]]",
         )?
         .to_str()
         .ok_or("address encoding")?
@@ -479,7 +479,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("address must be loopback, connection limit 1..=512".into());
     }
     let durable = args.next().map(PathBuf::from);
-    let policy = args.next();
+    let mut policy = args.next();
+    let compact_wal = if policy.as_deref() == Some(std::ffi::OsStr::new("--compact-wal")) {
+        policy = None;
+        true
+    } else {
+        match args.next() {
+            Some(flag) if flag == "--compact-wal" => true,
+            Some(_) => return Err("unknown WAL option".into()),
+            None => false,
+        }
+    };
     if args.next().is_some() {
         return Err("too many arguments".into());
     }
@@ -493,20 +503,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Some(path) => match policy {
             "sync" | "sync-group" => admission::serve(
                 socket,
-                Persisted::<true>::open(path, clients, policy == "sync-group")?,
+                Persisted::<true>::open(path, clients, policy == "sync-group", compact_wal)?,
                 clients,
             )?,
             "write" | "write-group" => reactor::serve(
                 socket,
-                Persisted::<false>::open(path, clients, policy == "write-group")?,
+                Persisted::<false>::open(path, clients, policy == "write-group", compact_wal)?,
                 clients,
             )?,
-            "sync-published" => {
-                admission::serve(socket, published::Published::<true>::open(&path)?, clients)?
-            }
-            "write-published" => {
-                admission::serve(socket, published::Published::<false>::open(&path)?, clients)?
-            }
+            "sync-published" => admission::serve(
+                socket,
+                published::Published::<true>::open(&path, compact_wal)?,
+                clients,
+            )?,
+            "write-published" => admission::serve(
+                socket,
+                published::Published::<false>::open(&path, compact_wal)?,
+                clients,
+            )?,
             _ => return Err("unknown persistence mode".into()),
         },
         None => admission::serve(socket, Memory::default(), clients)?,

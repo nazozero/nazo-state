@@ -1,0 +1,153 @@
+use super::*;
+
+#[test]
+fn compact_field_replays_permanent_images_and_checkpoint_suffixes() -> io::Result<()> {
+    fn check<const SYNC: bool>() -> io::Result<()> {
+        let dir =
+            std::env::temp_dir().join(format!("nazo-field-redo-{SYNC}-{}", std::process::id()));
+        // Initialize an ordinary WAL, also for Sync on Linux.
+        drop(WriteStore::open_with_shards(&dir, 2)?);
+        let db = PersistentStore::<SYNC>::open_with_shards(&dir, 2)?.with_compact_wal();
+        let key = b"field";
+        let mut expected = vec![0x35; 96 * 1024];
+        let offset = 70_000;
+        db.put(key, &expected, None)?;
+        let length = || std::fs::metadata(dir.join("state.wal")).map(|m| m.len());
+        let before = length()?;
+        assert!(db.edit_field(key, offset, |f: &mut [u8; 4]| {
+            *f = *b"redo";
+            Ok(())
+        })?);
+        assert!(length()? - before < 100);
+        expected[offset..offset + 4].copy_from_slice(b"redo");
+        let before = length()?;
+        assert!(
+            db.edit_field(key, usize::MAX, |_: &mut [u8; 1]| Ok(()))
+                .is_err()
+        );
+        assert!(!db.edit_field(b"gone", 0, |_: &mut [u8; 1]| Ok(()))?);
+        let rejected = db.edit_field(key, offset, |f: &mut [u8; 1]| {
+            f[0] = 0;
+            Err(io::Error::other("cancel"))
+        });
+        assert!(rejected.is_err());
+        assert_eq!(length()?, before);
+        drop(db);
+        let db = PersistentStore::<SYNC>::open_with_shards(&dir, 2)?.with_compact_wal();
+        db.read(key, |v| assert_eq!(v, Some(expected.as_slice())))?;
+        db.checkpoint()?;
+        assert!(db.edit_field(key, offset, |f: &mut [u8; 4]| {
+            *f = *b"next";
+            Ok(())
+        })?);
+        expected[offset..offset + 4].copy_from_slice(b"next");
+        drop(db);
+        let db = PersistentStore::<SYNC>::open_with_shards(&dir, 2)?;
+        db.read(key, |v| assert_eq!(v, Some(expected.as_slice())))?;
+        drop(db);
+        std::fs::remove_dir_all(dir)
+    }
+    check::<false>()?;
+    check::<true>()
+}
+
+#[test]
+fn compact_field_rejects_missing_timed_and_out_of_range_bases() {
+    let mut inner = ByteStore::new(1);
+    let mono = Instant::now();
+    let apply = |inner: &mut ByteStore, offset| {
+        Operation::Field {
+            key: &b"k"[..],
+            offset,
+            bytes: &b"xy"[..],
+        }
+        .replay(inner, SystemTime::UNIX_EPOCH, mono)
+    };
+    assert_eq!(
+        apply(&mut inner, 0).unwrap_err().kind(),
+        io::ErrorKind::InvalidData
+    );
+    inner.restore(b"k", Some(b"1234"), Some(mono + Duration::from_secs(60)));
+    assert!(apply(&mut inner, 1).is_err());
+    inner.restore(b"k", Some(b"1234"), None);
+    assert!(apply(&mut inner, usize::MAX).is_err());
+    assert!(apply(&mut inner, 3).is_err());
+    apply(&mut inner, 2).unwrap();
+    assert_eq!(inner.get_owned(b"k").as_deref(), Some(&b"12xy"[..]));
+}
+
+#[cfg(feature = "fixed-clock")]
+#[test]
+fn fixed_clock_field_reopens_at_its_exact_absolute_deadline() -> io::Result<()> {
+    let dir = std::env::temp_dir().join(format!("nazo-timed-field-redo-{}", std::process::id()));
+    let clock = crate::FixedClock::new();
+    let at = Instant::now() + Duration::from_secs(3600);
+    let stamp = clock.to_wall(at).unwrap();
+    let db = WriteStore::open_with_shards_and_clock(&dir, 2, clock)?.with_compact_wal();
+    let mut expected = vec![0x35; 4096];
+    db.put(b"k", &expected, Some(at))?;
+    let wal = dir.join("state.wal");
+    let before = std::fs::metadata(&wal)?.len();
+    assert!(db.edit_field(b"k", 51, |f: &mut [u8; 2]| {
+        *f = *b"XY";
+        Ok(())
+    })?);
+    assert!(std::fs::metadata(wal)?.len() - before < 100);
+    expected[51..53].copy_from_slice(b"XY");
+    drop(db);
+    let ns = Duration::from_nanos(1);
+    // Use a future monotonic anchor so test execution cannot consume the last nanosecond.
+    for (wall, live) in [(stamp - ns, true), (stamp, false), (stamp + ns, false)] {
+        let mono = Instant::now() + Duration::from_secs(3600);
+        let db = WriteStore::open_at::<false>(&dir, 2, wall, mono, false, None)?;
+        db.read(b"k", |row| {
+            assert_eq!(row, live.then_some(expected.as_slice()))
+        })?;
+    }
+    std::fs::remove_dir_all(dir)
+}
+
+#[test]
+fn live_timed_field_requires_its_exact_predecessor_deadline() {
+    let wall = SystemTime::UNIX_EPOCH;
+    let mono = Instant::now();
+    let delta = Duration::from_secs(60);
+    let mut inner = ByteStore::new(1);
+    let apply = |inner: &mut ByteStore| {
+        Operation::TimedField {
+            key: &b"k"[..],
+            offset: 1,
+            expires_at: wall + delta,
+            bytes: &b"X"[..],
+        }
+        .replay(inner, wall, mono)
+    };
+    assert!(apply(&mut inner).is_err());
+    inner.restore(b"k", Some(b"ABC"), None);
+    assert!(apply(&mut inner).is_err());
+    inner.restore(
+        b"k",
+        Some(b"ABC"),
+        Some(mono + delta + Duration::from_nanos(1)),
+    );
+    assert!(apply(&mut inner).is_err());
+    inner.restore(b"k", Some(b"ABC"), Some(mono + delta));
+    apply(&mut inner).unwrap();
+    assert_eq!(inner.get_owned(b"k").as_deref(), Some(&b"AXC"[..]));
+}
+
+#[test]
+fn deadline_redo_rejects_a_live_extension_without_a_body() {
+    let epoch = SystemTime::UNIX_EPOCH;
+    let mono = Instant::now();
+    let mut table = ByteStore::new(1);
+    table.restore(b"k", Some(b"current"), Some(mono + Duration::from_secs(20)));
+    let op = Operation::Deadline {
+        key: &b"k"[..],
+        expires_at: epoch + Duration::from_secs(21),
+    };
+    assert_eq!(
+        op.replay(&mut table, epoch, mono).unwrap_err().kind(),
+        io::ErrorKind::InvalidData
+    );
+}

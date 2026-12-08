@@ -37,7 +37,7 @@ impl<const SYNC: bool> Committer<SYNC> {
     pub(crate) fn open_frames<const ORDINARY_ONLY: bool>(
         dir: &Path,
         parallel_if_new: bool,
-        frame: impl FnMut(&mut dyn Read, usize, u32) -> io::Result<()>,
+        mut replay: crate::durable::Recovery<'_>,
     ) -> io::Result<(Self, bool)> {
         let (path, lock) = journal::lock_directory(dir)?;
         let choose = match File::open(path.join("state.wal")) {
@@ -83,10 +83,10 @@ impl<const SYNC: bool> Committer<SYNC> {
             Err(e) => return Err(e),
         };
         if choose {
-            Prefix::open_locked(path, lock, frame)
+            Prefix::open_locked(path, lock, |r, n, crc| replay.extent(r, n, crc))
                 .map(|prefix| (Self::Parallel(Box::new(prefix)), SYNC))
         } else {
-            Journal::open_locked(path, lock, frame).map(|j| {
+            Journal::open_locked(path, lock, |file| replay.ordinary(file)).map(|j| {
                 let overlap = !ORDINARY_ONLY && SYNC && !j.memory_filesystem();
                 (Self::Original(Original::new(j)), overlap)
             })
@@ -156,8 +156,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         }
     }
 
-    #[cfg(feature = "fixed-clock")]
-    pub(crate) fn supports_independent_frames(&self) -> bool {
+    pub(crate) fn is_ordinary(&self) -> bool {
         matches!(self, Self::Original(_))
     }
 

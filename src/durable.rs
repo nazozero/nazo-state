@@ -1,7 +1,15 @@
 //! Persistent byte transactions with selectable visibility and acknowledgement boundaries.
 mod byte_recovery;
+mod recovery;
+#[cfg(test)]
+mod renewal_tests;
+pub(crate) use recovery::Recovery;
+#[cfg(test)]
+mod field_tests;
 mod ordered;
 mod publish_first;
+#[cfg(all(test, feature = "fixed-clock"))]
+mod replay_prefix_tests;
 pub use ordered::OrderedBatch;
 pub use publish_first::PublishFirstStore;
 #[cfg(target_os = "linux")]
@@ -31,6 +39,26 @@ enum Operation<K, V> {
     Delete {
         key: K,
     },
+    Deadline {
+        key: K,
+        expires_at: SystemTime,
+    },
+    Field {
+        key: K,
+        offset: usize,
+        bytes: V,
+    },
+    TimedField {
+        key: K,
+        offset: usize,
+        expires_at: SystemTime,
+        bytes: V,
+    },
+    Renew {
+        key: K,
+        value_len: usize,
+        expires_at: Option<SystemTime>,
+    },
 }
 
 impl Operation<&[u8], &[u8]> {
@@ -43,13 +71,9 @@ impl Operation<&[u8], &[u8]> {
             } => {
                 let deadline = match expires_at {
                     None => None,
-                    Some(stamp) => match stamp.duration_since(wall) {
-                        Ok(remaining) if !remaining.is_zero() => {
-                            Some(mono.checked_add(remaining).ok_or_else(|| {
-                                invalid("recovered deadline exceeds the monotonic clock range")
-                            })?)
-                        }
-                        _ => {
+                    Some(stamp) => match recovered_deadline(stamp, wall, mono)? {
+                        Some(at) => Some(at),
+                        None => {
                             table.restore(key, None, None);
                             return Ok(());
                         }
@@ -58,8 +82,82 @@ impl Operation<&[u8], &[u8]> {
                 table.restore(key, Some(value), deadline);
             }
             Self::Delete { key } => table.restore(key, None, None),
+            Self::Deadline { key, expires_at } => {
+                if let Some(at) = recovered_deadline(expires_at, wall, mono)? {
+                    table.restore_deadline(key, at, mono)?;
+                } else {
+                    table.restore(key, None, None);
+                }
+            }
+            Self::Field { key, offset, bytes } => {
+                table.restore_field(key, offset, bytes, None, mono)?
+            }
+            Self::Renew { .. } => return Err(invalid("renewal outside ordinary WAL recovery")),
+            Self::TimedField {
+                key,
+                offset,
+                expires_at,
+                bytes,
+            } => {
+                if let Some(at) = recovered_deadline(expires_at, wall, mono)? {
+                    table.restore_field(key, offset, bytes, Some(at), mono)?;
+                } else {
+                    table.restore(key, None, None);
+                }
+            }
         }
         Ok(())
+    }
+}
+
+fn recovered_deadline(
+    stamp: SystemTime,
+    wall: SystemTime,
+    mono: Instant,
+) -> io::Result<Option<Instant>> {
+    match stamp.duration_since(wall) {
+        Ok(remaining) if !remaining.is_zero() => mono
+            .checked_add(remaining)
+            .map(Some)
+            .ok_or_else(|| invalid("recovered deadline exceeds the monotonic clock range")),
+        _ => Ok(None),
+    }
+}
+
+// A live compact record must imply a live replay predecessor at every restart
+// wall time. Independent clock samples cannot prove this for two finite times.
+fn can_shorten_deadline(old: Option<Instant>, new: Option<Instant>, fixed_clock: bool) -> bool {
+    new.is_some_and(|new| old.is_none_or(|old| fixed_clock && new <= old))
+}
+
+impl<'a> Operation<Bytes<'a>, Bytes<'a>> {
+    fn deadline_only(self, renew: bool) -> Self {
+        // A full post-image spends exactly the value length beyond a renewal.
+        // Avoid deferring a body cheaper than its key and recovery descriptor.
+        if renew
+            && let Self::Put { key, value, .. } = &self
+            && value.0.len() <= key.0.len().saturating_add(recovery::RENEW_BASE_BYTES)
+        {
+            return self;
+        }
+        match self {
+            Self::Put {
+                key,
+                value,
+                expires_at,
+            } if renew => Self::Renew {
+                key,
+                value_len: value.0.len(),
+                expires_at,
+            },
+            Self::Put {
+                key,
+                expires_at: Some(expires_at),
+                ..
+            } => Self::Deadline { key, expires_at },
+            // The deadline can pass between admission and serialization.
+            op => op,
+        }
     }
 }
 
@@ -106,15 +204,20 @@ impl PersistentStore<false> {
     }
 }
 
+struct CheckpointCut {
+    first_expiry: Option<Instant>,
+}
+
 /// The same byte table as in-memory collections, plus this instance's journal.
 /// Callbacks execute once under the affected shard guards and must not re-enter.
 /// A failed journal closes admission until the store is reopened.
 pub struct PersistentStore<const SYNC: bool> {
     inner: ByteStore,
+    compact_wal: bool,
     #[cfg(target_os = "linux")]
     put_lanes: Box<[std::sync::OnceLock<Box<overlap::Lane>>]>,
     journal: Committer<SYNC>,
-    checkpoint: parking_lot::Mutex<bool>,
+    checkpoint: parking_lot::Mutex<Option<CheckpointCut>>,
     checkpoint_capture: std::sync::atomic::AtomicU64,
     #[cfg(feature = "fixed-clock")]
     clock: Option<crate::FixedClock>,
@@ -150,6 +253,13 @@ impl PersistentStore<true> {
     }
 }
 impl<const SYNC: bool> PersistentStore<SYNC> {
+    /// Allow value-relative WAL records on this writer. Current openers accept
+    /// these records. To downgrade, quiesce writers and checkpoint the store.
+    pub fn with_compact_wal(mut self) -> Self {
+        self.compact_wal = true;
+        self
+    }
+
     pub fn open(path: impl AsRef<Path>) -> io::Result<Self> {
         Self::open_with_shards(path, crate::default_shard_count())
     }
@@ -190,44 +300,53 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         #[cfg(feature = "fixed-clock")] clock: Option<crate::FixedClock>,
     ) -> io::Result<Self> {
         let mut inner = ByteStore::new(shards);
-        let mut window = Vec::new();
-        let replay = |reader: &mut dyn io::Read, length: usize, crc: u32| {
-            if length <= byte_recovery::WINDOW {
-                for op in byte_recovery::read_buffered(reader, length, crc, &mut window)? {
-                    op.replay(&mut inner, wall, mono)?;
-                }
-            } else {
-                byte_recovery::read_operations(
-                    reader,
-                    length,
-                    crc,
-                    &mut window,
-                    &mut inner,
-                    wall,
-                    mono,
-                )?;
-            }
-            Ok(())
-        };
+        let replay = Recovery::new(&mut inner, wall, mono);
         #[cfg(target_os = "linux")]
         let (journal, overlap) = Committer::open_frames::<ORDINARY_ONLY>(path, _parallel, replay)?;
         #[cfg(not(target_os = "linux"))]
-        let journal = Committer::new(Journal::open_frames(path, replay)?);
+        let journal = {
+            let mut replay = replay;
+            let (path, lock) = crate::journal::lock_directory(path)?;
+            Committer::new(Journal::open_locked(path, lock, |file| {
+                replay.ordinary(file)
+            })?)
+        };
         Ok(Self {
             #[cfg(target_os = "linux")]
             put_lanes: (0..if overlap { shards } else { 0 })
                 .map(|_| std::sync::OnceLock::new())
                 .collect(),
             journal,
-            checkpoint: parking_lot::Mutex::new(false),
+            checkpoint: parking_lot::Mutex::new(None),
             checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
             inner,
+            compact_wal: false,
             #[cfg(feature = "fixed-clock")]
             clock,
         })
     }
     fn healthy(&self) -> io::Result<()> {
         healthy(&self.journal)
+    }
+    fn ordinary_wal(&self) -> bool {
+        #[cfg(target_os = "linux")]
+        {
+            self.journal.is_ordinary()
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            true
+        }
+    }
+    fn fixed_deadline_mapping(&self) -> bool {
+        #[cfg(feature = "fixed-clock")]
+        {
+            self.clock.is_some()
+        }
+        #[cfg(not(feature = "fixed-clock"))]
+        {
+            false
+        }
     }
     fn times(&self) -> io::Result<(SystemTime, Instant)> {
         #[cfg(feature = "fixed-clock")]
@@ -350,7 +469,33 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 self.healthy()?;
                 pending.take().unwrap()(field)
             },
-            |value, expires_at| self.append_change(key, &Change::Put { value, expires_at }),
+            |value, expires_at| {
+                let change = Change::Put { value, expires_at };
+                if !self.compact_wal
+                    || N >= value.len()
+                    || (expires_at.is_some() && !self.fixed_deadline_mapping())
+                {
+                    return self.append_change(key, &change);
+                }
+                let bytes = Bytes(&value[offset..][..N]);
+                let op = match operation(key, &change, || self.times())?
+                    .expect("a field edit changes a live value")
+                {
+                    Operation::Put {
+                        key,
+                        expires_at: Some(expires_at),
+                        ..
+                    } => Operation::TimedField {
+                        key,
+                        offset,
+                        expires_at,
+                        bytes,
+                    },
+                    Operation::Put { key, .. } => Operation::Field { key, offset, bytes },
+                    op => op,
+                };
+                self.append(&[op])
+            },
         )?;
         self.healthy()?;
         Ok(updated)
@@ -489,14 +634,20 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 return Err(None);
             }
             let Some(e) = entry else { return Err(None) };
-            self.append_change(
-                key,
-                &Change::Put {
-                    value: e.value,
-                    expires_at: at,
-                },
-            )
-            .map_err(Some)?;
+            let change = Change::Put {
+                value: e.value,
+                expires_at: at,
+            };
+            let shorten = self.compact_wal
+                && can_shorten_deadline(e.expires_at, at, self.fixed_deadline_mapping());
+            if shorten || (self.compact_wal && self.ordinary_wal()) {
+                let op = operation(key, &change, || self.times())
+                    .map_err(Some)?
+                    .expect("an expiration changes a live key");
+                self.append(&[op.deadline_only(!shorten)]).map_err(Some)?;
+            } else {
+                self.append_change(key, &change).map_err(Some)?;
+            }
             Ok((at, ()))
         });
         self.healthy()?;
@@ -663,14 +814,18 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         use std::sync::atomic::Ordering;
         let entered = self.checkpoint_capture.load(Ordering::Acquire);
         let mut completed = self.checkpoint.lock();
-        if *completed && self.checkpoint_capture.load(Ordering::Relaxed) != entered {
+        if let Some(previous) = completed.as_ref()
+            && self.checkpoint_capture.load(Ordering::Relaxed) != entered
+        {
             self.healthy()?;
-            self.times()?;
-            return Ok(());
+            let (_, now) = self.times()?;
+            if previous.first_expiry.is_none_or(|deadline| now < deadline) {
+                return Ok(());
+            }
         }
         // Only successful publication and reclamation can qualify this cut.
-        *completed = false;
-        let mut shareable = false;
+        *completed = None;
+        let mut shareable = None;
         let retired = self.inner.with_locked_tables(|tables| {
             self.healthy()?;
             cut()?;
@@ -743,14 +898,15 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     .checkpoint_capture
                     .load(Ordering::Relaxed)
                     .checked_add(1);
-                if first.is_none()
+                if (first.is_none() || self.fixed_deadline_mapping())
                     && let Some(next) = next
                 {
-                    // No live row can expire between a peer's arrival and the
-                    // upcoming root replacement. Writers are still excluded.
-                    // Peers arriving after this boundary perform a fresh cut.
+                    // Carry the earliest expiry to the joining caller. The marker
+                    // alone does not order clock samples across threads.
                     self.checkpoint_capture.store(next, Ordering::Release);
-                    shareable = true;
+                    shareable = Some(CheckpointCut {
+                        first_expiry: first,
+                    });
                 }
                 Ok((output.bytes, output.crc.finalize()))
             })
@@ -810,7 +966,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     #[doc(hidden)]
     #[cfg(all(target_os = "linux", feature = "fixed-clock"))]
     pub fn supports_independent_puts(&self) -> bool {
-        SYNC && self.journal.supports_independent_frames()
+        SYNC && self.journal.is_ordinary()
     }
     #[doc(hidden)]
     #[cfg(all(target_os = "linux", feature = "fixed-clock"))]
@@ -950,23 +1106,32 @@ fn operation<'a, V: AsRef<[u8]>>(
         Change::Keep => return Ok(None),
         Change::Delete => Operation::Delete { key: Bytes(key) },
         Change::Put { value, expires_at } => {
-            let stamp = if let Some(at) = *expires_at {
-                let (wall, mono) = times()?;
-                if at <= mono {
-                    return Ok(Some(Operation::Delete { key: Bytes(key) }));
-                }
-                absolute_deadline(Some(at), wall, mono)?
-            } else {
-                None
-            };
-            Operation::Put {
-                key: Bytes(key),
-                value: Bytes(value.as_ref()),
-                expires_at: stamp,
-            }
+            put_operation(key, value.as_ref(), *expires_at, times)?
         }
     };
     Ok(Some(op))
+}
+
+fn put_operation<'a>(
+    key: &'a [u8],
+    value: &'a [u8],
+    expires_at: Option<Instant>,
+    times: impl FnOnce() -> io::Result<(SystemTime, Instant)>,
+) -> io::Result<WalOp<'a>> {
+    let stamp = if let Some(at) = expires_at {
+        let (wall, mono) = times()?;
+        if at <= mono {
+            return Ok(Operation::Delete { key: Bytes(key) });
+        }
+        absolute_deadline(Some(at), wall, mono)?
+    } else {
+        None
+    };
+    Ok(Operation::Put {
+        key: Bytes(key),
+        value: Bytes(value),
+        expires_at: stamp,
+    })
 }
 fn absolute_deadline(
     deadline: Option<Instant>,
@@ -1001,9 +1166,10 @@ mod tests {
             let store = PersistentStore::<SYNC> {
                 #[cfg(target_os = "linux")]
                 put_lanes: Box::default(),
+                compact_wal: true,
                 inner: ByteStore::new(1),
                 journal: Committer::new(journal),
-                checkpoint: parking_lot::Mutex::new(false),
+                checkpoint: parking_lot::Mutex::new(None),
                 checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
                 #[cfg(feature = "fixed-clock")]
                 clock: None,
@@ -1040,11 +1206,12 @@ mod tests {
             let mut journal = Journal::open(&dir, |_| Ok(())).unwrap();
             journal.fail_writes();
             let store = PersistentStore::<SYNC> {
+                compact_wal: false,
                 inner: ByteStore::new(2),
                 #[cfg(target_os = "linux")]
                 put_lanes: Box::default(),
                 journal: Committer::new(journal),
-                checkpoint: parking_lot::Mutex::new(false),
+                checkpoint: parking_lot::Mutex::new(None),
                 checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
                 #[cfg(feature = "fixed-clock")]
                 clock: None,
@@ -1097,9 +1264,10 @@ mod tests {
             let store = PersistentStore::<SYNC> {
                 #[cfg(target_os = "linux")]
                 put_lanes: Box::default(),
+                compact_wal: false,
                 inner: ByteStore::new(2),
                 journal: Committer::new(journal),
-                checkpoint: parking_lot::Mutex::new(false),
+                checkpoint: parking_lot::Mutex::new(None),
                 checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
                 #[cfg(feature = "fixed-clock")]
                 clock: None,
