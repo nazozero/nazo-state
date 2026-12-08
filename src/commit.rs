@@ -32,6 +32,18 @@ pub(crate) struct Committer<const SYNC: bool = true> {
     state: Mutex<State>,
     ready: Condvar,
     failed: AtomicBool,
+    #[cfg(target_os = "linux")]
+    group_slots: std::sync::atomic::AtomicUsize,
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) struct GroupSlot<'a>(&'a std::sync::atomic::AtomicUsize);
+
+#[cfg(target_os = "linux")]
+impl Drop for GroupSlot<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_add(1, Ordering::Relaxed);
+    }
 }
 
 impl<const SYNC: bool> Committer<SYNC> {
@@ -45,7 +57,19 @@ impl<const SYNC: bool> Committer<SYNC> {
             }),
             ready: Condvar::new(),
             failed: AtomicBool::new(false),
+            #[cfg(target_os = "linux")]
+            group_slots: std::sync::atomic::AtomicUsize::new(crate::MAX_WRITE_KEYS),
         }
+    }
+
+    // Count participating ordinary-WAL callers across all shards, including
+    // callers doing I/O. Others use their existing native lock and commit.
+    #[cfg(target_os = "linux")]
+    pub(crate) fn try_group_slot(&self) -> Option<GroupSlot<'_>> {
+        self.group_slots
+            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1))
+            .ok()?;
+        Some(GroupSlot(&self.group_slots))
     }
 
     pub(crate) fn fence(&self) {

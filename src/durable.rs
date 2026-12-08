@@ -400,8 +400,11 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let prefix = 0;
         let frame = encode_put(key, value, Vec::new(), prefix)?;
         #[cfg(target_os = "linux")]
-        if SYNC && !self.put_lanes.is_empty() && matches!(self.journal, Committer::Original(_)) {
-            return self.original_put(key, value, frame);
+        if SYNC
+            && !self.put_lanes.is_empty()
+            && let Committer::Original(original) = &self.journal
+        {
+            return self.original_put(original, key, value, frame);
         }
         self.inner
             .update_borrowed(key, |_| match self.journal.append(frame) {
@@ -719,13 +722,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     })?;
                 }
                 output.flush()?;
-                let next = self
-                    .checkpoint_capture
-                    .load(Ordering::Relaxed)
-                    .checked_add(1);
-                if first.is_none()
-                    && let Some(next) = next
-                {
+                let next = self.checkpoint_capture.load(Ordering::Relaxed).checked_add(1);
+                if first.is_none() && let Some(next) = next {
                     // No live row can expire between a peer's arrival and the
                     // upcoming root replacement. Writers are still excluded.
                     // Peers arriving after this boundary perform a fresh cut.

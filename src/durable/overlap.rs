@@ -130,25 +130,30 @@ impl Drop for Lead<'_> {
     }
 }
 impl<const SYNC: bool> PersistentStore<SYNC> {
-    pub(super) fn original_put(&self, key: &[u8], value: &[u8], frame: Vec<u8>) -> io::Result<()> {
+    pub(super) fn original_put(
+        &self,
+        original: &crate::commit::Committer<SYNC>,
+        key: &[u8],
+        value: &[u8],
+        frame: Vec<u8>,
+    ) -> io::Result<()> {
         let (hash, id) = self.inner.write_route(key);
         let native = self.inner.write_table(id);
         let slot = &self.put_lanes[id];
-        let direct = if slot
-            .get()
-            .is_some_and(|lane| lane.slow.load(Ordering::Acquire))
-        {
+        let direct = if slot.get().is_some_and(|lane| lane.slow.load(Ordering::Acquire)) {
             None
         } else {
             native.try_write()
         };
-        let Some(mut table) = direct else {
+        if direct.is_none() && let Some(_slot) = original.try_group_slot() {
             let lane = slot.get_or_init(|| Box::new(Lane::new()));
             let preparing = self.reserve_put(lane)?;
             return self
                 .contended_put(preparing, (hash, id), || Ok(Put { owned: None, frame }))
                 .map(drop);
-        };
+        }
+        // A full coordinator never delays admission to an unrelated shard.
+        let mut table = direct.unwrap_or_else(|| native.write());
         self.journal.append(frame)?;
         let old = self.inner.publish_borrowed(&mut table, hash, key, value);
         drop(table);
@@ -307,9 +312,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         if let Committer::Original(journal) = &self.journal
             && !others.is_empty()
             && first.fields().is_ok_and(|(key, _)| {
-                others
-                    .iter()
-                    .any(|w| w.put.fields().is_ok_and(|(other, _)| other != key))
+                others.iter().any(|w| w.put.fields().is_ok_and(|(other, _)| other != key))
             })
         {
             let frames: Arc<[Vec<u8>]> = std::iter::once(std::mem::take(&mut first.frame))
