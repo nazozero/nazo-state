@@ -673,7 +673,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     crc: crc32fast::Hasher::new(),
                     bytes: 0,
                     #[cfg(target_os = "linux")]
-                    writeback: Some(0),
+                    writeback: Some((0, Instant::now())),
                     error: None,
                     buffer: postcard::to_stdvec(&count).map_err(codec_error)?,
                 };
@@ -809,7 +809,7 @@ struct SnapshotFile<'a> {
     crc: crc32fast::Hasher,
     bytes: u64,
     #[cfg(target_os = "linux")]
-    writeback: Option<u64>,
+    writeback: Option<(u64, Instant)>,
     error: Option<io::Error>,
     buffer: Vec<u8>,
 }
@@ -818,21 +818,33 @@ impl SnapshotFile<'_> {
     fn send(&mut self, field: &[u8]) -> io::Result<()> {
         let prefix = self.buffer.len();
         crate::journal::write_pair(self.file, &self.buffer, field)?;
+        self.bytes += prefix as u64 + field.len() as u64;
+        #[cfg(target_os = "linux")]
+        self.request_writeback()?;
         self.crc.update(&self.buffer);
         self.crc.update(field);
-        self.bytes += prefix as u64 + field.len() as u64;
         self.buffer.clear();
-        #[cfg(target_os = "linux")]
-        if let Some(start) = self.writeback {
-            // Payload bytes are a lower bound on the current file offset: the
-            // frame header is backpatched and fully synced before publication.
-            const CHUNK: u64 = 4 << 20;
-            let end = self.bytes / CHUNK * CHUNK;
-            if end > start {
-                use std::os::fd::AsFd;
-                let supported = nazo_linux_io::start_writeback(self.file.as_fd(), start..end)?;
-                self.writeback = supported.then_some(end);
-            }
+        Ok(())
+    }
+
+    #[cfg(target_os = "linux")]
+    fn request_writeback(&mut self) -> io::Result<()> {
+        use std::os::fd::AsFd;
+        let Some((start, previous)) = self.writeback else {
+            return Ok(());
+        };
+        // Payload consumption is a lower bound on the current file offset.
+        // Header backpatches and the final partial range use the final fsync.
+        const CHUNK: u64 = 4 << 20;
+        let end = self.bytes / CHUNK * CHUNK;
+        if end > start {
+            let before = Instant::now();
+            let supported = nazo_linux_io::start_writeback(self.file.as_fd(), start..end)?;
+            let after = Instant::now();
+            // A full writeback queue can make this advisory request block.
+            // Stop if it consumed the time spent generating the preceding range.
+            self.writeback =
+                (supported && after - before < before - previous).then_some((end, after));
         }
         Ok(())
     }

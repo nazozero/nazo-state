@@ -11,7 +11,7 @@ publish = false
 [features]
 default = []
 postcard-codec = ["dep:serde", "dep:postcard"]
-persistence = ["dep:nazo-linux-io", "dep:crc32fast", "dep:serde", "dep:postcard"]
+persistence = ["dep:crc32fast", "dep:serde", "dep:postcard"]
 fixed-clock = ["persistence"]
 sharded-bytes = ["dep:nazo-shard-journal"]
 
@@ -26,7 +26,7 @@ serde = { version = "1.0", features = ["derive"], optional = true }
 postcard = { version = "1.1", default-features = false, features = ["use-std"], optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-nazo-linux-io = { path = "crates/nazo-linux-io", optional = true }
+nazo-linux-io = { path = "crates/nazo-linux-io" }
 
 [profile.release]
 debug = 1

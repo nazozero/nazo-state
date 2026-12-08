@@ -17,14 +17,16 @@
 
 换根后写者等待的 A/X/B 绝对中位数为 3.934/4.845/0.475 ms。客户端先读写者回复，再收 Checkpoint 回复；该时刻仅代表两者都已收全。基准验证正常流量的四格 P16 吞吐下降 14%–25%，撤回这一默认调度策略。一次换根测一个写者，六窗不能估算其 P99。用 `taskset -c 8 python3 write_panel.py BASE WORKERS EXT4_SCRATCH 2,5 6` 复现，见 [108 窗](write.csv)。
 
-在测路径包括大值冷页与热页、共享数值与类型化读取、逐笔 Sync、批量删除与 WAL 编码。
+
 
 ## 已通过独立源码复核的候选
 
 - 持久化批量删除和覆盖写入先取得全部目标分片，直接从请求编码一个原格式 WAL 帧，确认后一次查找并发布每个键。删除以追加前的同一时点计数。六轮嵌入式 Write，16 键缺失删除的全调用耗时/CPU/删除 P99 配对为 0.618/0.503/0.739，64 键为 0.528/0.423/0.274。16 键命中含 MSET 回填为 0.843/0.786/0.571。单项 MSET、重复键的最后值、过期行墓碑及失败封锁均保留。16 键缺失的 TCP P8 吞吐/CPU/流水 P99 为 1.110/0.767/0.894，16 键命中含回填为 1.021/0.970/1.043。逐笔 Sync、长键与两键小批有相反结果。
 - 嵌入式 16×32 B Write 覆盖写吞吐由两基线 259,795/266,353 到 361,854 批/s，配对 CPU/P99 为 0.685/0.633。8×1 KiB Write 为 1.054/1.165。TCP 8×4 KiB Write 为 0.847/0.931，Sync 同格为 1.087/1.424。各窗重开逐值验证。独立的全通用编码预先计算大小方案在 2×512 KiB TCP Sync 下吞吐 0.691、CPU 2.644，已撤回。
 - 类型化双键快照在两个小型编码器结果上使用栈数组。四万批的键暂存申请为 80,000 → 0 次，热双键 CPU 配对为 0.668，百万键随机双读为 0.873、P99 为 0.981（同轮原始字节 CPU 为 0.956）。64 KiB 自定义键编码的 debug 最小成功线程栈档为 672/1,248/672 KiB（主线/首稿/当前）。编码失败、回调 panic 和可重入析构另验。
-- Linux 在编码快照时可分区间启动内核写回。始终保留原来的最终 fsync、换根和目录同步。首次产品候选在 32 MiB 活集四格的切点/写者配对为 0.656–0.801 / 0.599–0.797。36 个注入窗覆盖中断、不支持、EIO、ENOSPC、最终同步失败与 SIGKILL，由基线重开。给每次提示额外注入 2 ms 后写者退至 1.349；当前仍在验证何时应退回常规写回。
+- Linux 在编码快照时每完成 4 MiB 可启动一次后台写回。若提示耗时达到生成前一区间的时间，当前切点停发后续提示。文件同步、换根和目录同步保持原顺序。2048×16 KiB 活数据，普通/extent 切点耗时为 0.811/0.688，写者等待为 0.767/0.666。注入每次 2 ms 后，固定提示版写者为 1.349，自适应版普通/extent 为 1.016/1.106。36 个中断、错误、强杀与恢复窗，并覆盖相邻服务竞争、连续切点、单个大值和小快照。
+- Linux 新建 Heap 或 Packed 载荷时，仅对至少 128 KiB 且中间页未驻留的缓冲，提示内核预先建立即将初始化的整页。保留标准分配器、统一物理行和正常初始化。512 KiB × 8 个键，嵌入式 SET 回填加 DEL/取走吞吐为 1.775/1.591，CPU 0.564/0.629，P99 0.529/0.717。借用 insert 加取走的独立面板为吞吐 1.687、CPU 0.593、P99 0.639、末 PSS 0.993。热 glibc 该格 CPU 1.052。64 KiB 低于提示下界，CPU 配对仍有 1.040 的二进制和运行差异。
+- 循环回收同一批 512 KiB 页，4 MiB 本地池加 MADV_FREE 可把 CPU 降至 0.411，但末 PSS 比同样预填的无池基线高 4,032 KiB；立即 MADV_DONTNEED 则 CPU 1.036、P99 1.265。另测 24×256 KiB、7×753779 B 和 1 MiB 池。服务未引入驻留池。真实 TCP 对照的 512 KiB DEL/GETDEL 完整吞吐为 1.004/1.236，负载还有请求接收、复制、发送和页释放。冷页建议未抹平 Valkey 对照差距。
 - 四写者、普通 WAL、共享 16 KiB 盲写在每窗 640 笔中触发 640 次 fdatasync，独立键中位 290 次。六轮里单写者 16 KiB 的 fsync 区间占计时窗口 96.0%，四写者同键为 95.7%。这是内核调用时间，含等待；同键自然合批的机会仍需验证。
 
-`receipts.zip` 只保留逐窗汇总、复现消费者和必要对照。A/X 一般为同一基线 ELF。实验中的时延单位随表头，`native.csv` 和 `batch-m.csv` 分别为普通 WAL 的原生及 TCP 覆盖写入；`del.csv` 为批量删除。复现时将 Rust 消费者放入独立检出的 examples（使用 libc 或固定时钟的程序放在 crates/nazo-state-server/examples），用 Rust 1.100.0 和仓库 release profile 构建。两臂使用独立 CARGO_TARGET_DIR。解压到本目录后可直接运行 `python3 native_pairs.py BASE CANDIDATE EXT4_DIR CPU 6` 和 `python3 batches.py BASE_SERVER CANDIDATE_SERVER EXT4_DIR SERVER_CPU 6`。其他参数以每个窗口的形状和源码为准。
+逐窗汇总与复现消费者在 [receipts.zip](receipts.zip)。`pages/README.md` 和 `durability/README.md` 给出相应入口。根目录的 `native.csv`/`batch-m.csv` 分别为普通 WAL 的嵌入式/TCP 覆盖写。解压到本目录，Rust 消费者置于独立检出的 examples（使用 libc 的置于 crates/nazo-state-server/examples），用 release profile、不同 CARGO_TARGET_DIR 构建。可运行 `python3 native_pairs.py BASE CANDIDATE EXT4_DIR CPU 6`、`python3 batches.py BASE_SERVER CANDIDATE_SERVER EXT4_DIR SERVER_CPU 6`。内核/负载与每份表头定义时延单位。注入结果限定于对应错误和时点。当前普通 WAL 合批和 TCP 大回复组合仍在独立复查。

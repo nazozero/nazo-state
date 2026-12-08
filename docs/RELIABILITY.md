@@ -79,7 +79,7 @@ excludes mutations through durable publication. Ordinary reads
 can continue. The checkpoint captures one time for all expiry decisions and
 converts live finite deadlines to their absolute WAL timestamps. It streams the
 existing frame format into a temporary file, fills in its length and checksum,
-and synchronizes the unpublished replacement. A Write barrier can still
+and synchronizes the unpublished replacement. On Linux the encoder can start writeback of completed 4 MiB ranges while it continues to generate the snapshot. It stops requesting ranges if the kernel declines the hint or a request takes as long as generating its preceding range. A Write barrier can still
 synchronize the published WAL during preparation. A barrier that finishes its
 I/O after a checkpoint preparation error rechecks the terminal health flag.
 
