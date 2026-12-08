@@ -33,6 +33,10 @@
       "bytes": 1620,
       "sha256": "6fb5277c0d02f6360eaad99f171b474e803db396c5281eb09e933426650cdf0b"
     },
+    ".github/workflows/darwin-same-file.yml": {
+      "bytes": 977,
+      "sha256": "193f6b7e772addc9fee9997c82162601687926d65bbbc9fe2834f6717c4c59c1"
+    },
     ".github/workflows/darwin-tcp-qualification.yml": {
       "bytes": 1086,
       "sha256": "33fc7cc7ef6eb8e8db34be3a89ef638e62cba428058c8e515cda2169177a7491"
@@ -60,6 +64,10 @@
     ".github/workflows/native-darwin-sources.yml": {
       "bytes": 1165,
       "sha256": "14da659075adc0acc25f621d3dce70682c1166f1fc632d3a739de9b9cd6baa93"
+    },
+    ".github/workflows/native-fixed-arrival.yml": {
+      "bytes": 1055,
+      "sha256": "314fa2e811dcfce0424124845ce9678e181501a9ad097c304970194e8b31efa7"
     },
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
@@ -4901,6 +4909,14 @@
       "bytes": 6744,
       "sha256": "fde3a85ca1a693e45426bc985ed82ce8c9bd434eb897719825ab134944fb1b20"
     },
+    "research/native-io/fixed_arrival.py": {
+      "bytes": 4375,
+      "sha256": "5bf5971bdf17059a95d8e62d75948377a94628de7c014ef912d742c90a716791"
+    },
+    "research/native-io/fixed_arrival.rs": {
+      "bytes": 4706,
+      "sha256": "2b86a6e2d1b755fe93f912a61e18207d13abc31d3a9b0ffa5f703ecfdc63deef"
+    },
     "research/native-io/kevy.rs": {
       "bytes": 2568,
       "sha256": "892793122acf9497a0e734ed2a1ea8f9687f7dd916d0f593c0a1f65ccfecf705"
@@ -4932,6 +4948,10 @@
     "research/native-io/wal/darwin_limits.rs": {
       "bytes": 2047,
       "sha256": "33bd074b21d2dd9aee69f36e58018eebff5b4d1c077012af4b9cf0c3344cf366"
+    },
+    "research/native-io/wal/darwin_same_elf.py": {
+      "bytes": 5491,
+      "sha256": "dba95fc4fcf0b5517c26ac74c3dad714d0af67b0d5a36cfd2f72402eda5dbb8a"
     },
     "research/native-io/wal/darwin_sources.py": {
       "bytes": 3055,
