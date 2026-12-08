@@ -10,8 +10,8 @@
       "sha256": "e53b31ca5fb1a024c92e070c6e8ac7aeaffa7fe643124e44cf985a0910a4f897"
     },
     ".github/workflows/compio-driver153-qualification.yml": {
-      "bytes": 1472,
-      "sha256": "870a16423eb359b13550df1446b3d1848f75f01716722f720546cff1664394bf"
+      "bytes": 1535,
+      "sha256": "c6a899e532978c7928ba4bca48d90c51addf554485c9cb78782791051012abf3"
     },
     ".github/workflows/compio-full153-qualification.yml": {
       "bytes": 1462,
@@ -4926,12 +4926,12 @@
       "sha256": "88e48dd028d3abc5ee94be71daf4ab20b03e5646d7ba3cd31a0657498695af8e"
     },
     "research/native-io/compio/full153/apply.py": {
-      "bytes": 4931,
-      "sha256": "d45eb64ed4f67688fc44de2d6228f1c78ed058e1f8b5af8d5094a11a11dca921"
+      "bytes": 5686,
+      "sha256": "85084e219132b2437af236cbfb695b3d9b15216d7dcbae12700a39d2864f0cab"
     },
     "research/native-io/compio/full153/session_control.py": {
-      "bytes": 2813,
-      "sha256": "bdade7fdb327475290c18c60514d373b4ae4b2d8d226806c909c7265f1f25259"
+      "bytes": 4431,
+      "sha256": "fb0d71cb37a1449a680300150f64c5b7c0d14385d005ae39cac9bf827daf6422"
     },
     "research/native-io/compio/full153/subscriber.rs": {
       "bytes": 1596,

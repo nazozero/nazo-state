@@ -70,6 +70,16 @@ def apply(tree, upstream):
             } else {
                 delivery.release_signals();
             }""")
+    change(full, "    loop {\n        peer.pushes = peer.session.drain(&mut peer.tx)?;",
+           """    loop {
+        if peer.partial.is_some_and(|at| at.elapsed() >= WAIT_LIMIT) {
+            return Err(io::ErrorKind::TimedOut.into());
+        }
+        peer.pushes = peer.session.drain(&mut peer.tx)?;""")
+    change(full, "deadline: &mut Option<Instant>, operation:", "deadline: &mut Option<Instant>, partial: Option<Instant>, operation:")
+    change(full, "    limited(Some(at), op).await", "    limited(Some(partial.map_or(at, |p| p.min(at))), op).await")
+    change(full, "write_guard(lazy, &mut deadline, (&peer.socket).write(",
+                 "write_guard(lazy, &mut deadline, peer.partial.map(|at| at + WAIT_LIMIT), (&peer.socket).write(")
     change(full, "        peer.execute(db, |_| None)?;", """        if !peer.session.ack_pending() {
             peer.execute(db, &mut delivery, 0, |_| None)?;
         }""")

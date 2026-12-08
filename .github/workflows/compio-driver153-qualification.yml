@@ -6,6 +6,7 @@ on:
       - '.github/workflows/compio-driver153-qualification.yml'
       - 'research/native-io/compio/driver153/**'
       - 'research/native-io/compio/network153.py'
+      - 'research/native-io/compio/full153/session_control.py'
 permissions:
   contents: read
 jobs:
