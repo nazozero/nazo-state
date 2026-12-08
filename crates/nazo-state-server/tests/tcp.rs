@@ -43,10 +43,17 @@ struct Server {
 
 impl Server {
     fn start(directory: Option<&Path>) -> Self {
+        Self::start_mode(directory, None)
+    }
+
+    fn start_mode(directory: Option<&Path>, mode: Option<&str>) -> Self {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_nazo-state-server"));
         cmd.args(["127.0.0.1:0", "8"]).stdout(Stdio::piped());
         if let Some(path) = directory {
             cmd.arg(path);
+            if let Some(mode) = mode {
+                cmd.arg(mode);
+            }
         }
         let mut child = cmd.spawn().unwrap();
         let mut line = String::new();
@@ -155,21 +162,14 @@ fn ordered_replies_and_transaction_refusal_in_both_modes() {
             ],
             b"+OK\r\n:1\r\n:2\r\n:2\r\n$1\r\nv\r\n:1\r\n",
         );
-        for first in [b"WATCH".as_slice(), b"MULTI"] {
-            let mut batch = server.connect();
-            let request: &[&[u8]] = if first == b"WATCH" {
-                &[first, key]
-            } else {
-                &[first]
-            };
-            expect(
-                &mut batch,
-                &[request, &[b"SET", key, b"changed"]],
-                b"-ERR transactions are not supported; closing connection\r\n",
-            );
-            assert_eq!(batch.read(&mut [0u8; 1]).unwrap(), 0);
-            expect(&mut conn, &[&[b"GET", key]], b"$1\r\nv\r\n");
-        }
+        let mut batch = server.connect();
+        expect(
+            &mut batch,
+            &[&[b"WATCH", key], &[b"SET", key, b"changed"]],
+            b"-ERR transactions are not supported; closing connection\r\n",
+        );
+        assert_eq!(batch.read(&mut [0u8; 1]).unwrap(), 0);
+        expect(&mut conn, &[&[b"GET", key]], b"$1\r\nv\r\n");
     }
 }
 

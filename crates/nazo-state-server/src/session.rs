@@ -98,6 +98,7 @@ pub(super) struct Session {
     pub(super) db: u64,
     pub(super) version: RespVersion,
     sub: Option<Box<Subscriber>>,
+    transaction: Option<Box<crate::transaction::Transaction>>,
     name: Vec<u8>,
     id: i64,
 }
@@ -109,6 +110,7 @@ impl Default for Session {
             db: 0,
             version: RespVersion::Resp2,
             sub: None,
+            transaction: None,
             name: Vec::new(),
             id: ID.fetch_add(1, Ordering::Relaxed),
         }
@@ -250,6 +252,64 @@ impl Session {
         bulk(out, Some(b"master"));
         bulk(out, Some(b"modules"));
         out.extend_from_slice(b"*0\r\n");
+    }
+
+    pub(super) fn transaction<E: crate::engine::Engine>(
+        &mut self,
+        db: &E,
+        args: Args<'_>,
+        out: &mut Vec<u8>,
+    ) -> Option<io::Result<()>> {
+        if !E::ATOMIC_COMMANDS {
+            return None;
+        }
+        let verb = args.at(0);
+        let buffered = self.transaction.is_some();
+        if !buffered
+            && !matches!(
+                (verb.len(), verb.first().map(u8::to_ascii_uppercase)),
+                (5, Some(b'M')) | (4, Some(b'E')) | (7, Some(b'D'))
+            )
+        {
+            return None;
+        }
+        let is = |word: &[u8]| verb.eq_ignore_ascii_case(word);
+        if !buffered && self.version == RespVersion::Resp2 && self.subscribed() {
+            return None;
+        }
+        if is(b"MULTI") {
+            if args.len() != 1 {
+                error(out, "-ERR wrong number of arguments");
+            } else if buffered {
+                error(out, "-ERR MULTI calls can not be nested");
+            } else {
+                self.transaction = Some(Box::default());
+                out.extend_from_slice(resp::OK);
+            }
+        } else if is(b"EXEC") || is(b"DISCARD") {
+            if args.len() != 1 {
+                error(out, "-ERR wrong number of arguments");
+            } else if let Some(transaction) = self.transaction.take() {
+                if is(b"EXEC") {
+                    return Some(transaction.execute(db, self.db, self.version, out));
+                }
+                out.extend_from_slice(resp::OK);
+            } else {
+                error(
+                    out,
+                    if is(b"EXEC") {
+                        "-ERR EXEC without MULTI"
+                    } else {
+                        "-ERR DISCARD without MULTI"
+                    },
+                );
+            }
+        } else if let Some(transaction) = &mut self.transaction {
+            transaction.queue(args, out);
+        } else {
+            return None;
+        }
+        Some(Ok(()))
     }
 
     /// Process connection-level commands before trying the storage pipeline.

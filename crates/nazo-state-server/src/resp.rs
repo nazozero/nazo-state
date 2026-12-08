@@ -195,6 +195,9 @@ pub struct Args<'a> {
 }
 
 impl<'a> Args<'a> {
+    pub(super) fn from_spans(bytes: &'a [u8], spans: &'a [(usize, usize)]) -> Self {
+        Self { bytes, spans }
+    }
     pub fn get(self, index: usize) -> Option<&'a [u8]> {
         let &(a, b) = self.spans.get(index)?;
         Some(&self.bytes[a..b])

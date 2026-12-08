@@ -383,3 +383,94 @@ fn exact_vector_search_in_both_protocols_and_after_reopening() {
         b"+vectorset\r\n*1\r\n$1\r\nb\r\n",
     );
 }
+
+#[test]
+fn multi_queues_reads_own_writes_and_commits_once_in_memory_and_wal() {
+    for mode in [None, Some("write-group"), Some("sync-group")] {
+        let dir = Directory::new();
+        let path = mode.map(|_| dir.0.as_path());
+        let server = Server::start_mode(path, mode);
+        for v in [RespVersion::Resp2, RespVersion::Resp3] {
+            let mut tx = server.connect();
+            let mut outsider = server.connect();
+            hello(&mut tx, v);
+            expect(
+                &mut tx,
+                &[
+                    &[b"SELECT", b"17"],
+                    &[b"MULTI"],
+                    &[b"SET", b"a", b"not-number"],
+                    &[b"INCR", b"a"],
+                    &[b"SET", b"b", b"value"],
+                    &[b"GET", b"b"],
+                ],
+                b"+OK\r\n+OK\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n",
+            );
+            expect(
+                &mut outsider,
+                &[&[b"SELECT", b"17"], &[b"GET", b"a"], &[b"GET", b"b"]],
+                b"+OK\r\n$-1\r\n$-1\r\n",
+            );
+            expect(&mut tx, &[&[b"EXEC"]], b"*4\r\n+OK\r\n-ERR value is not an integer or out of range\r\n+OK\r\n$5\r\nvalue\r\n");
+            expect(
+                &mut outsider,
+                &[&[b"MGET", b"a", b"b"]],
+                b"*2\r\n$10\r\nnot-number\r\n$5\r\nvalue\r\n",
+            );
+            expect(
+                &mut tx,
+                &[&[b"MULTI"], &[b"DEL", b"a", b"b"], &[b"EXEC"]],
+                b"+OK\r\n+QUEUED\r\n*1\r\n:2\r\n",
+            );
+
+            // Queue failures abort all writes; DISCARD and disconnect do too.
+            expect(&mut tx, &[&[b"MULTI"], &[b"SET", b"a", b"x"], &[b"GET"], &[b"EXEC"]], b"+OK\r\n+QUEUED\r\n-ERR wrong number of arguments\r\n-EXECABORT Transaction discarded because of previous errors.\r\n");
+            expect(
+                &mut tx,
+                &[&[b"MULTI"], &[b"SET", b"a", b"x"], &[b"DISCARD"]],
+                b"+OK\r\n+QUEUED\r\n+OK\r\n",
+            );
+            expect(
+                &mut tx,
+                &[&[b"MULTI"], &[b"SET", b"a", b"x"]],
+                b"+OK\r\n+QUEUED\r\n",
+            );
+            drop(tx);
+            expect(&mut outsider, &[&[b"GET", b"a"]], b"$-1\r\n");
+        }
+        let mut tx = server.connect();
+        expect(
+            &mut tx,
+            &[&[b"MULTI"], &[b"MSET", b"a", b"1", b"b", b"2"], &[b"EXEC"]],
+            b"+OK\r\n+QUEUED\r\n*1\r\n+OK\r\n",
+        );
+        // Sync-group already guarantees durability before the EXEC reply.
+        if mode == Some("write-group") {
+            expect(&mut tx, &[&[b"NZSYNC"]], b"+OK\r\n");
+        }
+        drop(tx);
+        drop(server);
+        if mode.is_some() {
+            let reopened = Server::start_mode(path, mode);
+            expect(
+                &mut reopened.connect(),
+                &[&[b"MGET", b"a", b"b"]],
+                b"*2\r\n$1\r\n1\r\n$1\r\n2\r\n",
+            );
+        }
+    }
+}
+
+#[test]
+fn unsupported_publish_first_transaction_cannot_execute_following_writes() {
+    let dir = Directory::new();
+    let server = Server::start_mode(Some(&dir.0), Some("write-published"));
+    let mut conn = server.connect();
+    expect(
+        &mut conn,
+        &[&[b"MULTI"], &[b"SET", b"k", b"must-not-run"], &[b"EXEC"]],
+        b"-ERR transactions are not supported; closing connection\r\n",
+    );
+    assert_eq!(conn.read(&mut [0; 1]).unwrap(), 0);
+    expect(&mut server.connect(), &[&[b"GET", b"k"]], b"$-1\r\n");
+}

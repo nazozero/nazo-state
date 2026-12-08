@@ -57,6 +57,18 @@ pub trait Engine {
         Ok(None)
     }
 
+    const ATOMIC_COMMANDS: bool = false;
+    fn commit_commands<R>(
+        &self,
+        _keys: &[&[u8]],
+        _run: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<Change<Vec<u8>>>, R)>,
+    ) -> io::Result<R> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "atomic commands",
+        ))
+    }
+
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R>;
     fn update<R>(
         &self,
@@ -185,6 +197,15 @@ impl<const SYNC: bool> Persisted<SYNC> {
 }
 
 impl<const SYNC: bool> Engine for Persisted<SYNC> {
+    const ATOMIC_COMMANDS: bool = true;
+    fn commit_commands<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<Change<Vec<u8>>>, R)>,
+    ) -> io::Result<R> {
+        self.store.transaction_dyn(keys, run)
+    }
+
     fn grouped_input(&self) -> bool {
         self.grouped_pipeline
     }

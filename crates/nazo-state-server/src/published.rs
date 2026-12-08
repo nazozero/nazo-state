@@ -6,7 +6,7 @@ use crate::{
     resp::Args,
 };
 use nazo_state::native::NativeBackend;
-use nazo_state::{Change, EntryRef, PublishFirstStore};
+use nazo_state::{Change, EntryRef, OrderedBatch, PublishFirstStore};
 use std::{
     io,
     path::Path,
@@ -28,7 +28,7 @@ impl<const SYNC: bool> Published<SYNC> {
     fn single<R>(
         &self,
         keys: &[&[u8]],
-        edit: impl FnOnce(&Staged<'_, '_>) -> io::Result<R>,
+        edit: impl FnOnce(&Staged<'_, OrderedBatch<'_>>) -> io::Result<R>,
     ) -> io::Result<R> {
         self.0.ordered_batch(keys, |batch| {
             let result = edit(&Staged::new(keys, batch))?;

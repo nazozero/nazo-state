@@ -74,13 +74,31 @@ pub(super) fn run<'a, B: BatchStore>(
     result
 }
 
-pub(super) struct Staged<'a, 'b> {
-    keys: &'a [&'a [u8]],
-    batch: RefCell<&'a mut OrderedBatch<'b>>,
+pub(super) trait Rows {
+    fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>>;
+    fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()>;
+    fn expire(&mut self, index: usize, at: Option<Instant>) -> io::Result<()>;
 }
 
-impl<'a, 'b> Staged<'a, 'b> {
-    pub(super) fn new(keys: &'a [&'a [u8]], batch: &'a mut OrderedBatch<'b>) -> Self {
+impl Rows for OrderedBatch<'_> {
+    fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>> {
+        self.entry(index)
+    }
+    fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()> {
+        self.set(index, change)
+    }
+    fn expire(&mut self, index: usize, at: Option<Instant>) -> io::Result<()> {
+        self.expire(index, at)
+    }
+}
+
+pub(super) struct Staged<'a, B> {
+    keys: &'a [&'a [u8]],
+    batch: RefCell<&'a mut B>,
+}
+
+impl<'a, B> Staged<'a, B> {
+    pub(super) fn new(keys: &'a [&'a [u8]], batch: &'a mut B) -> Self {
         Self {
             keys,
             batch: RefCell::new(batch),
@@ -94,7 +112,7 @@ impl<'a, 'b> Staged<'a, 'b> {
     }
 }
 
-impl Engine for Staged<'_, '_> {
+impl<B: Rows> Engine for Staged<'_, B> {
     fn get<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         let index = self.index(key)?;
         Ok(read(self.batch.borrow().entry(index).map(|e| e.value)))

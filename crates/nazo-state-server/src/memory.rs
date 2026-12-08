@@ -6,6 +6,15 @@ use std::io;
 use std::time::Instant;
 
 impl Engine for Memory {
+    const ATOMIC_COMMANDS: bool = true;
+    fn commit_commands<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<Change<Vec<u8>>>, R)>,
+    ) -> io::Result<R> {
+        self.transaction_dyn(keys, run)
+    }
+
     fn contains_key(&self, key: &[u8]) -> io::Result<bool> {
         Ok(Memory::contains_key(self, key))
     }

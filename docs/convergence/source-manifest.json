@@ -34,8 +34,8 @@
       "sha256": "3f6f9f20d2e0fa9d37c8b31e3857fa21ba9b665583eff8717289ce4f38d7e565"
     },
     "README.md": {
-      "bytes": 15266,
-      "sha256": "a38350126c042ec79c055f70216a9996c71878316c8fe6c97d4c3bd249ebd81d"
+      "bytes": 15952,
+      "sha256": "a15ef38c9daae1b5f7a68dc965b2ee0e21b72c8fcbfb5dea16d792053a166513"
     },
     "acceptance/.gitignore": {
       "bytes": 41,
@@ -234,8 +234,8 @@
       "sha256": "97ab66de0f284734d44eac48ec273d2d9ba0f9924b414c96a56249426f945a53"
     },
     "crates/nazo-state-server/src/engine.rs": {
-      "bytes": 26428,
-      "sha256": "df3a5363cecc809e12419e63fafc7bd05e131de31aa3681edc4ea14b978c03d0"
+      "bytes": 27059,
+      "sha256": "cc470432657aa66d81d47cf2be6a66276fe6806f4fbe329479244bfb9e132078"
     },
     "crates/nazo-state-server/src/engine_tests.rs": {
       "bytes": 9805,
@@ -250,12 +250,12 @@
       "sha256": "2437a8d482e9440204a9e41c95c06b488589420140d796ebb4bb905a5aa19855"
     },
     "crates/nazo-state-server/src/main.rs": {
-      "bytes": 31337,
-      "sha256": "4a9cf89716ad15e295f06156dd4a2b408a80a1df4142bb9708ae8a8bcf46f9ef"
+      "bytes": 31758,
+      "sha256": "778bf72882cf80c4bc829e3f8eec0f29868ca3619ad206a1e6c9629e28f306e5"
     },
     "crates/nazo-state-server/src/memory.rs": {
-      "bytes": 4179,
-      "sha256": "0217d532fd13d715ebea840136597d1fcbaa5a42493deb3902d4c43ca4410676"
+      "bytes": 4455,
+      "sha256": "9be11f34c46c56e3e29d68e554c798fc6928b58077dc812edcaa5e9f39382ce6"
     },
     "crates/nazo-state-server/src/memory/tests.rs": {
       "bytes": 2462,
@@ -298,20 +298,20 @@
       "sha256": "3f3863cbf3c0ff71355a7f848085efb7f3c2a02f72e424908e3b7e45d9b6c5cb"
     },
     "crates/nazo-state-server/src/pipeline.rs": {
-      "bytes": 9249,
-      "sha256": "098322d4ca0baf7e8f94b8638c4134536a46685d5e81489f189509013c18f9cd"
+      "bytes": 9845,
+      "sha256": "006f9bfe2111f7a631c0fb3017add77c6a77863ff998f1f5f9f7efdbc1a21314"
     },
     "crates/nazo-state-server/src/published.rs": {
-      "bytes": 3634,
-      "sha256": "3f17f826ea40c724cc8a5281be300686471e8442c546ec337dfdd3d92e43280f"
+      "bytes": 3662,
+      "sha256": "90a639d8fd6abb5631861025a649e9cc11e4c4fbfdd536b34e216773518dcdc1"
     },
     "crates/nazo-state-server/src/reactor.rs": {
       "bytes": 11089,
       "sha256": "dab5337fe0060869bea59f2407f1847977b75e08cdb42f6b4966d9f227f0e758"
     },
     "crates/nazo-state-server/src/resp.rs": {
-      "bytes": 12728,
-      "sha256": "585b541b5b4b934298e93f9b486e53b5be712cb8a331ff1fea99c901b8ba8082"
+      "bytes": 12849,
+      "sha256": "69cf04e2117bad71de0bbcd493ad0ff4b855078d1ff5ae64c0c697e2ad7312e3"
     },
     "crates/nazo-state-server/src/resp/inline.rs": {
       "bytes": 5255,
@@ -322,12 +322,16 @@
       "sha256": "977f0f516446bae5ec053e4aa28c4c186ef577037dd7b5ff255c99e10126c12a"
     },
     "crates/nazo-state-server/src/session.rs": {
-      "bytes": 13410,
-      "sha256": "0ef65c64f4e70b983200f5d1c84a74ae82456c3f2ef8bf9040e73ed1f784caa8"
+      "bytes": 15504,
+      "sha256": "f5a7e568c8026fc092ee4e06368bd62fb3f6ecba66abd1945cd2f18a80d08a05"
     },
     "crates/nazo-state-server/src/sync_group.rs": {
       "bytes": 6182,
       "sha256": "9b54678cb7579a0c5c7dceba2f16ab0aa120f3733826274f17e84715513ac30b"
+    },
+    "crates/nazo-state-server/src/transaction.rs": {
+      "bytes": 6670,
+      "sha256": "2a02f6846e1ba119f5eb4c53d8413b1e24adc80ac84cd057e56b581f2b963ae3"
     },
     "crates/nazo-state-server/tests/linux/admission.py": {
       "bytes": 6483,
@@ -350,12 +354,12 @@
       "sha256": "781692e9e5cbfbbbe92b59b066afe9effec30f2a2a93b151c9ed3a220906b2ad"
     },
     "crates/nazo-state-server/tests/protocol/mod.rs": {
-      "bytes": 13187,
-      "sha256": "af670e0414c48bc8c2a22202d8f02934f27c217e4cf36f1ad466bf7f8aca22cb"
+      "bytes": 16706,
+      "sha256": "a8dfc69e49f7b819a5c139b3b2c7358584935f239863b3972a1d1206d59e71ef"
     },
     "crates/nazo-state-server/tests/tcp.rs": {
-      "bytes": 21684,
-      "sha256": "96cf6138bfbbf10d90e93a4d08e2c6b3bd5a198af59c8ff007d14fdb12885f52"
+      "bytes": 21653,
+      "sha256": "d08ed66eb9d05f427ea3bfcfb912c0002eea9f665ab65fa566dea8513bab2745"
     },
     "docs/DATA_CONTRACT.md": {
       "bytes": 5521,

@@ -13,6 +13,7 @@ mod resp;
 use nazo_state_server::resp_codec;
 mod session;
 mod sync_group;
+mod transaction;
 
 use engine::{Engine, Memory, Persisted, ReadReply, execute_with_reply};
 use resp::{Decoder, MAX_FRAME, error};
@@ -423,9 +424,18 @@ impl Connection {
                     None if inline => self.decoder.inline_command(),
                     None => self.decoder.command(&self.rx),
                 };
-                let control = self.session.command(args, &mut self.tx, delivery, slot)?;
+                let transaction = self.session.transaction(db, args, &mut self.tx);
+                let (control, transaction_error) = match transaction {
+                    None => (
+                        self.session.command(args, &mut self.tx, delivery, slot)?,
+                        None,
+                    ),
+                    Some(result) => (true, result.err()),
+                };
                 let version = self.session.version;
-                let group = if !control
+                let group = if let Some(error) = transaction_error {
+                    Err(error)
+                } else if !control
                     && E::MAY_BLOCK
                     && !trailing
                     && remaining > 0
