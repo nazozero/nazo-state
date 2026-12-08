@@ -35,6 +35,16 @@ def build_umbrella(tmp, upstream):
                             'time::sleep(MAINTENANCE).await;\n                marker(&SWEEP, "sweep");\n                if let Err(e) = maintenance.sweep()')
         code = code.replace("time::sleep(MAINTENANCE).await;\n                    if let Err(e) = db.sweep()",
                             'time::sleep(MAINTENANCE).await;\n                    marker(&SWEEP, "sweep");\n                    if let Err(e) = db.sweep()')
+        code = code.replace("if let Err(e) = maint.sweep()", 'marker(&SWEEP, "sweep"); if let Err(e) = maint.sweep()')
+        if name == "compio_owners.rs":
+            marker = "                    let local = Rc::new(Cell::new(0));"
+            assert code.count(marker) == 1, "worker startup point changed"
+            code = code.replace(marker, '''
+                    if index == 0 && std::env::var_os("NAZO_QUALIFY_OWNER_EXIT").is_some() {
+                        time::sleep(Duration::from_millis(500)).await;
+                        return;
+                    }
+''' + marker)
         code = code.replace("if let Poll::Ready(done) = first { return Ok(done); }",
                             'if let Poll::Ready(done) = first { marker(&READY, "ready-write"); return Ok(done); }\n        marker(&PENDING, "pending-write");')
         code = code.replace("let _ = peer.socket.close().await;",
@@ -133,6 +143,25 @@ def retire(binary, tmp, owners):
                pending_send=True, immediate_send="qual-observed ready-write" in diagnostic)
 
 
+def owner_exit(binary, tmp):
+    log = tmp / "exit.log"
+    with env(NAZO_COMPIO_OWNERS="2", NAZO_QUALIFY_OWNER_EXIT="1"):
+        with log.open("w") as stderr, subprocess.Popen(
+                [binary, "127.0.0.1:0", "2"], stdout=subprocess.PIPE, stderr=stderr, text=True) as proc:
+            try:
+                assert proc.stdout.readline().startswith("127.0.0.1:")
+                # No client connects. The failed owner alone must wake a pending Accept.
+                if proc.wait(timeout=8) == 0:
+                    raise RuntimeError("service reported clean shutdown after losing an owner")
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+                proc.wait()
+    if "Compio owner exited" not in log.read_text(errors="replace"):
+        raise RuntimeError("unexpected failure while retiring the acceptor")
+    run.record(umbrella=True, worker_exit_woke_idle_accept=True)
+
+
 if __name__ == "__main__":
     upstream = Path(sys.argv[1]).resolve()
     assert git(upstream, "rev-parse", "HEAD") == COMPIO
@@ -140,6 +169,7 @@ if __name__ == "__main__":
         tmp = Path(stage)
         binary = build_umbrella(tmp, upstream)
         run.record(umbrella_sha256=digest(binary), compio=COMPIO, host=sys.platform)
+        owner_exit(binary, tmp)
         for owners in ("1", "2"):
             with env(NAZO_COMPIO_OWNERS=owners, NAZO_COMPIO_TIMER="lazy"):
                 run.controls(binary, "facade-" + owners, tmp)

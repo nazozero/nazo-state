@@ -33,6 +33,14 @@ struct Owner {
     tx: flume::Sender<TcpStream>,
 }
 
+struct OwnerExit(flume::Sender<usize>, usize);
+impl Drop for OwnerExit {
+    fn drop(&mut self) {
+        // Wake a parked acceptor even when there are no further connection attempts.
+        let _ = self.0.try_send(self.1);
+    }
+}
+
 struct Permit(Arc<AtomicUsize>);
 
 impl Drop for Permit {
@@ -48,6 +56,7 @@ pub(super) fn serve<E: Engine + Send + Sync + 'static>(
     let db = Arc::new(db);
     thread::scope(|scope| -> io::Result<()> {
         let mut owners = Vec::with_capacity(workers);
+        let (exits, stopped) = flume::bounded::<usize>(1);
         for index in 0..workers {
             let capacity = limit / workers + usize::from(index < limit % workers);
             let active = Arc::new(AtomicUsize::new(0));
@@ -55,6 +64,7 @@ pub(super) fn serve<E: Engine + Send + Sync + 'static>(
             owners.push(Owner {active: active.clone(), capacity, tx});
             let resident = db.clone();
             let worker_driver = driver.clone();
+            let exit_tx = exits.clone();
             let (started, startup) = std::sync::mpsc::sync_channel(0);
             scope.spawn(move || {
                 let runtime = match make_runtime(worker_driver, want) {
@@ -62,12 +72,26 @@ pub(super) fn serve<E: Engine + Send + Sync + 'static>(
                     Ok(rt) => rt,
                 };
                 if started.send(Ok(())).is_err() { return; }
+                let _exit = OwnerExit(exit_tx, index);
                 if E::MAY_BLOCK { crate::sync_group::bind_worker(index); }
                 runtime.block_on(async move {
+                    if index == 0 {
+                        let maint = resident.clone();
+                        spawn(async move {
+                            loop {
+                                time::sleep(MAINTENANCE).await;
+                                if let Err(e) = maint.sweep() { eprintln!("maintenance: {e}"); break; }
+                            }
+                        }).detach();
+                    }
                     let local = Rc::new(Cell::new(0));
                     while let Ok(socket) = rx.recv_async().await {
                         let permit = Permit(active.clone());
-                        let Ok(socket) = Stream::from_std(socket) else { continue };
+                        let socket = match Stream::from_std(socket) {
+                            Ok(socket) => socket,
+                            Err(e) if native_io::accept_retry(&e) || native_io::resource_pressure(&e) => continue,
+                            Err(e) => { eprintln!("Compio owner {index} attaching accepted socket: {e}"); return; }
+                        };
                         if socket.set_nodelay(true).is_err() { continue; }
                         local.set(local.get() + 1);
                         let local = local.clone();
@@ -84,37 +108,42 @@ pub(super) fn serve<E: Engine + Send + Sync + 'static>(
             });
             startup.recv().map_err(io::Error::other)??;
         }
+        drop(exits);
         let runtime = make_runtime(driver, want)?;
         eprintln!("Compio runtime {:?}, owners={workers}, lazy_timer={lazy}", runtime.driver_type());
         runtime.block_on(async move {
             let listen = Listener::from_std(listener)?;
-            spawn(async move {
-                loop {
-                    time::sleep(MAINTENANCE).await;
-                    if let Err(e) = db.sweep() { eprintln!("maintenance: {e}"); break; }
-                }
-            }).detach();
             println!("{}", listen.local_addr()?);
             io::stdout().flush()?;
-            loop {
-                let socket = match accept_unattached(&listen).await {
-                    Ok(socket) => socket,
-                    Err(e) if native_io::accept_retry(&e) => continue,
-                    Err(e) if native_io::resource_pressure(&e) => { time::sleep(MAINTENANCE).await; continue; }
-                    Err(e) => return Err(e),
-                };
-                let selected = owners.iter().filter_map(|o| {
-                    let load = o.active.load(Ordering::Relaxed);
-                    (load < o.capacity).then_some((load, o))
-                }).min_by_key(|(load, _)| *load);
-                if let Some((_, owner)) = selected {
-                    owner.active.fetch_add(1, Ordering::Relaxed);
-                    if owner.tx.try_send(socket).is_err() {
-                        owner.active.fetch_sub(1, Ordering::Relaxed);
-                        return Err(io::Error::other("fixed Compio owner stopped"));
+            let mut accepting = std::pin::pin!(async {
+                loop {
+                    let socket = match accept_unattached(&listen).await {
+                        Ok(socket) => socket,
+                        Err(e) if native_io::accept_retry(&e) => continue,
+                        Err(e) if native_io::resource_pressure(&e) => { time::sleep(MAINTENANCE).await; continue; }
+                        Err(e) => return Err(e),
+                    };
+                    let selected = owners.iter().filter_map(|o| {
+                        let load = o.active.load(Ordering::Relaxed);
+                        (load < o.capacity).then_some((load, o))
+                    }).min_by_key(|(load, _)| *load);
+                    if let Some((_, owner)) = selected {
+                        owner.active.fetch_add(1, Ordering::Relaxed);
+                        if owner.tx.try_send(socket).is_err() {
+                            owner.active.fetch_sub(1, Ordering::Relaxed);
+                            return Err(io::Error::other("fixed Compio owner stopped"));
+                        }
                     }
                 }
-            }
+            });
+            let mut stopped = std::pin::pin!(stopped.recv_async());
+            std::future::poll_fn(|cx| {
+                use std::task::Poll;
+                if let Poll::Ready(exit) = stopped.as_mut().poll(cx) {
+                    return Poll::Ready(Err(io::Error::other(format!("Compio owner exited: {exit:?}"))));
+                }
+                accepting.as_mut().poll(cx)
+            }).await
         })
     })
 }
