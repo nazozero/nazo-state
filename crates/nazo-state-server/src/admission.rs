@@ -2,9 +2,9 @@
 use super::*;
 use native_io::{RawSocket, raw_socket};
 #[cfg(windows)]
-use std::net::TcpStream as WakeStream;
+pub(super) use std::net::TcpStream as WakeStream;
 #[cfg(unix)]
-use std::os::unix::net::UnixStream as WakeStream;
+pub(super) use std::os::unix::net::UnixStream as WakeStream;
 use std::sync::{
     Arc,
     atomic::{AtomicUsize, Ordering::Relaxed},
@@ -131,12 +131,12 @@ fn incoming_cpu(stream: &TcpStream) -> i32 {
 }
 
 #[cfg(unix)]
-fn wake_pair() -> io::Result<(WakeStream, WakeStream)> {
+pub(super) fn wake_pair() -> io::Result<(WakeStream, WakeStream)> {
     WakeStream::pair()
 }
 
 #[cfg(windows)]
-fn wake_pair() -> io::Result<(WakeStream, WakeStream)> {
+pub(super) fn wake_pair() -> io::Result<(WakeStream, WakeStream)> {
     let listener = TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))?;
     let writer = TcpStream::connect(listener.local_addr()?)?;
     writer.set_nodelay(true)?;
@@ -187,6 +187,7 @@ pub(super) fn serve<E: Engine + std::marker::Sync>(
         poll.add(raw_socket(&stopped), 1, native_io::READ)?;
         poll
     };
+    let broker = nazo_state::pubsub::PubSub::default();
     thread::scope(|scope| {
         let mut workers = Vec::with_capacity(count);
         let mut joins = Vec::with_capacity(count);
@@ -200,6 +201,7 @@ pub(super) fn serve<E: Engine + std::marker::Sync>(
             let source = Source::Assigned(reader, rx);
             let (initialized, ready) = mpsc::sync_channel(0);
             let db = &db;
+            let broker = &broker;
             joins.push(
                 thread::Builder::new()
                     .name(format!("nazo-io-{id}"))
@@ -210,7 +212,7 @@ pub(super) fn serve<E: Engine + std::marker::Sync>(
                         let _stop = StopAccept(stop);
                         #[cfg(target_os = "linux")]
                         let bound = cpu.is_some_and(bind_worker);
-                        reactor::run(source, db, capacity, id == 0, || {
+                        reactor::run(source, db, broker, capacity, id == 0, || {
                             #[cfg(target_os = "linux")]
                             let placement = (bound, unsafe { libc::gettid() });
                             #[cfg(not(target_os = "linux"))]

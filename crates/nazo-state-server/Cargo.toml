@@ -3,7 +3,7 @@ name = "nazo-state-server"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.100"
-description = "Bounded loopback RESP2 service for Nazo-State"
+description = "Bounded loopback RESP2 and RESP3 service for Nazo-State"
 publish = false
 
 [features]

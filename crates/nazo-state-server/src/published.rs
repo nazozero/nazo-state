@@ -5,6 +5,7 @@ use crate::{
     pipeline::Staged,
     resp::Args,
 };
+use nazo_state::native::NativeBackend;
 use nazo_state::{Change, EntryRef, PublishFirstStore};
 use std::{
     io,
@@ -38,7 +39,6 @@ impl<const SYNC: bool> Published<SYNC> {
 }
 
 impl<const SYNC: bool> Engine for Published<SYNC> {
-    type Bytes = [u8];
     const MAY_BLOCK: bool = true;
     fn grouped_input(&self) -> bool {
         true
@@ -46,14 +46,16 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
     #[cfg(target_os = "linux")]
     const SYNC_EACH_WRITE: bool = SYNC;
 
-    fn pipeline(
+    fn pipeline_in(
         &self,
+        id: u64,
+        version: crate::resp_codec::RespVersion,
         first: Args<'_>,
         input: &[u8],
         remaining: usize,
         out: &mut Vec<u8>,
     ) -> io::Result<Option<(usize, usize)>> {
-        collect::execute(&self.0, first, input, remaining, out)
+        collect::execute(&self.0, id, version, first, input, remaining, out)
     }
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.0.read(key, f)
@@ -73,7 +75,7 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.single(&[key], |view| view.update(key, f))
+        self.0.native_update(key, f)
     }
     fn put(&self, key: &[u8], value: &[u8], at: Option<Instant>) -> io::Result<()> {
         self.single(&[key], |view| view.put(key, value, at))
@@ -95,15 +97,8 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
     fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
         self.single(&[key], |view| view.getex(key, at, out))
     }
-    fn replace_many<'a>(
-        &self,
-        entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
-    ) -> io::Result<()> {
-        let entries: Vec<_> = entries.collect();
-        let mut keys: Vec<_> = entries.iter().map(|&(k, _)| k).collect();
-        keys.sort_unstable();
-        keys.dedup();
-        self.single(&keys, |view| view.replace_many(entries.into_iter()))
+    fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
+        self.0.native_put_many(entries)
     }
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
         let mut keys: Vec<_> = keys.collect();
