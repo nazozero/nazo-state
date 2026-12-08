@@ -13,6 +13,10 @@
       "bytes": 1348,
       "sha256": "0b35a6a7a4535aac20b84eaba9d4f65a8e37fc66805384a95bf2ed7b1158b5cb"
     },
+    ".github/workflows/compio-inline-study.yml": {
+      "bytes": 1767,
+      "sha256": "fb44b0c623a17b56847bc415639cf86558800c0762fb0e8d20446e5139660276"
+    },
     ".github/workflows/compio-network-study.yml": {
       "bytes": 1462,
       "sha256": "766dda17491d144feea43633fbd429fbee5a507ba45abd02b58a6fa0ea4f137e"
@@ -24,6 +28,10 @@
     ".github/workflows/global-cut-study.yml": {
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
+    },
+    ".github/workflows/native-backend-policy.yml": {
+      "bytes": 1296,
+      "sha256": "01fa563987cae1421550c7f8bdfd6f50448315876687c8c7d04c1c8c88a4ff56"
     },
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
@@ -4782,16 +4790,36 @@
       "sha256": "9a8871194ead7803f545a999729675d31361a075ddf691c9579b9df5ce1b915e"
     },
     "research/native-io/compio/full/apply.py": {
-      "bytes": 4099,
-      "sha256": "530e67c560c5c4917ec00def2892dafe8406fd7941fbd17a542b56198b5cff7b"
+      "bytes": 4247,
+      "sha256": "bdf3309955a43f84a0940e50d3a436c7819a2bd703b9a11f24fdd9b1ac57b4cc"
     },
     "research/native-io/compio/full/compio_full.rs": {
-      "bytes": 6152,
-      "sha256": "4e66cd3486c9a47f0b69bc51238fb849f548e4db0beeb38b9645f62b46d613e8"
+      "bytes": 7617,
+      "sha256": "f48c65a4017530ec4b536af4a2d87576ef2ef78dd2017adf0ec3c9f4f04eba60"
+    },
+    "research/native-io/compio/full/compio_owners.rs": {
+      "bytes": 5139,
+      "sha256": "292929ecf87eb9c5ece5f5c9924715c33528fbcc2ef8bb45f7f94fc4999f7b0e"
+    },
+    "research/native-io/compio/inline/ack.rs": {
+      "bytes": 1366,
+      "sha256": "33f7f77a2789658156fb91b554b808c7ad04e20266ee2b01732b0e16924b963c"
+    },
+    "research/native-io/compio/inline/inline.py": {
+      "bytes": 3507,
+      "sha256": "dff68375d130d4a14fb1af33909ba0cb3911d5aed013a0c53c79900e43b53cee"
+    },
+    "research/native-io/compio/inline/inline.rs": {
+      "bytes": 4198,
+      "sha256": "683da3669b568550fc2310ec13df062f206b8c59834a2fd2573b32ff8b4d4f52"
+    },
+    "research/native-io/compio/inline/panel.py": {
+      "bytes": 2646,
+      "sha256": "ee11aea96564fbb886a6028cf6eaae1e6fed16c85eac8466b0060f5151793cc0"
     },
     "research/native-io/compio/net_compare.py": {
-      "bytes": 3374,
-      "sha256": "ebe96d59e27550c10d3dbe2d8ae68c143011d4be8b334a99555efcee6c9be98b"
+      "bytes": 3770,
+      "sha256": "2b53112cd93dbdec03ad4b4a5115edfc9ba90b7ccc7016cee25c0bc3758c66fa"
     },
     "research/native-io/darwin_accept.py": {
       "bytes": 6280,
@@ -4816,6 +4844,10 @@
     "research/native-io/linux_paired.py": {
       "bytes": 8327,
       "sha256": "267753f19ade9599f6a7491be60864bfe096c5baf36844bc82fc1f4f407997e4"
+    },
+    "research/native-io/native_policy.py": {
+      "bytes": 3624,
+      "sha256": "378267b4fc882e2fa1d54ae794cf58d3144a28f1de95e42d421c55fff330a0d8"
     },
     "research/native-io/probe.rs": {
       "bytes": 8756,

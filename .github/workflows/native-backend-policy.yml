@@ -1,0 +1,43 @@
+name: Native backend policy ablations
+on:
+  push:
+    branches: [research/native-io-regression-controls]
+    paths:
+      - '.github/workflows/native-backend-policy.yml'
+      - 'research/native-io/native_policy.py'
+      - 'research/native-io/probe.rs'
+permissions:
+  contents: read
+jobs:
+  wait:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-latest, study: adaptive}
+          - {os: windows-latest, study: adaptive}
+          - {os: ubuntu-latest, study: adaptive}
+          - {os: ubuntu-latest, study: ring}
+    env:
+      CARGO_PROFILE_RELEASE_DEBUG: '0'
+      RUSTUP_TOOLCHAIN: '1.100.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install psutil==7.2.2
+      - run: python research/native-io/native_policy.py ${{ matrix.study }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.study }}-${{ matrix.os }}-${{ github.run_id }}
+          path: native-results/

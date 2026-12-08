@@ -14,6 +14,7 @@ def apply(tree, compio):
     for name, feats in (("compio-buf", []), ("compio-driver", ["polling", "io-uring"]),
                         ("compio-io", []), ("compio-net", []), ("compio-runtime", ["time"])):
         deps.append(f'{name} = {{ path = {json.dumps((compio/name).as_posix())}, default-features = false, features = {json.dumps(feats)} }}')
+    deps += ['flume = { version = "0.12", default-features = false, features = ["async"] }', 'socket2 = "0.6"']
     manifest.write_text(manifest.read_text().replace("[dependencies]", "[dependencies]\n" + "\n".join(deps)))
     source = (src / "main.rs").read_text()
     source = source.replace("mod collect;", "mod collect;\nmod compio_full;")
@@ -52,7 +53,8 @@ def apply(tree, compio):
         path = src / "native_io" / file
         contents = path.read_text()
         path.write_text(contents.replace("fn bytes_available(socket: &TcpStream)", f"fn bytes_available(socket: &impl {trait})"))
-    shutil.copyfile(Path(__file__).with_name("compio_full.rs"), src / "compio_full.rs")
+    for file in ("compio_full.rs", "compio_owners.rs"):
+        shutil.copyfile(Path(__file__).with_name(file), src / file)
 
 
 if __name__ == "__main__":

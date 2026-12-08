@@ -1,0 +1,52 @@
+name: Calling-thread Compio WAL controls
+on:
+  push:
+    branches: [research/native-io-regression-controls]
+    paths:
+      - '.github/workflows/compio-inline-study.yml'
+      - 'research/native-io/compio/file/**'
+      - 'research/native-io/compio/inline/**'
+permissions:
+  contents: read
+jobs:
+  wal:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    env:
+      CARGO_PROFILE_RELEASE_DEBUG: '0'
+      RUSTUP_TOOLCHAIN: '1.100.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: compio-rs/compio
+          ref: 9be8021cc66f75e1a346a0c6e839cb588310dc5c
+          path: compio-upstream
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install psutil==7.2.2
+      - name: Compare inline completion and crash recovery
+        env:
+          PANEL_INLINE: '1'
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/nazo-file" 9adddd0c39ce608e2e2b90dc70ddbcd242be2580
+          python research/native-io/compio/file/apply.py "$RUNNER_TEMP/nazo-file" compio-upstream
+          python research/native-io/compio/inline/inline.py "$RUNNER_TEMP/nazo-file"
+          python research/native-io/compio/inline/panel.py "$RUNNER_TEMP/nazo-file" wal-inline.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compio-inline-${{ matrix.os }}-${{ github.run_id }}
+          path: wal-inline.jsonl
