@@ -33,6 +33,10 @@
       "bytes": 1296,
       "sha256": "01fa563987cae1421550c7f8bdfd6f50448315876687c8c7d04c1c8c88a4ff56"
     },
+    ".github/workflows/native-darwin-sources.yml": {
+      "bytes": 1165,
+      "sha256": "14da659075adc0acc25f621d3dce70682c1166f1fc632d3a739de9b9cd6baa93"
+    },
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
@@ -4833,6 +4837,10 @@
       "bytes": 4001,
       "sha256": "1f5b197b58bd3af62128f52d71d5c94d8b99c038acdf186e0b87ac8366237dfc"
     },
+    "research/native-io/embedded_identity.py": {
+      "bytes": 2246,
+      "sha256": "3a37485ca74f55117ef4a6f1232552ae364751a68a9290f64626c992ff803ca6"
+    },
     "research/native-io/embedded_regression.py": {
       "bytes": 6744,
       "sha256": "fde3a85ca1a693e45426bc985ed82ce8c9bd434eb897719825ab134944fb1b20"
@@ -4864,6 +4872,10 @@
     "research/native-io/single_owner_wait.py": {
       "bytes": 5963,
       "sha256": "2ef1eb95edd4eccac607bd23cba93b3601ee23ef5b0c3e6cda2d857d85cde662"
+    },
+    "research/native-io/wal/darwin_sources.py": {
+      "bytes": 3055,
+      "sha256": "85ba6845a1d3d7a5b42edf268562e9b8547628c891addd6d279f6b15774714e6"
     },
     "research/native-io/wal/file_panel.rs": {
       "bytes": 4962,
