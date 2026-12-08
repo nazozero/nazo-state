@@ -31,6 +31,7 @@ struct Connection {
     sent: usize,
     closing: bool,
     buffered: bool,
+    release_tx: bool,
     blocked: Option<Instant>,
     partial: Option<Instant>,
 }
@@ -138,6 +139,7 @@ impl Connection {
             sent: 0,
             closing: false,
             buffered: false,
+            release_tx: false,
             blocked: None,
             partial: None,
         })
@@ -228,7 +230,7 @@ impl Connection {
             Ok(n) => {
                 self.sent += n;
                 if self.sent == self.tx.len() {
-                    if self.tx.capacity() > RETAIN_BUFFER {
+                    if std::mem::take(&mut self.release_tx) || self.tx.capacity() > RETAIN_BUFFER {
                         self.tx = Vec::new();
                     } else {
                         self.tx.clear();
@@ -311,6 +313,8 @@ impl Connection {
                         ReadReply::Array(values) => match resp::array_size(values) {
                             Ok(size) if !E::MAY_BLOCK && trailing && out.is_empty() && size >= DIRECT_BULK => {
                                 direct = Some(send_large_array(&self.socket, out, values, size));
+                                // A short write must not turn an oversized array into an idle buffer.
+                                self.release_tx = size > RETAIN_BUFFER && !out.is_empty();
                             }
                             Ok(size) => resp::append_array(out, values, size),
                             Err(msg) => error(out, msg),
