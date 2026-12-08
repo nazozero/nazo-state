@@ -72,7 +72,7 @@ fn borrowed_persistent_ttl_observes_deadlines_without_writing_the_wal() {
 }
 
 #[test]
-fn durable_deadline_changes_keep_bytes_and_journal_complete_puts() {
+fn durable_deadline_changes_keep_bytes_and_write_bounded_records() {
     let directory = Directory::new();
     drop(nazo_state::WriteStore::open(&directory.0).unwrap());
     let db = DurableStore::open_with_shards(&directory.0, 1).unwrap();
@@ -83,11 +83,8 @@ fn durable_deadline_changes_keep_bytes_and_journal_complete_puts() {
         let previous = directory.wal().len();
         assert!(db.set_expiration(b"key", at).unwrap());
         let wal = directory.wal();
-        assert!(
-            wal[previous..]
-                .windows(value.len())
-                .any(|data| data == value)
-        );
+        let frame_size = wal.len() - previous;
+        assert!((1..value.len()).contains(&frame_size));
         assert_eq!(deadline(&db, b"key"), at);
     }
     drop(db);

@@ -560,7 +560,7 @@ fn is_layout_stage(name: &str) -> bool {
     n.is_power_of_two() && count == n.to_string() && matches!(mode, "wal" | "snapshot")
 }
 
-// A failed legacy probe can leave .lock; closed or concurrently prepared layout
+// A failed ordinary WAL open can leave .lock; closed or concurrently prepared layout
 // stages never contain database files. Data directories without a published
 // layout are ambiguous and must not acquire a guessed mode or shard count.
 fn inspect_root(path: &Path, shards: usize, virgin: bool) -> io::Result<usize> {
@@ -646,7 +646,7 @@ fn validate_directory(path: &Path, shards: usize, mode: Mode) -> io::Result<()> 
                     return Err(invalid_layout());
                 }
                 // A nonempty directory cannot replace another nonempty
-                // directory (or a regular legacy WAL). No lock is required.
+                // directory (or an ordinary WAL file). No lock is required.
                 fs::rename(&stage, &marker)
             };
             if let Err(error) = install() {

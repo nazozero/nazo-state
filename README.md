@@ -24,7 +24,7 @@ fn main() -> std::io::Result<()> {
 
 Use `nazo_state::DecimalI64` for the canonical ASCII representation accepted by RESP counters. A named memory collection can use `db.collection::<str, DecimalI64>("counts")`. On a persistent store, `db.typed::<str, DecimalI64>()` can read and update the same counter bytes that the TCP service opens from that directory. On a hit the callback receives the decoded integer, and an update can publish `Change::Put { value: DecimalI64(next), expires_at }`. The primitive `i64` codec writes eight little-endian bytes. [Wire contract](docs/DATA_CONTRACT.md)
 
-Applications upgrading from the native Rust API use `db.bytes(name)` for `open::<[u8], [u8]>(name)`, and `db.collection::<K, V>(name)` with declared codecs for a typed collection. The typed handle reports encoding and decoding errors through `io::Result`. Open handles during initialization. Each handle shares its collection directly, so operations skip the name registry. Each named collection accepts one declared Rust codec pair and grants explicit access to its raw bytes. A standalone `ByteStore::default()` offers the same byte operations. Callbacks borrow under shard locks and must finish before re-entering the same store.
+Use `db.bytes(name)` for raw access and `db.collection::<K, V>(name)` for a typed collection. The typed handle reports encoding and decoding errors through `io::Result`. Open handles during initialization. Each handle shares its collection directly, so operations skip the name registry. Each named collection accepts one declared Rust codec pair and grants explicit access to its raw bytes. A standalone `ByteStore::default()` offers the same byte operations. Callbacks borrow under shard locks and must finish before re-entering the same store.
 
 Integer codecs use fixed-width little-endian bytes. Strings use UTF-8 and validate on typed read. Byte sequences use their contents verbatim. Enable `postcard-codec` and use `Postcard<T>` for Serde records. It decodes an owned `T` on each selected read. Implement `Codec` for custom key identity, borrowed fields or application-specific versioning. A codec may return an owned buffer, a stack array, or a view borrowing the input. A typed read invokes the decoder only for a hit. Multi-key snapshots support decoding just the selected positions. A write through the raw interface can create bytes that a typed reader rejects.
 
@@ -38,6 +38,8 @@ Rust object addresses, capacity, custom destructors and application-defined equa
 
 ## Recovery and deployment
 
+Nazo-State is preparing its first release. Its public API, configuration and on-disk formats may change between development commits. Each build validates crash recovery for its own WAL and checkpoint formats.
+
 | Entry point | When a mutation returns successfully |
 |---|---|
 | `ByteStore` and memory-backed typed handles | The change is visible in memory. |
@@ -49,9 +51,7 @@ For Write and Sync, enable `persistence` on a 64-bit target. Open one directory 
 
 Applications can explicitly group buffered TCP commands with `write-group` or `sync-group`. The `write-published` and `sync-published` modes also allow reads of unacknowledged changes. Grouped requests have a larger uncertain prefix after an I/O error. The same choices are available to embedded callers through `PersistentStore::ordered_batch` and the distinct `PublishFirstStore` type. [Admission, visibility and recovery](docs/RELIABILITY.md#explicit-ordered-groups)
 
-Use `WriteStore::open(path)?.with_compact_wal()` (also available on Sync and publish-first stores) to write compact expiry and fixed-field records. In the service, append `--compact-wal` after the directory and optional persistence mode. Open normally to read either representation. Quiesce writers and checkpoint with the current binary before downgrading. [WAL representation and recovery](docs/RELIABILITY.md#compact-wal)
-
-**Existing directories.** A directory created with the previous byte key/value WAL schema can be reopened with the same byte schema. Previous generic directories have no reliable type identifier in the WAL. For any other schema, open the directory with the original binary and types, export the logical records and deadlines, then write their new encodings to a fresh directory. The legacy public API provides no general key iterator. A complete export requires an application key inventory or an exporter that understands the original checkpoint schema. Quiesce writers or take a consistent cut before exporting. Preserve absolute expiration instants, including records that expire during the cutover. For a schema change, verify logical values, key identity and deadlines after reopening the new directory before switching readers and writers. The [two-version migration fixture](research/encoded-engine/continuation/evidence/adoption/migration/README.md) illustrates this using an application with a complete key list.
+Expiry and fixed-width field edits use value-relative WAL records when recovery can reconstruct the previous value. The writer selects full images for small renewals and other edits that need them. Embedded and TCP stores share the same representation. [WAL representation and recovery](docs/RELIABILITY.md#compact-wal)
 
 ## Linux loopback service
 

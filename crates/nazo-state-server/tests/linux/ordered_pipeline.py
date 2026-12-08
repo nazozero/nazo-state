@@ -17,7 +17,7 @@ def frame(*words):
         b'$%d\r\n' % len(word) + word + b'\r\n' for word in words
     )
 
-def start(directory, shim, mode, fault, compact=False):
+def start(directory, shim, mode, fault):
     with socket.socket() as available:
         available.bind(('127.0.0.1', 0))
         port = available.getsockname()[1]
@@ -25,7 +25,7 @@ def start(directory, shim, mode, fault, compact=False):
     if fault:
         env[fault] = '1'
     process = subprocess.Popen(
-        [SERVER, f'127.0.0.1:{port}', '4', '.', mode] + (['--compact-wal'] if compact else []), cwd=directory,
+        [SERVER, f'127.0.0.1:{port}', '4', '.', mode], cwd=directory,
         env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         for _ in range(100):
@@ -94,7 +94,7 @@ def interrupted_persist(shim, mode, fault, kept):
     """A successful physical prefix determines which keys lost their deadline."""
     with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
         directory = Path(tmp)
-        process, sock = start(directory, shim, mode, fault, compact=True)
+        process, sock = start(directory, shim, mode, fault)
         try:
             with sock, sock.makefile('rb') as reader:
                 sock.sendall(b''.join(frame(b'SET', k, k * 64, b'PX', b'600000') for k in KEYS))

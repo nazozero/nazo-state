@@ -40,43 +40,32 @@ fn decode_available(
     Ok(initial - input.len())
 }
 
-/// Check the entire frame and its exact ending before handing out operations.
-pub(super) fn read_buffered<'a>(
-    reader: &mut dyn Read,
-    length: usize,
+// The opener's table is private until every frame succeeds. Verify the CRC
+// before replay, then decode each operation once. If applying an operation
+// fails, still validate the remaining syntax before reporting its error.
+fn visit_buffered(
+    mut payload: &[u8],
     checksum: u32,
-    window: &'a mut Vec<u8>,
-) -> io::Result<impl Iterator<Item = BorrowedOperation<'a>>> {
-    window.resize(length, 0);
-    reader.read_exact(window)?;
-    if crc32fast::hash(window) != checksum {
+    mut apply: impl FnMut(BorrowedOperation<'_>) -> io::Result<()>,
+) -> io::Result<()> {
+    if crc32fast::hash(payload) != checksum {
         return Err(invalid("journal frame checksum mismatch"));
     }
-    let (count, mut suffix) = postcard::take_from_bytes::<usize>(window).map_err(codec_error)?;
-    let first = if count == 0 {
-        None
-    } else {
+    let (count, rest) = postcard::take_from_bytes::<usize>(payload).map_err(codec_error)?;
+    payload = rest;
+    let mut result = Ok(());
+    for _ in 0..count {
         let (op, rest) =
-            postcard::take_from_bytes::<BorrowedOperation>(suffix).map_err(codec_error)?;
-        suffix = rest;
-        Some(op)
-    };
-    let mut check = suffix;
-    for _ in 1..count {
-        let (_, rest) =
-            postcard::take_from_bytes::<BorrowedOperation>(check).map_err(codec_error)?;
-        check = rest;
+            postcard::take_from_bytes::<BorrowedOperation>(payload).map_err(codec_error)?;
+        if result.is_ok() {
+            result = apply(op);
+        }
+        payload = rest;
     }
-    if !check.is_empty() {
+    if !payload.is_empty() {
         return Err(invalid("incomplete journal transaction"));
     }
-    // The immutable suffix was checked above. Revisit its fields in order
-    // without allocating or retaining a descriptor per operation.
-    Ok(first.into_iter().chain((1..count).map(move |_| {
-        let (op, rest) = postcard::take_from_bytes(suffix).expect("validated immutable frame");
-        suffix = rest;
-        op
-    })))
+    result
 }
 
 pub(super) fn visit(
@@ -87,10 +76,9 @@ pub(super) fn visit(
     mut apply: impl FnMut(BorrowedOperation<'_>) -> io::Result<()>,
 ) -> io::Result<()> {
     if remaining <= WINDOW {
-        for op in read_buffered(reader, remaining, checksum, window)? {
-            apply(op)?;
-        }
-        return Ok(());
+        window.resize(remaining, 0);
+        reader.read_exact(window)?;
+        return visit_buffered(window, checksum, apply);
     }
     window.clear();
     let mut crc = crc32fast::Hasher::new();
@@ -176,4 +164,31 @@ fn frame_errors_take_precedence_over_deadline_conversion() {
         check(&bytes, !crc, n + 1).kind(),
         io::ErrorKind::UnexpectedEof
     );
+}
+
+#[cfg(test)]
+#[test]
+fn buffered_syntax_errors_take_precedence_over_replay_errors() {
+    let mut payload = postcard::to_stdvec(&[
+        Operation::Delete {
+            key: Bytes(b"first"),
+        },
+        Operation::Delete {
+            key: Bytes(b"second"),
+        },
+    ] as &[WalOp<'_>])
+    .unwrap();
+    let run = |bytes: &[u8]| {
+        let mut calls = 0;
+        let error = visit_buffered(bytes, crc32fast::hash(bytes), |_| {
+            calls += 1;
+            Err(io::Error::other("cannot apply"))
+        })
+        .unwrap_err();
+        assert_eq!(calls, 1);
+        error
+    };
+    assert_eq!(run(&payload).kind(), io::ErrorKind::Other);
+    payload.pop();
+    assert_eq!(run(&payload).kind(), io::ErrorKind::InvalidData);
 }

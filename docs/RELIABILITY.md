@@ -74,12 +74,7 @@ freshness witness against replacement by an older valid file.
 
 ## Compact WAL
 
-A writer opts in per open handle with `with_compact_wal()` or the TCP option
-`--compact-wal`. Use `OrderedBatch::expire` to declare a deadline-only edit.
-The memory table, per-command frames, checksums, barrier, failure fencing and
-publication rules are shared with full-image writers.
-
-On an ordinary WAL, a deadline change can refer to the existing bytes.
+The writer selects the representation for each change. Embedded callers can declare a deadline-only edit with `OrderedBatch::expire`. On an ordinary WAL, a deadline change can refer to the existing bytes.
 A permanent predecessor can take a finite deadline directly. With one fixed
 wall-to-monotonic clock mapping, shortening a finite deadline also preserves
 the implication that a live result had a live predecessor at reopen. Other
@@ -87,7 +82,7 @@ renewals and cancellations can carry the value length and the new absolute
 deadline (or permanence). The writer uses a full value when the extra on-disk
 bytes are no larger than one unresolved key and its recovery descriptor. Recovery first replays complete frames and discards expired
 rows. If a renewal leaves a live key whose body was already discarded, the
-opener rescans the same locked file once for the surviving unresolved keys.
+opener rescans the same locked file through the last frame that could affect an unresolved key.
 It reconstructs the required bodies and field edits before repairing a torn
 tail or admitting a caller. This can add a sequential scan at startup. A
 Linux extent journal retains full images for those renewals and cancellations.
@@ -98,12 +93,6 @@ clock can reproduce its absolute deadline. Recovery checks the predecessor
 and bounds. Whole-value edits and finite field edits with independently
 sampled clocks use the full-image path. The writer handles already-due edits
 with the existing deletion semantics.
-
-Every current opener accepts compact records for its journal type. Earlier
-binaries reject complete unknown operations. For a downgrade, stop concurrent
-writers, run a successful checkpoint with the current binary, then close the
-handle. The checkpoint represents all live rows as complete values and can be
-opened by the earlier byte-schema reader.
 
 ## Checkpoint, dependency domains and resource limits
 
@@ -132,7 +121,10 @@ fixed-clock handle, it can also share the cut if the earliest live deadline
 still lies in the future when the waiting caller acquires the checkpoint lock. Writers remain excluded
 until the replacement is durable.
 The caller waits for successful synchronization, replacement and old-file
-reclamation. Sequential calls build fresh images.
+reclamation. A later call may reuse that durable image after excluding writers,
+draining any published work and checking the journal prefix. Intervening writes
+or an elapsed deadline require a fresh image. A resampled wall clock with live
+finite deadlines also requires a fresh image.
 After the checkpoint returns successfully, earlier captured
 prefix receipts remain meaningful because their effects are present or superseded
 in that synchronized image. Logical tickets continue across checkpoints.
@@ -207,7 +199,7 @@ On Linux these four modes can gather input already queued on the socket. When a 
 
 In these modes the server may admit a prefix of complete commands already buffered on one connection. State-dependent commands run in connection order against their staged predecessors. Each mutating command retains its own ordinary recovery frame. Duplicate keys in one MSET or DEL obey the normal single-command rules. A control command, including NZSYNC, NZCHECKPOINT, MULTI or QUIT, ends the group. A partial or malformed frame remains for the regular decoder. Replies are returned in order. On storage failure the connection receives MISCONF and closes. Some or all mutations in the admitted group may be present on reopen, including mutations following the first command without a success reply. Subsequent groups never execute. In the two group modes, completed nonmutating replies before the first WAL frame can still be returned. Applications retrying nonidempotent commands after a disconnect must reconcile their state.
 
-The server caps collection at the remaining command budget (64 per turn) and 64 key references. It looks ahead up to 64 KiB of additional input. It checks provisional reply and encoded payload budgets of 256 KiB after each command. Compact writers also check the capacity of owned row values still awaiting publication against that limit. One complete legal command or reply can cross a budget. Large replies and the original values of affected rows can coexist with staged data during I/O. Published stores allow 256 outstanding allocation units per instance. Each frame reserves one unit per 108 bytes of payload capacity, rounded up and clamped to one through four. This permits 256 tiny frames or 64 frames larger than 324 bytes, with mixed sizes sharing the same budget. The units count queued and in-flight I/O. A leader can notify waiters that I/O has completed before releasing the completed frame buffers. Process memory also includes these buffers and the batches that callers are preparing or holding while waiting for admission. A caller at the limit may wait for I/O while it still owns its affected guards. Neither TCP nor the native API imposes a fixed bound on the size of an otherwise legal single value beyond its existing limits.
+The server caps collection at the remaining command budget (64 per turn) and 64 key references. It looks ahead up to 64 KiB of additional input. It checks provisional reply and encoded payload budgets of 256 KiB after each command. Writers also check the capacity of owned row values still awaiting publication against that limit. One complete legal command or reply can cross a budget. Large replies and the original values of affected rows can coexist with staged data during I/O. Published stores allow 256 outstanding allocation units per instance. Each frame reserves one unit per 108 bytes of payload capacity, rounded up and clamped to one through four. This permits 256 tiny frames or 64 frames larger than 324 bytes, with mixed sizes sharing the same budget. The units count queued and in-flight I/O. A leader can notify waiters that I/O has completed before releasing the completed frame buffers. Process memory also includes these buffers and the batches that callers are preparing or holding while waiting for admission. A caller at the limit may wait for I/O while it still owns its affected guards. Neither TCP nor the native API imposes a fixed bound on the size of an otherwise legal single value beyond its existing limits.
 
 Native callers use `PersistentStore::ordered_batch` with distinct keys in caller-defined positions. The callback can inspect the latest value at a position, set a change, alter an expiration and finish each logical command. A callback error discards the staged group before journal admission. Store callbacks must not re-enter the store. Native `PublishFirstStore::<false>` and `PublishFirstStore::<true>` expose a separate publication contract over an ordinary WAL. They open existing ordinary files or create new ones and reject extent roots. They enqueue ordered frames while holding the affected guards, publish, then wait for the selected I/O before returning. Concurrent I/O leadership can write a frame while another caller is completing publication. A read can observe a tentative result. A dependent conditional write, even one with no change, waits for its predecessor. A barrier covers its captured prefix and a checkpoint drains admitted work at the protected snapshot cut. A terminal error fences the handle. Recovery accepts complete checksummed frames and truncates an incomplete tail.
 

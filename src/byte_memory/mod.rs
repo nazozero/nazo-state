@@ -475,8 +475,8 @@ impl ByteStore {
             &overflow
         };
 
-        // The private committer needs a contiguous after-image for the existing
-        // WAL format. Readers and checkpoint capture use the same shard lock.
+        // The committer can borrow the field or its full post-image here.
+        // Readers and checkpoint capture use the same shard lock.
         let mut staged = FieldEdit {
             value: table.value_mut(bucket),
             offset,

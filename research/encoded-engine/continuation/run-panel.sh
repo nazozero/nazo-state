@@ -46,8 +46,6 @@ case "$PANEL" in
     case "$PANEL" in
       tcp)
         python3 "$study/tcp/footprint/probe.py" "${servers[@]}" "$result/tcp" --rounds 6
-        mkdir -p "$RUNNER_TEMP/cross"
-        python3 "$study/tcp/cross_version.py" "${servers[0]}" "${servers[2]}" "$RUNNER_TEMP/cross" "$result/cross-version.json"
         ;;
       fields)
         python3 "$study/field-update/run.py" "${libs[@]}" "$result/fields" "$RUNNER_TEMP/field-wal" --cpu "$cpu" --rounds 6

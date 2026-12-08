@@ -7,7 +7,7 @@ fn compact_field_replays_permanent_images_and_checkpoint_suffixes() -> io::Resul
             std::env::temp_dir().join(format!("nazo-field-redo-{SYNC}-{}", std::process::id()));
         // Initialize an ordinary WAL, also for Sync on Linux.
         drop(WriteStore::open_with_shards(&dir, 2)?);
-        let db = PersistentStore::<SYNC>::open_with_shards(&dir, 2)?.with_compact_wal();
+        let db = PersistentStore::<SYNC>::open_with_shards(&dir, 2)?;
         let key = b"field";
         let mut expected = vec![0x35; 96 * 1024];
         let offset = 70_000;
@@ -33,7 +33,7 @@ fn compact_field_replays_permanent_images_and_checkpoint_suffixes() -> io::Resul
         assert!(rejected.is_err());
         assert_eq!(length()?, before);
         drop(db);
-        let db = PersistentStore::<SYNC>::open_with_shards(&dir, 2)?.with_compact_wal();
+        let db = PersistentStore::<SYNC>::open_with_shards(&dir, 2)?;
         db.read(key, |v| assert_eq!(v, Some(expected.as_slice())))?;
         db.checkpoint()?;
         assert!(db.edit_field(key, offset, |f: &mut [u8; 4]| {
@@ -83,7 +83,7 @@ fn fixed_clock_field_reopens_at_its_exact_absolute_deadline() -> io::Result<()> 
     let clock = crate::FixedClock::new();
     let at = Instant::now() + Duration::from_secs(3600);
     let stamp = clock.to_wall(at).unwrap();
-    let db = WriteStore::open_with_shards_and_clock(&dir, 2, clock)?.with_compact_wal();
+    let db = WriteStore::open_with_shards_and_clock(&dir, 2, clock)?;
     let mut expected = vec![0x35; 4096];
     db.put(b"k", &expected, Some(at))?;
     let wal = dir.join("state.wal");

@@ -327,6 +327,9 @@ pub(crate) enum Bucket {
 pub(crate) struct Table<L: LongStorage = Packed> {
     short: Compact,
     heap: Rows<Heap>,
+    // Earliest possible heap expiry under the shard guard. Compact deadlines
+    // can wake the same shard without touching unrelated heap rows.
+    heap_deadline: Option<Instant>,
     long: Rows<L, L::Deadline>,
 }
 impl<L: LongStorage> Default for Table<L> {
@@ -334,6 +337,7 @@ impl<L: LongStorage> Default for Table<L> {
         Self {
             short: Compact::default(),
             heap: Rows::default(),
+            heap_deadline: None,
             long: Rows::default(),
         }
     }
@@ -355,6 +359,14 @@ mod slot_index;
 #[cfg(feature = "sharded-bytes")]
 pub(super) use slot_index::SharedSlot;
 
+fn note_earlier(bound: &mut Option<Instant>, deadline: Option<Instant>) {
+    if let Some(deadline) = deadline
+        && bound.is_none_or(|old| deadline < old)
+    {
+        *bound = Some(deadline);
+    }
+}
+
 impl Table {
     pub(crate) fn len(&self) -> usize {
         self.short.len() + self.heap.rows.len() + self.long.rows.len()
@@ -372,6 +384,8 @@ impl Table {
     pub(crate) fn visit_deadlines(&self, [short, long]: [bool; 2], mut visit: impl FnMut(Instant)) {
         if short {
             self.short.visit_deadlines(&mut visit);
+        }
+        if short && self.heap_deadline.is_some() {
             for row in &self.heap.rows {
                 if let Some(at) = row.expires_at {
                     visit(at);
@@ -444,6 +458,7 @@ impl Table {
                         let old = std::mem::replace(&mut row.expires_at, expires_at);
                         // A later deadline is already covered by the shard's lower bound.
                         let earlier = expires_at.filter(|next| old.is_none_or(|old| *next < old));
+                        note_earlier(&mut self.heap_deadline, earlier);
                         (out, earlier, replace_heap(&mut row.body, value))
                     }
                 };
@@ -511,7 +526,10 @@ impl Table {
     pub(super) fn set_deadline(&mut self, b: Bucket, at: Option<Instant>) {
         match b {
             Bucket::Short(i) => self.short.set_deadline(i, at),
-            Bucket::Heap(i) => self.heap.rows.get_bucket_mut(i).unwrap().expires_at = at,
+            Bucket::Heap(i) => {
+                note_earlier(&mut self.heap_deadline, at);
+                self.heap.rows.get_bucket_mut(i).unwrap().expires_at = at;
+            }
             Bucket::Long(i) => self.long.rows.get_bucket_mut(i).unwrap().expires_at = at,
         }
     }
@@ -561,6 +579,7 @@ impl Table {
         v: Vec<u8>,
         at: Option<Instant>,
     ) {
+        note_earlier(&mut self.heap_deadline, at);
         self.heap.rows.insert_unique(
             h,
             Row {
@@ -642,6 +661,7 @@ impl Table {
                 .map(|prior| prior.body.into_value());
         }
         if let Some(Bucket::Heap(i)) = b {
+            note_earlier(&mut self.heap_deadline, at);
             let row = self.heap.rows.get_bucket_mut(i).unwrap();
             row.expires_at = at;
             return Some(row.body.exchange(Heap::bounded(v)));
@@ -776,7 +796,11 @@ impl Table {
         } else {
             accept
         };
-        self.heap.expire_if(h, key, at, accept)
+        let changed = self.heap.expire_if(h, key, at, accept);
+        if changed {
+            note_earlier(&mut self.heap_deadline, at);
+        }
+        changed
     }
 }
 
@@ -810,9 +834,19 @@ impl Table {
             });
             examined
         } else {
-            let examined = self.short.sweep(now, &mut note) + self.heap.rows.len();
-            self.heap
-                .sweep(now, &mut note, |row| expired.push(row.body.data));
+            let mut examined = self.short.sweep(now, &mut note);
+            if self.heap_deadline.is_some_and(|at| at <= now) {
+                examined += self.heap.rows.len();
+                self.heap_deadline = None;
+                self.heap.sweep(
+                    now,
+                    &mut |at| note_earlier(&mut self.heap_deadline, Some(at)),
+                    |row| expired.push(row.body.data),
+                );
+            }
+            if let Some(at) = self.heap_deadline {
+                note(at);
+            }
             examined
         }
     }
@@ -889,6 +923,7 @@ impl<L: LongStorage> Table<L> {
     ) -> Option<Vec<u8>> {
         if k.len() <= SHORT_KEY && !self.heap.rows.is_empty() && self.short.is_empty() {
             if let Some(row) = self.heap.rows.find_mut(h, |r| r.body.matches_key(k)) {
+                note_earlier(&mut self.heap_deadline, at);
                 row.expires_at = at;
                 return row.body.replace_value(v);
             }
@@ -936,12 +971,16 @@ impl<L: LongStorage> Table<L> {
                 self.short.put(hash, h, Some(i), k, v, at);
                 None
             }
-            (false, Some(Bucket::Heap(i))) => self.heap.set_heap(hash, h, Some(i), k, v, at),
+            (false, Some(Bucket::Heap(i))) => {
+                note_earlier(&mut self.heap_deadline, at);
+                self.heap.set_heap(hash, h, Some(i), k, v, at)
+            }
             (true, old) => {
                 self.short.put(hash, h, None, k, v, at);
                 old.and_then(|b| self.remove(b))
             }
             (false, old) => {
+                note_earlier(&mut self.heap_deadline, at);
                 self.heap.put(hash, h, None, k, v, at);
                 old.and_then(|b| self.remove(b))
             }

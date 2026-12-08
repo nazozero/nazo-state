@@ -39,11 +39,6 @@ impl<const SYNC: bool> PublishFirstStore<SYNC> {
         self.0.ordinary()
     }
 
-    /// Allow value-relative records with the same recovery contract as the strict store.
-    pub fn with_compact_wal(self) -> Self {
-        Self(self.0.with_compact_wal())
-    }
-
     pub fn open(path: impl AsRef<Path>) -> io::Result<Self> {
         Self::open_with_shards(path, crate::default_shard_count())
     }
