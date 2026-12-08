@@ -29,6 +29,24 @@ fn seed(addr:&str){
         }
         p.get_mut().write_all(&req).unwrap();for _ in 0..64{assert_eq!(line(&mut p,&mut b),b"+OK");}
     }
+    // Verify the full seeded range once outside all latency and CPU windows.
+    for first in (0..1u64<<20).step_by(512) {
+        req.clear();
+        for group in (first..first+512).step_by(32) {
+            req.extend_from_slice(b"*33\r\n$4\r\nMGET\r\n");
+            for k in group..group+32 {arg(&k.to_le_bytes(),&mut req);}
+        }
+        p.get_mut().write_all(&req).unwrap();
+        for group in (first..first+512).step_by(32) {
+            assert_eq!(line(&mut p,&mut b),b"*32");
+            for k in group..group+32 {
+                assert_eq!(line(&mut p,&mut b),b"$8");
+                let mut value=[0u8;10];p.read_exact(&mut value).unwrap();
+                assert_eq!(&value[..8],&(k^MASK).to_le_bytes());
+                assert_eq!(&value[8..],b"\r\n");
+            }
+        }
+    }
 }
 fn mix(mut x:u64)->u64{
     x=(x^(x>>30)).wrapping_mul(0xbf58476d1ce4e5b9);
