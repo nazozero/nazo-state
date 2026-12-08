@@ -17,6 +17,10 @@
       "bytes": 1767,
       "sha256": "fb44b0c623a17b56847bc415639cf86558800c0762fb0e8d20446e5139660276"
     },
+    ".github/workflows/compio-managed-study.yml": {
+      "bytes": 1370,
+      "sha256": "b20b3cc9284661d79056ee1c9027d03a0d1e90b3747bcf78399da28f65624bc9"
+    },
     ".github/workflows/compio-network-study.yml": {
       "bytes": 1462,
       "sha256": "766dda17491d144feea43633fbd429fbee5a507ba45abd02b58a6fa0ea4f137e"
@@ -40,6 +44,14 @@
     ".github/workflows/native-backend-policy.yml": {
       "bytes": 1296,
       "sha256": "01fa563987cae1421550c7f8bdfd6f50448315876687c8c7d04c1c8c88a4ff56"
+    },
+    ".github/workflows/native-burst-wait.yml": {
+      "bytes": 1063,
+      "sha256": "df9f81f867639bcb300c5b006527e880dfe2648e0fad1b1b027c75cb4918c18c"
+    },
+    ".github/workflows/native-darwin-bounds.yml": {
+      "bytes": 1152,
+      "sha256": "eeb93a1b4f23b26eb468ffa6b9df7f5fe5bb7e5aadb07d2b361727f7019e9c4f"
     },
     ".github/workflows/native-darwin-sources.yml": {
       "bytes": 1165,
@@ -4785,9 +4797,17 @@
       "bytes": 11861,
       "sha256": "198dd3d2ad74e83c226292d5d1c0f5a39ca865326f1a5a8a53d4eef6b53d293f"
     },
+    "research/native-io/burst_wait.py": {
+      "bytes": 3309,
+      "sha256": "94862cba5662375dd02a5315059252292d2e0ea9c5627ef2a6d6963dce235432"
+    },
     "research/native-io/compio/compare.py": {
       "bytes": 6059,
       "sha256": "7db9ef50b3c9a5c70f25c3e4a61a112cd83b8408666a0cf65682d8c6cdce1047"
+    },
+    "research/native-io/compio/compio_managed.rs": {
+      "bytes": 4612,
+      "sha256": "ece4dd95254b236b983882e6faf925de27310ee34a10410b94528633f079bfbd"
     },
     "research/native-io/compio/driver/apply.py": {
       "bytes": 1104,
@@ -4832,6 +4852,10 @@
     "research/native-io/compio/inline/panel.py": {
       "bytes": 2646,
       "sha256": "ee11aea96564fbb886a6028cf6eaae1e6fed16c85eac8466b0060f5151793cc0"
+    },
+    "research/native-io/compio/managed_study.py": {
+      "bytes": 6427,
+      "sha256": "136229991969dc0ac49aa5d457427cdcc82a2a52ccccae4b646638a73e8821ca"
     },
     "research/native-io/compio/net_compare.py": {
       "bytes": 3941,
@@ -4892,6 +4916,10 @@
     "research/native-io/wal/darwin_tcp.py": {
       "bytes": 1525,
       "sha256": "dfdd8033ac120d41298b60540ccd6e102dbe69f9e0845edbe7af1a5f3e402fd4"
+    },
+    "research/native-io/wal/darwin_writev.rs": {
+      "bytes": 3451,
+      "sha256": "cb8ca6a4af16547e9ba5d0177f708830f28036e0382d7927f60c3c90ee877de5"
     },
     "research/native-io/wal/file_panel.rs": {
       "bytes": 4962,

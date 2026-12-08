@@ -1,0 +1,38 @@
+name: Darwin native submission bounds
+on:
+  push:
+    branches: [research/native-io-regression-controls]
+    paths:
+      - '.github/workflows/native-darwin-bounds.yml'
+      - 'research/native-io/wal/darwin_writev.rs'
+permissions:
+  contents: read
+jobs:
+  embedded:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest]
+    env:
+      CARGO_PROFILE_RELEASE_DEBUG: '0'
+      RUSTUP_TOOLCHAIN: '1.100.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install psutil==7.2.2
+      - run: rustc -O research/native-io/wal/darwin_writev.rs -o "$RUNNER_TEMP/submit-bounds" && "$RUNNER_TEMP/submit-bounds" | tee submit-bounds.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: darwin-bound-${{ matrix.os }}-${{ github.run_id }}
+          path: submit-bounds.txt
