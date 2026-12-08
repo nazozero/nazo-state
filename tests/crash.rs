@@ -3,6 +3,9 @@
 //! Process-kill recovery checks. These exercise real files and fsync, not a mock
 //! journal, but do not claim to simulate controller caches or hardware power loss.
 
+#[path = "../examples/consume_once/redeem.rs"]
+mod redeem;
+
 use nazo_state::{Change, DurableStore};
 use std::fs;
 use std::io::{self, BufRead, BufReader, Write};
@@ -129,19 +132,18 @@ fn crash_writer() {
             let store = DurableStore::open(&directory).unwrap();
             announce("NAZO_READY");
             for i in 0..TOKENS {
-                store
-                    .transaction([format!("token:{i}"), format!("receipt:{i}")], |entries| {
-                        assert_eq!(entries[0].unwrap().value, &(i as u64).to_le_bytes());
-                        assert!(entries[1].is_none());
-                        (
-                            [
-                                Change::Delete,
-                                Change::set((i as u64).to_le_bytes().to_vec()),
-                            ],
-                            (),
-                        )
-                    })
-                    .unwrap();
+                assert!(
+                    redeem::consume_once(
+                        &store,
+                        format!("token:{i}").as_bytes(),
+                        format!("receipt:{i}").as_bytes(),
+                        |value| {
+                            assert_eq!(value, &(i as u64).to_le_bytes());
+                            value.to_vec()
+                        },
+                    )
+                    .unwrap()
+                );
                 announce(&format!("ACK {i}"));
             }
             loop {

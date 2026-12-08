@@ -2,7 +2,7 @@
 //! prefix and payload. Borrow complete frames that fit the input window. For
 //! larger frames, replay complete operations into the opener's private table.
 use super::*;
-use std::io::Read;
+use std::io::{BufRead, BufReader, Read};
 
 pub(super) const WINDOW: usize = 64 * 1024;
 type BorrowedOperation<'a> = Operation<&'a [u8], &'a [u8]>;
@@ -66,6 +66,22 @@ fn visit_buffered(
         return Err(invalid("incomplete journal transaction"));
     }
     result
+}
+
+pub(super) fn visit_input(
+    reader: &mut BufReader<&mut std::fs::File>,
+    n: usize,
+    checksum: u32,
+    window: &mut Vec<u8>,
+    apply: impl FnMut(BorrowedOperation<'_>) -> io::Result<()>,
+) -> io::Result<()> {
+    if n <= reader.buffer().len() {
+        visit_buffered(&reader.buffer()[..n], checksum, apply)?;
+        reader.consume(n);
+        Ok(())
+    } else {
+        visit(reader, n, checksum, window, apply)
+    }
 }
 
 pub(super) fn visit(

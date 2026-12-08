@@ -1,4 +1,7 @@
 #![cfg(feature = "persistence")]
+#[path = "../examples/consume_once/redeem.rs"]
+mod redeem;
+
 use nazo_state::{Change, DurableStore};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -115,13 +118,106 @@ fn checkpoint_failure_poisoning_is_visible_to_every_api() {
     assert!(prepared.read(|v| v.map(|b| b[0])).is_err());
     assert!(store.insert(vec![2], vec![8]).is_err());
     assert!(store.update([1], |_| (Change::Keep, ())).is_err());
+    // Reading an absent token may still fail on an unhealthy persistent store.
+    assert!(redeem::consume_once(&store, &[0], &[2], |_| unreachable!()).is_err());
     assert!(
         store
             .transaction([[1], [2]], |_| ([Change::Keep, Change::Keep], ()))
             .is_err()
     );
+    let direct = store
+        .transaction::<2, ()>([[0], [0]], |_| unreachable!())
+        .unwrap_err();
+    let consumed = redeem::consume_once(&store, &[0], &[0], |_| unreachable!()).unwrap_err();
+    assert_eq!(direct.kind(), consumed.kind());
+    assert_eq!(direct.to_string(), consumed.to_string());
     drop(store);
     let store = DurableStore::open(&dir.0).unwrap();
     assert_eq!(store.read(&[1], |v| v.map(|b| b[0])).unwrap(), Some(7));
     assert_eq!(store.read(&[2], |v| v.map(|b| b[0])).unwrap(), None);
+}
+
+#[test]
+fn consumed_expired_and_duplicate_tokens_preserve_the_receipt() -> std::io::Result<()> {
+    let dir = Directory::new();
+    let store = nazo_state::WriteStore::open(&dir.0)?;
+    assert_eq!(
+        redeem::consume_once(&store, b"missing", b"missing", |_| unreachable!())
+            .unwrap_err()
+            .kind(),
+        std::io::ErrorKind::InvalidInput
+    );
+    store.insert_until(
+        b"token".to_vec(),
+        vec![7],
+        Instant::now() - Duration::from_secs(1),
+    )?;
+    assert!(!redeem::consume_once(
+        &store,
+        b"token",
+        b"receipt",
+        |_| unreachable!()
+    )?);
+    store.insert(b"receipt".to_vec(), vec![9])?;
+    store.insert(b"token".to_vec(), vec![7])?;
+    assert!(!redeem::consume_once(
+        &store,
+        b"token",
+        b"receipt",
+        |_| unreachable!()
+    )?);
+    assert!(store.read(b"token", |v| v == Some(&[7][..]))?);
+    assert!(store.read(b"receipt", |v| v == Some(&[9][..]))?);
+
+    store.remove(b"receipt")?;
+    assert!(
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _ =
+                redeem::consume_once(&store, b"token", b"receipt", |_| panic!("receipt builder"));
+        }))
+        .is_err()
+    );
+    drop(store);
+    let store = nazo_state::WriteStore::open(&dir.0)?;
+    assert!(store.read(b"token", |v| v == Some(&[7][..]))?);
+    assert!(store.read(b"receipt", |v| v.is_none())?);
+    Ok(())
+}
+
+#[test]
+fn concurrent_redemptions_build_one_receipt() -> std::io::Result<()> {
+    let dir = Directory::new();
+    let store = DurableStore::open(&dir.0)?;
+    store.insert(b"token".to_vec(), vec![7])?;
+    let ready = std::sync::Barrier::new(8);
+    let builders = AtomicU64::new(0);
+    let winners = std::thread::scope(|s| {
+        let mut workers = Vec::new();
+        for i in 0..8u8 {
+            let (store, ready, builders) = (&store, &ready, &builders);
+            workers.push(s.spawn(move || {
+                ready.wait();
+                redeem::consume_once(store, b"token", &[i], |token| {
+                    builders.fetch_add(1, Ordering::Relaxed);
+                    token.to_vec()
+                })
+                .unwrap()
+            }));
+        }
+        workers
+            .into_iter()
+            .map(|h| usize::from(h.join().unwrap()))
+            .sum::<usize>()
+    });
+    assert_eq!(winners, 1);
+    assert_eq!(builders.load(Ordering::Relaxed), 1);
+    drop(store);
+    let store = DurableStore::open(&dir.0)?;
+    assert!(store.read(b"token", |v| v.is_none())?);
+    let mut receipts = 0;
+    for i in 0..8u8 {
+        receipts += usize::from(store.read(&[i], |v| v == Some(&[7][..]))?);
+    }
+    assert_eq!(receipts, 1);
+    Ok(())
 }

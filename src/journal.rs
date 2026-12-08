@@ -397,13 +397,14 @@ fn write_small(file: &mut File, payload: &[u8]) -> io::Result<()> {
 pub(crate) fn scan(
     file: &mut File,
     length: u64,
-    frame: &mut impl FnMut(&mut dyn Read, usize, u32, u64) -> io::Result<()>,
+    frame: &mut impl FnMut(&mut BufReader<&mut File>, usize, u32, u64) -> io::Result<()>,
 ) -> io::Result<Option<u64>> {
+    let capacity = length.clamp(1, 32 * 1024) as usize;
+    let mut reader = BufReader::with_capacity(capacity, file);
+    let mut magic = [0; MAGIC.len()];
     if length < MAGIC.len() as u64 {
         return Err(invalid("incomplete journal header"));
     }
-    let mut reader = BufReader::with_capacity(length.min(8 * 1024) as usize, file);
-    let mut magic = [0; MAGIC.len()];
     reader.read_exact(&mut magic)?;
     if &magic != MAGIC {
         return Err(invalid("invalid journal magic or version"));
