@@ -358,15 +358,15 @@ diff --git a/crates/nazo-state-server/src/reactor.rs b/crates/nazo-state-server/
 diff --git a/crates/nazo-state-server/src/native_io/linux.rs b/crates/nazo-state-server/src/native_io/linux.rs
 --- a/crates/nazo-state-server/src/native_io/linux.rs
 +++ b/crates/nazo-state-server/src/native_io/linux.rs
-@@ -10,6 +10,8 @@
- #[cfg(feature = "research-uring")]
+@@ -11,6 +11,8 @@
  mod selection;
- #[cfg(feature = "research-uring")]
-+pub(crate) use ring::Receive;
-+#[cfg(feature = "research-uring")]
- pub(crate) use selection::Poller;
  #[cfg(not(feature = "research-uring"))]
  pub(crate) use Epoll as Poller;
++#[cfg(feature = "research-uring")]
++pub(crate) use ring::Receive;
+ #[cfg(feature = "research-uring")]
+ pub(crate) use selection::Poller;
+ 
 diff --git a/crates/nazo-state-server/src/native_io/linux/selection.rs b/crates/nazo-state-server/src/native_io/linux/selection.rs
 --- a/crates/nazo-state-server/src/native_io/linux/selection.rs
 +++ b/crates/nazo-state-server/src/native_io/linux/selection.rs

@@ -214,8 +214,8 @@
       "sha256": "04472924a8aa9b99fb2481ce9f8d1026348e9b78cbfab99ee9e83321ffb58b7f"
     },
     "crates/nazo-state-server/src/admission.rs": {
-      "bytes": 11666,
-      "sha256": "ace300e643cebe6d60c69fe9af1f826e37686bcbb16537d6586a8555b505867d"
+      "bytes": 12041,
+      "sha256": "ccdb9660884aceb1a3ba50ef1f467481ff274caecaf9ddad9a986e9cc2069425"
     },
     "crates/nazo-state-server/src/collect.rs": {
       "bytes": 4133,
@@ -250,8 +250,8 @@
       "sha256": "b140ef7c9ca29f1132da34676ff14fd60634a725448e156f74a0c885221b28dc"
     },
     "crates/nazo-state-server/src/native_io/linux.rs": {
-      "bytes": 3175,
-      "sha256": "e219750d730b8d52fe3e30e9f7ade831ff508c3955de1a1f885b4f0768b17b67"
+      "bytes": 3201,
+      "sha256": "235aa01ba1a202bb960a43de8ffef456be3cf47cab498611bba7430b515a0bbf"
     },
     "crates/nazo-state-server/src/native_io/linux/ring.rs": {
       "bytes": 7781,
@@ -4729,17 +4729,25 @@
       "bytes": 6561,
       "sha256": "f31ab49c8d71c72f87920c982a6c796cd35665d8abe3e3c335a8d858401af862"
     },
+    "research/native-io/kevy.rs": {
+      "bytes": 2568,
+      "sha256": "892793122acf9497a0e734ed2a1ea8f9687f7dd916d0f593c0a1f65ccfecf705"
+    },
     "research/native-io/linux-resp-payload.patch": {
-      "bytes": 16106,
-      "sha256": "10ece5d9e475ea6b8433aeff44dd4b646ab6ab80fa009d6099187c1dc7dfeedb"
+      "bytes": 16072,
+      "sha256": "2a2b59c30ef1a060b612b1f2c44c2473d285ceeb57b0a4a22ecebc647c863790"
     },
     "research/native-io/probe.rs": {
-      "bytes": 6493,
-      "sha256": "f68e2870bb3f849a4166327ec155a43ad73d8a76a1bc02ab1d4527c7d1c57d63"
+      "bytes": 6666,
+      "sha256": "8a62f7daef3f43e213d4da1fba862baf081f6699f0336f6ca7e974619845f13a"
     },
     "research/native-io/run.py": {
-      "bytes": 29817,
-      "sha256": "031f7c4f6005a5a0811ad8f57963635d4adbee82b734b542d2583af51641641a"
+      "bytes": 32037,
+      "sha256": "e95b3c408c722af96fbac1ea5ab125cf99ba563adb9a8dee50dbe659f50475f1"
+    },
+    "research/native-io/windows-mux-payload.patch": {
+      "bytes": 23002,
+      "sha256": "9b9ba65ed37c12920953a6c31c746908ecaf84b7f8592b25a5b2a992a0126a57"
     },
     "research/native-io/windows-resp-payload.patch": {
       "bytes": 11932,

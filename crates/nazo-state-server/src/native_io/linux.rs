@@ -9,10 +9,10 @@ use std::{
 mod ring;
 #[cfg(feature = "research-uring")]
 mod selection;
-#[cfg(feature = "research-uring")]
-pub(crate) use selection::Poller;
 #[cfg(not(feature = "research-uring"))]
 pub(crate) use Epoll as Poller;
+#[cfg(feature = "research-uring")]
+pub(crate) use selection::Poller;
 
 pub(crate) struct Epoll {
     fd: OwnedFd,
@@ -93,6 +93,8 @@ impl Epoll {
 
     #[cfg(not(feature = "research-uring"))]
     pub(crate) fn events(&self) -> impl Iterator<Item = (usize, i16)> + '_ {
-        self.events.iter().map(|e| (e.u64 as usize, e.events as i16))
+        self.events
+            .iter()
+            .map(|e| (e.u64 as usize, e.events as i16))
     }
 }

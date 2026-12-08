@@ -12,8 +12,13 @@ fn report(start: Instant, count: usize, mut nanos: Vec<u128>) {
     let elapsed = start.elapsed().as_nanos();
     nanos.sort_unstable();
     let rank = (nanos.len() * 99).div_ceil(100) - 1;
+    let tail = if nanos.len() >= 10_000 {
+        nanos[(nanos.len() * 999).div_ceil(1000) - 1].to_string()
+    } else {
+        "null".to_owned()
+    };
     println!(
-        "{{\"count\":{count},\"wall_ns\":{elapsed},\"p99_ns\":{},\"samples\":{}}}",
+        "{{\"count\":{count},\"wall_ns\":{elapsed},\"p99_ns\":{},\"p999_ns\":{tail},\"samples\":{}}}",
         nanos[rank],
         nanos.len()
     );

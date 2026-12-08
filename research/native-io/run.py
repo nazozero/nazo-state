@@ -549,6 +549,21 @@ def study(tmp, base, rounds):
             servers["iocp-payload"] = server
             servers["afd-owner"] = server
 
+        def multiplexed_server():
+            tree = tmp / "win-mux"
+            sp.run(["git", "worktree", "add", "-q", "--detach", str(tree), "HEAD"],
+                   cwd=tmp / "candidate", check=True)
+            patch = tree / "research/native-io/windows-mux-payload.patch"
+            sp.run(["git", "apply", str(patch)], cwd=tree, check=True)
+            sp.run(["cargo", "test", "--locked", "-p", "nazo-state-server", "--bin", "nazo-state-server",
+                    "--target-dir", str(tmp / "build-iocp-mux"),
+                    "multiplexed_shutdown_drains_pending_receive_and_releases_permit"],
+                   cwd=tree, check=True, timeout=300)
+            return build(tree, tmp / "build-iocp-mux", "server", "iocp-mux")
+        server = attempt("iocp-mux", "build fixed-owner shared completion port", multiplexed_server)
+        if server:
+            servers["iocp-mux"] = server
+
     for name, binary in servers.items():
         attempt(name, "network contracts", lambda: controls(binary, name, tmp))
         if WINDOWS:
@@ -562,6 +577,27 @@ def study(tmp, base, rounds):
         servers[peer] = peer_exe
         record(peer=peer, version="2.2.15" if WINDOWS else "9.2.1",
                binary_sha256=hashlib.sha256(peer_exe.read_bytes()).hexdigest())
+    # This repository already pins Kevy in acceptance/Cargo.lock. Use its
+    # separate workspace and ship no competitor dependency in the service.
+    acceptance = tmp / "main/acceptance"
+    (acceptance / "examples").mkdir(exist_ok=True)
+    shutil.copyfile(ROOT / "research/native-io/kevy.rs", acceptance / "examples/kevy_io_probe.rs")
+    kevy_target = tmp / "build-kevy"
+    log = OUT / "kevy-embedded-build.log"
+    with log.open("w") as output:
+        result = sp.run(["cargo", "build", "--release", "--locked", "--example", "kevy_io_probe",
+                         "--target-dir", str(kevy_target)], cwd=acceptance,
+                        stdout=output, stderr=sp.STDOUT)
+    if result.returncode:
+        diagnostic = log.read_text(errors="replace")[-1600:]
+        record(version="kevy-embedded", build="failed", error=diagnostic)
+        if LINUX:
+            FAILURES.append({"kevy-embedded-build": diagnostic})
+    else:
+        exe = (kevy_target / "release/examples/kevy_io_probe").with_suffix(EXE)
+        probes["kevy-embedded"] = exe
+        record(version="kevy-embedded", release="7.0.0", sync="AppendFsync::Always",
+               sha256=hashlib.sha256(exe.read_bytes()).hexdigest())
     rng = random.Random(49103)
     order = list(servers)
     rng.shuffle(order)
@@ -582,10 +618,12 @@ def study(tmp, base, rounds):
                     path = tmp / f"dur-{name}-{mode}-{r}"
                     attempt(name, f"tcp-{mode} round {r}",
                             lambda: durable_panel(servers[name], name, path, mode, r))
-        embedded_order = ["main", "candidate"] if r % 2 == 0 else ["candidate", "main"]
-        for name in embedded_order:
+        embedded_order = list(probes)
+        offset = r % len(embedded_order)
+        for name in embedded_order[offset:] + embedded_order[:offset]:
             if probe := probes[name]:
-                for mode in ("memory", "write", "sync"):
+                modes = ("memory", "sync") if name == "kevy-embedded" else ("memory", "write", "sync")
+                for mode in modes:
                     path = tmp / f"emb-{name}-{mode}-{r}"
                     try:
                         row = embedded(probe, mode, path)

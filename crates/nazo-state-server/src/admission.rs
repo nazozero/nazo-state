@@ -219,10 +219,16 @@ pub(super) fn serve<E: Engine + std::marker::Sync>(
                         })
                     })?,
             );
+            // If startup failed, report the underlying OS error from this worker.
+            let startup_error = |_| match joins.pop().expect("new worker").join() {
+                Ok(Err(e)) => e,
+                Ok(Ok(())) => io::Error::other("I/O worker exited during startup"),
+                Err(_) => io::Error::other("I/O worker panicked during startup"),
+            };
             #[cfg(target_os = "linux")]
-            let (bound, tid) = ready.recv().map_err(io::Error::other)?;
+            let (bound, tid) = ready.recv().map_err(startup_error)?;
             #[cfg(not(target_os = "linux"))]
-            ready.recv().map_err(io::Error::other)?;
+            ready.recv().map_err(startup_error)?;
             workers.push(Worker {
                 #[cfg(target_os = "linux")]
                 tid,
