@@ -508,16 +508,24 @@ fn counter(
 /// Returns true to close the connection once this reply is sent.
 #[cfg(test)]
 pub fn execute(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Result<bool> {
-    execute_with_get(db, args, out, |out, v| {
-        bulk(out, v);
+    execute_with_reply(db, args, out, |out, reply| match reply {
+        ReadReply::Value(value) => {
+            bulk(out, value);
+        }
+        ReadReply::Array(values) => crate::resp::bulk_array(out, values),
     })
 }
 
-pub fn execute_with_get(
-    db: &impl Engine,
+pub enum ReadReply<'a, V: ?Sized> {
+    Value(Option<&'a [u8]>),
+    Array(&'a [Option<&'a V>]),
+}
+
+pub fn execute_with_reply<E: Engine>(
+    db: &E,
     args: Args<'_>,
     out: &mut Vec<u8>,
-    emit: impl FnOnce(&mut Vec<u8>, Option<&[u8]>),
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_, E::Bytes>),
 ) -> io::Result<bool> {
     let verb = args.at(0);
     let n = args.len();
@@ -526,7 +534,7 @@ pub fn execute_with_get(
     if is(verb, b"GET") {
         if exact(2) {
             return db.get(unary(), |value| {
-                emit(out, value.map(AsRef::as_ref));
+                emit(out, ReadReply::Value(value.map(AsRef::as_ref)));
                 false
             });
         }
@@ -569,7 +577,7 @@ pub fn execute_with_get(
             if is(verb, b"DEL") {
                 int(out, i64::from(db.delete(unary())?));
             } else {
-                db.getdel(unary(), out, emit)?;
+                db.getdel(unary(), out, |out, value| emit(out, ReadReply::Value(value)))?;
             }
             return Ok(false);
         }
@@ -710,7 +718,7 @@ pub fn execute_with_get(
         }
     } else if is(verb, b"MGET") {
         if n >= 2 {
-            read_key_args(db, args, |values| crate::resp::bulk_array(out, values))?;
+            read_key_args(db, args, |values| emit(out, ReadReply::Array(values)))?;
             return Ok(false);
         }
     } else if is(verb, b"MSET") {
