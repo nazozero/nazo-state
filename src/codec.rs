@@ -341,13 +341,13 @@ impl<K: Codec + ?Sized, V: Codec, B: Backend> TypedStore<K, V, B> {
 
         let key = key.encode()?;
         let value = value.into_encoded()?;
-        if inline(&value) {
-            // A handle-sized encoding can use a blind put without retaining
-            // a second large value while the writer waits for its shard.
-            self.bytes.put_bytes(key.as_ref(), value.as_ref())
+        let key = key.as_ref();
+        // A blind durable put may encode the whole frame before waiting for
+        // its shard. Bound both fields by the existing inline handle size.
+        if inline(&value) && key.len() <= size_of::<Vec<u8>>() {
+            self.bytes.put_bytes(key, value.as_ref())
         } else {
-            self.bytes
-                .update_bytes(key.as_ref(), |_| (Change::set(value), ()))
+            self.bytes.update_bytes(key, |_| (Change::set(value), ()))
         }
     }
 

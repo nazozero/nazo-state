@@ -23,11 +23,11 @@ fn seed(addr:&str){
     let mut p=connect(addr);let mut req=Vec::new();let mut b=Vec::new();
     for first in (0..1u64<<20).step_by(1024) {
         req.clear();
-        for group in (first..first+1024).step_by(32){
-            req.extend_from_slice(b"*65\r\n$4\r\nMSET\r\n");
-            for k in group..group+32{arg(&k.to_le_bytes(),&mut req);arg(&(k^MASK).to_le_bytes(),&mut req);}
+        for group in (first..first+1024).step_by(16){
+            req.extend_from_slice(b"*33\r\n$4\r\nMSET\r\n");
+            for k in group..group+16{arg(&k.to_le_bytes(),&mut req);arg(&(k^MASK).to_le_bytes(),&mut req);}
         }
-        p.get_mut().write_all(&req).unwrap();for _ in 0..32{assert_eq!(line(&mut p,&mut b),b"+OK");}
+        p.get_mut().write_all(&req).unwrap();for _ in 0..64{assert_eq!(line(&mut p,&mut b),b"+OK");}
     }
 }
 fn mix(mut x:u64)->u64{

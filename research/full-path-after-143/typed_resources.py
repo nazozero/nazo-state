@@ -35,11 +35,11 @@ with (data/'typed-stack.csv').open('w',buffering=1) as out:
                     else: raise AssertionError((letter,profile,mode,width))
                     w.writerow([letter,profile,mode,width,budget])
 with (data/'typed-queue.csv').open('w',buffering=1) as out:
-    w=csv.writer(out);w.writerow(['round','arm','width','threads','ready_pss_kib','waiting_pss_kib','increase_kib'])
+    w=csv.writer(out);w.writerow(['round','arm','width','key_len','threads','ready_pss_kib','waiting_pss_kib','increase_kib'])
     for i in range(4):
-        for width in [8,16384,262144]:
+        for width,key_len in [(8,3),(16384,3),(262144,3),(8,524288)]:
             for letter in ('AB' if i%2==0 else 'BA'):
                 binary=(base if letter=='A' else candidate)/'target/release/examples/typed_queue'
                 with tempfile.TemporaryDirectory(dir=os.environ['RUNNER_TEMP']) as path:
-                    result=subprocess.check_output([binary,path,str(width),'16'],text=True)
+                    result=subprocess.check_output([binary,path,str(width),'16',str(key_len)],text=True)
                 w.writerow([i,letter,*result.strip().split(',')])

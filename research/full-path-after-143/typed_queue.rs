@@ -28,21 +28,23 @@ fn sleeping_writers()->usize {
         .filter(|p|std::fs::read_to_string(p.join("stat")).is_ok_and(|s|s.split_once(") ").is_some_and(|(_,tail)|tail.starts_with("S "))))
         .count()
 }
-fn run<const N:usize>(path:&Path, threads:usize) {
+fn run<const N:usize>(path:&Path, threads:usize, key_len:usize) {
+    let key=vec![0x5a;key_len];
     drop(WriteStore::open_with_shards(path,16).unwrap());
     let db=Arc::new(PersistentStore::<true>::open_with_shards(path,16).unwrap());
-    db.put(b"hot",b"initial",None).unwrap();
+    db.put(&key,b"initial",None).unwrap();
     let typed=db.typed::<[u8],Enc<N>>();
     let gates=Arc::new(Gates { ready:Barrier::new(threads+1), release:Barrier::new(threads+1), returned:0.into() });
     let (ready,waiting)=std::thread::scope(|scope|{
         let mut handles=Vec::new();
-        let snapshots=db.read(b"hot",|v|{
+        let snapshots=db.read(&key,|v|{
             assert_eq!(v,Some(b"initial".as_slice()));
             for i in 0..threads {
+                let key=key.as_slice();
                 let typed=&typed;
                 let gates=gates.clone();
                 handles.push(std::thread::Builder::new().name(format!("typed-writer{i}")).stack_size(16<<20).spawn_scoped(scope,move||{
-                    typed.set_owned(b"hot", Enc {byte:i as u8,gates}).unwrap()
+                    typed.set_owned(key, Enc {byte:i as u8,gates}).unwrap()
                 }).unwrap());
             }
             gates.ready.wait();
@@ -58,17 +60,17 @@ fn run<const N:usize>(path:&Path, threads:usize) {
         for handle in handles {handle.join().unwrap();}
         snapshots
     });
-    let live=db.read(b"hot",|v| {
+    let live=db.read(&key,|v| {
         let b=v.unwrap();assert_eq!(b.len(),N);assert!(b.iter().all(|x|*x==b[0]));
         assert!((b[0] as usize)<threads);b[0]
     }).unwrap();
     drop(typed);drop(db);
     let reopened=WriteStore::open_with_shards(path,4).unwrap();
-    reopened.read(b"hot",|v| {let b=v.unwrap();assert_eq!(b.len(),N);assert!(b.iter().all(|x|*x==live));}).unwrap();
-    println!("{N},{threads},{ready},{waiting},{}",waiting as i64-ready as i64);
+    reopened.read(&key,|v| {let b=v.unwrap();assert_eq!(b.len(),N);assert!(b.iter().all(|x|*x==live));}).unwrap();
+    println!("{N},{key_len},{threads},{ready},{waiting},{}",waiting as i64-ready as i64);
 }
 fn main(){
     let a:Vec<_>=std::env::args().collect();
-    let p=Path::new(&a[1]);let t=a[3].parse().unwrap();
-    match a[2].as_str() {"8"=>run::<8>(p,t),"16384"=>run::<16384>(p,t),"262144"=>run::<262144>(p,t),_=>panic!("width")}
+    let p=Path::new(&a[1]);let t=a[3].parse().unwrap();let key_len=a[4].parse().unwrap();
+    match a[2].as_str() {"8"=>run::<8>(p,t,key_len),"16384"=>run::<16384>(p,t,key_len),"262144"=>run::<262144>(p,t,key_len),_=>panic!("width")}
 }

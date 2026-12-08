@@ -26,7 +26,7 @@ shim = r"""
 #include <stdio.h>
 #include <errno.h>
 static _Atomic unsigned count;
-static uint64_t times[4096][2];
+static uint64_t times[16384][2];
 static uint64_t now(void) {
     struct timespec t;
     clock_gettime(CLOCK_MONOTONIC,&t);
@@ -37,7 +37,7 @@ int fdatasync(int fd) {
     int r = syscall(SYS_fdatasync,fd), saved = errno;
     uint64_t b = now();
     unsigned i = atomic_fetch_add(&count,1);
-    if (i >= 4096) _exit(125);
+    if (i >= 16384) _exit(125);
     times[i][0] = a; times[i][1] = b;
     errno = saved;
     return r;
@@ -49,6 +49,7 @@ __attribute__((destructor)) static void dump(void) {
 """
 cases = [
     ('sync','inline','hot',4,160,8),
+    ('sync','inline','hot',4,2048,8),
     ('sync','inline','hot',4,80,16384),
     ('sync','inline','hot',1,160,8),
     ('sync','inline','partition',4,160,8),
