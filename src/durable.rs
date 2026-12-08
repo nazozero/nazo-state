@@ -73,12 +73,14 @@ impl Operation<&[u8], &[u8]> {
             Self::Delete { key } => table.restore(key, None, None),
             Self::Deadline { key, expires_at } => {
                 if let Some(at) = recovered_deadline(expires_at, wall, mono)? {
-                    table.restore_deadline(key, at)?;
+                    table.restore_deadline(key, at, mono)?;
                 } else {
                     table.restore(key, None, None);
                 }
             }
-            Self::Field { key, offset, bytes } => table.restore_field(key, offset, bytes, None, mono)?,
+            Self::Field { key, offset, bytes } => {
+                table.restore_field(key, offset, bytes, None, mono)?
+            }
             Self::TimedField {
                 key,
                 offset,
@@ -861,10 +863,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     .checkpoint_capture
                     .load(Ordering::Relaxed)
                     .checked_add(1);
-                let stable = first.is_none();
-                #[cfg(feature = "fixed-clock")]
-                let stable = stable || self.clock.is_some();
-                if stable && let Some(next) = next {
+                if (first.is_none() || self.fixed_deadline_mapping())
+                    && let Some(next) = next
+                {
                     // A waiter must have enrolled before this boundary. With a
                     // fixed UTC mapping the same bytes also cover that caller
                     // while every finite deadline in the image remains live.
@@ -1069,23 +1070,32 @@ fn operation<'a, V: AsRef<[u8]>>(
         Change::Keep => return Ok(None),
         Change::Delete => Operation::Delete { key: Bytes(key) },
         Change::Put { value, expires_at } => {
-            let stamp = if let Some(at) = *expires_at {
-                let (wall, mono) = times()?;
-                if at <= mono {
-                    return Ok(Some(Operation::Delete { key: Bytes(key) }));
-                }
-                absolute_deadline(Some(at), wall, mono)?
-            } else {
-                None
-            };
-            Operation::Put {
-                key: Bytes(key),
-                value: Bytes(value.as_ref()),
-                expires_at: stamp,
-            }
+            put_operation(key, value.as_ref(), *expires_at, times)?
         }
     };
     Ok(Some(op))
+}
+
+fn put_operation<'a>(
+    key: &'a [u8],
+    value: &'a [u8],
+    expires_at: Option<Instant>,
+    times: impl FnOnce() -> io::Result<(SystemTime, Instant)>,
+) -> io::Result<WalOp<'a>> {
+    let stamp = if let Some(at) = expires_at {
+        let (wall, mono) = times()?;
+        if at <= mono {
+            return Ok(Operation::Delete { key: Bytes(key) });
+        }
+        absolute_deadline(Some(at), wall, mono)?
+    } else {
+        None
+    };
+    Ok(Operation::Put {
+        key: Bytes(key),
+        value: Bytes(value),
+        expires_at: stamp,
+    })
 }
 fn absolute_deadline(
     deadline: Option<Instant>,

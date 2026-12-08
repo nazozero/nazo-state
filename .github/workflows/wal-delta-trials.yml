@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        panel: [format, fields, copy, peers, rescue]
+        panel: [neutral, rx, peers, tcp, compat]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,6 +49,15 @@ jobs:
             checkpoint)
               python3 research/compact-wal/checkpoint_window.py "$RUNNER_TEMP/checkpoints"
               cat "$RUNNER_TEMP/checkpoints/checkpoint.csv"
+              ;;
+            neutral)
+              git fetch --depth=1 origin 7a78b49c5b07faf6c968b3e2935ef459faf68bbb
+              git worktree add --detach "$RUNNER_TEMP/legacy" FETCH_HEAD
+              python3 research/compact-wal/neutral.py "$RUNNER_TEMP/legacy" "$PWD" "$RUNNER_TEMP/neutral.csv"
+              cat "$RUNNER_TEMP/neutral.csv"
+              ;;
+            rx)
+              python3 research/compact-wal/receive_transfer.py "$RUNNER_TEMP/transfer.csv"
               ;;
             copy)
               git worktree add --detach "$RUNNER_TEMP/borrowed" HEAD

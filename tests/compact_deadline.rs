@@ -11,8 +11,14 @@ struct Directory(PathBuf);
 
 impl Directory {
     fn new(name: &str) -> Self {
-        let unique = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap();
-        let path = std::env::temp_dir().join(format!("nazo-delta-{name}-{}-{}", std::process::id(), unique.as_nanos()));
+        let unique = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap();
+        let path = std::env::temp_dir().join(format!(
+            "nazo-delta-{name}-{}-{}",
+            std::process::id(),
+            unique.as_nanos()
+        ));
         fs::create_dir(&path).unwrap();
         Self(path)
     }
@@ -47,7 +53,9 @@ fn compact_expiration_uses_only_proven_predecessors() {
     let soon = Instant::now() + Duration::from_secs(3600);
     let later = soon + Duration::from_secs(3600);
     {
-        let store = WriteStore::open_with_shards_and_clock(&dir.0, 1, FixedClock::new()).unwrap().with_compact_wal();
+        let store = WriteStore::open_with_shards_and_clock(&dir.0, 1, FixedClock::new())
+            .unwrap()
+            .with_compact_wal();
         store.put(key, &body, None).unwrap();
         store.set_expiration(key, Some(later)).unwrap();
         store.set_expiration(key, Some(soon)).unwrap();
@@ -56,7 +64,9 @@ fn compact_expiration_uses_only_proven_predecessors() {
         assert_eq!(frame_tags(&dir.0), [0, 2, 2, 0, 0]);
     }
     {
-        let store = WriteStore::open_with_shards(&dir.0, 1).unwrap().with_compact_wal();
+        let store = WriteStore::open_with_shards(&dir.0, 1)
+            .unwrap()
+            .with_compact_wal();
         assert!(store.read(key, |v| v == Some(&body[..])).unwrap());
         store.set_expiration(key, Some(later)).unwrap();
         store.set_expiration(key, Some(soon)).unwrap();
@@ -75,18 +85,22 @@ fn ordered_expiration_never_refers_to_an_unlogged_replacement() {
     let key = b"row";
     let at = Instant::now() + Duration::from_secs(3600);
     {
-        let store = WriteStore::open_with_shards_and_clock(&dir.0, 1, FixedClock::new()).unwrap().with_compact_wal();
+        let store = WriteStore::open_with_shards_and_clock(&dir.0, 1, FixedClock::new())
+            .unwrap()
+            .with_compact_wal();
         store.put(key, b"old", None).unwrap();
-        store.ordered_batch(&[key], |b| {
-            b.set(0, Change::set(b"new".to_vec()))?;
-            b.expire(0, Some(at))?;
-            b.finish_command()?;
-            b.expire(0, Some(at))?;
-            b.finish_command()?;
-            b.expire(0, Some(at))?;
-            b.set(0, Change::set(b"final".to_vec()))?;
-            b.finish_command()
-        }).unwrap();
+        store
+            .ordered_batch(&[key], |b| {
+                b.set(0, Change::set(b"new".to_vec()))?;
+                b.expire(0, Some(at))?;
+                b.finish_command()?;
+                b.expire(0, Some(at))?;
+                b.finish_command()?;
+                b.expire(0, Some(at))?;
+                b.set(0, Change::set(b"final".to_vec()))?;
+                b.finish_command()
+            })
+            .unwrap();
         assert_eq!(frame_tags(&dir.0), [0, 0, 2, 0]);
     }
     let store = WriteStore::open_with_shards(&dir.0, 1).unwrap();
@@ -97,7 +111,9 @@ fn ordered_expiration_never_refers_to_an_unlogged_replacement() {
 #[test]
 fn compact_staging_counts_live_owned_capacities_across_commands() {
     let d = Directory::new("budget");
-    let db = WriteStore::open_with_shards(&d.0, 1).unwrap().with_compact_wal();
+    let db = WriteStore::open_with_shards(&d.0, 1)
+        .unwrap()
+        .with_compact_wal();
     let large = vec![5; 384 * 1024];
     let at = Instant::now() + Duration::from_secs(3600);
     db.put(b"large", &large, None).unwrap();
@@ -107,10 +123,63 @@ fn compact_staging_counts_live_owned_capacities_across_commands() {
         b.expire(1, Some(at))?;
         b.finish_command()?;
         assert!(b.staged_bytes() < 1024);
+        assert!(b.staged_working_bytes() < 1024);
+        let mut tiny = Vec::with_capacity(large.len());
+        tiny.push(9);
+        b.set(1, Change::set(tiny))?;
+        b.finish_command()?;
         assert!(b.staged_working_bytes() >= large.len());
         b.set(1, Change::Delete)?;
         b.finish_command()?;
         assert!(b.staged_working_bytes() < 1024);
         Ok(())
-    }).unwrap();
+    })
+    .unwrap();
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn compact_deadlines_follow_extent_tickets_and_checkpoint_generations() {
+    let d = Directory::new("extent");
+    let body = vec![0x57; 96 * 1024];
+    let at = Instant::now() + Duration::from_secs(3600);
+    {
+        let db = nazo_state::DurableStore::open_parallel_with_shards(&d.0, 4).unwrap();
+        assert_eq!(&fs::read(d.0.join("state.wal")).unwrap()[..8], b"NZHYB257");
+        db.put(b"timed", &body, None).unwrap();
+        db.put(b"untimed", &body, None).unwrap();
+        db.checkpoint().unwrap();
+    }
+    {
+        let db = WriteStore::open_with_shards_and_clock(&d.0, 4, FixedClock::new())
+            .unwrap()
+            .with_compact_wal();
+        db.ordered_batch(&[b"timed", b"untimed"], |b| {
+            b.expire(0, Some(at))?;
+            b.expire(1, Some(at))?;
+            b.finish_command()
+        })
+        .unwrap();
+        db.durability_barrier().unwrap();
+    }
+    {
+        let db = nazo_state::DurableStore::open_with_shards_and_clock(&d.0, 4, FixedClock::new())
+            .unwrap()
+            .with_compact_wal();
+        assert!(db.ttl(b"timed").unwrap().flatten().is_some());
+        assert!(db.ttl(b"untimed").unwrap().flatten().is_some());
+        db.ordered_batch(&[b"timed", b"untimed"], |b| {
+            b.expire(0, Some(at - Duration::from_secs(30)))?;
+            b.finish_command()?;
+            b.expire(1, None)?;
+            b.finish_command()
+        })
+        .unwrap();
+    }
+    let db = WriteStore::open_with_shards(&d.0, 4).unwrap();
+    assert_eq!(db.ttl(b"untimed").unwrap(), Some(None));
+    assert!(db.ttl(b"timed").unwrap().flatten().is_some());
+    for key in [b"timed".as_slice(), b"untimed"] {
+        assert!(db.read(key, |v| v == Some(body.as_slice())).unwrap());
+    }
 }

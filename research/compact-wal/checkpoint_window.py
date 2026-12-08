@@ -24,10 +24,9 @@ OLD = """                if first.is_none()
                     shareable = true;
                 }
 """
-NEW = """                let stable = first.is_none();
-                #[cfg(feature = "fixed-clock")]
-                let stable = stable || self.clock.is_some();
-                if stable && let Some(next) = next {
+NEW = """                if (first.is_none() || self.fixed_deadline_mapping())
+                    && let Some(next) = next
+                {
                     // A waiter must have enrolled before this boundary. With a
                     // fixed UTC mapping the same bytes also cover that caller
                     // while every finite deadline in the image remains live.

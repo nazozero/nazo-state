@@ -79,8 +79,7 @@ fn compact_field_rejects_missing_timed_and_out_of_range_bases() {
 #[cfg(feature = "fixed-clock")]
 #[test]
 fn fixed_clock_field_reopens_at_its_exact_absolute_deadline() -> io::Result<()> {
-    let dir =
-        std::env::temp_dir().join(format!("nazo-timed-field-redo-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nazo-timed-field-redo-{}", std::process::id()));
     let clock = crate::FixedClock::new();
     let at = Instant::now() + Duration::from_secs(3600);
     let stamp = clock.to_wall(at).unwrap();
@@ -101,7 +100,9 @@ fn fixed_clock_field_reopens_at_its_exact_absolute_deadline() -> io::Result<()> 
     for (wall, live) in [(stamp - ns, true), (stamp, false), (stamp + ns, false)] {
         let mono = Instant::now() + Duration::from_secs(3600);
         let db = WriteStore::open_at::<false>(&dir, 2, wall, mono, false, None)?;
-        db.read(b"k", |row| assert_eq!(row, live.then_some(expected.as_slice())))?;
+        db.read(b"k", |row| {
+            assert_eq!(row, live.then_some(expected.as_slice()))
+        })?;
     }
     std::fs::remove_dir_all(dir)
 }
@@ -124,9 +125,29 @@ fn live_timed_field_requires_its_exact_predecessor_deadline() {
     assert!(apply(&mut inner).is_err());
     inner.restore(b"k", Some(b"ABC"), None);
     assert!(apply(&mut inner).is_err());
-    inner.restore(b"k", Some(b"ABC"), Some(mono + delta + Duration::from_nanos(1)));
+    inner.restore(
+        b"k",
+        Some(b"ABC"),
+        Some(mono + delta + Duration::from_nanos(1)),
+    );
     assert!(apply(&mut inner).is_err());
     inner.restore(b"k", Some(b"ABC"), Some(mono + delta));
     apply(&mut inner).unwrap();
     assert_eq!(inner.get_owned(b"k").as_deref(), Some(&b"AXC"[..]));
+}
+
+#[test]
+fn deadline_redo_rejects_a_live_extension_without_a_body() {
+    let epoch = SystemTime::UNIX_EPOCH;
+    let mono = Instant::now();
+    let mut table = ByteStore::new(1);
+    table.restore(b"k", Some(b"current"), Some(mono + Duration::from_secs(20)));
+    let op = Operation::Deadline {
+        key: &b"k"[..],
+        expires_at: epoch + Duration::from_secs(21),
+    };
+    assert_eq!(
+        op.replay(&mut table, epoch, mono).unwrap_err().kind(),
+        io::ErrorKind::InvalidData
+    );
 }

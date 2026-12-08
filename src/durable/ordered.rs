@@ -1,5 +1,8 @@
 //! Stage a sequence against borrowed store rows, preserving its individual WAL frames.
-use super::{Operation, PersistentStore, WalOp, can_shorten_deadline, codec_error, invalid, operation};
+use super::{
+    Operation, PersistentStore, WalOp, can_shorten_deadline, codec_error, invalid, operation,
+};
+use crate::byte_memory::RowChange;
 use crate::{Change, EntryRef, MAX_WRITE_KEYS, TooManyWriteKeys};
 use smallvec::SmallVec;
 use std::{
@@ -15,7 +18,7 @@ const _: () = assert!(MAX_WRITE_KEYS <= u64::BITS as usize);
 pub struct OrderedBatch<'a> {
     keys: &'a [&'a [u8]],
     original: &'a [Option<EntryRef<'a, [u8]>>],
-    changes: Vec<Change<Vec<u8>>>,
+    changes: Vec<RowChange<Vec<u8>>>,
     // Bit i marks a key touched since the last command boundary.
     dirty: u64,
     deadline_only: u64,
@@ -35,9 +38,13 @@ impl OrderedBatch<'_> {
     /// Out-of-range indices return None. Each logical command observes one snapshot time.
     pub fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>> {
         let entry = match self.changes.get(index)? {
-            Change::Keep => self.original[index]?,
-            Change::Delete => return None,
-            Change::Put { value, expires_at } => EntryRef {
+            RowChange::Value(Change::Keep) => self.original[index]?,
+            RowChange::Expiration(at) => EntryRef {
+                value: self.original[index]?.value,
+                expires_at: *at,
+            },
+            RowChange::Value(Change::Delete) => return None,
+            RowChange::Value(Change::Put { value, expires_at }) => EntryRef {
                 value: value.as_slice(),
                 expires_at: *expires_at,
             },
@@ -71,14 +78,14 @@ impl OrderedBatch<'_> {
         }
         if !matches!(change, Change::Keep) {
             if self.compact_wal {
-                if let Change::Put { value, .. } = current {
+                if let RowChange::Value(Change::Put { value, .. }) = current {
                     self.owned_bytes -= value.capacity();
                 }
                 if let Change::Put { value, .. } = &change {
                     self.owned_bytes = self.owned_bytes.saturating_add(value.capacity());
                 }
             }
-            *current = change;
+            *current = RowChange::Value(change);
             self.dirty |= 1u64 << index;
             self.deadline_only &= !(1u64 << index);
         }
@@ -100,7 +107,8 @@ impl OrderedBatch<'_> {
         let bit = 1u64 << index;
         // A same-command set may have replaced the body without producing its
         // own frame yet. Only reference a previous completed command.
-        let compact = self.compact_wal && self.dirty & bit == 0
+        let compact = self.compact_wal
+            && self.dirty & bit == 0
             && can_shorten_deadline(entry.expires_at, at, self.fixed_clock);
         if at.is_some_and(|deadline| deadline <= Instant::now()) {
             // An already-due change deletes the resident row itself. Do not
@@ -108,18 +116,21 @@ impl OrderedBatch<'_> {
             return self.set(index, Change::Delete);
         }
         match &mut self.changes[index] {
-            Change::Keep => {
+            row @ (RowChange::Value(Change::Keep) | RowChange::Expiration(_)) if compact => {
+                *row = RowChange::Expiration(at);
+            }
+            RowChange::Value(Change::Keep) | RowChange::Expiration(_) => {
                 let value = self.original[index].unwrap().value.to_vec();
                 if self.compact_wal {
                     self.owned_bytes = self.owned_bytes.saturating_add(value.capacity());
                 }
-                self.changes[index] = Change::Put {
+                self.changes[index] = RowChange::Value(Change::Put {
                     value,
                     expires_at: at,
-                };
+                });
             }
-            Change::Put { expires_at, .. } => *expires_at = at,
-            Change::Delete => unreachable!(),
+            RowChange::Value(Change::Put { expires_at, .. }) => *expires_at = at,
+            RowChange::Value(Change::Delete) => unreachable!(),
         }
         if compact {
             self.deadline_only |= bit;
@@ -146,10 +157,20 @@ impl OrderedBatch<'_> {
             while dirty != 0 {
                 let i = dirty.trailing_zeros() as usize;
                 dirty &= dirty - 1;
-                if let Some(op) = operation(self.keys[i], &self.changes[i], || match sample {
+                let times = || match sample {
                     Some(pair) => Ok(pair),
                     None => Ok(*sample.insert((self.times)()?)),
-                })? {
+                };
+                let op = match &self.changes[i] {
+                    RowChange::Value(change) => operation(self.keys[i], change, times)?,
+                    RowChange::Expiration(at) => Some(super::put_operation(
+                        self.keys[i],
+                        self.original[i].unwrap().value,
+                        *at,
+                        times,
+                    )?),
+                };
+                if let Some(op) = op {
                     operations.push(if self.deadline_only & (1u64 << i) != 0 {
                         op.deadline_only()
                     } else {
@@ -234,7 +255,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             let mut batch = OrderedBatch {
                 keys,
                 original,
-                changes: (0..keys.len()).map(|_| Change::Keep).collect(),
+                changes: (0..keys.len())
+                    .map(|_| RowChange::Value(Change::Keep))
+                    .collect(),
                 dirty: 0,
                 deadline_only: 0,
                 compact_wal: self.compact_wal,

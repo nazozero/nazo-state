@@ -36,6 +36,8 @@ pub(crate) mod snapshot;
 mod table;
 mod transaction;
 pub use transaction::BytePreparedRead;
+#[cfg(feature = "persistence")]
+pub(crate) use transaction::RowChange;
 #[cfg(test)]
 mod tests;
 pub(crate) use table::Table;
@@ -292,16 +294,24 @@ impl ByteStore {
         }
     }
     #[cfg(feature = "persistence")]
-    pub(crate) fn restore_deadline(&mut self, key: &[u8], at: Instant) -> io::Result<()> {
+    pub(crate) fn restore_deadline(
+        &mut self,
+        key: &[u8],
+        at: Instant,
+        mono: Instant,
+    ) -> io::Result<()> {
         let (hash, shard) = self.write_route(key);
         self.note(&self.shards[shard], key, Some(at));
         let table = self.shards[shard].table.get_mut();
-        let bucket = table.find(hash, key).ok_or_else(|| {
-            io::Error::new(
-                io::ErrorKind::InvalidData,
-                "deadline lacks a replayable value",
-            )
-        })?;
+        let bucket = match table.locate(hash, key, || mono) {
+            Some((bucket, Some(entry))) if entry.expires_at.is_none_or(|old| at <= old) => bucket,
+            _ => {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "deadline lacks a matching predecessor",
+                ));
+            }
+        };
         table.set_deadline(bucket, Some(at));
         Ok(())
     }
