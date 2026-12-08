@@ -103,9 +103,17 @@ recovery state. Preparation errors in clock sampling, deadline conversion or
 serialization return before journal replacement and do not by themselves poison
 an otherwise healthy handle.
 
-Native pending work is bounded by active callers holding shard write guards;
-there is no additional internal admission queue or worker. Applications must
-bound their callers and values. WAL history and unsynced exposure grow until
+On Linux, overlapping permanent Sync puts of the same key can share one
+flush. Each keeps its own WAL frame. Successful callers return after
+synchronization and publication. Extent WALs coordinate concurrent owned
+inserts per shard and return each live predecessor. An ordinary WAL on
+disk can coordinate borrowed puts of one contended hash at a time. Owned
+inserts use the usual exchange path. On tmpfs and ramfs the ordinary WAL
+uses its existing synchronization path. Exact key equality under the shard lock selects
+the batch. Other hashes can continue on their own shards. Up to 64 preparing
+and queued requests can await election per lane, in addition to the group
+already performing I/O. The limit counts requests. Applications must bound
+their callers and value sizes. WAL history and unsynced exposure grow until
 the host requests barriers/checkpoints. Checkpoint needs disk space for the old and
 new files. The encoder stages small rows until it reaches the 64 KiB flush window.
 It writes a key or value of at least 64 KiB from the guarded row, gathering the

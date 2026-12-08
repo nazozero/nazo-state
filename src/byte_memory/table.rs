@@ -69,9 +69,13 @@ fn payload_buffer(capacity: usize, initialized: usize) -> Vec<u8> {
 }
 
 pub(super) fn copy_payload(value: &[u8]) -> Vec<u8> {
-    let mut bytes = payload_buffer(value.len(), value.len());
-    bytes.extend_from_slice(value);
-    bytes
+    #[cfg(target_os = "linux")]
+    if value.len() >= nazo_linux_io::PREFAULT_MIN_BYTES {
+        let mut bytes = payload_buffer(value.len(), value.len());
+        bytes.extend_from_slice(value);
+        return bytes;
+    }
+    value.to_vec()
 }
 
 impl Storage for Packed {

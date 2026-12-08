@@ -35,14 +35,20 @@ pub fn start_writeback(fd: BorrowedFd<'_>, range: std::ops::Range<u64>) -> io::R
     }
 }
 
+/// Amortize the residency query across large writes. This is also the
+/// initial mmap/trim threshold on glibc. Actual residency is sampled.
+pub const PREFAULT_MIN_BYTES: usize = 128 * 1024;
+
 /// Probe one complete interior page. A stale sample only changes whether a
 /// best-effort hint runs. Populate only pages wholly owned by this new buffer.
+#[inline]
 pub fn prefault_cold(bytes: &mut [std::mem::MaybeUninit<u8>]) {
-    // Amortize the residency query across large writes. glibc's initial
-    // mmap and trim thresholds are 128 KiB; actual residency is sampled below.
-    if bytes.len() < 128 * 1024 {
-        return;
+    if bytes.len() >= PREFAULT_MIN_BYTES {
+        prefault_interior(bytes);
     }
+}
+
+fn prefault_interior(bytes: &mut [std::mem::MaybeUninit<u8>]) {
     static PAGE: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     let page = *PAGE.get_or_init(|| {
         // SAFETY: sysconf reads a process configuration value and takes no pointer.
@@ -71,5 +77,18 @@ pub fn prefault_cold(bytes: &mut [std::mem::MaybeUninit<u8>]) {
         if libc::mincore(middle.cast(), page, &mut resident) == 0 && resident & 1 == 0 {
             libc::madvise(start.cast(), len, libc::MADV_POPULATE_WRITE);
         }
+    }
+}
+
+/// A memory-only filesystem has no device flush to share between callers.
+pub fn is_memory_filesystem(fd: BorrowedFd<'_>) -> bool {
+    // linux/magic.h. libc does not expose RAMFS_MAGIC on every target.
+    const RAMFS_MAGIC: u32 = 0x8584_58f6;
+    const TMPFS_MAGIC: u32 = libc::TMPFS_MAGIC as u32;
+    let mut stat = std::mem::MaybeUninit::<libc::statfs>::uninit();
+    // SAFETY: fd remains borrowed and the kernel initializes stat on success.
+    unsafe {
+        libc::fstatfs(fd.as_raw_fd(), stat.as_mut_ptr()) == 0
+            && matches!(stat.assume_init().f_type as u32, TMPFS_MAGIC | RAMFS_MAGIC)
     }
 }

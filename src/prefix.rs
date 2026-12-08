@@ -620,10 +620,13 @@ impl Prefix {
     pub(crate) fn failed(&self) -> bool {
         self.failed.load(Ordering::Acquire)
     }
-    fn poison<T>(&self, e: io::Error) -> io::Result<T> {
+    pub(crate) fn fence(&self) {
         let _s = self.s.lock();
         self.failed.store(true, Ordering::Release);
         self.cv.notify_all();
+    }
+    fn poison<T>(&self, e: io::Error) -> io::Result<T> {
+        self.fence();
         Err(e)
     }
     /// Native shard locks remain held until a durable certificate covers this ticket.

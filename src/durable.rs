@@ -205,15 +205,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             Ok(())
         };
         #[cfg(target_os = "linux")]
-        let journal = Committer::open_frames(path, _parallel, replay)?;
+        let (journal, overlap) = Committer::open_frames(path, _parallel, replay)?;
         #[cfg(not(target_os = "linux"))]
         let journal = Committer::new(Journal::open_frames(path, replay)?);
         Ok(Self {
             #[cfg(target_os = "linux")]
-            put_lanes: (0..if SYNC && matches!(journal, Committer::Parallel(_)) {
+            put_lanes: (0..if !overlap {
+                0
+            } else if matches!(journal, Committer::Parallel(_)) {
                 shards
             } else {
-                0
+                1
             })
                 .map(|_| overlap::Lane::new())
                 .collect(),
@@ -401,6 +403,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         #[cfg(not(target_os = "linux"))]
         let prefix = 0;
         let frame = encode_put(key, value, Vec::new(), prefix)?;
+        #[cfg(target_os = "linux")]
+        if SYNC && !self.put_lanes.is_empty() && matches!(self.journal, Committer::Original(_)) {
+            return self.original_put(key, value, frame);
+        }
         self.inner
             .update_borrowed(key, |_| match self.journal.append(frame) {
                 Ok(()) => (Change::set(value), Ok(())),
