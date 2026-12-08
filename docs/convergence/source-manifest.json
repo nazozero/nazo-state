@@ -34,8 +34,8 @@
       "sha256": "3f682730bf1eab650f3a228aafe8081984bcb3a2c2894466e27782ad0aa4e984"
     },
     "README.md": {
-      "bytes": 10513,
-      "sha256": "13e7dcf8a371231c8c9d26faa34ed0fdb587a4404647cb30579aa2654521b98c"
+      "bytes": 10585,
+      "sha256": "ec0cf6367e0b8e45d3dbdf48d66cdc377703a1f76f978f2023f4c816b280bb01"
     },
     "acceptance/.gitignore": {
       "bytes": 41,
@@ -330,8 +330,8 @@
       "sha256": "1ca877963c14d72bcf1f7e75b2bbbecc57556c712595b832f73b4e7a6f738491"
     },
     "docs/RELIABILITY.md": {
-      "bytes": 17921,
-      "sha256": "fcd36949ee2b829f172cd006342d3384978be4b6d69e2db37dfc8dd14a6463bd"
+      "bytes": 18196,
+      "sha256": "ab9a738e364b3b5fbcb9ebf7db6153eb6a84e85aca2db31da996bd8cd126c809"
     },
     "docs/convergence/21001/CONTRACT.md": {
       "bytes": 3746,
@@ -4728,6 +4728,10 @@
     "research/local-memory/lifecycle.rs": {
       "bytes": 6561,
       "sha256": "f31ab49c8d71c72f87920c982a6c796cd35665d8abe3e3c335a8d858401af862"
+    },
+    "research/native-io/README.md": {
+      "bytes": 10628,
+      "sha256": "1c400e5366398abe2561f5438895487f6f198fed60da15a64b402ec3d3fdf602"
     },
     "research/native-io/kevy.rs": {
       "bytes": 2568,

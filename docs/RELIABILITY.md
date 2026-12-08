@@ -69,7 +69,7 @@ constructed torn-file tests certify physical power loss.
 
 Recovery still rejects complete invalid headers/CRC/payloads, discards only the
 recognized incomplete final frame, and installs no externally accessible store
-until open succeeds. Recovery interprets keys and values as byte strings. Applications open typed views after recovery and validate field layouts in their codecs. Existing data must use the same byte schema, since the WAL contains no application type identifier. Persisted absolute deadlines require a trustworthy wall clock across restarts. The WAL is not authenticated storage or a
+until open succeeds. Recovery interprets keys and values as byte strings. Applications open typed views after recovery and validate field layouts in their codecs. Existing data must use the same byte schema, since the WAL contains no application type identifier. Persisted absolute deadlines require a trustworthy wall clock across restarts. Ordinary WALs record seconds and nanoseconds since the Unix epoch. Windows replay and checkpoint preserve this precision, including records written on Unix. A fixed-clock projection to a Windows `SystemTime` can represent 100 ns ticks and returns `None` for a finer instant. The WAL is not authenticated storage or a
 freshness witness against replacement by an older valid file.
 
 ## Compact WAL
