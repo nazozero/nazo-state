@@ -10,8 +10,8 @@
       "sha256": "e53b31ca5fb1a024c92e070c6e8ac7aeaffa7fe643124e44cf985a0910a4f897"
     },
     ".github/workflows/compio-driver153-qualification.yml": {
-      "bytes": 1535,
-      "sha256": "c6a899e532978c7928ba4bca48d90c51addf554485c9cb78782791051012abf3"
+      "bytes": 1506,
+      "sha256": "60bdc1c1cb84ed451620c816267737b98a37536b6338d2b75f7a5394c1af498c"
     },
     ".github/workflows/compio-full153-qualification.yml": {
       "bytes": 1462,
@@ -4898,8 +4898,8 @@
       "sha256": "fd50d431b9ea05359f40352c56c79bce187080e4153cad604e40c6e6b3a86164"
     },
     "research/native-io/compio/driver153/server.patch": {
-      "bytes": 34646,
-      "sha256": "8db84623ed3592cf501f90356bf41ecdfa5f0c1cda9f4ee7d106e26afb59aa9c"
+      "bytes": 35452,
+      "sha256": "79e6af07e7a4063a7bd7f418a724b735b24056aac3603a5fb36edfc4b4c24066"
     },
     "research/native-io/compio/file/apply.py": {
       "bytes": 2178,

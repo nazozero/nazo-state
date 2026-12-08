@@ -56,7 +56,7 @@ new file mode 100644
 index 0000000..b56df41
 --- /dev/null
 +++ b/crates/nazo-state-server/src/direct.rs
-@@ -0,0 +1,594 @@
+@@ -0,0 +1,607 @@
 +//! Experimental fixed-worker Compio driver. Each submitted operation owns its buffer.
 +use super::*;
 +use compio_buf::{BufResult, IntoInner, IoBufExt};
@@ -242,6 +242,8 @@ index 0000000..b56df41
 +}
 +
 +struct Watch {
++    #[cfg(windows)]
++    retire: futures_util::future::AbortHandle,
 +    signal: Rc<Signal>,
 +    socket: SharedFd<Socket<TcpStream>>,
 +}
@@ -522,7 +524,11 @@ index 0000000..b56df41
 +                            if let Ok((c, fd)) = peer {
 +                                let peer_signal = Rc::new(Signal::default());
 +                                let delivery = delivery.clone();
++                                #[cfg(windows)]
++                                let (retire, registration) = futures_util::future::AbortHandle::new_pair();
 +                                watches[index] = Some(Watch {
++                                    #[cfg(windows)]
++                                    retire,
 +                                    signal: peer_signal.clone(),
 +                                    socket: fd.clone(),
 +                                });
@@ -532,7 +538,7 @@ index 0000000..b56df41
 +                                tasks.push(
 +                                    async move {
 +                                        let _permit = permit;
-+                                        let _ = serve_peer(
++                                        let peer = serve_peer(
 +                                            c,
 +                                            db,
 +                                            driver,
@@ -544,8 +550,10 @@ index 0000000..b56df41
 +                                            delivery,
 +                                            index,
 +                                            peer_signal,
-+                                        )
-+                                        .await;
++                                        );
++                                        #[cfg(windows)]
++                                        let peer = futures_util::future::Abortable::new(peer, registration);
++                                        let _ = peer.await;
 +                                        Event::Done(index)
 +                                    }
 +                                    .boxed_local(),
@@ -626,6 +634,11 @@ index 0000000..b56df41
 +                    .get()
 +                    .is_some_and(|t| now.duration_since(t) >= WAIT_LIMIT)
 +                {
++                    // Winsock shutdown can leave an overlapped send outstanding.
++                    // Dropping the peer cancels its owned operations through the proactor.
++                    #[cfg(windows)]
++                    watch.retire.abort();
++                    #[cfg(not(windows))]
 +                    let _ = watch.socket.0.shutdown(Shutdown::Both);
 +                }
 +            }
