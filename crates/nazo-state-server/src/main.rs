@@ -6,7 +6,7 @@ mod reactor;
 mod resp;
 mod sync_group;
 
-use engine::{Engine, Memory, Persisted, execute_with_get};
+use engine::{Engine, Memory, Persisted, ReadReply, execute_with_reply};
 use resp::{Decoder, MAX_FRAME, error};
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
@@ -31,6 +31,7 @@ struct Connection {
     sent: usize,
     closing: bool,
     buffered: bool,
+    release_tx: bool,
     blocked: Option<Instant>,
     partial: Option<Instant>,
 }
@@ -85,6 +86,62 @@ fn send_large_bulk(mut socket: impl Write, pending: &mut Vec<u8>, value: &[u8]) 
     Ok(())
 }
 
+// The caller has checked every size limit before emitting the array prefix.
+fn send_large_array<V: AsRef<[u8]> + ?Sized>(
+    mut socket: impl Write,
+    pending: &mut Vec<u8>,
+    values: &[Option<&V>],
+    size: usize,
+) -> io::Result<()> {
+    use std::io::IoSlice;
+
+    debug_assert!(pending.is_empty());
+    let mut headers = vec![[0; 24]; values.len()];
+    let mut prefix = [0; 24];
+    let mut parts = Vec::with_capacity(1 + 3 * values.len());
+    parts.push(IoSlice::new(resp::numeric_line(
+        &mut prefix,
+        b'*',
+        values.len() as i64,
+    )));
+    for (value, header) in values.iter().zip(&mut headers) {
+        if let Some(value) = value {
+            let bytes = value.as_ref();
+            parts.push(IoSlice::new(resp::numeric_line(
+                header,
+                b'$',
+                bytes.len() as i64,
+            )));
+            parts.push(IoSlice::new(bytes));
+            parts.push(IoSlice::new(b"\r\n"));
+        } else {
+            parts.push(IoSlice::new(resp::NIL));
+        }
+    }
+    let sent = match socket.write_vectored(&parts) {
+        Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+        Ok(n) => n,
+        Err(e)
+            if matches!(
+                e.kind(),
+                io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
+            ) =>
+        {
+            0
+        }
+        Err(e) => return Err(e),
+    };
+    if sent < size {
+        pending.reserve(size - sent);
+        let mut rest = parts.as_mut_slice();
+        IoSlice::advance_slices(&mut rest, sent);
+        for part in rest {
+            pending.extend_from_slice(part);
+        }
+    }
+    Ok(())
+}
+
 impl Connection {
     fn new(socket: TcpStream) -> io::Result<Self> {
         socket.set_nonblocking(true)?;
@@ -97,6 +154,7 @@ impl Connection {
             sent: 0,
             closing: false,
             buffered: false,
+            release_tx: false,
             blocked: None,
             partial: None,
         })
@@ -187,7 +245,7 @@ impl Connection {
             Ok(n) => {
                 self.sent += n;
                 if self.sent == self.tx.len() {
-                    if self.tx.capacity() > RETAIN_BUFFER {
+                    if std::mem::take(&mut self.release_tx) || self.tx.capacity() > RETAIN_BUFFER {
                         self.tx = Vec::new();
                     } else {
                         self.tx.clear();
@@ -262,20 +320,36 @@ impl Connection {
                 let reply = self.tx.len();
                 let trailing = end == self.rx.len();
                 let mut direct = None;
-                let quit = match execute_with_get(
+                let quit = match execute_with_reply(
                     db,
                     self.decoder.command(&self.rx),
                     &mut self.tx,
-                    |out, value| {
-                        if !E::MAY_BLOCK
-                            && trailing
-                            && let Some(bytes) = value
-                            && bytes.len() <= resp::MAX_BULK
-                            && out.len() + bytes.len() >= DIRECT_BULK
-                        {
-                            direct = Some(send_large_bulk(&self.socket, out, bytes));
-                        } else {
-                            resp::bulk(out, value);
+                    |out, reply| match reply {
+                        ReadReply::Array(values) => match resp::array_size(values) {
+                            Ok(size)
+                                if !E::MAY_BLOCK
+                                    && trailing
+                                    && out.is_empty()
+                                    && size >= DIRECT_BULK =>
+                            {
+                                direct = Some(send_large_array(&self.socket, out, values, size));
+                                // A short write must not turn an oversized array into an idle buffer.
+                                self.release_tx = size > RETAIN_BUFFER && !out.is_empty();
+                            }
+                            Ok(size) => resp::append_array(out, values, size),
+                            Err(msg) => error(out, msg),
+                        },
+                        ReadReply::Value(value) => {
+                            if !E::MAY_BLOCK
+                                && trailing
+                                && let Some(bytes) = value
+                                && bytes.len() <= resp::MAX_BULK
+                                && out.len() + bytes.len() >= DIRECT_BULK
+                            {
+                                direct = Some(send_large_bulk(&self.socket, out, bytes));
+                            } else {
+                                resp::bulk(out, value);
+                            }
                         }
                     },
                 ) {
@@ -362,6 +436,74 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn partial_array_writes_own_exactly_the_unsent_frame() {
+        struct Sink {
+            result: io::Result<usize>,
+            bytes: Vec<u8>,
+        }
+        impl Write for Sink {
+            fn write(&mut self, _: &[u8]) -> io::Result<usize> {
+                unreachable!()
+            }
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+            fn write_vectored(&mut self, slices: &[io::IoSlice<'_>]) -> io::Result<usize> {
+                let n = *self
+                    .result
+                    .as_ref()
+                    .map_err(|e| io::Error::from(e.kind()))?;
+                self.bytes
+                    .extend(slices.iter().flat_map(|s| s.iter().copied()).take(n));
+                Ok(self.bytes.len())
+            }
+        }
+
+        let values: [Option<&[u8]>; 4] = [Some(b"abc"), None, Some(b""), Some(b"xyz")];
+        let mut frame = Vec::new();
+        resp::bulk_array(&mut frame, &values);
+        let size = resp::array_size(&values).unwrap();
+        assert_eq!(size, frame.len());
+
+        for n in 1..=size {
+            let mut sock = Sink {
+                result: Ok(n),
+                bytes: Vec::new(),
+            };
+            let mut pending = Vec::new();
+            send_large_array(&mut sock, &mut pending, &values, size).unwrap();
+            assert_eq!(sock.bytes, &frame[..n]);
+            assert_eq!(pending, &frame[n..]);
+        }
+        for error in [io::ErrorKind::Interrupted, io::ErrorKind::WouldBlock] {
+            let mut sock = Sink {
+                result: Err(error.into()),
+                bytes: Vec::new(),
+            };
+            let mut pending = Vec::new();
+            send_large_array(&mut sock, &mut pending, &values, size).unwrap();
+            assert!(sock.bytes.is_empty());
+            assert_eq!(pending, frame);
+        }
+        for (result, expected) in [
+            (Ok(0), io::ErrorKind::WriteZero),
+            (
+                Err(io::ErrorKind::BrokenPipe.into()),
+                io::ErrorKind::BrokenPipe,
+            ),
+        ] {
+            let mut sock = Sink {
+                result,
+                bytes: Vec::new(),
+            };
+            let mut pending = Vec::new();
+            let err = send_large_array(&mut sock, &mut pending, &values, size).unwrap_err();
+            assert_eq!(err.kind(), expected);
+            assert!(pending.is_empty());
+        }
+    }
 
     #[test]
     fn partial_bulk_writes_preserve_the_queued_prefix_and_reply_order() {

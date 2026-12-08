@@ -219,6 +219,7 @@ impl ByteStore {
         self.take(key)
     }
     /// Return an independent copy of a live value.
+    #[inline]
     pub fn get_owned(&self, key: &[u8]) -> Option<Vec<u8>> {
         self.with_value(key, |v| v.map(<[u8]>::to_vec))
     }

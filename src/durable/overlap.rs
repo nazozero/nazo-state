@@ -1,5 +1,4 @@
-//! Only overlapping unconditional permanent puts of an equal key can share a
-//! flush. Conditional callbacks, readers, TTL and multikey operations still
+//! Overlapping unconditional permanent puts can share a flush under one shard guard. Conditional callbacks, readers, TTL and multikey operations still
 //! serialize on the byte table guard. Each put keeps its own frame and result.
 use super::*;
 use parking_lot::{Condvar, Mutex, RwLockWriteGuard};
@@ -17,7 +16,11 @@ impl Put {
         if let Some((key, value)) = &self.owned {
             return Ok((key, value));
         }
-        let (count, body) = postcard::take_from_bytes::<usize>(&self.frame).map_err(codec_error)?;
+        Self::frame_fields(&self.frame)
+    }
+
+    fn frame_fields(frame: &[u8]) -> io::Result<(&[u8], &[u8])> {
+        let (count, body) = postcard::take_from_bytes::<usize>(frame).map_err(codec_error)?;
         let op: Operation<&[u8], &[u8]> = postcard::from_bytes(body).map_err(codec_error)?;
         match op {
             Operation::Put {
@@ -72,10 +75,8 @@ pub(super) struct Lane {
     queue: Mutex<Queue>,
     wake: Condvar,
     slow: AtomicBool,
-    // The extent WAL uses a writer hint. In the ordinary WAL the queue
-    // mutex protects the active hash, which implies a single shard. In both
-    // formats the native guard and exact key equality authorize a batch.
-    writer_hash: AtomicU64,
+    // The extent path uses this hint to avoid waiting to batch distinct keys.
+    writer_hint: AtomicU64,
 }
 
 impl Lane {
@@ -88,7 +89,7 @@ impl Lane {
             }),
             wake: Condvar::new(),
             slow: AtomicBool::new(false),
-            writer_hash: AtomicU64::new(0),
+            writer_hint: AtomicU64::new(0),
         }
     }
 }
@@ -129,24 +130,34 @@ impl Drop for Lead<'_> {
     }
 }
 impl<const SYNC: bool> PersistentStore<SYNC> {
-    pub(super) fn original_put(&self, key: &[u8], value: &[u8], frame: Vec<u8>) -> io::Result<()> {
+    pub(super) fn original_put(
+        &self,
+        original: &crate::commit::Committer<SYNC>,
+        key: &[u8],
+        value: &[u8],
+        frame: Vec<u8>,
+    ) -> io::Result<()> {
         let (hash, id) = self.inner.write_route(key);
         let native = self.inner.write_table(id);
-        let lane = &self.put_lanes[0];
-        let direct = if lane.writer_hash.load(Ordering::Relaxed) == hash
-            && lane.slow.load(Ordering::Acquire)
+        let slot = &self.put_lanes[id];
+        let direct = if slot
+            .get()
+            .is_some_and(|lane| lane.slow.load(Ordering::Acquire))
         {
             None
         } else {
             native.try_write()
         };
         if direct.is_none()
-            && let Some(preparing) = self.reserve_put(lane, Some(hash))?
+            && let Some(_slot) = original.try_group_slot()
         {
+            let lane = slot.get_or_init(|| Box::new(Lane::new()));
+            let preparing = self.reserve_put(lane)?;
             return self
                 .contended_put(preparing, (hash, id), || Ok(Put { owned: None, frame }))
                 .map(drop);
         }
+        // A full coordinator never delays admission to an unrelated shard.
         let mut table = direct.unwrap_or_else(|| native.write());
         self.journal.append(frame)?;
         let old = self.inner.publish_borrowed(&mut table, hash, key, value);
@@ -163,7 +174,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     ) -> io::Result<Option<Vec<u8>>> {
         self.healthy()?;
         let (hash, id) = self.inner.write_route(&key);
-        let lane = &self.put_lanes[id];
+        let lane = self.put_lanes[id].get_or_init(|| Box::new(Lane::new()));
         let native = self.inner.write_table(id);
         let direct = if lane.slow.load(Ordering::Acquire) {
             None
@@ -171,13 +182,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             native.try_write().or_else(|| {
                 // Distinct keys waiting for one shard cannot share this writer's flush.
                 // Readers do not publish a writer hint; preserve concurrent preparation there.
-                (native.is_locked_exclusive() && lane.writer_hash.load(Ordering::Relaxed) != hash)
+                (native.is_locked_exclusive() && lane.writer_hint.load(Ordering::Relaxed) != hash)
                     .then(|| native.write())
             })
         };
-        if direct.is_none()
-            && let Some(preparing) = self.reserve_put(lane, None)?
-        {
+        let Some(mut table) = direct else {
+            let preparing = self.reserve_put(lane)?;
             return self.contended_put(preparing, (hash, id), || {
                 self.times()?;
                 let frame = encode_put(&key, &value, Vec::new(), 0)?;
@@ -186,9 +196,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     frame,
                 })
             });
-        }
-        let mut table = direct.unwrap_or_else(|| native.write());
-        lane.writer_hash.store(hash, Ordering::Relaxed);
+        };
+        lane.writer_hint.store(hash, Ordering::Relaxed);
         self.healthy()?;
         let (bucket, live) = table.predecessor(hash, &key);
         self.times()?;
@@ -201,31 +210,15 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         Ok(detached_value(key.len(), if live { old } else { None }))
     }
 
-    fn reserve_put<'a>(
-        &self,
-        lane: &'a Lane,
-        owner: Option<u64>,
-    ) -> io::Result<Option<Preparing<'a>>> {
+    fn reserve_put<'a>(&self, lane: &'a Lane) -> io::Result<Preparing<'a>> {
         let mut q = lane.queue.lock();
-        loop {
-            // Original WAL shares one bounded queue. Never let a blocked shard
-            // keep an unrelated shard in this queue or its capacity wait.
-            if let Some(owner) = owner {
-                if !lane.slow.load(Ordering::Relaxed) {
-                    lane.writer_hash.store(owner, Ordering::Relaxed);
-                } else if lane.writer_hash.load(Ordering::Relaxed) != owner {
-                    return Ok(None);
-                }
-            }
-            if q.entries.len() + q.reserved < crate::MAX_WRITE_KEYS {
-                break;
-            }
+        while q.entries.len() + q.reserved >= crate::MAX_WRITE_KEYS {
             lane.wake.wait(&mut q);
         }
         self.healthy()?;
         lane.slow.store(true, Ordering::Release);
         q.reserved += 1;
-        Ok(Some(Preparing { lane, armed: true }))
+        Ok(Preparing { lane, armed: true })
     }
 
     // Keep preparation, coordination, unwind handling and completion off the
@@ -267,7 +260,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 let _lead = Lead(lane);
                 let table = native.write();
                 if matches!(self.journal, Committer::Parallel(_)) {
-                    lane.writer_hash.store(hash, Ordering::Relaxed);
+                    lane.writer_hint.store(hash, Ordering::Relaxed);
                 }
                 let mut q = lane.queue.lock();
                 q.reserved -= 1;
@@ -275,12 +268,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 let held = pending.len();
                 q.reserved += held;
                 drop(q);
-                let count = first.fields().map_or(0, |(key, _)| {
-                    pending
-                        .iter()
-                        .take_while(|w| w.put.fields().is_ok_and(|(other, _)| other == key))
-                        .count()
-                });
+                let count = if matches!(self.journal, Committer::Original(_)) {
+                    // Every entry in this lane belongs to the guarded shard.
+                    held
+                } else {
+                    first.fields().map_or(0, |(key, _)| {
+                        pending
+                            .iter()
+                            .take_while(|w| w.put.fields().is_ok_and(|(other, _)| other == key))
+                            .count()
+                    })
+                };
                 let others = pending.drain(..count).collect();
                 // Unrelated keys retain their place in the bounded FIFO.
                 if held != 0 {
@@ -316,6 +314,50 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             armed: true,
         };
         let others = &mut followers.entries;
+        if let Committer::Original(journal) = &self.journal
+            && !others.is_empty()
+            && first.fields().is_ok_and(|(key, _)| {
+                others
+                    .iter()
+                    .any(|w| w.put.fields().is_ok_and(|(other, _)| other != key))
+            })
+        {
+            let frames: Arc<[Vec<u8>]> = std::iter::once(std::mem::take(&mut first.frame))
+                .chain(others.iter_mut().map(|w| std::mem::take(&mut w.put.frame)))
+                .collect();
+            let mut retired = Vec::new();
+            let result = journal.append_shared(frames.clone()).and_then(|()| {
+                let mut previous: Option<(&[u8], &[u8])> = None;
+                let mut publish = |key: &[u8], value: &[u8]| {
+                    let (hash, _) = self.inner.write_route(key);
+                    if let Some(old) = self.inner.publish_borrowed(&mut table, hash, key, value) {
+                        retired.push(old);
+                    }
+                };
+                for frame in frames.iter() {
+                    let current = Put::frame_fields(frame)?;
+                    if let Some((key, value)) = previous.replace(current)
+                        && key != current.0
+                    {
+                        publish(key, value);
+                    }
+                }
+                if let Some((key, value)) = previous {
+                    publish(key, value);
+                }
+                Ok(())
+            });
+            // Followers fences on error or unwind, including any internal
+            // decode failure after synchronization.
+            result?;
+            for waiter in others.iter() {
+                *waiter.reply.lock() = Some(Ok(None));
+            }
+            followers.armed = false;
+            drop(table);
+            drop(followers);
+            return self.healthy().map(|()| None);
+        }
         let result = self.healthy().and_then(|()| {
             let last = others.last_mut().map_or(&mut first, |w| &mut w.put);
             let (key, value) = last.take_row()?;

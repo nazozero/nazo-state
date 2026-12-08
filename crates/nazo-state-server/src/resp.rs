@@ -181,23 +181,37 @@ pub fn numeric_line(buf: &mut [u8; 24], marker: u8, value: i64) -> &[u8] {
 }
 
 /// Check lengths inside the same borrowed snapshot before emitting any prefix.
-pub fn bulk_array<V: AsRef<[u8]> + ?Sized>(out: &mut Vec<u8>, values: &[Option<&V>]) {
+pub fn array_size<V: AsRef<[u8]> + ?Sized>(values: &[Option<&V>]) -> Result<usize, &'static str> {
     let digits = |n: usize| n.checked_ilog10().unwrap_or(0) as usize + 1;
     let mut size = 3 + digits(values.len());
     for value in values {
         size += match value {
             Some(v) if v.as_ref().len() > MAX_BULK => {
-                error(out, "-ERR value exceeds service limit");
-                return;
+                return Err("-ERR value exceeds service limit");
             }
             Some(v) => v.as_ref().len() + digits(v.as_ref().len()) + 5,
             None => NIL.len(),
         };
         if size > MAX_FRAME {
-            error(out, "-ERR array reply exceeds service limit");
-            return;
+            return Err("-ERR array reply exceeds service limit");
         }
     }
+    Ok(size)
+}
+
+#[cfg(test)]
+pub fn bulk_array<V: AsRef<[u8]> + ?Sized>(out: &mut Vec<u8>, values: &[Option<&V>]) {
+    match array_size(values) {
+        Ok(size) => append_array(out, values, size),
+        Err(msg) => error(out, msg),
+    }
+}
+
+pub fn append_array<V: AsRef<[u8]> + ?Sized>(
+    out: &mut Vec<u8>,
+    values: &[Option<&V>],
+    size: usize,
+) {
     out.reserve(size);
     out.extend_from_slice(numeric_line(&mut [0; 24], b'*', values.len() as i64));
     for value in values {

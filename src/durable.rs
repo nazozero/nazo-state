@@ -108,9 +108,10 @@ impl PersistentStore<false> {
 pub struct PersistentStore<const SYNC: bool> {
     inner: ByteStore,
     #[cfg(target_os = "linux")]
-    put_lanes: Box<[overlap::Lane]>,
+    put_lanes: Box<[std::sync::OnceLock<Box<overlap::Lane>>]>,
     journal: Committer<SYNC>,
-    checkpoint: parking_lot::Mutex<()>,
+    checkpoint: parking_lot::Mutex<bool>,
+    checkpoint_capture: std::sync::atomic::AtomicU64,
     #[cfg(feature = "fixed-clock")]
     clock: Option<crate::FixedClock>,
 }
@@ -210,17 +211,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let journal = Committer::new(Journal::open_frames(path, replay)?);
         Ok(Self {
             #[cfg(target_os = "linux")]
-            put_lanes: (0..if !overlap {
-                0
-            } else if matches!(journal, Committer::Parallel(_)) {
-                shards
-            } else {
-                1
-            })
-                .map(|_| overlap::Lane::new())
+            put_lanes: (0..if overlap { shards } else { 0 })
+                .map(|_| std::sync::OnceLock::new())
                 .collect(),
             journal,
-            checkpoint: parking_lot::Mutex::new(()),
+            checkpoint: parking_lot::Mutex::new(false),
+            checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
             inner,
             #[cfg(feature = "fixed-clock")]
             clock,
@@ -404,8 +400,11 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let prefix = 0;
         let frame = encode_put(key, value, Vec::new(), prefix)?;
         #[cfg(target_os = "linux")]
-        if SYNC && !self.put_lanes.is_empty() && matches!(self.journal, Committer::Original(_)) {
-            return self.original_put(key, value, frame);
+        if SYNC
+            && !self.put_lanes.is_empty()
+            && let Committer::Original(original) = &self.journal
+        {
+            return self.original_put(original, key, value, frame);
         }
         self.inner
             .update_borrowed(key, |_| match self.journal.append(frame) {
@@ -645,7 +644,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.healthy()?;
         // Queue other checkpoints before they can take any shard from a
         // foreground writer while the previous generation is being removed.
-        let _checkpoint = self.checkpoint.lock();
+        use std::sync::atomic::Ordering;
+        let entered = self.checkpoint_capture.load(Ordering::Acquire);
+        let mut completed = self.checkpoint.lock();
+        if *completed && self.checkpoint_capture.load(Ordering::Relaxed) != entered {
+            self.healthy()?;
+            self.times()?;
+            return Ok(());
+        }
+        // Only successful publication and reclamation can qualify this cut.
+        *completed = false;
+        let mut shareable = false;
         let retired = self.inner.with_locked_tables(|tables| {
             self.healthy()?;
             let (wall, mono) = self.times()?;
@@ -713,6 +722,19 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     })?;
                 }
                 output.flush()?;
+                let next = self
+                    .checkpoint_capture
+                    .load(Ordering::Relaxed)
+                    .checked_add(1);
+                if first.is_none()
+                    && let Some(next) = next
+                {
+                    // No live row can expire between a peer's arrival and the
+                    // upcoming root replacement. Writers are still excluded.
+                    // Peers arriving after this boundary perform a fresh cut.
+                    self.checkpoint_capture.store(next, Ordering::Release);
+                    shareable = true;
+                }
                 Ok((output.bytes, output.crc.finalize()))
             })
         })?;
@@ -720,6 +742,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         retired.remove()?;
         #[cfg(not(target_os = "linux"))]
         drop(retired);
+        *completed = shareable;
         Ok(())
     }
     pub fn sweep(&self, budget: usize) -> io::Result<SweepStats> {
@@ -957,7 +980,8 @@ mod tests {
                 put_lanes: Box::default(),
                 inner: ByteStore::new(1),
                 journal: Committer::new(journal),
-                checkpoint: parking_lot::Mutex::new(()),
+                checkpoint: parking_lot::Mutex::new(false),
+                checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
                 #[cfg(feature = "fixed-clock")]
                 clock: None,
             };
@@ -1009,7 +1033,8 @@ mod tests {
                 put_lanes: Box::default(),
                 inner: ByteStore::new(2),
                 journal: Committer::new(journal),
-                checkpoint: parking_lot::Mutex::new(()),
+                checkpoint: parking_lot::Mutex::new(false),
+                checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
                 #[cfg(feature = "fixed-clock")]
                 clock: None,
             };
