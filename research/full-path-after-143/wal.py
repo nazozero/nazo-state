@@ -9,6 +9,8 @@ import shutil
 import signal
 import socket
 import statistics
+import struct
+import zlib
 import subprocess
 import sys
 import tempfile
@@ -115,6 +117,21 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     return result
 
 
+def wal_frames(path):
+    raw=path.read_bytes()
+    assert raw[:8]==b"NZSTATE1"
+    pos=8
+    while pos<len(raw):
+        length,inverted,crc=struct.unpack_from("<QQI",raw,pos)
+        assert inverted == (length ^ 0xffffffffffffffff)
+        pos+=20
+        payload=raw[pos:pos+length]
+        assert len(payload)==length and zlib.crc32(payload)==crc
+        pos+=length
+        yield payload
+    assert pos==len(raw)
+
+
 def contracts(binaries, hold, root, report):
     for mode in ["allow", "error", "pre-kill", "ack-kill"]:
         with tempfile.TemporaryDirectory(dir=root) as temp:
@@ -144,6 +161,10 @@ def contracts(binaries, hold, root, report):
             # Every frame was completely written when the injected fdatasync began.
             # Reopen on the same running kernel, with the independent BASE reader.
             subprocess.run([binaries["A"]["wal_contract"],d,"verify"],check=True)
+            keys=(d/"key-order").read_bytes()
+            last=[bytes([1,0,8])+keys[8*i:8*i+8]+bytes([8])+i.to_bytes(8,"little")+bytes([0]) for i in range(16)]
+            frames=list(wal_frames(d/"db/state.wal"))
+            assert len(frames)==21 and frames[-16:]==last
             label=mode if mode!="error" else mode+" "+(d/"errno").read_text()
             report.writerow(["embedded", label, "pass"])
 
@@ -269,6 +290,8 @@ with tempfile.TemporaryDirectory(dir=DISK) as tmp:
         if "try_group_slot" in (HEAD/"src/commit.rs").read_text():
             with tempfile.TemporaryDirectory(dir=root) as d:
                 result=subprocess.check_output([binaries["B"]["wal_contract"],d,"saturated"],text=True)
+                frames=list(wal_frames(Path(d)/"db/state.wal"))
+                assert len(frames)==80
                 out.write(result)
     with (OUT/"contracts.csv").open("w",newline="") as out:
         w=csv.writer(out);w.writerow(["path","case","status"])

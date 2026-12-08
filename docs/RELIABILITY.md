@@ -93,6 +93,10 @@ extent format, it includes removing the old files and synchronizing their
 directory. A second checkpoint waits for reclamation before locking any shards.
 An extent cleanup failure fences the store. Writes already acknowledged on the
 new generation retain their normal recovery guarantee.
+A caller that arrives before an overlapping checkpoint finishes encoding
+can share its publication when the image has no live finite deadlines.
+The caller waits for successful synchronization, replacement and old-file
+reclamation. Sequential calls build fresh images.
 After the checkpoint returns successfully, earlier captured
 prefix receipts remain meaningful because their effects are present or superseded
 in that synchronized image. Logical tickets continue across checkpoints.
@@ -103,17 +107,17 @@ recovery state. Preparation errors in clock sampling, deadline conversion or
 serialization return before journal replacement and do not by themselves poison
 an otherwise healthy handle.
 
-On Linux, overlapping permanent Sync puts of the same key can share one
-flush. Each keeps its own WAL frame. Successful callers return after
-synchronization and publication. Extent WALs coordinate concurrent owned
-inserts per shard and return each live predecessor. An ordinary WAL on
-disk can coordinate borrowed puts of one contended hash at a time. Owned
-inserts use the usual exchange path. On tmpfs and ramfs the ordinary WAL
-uses its existing synchronization path. Exact key equality under the shard lock selects
-the batch. Other hashes can continue on their own shards. Up to 64 preparing
-and queued requests can await election per lane, in addition to the group
-already performing I/O. The limit counts requests. Applications must bound
-their callers and value sizes. WAL history and unsynced exposure grow until
+On Linux, overlapping permanent Sync puts can share one flush. Each keeps
+its own WAL frame and returns after synchronization and publication. On an
+ordinary disk WAL, already waiting borrowed puts on the same shard can
+commit together in admission order. At most 64 callers per store participate
+in this coordination, including callers performing I/O. Other callers
+continue through their native shard lock. Owned inserts retain the usual
+exchange path. On tmpfs and ramfs the ordinary WAL uses its existing
+synchronization path. Extent WALs coordinate owned inserts of exactly the
+same key and return each live predecessor. Each extent lane admits up to 64
+preparing and queued requests in addition to its committing group. Applications
+must bound caller counts and value sizes. WAL history and unsynced exposure grow until
 the host requests barriers/checkpoints. Checkpoint needs disk space for the old and
 new files. The encoder stages small rows until it reaches the 64 KiB flush window.
 It writes a key or value of at least 64 KiB from the guarded row, gathering the

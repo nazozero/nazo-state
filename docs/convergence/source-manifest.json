@@ -18,8 +18,8 @@
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
     ".github/workflows/physical-study-144.yml": {
-      "bytes": 1577,
-      "sha256": "f80da14a70b3167fb3d25ea72e1f2e8705bb27c7298cfdd1c467bba404c5225b"
+      "bytes": 1587,
+      "sha256": "8dac0553b591750f204e2ba9f11bc2dd7dbda2de9715c8426dfb24a91ca831af"
     },
     ".gitignore": {
       "bytes": 105,
@@ -262,8 +262,8 @@
       "sha256": "77273147208d5360ab93570391f81e209d526a53cdb69e1b3fcab9927328fc54"
     },
     "docs/RELIABILITY.md": {
-      "bytes": 9834,
-      "sha256": "c36d3157cc10d0f7a3cba9539809da4e352816c427c21dd1f94a53912db725e7"
+      "bytes": 10107,
+      "sha256": "c5a5f586358e849a186984b3f32398784a69d930d77b5ac387c8a54248c91d56"
     },
     "docs/convergence/21001/CONTRACT.md": {
       "bytes": 3746,
@@ -4205,6 +4205,18 @@
       "bytes": 3694,
       "sha256": "37b00360a02b51a62af293d79fd1f2c98b6e92b3c07e50b80c82d0bedcee5a6e"
     },
+    "research/full-path-after-143/churn-copy.sh": {
+      "bytes": 2323,
+      "sha256": "0c0ace56a0fa7737f970e75f54ffbb6058c7b5cd9bf99dcb265ec7f3cfc5a0ef"
+    },
+    "research/full-path-after-143/churn_copy.py": {
+      "bytes": 1253,
+      "sha256": "a889e1741303d3d66bf12a16089a07fa711ea82ac1f928710ebe2c030024b8e7"
+    },
+    "research/full-path-after-143/churn_copy.rs": {
+      "bytes": 5217,
+      "sha256": "1d6858830a42779aa1c5bd808ca62221fb2b10da39c087d2f60f8b10aa7f5a5d"
+    },
     "research/full-path-after-143/copy_pages.py": {
       "bytes": 5229,
       "sha256": "2e01c8af281db4e0078e73ec20f4f94945dcd1cccd4a73a2b91475084a5a2c79"
@@ -4322,8 +4334,8 @@
       "sha256": "07e2d9190150f0b6dd1ac04cacfa619c6b49454db97de814ebc19e8b197bbe0b"
     },
     "research/full-path-after-143/wal.py": {
-      "bytes": 13765,
-      "sha256": "775ef08c161e3c00883ceccff8b770dc26107958d71b5550c29d309c47a3fb56"
+      "bytes": 14586,
+      "sha256": "b93c739b03a7c68d0a10dadd933d13c714f9d5dcc80b7c231b269c02a5364d88"
     },
     "research/full-path-after-143/wal_contract.rs": {
       "bytes": 6752,
@@ -6158,8 +6170,8 @@
       "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
     },
     "src/byte_memory/mod.rs": {
-      "bytes": 32322,
-      "sha256": "aa7971f3b24d0a62342331bad008ee69bd75e2f746dbb15b662935242e2c9404"
+      "bytes": 32317,
+      "sha256": "2b5a31788fda9452e0c0c31a331709f0ec6867c167dad9fe0185f10fb4b9c2a3"
     },
     "src/byte_memory/snapshot.rs": {
       "bytes": 11259,
