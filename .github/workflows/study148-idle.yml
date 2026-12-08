@@ -1,0 +1,35 @@
+name: Empty reactor wakeups and shutdown
+on:
+  push:
+    branches: [research/full-path-after-147]
+    paths:
+      - '.github/workflows/study148-idle.yml'
+      - 'research/full-path-after-147/idle.py'
+      - 'crates/nazo-state-server/src/reactor.rs'
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  idle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: "1.100.0"}
+      - name: Build the frozen parent and isolate the reactor change
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" c4179d218d902539560528265777757100f869d5
+          cd "$RUNNER_TEMP/base"
+          cargo build --release --locked -p nazo-state-server
+          cp target/release/nazo-state-server "$RUNNER_TEMP/A"
+          cp "$GITHUB_WORKSPACE/crates/nazo-state-server/src/reactor.rs" crates/nazo-state-server/src/reactor.rs
+          cargo build --release --locked -p nazo-state-server
+          cp target/release/nazo-state-server "$RUNNER_TEMP/B"
+          sha256sum "$RUNNER_TEMP/A" "$RUNNER_TEMP/B"
+          ! cmp -s "$RUNNER_TEMP/A" "$RUNNER_TEMP/B"
+      - name: Compare idle, new admissions, deadline and dispatcher exit
+        run: python3 research/full-path-after-147/idle.py "$RUNNER_TEMP/A" "$RUNNER_TEMP/B" crates/nazo-state-server/tests/linux/admission_probe.c
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: idle-windows, path: idle-windows.csv, if-no-files-found: ignore}

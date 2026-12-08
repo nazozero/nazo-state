@@ -41,6 +41,8 @@ jobs:
           python3 research/full-path-after-147/recovery/measure.py "$RUNNER_TEMP/base-server" "$RUNNER_TEMP/candidate-server" "$RUNNER_TEMP" "$RUNNER_TEMP/recovery-windows.csv"
       - name: Exercise one-rename split-tail file protocol across repeated cuts and crashes
         run: python3 research/full-path-after-147/recovery/split_cut.py "$RUNNER_TEMP" "$RUNNER_TEMP/split-windows.csv"
+      - name: Check high-cardinality survivors and exact clock stamps
+        run: python3 research/full-path-after-147/recovery/scale.py "$RUNNER_TEMP/base-server" "$RUNNER_TEMP/candidate-server" "$RUNNER_TEMP" "$RUNNER_TEMP/recovery-scale.csv"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -48,3 +50,4 @@ jobs:
           path: |
             ${{ runner.temp }}/recovery-windows.csv
             ${{ runner.temp }}/split-windows.csv
+            ${{ runner.temp }}/recovery-scale.csv

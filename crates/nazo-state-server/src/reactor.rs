@@ -144,14 +144,17 @@ pub(super) fn run<E: Engine>(
             }
             next_sweep = now + MAINTENANCE;
         }
-        let timeout = if ready.is_empty() {
+        let timeout = if !ready.is_empty() {
+            0
+        } else if !sweep && free.len() == limit && accept_resume.is_none() {
+            // An empty worker can only receive a socket or dispatcher EOF through its source.
+            -1
+        } else {
             accept_resume
                 .map_or(next_sweep, |at| at.min(next_sweep))
                 .saturating_duration_since(Instant::now())
                 .as_millis()
                 .max(1) as i32
-        } else {
-            0
         };
         let mut wait = |ms| unsafe {
             libc::epoll_wait(
