@@ -1,0 +1,17 @@
+--- a/src/journal.rs
++++ b/src/journal.rs
+@@ -140,11 +140,11 @@
+                 write_group(&mut self.file, [first, second].into_iter().chain(payloads))?;
+             } else {
+                 let payload = first.as_ref();
+-                if SYNC {
++                if payload.len() <= SMALL_PAYLOAD {
++                    write_small(&mut self.file, payload)?;
++                } else if SYNC {
+                     self.file.write_all(&frame_header(payload))?;
+                     self.file.write_all(payload)?;
+-                } else if payload.len() <= SMALL_PAYLOAD {
+-                    write_small(&mut self.file, payload)?;
+                 } else {
+                     write_pair(&mut self.file, &frame_header(payload), payload)?;
+                 }

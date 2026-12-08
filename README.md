@@ -47,6 +47,8 @@ Rust object addresses, capacity, custom destructors and application-defined equa
 
 For Write and Sync, enable `persistence` on a 64-bit target. Open one directory per instance and use `Arc::new(WriteStore::open(path)?).typed::<K,V>()` when typed access is needed. Both modes recover byte operations from complete checksummed frames. Absolute persisted deadlines assume a trustworthy wall clock across restarts. A terminal journal I/O error requires closing and reopening the handle. An operation returning an I/O error may already have reached durable storage. Checkpointing holds the shard guards through replacement of the journal. [Reliability contracts](docs/RELIABILITY.md)
 
+Applications can explicitly group buffered TCP commands with `write-group` or `sync-group`. The `write-published` and `sync-published` modes also allow reads of unacknowledged changes. Grouped requests have a larger uncertain prefix after an I/O error. The same choices are available to embedded callers through `PersistentStore::ordered_batch` and the distinct `PublishFirstStore` type. [Admission, visibility and recovery](docs/RELIABILITY.md#explicit-ordered-groups)
+
 **Existing directories.** A directory created with the previous byte key/value WAL schema can be reopened with the same byte schema. Previous generic directories have no reliable type identifier in the WAL. For any other schema, open the directory with the original binary and types, export the logical records and deadlines, then write their new encodings to a fresh directory. The legacy public API provides no general key iterator. A complete export requires an application key inventory or an exporter that understands the original checkpoint schema. Quiesce writers or take a consistent cut before exporting. Preserve absolute expiration instants, including records that expire during the cutover. For a schema change, verify logical values, key identity and deadlines after reopening the new directory before switching readers and writers. The [two-version migration fixture](research/encoded-engine/continuation/evidence/adoption/migration/README.md) illustrates this using an application with a complete key list.
 
 ## Linux loopback service
@@ -66,13 +68,11 @@ target/release/nazo-state-server 127.0.0.1:6380 128 ./state
 The embedded crate is the default workspace member. It has no service or
 network dependency. Its default features are empty. The server selects
 `fixed-clock`, which enables `persistence` and provides a stable conversion
-for absolute deadlines throughout the process lifetime. In Memory and Sync modes, connections
-share one store. Each connection stays on one I/O thread and replies in order.
+for absolute deadlines throughout the process lifetime. Connections share one store. Each connection stays on one I/O thread and replies in order.
 The service uses up to the smaller of the connection limit and the available
 CPU parallelism. When workers can be bound to individual CPUs, a worker on the incoming socket's physical core receives a one-connection
 load preference when capacity permits. Independent Sync callers can share a WAL sync.
-Each caller publishes after its own transaction is covered. Blocking storage work can
-delay other connections assigned to that worker. Write uses one inline reactor.
+In strict Sync the I/O barrier covers a transaction before the state is visible. The two published modes can release their affected shards before I/O completes. Blocking storage work can delay other connections assigned to that worker. The write and write-group modes use one inline reactor. Memory, the Sync modes and write-published use the worker admission path.
 
 The service supports one database and a bounded RESP2 String/TTL command set.
 Atomic `MGET` and `DEL` accept 1–63 keys. Atomic `MSET` accepts 1–31 pairs.

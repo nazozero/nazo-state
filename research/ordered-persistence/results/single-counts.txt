@@ -1,0 +1,8 @@
+64 base success 128 0 64 frames 64
+64 base postfault 2 0 1 frames 1
+64 trial success 64 0 64 frames 64
+64 trial postfault 1 0 1 frames 1
+16384 base success 128 0 64 frames 64
+16384 base postfault 2 0 1 frames 1
+16384 trial success 0 64 64 frames 64
+16384 trial postfault 0 1 1 frames 1

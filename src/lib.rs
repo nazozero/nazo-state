@@ -38,8 +38,8 @@ mod journal;
 pub mod sharded_bytes;
 #[cfg(feature = "persistence")]
 pub use durable::{
-    DurablePreparedRead, DurableStore, PersistentStore, WritePreparedRead, WriteStore,
-    WrittenPrefix,
+    DurablePreparedRead, DurableStore, OrderedBatch, PersistentStore, PublishFirstStore,
+    WritePreparedRead, WriteStore, WrittenPrefix,
 };
 
 #[cfg(feature = "fixed-clock")]

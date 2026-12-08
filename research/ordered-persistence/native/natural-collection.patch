@@ -1,0 +1,122 @@
+diff --git a/src/journal.rs b/src/journal.rs
+index daedf10..716bf34 100644
+--- a/src/journal.rs
++++ b/src/journal.rs
+@@ -134,15 +134,20 @@ impl Journal {
+     ) -> io::Result<()> {
+         self.check_healthy()?;
+         self.poisoned = true;
+-        for payload in payloads {
+-            let payload = payload.as_ref();
+-            if SYNC {
+-                self.file.write_all(&frame_header(payload))?;
+-                self.file.write_all(payload)?;
+-            } else if payload.len() <= SMALL_PAYLOAD {
+-                write_small(&mut self.file, payload)?;
++        let mut payloads = payloads.into_iter();
++        if let Some(first) = payloads.next() {
++            if let Some(second) = payloads.next() {
++                write_group(&mut self.file, [first, second].into_iter().chain(payloads))?;
+             } else {
+-                write_pair(&mut self.file, &frame_header(payload), payload)?;
++                let payload = first.as_ref();
++                if SYNC {
++                    self.file.write_all(&frame_header(payload))?;
++                    self.file.write_all(payload)?;
++                } else if payload.len() <= SMALL_PAYLOAD {
++                    write_small(&mut self.file, payload)?;
++                } else {
++                    write_pair(&mut self.file, &frame_header(payload), payload)?;
++                }
+             }
+         }
+         if SYNC {
+@@ -291,6 +296,47 @@ pub(crate) fn write_pair(file: &mut File, prefix: &[u8], field: &[u8]) -> io::Re
+     file.write_all(&field[sent.saturating_sub(prefix.len())..])
+ }
+ 
++// Bound the descriptor work space independently of the number or size of
++// queued frames. Complete short writes before taking the next chunk.
++fn write_group<T: AsRef<[u8]>>(
++    file: &mut impl Write,
++    mut payloads: impl Iterator<Item = T>,
++) -> io::Result<()> {
++    use io::IoSlice;
++    use smallvec::SmallVec;
++    loop {
++        let group: SmallVec<[T; 16]> = payloads.by_ref().take(16).collect();
++        if group.is_empty() {
++            return Ok(());
++        }
++        // On Windows one IoSlice cannot exceed ULONG_MAX. Keep the public
++        // embedded API usable even for a frame larger than that limit.
++        #[cfg(windows)]
++        if group.iter().any(|p| p.as_ref().len() > u32::MAX as usize) {
++            for payload in &group {
++                file.write_all(&frame_header(payload.as_ref()))?;
++                file.write_all(payload.as_ref())?;
++            }
++            continue;
++        }
++        let headers: SmallVec<[_; 16]> = group.iter().map(|p| frame_header(p.as_ref())).collect();
++        let mut slices = SmallVec::<[IoSlice<'_>; 32]>::new();
++        for (header, payload) in headers.iter().zip(&group) {
++            slices.push(IoSlice::new(header));
++            slices.push(IoSlice::new(payload.as_ref()));
++        }
++        let mut rest = slices.as_mut_slice();
++        while !rest.is_empty() {
++            match file.write_vectored(rest) {
++                Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
++                Ok(n) => IoSlice::advance_slices(&mut rest, n),
++                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
++                Err(error) => return Err(error),
++            }
++        }
++    }
++}
++
+ fn write_small(file: &mut File, payload: &[u8]) -> io::Result<()> {
+     let mut frame = [0; SMALL_FRAME];
+     let end = FRAME_HEADER_LEN + payload.len();
+@@ -461,6 +507,40 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn gathered_short_and_interrupted_writes_cross_frame_and_chunk_boundaries() {
++        struct Short(Vec<u8>, bool);
++        impl Write for Short {
++            fn write(&mut self, data: &[u8]) -> io::Result<usize> {
++                let len = data.len().min(7);
++                self.0.extend_from_slice(&data[..len]);
++                Ok(len)
++            }
++            fn write_vectored(&mut self, parts: &[io::IoSlice<'_>]) -> io::Result<usize> {
++                self.1 = !self.1;
++                if self.1 {
++                    return Err(io::ErrorKind::Interrupted.into());
++                }
++                let bytes = parts.iter().flat_map(|p| p.iter()).take(11).copied();
++                let before = self.0.len();
++                self.0.extend(bytes);
++                Ok(self.0.len() - before)
++            }
++            fn flush(&mut self) -> io::Result<()> {
++                Ok(())
++            }
++        }
++        let payloads: Vec<_> = (0..35).map(|n| vec![n; (n % 5) as usize]).collect();
++        let mut expected = vec![];
++        for p in &payloads {
++            expected.extend(frame_header(p));
++            expected.extend(p);
++        }
++        let mut short = Short(vec![], false);
++        write_group(&mut short, payloads.iter()).unwrap();
++        assert_eq!(short.0, expected);
++    }
++
+     #[test]
+     fn write_matches_sync_bytes_across_the_stack_frame_boundary() {
+         let payloads = [

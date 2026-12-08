@@ -24,7 +24,21 @@ pub trait Engine {
         Ok(false)
     }
     const MAY_BLOCK: bool = false;
+    fn grouped_input(&self) -> bool {
+        false
+    }
     const SYNC_EACH_WRITE: bool = false;
+    /// Execute a bounded prefix already present in this connection's input.
+    fn pipeline(
+        &self,
+        _first: Args<'_>,
+        _input: &[u8],
+        _remaining: usize,
+        _out: &mut Vec<u8>,
+    ) -> io::Result<Option<(usize, usize)>> {
+        Ok(None)
+    }
+
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Self::Bytes>) -> R) -> io::Result<R>;
     fn update<R>(
         &self,
@@ -126,9 +140,14 @@ pub trait Engine {
 pub(super) struct Persisted<const SYNC: bool> {
     store: PersistentStore<SYNC>,
     group: Option<Box<SyncGroup>>,
+    grouped_pipeline: bool,
 }
 impl<const SYNC: bool> Persisted<SYNC> {
-    pub(super) fn open(path: std::path::PathBuf, clients: usize) -> io::Result<Self> {
+    pub(super) fn open(
+        path: std::path::PathBuf,
+        clients: usize,
+        grouped_pipeline: bool,
+    ) -> io::Result<Self> {
         let store = PersistentStore::open_with_shards_and_clock(
             path,
             nazo_state::default_shard_count(),
@@ -145,12 +164,19 @@ impl<const SYNC: bool> Persisted<SYNC> {
         })
         .filter(|&workers| workers > 1)
         .map(|workers| Box::new(SyncGroup::new(workers)));
-        Ok(Self { store, group })
+        Ok(Self {
+            store,
+            group,
+            grouped_pipeline,
+        })
     }
 }
 
 impl<const SYNC: bool> Engine for Persisted<SYNC> {
     type Bytes = [u8];
+    fn grouped_input(&self) -> bool {
+        self.grouped_pipeline
+    }
     fn barrier(&self) -> io::Result<bool> {
         self.store.durability_barrier()?;
         Ok(true)
@@ -178,6 +204,19 @@ impl<const SYNC: bool> Engine for Persisted<SYNC> {
     }
     const MAY_BLOCK: bool = true;
     const SYNC_EACH_WRITE: bool = SYNC;
+    fn pipeline(
+        &self,
+        first: Args<'_>,
+        input: &[u8],
+        remaining: usize,
+        out: &mut Vec<u8>,
+    ) -> io::Result<Option<(usize, usize)>> {
+        if !self.grouped_pipeline {
+            return Ok(None);
+        }
+        crate::collect::execute(&self.store, first, input, remaining, out)
+    }
+
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Self::Bytes>) -> R) -> io::Result<R> {
         self.store.read(key, f)
     }
@@ -223,6 +262,13 @@ impl<const SYNC: bool> Engine for Persisted<SYNC> {
         accept: impl FnOnce(Option<Instant>) -> bool,
     ) -> io::Result<bool> {
         self.store.set_expiration_if(key, at, accept)
+    }
+    fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
+        self.store.inspect_and_set_expiration(key, at, |entry| {
+            bulk(out, entry.map(|row| row.value))
+                && entry.is_some_and(|row| at.is_some() || row.expires_at.is_some())
+        })?;
+        Ok(())
     }
     fn sweep(&self) -> io::Result<()> {
         PersistentStore::sweep(&self.store, 8)?;
@@ -506,7 +552,6 @@ fn counter(
 }
 
 /// Returns true to close the connection once this reply is sent.
-#[cfg(test)]
 pub fn execute(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Result<bool> {
     execute_with_reply(db, args, out, |out, reply| match reply {
         ReadReply::Value(value) => {

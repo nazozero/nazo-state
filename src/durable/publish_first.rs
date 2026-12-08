@@ -1,0 +1,163 @@
+#[cfg(target_os = "linux")]
+use super::Committer;
+use super::{OrderedBatch, PersistentStore};
+use crate::SweepStats;
+use std::{
+    io,
+    path::Path,
+    time::{Duration, Instant, SystemTime},
+};
+
+/// Publish to memory after reserving an ordinary WAL position and wait for
+/// the selected OS write (false) or sync (true) before returning success.
+/// Concurrent readers may observe an unacknowledged change. After I/O fails,
+/// all future access is fenced until reopen, which restores complete frames.
+/// A callback must not make its own externally visible acknowledgement.
+/// A new directory uses the ordinary WAL. Existing extent stores are rejected.
+pub struct PublishFirstStore<const SYNC: bool>(PersistentStore<SYNC>);
+
+impl<const SYNC: bool> PersistentStore<SYNC> {
+    pub(super) fn ordinary(&self) -> &crate::commit::Committer<SYNC> {
+        // Only PublishFirstStore uses this method. Its opener excludes extent roots.
+        #[cfg(target_os = "linux")]
+        {
+            let Committer::Original(journal) = &self.journal else {
+                unreachable!("extent on ordinary-only handle")
+            };
+            journal
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            &self.journal
+        }
+    }
+}
+
+impl<const SYNC: bool> PublishFirstStore<SYNC> {
+    #[cfg(test)]
+    pub(crate) fn test_committer(&self) -> &crate::commit::Committer<SYNC> {
+        self.0.ordinary()
+    }
+
+    pub fn open(path: impl AsRef<Path>) -> io::Result<Self> {
+        Self::open_with_shards(path, crate::default_shard_count())
+    }
+    pub fn open_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
+        PersistentStore::open_at::<true>(
+            path.as_ref(),
+            shards,
+            SystemTime::now(),
+            Instant::now(),
+            false,
+            #[cfg(feature = "fixed-clock")]
+            None,
+        )
+        .map(Self)
+    }
+    #[cfg(feature = "fixed-clock")]
+    pub fn open_with_shards_and_clock(
+        path: impl AsRef<Path>,
+        shards: usize,
+        clock: crate::FixedClock,
+    ) -> io::Result<Self> {
+        let (wall, mono) = clock
+            .sample()
+            .ok_or_else(|| super::invalid("clock range"))?;
+        PersistentStore::open_at::<true>(path.as_ref(), shards, wall, mono, false, Some(clock))
+            .map(Self)
+    }
+
+    /// Execute the same bounded, ordered commands as PersistentStore::ordered_batch.
+    /// The group becomes visible before waiting for the ordinary WAL. A no-op
+    /// still waits for earlier writes on which its result may depend.
+    pub fn ordered_batch<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(&mut OrderedBatch<'_>) -> io::Result<R>,
+    ) -> io::Result<R> {
+        self.0.execute_ordered::<true, R>(keys, run)
+    }
+    pub fn read<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+        self.0.read(key, read)
+    }
+    pub fn read_many_dyn<R>(
+        &self,
+        keys: &[&[u8]],
+        read: impl FnOnce(&[Option<&[u8]>]) -> R,
+    ) -> io::Result<R> {
+        self.0.read_many_dyn(keys, read)
+    }
+    pub fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
+        self.0.ttl(key)
+    }
+    pub fn sweep(&self, budget: usize) -> io::Result<SweepStats> {
+        self.0.sweep(budget)
+    }
+
+    /// Make every position visible at entry durable, including those for
+    /// which another caller is still awaiting its acknowledgement.
+    pub fn durability_barrier(&self) -> io::Result<()> {
+        let journal = self.0.ordinary();
+        journal.drain_visible()?;
+        if SYNC {
+            self.0.healthy()
+        } else {
+            journal.sync_prefix()
+        }
+    }
+    pub fn checkpoint(&self) -> io::Result<()> {
+        self.0
+            .checkpoint_after(|| self.0.ordinary().drain_visible())
+    }
+}
+
+// Once admitted, the table publishes the staged images under its shard guards.
+// An unexpected unwind between admission and completion fences other callers.
+pub(super) struct Ticket<'a, const SYNC: bool> {
+    journal: &'a crate::commit::Committer<SYNC>,
+    at: u64,
+    armed: bool,
+}
+impl<'a, const SYNC: bool> Ticket<'a, SYNC> {
+    pub(super) fn new(journal: &'a crate::commit::Committer<SYNC>, at: u64) -> Self {
+        Self {
+            journal,
+            at,
+            armed: true,
+        }
+    }
+    pub(super) fn complete(mut self) -> io::Result<()> {
+        let result = self.journal.complete_visible(self.at);
+        self.armed = false;
+        result
+    }
+}
+impl<const SYNC: bool> Drop for Ticket<'_, SYNC> {
+    fn drop(&mut self) {
+        if self.armed {
+            self.journal.fence();
+        }
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+    #[test]
+    fn rejects_an_existing_extent_generation_before_recovery() {
+        let dir = std::env::temp_dir().join(format!("nazo-early-extent-{}", std::process::id()));
+        let extent = PersistentStore::<true>::open_parallel_with_shards(&dir, 4).unwrap();
+        extent.put(b"key", b"kept", None).unwrap();
+        drop(extent);
+        let before = std::fs::read(dir.join("state.wal")).unwrap();
+        assert!(
+            matches!(PublishFirstStore::<false>::open(&dir),Err(e) if e.kind()==io::ErrorKind::Unsupported)
+        );
+        assert_eq!(std::fs::read(dir.join("state.wal")).unwrap(), before);
+        let db = PersistentStore::<true>::open_with_shards(&dir, 4).unwrap();
+        db.read(b"key", |v| assert_eq!(v, Some(b"kept".as_slice())))
+            .unwrap();
+        drop(db);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+}
