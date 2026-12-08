@@ -22,8 +22,10 @@ mod set;
 mod sorted_set;
 mod stream;
 mod string;
+mod vector;
 pub use stream::{StreamEntry, StreamFields, StreamFieldsRef, StreamRead, StreamRecords};
 pub use string::counter_value;
+pub use vector::{MAX_VECTOR_DIMENSIONS, MAX_VECTOR_RESULTS};
 
 /// Physical reads, updates and atomic batches supplied by an engine or logical database.
 pub trait NativeBackend {
@@ -214,6 +216,7 @@ pub fn value_type(value: &[u8]) -> io::Result<&'static str> {
         [ESC, b's' | b'S', ..] => Ok("set"),
         [ESC, b'z', ..] => Ok("zset"),
         [ESC, b'x', ..] => Ok("stream"),
+        [ESC, b'v', ..] => Ok("vectorset"),
         _ => decode_string(value).map(|_| "string"),
     }
 }

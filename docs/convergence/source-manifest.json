@@ -34,8 +34,8 @@
       "sha256": "3f6f9f20d2e0fa9d37c8b31e3857fa21ba9b665583eff8717289ce4f38d7e565"
     },
     "README.md": {
-      "bytes": 14193,
-      "sha256": "ffa9a53773c1ab2b75da83639e6ccf93c095492394185fbfc24bde23a3c0fb56"
+      "bytes": 14978,
+      "sha256": "9879293060e1788cca1e769a769ecbd800ca9153ae15b3774e6489a2920e3ba8"
     },
     "acceptance/.gitignore": {
       "bytes": 41,
@@ -222,8 +222,12 @@
       "sha256": "7eea286873965783ddfff1bbd841c1c05b1f44cd80295ebd143630d2d1d8ab9f"
     },
     "crates/nazo-state-server/src/commands.rs": {
-      "bytes": 16142,
-      "sha256": "f4ffeec32b6c0bcf9d99b17520c7f05ae6e25bba9d2782b53fc82de96be4823f"
+      "bytes": 16254,
+      "sha256": "48ab995c45c7e3ca236f2e54a3f02d36e528074be47adcc1ecbaffc11171cb45"
+    },
+    "crates/nazo-state-server/src/commands/vector.rs": {
+      "bytes": 3704,
+      "sha256": "52696f166a9a3a4abe6174ac220cfe98a12257f8d47ad6e321ccfb8cf70b0698"
     },
     "crates/nazo-state-server/src/database.rs": {
       "bytes": 4009,
@@ -346,8 +350,8 @@
       "sha256": "781692e9e5cbfbbbe92b59b066afe9effec30f2a2a93b151c9ed3a220906b2ad"
     },
     "crates/nazo-state-server/tests/protocol/mod.rs": {
-      "bytes": 11145,
-      "sha256": "bac72e0e06823e4647c6d92b1480eaaf76251dc598c29202323deb25f635bf2c"
+      "bytes": 13057,
+      "sha256": "791976d0ff69c1c0a1351430945e8f38ffee66e2212a828bd114785829de4c3e"
     },
     "crates/nazo-state-server/tests/tcp.rs": {
       "bytes": 21684,
@@ -6598,8 +6602,8 @@
       "sha256": "30f37246c412c1e0067112833541e700e86e890c26ca8ad461f821a3c10336ae"
     },
     "src/native/mod.rs": {
-      "bytes": 8971,
-      "sha256": "76080d6ee0cc7fd066e7d45e6cb60368235f4e6da3dbadbc451299886e114d25"
+      "bytes": 9088,
+      "sha256": "9334a557a39646ac05d74df9036d9d8530a467e88bd6a8aad16e7be811b2be8b"
     },
     "src/native/ordered.rs": {
       "bytes": 7164,
@@ -6632,6 +6636,10 @@
     "src/native/tests.rs": {
       "bytes": 14158,
       "sha256": "b9100e0bfc3d59b95132fad8c8d2423f09ef01edfebe5939c4124924d237afec"
+    },
+    "src/native/vector.rs": {
+      "bytes": 10096,
+      "sha256": "14c41775c2a1985524f4369d42e0678c9aecef6714831400b98f7394ffaa495c"
     },
     "src/postcard_codec.rs": {
       "bytes": 1858,

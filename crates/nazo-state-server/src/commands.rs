@@ -10,6 +10,7 @@ use nazo_state::{
 };
 use std::io;
 use std::time::{Duration, Instant};
+mod vector;
 
 pub(super) struct Adapter<'a, E>(pub(super) &'a E);
 impl<E: Engine> NativeBackend for Adapter<'_, E> {
@@ -404,6 +405,7 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
                 i64::from(db.setbit_bounded(key(), offset, bit, resp::MAX_BULK)?),
             );
         }
+        b"VADD" | b"VREM" | b"VCARD" | b"VDIM" | b"VSIM" => vector::execute(&db, name, a, out, v)?,
         b"BITCOUNT" if n == 2 => int(out, db.bitcount(key())? as i64),
         b"APPEND" | b"SETRANGE" | b"GETRANGE" | b"SETNX" | b"XDEL" | b"TYPE" | b"HSET"
         | b"HMSET" | b"HGET" | b"HEXISTS" | b"HDEL" | b"HLEN" | b"HGETALL" | b"LPUSH"

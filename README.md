@@ -55,8 +55,11 @@ assert_eq!(state.key_type(b"jobs")?, "none");
 | Stream | `XADD`, `XLEN`, `XRANGE`, nonblocking `XREAD [COUNT n] STREAMS`, `XDEL` | `xadd`, `xrange`, `xread`, `xdel` |
 | Bitmap | `GETBIT`, `SETBIT`, `BITCOUNT` over the complete string | `getbit`, `setbit`, `bitcount` |
 | Pub/Sub | `SUBSCRIBE`, `UNSUBSCRIBE`, `PUBLISH` on literal channels shared across DBs | `subscribe`, `publish`, `Subscription::try_recv` |
+| Vector set | `VADD`, `VREM`, `VCARD`, `VDIM`, exact `VSIM` | `vadd`, `vsim` |
 
 For nonblocking `XREAD`, the special ID `+` reads the last surviving entry in that stream, regardless of `COUNT`.
+
+Vector sets store finite, nonzero FP32 vectors as values in the same keyspace and journal. `VADD` accepts `FP32` (little-endian bytes) or `VALUES n` and optional `NOQUANT`. `VSIM` accepts those same vector inputs, `COUNT`, `WITHSCORES` and `TRUTH`. It performs exact cosine top-k search, with scores in [0, 1] and member-byte tie breaking. This is a bounded small-set implementation, not approximate search: no HNSW, quantization, attributes or filters. Limits are 4,096 dimensions, 1,048,576 stored components, 8 MiB per vector set and 256 results. The TCP argument limit also applies to the textual form. Search reads under the shard guard; writes atomically replace the packed value and keep its TTL.
 
 Each collection is one typed, packed value. Reads can inspect its cardinality or visit only the requested fields. Collection mutations replace its encoding atomically under the existing key lock, preserving its deadline. The cost of modifying a large collection includes rewriting its packed bytes. Bitmap commands operate on ordinary strings. Binary-safe string escaping distinguishes raw data from every collection tag. Applications can select owned results or read through borrowing callbacks.
 

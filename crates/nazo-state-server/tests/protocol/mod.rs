@@ -313,3 +313,68 @@ fn xread_plus_returns_last_survivor_after_sync_reopen() {
         }
     }
 }
+
+#[test]
+fn exact_vector_search_in_both_protocols_and_after_reopening() {
+    let directory = Directory::new();
+    {
+        let server = Server::start(Some(&directory.0));
+        let mut s = server.connect();
+        expect(
+            &mut s,
+            &[
+                &[b"VADD", b"k", b"VALUES", b"2", b"1", b"0", b"a", b"NOQUANT"],
+                &[
+                    b"VADD",
+                    b"k",
+                    b"FP32",
+                    b"\x00\x00\x00\x00\x00\x00\x80\x3f",
+                    b"b",
+                ],
+                &[
+                    b"VSIM",
+                    b"k",
+                    b"VALUES",
+                    b"2",
+                    b"1",
+                    b"0",
+                    b"WITHSCORES",
+                    b"TRUTH",
+                ],
+                &[b"VDIM", b"k"],
+            ],
+            b":1\r\n:1\r\n*4\r\n$1\r\na\r\n$1\r\n1\r\n$1\r\nb\r\n$3\r\n0.5\r\n:2\r\n",
+        );
+        hello(&mut s, RespVersion::Resp3);
+        expect(
+            &mut s,
+            &[
+                &[b"VADD", b"k", b"VALUES", b"2", b"1", b"0", b"a"],
+                &[
+                    b"VSIM",
+                    b"k",
+                    b"VALUES",
+                    b"2",
+                    b"1",
+                    b"0",
+                    b"WITHSCORES",
+                    b"COUNT",
+                    b"1",
+                ],
+                &[b"VREM", b"k", b"a"],
+                &[b"VCARD", b"k"],
+            ],
+            b"#f\r\n%1\r\n$1\r\na\r\n,1\r\n#t\r\n:1\r\n",
+        );
+        expect(&mut s, &[&[b"NZSYNC"]], b"+OK\r\n");
+    }
+    let server = Server::start(Some(&directory.0));
+    expect(
+        &mut server.connect(),
+        &[
+            &[b"TYPE", b"k"],
+            &[b"VSIM", b"k", b"VALUES", b"2", b"1", b"0", b"COUNT", b"1"],
+        ],
+        b"+vectorset\r\n*1\r\n$1\r\nb\r\n",
+    );
+}
