@@ -1,6 +1,7 @@
 use super::{
     Change, Native, NativeBackend, invalid,
     ordered::{self, Ordered},
+    packed::Pack,
 };
 use std::{collections::BTreeSet, io};
 const SET: u8 = b's';
@@ -50,7 +51,17 @@ impl<B: NativeBackend> Native<B> {
     }
     pub fn sismember(&self, key: &[u8], member: &[u8]) -> io::Result<bool> {
         self.0.native_read(key, |v| {
-            Ok(Ordered::open(v, SET)?.find::<1>(member)?.is_some())
+            if Ordered::is_indexed(v, SET) {
+                return Ok(Ordered::find_indexed::<1>(v, SET, member)?.is_some());
+            }
+            let mut data = Pack::open(v, SET)?;
+            for _ in 0..data.count {
+                let element = data.one()?;
+                if element >= member {
+                    return Ok(element == member);
+                }
+            }
+            Ok(false)
         })?
     }
     pub fn visit_smembers(

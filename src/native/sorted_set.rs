@@ -1,6 +1,6 @@
 use super::{
     Change, Native, NativeBackend, corrupt, invalid,
-    packed::{Pack, append, header, range, take_array},
+    packed::{Pack, append, header, range, take_array, write_header},
 };
 use std::{collections::BTreeMap, io};
 const ZSET: u8 = b'z';
@@ -34,6 +34,65 @@ fn write(entries: BTreeMap<&[u8], f64>) -> io::Result<Change<Vec<u8>>> {
     }
     Ok(Change::set(out))
 }
+
+fn edit_one(
+    mut pack: Pack<'_>,
+    member: &[u8],
+    score: Option<f64>,
+) -> io::Result<(Change<Vec<u8>>, usize)> {
+    let body = pack.data;
+    let mut old = None;
+    let mut insertion = None;
+    for _ in 0..pack.count {
+        let start = body.len() - pack.data.len();
+        let (name, previous_score) = next(&mut pack)?;
+        if name == member {
+            if old.is_some() {
+                return Err(corrupt());
+            }
+            old = Some((start, body.len() - pack.data.len(), previous_score));
+        }
+        if insertion.is_none()
+            && score.is_some_and(|s| s.total_cmp(&previous_score).then(member.cmp(name)).is_lt())
+        {
+            insertion = Some(start);
+        }
+    }
+    pack.done()?;
+    if old.map(|(_, _, s)| s) == score {
+        return Ok((Change::Keep, 0));
+    }
+
+    let added = usize::from(old.is_none());
+    let removed = usize::from(score.is_none());
+    let count = (pack.count - removed)
+        .checked_add(added)
+        .ok_or_else(corrupt)?;
+    if count == 0 {
+        return Ok((Change::Delete, removed));
+    }
+
+    let insertion = insertion.unwrap_or(body.len());
+    let (start, end) = old.map_or((insertion, insertion), |(start, end, _)| (start, end));
+    let extra = score.map_or(0, |_| 12 + member.len());
+    let mut out = Vec::with_capacity(6 + body.len() - (end - start) + extra);
+    write_header(&mut out, ZSET, count)?;
+    // Copy the unmodified runs around the removed and inserted positions.
+    out.extend_from_slice(&body[..start.min(insertion)]);
+    if insertion >= end {
+        out.extend_from_slice(&body[end..insertion]);
+    }
+    if let Some(score) = score {
+        out.extend(score.to_le_bytes());
+        append(&mut out, member)?;
+    }
+    if insertion < start {
+        out.extend_from_slice(&body[insertion..start]);
+    }
+    out.extend_from_slice(&body[end.max(insertion)..]);
+    Ok((Change::set(out), added + removed))
+}
+
 impl<B: NativeBackend> Native<B> {
     /// redis-rs member/score argument order.
     pub fn zadd(&self, key: &[u8], member: &[u8], score: f64) -> io::Result<usize> {
@@ -47,7 +106,12 @@ impl<B: NativeBackend> Native<B> {
             return Err(invalid("ERR value is not a valid float"));
         }
         self.edit(key, |v| {
-            let mut all = by_member(Pack::open(v, ZSET)?)?;
+            let pack = Pack::open(v, ZSET)?;
+            if let [(score, member)] = members {
+                let score = if *score == 0. { 0. } else { *score };
+                return edit_one(pack, member, Some(score));
+            }
+            let mut all = by_member(pack)?;
             let before = all.len();
             let mut changed = false;
             for &(score, member) in members {
@@ -63,7 +127,11 @@ impl<B: NativeBackend> Native<B> {
             return Err(invalid("ZREM requires at least one member"));
         }
         self.edit(key, |v| {
-            let mut all = by_member(Pack::open(v, ZSET)?)?;
+            let pack = Pack::open(v, ZSET)?;
+            if let [member] = members {
+                return edit_one(pack, member, None);
+            }
+            let mut all = by_member(pack)?;
             let n = members.iter().filter(|&&m| all.remove(m).is_some()).count();
             Ok((if n == 0 { Change::Keep } else { write(all)? }, n))
         })

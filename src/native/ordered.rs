@@ -16,9 +16,22 @@ pub(super) struct Ordered<'a> {
 }
 
 impl<'a> Ordered<'a> {
+    #[inline]
+    pub fn is_indexed(value: Option<&[u8]>, tag: u8) -> bool {
+        value.is_some_and(|bytes| bytes.starts_with(&[ESC, tag.to_ascii_uppercase()]))
+    }
+
+    #[inline(never)]
+    pub fn find_indexed<const N: usize>(
+        value: Option<&'a [u8]>,
+        tag: u8,
+        name: &[u8],
+    ) -> io::Result<Option<[&'a [u8]; N]>> {
+        Self::open(value, tag)?.find(name)
+    }
+
     pub fn open(value: Option<&'a [u8]>, tag: u8) -> io::Result<Self> {
-        let indexed =
-            value.is_some_and(|bytes| bytes.starts_with(&[ESC, tag.to_ascii_uppercase()]));
+        let indexed = Self::is_indexed(value, tag);
         let expected = if indexed {
             tag.to_ascii_uppercase()
         } else {

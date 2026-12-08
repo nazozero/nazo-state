@@ -33,9 +33,23 @@ impl<B: NativeBackend> Native<B> {
         f: impl FnOnce(Option<&[u8]>) -> R,
     ) -> io::Result<R> {
         self.0.native_read(key, |v| {
-            Ok(f(Ordered::open(v, HASH)?
-                .find::<2>(field)?
-                .map(|[_, value]| value)))
+            if Ordered::is_indexed(v, HASH) {
+                return Ok(f(
+                    Ordered::find_indexed::<2>(v, HASH, field)?.map(|[_, value]| value)
+                ));
+            }
+            let mut data = Pack::open(v, HASH)?;
+            for _ in 0..data.count {
+                let name = data.one()?;
+                let value = data.one()?;
+                if name == field {
+                    return Ok(f(Some(value)));
+                }
+                if name > field {
+                    break;
+                }
+            }
+            Ok(f(None))
         })?
     }
     pub fn hexists(&self, key: &[u8], field: &[u8]) -> io::Result<bool> {
