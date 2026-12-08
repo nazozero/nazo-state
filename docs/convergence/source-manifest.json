@@ -23,7 +23,7 @@
     },
     "Cargo.lock": {
       "bytes": 8771,
-      "sha256": "448cf98dff6f0c57fc392b920460f7d7f4816f405345759c6faee4bf374a4f3d"
+      "sha256": "77dd02030b40918b48131de39fa7492bbee5ba2df077365caf602eb35d075e8b"
     },
     "Cargo.toml": {
       "bytes": 1356,
@@ -39,7 +39,7 @@
     },
     "acceptance/Cargo.lock": {
       "bytes": 13570,
-      "sha256": "64352d6806045ed7f95e3a17936b6ba2e79a5088332e87ba2065ea5036a3ce7f"
+      "sha256": "66062205f60c758827d8e69972696ebc2ad52d0a5c082a88328726422b6b1522"
     },
     "acceptance/Cargo.toml": {
       "bytes": 739,
@@ -143,7 +143,7 @@
     },
     "crates/nazo-shard-journal/Cargo.toml": {
       "bytes": 329,
-      "sha256": "e066df95c83867fd87677f73b9824118e158a955c0f9ec8d13b820d82235a46d"
+      "sha256": "59ba107aa7b80345e52ab73581e2034b15f51f14eac3c22e1c6b5c7c53ca313a"
     },
     "crates/nazo-shard-journal/src/checkpoint.rs": {
       "bytes": 13984,
