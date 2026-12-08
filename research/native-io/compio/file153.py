@@ -43,7 +43,7 @@ def main(up):
     arms=[('native-A','native'),('native-B','native'),('owner-native','owner-native'),('full','full'),('driver','driver')]
     with tempfile.TemporaryDirectory() as temp:
         tmp=Path(temp)
-        binary=c.build(tmp,up,'file153',wal=True)
+        binary=c.build(tmp,up,'file153',wal=True,replay=True)
         tree=tmp/'src-file153'
         assert c.git(tree,'diff','--exit-code',BASE,'--','src/lib.rs')==''
         assert '#![forbid(unsafe_code)]' in (tree/'src/lib.rs').read_text()
@@ -51,9 +51,15 @@ def main(up):
         run.record(exe=c.digest(binary),arms=[v for v,_ in arms],root_forbid_unsafe=True)
         for arm,backend in arms:
             if arm=='native-B':continue
-            with c.env(NAZO_FILE_IO=backend):
+            with c.env(NAZO_FILE_IO=backend,NAZO_REPLAY_IO=backend if backend in ('full','driver') else 'stock'):
                 for mode in ('write','sync'):
-                    with tempfile.TemporaryDirectory(dir=tmp) as state:smoke(binary,arm,Path(state)/'state',mode)
+                    with c.env(NAZO_REPLAY_TRACE='1'),tempfile.TemporaryDirectory(dir=tmp) as state:smoke(binary,arm,Path(state)/'state',mode)
+        for name in ('full','driver'):
+            evidence=(run.OUT/(name+'-service.log')).read_text(errors='replace').splitlines()
+            assert any(line.startswith('file-owner '+name+' ') for line in evidence)
+            scans=[line for line in evidence if line.startswith('SCAN '+name+'-')]
+            assert scans, f'{name} did not submit recovery reads'
+            run.record(version=name,actual_replay=scans[-1])
         rng=random.Random(1532026)
         for block in range(6):
             if block%2==0:
@@ -61,6 +67,6 @@ def main(up):
                 rng.shuffle(order)
             else:order.reverse()
             for arm,backend,mode in order:
-                with c.env(NAZO_FILE_IO=backend),tempfile.TemporaryDirectory(dir=tmp) as state:
+                with c.env(NAZO_FILE_IO=backend,NAZO_REPLAY_IO=backend if backend in ('full','driver') else 'stock'),tempfile.TemporaryDirectory(dir=tmp) as state:
                     c.durable(binary,arm,Path(state),mode,16,block)
 if __name__=='__main__':main(Path(sys.argv[1]).resolve())

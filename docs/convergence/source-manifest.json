@@ -9,10 +9,6 @@
       "bytes": 4281,
       "sha256": "e53b31ca5fb1a024c92e070c6e8ac7aeaffa7fe643124e44cf985a0910a4f897"
     },
-    ".github/workflows/compio-file-study.yml": {
-      "bytes": 1348,
-      "sha256": "0b35a6a7a4535aac20b84eaba9d4f65a8e37fc66805384a95bf2ed7b1158b5cb"
-    },
     ".github/workflows/compio-inline-study.yml": {
       "bytes": 1767,
       "sha256": "fb44b0c623a17b56847bc415639cf86558800c0762fb0e8d20446e5139660276"
@@ -24,10 +20,6 @@
     ".github/workflows/compio-managed-study.yml": {
       "bytes": 1370,
       "sha256": "b20b3cc9284661d79056ee1c9027d03a0d1e90b3747bcf78399da28f65624bc9"
-    },
-    ".github/workflows/compio-network-study.yml": {
-      "bytes": 1462,
-      "sha256": "766dda17491d144feea43633fbd429fbee5a507ba45abd02b58a6fa0ea4f137e"
     },
     ".github/workflows/compio-qualification.yml": {
       "bytes": 1334,
@@ -4854,8 +4846,8 @@
       "sha256": "94862cba5662375dd02a5315059252292d2e0ea9c5627ef2a6d6963dce235432"
     },
     "research/native-io/compio/compare.py": {
-      "bytes": 6059,
-      "sha256": "7db9ef50b3c9a5c70f25c3e4a61a112cd83b8408666a0cf65682d8c6cdce1047"
+      "bytes": 6192,
+      "sha256": "6fa82b880bbab765e696dbb3712ea7938f3239fd3593d7598a26d88fe7a8c0a8"
     },
     "research/native-io/compio/compio_managed.rs": {
       "bytes": 4612,
@@ -4878,8 +4870,8 @@
       "sha256": "e0ca59e547b29a5d4d6432c0ef244f5f1efde002ac51c8d4d7ecfccd185804cf"
     },
     "research/native-io/compio/file153.py": {
-      "bytes": 3555,
-      "sha256": "92dea87e1f900c0025bf1d00186df6f46424704088ec82b6b009a6ffdee41df6"
+      "bytes": 4160,
+      "sha256": "fe9cc07b991e4473ea738f721e3dfe3eb86d5d5869a66a45e2afae4a2bd6a7bd"
     },
     "research/native-io/compio/full/apply.py": {
       "bytes": 4247,

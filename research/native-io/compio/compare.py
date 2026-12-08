@@ -29,7 +29,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def build(tmp, upstream, name, *, net=None, wal=False, one=False):
+def build(tmp, upstream, name, *, net=None, wal=False, one=False, replay=False):
     tree = tmp / ("src-" + name)
     sp.run(["git", "clone", "-q", "--shared", "--no-checkout", str(run.ROOT), str(tree)], check=True)
     git(tree, "checkout", "-q", "--detach", BASE)
@@ -37,6 +37,8 @@ def build(tmp, upstream, name, *, net=None, wal=False, one=False):
         sp.run([sys.executable, str(HERE / net / "apply.py"), str(tree), str(upstream)], check=True)
     if wal:
         sp.run([sys.executable, str(HERE / "file/apply.py"), str(tree), str(upstream)], check=True)
+    if replay:
+        sp.run([sys.executable, str(HERE / "recovery/apply.py"), str(tree), str(upstream)], check=True)
     if one:
         p=tree/"crates/nazo-state-server/src/admission.rs"
         src=p.read_text()
