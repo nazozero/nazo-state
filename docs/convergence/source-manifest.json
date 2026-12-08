@@ -9,18 +9,6 @@
       "bytes": 4281,
       "sha256": "e53b31ca5fb1a024c92e070c6e8ac7aeaffa7fe643124e44cf985a0910a4f897"
     },
-    ".github/workflows/conditional-adoption-confirm.yml": {
-      "bytes": 1882,
-      "sha256": "3480c5717f5f921c2905b5ced0b864beb5cb8fce318f9ccf07c1146367d26bdc"
-    },
-    ".github/workflows/conditional-adoption-service.yml": {
-      "bytes": 1858,
-      "sha256": "db0d8d07a0ff6911d3a4008a6bdbc917dca5b5ec82b9ea7aa734689b58297ad8"
-    },
-    ".github/workflows/conditional-adoption-study.yml": {
-      "bytes": 1870,
-      "sha256": "d938006687a0f760462b691b85af2b3d3ea49c84de53edab8bf5b97483c94025"
-    },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
       "sha256": "2670a53f8f5a804143b992206af831a359ec3caa695dfac03c0153a57d73feed"
@@ -46,8 +34,8 @@
       "sha256": "3f6f9f20d2e0fa9d37c8b31e3857fa21ba9b665583eff8717289ce4f38d7e565"
     },
     "README.md": {
-      "bytes": 11067,
-      "sha256": "4f4f0565d1d5c2803650a8c72d5e8afd1dba202dd8007037026704ea983ee04b"
+      "bytes": 10585,
+      "sha256": "ec0cf6367e0b8e45d3dbdf48d66cdc377703a1f76f978f2023f4c816b280bb01"
     },
     "acceptance/.gitignore": {
       "bytes": 41,
@@ -1061,61 +1049,13 @@
       "bytes": 5097,
       "sha256": "bd72815fa3213de778dbe3ae911d21ae58419278ec29ac3a9cd57b0bfde509b3"
     },
-    "research/conditional-adoption/validation/nx/bench.rs": {
-      "bytes": 6445,
-      "sha256": "220f19f1b6763cd1edf00fab22a9adf2a98362b428deb11c6c240126e5382579"
+    "research/conditional-adoption/README.md": {
+      "bytes": 9643,
+      "sha256": "95cab713aa4a97d3f696bb78b84eaddcef8aeb52949e877debfc626709b3c1fe"
     },
-    "research/conditional-adoption/validation/nx/build.py": {
-      "bytes": 1225,
-      "sha256": "cf436736d996f4b9756dae581a84f5d307924d0e0021a717e723b1fffa12fbc5"
-    },
-    "research/conditional-adoption/validation/nx/candidate.patch": {
-      "bytes": 566,
-      "sha256": "8d8045d9c95c6ffccfeebcdbd44490c28e4d7ef3115cad6e70488e830e65c71b"
-    },
-    "research/conditional-adoption/validation/nx/run.py": {
-      "bytes": 1538,
-      "sha256": "7e7e01c681dcf651f2c41951eda79659899cefdd5a024d2db333eee6b6a6e18f"
-    },
-    "research/conditional-adoption/validation/service/build_client.py": {
-      "bytes": 1501,
-      "sha256": "be831307ebd1e504f2d93bc5cb09150a86e0a99d2361811ac1f350478e0f0d03"
-    },
-    "research/conditional-adoption/validation/service/run.py": {
-      "bytes": 4409,
-      "sha256": "6d3296a563207774624180020b14449edfde0509dd59ef560b89ef0138240141"
-    },
-    "research/conditional-adoption/validation/txn/bench.rs": {
-      "bytes": 11353,
-      "sha256": "3cab25f0c8bbe7e7cc20ecd70cef209026b0fa323c9f13ad208c7b8d357b2160"
-    },
-    "research/conditional-adoption/validation/txn/build.py": {
-      "bytes": 1554,
-      "sha256": "9940fb47070bf48f1a06052657d853b0f8d044086fbe5b773a8d3bc6e29e2168"
-    },
-    "research/conditional-adoption/validation/txn/run.py": {
-      "bytes": 2117,
-      "sha256": "b90df6b0ea6f32ab471b35f27ab8cec307304b093cc5d5636c9e53f7421e768d"
-    },
-    "research/conditional-adoption/validation/wal/build.sh": {
-      "bytes": 753,
-      "sha256": "ea725e12189196db4eb7638562d9ad5798b9b9bf24e483b097de78816b748e5d"
-    },
-    "research/conditional-adoption/validation/wal/check.py": {
-      "bytes": 6281,
-      "sha256": "33811c3a9a45ebb01138fef042a203a366b8270b39f94e7c1f86c484c0db2eec"
-    },
-    "research/conditional-adoption/validation/wal/probe.rs": {
-      "bytes": 4092,
-      "sha256": "93b7d74897575e574e6ddb2d3fda97b242a60b33cd2096b71740fa6f50c6a354"
-    },
-    "research/conditional-adoption/validation/wal/run.py": {
-      "bytes": 5441,
-      "sha256": "71f9db02333b9aee978e35cb3c1e310ac9460a8cb3d80bb2f2228b2cfc43c403"
-    },
-    "research/conditional-adoption/validation/wal/study.patch": {
-      "bytes": 10158,
-      "sha256": "db00ea51b24f86ebe7a779396471d241bc8365c5f88cb91f9150f8f4879bd33f"
+    "research/conditional-adoption/paired.zip": {
+      "bytes": 203549,
+      "sha256": "853699d8ffb3af8bf147c55b245399418df8a67e11104d3c0a319aea71964867"
     },
     "research/doc1-92/CHECKPOINT.md": {
       "bytes": 2855,
@@ -6542,8 +6482,8 @@
       "sha256": "e968791cccd91a7c5da2799ac4da0beabe011a300dc43ba10bc32f607a090151"
     },
     "src/durable.rs": {
-      "bytes": 48445,
-      "sha256": "ac6a55d46189b0d2a729d247440a2c45cbea8e66a39e92b3b310b0a4e403f653"
+      "bytes": 48781,
+      "sha256": "6afd01fd8211fddc7bef30ed5b3eec08ded3dc473a995b7c28a720616c45b17b"
     },
     "src/durable/byte_recovery.rs": {
       "bytes": 8565,
