@@ -49,6 +49,17 @@ impl<E: Engine> Engine for Database<'_, E> {
     }
 
     const MAY_BLOCK: bool = E::MAY_BLOCK;
+    const ATOMIC_COMMANDS: bool = E::ATOMIC_COMMANDS;
+
+    fn commit_commands<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<Change<Vec<u8>>>, R)>,
+    ) -> io::Result<R> {
+        self.id
+            .with_keys(keys, |keys| self.engine.commit_commands(keys, run))
+    }
+
     #[cfg(target_os = "linux")]
     const SYNC_EACH_WRITE: bool = E::SYNC_EACH_WRITE;
 

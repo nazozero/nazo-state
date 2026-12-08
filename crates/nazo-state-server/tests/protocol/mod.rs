@@ -945,3 +945,144 @@ fn blocking_list_move_and_count_commit_as_a_unit() {
         }
     }
 }
+
+#[test]
+fn stream_group_reads_multiple_keys_in_order_and_commits_all_or_none() {
+    for v in [RespVersion::Resp2, RespVersion::Resp3] {
+        for mode in [None, Some("write-group"), Some("sync-group")] {
+            let dir = Directory::new();
+            let path = mode.map(|_| dir.0.as_path());
+            let server = Server::start_mode(path, mode);
+            let mut c = server.connect();
+            hello(&mut c, v);
+            expect(
+                &mut c,
+                &[
+                    &[b"SELECT", b"981"],
+                    &[b"XGROUP", b"CREATE", b"a", b"g", b"0", b"MKSTREAM"],
+                    &[b"XGROUP", b"CREATE", b"b", b"g", b"0", b"MKSTREAM"],
+                    &[b"XADD", b"a", b"1-0", b"f", b"a"],
+                    &[b"XADD", b"b", b"2-0", b"f", b"b"],
+                    &[b"XADD", b"b", b"3-0", b"f", b"c"],
+                ],
+                b"+OK\r\n+OK\r\n+OK\r\n$3\r\n1-0\r\n$3\r\n2-0\r\n$3\r\n3-0\r\n",
+            );
+            let read = |c: &mut TcpStream, args: &[&[u8]]| {
+                c.write_all(&frame(args)).unwrap();
+                message(c, v)
+            };
+            // The first stream has unread data. Neither a missing later group
+            // nor an invalid later ID may consume it before the reply fails.
+            assert!(
+                read(
+                    &mut c,
+                    &[
+                        b"XREADGROUP",
+                        b"GROUP",
+                        b"g",
+                        b"c",
+                        b"STREAMS",
+                        b"a",
+                        b"missing",
+                        b">",
+                        b">"
+                    ]
+                )
+                .starts_with(b"-NOGROUP ")
+            );
+            assert!(
+                read(
+                    &mut c,
+                    &[
+                        b"XREADGROUP",
+                        b"GROUP",
+                        b"g",
+                        b"c",
+                        b"STREAMS",
+                        b"a",
+                        b"b",
+                        b">",
+                        b"invalid-id"
+                    ]
+                )
+                .starts_with(b"-ERR ")
+            );
+            let actual = read(
+                &mut c,
+                &[
+                    b"XREADGROUP",
+                    b"GROUP",
+                    b"g",
+                    b"c",
+                    b"COUNT",
+                    b"1",
+                    b"STREAMS",
+                    b"b",
+                    b"a",
+                    b">",
+                    b">",
+                ],
+            );
+            let outer = if v == RespVersion::Resp2 {
+                b"*2\r\n".as_slice()
+            } else {
+                b"%2\r\n"
+            };
+            let entry = if v == RespVersion::Resp2 {
+                b"*2\r\n".as_slice()
+            } else {
+                b""
+            };
+            let mut expected = outer.to_vec();
+            expected.extend_from_slice(entry);
+            expected.extend_from_slice(
+                b"$1\r\nb\r\n*1\r\n*2\r\n$3\r\n2-0\r\n*2\r\n$1\r\nf\r\n$1\r\nb\r\n",
+            );
+            expected.extend_from_slice(entry);
+            expected.extend_from_slice(
+                b"$1\r\na\r\n*1\r\n*2\r\n$3\r\n1-0\r\n*2\r\n$1\r\nf\r\n$1\r\na\r\n",
+            );
+            assert_eq!(actual, expected);
+            // A history request is returned even when empty; a ">" stream
+            // with no new entries is omitted.
+            let actual = read(
+                &mut c,
+                &[
+                    b"XREADGROUP",
+                    b"GROUP",
+                    b"g",
+                    b"other",
+                    b"STREAMS",
+                    b"a",
+                    b"b",
+                    b">",
+                    b"0",
+                ],
+            );
+            let expected: &[u8] = if v == RespVersion::Resp2 {
+                b"*1\r\n*2\r\n$1\r\nb\r\n*0\r\n"
+            } else {
+                b"%1\r\n$1\r\nb\r\n*0\r\n"
+            };
+            assert_eq!(actual, expected);
+            if mode == Some("write-group") {
+                expect(&mut c, &[&[b"NZSYNC"]], b"+OK\r\n");
+            }
+            drop((c, server));
+            if mode.is_some() {
+                let reopened = Server::start_mode(path, mode);
+                let mut c = reopened.connect();
+                expect(
+                    &mut c,
+                    &[
+                        &[b"SELECT", b"981"],
+                        &[b"XACK", b"a", b"g", b"1-0"],
+                        &[b"XACK", b"b", b"g", b"2-0"],
+                        &[b"XACK", b"b", b"g", b"3-0"],
+                    ],
+                    b"+OK\r\n:1\r\n:1\r\n:0\r\n",
+                );
+            }
+        }
+    }
+}

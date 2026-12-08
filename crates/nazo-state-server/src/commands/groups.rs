@@ -1,8 +1,13 @@
 //! Translate stream group requests and encode replies before mutating group state.
-use super::{Aggregate, Args, RespVersion, bulk, int, integer, invalid};
-use crate::resp::{self, OK};
+use super::{Adapter, Aggregate, Args, RespVersion, bulk, int, integer, invalid};
+use crate::{
+    engine::Engine,
+    pipeline::Staged,
+    resp::{self, OK},
+    transaction::AtomicRows,
+};
 use nazo_state::native::{Native, NativeBackend, PendingRange, StreamClaim, StreamDelivery};
-use std::io;
+use std::{io, time::Instant};
 
 pub(super) fn execute<B: NativeBackend>(
     db: &Native<B>,
@@ -119,45 +124,93 @@ pub(super) fn execute<B: NativeBackend>(
             )?;
             reply.finish(n)?;
         }
-        b"XREADGROUP" if n >= 7 && option(1, b"GROUP") => {
-            let mut i = 4;
-            let mut count = 0;
-            let mut no_ack = false;
-            while i < n {
-                if option(i, b"STREAMS") {
-                    break;
-                }
-                if option(i, b"NOACK") {
-                    no_ack = true;
-                    i += 1;
-                } else if option(i, b"COUNT") {
-                    count = integer(a.get(i + 1).ok_or_else(syntax)?)?;
-                    i += 2;
-                } else {
-                    return Err(syntax());
-                }
+        _ => return Err(syntax()),
+    }
+    Ok(())
+}
+
+const MAX_READ_STREAMS: usize = 16;
+
+struct Read<'a> {
+    args: Args<'a>,
+    keys_at: usize,
+    streams: usize,
+    count: usize,
+    no_ack: bool,
+}
+
+impl<'a> Read<'a> {
+    fn parse(args: Args<'a>) -> io::Result<Self> {
+        let n = args.len();
+        let is = |at, name: &[u8]| {
+            args.get(at)
+                .is_some_and(|arg| arg.eq_ignore_ascii_case(name))
+        };
+        let syntax = || invalid("ERR syntax error");
+        if n < 7 || !is(1, b"GROUP") {
+            return Err(syntax());
+        }
+        let mut i = 4;
+        let mut count = 0;
+        let mut no_ack = false;
+        while i < n && !is(i, b"STREAMS") {
+            if is(i, b"NOACK") {
+                no_ack = true;
+                i += 1;
+            } else if is(i, b"COUNT") {
+                let n = integer::<i64>(args.get(i + 1).ok_or_else(syntax)?)?.max(0);
+                count = usize::try_from(n).unwrap_or(usize::MAX);
+                i += 2;
+            } else {
+                return Err(syntax());
             }
-            if n != i + 3 {
-                return Err(invalid("ERR only one stream per XREADGROUP is supported"));
-            }
-            let key = a.at(i + 1);
-            let after = a.at(i + 2);
-            let resp3 = v == RespVersion::Resp3;
-            let mut reply = Aggregate::new(out, if resp3 { b'%' } else { b'*' });
+        }
+        let args_after_marker = n.saturating_sub(i + 1);
+        if args_after_marker < 2 || !args_after_marker.is_multiple_of(2) {
+            return Err(syntax());
+        }
+        let streams = args_after_marker / 2;
+        if streams > MAX_READ_STREAMS {
+            return Err(invalid("ERR too many streams"));
+        }
+        Ok(Self {
+            args,
+            keys_at: i + 1,
+            streams,
+            count,
+            no_ack,
+        })
+    }
+
+    fn keys(&self) -> impl ExactSizeIterator<Item = &'a [u8]> {
+        self.args.tail(self.keys_at).take(self.streams)
+    }
+
+    fn render<B: NativeBackend>(
+        &self,
+        db: &Native<B>,
+        out: &mut Vec<u8>,
+        v: RespVersion,
+    ) -> io::Result<()> {
+        let resp3 = v == RespVersion::Resp3;
+        let mut n = 0;
+        let mut reply = Aggregate::new(out, if resp3 { b'%' } else { b'*' });
+        for (key, after) in self.keys().zip(self.args.tail(self.keys_at + self.streams)) {
+            let at = reply.out.len();
             if !resp3 {
                 reply.header(2)?;
             }
             reply.bytes(key)?;
-            let at = reply.out.len();
+            let entries_at = reply.out.len();
             reply.header(0)?;
             let delivered = db.visit_xreadgroup(
                 key,
                 StreamDelivery {
-                    group: a.at(2),
-                    consumer: a.at(3),
+                    group: self.args.at(2),
+                    consumer: self.args.at(3),
                     after,
-                    count,
-                    no_ack,
+                    count: self.count,
+                    no_ack: self.no_ack,
                 },
                 |id, fields| {
                     if let Some(fields) = fields {
@@ -173,21 +226,52 @@ pub(super) fn execute<B: NativeBackend>(
                         reply.room(nil.len())?;
                         reply.out.extend_from_slice(nil);
                     }
-                    // Check before publishing the delivery and its PEL edit.
-                    reply.room(2)
+                    // Reserve growth of this stream's length (up to 256)
+                    // and the outer length (up to 16) before publishing.
+                    reply.room(3)
                 },
             )?;
             if delivered == 0 && after == b">" {
-                reply.out.truncate(reply.start);
-                reply
-                    .out
-                    .extend_from_slice(if resp3 { b"_\r\n" } else { b"*-1\r\n" });
+                reply.out.truncate(at);
             } else {
-                reply.finish_at(at, delivered)?;
-                reply.finish(1)?;
+                reply.finish_at(entries_at, delivered)?;
+                n += 1;
             }
         }
-        _ => return Err(syntax()),
+        if n == 0 {
+            reply.out.truncate(reply.start);
+            reply
+                .out
+                .extend_from_slice(if resp3 { b"_\r\n" } else { b"*-1\r\n" });
+        } else {
+            reply.finish(n)?;
+        }
+        Ok(())
     }
-    Ok(())
+}
+
+pub(super) fn read<E: Engine>(
+    db: &E,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+) -> io::Result<()> {
+    let request = Read::parse(args)?;
+    if request.streams == 1 {
+        return request.render(&Native::new(Adapter(db)), out, version);
+    }
+    if !E::ATOMIC_COMMANDS {
+        return Err(invalid("ERR multiple streams not supported in this mode"));
+    }
+    // Declare each key once for the store, but serve occurrences in client
+    // order. A repeated key observes the preceding staged delivery.
+    let mut keys: Vec<_> = request.keys().collect();
+    keys.sort_unstable();
+    keys.dedup();
+    db.commit_commands(&keys, |entries| {
+        let mut rows = AtomicRows::new(entries, Instant::now());
+        let store = Staged::new(&keys, &mut rows);
+        request.render(&Native::new(Adapter(&store)), out, version)?;
+        Ok((rows.changes, ()))
+    })
 }
