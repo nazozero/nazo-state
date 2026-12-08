@@ -9,7 +9,10 @@ use std::{
 };
 
 mod groups;
-pub use groups::{PendingEntry, PendingRange, PendingSummary, StreamClaim, StreamDelivery};
+pub use groups::{
+    PendingEntry, PendingRange, PendingSummary, StreamAutoClaim, StreamClaim, StreamClaimPage,
+    StreamDelivery,
+};
 
 pub type StreamFields = Vec<(Vec<u8>, Vec<u8>)>;
 pub type StreamEntry = (Vec<u8>, StreamFields);

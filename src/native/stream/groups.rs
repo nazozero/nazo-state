@@ -226,6 +226,34 @@ pub struct StreamClaim<'a> {
     pub just_id: bool,
 }
 
+pub struct StreamAutoClaim<'a> {
+    pub group: &'a [u8],
+    pub consumer: &'a [u8],
+    pub min_idle_ms: u64,
+    pub start: &'a [u8],
+    pub count: usize,
+    pub just_id: bool,
+}
+
+pub struct StreamClaimPage<'a> {
+    pub next: Vec<u8>,
+    pub entries: Vec<(Vec<u8>, StreamFieldsRef<'a>)>,
+    pub deleted: Vec<Vec<u8>>,
+}
+
+impl Pending {
+    fn claim(&mut self, consumer: &[u8], now: u64, just_id: bool) {
+        self.at_ms = now;
+        if self.consumer != consumer {
+            self.consumer.clear();
+            self.consumer.extend_from_slice(consumer);
+        }
+        if !just_id {
+            self.deliveries = self.deliveries.saturating_add(1);
+        }
+    }
+}
+
 impl<B: NativeBackend> Native<B> {
     pub fn xgroup_create(
         &self,
@@ -432,14 +460,7 @@ impl<B: NativeBackend> Native<B> {
                     .pending
                     .get_mut(&id)
                     .expect("claim requires pending entry");
-                p.at_ms = now;
-                if p.consumer != request.consumer {
-                    p.consumer.clear();
-                    p.consumer.extend_from_slice(request.consumer);
-                }
-                if !request.just_id {
-                    p.deliveries = p.deliveries.saturating_add(1);
-                }
+                p.claim(request.consumer, now, request.just_id);
                 changed = true;
                 found.push((pos, id, fields));
             }
@@ -452,6 +473,74 @@ impl<B: NativeBackend> Native<B> {
                 return Ok((Change::Keep, 0));
             }
             Ok((Change::set(encode(last, records, &all)?), n))
+        })
+    }
+
+    /// Transfer idle pending work from an inclusive cursor, with a bounded
+    /// number of examined PEL entries. Deleted bodies consume reply budget,
+    /// are reported separately, and are removed in the same commit.
+    pub fn visit_xautoclaim(
+        &self,
+        key: &[u8],
+        request: StreamAutoClaim<'_>,
+        visit: impl FnOnce(StreamClaimPage<'_>) -> io::Result<()>,
+    ) -> io::Result<()> {
+        use std::ops::Bound::{Excluded, Included, Unbounded};
+        valid_name(request.consumer)?;
+        if !(1..=MAX_DELIVERY).contains(&request.count) {
+            return Err(invalid("ERR XAUTOCLAIM COUNT outside service range"));
+        }
+        let (start, exclusive) = bound(request.start, 0)?;
+        if exclusive && start == (u64::MAX, u64::MAX) {
+            return Err(bad_id());
+        }
+        let lower = if exclusive {
+            Excluded(start)
+        } else {
+            Included(start)
+        };
+        self.edit(key, |v| {
+            let (last, records) = open(v)?;
+            let mut all = open_directory(split(v)?.1)?;
+            let g = all.get_mut(request.group).ok_or_else(missing)?;
+            let created = admit(g, request.consumer)?;
+            let now = timestamp();
+            let mut raw = records;
+            let mut entries = Vec::new();
+            let mut deleted = Vec::new();
+            let mut pending = g.pending.range_mut((lower, Unbounded));
+            for _ in 0..request.count * 10 {
+                if entries.len() + deleted.len() == request.count {
+                    break;
+                }
+                let Some((&id, p)) = pending.next() else {
+                    break;
+                };
+                match fields_at(&mut raw, id)? {
+                    None => deleted.push(id),
+                    Some(fields) if now.saturating_sub(p.at_ms) >= request.min_idle_ms => {
+                        p.claim(request.consumer, now, request.just_id);
+                        entries.push((display(id), fields));
+                    }
+                    _ => {}
+                }
+            }
+            let next = pending.next().map_or((0, 0), |(&id, _)| id);
+            for id in &deleted {
+                g.pending.remove(id);
+            }
+            let changed = created || !entries.is_empty() || !deleted.is_empty();
+            visit(StreamClaimPage {
+                next: display(next),
+                entries,
+                deleted: deleted.into_iter().map(display).collect(),
+            })?;
+            let change = if changed {
+                Change::set(encode(last, records, &all)?)
+            } else {
+                Change::Keep
+            };
+            Ok((change, ()))
         })
     }
 
@@ -563,6 +652,65 @@ fn fields_at<'a>(raw: &mut Pack<'a>, want: Id) -> io::Result<Option<StreamFields
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn autoclaim_bounds_its_scan_and_rolls_back_reply_failure() {
+        let store = crate::ByteStore::new(1);
+        let db = Native::new(&store);
+        db.xgroup_create(b"s", b"g", b"0", true).unwrap();
+        for i in 1..=13 {
+            let id = format!("{i}-0");
+            db.xadd(b"s", id.as_bytes(), &[(b"f", b"v")]).unwrap();
+        }
+        db.visit_xreadgroup(
+            b"s",
+            StreamDelivery {
+                group: b"g",
+                consumer: b"old",
+                after: b">",
+                count: 0,
+                no_ack: false,
+            },
+            |_, _| Ok(()),
+        )
+        .unwrap();
+        let request = |min_idle_ms| StreamAutoClaim {
+            group: b"g",
+            consumer: b"other",
+            min_idle_ms,
+            start: b"0-0",
+            count: 1,
+            just_id: false,
+        };
+        db.visit_xautoclaim(b"s", request(u64::MAX), |page| {
+            assert_eq!(page.next, b"11-0");
+            assert!(page.entries.is_empty());
+            Ok(())
+        })
+        .unwrap();
+        assert!(
+            db.visit_xautoclaim(b"s", request(0), |page| {
+                assert_eq!(page.entries[0].0, b"1-0");
+                Err(invalid("reply rejected"))
+            })
+            .is_err()
+        );
+        let pending = db
+            .xpending_range(
+                b"s",
+                b"g",
+                PendingRange {
+                    start: b"1-0",
+                    end: b"1-0",
+                    count: 1,
+                    consumer: Some(b"old"),
+                    min_idle_ms: 0,
+                },
+            )
+            .unwrap();
+        assert_eq!(pending.len(), 1);
+        assert_eq!(pending[0].deliveries, 1);
+    }
 
     #[test]
     fn reply_failure_is_non_mutating_and_groups_preserve_entry_order_and_ttl() {

@@ -1252,3 +1252,52 @@ fn blocked_stream_groups_wake_independently_and_reopen() {
         }
     }
 }
+
+#[test]
+fn stream_autoclaim_resumes_cursor_and_retires_deleted_ids() {
+    for v in [RespVersion::Resp2, RespVersion::Resp3] {
+        let dir = Directory::new();
+        let server = Server::start_mode(Some(&dir.0), Some("sync-group"));
+        let mut c = server.connect();
+        hello(&mut c, v);
+        expect(
+            &mut c,
+            &[
+                &[b"XGROUP", b"CREATE", b"s", b"g", b"0", b"MKSTREAM"],
+                &[b"XADD", b"s", b"1-0", b"f", b"a"],
+                &[b"XADD", b"s", b"2-0", b"f", b"b"],
+                &[b"XADD", b"s", b"4-0", b"f", b"c"],
+            ],
+            b"+OK\r\n$3\r\n1-0\r\n$3\r\n2-0\r\n$3\r\n4-0\r\n",
+        );
+        c.write_all(&frame(&[
+            b"XREADGROUP",
+            b"GROUP",
+            b"g",
+            b"old",
+            b"STREAMS",
+            b"s",
+            b">",
+        ]))
+        .unwrap();
+        assert!(message(&mut c, v).windows(3).any(|w| w == b"4-0"));
+        expect(
+            &mut c,
+            &[
+                &[b"XDEL", b"s", b"2-0"],
+                &[b"XAUTOCLAIM", b"s", b"g", b"new", b"0", b"0-0", b"COUNT", b"1", b"JUSTID"],
+                &[b"XAUTOCLAIM", b"s", b"g", b"new", b"0", b"2-0", b"COUNT", b"1"],
+                &[b"XAUTOCLAIM", b"s", b"g", b"new", b"0", b"4-0", b"COUNT", b"1"],
+            ],
+            b":1\r\n*3\r\n$3\r\n2-0\r\n*1\r\n$3\r\n1-0\r\n*0\r\n*3\r\n$3\r\n4-0\r\n*0\r\n*1\r\n$3\r\n2-0\r\n*3\r\n$3\r\n0-0\r\n*1\r\n*2\r\n$3\r\n4-0\r\n*2\r\n$1\r\nf\r\n$1\r\nc\r\n*0\r\n",
+        );
+        drop((c, server));
+        let reopened = Server::start_mode(Some(&dir.0), Some("sync-group"));
+        let mut c = reopened.connect();
+        expect(
+            &mut c,
+            &[&[b"XPENDING", b"s", b"g"], &[b"XACK", b"s", b"g", b"2-0"]],
+            b"*4\r\n:2\r\n$3\r\n1-0\r\n$3\r\n4-0\r\n*1\r\n*2\r\n$3\r\nnew\r\n$1\r\n2\r\n:0\r\n",
+        );
+    }
+}

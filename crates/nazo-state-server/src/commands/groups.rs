@@ -6,7 +6,9 @@ use crate::{
     resp::{self, OK},
     transaction::AtomicRows,
 };
-use nazo_state::native::{Native, NativeBackend, PendingRange, StreamClaim, StreamDelivery};
+use nazo_state::native::{
+    Native, NativeBackend, PendingRange, StreamAutoClaim, StreamClaim, StreamDelivery,
+};
 use std::{io, time::Instant};
 
 pub(super) fn execute(
@@ -129,12 +131,56 @@ pub(super) fn execute(
             )?;
             reply.finish(n)?;
         }
+        b"XAUTOCLAIM" if n >= 6 => {
+            let mut count = 100;
+            let mut just_id = false;
+            let mut i = 6;
+            while i < n {
+                if option(i, b"JUSTID") {
+                    just_id = true;
+                    i += 1;
+                } else if option(i, b"COUNT") {
+                    count = integer(a.get(i + 1).ok_or_else(syntax)?)?;
+                    i += 2;
+                } else {
+                    return Err(syntax());
+                }
+            }
+            db.visit_xautoclaim(
+                a.at(1),
+                StreamAutoClaim {
+                    group: a.at(2),
+                    consumer: a.at(3),
+                    min_idle_ms: integer::<i64>(a.at(4))?.max(0) as u64,
+                    start: a.at(5),
+                    count,
+                    just_id,
+                },
+                |page| {
+                    let mut reply = Aggregate::new(out, b'*');
+                    reply.bytes(&page.next)?;
+                    reply.header(page.entries.len())?;
+                    for (id, fields) in page.entries {
+                        if just_id {
+                            reply.bytes(&id)?;
+                        } else {
+                            reply.stream_entry(&id, fields)?;
+                        }
+                    }
+                    reply.header(page.deleted.len())?;
+                    for id in page.deleted {
+                        reply.bytes(&id)?;
+                    }
+                    reply.finish(3)
+                },
+            )?;
+        }
         _ => return Err(syntax()),
     }
     Ok(())
 }
 
-const MAX_READ_STREAMS: usize = 16;
+pub(crate) const MAX_READ_STREAMS: usize = 16;
 
 pub(crate) struct Read<'a> {
     args: Args<'a>,

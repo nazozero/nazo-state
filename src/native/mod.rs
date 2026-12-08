@@ -24,8 +24,8 @@ mod stream;
 mod string;
 mod vector;
 pub use stream::{
-    PendingEntry, PendingRange, PendingSummary, StreamClaim, StreamDelivery, StreamEntry,
-    StreamFields, StreamFieldsRef, StreamRead, StreamRecords,
+    PendingEntry, PendingRange, PendingSummary, StreamAutoClaim, StreamClaim, StreamClaimPage,
+    StreamDelivery, StreamEntry, StreamFields, StreamFieldsRef, StreamRead, StreamRecords,
 };
 pub use string::counter_value;
 pub use vector::{MAX_VECTOR_DIMENSIONS, MAX_VECTOR_RESULTS};

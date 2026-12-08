@@ -108,7 +108,7 @@ impl Block {
         let spec = request.delivery;
         if [spec.group, spec.consumer]
             .iter()
-            .any(|name| name.is_empty() || name.len() > MAX_NAME)
+            .any(|name| name.len() > MAX_NAME)
         {
             return Err("-ERR stream group or consumer name outside service range");
         }
@@ -194,8 +194,7 @@ impl Block {
             });
             return Ok(true);
         }
-        const MAX_STREAMS: usize = 16;
-        let mut eligible = [false; MAX_STREAMS];
+        let mut eligible = [false; groups::MAX_READ_STREAMS];
         {
             let state = self.broker.state.lock().unwrap();
             for ((_, key), flag) in self.keys.iter().zip(&mut eligible) {
