@@ -3,6 +3,7 @@ mod collect;
 mod engine;
 mod limits;
 mod memory;
+mod native_io;
 mod pipeline;
 mod published;
 mod reactor;
@@ -13,7 +14,6 @@ use engine::{Engine, Memory, Persisted, ReadReply, execute_with_reply};
 use resp::{Decoder, MAX_FRAME, error};
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
-use std::os::fd::AsRawFd;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -169,9 +169,9 @@ impl Connection {
 
     fn interests(&self) -> i16 {
         if self.tx.is_empty() {
-            libc::POLLIN
+            native_io::READ
         } else {
-            libc::POLLOUT
+            native_io::WRITE
         }
     }
 
@@ -204,20 +204,14 @@ impl Connection {
             .saturating_sub(self.rx.len() - self.decoder.start)
             .min(MAX_FRAME - self.rx.len())
             .min(REPLY_BATCH);
-        if limit > 0 {
-            let mut available: libc::c_int = 0;
-            // This socket has one reader. A failed hint leaves ordinary poll
-            // admission intact; the descriptor stays nonblocking.
-            let status =
-                unsafe { libc::ioctl(self.socket.as_raw_fd(), libc::FIONREAD, &mut available) };
-            if status == 0
-                && available > 0
-                && self.read_available(limit.min(available as usize)).is_err()
-            {
-                // A reset on the optional second read still permits executing
-                // complete requests that the first read already delivered.
-                self.closing = true;
-            }
+        if limit > 0
+            && let Ok(available) = native_io::bytes_available(&self.socket)
+            && available > 0
+            && self.read_available(limit.min(available)).is_err()
+        {
+            // A reset on the optional second read still permits executing
+            // complete requests that the first read already delivered.
+            self.closing = true;
         }
     }
 
@@ -231,30 +225,21 @@ impl Connection {
         }
         // recv writes at most size bytes into this allocation. Only the
         // initialized prefix becomes visible, and errors preserve the length.
-        let n = unsafe {
-            libc::recv(
-                self.socket.as_raw_fd(),
-                self.rx.spare_capacity_mut().as_mut_ptr().cast(),
-                size,
-                0,
-            )
-        };
-        if n > 0 {
-            unsafe {
-                self.rx.set_len(len + n as usize);
+        match native_io::recv(&self.socket, &mut self.rx.spare_capacity_mut()[..size]) {
+            Ok(0) => self.closing = true,
+            Ok(n) => {
+                // recv initialized this prefix of the reserved capacity.
+                unsafe { self.rx.set_len(len + n) };
+                return Ok(n == size);
             }
-        } else if n == 0 {
-            self.closing = true;
-        } else {
-            let e = io::Error::last_os_error();
-            if !matches!(
-                e.kind(),
-                io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
-            ) {
-                return Err(e);
-            }
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
+                ) => {}
+            Err(e) => return Err(e),
         }
-        Ok(n == size as isize)
+        Ok(false)
     }
 
     fn protocol_error(&mut self, why: &str) {
@@ -302,7 +287,7 @@ impl Connection {
     }
 
     fn step<E: Engine>(&mut self, db: &E, events: i16, exclusive: bool) -> io::Result<bool> {
-        if events & (libc::POLLERR | libc::POLLNVAL) != 0 {
+        if events & native_io::ERROR != 0 {
             return Ok(false);
         }
         if !self.tx.is_empty() {
@@ -311,7 +296,7 @@ impl Connection {
                 return Ok(!self.tx.is_empty());
             }
         }
-        if events & (libc::POLLIN | libc::POLLHUP) != 0
+        if events & (native_io::READ | native_io::HUP) != 0
             && !self.buffered
             && !self.closing
             && self.receive()?

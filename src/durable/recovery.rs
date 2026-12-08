@@ -13,7 +13,7 @@ use std::{
 #[cfg(target_os = "linux")]
 use std::io::Read;
 
-type Stamp = Option<SystemTime>;
+type Stamp = Option<super::WireStamp>;
 type Op<'a> = Operation<&'a [u8], &'a [u8]>;
 
 struct Pending {

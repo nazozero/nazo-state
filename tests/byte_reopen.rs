@@ -309,3 +309,102 @@ fn small_returned_predecessors_release_large_keys_across_reopen() -> io::Result<
     }
     Ok(())
 }
+
+// Construct the first-release wire format without using the host's SystemTime
+// for the deadline or the engine's internal operation or snapshot encoders.
+fn timed_put_frame(value: &[u8; 3], stamp: Duration) -> Vec<u8> {
+    let mut payload = vec![1, 0, 1, b'k', 3]; // one Put with a one-byte key
+    payload.extend_from_slice(value);
+    payload.push(1); // Some(deadline)
+    payload.extend(postcard::to_stdvec(&(stamp.as_secs(), stamp.subsec_nanos())).unwrap());
+    frame(&payload, crc32fast::hash(&payload))
+}
+
+#[test]
+fn foreign_nanosecond_wal_requires_exact_field_witness_and_survives_checkpoint() -> io::Result<()> {
+    fn field(stamp: Duration) -> Vec<u8> {
+        let mut payload = vec![1, 4, 1, b'k', 1]; // one TimedField, offset 1
+        payload.extend(postcard::to_stdvec(&(stamp.as_secs(), stamp.subsec_nanos())).unwrap());
+        payload.extend([1, b'z']);
+        frame(&payload, crc32fast::hash(&payload))
+    }
+    let directory = Temp::new();
+    let wal = directory.0.join("state.wal");
+    let clock = FixedClock::new();
+    let open = || W::open_with_shards_and_clock(&directory.0, 4, clock);
+    let seconds = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
+        + 3600;
+    let stamp = Duration::new(seconds, 101);
+    // A past predecessor followed by a live renewal forces the ordinary WAL's
+    // second pass to recover its body and verify the historical field witness.
+    for old in [stamp, Duration::new(1, 101)] {
+        let mut renewal = Vec::new();
+        if old != stamp {
+            let mut payload = vec![1, 5, 1, b'k', 3, 1]; // Renew, body length 3, Some(deadline)
+            payload.extend(postcard::to_stdvec(&(stamp.as_secs(), stamp.subsec_nanos())).unwrap());
+            renewal = frame(&payload, crc32fast::hash(&payload));
+        }
+        let prefix = [b"NZSTATE1".as_slice(), &timed_put_frame(b"abc", old)].concat();
+        let mismatched = [
+            prefix.as_slice(),
+            &field(old + Duration::from_nanos(1)),
+            &renewal,
+        ]
+        .concat();
+        fs::write(&wal, &mismatched)?;
+        let err = open()
+            .err()
+            .expect("a field with a different predecessor deadline was accepted");
+        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
+        assert_eq!(fs::read(&wal)?, mismatched);
+        fs::write(&wal, [prefix.as_slice(), &field(old), &renewal].concat())?;
+        {
+            let db = open()?;
+            db.read(b"k", |v| assert_eq!(v, Some(b"azc".as_slice())))?;
+            db.checkpoint()?;
+        }
+        // A single live row produces exactly one Put in the replacement file.
+        let expected = [b"NZSTATE1".as_slice(), &timed_put_frame(b"azc", stamp)].concat();
+        assert_eq!(fs::read(&wal)?, expected);
+        open()?.read(b"k", |v| assert_eq!(v, Some(b"azc".as_slice())))?;
+    }
+    Ok(())
+}
+
+#[test]
+fn wal_timestamp_range_rejects_unreadable_deadlines_before_publication() -> io::Result<()> {
+    let directory = Temp::new();
+    let wal = directory.0.join("state.wal");
+    let clock = FixedClock::new();
+    let open = || W::open_with_shards_and_clock(&directory.0, 4, clock);
+    let max = Duration::new(i64::MAX as u64, 999_999_999);
+    let beyond = max + Duration::from_nanos(1);
+    let good = timed_put_frame(b"abc", max);
+    let bad = timed_put_frame(b"new", beyond);
+    // Even an operation overwritten by a valid row must be decoded and checked.
+    let unreadable = [b"NZSTATE1".as_slice(), &bad, &good].concat();
+    fs::write(&wal, &unreadable)?;
+    assert_eq!(open().err().unwrap().kind(), io::ErrorKind::InvalidData);
+    assert_eq!(fs::read(&wal)?, unreadable);
+
+    let original = [b"NZSTATE1".as_slice(), &good].concat();
+    fs::write(&wal, &original)?;
+    let db = open()?;
+    let (wall, mono) = clock.sample().unwrap();
+    let epoch_offset = wall.duration_since(std::time::UNIX_EPOCH).unwrap();
+    let at = mono.checked_add(beyond - epoch_offset).unwrap();
+    assert_eq!(
+        db.put(b"k", b"new", Some(at)).unwrap_err().kind(),
+        io::ErrorKind::InvalidData
+    );
+    assert_eq!(fs::read(&wal)?, original);
+    db.read(b"k", |v| assert_eq!(v, Some(b"abc".as_slice())))?;
+    db.checkpoint()?;
+    drop(db);
+    assert_eq!(fs::read(&wal)?, original);
+    open()?.read(b"k", |v| assert_eq!(v, Some(b"abc".as_slice())))?;
+    Ok(())
+}

@@ -1,6 +1,34 @@
 use super::*;
 use std::cell::Cell;
 
+#[test]
+fn resp_expiration_uses_one_wall_millisecond_for_the_target_and_due_decision() {
+    let anchor = clock();
+    let millis = || {
+        anchor
+            .sample()
+            .unwrap()
+            .0
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_millis()
+    };
+    let before = millis();
+    let (target, due) = deadline(b"PX", b"60000", true).unwrap();
+    let after = millis();
+    let stamp = anchor
+        .to_wall(target)
+        .unwrap()
+        .duration_since(UNIX_EPOCH)
+        .unwrap();
+    assert!(!due);
+    assert_eq!(stamp.subsec_nanos() % 1_000_000, 0);
+    assert!((before + 60_000..=after + 60_000).contains(&stamp.as_millis()));
+    let (past, due) = deadline(b"PXAT", b"1", true).unwrap();
+    assert!(due);
+    assert!(past <= Instant::now());
+}
+
 struct PausedRead {
     inner: Memory,
     until: Instant,

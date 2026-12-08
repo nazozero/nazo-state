@@ -1,0 +1,410 @@
+diff --git a/crates/nazo-state-server/src/main.rs b/crates/nazo-state-server/src/main.rs
+--- a/crates/nazo-state-server/src/main.rs
++++ b/crates/nazo-state-server/src/main.rs
+@@ -37,6 +37,7 @@
+     release_tx: bool,
+     blocked: Option<Instant>,
+     partial: Option<Instant>,
++    prefetched: Option<io::Result<bool>>,
+ }
+ 
+ /// Try one nonblocking scatter/gather send while the read guard pins the value.
+@@ -160,6 +161,7 @@
+             release_tx: false,
+             blocked: None,
+             partial: None,
++            prefetched: None,
+         })
+     }
+ 
+@@ -183,6 +185,19 @@
+     }
+ 
+     fn receive(&mut self) -> io::Result<bool> {
++        if let Some(done) = self.prefetched.take() {
++            return done;
++        }
++        match self.receive_size() {
++            Some(size) => self.read_available(size),
++            None => {
++                self.protocol_error("frame size exceeds limit");
++                Ok(false)
++            }
++        }
++    }
++
++    fn receive_size(&mut self) -> Option<usize> {
+         // Reclaim consumed pipeline prefixes independently of the legal frame size.
+         if self.rx.len() + RECEIVE > 1024 * 1024 && self.decoder.start > 0 {
+             self.decoder.compact(&mut self.rx);
+@@ -193,10 +208,9 @@
+         let len = self.rx.len();
+         let end = (len + self.decoder.receive_quantum(len, RECEIVE)).min(MAX_FRAME);
+         if len == end {
+-            self.protocol_error("frame size exceeds limit");
+-            return Ok(false);
++            return None;
+         }
+-        self.read_available(end - len)
++        Some(end - len)
+     }
+ 
+     fn read_group_tail(&mut self) {
+@@ -215,7 +229,7 @@
+         }
+     }
+ 
+-    fn read_available(&mut self, size: usize) -> io::Result<bool> {
++    fn reserve_receive(&mut self, size: usize) {
+         let len = self.rx.len();
+         let end = len + size;
+         if end > self.rx.capacity() && self.rx.capacity() >= MAX_FRAME / 2 {
+@@ -223,9 +237,26 @@
+         } else {
+             self.rx.reserve(size);
+         }
++    }
++
++    fn read_available(&mut self, size: usize) -> io::Result<bool> {
++        self.reserve_receive(size);
++        let result = native_io::recv(&self.socket, &mut self.rx.spare_capacity_mut()[..size]);
++        // SAFETY: native_io::recv reports the initialized prefix of this spare range.
++        unsafe { self.finish_receive(size, result) }
++    }
++
++    // SAFETY of set_len below relies on both callers having initialized exactly
++    // the returned byte count in this buffer's spare capacity.
++    unsafe fn finish_receive(
++        &mut self,
++        size: usize,
++        result: io::Result<usize>,
++    ) -> io::Result<bool> {
++        let len = self.rx.len();
+         // recv writes at most size bytes into this allocation. Only the
+         // initialized prefix becomes visible, and errors preserve the length.
+-        match native_io::recv(&self.socket, &mut self.rx.spare_capacity_mut()[..size]) {
++        match result {
+             Ok(0) => self.closing = true,
+             Ok(n) => {
+                 // recv initialized this prefix of the reserved capacity.
+diff --git a/crates/nazo-state-server/src/native_io/linux/ring.rs b/crates/nazo-state-server/src/native_io/linux/ring.rs
+--- a/crates/nazo-state-server/src/native_io/linux/ring.rs
++++ b/crates/nazo-state-server/src/native_io/linux/ring.rs
+@@ -11,7 +11,19 @@
+     queued: bool,
+ }
+ 
+-pub(super) struct Ring {
++// Receive owns its allocation from preparation through the terminal CQE.
++pub(crate) struct Receive {
++    pub(crate) index: usize,
++    pub(crate) fd: RawSocket,
++    pub(crate) bytes: Vec<u8>,
++    pub(crate) size: usize,
++}
++
++const PAYLOAD: u64 = 1 << 63;
++pub(crate) struct Ring {
++    pub(crate) payload: bool,
++    deferred: Vec<(u64, i32)>,
++    results: Vec<i32>,
+     driver: IoUring,
+     slots: Vec<Slot>,
+     changes: Vec<usize>,
+@@ -19,7 +31,11 @@
+ }
+ 
+ impl Ring {
++    #[cfg(test)]
+     pub(super) fn new(capacity: usize) -> io::Result<Self> {
++        Self::with_payload(capacity, false)
++    }
++    pub(super) fn with_payload(capacity: usize, payload: bool) -> io::Result<Self> {
+         // Each changed slot needs at most one cancellation and one new poll.
+         let depth = (2 * capacity).next_power_of_two() as u32;
+         let driver = IoUring::new(depth)?;
+@@ -27,6 +43,7 @@
+         driver.submitter().register_probe(&mut probe)?;
+         if !driver.params().is_feature_ext_arg()
+             || !driver.params().is_feature_nodrop()
++            || (payload && !probe.is_supported(opcode::Recv::CODE))
+             || !probe.is_supported(opcode::PollAdd::CODE)
+             || !probe.is_supported(opcode::PollRemove::CODE)
+         {
+@@ -36,6 +53,9 @@
+             ));
+         }
+         Ok(Self {
++            payload,
++            deferred: Vec::new(),
++            results: Vec::new(),
+             driver,
+             slots: (0..capacity)
+                 .map(|i| Slot {
+@@ -74,6 +94,7 @@
+                 slot.token = slot
+                     .token
+                     .checked_add(stride)
++                    .filter(|&token| token < PAYLOAD)
+                     .ok_or_else(|| io::Error::other("exhausted poll tokens"))?;
+                 let add = opcode::PollAdd::new(types::Fd(fd), mask as u32)
+                     .build()
+@@ -85,8 +106,72 @@
+         Ok(())
+     }
+ 
++    // This experiment keeps application buffers owned for one bounded,
++    // foreground batch only. Unknown completion is a fatal driver error.
++    pub(crate) fn receive(&mut self, jobs: &mut [Receive]) -> &[i32] {
++        if jobs.is_empty() {
++            return &[];
++        }
++        self.results.clear();
++        self.results.resize(jobs.len(), i32::MIN);
++        // One-shot polls and cancellations cannot multiply while receiving.
++        // Reserve before publishing any pointer to the kernel.
++        self.deferred.reserve(3 * self.slots.len());
++        struct InFlight;
++        impl Drop for InFlight {
++            fn drop(&mut self) {
++                std::process::abort();
++            }
++        }
++        let guard = InFlight;
++        {
++            let mut sq = self.driver.submission();
++            for (i, job) in jobs.iter_mut().enumerate() {
++                let spare = &mut job.bytes.spare_capacity_mut()[..job.size];
++                let op = opcode::Recv::new(
++                    types::Fd(job.fd),
++                    spare.as_mut_ptr().cast(),
++                    spare.len() as u32,
++                )
++                .flags(libc::MSG_DONTWAIT)
++                .build()
++                .user_data(PAYLOAD | i as u64);
++                // SAFETY: jobs own disjoint allocations and socket owners stay
++                // live throughout this batch. No payload buffer is accessed
++                // until every submitted one-shot receive has terminated.
++                unsafe { sq.push(&op) }.expect("one receive per ready slot");
++            }
++        }
++        let mut remaining = jobs.len();
++        while remaining != 0 {
++            match self.driver.submit_and_wait(1) {
++                Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
++                Err(e) if e.raw_os_error() == Some(libc::EBUSY) => {}
++                Err(e) => {
++                    eprintln!("receive driver: {e}");
++                    std::process::abort();
++                }
++                Ok(_) => {}
++            }
++            for c in self.driver.completion() {
++                let token = c.user_data();
++                if token & PAYLOAD == 0 {
++                    self.deferred.push((token, c.result()));
++                    continue;
++                }
++                let slot = &mut self.results[(token ^ PAYLOAD) as usize];
++                assert_eq!(*slot, i32::MIN);
++                *slot = c.result();
++                remaining -= 1;
++            }
++        }
++        std::mem::forget(guard);
++        &self.results
++    }
++
+     pub(super) fn wait(&mut self, ms: i32) -> io::Result<usize> {
+         self.prepare()?;
++        let ms = if self.deferred.is_empty() { ms } else { 0 };
+         let status = match ms {
+             -1 => self.driver.submit_and_wait(1),
+             0 => self.driver.submit(),
+@@ -115,9 +200,11 @@
+             }
+         }
+         self.events.clear();
+-        for completion in self.driver.completion() {
+-            let token = completion.user_data();
+-            let result = completion.result();
++        for (token, result) in self.deferred.drain(..).chain(
++            self.driver
++                .completion()
++                .map(|c| (c.user_data(), c.result())),
++        ) {
+             if token == 0 {
+                 // A poll may have fired before its removal reached the kernel.
+                 if result < 0 && !matches!(-result, libc::ENOENT | libc::EALREADY) {
+@@ -163,6 +250,55 @@
+         os::{fd::AsRawFd, unix::net::UnixStream},
+     };
+ 
++    #[test]
++    #[ignore = "requires an io_uring-enabled Linux kernel"]
++    fn mixed_completion_payload_short_read_eof_and_would_block() -> io::Result<()> {
++        use std::net::{Shutdown, TcpListener, TcpStream};
++        let listener = TcpListener::bind("127.0.0.1:0")?;
++        let mut sender = TcpStream::connect(listener.local_addr()?)?;
++        let (short, _) = listener.accept()?;
++        let idle_peer = TcpStream::connect(listener.local_addr()?)?;
++        let (idle, _) = listener.accept()?;
++        short.set_nonblocking(true)?;
++        idle.set_nonblocking(true)?;
++        let (marker, mut trigger) = UnixStream::pair()?;
++        let mut ring = Ring::with_payload(3, true)?;
++        ring.change(2, Some((marker.as_raw_fd(), libc::POLLIN)));
++        assert_eq!(ring.wait(2)?, 0);
++        trigger.write_all(b"!")?;
++        sender.write_all(b"abc")?;
++        sender.shutdown(Shutdown::Write)?;
++        let mut jobs: Vec<_> = [&short, &idle]
++            .into_iter()
++            .enumerate()
++            .map(|(index, socket)| {
++                let mut bytes = Vec::with_capacity(16);
++                bytes.extend_from_slice(b"prefix");
++                Receive {
++                    index,
++                    fd: socket.as_raw_fd(),
++                    bytes,
++                    size: 8,
++                }
++            })
++            .collect();
++        let results = ring.receive(&mut jobs);
++        assert_eq!(results[0], 3);
++        assert_eq!(results[1], -libc::EAGAIN);
++        // SAFETY: the terminal CQE initialized exactly three bytes.
++        unsafe {
++            jobs[0].bytes.set_len(9);
++        }
++        assert_eq!(jobs[0].bytes, b"prefixabc");
++        assert_eq!(jobs[1].bytes, b"prefix");
++        assert_eq!(ring.wait(100)?, 1);
++        assert_eq!(ring.events[0].0, 2);
++        jobs[0].size = 4;
++        assert_eq!(ring.receive(&mut jobs)[0], 0);
++        drop(idle_peer);
++        Ok(())
++    }
++
+     // Run explicitly on a ring-capable native kernel. Unsupported kernels
+     // must report their setup error instead of silently passing as epoll.
+     #[test]
+diff --git a/crates/nazo-state-server/src/reactor.rs b/crates/nazo-state-server/src/reactor.rs
+--- a/crates/nazo-state-server/src/reactor.rs
++++ b/crates/nazo-state-server/src/reactor.rs
+@@ -57,6 +57,8 @@
+     let mut had_io = false;
+     let mut previous_turn = Instant::now();
+     let mut input = Vec::new();
++    #[cfg(all(target_os = "linux", feature = "research-uring"))]
++    let mut receives = Vec::new();
+     ready_to_accept()?;
+     loop {
+         let now = Instant::now();
+@@ -155,6 +157,49 @@
+             accept_resume = Some(Instant::now() + MAINTENANCE);
+         }
+         std::mem::swap(&mut running, &mut ready);
++        #[cfg(all(target_os = "linux", feature = "research-uring"))]
++        if let Some(ring) = poller.payload() {
++            for &index in &running {
++                let Some((peer, _)) = peers[index].as_mut() else {
++                    continue;
++                };
++                let mask = pending[index];
++                if mask & (native_io::READ | native_io::HUP) == 0
++                    || mask & native_io::ERROR != 0
++                    || peer.buffered
++                    || peer.closing
++                    || !peer.tx.is_empty()
++                {
++                    continue;
++                }
++                if peer.rx.capacity() == 0 {
++                    peer.rx = std::mem::take(&mut input);
++                }
++                if let Some(size) = peer.receive_size() {
++                    peer.reserve_receive(size);
++                    receives.push(native_io::Receive {
++                        index,
++                        fd: raw_socket(&peer.socket),
++                        size,
++                        bytes: std::mem::take(&mut peer.rx),
++                    });
++                }
++            }
++            let results = ring.receive(&mut receives);
++            for (job, &result) in receives.drain(..).zip(results) {
++                let (peer, _) = peers[job.index].as_mut().unwrap();
++                peer.rx = job.bytes;
++                let received = if result < 0 {
++                    Err(io::Error::from_raw_os_error(-result))
++                } else {
++                    assert!(result as usize <= job.size);
++                    Ok(result as usize)
++                };
++                // SAFETY: the original buffer is back on this peer. A successful
++                // terminal RECV initialized exactly the checked prefix.
++                peer.prefetched = Some(unsafe { peer.finish_receive(job.size, received) });
++            }
++        }
+         for index in running.drain(..) {
+             queued[index] = false;
+             let mask = std::mem::take(&mut pending[index]);
+diff --git a/crates/nazo-state-server/src/native_io/linux.rs b/crates/nazo-state-server/src/native_io/linux.rs
+--- a/crates/nazo-state-server/src/native_io/linux.rs
++++ b/crates/nazo-state-server/src/native_io/linux.rs
+@@ -11,6 +11,8 @@
+ mod selection;
+ #[cfg(not(feature = "research-uring"))]
+ pub(crate) use Epoll as Poller;
++#[cfg(feature = "research-uring")]
++pub(crate) use ring::Receive;
+ #[cfg(feature = "research-uring")]
+ pub(crate) use selection::Poller;
+ 
+diff --git a/crates/nazo-state-server/src/native_io/linux/selection.rs b/crates/nazo-state-server/src/native_io/linux/selection.rs
+--- a/crates/nazo-state-server/src/native_io/linux/selection.rs
++++ b/crates/nazo-state-server/src/native_io/linux/selection.rs
+@@ -12,8 +12,9 @@
+ impl Poller {
+     pub(crate) fn new(capacity: usize) -> io::Result<Self> {
+         match std::env::var_os("NAZO_NETWORK_IO").as_deref() {
+-            Some(name) if name == "uring" => {
+-                return Ring::new(capacity).map(|ring| Self(Backend::Ring(Box::new(ring))));
++            Some(name) if name == "uring" || name == "uring-payload" => {
++                return Ring::with_payload(capacity, name == "uring-payload")
++                    .map(|ring| Self(Backend::Ring(Box::new(ring))));
+             }
+             None => {}
+             Some(name) if name == "epoll" => {}
+@@ -27,6 +28,13 @@
+         Epoll::open(capacity).map(|ep| Self(Backend::Epoll(ep)))
+     }
+ 
++    pub(crate) fn payload(&mut self) -> Option<&mut Ring> {
++        match &mut self.0 {
++            Backend::Ring(ring) if ring.payload => Some(ring),
++            _ => None,
++        }
++    }
++
+     pub(crate) fn add(&mut self, fd: RawSocket, index: usize, mask: i16) -> io::Result<()> {
+         match &mut self.0 {
+             Backend::Epoll(ep) => ep.add(fd, index, mask),
+diff --git a/crates/nazo-state-server/src/native_io/mod.rs b/crates/nazo-state-server/src/native_io/mod.rs
+--- a/crates/nazo-state-server/src/native_io/mod.rs
++++ b/crates/nazo-state-server/src/native_io/mod.rs
+@@ -5,6 +5,8 @@
+ mod linux_socket;
+ #[cfg(target_os = "linux")]
+ pub(super) use linux::Poller;
++#[cfg(all(target_os = "linux", feature = "research-uring"))]
++pub(super) use linux::Receive;
+ #[cfg(target_os = "linux")]
+ pub(super) use linux_socket::{accept_retry, resource_pressure};
+ 

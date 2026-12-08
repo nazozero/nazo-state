@@ -15,7 +15,9 @@ fn ends(wal: &[u8]) -> Vec<usize> {
 fn compact_and_full_images_agree_at_every_command_and_expiry_boundary() -> io::Result<()> {
     let root = std::env::temp_dir().join(format!("nazo-expiry-prefixes-{}", std::process::id()));
     let clock = crate::FixedClock::new();
-    let early = Instant::now() + Duration::from_secs(3600);
+    let early = clock
+        .to_instant(SystemTime::now() + Duration::from_secs(3600))
+        .unwrap();
     let late = early + Duration::from_secs(17);
     let body = vec![0x51; 70 * 1024];
     let keys: [&[u8]; 2] = [b"a", b"b"];
@@ -82,9 +84,16 @@ fn compact_and_full_images_agree_at_every_command_and_expiry_boundary() -> io::R
     let dir = root.join("prefix");
     fs::create_dir(&dir)?;
     let mono = late + Duration::from_secs(3600);
-    let ns = Duration::from_nanos(1);
+    let tick = Duration::from_nanos(if cfg!(windows) { 100 } else { 1 });
     for (&a, &b) in full_ends.iter().zip(&compact_ends) {
-        for at in [early - ns, early, early + ns, late - ns, late, late + ns] {
+        for at in [
+            early - tick,
+            early,
+            early + tick,
+            late - tick,
+            late,
+            late + tick,
+        ] {
             let wall = clock.to_wall(at).unwrap();
             let snapshot = |bytes: &[u8]| -> io::Result<_> {
                 fs::write(dir.join("state.wal"), bytes)?;

@@ -43,6 +43,7 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
     fn grouped_input(&self) -> bool {
         true
     }
+    #[cfg(target_os = "linux")]
     const SYNC_EACH_WRITE: bool = SYNC;
 
     fn pipeline(

@@ -29,19 +29,43 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
+// Serde encodes SystemTime as (seconds since the Unix epoch, nanoseconds),
+// the same Postcard layout as Duration. Windows SystemTime has 100 ns ticks;
+// keep all the bits on the wire until the mapping to a monotonic deadline.
+#[cfg(windows)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[serde(try_from = "Duration")]
+struct WireStamp(Duration);
+
+#[cfg(windows)]
+impl TryFrom<Duration> for WireStamp {
+    type Error = &'static str;
+
+    fn try_from(stamp: Duration) -> Result<Self, Self::Error> {
+        // Postcard's original Unix SystemTime tops out at (i64::MAX, 999_999_999).
+        if stamp.as_secs() > i64::MAX as u64 {
+            return Err("expiration exceeds the WAL timestamp range");
+        }
+        Ok(Self(stamp))
+    }
+}
+
+#[cfg(not(windows))]
+type WireStamp = SystemTime;
+
 #[derive(Serialize, Deserialize)]
-enum Operation<K, V> {
+enum Operation<K, V, S = WireStamp> {
     Put {
         key: K,
         value: V,
-        expires_at: Option<SystemTime>,
+        expires_at: Option<S>,
     },
     Delete {
         key: K,
     },
     Deadline {
         key: K,
-        expires_at: SystemTime,
+        expires_at: S,
     },
     Field {
         key: K,
@@ -51,13 +75,13 @@ enum Operation<K, V> {
     TimedField {
         key: K,
         offset: usize,
-        expires_at: SystemTime,
+        expires_at: S,
         bytes: V,
     },
     Renew {
         key: K,
         value_len: usize,
-        expires_at: Option<SystemTime>,
+        expires_at: Option<S>,
     },
 }
 
@@ -111,12 +135,24 @@ impl Operation<&[u8], &[u8]> {
 }
 
 fn recovered_deadline(
-    stamp: SystemTime,
+    stamp: WireStamp,
     wall: SystemTime,
     mono: Instant,
 ) -> io::Result<Option<Instant>> {
-    match stamp.duration_since(wall) {
-        Ok(remaining) if !remaining.is_zero() => mono
+    #[cfg(not(windows))]
+    let remaining = stamp.duration_since(wall).ok();
+    #[cfg(windows)]
+    let remaining = match wall.duration_since(SystemTime::UNIX_EPOCH) {
+        Ok(base) => stamp.0.checked_sub(base),
+        Err(before) => Some(
+            stamp
+                .0
+                .checked_add(before.duration())
+                .ok_or_else(|| invalid("recovered deadline exceeds the monotonic clock range"))?,
+        ),
+    };
+    match remaining {
+        Some(remaining) if !remaining.is_zero() => mono
             .checked_add(remaining)
             .map(Some)
             .ok_or_else(|| invalid("recovered deadline exceeds the monotonic clock range")),
@@ -826,7 +862,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     }
                 });
             }
-            // The wall-clock mapping is monotone, and Postcard's SystemTime
+            // The wall-clock mapping is monotone, and Postcard's absolute timestamp
             // domain is contiguous. Checking both endpoints rejects overflow or
             // times before UNIX_EPOCH before creation of the replacement journal.
             if let Some(first) = first {
@@ -950,12 +986,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.journal.append(bytes)
     }
     #[doc(hidden)]
-    #[cfg(all(target_os = "linux", feature = "fixed-clock"))]
+    #[cfg(feature = "fixed-clock")]
     pub fn supports_independent_puts(&self) -> bool {
-        SYNC && self.journal.is_ordinary()
+        SYNC && self.ordinary_wal()
     }
     #[doc(hidden)]
-    #[cfg(all(target_os = "linux", feature = "fixed-clock"))]
+    #[cfg(feature = "fixed-clock")]
     pub fn sync_independent_puts(&self, key: Vec<u8>, mut values: Vec<Vec<u8>>) -> io::Result<()> {
         self.healthy()?;
         if values.len() > crate::MAX_WRITE_KEYS {
@@ -1074,7 +1110,7 @@ fn encode_put(key: &[u8], value: &[u8], mut buf: Vec<u8>, prefix: usize) -> io::
     buf.try_reserve_exact(need).map_err(io::Error::other)?;
     buf.resize(prefix, 0);
     postcard::to_extend(
-        &[Operation::Put {
+        &[WalOp::Put {
             key: Bytes(key),
             value: Bytes(value),
             expires_at: None,
@@ -1123,11 +1159,19 @@ fn absolute_deadline(
     deadline: Option<Instant>,
     wall: SystemTime,
     mono: Instant,
-) -> io::Result<Option<SystemTime>> {
+) -> io::Result<Option<WireStamp>> {
     deadline
         .map(|at| {
-            wall.checked_add(at.saturating_duration_since(mono))
-                .ok_or_else(|| invalid("expiration exceeds the wall clock range"))
+            let elapsed = at.saturating_duration_since(mono);
+            #[cfg(not(windows))]
+            let stamp = wall.checked_add(elapsed);
+            #[cfg(windows)]
+            let stamp = match wall.duration_since(SystemTime::UNIX_EPOCH) {
+                Ok(base) => base.checked_add(elapsed),
+                Err(before) => elapsed.checked_sub(before.duration()),
+            }
+            .and_then(|stamp| WireStamp::try_from(stamp).ok());
+            stamp.ok_or_else(|| invalid("expiration exceeds the wall clock range"))
         })
         .transpose()
 }

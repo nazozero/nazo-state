@@ -53,7 +53,7 @@ Applications can explicitly group buffered TCP commands with `write-group` or `s
 
 Expiry and fixed-width field edits use value-relative WAL records when recovery can reconstruct the previous value. The writer selects full images for small renewals and other edits that need them. Embedded and TCP stores share the same representation. [WAL representation and recovery](docs/RELIABILITY.md#compact-wal)
 
-## Linux loopback service
+## Native loopback service
 
 Build the separate `nazo-state-server` workspace member for a bounded RESP2
 String/TTL service. Pass a loopback address and connection limit. A third
@@ -67,12 +67,14 @@ target/release/nazo-state-server 127.0.0.1:6380 128
 target/release/nazo-state-server 127.0.0.1:6380 128 ./state
 ```
 
+Linux uses epoll, macOS uses an owner-local kqueue, and Windows receives socket notifications through AFD and IOCP. Each platform uses ordinary file operations for the WAL. Windows Write and Sync require permission to open and flush the state directory and its ancestors. Other Unix targets use the portable notification backend or a bounded poll table. The Linux `research-uring` server feature enables an explicit `NAZO_NETWORK_IO=uring` comparison. The default build contains only epoll on Linux. [Native I/O comparisons and reproduction](research/native-io/README.md)
+
 The embedded crate is the default workspace member. It has no service or
 network dependency. Its default features are empty. The server selects
 `fixed-clock`, which enables `persistence` and provides a stable conversion
 for absolute deadlines throughout the process lifetime. Connections share one store. Each connection stays on one I/O thread and replies in order.
 The service uses up to the smaller of the connection limit and the available
-CPU parallelism. When workers can be bound to individual CPUs, a worker on the incoming socket's physical core receives a one-connection
+CPU parallelism. On Linux, when workers can be bound to individual CPUs, a worker on the incoming socket's physical core receives a one-connection
 load preference when capacity permits. Independent Sync callers can share a WAL sync.
 In strict Sync the I/O barrier covers a transaction before the state is visible. The two published modes can release their affected shards before I/O completes. Blocking storage work can delay other connections assigned to that worker. The write and write-group modes use one inline reactor. Memory, the Sync modes and write-published use the worker admission path.
 
