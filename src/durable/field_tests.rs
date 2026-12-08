@@ -95,9 +95,11 @@ fn fixed_clock_field_reopens_at_its_exact_absolute_deadline() -> io::Result<()> 
     assert!(std::fs::metadata(wal)?.len() - before < 100);
     expected[51..53].copy_from_slice(b"XY");
     drop(db);
-    let ns = Duration::from_nanos(1);
-    // Use a future monotonic anchor so test execution cannot consume the last nanosecond.
-    for (wall, live) in [(stamp - ns, true), (stamp, false), (stamp + ns, false)] {
+    // Windows FILETIME represents wall time in 100 ns ticks.
+    let tick = Duration::from_nanos(if cfg!(windows) { 100 } else { 1 });
+    assert!(stamp - tick < stamp && stamp < stamp + tick);
+    // The future monotonic anchor keeps execution time outside the boundary check.
+    for (wall, live) in [(stamp - tick, true), (stamp, false), (stamp + tick, false)] {
         let mono = Instant::now() + Duration::from_secs(3600);
         let db = WriteStore::open_at::<false>(&dir, 2, wall, mono, false, None)?;
         db.read(b"k", |row| {

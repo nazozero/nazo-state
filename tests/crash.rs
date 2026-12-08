@@ -158,7 +158,15 @@ fn crash_writer() {
                 })
                 .unwrap();
             announce("NAZO_COMMIT_ACKNOWLEDGED");
-            loop {
+            for generation in 0u64.. {
+                // A clean checkpoint can reuse the previous cut. Keep creating
+                // real replacements until the parent observes one and kills us.
+                store
+                    .insert(
+                        b"checkpoint-generation".to_vec(),
+                        generation.to_le_bytes().to_vec(),
+                    )
+                    .unwrap();
                 store.checkpoint().unwrap();
             }
         }

@@ -6470,8 +6470,8 @@
       "sha256": "6922ce37b89bd68486d449cef1d2817300a6cd639eb0a844fa7e92666f25a070"
     },
     "src/durable/field_tests.rs": {
-      "bytes": 5635,
-      "sha256": "5ba6c00f5fc1f870a5f998674cf06ceb126ae0601badbc1bde17753d77596625"
+      "bytes": 5789,
+      "sha256": "135ea46f36730644fec486fd4656ffbdf4d572c07983a13425d8e9c557dde5b5"
     },
     "src/durable/ordered.rs": {
       "bytes": 12026,
@@ -6542,8 +6542,8 @@
       "sha256": "61f7d52f5e171c28deb21c5083a2e8c42164e37b5e706e1a48cd1de6c9f50bee"
     },
     "tests/crash.rs": {
-      "bytes": 10379,
-      "sha256": "c9da2096f3ca3543c16529e291b3da1f099de958a94c8cf5998b0dd7cd86d172"
+      "bytes": 10782,
+      "sha256": "ae628060bfbb7fe3bc1ca75fd87ad5fd32dfc1c180237a27a052f79bff4e9491"
     },
     "tests/directory_sync_retry.rs": {
       "bytes": 1157,
