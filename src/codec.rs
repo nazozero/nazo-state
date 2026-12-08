@@ -291,6 +291,11 @@ impl<K: Codec + ?Sized, V: Codec + ?Sized, B: Backend> TypedStore<K, V, B> {
             let encoded = key.encode()?;
             return self.bytes.read_many_bytes(&[encoded.as_ref()], snapshot)?;
         }
+        if small && let [first, second] = keys {
+            return with_encoded_pair(*first, *second, |keys| {
+                self.bytes.read_many_bytes(&keys, snapshot)?
+            })?;
+        }
         let mut encoded = Vec::with_capacity(if small { keys.len() } else { 0 });
         for key in keys {
             encoded.push(key.encode()?);
@@ -404,6 +409,16 @@ impl<const SYNC: bool> crate::PersistentStore<SYNC> {
     pub fn typed<K: Codec + ?Sized, V: Codec + ?Sized>(self: &Arc<Self>) -> TypedStore<K, V, Self> {
         TypedStore::from_bytes(Arc::clone(self))
     }
+}
+
+// Keep the pair's inline slots out of the caller's frame when Encoded is large.
+fn with_encoded_pair<K: Codec + ?Sized, R>(
+    first: &K,
+    second: &K,
+    read: impl FnOnce([&[u8]; 2]) -> R,
+) -> io::Result<R> {
+    let encoded = [first.encode()?, second.encode()?];
+    Ok(read(encoded.each_ref().map(AsRef::as_ref)))
 }
 
 fn decode_entry<V: Codec + ?Sized>(
