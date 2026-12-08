@@ -54,8 +54,8 @@
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
     ".github/workflows/native-backend-policy.yml": {
-      "bytes": 1296,
-      "sha256": "01fa563987cae1421550c7f8bdfd6f50448315876687c8c7d04c1c8c88a4ff56"
+      "bytes": 1216,
+      "sha256": "922ca560495d08c82fb3eeb5583b98874c2eacc3bed29e2f935ccfecbd114316"
     },
     ".github/workflows/native-burst-wait.yml": {
       "bytes": 1063,
@@ -4874,8 +4874,8 @@
       "sha256": "94862cba5662375dd02a5315059252292d2e0ea9c5627ef2a6d6963dce235432"
     },
     "research/native-io/compio/compare.py": {
-      "bytes": 6298,
-      "sha256": "90b424a9aefc23677943340a027200d2baa1c9d83deb8adbf16f77e9f8093ef0"
+      "bytes": 6341,
+      "sha256": "f9884a7b103a51554c717cac1a1a0d4771762e6082bfc6e6cbf421c38971e0f3"
     },
     "research/native-io/compio/compio_managed.rs": {
       "bytes": 4612,
@@ -5038,8 +5038,8 @@
       "sha256": "7ae6937cdba3724c478addee558f0ad27b381f7943f666fa67ba12499cd5e281"
     },
     "research/native-io/native_policy.py": {
-      "bytes": 3624,
-      "sha256": "378267b4fc882e2fa1d54ae794cf58d3144a28f1de95e42d421c55fff330a0d8"
+      "bytes": 4454,
+      "sha256": "e3ad9242b59eac1ad2d07bd87c48258025a3c0eb6d19f48e698b259e92aaccdc"
     },
     "research/native-io/probe.rs": {
       "bytes": 8756,
@@ -5070,8 +5070,8 @@
       "sha256": "33bd074b21d2dd9aee69f36e58018eebff5b4d1c077012af4b9cf0c3344cf366"
     },
     "research/native-io/wal/darwin_same_elf.py": {
-      "bytes": 5491,
-      "sha256": "dba95fc4fcf0b5517c26ac74c3dad714d0af67b0d5a36cfd2f72402eda5dbb8a"
+      "bytes": 5765,
+      "sha256": "ec34de9121b215168eaa3149626ee7aba3b1e85906c33c7ff82f449cdf7863ff"
     },
     "research/native-io/wal/darwin_sources.py": {
       "bytes": 3055,

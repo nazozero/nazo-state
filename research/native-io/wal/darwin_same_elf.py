@@ -1,5 +1,5 @@
 """Same-executable comparison of split and gather in the Darwin service, with separate path-count qualification."""
-from itertools import product
+from itertools import permutations, product
 from pathlib import Path
 import json
 import random
@@ -84,14 +84,16 @@ def main(tmp):
             if depth == 1: assert values[mode + "_frames"] > 0
             run.record(calibration=mode, depth=depth, commands=row["count"], verified_keys=row["verified_keys"], **values)
 
-    rng = random.Random(150149)
-    tasks = list(product(("split", "gather", "repeat"), (1, 16)))
-    for block in range(8):
-        if block % 2: tasks.reverse()
-        else: rng.shuffle(tasks)
-        for arm, depth in tasks:
-            with tempfile.TemporaryDirectory(dir=tmp) as stage, env(NAZO_WAL_SUBMIT="gather" if arm == "gather" else "split"):
-                durable(tmp / "timing", arm, Path(stage), "sync", depth, block)
+    # Balance first/middle/last positions exactly at each depth on the integrated tree.
+    # Store the full per-batch population size; the counter build never enters timing.
+    orders = list(permutations(("split", "gather", "repeat")))
+    random.Random(152151).shuffle(orders)
+    for block, order in enumerate(orders):
+        for depth in ((1, 16) if block % 2 == 0 else (16, 1)):
+            for arm in order:
+                with tempfile.TemporaryDirectory(dir=tmp) as stage, env(NAZO_WAL_SUBMIT="gather" if arm == "gather" else "split"):
+                    durable(tmp / "timing", arm, Path(stage), "sync", depth, block,
+                            groups=2048 if depth == 1 else 1024)
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:

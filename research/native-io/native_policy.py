@@ -12,6 +12,10 @@ from unittest.mock import patch
 import single_owner_wait as wait
 import run
 
+sys.path.insert(0, str(Path(__file__).parent / "compio"))
+from network153 import push_panel
+from full153.session_control import checks
+
 
 def policy(tree, path, old, new):
     p=tree/path
@@ -23,7 +27,9 @@ def policy(tree, path, old, new):
 def main(tmp, mode):
     tree=tmp/"tree"
     sp.run(["git","clone","-q","--shared","--no-checkout",str(run.ROOT),str(tree)],check=True)
-    sp.run(["git","checkout","-q","--detach",wait.BASE],cwd=tree,check=True)
+    base = os.environ.get("NAZO_POLICY_BASE", wait.BASE)
+    sp.run(["git","checkout","-q","--detach",base],cwd=tree,check=True)
+    run.record(source=base)
     shutil.copyfile(run.ROOT/"research/native-io/probe.rs",tree/"examples/io_probe.rs")
     probe=run.build(tree,tmp/"target","embedded","probe")
     if mode=="ring":
@@ -49,6 +55,15 @@ def main(tmp, mode):
                         assert "1 passed" in check.stdout
                 with patch.object(run,"record",side_effect=lambda **fields: original(**dict(fields,version=arm))):
                     run.bench(server,label,probe,block)
+                    if arm in ("epoll", "uring", "repeat"):
+                        # Internal probes use descriptive labels. Force the backend for every child.
+                        launch = run.launch
+                        def on_backend(binary, unused_label, *args, **kwargs):
+                            return launch(binary, label, *args, **kwargs)
+                        with patch.object(run, "launch", side_effect=on_backend):
+                            if block == 0 and arm != "repeat":
+                                checks(server, arm)
+                            push_panel(server, arm, block)
     else:
         policy(tree,"crates/nazo-state-server/src/reactor.rs","    let mut had_io = false;","""    let skip_idle = std::env::var_os("NAZO_STUDY_SKIP_IDLE").is_some();
     let mut had_io = false;""")

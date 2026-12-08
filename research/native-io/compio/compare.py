@@ -73,11 +73,12 @@ def env(**changes):
             else: os.environ[key]=value
 
 
-def durable(binary, arm, temp, mode, depth, block):
+def durable(binary, arm, temp, mode, depth, block, *, groups=None):
     # Every SET changes a value, including across passes. Kill immediately after
     # the last ACK and check the complete final key space on a new process.
     path=temp/"state"
-    groups=160 if depth==16 else 768
+    if groups is None:
+        groups=160 if depth==16 else 768
     values=[bytes([v])*1024 for v in range(4)]
     keys=[i.to_bytes(4,"little") for i in range(32)]
     packets=[[run.frame(b"SET",key,value) for key in keys] for value in values]
