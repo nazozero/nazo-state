@@ -1,4 +1,4 @@
-name: Cold replay confirmation
+name: Synchronous TCP tail confirmation
 on:
   push:
     branches: [integration/conditional-preflight-replay]
@@ -6,64 +6,6 @@ on:
 permissions:
   contents: read
 jobs:
-  validate:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        panel: [recovery]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: 9adddd0c39ce608e2e2b90dc70ddbcd242be2580
-          path: pinned-main
-          persist-credentials: false
-          sparse-checkout: |
-            src
-            crates
-            examples
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: '1.100.0'
-      - name: Check the production binary and run paired workloads
-        env:
-          PANEL: ${{ matrix.panel }}
-          CARGO_INCREMENTAL: 0
-        shell: bash
-        run: |
-          set -euo pipefail
-          d="$GITHUB_WORKSPACE/research/conditional-adoption/validation"
-          out="$RUNNER_TEMP/results"
-          bins="$RUNNER_TEMP/bin"
-          work="$RUNNER_TEMP/cases"
-          mkdir -p "$out" "$bins" "$work"
-          { git rev-parse HEAD; git -C pinned-main rev-parse HEAD; rustc -Vv; lscpu; df -T "$work"; } > "$out/host.txt"
-          if [[ "$PANEL" == nx ]]; then
-            git -C pinned-main apply "$d/nx/candidate.patch"
-            python3 "$d/nx/build.py" pinned-main "$bins/nx"
-            python3 "$d/nx/run.py" "$bins/nx" "$work" --rounds 6 > "$out/rounds.csv"
-          else
-            for variant in original production; do
-              repo="$GITHUB_WORKSPACE"
-              if [[ "$variant" == original ]]; then repo="$GITHUB_WORKSPACE/pinned-main"; fi
-              cp "$d/wal/probe.rs" "$repo/examples/qualification_reopen.rs"
-              export CARGO_TARGET_DIR="$RUNNER_TEMP/build-$variant"
-              cargo build --locked --release -p nazo-state --features fixed-clock --manifest-path "$repo/Cargo.toml" --example qualification_reopen
-              cp "$CARGO_TARGET_DIR/release/examples/qualification_reopen" "$bins/$variant"
-            done
-            sha256sum "$bins/original" "$bins/production" > "$out/binaries.txt"
-            python3 "$d/wal/check.py" "$bins/original" "$bins/production" --production
-            python3 "$d/wal/run.py" "$bins/original" "$bins/production" "$work" "$out/rounds.csv" --cases barrier,adjacent,wide,mixed --cache cold --modes original,original-aa,production --bin "original-aa=$bins/original" --rounds 42
-          fi
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: cold-${{ matrix.panel }}
-          path: ${{ runner.temp }}/results
   tcp:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -94,11 +36,11 @@ jobs:
             cp "$CARGO_TARGET_DIR/release/nazo-state-server" "$out/$side"
           done
           { git rev-parse HEAD; git -C pinned-main rev-parse HEAD; rustc -Vv; lscpu; df -T "$out/data"; sha256sum "$out"/{base,candidate,client}; } > "$out/host.txt"
-          python3 "$study/run.py" "$out/client" "$out/base" "$out/candidate" "$out/data" --rounds 6 > "$out/rounds.csv"
+          python3 "$study/run.py" "$out/client" "$out/base" "$out/candidate" "$out/data" --rounds 18 --cases sync:1,sync:16 > "$out/rounds.csv"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: tcp-release
+          name: tcp-sync
           path: |
             ${{ runner.temp }}/tcp/rounds.csv
             ${{ runner.temp }}/tcp/host.txt

@@ -90,7 +90,7 @@ def run(binary,mode,depth,iters,sd):
 w=csv.writer(sys.stdout,lineterminator="\n")
 w.writerow("round,mode,depth,arm,commands,samples,wall_ns,p99_pipeline_ns,server_cpu_ns".split(","))
 modes=["memory","write","sync"]
-sizes={"memory":{1:3000,16:1000},"write":{1:3000,16:1000},"sync":{1:600,16:220}}
+sizes={"memory":{1:3000,16:1000},"write":{1:3000,16:1000},"sync":{1:2400,16:880}}
 cases=[(m,int(d)) for m,d in (x.split(":") for x in args.cases.split(","))]
 orders=list(itertools.permutations(["base","candidate","aa"]))
 for r in range(args.rounds):
