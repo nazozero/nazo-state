@@ -18,8 +18,8 @@
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
     ".github/workflows/physical-study-144.yml": {
-      "bytes": 1566,
-      "sha256": "9288b5b1cbc9b176b8c64892f29fd653aee607dd1d6d8e48457d95af0c12b038"
+      "bytes": 1577,
+      "sha256": "f80da14a70b3167fb3d25ea72e1f2e8705bb27c7298cfdd1c467bba404c5225b"
     },
     ".gitignore": {
       "bytes": 105,
@@ -4221,6 +4221,10 @@
       "bytes": 4291,
       "sha256": "89a9f825d0e48cced52836337f07610c5a4dcd234eef7c4396e24b80cd127fa1"
     },
+    "research/full-path-after-143/lane_directory.py": {
+      "bytes": 8608,
+      "sha256": "905caeb6f7a8757fd09983d9b0bf58609ae1a206d3b3557f99751f7f2a56517f"
+    },
     "research/full-path-after-143/public_copy.py": {
       "bytes": 1607,
       "sha256": "cff2c04f17473b7408eb9a6bd03aaf8d47d11e0890dd4b65c4be44a44f5a2a8b"
@@ -4230,12 +4234,16 @@
       "sha256": "4ee2ee818410fea5804c2051fc2ae7a07f7caa963adbf109f9c86517919ca5cd"
     },
     "research/full-path-after-143/run-arrival.sh": {
-      "bytes": 102,
-      "sha256": "e7f4021db87885fd910d334d71bc4c9a1418a386626591a105f7c364b36dd5fd"
+      "bytes": 128,
+      "sha256": "96a628c511b73e5df1ecabf7a03c636751f9fc60105496e99ad6d3c94f734d4a"
     },
     "research/full-path-after-143/run-cut.sh": {
       "bytes": 145,
       "sha256": "3a05482fb2ec32b3f335309cfdd627afe847d8d87abb1074f7c3f238bb4c2f5b"
+    },
+    "research/full-path-after-143/run-directory.sh": {
+      "bytes": 157,
+      "sha256": "bb2d3ad79cb08ff4478f08e30fcd52c919d54667cbcab9f596eefff5d7df50f8"
     },
     "research/full-path-after-143/run-lifecycle.sh": {
       "bytes": 928,
