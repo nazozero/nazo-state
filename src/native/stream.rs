@@ -1,6 +1,6 @@
 use super::{
     Change, Native, NativeBackend, corrupt, invalid,
-    packed::{Pack, append, take_array, write_header},
+    packed::{Pack, append, header, take_array, write_header},
 };
 use std::{
     collections::BTreeSet,
@@ -232,30 +232,24 @@ impl<B: NativeBackend> Native<B> {
                 .count
                 .checked_add(1)
                 .ok_or_else(|| invalid("stream too large"))?;
-            let record_len = fields
-                .iter()
-                .try_fold(4usize, |len, (f, v)| {
-                    len.checked_add(8)?
-                        .checked_add(f.len())?
-                        .checked_add(v.len())
-                })
-                .and_then(|n| u32::try_from(n).ok())
-                .ok_or_else(|| invalid("stream record too large"))?;
-            let records_len = pack
-                .data
-                .len()
-                .checked_add(16 + 4 + record_len as usize)
-                .ok_or_else(|| invalid("stream too large"))?;
-            let mut out = stream_header(count, next, records_len)?;
+            let mut out = header(STREAM, count)?;
+            push_id(&mut out, next);
             out.extend_from_slice(pack.data);
             push_id(&mut out, next);
-            out.extend(record_len.to_le_bytes());
-            // Each field pair contributes at least eight bytes to the checked u32 length.
-            out.extend((fields.len() as u32).to_le_bytes());
+            // A length prefix for the entire record permits range scans to skip
+            // unrelated entries without traversing or decoding their fields.
+            let len_at = out.len();
+            out.extend([0u8; 4]);
+            let field_count =
+                u32::try_from(fields.len()).map_err(|_| invalid("stream record too large"))?;
+            out.extend(field_count.to_le_bytes());
             for &(f, v) in fields {
                 append(&mut out, f)?;
                 append(&mut out, v)?;
             }
+            let len = u32::try_from(out.len() - len_at - 4)
+                .map_err(|_| invalid("stream record too large"))?;
+            out[len_at..len_at + 4].copy_from_slice(&len.to_le_bytes());
             Ok((Change::set(out), display(next)))
         })
     }
