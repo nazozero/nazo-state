@@ -307,8 +307,13 @@ pub(crate) fn write_pair(file: &mut File, prefix: &[u8], field: &[u8]) -> io::Re
     if field.is_empty() {
         return file.write_all(prefix);
     }
-    // IoSlice on Windows accepts at most u32::MAX bytes. Both callers have small prefixes.
-    let initial = &field[..field.len().min(u32::MAX as usize)];
+    // Darwin regular files limit the sum of a writev to INT_MAX. Both prefixes are bounded.
+    #[cfg(target_os = "macos")]
+    let limit = i32::MAX as usize - prefix.len();
+    // One IoSlice on Windows accepts at most ULONG_MAX bytes.
+    #[cfg(not(target_os = "macos"))]
+    let limit = u32::MAX as usize;
+    let initial = &field[..field.len().min(limit)];
     let sent = match file.write_vectored(&[io::IoSlice::new(prefix), io::IoSlice::new(initial)]) {
         Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
         Ok(n) => n,
@@ -320,11 +325,11 @@ pub(crate) fn write_pair(file: &mut File, prefix: &[u8], field: &[u8]) -> io::Re
 }
 
 fn write_frame<const SYNC: bool>(file: &mut File, payload: &[u8]) -> io::Result<()> {
-    if SYNC {
+    if !SYNC && payload.len() <= SMALL_PAYLOAD {
+        write_small(file, payload)
+    } else if SYNC && !cfg!(target_os = "macos") {
         file.write_all(&frame_header(payload))?;
         file.write_all(payload)
-    } else if payload.len() <= SMALL_PAYLOAD {
-        write_small(file, payload)
     } else {
         write_pair(file, &frame_header(payload), payload)
     }
@@ -365,6 +370,16 @@ fn write_group<T: AsRef<[u8]>>(
                 Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
                 Ok(n) => IoSlice::advance_slices(&mut rest, n),
                 Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                #[cfg(target_os = "macos")]
+                Err(error)
+                    if error.kind() == io::ErrorKind::InvalidInput
+                        && rest.iter().map(|s| s.len()).sum::<usize>() > i32::MAX as usize =>
+                {
+                    for slice in rest {
+                        file.write_all(slice)?;
+                    }
+                    break;
+                }
                 Err(error) => return Err(error),
             }
         }
