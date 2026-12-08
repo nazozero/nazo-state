@@ -5629,6 +5629,14 @@
       "bytes": 188164,
       "sha256": "055093d6b6132422792543d5e31ae6bd860ced9accbc42cfc1268b896d35b542"
     },
+    "research/regression-154/README.md": {
+      "bytes": 11923,
+      "sha256": "fbe492a33cb3e4875d36fb1a4b5839137d9212c6bff190ca40eb0797d9582f55"
+    },
+    "research/regression-154/regression-154.tar.gz": {
+      "bytes": 729942,
+      "sha256": "7ddb500a0e02f26e028a88cbfb58f453691f4cf4fa832673876ee323610a891e"
+    },
     "research/state-change-costs/README.md": {
       "bytes": 27009,
       "sha256": "41757b4aac562f7a80a32a9b1e3c8f751af05052f111f33eacd7a5e8b848a537"
