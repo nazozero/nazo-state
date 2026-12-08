@@ -68,4 +68,4 @@ A process kill before the rename leaves the prior generation selected. After ren
 
 Ordinary mutation acknowledgment covers memory admission. OS-managed writes may still be in a queue or the kernel page cache. The sync modes operate in the background and do not change that foreground acknowledgment. Each shard can recover to a different sequence. Data in memory or the OS cache can be lost on power failure.
 
-The v2 marker refuses v1 directories. Converting old databases requires a separately verified migration.
+The layout marker identifies this format. Opening a directory with an unknown marker fails.

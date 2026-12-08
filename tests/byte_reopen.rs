@@ -30,45 +30,45 @@ impl Drop for Temp {
 }
 
 #[test]
-fn old_checkpoint_new_append_old_reopen() -> io::Result<()> {
+fn write_checkpoint_sync_append_write_reopen() -> io::Result<()> {
     let path = Temp::new();
     let clock = FixedClock::new();
     let large = vec![219; 173_203];
     let key = vec![131; 85_273];
     let deadline = Instant::now() + Duration::from_secs(3600);
     {
-        let old = W::open_with_shards_and_clock(&path.0, 4, clock)?;
-        old.insert_until(key.clone(), large.clone(), deadline)?;
-        old.insert(Vec::new(), Vec::new())?;
-        old.insert(vec![1], vec![3])?;
-        old.checkpoint()?;
-        old.remove(vec![1])?;
-        old.written_prefix()?.sync()?;
+        let write = W::open_with_shards_and_clock(&path.0, 4, clock)?;
+        write.insert_until(key.clone(), large.clone(), deadline)?;
+        write.insert(Vec::new(), Vec::new())?;
+        write.insert(vec![1], vec![3])?;
+        write.checkpoint()?;
+        write.remove(vec![1])?;
+        write.written_prefix()?.sync()?;
     }
     {
-        let new = S::open_bytes_with_shards_and_clock(&path.0, 4, clock)?;
+        let sync = S::open_with_shards_and_clock(&path.0, 4, clock)?;
         assert!(
-            matches!(W::open_bytes_with_shards_and_clock(&path.0,4,clock),Err(e) if e.kind()==io::ErrorKind::WouldBlock)
+            matches!(W::open_with_shards_and_clock(&path.0,4,clock),Err(e) if e.kind()==io::ErrorKind::WouldBlock)
         );
         assert_eq!(
-            new.read(&key, |v| v.map(<[u8]>::to_vec))?,
+            sync.read(&key, |v| v.map(<[u8]>::to_vec))?,
             Some(large.clone())
         );
-        assert_eq!(new.read(&[1], |v| v.map(<[u8]>::to_vec))?, None);
+        assert_eq!(sync.read(&[1], |v| v.map(<[u8]>::to_vec))?, None);
         assert_eq!(
-            new.read(&Vec::new(), |v| v.map(<[u8]>::to_vec))?,
+            sync.read(&Vec::new(), |v| v.map(<[u8]>::to_vec))?,
             Some(Vec::new())
         );
-        new.update(&key, |entry| {
+        sync.update(&key, |entry| {
             assert_eq!(entry.unwrap().expires_at, Some(deadline));
             (nazo_state::Change::Keep, ())
         })?;
-        new.remove_many_owned(vec![Vec::new(), key.clone()])?;
-        new.insert(vec![5], large.clone())?;
+        sync.remove_many_owned(vec![Vec::new(), key.clone()])?;
+        sync.insert(vec![5], large.clone())?;
     }
-    let old = W::open_with_shards_and_clock(&path.0, 4, clock)?;
-    assert_eq!(old.resident_len()?, 1);
-    assert_eq!(old.read(&[5], |v| v.map(<[u8]>::to_vec))?, Some(large));
+    let write = W::open_with_shards_and_clock(&path.0, 4, clock)?;
+    assert_eq!(write.resident_len()?, 1);
+    assert_eq!(write.read(&[5], |v| v.map(<[u8]>::to_vec))?, Some(large));
     Ok(())
 }
 
@@ -105,19 +105,14 @@ fn malformed_complete_frames_fail_closed_and_torn_tail_is_atomic() -> io::Result
         for crc in [crc32fast::hash(&payload), !crc32fast::hash(&payload)] {
             let bytes = [prefix.clone(), frame(&payload, crc)].concat();
             fs::write(&wal, &bytes)?;
-            for optimized in [false, true] {
-                let r = if optimized {
-                    W::open_bytes_with_shards_and_clock(&path.0, 4, clock)
-                } else {
-                    W::open_with_shards_and_clock(&path.0, 4, clock)
-                };
-                let e = r.err().expect("invalid payload accepted");
-                assert_eq!(e.kind(), io::ErrorKind::InvalidData);
-                if crc != crc32fast::hash(&payload) {
-                    assert!(e.to_string().contains("checksum"));
-                }
-                assert_eq!(fs::read(&wal)?, bytes);
+            let error = W::open_with_shards_and_clock(&path.0, 4, clock)
+                .err()
+                .expect("invalid payload accepted");
+            assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+            if crc != crc32fast::hash(&payload) {
+                assert!(error.to_string().contains("checksum"));
             }
+            assert_eq!(fs::read(&wal)?, bytes);
         }
     }
     // Two deletes in one frame. No prefix of an incomplete frame may apply.
@@ -125,12 +120,12 @@ fn malformed_complete_frames_fail_closed_and_torn_tail_is_atomic() -> io::Result
     let tail = frame(&payload, crc32fast::hash(&payload));
     for end in 0..tail.len() {
         fs::write(&wal, [prefix.as_slice(), &tail[..end]].concat())?;
-        let db = W::open_bytes_with_shards_and_clock(&path.0, 4, clock)?;
+        let db = W::open_with_shards_and_clock(&path.0, 4, clock)?;
         assert_eq!(db.read(&[1], |v| v.map(<[u8]>::to_vec))?, Some(vec![7]));
         assert_eq!(fs::read(&wal)?, prefix);
     }
     fs::write(&wal, [prefix.as_slice(), &tail].concat())?;
-    let db = W::open_bytes_with_shards_and_clock(&path.0, 4, clock)?;
+    let db = W::open_with_shards_and_clock(&path.0, 4, clock)?;
     assert_eq!(db.resident_len()?, 0);
     Ok(())
 }
@@ -186,12 +181,8 @@ fn byte_window_edges_and_repeated_keys_preserve_order_and_deadlines() -> io::Res
         ]
         .concat();
         fs::write(&wal, &bytes)?;
-        for fast in [false, true] {
-            let db = if fast {
-                W::open_bytes_with_shards_and_clock(&path.0, 4, clock)?
-            } else {
-                W::open_with_shards_and_clock(&path.0, 4, clock)?
-            };
+        {
+            let db = W::open_with_shards_and_clock(&path.0, 4, clock)?;
             assert_eq!(db.resident_len()?, 1);
             db.update(b"k", |entry| {
                 let entry = entry.unwrap();
@@ -209,35 +200,15 @@ fn byte_window_edges_and_repeated_keys_preserve_order_and_deadlines() -> io::Res
 }
 
 #[test]
-fn owned_byte_writes_match_generic_frames_and_reopen_in_either_mode() -> io::Result<()> {
-    let generic = Temp::new();
+fn owned_replacement_transfers_the_previous_value_and_survives_checkpoint() -> io::Result<()> {
     let bytes = Temp::new();
-    let old = W::open_with_shards(&generic.0, 4)?;
-    let new = W::open_with_shards(&bytes.0, 4)?;
-    for (i, len) in [0, 1, 64, 107, 108, 109, 127, 128, 255, 16383, 16384, 65537]
-        .into_iter()
-        .enumerate()
-    {
-        let key = vec![0, 255, (i % 3) as u8];
-        let value: Vec<u8> = (0..len).map(|j| (i + j) as u8).collect();
-        assert_eq!(
-            old.insert(key.clone(), value.clone())?,
-            new.insert_bytes(key, value)?
-        );
-    }
-    old.durability_barrier()?;
-    new.durability_barrier()?;
-    drop((old, new));
-    assert_eq!(
-        fs::read(generic.0.join("state.wal"))?,
-        fs::read(bytes.0.join("state.wal"))?
-    );
+    drop(W::open_with_shards(&bytes.0, 4)?);
     let store = S::open_with_shards(&bytes.0, 4)?;
     let k = vec![0, 255, 9];
     let v = vec![0xfe; 16384];
-    assert!(store.insert_bytes(k.clone(), v.clone())?.is_none());
+    assert!(store.insert(k.clone(), v.clone())?.is_none());
     let old_addr = store.read(&k, |v| v.unwrap().as_ptr() as usize)?;
-    let old = store.insert_bytes(k.clone(), vec![3; 129])?.unwrap();
+    let old = store.insert(k.clone(), vec![3; 129])?.unwrap();
     assert_eq!(old.as_ptr() as usize, old_addr);
     assert_eq!(old, v);
     store.checkpoint()?;
@@ -257,10 +228,7 @@ fn owned_bytes_follow_the_recorded_extent_format_after_reopen() -> io::Result<()
     assert!(sync.insert(key.clone(), large.clone())?.is_none());
     drop(sync);
     let write = W::open_with_shards(&dir.0, 8)?;
-    assert_eq!(
-        write.insert_bytes(key.clone(), expected.clone())?,
-        Some(large)
-    );
+    assert_eq!(write.insert(key.clone(), expected.clone())?, Some(large));
     write.durability_barrier()?;
     drop(write);
     let reopened = S::open_with_shards(&dir.0, 8)?;

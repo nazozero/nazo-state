@@ -283,14 +283,6 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let (wall, mono) = clock.sample().ok_or_else(|| invalid("clock range"))?;
         Self::open_at::<false>(path.as_ref(), shards, wall, mono, false, Some(clock))
     }
-    #[cfg(feature = "fixed-clock")]
-    pub fn open_bytes_with_shards_and_clock(
-        path: impl AsRef<Path>,
-        shards: usize,
-        clock: crate::FixedClock,
-    ) -> io::Result<Self> {
-        Self::open_with_shards_and_clock(path, shards, clock)
-    }
     fn open_at<const ORDINARY_ONLY: bool>(
         path: &Path,
         shards: usize,
@@ -400,9 +392,6 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             return self.blind_put(prefix, key, value);
         }
         self.exchange(&key, Change::set(value))
-    }
-    pub fn insert_bytes(&self, key: Vec<u8>, value: Vec<u8>) -> io::Result<Option<Vec<u8>>> {
-        self.insert(key, value)
     }
     pub fn insert_until(
         &self,
