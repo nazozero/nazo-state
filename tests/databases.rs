@@ -21,6 +21,27 @@ fn flat_default_and_sparse_handles_share_only_the_selected_database() {
 }
 
 #[test]
+fn physical_key_prefix_agrees_with_atomic_batches_at_the_inline_limit() {
+    let db = NazoState::new();
+    for id in [0, 1, u64::MAX] {
+        let db = db.select(id);
+        for size in [1, 54, 55, 56, 57, 512] {
+            let mut key = vec![0xff; size];
+            key[size - 1] = 0;
+            let escaped = vec![0xff; size];
+            db.mset(&[(&key, b"first"), (&escaped, b"escaped")])
+                .unwrap();
+            assert_eq!(db.get(&key).unwrap().as_deref(), Some(b"first".as_slice()));
+            db.set(&escaped, b"next").unwrap();
+            assert_eq!(
+                db.mget(&[&key, &escaped]).unwrap(),
+                [Some(b"first".to_vec()), Some(b"next".to_vec())]
+            );
+        }
+    }
+}
+
+#[test]
 fn flat_string_updates_preserve_types_and_use_inclusive_signed_indexes() {
     let db = NazoState::new();
     assert_eq!(db.append(b"k", b"abc").unwrap(), 3);

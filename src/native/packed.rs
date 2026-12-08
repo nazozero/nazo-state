@@ -1,4 +1,4 @@
-use super::{Change, ESC, corrupt, invalid, wrong_type};
+use super::{ESC, corrupt, invalid, wrong_type};
 use std::io;
 
 // Lengths are fixed-width and little-endian. A read can skip any field without
@@ -49,28 +49,18 @@ fn size(n: usize) -> io::Result<[u8; 4]> {
 }
 pub(super) fn header(tag: u8, count: usize) -> io::Result<Vec<u8>> {
     let mut out = Vec::with_capacity(6);
+    write_header(&mut out, tag, count)?;
+    Ok(out)
+}
+pub(super) fn write_header(out: &mut Vec<u8>, tag: u8, count: usize) -> io::Result<()> {
     out.extend([ESC, tag]);
     out.extend(size(count)?);
-    Ok(out)
+    Ok(())
 }
 pub(super) fn append(out: &mut Vec<u8>, value: &[u8]) -> io::Result<()> {
     out.extend(size(value.len())?);
     out.extend_from_slice(value);
     Ok(())
-}
-pub(super) fn finish(
-    tag: u8,
-    count: usize,
-    fields: impl IntoIterator<Item = impl AsRef<[u8]>>,
-) -> io::Result<Change<Vec<u8>>> {
-    if count == 0 {
-        return Ok(Change::Delete);
-    }
-    let mut out = header(tag, count)?;
-    for value in fields {
-        append(&mut out, value.as_ref())?;
-    }
-    Ok(Change::set(out))
 }
 pub(super) fn range(len: usize, start: i64, stop: i64) -> std::ops::Range<usize> {
     let len = len as i128;

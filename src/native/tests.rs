@@ -171,6 +171,12 @@ fn packed_types_and_string_escapes_survive_wal_and_checkpoint() -> io::Result<()
     let temp = std::env::temp_dir().join(format!("nazo-native-families-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&temp);
     let open = || DurableStore::open_with_shards(&temp, 4).map(Native::new);
+    let indexed: Vec<_> = (0..96u8).map(|i| [i, 0]).collect();
+    let fields: Vec<_> = indexed
+        .iter()
+        .map(|key| (&key[..], &b"value"[..]))
+        .collect();
+    let members: Vec<_> = indexed.iter().map(|key| &key[..]).collect();
     {
         let db = open()?;
         db.set(b"str", &[ESC, b'h'])?;
@@ -180,6 +186,10 @@ fn packed_types_and_string_escapes_survive_wal_and_checkpoint() -> io::Result<()
         db.zadd(b"z", b"z", -42.25)?;
         db.xadd(b"x", b"24-2", &[(b"f", b"v")])?;
         db.setbit(b"b", 8, true)?;
+        assert_eq!(db.hset_multiple(b"indexed-h", &fields)?, fields.len());
+        assert_eq!(db.hset(b"indexed-h", &indexed[31], b"changed")?, 0);
+        assert_eq!(db.sadd(b"indexed-s", &members)?, members.len());
+        assert_eq!(db.srem(b"indexed-s", &[&indexed[16]])?, 1);
     }
     for i in 0..2 {
         let db = open()?;
@@ -190,6 +200,12 @@ fn packed_types_and_string_escapes_survive_wal_and_checkpoint() -> io::Result<()
         assert_eq!(db.zscore(b"z", b"z")?, Some(-42.25));
         assert_eq!(db.xrange(b"x", b"-", b"+", None)?[0].0, b"24-2");
         assert!(db.getbit(b"b", 8)?);
+        assert_eq!(
+            db.hget(b"indexed-h", &indexed[31])?.as_deref(),
+            Some(b"changed".as_slice())
+        );
+        assert!(db.sismember(b"indexed-s", &indexed[95])?);
+        assert!(!db.sismember(b"indexed-s", &indexed[16])?);
         if i == 0 {
             db.backend().checkpoint()?;
         }
@@ -288,5 +304,51 @@ fn nonblocking_xread_snapshots_streams_in_request_order() -> io::Result<()> {
         .starts_with("WRONGTYPE")
     );
     assert!(db.xread(&[b"a"], &[b"0", b"1"]).is_err());
+    Ok(())
+}
+
+#[test]
+fn ordered_collections_cross_index_boundary_with_binary_items_and_repeated_writes() -> io::Result<()>
+{
+    let db = Native::new(ByteStore::new(4));
+    let names: Vec<[u8; 2]> = (0..70).map(|i| [i * 3, 0xff]).collect();
+    let fields: Vec<_> = names.iter().map(|key| (&key[..], &b"old"[..])).collect();
+    let members: Vec<_> = names.iter().map(|key| &key[..]).collect();
+
+    assert_eq!(db.hset_multiple(b"h", &fields[..63])?, 63);
+    assert_eq!(db.hset(b"h", &names[63], b"old")?, 1);
+    assert_eq!(db.hset_multiple(b"h", &fields[64..])?, 6);
+    assert_eq!(db.sadd(b"s", &members[..63])?, 63);
+    assert_eq!(db.sadd(b"s", &[&names[63]])?, 1);
+    assert_eq!(db.sadd(b"s", &members[64..])?, 6);
+    assert_eq!(db.key_type(b"h")?, "hash");
+    assert_eq!(db.key_type(b"s")?, "set");
+
+    for name in &names {
+        assert_eq!(db.hget(b"h", name)?.as_deref(), Some(b"old".as_slice()));
+        assert!(db.sismember(b"s", name)?);
+    }
+    for name in [&[0][..], &[2][..], &[0xff][..]] {
+        assert_eq!(db.hget(b"h", name)?, None);
+        assert!(!db.sismember(b"s", name)?);
+        assert_eq!(db.hset(b"h", name, b"new")?, 1);
+        assert_eq!(db.sadd(b"s", &[name])?, 1);
+        assert_eq!(db.hget(b"h", name)?.as_deref(), Some(b"new".as_slice()));
+        assert!(db.sismember(b"s", name)?);
+        assert_eq!(db.hdel(b"h", &[name])?, 1);
+        assert_eq!(db.srem(b"s", &[name])?, 1);
+    }
+    assert_eq!(db.hset(b"h", &names[16], b"longer")?, 0);
+    assert_eq!(db.hset(b"h", &names[16], b"longer")?, 0);
+    assert_eq!(db.sadd(b"s", &[&names[16]])?, 0);
+    assert_eq!(db.hdel(b"h", &members[63..])?, 7);
+    assert_eq!(db.srem(b"s", &members[63..])?, 7);
+    assert_eq!(db.hlen(b"h")?, 63);
+    assert_eq!(db.scard(b"s")?, 63);
+    assert_eq!(
+        db.hget(b"h", &names[16])?.as_deref(),
+        Some(b"longer".as_slice())
+    );
+    assert!(!db.sismember(b"s", &names[63])?);
     Ok(())
 }

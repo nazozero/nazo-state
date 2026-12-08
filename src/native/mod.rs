@@ -14,6 +14,7 @@ use std::{
 mod bitmap;
 mod hash;
 mod list;
+mod ordered;
 mod packed;
 #[cfg(feature = "persistence")]
 mod published;
@@ -208,9 +209,9 @@ pub fn decode_string(value: &[u8]) -> io::Result<&[u8]> {
 /// Logical Redis type of a live physical value.
 pub fn value_type(value: &[u8]) -> io::Result<&'static str> {
     match value {
-        [ESC, b'h', ..] => Ok("hash"),
+        [ESC, b'h' | b'H', ..] => Ok("hash"),
         [ESC, b'l', ..] => Ok("list"),
-        [ESC, b's', ..] => Ok("set"),
+        [ESC, b's' | b'S', ..] => Ok("set"),
         [ESC, b'z', ..] => Ok("zset"),
         [ESC, b'x', ..] => Ok("stream"),
         _ => decode_string(value).map(|_| "string"),
