@@ -38,6 +38,8 @@ Rust object addresses, capacity, custom destructors and application-defined equa
 
 ## Recovery and deployment
 
+Nazo-State is preparing its first release. Its public API, configuration and on-disk formats may change between development commits. Each build validates crash recovery for its own WAL and checkpoint formats.
+
 | Entry point | When a mutation returns successfully |
 |---|---|
 | `ByteStore` and memory-backed typed handles | The change is visible in memory. |
