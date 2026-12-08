@@ -106,3 +106,38 @@ fn check_overlapping_bytes(ordinary_wal: bool) {
         );
     }
 }
+
+#[test]
+fn borrowed_puts_and_owned_exchange_share_one_key_order() {
+    let directory = TestDir::new("mixed-ordinary");
+    drop(nazo_state::WriteStore::open_with_shards(&directory.0, 1).unwrap());
+    let store = DurableStore::open_with_shards(&directory.0, 1).unwrap();
+    let mut last = 0;
+    for _ in 0..16 {
+        store.put(b"k", &[0], None).unwrap();
+        let start = Barrier::new(3);
+        let previous = std::thread::scope(|s| {
+            for value in [1, 2] {
+                let (store, start) = (&store, &start);
+                s.spawn(move || {
+                    start.wait();
+                    store.put(b"k", &[value], None).unwrap();
+                });
+            }
+            start.wait();
+            store.insert(b"k".to_vec(), vec![3]).unwrap().unwrap()
+        });
+        last = store.read(b"k", |value| value.unwrap()[0]).unwrap();
+        // The owned exchange can follow the seed or either borrowed put.
+        // Its predecessor cannot also be the final value. If the exchange
+        // finishes last, its predecessor must be one of the borrowed values.
+        assert_eq!(previous.len(), 1);
+        assert!(matches!(
+            (previous[0], last),
+            (0, 1 | 2) | (1, 2 | 3) | (2, 1 | 3)
+        ));
+    }
+    drop(store);
+    let reopened = DurableStore::open_with_shards(&directory.0, 1).unwrap();
+    assert!(reopened.read(b"k", |v| v == Some(&[last])).unwrap());
+}

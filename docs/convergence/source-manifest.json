@@ -4162,12 +4162,12 @@
       "sha256": "9e276bcbc6141492e899482f3c763e67c30805bca52183ee2a3ecbe2aacaeb04"
     },
     "research/full-path-after-142/README.md": {
-      "bytes": 6753,
-      "sha256": "6594004cdd61dde9773fb2f14ad989ac3197a356c546456e8532e7b37bb7d2b8"
+      "bytes": 8427,
+      "sha256": "67064d1bc6d93b976da81b8d467bfd0077d9949b3fd9fd23855c759475f6d3e1"
     },
     "research/full-path-after-142/receipts.zip": {
-      "bytes": 131503,
-      "sha256": "66506feedf8ec8eef4afa0457585ebc0d1e5bcacc7dd64b80e2997fc4103e7f8"
+      "bytes": 240631,
+      "sha256": "ebc9f14e01102520a54886b73b39061a76c802c59b2b245fac7b592f1bf191d4"
     },
     "research/full-path-after-142/write.csv": {
       "bytes": 6801,
@@ -6154,8 +6154,8 @@
       "sha256": "0749fe134975b3373a1cc82780df0b96e02499d57716c788428495d3c5127282"
     },
     "tests/sync_overlap.rs": {
-      "bytes": 3711,
-      "sha256": "7bcb7e83454d072ab391a3a9c6aa9e01e174336bcc66454920eae9937ea34a61"
+      "bytes": 5140,
+      "sha256": "d6a5697f3c87f3df0f26fd58baf87fbe9eb6cfe136748e8e33248dca573b5941"
     },
     "tests/ttl.rs": {
       "bytes": 5472,
