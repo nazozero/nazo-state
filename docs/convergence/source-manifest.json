@@ -10,8 +10,8 @@
       "sha256": "e53b31ca5fb1a024c92e070c6e8ac7aeaffa7fe643124e44cf985a0910a4f897"
     },
     ".github/workflows/conditional-adoption-confirm.yml": {
-      "bytes": 2787,
-      "sha256": "67a82278b0d55b16beaa811e2a97a141a0b13cfb141bd2fe63e6e2201fe35ba0"
+      "bytes": 4403,
+      "sha256": "804060deb26feae15636cbd8adcf96d76cb5e6a0ad6e39d5c2319462916e86b2"
     },
     ".github/workflows/conditional-adoption-service.yml": {
       "bytes": 1858,
