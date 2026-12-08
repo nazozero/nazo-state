@@ -27,6 +27,7 @@ pub trait Engine {
     fn grouped_input(&self) -> bool {
         false
     }
+    #[cfg(target_os = "linux")]
     const SYNC_EACH_WRITE: bool = false;
     /// Execute a bounded prefix already present in this connection's input.
     fn pipeline(
@@ -203,6 +204,7 @@ impl<const SYNC: bool> Engine for Persisted<SYNC> {
         self.store.read_many_dyn(keys, read)
     }
     const MAY_BLOCK: bool = true;
+    #[cfg(target_os = "linux")]
     const SYNC_EACH_WRITE: bool = SYNC;
     fn pipeline(
         &self,

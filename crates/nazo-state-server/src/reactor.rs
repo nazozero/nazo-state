@@ -125,8 +125,10 @@ pub(super) fn run<E: Engine>(
             Err(e) => return Err(e),
         };
         let mut accepting = false;
+        #[cfg(all(target_os = "linux", feature = "research-uring"))]
         let mut registration_pressure = false;
         for (index, mask) in poller.events().take(count) {
+            #[cfg(all(target_os = "linux", feature = "research-uring"))]
             if mask == native_io::REGISTER_PRESSURE {
                 registration_pressure = true;
                 if index < limit {
@@ -138,13 +140,16 @@ pub(super) fn run<E: Engine>(
                         &mut ready,
                     );
                 }
-            } else if index == limit {
+                continue;
+            }
+            if index == limit {
                 accepting = true;
             } else {
                 had_io = true;
                 schedule(index, mask, &mut pending, &mut queued, &mut ready);
             }
         }
+        #[cfg(all(target_os = "linux", feature = "research-uring"))]
         if registration_pressure && accept_resume.is_none() {
             poller.delete(source.fd(), limit)?;
             accept_resume = Some(Instant::now() + MAINTENANCE);

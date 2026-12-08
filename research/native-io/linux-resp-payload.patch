@@ -1,8 +1,7 @@
 diff --git a/crates/nazo-state-server/src/main.rs b/crates/nazo-state-server/src/main.rs
-index e607707..3626f75 100644
 --- a/crates/nazo-state-server/src/main.rs
 +++ b/crates/nazo-state-server/src/main.rs
-@@ -37,6 +37,7 @@ struct Connection {
+@@ -37,6 +37,7 @@
      release_tx: bool,
      blocked: Option<Instant>,
      partial: Option<Instant>,
@@ -10,7 +9,7 @@ index e607707..3626f75 100644
  }
  
  /// Try one nonblocking scatter/gather send while the read guard pins the value.
-@@ -160,6 +161,7 @@ impl Connection {
+@@ -160,6 +161,7 @@
              release_tx: false,
              blocked: None,
              partial: None,
@@ -18,7 +17,7 @@ index e607707..3626f75 100644
          })
      }
  
-@@ -183,6 +185,19 @@ impl Connection {
+@@ -183,6 +185,19 @@
      }
  
      fn receive(&mut self) -> io::Result<bool> {
@@ -38,7 +37,7 @@ index e607707..3626f75 100644
          // Reclaim consumed pipeline prefixes independently of the legal frame size.
          if self.rx.len() + RECEIVE > 1024 * 1024 && self.decoder.start > 0 {
              self.decoder.compact(&mut self.rx);
-@@ -193,10 +208,9 @@ impl Connection {
+@@ -193,10 +208,9 @@
          let len = self.rx.len();
          let end = (len + self.decoder.receive_quantum(len, RECEIVE)).min(MAX_FRAME);
          if len == end {
@@ -51,7 +50,7 @@ index e607707..3626f75 100644
      }
  
      fn read_group_tail(&mut self) {
-@@ -215,7 +229,7 @@ impl Connection {
+@@ -215,7 +229,7 @@
          }
      }
  
@@ -60,7 +59,7 @@ index e607707..3626f75 100644
          let len = self.rx.len();
          let end = len + size;
          if end > self.rx.capacity() && self.rx.capacity() >= MAX_FRAME / 2 {
-@@ -223,9 +237,26 @@ impl Connection {
+@@ -223,9 +237,26 @@
          } else {
              self.rx.reserve(size);
          }
@@ -88,49 +87,10 @@ index e607707..3626f75 100644
              Ok(0) => self.closing = true,
              Ok(n) => {
                  // recv initialized this prefix of the reserved capacity.
-diff --git a/crates/nazo-state-server/src/native_io/linux.rs b/crates/nazo-state-server/src/native_io/linux.rs
-index 8ff0b83..c601668 100644
---- a/crates/nazo-state-server/src/native_io/linux.rs
-+++ b/crates/nazo-state-server/src/native_io/linux.rs
-@@ -3,6 +3,7 @@
- mod ring;
- 
- use super::RawSocket;
-+pub(crate) use ring::Receive;
- use ring::Ring;
- use std::{
-     io,
-@@ -38,8 +39,9 @@ impl Epoll {
- impl Poller {
-     pub(crate) fn new(capacity: usize) -> io::Result<Self> {
-         match std::env::var_os("NAZO_NETWORK_IO").as_deref() {
--            Some(name) if name == "uring" => {
--                return Ring::new(capacity).map(|ring| Self(Backend::Ring(Box::new(ring))));
-+            Some(name) if name == "uring" || name == "uring-payload" => {
-+                return Ring::with_payload(capacity, name == "uring-payload")
-+                    .map(|ring| Self(Backend::Ring(Box::new(ring))));
-             }
-             None => {}
-             Some(name) if name == "epoll" => {}
-@@ -62,6 +64,13 @@ impl Poller {
-         })))
-     }
- 
-+    pub(crate) fn payload(&mut self) -> Option<&mut Ring> {
-+        match &mut self.0 {
-+            Backend::Ring(ring) if ring.payload => Some(ring),
-+            _ => None,
-+        }
-+    }
-+
-     pub(crate) fn add(&mut self, fd: RawSocket, index: usize, mask: i16) -> io::Result<()> {
-         match &mut self.0 {
-             Backend::Epoll(ep) => ep.control(libc::EPOLL_CTL_ADD, fd, index, mask),
 diff --git a/crates/nazo-state-server/src/native_io/linux/ring.rs b/crates/nazo-state-server/src/native_io/linux/ring.rs
-index a7649c0..28b0496 100644
 --- a/crates/nazo-state-server/src/native_io/linux/ring.rs
 +++ b/crates/nazo-state-server/src/native_io/linux/ring.rs
-@@ -11,7 +11,19 @@ struct Slot {
+@@ -11,7 +11,19 @@
      queued: bool,
  }
  
@@ -151,7 +111,7 @@ index a7649c0..28b0496 100644
      driver: IoUring,
      slots: Vec<Slot>,
      changes: Vec<usize>,
-@@ -19,7 +31,11 @@ pub(super) struct Ring {
+@@ -19,7 +31,11 @@
  }
  
  impl Ring {
@@ -163,7 +123,7 @@ index a7649c0..28b0496 100644
          // Each changed slot needs at most one cancellation and one new poll.
          let depth = (2 * capacity).next_power_of_two() as u32;
          let driver = IoUring::new(depth)?;
-@@ -27,6 +43,7 @@ impl Ring {
+@@ -27,6 +43,7 @@
          driver.submitter().register_probe(&mut probe)?;
          if !driver.params().is_feature_ext_arg()
              || !driver.params().is_feature_nodrop()
@@ -171,7 +131,7 @@ index a7649c0..28b0496 100644
              || !probe.is_supported(opcode::PollAdd::CODE)
              || !probe.is_supported(opcode::PollRemove::CODE)
          {
-@@ -36,6 +53,9 @@ impl Ring {
+@@ -36,6 +53,9 @@
              ));
          }
          Ok(Self {
@@ -181,7 +141,7 @@ index a7649c0..28b0496 100644
              driver,
              slots: (0..capacity)
                  .map(|i| Slot {
-@@ -74,6 +94,7 @@ impl Ring {
+@@ -74,6 +94,7 @@
                  slot.token = slot
                      .token
                      .checked_add(stride)
@@ -189,7 +149,7 @@ index a7649c0..28b0496 100644
                      .ok_or_else(|| io::Error::other("exhausted poll tokens"))?;
                  let add = opcode::PollAdd::new(types::Fd(fd), mask as u32)
                      .build()
-@@ -85,8 +106,72 @@ impl Ring {
+@@ -85,8 +106,72 @@
          Ok(())
      }
  
@@ -262,7 +222,7 @@ index a7649c0..28b0496 100644
          let status = match ms {
              -1 => self.driver.submit_and_wait(1),
              0 => self.driver.submit(),
-@@ -115,9 +200,11 @@ impl Ring {
+@@ -115,9 +200,11 @@
              }
          }
          self.events.clear();
@@ -277,7 +237,7 @@ index a7649c0..28b0496 100644
              if token == 0 {
                  // A poll may have fired before its removal reached the kernel.
                  if result < 0 && !matches!(-result, libc::ENOENT | libc::EALREADY) {
-@@ -163,6 +250,55 @@ mod tests {
+@@ -163,6 +250,55 @@
          os::{fd::AsRawFd, unix::net::UnixStream},
      };
  
@@ -333,37 +293,23 @@ index a7649c0..28b0496 100644
      // Run explicitly on a ring-capable native kernel. Unsupported kernels
      // must report their setup error instead of silently passing as epoll.
      #[test]
-diff --git a/crates/nazo-state-server/src/native_io/mod.rs b/crates/nazo-state-server/src/native_io/mod.rs
-index 5456299..7db4fec 100644
---- a/crates/nazo-state-server/src/native_io/mod.rs
-+++ b/crates/nazo-state-server/src/native_io/mod.rs
-@@ -4,7 +4,7 @@ mod linux;
- #[cfg(target_os = "linux")]
- mod linux_socket;
- #[cfg(target_os = "linux")]
--pub(super) use linux::Poller;
-+pub(super) use linux::{Poller, Receive};
- #[cfg(target_os = "linux")]
- pub(super) use linux_socket::{accept_retry, resource_pressure};
- 
 diff --git a/crates/nazo-state-server/src/reactor.rs b/crates/nazo-state-server/src/reactor.rs
-index 6ec41be..7d9d487 100644
 --- a/crates/nazo-state-server/src/reactor.rs
 +++ b/crates/nazo-state-server/src/reactor.rs
-@@ -57,6 +57,8 @@ pub(super) fn run<E: Engine>(
+@@ -57,6 +57,8 @@
      let mut had_io = false;
      let mut previous_turn = Instant::now();
      let mut input = Vec::new();
-+    #[cfg(target_os = "linux")]
++    #[cfg(all(target_os = "linux", feature = "research-uring"))]
 +    let mut receives = Vec::new();
      ready_to_accept()?;
      loop {
          let now = Instant::now();
-@@ -150,6 +152,49 @@ pub(super) fn run<E: Engine>(
+@@ -155,6 +157,49 @@
              accept_resume = Some(Instant::now() + MAINTENANCE);
          }
          std::mem::swap(&mut running, &mut ready);
-+        #[cfg(target_os = "linux")]
++        #[cfg(all(target_os = "linux", feature = "research-uring"))]
 +        if let Some(ring) = poller.payload() {
 +            for &index in &running {
 +                let Some((peer, _)) = peers[index].as_mut() else {
@@ -409,3 +355,56 @@ index 6ec41be..7d9d487 100644
          for index in running.drain(..) {
              queued[index] = false;
              let mask = std::mem::take(&mut pending[index]);
+diff --git a/crates/nazo-state-server/src/native_io/linux.rs b/crates/nazo-state-server/src/native_io/linux.rs
+--- a/crates/nazo-state-server/src/native_io/linux.rs
++++ b/crates/nazo-state-server/src/native_io/linux.rs
+@@ -10,6 +10,8 @@
+ #[cfg(feature = "research-uring")]
+ mod selection;
+ #[cfg(feature = "research-uring")]
++pub(crate) use ring::Receive;
++#[cfg(feature = "research-uring")]
+ pub(crate) use selection::Poller;
+ #[cfg(not(feature = "research-uring"))]
+ pub(crate) use Epoll as Poller;
+diff --git a/crates/nazo-state-server/src/native_io/linux/selection.rs b/crates/nazo-state-server/src/native_io/linux/selection.rs
+--- a/crates/nazo-state-server/src/native_io/linux/selection.rs
++++ b/crates/nazo-state-server/src/native_io/linux/selection.rs
+@@ -12,8 +12,9 @@
+ impl Poller {
+     pub(crate) fn new(capacity: usize) -> io::Result<Self> {
+         match std::env::var_os("NAZO_NETWORK_IO").as_deref() {
+-            Some(name) if name == "uring" => {
+-                return Ring::new(capacity).map(|ring| Self(Backend::Ring(Box::new(ring))));
++            Some(name) if name == "uring" || name == "uring-payload" => {
++                return Ring::with_payload(capacity, name == "uring-payload")
++                    .map(|ring| Self(Backend::Ring(Box::new(ring))));
+             }
+             None => {}
+             Some(name) if name == "epoll" => {}
+@@ -27,6 +28,13 @@
+         Epoll::open(capacity).map(|ep| Self(Backend::Epoll(ep)))
+     }
+ 
++    pub(crate) fn payload(&mut self) -> Option<&mut Ring> {
++        match &mut self.0 {
++            Backend::Ring(ring) if ring.payload => Some(ring),
++            _ => None,
++        }
++    }
++
+     pub(crate) fn add(&mut self, fd: RawSocket, index: usize, mask: i16) -> io::Result<()> {
+         match &mut self.0 {
+             Backend::Epoll(ep) => ep.add(fd, index, mask),
+diff --git a/crates/nazo-state-server/src/native_io/mod.rs b/crates/nazo-state-server/src/native_io/mod.rs
+--- a/crates/nazo-state-server/src/native_io/mod.rs
++++ b/crates/nazo-state-server/src/native_io/mod.rs
+@@ -5,6 +5,8 @@
+ mod linux_socket;
+ #[cfg(target_os = "linux")]
+ pub(super) use linux::Poller;
++#[cfg(all(target_os = "linux", feature = "research-uring"))]
++pub(super) use linux::Receive;
+ #[cfg(target_os = "linux")]
+ pub(super) use linux_socket::{accept_retry, resource_pressure};
+ 

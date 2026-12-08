@@ -6,6 +6,17 @@ rust-version = "1.100"
 description = "Bounded loopback RESP2 service for Nazo-State"
 publish = false
 
+[features]
+research-uring = ["dep:io-uring"]
+
+[[example]]
+name = "linux_socket_batch"
+required-features = ["research-uring"]
+
+[[example]]
+name = "linux_wal_io"
+required-features = ["research-uring"]
+
 [dependencies]
 nazo-state = { path = "../..", features = ["fixed-clock"] }
 
@@ -16,9 +27,9 @@ libc = "=0.2.191"
 postcard = { version = "1.1", default-features = false, features = ["use-std"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-io-uring = "0.7.17"
+io-uring = { version = "0.7.17", optional = true }
 
-[target.'cfg(not(target_os = "linux"))'.dependencies]
+[target.'cfg(not(any(target_os = "linux", target_os = "macos", target_os = "illumos", target_os = "solaris")))'.dependencies]
 polling = { version = "3.12.0", default-features = false }
 
 [target.'cfg(windows)'.dependencies]

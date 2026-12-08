@@ -15,7 +15,10 @@ use windows_sys::Win32::Networking::WinSock as wsa;
 #[cfg(any(target_os = "illumos", target_os = "solaris"))]
 #[path = "poll.rs"]
 mod notifications;
-#[cfg(not(any(target_os = "illumos", target_os = "solaris")))]
+#[cfg(target_os = "macos")]
+#[path = "darwin.rs"]
+mod notifications;
+#[cfg(not(any(target_os = "macos", target_os = "illumos", target_os = "solaris")))]
 mod notifications {
     use super::*;
     use polling::{Event, Events, PollMode};

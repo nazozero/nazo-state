@@ -47,10 +47,12 @@ def attempt(version, phase, action):
         return None
 
 
-def build(tree, target, package, name, allow_failure=False):
+def build(tree, target, package, name, allow_failure=False, features=()):
     command = ["cargo", "build", "--release", "--locked", "--target-dir", str(target)]
     command += (["-p", "nazo-state", "--features", "persistence", "--example", "io_probe"]
                 if package == "embedded" else ["-p", "nazo-state-server"])
+    if features:
+        command += ["--features", ",".join(features)]
     with (OUT / f"{name}-{package}.log").open("w", encoding="utf8") as output:
         result = sp.run(command, cwd=tree, stdout=output, stderr=sp.STDOUT)
     if result.returncode:
@@ -110,7 +112,7 @@ def connect(port):
 
 
 @contextlib.contextmanager
-def launch(binary, label, mode=None, path=None, limit=16):
+def launch(binary, label, mode=None, path=None, limit=16, deny_ring=False):
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))
         port = free.getsockname()[1]
@@ -126,8 +128,12 @@ def launch(binary, label, mode=None, path=None, limit=16):
         args = [f"127.0.0.1:{port}", str(limit)]
         if mode:
             args += [str(path), mode]
-    with (OUT / f"{label}-service.log").open("ab") as output:
-        proc = sp.Popen([str(binary), *args], env=env, stdout=output, stderr=sp.STDOUT)
+    logfile = f"{label}-denied-uring.log" if deny_ring else f"{label}-service.log"
+    command = [str(binary), *args]
+    if deny_ring:
+        command = [sys.executable, __file__, "--deny-ring-run", *command]
+    with (OUT / logfile).open("ab") as output:
+        proc = sp.Popen(command, env=env, stdout=output, stderr=sp.STDOUT)
         try:
             # A fresh Windows runner may spend over 30s loading the peer's .NET image.
             deadline = time.monotonic() + (90 if label == "garnet" else 30)
@@ -328,6 +334,31 @@ def embedded(probe, mode, path):
                 child.kill()
 
 
+def deny_ring_and_exec(command):
+    # Install one filter in this disposable process before exec. The CI worker
+    # and all ordinary benchmark processes retain their original syscall policy.
+    sec = ctypes.CDLL("libseccomp.so.2", use_errno=True)
+    sec.seccomp_init.argtypes = [ctypes.c_uint32]
+    sec.seccomp_init.restype = ctypes.c_void_p
+    sec.seccomp_syscall_resolve_name.argtypes = [ctypes.c_char_p]
+    sec.seccomp_rule_add.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_int, ctypes.c_uint]
+    sec.seccomp_load.argtypes = [ctypes.c_void_p]
+    sec.seccomp_release.argtypes = [ctypes.c_void_p]
+    rule = sec.seccomp_syscall_resolve_name(b"io_uring_setup")
+    filter_ctx = sec.seccomp_init(0x7fff0000)  # SCMP_ACT_ALLOW
+    if rule < 0 or not filter_ctx:
+        raise RuntimeError("cannot allocate io_uring_setup filter")
+    try:
+        # SCMP_ACT_ERRNO(EPERM)
+        if sec.seccomp_rule_add(filter_ctx, 0x00050001, rule, 0) or sec.seccomp_load(filter_ctx):
+            raise RuntimeError("cannot install io_uring_setup filter")
+    finally:
+        sec.seccomp_release(filter_ctx)
+    if ring_setup_errno() != 1:
+        raise RuntimeError("filter did not deny io_uring_setup")
+    os.execv(command[0], command)
+
+
 def ring_setup_errno():
     # io_uring_setup is 425 on the CI's Linux x86-64. Measure the actual policy.
     if platform.machine() not in ("x86_64", "aarch64"):
@@ -371,14 +402,31 @@ def study(tmp, base, rounds):
         attempt("candidate", "native registration retirement", retirement_test)
 
     if LINUX and "candidate" in servers:
-        servers["epoll"] = servers["candidate"]
+        # The shipping candidate is already the epoll arm. Keep the research
+        # executable in another target directory to preserve its measured bytes.
+        research = build(tmp / "candidate", tmp / "build-uring", "server", "uring",
+                         features=("research-uring",))
+        def restricted():
+            with launch(servers["candidate"], "candidate", deny_ring=True):
+                pass  # launch verified the full PONG reply
+            try:
+                with launch(research, "uring", deny_ring=True):
+                    pass
+            except RuntimeError:
+                err = (OUT / "uring-denied-uring.log").read_text(errors="replace").lower()
+                if "operation not permitted" not in err:
+                    raise RuntimeError(f"strict backend failed without confirming EPERM: {err[-300:]}")
+                record(denied_io_uring_setup="EPERM confirmed; default PONG; explicit ring rejected")
+                return
+            raise AssertionError("forced ring unexpectedly succeeded under seccomp")
+        attempt("candidate", "restricted io_uring_setup", restricted)
         errno = ring_setup_errno()
         record(io_uring_setup_errno=errno)
         if errno in (1, 13, 38):  # EPERM, EACCES, ENOSYS
             record(version="uring", status="unavailable: kernel policy or missing syscall")
             def strict_unavailable():
                 try:
-                    with launch(servers["candidate"], "uring"):
+                    with launch(research, "uring"):
                         pass
                 except RuntimeError:
                     record(uring_strict_unavailable="startup rejected")
@@ -386,10 +434,11 @@ def study(tmp, base, rounds):
                 raise AssertionError("strict uring silently fell back")
             attempt("uring", "strict backend selection", strict_unavailable)
         else:
-            servers["uring"] = servers["candidate"]
+            servers["uring"] = research
             def ring_tests():
                 result = sp.check_output(
-                    ["cargo", "test", "--locked", "-p", "nazo-state-server",
+                    ["cargo", "test", "--release", "--locked", "--target-dir", str(tmp / "build-uring"),
+                     "-p", "nazo-state-server", "--features", "research-uring",
                      "readiness_rearm_cancel_and_slot_reuse", "--", "--ignored"],
                     cwd=tmp / "candidate", timeout=150, text=True)
                 if "1 passed" not in result:
@@ -399,9 +448,9 @@ def study(tmp, base, rounds):
 
         def paired_io():
             tree = tmp / "candidate"
-            target = tmp / "build-candidate"
+            target = tmp / "build-uring"
             sp.run(["cargo", "build", "--release", "--locked", "-p", "nazo-state-server",
-                    "--example", "linux_socket_batch", "--example", "linux_wal_io",
+                    "--features", "research-uring", "--example", "linux_socket_batch", "--example", "linux_wal_io",
                     "--target-dir", str(target)], cwd=tree, check=True)
             examples = target / "release/examples"
             for r in range(4):
@@ -423,21 +472,31 @@ def study(tmp, base, rounds):
         attempt("candidate", "native socket and file I/O", paired_io)
 
     if sys.platform == "darwin" and "candidate" in servers:
-        def direct_kqueue():
+        def portable_kqueue():
             tree = tmp / "candidate"
-            native = tree / "crates/nazo-state-server/src/native_io"
-            portable = native / "portable.rs"
-            original = portable.read_text()
-            selector = '#[cfg(not(any(target_os = "illumos", target_os = "solaris")))]'
-            assert original.count(selector) == 1, "source selector has changed"
-            direct = '#[cfg(target_os = "macos")]\n#[path = "darwin_kevent.rs"]\nmod notifications;'
-            remaining = '#[cfg(not(any(target_os = "illumos", target_os = "solaris", target_os = "macos")))]'
-            portable.write_text(original.replace(selector, direct + "\n" + remaining))
-            shutil.copyfile(tree / "research/native-io/darwin-kevent.rs", native / "darwin_kevent.rs")
-            return build(tree, tmp / "build-kevent", "server", "kqueue-direct")
-        server = attempt("kqueue-direct", "build direct kevent server", direct_kqueue)
+            package = tree / "crates/nazo-state-server"
+            portable = package / "src/native_io/portable.rs"
+            source = portable.read_text()
+            direct = '#[cfg(target_os = "macos")]\n#[path = "darwin.rs"]\nmod notifications;'
+            assert source.count(direct) == 1, "direct Darwin module declaration changed"
+            source = source.replace(direct, "")
+            # Locate just the cfg governing the generic notifications module.
+            lines = source.splitlines()
+            module = lines.index("mod notifications {")
+            selector = lines[module - 1]
+            assert 'target_os = "macos"' in selector, "portable notifications selector changed"
+            cfg = 'target_os = "macos"'
+            lines[module - 1] = selector.replace(cfg + ", ", "").replace(", " + cfg, "")
+            portable.write_text("\n".join(lines) + "\n")
+            manifest = package / "Cargo.toml"
+            tomo = manifest.read_text()
+            scope = 'cfg(not(any(target_os = "linux", target_os = "macos", target_os = "illumos", target_os = "solaris")))'
+            assert tomo.count(scope) == 1, "low-level polling dependency scope changed"
+            manifest.write_text(tomo.replace(scope, scope.replace(', target_os = "macos"', "")))
+            return build(tree, tmp / "build-portable-kqueue", "server", "kqueue-portable")
+        server = attempt("kqueue-portable", "build generic kqueue server", portable_kqueue)
         if server:
-            servers["kqueue-direct"] = server
+            servers["kqueue-portable"] = server
 
     if "uring" in servers:
         def payload_server():
@@ -445,11 +504,11 @@ def study(tmp, base, rounds):
             patch = tree / "research/native-io/linux-resp-payload.patch"
             sp.run(["git", "apply", str(patch)], cwd=tree, check=True)
             target = tmp / "build-payload"
-            server = build(tree, target, "server", "uring-payload")
+            server = build(tree, target, "server", "uring-payload", features=("research-uring",))
             def mixed_completion_test():
                 out = sp.check_output(
                     ["cargo", "test", "--release", "--locked", "--target-dir", str(target),
-                     "-p", "nazo-state-server", "--bin", "nazo-state-server",
+                     "-p", "nazo-state-server", "--features", "research-uring", "--bin", "nazo-state-server",
                      "mixed_completion_payload_short_read_eof_and_would_block", "--", "--ignored"],
                     cwd=tree, timeout=240, text=True)
                 if "1 passed" not in out:
@@ -541,6 +600,8 @@ def study(tmp, base, rounds):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--deny-ring-run"]:
+        deny_ring_and_exec(sys.argv[2:])
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", required=True)
     parser.add_argument("--rounds", type=int, default=4)
