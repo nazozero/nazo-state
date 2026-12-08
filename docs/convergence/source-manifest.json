@@ -17,10 +17,6 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
-    ".github/workflows/wal-delta-trials.yml": {
-      "bytes": 6138,
-      "sha256": "4ac1c08eda19a6c2095f7f8708e7d892373078ee42a41ceb4310672e4da8aece"
-    },
     ".gitignore": {
       "bytes": 105,
       "sha256": "a29a2a8aab9f30f528ddf425ed9cc3d8ba30a799e19fe67b662e56e3f77ff03f"
@@ -282,8 +278,8 @@
       "sha256": "77273147208d5360ab93570391f81e209d526a53cdb69e1b3fcab9927328fc54"
     },
     "docs/RELIABILITY.md": {
-      "bytes": 17766,
-      "sha256": "1fa3c3f915c5ab7d85d1732a58e18830e00eb75cc2e33d9d36322e48360613fd"
+      "bytes": 17873,
+      "sha256": "4b6db759616ba3a545cab67551a04a2a70faa09a071174ea50470fde4ab4ad9a"
     },
     "docs/convergence/21001/CONTRACT.md": {
       "bytes": 3746,
@@ -990,16 +986,16 @@
       "sha256": "3872442c7b9d3c2cfa077690dd2fcf1ac5b900935d7d3cbe6266d30bbe4f2c9f"
     },
     "research/compact-wal/borrowed-native.csv": {
-      "bytes": 5898,
-      "sha256": "845b8f3ce90cb39170ca42ad0aa6bb42ec9f608d668abc33182591d111c2ac1b"
+      "bytes": 5825,
+      "sha256": "3bc5898d150169c6cea372c3e3a6c10b14ba777f9c4f5236e0b387f2508dca4f"
     },
     "research/compact-wal/borrowed.patch": {
       "bytes": 11761,
       "sha256": "721e436021f30e39e2c78267a27cdd44a2dd7ff544916219f81d9a32f3ddaab4"
     },
     "research/compact-wal/checkpoint-tcp.csv": {
-      "bytes": 751,
-      "sha256": "aac018cad0b8b8f381957fbc4fb634c22bace153f75a3f12284afe89c873d54a"
+      "bytes": 734,
+      "sha256": "27030133290374ba607fbee2d4785463bfff186227213d5d76d52664bf6a6f12"
     },
     "research/compact-wal/checkpoint_tcp.py": {
       "bytes": 2099,
@@ -1016,6 +1012,26 @@
     "research/compact-wal/cross_open.py": {
       "bytes": 5086,
       "sha256": "93e09fffe99b356bcc9dc43327049c5bef76dc053b6cccfd8cb6fb62ae044f02"
+    },
+    "research/compact-wal/decimal/decimal.csv": {
+      "bytes": 4798,
+      "sha256": "16caadea4f2a6e07f7949ed893acb4e88f7033ff709855475a21bf812ef30f37"
+    },
+    "research/compact-wal/decimal/factor.py": {
+      "bytes": 1998,
+      "sha256": "0b96d9b25a62b2ba019724199028132ad729801fcb37403db32764517342fd38"
+    },
+    "research/compact-wal/decimal/panel.py": {
+      "bytes": 5515,
+      "sha256": "dd3c3a31b028e08c19eb707049f473fec0a13347227552c1ff8c93130b0c9907"
+    },
+    "research/compact-wal/decimal/repeat.csv": {
+      "bytes": 6027,
+      "sha256": "2fa5004f42d6ee850e41624628bdd4220e1b47b610b4d26d9a2d92a6eaccf0d8"
+    },
+    "research/compact-wal/decimal/repeat.py": {
+      "bytes": 5546,
+      "sha256": "c7cf2a9f315faffdb8620cd8788ecea5f4d1cedc0df575b794a56370b3066a30"
     },
     "research/compact-wal/expiry.py": {
       "bytes": 6151,
@@ -1034,16 +1050,36 @@
       "sha256": "cd7aabe667e842dbc0588312c50280de5971ba0ac66035c775c215174f9b548a"
     },
     "research/compact-wal/headers-a.csv": {
-      "bytes": 9041,
-      "sha256": "9517cb4310f005393bbc2929df01e8d9b6c5db89b909e380bea6f561f4b69253"
+      "bytes": 8932,
+      "sha256": "9a4677db176e3858c2119f888e181874d7bddfdbe22df1f35f694c81004b18d6"
     },
     "research/compact-wal/headers-b.csv": {
-      "bytes": 9052,
-      "sha256": "97de75d93a5391bb7e958e5b8581881211678af188496845236ef24359759a53"
+      "bytes": 8943,
+      "sha256": "ba72da4e3c62593709f26df93a4dd73521b0075597f5d104a4e4dc8b58267a84"
     },
     "research/compact-wal/headers-check.txt": {
       "bytes": 1751,
       "sha256": "8540cb3226fa3125036820f113a9a693ba64ce3fb1fe231f02500acf93312656"
+    },
+    "research/compact-wal/hosted-fields.csv": {
+      "bytes": 5183,
+      "sha256": "6504adb80407d7b8f57f78430d06ee0b731522cbb014fdf0e43be282ab00cd73"
+    },
+    "research/compact-wal/hosted-neutral.csv": {
+      "bytes": 2502,
+      "sha256": "8e23ff917c1486e7814f19940c1536ddfe20cf233221ed5213211de82330b0ad"
+    },
+    "research/compact-wal/hosted-peers.csv": {
+      "bytes": 10855,
+      "sha256": "38bb404d7f9b38a89be20a83166c2b57619dc1f4c7af08e94c8c48df9f4ff42a"
+    },
+    "research/compact-wal/hosted-tcp.csv": {
+      "bytes": 6452,
+      "sha256": "92b5e9e2ce19165b984b8ac5cea662b8792feadf25866ca4be175b8a7600982e"
+    },
+    "research/compact-wal/independent_history.rs": {
+      "bytes": 5922,
+      "sha256": "765c9ed6b8922b697e315afb62704358c9db2ba979589ee423afdd205085243e"
     },
     "research/compact-wal/native-rescue.csv": {
       "bytes": 5914,
@@ -1053,9 +1089,25 @@
       "bytes": 2427,
       "sha256": "b0ff36ff4c7850c166f499dec9d6ce897055c376ccdc9e966bbaa553d2a54c37"
     },
+    "research/compact-wal/obsolete.py": {
+      "bytes": 2446,
+      "sha256": "2253227cf5dd2181542b19acda7a9009d76209196cd89ff63d7a804f64adc2de"
+    },
+    "research/compact-wal/real-renew-open.csv": {
+      "bytes": 9831,
+      "sha256": "694a20e9e4afc097fdc2ecc5c44883a023179dc194f4a5a014d380d896ee0a67"
+    },
     "research/compact-wal/receive_transfer.py": {
       "bytes": 7890,
       "sha256": "07e97866556be66a9ab82492d7bdb92f123b3a8154002991d9a3fd98c2cb4dfb"
+    },
+    "research/compact-wal/reopen.py": {
+      "bytes": 5867,
+      "sha256": "bf242bd8aad99fb0a90245551bca14ddea727a5343e7b860486d5cd03e257eeb"
+    },
+    "research/compact-wal/reopen.rs": {
+      "bytes": 1901,
+      "sha256": "7c4783bc88b7cc5a0bfb6daee36dfb2d6cb88dd1dec64c7a204eaff21963fcd2"
     },
     "research/compact-wal/rescue.py": {
       "bytes": 9514,
@@ -1073,9 +1125,25 @@
       "bytes": 5619,
       "sha256": "a2103db7eb3af3e5b75e05bff0629066fcc9185bc737a3b0cc870f25579064eb"
     },
+    "research/compact-wal/ttl146-joined-expiry.csv": {
+      "bytes": 9742,
+      "sha256": "7f89aa895073492983d2950894f34f8ab54ff8ece6c2d1bee20f77b00ad480e6"
+    },
+    "research/compact-wal/ttl146-obsolete-original.csv": {
+      "bytes": 298,
+      "sha256": "513d2142602810161c5c74e3fe62ad1b6a990c1560f4d9fc9926edf33bc694cd"
+    },
+    "research/compact-wal/ttl146-obsolete-width.csv": {
+      "bytes": 292,
+      "sha256": "b30c2ceb2376c020b8a35193f09f1aedbe0e7f38d0f13a542d76924758236453"
+    },
     "research/compact-wal/ttl_native.rs": {
       "bytes": 2788,
       "sha256": "450a03707475e15c8f99a55a3b8977015979d2da3176d3b190c7107c36cccb01"
+    },
+    "research/compact-wal/valid_histories.py": {
+      "bytes": 5250,
+      "sha256": "11cdcd38ccad30a9b731f3f40d8773ac82a02a274dc148fa07fe308c7db16b1d"
     },
     "research/doc1-92/CHECKPOINT.md": {
       "bytes": 2855,
@@ -6478,8 +6546,8 @@
       "sha256": "c3d7765f619bd3e762251d9f48eaccccb3e9d19c9b4a35aa0c5896e0d6dc8cee"
     },
     "src/durable/renewal_tests.rs": {
-      "bytes": 4503,
-      "sha256": "0ecee7fd87237a63e132bf2c6f39fe608e7e29fc2f01f17be02c8c044b3bac73"
+      "bytes": 7669,
+      "sha256": "14bb348bca7fe752a602225fecc0bfa182aec8657776bd53a00473a5c3fd3dec"
     },
     "src/durable/replay_prefix_tests.rs": {
       "bytes": 3117,

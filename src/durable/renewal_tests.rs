@@ -129,3 +129,92 @@ fn extent_root_rejects_fully_checksummed_ordinary_only_renewal() -> io::Result<(
     );
     fs::remove_dir_all(dir)
 }
+
+#[test]
+fn renewal_length_is_checked_for_resident_pending_and_rebuilt_rows() -> io::Result<()> {
+    for which in 0..3 {
+        let dir = path("width");
+        let mut journal = Journal::open(&dir, |_| Ok(()))?;
+        let key = Bytes(b"k");
+        let put = Operation::Put {
+            key,
+            value: Bytes(b"abcd"),
+            expires_at: (which != 0).then_some(SystemTime::UNIX_EPOCH),
+        };
+        journal.append(&postcard::to_stdvec(&[put][..]).unwrap())?;
+        let good: WalOp = Operation::Renew {
+            key,
+            value_len: 4,
+            expires_at: None,
+        };
+        if which == 1 {
+            journal.append(&postcard::to_stdvec(&[good][..]).unwrap())?;
+        }
+        let wrong: WalOp = Operation::Renew {
+            key,
+            value_len: 5,
+            expires_at: None,
+        };
+        journal.append(&postcard::to_stdvec(&[wrong][..]).unwrap())?;
+        drop(journal);
+        let wal = dir.join("state.wal");
+        let original = fs::read(&wal)?;
+        let error = WriteStore::open(&dir).err().unwrap();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert!(error.to_string().contains("length mismatch"));
+        assert_eq!(fs::read(wal)?, original);
+        fs::remove_dir_all(dir)?;
+    }
+    Ok(())
+}
+
+#[cfg(all(feature = "fixed-clock", target_os = "linux"))]
+#[test]
+fn acknowledged_renewal_and_field_survive_sigkill_after_initial_deadline() -> io::Result<()> {
+    use std::{
+        io::BufRead,
+        process::{Command, Stdio},
+    };
+    const CHILD: &str = "NAZO_TEST_RENEWAL_CRASH_CHILD";
+    let stamp = SystemTime::UNIX_EPOCH + Duration::from_secs(4_100_000_000);
+    if let Some(path) = std::env::var_os(CHILD) {
+        let clock = crate::FixedClock::new();
+        let db = DurableStore::open_with_shards_and_clock(path, 4, clock)?.with_compact_wal();
+        db.put(b"k", b"ORIGINAL", Some(clock.to_instant(stamp).unwrap()))?;
+        db.edit_field(b"k", 0, |s: &mut [u8; 4]| {
+            *s = *b"EDIT";
+            Ok(())
+        })?;
+        assert!(db.set_expiration(b"k", None)?);
+        println!("renew-confirmed");
+        io::stdout().flush()?;
+        loop {
+            std::thread::park();
+        }
+    }
+    let dir = path("kill");
+    let mut child = Command::new(std::env::current_exe()?)
+        .args([
+            "--exact",
+            "durable::renewal_tests::acknowledged_renewal_and_field_survive_sigkill_after_initial_deadline",
+            "--nocapture",
+        ])
+        .env(CHILD, &dir)
+        .stdout(Stdio::piped())
+        .spawn()?;
+    let confirmed = io::BufReader::new(child.stdout.take().unwrap())
+        .lines()
+        .map_while(Result::ok)
+        .any(|s| s.contains("renew-confirmed"));
+    if !confirmed {
+        let status = child.wait()?;
+        panic!("child exited before acknowledgement: {status}");
+    }
+    child.kill()?;
+    child.wait()?;
+    let db = DurableStore::open_at::<false>(&dir, 4, stamp, Instant::now(), false, None)?;
+    db.read(b"k", |row| assert_eq!(row, Some(&b"EDITINAL"[..])))?;
+    assert_eq!(db.ttl(b"k")?, Some(None));
+    drop(db);
+    fs::remove_dir_all(dir)
+}
