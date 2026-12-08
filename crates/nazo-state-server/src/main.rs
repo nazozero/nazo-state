@@ -511,12 +511,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 Persisted::<false>::open(path, clients, policy == "write-group", compact_wal)?,
                 clients,
             )?,
-            "sync-published" => {
-                admission::serve(socket, published::Published::<true>::open(&path, compact_wal)?, clients)?
-            }
-            "write-published" => {
-                admission::serve(socket, published::Published::<false>::open(&path, compact_wal)?, clients)?
-            }
+            "sync-published" => admission::serve(
+                socket,
+                published::Published::<true>::open(&path, compact_wal)?,
+                clients,
+            )?,
+            "write-published" => admission::serve(
+                socket,
+                published::Published::<false>::open(&path, compact_wal)?,
+                clients,
+            )?,
             _ => return Err("unknown persistence mode".into()),
         },
         None => admission::serve(socket, Memory::default(), clients)?,

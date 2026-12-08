@@ -297,7 +297,10 @@ impl ByteStore {
         self.note(&self.shards[shard], key, Some(at));
         let table = self.shards[shard].table.get_mut();
         let bucket = table.find(hash, key).ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidData, "deadline lacks a replayable value")
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                "deadline lacks a replayable value",
+            )
         })?;
         table.set_deadline(bucket, Some(at));
         Ok(())
@@ -313,8 +316,12 @@ impl ByteStore {
     ) -> io::Result<()> {
         let (hash, shard) = self.write_route(key);
         let table = self.shards[shard].table.get_mut();
-        let Some((bucket, Some(EntryRef { expires_at: None, .. }))) =
-            table.locate(hash, key, || mono)
+        let Some((
+            bucket,
+            Some(EntryRef {
+                expires_at: None, ..
+            }),
+        )) = table.locate(hash, key, || mono)
         else {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
@@ -325,7 +332,9 @@ impl ByteStore {
             .value_mut(bucket)
             .get_mut(offset..)
             .and_then(|rest| rest.get_mut(..bytes.len()))
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "field redo exceeds value"))?;
+            .ok_or_else(|| {
+                io::Error::new(io::ErrorKind::InvalidData, "field redo exceeds value")
+            })?;
         field.copy_from_slice(bytes);
         Ok(())
     }

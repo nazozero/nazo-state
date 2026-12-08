@@ -1,5 +1,7 @@
 //! Stage a sequence against borrowed store rows, preserving its individual WAL frames.
-use super::{Operation, PersistentStore, WalOp, can_shorten_deadline, codec_error, invalid, operation};
+use super::{
+    Operation, PersistentStore, WalOp, can_shorten_deadline, codec_error, invalid, operation,
+};
 use crate::{Change, EntryRef, MAX_WRITE_KEYS, TooManyWriteKeys};
 use smallvec::SmallVec;
 use std::{
@@ -91,7 +93,8 @@ impl OrderedBatch<'_> {
         let bit = 1u64 << index;
         // A same-command set may have replaced the body without producing its
         // own frame yet. Only reference a previous completed command.
-        let compact = self.compact_wal && self.dirty & bit == 0
+        let compact = self.compact_wal
+            && self.dirty & bit == 0
             && can_shorten_deadline(entry.expires_at, at, self.fixed_clock);
         if at.is_some_and(|deadline| deadline <= Instant::now()) {
             // An already-due change deletes the resident row itself. Do not

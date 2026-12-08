@@ -84,9 +84,10 @@ fn recovered_deadline(
     mono: Instant,
 ) -> io::Result<Option<Instant>> {
     match stamp.duration_since(wall) {
-        Ok(remaining) if !remaining.is_zero() => mono.checked_add(remaining).map(Some).ok_or_else(|| {
-            invalid("recovered deadline exceeds the monotonic clock range")
-        }),
+        Ok(remaining) if !remaining.is_zero() => mono
+            .checked_add(remaining)
+            .map(Some)
+            .ok_or_else(|| invalid("recovered deadline exceeds the monotonic clock range")),
         _ => Ok(None),
     }
 }
@@ -100,7 +101,11 @@ fn can_shorten_deadline(old: Option<Instant>, new: Option<Instant>, fixed_clock:
 impl<K, V> Operation<K, V> {
     fn deadline_only(self) -> Self {
         match self {
-            Self::Put { key, expires_at: Some(expires_at), .. } => Self::Deadline { key, expires_at },
+            Self::Put {
+                key,
+                expires_at: Some(expires_at),
+                ..
+            } => Self::Deadline { key, expires_at },
             // The deadline can pass between admission and serialization.
             op => op,
         }
@@ -566,7 +571,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 value: e.value,
                 expires_at: at,
             };
-            if self.compact_wal && can_shorten_deadline(e.expires_at, at, self.fixed_deadline_mapping()) {
+            if self.compact_wal
+                && can_shorten_deadline(e.expires_at, at, self.fixed_deadline_mapping())
+            {
                 let op = operation(key, &change, || self.times())
                     .map_err(Some)?
                     .expect("an expiration changes a live key");
@@ -820,14 +827,15 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     .checkpoint_capture
                     .load(Ordering::Relaxed)
                     .checked_add(1);
-                if first.is_none()
-                    && let Some(next) = next
-                {
-                    // No live row can expire between a peer's arrival and the
-                    // upcoming root replacement. Writers are still excluded.
-                    // Peers arriving after this boundary perform a fresh cut.
+                let stable = first.is_none();
+                #[cfg(feature = "fixed-clock")]
+                let stable = stable || self.clock.is_some();
+                if stable && let Some(next) = next {
+                    // A waiter must have enrolled before this boundary. With a
+                    // fixed UTC mapping the same bytes also cover that caller
+                    // while every finite deadline in the image remains live.
                     self.checkpoint_capture.store(next, Ordering::Release);
-                    shareable = true;
+                    shareable = first.is_none_or(|deadline| Instant::now() < deadline);
                 }
                 Ok((output.bytes, output.crc.finalize()))
             })

@@ -3,7 +3,8 @@ use super::*;
 #[test]
 fn compact_field_replays_permanent_images_and_checkpoint_suffixes() -> io::Result<()> {
     fn check<const SYNC: bool>() -> io::Result<()> {
-        let dir = std::env::temp_dir().join(format!("nazo-field-redo-{SYNC}-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("nazo-field-redo-{SYNC}-{}", std::process::id()));
         // Initialize an ordinary WAL, also for Sync on Linux.
         drop(WriteStore::open_with_shards(&dir, 2)?);
         let db = PersistentStore::<SYNC>::open_with_shards(&dir, 2)?.with_compact_wal();
@@ -20,7 +21,10 @@ fn compact_field_replays_permanent_images_and_checkpoint_suffixes() -> io::Resul
         assert!(length()? - before < 100);
         expected[offset..offset + 4].copy_from_slice(b"redo");
         let before = length()?;
-        assert!(db.edit_field(key, usize::MAX, |_: &mut [u8; 1]| Ok(())).is_err());
+        assert!(
+            db.edit_field(key, usize::MAX, |_: &mut [u8; 1]| Ok(()))
+                .is_err()
+        );
         assert!(!db.edit_field(b"gone", 0, |_: &mut [u8; 1]| Ok(()))?);
         let rejected = db.edit_field(key, offset, |f: &mut [u8; 1]| {
             f[0] = 0;
@@ -59,7 +63,10 @@ fn compact_field_rejects_missing_timed_and_out_of_range_bases() {
         }
         .replay(inner, SystemTime::UNIX_EPOCH, mono)
     };
-    assert_eq!(apply(&mut inner, 0).unwrap_err().kind(), io::ErrorKind::InvalidData);
+    assert_eq!(
+        apply(&mut inner, 0).unwrap_err().kind(),
+        io::ErrorKind::InvalidData
+    );
     inner.restore(b"k", Some(b"1234"), Some(mono + Duration::from_secs(60)));
     assert!(apply(&mut inner, 1).is_err());
     inner.restore(b"k", Some(b"1234"), None);

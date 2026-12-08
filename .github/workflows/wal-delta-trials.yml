@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        panel: [format, fields, rank, tcp]
+        panel: [format, fields, checkpoint, tcp, rescue, compat]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,14 +46,25 @@ jobs:
               python3 research/compact-wal/fields.py "$RUNNER_TEMP/fields.csv" "$RUNNER_TEMP"
               cat "$RUNNER_TEMP/fields.csv"
               ;;
-            rank)
-              python3 research/compact-wal/snapshot_rank.py "$RUNNER_TEMP/rank.csv"
+            checkpoint)
+              python3 research/compact-wal/checkpoint_window.py "$RUNNER_TEMP/checkpoints"
+              cat "$RUNNER_TEMP/checkpoints/checkpoint.csv"
+              ;;
+            rescue)
+              python3 research/compact-wal/rescue.py "$RUNNER_TEMP/rescue.csv" "$RUNNER_TEMP" --rounds 3
+              cat "$RUNNER_TEMP/rescue.csv"
+              ;;
+            compat)
+              git fetch --depth=1 origin 7a78b49c5b07faf6c968b3e2935ef459faf68bbb
+              git worktree add --detach "$RUNNER_TEMP/legacy" FETCH_HEAD
+              (cd "$RUNNER_TEMP/legacy" && CARGO_TARGET_DIR="$RUNNER_TEMP/legacy-target" cargo build -p nazo-state-server --locked --release)
+              cargo build --release --locked -p nazo-state-server
+              python3 research/compact-wal/cross_open.py "$RUNNER_TEMP/legacy-target/release/nazo-state-server" target/release/nazo-state-server
               ;;
             tcp)
-              if [[ -f research/compact-wal/deadlines.py ]]; then
-                cargo build --release --locked -p nazo-state-server
-                python3 research/compact-wal/deadlines.py target/release/nazo-state-server "$RUNNER_TEMP"
-              fi
+              cargo build --release --locked -p nazo-state-server
+              python3 research/compact-wal/expiry.py target/release/nazo-state-server "$RUNNER_TEMP" "$RUNNER_TEMP/expiry.csv" --rounds 4 --batches 128
+              cat "$RUNNER_TEMP/expiry.csv"
               ;;
           esac
       - if: always() && matrix.panel != 'format'
