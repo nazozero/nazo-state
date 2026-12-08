@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 4273,
-      "sha256": "21aba9a31ac79260a2d33e32177782a9a20a8447f36764977566a92fe84c0eaa"
+      "bytes": 4281,
+      "sha256": "e53b31ca5fb1a024c92e070c6e8ac7aeaffa7fe643124e44cf985a0910a4f897"
     },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,

@@ -85,4 +85,4 @@ jobs:
         with:
           toolchain: '1.100.0'
       - run: cargo test -p nazo-state-server --locked
-      - run: cargo test -p nazo-state --features persistence --lib --locked
+      - run: cargo test -p nazo-state --features fixed-clock --lib --tests --locked
