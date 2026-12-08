@@ -1001,6 +1001,10 @@
       "bytes": 619,
       "sha256": "12ffef84dffe425a0ccfa57939972d24b3597404a14197e55dc22b84cceeca22"
     },
+    "research/core-engine-candidates/README.md": {
+      "bytes": 11796,
+      "sha256": "804c787f983ace4f16e7b56616f52423d86360bd656f91964bbec54b28bd3290"
+    },
     "research/core-engine-candidates/bench/build.py": {
       "bytes": 2668,
       "sha256": "69b735e877ef3e1843c8c04716ab755fb18cbf6cc39773a7e6a4c881d93d7488"
@@ -1084,6 +1088,10 @@
     "research/core-engine-candidates/bench/sync_study.rs": {
       "bytes": 3453,
       "sha256": "f0429230139546cff94854ab2884e9fd4ef6d4e296f62dfd52d355c73f6df8f7"
+    },
+    "research/core-engine-candidates/measurements.tar.gz": {
+      "bytes": 140989,
+      "sha256": "a9a259bb2628dcfbc41c4a90c90bd766fb230fdb26dea4cab591c5a908a69962"
     },
     "research/core-engine-candidates/src/disk.rs": {
       "bytes": 35737,
