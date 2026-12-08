@@ -683,13 +683,55 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         keys: [&[u8]; N],
         update: impl FnOnce([Option<EntryRef<'_, [u8]>>; N]) -> ([Change<W>; N], R),
     ) -> io::Result<R> {
+        self.commit_transaction(&keys, |entries| {
+            Ok(update(std::array::from_fn(|i| entries[i])))
+        })
+    }
+
+    /// Atomically edit up to [crate::MAX_WRITE_KEYS] distinct keys chosen at runtime.
+    /// The callback returns one change in caller order for every key, and must not
+    /// re-enter the store. A callback or cardinality error publishes nothing and
+    /// appends no WAL record. Successful edits are recorded as one transaction,
+    /// not as the separately recoverable commands of [Self::ordered_batch].
+    pub fn transaction_dyn<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<Change<Vec<u8>>>, R)>,
+    ) -> io::Result<R> {
+        if keys.len() > crate::MAX_WRITE_KEYS {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                crate::TooManyWriteKeys,
+            ));
+        }
+        self.commit_transaction(keys, edit)
+    }
+
+    fn commit_transaction<R, C, W: crate::OwnedBytes>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(C, R)>,
+    ) -> io::Result<R>
+    where
+        C: AsRef<[Change<W>]> + IntoIterator<Item = Change<W>>,
+    {
         self.healthy()?;
-        let mut pending = Some(update);
         let mut rejected = None;
-        let result = self.inner.try_transaction(&keys, |entries| {
+        let result = self.inner.try_transaction(keys, |entries| {
             self.healthy()?;
-            let (changes, result) = pending.take().unwrap()(std::array::from_fn(|i| entries[i]));
-            if let Err(error) = self.append_changes(&keys, &changes) {
+            let (changes, result) = edit(entries)?;
+            // Check before appending, not at the table publication boundary:
+            // zip would otherwise persist a prefix of a malformed change set.
+            let write = if changes.as_ref().len() == keys.len() {
+                self.append_changes(keys, changes.as_ref())
+            } else {
+                Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "wrong transaction change count",
+                ))
+            };
+            if let Err(error) = write {
+                // Drop user-owned results after the shard guards are released.
                 rejected = Some((changes, result));
                 return Err(error);
             }
@@ -698,6 +740,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.healthy()?;
         Ok(result)
     }
+
     fn append_changes<W: AsRef<[u8]>>(
         &self,
         keys: &[&[u8]],

@@ -295,3 +295,82 @@ fn write_fault_worker() {
     assert!(store.checkpoint().is_err());
     println!("POISON {:?}", result.unwrap_err().kind());
 }
+
+#[test]
+fn runtime_key_transaction_has_one_durable_recovery_boundary() -> std::io::Result<()> {
+    use std::io::{self, ErrorKind};
+
+    let dir = Directory::new();
+    let wal = dir.0.join("state.wal");
+    let keys: [&[u8]; 3] = [b"third", b"first", b"second"];
+    // Seed the ordinary WAL explicitly, including on Linux.
+    {
+        let seed = WriteStore::open_with_shards(&dir.0, 4)?;
+        for key in keys {
+            seed.put(key, key, None)?;
+        }
+        seed.durability_barrier()?;
+    }
+    let before = fs::read(&wal)?;
+    let store = DurableStore::open_with_shards(&dir.0, 4)?;
+
+    let bad_count = store.transaction_dyn(&keys, |_| Ok((vec![Change::Delete], ())));
+    assert_eq!(bad_count.unwrap_err().kind(), ErrorKind::InvalidInput);
+    let duplicate = store.transaction_dyn::<()>(&[keys[0], keys[0]], |_| {
+        panic!("duplicate transaction invoked edit")
+    });
+    assert_eq!(duplicate.unwrap_err().kind(), ErrorKind::InvalidInput);
+    let too_many = vec![keys[0]; nazo_state::MAX_WRITE_KEYS + 1];
+    let limit =
+        store.transaction_dyn::<()>(&too_many, |_| panic!("oversized transaction invoked edit"));
+    assert_eq!(limit.unwrap_err().kind(), ErrorKind::InvalidInput);
+    let rejected = store.transaction_dyn::<()>(&keys, |_| Err(io::Error::other("rejected")));
+    assert_eq!(rejected.unwrap_err().kind(), ErrorKind::Other);
+    assert_eq!(fs::read(&wal)?, before);
+    store.read_many_dyn(&keys, |rows| assert_eq!(rows, &keys.map(Some)))?;
+    store.transaction_dyn(&keys, |entries| {
+        assert_eq!(
+            entries
+                .iter()
+                .map(|row| row.unwrap().value)
+                .collect::<Vec<_>>(),
+            keys
+        );
+        Ok((
+            vec![
+                Change::set(b"updated".to_vec()),
+                Change::Delete,
+                Change::Keep,
+            ],
+            (),
+        ))
+    })?;
+    drop(store);
+    let after = fs::read(&wal)?;
+    assert!(after.starts_with(&before));
+    assert!(after.len() > before.len());
+
+    // Simulate every possible torn suffix of this one append, not only
+    // frame boundaries. No partial write set may become visible on reopen.
+    let cuts = dir.0.join("cuts");
+    fs::create_dir(&cuts)?;
+    for end in before.len()..=after.len() {
+        fs::write(cuts.join("state.wal"), &after[..end])?;
+        let opened = WriteStore::open_with_shards(&cuts, 4)?;
+        opened.read_many_dyn(&keys, |rows| {
+            if end == after.len() {
+                assert_eq!(
+                    rows,
+                    &[
+                        Some(b"updated".as_slice()),
+                        None,
+                        Some(b"second".as_slice())
+                    ]
+                );
+            } else {
+                assert_eq!(rows, &keys.map(Some), "torn WAL cut at byte {end}");
+            }
+        })?;
+    }
+    Ok(())
+}

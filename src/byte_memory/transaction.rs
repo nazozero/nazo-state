@@ -76,6 +76,23 @@ impl ByteStore {
         })
     }
 
+    /// Atomically edit up to [crate::MAX_WRITE_KEYS] distinct keys, chosen at runtime.
+    /// The callback must return one change per key, in caller order, and must not
+    /// re-enter the store. Returning an error publishes no changes.
+    pub fn transaction_dyn<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<Change<Vec<u8>>>, R)>,
+    ) -> io::Result<R> {
+        if keys.len() > crate::MAX_WRITE_KEYS {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                crate::TooManyWriteKeys,
+            ));
+        }
+        self.try_transaction(keys, edit)
+    }
+
     /// Two routes need at most two guards; caller order and lock order may differ.
     fn try_pair<R, C, W: OwnedBytes, T: Into<RowChange<W>>>(
         &self,

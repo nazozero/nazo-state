@@ -34,8 +34,8 @@
       "sha256": "3f6f9f20d2e0fa9d37c8b31e3857fa21ba9b665583eff8717289ce4f38d7e565"
     },
     "README.md": {
-      "bytes": 14978,
-      "sha256": "9879293060e1788cca1e769a769ecbd800ca9153ae15b3774e6489a2920e3ba8"
+      "bytes": 15266,
+      "sha256": "a38350126c042ec79c055f70216a9996c71878316c8fe6c97d4c3bd249ebd81d"
     },
     "acceptance/.gitignore": {
       "bytes": 41,
@@ -6510,8 +6510,8 @@
       "sha256": "edcfaeada8d6bab0e9a2a9d2bdddcfcff33900fcab06d79de044baad801d6f4e"
     },
     "src/byte_memory/transaction.rs": {
-      "bytes": 12621,
-      "sha256": "00ef8bb9b7a4d4d38f0549a1c81ac80bd582c2dca118d3886a978413af7374d3"
+      "bytes": 13302,
+      "sha256": "7b75ebca7034db0f587deb8c8582f6c2687994d0c8e6eebfdd62e693c23ac299"
     },
     "src/clock.rs": {
       "bytes": 4011,
@@ -6542,8 +6542,8 @@
       "sha256": "4df3198ecc1f4f98fb664d9761cd5c503ade56888b7aaa1f3f1914e75563543b"
     },
     "src/durable.rs": {
-      "bytes": 48781,
-      "sha256": "6afd01fd8211fddc7bef30ed5b3eec08ded3dc473a995b7c28a720616c45b17b"
+      "bytes": 50482,
+      "sha256": "d271a6ae1cbb8f28fdd84c0d36d0bba6728ef89c2e5be458cae21b7becb3419d"
     },
     "src/durable/byte_recovery.rs": {
       "bytes": 8565,
@@ -6662,8 +6662,8 @@
       "sha256": "7cac25abba788f42da13ca13f5b88692b63895b9b7a9be1bf1aae3dd04a3a58b"
     },
     "tests/byte_memory.rs": {
-      "bytes": 5946,
-      "sha256": "32475857e45c53191860f1b6f32a5b0b5921488d55186cfe3c1ffc90fd479ad6"
+      "bytes": 7025,
+      "sha256": "d11abf18e3560aceafd7d142be5daffbcb77c98260e8ee8f9f5bd499e7f7b8da"
     },
     "tests/byte_reopen.rs": {
       "bytes": 14999,
@@ -6746,8 +6746,8 @@
       "sha256": "fa22520017b8f56bbe44b6f355f60c37e2b87d8f1fb08fcda5c56307a34069b4"
     },
     "tests/write_contract.rs": {
-      "bytes": 10731,
-      "sha256": "bebc16069a3f93b5da498a1397b1a104b8b0868cad2ec55d8d991f139436b9e6"
+      "bytes": 13630,
+      "sha256": "61f11690c38cd77d9dbf4b0dce29fd242514200c8dfb15038ce8b9bc559e6268"
     },
     "tools/acceptance/check_directory_sync.py": {
       "bytes": 4956,
