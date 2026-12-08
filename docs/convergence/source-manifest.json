@@ -17,6 +17,10 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
+    ".github/workflows/study148-expiry-bounds.yml": {
+      "bytes": 1645,
+      "sha256": "185aecd8934740f442958128112ce306bf429605156665a479c98496f5a8557e"
+    },
     ".github/workflows/study148-expiry.yml": {
       "bytes": 3490,
       "sha256": "120cd9907c9756a486490f2dc57fc7426bce0d523f5cd83282e68fc658320e8c"
@@ -4253,6 +4257,18 @@
       "bytes": 123468,
       "sha256": "e110230efae382a01c6855fa1cfc78bc4230c6beddbfd5739540a69b5cad85b4"
     },
+    "research/full-path-after-147/expiry/bounded.patch": {
+      "bytes": 5073,
+      "sha256": "2f487f069d6a2fd47e8dacc78c42d991c275a43b5d39dfd60bebf34de6a2ee5d"
+    },
+    "research/full-path-after-147/expiry/bounded.py": {
+      "bytes": 1382,
+      "sha256": "8af0a59771b211e7482c40b01f778a2890d346c82510a3e4677f37f7bfb4de36"
+    },
+    "research/full-path-after-147/expiry/bounded.rs": {
+      "bytes": 2630,
+      "sha256": "0cfec345569c22f10950486d935553f2116eb4b9260ac748791fa292f43586a5"
+    },
     "research/full-path-after-147/expiry/earliest.patch": {
       "bytes": 3625,
       "sha256": "21ab28de38ad391142e215ef42ac261f2017ca90f61c6ee982b97e7eaf8b8631"
@@ -6494,8 +6510,8 @@
       "sha256": "301eaeb0042762a3bbdcb71387d800d778329662a47315461d44c61d37519164"
     },
     "src/durable/byte_recovery.rs": {
-      "bytes": 6356,
-      "sha256": "06d391150e401354bee46e7b072326b9fe1e7e3db176005d74772588bafb11e0"
+      "bytes": 8066,
+      "sha256": "2752944dc0f91de08493155470b7b9f20156406733c52f34f9034158a7e22173"
     },
     "src/durable/field_tests.rs": {
       "bytes": 5635,

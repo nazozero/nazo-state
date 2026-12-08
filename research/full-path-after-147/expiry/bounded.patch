@@ -1,0 +1,123 @@
+--- a/src/byte_memory/table/compact.rs
++++ b/src/byte_memory/table/compact.rs
+@@ -383,12 +383,14 @@
+ struct Bank<B: Body> {
+     rows: HashTable<Item<B>>,
+     deadline_bucket: usize,
++    owners: Option<Box<Vec<u32>>>,
+ }
+ impl<B: Body> Default for Bank<B> {
+     fn default() -> Self {
+         Self {
+             rows: HashTable::new(),
+             deadline_bucket: usize::MAX,
++            owners: None,
+         }
+     }
+ }
+@@ -427,6 +429,29 @@
+     }
+ 
+     fn remember_deadline(&mut self, bucket: usize, at: Instant, time: &Deadlines) {
++        let count = time.slots.len();
++        if count > self.rows.len() / 16 || time.has_excess() || time.sparse() {
++            self.owners = None;
++        } else if time.live != 0 && (self.owners.is_some() || time.live >= 2) {
++            let new_cache = self.owners.is_none();
++            let owners = self.owners.get_or_insert_default();
++            if owners.len() < count {
++                if owners.try_reserve(count - owners.len()).is_err() {
++                    self.owners = None;
++                    return;
++                }
++                owners.resize(count, u32::MAX);
++            }
++            if new_cache && let Some(previous) = self.rows.get_bucket(self.deadline_bucket) {
++                if let Some(slot) = owners.get_mut(previous.body.stored_deadline() as usize) {
++                    *slot = u32::try_from(self.deadline_bucket).unwrap_or(u32::MAX);
++                }
++            }
++            let id = self.rows.get_bucket(bucket).unwrap().body.stored_deadline();
++            if let Some(slot) = owners.get_mut(id as usize) {
++                *slot = u32::try_from(bucket).unwrap_or(u32::MAX);
++            }
++        }
+         if bucket == self.deadline_bucket {
+             return;
+         }
+@@ -594,6 +619,42 @@
+             self.remember_deadline(bucket, at, time);
+         }
+     }
++    fn sweep_many(
++        &mut self,
++        now: Instant,
++        note: &mut impl FnMut(Instant),
++        time: &mut Deadlines,
++        checked: &mut usize,
++    ) -> bool {
++        let Some(owners) = self.owners.as_deref() else { return false };
++        if time.slots.len() > self.rows.len() / 16 || time.has_excess() || time.sparse() {
++            return false;
++        }
++        let mut next: Option<Instant> = None;
++        let mut i = 0usize;
++        while i < time.slots.len() {
++            if let DeadlineSlot::Live(at) = time.slots[i] {
++                if at <= now {
++                    let Some(&index) = owners.get(i) else { return false };
++                    let Ok(entry) = self.rows.get_bucket_entry(index as usize) else { return false };
++                    *checked += 1;
++                    if entry.get().body.stored_deadline() != i as u32 { return false; }
++                    entry.remove().0.assign(time, None);
++                } else {
++                    next = Some(next.map_or(at, |old| old.min(at)));
++                }
++            }
++            i += 1;
++        }
++        if time.sparse() { note(now); } else if let Some(at) = next { note(at); }
++        true
++    }
++    fn trim_owners(&mut self, time: &Deadlines) {
++        if self.owners.as_ref().is_some_and(|v| v.capacity() > self.rows.len() / 8
++              || (time.live == 0 && v.capacity() > WARM_DEADLINES)) {
++            self.owners = None;
++        }
++    }
+     fn sweep(&mut self, now: Instant, note: &mut impl FnMut(Instant), time: &mut Deadlines) {
+         let compact = time.sparse();
+         // Rebind handles in the bank's regular maintenance scan.
+@@ -713,7 +774,10 @@
+         if self.is_empty() {
+             self.width = Width::B24(Bank::default());
+         } else {
+-            visit!(&mut self.width, bank => bank.rows.shrink_to_fit(|row| hash.hash_bytes(row.body.key())));
++            visit!(&mut self.width, bank => {
++                bank.rows.shrink_to_fit(|row| hash.hash_bytes(row.body.key()));
++                bank.owners = None;
++            });
+         }
+         if self.time.slots.is_empty() {
+             self.time.slots.shrink_to_fit();
+@@ -852,6 +916,7 @@
+         visit!(&mut self.width,b=>b.expire_if(h,k,at,accept,&mut self.time))
+     }
+     pub(super) fn reclaim_idle(&mut self) -> bool {
++        visit!(&mut self.width, bank => bank.trim_owners(&self.time));
+         if self.time.slots.is_empty() && self.time.slots.capacity() > WARM_DEADLINES {
+             self.time.slots = Vec::new();
+         }
+@@ -903,9 +968,10 @@
+         let mut examined = 0;
+         if !self.time.slots.is_empty() || self.time.has_excess() {
+             let rows = self.len();
+-            if !self.sweep_sparse(now, rows, note, &mut examined) {
++            if !self.sweep_sparse(now, rows, note, &mut examined)
++                && !visit!(&mut self.width, bank => bank.sweep_many(now, note, &mut self.time, &mut examined)) {
++                examined += self.len();
+                 visit!(&mut self.width,b=>b.sweep(now,note,&mut self.time));
+-                examined += rows;
+             }
+         }
+         if self.time.sparse_excess() {

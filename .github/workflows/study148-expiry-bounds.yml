@@ -1,0 +1,45 @@
+name: Sparse deadline owner directory
+on:
+  push:
+    branches: [research/full-path-after-147]
+    paths:
+      - 'research/full-path-after-147/expiry/bounded*'
+      - '.github/workflows/study148-expiry-bounds.yml'
+permissions:
+  contents: read
+jobs:
+  cost:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_RELEASE_DEBUG: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Measure owner growth, misses after rehash, and reclamation
+        run: |
+          set -eu
+          study="$GITHUB_WORKSPACE/research/full-path-after-147/expiry"
+          git worktree add --detach "$RUNNER_TEMP/bounded-source" c4179d218d902539560528265777757100f869d5
+          cd "$RUNNER_TEMP/bounded-source"
+          git checkout cf26917c -- src/byte_memory/table/compact.rs
+          git apply "$study/earliest.patch"
+          mkdir -p examples
+          cp "$study/bounded.rs" examples/bounded_study.rs
+          for arm in C D; do
+            if [ "$arm" = D ]; then git apply "$study/bounded.patch"; fi
+            cargo build --release --locked --example bounded_study
+            cp target/release/examples/bounded_study "$RUNNER_TEMP/$arm"
+          done
+          python3 "$study/bounded.py" "$RUNNER_TEMP/C" "$RUNNER_TEMP/D" "$RUNNER_TEMP/bounded.csv"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bounded-${{ github.run_id }}
+          path: ${{ runner.temp }}/bounded.csv

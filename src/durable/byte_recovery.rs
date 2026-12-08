@@ -76,20 +76,27 @@ pub(super) fn visit(
     mut apply: impl FnMut(BorrowedOperation<'_>) -> io::Result<()>,
 ) -> io::Result<()> {
     if remaining <= WINDOW {
-        window.resize(remaining, 0);
-        reader.read_exact(window)?;
-        return visit_buffered(window, checksum, apply);
+        if window.len() < remaining {
+            window.resize(remaining, 0);
+        }
+        let payload = &mut window[..remaining];
+        reader.read_exact(payload)?;
+        return visit_buffered(payload, checksum, apply);
     }
-    window.clear();
+    // Only this prefix belongs to an incomplete operation. Bytes beyond it
+    // stay initialized for later frames and are overwritten before decoding.
+    let mut buffered = 0;
     let mut crc = crc32fast::Hasher::new();
     let mut left = None;
     let mut decode_error = None;
     let mut replay_error = None;
     while remaining > 0 {
-        let old = window.len();
         let n = remaining.min(WINDOW);
-        window.resize(old + n, 0);
-        let next = &mut window[old..];
+        let available = buffered + n;
+        if window.len() < available {
+            window.resize(available, 0);
+        }
+        let next = &mut window[buffered..available];
         reader.read_exact(next)?;
         crc.update(next);
         remaining -= n;
@@ -97,22 +104,23 @@ pub(super) fn visit(
             // No caller can observe this table until open succeeds. A rejected
             // frame discards the whole table. Keep the original error priority
             // (I/O, checksum, syntax, then deadline conversion).
-            let decoded = decode_available(window, &mut left, &mut |op| {
+            let decoded = decode_available(&window[..available], &mut left, &mut |op| {
                 if replay_error.is_none() {
                     replay_error = apply(op).err();
                 }
             });
             match decoded {
                 Ok(used) => {
-                    window.drain(..used);
+                    buffered = available - used;
+                    if used != 0 && buffered != 0 {
+                        window.copy_within(used..available, 0);
+                    }
                 }
                 Err(error) => {
                     decode_error = Some(error);
+                    buffered = 0;
                 }
             }
-        }
-        if decode_error.is_some() {
-            window.clear();
         }
     }
     if crc.finalize() != checksum {
@@ -121,7 +129,7 @@ pub(super) fn visit(
     if let Some(error) = decode_error {
         return Err(codec_error(error));
     }
-    if left != Some(0) || !window.is_empty() {
+    if left != Some(0) || buffered != 0 {
         return Err(invalid("incomplete journal transaction"));
     }
     replay_error.map_or(Ok(()), Err)
@@ -191,4 +199,47 @@ fn buffered_syntax_errors_take_precedence_over_replay_errors() {
     assert_eq!(run(&payload).kind(), io::ErrorKind::Other);
     payload.pop();
     assert_eq!(run(&payload).kind(), io::ErrorKind::InvalidData);
+}
+
+#[cfg(test)]
+#[test]
+fn reused_window_only_decodes_bytes_from_the_current_frame() {
+    let value = vec![31; 2 * WINDOW + 3];
+    let large = postcard::to_stdvec(&[
+        Operation::Put {
+            key: Bytes(b"k"),
+            value: Bytes(&value),
+            expires_at: None,
+        },
+        Operation::Delete { key: Bytes(b"end") },
+    ])
+    .unwrap();
+    let deletes: &[WalOp<'_>] = &[Operation::Delete { key: Bytes(b"end") }];
+    let short = postcard::to_stdvec(deletes).unwrap();
+    let mut window = Vec::new();
+    let mut decode = |bytes: &[u8]| -> io::Result<usize> {
+        let mut reader = bytes;
+        let mut count = 0;
+        visit(
+            &mut reader,
+            bytes.len(),
+            crc32fast::hash(bytes),
+            &mut window,
+            |_| {
+                count += 1;
+                Ok(())
+            },
+        )?;
+        Ok(count)
+    };
+    assert_eq!(decode(&large).unwrap(), 2);
+    for payload in [&short[..], &large[..]] {
+        let truncated = &payload[..payload.len() - 1];
+        assert_eq!(
+            decode(truncated).unwrap_err().kind(),
+            io::ErrorKind::InvalidData
+        );
+    }
+    assert_eq!(decode(&short).unwrap(), 1);
+    assert_eq!(decode(&large).unwrap(), 2);
 }
