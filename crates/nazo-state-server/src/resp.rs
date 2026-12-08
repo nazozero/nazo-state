@@ -82,18 +82,27 @@ impl Decoder {
     }
 
     pub fn command<'a>(&'a self, bytes: &'a [u8]) -> Args<'a> {
+        self.arguments(bytes, self.spans.len() - self.filled..self.spans.len())
+    }
+
+    pub fn arguments<'a>(&'a self, bytes: &'a [u8], range: std::ops::Range<usize>) -> Args<'a> {
         Args {
             bytes,
-            spans: &self.spans,
+            spans: &self.spans[range],
         }
     }
 
-    pub fn consumed(&mut self, end: usize) {
+    // A buffered group keeps the spans of complete commands until execution.
+    pub fn advance(&mut self, end: usize) {
         self.start = end;
         self.cursor = end;
         self.argc = 0;
         self.filled = 0;
         self.bulk = None;
+    }
+
+    pub fn consumed(&mut self, end: usize) {
+        self.advance(end);
         self.spans.clear();
     }
 
