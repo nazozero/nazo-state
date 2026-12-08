@@ -74,8 +74,8 @@
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
     ".github/workflows/native-read-capacity.yml": {
-      "bytes": 1561,
-      "sha256": "46830526ecee2112afa573a17ffabf473570ae9d5db6a87cc54014addd76300a"
+      "bytes": 1570,
+      "sha256": "e4b76e4b4414826f1df539f09fb16d00ce1d0e13fe56677aef50d22073f67672"
     },
     ".github/workflows/native-regression.yml": {
       "bytes": 1105,
@@ -4942,8 +4942,8 @@
       "sha256": "b00fb77ba0048ad6b5318c887866726f125ea06cfb8f4dbaff1f2a0180060e23"
     },
     "research/native-io/read-capacity/panel.py": {
-      "bytes": 4746,
-      "sha256": "af65c5443a6fd50f175908d1192033237fc843fbda2e315ceaff1faa180c2c4b"
+      "bytes": 5066,
+      "sha256": "27eeb42614c55b9f076adf1f355bcb01be5fd4d9612577b3ccf13a48237929d0"
     },
     "research/native-io/read-capacity/probe.rs": {
       "bytes": 1576,

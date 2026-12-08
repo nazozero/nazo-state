@@ -37,9 +37,9 @@ jobs:
           from pathlib import Path
           tree = Path(os.environ['RUNNER_TEMP']) / 'nazo-replay'
           subprocess.run(['git','worktree','add','--detach',str(tree),'9adddd0c39ce608e2e2b90dc70ddbcd242be2580'],check=True)
-          subprocess.run([sys.executable,'research/native-io/read-capacity/panel.py',str(tree),'capacity.jsonl','research/native-io/compio/recovery/probe.rs'],check=True)
+          subprocess.run([sys.executable,'research/native-io/read-capacity/panel.py',str(tree),'capacity.jsonl','research/native-io/compio/recovery/probe.rs','--bound8'],check=True)
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: capacity-${{ matrix.os }}-${{ github.run_id }}
+          name: bound8-${{ matrix.os }}-${{ github.run_id }}
           path: capacity.jsonl
