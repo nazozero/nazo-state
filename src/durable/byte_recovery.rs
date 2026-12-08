@@ -205,15 +205,15 @@ fn buffered_syntax_errors_take_precedence_over_replay_errors() {
 #[test]
 fn reused_window_only_decodes_bytes_from_the_current_frame() {
     let value = vec![31; 2 * WINDOW + 3];
-    let large = postcard::to_stdvec(&[
+    let operations: &[WalOp<'_>] = &[
         Operation::Put {
             key: Bytes(b"k"),
             value: Bytes(&value),
             expires_at: None,
         },
         Operation::Delete { key: Bytes(b"end") },
-    ])
-    .unwrap();
+    ];
+    let large = postcard::to_stdvec(operations).unwrap();
     let deletes: &[WalOp<'_>] = &[Operation::Delete { key: Bytes(b"end") }];
     let short = postcard::to_stdvec(deletes).unwrap();
     let mut window = Vec::new();

@@ -6510,8 +6510,8 @@
       "sha256": "301eaeb0042762a3bbdcb71387d800d778329662a47315461d44c61d37519164"
     },
     "src/durable/byte_recovery.rs": {
-      "bytes": 8066,
-      "sha256": "2752944dc0f91de08493155470b7b9f20156406733c52f34f9034158a7e22173"
+      "bytes": 8108,
+      "sha256": "6922ce37b89bd68486d449cef1d2817300a6cd639eb0a844fa7e92666f25a070"
     },
     "src/durable/field_tests.rs": {
       "bytes": 5635,
