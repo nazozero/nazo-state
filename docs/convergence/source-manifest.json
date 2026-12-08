@@ -21,6 +21,10 @@
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
+    ".github/workflows/native-regression.yml": {
+      "bytes": 1120,
+      "sha256": "1bd4cadb6b28de8a82c3549c320db2aa120887a230714e06e271481fada1916c"
+    },
     ".gitignore": {
       "bytes": 122,
       "sha256": "908236270ec6ea4917bdb7eda64af32930cd9114924aa47f04c04cbe882fba36"
@@ -4733,6 +4737,10 @@
       "bytes": 11861,
       "sha256": "198dd3d2ad74e83c226292d5d1c0f5a39ca865326f1a5a8a53d4eef6b53d293f"
     },
+    "research/native-io/embedded_regression.py": {
+      "bytes": 6744,
+      "sha256": "fde3a85ca1a693e45426bc985ed82ce8c9bd434eb897719825ab134944fb1b20"
+    },
     "research/native-io/kevy.rs": {
       "bytes": 2568,
       "sha256": "892793122acf9497a0e734ed2a1ea8f9687f7dd916d0f593c0a1f65ccfecf705"
@@ -4742,8 +4750,8 @@
       "sha256": "2a2b59c30ef1a060b612b1f2c44c2473d285ceeb57b0a4a22ecebc647c863790"
     },
     "research/native-io/probe.rs": {
-      "bytes": 8316,
-      "sha256": "89ac031c81cc7b58a3ef24aa6f3b3941156726b077786cdaae8e1c341612f6ac"
+      "bytes": 8756,
+      "sha256": "b00fb77ba0048ad6b5318c887866726f125ea06cfb8f4dbaff1f2a0180060e23"
     },
     "research/native-io/run.py": {
       "bytes": 34246,

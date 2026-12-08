@@ -1,0 +1,41 @@
+name: Native regression controls
+on:
+  push:
+    branches: [research/native-io-regression-controls]
+    paths:
+      - '.github/workflows/native-regression.yml'
+      - 'crates/**'
+      - 'src/**'
+      - 'research/native-io/*.rs'
+      - 'research/native-io/*.py'
+permissions:
+  contents: read
+jobs:
+  embedded:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    env:
+      CARGO_PROFILE_RELEASE_DEBUG: '0'
+      RUSTUP_TOOLCHAIN: '1.100.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install psutil==7.2.2
+      - run: python research/native-io/embedded_regression.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: embedded-${{ matrix.os }}-${{ github.run_id }}
+          path: native-results/

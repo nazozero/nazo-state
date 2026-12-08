@@ -10,6 +10,10 @@ use std::time::{Duration, Instant};
 
 fn report(start: Instant, count: usize, mut nanos: Vec<u128>) {
     let elapsed = start.elapsed().as_nanos();
+    if std::env::var_os("NAZO_PROBE_SPLIT_METER").is_some() {
+        println!("stopped");
+        await_meter();
+    }
     nanos.sort_unstable();
     let rank = (nanos.len() * 99).div_ceil(100) - 1;
     let tail = if nanos.len() >= 10_000 {
@@ -158,17 +162,17 @@ fn start_meter() {
     await_meter();
 }
 
-fn embedded_memory() {
+fn embedded_memory(count: usize) {
     let db = NazoState::new();
     let store = db.bytes("work");
     let keys: Vec<_> = (0..1024u64).map(u64::to_le_bytes).collect();
     for key in &keys {
         store.set(key, b"value");
     }
-    let mut samples = Vec::with_capacity(4096);
+    let mut samples = Vec::with_capacity(count.div_ceil(251));
     start_meter();
     let start = Instant::now();
-    for i in 0..1_048_576usize {
+    for i in 0..count {
         let key = &keys[(i * 101) % keys.len()];
         if i.is_multiple_of(251) {
             let t = Instant::now();
@@ -178,25 +182,25 @@ fn embedded_memory() {
             assert!(store.read(key, |v| black_box(v) == Some(b"value")));
         }
     }
-    report(start, 1_048_576, samples);
+    report(start, count, samples);
     await_meter();
 }
 
-fn embedded_wal<const SYNC: bool>(path: &Path) -> io::Result<()> {
+fn embedded_wal<const SYNC: bool>(path: &Path, count: usize) -> io::Result<()> {
     let store = PersistentStore::<SYNC>::open(path)?;
-    let mut samples = Vec::new();
+    let mut samples = Vec::with_capacity(count);
     start_meter();
     let start = Instant::now();
-    for index in 0..256u64 {
+    for index in 0..count as u64 {
         let t = Instant::now();
         store.insert(index.to_le_bytes().to_vec(), vec![index as u8; 1024])?;
         samples.push(t.elapsed().as_nanos());
     }
-    report(start, 256, samples);
+    report(start, count, samples);
     await_meter();
     drop(store);
     let store = PersistentStore::<SYNC>::open(path)?;
-    for index in 0..256u64 {
+    for index in 0..count as u64 {
         store.read(&index.to_le_bytes(), |v| {
             assert_eq!(v.unwrap(), &[index as u8; 1024])
         })?;
@@ -204,7 +208,7 @@ fn embedded_wal<const SYNC: bool>(path: &Path) -> io::Result<()> {
     store.checkpoint()?;
     drop(store);
     let store = PersistentStore::<SYNC>::open(path)?;
-    for index in 0..256u64 {
+    for index in 0..count as u64 {
         store.read(&index.to_le_bytes(), |v| {
             assert_eq!(v.unwrap(), &[index as u8; 1024])
         })?;
@@ -225,11 +229,18 @@ fn main() -> io::Result<()> {
             args[0] == "tcp-mixed",
         ),
         "memory" => {
-            embedded_memory();
+            embedded_memory(args.get(2).map_or(1_048_576, |n| n.parse().unwrap()));
             Ok(())
         }
-        "write" => embedded_wal::<false>(Path::new(&args[1])),
-        "sync" => embedded_wal::<true>(Path::new(&args[1])),
+        "write" | "sync" => {
+            let path = Path::new(&args[1]);
+            let count = args.get(2).map_or(256, |n| n.parse().unwrap());
+            if args[0] == "sync" {
+                embedded_wal::<true>(path, count)
+            } else {
+                embedded_wal::<false>(path, count)
+            }
+        }
         _ => unreachable!(),
     }
 }
