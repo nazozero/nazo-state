@@ -132,6 +132,14 @@ fn can_shorten_deadline(old: Option<Instant>, new: Option<Instant>, fixed_clock:
 
 impl<'a> Operation<Bytes<'a>, Bytes<'a>> {
     fn deadline_only(self, renew: bool) -> Self {
+        // A full post-image spends exactly the value length beyond a renewal.
+        // Avoid deferring a body cheaper than its key and recovery descriptor.
+        if renew
+            && let Self::Put { key, value, .. } = &self
+            && value.0.len() <= key.0.len().saturating_add(recovery::RENEW_BASE_BYTES)
+        {
+            return self;
+        }
         match self {
             Self::Put {
                 key,
@@ -196,6 +204,10 @@ impl PersistentStore<false> {
     }
 }
 
+struct CheckpointCut {
+    first_expiry: Option<Instant>,
+}
+
 /// The same byte table as in-memory collections, plus this instance's journal.
 /// Callbacks execute once under the affected shard guards and must not re-enter.
 /// A failed journal closes admission until the store is reopened.
@@ -205,7 +217,7 @@ pub struct PersistentStore<const SYNC: bool> {
     #[cfg(target_os = "linux")]
     put_lanes: Box<[std::sync::OnceLock<Box<overlap::Lane>>]>,
     journal: Committer<SYNC>,
-    checkpoint: parking_lot::Mutex<bool>,
+    checkpoint: parking_lot::Mutex<Option<CheckpointCut>>,
     checkpoint_capture: std::sync::atomic::AtomicU64,
     #[cfg(feature = "fixed-clock")]
     clock: Option<crate::FixedClock>,
@@ -305,7 +317,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 .map(|_| std::sync::OnceLock::new())
                 .collect(),
             journal,
-            checkpoint: parking_lot::Mutex::new(false),
+            checkpoint: parking_lot::Mutex::new(None),
             checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
             inner,
             compact_wal: false,
@@ -802,14 +814,18 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         use std::sync::atomic::Ordering;
         let entered = self.checkpoint_capture.load(Ordering::Acquire);
         let mut completed = self.checkpoint.lock();
-        if *completed && self.checkpoint_capture.load(Ordering::Relaxed) != entered {
+        if let Some(previous) = completed.as_ref()
+            && self.checkpoint_capture.load(Ordering::Relaxed) != entered
+        {
             self.healthy()?;
-            self.times()?;
-            return Ok(());
+            let (_, now) = self.times()?;
+            if previous.first_expiry.is_none_or(|deadline| now < deadline) {
+                return Ok(());
+            }
         }
         // Only successful publication and reclamation can qualify this cut.
-        *completed = false;
-        let mut shareable = false;
+        *completed = None;
+        let mut shareable = None;
         let retired = self.inner.with_locked_tables(|tables| {
             self.healthy()?;
             cut()?;
@@ -885,11 +901,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 if (first.is_none() || self.fixed_deadline_mapping())
                     && let Some(next) = next
                 {
-                    // A waiter must have enrolled before this boundary. With a
-                    // fixed UTC mapping the same bytes also cover that caller
-                    // while every finite deadline in the image remains live.
+                    // Carry the earliest expiry to the joining caller. The marker
+                    // alone does not order clock samples across threads.
                     self.checkpoint_capture.store(next, Ordering::Release);
-                    shareable = first.is_none_or(|deadline| Instant::now() < deadline);
+                    shareable = Some(CheckpointCut {
+                        first_expiry: first,
+                    });
                 }
                 Ok((output.bytes, output.crc.finalize()))
             })
@@ -1152,7 +1169,7 @@ mod tests {
                 compact_wal: true,
                 inner: ByteStore::new(1),
                 journal: Committer::new(journal),
-                checkpoint: parking_lot::Mutex::new(false),
+                checkpoint: parking_lot::Mutex::new(None),
                 checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
                 #[cfg(feature = "fixed-clock")]
                 clock: None,
@@ -1194,7 +1211,7 @@ mod tests {
                 #[cfg(target_os = "linux")]
                 put_lanes: Box::default(),
                 journal: Committer::new(journal),
-                checkpoint: parking_lot::Mutex::new(false),
+                checkpoint: parking_lot::Mutex::new(None),
                 checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
                 #[cfg(feature = "fixed-clock")]
                 clock: None,
@@ -1250,7 +1267,7 @@ mod tests {
                 compact_wal: false,
                 inner: ByteStore::new(2),
                 journal: Committer::new(journal),
-                checkpoint: parking_lot::Mutex::new(false),
+                checkpoint: parking_lot::Mutex::new(None),
                 checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
                 #[cfg(feature = "fixed-clock")]
                 clock: None,

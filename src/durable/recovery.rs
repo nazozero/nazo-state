@@ -254,3 +254,5 @@ fn rebuild_field(
         check_field(len, offset, bytes.len())
     }
 }
+
+pub(super) const RENEW_BASE_BYTES: usize = size_of::<(Vec<u8>, Pending)>();

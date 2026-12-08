@@ -50,14 +50,14 @@ old, candidate = sys.argv[1:]
 with tempfile.TemporaryDirectory() as root:
     d = Path(root)
     with opened(old, d) as cmd:
-        assert cmd("SET", "k", b"body", "PX", 86400000) == b"+OK"
+        assert cmd("SET", "k", bytes(256), "PX", 86400000) == b"+OK"
     with opened(candidate, d, compact=True) as cmd:
         assert cmd("PERSIST", "k") == b":1"
         assert cmd("NZSYNC") == b"+OK"
     wal = (d / "state.wal").read_bytes()
     first_length = struct.unpack_from("<Q", wal, 8)[0]
-    # One op, tag 5, one-byte key, actual body length four, permanent deadline.
-    assert wal[8 + 20 + first_length + 20:] == bytes([1, 5, 1, ord("k"), 4, 0])
+    # One op, tag 5, one-byte key, actual body length 256, permanent deadline.
+    assert wal[8 + 20 + first_length + 20:] == bytes([1, 5, 1, ord("k"), 0x80, 0x02, 0])
     assert rejected(old, d) == sha256(wal).hexdigest()
 
 with tempfile.TemporaryDirectory() as root:

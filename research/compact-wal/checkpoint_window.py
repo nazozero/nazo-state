@@ -1,6 +1,6 @@
 """Measure expiry-aware sharing against the #145 checkpoint rule.
 Run in a checkout with Python 3, Rust 1.100, cc and a local filesystem:
-    python3 research/physical-costs-146/checkpoint_window.py OUTPUT_DIR
+    python3 research/compact-wal/checkpoint_window.py OUTPUT_DIR
 Uses the frozen #144 gate/driver. Both arms differ only in checkpoint eligibility.
 """
 import csv
@@ -14,26 +14,8 @@ import subprocess
 import sys
 import tempfile
 
-OLD = """                if first.is_none()
-                    && let Some(next) = next
-                {
-                    // No live row can expire between a peer's arrival and the
-                    // upcoming root replacement. Writers are still excluded.
-                    // Peers arriving after this boundary perform a fresh cut.
-                    self.checkpoint_capture.store(next, Ordering::Release);
-                    shareable = true;
-                }
-"""
-NEW = """                if (first.is_none() || self.fixed_deadline_mapping())
-                    && let Some(next) = next
-                {
-                    // A waiter must have enrolled before this boundary. With a
-                    // fixed UTC mapping the same bytes also cover that caller
-                    // while every finite deadline in the image remains live.
-                    self.checkpoint_capture.store(next, Ordering::Release);
-                    shareable = first.is_none_or(|deadline| Instant::now() < deadline);
-                }
-"""
+OLD = "if first.is_none()"
+NEW = "if (first.is_none() || self.fixed_deadline_mapping())"
 FROZEN = "38142bf0620f160db033fdab6a06fa673f9af5ea"
 
 def change(source, old, new):
@@ -98,7 +80,7 @@ fn main()''')
                 shutil.copy(root/item,d/item)
             p = d / "src/durable.rs"
             source = p.read_text()
-            source = change(source,NEW if NEW in source else OLD,rule)
+            source = change(source,NEW,rule)
             p.write_text(change(source,"let next = self\n                    .checkpoint_capture",inject+"let next = self\n                    .checkpoint_capture"))
             dirs.append(d)
         driver = previous("checkpoint.py")

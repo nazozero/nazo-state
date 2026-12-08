@@ -83,8 +83,9 @@ On an ordinary WAL, a deadline change can refer to the existing bytes.
 A permanent predecessor can take a finite deadline directly. With one fixed
 wall-to-monotonic clock mapping, shortening a finite deadline also preserves
 the implication that a live result had a live predecessor at reopen. Other
-renewals and cancellation carry the value length and the new absolute deadline
-(or permanence). Recovery first replays complete frames and discards expired
+renewals and cancellations can carry the value length and the new absolute
+deadline (or permanence). The writer uses a full value when the extra on-disk
+bytes are no larger than one unresolved key and its recovery descriptor. Recovery first replays complete frames and discards expired
 rows. If a renewal leaves a live key whose body was already discarded, the
 opener rescans the same locked file once for the surviving unresolved keys.
 It reconstructs the required bodies and field edits before repairing a torn
@@ -128,7 +129,7 @@ new generation retain their normal recovery guarantee.
 A caller that arrives before an overlapping checkpoint finishes encoding
 can share its publication when the image has no live finite deadlines. On a
 fixed-clock handle, it can also share the cut if the earliest live deadline
-still lies in the future when capture completes. Writers remain excluded
+still lies in the future when the waiting caller acquires the checkpoint lock. Writers remain excluded
 until the replacement is durable.
 The caller waits for successful synchronization, replacement and old-file
 reclamation. Sequential calls build fresh images.

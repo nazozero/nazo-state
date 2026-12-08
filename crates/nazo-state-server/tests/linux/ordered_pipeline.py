@@ -97,8 +97,9 @@ def interrupted_persist(shim, mode, fault, kept):
         process, sock = start(directory, shim, mode, fault, compact=True)
         try:
             with sock, sock.makefile('rb') as reader:
-                sock.sendall(b''.join(frame(b'SET', k, k, b'PX', b'600000') for k in KEYS))
+                sock.sendall(b''.join(frame(b'SET', k, k * 64, b'PX', b'600000') for k in KEYS))
                 assert [reader.readline() for _ in KEYS] == [b'+OK\r\n'] * len(KEYS)
+                suffix_offset = (directory/'state.wal').stat().st_size
                 (directory/'armed').touch()
                 sock.sendall(b''.join(frame(b'PERSIST', k) for k in KEYS))
                 assert reader.readline() == b'-MISCONF storage operation failed\r\n'
@@ -112,13 +113,21 @@ def interrupted_persist(shim, mode, fault, kept):
             with sock, sock.makefile('rb') as reader:
                 for i, k in enumerate(KEYS):
                     sock.sendall(frame(b'GET', k) + frame(b'PTTL', k))
-                    assert reader.readline() == b'$%d\r\n' % len(k)
-                    assert reader.read(len(k) + 2) == k + b'\r\n'
+                    value = k * 64
+                    assert reader.readline() == b'$%d\r\n' % len(value)
+                    assert reader.read(len(value) + 2) == value + b'\r\n'
                     ttl = int(reader.readline()[1:])
                     assert (ttl == -1) if i < kept else (ttl > 0)
         finally:
             process.kill()
             process.wait()
+        suffix = (directory/'state.wal').read_bytes()[suffix_offset:]
+        for k in KEYS[:kept]:
+            length = int.from_bytes(suffix[:8], 'little')
+            payload = suffix[20:20 + length]
+            assert payload[:3 + len(k)] == bytes([1, 5, len(k)]) + k
+            suffix = suffix[20 + length:]
+        assert not suffix
         print(mode, fault, "compact PERSIST prefix", kept, flush=True)
 
 def early_read(shim):

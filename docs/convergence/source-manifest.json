@@ -17,6 +17,10 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
+    ".github/workflows/wal-delta-trials.yml": {
+      "bytes": 6150,
+      "sha256": "9b99b13188c6ee0eb236ec2b4bcdce2b486217a800457ec886ca8416a6861a09"
+    },
     ".gitignore": {
       "bytes": 105,
       "sha256": "a29a2a8aab9f30f528ddf425ed9cc3d8ba30a799e19fe67b662e56e3f77ff03f"
@@ -258,8 +262,8 @@
       "sha256": "d2dccaeb96ce9b97d4f398e67a90002c770698434b7e1dddaee8b84b017f3377"
     },
     "crates/nazo-state-server/tests/linux/ordered_pipeline.py": {
-      "bytes": 8171,
-      "sha256": "09627a8c2fbcc7d3293a411c28b69299002fac297642d39705e91024accf114f"
+      "bytes": 8634,
+      "sha256": "2cbb276bf793fd58147f2d0fe7b6d7450cb9b547f41926ced77c39ade91fd5e4"
     },
     "crates/nazo-state-server/tests/linux/ordered_pipeline_probe.c": {
       "bytes": 1544,
@@ -278,8 +282,8 @@
       "sha256": "77273147208d5360ab93570391f81e209d526a53cdb69e1b3fcab9927328fc54"
     },
     "docs/RELIABILITY.md": {
-      "bytes": 17873,
-      "sha256": "4b6db759616ba3a545cab67551a04a2a70faa09a071174ea50470fde4ab4ad9a"
+      "bytes": 18033,
+      "sha256": "c3b515ea70f86920600aa47d0314b033e50d0db23d0fc347c194b255dd21d643"
     },
     "docs/convergence/21001/CONTRACT.md": {
       "bytes": 3746,
@@ -993,6 +997,10 @@
       "bytes": 11761,
       "sha256": "721e436021f30e39e2c78267a27cdd44a2dd7ff544916219f81d9a32f3ddaab4"
     },
+    "research/compact-wal/checkpoint-clock146.c": {
+      "bytes": 2176,
+      "sha256": "869ffb30fca54362612193f257267a927f84558d9b34c31a30fc3734c4ea8066"
+    },
     "research/compact-wal/checkpoint-tcp.csv": {
       "bytes": 734,
       "sha256": "27030133290374ba607fbee2d4785463bfff186227213d5d76d52664bf6a6f12"
@@ -1002,16 +1010,16 @@
       "sha256": "83f79dd1143ffb3d75ca1e57f2483fe5feb60feccbf8d3007c240c517966ffda"
     },
     "research/compact-wal/checkpoint_window.py": {
-      "bytes": 7407,
-      "sha256": "7ebe6d9658dad59b7f485dd015241fb0fbd173fcc850ac39258dea38373ad595"
+      "bytes": 6419,
+      "sha256": "91fc903a61cb466cd01dce19b690ca85083fd1519af0a1221e106e697018f131"
     },
     "research/compact-wal/copy_factor.py": {
       "bytes": 2986,
       "sha256": "c3eef1fb0a0c171f61a4a27568a3408c7e428dea380fc2f462dafbf88acbe641"
     },
     "research/compact-wal/cross_open.py": {
-      "bytes": 5086,
-      "sha256": "93e09fffe99b356bcc9dc43327049c5bef76dc053b6cccfd8cb6fb62ae044f02"
+      "bytes": 5097,
+      "sha256": "bd72815fa3213de778dbe3ae911d21ae58419278ec29ac3a9cd57b0bfde509b3"
     },
     "research/compact-wal/decimal/decimal.csv": {
       "bytes": 4798,
@@ -1101,6 +1109,10 @@
       "bytes": 7890,
       "sha256": "07e97866556be66a9ab82492d7bdb92f123b3a8154002991d9a3fd98c2cb4dfb"
     },
+    "research/compact-wal/renew-small-factor.csv": {
+      "bytes": 7074,
+      "sha256": "e85c76ba6225bfeae051a85dfd84a609fae772be18543fb371df1edc987847d3"
+    },
     "research/compact-wal/reopen.py": {
       "bytes": 5867,
       "sha256": "bf242bd8aad99fb0a90245551bca14ddea727a5343e7b860486d5cd03e257eeb"
@@ -1121,6 +1133,14 @@
       "bytes": 7749,
       "sha256": "f53d358da3058bf87d6acea97e17413f0f2080d212407ca76dd6a3aa0b2cd0e8"
     },
+    "research/compact-wal/small_factor.py": {
+      "bytes": 1349,
+      "sha256": "7d5b34cec37d24db6badec31af719451404b5162132c4fba376d538762f8d47c"
+    },
+    "research/compact-wal/small_factor.rs": {
+      "bytes": 2644,
+      "sha256": "d5d3392242c48a8c3ca6313f26ee3b1a884fb69c864ad07044e342e709733697"
+    },
     "research/compact-wal/snapshot_rank.py": {
       "bytes": 5619,
       "sha256": "a2103db7eb3af3e5b75e05bff0629066fcc9185bc737a3b0cc870f25579064eb"
@@ -1136,6 +1156,10 @@
     "research/compact-wal/ttl146-obsolete-width.csv": {
       "bytes": 292,
       "sha256": "b30c2ceb2376c020b8a35193f09f1aedbe0e7f38d0f13a542d76924758236453"
+    },
+    "research/compact-wal/ttl146-small-factor.csv": {
+      "bytes": 9879,
+      "sha256": "611601cc06045e156ca3f5efd58ffd5146e5ddbc604d98fe2a02773cad7e55d5"
     },
     "research/compact-wal/ttl_native.rs": {
       "bytes": 2788,
@@ -6518,8 +6542,8 @@
       "sha256": "876da2525c1e3b9d42aba664be38d25323041436d2f8d0b160055d9a7060c67c"
     },
     "src/durable.rs": {
-      "bytes": 46747,
-      "sha256": "82d69eb06c9825e2692b503e5441cc989f26f7af34231edcc4b1a81b3c846450"
+      "bytes": 47296,
+      "sha256": "e20c8c5f0f7ca0a5110b8480543cb6fda087644d61ffdf2cdab9aa0606ec492c"
     },
     "src/durable/byte_recovery.rs": {
       "bytes": 6009,
@@ -6542,12 +6566,12 @@
       "sha256": "61efdf4b0f309c33767307b1dcfb0f5d4cda3fa5eb4787f346d0a07b114a2160"
     },
     "src/durable/recovery.rs": {
-      "bytes": 8540,
-      "sha256": "c3d7765f619bd3e762251d9f48eaccccb3e9d19c9b4a35aa0c5896e0d6dc8cee"
+      "bytes": 8617,
+      "sha256": "592c8225a0ea9289d6e63f1a1bda00e093b8e94f954b5ac2c858c2623492c8ab"
     },
     "src/durable/renewal_tests.rs": {
-      "bytes": 7669,
-      "sha256": "14bb348bca7fe752a602225fecc0bfa182aec8657776bd53a00473a5c3fd3dec"
+      "bytes": 10238,
+      "sha256": "0fa3bd46ff475ac8377047a8036012328ce880802deb4bae89cb2c3dd1f17417"
     },
     "src/durable/replay_prefix_tests.rs": {
       "bytes": 3117,

@@ -180,7 +180,7 @@ fn acknowledged_renewal_and_field_survive_sigkill_after_initial_deadline() -> io
     if let Some(path) = std::env::var_os(CHILD) {
         let clock = crate::FixedClock::new();
         let db = DurableStore::open_with_shards_and_clock(path, 4, clock)?.with_compact_wal();
-        db.put(b"k", b"ORIGINAL", Some(clock.to_instant(stamp).unwrap()))?;
+        db.put(b"k", &[0x37; 256], Some(clock.to_instant(stamp).unwrap()))?;
         db.edit_field(b"k", 0, |s: &mut [u8; 4]| {
             *s = *b"EDIT";
             Ok(())
@@ -193,6 +193,7 @@ fn acknowledged_renewal_and_field_survive_sigkill_after_initial_deadline() -> io
         }
     }
     let dir = path("kill");
+    drop(WriteStore::open(&dir)?); // Sync reuses this ordinary journal.
     let mut child = Command::new(std::env::current_exe()?)
         .args([
             "--exact",
@@ -213,8 +214,64 @@ fn acknowledged_renewal_and_field_survive_sigkill_after_initial_deadline() -> io
     child.kill()?;
     child.wait()?;
     let db = DurableStore::open_at::<false>(&dir, 4, stamp, Instant::now(), false, None)?;
-    db.read(b"k", |row| assert_eq!(row, Some(&b"EDITINAL"[..])))?;
+    let mut expected = [0x37; 256];
+    expected[..4].copy_from_slice(b"EDIT");
+    db.read(b"k", |row| assert_eq!(row, Some(expected.as_slice())))?;
     assert_eq!(db.ttl(b"k")?, Some(None));
     drop(db);
+    fs::remove_dir_all(dir)
+}
+#[test]
+fn renewal_writer_compares_the_saved_value_bytes_with_the_owned_recovery_entry() -> io::Result<()> {
+    let dir = path("small-renewal");
+    let wal = dir.join("state.wal");
+    let store = WriteStore::open_with_shards(&dir, 4)?.with_compact_wal();
+    let deadline = Instant::now() + Duration::from_secs(3600);
+    for key_len in [4, 128] {
+        let key = vec![0x7b; key_len];
+        let limit = key.len() + recovery::RENEW_BASE_BYTES;
+        for size in [0, limit - 1, limit, limit + 1] {
+            let value = vec![0x69; size];
+            for ordered in [false, true] {
+                store.put(&key, &value, Some(deadline))?;
+                let before = fs::metadata(&wal)?.len() as usize;
+                if ordered {
+                    store.ordered_batch(&[key.as_slice()], |batch| {
+                        batch.expire(0, None)?;
+                        batch.finish_command()
+                    })?;
+                } else {
+                    assert!(store.set_expiration(&key, None)?);
+                }
+                let expected: WalOp = if size <= limit {
+                    Operation::Put {
+                        key: Bytes(&key),
+                        value: Bytes(&value),
+                        expires_at: None,
+                    }
+                } else {
+                    Operation::Renew {
+                        key: Bytes(&key),
+                        value_len: size,
+                        expires_at: None,
+                    }
+                };
+                let payload = postcard::to_stdvec(&[expected][..]).map_err(codec_error)?;
+                let bytes = fs::read(&wal)?;
+                let frame = &bytes[before..];
+                let n = u64::from_le_bytes(frame[..8].try_into().unwrap());
+                assert_eq!(n as usize, payload.len());
+                assert_eq!(&frame[8..16], &(!n).to_le_bytes());
+                assert_eq!(&frame[16..20], &crc32fast::hash(&payload).to_le_bytes());
+                assert_eq!(&frame[20..], payload);
+                // A permanent predecessor is always available to a shortening.
+                let before = bytes.len();
+                assert!(store.set_expiration(&key, Some(deadline))?);
+                let bytes = fs::read(&wal)?;
+                assert_eq!(&bytes[before + 20..before + 22], &[1, 2]);
+            }
+        }
+    }
+    drop(store);
     fs::remove_dir_all(dir)
 }
