@@ -1,0 +1,46 @@
+name: Recovery bounds and dirty checkpoint study
+on:
+  push:
+    branches: [research/full-path-after-147]
+    paths:
+      - 'src/durable/recovery.rs'
+      - 'research/full-path-after-147/recovery/**'
+      - '.github/workflows/study148-recovery.yml'
+permissions:
+  contents: read
+jobs:
+  ordinary-wal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Build matched release executables
+        shell: bash
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/base" c4179d218d902539560528265777757100f869d5
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/recovery-target"
+          cd "$RUNNER_TEMP/base"
+          cargo build --locked --release -p nazo-state-server
+          cp "$CARGO_TARGET_DIR/release/nazo-state-server" "$RUNNER_TEMP/base-server"
+          cp "$GITHUB_WORKSPACE/src/durable/recovery.rs" src/durable/recovery.rs
+          cargo build --locked --release -p nazo-state-server
+          cp "$CARGO_TARGET_DIR/release/nazo-state-server" "$RUNNER_TEMP/candidate-server"
+          sha256sum "$RUNNER_TEMP/base-server" "$RUNNER_TEMP/candidate-server"
+          cargo test --locked --features fixed-clock --lib renewal_tests
+      - name: Measure recovery, check torn tails, and reopen acknowledged writes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/full-path-after-147/recovery/measure.py "$RUNNER_TEMP/base-server" "$RUNNER_TEMP/candidate-server" "$RUNNER_TEMP" "$RUNNER_TEMP/recovery-windows.csv"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recovery-windows
+          path: ${{ runner.temp }}/recovery-windows.csv
