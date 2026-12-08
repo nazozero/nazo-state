@@ -1,0 +1,516 @@
+diff --git a/src/durable/byte_recovery.rs b/src/durable/byte_recovery.rs
+index 602152c..09a92e1 100644
+--- a/src/durable/byte_recovery.rs
++++ b/src/durable/byte_recovery.rs
+@@ -43,10 +43,10 @@ fn decode_available(
+ // The opener's table is private until every frame succeeds. Verify the CRC
+ // before replay, then decode each operation once. If applying an operation
+ // fails, still validate the remaining syntax before reporting its error.
+-fn visit_buffered(
+-    mut payload: &[u8],
++pub(super) fn visit_buffered<'a>(
++    mut payload: &'a [u8],
+     checksum: u32,
+-    mut apply: impl FnMut(BorrowedOperation<'_>) -> io::Result<()>,
++    mut apply: impl FnMut(BorrowedOperation<'a>) -> io::Result<()>,
+ ) -> io::Result<()> {
+     if crc32fast::hash(payload) != checksum {
+         return Err(invalid("journal frame checksum mismatch"));
+diff --git a/src/durable/recovery.rs b/src/durable/recovery.rs
+index e123b6c..a1062c7 100644
+--- a/src/durable/recovery.rs
++++ b/src/durable/recovery.rs
+@@ -1,6 +1,10 @@
+ //! Ordinary WAL replay. A renewal can make an expired predecessor visible again.
+ //! Remember only currently unresolved live keys. A second pass on the locked
+ //! inode reconstructs their bodies and field edits when they survive the prefix.
++#[path = "replay_spans.rs"]
++mod replay_spans;
++#[path = "replay_window.rs"]
++mod replay_window;
+ use super::{Operation, byte_recovery, invalid, recovered_deadline};
+ use crate::ByteStore;
+ use std::{
+@@ -71,11 +75,47 @@ impl<'a> Recovery<'a> {
+     pub(crate) fn ordinary(&mut self, file: &mut File) -> io::Result<Option<u64>> {
+         let mut waiting = HashMap::new();
+         let length = file.metadata()?.len();
+-        let suffix = crate::journal::scan(file, length, &mut |reader, n, crc, end| {
+-            byte_recovery::visit(reader, n, crc, &mut self.window, |op| {
+-                first(op, self.table, self.wall, self.mono, &mut waiting, end)
++        let setting = std::env::var("NAZO_REPLAY_STUDY");
++        let mode = match setting.as_deref() {
++            Ok("assert-active") => return Err(invalid("physical mechanism study marker")),
++            Ok("window") | Ok("borrow") => Some(replay_window::Mode::Window),
++            Ok("adjacent") | Ok("borrow-adjacent") => Some(replay_window::Mode::Adjacent),
++            Ok("slots") | Ok("borrow-slots") => Some(replay_window::Mode::Slots),
++            _ => None,
++        };
++        let suffix = if setting.as_deref() == Ok("spans") {
++            replay_spans::scan(
++                file,
++                length,
++                &mut self.window,
++                self.table,
++                &mut waiting,
++                self.wall,
++                self.mono,
++            )
++        } else if let Some(mode) = mode {
++            let scan = if setting.as_deref().unwrap().starts_with("borrow") {
++                replay_window::borrow
++            } else {
++                replay_window::scan
++            };
++            scan(
++                file,
++                length,
++                &mut self.window,
++                self.table,
++                &mut waiting,
++                self.wall,
++                self.mono,
++                mode,
++            )
++        } else {
++            crate::journal::scan(file, length, &mut |reader, n, crc, end| {
++                byte_recovery::visit(reader, n, crc, &mut self.window, |op| {
++                    first(op, self.table, self.wall, self.mono, &mut waiting, end)
++                })
+             })
+-        })?;
++        }?;
+         if let Some(rebuild_end) = waiting
+             .values()
+             .map(|row| match row.history {
+diff --git a/src/durable/replay_spans.rs b/src/durable/replay_spans.rs
+new file mode 100644
+index 0000000..1a2149a
+--- /dev/null
++++ b/src/durable/replay_spans.rs
+@@ -0,0 +1,162 @@
++//! Keep a bounded locator, not a second body, while a full overwrite can still supersede it.
++use super::{Op, Pending, byte_recovery, first, invalid};
++use crate::ByteStore;
++use std::{
++    collections::HashMap,
++    fs::File,
++    io::{self, Read, Seek, SeekFrom},
++    time::{Instant, SystemTime},
++};
++
++#[derive(Clone, Copy)]
++struct FrameRange {
++    start: u64,
++    len: usize,
++    value_start: usize,
++    value_len: usize,
++    crc: u32,
++}
++struct Span {
++    key: Box<[u8]>,
++    frame: FrameRange,
++}
++struct Spans {
++    slots: [Option<Span>; 16],
++    hash: ahash::RandomState,
++    buffer: Vec<u8>,
++    // A clone of the locked file descriptor. The parser owns the shared cursor;
++    // a materialization restores it before journal::scan is allowed to resume.
++    file: File,
++}
++impl Spans {
++    fn materialize(
++        &mut self,
++        s: Span,
++        table: &mut ByteStore,
++        waiting: &mut HashMap<Vec<u8>, Pending>,
++    ) -> io::Result<()> {
++        let original = self.file.stream_position()?;
++        self.file.seek(SeekFrom::Start(s.frame.start))?;
++        self.buffer.resize(s.frame.len, 0);
++        self.file.read_exact(&mut self.buffer)?;
++        self.file.seek(SeekFrom::Start(original))?;
++        if crc32fast::hash(&self.buffer) != s.frame.crc {
++            return Err(invalid("journal frame checksum mismatch"));
++        }
++        if !waiting.is_empty() {
++            waiting.remove(s.key.as_ref());
++        }
++        table.restore(
++            &s.key,
++            Some(&self.buffer[s.frame.value_start..s.frame.value_start + s.frame.value_len]),
++            None,
++        );
++        Ok(())
++    }
++    fn push(
++        &mut self,
++        key: &[u8],
++        frame: FrameRange,
++        table: &mut ByteStore,
++        waiting: &mut HashMap<Vec<u8>, Pending>,
++    ) -> io::Result<()> {
++        let index = (self.hash.hash_one(key) as usize) % self.slots.len();
++        if let Some(old) = &mut self.slots[index]
++            && old.key.as_ref() == key
++        {
++            old.frame = frame;
++            return Ok(());
++        }
++        if let Some(old) = self.slots[index].take() {
++            self.materialize(old, table, waiting)?;
++        }
++        self.slots[index] = Some(Span {
++            key: key.into(),
++            frame,
++        });
++        Ok(())
++    }
++    fn drain(
++        &mut self,
++        table: &mut ByteStore,
++        waiting: &mut HashMap<Vec<u8>, Pending>,
++    ) -> io::Result<()> {
++        for i in 0..self.slots.len() {
++            if let Some(old) = self.slots[i].take() {
++                self.materialize(old, table, waiting)?;
++            }
++        }
++        Ok(())
++    }
++}
++pub(super) fn scan(
++    file: &mut File,
++    length: u64,
++    scratch: &mut Vec<u8>,
++    table: &mut ByteStore,
++    waiting: &mut HashMap<Vec<u8>, Pending>,
++    wall: SystemTime,
++    mono: Instant,
++) -> io::Result<Option<u64>> {
++    let mut index = Spans {
++        slots: std::array::from_fn(|_| None),
++        hash: ahash::RandomState::new(),
++        buffer: Vec::new(),
++        file: file.try_clone()?,
++    };
++    let mut body = Vec::new();
++    let mut pending = false;
++    let suffix = crate::journal::scan(file, length, &mut |reader, n, crc, end| {
++        // Restrict retained keys and temporary buffering by the existing window size.
++        let mut buffered: &[u8];
++        let source: &mut dyn Read =
++            if (byte_recovery::WINDOW..=16 * byte_recovery::WINDOW).contains(&n) {
++                body.resize(n, 0);
++                reader.read_exact(&mut body)?;
++                if let Ok((1usize, rest)) = postcard::take_from_bytes::<usize>(&body)
++                    && let Ok((
++                        Op::Put {
++                            key,
++                            value,
++                            expires_at: None,
++                        },
++                        [],
++                    )) = postcard::take_from_bytes::<Op<'_>>(rest)
++                    && key.len() <= byte_recovery::WINDOW / 16
++                    && value.len() >= byte_recovery::WINDOW
++                {
++                    if crc32fast::hash(&body) != crc {
++                        return Err(invalid("journal frame checksum mismatch"));
++                    }
++                    let offset = value.as_ptr().addr() - body.as_ptr().addr();
++                    index.push(
++                        key,
++                        FrameRange {
++                            start: end - n as u64,
++                            len: n,
++                            value_start: offset,
++                            value_len: value.len(),
++                            crc,
++                        },
++                        table,
++                        waiting,
++                    )?;
++                    pending = true;
++                    return Ok(());
++                }
++                buffered = &body;
++                &mut buffered
++            } else {
++                reader
++            };
++        if pending {
++            index.drain(table, waiting)?;
++            pending = false;
++        }
++        byte_recovery::visit(source, n, crc, scratch, |op| {
++            first(op, table, wall, mono, waiting, end)
++        })
++    })?;
++    index.drain(table, waiting)?;
++    Ok(suffix)
++}
+diff --git a/src/durable/replay_window.rs b/src/durable/replay_window.rs
+new file mode 100644
+index 0000000..b5dcfb6
+--- /dev/null
++++ b/src/durable/replay_window.rs
+@@ -0,0 +1,257 @@
++// Isolated ordinary-WAL experiment. The writer and on-disk bytes are unchanged.
++use super::{Op, Pending, first};
++use crate::{ByteStore, durable::byte_recovery};
++use std::{
++    collections::HashMap,
++    fs::File,
++    io::{self, BufRead, BufReader, Read},
++    time::{Instant, SystemTime},
++};
++
++const WINDOW: usize = 256 * 1024;
++const FRAMES: usize = 256;
++
++#[derive(Clone, Copy)]
++pub(super) enum Mode {
++    Window,
++    Adjacent,
++    Slots,
++}
++
++struct Frame {
++    start: usize,
++    end: usize,
++    checksum: u32,
++    file_end: u64,
++}
++struct Batch {
++    bytes: Vec<u8>,
++    frames: Vec<Frame>,
++    mode: Mode,
++    hash: ahash::RandomState,
++}
++
++type Reset<'a> = (&'a [u8], Option<&'a [u8]>, u64);
++
++fn emit(row: Reset<'_>, table: &mut ByteStore, waiting: &mut HashMap<Vec<u8>, Pending>) {
++    // Both unconditional resets cancel outstanding predecessor reconstruction.
++    if !waiting.is_empty() {
++        waiting.remove(row.0);
++    }
++    table.restore(row.0, row.1, None);
++}
++fn drain(
++    slots: &mut [Option<Reset<'_>>; 64],
++    mask: &mut u64,
++    table: &mut ByteStore,
++    waiting: &mut HashMap<Vec<u8>, Pending>,
++) {
++    while *mask != 0 {
++        let index = mask.trailing_zeros() as usize;
++        *mask &= *mask - 1;
++        emit(slots[index].take().unwrap(), table, waiting);
++    }
++}
++
++impl Batch {
++    fn flush(
++        &mut self,
++        table: &mut ByteStore,
++        waiting: &mut HashMap<Vec<u8>, Pending>,
++        wall: SystemTime,
++        mono: Instant,
++    ) -> io::Result<()> {
++        self.decode(&self.bytes, table, waiting, wall, mono)?;
++        self.bytes.clear();
++        self.frames.clear();
++        Ok(())
++    }
++
++    fn decode(
++        &self,
++        bytes: &[u8],
++        table: &mut ByteStore,
++        waiting: &mut HashMap<Vec<u8>, Pending>,
++        wall: SystemTime,
++        mono: Instant,
++    ) -> io::Result<()> {
++        let mut slots = [None; 64];
++        let mut mask = 0;
++        for frame in &self.frames {
++            let payload = &bytes[frame.start..frame.end];
++            byte_recovery::visit_buffered(payload, frame.checksum, |op| {
++                let end = frame.file_end;
++                if let Mode::Window = self.mode {
++                    return first(op, table, wall, mono, waiting, end);
++                }
++                let reset = match op {
++                    Op::Put {
++                        key,
++                        value,
++                        expires_at: None,
++                    } => (key, Some(value), end),
++                    Op::Delete { key } => (key, None, end),
++                    other => {
++                        drain(&mut slots, &mut mask, table, waiting);
++                        return first(other, table, wall, mono, waiting, end);
++                    }
++                };
++                let idx = match self.mode {
++                    Mode::Slots => (self.hash.hash_one(reset.0) & 63) as usize,
++                    Mode::Adjacent => 0,
++                    Mode::Window => unreachable!(),
++                };
++                if let Some(old) = slots[idx].replace(reset)
++                    && old.0 != reset.0
++                {
++                    emit(old, table, waiting);
++                }
++                mask |= 1 << idx;
++                Ok(())
++            })?;
++        }
++        drain(&mut slots, &mut mask, table, waiting);
++        Ok(())
++    }
++}
++
++pub(super) fn scan(
++    file: &mut File,
++    length: u64,
++    scratch: &mut Vec<u8>,
++    table: &mut ByteStore,
++    waiting: &mut HashMap<Vec<u8>, Pending>,
++    wall: SystemTime,
++    mono: Instant,
++    mode: Mode,
++) -> io::Result<Option<u64>> {
++    let mut batch = Batch {
++        bytes: Vec::new(),
++        frames: Vec::new(),
++        mode,
++        hash: ahash::RandomState::new(),
++    };
++    let mut frame_error = false;
++    let result = crate::journal::scan(file, length, &mut |reader, n, checksum, end| {
++        let action = (|| {
++            if n > byte_recovery::WINDOW
++                || n > WINDOW - batch.bytes.len()
++                || batch.frames.len() == FRAMES
++            {
++                batch.flush(table, waiting, wall, mono)?;
++            }
++            if n > byte_recovery::WINDOW {
++                return byte_recovery::visit(reader, n, checksum, scratch, |op| {
++                    first(op, table, wall, mono, waiting, end)
++                });
++            }
++            let start = batch.bytes.len();
++            batch.bytes.resize(start + n, 0);
++            if let Err(err) = reader.read_exact(&mut batch.bytes[start..]) {
++                batch.bytes.truncate(start);
++                batch.flush(table, waiting, wall, mono)?;
++                return Err(err);
++            }
++            batch.frames.push(Frame {
++                start,
++                end: start + n,
++                checksum,
++                file_end: end,
++            });
++            Ok(())
++        })();
++        frame_error = action.is_err();
++        action
++    });
++    if !frame_error {
++        batch.flush(table, waiting, wall, mono)?;
++    }
++    result
++}
++
++// Use the already resident input buffer as the lifetime of all references.
++pub(super) fn borrow(
++    file: &mut File,
++    length: u64,
++    scratch: &mut Vec<u8>,
++    table: &mut ByteStore,
++    waiting: &mut HashMap<Vec<u8>, Pending>,
++    wall: SystemTime,
++    mono: Instant,
++    mode: Mode,
++) -> io::Result<Option<u64>> {
++    use crate::durable::invalid;
++    if length < 8 {
++        return Err(invalid("incomplete journal header"));
++    }
++    let mut input = BufReader::with_capacity(WINDOW, file);
++    let mut magic = [0; 8];
++    input.read_exact(&mut magic)?;
++    if &magic != b"NZSTATE1" {
++        return Err(invalid("invalid journal magic or version"));
++    }
++    let mut pos = 8u64;
++    let mut batch = Batch {
++        bytes: Vec::new(),
++        frames: Vec::new(),
++        mode,
++        hash: ahash::RandomState::new(),
++    };
++    while length - pos >= 20 {
++        let buf = input.fill_buf()?;
++        let mut used = 0;
++        while batch.frames.len() < FRAMES {
++            let rest = &buf[used..];
++            if rest.len() < 20 || length - pos - (used as u64) < 20 {
++                break;
++            }
++            let (n, inv, crc) = header(&rest[..20]);
++            if n != !inv
++                || n > byte_recovery::WINDOW as u64
++                || n > (rest.len() - 20) as u64
++                || n > length - pos - used as u64 - 20
++            {
++                break;
++            }
++            let start = used + 20;
++            used = start + n as usize;
++            batch.frames.push(Frame {
++                start,
++                end: used,
++                checksum: crc,
++                file_end: pos + used as u64,
++            });
++        }
++        if used != 0 {
++            batch.decode(buf, table, waiting, wall, mono)?;
++            batch.frames.clear();
++            input.consume(used);
++            pos += used as u64;
++            continue;
++        }
++        // A straddling or oversized frame follows exactly the ordinary streaming path.
++        let mut h = [0; 20];
++        input.read_exact(&mut h)?;
++        let (n, inv, crc) = header(&h);
++        if n != !inv {
++            return Err(invalid("journal frame length checksum mismatch"));
++        }
++        if n > length - pos - 20 {
++            break;
++        }
++        pos += 20 + n;
++        let n = usize::try_from(n)
++            .map_err(|_| invalid("journal frame does not fit this address space"))?;
++        byte_recovery::visit(&mut input, n, crc, scratch, |op| {
++            first(op, table, wall, mono, waiting, pos)
++        })?;
++    }
++    Ok((pos != length).then_some(pos))
++}
++fn header(h: &[u8]) -> (u64, u64, u32) {
++    (
++        u64::from_le_bytes(h[..8].try_into().unwrap()),
++        u64::from_le_bytes(h[8..16].try_into().unwrap()),
++        u32::from_le_bytes(h[16..20].try_into().unwrap()),
++    )
++}

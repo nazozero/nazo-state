@@ -1,0 +1,56 @@
+name: Physical mechanism controls
+on:
+  push:
+    branches: [research/physical-mechanisms-20261208]
+    paths: ['.github/workflows/physical-mechanisms.yml']
+permissions:
+  contents: read
+jobs:
+  independent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CARGO_INCREMENTAL: 0
+      ROUNDS: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Check and measure conditional transactions and restart
+        shell: bash
+        run: |
+          set -euo pipefail
+          m=research/physical-mechanisms
+          out="$RUNNER_TEMP/results"
+          bin="$RUNNER_TEMP/probes"
+          mkdir -p "$out" "$bin"
+          { git rev-parse HEAD; rustc --version; lscpu; df -T "$out"; } > "$out/host.txt"
+          python3 "$m/txn/build_bridge.py" . "$bin/txn" --test
+          "$bin/txn"
+          python3 "$m/txn/build_bridge.py" . "$bin/txn"
+          python3 "$m/txn/run.py" "$bin/txn" --bridge > "$out/txn.csv"
+          python3 "$m/txn/run_pacing.py" "$bin/txn" > "$out/arrival.csv"
+          bash "$m/replay/build.sh" "$bin"
+          python3 "$m/replay/verify.py" "$bin/original" "$bin/candidate"
+          python3 "$m/replay/run.py" "$bin/original" "$bin/candidate" "$RUNNER_TEMP/wals" "$out/reopen.csv" --rounds 9 --modes original,aa,borrow,borrow-slots,spans --cases interleave,stream,wide,tx,spans-hot,spans-stream
+          python3 - "$out" <<'PY'
+          import csv, pathlib, statistics, sys
+          for file in sorted(pathlib.Path(sys.argv[1]).glob("*.csv")):
+              with file.open() as f: rows = list(csv.DictReader(f))
+              groups = {}
+              for row in rows:
+                  name = row.get("workload", row.get("case", row.get("offered_ops_s", "")))
+                  key = (name, row.get("mode", ""), row.get("offered_ops_s", ""))
+                  metric = next(k for k in ("ops_s", "open_ns", "p99_ns", "p99_us") if k in row)
+                  groups.setdefault((key,metric),[]).append(float(row[metric]))
+              print(file.name, [(k,round(statistics.median(v),2)) for k,v in groups.items()])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: physical-mechanisms
+          path: ${{ runner.temp }}/results
