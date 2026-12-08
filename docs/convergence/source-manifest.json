@@ -34,8 +34,8 @@
       "sha256": "f40cefa23d311719a0d893dbf55f0df467c3d5fbe26aadfb4c95e0026d358d20"
     },
     "README.md": {
-      "bytes": 19239,
-      "sha256": "0c52ee2087d682d43b2b8e0e9c2e415de1c0539db265d1aac5f65bcc543d0575"
+      "bytes": 19467,
+      "sha256": "cf8355f54b812feadfceccfc73fa8377b1acae0791881fea563f96a1255243b4"
     },
     "acceptance/.gitignore": {
       "bytes": 41,
@@ -222,20 +222,20 @@
       "sha256": "d1c07cf9d89efd8d3c7adc22919feb54db39b557de3bc7e56f4367fb5e26a99b"
     },
     "crates/nazo-state-server/src/blocking_stream.rs": {
-      "bytes": 8024,
-      "sha256": "53cf54923c6b049d3146eaffa0c16387dad6503741f30583e6e413626bde8b0f"
+      "bytes": 9470,
+      "sha256": "63707a0b715516ee2eeec60c1da2ad6e030b786a4e44dd0a3bb6fbc35a8bb16e"
     },
     "crates/nazo-state-server/src/collect.rs": {
       "bytes": 4450,
       "sha256": "7eea286873965783ddfff1bbd841c1c05b1f44cd80295ebd143630d2d1d8ab9f"
     },
     "crates/nazo-state-server/src/commands.rs": {
-      "bytes": 16891,
-      "sha256": "c16b51f392a87c497374c1edf152b8ca8d43c1c70c3fe929c23e5b17eb63b5ec"
+      "bytes": 16842,
+      "sha256": "3866e7bdc82ef3e71a78ab207cfb1f32c10a1e71c94278d3b8447670893b2d9a"
     },
     "crates/nazo-state-server/src/commands/groups.rs": {
-      "bytes": 13287,
-      "sha256": "b7c817dd15a164b826400130fea69b141c885383cbb5c26626f25892388d0fec"
+      "bytes": 13187,
+      "sha256": "5bc75b5acf531b571fc0feb0bb77c19051bd3fbefea4abc02c3f91fdfe09c58f"
     },
     "crates/nazo-state-server/src/commands/scan.rs": {
       "bytes": 6909,
@@ -246,12 +246,12 @@
       "sha256": "f93d3e600b1a4e63ae12f98f9cb8f711582c9bc515517ce3e545e2391347f120"
     },
     "crates/nazo-state-server/src/database.rs": {
-      "bytes": 5399,
-      "sha256": "4f130b4f35504ed6cd6793053a4a3542bfe4b01319ba98664f8a7b4f03d95b8c"
+      "bytes": 5216,
+      "sha256": "430994c1b175c80d26be3ff13d8fc604ac7f0fdad89b4d3ec9db62e130800d2a"
     },
     "crates/nazo-state-server/src/engine.rs": {
-      "bytes": 28083,
-      "sha256": "cc9562465e2cbec366425aa09012a83f31b86669c08aaa096f99959f204bf25d"
+      "bytes": 28017,
+      "sha256": "4ea9d01073f5e61e557a8bec9d3af40a63aaa464a05e6552e689c76a1c83950a"
     },
     "crates/nazo-state-server/src/engine_tests.rs": {
       "bytes": 9805,
@@ -266,8 +266,8 @@
       "sha256": "2437a8d482e9440204a9e41c95c06b488589420140d796ebb4bb905a5aa19855"
     },
     "crates/nazo-state-server/src/main.rs": {
-      "bytes": 33488,
-      "sha256": "77922417c358d625c517a4cce1311f07872a60164e51492a4b995ea5112ceb66"
+      "bytes": 33549,
+      "sha256": "77996bc72ebfb932d8ccf0b78f4b451e49da94a4502a2bc8e567f71cb81fe3f5"
     },
     "crates/nazo-state-server/src/memory.rs": {
       "bytes": 4828,
@@ -338,8 +338,8 @@
       "sha256": "977f0f516446bae5ec053e4aa28c4c186ef577037dd7b5ff255c99e10126c12a"
     },
     "crates/nazo-state-server/src/session.rs": {
-      "bytes": 22155,
-      "sha256": "4e2216fab3a30e1bf856de6cb28bdcf3a29ed0ffc9dd05832483f10181bf627d"
+      "bytes": 22167,
+      "sha256": "5fa4ea8c11db73c3cc2f849b2123c086785ad84d38460cfc1ed3bdca25806c8a"
     },
     "crates/nazo-state-server/src/sync_group.rs": {
       "bytes": 6182,
@@ -370,8 +370,8 @@
       "sha256": "781692e9e5cbfbbbe92b59b066afe9effec30f2a2a93b151c9ed3a220906b2ad"
     },
     "crates/nazo-state-server/tests/protocol/mod.rs": {
-      "bytes": 47888,
-      "sha256": "a32a56f693883cbd5ed3398aad559b5ce4ce79d83aca6066e00678fa49005add"
+      "bytes": 51462,
+      "sha256": "3a5502605d039e949e6a9d76b1dc8c071cd6c7748b6d8658009730534f700c2c"
     },
     "crates/nazo-state-server/tests/tcp.rs": {
       "bytes": 21712,
@@ -6562,8 +6562,8 @@
       "sha256": "7efa926f987502330412bc1187c9d5847fba4a01abc815513c12b426f8cfc6b2"
     },
     "src/byte_memory/watch.rs": {
-      "bytes": 6307,
-      "sha256": "db73343de402c335acee744af8ec7fdf7c13444c03841ab44e89af902452217d"
+      "bytes": 8635,
+      "sha256": "f8f1de999686f0f522d3c02d5a45dbf4c147ad788e275423d2293ef0df064915"
     },
     "src/clock.rs": {
       "bytes": 4011,

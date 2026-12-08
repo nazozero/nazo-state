@@ -348,7 +348,6 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
         b"XADD" if n >= 5 && !n.is_multiple_of(2) => {
             let fields: Vec<_> = (3..n).step_by(2).map(|i| (a.at(i), a.at(i + 1))).collect();
             item(out, Some(&db.xadd(key(), a.at(2), &fields)?), v);
-            adapter.0.stream_ready(key(), None);
         }
         b"XLEN" if n == 2 => int(out, db.xlen(key())? as i64),
         b"XRANGE" if n == 4 || n == 6 && a.at(4).eq_ignore_ascii_case(b"COUNT") => {

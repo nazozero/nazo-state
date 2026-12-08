@@ -7,14 +7,11 @@ use crate::{
     resp_codec::RespVersion,
     session::Wake,
 };
-use nazo_state::DatabaseId;
+use nazo_state::{DatabaseId, KeyWatch};
 use std::{
     collections::{BTreeMap, VecDeque},
     io,
-    sync::{
-        Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
-    },
+    sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
 
@@ -25,7 +22,6 @@ const MAX_WAIT_BYTES: usize = 16 * 1024 * 1024;
 
 #[derive(Default)]
 pub(super) struct Broker {
-    active: AtomicBool,
     state: Mutex<State>,
 }
 
@@ -36,7 +32,27 @@ struct State {
     next: u64,
     registrations: usize,
     bytes: usize,
-    keys: BTreeMap<Vec<u8>, GroupQueues>,
+    keys: BTreeMap<Vec<u8>, KeyWaiters>,
+}
+
+type Pulse = dyn Fn() + Send + Sync;
+struct KeyWaiters {
+    queues: GroupQueues,
+    pulse: Arc<Pulse>,
+}
+
+impl KeyWaiters {
+    fn new(broker: &Arc<Broker>, physical: Vec<u8>) -> Self {
+        let weak = Arc::downgrade(broker);
+        Self {
+            queues: GroupQueues::new(),
+            pulse: Arc::new(move || {
+                if let Some(broker) = weak.upgrade() {
+                    broker.changed(&physical);
+                }
+            }),
+        }
+    }
 }
 
 struct Waiter {
@@ -52,23 +68,12 @@ impl Waiter {
 }
 
 impl Broker {
-    pub(super) fn changed(&self, db: DatabaseId, key: &[u8], group: Option<&[u8]>) {
-        if self.active.load(Ordering::Acquire) {
-            db.with_key(key, |key| {
-                let state = self.state.lock().unwrap();
-                let Some(queues) = state.keys.get(key) else {
-                    return;
-                };
-                if let Some(name) = group {
-                    if let Some(w) = queues.get(name).and_then(|q| q.front()) {
-                        w.ready();
-                    }
-                } else {
-                    for w in queues.values().filter_map(|q| q.front()) {
-                        w.ready();
-                    }
-                }
-            });
+    fn changed(&self, physical: &[u8]) {
+        let state = self.state.lock().unwrap();
+        if let Some(key) = state.keys.get(physical) {
+            for w in key.queues.values().filter_map(|q| q.front()) {
+                w.ready();
+            }
         }
     }
 }
@@ -84,7 +89,8 @@ pub(super) struct Block {
     consumer: Vec<u8>,
     count: usize,
     no_ack: bool,
-    pub(super) deadline: Option<Instant>,
+    request_deadline: Option<Instant>,
+    watches: Vec<KeyWatch>,
 }
 
 impl Block {
@@ -119,7 +125,7 @@ impl Block {
                 return Err("-ERR blocking stream key too large");
             }
             let physical = db.with_key(key, <[u8]>::to_vec);
-            bytes += key.len() + 2 * physical.len() + spec.group.len() + 192;
+            bytes += key.len() + 4 * physical.len() + spec.group.len() + 256;
             keys.push((key.to_vec(), physical));
         }
         let mut state = broker.state.lock().unwrap();
@@ -137,7 +143,8 @@ impl Block {
             state
                 .keys
                 .entry(key.clone())
-                .or_default()
+                .or_insert_with(|| KeyWaiters::new(broker, key.clone()))
+                .queues
                 .entry(spec.group.to_vec())
                 .or_default()
                 .push_back(Waiter {
@@ -146,7 +153,6 @@ impl Block {
                     wake: wake.clone(),
                 });
         }
-        broker.active.store(true, Ordering::Release);
         Ok(Self {
             broker: broker.clone(),
             id,
@@ -157,12 +163,43 @@ impl Block {
             consumer: spec.consumer.to_vec(),
             count: spec.count,
             no_ack: spec.no_ack,
-            deadline,
+            request_deadline: deadline,
+            watches: Vec::new(),
         })
     }
 
+    pub(super) fn deadline(&self) -> Option<Instant> {
+        self.request_deadline
+            .into_iter()
+            .chain(self.watches.iter().filter_map(KeyWatch::deadline))
+            .min()
+    }
+
+    fn arm(&mut self, db: &impl Engine, now: Instant) -> io::Result<()> {
+        if !self.watches.is_empty() && self.watches.iter().all(|w| w.unchanged_at(now)) {
+            return Ok(());
+        }
+        let mut keys: Vec<_> = self.keys.iter().map(|(_, key)| key.as_slice()).collect();
+        keys.sort_unstable();
+        keys.dedup();
+        let pulses: Vec<_> = {
+            let state = self.broker.state.lock().unwrap();
+            keys.iter()
+                .map(|&key| state.keys[key].pulse.clone())
+                .collect()
+        };
+        // Never take a store guard with the broker locked. Store publication
+        // may hold a shard guard while delivering a pulse to the broker.
+        let watches = db.watch_keys(&keys)?;
+        for (watch, pulse) in watches.iter().zip(&pulses) {
+            watch.wake_on_change(pulse);
+        }
+        self.watches = watches;
+        Ok(())
+    }
+
     pub(super) fn poll(
-        &self,
+        &mut self,
         db: &impl Engine,
         version: RespVersion,
         out: &mut Vec<u8>,
@@ -171,7 +208,7 @@ impl Block {
     }
 
     pub(super) fn initial(
-        &self,
+        &mut self,
         db: &impl Engine,
         version: RespVersion,
         out: &mut Vec<u8>,
@@ -180,13 +217,14 @@ impl Block {
     }
 
     fn poll_inner(
-        &self,
+        &mut self,
         db: &impl Engine,
         version: RespVersion,
         out: &mut Vec<u8>,
         timed: bool,
     ) -> io::Result<bool> {
-        if timed && self.deadline.is_some_and(|t| t <= Instant::now()) {
+        let now = Instant::now();
+        if timed && self.request_deadline.is_some_and(|t| t <= now) {
             out.extend_from_slice(if version == RespVersion::Resp3 {
                 b"_\r\n"
             } else {
@@ -194,11 +232,19 @@ impl Block {
             });
             return Ok(true);
         }
+        if let Err(e) = self.arm(db, now) {
+            return if e.kind() == io::ErrorKind::InvalidInput {
+                crate::resp::error(out, "-ERR blocked stream watch limit exceeded");
+                Ok(true)
+            } else {
+                Err(e)
+            };
+        }
         let mut eligible = [false; groups::MAX_READ_STREAMS];
         {
             let state = self.broker.state.lock().unwrap();
             for ((_, key), flag) in self.keys.iter().zip(&mut eligible) {
-                *flag = state.keys[key][self.group.as_slice()]
+                *flag = state.keys[key].queues[self.group.as_slice()]
                     .front()
                     .is_some_and(|w| w.id == self.id);
             }
@@ -243,7 +289,8 @@ impl Drop for Block {
     fn drop(&mut self) {
         let mut state = self.broker.state.lock().unwrap();
         for (_, key) in &self.keys {
-            if let Some(groups) = state.keys.get_mut(key) {
+            if let Some(waiters) = state.keys.get_mut(key) {
+                let groups = &mut waiters.queues;
                 if let Some(queue) = groups.get_mut(self.group.as_slice()) {
                     let was_head = queue.front().is_some_and(|w| w.id == self.id);
                     queue.retain(|w| w.id != self.id);
@@ -260,9 +307,6 @@ impl Drop for Block {
         }
         state.registrations -= 1;
         state.bytes -= self.bytes;
-        if state.registrations == 0 {
-            self.broker.active.store(false, Ordering::Release);
-        }
     }
 }
 

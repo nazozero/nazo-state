@@ -346,16 +346,14 @@ impl Connection {
                     return Ok(false);
                 }
             }
-            if !self
-                .session
-                .wait
-                .as_ref()
-                .unwrap()
-                .poll(db, self.session.version, &mut self.tx)?
-            {
+            self.unregister_wait_deadline(delivery, slot);
+            let wait = self.session.wait.as_mut().unwrap();
+            if !wait.poll(db, self.session.version, &mut self.tx)? {
+                if let Some(at) = wait.deadline() {
+                    delivery.deadlines.insert((at, slot));
+                }
                 return Ok(true);
             }
-            self.unregister_wait_deadline(delivery, slot);
             self.session.wait = None;
             self.buffered = self.decoder.start < self.rx.len();
         }

@@ -29,9 +29,6 @@ pub(super) fn execute(
         }
         b"XGROUP" if option(1, b"DESTROY") && n == 4 => {
             let deleted = db.xgroup_destroy(a.at(2), a.at(3))?;
-            if deleted {
-                engine.stream_ready(a.at(2), Some(a.at(3)));
-            }
             int(out, i64::from(deleted));
         }
         b"XGROUP" if n == 5 && (option(1, b"CREATECONSUMER") || option(1, b"DELCONSUMER")) => {

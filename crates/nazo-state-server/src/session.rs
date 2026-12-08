@@ -50,12 +50,12 @@ impl Blocked {
     pub(super) fn deadline(&self) -> Option<std::time::Instant> {
         match self {
             Self::List(w) => w.deadline,
-            Self::Stream(w) => w.deadline,
+            Self::Stream(w) => w.deadline(),
         }
     }
 
     pub(super) fn poll(
-        &self,
+        &mut self,
         db: &impl crate::engine::Engine,
         v: RespVersion,
         out: &mut Vec<u8>,
@@ -481,7 +481,7 @@ impl Session {
                 let wake = delivery.notifier()?;
                 let timeout = request.block.expect("parsed BLOCK option");
                 let database = nazo_state::DatabaseId(self.db);
-                let wait = match crate::blocking_stream::Block::register(
+                let mut wait = match crate::blocking_stream::Block::register(
                     &delivery.waiters.streams,
                     database,
                     wake,
@@ -496,7 +496,7 @@ impl Session {
                     }
                 };
                 if !wait.initial(db, self.version, out)? {
-                    if let Some(at) = wait.deadline {
+                    if let Some(at) = wait.deadline() {
                         delivery.deadlines.insert((at, slot));
                     }
                     self.wait = Some(Box::new(Blocked::Stream(wait)));

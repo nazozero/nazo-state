@@ -32,11 +32,6 @@ impl<E: Engine> Engine for Database<'_, E> {
             waiters.lists.pushed(self.id, key);
         }
     }
-    fn stream_ready(&self, key: &[u8], group: Option<&[u8]>) {
-        if let Some(waiters) = self.waiters {
-            waiters.streams.changed(self.id, key, group);
-        }
-    }
     fn scan_keys(
         &self,
         _id: u64,

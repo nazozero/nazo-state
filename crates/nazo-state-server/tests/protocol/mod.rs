@@ -1341,3 +1341,99 @@ fn canonical_commands_do_not_bypass_multi_or_resp2_subscribed_mode() {
         b"*4\r\n+OK\r\n*2\r\n$1\r\nA\r\n$1\r\nB\r\n+OK\r\n$3\r\nnew\r\n$3\r\nnew\r\n",
     );
 }
+
+#[test]
+fn blocked_stream_observes_committed_key_invalidation_and_deadlines() {
+    use std::time::Duration;
+    for mode in [None, Some("write-group"), Some("sync-group")] {
+        let dir = Directory::new();
+        let server = Server::start_mode(mode.map(|_| dir.0.as_path()), mode);
+        let mut read = server.connect();
+        let mut write = server.connect();
+        // A PONG ahead of the blocking frame proves this connection has
+        // reached the command. Registration then rechecks under store guards,
+        // so the following edit cannot fall between the check and the wait.
+        let park = |read: &mut TcpStream, key: &[u8]| {
+            read.write_all(
+                &[
+                    frame(&[b"PING"]),
+                    frame(&[
+                        b"XREADGROUP",
+                        b"GROUP",
+                        b"g",
+                        b"c",
+                        b"BLOCK",
+                        b"0",
+                        b"STREAMS",
+                        key,
+                        b">",
+                    ]),
+                ]
+                .concat(),
+            )
+            .unwrap();
+            assert_eq!(message(read, RespVersion::Resp2), b"+PONG\r\n");
+        };
+        for key in [
+            b"del".as_slice(),
+            b"multi",
+            b"pipe",
+            b"replace",
+            b"expiry",
+            b"cancel",
+        ] {
+            expect(
+                &mut write,
+                &[&[b"XGROUP", b"CREATE", key, b"g", b"0", b"MKSTREAM"]],
+                b"+OK\r\n",
+            );
+        }
+        park(&mut read, b"del");
+        expect(&mut write, &[&[b"DEL", b"del"]], b":1\r\n");
+        assert!(message(&mut read, RespVersion::Resp2).starts_with(b"-NOGROUP "));
+        park(&mut read, b"multi");
+        expect(
+            &mut write,
+            &[&[b"MULTI"], &[b"DEL", b"multi"], &[b"EXEC"]],
+            b"+OK\r\n+QUEUED\r\n*1\r\n:1\r\n",
+        );
+        assert!(message(&mut read, RespVersion::Resp2).starts_with(b"-NOGROUP "));
+        park(&mut read, b"pipe");
+        expect(
+            &mut write,
+            &[
+                &[b"SET", b"a", b"first"],
+                &[b"DEL", b"pipe"],
+                &[b"SET", b"b", b"last"],
+            ],
+            b"+OK\r\n:1\r\n+OK\r\n",
+        );
+        assert!(message(&mut read, RespVersion::Resp2).starts_with(b"-NOGROUP "));
+        park(&mut read, b"replace");
+        expect(&mut write, &[&[b"SET", b"replace", b"string"]], b"+OK\r\n");
+        assert!(message(&mut read, RespVersion::Resp2).starts_with(b"-WRONGTYPE "));
+        park(&mut read, b"expiry");
+        expect(&mut write, &[&[b"PEXPIRE", b"expiry", b"50"]], b":1\r\n");
+        assert!(message(&mut read, RespVersion::Resp2).starts_with(b"-NOGROUP "));
+        park(&mut read, b"cancel");
+        expect(
+            &mut write,
+            &[&[b"PEXPIRE", b"cancel", b"200"], &[b"PERSIST", b"cancel"]],
+            b":1\r\n:1\r\n",
+        );
+        read.set_read_timeout(Some(Duration::from_millis(230)))
+            .unwrap();
+        let e = read.read(&mut [0u8; 1]).unwrap_err();
+        assert!(matches!(
+            e.kind(),
+            std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+        ));
+        read.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        expect(
+            &mut write,
+            &[&[b"XADD", b"cancel", b"1-0", b"f", b"v"]],
+            b"$3\r\n1-0\r\n",
+        );
+        assert!(message(&mut read, RespVersion::Resp2).starts_with(b"*1\r\n"));
+    }
+}

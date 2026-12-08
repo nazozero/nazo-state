@@ -14,7 +14,14 @@ use std::{
 const MAX_KEYS_PER_SHARD: usize = 1024;
 const MAX_KEY_BYTES: usize = 4105;
 
-type Tokens = BTreeMap<Arc<[u8]>, Weak<AtomicBool>>;
+type Wake = dyn Fn() + Send + Sync;
+type Tokens = BTreeMap<Arc<[u8]>, Registration>;
+
+#[derive(Debug)]
+struct Registration {
+    changed: Weak<AtomicBool>,
+    wake: Option<Weak<Wake>>,
+}
 
 #[derive(Debug, Default)]
 struct Registry {
@@ -33,8 +40,31 @@ pub struct KeyWatch {
 impl KeyWatch {
     /// Must be called with this key's write guard held for an atomic decision.
     pub fn unchanged_at(&self, now: Instant) -> bool {
-        !self.changed.as_ref().unwrap().load(Ordering::Relaxed)
+        !self.changed.as_ref().unwrap().load(Ordering::Acquire)
             && self.deadline.is_none_or(|at| at > now)
+    }
+
+    #[doc(hidden)]
+    pub fn deadline(&self) -> Option<Instant> {
+        self.deadline
+    }
+
+    /// Attach the one shared readiness pulse for this key generation. It may
+    /// acquire a notifier lock but must never call back into the store.
+    #[doc(hidden)]
+    pub fn wake_on_change(&self, signal: &Arc<Wake>) {
+        let generation = self.changed.as_ref().unwrap();
+        if let Some(registry) = self.registry.upgrade() {
+            let mut tokens = registry.tokens.lock();
+            if let Some(entry) = tokens.get_mut(self.key.as_ref())
+                && entry.changed.as_ptr() == Arc::as_ptr(generation)
+            {
+                entry.wake = Some(Arc::downgrade(signal));
+                return;
+            }
+        }
+        // A concurrent publication retired the generation before attachment.
+        signal();
     }
 }
 
@@ -50,7 +80,7 @@ impl Drop for KeyWatch {
         if Arc::strong_count(&changed) == 1
             && tokens
                 .get(self.key.as_ref())
-                .is_some_and(|w| w.as_ptr() == Arc::as_ptr(&changed))
+                .is_some_and(|entry| entry.changed.as_ptr() == Arc::as_ptr(&changed))
         {
             tokens.remove(self.key.as_ref());
             registry
@@ -71,16 +101,25 @@ impl Watches {
         let registry = self.0.get_or_insert_with(Arc::default);
         let mut tokens = registry.tokens.lock();
         let (key, changed) = if let Some((owned, changed)) = tokens.get_key_value(key)
-            && let Some(changed) = changed.upgrade()
+            && let Some(changed) = changed.changed.upgrade()
         {
             (owned.clone(), changed)
         } else {
             if tokens.len() >= MAX_KEYS_PER_SHARD {
-                return Err(io::Error::other("watch registration limit exceeded"));
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "watch registration limit exceeded",
+                ));
             }
             let key: Arc<[u8]> = key.into();
             let changed = Arc::new(AtomicBool::new(false));
-            tokens.insert(key.clone(), Arc::downgrade(&changed));
+            tokens.insert(
+                key.clone(),
+                Registration {
+                    changed: Arc::downgrade(&changed),
+                    wake: None,
+                },
+            );
             registry.nonempty.store(true, Ordering::Relaxed);
             (key, changed)
         };
@@ -104,11 +143,17 @@ impl Watches {
     #[cold]
     fn invalidate(registry: &Registry, key: &[u8]) {
         let mut tokens = registry.tokens.lock();
-        if let Some(changed) = tokens.remove(key).and_then(|weak| weak.upgrade()) {
-            changed.store(true, Ordering::Relaxed);
+        if let Some(entry) = tokens.remove(key) {
+            if let Some(changed) = entry.changed.upgrade() {
+                changed.store(true, Ordering::Release);
+            }
             registry
                 .nonempty
                 .store(!tokens.is_empty(), Ordering::Relaxed);
+            drop(tokens);
+            if let Some(wake) = entry.wake.and_then(|w| w.upgrade()) {
+                wake();
+            }
         }
     }
 }
@@ -154,6 +199,29 @@ impl ByteStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn readiness_pulse_observes_late_attachment_and_is_one_shot() {
+        use std::sync::atomic::AtomicUsize;
+        let db = ByteStore::new(1);
+        let n = Arc::new(AtomicUsize::new(0));
+        let counter = n.clone();
+        let pulse: Arc<Wake> = Arc::new(move || {
+            counter.fetch_add(1, Ordering::Relaxed);
+        });
+        let [first] = db.watch_keys(&[b"k"]).unwrap().try_into().unwrap();
+        db.set(b"k", b"published");
+        first.wake_on_change(&pulse);
+        assert_eq!(n.load(Ordering::Relaxed), 1);
+        let [second] = db.watch_keys(&[b"k"]).unwrap().try_into().unwrap();
+        second.wake_on_change(&pulse);
+        drop(first);
+        db.set(b"other", b"unrelated");
+        assert_eq!(n.load(Ordering::Relaxed), 1);
+        db.set(b"k", b"next");
+        db.set(b"k", b"no longer watched");
+        assert_eq!(n.load(Ordering::Relaxed), 2);
+    }
 
     #[test]
     fn watches_drop_keys_without_writes_and_do_not_confuse_generations() {
