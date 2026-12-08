@@ -922,22 +922,6 @@ impl io::Write for SnapshotFile<'_> {
     }
 }
 
-// The deadline follows the value in a Put. Let Postcard count its fields
-// (serialize_bytes counts a slice in O(1)) so writing the deadline cannot
-// double the capacity of an already complete large value.
-fn encode_after_images(operations: &[WalOp<'_>], prefix: usize) -> io::Result<Vec<u8>> {
-    let mut buf = Vec::new();
-    if matches!(operations, [Operation::Put { .. }]) {
-        let size = postcard::experimental::serialized_size(operations).map_err(codec_error)?;
-        let capacity = prefix
-            .checked_add(size)
-            .ok_or_else(|| invalid("byte transaction length overflow"))?;
-        buf.try_reserve_exact(capacity).map_err(io::Error::other)?;
-    }
-    buf.resize(prefix, 0);
-    postcard::to_extend(operations, buf).map_err(codec_error)
-}
-
 fn encode_put(key: &[u8], value: &[u8], mut buf: Vec<u8>, prefix: usize) -> io::Result<Vec<u8>> {
     let need = key
         .len()

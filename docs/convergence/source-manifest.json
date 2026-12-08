@@ -6074,24 +6074,24 @@
       "sha256": "dded36897b4efd3d3d4a90ada6c87753eb46b68586ec89ea8f7d29e9ca24e94b"
     },
     "src/commit.rs": {
-      "bytes": 33168,
-      "sha256": "f99165acbb4aded3cbe1f3fb1620be025860390da6640b324157e8ab4441cfd2"
+      "bytes": 34705,
+      "sha256": "e29a6f5806ef792d9a8b33d4dc5c87c28d83403109e05918a59e7959dc99aee8"
     },
     "src/contract.rs": {
       "bytes": 2861,
       "sha256": "876da2525c1e3b9d42aba664be38d25323041436d2f8d0b160055d9a7060c67c"
     },
     "src/durable.rs": {
-      "bytes": 42793,
-      "sha256": "fe1f645ff8041afc76c2207a080445d3de667180471b05d3caec7b81b1db5e3d"
+      "bytes": 42016,
+      "sha256": "916f56e373bae4b1e66e80492f2c557086dd98385476364e397aaed05cab0701"
     },
     "src/durable/byte_recovery.rs": {
       "bytes": 5908,
       "sha256": "86e0b47ecab2216a3bb3cf5f0c7ddfa57f836901685be8d6821bbbc9859fc69a"
     },
     "src/durable/ordered.rs": {
-      "bytes": 8054,
-      "sha256": "3870af6f4a19b3cf824a08f0241fdaf190f38fffc6af8192bf6c23f2902e50a2"
+      "bytes": 8843,
+      "sha256": "8c8a692389d2f951c560b4665f352d9ea461cd8d7853de092170901dd8f8ade5"
     },
     "src/durable/overlap.rs": {
       "bytes": 15412,

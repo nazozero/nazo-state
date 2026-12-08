@@ -410,6 +410,45 @@ mod tests {
     }
 
     #[test]
+    fn early_admission_bounds_pending_and_inflight_frames() {
+        let directory = Directory::new();
+        let journal = directory.committer();
+        let limit = crate::MAX_WRITE_KEYS;
+        thread::scope(|scope| {
+            let gate = Leadership {
+                owner: &journal,
+                journal: journal.state.lock().journal.take(),
+            };
+            let first = journal.queue_visible(vec![vec![1]; limit]).unwrap();
+            assert_eq!(first, limit as u64);
+            let (started, wait) = mpsc::channel();
+            let (released, reply) = mpsc::channel();
+            let journal = &journal;
+            scope.spawn(move || {
+                started.send(()).unwrap();
+                let ticket = journal.queue_visible(vec![vec![2]]).unwrap();
+                released.send(ticket).unwrap();
+                journal.complete_visible(ticket).unwrap();
+            });
+            wait.recv().unwrap();
+            assert!(matches!(
+                reply.recv_timeout(Duration::from_millis(30)),
+                Err(mpsc::RecvTimeoutError::Timeout)
+            ));
+            assert_eq!(journal.state.lock().next_ticket, first);
+            gate.finish(Ok(()), None).unwrap();
+            assert_eq!(
+                reply.recv_timeout(Duration::from_secs(3)).unwrap(),
+                first + 1
+            );
+        });
+        drop(journal);
+        let mut expected = vec![vec![1]; limit];
+        expected.push(vec![2]);
+        assert_eq!(directory.replay(), expected);
+    }
+
+    #[test]
     fn early_visibility_keeps_writes_conditions_barriers_and_checkpoints_waiting() {
         fn check<const SYNC: bool>(fail: bool) {
             use crate::{Change, PersistentStore, PublishFirstStore};
