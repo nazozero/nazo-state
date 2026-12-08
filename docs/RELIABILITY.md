@@ -82,7 +82,9 @@ renewals and cancellations can carry the value length and the new absolute
 deadline (or permanence). The writer uses a full value when the extra on-disk
 bytes are no larger than one unresolved key and its recovery descriptor. Recovery first replays complete frames and discards expired
 rows. If a renewal leaves a live key whose body was already discarded, the
-opener rescans the same locked file through the last frame that could affect an unresolved key.
+opener rescans the same locked file through the last frame needed by the keys that
+remain unresolved at the end of the first pass. A later full replacement or delete
+can eliminate a key from that set. The first pass still validates the complete log.
 It reconstructs the required bodies and field edits before repairing a torn
 tail or admitting a caller. This can add a sequential scan at startup. A
 Linux extent journal retains full images for those renewals and cancellations.
