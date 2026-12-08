@@ -7,7 +7,8 @@ import tempfile
 import zlib
 from pathlib import Path
 
-ORIGINAL, CANDIDATE = sys.argv[1:]
+ORIGINAL, CANDIDATE = sys.argv[1:3]
+PRODUCTION = "--production" in sys.argv[3:]
 MAGIC = b"NZSTATE1"
 MASK = 2**64 - 1
 
@@ -69,7 +70,10 @@ def main():
         directory = Path(tmp)
         oracle = call(ORIGINAL, "assert-active", directory, MAGIC)
         active = call(CANDIDATE, "assert-active", directory, MAGIC)
-        assert oracle[0] == 0 and active[0] != 0 and "physical mechanism study marker" in active[1], (oracle,active)
+        if PRODUCTION:
+            assert oracle == active and Path(ORIGINAL).read_bytes()!=Path(CANDIDATE).read_bytes()
+        else:
+            assert oracle[0] == 0 and active[0] != 0 and "physical mechanism study marker" in active[1], (oracle,active)
         def cross(wire, expected=None, error=False):
             nonlocal checks
             ref = call(ORIGINAL, "", directory, wire)
@@ -77,7 +81,7 @@ def main():
                 assert ref == expected, (ref, expected)
             if error:
                 assert ref[0] != 0, ref
-            for mode in ("capacity", "scalar8", "scalar", "run", "fold"):
+            for mode in (("production",) if PRODUCTION else ("capacity", "scalar8", "scalar", "run", "fold")):
                 result = call(CANDIDATE, mode, directory, wire)
                 assert result == ref, (mode, result, ref)
             checks += 1
@@ -125,6 +129,10 @@ def main():
                     n += size - len(data)
             for payload in (padded(1,b"0"),padded(2,b"")):
                 cross(MAGIC + raw(payload), error=True)
+        prime = frame(put(0,bytes(300000)))
+        long = put(0,bytes(110000))
+        for payload in (uint(1)+long+b"X", uint(2)+long, uint(2)+edit(9,999,b"x")+long, uint(2)+edit(9,999,b"x")+long+b"X"):
+            cross(MAGIC+prime+raw(payload),error=True)
         # Large streamed frames, a dependent edit and a torn suffix exercise the ordinary fallback.
         large = [bytes([i])*70000 for i in range(32)]
         full = b"".join(frame(put(i,v)) for i,v in enumerate(large))
@@ -134,7 +142,7 @@ def main():
         for prefix in (255,256,257):
             wire = MAGIC + good*prefix + frame(edit(3,1,b"Q"))
             cross(wire, (0, checksum({3:b"aQc"}), len(wire)))
-    print(f"{checks} inputs, each checked against original and five replay treatments")
+    print(f"{checks} inputs, each checked against original and selected treatment(s)")
 
 if __name__ == "__main__":
     main()

@@ -2,7 +2,7 @@
 //! prefix and payload. Borrow complete frames that fit the input window. For
 //! larger frames, replay complete operations into the opener's private table.
 use super::*;
-use std::io::Read;
+use std::io::{BufRead, BufReader, Read};
 
 pub(super) const WINDOW: usize = 64 * 1024;
 type BorrowedOperation<'a> = Operation<&'a [u8], &'a [u8]>;
@@ -68,12 +68,32 @@ fn visit_buffered(
     result
 }
 
-pub(super) fn visit(
-    reader: &mut dyn Read,
-    mut remaining: usize,
+pub(super) fn visit_input(
+    reader: &mut BufReader<&mut std::fs::File>,
+    n: usize,
     checksum: u32,
     window: &mut Vec<u8>,
-    mut apply: impl FnMut(BorrowedOperation<'_>) -> io::Result<()>,
+    apply: impl FnMut(BorrowedOperation<'_>) -> io::Result<()>,
+) -> io::Result<()> {
+    if n > WINDOW {
+        // Earlier operations already paid for these initialized bytes. Keep the
+        // old growth bound when an unfinished operation occupies the window.
+        return visit_streamed(reader, n, checksum, window, window.len(), apply);
+    }
+    if n <= reader.buffer().len() {
+        visit_buffered(&reader.buffer()[..n], checksum, apply)?;
+        reader.consume(n);
+        Ok(())
+    } else {
+        visit(reader, n, checksum, window, apply)
+    }
+}
+pub(super) fn visit(
+    reader: &mut dyn Read,
+    remaining: usize,
+    checksum: u32,
+    window: &mut Vec<u8>,
+    apply: impl FnMut(BorrowedOperation<'_>) -> io::Result<()>,
 ) -> io::Result<()> {
     if remaining <= WINDOW {
         if window.len() < remaining {
@@ -83,6 +103,17 @@ pub(super) fn visit(
         reader.read_exact(payload)?;
         return visit_buffered(payload, checksum, apply);
     }
+    visit_streamed(reader, remaining, checksum, window, 0, apply)
+}
+
+fn visit_streamed(
+    reader: &mut dyn Read,
+    mut remaining: usize,
+    checksum: u32,
+    window: &mut Vec<u8>,
+    reusable: usize,
+    mut apply: impl FnMut(BorrowedOperation<'_>) -> io::Result<()>,
+) -> io::Result<()> {
     // Only this prefix belongs to an incomplete operation. Bytes beyond it
     // stay initialized for later frames and are overwritten before decoding.
     let mut buffered = 0;
@@ -91,7 +122,7 @@ pub(super) fn visit(
     let mut decode_error = None;
     let mut replay_error = None;
     while remaining > 0 {
-        let n = remaining.min(WINDOW);
+        let n = remaining.min(WINDOW.max(reusable.saturating_sub(buffered)));
         let available = buffered + n;
         if window.len() < available {
             window.resize(available, 0);

@@ -72,7 +72,7 @@ impl<'a> Recovery<'a> {
         let mut waiting = HashMap::new();
         let length = file.metadata()?.len();
         let suffix = crate::journal::scan(file, length, &mut |reader, n, crc, end| {
-            byte_recovery::visit(reader, n, crc, &mut self.window, |op| {
+            byte_recovery::visit_input(reader, n, crc, &mut self.window, |op| {
                 first(op, self.table, self.wall, self.mono, &mut waiting, end)
             })
         })?;
@@ -89,7 +89,7 @@ impl<'a> Recovery<'a> {
             // an unresolved row marked its complete frame; later frames cannot
             // contribute to the bodies or final deadlines we are reconstructing.
             let again = crate::journal::scan(file, rebuild_end, &mut |reader, n, crc, _| {
-                byte_recovery::visit(reader, n, crc, &mut self.window, |op| {
+                byte_recovery::visit_input(reader, n, crc, &mut self.window, |op| {
                     if let Some(row) = waiting.get_mut(op.key()) {
                         rebuild(op, row, self.table, self.mono)?;
                     }

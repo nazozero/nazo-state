@@ -9,6 +9,10 @@
       "bytes": 4281,
       "sha256": "e53b31ca5fb1a024c92e070c6e8ac7aeaffa7fe643124e44cf985a0910a4f897"
     },
+    ".github/workflows/conditional-adoption-confirm.yml": {
+      "bytes": 2801,
+      "sha256": "a98c3dfd6ffc1f2fe8d412ffc713a440ae8e14552dbbe04ed283d1fae78ef295"
+    },
     ".github/workflows/conditional-adoption-study.yml": {
       "bytes": 1870,
       "sha256": "d938006687a0f760462b691b85af2b3d3ea49c84de53edab8bf5b97483c94025"
@@ -1053,6 +1057,22 @@
       "bytes": 5097,
       "sha256": "bd72815fa3213de778dbe3ae911d21ae58419278ec29ac3a9cd57b0bfde509b3"
     },
+    "research/conditional-adoption/validation/nx/bench.rs": {
+      "bytes": 6445,
+      "sha256": "220f19f1b6763cd1edf00fab22a9adf2a98362b428deb11c6c240126e5382579"
+    },
+    "research/conditional-adoption/validation/nx/build.py": {
+      "bytes": 1225,
+      "sha256": "cf436736d996f4b9756dae581a84f5d307924d0e0021a717e723b1fffa12fbc5"
+    },
+    "research/conditional-adoption/validation/nx/candidate.patch": {
+      "bytes": 566,
+      "sha256": "8d8045d9c95c6ffccfeebcdbd44490c28e4d7ef3115cad6e70488e830e65c71b"
+    },
+    "research/conditional-adoption/validation/nx/run.py": {
+      "bytes": 1538,
+      "sha256": "7e7e01c681dcf651f2c41951eda79659899cefdd5a024d2db333eee6b6a6e18f"
+    },
     "research/conditional-adoption/validation/txn/bench.rs": {
       "bytes": 11353,
       "sha256": "3cab25f0c8bbe7e7cc20ecd70cef209026b0fa323c9f13ad208c7b8d357b2160"
@@ -1070,16 +1090,16 @@
       "sha256": "ea725e12189196db4eb7638562d9ad5798b9b9bf24e483b097de78816b748e5d"
     },
     "research/conditional-adoption/validation/wal/check.py": {
-      "bytes": 5801,
-      "sha256": "5e0b1c05612063f56dca2e1c4f2aa8f226bc240e2957d06b3821638ae435074a"
+      "bytes": 6281,
+      "sha256": "33811c3a9a45ebb01138fef042a203a366b8270b39f94e7c1f86c484c0db2eec"
     },
     "research/conditional-adoption/validation/wal/probe.rs": {
       "bytes": 4092,
       "sha256": "93b7d74897575e574e6ddb2d3fda97b242a60b33cd2096b71740fa6f50c6a354"
     },
     "research/conditional-adoption/validation/wal/run.py": {
-      "bytes": 3637,
-      "sha256": "c562cd609b3a4842c7ed65c4643005e6ad67991fc726c17a55f123bc84feae1c"
+      "bytes": 5441,
+      "sha256": "71f9db02333b9aee978e35cb3c1e310ac9460a8cb3d80bb2f2228b2cfc43c403"
     },
     "research/conditional-adoption/validation/wal/study.patch": {
       "bytes": 10158,
@@ -6514,8 +6534,8 @@
       "sha256": "ac6a55d46189b0d2a729d247440a2c45cbea8e66a39e92b3b310b0a4e403f653"
     },
     "src/durable/byte_recovery.rs": {
-      "bytes": 8108,
-      "sha256": "6922ce37b89bd68486d449cef1d2817300a6cd639eb0a844fa7e92666f25a070"
+      "bytes": 9158,
+      "sha256": "98a7df65ee820bf4a67093e4502d78caabd0f7e181d109e85a10711cc3fcef78"
     },
     "src/durable/field_tests.rs": {
       "bytes": 5968,
@@ -6534,8 +6554,8 @@
       "sha256": "3c389f95482a1bccefe1356da3ae91b54b00a9c8f4b2734e002bc2acc12c4063"
     },
     "src/durable/recovery.rs": {
-      "bytes": 9524,
-      "sha256": "7b7f4c96d31fad1780789f37a8511cea027998ae3502342a62f600a414ff0b67"
+      "bytes": 9536,
+      "sha256": "5d379fa9b6df722944626d0d07d5973bcf972102260fa8ec8c52d38ea586158e"
     },
     "src/durable/renewal_tests.rs": {
       "bytes": 12106,
@@ -6550,8 +6570,8 @@
       "sha256": "e24e9723a95dc00d633f2edc31ab0328a58174d02f2abbf18e68009d54fb27a5"
     },
     "src/journal.rs": {
-      "bytes": 32036,
-      "sha256": "2ecba3efbfef6c7b6b77f13a5e3b751104c517dbdd1df492f3503053dcb5044b"
+      "bytes": 32118,
+      "sha256": "fc65e0ff908bdfe827454c7dbdeee59e324c26e3b08c2d907284e39c6d4c411f"
     },
     "src/lib.rs": {
       "bytes": 1691,
