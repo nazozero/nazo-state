@@ -22,6 +22,8 @@ pub struct OrderedBatch<'a> {
     // Bit i marks a key touched since the last command boundary.
     dirty: u64,
     deadline_only: u64,
+    renew: u64,
+    ordinary_wal: bool,
     compact_wal: bool,
     fixed_clock: bool,
     observed: Cell<Option<Instant>>,
@@ -107,9 +109,9 @@ impl OrderedBatch<'_> {
         let bit = 1u64 << index;
         // A same-command set may have replaced the body without producing its
         // own frame yet. Only reference a previous completed command.
-        let compact = self.compact_wal
-            && self.dirty & bit == 0
-            && can_shorten_deadline(entry.expires_at, at, self.fixed_clock);
+        let relative = self.compact_wal && self.dirty & bit == 0;
+        let shorten = relative && can_shorten_deadline(entry.expires_at, at, self.fixed_clock);
+        let compact = shorten || (relative && self.ordinary_wal);
         if at.is_some_and(|deadline| deadline <= Instant::now()) {
             // An already-due change deletes the resident row itself. Do not
             // copy a large value just to publish it with an expired deadline.
@@ -134,6 +136,9 @@ impl OrderedBatch<'_> {
         }
         if compact {
             self.deadline_only |= bit;
+            if !shorten {
+                self.renew |= bit;
+            }
         } else {
             self.deadline_only &= !bit;
         }
@@ -172,7 +177,7 @@ impl OrderedBatch<'_> {
                 };
                 if let Some(op) = op {
                     operations.push(if self.deadline_only & (1u64 << i) != 0 {
-                        op.deadline_only()
+                        op.deadline_only(self.renew & (1u64 << i) != 0)
                     } else {
                         op
                     });
@@ -183,6 +188,7 @@ impl OrderedBatch<'_> {
             self.frames.push(frame);
             self.dirty = 0;
             self.deadline_only = 0;
+            self.renew = 0;
         }
         self.commands += 1;
         self.observed.set(None);
@@ -260,6 +266,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     .collect(),
                 dirty: 0,
                 deadline_only: 0,
+                renew: 0,
+                ordinary_wal: self.compact_wal && self.ordinary_wal(),
                 compact_wal: self.compact_wal,
                 fixed_clock: self.fixed_deadline_mapping(),
                 observed: Cell::new(None),

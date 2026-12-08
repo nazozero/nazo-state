@@ -31,7 +31,7 @@ def server(exe, root, mode, compact_args):
 
 
 def journal(path, start):
-    counts = [0] * 4
+    counts = [0] * 6
     with path.open("rb") as f:
         f.seek(start)
         while h := f.read(20):
@@ -91,6 +91,7 @@ def measure(args, mode, work, depth, compact):
         tags = journal(path, start_bytes)
         expected_compact = (args.batches + 1) // 2 * depth if work == "persist" else count
         assert sum(tags) == count and tags[2] == (expected_compact if compact else 0), tags
+        assert tags[5] == (count - expected_compact if compact else 0), tags
         after = path.stat().st_size
         # Stock/default configuration of the new reader must recover the exact data.
         p, sock = server(args.exe, root, "write", [])

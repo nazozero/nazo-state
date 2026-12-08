@@ -1,0 +1,18 @@
+HEADER_AUDIT A write-group INCR frames/body/header 256 3696 5120 syncs 0 cross_rejected
+HEADER_AUDIT A write-group DEL frames/body/header 256 2560 5120 syncs 0 cross_rejected
+HEADER_AUDIT A write-group SET64K frames/body/header 16 1048800 320 syncs 0 cross_rejected
+HEADER_AUDIT A sync-group INCR frames/body/header 256 3696 5120 syncs 16 cross_rejected
+HEADER_AUDIT A sync-group DEL frames/body/header 256 2560 5120 syncs 16 cross_rejected
+HEADER_AUDIT A sync-group SET64K frames/body/header 16 1048800 320 syncs 16 cross_rejected
+HEADER_AUDIT B write-group INCR frames/body/header 256 3696 1536 syncs 0 cross_rejected
+HEADER_AUDIT B write-group DEL frames/body/header 256 2560 1536 syncs 0 cross_rejected
+HEADER_AUDIT B write-group SET64K frames/body/header 16 1048800 352 syncs 0 cross_rejected
+HEADER_AUDIT B sync-group INCR frames/body/header 256 3696 1536 syncs 16 cross_rejected
+HEADER_AUDIT B sync-group DEL frames/body/header 256 2560 1536 syncs 16 cross_rejected
+HEADER_AUDIT B sync-group SET64K frames/body/header 16 1048800 352 syncs 16 cross_rejected
+HEADER write-group INCR wall_ns_op 1.0181 cpu_ns_op 1.0121 batch_p99_ns 0.869 payload_bytes 1.0 header_bytes 0.3 
+HEADER write-group DEL wall_ns_op 1.1043 cpu_ns_op 1.0881 batch_p99_ns 0.9179 payload_bytes 1.0 header_bytes 0.3 
+HEADER write-group SET64K wall_ns_op 0.7778 cpu_ns_op 0.7362 batch_p99_ns 0.7649 payload_bytes 1.0 header_bytes 1.1 
+HEADER sync-group INCR wall_ns_op 0.9752 cpu_ns_op 1.019 batch_p99_ns 1.0458 payload_bytes 1.0 header_bytes 0.3 
+HEADER sync-group DEL wall_ns_op 1.0826 cpu_ns_op 0.9959 batch_p99_ns 1.1687 payload_bytes 1.0 header_bytes 0.3 
+HEADER sync-group SET64K wall_ns_op 0.9855 cpu_ns_op 0.8982 batch_p99_ns 0.9634 payload_bytes 1.0 header_bytes 1.1 

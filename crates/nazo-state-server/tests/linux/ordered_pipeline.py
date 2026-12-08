@@ -17,7 +17,7 @@ def frame(*words):
         b'$%d\r\n' % len(word) + word + b'\r\n' for word in words
     )
 
-def start(directory, shim, mode, fault):
+def start(directory, shim, mode, fault, compact=False):
     with socket.socket() as available:
         available.bind(('127.0.0.1', 0))
         port = available.getsockname()[1]
@@ -25,7 +25,7 @@ def start(directory, shim, mode, fault):
     if fault:
         env[fault] = '1'
     process = subprocess.Popen(
-        [SERVER, f'127.0.0.1:{port}', '4', '.', mode], cwd=directory,
+        [SERVER, f'127.0.0.1:{port}', '4', '.', mode] + (['--compact-wal'] if compact else []), cwd=directory,
         env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         for _ in range(100):
@@ -90,6 +90,37 @@ def test(shim, mode, fault, expected_keys):
             process.wait()
         print(mode, fault or 'success', events, expected_keys, flush=True)
 
+def interrupted_persist(shim, mode, fault, kept):
+    """A successful physical prefix determines which keys lost their deadline."""
+    with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+        directory = Path(tmp)
+        process, sock = start(directory, shim, mode, fault, compact=True)
+        try:
+            with sock, sock.makefile('rb') as reader:
+                sock.sendall(b''.join(frame(b'SET', k, k, b'PX', b'600000') for k in KEYS))
+                assert [reader.readline() for _ in KEYS] == [b'+OK\r\n'] * len(KEYS)
+                (directory/'armed').touch()
+                sock.sendall(b''.join(frame(b'PERSIST', k) for k in KEYS))
+                assert reader.readline() == b'-MISCONF storage operation failed\r\n'
+                assert reader.read(1) == b''
+        finally:
+            process.kill()
+            process.wait()
+        (directory/'armed').unlink()
+        process, sock = start(directory, shim, mode, None)
+        try:
+            with sock, sock.makefile('rb') as reader:
+                for i, k in enumerate(KEYS):
+                    sock.sendall(frame(b'GET', k) + frame(b'PTTL', k))
+                    assert reader.readline() == b'$%d\r\n' % len(k)
+                    assert reader.read(len(k) + 2) == k + b'\r\n'
+                    ttl = int(reader.readline()[1:])
+                    assert (ttl == -1) if i < kept else (ttl > 0)
+        finally:
+            process.kill()
+            process.wait()
+        print(mode, fault, "compact PERSIST prefix", kept, flush=True)
+
 def early_read(shim):
     with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
         directory = Path(tmp)
@@ -134,4 +165,7 @@ with tempfile.TemporaryDirectory() as build:
                  ('sync','POST_EIO',1), ('sync-group','POST_EIO',16), ('write-group','CUT',1),
                  ('sync-published','POST_EIO',16), ('write-published','CUT',1)]:
         test(shim, *case)
+    for mode, fault, kept in [('write-group', 'CUT', 1), ('write-published', 'CUT', 1),
+                              ('sync-group', 'POST_EIO', 16), ('sync-published', 'POST_EIO', 16)]:
+        interrupted_persist(shim, mode, fault, kept)
     early_read(shim)

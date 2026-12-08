@@ -16,14 +16,16 @@ fn main() {
     for k in &refs {
         db.put(k, &vec![0xAB; size], None).unwrap();
     }
+    #[repr(C)]
+    struct Timespec { seconds: std::ffi::c_long, nanos: std::ffi::c_long }
+    unsafe extern "C" {
+        fn clock_gettime(id: std::ffi::c_int, out: *mut Timespec) -> std::ffi::c_int;
+    }
     let cpu = || {
-        std::fs::read_to_string("/proc/thread-self/schedstat")
-            .unwrap()
-            .split_whitespace()
-            .next()
-            .unwrap()
-            .parse::<u64>()
-            .unwrap()
+        let mut ts = Timespec { seconds: 0, nanos: 0 };
+        // Linux CLOCK_THREAD_CPUTIME_ID includes the running slice up to this call.
+        assert_eq!(unsafe { clock_gettime(3, &mut ts) }, 0);
+        ts.seconds as u64 * 1_000_000_000 + ts.nanos as u64
     };
     let initial = std::fs::metadata(std::path::Path::new(&a[1]).join("state.wal")).unwrap().len();
     let before = cpu();

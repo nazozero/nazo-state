@@ -46,6 +46,20 @@ def rejected(exe, d):
 
 
 old, candidate = sys.argv[1:]
+# Isolate tag 5 as the first unknown record; no preceding tag 2 can mask its behavior.
+with tempfile.TemporaryDirectory() as root:
+    d = Path(root)
+    with opened(old, d) as cmd:
+        assert cmd("SET", "k", b"body", "PX", 86400000) == b"+OK"
+    with opened(candidate, d, compact=True) as cmd:
+        assert cmd("PERSIST", "k") == b":1"
+        assert cmd("NZSYNC") == b"+OK"
+    wal = (d / "state.wal").read_bytes()
+    first_length = struct.unpack_from("<Q", wal, 8)[0]
+    # One op, tag 5, one-byte key, actual body length four, permanent deadline.
+    assert wal[8 + 20 + first_length + 20:] == bytes([1, 5, 1, ord("k"), 4, 0])
+    assert rejected(old, d) == sha256(wal).hexdigest()
+
 with tempfile.TemporaryDirectory() as root:
     d = Path(root)
     wal = d / "state.wal"
@@ -69,7 +83,7 @@ with tempfile.TemporaryDirectory() as root:
         fields.append(pos)
         tags.append(image[pos+21])
         pos += 20+n
-    assert tags == [0, 0, 0, 2, 2, 2, 0, 0], tags
+    assert tags == [0, 0, 0, 2, 2, 2, 5, 5], tags
     assert rejected(old, d) == sha256(image).hexdigest()
 
     # A torn compact frame must leave the fully written prior prefix readable by both versions.

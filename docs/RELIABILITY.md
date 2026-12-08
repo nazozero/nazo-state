@@ -72,6 +72,38 @@ recognized incomplete final frame, and installs no externally accessible store
 until open succeeds. Recovery interprets keys and values as byte strings. Applications open typed views after recovery and validate field layouts in their codecs. Existing data must use the same byte schema, since the WAL contains no application type identifier. Persisted absolute deadlines require a trustworthy wall clock across restarts. The WAL is not authenticated storage or a
 freshness witness against replacement by an older valid file.
 
+## Compact WAL
+
+A writer opts in per open handle with `with_compact_wal()` or the TCP option
+`--compact-wal`. Use `OrderedBatch::expire` to declare a deadline-only edit.
+The memory table, per-command frames, checksums, barrier, failure fencing and
+publication rules are shared with full-image writers.
+
+On an ordinary WAL, a deadline change can refer to the existing bytes.
+A permanent predecessor can take a finite deadline directly. With one fixed
+wall-to-monotonic clock mapping, shortening a finite deadline also preserves
+the implication that a live result had a live predecessor at reopen. Other
+renewals and cancellation carry the value length and the new absolute deadline
+(or permanence). Recovery first replays complete frames and discards expired
+rows. If a renewal leaves a live key whose body was already discarded, the
+opener rescans the same locked file once for the surviving unresolved keys.
+It reconstructs the required bodies and field edits before repairing a torn
+tail or admitting a caller. This can add a sequential scan at startup. A
+Linux extent journal retains full images for those renewals and cancellations.
+
+A fixed-width edit smaller than its enclosing value can record its offset and
+new bytes. A finite row uses this representation when the handle's fixed
+clock can reproduce its absolute deadline. Recovery checks the predecessor
+and bounds. Whole-value edits and finite field edits with independently
+sampled clocks use the full-image path. The writer handles already-due edits
+with the existing deletion semantics.
+
+Every current opener accepts compact records for its journal type. Earlier
+binaries reject complete unknown operations. For a downgrade, stop concurrent
+writers, run a successful checkpoint with the current binary, then close the
+handle. The checkpoint represents all live rows as complete values and can be
+opened by the earlier byte-schema reader.
+
 ## Checkpoint, dependency domains and resource limits
 
 Checkpoint takes one upgradable read guard per shard, in shard order. This
@@ -94,7 +126,10 @@ directory. A second checkpoint waits for reclamation before locking any shards.
 An extent cleanup failure fences the store. Writes already acknowledged on the
 new generation retain their normal recovery guarantee.
 A caller that arrives before an overlapping checkpoint finishes encoding
-can share its publication when the image has no live finite deadlines.
+can share its publication when the image has no live finite deadlines. On a
+fixed-clock handle, it can also share the cut if the earliest live deadline
+still lies in the future when capture completes. Writers remain excluded
+until the replacement is durable.
 The caller waits for successful synchronization, replacement and old-file
 reclamation. Sequential calls build fresh images.
 After the checkpoint returns successfully, earlier captured

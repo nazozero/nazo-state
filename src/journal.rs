@@ -48,7 +48,7 @@ impl Journal {
         nazo_linux_io::is_memory_filesystem(self.file.as_fd())
     }
 
-    #[cfg(any(test, not(target_os = "linux")))]
+    #[cfg(test)]
     pub(crate) fn open(
         dir: &Path,
         mut replay: impl FnMut(&[u8]) -> io::Result<()>,
@@ -64,18 +64,18 @@ impl Journal {
         })
     }
 
-    #[cfg(any(test, not(target_os = "linux")))]
+    #[cfg(test)]
     pub(crate) fn open_frames(
         dir: &Path,
-        frame: impl FnMut(&mut dyn Read, usize, u32) -> io::Result<()>,
+        mut frame: impl FnMut(&mut dyn Read, usize, u32) -> io::Result<()>,
     ) -> io::Result<Self> {
         let (path, lock) = lock_directory(dir)?;
-        Self::open_locked(path, lock, frame)
+        Self::open_locked(path, lock, |file| scan(file, &mut frame))
     }
     pub(crate) fn open_locked(
         path: PathBuf,
         lock: DirectoryLock,
-        mut frame: impl FnMut(&mut dyn Read, usize, u32) -> io::Result<()>,
+        replay: impl FnOnce(&mut File) -> io::Result<Option<u64>>,
     ) -> io::Result<Self> {
         let directory = File::open(&path)?;
         let wal_path = path.join(WAL_NAME);
@@ -91,7 +91,9 @@ impl Journal {
             }
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
                 let mut file = OpenOptions::new().read(true).write(true).open(&wal_path)?;
-                recover(&mut file, &mut frame)?;
+                if let Some(valid_end) = replay(&mut file)? {
+                    file.set_len(valid_end)?;
+                }
                 file
             }
             Err(error) => return Err(error),
@@ -373,10 +375,10 @@ fn write_small(file: &mut File, payload: &[u8]) -> io::Result<()> {
     file.write_all(&frame[..end])
 }
 
-fn recover(
+pub(crate) fn scan(
     file: &mut File,
     frame: &mut impl FnMut(&mut dyn Read, usize, u32) -> io::Result<()>,
-) -> io::Result<()> {
+) -> io::Result<Option<u64>> {
     let length = file.metadata()?.len();
     let mut reader = BufReader::new(&mut *file);
     let mut magic = [0; MAGIC.len()];
@@ -410,11 +412,7 @@ fn recover(
         frame(&mut reader, payload_length, checksum)?;
         valid_end += FRAME_HEADER_LEN as u64 + frame_length;
     }
-    drop(reader);
-    if valid_end != length {
-        file.set_len(valid_end)?;
-    }
-    Ok(())
+    Ok((valid_end != length).then_some(valid_end))
 }
 
 fn invalid(message: &'static str) -> io::Error {

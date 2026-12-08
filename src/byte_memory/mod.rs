@@ -315,6 +315,34 @@ impl ByteStore {
         table.set_deadline(bucket, Some(at));
         Ok(())
     }
+    /// A renewal may make any physically retained predecessor live again.
+    #[cfg(feature = "persistence")]
+    pub(crate) fn restore_renewal(
+        &mut self,
+        key: &[u8],
+        value_len: usize,
+        deadline: Option<Option<Instant>>,
+        mono: Instant,
+    ) -> io::Result<bool> {
+        let (hash, shard) = self.write_route(key);
+        let table = self.shards[shard].table.get_mut();
+        let Some((bucket, Some(entry))) = table.locate(hash, key, || mono) else {
+            return Ok(false);
+        };
+        if entry.value.len() != value_len {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "renewal length mismatch",
+            ));
+        }
+        if let Some(at) = deadline {
+            table.set_deadline(bucket, at);
+            self.note(&self.shards[shard], key, at);
+        } else {
+            table.remove(bucket);
+        }
+        Ok(true)
+    }
     /// A field redo borrows its value and unchanged deadline from its predecessor.
     #[cfg(feature = "persistence")]
     pub(crate) fn restore_field(

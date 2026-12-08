@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        panel: [neutral, rx, peers, tcp, compat]
+        panel: [neutral, fields, peers, tcp, compat]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -109,3 +109,15 @@ jobs:
           name: compact-wal-${{ matrix.panel }}
           path: ${{ runner.temp }}/*.csv
           if-no-files-found: ignore
+
+  portable:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+      - run: cargo test -p nazo-state --locked --features fixed-clock --lib durable::renewal_tests

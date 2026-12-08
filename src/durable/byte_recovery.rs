@@ -79,15 +79,19 @@ pub(super) fn read_buffered<'a>(
     })))
 }
 
-pub(super) fn read_operations(
+pub(super) fn visit(
     reader: &mut dyn Read,
     mut remaining: usize,
     checksum: u32,
     window: &mut Vec<u8>,
-    table: &mut ByteStore,
-    wall: SystemTime,
-    mono: Instant,
+    mut apply: impl FnMut(BorrowedOperation<'_>) -> io::Result<()>,
 ) -> io::Result<()> {
+    if remaining <= WINDOW {
+        for op in read_buffered(reader, remaining, checksum, window)? {
+            apply(op)?;
+        }
+        return Ok(());
+    }
     window.clear();
     let mut crc = crc32fast::Hasher::new();
     let mut left = None;
@@ -107,7 +111,7 @@ pub(super) fn read_operations(
             // (I/O, checksum, syntax, then deadline conversion).
             let decoded = decode_available(window, &mut left, &mut |op| {
                 if replay_error.is_none() {
-                    replay_error = op.replay(table, wall, mono).err();
+                    replay_error = apply(op).err();
                 }
             });
             match decoded {
@@ -148,15 +152,10 @@ fn frame_errors_take_precedence_over_deadline_conversion() {
     }];
     let mut bytes = postcard::to_stdvec(&ops[..]).unwrap();
     let check = |mut data: &[u8], crc, length| {
-        read_operations(
-            &mut data,
-            length,
-            crc,
-            &mut Vec::new(),
-            &mut ByteStore::new(1),
-            wall,
-            now,
-        )
+        let mut table = ByteStore::new(1);
+        visit(&mut data, length, crc, &mut Vec::new(), |op| {
+            op.replay(&mut table, wall, now)
+        })
         .unwrap_err()
     };
     let crc = crc32fast::hash(&bytes);

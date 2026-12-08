@@ -1,9 +1,15 @@
 //! Persistent byte transactions with selectable visibility and acknowledgement boundaries.
 mod byte_recovery;
+mod recovery;
+#[cfg(test)]
+mod renewal_tests;
+pub(crate) use recovery::Recovery;
 #[cfg(test)]
 mod field_tests;
 mod ordered;
 mod publish_first;
+#[cfg(all(test, feature = "fixed-clock"))]
+mod replay_prefix_tests;
 pub use ordered::OrderedBatch;
 pub use publish_first::PublishFirstStore;
 #[cfg(target_os = "linux")]
@@ -48,6 +54,11 @@ enum Operation<K, V> {
         expires_at: SystemTime,
         bytes: V,
     },
+    Renew {
+        key: K,
+        value_len: usize,
+        expires_at: Option<SystemTime>,
+    },
 }
 
 impl Operation<&[u8], &[u8]> {
@@ -81,6 +92,7 @@ impl Operation<&[u8], &[u8]> {
             Self::Field { key, offset, bytes } => {
                 table.restore_field(key, offset, bytes, None, mono)?
             }
+            Self::Renew { .. } => return Err(invalid("renewal outside ordinary WAL recovery")),
             Self::TimedField {
                 key,
                 offset,
@@ -118,9 +130,18 @@ fn can_shorten_deadline(old: Option<Instant>, new: Option<Instant>, fixed_clock:
     new.is_some_and(|new| old.is_none_or(|old| fixed_clock && new <= old))
 }
 
-impl<K, V> Operation<K, V> {
-    fn deadline_only(self) -> Self {
+impl<'a> Operation<Bytes<'a>, Bytes<'a>> {
+    fn deadline_only(self, renew: bool) -> Self {
         match self {
+            Self::Put {
+                key,
+                value,
+                expires_at,
+            } if renew => Self::Renew {
+                key,
+                value_len: value.0.len(),
+                expires_at,
+            },
             Self::Put {
                 key,
                 expires_at: Some(expires_at),
@@ -267,29 +288,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         #[cfg(feature = "fixed-clock")] clock: Option<crate::FixedClock>,
     ) -> io::Result<Self> {
         let mut inner = ByteStore::new(shards);
-        let mut window = Vec::new();
-        let replay = |reader: &mut dyn io::Read, length: usize, crc: u32| {
-            if length <= byte_recovery::WINDOW {
-                for op in byte_recovery::read_buffered(reader, length, crc, &mut window)? {
-                    op.replay(&mut inner, wall, mono)?;
-                }
-            } else {
-                byte_recovery::read_operations(
-                    reader,
-                    length,
-                    crc,
-                    &mut window,
-                    &mut inner,
-                    wall,
-                    mono,
-                )?;
-            }
-            Ok(())
-        };
+        let replay = Recovery::new(&mut inner, wall, mono);
         #[cfg(target_os = "linux")]
         let (journal, overlap) = Committer::open_frames::<ORDINARY_ONLY>(path, _parallel, replay)?;
         #[cfg(not(target_os = "linux"))]
-        let journal = Committer::new(Journal::open_frames(path, replay)?);
+        let journal = {
+            let mut replay = replay;
+            let (path, lock) = crate::journal::lock_directory(path)?;
+            Committer::new(Journal::open_locked(path, lock, |file| {
+                replay.ordinary(file)
+            })?)
+        };
         Ok(Self {
             #[cfg(target_os = "linux")]
             put_lanes: (0..if overlap { shards } else { 0 })
@@ -306,6 +315,16 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     }
     fn healthy(&self) -> io::Result<()> {
         healthy(&self.journal)
+    }
+    fn ordinary_wal(&self) -> bool {
+        #[cfg(target_os = "linux")]
+        {
+            self.journal.is_ordinary()
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            true
+        }
     }
     fn fixed_deadline_mapping(&self) -> bool {
         #[cfg(feature = "fixed-clock")]
@@ -607,13 +626,13 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 value: e.value,
                 expires_at: at,
             };
-            if self.compact_wal
-                && can_shorten_deadline(e.expires_at, at, self.fixed_deadline_mapping())
-            {
+            let shorten = self.compact_wal
+                && can_shorten_deadline(e.expires_at, at, self.fixed_deadline_mapping());
+            if shorten || (self.compact_wal && self.ordinary_wal()) {
                 let op = operation(key, &change, || self.times())
                     .map_err(Some)?
                     .expect("an expiration changes a live key");
-                self.append(&[op.deadline_only()]).map_err(Some)?;
+                self.append(&[op.deadline_only(!shorten)]).map_err(Some)?;
             } else {
                 self.append_change(key, &change).map_err(Some)?;
             }
@@ -930,7 +949,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     #[doc(hidden)]
     #[cfg(all(target_os = "linux", feature = "fixed-clock"))]
     pub fn supports_independent_puts(&self) -> bool {
-        SYNC && self.journal.supports_independent_frames()
+        SYNC && self.journal.is_ordinary()
     }
     #[doc(hidden)]
     #[cfg(all(target_os = "linux", feature = "fixed-clock"))]
