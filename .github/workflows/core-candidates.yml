@@ -41,25 +41,9 @@ jobs:
           { git rev-parse HEAD; git -C reference rev-parse HEAD; rustc -Vv; nproc; lscpu; df -T "$RUNNER_TEMP"; } > "$RUNNER_TEMP/evidence/host.txt"
           cat "$RUNNER_TEMP/evidence/host.txt"
           cd "$STUDY"
-          for features in '' hash-pages packed-cells flat-cells group-sync hash-pages,group-sync packed-cells,group-sync flat-cells,group-sync; do
+          for features in '' hash-pages packed-cells flat-cells group-sync hash-pages,group-sync packed-cells,group-sync flat-cells,group-sync owned-root owned-root,group-sync flat-cells,offset-cut owned-root,group-sync,offset-cut; do
             cargo test --features "$features" --quiet
           done
-      - name: Export canonical Rust formatting for branch review
-        if: matrix.panel == 'coupling'
-        run: |
-          python3 - <<'PY'
-          import json, os, pathlib, subprocess
-          root=pathlib.Path(os.environ["STUDY"])
-          files=sorted(root.rglob("*.rs"))
-          for p in files:
-              if "target" in p.parts: continue
-              subprocess.run(["rustfmt","--edition","2024",str(p)],check=True)
-          for p in [*files,root/"Cargo.lock"]:
-              if "target" in p.parts: continue
-              data=p.read_text()
-              for i in range(0,len(data),3000):
-                  print("FMTDATA "+json.dumps([str(p.relative_to(root)),i,data[i:i+3000]]))
-          PY
       - name: Compare fresh processes on the same host
         if: matrix.panel != 'coupling'
         env:
@@ -67,8 +51,8 @@ jobs:
         run: |
           cd "$STUDY"
           python3 bench/build.py "$GITHUB_WORKSPACE/reference" "$RUNNER_TEMP/bin"
-          if [ "$PANEL" = physical ]; then cases="million hot private transaction nx large"; else cases="write sync ttl checkpoint checkpoint32m"; fi
-          python3 bench/run.py --bin-dir "$RUNNER_TEMP/bin" --directory "$RUNNER_TEMP/journals" --rounds 6 --engines base packed flat --cases $cases --csv "$RUNNER_TEMP/evidence/paired.csv"
+          if [ "$PANEL" = physical ]; then cases="million varied hot private transaction nx large"; engines="base packed flat owned"; rounds=8; else cases="write sync ttl checkpoint checkpoint32m"; engines="base flat offset"; rounds=6; fi
+          python3 bench/run.py --bin-dir "$RUNNER_TEMP/bin" --directory "$RUNNER_TEMP/journals" --rounds "$rounds" --engines $engines --cases $cases --csv "$RUNNER_TEMP/evidence/paired.csv"
           python3 bench/summary.py "$RUNNER_TEMP/evidence/paired.csv" | tee "$RUNNER_TEMP/evidence/summary.csv"
       - name: Compare fences, checkpoint rotation, and retained versions
         if: matrix.panel == 'coupling'

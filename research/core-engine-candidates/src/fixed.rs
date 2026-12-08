@@ -36,7 +36,9 @@ impl Engine {
         let mut guards: [_; N] = std::array::from_fn(|slot| {
             let i = order[slot];
             let shard = routes[i].0;
-            if let Some((last, guard_slot)) = previous && last == shard {
+            if let Some((last, guard_slot)) = previous
+                && last == shard
+            {
                 slots[i] = guard_slot;
                 None
             } else {
@@ -47,7 +49,10 @@ impl Engine {
         });
         self.healthy()?;
         let raw: [_; N] = std::array::from_fn(|i| {
-            guards[slots[i]].as_ref().unwrap().peek(keys[i], routes[i].1)
+            guards[slots[i]]
+                .as_ref()
+                .unwrap()
+                .peek(keys[i], routes[i].1)
         });
         let mut time = None;
         let seen = raw.map(|row| live(row, || *time.get_or_insert_with(|| self.now())));
@@ -103,26 +108,35 @@ mod tests {
         let (a, b) = (first[0], first[1]);
         db.transaction_fixed([b, a], |_| {
             Ok(([Edit::Put(vec![1], 0), Edit::Put(vec![2], 0)], ()))
-        }).unwrap();
+        })
+        .unwrap();
         db.transaction_fixed([a], |[seen]| {
             assert_eq!(seen.unwrap().value, [2]);
             Ok(([Edit::Keep], ()))
-        }).unwrap();
+        })
+        .unwrap();
         if let Some(other) = populated.last() {
             let (c, d) = (other[0], other[1]);
             db.transaction_fixed([d, b, c, a], |seen| {
                 assert!(seen[0].is_none() && seen[2].is_none());
                 assert_eq!(seen[1].unwrap().value, [1]);
                 assert_eq!(seen[3].unwrap().value, [2]);
-                Ok(([
-                    Edit::Put(vec![3], 0), Edit::Keep,
-                    Edit::Put(vec![4], 0), Edit::Delete
-                ], ()))
-            }).unwrap();
+                Ok((
+                    [
+                        Edit::Put(vec![3], 0),
+                        Edit::Keep,
+                        Edit::Put(vec![4], 0),
+                        Edit::Delete,
+                    ],
+                    (),
+                ))
+            })
+            .unwrap();
             assert!(db.read(a, |value| value.is_none()).unwrap());
             assert!(db.read(c, |value| value == Some([4].as_slice())).unwrap());
         }
-        let rejected: io::Result<()> = db.transaction_fixed([a, b, a], |_| panic!("duplicate reached callback"));
+        let rejected: io::Result<()> =
+            db.transaction_fixed([a, b, a], |_| panic!("duplicate reached callback"));
         assert_eq!(rejected.unwrap_err().kind(), io::ErrorKind::InvalidInput);
         let rejected: io::Result<()> = db.transaction_fixed([b, b], |_| panic!("duplicate pair"));
         assert_eq!(rejected.unwrap_err().kind(), io::ErrorKind::InvalidInput);
@@ -134,14 +148,22 @@ mod tests {
         db.put_bytes(b"a", b"original", 0).unwrap();
         struct OnDrop<'a>(&'a Engine);
         impl Drop for OnDrop<'_> {
-            fn drop(&mut self) { self.0.put_bytes(b"result", b"dropped", 0).unwrap(); }
+            fn drop(&mut self) {
+                self.0.put_bytes(b"result", b"dropped", 0).unwrap();
+            }
         }
         let rejected = db.transaction_fixed([b"a", b"missing"], |seen| {
             assert!(seen[1].is_none());
-            Ok(([
-                Edit::Put(b"wrong".to_vec(), 0),
-                Edit::Patch {offset: 0, bytes: vec![1]}
-            ], OnDrop(&db)))
+            Ok((
+                [
+                    Edit::Put(b"wrong".to_vec(), 0),
+                    Edit::Patch {
+                        offset: 0,
+                        bytes: vec![1],
+                    },
+                ],
+                OnDrop(&db),
+            ))
         });
         assert!(matches!(rejected, Err(e) if e.kind() == io::ErrorKind::InvalidInput));
         assert!(db.read(b"a", |v| v == Some(b"original")).unwrap());

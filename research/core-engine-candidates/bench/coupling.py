@@ -27,7 +27,7 @@ def main():
         parser.error("--rounds must be positive")
     args.output.mkdir(parents=True, exist_ok=True)
     groups = {}
-    layouts = ("radix", "hash-pages", "packed-cells", "flat-cells")
+    layouts = ("radix", "hash-pages", "packed-cells", "flat-cells", "owned-root")
     with tempfile.TemporaryDirectory() as folder:
         tmp = Path(folder)
         (tmp / "src").mkdir()
@@ -36,7 +36,7 @@ def main():
             '[package]\nname="nazo-coupling-probe"\nversion="0.0.0"\nedition="2024"\n[workspace]\n'
             '[dependencies.nazo-core-candidate]\npath=' + json.dumps(str(engine)) +
             '\n[features]\nhash-pages=["nazo-core-candidate/hash-pages"]\n'
-            'packed-cells=["nazo-core-candidate/packed-cells"]\nflat-cells=["nazo-core-candidate/flat-cells"]\n'
+            'packed-cells=["nazo-core-candidate/packed-cells"]\nflat-cells=["nazo-core-candidate/flat-cells"]\nowned-root=["nazo-core-candidate/owned-root"]\n'
         )
         if (engine / "Cargo.lock").exists():
             shutil.copyfile(engine / "Cargo.lock", tmp / "Cargo.lock")
