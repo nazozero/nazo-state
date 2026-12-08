@@ -300,6 +300,15 @@ impl Session {
         out.extend_from_slice(b"*0\r\n");
     }
 
+    /// Canonical hot commands can bypass connection control only when no
+    /// transaction or subscription will consume or restrict them.
+    #[inline]
+    pub(super) fn plain_command(&self, verb: &[u8]) -> bool {
+        matches!(verb, b"GET" | b"SET" | b"MGET" | b"MSET")
+            && self.transaction.is_none()
+            && self.sub.is_none()
+    }
+
     pub(super) fn transaction<E: crate::engine::Engine>(
         &mut self,
         db: &E,

@@ -266,8 +266,8 @@
       "sha256": "2437a8d482e9440204a9e41c95c06b488589420140d796ebb4bb905a5aa19855"
     },
     "crates/nazo-state-server/src/main.rs": {
-      "bytes": 33342,
-      "sha256": "bca8ec4cb249e3f7d28a5e12e9b47c9aa0cfc2e616a3a2f3c296aac21f84b20d"
+      "bytes": 33488,
+      "sha256": "77922417c358d625c517a4cce1311f07872a60164e51492a4b995ea5112ceb66"
     },
     "crates/nazo-state-server/src/memory.rs": {
       "bytes": 4828,
@@ -338,8 +338,8 @@
       "sha256": "977f0f516446bae5ec053e4aa28c4c186ef577037dd7b5ff255c99e10126c12a"
     },
     "crates/nazo-state-server/src/session.rs": {
-      "bytes": 21795,
-      "sha256": "778c324ab7d682b81dd6f89d305b9815927a322100c0fd05b2b6123dadda17ba"
+      "bytes": 22155,
+      "sha256": "4e2216fab3a30e1bf856de6cb28bdcf3a29ed0ffc9dd05832483f10181bf627d"
     },
     "crates/nazo-state-server/src/sync_group.rs": {
       "bytes": 6182,
@@ -370,8 +370,8 @@
       "sha256": "781692e9e5cbfbbbe92b59b066afe9effec30f2a2a93b151c9ed3a220906b2ad"
     },
     "crates/nazo-state-server/tests/protocol/mod.rs": {
-      "bytes": 46677,
-      "sha256": "44b77aebe63af68484ab9f8a3e6427b5b20ca15e99a6a2bee78db87ee610f313"
+      "bytes": 47888,
+      "sha256": "a32a56f693883cbd5ed3398aad559b5ce4ce79d83aca6066e00678fa49005add"
     },
     "crates/nazo-state-server/tests/tcp.rs": {
       "bytes": 21712,
@@ -5652,6 +5652,30 @@
     "research/pre-release-engine/trials.zip": {
       "bytes": 188164,
       "sha256": "055093d6b6132422792543d5e31ae6bd860ced9accbc42cfc1268b896d35b542"
+    },
+    "research/redis-capabilities/dispatch-20261208/README.md": {
+      "bytes": 2472,
+      "sha256": "14533726654917e161c45e1777991d95efefe929d7f6c1226c291c0e69938e80"
+    },
+    "research/redis-capabilities/dispatch-20261208/load.c": {
+      "bytes": 4560,
+      "sha256": "b04c7b72c03e2f093a076ac3cf996197ffb25cceb51e8986a0137a0eb75d372f"
+    },
+    "research/redis-capabilities/dispatch-20261208/metadata.json": {
+      "bytes": 294,
+      "sha256": "700400696340e004f7656cf689aeab0514e0a57080f81bc0fd29da2a7735c11c"
+    },
+    "research/redis-capabilities/dispatch-20261208/run.py": {
+      "bytes": 2504,
+      "sha256": "7c084ece3ce758010f85b673b76dec64ae0ae73d280d371820da0176c1ab2e78"
+    },
+    "research/redis-capabilities/dispatch-20261208/runs.jsonl": {
+      "bytes": 13020,
+      "sha256": "564830a1f605fb3ad44af1de370fcfd0a3fd66a49b7b3fb2cfad0859d998492e"
+    },
+    "research/redis-capabilities/dispatch-20261208/summary.txt": {
+      "bytes": 1673,
+      "sha256": "a476fcd7342d54e5df67b62ccedd665d8b6b1810f72a1cacf4850b810f1d8fd2"
     },
     "research/regression-154/README.md": {
       "bytes": 11923,

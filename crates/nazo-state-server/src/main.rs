@@ -458,20 +458,23 @@ impl Connection {
                     None if inline => self.decoder.inline_command(),
                     None => self.decoder.command(&self.rx),
                 };
-                let transaction = self.session.transaction(db, args, &mut self.tx);
-                let (control, transaction_error) = match transaction {
-                    None => (
-                        self.session.command(args, &mut self.tx, delivery, slot)?
-                            || self.session.blocking_command(
-                                db,
-                                args,
-                                &mut self.tx,
-                                delivery,
-                                slot,
-                            )?,
-                        None,
-                    ),
-                    Some(result) => (true, result.err()),
+                let (control, transaction_error) = if self.session.plain_command(args.at(0)) {
+                    (false, None)
+                } else {
+                    match self.session.transaction(db, args, &mut self.tx) {
+                        None => (
+                            self.session.command(args, &mut self.tx, delivery, slot)?
+                                || self.session.blocking_command(
+                                    db,
+                                    args,
+                                    &mut self.tx,
+                                    delivery,
+                                    slot,
+                                )?,
+                            None,
+                        ),
+                        Some(result) => (true, result.err()),
+                    }
                 };
                 let version = self.session.version;
                 let group = if let Some(error) = transaction_error {

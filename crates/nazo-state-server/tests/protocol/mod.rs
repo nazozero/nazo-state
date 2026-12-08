@@ -1301,3 +1301,43 @@ fn stream_autoclaim_resumes_cursor_and_retires_deleted_ids() {
         );
     }
 }
+
+#[test]
+fn canonical_commands_do_not_bypass_multi_or_resp2_subscribed_mode() {
+    let server = Server::start(None);
+    let mut c = server.connect();
+    let mut other = server.connect();
+    expect(
+        &mut c,
+        &[
+            &[b"SET", b"k", b"old"],
+            &[b"SUBSCRIBE", b"chan"],
+            &[b"GET", b"k"],
+            &[b"UNSUBSCRIBE", b"chan"],
+        ],
+        b"+OK\r\n*3\r\n$9\r\nsubscribe\r\n$4\r\nchan\r\n:1\r\n-ERR command is not allowed in subscribed mode\r\n*3\r\n$11\r\nunsubscribe\r\n$4\r\nchan\r\n:0\r\n",
+    );
+    expect(
+        &mut c,
+        &[
+            &[b"WATCH", b"k"],
+            &[b"GET", b"k"],
+            &[b"MULTI"],
+            &[b"MSET", b"a", b"A", b"b", b"B"],
+            &[b"MGET", b"a", b"b"],
+            &[b"SET", b"k", b"new"],
+            &[b"GET", b"k"],
+        ],
+        b"+OK\r\n$3\r\nold\r\n+OK\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n",
+    );
+    expect(
+        &mut other,
+        &[&[b"GET", b"k"], &[b"GET", b"a"]],
+        b"$3\r\nold\r\n$-1\r\n",
+    );
+    expect(
+        &mut c,
+        &[&[b"EXEC"], &[b"GET", b"k"]],
+        b"*4\r\n+OK\r\n*2\r\n$1\r\nA\r\n$1\r\nB\r\n+OK\r\n$3\r\nnew\r\n$3\r\nnew\r\n",
+    );
+}
