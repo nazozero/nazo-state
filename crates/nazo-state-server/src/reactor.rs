@@ -111,6 +111,7 @@ pub(super) fn run<E: Engine>(
     let poll_after_io = !E::MAY_BLOCK && matches!(source, admission::Source::Listener(_));
     let mut had_io = false;
     let mut previous_turn = Instant::now();
+    let mut input = Vec::new();
     ready_to_accept()?;
     loop {
         let now = Instant::now();
@@ -215,7 +216,16 @@ pub(super) fn run<E: Engine>(
                 continue;
             };
             let before = peer.interests();
-            if !matches!(peer.step(db, mask, free.len() + 1 == limit), Ok(true)) {
+            // A completed receive quantum may serve another peer on this owner.
+            // A fragmented frame or unexecuted pipeline keeps its bytes.
+            if peer.rx.capacity() == 0 {
+                peer.rx = std::mem::take(&mut input);
+            }
+            let result = peer.step(db, mask, free.len() + 1 == limit);
+            if peer.rx.capacity() == RECEIVE && peer.rx.is_empty() {
+                input = std::mem::take(&mut peer.rx);
+            }
+            if !matches!(result, Ok(true)) {
                 peers[index] = None;
                 free.push(index);
                 continue;
