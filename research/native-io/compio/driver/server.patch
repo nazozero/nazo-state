@@ -53,10 +53,10 @@ index bba248f..59c5e66 100644
                              #[cfg(not(target_os = "linux"))]
 diff --git a/crates/nazo-state-server/src/direct.rs b/crates/nazo-state-server/src/direct.rs
 new file mode 100644
-index 0000000..081071f
+index 0000000..ca54b4c
 --- /dev/null
 +++ b/crates/nazo-state-server/src/direct.rs
-@@ -0,0 +1,380 @@
+@@ -0,0 +1,413 @@
 +//! Experimental fixed-worker Compio driver. Each submitted operation owns its buffer.
 +use super::*;
 +use compio_buf::{BufResult, IntoInner, IoBufExt};
@@ -75,7 +75,7 @@ index 0000000..081071f
 +};
 +
 +type Driver = Rc<RefCell<Proactor>>;
-+struct Socket<T>(T);
++pub(super) struct Socket<T>(pub(super) T);
 +impl<T: AsFd> AsFd for Socket<T> {
 +    fn as_fd(&self) -> compio_driver::BorrowedFd<'_> {
 +        self.0.as_fd()
@@ -209,8 +209,10 @@ index 0000000..081071f
 +    since: Rc<Cell<Option<Instant>>>,
 +    live: Rc<Cell<usize>>,
 +    readiness: bool,
++    driver_sends: bool,
++    spare: Rc<RefCell<Vec<u8>>>,
 +) -> io::Result<()> {
-+    c.driver_sends = !readiness;
++    c.driver_sends = driver_sends;
 +    loop {
 +        since.set(c.partial.into_iter().chain(c.blocked).min());
 +        if !c.tx.is_empty() {
@@ -268,6 +270,9 @@ index 0000000..081071f
 +                submit(&d, op::Recv::new(fd.clone(), [0; 1], op::RecvFlags::PEEK))
 +                    .await
 +                    .0?;
++                if c.rx.capacity() == 0 {
++                    c.rx = std::mem::take(&mut *spare.borrow_mut());
++                }
 +            } else if let Some(size) = c.receive_size() {
 +                c.reserve_receive(size);
 +                let start = c.rx.len();
@@ -281,6 +286,13 @@ index 0000000..081071f
 +            if !c.step(db, native_io::READ, live.get() == 1)? {
 +                return Ok(());
 +            }
++            // Finish this quantum's response before yielding to the next command turn.
++            if driver_sends && !c.tx.is_empty() {
++                continue;
++            }
++        }
++        if readiness && c.rx.capacity() == RECEIVE && c.rx.is_empty() {
++            *spare.borrow_mut() = std::mem::take(&mut c.rx);
 +        }
 +        yield_turn().await;
 +    }
@@ -308,7 +320,15 @@ index 0000000..081071f
 +    sweep: bool,
 +    ready: impl FnOnce() -> io::Result<()>,
 +) -> io::Result<()> {
-+    let readiness = std::env::var("NAZO_COMPIO_SUBMIT").as_deref() == Ok("ready");
++    let policy = std::env::var("NAZO_COMPIO_SUBMIT").unwrap_or_else(|_| "payload".to_owned());
++    let readiness = policy == "ready";
++    let driver_sends = policy == "payload";
++    if !readiness && !driver_sends && policy != "hybrid" {
++        return Err(io::Error::new(
++            io::ErrorKind::InvalidInput,
++            "unknown Compio submit policy",
++        ));
++    }
 +    let mut builder = Proactor::builder();
 +    #[cfg(target_os = "linux")]
 +    builder.driver_type(
@@ -326,7 +346,7 @@ index 0000000..081071f
 +        return Err(io::Error::other("requested io_uring is unavailable"));
 +    }
 +    eprintln!(
-+        "direct Compio {:?} readiness={readiness} owner_capacity={limit}",
++        "direct Compio {:?} policy={policy} owner_capacity={limit}",
 +        proactor.driver_type()
 +    );
 +    let d = Rc::new(RefCell::new(proactor));
@@ -337,6 +357,7 @@ index 0000000..081071f
 +    let mut free: Vec<usize> = (0..limit).rev().collect();
 +    let mut watches: Vec<Option<Watch>> = (0..limit).map(|_| None).collect();
 +    let live = Rc::new(Cell::new(0));
++    let spare = Rc::new(RefCell::new(vec![]));
 +    let mut paused = None;
 +    let mut sweep_failed = false;
 +    let mut next_tick = Instant::now() + MAINTENANCE;
@@ -354,7 +375,7 @@ index 0000000..081071f
 +                        if let Some(index) = free.pop() {
 +                            let peer = (|| {
 +                                let c = Connection::new(socket)?;
-+                                let fd = SharedFd::new(Socket(c.socket.try_clone()?));
++                                let fd = c.socket.clone();
 +                                d.borrow_mut().attach(fd.as_fd().as_raw_fd())?;
 +                                Ok::<_, io::Error>((c, fd))
 +                            })();
@@ -365,13 +386,23 @@ index 0000000..081071f
 +                                    since: since.clone(),
 +                                });
 +                                live.set(live.get() + 1);
++                                let spare = spare.clone();
 +                                let (driver, active) = (d.clone(), live.clone());
 +                                tasks.push(
 +                                    async move {
 +                                        let _permit = permit;
-+                                        let _ =
-+                                            serve_peer(c, db, driver, fd, since, active, readiness)
-+                                                .await;
++                                        let _ = serve_peer(
++                                            c,
++                                            db,
++                                            driver,
++                                            fd,
++                                            since,
++                                            active,
++                                            readiness,
++                                            driver_sends,
++                                            spare,
++                                        )
++                                        .await;
 +                                        Event::Done(index)
 +                                    }
 +                                    .boxed_local(),
@@ -423,11 +454,13 @@ index 0000000..081071f
 +            next_tick = now + MAINTENANCE;
 +        }
 +        let delay = if made_progress || signal.0.load(Ordering::Acquire) {
-+            Duration::ZERO
++            Some(Duration::ZERO)
++        } else if !sweep && paused.is_none() && live.get() == 0 {
++            None
 +        } else {
-+            next_tick.saturating_duration_since(now)
++            Some(next_tick.saturating_duration_since(now))
 +        };
-+        match d.borrow_mut().poll(Some(delay)) {
++        match d.borrow_mut().poll(delay) {
 +            Err(e)
 +                if matches!(
 +                    e.kind(),
@@ -438,7 +471,7 @@ index 0000000..081071f
 +    }
 +}
 diff --git a/crates/nazo-state-server/src/main.rs b/crates/nazo-state-server/src/main.rs
-index e607707..742252b 100644
+index e607707..2c0d3bd 100644
 --- a/crates/nazo-state-server/src/main.rs
 +++ b/crates/nazo-state-server/src/main.rs
 @@ -1,5 +1,6 @@
@@ -448,6 +481,15 @@ index e607707..742252b 100644
  mod engine;
  mod limits;
  mod memory;
+@@ -27,7 +28,7 @@ const WAIT_LIMIT: Duration = Duration::from_secs(10);
+ const SYNC_TURN: Duration = Duration::from_micros(250);
+ 
+ struct Connection {
+-    socket: TcpStream,
++    socket: compio_driver::SharedFd<direct::Socket<TcpStream>>,
+     rx: Vec<u8>,
+     tx: Vec<u8>,
+     decoder: Decoder,
 @@ -37,6 +38,8 @@ struct Connection {
      release_tx: bool,
      blocked: Option<Instant>,
@@ -457,6 +499,15 @@ index e607707..742252b 100644
  }
  
  /// Try one nonblocking scatter/gather send while the read guard pins the value.
+@@ -150,7 +153,7 @@ impl Connection {
+         socket.set_nonblocking(true)?;
+         socket.set_nodelay(true)?;
+         Ok(Self {
+-            socket,
++            socket: compio_driver::SharedFd::new(direct::Socket(socket)),
+             rx: Vec::new(),
+             tx: Vec::new(),
+             decoder: Decoder::default(),
 @@ -160,6 +163,8 @@ impl Connection {
              release_tx: false,
              blocked: None,
@@ -499,6 +550,15 @@ index e607707..742252b 100644
      }
  
      fn read_group_tail(&mut self) {
+@@ -205,7 +222,7 @@ impl Connection {
+             .min(MAX_FRAME - self.rx.len())
+             .min(REPLY_BATCH);
+         if limit > 0
+-            && let Ok(available) = native_io::bytes_available(&self.socket)
++            && let Ok(available) = native_io::bytes_available(&self.socket.0)
+             && available > 0
+             && self.read_available(limit.min(available)).is_err()
+         {
 @@ -215,7 +232,7 @@ impl Connection {
          }
      }
@@ -516,7 +576,7 @@ index e607707..742252b 100644
 +
 +    fn read_available(&mut self, size: usize) -> io::Result<bool> {
 +        self.reserve_receive(size);
-+        let result = native_io::recv(&self.socket, &mut self.rx.spare_capacity_mut()[..size]);
++        let result = native_io::recv(&self.socket.0, &mut self.rx.spare_capacity_mut()[..size]);
 +        // SAFETY: native_io::recv reports the initialized prefix of this spare range.
 +        unsafe { self.finish_receive(size, result) }
 +    }
@@ -536,7 +596,7 @@ index e607707..742252b 100644
              Ok(0) => self.closing = true,
              Ok(n) => {
                  // recv initialized this prefix of the reserved capacity.
-@@ -250,6 +284,9 @@ impl Connection {
+@@ -250,12 +284,15 @@ impl Connection {
      }
  
      fn flush(&mut self) -> io::Result<()> {
@@ -546,6 +606,31 @@ index e607707..742252b 100644
          if self.tx.is_empty() {
              return Ok(());
          }
+         // One send attempt per event. Once a reply is pending, only output
+         // readiness is registered and no further request can be executed.
+-        match self.socket.write(&self.tx[self.sent..]) {
++        match (&self.socket.0).write(&self.tx[self.sent..]) {
+             Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+             Ok(n) => {
+                 self.sent += n;
+@@ -374,7 +411,7 @@ impl Connection {
+                                         && size >= DIRECT_BULK =>
+                                 {
+                                     direct =
+-                                        Some(send_large_array(&self.socket, out, values, size));
++                                        Some(send_large_array(&self.socket.0, out, values, size));
+                                     // A short write must not turn an oversized array into an idle buffer.
+                                     self.release_tx = size > RETAIN_BUFFER && !out.is_empty();
+                                 }
+@@ -388,7 +425,7 @@ impl Connection {
+                                     && bytes.len() <= resp::MAX_BULK
+                                     && out.len() + bytes.len() >= DIRECT_BULK
+                                 {
+-                                    direct = Some(send_large_bulk(&self.socket, out, bytes));
++                                    direct = Some(send_large_bulk(&self.socket.0, out, bytes));
+                                 } else {
+                                     resp::bulk(out, value);
+                                 }
 @@ -481,7 +518,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                  Persisted::<true>::open(path, clients, policy == "sync-group")?,
                  clients,
@@ -555,6 +640,15 @@ index e607707..742252b 100644
                  socket,
                  Persisted::<false>::open(path, clients, policy == "write-group")?,
                  clients,
+@@ -514,7 +551,7 @@ mod tests {
+         sender.write_all(b"abcd").unwrap();
+         let limit = Instant::now() + Duration::from_secs(3);
+         let mut pending = [0; 4];
+-        while !matches!(connection.socket.peek(&mut pending), Ok(4)) {
++        while !matches!(connection.socket.0.peek(&mut pending), Ok(4)) {
+             assert!(Instant::now() < limit);
+             std::thread::yield_now();
+         }
 @@ -540,6 +577,9 @@ mod tests {
                  unreachable!()
              }
@@ -586,7 +680,7 @@ index e607707..742252b 100644
              }
          }
 diff --git a/crates/nazo-state-server/src/reactor.rs b/crates/nazo-state-server/src/reactor.rs
-index cc7b669..7813001 100644
+index cc7b669..294e48d 100644
 --- a/crates/nazo-state-server/src/reactor.rs
 +++ b/crates/nazo-state-server/src/reactor.rs
 @@ -19,7 +19,7 @@ fn schedule(
@@ -598,3 +692,43 @@ index cc7b669..7813001 100644
          admission::Source::Listener(listener),
          &db,
          limit,
+@@ -80,7 +80,7 @@ pub(super) fn run<E: Engine>(
+                 if let Some((p, _)) = peer
+                     && p.pending_timed_out(now)
+                 {
+-                    poller.closing(raw_socket(&p.socket), index)?;
++                    poller.closing(raw_socket(&p.socket.0), index)?;
+                     *peer = None;
+                     free.push(index);
+                 }
+@@ -172,18 +172,18 @@ pub(super) fn run<E: Engine>(
+                 input = std::mem::take(&mut peer.rx);
+             }
+             if !matches!(result, Ok(true)) {
+-                poller.closing(raw_socket(&peer.socket), index)?;
++                poller.closing(raw_socket(&peer.socket.0), index)?;
+                 peers[index] = None;
+                 free.push(index);
+                 continue;
+             }
+             if peer.interests() != before
+-                && let Err(e) = poller.modify(raw_socket(&peer.socket), index, peer.interests())
++                && let Err(e) = poller.modify(raw_socket(&peer.socket.0), index, peer.interests())
+             {
+                 if !resource_pressure(&e) {
+                     return Err(e);
+                 }
+-                poller.closing(raw_socket(&peer.socket), index)?;
++                poller.closing(raw_socket(&peer.socket.0), index)?;
+                 peers[index] = None;
+                 free.push(index);
+                 continue;
+@@ -203,7 +203,7 @@ pub(super) fn run<E: Engine>(
+                             match Connection::new(socket) {
+                                 Ok(peer) => {
+                                     if let Err(e) = poller.add(
+-                                        raw_socket(&peer.socket),
++                                        raw_socket(&peer.socket.0),
+                                         index,
+                                         peer.interests(),
+                                     ) {

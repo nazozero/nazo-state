@@ -32,16 +32,18 @@ def network(tmp, upstream, kind):
             arms["full-many-file"]=(binary,"full","many")
             arms["full-lazy"]=(binary,"native","lazy")
         if net=="driver":
+            arms["driver-hybrid"]=(binary,"native","hybrid")
             arms["driver-ready"]=(binary,"native","ready")
             if run.LINUX:
                 arms["driver-ring"]=(binary,"native","uring")
+                arms["driver-ring-hybrid"]=(binary,"native","uring-hybrid")
                 arms["driver-ring-ready"]=(binary,"native","uring-ready")
     def options(wal, backend):
         return env(NAZO_FILE_IO=wal, NAZO_COMPIO_DRIVER="auto" if backend in ("many","lazy") else backend,
                    NAZO_COMPIO_OWNERS="auto" if backend=="many" else "1",
                    NAZO_COMPIO_TIMER="lazy" if backend in ("lazy","many") else "eager",
                    NAZO_COMPIO_BACKEND="ring" if backend and backend.startswith("uring") else "poll",
-                   NAZO_COMPIO_SUBMIT="ready" if backend and backend.endswith("ready") else "payload")
+                   NAZO_COMPIO_SUBMIT=(backend or "").split("-")[-1] if backend and backend.endswith(("ready","hybrid")) else "payload")
     failures=[]
     active={}
     for name,(binary,wal,backend) in arms.items():
