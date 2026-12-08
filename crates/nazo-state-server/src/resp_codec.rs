@@ -542,7 +542,19 @@ impl Encoder<'_> {
     }
 
     fn value(&mut self, value: &Frame<'_>, depth: usize, top: bool) -> Result<(), CodecError> {
-        if depth > MAX_DEPTH || self.items == self.limits.max_items {
+        let group = matches!(
+            value,
+            Frame::Array(_)
+                | Frame::Set(_)
+                | Frame::Map(_)
+                | Frame::Attribute(_, _)
+                | Frame::Push(_)
+                | Frame::Chunked(_)
+                | Frame::StreamedArray(_)
+                | Frame::StreamedMap(_)
+                | Frame::StreamedSet(_)
+        );
+        if (group && depth >= MAX_DEPTH) || self.items == self.limits.max_items {
             return Err(Limit);
         }
         self.items += 1;
@@ -959,6 +971,11 @@ mod tests {
         let mut deep = b"|0\r\n".repeat(MAX_DEPTH + 1);
         deep.extend_from_slice(b":1\r\n");
         assert_eq!(decode(&deep, Resp3, Limits::default()), Err(Limit));
+        let mut deep_empty = Frame::Array(Vec::new());
+        for _ in 0..MAX_DEPTH {
+            deep_empty = Frame::Array(vec![deep_empty]);
+        }
+        assert_eq!(encode(&deep_empty, Resp3, &mut Vec::new()), Err(Limit));
     }
 
     #[test]
