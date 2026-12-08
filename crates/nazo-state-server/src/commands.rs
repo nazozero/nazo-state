@@ -10,6 +10,7 @@ use nazo_state::{
 };
 use std::io;
 use std::time::{Duration, Instant};
+mod groups;
 pub(super) mod scan;
 mod vector;
 
@@ -195,11 +196,16 @@ pub(crate) fn execute(
             if msg.starts_with("WRONGTYPE ") {
                 error(out, crate::engine::WRONGTYPE);
             } else {
-                out.extend_from_slice(if msg.starts_with("ERR ") {
-                    b"-"
-                } else {
-                    b"-ERR "
-                });
+                out.extend_from_slice(
+                    if ["ERR ", "NOGROUP ", "BUSYGROUP "]
+                        .iter()
+                        .any(|prefix| msg.starts_with(prefix))
+                    {
+                        b"-"
+                    } else {
+                        b"-ERR "
+                    },
+                );
                 error(out, &msg);
             }
             Ok(true)
@@ -405,6 +411,9 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
                 out,
                 i64::from(db.setbit_bounded(key(), offset, bit, resp::MAX_BULK)?),
             );
+        }
+        b"XGROUP" | b"XREADGROUP" | b"XACK" | b"XPENDING" | b"XCLAIM" => {
+            groups::execute(&db, name, a, out, v)?
         }
         b"VADD" | b"VREM" | b"VCARD" | b"VDIM" | b"VSIM" => vector::execute(&db, name, a, out, v)?,
         b"BITCOUNT" if n == 2 => int(out, db.bitcount(key())? as i64),

@@ -34,8 +34,8 @@
       "sha256": "f40cefa23d311719a0d893dbf55f0df467c3d5fbe26aadfb4c95e0026d358d20"
     },
     "README.md": {
-      "bytes": 16945,
-      "sha256": "061ed1e0ed832723b51cfdbc270ca4de37a35cc535c65f9b41f500364ea820a9"
+      "bytes": 17700,
+      "sha256": "5033e0a6b7f91bb85d12fc16c322836e976054c787c3132b4123b062458d1e69"
     },
     "acceptance/.gitignore": {
       "bytes": 41,
@@ -222,8 +222,12 @@
       "sha256": "7eea286873965783ddfff1bbd841c1c05b1f44cd80295ebd143630d2d1d8ab9f"
     },
     "crates/nazo-state-server/src/commands.rs": {
-      "bytes": 16275,
-      "sha256": "e454e50d2cc67870ab697c180a8f979e2cb21b8a589a530d178c5a50f88c148f"
+      "bytes": 16604,
+      "sha256": "88c0e8d42aee93f2d925f88c1153e3a68805bf5cd356312f2be51ba7d1667187"
+    },
+    "crates/nazo-state-server/src/commands/groups.rs": {
+      "bytes": 7189,
+      "sha256": "68ab1ebc1add28dc764264e2dd8974936b8b695bd49bafc2b82813e29dd1b1fb"
     },
     "crates/nazo-state-server/src/commands/scan.rs": {
       "bytes": 6909,
@@ -358,8 +362,8 @@
       "sha256": "781692e9e5cbfbbbe92b59b066afe9effec30f2a2a93b151c9ed3a220906b2ad"
     },
     "crates/nazo-state-server/tests/protocol/mod.rs": {
-      "bytes": 24810,
-      "sha256": "503e5b999ee5a162d7d1efc6551946d0bd65464c16db706f214001f704b5e9b8"
+      "bytes": 27476,
+      "sha256": "f4dfb459eb8f3d7cbb297cb0e72b2cd879e6b7ff63460f6f5c7603550d089c0a"
     },
     "crates/nazo-state-server/tests/tcp.rs": {
       "bytes": 21712,
@@ -6618,8 +6622,8 @@
       "sha256": "30f37246c412c1e0067112833541e700e86e890c26ca8ad461f821a3c10336ae"
     },
     "src/native/mod.rs": {
-      "bytes": 9088,
-      "sha256": "9334a557a39646ac05d74df9036d9d8530a467e88bd6a8aad16e7be811b2be8b"
+      "bytes": 9179,
+      "sha256": "7c4ad659543638c75dd3731e9da2473bebf1c6c02d09ee43ad91e9a6bebe7da9"
     },
     "src/native/ordered.rs": {
       "bytes": 7164,
@@ -6642,8 +6646,12 @@
       "sha256": "c10c187e06f3ce8db104618c4cba4fd18395282469453912da93af6bbe42db6d"
     },
     "src/native/stream.rs": {
-      "bytes": 14661,
-      "sha256": "d4af044ba974d036053534bbcf3511b31deb6e4361ca3ec58b0a38e007b6e234"
+      "bytes": 15010,
+      "sha256": "494de857c69369e82a53bc2750a164e4faf6163cc386f414e833a13de5fa5163"
+    },
+    "src/native/stream/groups.rs": {
+      "bytes": 20766,
+      "sha256": "77b6a3908b10c4946e5cf504f7566a5bfe87810b679c0738cf9f7eba4896217c"
     },
     "src/native/string.rs": {
       "bytes": 8608,

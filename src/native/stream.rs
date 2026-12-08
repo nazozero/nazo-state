@@ -8,6 +8,9 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+mod groups;
+pub use groups::{PendingEntry, PendingRange, PendingSummary, StreamClaim, StreamDelivery};
+
 pub type StreamFields = Vec<(Vec<u8>, Vec<u8>)>;
 pub type StreamEntry = (Vec<u8>, StreamFields);
 /// Borrowed field pairs in insertion order, including repeated field names.
@@ -141,7 +144,15 @@ fn read_id(data: &mut &[u8]) -> io::Result<Id> {
     ))
 }
 fn open(v: Option<&[u8]>) -> io::Result<(Id, Pack<'_>)> {
-    let mut pack = Pack::open(v, STREAM)?;
+    let (v, trailer) = groups::split(v)?;
+    let mut pack = Pack::open(
+        v,
+        if trailer.is_empty() {
+            STREAM
+        } else {
+            groups::TAG
+        },
+    )?;
     let last = if v.is_some() {
         read_id(&mut pack.data)?
     } else {
@@ -262,12 +273,12 @@ impl<B: NativeBackend> Native<B> {
             let len = u32::try_from(out.len() - len_at - 4)
                 .map_err(|_| invalid("stream record too large"))?;
             out[len_at..len_at + 4].copy_from_slice(&len.to_le_bytes());
+            groups::suffix(&mut out, groups::split(v)?.1);
             Ok((Change::set(out), display(next)))
         })
     }
     pub fn xlen(&self, key: &[u8]) -> io::Result<usize> {
-        self.0
-            .native_read(key, |v| Ok(Pack::open(v, STREAM)?.count))?
+        self.0.native_read(key, |v| Ok(open(v)?.1.count))?
     }
     pub fn visit_xrange(
         &self,
@@ -427,6 +438,7 @@ impl<B: NativeBackend> Native<B> {
                 out.extend_from_slice(span);
             }
             out.extend_from_slice(&run[..run.len() - pack.data.len()]);
+            groups::suffix(&mut out, groups::split(v)?.1);
             Ok((Change::set(out), removed))
         })
     }

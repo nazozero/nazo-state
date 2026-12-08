@@ -688,3 +688,61 @@ fn scan_cursor_collects_only_live_matching_keys_in_selected_database() {
         }
     }
 }
+
+#[test]
+fn stream_group_pending_claim_and_deleted_body_survive_sync_reopen() {
+    let dir = Directory::new();
+    let path = Some(dir.0.as_path());
+    {
+        let server = Server::start_mode(path, Some("sync-group"));
+        let mut conn = server.connect();
+        expect(&mut conn, &[
+            &[b"XGROUP", b"CREATE", b"s", b"g", b"0", b"MKSTREAM"],
+            &[b"XADD", b"s", b"1-0", b"f", b"a"],
+            &[b"XADD", b"s", b"2-0", b"f", b"b"],
+            &[b"TYPE", b"s"],
+            &[b"XLEN", b"s"],
+            &[b"XREADGROUP", b"GROUP", b"g", b"alice", b"COUNT", b"1", b"STREAMS", b"s", b">"],
+            &[b"XPENDING", b"s", b"g"]
+        ], b"+OK\r\n$3\r\n1-0\r\n$3\r\n2-0\r\n+stream\r\n:2\r\n*1\r\n*2\r\n$1\r\ns\r\n*1\r\n*2\r\n$3\r\n1-0\r\n*2\r\n$1\r\nf\r\n$1\r\na\r\n*4\r\n:1\r\n$3\r\n1-0\r\n$3\r\n1-0\r\n*1\r\n*2\r\n$5\r\nalice\r\n$1\r\n1\r\n");
+        expect(
+            &mut conn,
+            &[
+                &[b"XCLAIM", b"s", b"g", b"bob", b"0", b"1-0", b"JUSTID"],
+                &[b"XDEL", b"s", b"1-0"],
+                &[b"XGROUP", b"CREATE", b"s", b"latest", b"$"],
+                &[
+                    b"XREADGROUP",
+                    b"GROUP",
+                    b"latest",
+                    b"alice",
+                    b"STREAMS",
+                    b"s",
+                    b">",
+                ],
+            ],
+            b"*1\r\n$3\r\n1-0\r\n:1\r\n+OK\r\n*-1\r\n",
+        );
+    }
+    {
+        let server = Server::start_mode(path, Some("sync-group"));
+        let mut conn = server.connect();
+        expect(&mut conn, &[
+            &[b"XPENDING", b"s", b"g"],
+            &[b"XREADGROUP", b"GROUP", b"g", b"alice", b"STREAMS", b"s", b"0"],
+            &[b"XREADGROUP", b"GROUP", b"g", b"bob", b"STREAMS", b"s", b"0"],
+            &[b"XACK", b"s", b"g", b"1-0", b"1-0"],
+            &[b"XACK", b"s", b"g", b"1-0"],
+            &[b"XLEN", b"s"],
+        ], b"*4\r\n:1\r\n$3\r\n1-0\r\n$3\r\n1-0\r\n*1\r\n*2\r\n$3\r\nbob\r\n$1\r\n1\r\n*1\r\n*2\r\n$1\r\ns\r\n*0\r\n*1\r\n*2\r\n$1\r\ns\r\n*1\r\n*2\r\n$3\r\n1-0\r\n*-1\r\n:1\r\n:0\r\n:1\r\n");
+        hello(&mut conn, RespVersion::Resp3);
+        expect(&mut conn, &[
+            &[b"XREADGROUP", b"GROUP", b"g", b"bob", b"NOACK", b"STREAMS", b"s", b">"],
+            &[b"XREADGROUP", b"GROUP", b"g", b"bob", b"STREAMS", b"s", b">"],
+            &[b"XPENDING", b"s", b"g"],
+            &[b"XGROUP", b"DESTROY", b"s", b"g"],
+            &[b"XGROUP", b"DESTROY", b"s", b"latest"],
+            &[b"XLEN", b"s"]
+        ], b"%1\r\n$1\r\ns\r\n*1\r\n*2\r\n$3\r\n2-0\r\n*2\r\n$1\r\nf\r\n$1\r\nb\r\n_\r\n*4\r\n:0\r\n_\r\n_\r\n_\r\n:1\r\n:1\r\n:1\r\n");
+    }
+}

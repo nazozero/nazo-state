@@ -23,7 +23,10 @@ mod sorted_set;
 mod stream;
 mod string;
 mod vector;
-pub use stream::{StreamEntry, StreamFields, StreamFieldsRef, StreamRead, StreamRecords};
+pub use stream::{
+    PendingEntry, PendingRange, PendingSummary, StreamClaim, StreamDelivery, StreamEntry,
+    StreamFields, StreamFieldsRef, StreamRead, StreamRecords,
+};
 pub use string::counter_value;
 pub use vector::{MAX_VECTOR_DIMENSIONS, MAX_VECTOR_RESULTS};
 
@@ -215,7 +218,7 @@ pub fn value_type(value: &[u8]) -> io::Result<&'static str> {
         [ESC, b'l', ..] => Ok("list"),
         [ESC, b's' | b'S', ..] => Ok("set"),
         [ESC, b'z', ..] => Ok("zset"),
-        [ESC, b'x', ..] => Ok("stream"),
+        [ESC, b'x' | b'X', ..] => Ok("stream"),
         [ESC, b'v', ..] => Ok("vectorset"),
         _ => decode_string(value).map(|_| "string"),
     }
