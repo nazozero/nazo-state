@@ -81,7 +81,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         self.await_write(state, ticket)
     }
 
-    #[cfg(all(feature = "fixed-clock", target_os = "linux"))]
+    #[cfg(target_os = "linux")]
     pub(crate) fn append_frames(&self, frames: Vec<Vec<u8>>) -> io::Result<()> {
         self.enqueue(frames.into_iter().map(Payload::Single))
     }

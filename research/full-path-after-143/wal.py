@@ -46,15 +46,21 @@ def build(src, directory, archive, label):
     (examples/"groups.rs").write_bytes(archive.read("overlap/consumers/groups.rs"))
     shutil.copy(HERE/"wal_contract.rs", examples/"wal_contract.rs")
     with (directory/"src/durable/overlap.rs").open("a") as out:
-        out.write("""
+        hooks = """
 impl<const SYNC: bool> PersistentStore<SYNC> {
     pub fn study_shard(&self, key: &[u8]) -> usize { self.inner.write_route(key).1 }
-    pub fn study_waiting(&self) -> usize {
-        let q = self.put_lanes[0].queue.lock();
+    pub fn study_waiting(&self, key: &[u8]) -> usize {
+        STUDY_READ_QUEUE
         q.entries.len() + usize::from(q.active)
     }
 }
-""")
+"""
+        if "OnceLock<Box<overlap::Lane>>" in (directory/"src/durable.rs").read_text():
+            queue = """let Some(lane) = self.put_lanes[self.study_shard(key)].get() else { return 0; };
+        let q = lane.queue.lock();"""
+        else:
+            queue = "let _ = key; let q = self.put_lanes[0].queue.lock();"
+        out.write(hooks.replace("STUDY_READ_QUEUE", queue))
     target = directory.parent/"target"
     env = {**os.environ, "CARGO_TARGET_DIR": str(target)}
     subprocess.run([CARGO, "build", "--locked", "--release", "-p", "nazo-state-server",

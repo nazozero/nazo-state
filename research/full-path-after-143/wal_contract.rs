@@ -47,7 +47,7 @@ fn run(dir: &Path, mode: &str) -> io::Result<()> {
                 result
             }));
             let start = Instant::now();
-            while store.study_waiting() != i+1 {
+            while store.study_waiting(&anchor) != i+1 {
                 assert!(start.elapsed() < Duration::from_secs(10), "ready group timed out");
                 thread::yield_now();
             }

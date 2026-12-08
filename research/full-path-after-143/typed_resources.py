@@ -41,5 +41,5 @@ with (data/'typed-queue.csv').open('w',buffering=1) as out:
             for letter in ('AB' if i%2==0 else 'BA'):
                 binary=(base if letter=='A' else candidate)/'target/release/examples/typed_queue'
                 with tempfile.TemporaryDirectory(dir=os.environ['RUNNER_TEMP']) as path:
-                    result=subprocess.check_output([binary,path,str(width),'12'],text=True)
+                    result=subprocess.check_output([binary,path,str(width),'16'],text=True)
                 w.writerow([i,letter,*result.strip().split(',')])
