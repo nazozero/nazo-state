@@ -1,6 +1,0 @@
-mode,images,encoded_finite
-live,1,true
-early,2,false
-late,2,false
-stale,2,false
-cross,2,false

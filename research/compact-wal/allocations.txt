@@ -1,8 +1,0 @@
-owned 16384 true 16 16 0
-16384 false 16 32 0
-borrow 16384 true 0 0 16
-16384 false 16 32 0
-owned 524288 true 16 16 0
-524288 false 16 32 0
-borrow 524288 true 0 0 16
-524288 false 16 32 0

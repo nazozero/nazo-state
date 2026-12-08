@@ -1,8 +1,0 @@
-mode=0; rounds=300000; old observed after publisher CLOCK_MONOTONIC=211368; above 5/10/25/50/100 ns=211361/211353/211312/172588/1169; max=331 ns; last old reader t/writer time=28439463342749/28439463342418
-mode=1; rounds=300000; old observed after publisher CLOCK_MONOTONIC=0; above 5/10/25/50/100 ns=0/0/0/0/0; max=-49 ns; last old reader t/writer time=28439688450087/28439688450136
-mode=2; rounds=300000; old observed after publisher CLOCK_MONOTONIC=299443; above 5/10/25/50/100 ns=299429/299408/299368/298217/293737; max=812 ns; last old reader t/writer time=28440013613469/28440013612657
-mode=3; rounds=300000; old observed after publisher CLOCK_MONOTONIC=0; above 5/10/25/50/100 ns=0/0/0/0/0; max=-44 ns; last old reader t/writer time=28440690337018/28440690337062
-mode=0; rounds=300000; old observed after publisher CLOCK_MONOTONIC=195203; above 5/10/25/50/100 ns=195184/195184/193200/160119/5907; max=375 ns; last old reader t/writer time=28440835618044/28440835617669
-mode=1; rounds=300000; old observed after publisher CLOCK_MONOTONIC=0; above 5/10/25/50/100 ns=0/0/0/0/0; max=-30 ns; last old reader t/writer time=28441040181999/28441040182029
-mode=2; rounds=300000; old observed after publisher CLOCK_MONOTONIC=30; above 5/10/25/50/100 ns=30/30/30/30/13; max=149 ns; last old reader t/writer time=28441162976240/28441162976091
-mode=3; rounds=300000; old observed after publisher CLOCK_MONOTONIC=0; above 5/10/25/50/100 ns=0/0/0/0/0; max=-30 ns; last old reader t/writer time=28441280086972/28441280087002
