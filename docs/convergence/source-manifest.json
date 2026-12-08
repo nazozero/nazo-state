@@ -29,6 +29,10 @@
       "bytes": 1071,
       "sha256": "a7ca61fcd77705872c29b61caa9faeec9b568854a32a4873f5a23a3ed4f4eda0"
     },
+    ".github/workflows/study148-recovery-window.yml": {
+      "bytes": 1749,
+      "sha256": "0a56f8d74a3a8166cf921fe4b5a5a0c2ed2979fdb8eddfc9c706726481d9dc15"
+    },
     ".github/workflows/study148-recovery.yml": {
       "bytes": 2462,
       "sha256": "a699763950b53b3318461f366f97a32b32589ebe615b1aad955005133d451c6a"
@@ -4284,6 +4288,14 @@
     "research/full-path-after-147/recovery/split_cut.py": {
       "bytes": 7009,
       "sha256": "651ce52a2d5689a7e5655874ee5b4ec3b721beb715977aff0684e07773525b9f"
+    },
+    "research/full-path-after-147/recovery/window.patch": {
+      "bytes": 2897,
+      "sha256": "a555705ecede8c300302d3e83b356ebe8ef9df2b3a1412514c9ba7c08933765b"
+    },
+    "research/full-path-after-147/recovery/window.py": {
+      "bytes": 3683,
+      "sha256": "5174e83bd4dce7078ca06c1cd292158301af1a91441ab653a64ef4b9193e9f01"
     },
     "research/full-path-after-147/tail_shape.rs": {
       "bytes": 2594,

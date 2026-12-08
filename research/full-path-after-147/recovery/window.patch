@@ -1,0 +1,76 @@
+--- a/src/durable/byte_recovery.rs
++++ b/src/durable/byte_recovery.rs
+@@ -76,20 +76,27 @@
+     mut apply: impl FnMut(BorrowedOperation<'_>) -> io::Result<()>,
+ ) -> io::Result<()> {
+     if remaining <= WINDOW {
+-        window.resize(remaining, 0);
+-        reader.read_exact(window)?;
+-        return visit_buffered(window, checksum, apply);
++        if window.len() < remaining {
++            window.resize(remaining, 0);
++        }
++        let payload = &mut window[..remaining];
++        reader.read_exact(payload)?;
++        return visit_buffered(payload, checksum, apply);
+     }
+-    window.clear();
++    // Only this prefix belongs to an incomplete operation. Bytes beyond it
++    // stay initialized for later frames and are overwritten before decoding.
++    let mut buffered = 0;
+     let mut crc = crc32fast::Hasher::new();
+     let mut left = None;
+     let mut decode_error = None;
+     let mut replay_error = None;
+     while remaining > 0 {
+-        let old = window.len();
+         let n = remaining.min(WINDOW);
+-        window.resize(old + n, 0);
+-        let next = &mut window[old..];
++        let available = buffered + n;
++        if window.len() < available {
++            window.resize(available, 0);
++        }
++        let next = &mut window[buffered..available];
+         reader.read_exact(next)?;
+         crc.update(next);
+         remaining -= n;
+@@ -97,23 +104,24 @@
+             // No caller can observe this table until open succeeds. A rejected
+             // frame discards the whole table. Keep the original error priority
+             // (I/O, checksum, syntax, then deadline conversion).
+-            let decoded = decode_available(window, &mut left, &mut |op| {
++            let decoded = decode_available(&window[..available], &mut left, &mut |op| {
+                 if replay_error.is_none() {
+                     replay_error = apply(op).err();
+                 }
+             });
+             match decoded {
+                 Ok(used) => {
+-                    window.drain(..used);
++                    buffered = available - used;
++                    if used != 0 && buffered != 0 {
++                        window.copy_within(used..available, 0);
++                    }
+                 }
+                 Err(error) => {
+                     decode_error = Some(error);
++                    buffered = 0;
+                 }
+             }
+         }
+-        if decode_error.is_some() {
+-            window.clear();
+-        }
+     }
+     if crc.finalize() != checksum {
+         return Err(invalid("journal frame checksum mismatch"));
+@@ -121,7 +129,7 @@
+     if let Some(error) = decode_error {
+         return Err(codec_error(error));
+     }
+-    if left != Some(0) || !window.is_empty() {
++    if left != Some(0) || buffered != 0 {
+         return Err(invalid("incomplete journal transaction"));
+     }
+     replay_error.map_or(Ok(()), Err)

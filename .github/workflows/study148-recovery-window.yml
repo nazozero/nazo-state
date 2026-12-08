@@ -1,0 +1,40 @@
+name: WAL replay initialized window ablation
+on:
+  push:
+    branches: [research/full-path-after-147]
+    paths:
+      - 'research/full-path-after-147/recovery/window*'
+      - '.github/workflows/study148-recovery-window.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Build changing only initialized window management
+        run: |
+          set -eu
+          git worktree add --detach "$RUNNER_TEMP/ablation" c4179d218d902539560528265777757100f869d5
+          cd "$RUNNER_TEMP/ablation"
+          cp "$GITHUB_WORKSPACE/src/durable/recovery.rs" src/durable/recovery.rs
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/window-target"
+          cargo build --release --locked -p nazo-state-server
+          cp "$CARGO_TARGET_DIR/release/nazo-state-server" "$RUNNER_TEMP/control"
+          git apply "$GITHUB_WORKSPACE/research/full-path-after-147/recovery/window.patch"
+          cargo build --release --locked -p nazo-state-server
+          cp "$CARGO_TARGET_DIR/release/nazo-state-server" "$RUNNER_TEMP/candidate"
+          cargo test --locked --lib --features fixed-clock durable::byte_recovery
+      - name: Cross frame sizes and memory pressure with identical-binary controls
+        run: python3 research/full-path-after-147/recovery/window.py "$RUNNER_TEMP/control" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP" "$RUNNER_TEMP/window.csv"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: window-ablation
+          path: ${{ runner.temp }}/window.csv
