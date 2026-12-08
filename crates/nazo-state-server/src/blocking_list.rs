@@ -3,7 +3,7 @@
 use crate::{
     commands::Adapter,
     engine::Engine,
-    pipeline::Staged,
+    pipeline::{Rows, Staged},
     resp::{self, Args},
     resp_codec::RespVersion,
     session::Wake,
@@ -145,8 +145,16 @@ impl Broker {
     }
 }
 
-impl Request {
-    pub(super) fn parse(db: DatabaseId, args: Args<'_>) -> Result<Self, &'static str> {
+/// Validated argument layout, shared by parked requests and immediate EXEC.
+pub(super) struct Operation {
+    first: usize,
+    count: usize,
+    deadline: Option<Instant>,
+    action: Action,
+}
+
+impl Operation {
+    pub(super) fn parse(args: Args<'_>) -> Result<Self, &'static str> {
         let word = args.at(0);
         let n = args.len();
         let arity = "-ERR wrong number of arguments";
@@ -224,20 +232,91 @@ impl Request {
                     .ok_or("-ERR timeout exceeds service range")?,
             )
         };
-        let mut keys = Vec::new();
-        for key in args.tail(first).take(count) {
-            if key.len() > MAX_KEY {
-                return Err("-ERR blocking list key too large");
+        if args.tail(first).take(count).any(|key| key.len() > MAX_KEY) {
+            return Err("-ERR blocking list key too large");
+        }
+        Ok(Self {
+            first,
+            count,
+            deadline,
+            action,
+        })
+    }
+
+    fn sources<'a>(&self, args: Args<'a>) -> impl Iterator<Item = &'a [u8]> {
+        args.tail(self.first).take(self.count)
+    }
+
+    pub(super) fn declare<'a>(&'a self, args: Args<'a>) -> impl Iterator<Item = &'a [u8]> {
+        self.sources(args).chain(self.action.destination())
+    }
+
+    pub(super) fn immediate(
+        &self,
+        args: Args<'_>,
+        keys: &[&[u8]],
+        rows: &mut AtomicRows<'_>,
+        at: Instant,
+        v: RespVersion,
+        out: &mut Vec<u8>,
+    ) -> io::Result<()> {
+        // A subcommand error becomes an EXEC array element; it cannot leave
+        // behind a partial move. Borrow only its declared rows from the
+        // current transaction, then publish successful changes on return.
+        let mut local: Vec<_> = self
+            .declare(args)
+            .map(|key| {
+                let index = keys.binary_search(&key).expect("declared list key");
+                (key, index)
+            })
+            .collect();
+        local.sort_unstable_by_key(|x| x.1);
+        local.dedup_by_key(|x| x.1);
+        let refs: Vec<_> = local.iter().map(|x| x.0).collect();
+        let original: Vec<_> = local.iter().map(|x| rows.entry(x.1)).collect();
+        let mut draft = AtomicRows::new(&original, at);
+        let result = self
+            .action
+            .apply(&refs, &original, &mut draft, self.sources(args));
+        match result {
+            Ok(hit) => {
+                for ((_, index), change) in local.into_iter().zip(draft.changes) {
+                    rows.set(index, change)?;
+                }
+                if let Some((key, values)) = hit {
+                    self.action.reply(key, &values, out);
+                    if let Some(dst) = self.action.destination().filter(|dst| *dst != key) {
+                        rows.list_pushed(keys.binary_search(&dst).expect("declared move target"));
+                    }
+                } else {
+                    let empty: &[u8] = match (v, &self.action) {
+                        (RespVersion::Resp3, _) => b"_\r\n",
+                        (_, Action::Move { .. }) => b"$-1\r\n",
+                        _ => b"*-1\r\n",
+                    };
+                    out.extend_from_slice(empty);
+                }
             }
+            Err(e) => list_error(e, out)?,
+        }
+        Ok(())
+    }
+}
+
+impl Request {
+    pub(super) fn parse(db: DatabaseId, args: Args<'_>) -> Result<Self, &'static str> {
+        let op = Operation::parse(args)?;
+        let mut keys = Vec::new();
+        for key in op.sources(args) {
             if !keys.iter().any(|(logical, _)| logical == key) {
                 keys.push((key.to_vec(), db.with_key(key, <[u8]>::to_vec)));
             }
         }
         Ok(Self {
             keys,
-            deadline,
+            deadline: op.deadline,
             database: db,
-            action,
+            action: op.action,
         })
     }
 }
@@ -339,90 +418,117 @@ impl Block {
         let result = self.database.with_keys(&keys, |physical| {
             db.commit_commands(physical, |original| {
                 let mut rows = AtomicRows::new(original, Instant::now());
-                let staged = Staged::new(&keys, &mut rows);
-                let api = Native::new(Adapter(&staged));
-                for key in eligible {
-                    let max = resp::MAX_BULK.min(resp::MAX_FRAME - key.len() - 64);
-                    if let Action::MultiPop { count, left } = self.action {
-                        let budget = resp::MAX_FRAME - key.len() - 64;
-                        let values = api.lmpop_bounded(key, left, count, resp::MAX_BULK, budget)?;
-                        if !values.is_empty() {
-                            return Ok((rows.changes, Some((key, Values::Many(values)))));
-                        }
-                        continue;
-                    }
-                    let value = if self.action.single_left() {
-                        api.lpop_bounded(key, max)
-                    } else {
-                        api.rpop_bounded(key, max)
-                    };
-                    match value {
-                        Ok(Some(value)) => {
-                            if let Action::Move { dst, to_left, .. } = &self.action {
-                                if *to_left {
-                                    api.lpush(dst, &[&value])?;
-                                } else {
-                                    api.rpush(dst, &[&value])?;
-                                }
-                                if dst.as_slice() == key {
-                                    let i = keys.binary_search(&key).unwrap();
-                                    if let Change::Put { expires_at, .. } = &mut rows.changes[i] {
-                                        *expires_at = original[i].and_then(|e| e.expires_at);
-                                    }
-                                }
-                            }
-                            return Ok((rows.changes, Some((key, Values::One(value)))));
-                        }
-                        Ok(None) => {}
-                        Err(e) => return Err(e),
-                    }
-                }
-                Ok((rows.changes, None))
+                let hit = self.action.apply(&keys, original, &mut rows, eligible)?;
+                Ok((rows.changes, hit))
             })
         });
         match result {
             Ok(Some((key, values))) => {
-                match values {
-                    Values::Many(values) => {
-                        out.extend_from_slice(b"*2\r\n");
-                        resp::bulk(out, Some(key));
-                        let mut header = [0; 24];
-                        out.extend_from_slice(resp::numeric_line(
-                            &mut header,
-                            b'*',
-                            values.len() as i64,
-                        ));
-                        for value in &values {
-                            resp::bulk(out, Some(value));
-                        }
-                    }
-                    Values::One(value) => {
-                        if let Action::Move { dst, .. } = &self.action {
-                            resp::bulk(out, Some(&value));
-                            if dst.as_slice() != key {
-                                self.broker.pushed(self.database, dst);
-                            }
-                        } else {
-                            out.extend_from_slice(b"*2\r\n");
-                            resp::bulk(out, Some(key));
-                            resp::bulk(out, Some(&value));
-                        }
-                    }
+                self.action.reply(key, &values, out);
+                if let Some(dst) = self.action.destination().filter(|dst| *dst != key) {
+                    self.broker.pushed(self.database, dst);
                 }
                 Ok(true)
             }
             Ok(None) => Ok(false),
-            Err(e) if e.kind() == io::ErrorKind::InvalidInput => {
-                if e.to_string().starts_with("WRONGTYPE ") {
-                    resp::error(out, crate::engine::WRONGTYPE);
-                } else {
-                    resp::error(out, "-ERR blocking list reply exceeds service limit");
-                }
+            Err(e) => {
+                list_error(e, out)?;
                 Ok(true)
             }
-            Err(e) => Err(e),
         }
     }
+}
+
+impl Action {
+    fn destination(&self) -> Option<&[u8]> {
+        match self {
+            Self::Move { dst, .. } => Some(dst),
+            _ => None,
+        }
+    }
+
+    fn apply<'a>(
+        &self,
+        keys: &[&[u8]],
+        original: &[Option<nazo_state::EntryRef<'_, [u8]>>],
+        rows: &mut AtomicRows<'_>,
+        eligible: impl IntoIterator<Item = &'a [u8]>,
+    ) -> io::Result<Option<(&'a [u8], Values)>> {
+        let staged = Staged::new(keys, rows);
+        let api = Native::new(Adapter(&staged));
+        for key in eligible {
+            let max = resp::MAX_BULK.min(resp::MAX_FRAME - key.len() - 64);
+            if let Action::MultiPop { count, left } = *self {
+                let budget = resp::MAX_FRAME - key.len() - 64;
+                let values = api.lmpop_bounded(key, left, count, resp::MAX_BULK, budget)?;
+                if !values.is_empty() {
+                    return Ok(Some((key, Values::Many(values))));
+                }
+                continue;
+            }
+            let value = if self.single_left() {
+                api.lpop_bounded(key, max)
+            } else {
+                api.rpop_bounded(key, max)
+            };
+            match value {
+                Ok(Some(value)) => {
+                    if let Action::Move { dst, to_left, .. } = self {
+                        if *to_left {
+                            api.lpush(dst, &[&value])?;
+                        } else {
+                            api.rpush(dst, &[&value])?;
+                        }
+                        if dst.as_slice() == key {
+                            let i = keys.binary_search(&key).unwrap();
+                            if let Change::Put { expires_at, .. } = &mut rows.changes[i] {
+                                *expires_at = original[i].and_then(|e| e.expires_at);
+                            }
+                        }
+                    }
+                    return Ok(Some((key, Values::One(value))));
+                }
+                Ok(None) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(None)
+    }
+
+    fn reply(&self, key: &[u8], values: &Values, out: &mut Vec<u8>) {
+        match values {
+            Values::Many(values) => {
+                out.extend_from_slice(b"*2\r\n");
+                resp::bulk(out, Some(key));
+                let mut header = [0; 24];
+                out.extend_from_slice(resp::numeric_line(&mut header, b'*', values.len() as i64));
+                for value in values {
+                    resp::bulk(out, Some(value));
+                }
+            }
+            Values::One(value) => {
+                if matches!(self, Action::Move { .. }) {
+                    resp::bulk(out, Some(value));
+                } else {
+                    out.extend_from_slice(b"*2\r\n");
+                    resp::bulk(out, Some(key));
+                    resp::bulk(out, Some(value));
+                }
+            }
+        }
+    }
+}
+
+fn list_error(e: io::Error, out: &mut Vec<u8>) -> io::Result<()> {
+    if e.kind() != io::ErrorKind::InvalidInput {
+        return Err(e);
+    }
+    if e.to_string().starts_with("WRONGTYPE ") {
+        resp::error(out, crate::engine::WRONGTYPE);
+    } else {
+        resp::error(out, "-ERR blocking list reply exceeds service limit");
+    }
+    Ok(())
 }
 
 impl Drop for Block {

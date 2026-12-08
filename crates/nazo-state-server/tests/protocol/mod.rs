@@ -1534,3 +1534,96 @@ fn exec_collections_publish_atomically_and_wake_the_list_waiter() {
         }
     }
 }
+
+#[test]
+fn blocking_list_exec_never_parks_and_only_applies_successful_subcommands() {
+    for mode in [None, Some("write-group"), Some("sync-group")] {
+        let dir = Directory::new();
+        let path = mode.map(|_| dir.0.as_path());
+        let server = Server::start_mode(path, mode);
+        let mut conn = server.connect();
+        let mut other = server.connect();
+        // Indefinite timeout still returns immediately inside EXEC. Null bulk
+        // for moves differs from the null array of an ordinary parked timeout.
+        expect(&mut conn, &[
+            &[b"MULTI"], &[b"BLPOP", b"empty", b"0"], &[b"BRPOP", b"empty", b"0"],
+            &[b"BLMPOP", b"0", b"1", b"empty", b"LEFT"],
+            &[b"BLMOVE", b"empty", b"dst", b"RIGHT", b"LEFT", b"0"],
+            &[b"BRPOPLPUSH", b"empty", b"dst", b"0"], &[b"EXEC"], &[b"PING"],
+        ], b"+OK\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n*5\r\n*-1\r\n*-1\r\n*-1\r\n$-1\r\n$-1\r\n+PONG\r\n");
+        hello(&mut conn, RespVersion::Resp3);
+        expect(
+            &mut conn,
+            &[
+                &[b"MULTI"],
+                &[b"BLPOP", b"empty", b"0"],
+                &[b"BLMOVE", b"empty", b"dst", b"RIGHT", b"LEFT", b"0"],
+                &[b"EXEC"],
+            ],
+            b"+OK\r\n+QUEUED\r\n+QUEUED\r\n*2\r\n_\r\n_\r\n",
+        );
+        expect(&mut conn, &[
+            &[b"SET", b"bad", b"s"], &[b"MULTI"],
+            &[b"RPUSH", b"src", b"a", b"b", b"c"],
+            &[b"BLMOVE", b"src", b"bad", b"RIGHT", b"LEFT", b"0"],
+            &[b"BRPOPLPUSH", b"src", b"dst", b"0"],
+            &[b"BLMPOP", b"0", b"3", b"empty", b"src", b"dst", b"RIGHT", b"COUNT", b"2"],
+            &[b"LRANGE", b"dst", b"0", b"-1"], &[b"EXEC"],
+        ], b"+OK\r\n+OK\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n*5\r\n:3\r\n-WRONGTYPE Operation against a key holding the wrong kind of value\r\n$1\r\nc\r\n*2\r\n$3\r\nsrc\r\n*2\r\n$1\r\nb\r\n$1\r\na\r\n*1\r\n$1\r\nc\r\n");
+        expect(
+            &mut conn,
+            &[
+                &[b"WATCH", b"gate"],
+                &[b"MULTI"],
+                &[b"BLMOVE", b"dst", b"abort", b"LEFT", b"LEFT", b"0"],
+            ],
+            b"+OK\r\n+OK\r\n+QUEUED\r\n",
+        );
+        expect(&mut other, &[&[b"SET", b"gate", b"changed"]], b"+OK\r\n");
+        expect(
+            &mut conn,
+            &[&[b"EXEC"], &[b"LLEN", b"dst"], &[b"LLEN", b"abort"]],
+            b"_\r\n:1\r\n:0\r\n",
+        );
+        // This queue value alone must not wake the parked client. The cross-key
+        // move must notify after commit, even without a queued push to "park".
+        other.write_all(&frame(&[b"BLPOP", b"park", b"2"])).unwrap();
+        expect(
+            &mut conn,
+            &[
+                &[b"RPUSH", b"wake-src", b"v"],
+                &[b"MULTI"],
+                &[b"BLMOVE", b"wake-src", b"park", b"LEFT", b"RIGHT", b"0"],
+                &[b"BLPOP", b"park", b"invalid-timeout"],
+                &[b"PING"],
+            ],
+            b":1\r\n+OK\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n",
+        );
+        expect(
+            &mut conn,
+            &[&[b"EXEC"]],
+            b"*3\r\n$1\r\nv\r\n-ERR timeout is not a finite nonnegative number\r\n+PONG\r\n",
+        );
+        assert_eq!(
+            message(&mut other, RespVersion::Resp2),
+            b"*2\r\n$4\r\npark\r\n$1\r\nv\r\n",
+            "move never notified"
+        );
+        if mode == Some("write-group") {
+            expect(&mut conn, &[&[b"NZSYNC"]], b"+OK\r\n");
+        }
+        drop((conn, other, server));
+        if mode.is_some() {
+            let reopened = Server::start_mode(path, mode);
+            expect(
+                &mut reopened.connect(),
+                &[
+                    &[b"LLEN", b"src"],
+                    &[b"LRANGE", b"dst", b"0", b"-1"],
+                    &[b"LLEN", b"abort"],
+                ],
+                b":0\r\n*1\r\n$1\r\nc\r\n:0\r\n",
+            );
+        }
+    }
+}

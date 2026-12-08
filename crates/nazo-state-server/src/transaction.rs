@@ -1,6 +1,6 @@
 //! Connection-local MULTI queue over a single atomic store write set.
 use crate::{
-    blocking_list::Broker,
+    blocking_list::{Broker, Operation},
     engine::{Engine, execute_version},
     pipeline::{Rows, Staged},
     resp::{self, Args, error},
@@ -59,6 +59,7 @@ enum Keys {
     One(usize),
     All,
     Alternating,
+    BlockingList,
 }
 
 fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
@@ -79,6 +80,10 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"UNWATCH" => (Keys::None, n == 1),
         b"PING" => (Keys::None, n <= 2),
         b"MGET" | b"DEL" | b"EXISTS" => (Keys::All, n >= 2),
+        b"BLPOP" | b"BRPOP" => (Keys::BlockingList, n >= 3),
+        b"BLMOVE" => (Keys::BlockingList, n == 6),
+        b"BRPOPLPUSH" => (Keys::BlockingList, n == 4),
+        b"BLMPOP" => (Keys::BlockingList, n >= 5),
         b"MSET" => (Keys::Alternating, n >= 3 && !n.is_multiple_of(2)),
         b"GET" | b"TTL" | b"PTTL" | b"STRLEN" | b"INCR" | b"DECR" | b"GETDEL" | b"TYPE"
         | b"HLEN" | b"HGETALL" | b"LPOP" | b"RPOP" | b"LLEN" | b"SCARD" | b"SMEMBERS"
@@ -165,13 +170,22 @@ impl Transaction {
             return Ok(());
         }
         let mut keys = Vec::new();
-        for command in &self.commands {
+        // Keep argument slices in the command itself. Validated blocking
+        // operation plans exist only when this EXEC actually contains one.
+        let mut blocking = Vec::<(usize, Result<Operation, &'static str>)>::new();
+        for (i, command) in self.commands.iter().enumerate() {
             let args = command.args();
             match command.keys {
                 Keys::None => {}
                 Keys::One(index) => keys.push(args.at(index)),
                 Keys::All => keys.extend(args.tail(1)),
                 Keys::Alternating => keys.extend(args.tail(1).step_by(2)),
+                Keys::BlockingList => blocking.push((i, Operation::parse(args))),
+            }
+        }
+        for (i, op) in &blocking {
+            if let Ok(op) = op {
+                keys.extend(op.declare(self.commands[*i].args()));
             }
         }
         keys.sort_unstable();
@@ -216,14 +230,22 @@ impl Transaction {
                     ));
                 }
                 let mut rows = AtomicRows::new(original, at);
-                let staged = Staged::new(&keys, &mut rows);
+                let mut blocking = blocking.iter().map(|(_, op)| op);
                 for command in &self.commands {
                     let args = command.args();
                     if args.at(0).eq_ignore_ascii_case(b"UNWATCH") {
                         reply.extend_from_slice(resp::OK);
                         continue;
                     }
-                    let close = execute_version(&staged, args, &mut reply, ver)?;
+                    let close = if matches!(command.keys, Keys::BlockingList) {
+                        match blocking.next().expect("planned blocking operation") {
+                            Ok(op) => op.immediate(args, &keys, &mut rows, at, ver, &mut reply)?,
+                            Err(reason) => error(&mut reply, reason),
+                        }
+                        false
+                    } else {
+                        execute_version(&Staged::new(&keys, &mut rows), args, &mut reply, ver)?
+                    };
                     if close || reply.len() > resp::MAX_FRAME {
                         return Err(io::Error::other("transaction result exceeds service limit"));
                     }
