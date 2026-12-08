@@ -1,0 +1,67 @@
+"""Network and WAL combinations, qualified before measuring. All arms use the same Rust load generator."""
+import itertools
+import json
+import os
+from pathlib import Path
+import random
+import shutil
+import subprocess as sp
+import sys
+import tempfile
+
+from compare import BASE, COMPIO, HERE, build, digest, durable, env, git, run
+
+
+def network(tmp, upstream, kind):
+    native=build(tmp,upstream,"native")
+    one=build(tmp,upstream,"native-one",one=True)
+    tree=tmp/"src-native"
+    shutil.copyfile(HERE.parent/"probe.rs",tree/"examples/io_probe.rs")
+    probe=run.build(tree,tmp/"probe","embedded","fixed-client")
+    arms={"native":(native,"native",None),"native-repeat":(native,"native",None),
+          "native-one":(one,"native",None)}
+    for net in kind.split(","):
+        if net not in ("full","driver"): raise ValueError(net)
+        binary=build(tmp,upstream,net,net=net,wal=True)
+        arms[net]=(binary,"native","auto")
+        arms[net+"-file"]=(binary,net,"auto")
+        if run.LINUX:
+            arms[net+"-poll"]=(binary,"native","poll")
+    failures=[]
+    active={}
+    for name,(binary,wal,backend) in arms.items():
+        try:
+            with env(NAZO_FILE_IO=wal,NAZO_COMPIO_DRIVER=backend):
+                if name!="native-repeat":
+                    run.controls(binary,name,tmp)
+                    run.wal_control(binary,name,tmp,"write")
+                    run.wal_control(binary,name,tmp,"sync")
+                    run.idle_connections(binary,name)
+                active[name]=(binary,wal,backend)
+        except Exception as exc:
+            failures.append(name)
+            run.record(version=name,qualification="failed",error=repr(exc))
+    if not active: raise RuntimeError("No qualified variants")
+    order=list(active)
+    rng=random.Random(151)
+    for block in range(6):
+        if block%2==0: rng.shuffle(order)
+        else: order.reverse()
+        for name in order:
+            binary,wal,backend=active[name]
+            with env(NAZO_FILE_IO=wal,NAZO_COMPIO_DRIVER=backend):
+                if not name.endswith("-file"):
+                    run.bench(binary,name,probe,block)
+                    run.bench(binary,name,probe,block,limit=1)
+                for mode,depth in itertools.product(("write","sync"),(1,16)):
+                    with tempfile.TemporaryDirectory(dir=tmp) as db:
+                        durable(binary,name,Path(db),mode,depth,block)
+    if failures: raise RuntimeError(f"Unqualified variants: {failures}")
+
+
+if __name__=="__main__":
+    upstream=Path(sys.argv[2]).resolve()
+    assert git(upstream,"rev-parse","HEAD")==COMPIO and not git(upstream,"status","--porcelain","--untracked-files=no")
+    run.record(base=BASE,compio=COMPIO,net=sys.argv[1],os=sys.platform,cpus=os.cpu_count())
+    with tempfile.TemporaryDirectory() as stage:
+        network(Path(stage),upstream,sys.argv[1])
