@@ -24,11 +24,17 @@ impl DatabaseId {
         if self.is_unprefixed(key) {
             use_key(key)
         } else {
-            let mut physical = SmallVec::<[u8; 64]>::with_capacity(9 + key.len());
-            physical.push(0xff);
-            physical.extend_from_slice(&self.0.to_be_bytes());
-            physical.extend_from_slice(key);
-            use_key(&physical)
+            let mut prefix = [0xff; 9];
+            prefix[1..].copy_from_slice(&self.0.to_be_bytes());
+            let mut inline = [0; 64];
+            if let Some(target) = inline.get_mut(..prefix.len() + key.len()) {
+                let (head, tail) = target.split_at_mut(prefix.len());
+                head.copy_from_slice(&prefix);
+                tail.copy_from_slice(key);
+                use_key(target)
+            } else {
+                with_long_key(&prefix, key, use_key)
+            }
         }
     }
     /// Translate an atomic multi-key operation while preserving argument order and repeats.
@@ -88,6 +94,14 @@ impl DatabaseId {
             apply(&pairs)
         })
     }
+}
+
+#[cold]
+fn with_long_key<R>(prefix: &[u8; 9], key: &[u8], use_key: impl FnOnce(&[u8]) -> R) -> R {
+    let mut physical = Vec::with_capacity(prefix.len() + key.len());
+    physical.extend_from_slice(prefix);
+    physical.extend_from_slice(key);
+    use_key(&physical)
 }
 
 /// A view of an existing backend. All databases share its shards, WAL and checkpoints.

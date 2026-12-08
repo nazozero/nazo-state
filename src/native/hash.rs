@@ -1,6 +1,7 @@
 use super::{
     Change, Native, NativeBackend, invalid,
-    packed::{Pack, finish},
+    ordered::{self, Ordered},
+    packed::Pack,
 };
 use std::{collections::BTreeMap, io};
 
@@ -15,7 +16,11 @@ fn all(data: Pack<'_>) -> io::Result<BTreeMap<&[u8], &[u8]>> {
     Ok(map)
 }
 fn write(map: BTreeMap<&[u8], &[u8]>) -> io::Result<Change<Vec<u8>>> {
-    finish(HASH, map.len(), map.into_iter().flat_map(|(k, v)| [k, v]))
+    ordered::write(
+        HASH,
+        map.len(),
+        map.into_iter().map(|(key, value)| [key, value]),
+    )
 }
 impl<B: NativeBackend> Native<B> {
     pub fn hget(&self, key: &[u8], field: &[u8]) -> io::Result<Option<Vec<u8>>> {
@@ -28,18 +33,9 @@ impl<B: NativeBackend> Native<B> {
         f: impl FnOnce(Option<&[u8]>) -> R,
     ) -> io::Result<R> {
         self.0.native_read(key, |v| {
-            let mut data = Pack::open(v, HASH)?;
-            for _ in 0..data.count {
-                let name = data.one()?;
-                let value = data.one()?;
-                if name == field {
-                    return Ok(f(Some(value)));
-                }
-                if name > field {
-                    break;
-                }
-            }
-            Ok(f(None))
+            Ok(f(Ordered::open(v, HASH)?
+                .find::<2>(field)?
+                .map(|[_, value]| value)))
         })?
     }
     pub fn hexists(&self, key: &[u8], field: &[u8]) -> io::Result<bool> {
@@ -53,7 +49,11 @@ impl<B: NativeBackend> Native<B> {
             return Err(invalid("HSET requires at least one field and value"));
         }
         self.edit(key, |v| {
-            let mut map = all(Pack::open(v, HASH)?)?;
+            let old = Ordered::open(v, HASH)?;
+            if let [(field, value)] = fields {
+                return old.edit_one(HASH, field, Some([*field, *value]));
+            }
+            let mut map = all(old.pack)?;
             let before = map.len();
             let mut changed = false;
             for &(k, v) in fields {
@@ -65,14 +65,18 @@ impl<B: NativeBackend> Native<B> {
     }
     pub fn hlen(&self, key: &[u8]) -> io::Result<usize> {
         self.0
-            .native_read(key, |v| Ok(Pack::open(v, HASH)?.count))?
+            .native_read(key, |v| Ok(Ordered::open(v, HASH)?.pack.count))?
     }
     pub fn hdel(&self, key: &[u8], fields: &[&[u8]]) -> io::Result<usize> {
         if fields.is_empty() {
             return Err(invalid("HDEL requires at least one field"));
         }
         self.edit(key, |v| {
-            let mut map = all(Pack::open(v, HASH)?)?;
+            let old = Ordered::open(v, HASH)?;
+            if let [field] = fields {
+                return old.edit_one::<2>(HASH, field, None);
+            }
+            let mut map = all(old.pack)?;
             let n = fields.iter().filter(|&&f| map.remove(f).is_some()).count();
             Ok((if n == 0 { Change::Keep } else { write(map)? }, n))
         })
@@ -83,7 +87,7 @@ impl<B: NativeBackend> Native<B> {
         mut visit: impl FnMut(&[u8], &[u8]) -> io::Result<()>,
     ) -> io::Result<usize> {
         self.0.native_read(key, |v| {
-            let mut data = Pack::open(v, HASH)?;
+            let mut data = Ordered::open(v, HASH)?.pack;
             for _ in 0..data.count {
                 visit(data.one()?, data.one()?)?;
             }

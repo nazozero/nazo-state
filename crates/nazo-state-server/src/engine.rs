@@ -788,23 +788,37 @@ fn execute_inner<E: Engine>(
         return Ok(false);
     } else if is(verb, b"MGET") {
         if n >= 2 {
-            let mut keys = [&[][..]; nazo_state::MAX_READ_KEYS];
-            let keys = &mut keys[..n - 1];
-            for (slot, key) in keys.iter_mut().zip(args.tail(1)) {
-                *slot = key;
-            }
             let ops = nazo_state::native::Native::new(crate::commands::Adapter(db));
-            ops.mread(keys, |rows| emit(out, ReadReply::Array(rows)))?;
+            let emit = |rows: &[Option<&[u8]>]| emit(out, ReadReply::Array(rows));
+            match n {
+                2 => ops.mread(&[args.at(1)], emit)?,
+                3 => ops.mread(&[args.at(1), args.at(2)], emit)?,
+                _ => {
+                    let mut keys = [&[][..]; nazo_state::MAX_READ_KEYS];
+                    let keys = &mut keys[..n - 1];
+                    for (slot, key) in keys.iter_mut().zip(args.tail(1)) {
+                        *slot = key;
+                    }
+                    ops.mread(keys, emit)?;
+                }
+            }
             return Ok(false);
         }
     } else if is(verb, b"MSET") {
         if n >= 3 && !n.is_multiple_of(2) {
-            let mut pairs = [(&[][..], &[][..]); nazo_state::MAX_WRITE_KEYS / 2];
-            let pairs = &mut pairs[..n / 2];
-            for (i, pair) in pairs.iter_mut().enumerate() {
-                *pair = (args.at(1 + i * 2), args.at(2 + i * 2));
+            let ops = nazo_state::native::Native::new(crate::commands::Adapter(db));
+            match n {
+                3 => ops.mset(&[(args.at(1), args.at(2))])?,
+                5 => ops.mset(&[(args.at(1), args.at(2)), (args.at(3), args.at(4))])?,
+                _ => {
+                    let mut pairs = [(&[][..], &[][..]); nazo_state::MAX_WRITE_KEYS / 2];
+                    let pairs = &mut pairs[..n / 2];
+                    for (i, pair) in pairs.iter_mut().enumerate() {
+                        *pair = (args.at(1 + i * 2), args.at(2 + i * 2));
+                    }
+                    ops.mset(pairs)?;
+                }
             }
-            nazo_state::native::Native::new(crate::commands::Adapter(db)).mset(pairs)?;
             out.extend_from_slice(OK);
             return Ok(false);
         }
