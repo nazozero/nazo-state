@@ -204,15 +204,14 @@ impl Connection {
             .saturating_sub(self.rx.len() - self.decoder.start)
             .min(MAX_FRAME - self.rx.len())
             .min(REPLY_BATCH);
-        if limit > 0 {
-            if let Ok(available) = native_io::bytes_available(&self.socket)
-                && available > 0
-                && self.read_available(limit.min(available)).is_err()
-            {
-                // A reset on the optional second read still permits executing
-                // complete requests that the first read already delivered.
-                self.closing = true;
-            }
+        if limit > 0
+            && let Ok(available) = native_io::bytes_available(&self.socket)
+            && available > 0
+            && self.read_available(limit.min(available)).is_err()
+        {
+            // A reset on the optional second read still permits executing
+            // complete requests that the first read already delivered.
+            self.closing = true;
         }
     }
 

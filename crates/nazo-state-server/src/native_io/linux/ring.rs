@@ -130,10 +130,17 @@ impl Ring {
             if !slot.armed || token != slot.token {
                 continue;
             }
-            if result < 0 {
-                return Err(io::Error::from_raw_os_error(-result));
-            }
             slot.armed = false;
+            if result < 0 {
+                let error = io::Error::from_raw_os_error(-result);
+                if crate::native_io::resource_pressure(&error) {
+                    slot.desired = None;
+                    self.events
+                        .push((index, crate::native_io::REGISTER_PRESSURE));
+                    continue;
+                }
+                return Err(error);
+            }
             slot.queued = true;
             self.changes.push(index);
             self.events.push((index, result as i16));

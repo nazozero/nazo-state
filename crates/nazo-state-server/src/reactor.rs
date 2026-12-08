@@ -125,13 +125,29 @@ pub(super) fn run<E: Engine>(
             Err(e) => return Err(e),
         };
         let mut accepting = false;
+        let mut registration_pressure = false;
         for (index, mask) in poller.events().take(count) {
-            if index == limit {
+            if mask == native_io::REGISTER_PRESSURE {
+                registration_pressure = true;
+                if index < limit {
+                    schedule(
+                        index,
+                        native_io::ERROR,
+                        &mut pending,
+                        &mut queued,
+                        &mut ready,
+                    );
+                }
+            } else if index == limit {
                 accepting = true;
             } else {
                 had_io = true;
                 schedule(index, mask, &mut pending, &mut queued, &mut ready);
             }
+        }
+        if registration_pressure && accept_resume.is_none() {
+            poller.delete(source.fd(), limit)?;
+            accept_resume = Some(Instant::now() + MAINTENANCE);
         }
         std::mem::swap(&mut running, &mut ready);
         for index in running.drain(..) {

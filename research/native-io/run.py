@@ -13,6 +13,7 @@ import socket
 import subprocess as sp
 import sys
 import tempfile
+import threading
 import time
 import urllib.request
 import zipfile
@@ -191,6 +192,14 @@ def cpu_seconds(proc):
     return c.user + c.system
 
 
+def cpu_result(seconds, count):
+    # Windows accounting and Linux /proc CPU counters can quantize short
+    # intervals to one scheduler tick (or zero). Retain that raw observation.
+    resolution = 0.016 if WINDOWS else 1 / os.sysconf("SC_CLK_TCK") if LINUX else 1e-6
+    return dict(cpu_seconds=seconds, cpu_ns_per_op=(
+        round(seconds * 1e9 / count, 2) if seconds >= 2 * resolution else None))
+
+
 def bench(binary, label, probe, iteration):
     with launch(binary, label) as (port, proc):
         for clients, depth, rounds, size in [(1, 1, 16000, 24), (8, 16, 5000, 24), (4, 1, 600, 65536)]:
@@ -203,8 +212,35 @@ def bench(binary, label, probe, iteration):
             result = json.loads(sp.check_output(args + [str(rounds), str(size)], timeout=90))
             cpu = cpu_seconds(proc) - before
             record(version=label, round=iteration, mode="tcp-get", clients=clients, depth=depth,
-                   bytes=size, server_cpu_ns_per_op=round(cpu * 1e9 / result["count"], 2),
-                   rss_after_bytes=proc.memory_info().rss, **result)
+                   bytes=size, rss_after_bytes=proc.memory_info().rss,
+                   **cpu_result(cpu, result["count"]), **result)
+
+
+def embedded(probe, mode, path):
+    # The child pauses before the measured loop and before releasing the store.
+    # Reopen and checkpoint validation then runs outside its measured window.
+    with sp.Popen([str(probe), mode, str(path)], stdin=sp.PIPE, stdout=sp.PIPE,
+                  stderr=sp.PIPE, text=True) as child:
+        timer = threading.Timer(90, child.kill)
+        timer.start()
+        try:
+            if child.stdout.readline().strip() != "ready":
+                raise RuntimeError(child.stderr.read()[-800:] or "probe exited before measurement")
+            proc = psutil.Process(child.pid)
+            start = cpu_seconds(proc)
+            child.stdin.write("\n")
+            child.stdin.flush()
+            row = json.loads(child.stdout.readline())
+            row.update(cpu_result(cpu_seconds(proc) - start, row["count"]))
+            row["rss_at_loop_end_bytes"] = proc.memory_info().rss
+            _, err = child.communicate("\n")
+            if child.returncode:
+                raise RuntimeError(err[-800:] or f"probe exited {child.returncode}")
+            return row
+        finally:
+            timer.cancel()
+            if child.poll() is None:
+                child.kill()
 
 
 def ring_setup_errno():
@@ -238,6 +274,17 @@ def study(tmp, base, rounds):
         if server:
             servers[name] = server
 
+    if not LINUX and "candidate" in servers:
+        def retirement_test():
+            result = sp.check_output(
+                ["cargo", "test", "--release", "--locked", "--target-dir", str(tmp / "build-candidate"),
+                 "-p", "nazo-state-server", "--bin", "nazo-state-server", "level_read_and_retired_registration"],
+                cwd=tmp / "candidate", timeout=300, text=True)
+            if "1 passed" not in result:
+                raise RuntimeError(f"native registration test did not execute: {result[-500:]}")
+            record(native_level_read_retirement="passed")
+        attempt("candidate", "native registration retirement", retirement_test)
+
     if LINUX and "candidate" in servers:
         servers["epoll"] = servers["candidate"]
         errno = ring_setup_errno()
@@ -265,21 +312,47 @@ def study(tmp, base, rounds):
                 record(uring_rearm_cancel_slot_reuse="passed")
             attempt("uring", "native rearm/cancel", ring_tests)
 
-        def socket_batches():
+        def paired_io():
             tree = tmp / "candidate"
             target = tmp / "build-candidate"
             sp.run(["cargo", "build", "--release", "--locked", "-p", "nazo-state-server",
-                    "--example", "linux_socket_batch", "--target-dir", str(target)], cwd=tree, check=True)
-            exe = target / "release/examples/linux_socket_batch"
+                    "--example", "linux_socket_batch", "--example", "linux_wal_io",
+                    "--target-dir", str(target)], cwd=tree, check=True)
+            examples = target / "release/examples"
             for r in range(4):
                 modes = ["direct", "uring"] if "uring" in servers else ["direct"]
                 if r % 2:
                     modes.reverse()
                 for mode in modes:
-                    output = sp.check_output([str(exe), mode, "16", "64", "2000"],
-                                             cwd=tree, text=True, timeout=90)
-                    record(round=r, socket_batch=mode, output=output.strip())
-        attempt("candidate", "direct send/receive vs ring", socket_batches)
+                    for sockets, size in ((1, 64), (16, 64), (16, 4096)):
+                        output = sp.check_output([str(examples / "linux_socket_batch"), mode,
+                                                  str(sockets), str(size), "2000"],
+                                                 cwd=tree, text=True, timeout=90)
+                        record(round=r, socket_batch=mode, sockets=sockets, size=size, output=output.strip())
+                    for policy in ("write", "sync"):
+                        directory = tmp / f"wal-io-{mode}-{policy}-{r}"
+                        output = sp.check_output([str(examples / "linux_wal_io"), mode, policy,
+                                                  str(directory), "1024", "256"],
+                                                 cwd=tree, text=True, timeout=90)
+                        record(round=r, wal_io=mode, policy=policy, output=output.strip())
+        attempt("candidate", "native socket and file I/O", paired_io)
+
+    if WINDOWS and "candidate" in servers:
+        def windows_payload():
+            tree = tmp / "candidate"
+            target = tmp / "build-candidate"
+            sp.run(["cargo", "build", "--release", "--locked", "-p", "nazo-state-server",
+                    "--example", "windows_payload", "--target-dir", str(target)], cwd=tree, check=True)
+            exe = target / "release/examples/windows_payload.exe"
+            sp.run([str(exe), "cancel"], cwd=tree, check=True, timeout=90)
+            record(windows_overlapped_cancellation="passed")
+            for size in (32, 16384):
+                for r in range(4):
+                    for mode in (("overlapped", "afd") if r % 2 else ("afd", "overlapped")):
+                        output = sp.check_output([str(exe), mode, str(size), "4096"],
+                                                 cwd=tree, text=True, timeout=90)
+                        record(round=r, socket_payload=mode, size=size, output=output.strip())
+        attempt("candidate", "Windows payload completion", windows_payload)
 
     for name, binary in servers.items():
         attempt(name, "network contracts", lambda: controls(binary, name, tmp))
@@ -296,7 +369,8 @@ def study(tmp, base, rounds):
     order = list(servers)
     rng.shuffle(order)
     for r in range(rounds):
-        for name in order[r % len(order):] + order[:r % len(order)]:
+        offset = r % max(1, len(order))
+        for name in order[offset:] + order[:offset]:
             client = probes["candidate"] or probes["main"]
             if client:
                 attempt(name, f"tcp-get round {r}", lambda: bench(servers[name], name, client, r))
@@ -304,18 +378,17 @@ def study(tmp, base, rounds):
         for name in embedded_order:
             if probe := probes[name]:
                 for mode in ("memory", "write", "sync"):
-                    args = [str(probe), mode, str(tmp / f"emb-{name}-{mode}-{r}")]
-                    result = sp.run(args, capture_output=True, text=True, timeout=90)
-                    if result.returncode and name == "main" and WINDOWS:
-                        record(version=name, round=r, mode=mode, result="baseline failed", error=result.stderr[-400:])
-                        continue
-                    if result.returncode:
-                        detail = dict(version=name, round=r, mode=mode, status="failed",
-                                      code=result.returncode, error=result.stderr[-800:])
+                    path = tmp / f"emb-{name}-{mode}-{r}"
+                    try:
+                        row = embedded(probe, mode, path)
+                    except Exception as error:
+                        detail = dict(version=name, round=r, mode=mode, status="failed", error=str(error))
                         record(**detail)
-                        FAILURES.append(detail)
+                        if name == "candidate" or not WINDOWS:
+                            FAILURES.append(detail)
                     else:
-                        record(version=name, round=r, mode=mode, **json.loads(result.stdout))
+                        record(version=name, round=r, mode=mode, **row)
+
 
 
 if __name__ == "__main__":

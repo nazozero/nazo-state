@@ -70,6 +70,17 @@ fn tcp(
     Ok(())
 }
 
+fn await_meter() {
+    io::stdout().flush().unwrap();
+    let mut ack = String::new();
+    io::stdin().read_line(&mut ack).unwrap();
+}
+
+fn start_meter() {
+    println!("ready");
+    await_meter();
+}
+
 fn embedded_memory() {
     let db = NazoState::new();
     let store = db.bytes("work");
@@ -78,6 +89,7 @@ fn embedded_memory() {
         store.set(key, b"value");
     }
     let mut samples = Vec::with_capacity(4096);
+    start_meter();
     let start = Instant::now();
     for i in 0..1_048_576usize {
         let key = &keys[(i * 101) % keys.len()];
@@ -90,11 +102,13 @@ fn embedded_memory() {
         }
     }
     report(start, 1_048_576, samples);
+    await_meter();
 }
 
 fn embedded_wal<const SYNC: bool>(path: &Path) -> io::Result<()> {
     let store = PersistentStore::<SYNC>::open(path)?;
     let mut samples = Vec::new();
+    start_meter();
     let start = Instant::now();
     for index in 0..256u64 {
         let t = Instant::now();
@@ -102,6 +116,7 @@ fn embedded_wal<const SYNC: bool>(path: &Path) -> io::Result<()> {
         samples.push(t.elapsed().as_nanos());
     }
     report(start, 256, samples);
+    await_meter();
     drop(store);
     let store = PersistentStore::<SYNC>::open(path)?;
     for index in 0..256u64 {

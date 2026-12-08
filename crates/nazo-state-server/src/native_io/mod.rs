@@ -17,6 +17,8 @@ pub(super) const READ: i16 = 1;
 pub(super) const WRITE: i16 = 4;
 pub(super) const ERROR: i16 = 8;
 pub(super) const HUP: i16 = 16;
+// Asynchronous registration ran out of kernel resources.
+pub(super) const REGISTER_PRESSURE: i16 = i16::MIN;
 
 #[cfg(unix)]
 pub(super) type RawSocket = std::os::fd::RawFd;
