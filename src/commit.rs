@@ -6,9 +6,24 @@ use parking_lot::{Condvar, Mutex};
 use std::io;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+enum Payload {
+    Single(Vec<u8>),
+    #[cfg(target_os = "linux")]
+    Shared(std::sync::Arc<[Vec<u8>]>),
+}
+impl Payload {
+    fn frames(&self) -> &[Vec<u8>] {
+        match self {
+            Self::Single(frame) => std::slice::from_ref(frame),
+            #[cfg(target_os = "linux")]
+            Self::Shared(frames) => frames,
+        }
+    }
+}
+
 struct State {
     journal: Option<Journal>,
-    pending: Vec<Vec<u8>>,
+    pending: Vec<Payload>,
     next_ticket: u64,
     completed: u64,
 }
@@ -60,20 +75,32 @@ impl<const SYNC: bool> Committer<SYNC> {
             drop(state);
             return self.write(journal, std::iter::once(payload.as_slice()), ticket);
         }
-        state.pending.push(payload);
+        state.pending.push(Payload::Single(payload));
         state.next_ticket = ticket;
 
         self.await_write(state, ticket)
     }
 
-    #[cfg(target_os = "linux")]
+    #[cfg(all(feature = "fixed-clock", target_os = "linux"))]
     pub(crate) fn append_frames(&self, frames: Vec<Vec<u8>>) -> io::Result<()> {
+        self.enqueue(frames.into_iter().map(Payload::Single))
+    }
+
+    // Publish borrowed puts from the exact frames the I/O leader commits.
+    // The group shares ownership even when a different shard leads the I/O.
+    #[cfg(target_os = "linux")]
+    pub(crate) fn append_shared(&self, frames: std::sync::Arc<[Vec<u8>]>) -> io::Result<()> {
+        self.enqueue(std::iter::once(Payload::Shared(frames)))
+    }
+
+    #[cfg(target_os = "linux")]
+    fn enqueue(&self, payloads: impl IntoIterator<Item = Payload>) -> io::Result<()> {
         let mut state = self.state.lock();
         self.healthy()?;
         let ticket = state.next_ticket.checked_add(1).ok_or_else(|| {
             io::Error::other("commit ticket space exhausted; close and reopen the store")
         })?;
-        state.pending.extend(frames);
+        state.pending.extend(payloads);
         state.next_ticket = ticket;
         self.await_write(state, ticket)
     }
@@ -94,7 +121,11 @@ impl<const SYNC: bool> Committer<SYNC> {
                 let completed = state.next_ticket;
                 let batch = std::mem::take(&mut state.pending);
                 drop(state);
-                return self.write(journal, batch.iter().map(Vec::as_slice), completed);
+                return self.write(
+                    journal,
+                    batch.iter().flat_map(Payload::frames).map(Vec::as_slice),
+                    completed,
+                );
             }
             self.ready.wait(&mut state);
         }
@@ -366,7 +397,7 @@ mod tests {
         // the mutex before a sleeping follower can drain its pending frame.
         {
             let mut state = committer.state.lock();
-            state.pending.push(vec![1]);
+            state.pending.push(Payload::Single(vec![1]));
             state.next_ticket = 1;
         }
         committer.append(vec![2]).unwrap();

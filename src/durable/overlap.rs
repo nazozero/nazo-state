@@ -1,5 +1,4 @@
-//! Only overlapping unconditional permanent puts of an equal key can share a
-//! flush. Conditional callbacks, readers, TTL and multikey operations still
+//! Overlapping unconditional permanent puts can share a flush under one shard guard. Conditional callbacks, readers, TTL and multikey operations still
 //! serialize on the byte table guard. Each put keeps its own frame and result.
 use super::*;
 use parking_lot::{Condvar, Mutex, RwLockWriteGuard};
@@ -17,7 +16,11 @@ impl Put {
         if let Some((key, value)) = &self.owned {
             return Ok((key, value));
         }
-        let (count, body) = postcard::take_from_bytes::<usize>(&self.frame).map_err(codec_error)?;
+        Self::frame_fields(&self.frame)
+    }
+
+    fn frame_fields(frame: &[u8]) -> io::Result<(&[u8], &[u8])> {
+        let (count, body) = postcard::take_from_bytes::<usize>(frame).map_err(codec_error)?;
         let op: Operation<&[u8], &[u8]> = postcard::from_bytes(body).map_err(codec_error)?;
         match op {
             Operation::Put {
@@ -73,9 +76,8 @@ pub(super) struct Lane {
     wake: Condvar,
     slow: AtomicBool,
     // The extent WAL uses a writer hint. In the ordinary WAL the queue
-    // mutex protects the active hash, which implies a single shard. In both
-    // formats the native guard and exact key equality authorize a batch.
-    writer_hash: AtomicU64,
+    // mutex protects the active shard ID. Only its native guard can publish.
+    writer_hint: AtomicU64,
 }
 
 impl Lane {
@@ -88,7 +90,7 @@ impl Lane {
             }),
             wake: Condvar::new(),
             slow: AtomicBool::new(false),
-            writer_hash: AtomicU64::new(0),
+            writer_hint: AtomicU64::new(0),
         }
     }
 }
@@ -133,7 +135,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let (hash, id) = self.inner.write_route(key);
         let native = self.inner.write_table(id);
         let lane = &self.put_lanes[0];
-        let direct = if lane.writer_hash.load(Ordering::Relaxed) == hash
+        let direct = if lane.writer_hint.load(Ordering::Relaxed) == id as u64
             && lane.slow.load(Ordering::Acquire)
         {
             None
@@ -141,7 +143,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             native.try_write()
         };
         if direct.is_none()
-            && let Some(preparing) = self.reserve_put(lane, Some(hash))?
+            && let Some(preparing) = self.reserve_put(lane, Some(id as u64))?
         {
             return self
                 .contended_put(preparing, (hash, id), || Ok(Put { owned: None, frame }))
@@ -171,7 +173,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             native.try_write().or_else(|| {
                 // Distinct keys waiting for one shard cannot share this writer's flush.
                 // Readers do not publish a writer hint; preserve concurrent preparation there.
-                (native.is_locked_exclusive() && lane.writer_hash.load(Ordering::Relaxed) != hash)
+                (native.is_locked_exclusive() && lane.writer_hint.load(Ordering::Relaxed) != hash)
                     .then(|| native.write())
             })
         };
@@ -188,7 +190,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             });
         }
         let mut table = direct.unwrap_or_else(|| native.write());
-        lane.writer_hash.store(hash, Ordering::Relaxed);
+        lane.writer_hint.store(hash, Ordering::Relaxed);
         self.healthy()?;
         let (bucket, live) = table.predecessor(hash, &key);
         self.times()?;
@@ -212,8 +214,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             // keep an unrelated shard in this queue or its capacity wait.
             if let Some(owner) = owner {
                 if !lane.slow.load(Ordering::Relaxed) {
-                    lane.writer_hash.store(owner, Ordering::Relaxed);
-                } else if lane.writer_hash.load(Ordering::Relaxed) != owner {
+                    lane.writer_hint.store(owner, Ordering::Relaxed);
+                } else if lane.writer_hint.load(Ordering::Relaxed) != owner {
                     return Ok(None);
                 }
             }
@@ -267,7 +269,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 let _lead = Lead(lane);
                 let table = native.write();
                 if matches!(self.journal, Committer::Parallel(_)) {
-                    lane.writer_hash.store(hash, Ordering::Relaxed);
+                    lane.writer_hint.store(hash, Ordering::Relaxed);
                 }
                 let mut q = lane.queue.lock();
                 q.reserved -= 1;
@@ -275,12 +277,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 let held = pending.len();
                 q.reserved += held;
                 drop(q);
-                let count = first.fields().map_or(0, |(key, _)| {
-                    pending
-                        .iter()
-                        .take_while(|w| w.put.fields().is_ok_and(|(other, _)| other == key))
-                        .count()
-                });
+                let count = if matches!(self.journal, Committer::Original(_)) {
+                    // The single ordinary lane contains only this guarded shard.
+                    held
+                } else {
+                    first.fields().map_or(0, |(key, _)| {
+                        pending
+                            .iter()
+                            .take_while(|w| w.put.fields().is_ok_and(|(other, _)| other == key))
+                            .count()
+                    })
+                };
                 let others = pending.drain(..count).collect();
                 // Unrelated keys retain their place in the bounded FIFO.
                 if held != 0 {
@@ -316,6 +323,45 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             armed: true,
         };
         let others = &mut followers.entries;
+        if let Committer::Original(journal) = &self.journal
+            && !others.is_empty()
+        {
+            let frames: Arc<[Vec<u8>]> = std::iter::once(std::mem::take(&mut first.frame))
+                .chain(others.iter_mut().map(|w| std::mem::take(&mut w.put.frame)))
+                .collect();
+            let mut retired = Vec::new();
+            let result = journal.append_shared(frames.clone()).and_then(|()| {
+                let mut previous: Option<(&[u8], &[u8])> = None;
+                let mut publish = |key: &[u8], value: &[u8]| {
+                    let (hash, _) = self.inner.write_route(key);
+                    if let Some(old) = self.inner.publish_borrowed(&mut table, hash, key, value) {
+                        retired.push(old);
+                    }
+                };
+                for frame in frames.iter() {
+                    let current = Put::frame_fields(frame)?;
+                    if let Some((key, value)) = previous.replace(current)
+                        && key != current.0
+                    {
+                        publish(key, value);
+                    }
+                }
+                if let Some((key, value)) = previous {
+                    publish(key, value);
+                }
+                Ok(())
+            });
+            // Followers fences on error or unwind, including any internal
+            // decode failure after synchronization.
+            result?;
+            for waiter in others.iter() {
+                *waiter.reply.lock() = Some(Ok(None));
+            }
+            followers.armed = false;
+            drop(table);
+            drop(followers);
+            return self.healthy().map(|()| None);
+        }
         let result = self.healthy().and_then(|()| {
             let last = others.last_mut().map_or(&mut first, |w| &mut w.put);
             let (key, value) = last.take_row()?;
@@ -323,17 +369,13 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             if others.is_empty() {
                 self.journal.append(std::mem::take(&mut first.frame))?;
             } else {
-                match &self.journal {
-                    Committer::Original(original) => original.append_frames(
-                        std::iter::once(std::mem::take(&mut first.frame))
-                            .chain(others.iter_mut().map(|w| std::mem::take(&mut w.put.frame)))
-                            .collect(),
-                    ),
-                    Committer::Parallel(prefix) => prefix.append_group(
-                        std::iter::once(first.frame.as_slice())
-                            .chain(others.iter().map(|w| w.put.frame.as_slice())),
-                    ),
-                }?;
+                let Committer::Parallel(prefix) = &self.journal else {
+                    unreachable!("ordinary groups published above");
+                };
+                prefix.append_group(
+                    std::iter::once(first.frame.as_slice())
+                        .chain(others.iter().map(|w| w.put.frame.as_slice())),
+                )?;
             }
             Ok((key, value, bucket, live))
         });

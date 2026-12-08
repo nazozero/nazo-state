@@ -335,10 +335,19 @@ impl<K: Codec + ?Sized, V: Codec + ?Sized, B: Backend> TypedStore<K, V, B> {
 impl<K: Codec + ?Sized, V: Codec, B: Backend> TypedStore<K, V, B> {
     /// Consume a value whose encoder can transfer the underlying allocation.
     pub fn set_owned(&self, key: &K, value: V) -> io::Result<()> {
+        fn owns_buffer<W: OwnedBytes>(_: &W) -> bool {
+            W::OWNS_BUFFER
+        }
+
         let key = key.encode()?;
         let value = value.into_encoded()?;
-        self.bytes
-            .update_bytes(key.as_ref(), |_| (Change::set(value), ()))
+        if owns_buffer(&value) {
+            self.bytes
+                .update_bytes(key.as_ref(), |_| (Change::set(value), ()))
+        } else {
+            // No allocation to transfer and no previous value to observe.
+            self.bytes.put_bytes(key.as_ref(), value.as_ref())
+        }
     }
 
     /// Atomically observe the live value and stage a replacement, deletion or

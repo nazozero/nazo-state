@@ -220,7 +220,7 @@ impl ByteStore {
     }
     /// Return an independent copy of a live value.
     pub fn get_owned(&self, key: &[u8]) -> Option<Vec<u8>> {
-        self.with_value(key, |v| v.map(<[u8]>::to_vec))
+        self.with_value(key, |v| v.map(table::copy_payload))
     }
     /// Remove and return a live value. Suitable heap-backed values transfer their
     /// allocation. A disproportionately large packed key is released separately
