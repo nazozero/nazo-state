@@ -50,6 +50,61 @@ fn fixed_prefix_checkpoint_and_format_interoperate_with_sync() {
     assert_eq!(store.written_prefix().unwrap().sequence(), 0);
 }
 
+#[cfg(unix)]
+#[test]
+fn checkpoint_reuses_a_clean_root_and_replaces_it_after_a_write() {
+    use std::os::unix::fs::MetadataExt;
+    let dir = Directory::new();
+    let store = WriteStore::open_with_shards(&dir.0, 2).unwrap();
+    store.put(b"key", b"one", None).unwrap();
+    store.checkpoint().unwrap();
+    let path = dir.0.join("state.wal");
+    let snapshot = fs::File::open(&path).unwrap();
+    let inode = snapshot.metadata().unwrap().ino();
+    store.checkpoint().unwrap();
+    assert_eq!(fs::metadata(&path).unwrap().ino(), inode);
+    store.put(b"key", b"two", None).unwrap();
+    store.checkpoint().unwrap();
+    assert_ne!(fs::metadata(&path).unwrap().ino(), inode);
+    drop(store);
+    let reopened = WriteStore::open_with_shards(&dir.0, 2).unwrap();
+    reopened
+        .read(b"key", |row| assert_eq!(row, Some(b"two".as_slice())))
+        .unwrap();
+}
+
+#[cfg(all(target_os = "linux", feature = "fixed-clock"))]
+#[test]
+fn a_finite_extent_image_requires_a_fixed_clock_for_reuse() {
+    use nazo_state::FixedClock;
+    use std::os::unix::fs::MetadataExt;
+    use std::time::{Duration, Instant};
+    for fixed in [false, true] {
+        let dir = Directory::new();
+        drop(DurableStore::open_parallel_with_shards(&dir.0, 2).unwrap());
+        let store = if fixed {
+            WriteStore::open_with_shards_and_clock(&dir.0, 2, FixedClock::new()).unwrap()
+        } else {
+            WriteStore::open_with_shards(&dir.0, 2).unwrap()
+        };
+        store
+            .put(
+                b"finite",
+                b"v",
+                Some(Instant::now() + Duration::from_secs(3600)),
+            )
+            .unwrap();
+        store.checkpoint().unwrap();
+        let path = dir.0.join("state.wal");
+        let first = fs::File::open(&path).unwrap();
+        store.checkpoint().unwrap();
+        assert_eq!(
+            first.metadata().unwrap().ino() == fs::metadata(path).unwrap().ino(),
+            fixed
+        );
+    }
+}
+
 #[test]
 fn concurrent_transactions_barriers_and_retirement_preserve_atomic_state() {
     let dir = Directory::new();

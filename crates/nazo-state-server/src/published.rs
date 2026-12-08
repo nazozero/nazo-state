@@ -15,17 +15,13 @@ use std::{
 pub(super) struct Published<const SYNC: bool>(PublishFirstStore<SYNC>);
 
 impl<const SYNC: bool> Published<SYNC> {
-    pub(super) fn open(path: &Path, compact_wal: bool) -> io::Result<Self> {
+    pub(super) fn open(path: &Path) -> io::Result<Self> {
         let store = PublishFirstStore::open_with_shards_and_clock(
             path,
             nazo_state::default_shard_count(),
             clock(),
         )?;
-        Ok(Self(if compact_wal {
-            store.with_compact_wal()
-        } else {
-            store
-        }))
+        Ok(Self(store))
     }
 
     fn single<R>(

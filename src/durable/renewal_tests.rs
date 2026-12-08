@@ -19,8 +19,7 @@ fn renew_after_expiry_replays_real_fields_across_a_checkpoint_and_torn_tail() ->
         let clock = crate::FixedClock::new();
         let deadline = Instant::now() + Duration::from_secs(3600);
         let stamp = clock.to_wall(deadline).unwrap();
-        let db =
-            PersistentStore::<SYNC>::open_with_shards_and_clock(&dir, 2, clock)?.with_compact_wal();
+        let db = PersistentStore::<SYNC>::open_with_shards_and_clock(&dir, 2, clock)?;
         let mut expected = vec![123; 96 * 1024];
         db.put(b"keep", &expected, Some(deadline))?;
         db.put(b"gone", &expected, Some(deadline))?;
@@ -179,7 +178,7 @@ fn acknowledged_renewal_and_field_survive_sigkill_after_initial_deadline() -> io
     let stamp = SystemTime::UNIX_EPOCH + Duration::from_secs(4_100_000_000);
     if let Some(path) = std::env::var_os(CHILD) {
         let clock = crate::FixedClock::new();
-        let db = DurableStore::open_with_shards_and_clock(path, 4, clock)?.with_compact_wal();
+        let db = DurableStore::open_with_shards_and_clock(path, 4, clock)?;
         db.put(b"k", &[0x37; 256], Some(clock.to_instant(stamp).unwrap()))?;
         db.edit_field(b"k", 0, |s: &mut [u8; 4]| {
             *s = *b"EDIT";
@@ -225,7 +224,7 @@ fn acknowledged_renewal_and_field_survive_sigkill_after_initial_deadline() -> io
 fn renewal_writer_compares_the_saved_value_bytes_with_the_owned_recovery_entry() -> io::Result<()> {
     let dir = path("small-renewal");
     let wal = dir.join("state.wal");
-    let store = WriteStore::open_with_shards(&dir, 4)?.with_compact_wal();
+    let store = WriteStore::open_with_shards(&dir, 4)?;
     let deadline = Instant::now() + Duration::from_secs(3600);
     for key_len in [4, 128] {
         let key = vec![0x7b; key_len];

@@ -474,6 +474,7 @@ mod tests {
             use crate::{Change, PersistentStore, PublishFirstStore};
             let directory = Directory::new();
             let db = PublishFirstStore::<SYNC>::open_with_shards(&directory.0, 2).unwrap();
+            db.checkpoint().unwrap(); // The cached image precedes the tentative write.
             let journal = db.test_committer();
             thread::scope(|scope| {
                 // Hold the actual WAL descriptor before any writer takes it. An

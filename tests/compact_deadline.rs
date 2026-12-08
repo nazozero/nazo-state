@@ -53,9 +53,7 @@ fn compact_expiration_uses_only_proven_predecessors() {
     let soon = Instant::now() + Duration::from_secs(3600);
     let later = soon + Duration::from_secs(3600);
     {
-        let store = WriteStore::open_with_shards_and_clock(&dir.0, 1, FixedClock::new())
-            .unwrap()
-            .with_compact_wal();
+        let store = WriteStore::open_with_shards_and_clock(&dir.0, 1, FixedClock::new()).unwrap();
         store.put(key, &body, None).unwrap();
         store.set_expiration(key, Some(later)).unwrap();
         store.set_expiration(key, Some(soon)).unwrap();
@@ -64,9 +62,7 @@ fn compact_expiration_uses_only_proven_predecessors() {
         assert_eq!(frame_tags(&dir.0), [0, 2, 2, 5, 5]);
     }
     {
-        let store = WriteStore::open_with_shards(&dir.0, 1)
-            .unwrap()
-            .with_compact_wal();
+        let store = WriteStore::open_with_shards(&dir.0, 1).unwrap();
         assert!(store.read(key, |v| v == Some(&body[..])).unwrap());
         store.set_expiration(key, Some(later)).unwrap();
         store.set_expiration(key, Some(soon)).unwrap();
@@ -85,9 +81,7 @@ fn ordered_expiration_never_refers_to_an_unlogged_replacement() {
     let key = b"row";
     let at = Instant::now() + Duration::from_secs(3600);
     {
-        let store = WriteStore::open_with_shards_and_clock(&dir.0, 1, FixedClock::new())
-            .unwrap()
-            .with_compact_wal();
+        let store = WriteStore::open_with_shards_and_clock(&dir.0, 1, FixedClock::new()).unwrap();
         store.put(key, b"old", None).unwrap();
         store
             .ordered_batch(&[key], |b| {
@@ -111,9 +105,7 @@ fn ordered_expiration_never_refers_to_an_unlogged_replacement() {
 #[test]
 fn compact_staging_counts_live_owned_capacities_across_commands() {
     let d = Directory::new("budget");
-    let db = WriteStore::open_with_shards(&d.0, 1)
-        .unwrap()
-        .with_compact_wal();
+    let db = WriteStore::open_with_shards(&d.0, 1).unwrap();
     let large = vec![5; 384 * 1024];
     let at = Instant::now() + Duration::from_secs(3600);
     db.put(b"large", &large, None).unwrap();
@@ -151,9 +143,7 @@ fn compact_deadlines_follow_extent_tickets_and_checkpoint_generations() {
         db.checkpoint().unwrap();
     }
     {
-        let db = WriteStore::open_with_shards_and_clock(&d.0, 4, FixedClock::new())
-            .unwrap()
-            .with_compact_wal();
+        let db = WriteStore::open_with_shards_and_clock(&d.0, 4, FixedClock::new()).unwrap();
         db.ordered_batch(&[b"timed", b"untimed"], |b| {
             b.expire(0, Some(at))?;
             b.expire(1, Some(at))?;
@@ -164,8 +154,7 @@ fn compact_deadlines_follow_extent_tickets_and_checkpoint_generations() {
     }
     {
         let db = nazo_state::DurableStore::open_with_shards_and_clock(&d.0, 4, FixedClock::new())
-            .unwrap()
-            .with_compact_wal();
+            .unwrap();
         assert!(db.ttl(b"timed").unwrap().flatten().is_some());
         assert!(db.ttl(b"untimed").unwrap().flatten().is_some());
         db.ordered_batch(&[b"timed", b"untimed"], |b| {
@@ -187,9 +176,7 @@ fn compact_deadlines_follow_extent_tickets_and_checkpoint_generations() {
 #[test]
 fn wide_group_renews_every_key_without_staging_its_body() {
     let d = Directory::new("wide-renew");
-    let db = WriteStore::open_with_shards_and_clock(&d.0, 8, FixedClock::new())
-        .unwrap()
-        .with_compact_wal();
+    let db = WriteStore::open_with_shards_and_clock(&d.0, 8, FixedClock::new()).unwrap();
     let old_at = Instant::now() + Duration::from_secs(3600);
     let new_at = old_at + Duration::from_secs(3600);
     let keys: Vec<_> = (0..nazo_state::MAX_WRITE_KEYS)

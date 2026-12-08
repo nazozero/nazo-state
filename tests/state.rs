@@ -341,3 +341,34 @@ fn sweep_visits_only_banks_that_may_own_a_deadline() -> io::Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn compact_expiry_skips_heap_until_a_heap_deadline_is_due() -> io::Result<()> {
+    let db = ByteStore::new(1);
+    for i in 0..1024u32 {
+        db.set(&i.to_le_bytes(), &[3; 144]);
+    }
+    let due = Instant::now();
+    let future = due + Duration::from_secs(3600);
+    db.put(b"future", &[5; 144], Some(future))?;
+    for _ in 0..2 {
+        db.put(b"tiny", b"x", Some(due))?;
+        let stats = db.sweep_budget(1);
+        assert_eq!((stats.examined, stats.removed), (1, 1));
+    }
+    assert_eq!(db.expiration(b"future"), Some(Some(future)));
+    let key = 4u32.to_le_bytes();
+    db.update_borrowed(&key, |_| (Change::until(&[6; 144][..], due), ()))?;
+    assert_eq!(db.sweep_budget(1).removed, 1);
+    db.transaction([key.as_slice(), b"other"], |_| {
+        ([Change::until(vec![7; 144], due), Change::Keep], ())
+    })?;
+    assert_eq!(db.sweep_budget(1).removed, 1);
+    db.put(b"tiny", b"x", Some(due))?;
+    let stats = db.sweep_budget(1);
+    assert_eq!((stats.examined, stats.removed), (1, 1));
+    assert!(db.expire(b"future", Some(due))?);
+    assert_eq!(db.sweep_budget(1).removed, 1);
+    assert_eq!(db.resident_len(), 1023);
+    Ok(())
+}

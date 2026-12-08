@@ -205,6 +205,7 @@ impl PersistentStore<false> {
 }
 
 struct CheckpointCut {
+    prefix: u64,
     first_expiry: Option<Instant>,
 }
 
@@ -213,7 +214,6 @@ struct CheckpointCut {
 /// A failed journal closes admission until the store is reopened.
 pub struct PersistentStore<const SYNC: bool> {
     inner: ByteStore,
-    compact_wal: bool,
     #[cfg(target_os = "linux")]
     put_lanes: Box<[std::sync::OnceLock<Box<overlap::Lane>>]>,
     journal: Committer<SYNC>,
@@ -253,13 +253,6 @@ impl PersistentStore<true> {
     }
 }
 impl<const SYNC: bool> PersistentStore<SYNC> {
-    /// Allow value-relative WAL records on this writer. Current openers accept
-    /// these records. To downgrade, quiesce writers and checkpoint the store.
-    pub fn with_compact_wal(mut self) -> Self {
-        self.compact_wal = true;
-        self
-    }
-
     pub fn open(path: impl AsRef<Path>) -> io::Result<Self> {
         Self::open_with_shards(path, crate::default_shard_count())
     }
@@ -312,7 +305,6 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             checkpoint: parking_lot::Mutex::new(None),
             checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
             inner,
-            compact_wal: false,
             #[cfg(feature = "fixed-clock")]
             clock,
         })
@@ -434,11 +426,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     }
     fn append_change<V: AsRef<[u8]>>(&self, key: &[u8], change: &Change<V>) -> io::Result<()> {
         self.healthy()?;
-        if matches!(change, Change::Keep) {
-            return Ok(());
-        }
-        let (wall, mono) = self.times()?;
-        if let Some(op) = operation(key, change, || Ok((wall, mono)))? {
+        if let Some(op) = operation(key, change, || self.times())? {
             self.append(&[op])?;
         }
         Ok(())
@@ -460,10 +448,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             },
             |value, expires_at| {
                 let change = Change::Put { value, expires_at };
-                if !self.compact_wal
-                    || N >= value.len()
-                    || (expires_at.is_some() && !self.fixed_deadline_mapping())
-                {
+                if N >= value.len() || (expires_at.is_some() && !self.fixed_deadline_mapping()) {
                     return self.append_change(key, &change);
                 }
                 let bytes = Bytes(&value[offset..][..N]);
@@ -627,9 +612,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 value: e.value,
                 expires_at: at,
             };
-            let shorten = self.compact_wal
-                && can_shorten_deadline(e.expires_at, at, self.fixed_deadline_mapping());
-            if shorten || (self.compact_wal && self.ordinary_wal()) {
+            let shorten = can_shorten_deadline(e.expires_at, at, self.fixed_deadline_mapping());
+            if shorten || self.ordinary_wal() {
                 let op = operation(key, &change, || self.times())
                     .map_err(Some)?
                     .expect("an expiration changes a live key");
@@ -813,12 +797,21 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             }
         }
         // Only successful publication and reclamation can qualify this cut.
-        *completed = None;
+        let previous = completed.take();
         let mut shareable = None;
-        let retired = self.inner.with_locked_tables(|tables| {
+        let retired = self.inner.with_locked_tables(|tables| -> io::Result<_> {
             self.healthy()?;
             cut()?;
             let (wall, mono) = self.times()?;
+            // All publication guards are held and publish-first has drained its
+            // admitted writes. Every persistent change advances this prefix.
+            let prefix = self.journal.written_prefix()?;
+            if previous.as_ref().is_some_and(|cut| {
+                cut.prefix == prefix && cut.first_expiry.is_none_or(|at| mono < at)
+            }) {
+                shareable = previous;
+                return Ok(None);
+            }
             let mut count = 0usize;
             let mut first = None;
             let mut last = mono;
@@ -842,7 +835,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     postcard::to_io(&stamp, io::sink()).map_err(codec_error)?;
                 }
             }
-            self.journal.checkpoint(&mut |file| {
+            let retired = self.journal.checkpoint(&mut |file| {
                 use io::Write;
                 let mut output = SnapshotFile {
                     file,
@@ -894,16 +887,20 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     // alone does not order clock samples across threads.
                     self.checkpoint_capture.store(next, Ordering::Release);
                     shareable = Some(CheckpointCut {
+                        prefix,
                         first_expiry: first,
                     });
                 }
                 Ok((output.bytes, output.crc.finalize()))
-            })
+            })?;
+            Ok(Some(retired))
         })?;
-        #[cfg(target_os = "linux")]
-        retired.remove()?;
-        #[cfg(not(target_os = "linux"))]
-        drop(retired);
+        if let Some(retired) = retired {
+            #[cfg(target_os = "linux")]
+            retired.remove()?;
+            #[cfg(not(target_os = "linux"))]
+            drop(retired);
+        }
         *completed = shareable;
         Ok(())
     }
@@ -1155,7 +1152,6 @@ mod tests {
             let store = PersistentStore::<SYNC> {
                 #[cfg(target_os = "linux")]
                 put_lanes: Box::default(),
-                compact_wal: true,
                 inner: ByteStore::new(1),
                 journal: Committer::new(journal),
                 checkpoint: parking_lot::Mutex::new(None),
@@ -1195,7 +1191,6 @@ mod tests {
             let mut journal = Journal::open(&dir, |_| Ok(())).unwrap();
             journal.fail_writes();
             let store = PersistentStore::<SYNC> {
-                compact_wal: false,
                 inner: ByteStore::new(2),
                 #[cfg(target_os = "linux")]
                 put_lanes: Box::default(),
@@ -1253,7 +1248,6 @@ mod tests {
             let store = PersistentStore::<SYNC> {
                 #[cfg(target_os = "linux")]
                 put_lanes: Box::default(),
-                compact_wal: false,
                 inner: ByteStore::new(2),
                 journal: Committer::new(journal),
                 checkpoint: parking_lot::Mutex::new(None),

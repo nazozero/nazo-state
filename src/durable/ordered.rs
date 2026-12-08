@@ -24,7 +24,6 @@ pub struct OrderedBatch<'a> {
     deadline_only: u64,
     renew: u64,
     ordinary_wal: bool,
-    compact_wal: bool,
     fixed_clock: bool,
     observed: Cell<Option<Instant>>,
     frames: Vec<Vec<u8>>,
@@ -79,13 +78,11 @@ impl OrderedBatch<'_> {
             ));
         }
         if !matches!(change, Change::Keep) {
-            if self.compact_wal {
-                if let RowChange::Value(Change::Put { value, .. }) = current {
-                    self.owned_bytes -= value.capacity();
-                }
-                if let Change::Put { value, .. } = &change {
-                    self.owned_bytes = self.owned_bytes.saturating_add(value.capacity());
-                }
+            if let RowChange::Value(Change::Put { value, .. }) = current {
+                self.owned_bytes -= value.capacity();
+            }
+            if let Change::Put { value, .. } = &change {
+                self.owned_bytes = self.owned_bytes.saturating_add(value.capacity());
             }
             *current = RowChange::Value(change);
             self.dirty |= 1u64 << index;
@@ -109,7 +106,7 @@ impl OrderedBatch<'_> {
         let bit = 1u64 << index;
         // A same-command set may have replaced the body without producing its
         // own frame yet. Only reference a previous completed command.
-        let relative = self.compact_wal && self.dirty & bit == 0;
+        let relative = self.dirty & bit == 0;
         let shorten = relative && can_shorten_deadline(entry.expires_at, at, self.fixed_clock);
         let compact = shorten || (relative && self.ordinary_wal);
         if at.is_some_and(|deadline| deadline <= Instant::now()) {
@@ -123,9 +120,7 @@ impl OrderedBatch<'_> {
             }
             RowChange::Value(Change::Keep) | RowChange::Expiration(_) => {
                 let value = self.original[index].unwrap().value.to_vec();
-                if self.compact_wal {
-                    self.owned_bytes = self.owned_bytes.saturating_add(value.capacity());
-                }
+                self.owned_bytes = self.owned_bytes.saturating_add(value.capacity());
                 self.changes[index] = RowChange::Value(Change::Put {
                     value,
                     expires_at: at,
@@ -267,8 +262,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 dirty: 0,
                 deadline_only: 0,
                 renew: 0,
-                ordinary_wal: self.compact_wal && self.ordinary_wal(),
-                compact_wal: self.compact_wal,
+                ordinary_wal: self.ordinary_wal(),
                 fixed_clock: self.fixed_deadline_mapping(),
                 observed: Cell::new(None),
                 frames: Vec::new(),

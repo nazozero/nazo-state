@@ -100,7 +100,7 @@ fn a_checkpoint_truncated_to_an_empty_root_is_rejected() -> io::Result<()> {
 }
 
 #[test]
-fn unrelated_valid_legacy_root_cannot_hide_committed_extents() -> io::Result<()> {
+fn unrelated_valid_ordinary_root_cannot_hide_committed_extents() -> io::Result<()> {
     let old = Temp::new();
     drop(W::open(&old.0)?);
     let dir = Temp::new();
@@ -129,11 +129,11 @@ fn default_sync_creates_extents_and_preserves_existing_wal() -> io::Result<()> {
         W::open(&fresh.0)?.read(&[2], |v| v.map(<[u8]>::to_vec))?,
         Some(vec![9])
     );
-    let legacy = Temp::new();
-    drop(W::open(&legacy.0)?);
-    let format = root(&legacy.0);
-    drop(S::open(&legacy.0)?);
-    assert_eq!(root(&legacy.0), format);
+    let ordinary = Temp::new();
+    drop(W::open(&ordinary.0)?);
+    let format = root(&ordinary.0);
+    drop(S::open(&ordinary.0)?);
+    assert_eq!(root(&ordinary.0), format);
     Ok(())
 }
 

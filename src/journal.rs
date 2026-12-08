@@ -70,7 +70,11 @@ impl Journal {
         mut frame: impl FnMut(&mut dyn Read, usize, u32) -> io::Result<()>,
     ) -> io::Result<Self> {
         let (path, lock) = lock_directory(dir)?;
-        Self::open_locked(path, lock, |file| scan(file, &mut frame))
+        Self::open_locked(path, lock, |file| {
+            scan(file, file.metadata()?.len(), &mut |r, n, crc, _| {
+                frame(r, n, crc)
+            })
+        })
     }
     pub(crate) fn open_locked(
         path: PathBuf,
@@ -377,9 +381,9 @@ fn write_small(file: &mut File, payload: &[u8]) -> io::Result<()> {
 
 pub(crate) fn scan(
     file: &mut File,
-    frame: &mut impl FnMut(&mut dyn Read, usize, u32) -> io::Result<()>,
+    length: u64,
+    frame: &mut impl FnMut(&mut dyn Read, usize, u32, u64) -> io::Result<()>,
 ) -> io::Result<Option<u64>> {
-    let length = file.metadata()?.len();
     let mut reader = BufReader::new(&mut *file);
     let mut magic = [0; MAGIC.len()];
     if length < MAGIC.len() as u64 {
@@ -409,8 +413,9 @@ pub(crate) fn scan(
         let payload_length = usize::try_from(frame_length)
             .map_err(|_| invalid("journal frame does not fit this address space"))?;
         let checksum = u32::from_le_bytes(header[16..].try_into().unwrap());
-        frame(&mut reader, payload_length, checksum)?;
-        valid_end += FRAME_HEADER_LEN as u64 + frame_length;
+        let end = valid_end + FRAME_HEADER_LEN as u64 + frame_length;
+        frame(&mut reader, payload_length, checksum, end)?;
+        valid_end = end;
     }
     Ok((valid_end != length).then_some(valid_end))
 }

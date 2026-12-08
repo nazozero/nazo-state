@@ -62,14 +62,21 @@ impl<'a> Recovery<'a> {
 
     pub(crate) fn ordinary(&mut self, file: &mut File) -> io::Result<Option<u64>> {
         let mut waiting = HashMap::new();
-        let suffix = crate::journal::scan(file, &mut |reader, n, crc| {
+        let length = file.metadata()?.len();
+        let mut rebuild_end = 0;
+        let suffix = crate::journal::scan(file, length, &mut |reader, n, crc, end| {
             byte_recovery::visit(reader, n, crc, &mut self.window, |op| {
-                first(op, self.table, self.wall, self.mono, &mut waiting)
+                first(op, self.table, self.wall, self.mono, &mut waiting, || {
+                    rebuild_end = end
+                })
             })
         })?;
         if !waiting.is_empty() {
             file.seek(SeekFrom::Start(0))?;
-            let again = crate::journal::scan(file, &mut |reader, n, crc| {
+            // The first pass validated the entire locked file. Every update of
+            // an unresolved row marked its complete frame; later frames cannot
+            // contribute to the bodies or final deadlines we are reconstructing.
+            let again = crate::journal::scan(file, rebuild_end, &mut |reader, n, crc, _| {
                 byte_recovery::visit(reader, n, crc, &mut self.window, |op| {
                     if let Some(row) = waiting.get_mut(op.key()) {
                         rebuild(op, row, self.table, self.mono)?;
@@ -77,7 +84,7 @@ impl<'a> Recovery<'a> {
                     Ok(())
                 })
             })?;
-            if again != suffix {
+            if again.is_some() || file.metadata()?.len() != length {
                 return Err(invalid("ordinary WAL prefix changed during recovery"));
             }
             for (key, row) in waiting {
@@ -101,6 +108,7 @@ fn first(
     wall: SystemTime,
     mono: Instant,
     waiting: &mut HashMap<Vec<u8>, Pending>,
+    touched: impl FnOnce(),
 ) -> io::Result<()> {
     if let Operation::Renew {
         key,
@@ -116,6 +124,7 @@ fn first(
         if table.restore_renewal(key, value_len, deadline, mono)? {
             return Ok(());
         }
+        touched();
         if let Some(row) = waiting.get_mut(key) {
             if row.value_len != value_len {
                 return Err(invalid("renewal length mismatch"));
@@ -143,6 +152,7 @@ fn first(
     let Some(row) = waiting.get_mut(op.key()) else {
         return op.replay(table, wall, mono);
     };
+    touched();
     match op {
         Operation::Put { key, .. } | Operation::Delete { key } => {
             waiting.remove(key);
