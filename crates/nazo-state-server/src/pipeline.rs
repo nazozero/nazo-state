@@ -75,6 +75,7 @@ pub(super) fn run<'a, B: BatchStore>(
 }
 
 pub(super) trait Rows {
+    fn list_pushed(&mut self, _index: usize) {}
     fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>>;
     fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()>;
     fn expire(&mut self, index: usize, at: Option<Instant>) -> io::Result<()>;
@@ -113,6 +114,11 @@ impl<'a, B> Staged<'a, B> {
 }
 
 impl<B: Rows> Engine for Staged<'_, B> {
+    fn list_pushed(&self, key: &[u8]) {
+        let index = self.index(key).expect("list push requires a declared key");
+        self.batch.borrow_mut().list_pushed(index);
+    }
+
     fn get<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         let index = self.index(key)?;
         Ok(read(self.batch.borrow().entry(index).map(|e| e.value)))

@@ -314,6 +314,7 @@ impl Session {
         db: &E,
         args: Args<'_>,
         out: &mut Vec<u8>,
+        lists: &crate::blocking_list::Broker,
     ) -> Option<io::Result<()>> {
         if !E::ATOMIC_COMMANDS {
             return None;
@@ -374,6 +375,7 @@ impl Session {
                         self.db,
                         self.version,
                         watches.as_deref(),
+                        lists,
                         out,
                     ));
                 }

@@ -1437,3 +1437,100 @@ fn blocked_stream_observes_committed_key_invalidation_and_deadlines() {
         assert!(message(&mut read, RespVersion::Resp2).starts_with(b"*1\r\n"));
     }
 }
+
+#[test]
+fn exec_collections_publish_atomically_and_wake_the_list_waiter() {
+    use std::time::Duration;
+    for mode in [None, Some("write-group"), Some("sync-group")] {
+        let dir = Directory::new();
+        let path = mode.map(|_| dir.0.as_path());
+        let server = Server::start_mode(path, mode);
+        let mut waiter = server.connect();
+        let mut tx = server.connect();
+        let mut view = server.connect();
+        for c in [&mut waiter, &mut tx, &mut view] {
+            expect(c, &[&[b"SELECT", b"42"]], b"+OK\r\n");
+        }
+        waiter
+            .write_all(&[frame(&[b"PING"]), frame(&[b"BLPOP", b"ready", b"0"])].concat())
+            .unwrap();
+        assert_eq!(message(&mut waiter, RespVersion::Resp2), b"+PONG\r\n");
+
+        expect(
+            &mut tx,
+            &[
+                &[b"WATCH", b"guard"],
+                &[b"MULTI"],
+                &[b"RPUSH", b"ready", b"aborted"],
+            ],
+            b"+OK\r\n+OK\r\n+QUEUED\r\n",
+        );
+        expect(&mut view, &[&[b"SET", b"guard", b"changed"]], b"+OK\r\n");
+        expect(&mut tx, &[&[b"EXEC"]], b"*-1\r\n");
+
+        expect(
+            &mut tx,
+            &[
+                &[b"MULTI"],
+                &[b"LPUSH",b"ready",b"v"],
+                &[b"HSET",b"hash",b"f",b"h"],
+                &[b"HGET",b"hash",b"f"],
+                &[b"GET",b"hash"],
+                &[b"SADD",b"set",b"s"],
+                &[b"ZADD",b"zset",b"1",b"z"],
+                &[b"XGROUP",b"CREATE",b"stream",b"g",b"0",b"MKSTREAM"],
+                &[b"XADD",b"stream",b"1-0",b"f",b"x"],
+                &[b"SETBIT",b"bits",b"0",b"1"],
+            ],
+            b"+OK\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n",
+        );
+        expect(
+            &mut view,
+            &[&[
+                b"EXISTS", b"ready", b"hash", b"set", b"zset", b"stream", b"bits",
+            ]],
+            b":0\r\n",
+        );
+        waiter
+            .set_read_timeout(Some(Duration::from_millis(25)))
+            .unwrap();
+        let e = waiter.read(&mut [0u8; 1]).unwrap_err();
+        assert!(matches!(
+            e.kind(),
+            std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock
+        ));
+        waiter
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+
+        expect(
+            &mut tx,
+            &[&[b"EXEC"]],
+            b"*9\r\n:1\r\n:1\r\n$1\r\nh\r\n-WRONGTYPE Operation against a key holding the wrong kind of value\r\n:1\r\n:1\r\n+OK\r\n$3\r\n1-0\r\n:0\r\n",
+        );
+        assert_eq!(
+            message(&mut waiter, RespVersion::Resp2),
+            b"*2\r\n$5\r\nready\r\n$1\r\nv\r\n"
+        );
+        if mode == Some("write-group") {
+            expect(&mut view, &[&[b"NZSYNC"]], b"+OK\r\n");
+        }
+        drop((waiter, tx, view, server));
+        if mode.is_some() {
+            let reopened = Server::start_mode(path, mode);
+            expect(
+                &mut reopened.connect(),
+                &[
+                    &[b"SELECT", b"42"],
+                    &[b"LLEN", b"ready"],
+                    &[b"HGET", b"hash", b"f"],
+                    &[b"SISMEMBER", b"set", b"s"],
+                    &[b"ZSCORE", b"zset", b"z"],
+                    &[b"XLEN", b"stream"],
+                    &[b"GETBIT", b"bits", b"0"],
+                ],
+                b"+OK\r\n:0\r\n$1\r\nh\r\n:1\r\n$1\r\n1\r\n:1\r\n:1\r\n",
+            );
+        }
+    }
+}

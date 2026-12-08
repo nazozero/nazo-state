@@ -1,5 +1,6 @@
 //! Connection-local MULTI queue over a single atomic store write set.
 use crate::{
+    blocking_list::Broker,
     engine::{Engine, execute_version},
     pipeline::{Rows, Staged},
     resp::{self, Args, error},
@@ -55,70 +56,64 @@ struct Command {
 
 enum Keys {
     None,
-    First,
+    One(usize),
     All,
     Alternating,
 }
 
 fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
-    let verb = a.at(0);
-    let is = |v: &[u8]| verb.eq_ignore_ascii_case(v);
+    // Queue-time checks only choose the locked keys and enforce arity.
+    // Options, value types and execution semantics stay in the ordinary
+    // command evaluator and can fail independently in the EXEC reply.
+    let raw = a.at(0);
+    let mut name = [0; 16];
+    let name = name
+        .get_mut(..raw.len())
+        .ok_or("command not supported in MULTI")?;
+    name.copy_from_slice(raw);
+    name.make_ascii_uppercase();
+    let name: &[u8] = name;
     let n = a.len();
-    if is(b"UNWATCH") {
-        return (n == 1)
-            .then_some(Keys::None)
-            .ok_or("wrong number of arguments");
-    }
-    if is(b"PING") {
-        return (n <= 2)
-            .then_some(Keys::None)
-            .ok_or("wrong number of arguments");
-    }
-    if is(b"MGET") || is(b"DEL") || is(b"EXISTS") {
-        return (n >= 2)
-            .then_some(Keys::All)
-            .ok_or("wrong number of arguments");
-    }
-    if is(b"MSET") {
-        return (n >= 3 && n % 2 == 1)
-            .then_some(Keys::Alternating)
-            .ok_or("wrong number of arguments");
-    }
-    if is(b"SET") {
-        return (n >= 3)
-            .then_some(Keys::First)
-            .ok_or("wrong number of arguments");
-    }
-    if [
-        b"GET".as_slice(),
-        b"TTL",
-        b"PTTL",
-        b"STRLEN",
-        b"INCR",
-        b"DECR",
-        b"GETDEL",
-    ]
-    .iter()
-    .any(|verb| is(verb))
-    {
-        return (n == 2)
-            .then_some(Keys::First)
-            .ok_or("wrong number of arguments");
-    }
-    if [b"INCRBY".as_slice(), b"DECRBY", b"GETSET", b"SETNX"]
-        .iter()
-        .any(|verb| is(verb))
-    {
-        return (n == 3)
-            .then_some(Keys::First)
-            .ok_or("wrong number of arguments");
-    }
-    if is(b"SETEX") || is(b"PSETEX") {
-        return (n == 4)
-            .then_some(Keys::First)
-            .ok_or("wrong number of arguments");
-    }
-    Err("command not supported in MULTI")
+    let one = Keys::One(1);
+    let (keys, valid) = match name {
+        b"UNWATCH" => (Keys::None, n == 1),
+        b"PING" => (Keys::None, n <= 2),
+        b"MGET" | b"DEL" | b"EXISTS" => (Keys::All, n >= 2),
+        b"MSET" => (Keys::Alternating, n >= 3 && !n.is_multiple_of(2)),
+        b"GET" | b"TTL" | b"PTTL" | b"STRLEN" | b"INCR" | b"DECR" | b"GETDEL" | b"TYPE"
+        | b"HLEN" | b"HGETALL" | b"LPOP" | b"RPOP" | b"LLEN" | b"SCARD" | b"SMEMBERS"
+        | b"ZCARD" | b"XLEN" | b"BITCOUNT" => (one, n == 2),
+        b"INCRBY" | b"DECRBY" | b"GETSET" | b"SETNX" | b"APPEND" | b"HGET" | b"HEXISTS"
+        | b"LINDEX" | b"SISMEMBER" | b"ZSCORE" | b"GETBIT" => (one, n == 3),
+        b"SETEX" | b"PSETEX" | b"SETRANGE" | b"GETRANGE" | b"LRANGE" | b"SETBIT" => (one, n == 4),
+        b"SET" | b"LPUSH" | b"RPUSH" | b"SADD" | b"SREM" | b"ZREM" | b"HDEL" | b"XDEL" => {
+            (one, n >= 3)
+        }
+        b"HSET" | b"HMSET" | b"ZADD" => (one, n >= 4 && n.is_multiple_of(2)),
+        b"ZRANGE" => (one, n == 4 || n == 5),
+        b"XRANGE" => (one, n == 4 || n == 6),
+        b"XADD" => (one, n >= 5 && !n.is_multiple_of(2)),
+        b"XACK" => (one, n >= 4),
+        b"XPENDING" => (one, n == 3 || (6..=9).contains(&n)),
+        b"XCLAIM" | b"XAUTOCLAIM" => (one, n >= 6),
+        b"XGROUP" => {
+            let subcommand = a.get(1).unwrap_or_default();
+            let n_valid = if subcommand.eq_ignore_ascii_case(b"CREATE") {
+                n == 5 || n == 6
+            } else if subcommand.eq_ignore_ascii_case(b"DESTROY") {
+                n == 4
+            } else if subcommand.eq_ignore_ascii_case(b"CREATECONSUMER")
+                || subcommand.eq_ignore_ascii_case(b"DELCONSUMER")
+            {
+                n == 5
+            } else {
+                return Err("stream group subcommand not supported in MULTI");
+            };
+            (Keys::One(2), n_valid)
+        }
+        _ => return Err("command not supported in MULTI"),
+    };
+    valid.then_some(keys).ok_or("wrong number of arguments")
 }
 
 impl Transaction {
@@ -159,6 +154,7 @@ impl Transaction {
         id: u64,
         ver: RespVersion,
         watches: Option<&Watches>,
+        lists: &Broker,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
         if self.poisoned {
@@ -173,7 +169,7 @@ impl Transaction {
             let args = command.args();
             match command.keys {
                 Keys::None => {}
-                Keys::First => keys.push(args.at(1)),
+                Keys::One(index) => keys.push(args.at(index)),
                 Keys::All => keys.extend(args.tail(1)),
                 Keys::Alternating => keys.extend(args.tail(1).step_by(2)),
             }
@@ -190,7 +186,8 @@ impl Transaction {
             b'*',
             self.commands.len() as i64,
         ));
-        let committed = DatabaseId(id).with_keys(&keys, |physical| {
+        let database = DatabaseId(id);
+        let (committed, mut list_pushes) = database.with_keys(&keys, |physical| {
             let mut locked = Vec::new();
             let physical = if let Some(watches) = watches {
                 locked.extend_from_slice(physical);
@@ -202,7 +199,7 @@ impl Transaction {
                 if locked.len() > MAX_WRITE_KEYS {
                     reply.clear();
                     error(&mut reply, "-EXECABORT transaction key limit exceeded");
-                    return Ok(true);
+                    return Ok((true, 0));
                 }
                 &locked
             } else {
@@ -213,7 +210,10 @@ impl Transaction {
                 // All watched keys, including those in other DBs and not
                 // mentioned by any queued command, are locked here.
                 if watches.is_some_and(|w| w.0.iter().any(|(_, token)| !token.unchanged_at(at))) {
-                    return Ok(((0..original.len()).map(|_| Change::Keep).collect(), false));
+                    return Ok((
+                        (0..original.len()).map(|_| Change::Keep).collect(),
+                        (false, 0),
+                    ));
                 }
                 let mut rows = AtomicRows::new(original, at);
                 let staged = Staged::new(&keys, &mut rows);
@@ -228,10 +228,18 @@ impl Transaction {
                         return Err(io::Error::other("transaction result exceeds service limit"));
                     }
                 }
-                Ok((rows.changes, true))
+                Ok((rows.changes, (true, rows.list_pushes)))
             })
         })?;
         if committed {
+            // Wake only after the one atomic store operation has returned.
+            // A later staged pop/delete may have consumed the list already;
+            // the broker always rechecks availability before serving.
+            while list_pushes != 0 {
+                let index = list_pushes.trailing_zeros() as usize;
+                lists.pushed(database, keys[index]);
+                list_pushes &= list_pushes - 1;
+            }
             out.extend_from_slice(&reply);
         } else {
             out.extend_from_slice(match ver {
@@ -253,6 +261,7 @@ pub(super) struct AtomicRows<'a> {
     original: &'a [Option<EntryRef<'a, [u8]>>],
     pub(super) changes: Vec<Change<Vec<u8>>>,
     at: Instant,
+    list_pushes: u64,
 }
 
 impl<'a> AtomicRows<'a> {
@@ -260,6 +269,7 @@ impl<'a> AtomicRows<'a> {
         Self {
             original,
             at,
+            list_pushes: 0,
             changes: (0..original.len()).map(|_| Change::Keep).collect(),
         }
     }
@@ -289,6 +299,11 @@ impl Rows for AtomicRows<'_> {
             self.changes[index] = change;
         }
         Ok(())
+    }
+
+    fn list_pushed(&mut self, index: usize) {
+        const _: () = assert!(MAX_WRITE_KEYS <= u64::BITS as usize);
+        self.list_pushes |= 1u64 << index;
     }
 
     fn expire(&mut self, _index: usize, _at: Option<Instant>) -> io::Result<()> {

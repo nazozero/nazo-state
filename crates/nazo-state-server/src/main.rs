@@ -459,7 +459,10 @@ impl Connection {
                 let (control, transaction_error) = if self.session.plain_command(args.at(0)) {
                     (false, None)
                 } else {
-                    match self.session.transaction(db, args, &mut self.tx) {
+                    match self
+                        .session
+                        .transaction(db, args, &mut self.tx, &delivery.waiters.lists)
+                    {
                         None => (
                             self.session.command(args, &mut self.tx, delivery, slot)?
                                 || self.session.blocking_command(
