@@ -1,0 +1,6 @@
+mode,images,encoded_finite
+live,1,true
+early,1,true
+late,2,false
+stale,1,true
+cross,2,false
