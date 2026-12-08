@@ -1,7 +1,5 @@
 //! Stage a sequence against borrowed store rows, preserving its individual WAL frames.
-use super::{
-    Operation, PersistentStore, WalOp, can_shorten_deadline, codec_error, invalid, operation,
-};
+use super::{Operation, PersistentStore, WalOp, can_shorten_deadline, codec_error, invalid, operation};
 use crate::{Change, EntryRef, MAX_WRITE_KEYS, TooManyWriteKeys};
 use smallvec::SmallVec;
 use std::{
@@ -27,6 +25,7 @@ pub struct OrderedBatch<'a> {
     frames: Vec<Vec<u8>>,
     commands: usize,
     bytes: usize,
+    owned_bytes: usize,
     prefix: usize,
     times: &'a dyn Fn() -> io::Result<(SystemTime, Instant)>,
 }
@@ -71,6 +70,14 @@ impl OrderedBatch<'_> {
             ));
         }
         if !matches!(change, Change::Keep) {
+            if self.compact_wal {
+                if let Change::Put { value, .. } = current {
+                    self.owned_bytes -= value.capacity();
+                }
+                if let Change::Put { value, .. } = &change {
+                    self.owned_bytes = self.owned_bytes.saturating_add(value.capacity());
+                }
+            }
             *current = change;
             self.dirty |= 1u64 << index;
             self.deadline_only &= !(1u64 << index);
@@ -93,8 +100,7 @@ impl OrderedBatch<'_> {
         let bit = 1u64 << index;
         // A same-command set may have replaced the body without producing its
         // own frame yet. Only reference a previous completed command.
-        let compact = self.compact_wal
-            && self.dirty & bit == 0
+        let compact = self.compact_wal && self.dirty & bit == 0
             && can_shorten_deadline(entry.expires_at, at, self.fixed_clock);
         if at.is_some_and(|deadline| deadline <= Instant::now()) {
             // An already-due change deletes the resident row itself. Do not
@@ -103,8 +109,12 @@ impl OrderedBatch<'_> {
         }
         match &mut self.changes[index] {
             Change::Keep => {
+                let value = self.original[index].unwrap().value.to_vec();
+                if self.compact_wal {
+                    self.owned_bytes = self.owned_bytes.saturating_add(value.capacity());
+                }
                 self.changes[index] = Change::Put {
-                    value: self.original[index].unwrap().value.to_vec(),
+                    value,
                     expires_at: at,
                 };
             }
@@ -161,6 +171,12 @@ impl OrderedBatch<'_> {
     /// Total encoded WAL payload bytes in the completed commands.
     pub fn staged_bytes(&self) -> usize {
         self.bytes
+    }
+
+    /// Budget both encoded frames and the owned row values still awaiting publication.
+    /// A single command may cross the budget, as with full-image frames.
+    pub fn staged_working_bytes(&self) -> usize {
+        self.bytes.max(self.owned_bytes)
     }
 }
 
@@ -227,6 +243,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 frames: Vec::new(),
                 commands: 0,
                 bytes: 0,
+                owned_bytes: 0,
                 prefix,
                 times: &|| self.times(),
             };

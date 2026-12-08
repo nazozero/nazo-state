@@ -15,7 +15,9 @@ source = (root / "research/state-change-costs/field/probe.rs").read_text()
 opener = "let db = Arc::new(PersistentStore::<SYNC>::open_with_shards(path, 4)?);"
 setup = """// Seed an ordinary journal so that both modes measure the same file.
     drop(PersistentStore::<false>::open_with_shards(path, 4)?);
-    let store = PersistentStore::<SYNC>::open_with_shards(path, 4)?;
+    let store = if env::var_os("FIELD_FIXED").is_some() {
+        PersistentStore::<SYNC>::open_with_shards_and_clock(path, 4, nazo_state::FixedClock::new())?
+    } else { PersistentStore::<SYNC>::open_with_shards(path, 4)? };
     let db = Arc::new(if env::var_os("FIELD_COMPACT").is_some() {
         store.with_compact_wal()
     } else { store });"""
@@ -37,7 +39,7 @@ with probe.open("x") as f:
     f.write(source)
 try:
     build = subprocess.run(
-        ["cargo", "build", "--locked", "--release", "--features", "persistence",
+        ["cargo", "build", "--locked", "--release", "--features", "fixed-clock",
          "--example", probe.stem, "--message-format=json"],
         cwd=root, text=True, stdout=subprocess.PIPE, check=True,
     )
@@ -47,17 +49,21 @@ try:
 finally:
     probe.unlink()
 data_dir.mkdir(parents=True, exist_ok=True)
-fields = ["round", "mode", "row_bytes", "ttl", "updates", "compact",
+fields = ["round", "mode", "row_bytes", "ttl", "fixed_clock", "updates", "compact",
           "wall_ns", "cpu_ns", "p99_ns", "wal_bytes"]
 with output.open("w", newline="") as f:
     writer = csv.writer(f)
     writer.writerow(fields)
     for rnd in range(4):
         for mode in ("write", "sync"):
-            for size, ttl, count in ((64, 0, 256), (16384, 0, 192),
-                                     (524288, 0, 96), (16384, 1, 192)):
+            for size, ttl, fixed, count in ((64, 0, 0, 256), (16384, 0, 0, 192),
+                                            (524288, 0, 0, 96), (16384, 1, 0, 192),
+                                            (16384, 1, 1, 192), (524288, 1, 1, 96)):
                 for compact in ((0, 1) if rnd % 2 == 0 else (1, 0)):
                     env = dict(os.environ)
+                    env.pop("FIELD_FIXED", None)
+                    if fixed:
+                        env["FIELD_FIXED"] = "1"
                     env.pop("FIELD_COMPACT", None)
                     if compact:
                         env["FIELD_COMPACT"] = "1"
@@ -67,5 +73,5 @@ with output.open("w", newline="") as f:
                             env=env, text=True,
                         )
                     wall, cpu, p99, _, _, _, _, wal_bytes = map(int, line.strip().split(","))
-                    writer.writerow((rnd, mode, size, ttl, count, compact, wall, cpu, p99, wal_bytes))
+                    writer.writerow((rnd, mode, size, ttl, fixed, count, compact, wall, cpu, p99, wal_bytes))
                     f.flush()

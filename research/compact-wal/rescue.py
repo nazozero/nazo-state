@@ -224,6 +224,9 @@ def worker(path, policy):
 
 
 def main():
+    if len(sys.argv) == 5 and sys.argv[1] == "--build":
+        print(json.dumps(build(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4])))
+        return
     if len(sys.argv) == 4 and sys.argv[1] == "--worker":
         print(json.dumps(worker(*sys.argv[2:])))
         return
@@ -239,7 +242,9 @@ def main():
         for case in ("none", "sparse", "all", "revivals", "wide-none"):
             with tempfile.TemporaryDirectory(dir=args.root) as tmp:
                 full, delta = [Path(tmp) / s for s in ("full.wal", "delta.wal")]
-                n, expected = build(full, delta, case)
+                # Keep fixture allocations out of the parent that spawns RSS workers.
+                n, expected = json.loads(subprocess.check_output(
+                    [sys.executable, __file__, "--build", str(full), str(delta), case]))
                 for rnd in range(args.rounds):
                     policies = ["full", "two", "offset"]
                     for j in range(3):

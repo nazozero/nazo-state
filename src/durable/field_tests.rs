@@ -75,3 +75,58 @@ fn compact_field_rejects_missing_timed_and_out_of_range_bases() {
     apply(&mut inner, 2).unwrap();
     assert_eq!(inner.get_owned(b"k").as_deref(), Some(&b"12xy"[..]));
 }
+
+#[cfg(feature = "fixed-clock")]
+#[test]
+fn fixed_clock_field_reopens_at_its_exact_absolute_deadline() -> io::Result<()> {
+    let dir =
+        std::env::temp_dir().join(format!("nazo-timed-field-redo-{}", std::process::id()));
+    let clock = crate::FixedClock::new();
+    let at = Instant::now() + Duration::from_secs(3600);
+    let stamp = clock.to_wall(at).unwrap();
+    let db = WriteStore::open_with_shards_and_clock(&dir, 2, clock)?.with_compact_wal();
+    let mut expected = vec![0x35; 4096];
+    db.put(b"k", &expected, Some(at))?;
+    let wal = dir.join("state.wal");
+    let before = std::fs::metadata(&wal)?.len();
+    assert!(db.edit_field(b"k", 51, |f: &mut [u8; 2]| {
+        *f = *b"XY";
+        Ok(())
+    })?);
+    assert!(std::fs::metadata(wal)?.len() - before < 100);
+    expected[51..53].copy_from_slice(b"XY");
+    drop(db);
+    let ns = Duration::from_nanos(1);
+    // Use a future monotonic anchor so test execution cannot consume the last nanosecond.
+    for (wall, live) in [(stamp - ns, true), (stamp, false), (stamp + ns, false)] {
+        let mono = Instant::now() + Duration::from_secs(3600);
+        let db = WriteStore::open_at::<false>(&dir, 2, wall, mono, false, None)?;
+        db.read(b"k", |row| assert_eq!(row, live.then_some(expected.as_slice())))?;
+    }
+    std::fs::remove_dir_all(dir)
+}
+
+#[test]
+fn live_timed_field_requires_its_exact_predecessor_deadline() {
+    let wall = SystemTime::UNIX_EPOCH;
+    let mono = Instant::now();
+    let delta = Duration::from_secs(60);
+    let mut inner = ByteStore::new(1);
+    let apply = |inner: &mut ByteStore| {
+        Operation::TimedField {
+            key: &b"k"[..],
+            offset: 1,
+            expires_at: wall + delta,
+            bytes: &b"X"[..],
+        }
+        .replay(inner, wall, mono)
+    };
+    assert!(apply(&mut inner).is_err());
+    inner.restore(b"k", Some(b"ABC"), None);
+    assert!(apply(&mut inner).is_err());
+    inner.restore(b"k", Some(b"ABC"), Some(mono + delta + Duration::from_nanos(1)));
+    assert!(apply(&mut inner).is_err());
+    inner.restore(b"k", Some(b"ABC"), Some(mono + delta));
+    apply(&mut inner).unwrap();
+    assert_eq!(inner.get_owned(b"k").as_deref(), Some(&b"AXC"[..]));
+}

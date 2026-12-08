@@ -305,28 +305,26 @@ impl ByteStore {
         table.set_deadline(bucket, Some(at));
         Ok(())
     }
-    /// Apply a field redo to its permanent predecessor in the private recovery table.
+    /// A field redo borrows its value and unchanged deadline from its predecessor.
     #[cfg(feature = "persistence")]
     pub(crate) fn restore_field(
         &mut self,
         key: &[u8],
         offset: usize,
         bytes: &[u8],
+        expires_at: Option<Instant>,
         mono: Instant,
     ) -> io::Result<()> {
         let (hash, shard) = self.write_route(key);
         let table = self.shards[shard].table.get_mut();
-        let Some((
-            bucket,
-            Some(EntryRef {
-                expires_at: None, ..
-            }),
-        )) = table.locate(hash, key, || mono)
-        else {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "field redo requires a permanent predecessor",
-            ));
+        let bucket = match table.locate(hash, key, || mono) {
+            Some((bucket, Some(entry))) if entry.expires_at == expires_at => bucket,
+            _ => {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "field redo lacks a matching predecessor",
+                ));
+            }
         };
         let field = table
             .value_mut(bucket)

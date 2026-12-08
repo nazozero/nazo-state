@@ -11,14 +11,8 @@ struct Directory(PathBuf);
 
 impl Directory {
     fn new(name: &str) -> Self {
-        let unique = SystemTime::now()
-            .duration_since(SystemTime::UNIX_EPOCH)
-            .unwrap();
-        let path = std::env::temp_dir().join(format!(
-            "nazo-delta-{name}-{}-{}",
-            std::process::id(),
-            unique.as_nanos()
-        ));
+        let unique = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap();
+        let path = std::env::temp_dir().join(format!("nazo-delta-{name}-{}-{}", std::process::id(), unique.as_nanos()));
         fs::create_dir(&path).unwrap();
         Self(path)
     }
@@ -53,9 +47,7 @@ fn compact_expiration_uses_only_proven_predecessors() {
     let soon = Instant::now() + Duration::from_secs(3600);
     let later = soon + Duration::from_secs(3600);
     {
-        let store = WriteStore::open_with_shards_and_clock(&dir.0, 1, FixedClock::new())
-            .unwrap()
-            .with_compact_wal();
+        let store = WriteStore::open_with_shards_and_clock(&dir.0, 1, FixedClock::new()).unwrap().with_compact_wal();
         store.put(key, &body, None).unwrap();
         store.set_expiration(key, Some(later)).unwrap();
         store.set_expiration(key, Some(soon)).unwrap();
@@ -64,9 +56,7 @@ fn compact_expiration_uses_only_proven_predecessors() {
         assert_eq!(frame_tags(&dir.0), [0, 2, 2, 0, 0]);
     }
     {
-        let store = WriteStore::open_with_shards(&dir.0, 1)
-            .unwrap()
-            .with_compact_wal();
+        let store = WriteStore::open_with_shards(&dir.0, 1).unwrap().with_compact_wal();
         assert!(store.read(key, |v| v == Some(&body[..])).unwrap());
         store.set_expiration(key, Some(later)).unwrap();
         store.set_expiration(key, Some(soon)).unwrap();
@@ -85,25 +75,42 @@ fn ordered_expiration_never_refers_to_an_unlogged_replacement() {
     let key = b"row";
     let at = Instant::now() + Duration::from_secs(3600);
     {
-        let store = WriteStore::open_with_shards_and_clock(&dir.0, 1, FixedClock::new())
-            .unwrap()
-            .with_compact_wal();
+        let store = WriteStore::open_with_shards_and_clock(&dir.0, 1, FixedClock::new()).unwrap().with_compact_wal();
         store.put(key, b"old", None).unwrap();
-        store
-            .ordered_batch(&[key], |b| {
-                b.set(0, Change::set(b"new".to_vec()))?;
-                b.expire(0, Some(at))?;
-                b.finish_command()?;
-                b.expire(0, Some(at))?;
-                b.finish_command()?;
-                b.expire(0, Some(at))?;
-                b.set(0, Change::set(b"final".to_vec()))?;
-                b.finish_command()
-            })
-            .unwrap();
+        store.ordered_batch(&[key], |b| {
+            b.set(0, Change::set(b"new".to_vec()))?;
+            b.expire(0, Some(at))?;
+            b.finish_command()?;
+            b.expire(0, Some(at))?;
+            b.finish_command()?;
+            b.expire(0, Some(at))?;
+            b.set(0, Change::set(b"final".to_vec()))?;
+            b.finish_command()
+        }).unwrap();
         assert_eq!(frame_tags(&dir.0), [0, 0, 2, 0]);
     }
     let store = WriteStore::open_with_shards(&dir.0, 1).unwrap();
     assert!(store.read(key, |v| v == Some(b"final")).unwrap());
     assert_eq!(store.ttl(key).unwrap(), Some(None));
+}
+
+#[test]
+fn compact_staging_counts_live_owned_capacities_across_commands() {
+    let d = Directory::new("budget");
+    let db = WriteStore::open_with_shards(&d.0, 1).unwrap().with_compact_wal();
+    let large = vec![5; 384 * 1024];
+    let at = Instant::now() + Duration::from_secs(3600);
+    db.put(b"large", &large, None).unwrap();
+    db.ordered_batch(&[b"small", b"large"], |b| {
+        b.set(0, Change::set(vec![1]))?;
+        b.finish_command()?;
+        b.expire(1, Some(at))?;
+        b.finish_command()?;
+        assert!(b.staged_bytes() < 1024);
+        assert!(b.staged_working_bytes() >= large.len());
+        b.set(1, Change::Delete)?;
+        b.finish_command()?;
+        assert!(b.staged_working_bytes() < 1024);
+        Ok(())
+    }).unwrap();
 }

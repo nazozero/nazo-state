@@ -42,6 +42,12 @@ enum Operation<K, V> {
         offset: usize,
         bytes: V,
     },
+    TimedField {
+        key: K,
+        offset: usize,
+        expires_at: SystemTime,
+        bytes: V,
+    },
 }
 
 impl Operation<&[u8], &[u8]> {
@@ -72,7 +78,19 @@ impl Operation<&[u8], &[u8]> {
                     table.restore(key, None, None);
                 }
             }
-            Self::Field { key, offset, bytes } => table.restore_field(key, offset, bytes, mono)?,
+            Self::Field { key, offset, bytes } => table.restore_field(key, offset, bytes, None, mono)?,
+            Self::TimedField {
+                key,
+                offset,
+                expires_at,
+                bytes,
+            } => {
+                if let Some(at) = recovered_deadline(expires_at, wall, mono)? {
+                    table.restore_field(key, offset, bytes, Some(at), mono)?;
+                } else {
+                    table.restore(key, None, None);
+                }
+            }
         }
         Ok(())
     }
@@ -419,15 +437,31 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 pending.take().unwrap()(field)
             },
             |value, expires_at| {
-                if self.compact_wal && expires_at.is_none() && N < value.len() {
-                    self.append(&[Operation::Field {
-                        key: Bytes(key),
-                        offset,
-                        bytes: Bytes(&value[offset..][..N]),
-                    }])
-                } else {
-                    self.append_change(key, &Change::Put { value, expires_at })
+                let change = Change::Put { value, expires_at };
+                if !self.compact_wal
+                    || N >= value.len()
+                    || (expires_at.is_some() && !self.fixed_deadline_mapping())
+                {
+                    return self.append_change(key, &change);
                 }
+                let bytes = Bytes(&value[offset..][..N]);
+                let op = match operation(key, &change, || self.times())?
+                    .expect("a field edit changes a live value")
+                {
+                    Operation::Put {
+                        key,
+                        expires_at: Some(expires_at),
+                        ..
+                    } => Operation::TimedField {
+                        key,
+                        offset,
+                        expires_at,
+                        bytes,
+                    },
+                    Operation::Put { key, .. } => Operation::Field { key, offset, bytes },
+                    op => op,
+                };
+                self.append(&[op])
             },
         )?;
         self.healthy()?;

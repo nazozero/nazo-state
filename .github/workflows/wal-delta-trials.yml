@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        panel: [format, fields, checkpoint, tcp, rescue, compat]
+        panel: [format, fields, copy, peers, rescue]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,6 +49,33 @@ jobs:
             checkpoint)
               python3 research/compact-wal/checkpoint_window.py "$RUNNER_TEMP/checkpoints"
               cat "$RUNNER_TEMP/checkpoints/checkpoint.csv"
+              ;;
+            copy)
+              git worktree add --detach "$RUNNER_TEMP/borrowed" HEAD
+              mkdir -p examples
+              cp research/compact-wal/ttl_native.rs examples/ttl_native_compact.rs
+              cp examples/ttl_native_compact.rs "$RUNNER_TEMP/borrowed/examples/ttl_native_compact.rs"
+              (cd "$RUNNER_TEMP/borrowed" && git apply --ignore-space-change --exclude=tests/compact_deadline.rs research/compact-wal/borrowed.patch)
+              cargo build --release --locked -p nazo-state-server
+              cargo build --release --locked --features fixed-clock --example ttl_native_compact
+              (cd "$RUNNER_TEMP/borrowed" && cargo build --release --locked -p nazo-state-server && cargo build --release --locked --features fixed-clock --example ttl_native_compact)
+              python3 research/compact-wal/copy_factor.py "$PWD/target/release/nazo-state-server" "$RUNNER_TEMP/borrowed/target/release/nazo-state-server" "$PWD/target/release/examples/ttl_native_compact" "$RUNNER_TEMP/borrowed/target/release/examples/ttl_native_compact" "$RUNNER_TEMP" "$RUNNER_TEMP/copy.csv" --rounds 4 --batches 64
+              cat "$RUNNER_TEMP/copy.csv"
+              ;;
+            peers)
+              cargo build --release --locked -p nazo-state-server
+              curl -fsSL --retry 2 -o "$RUNNER_TEMP/kivi.tgz" https://github.com/kividbio/kividb/releases/download/v1.2.2/kividb-linux-x86_64.tar.gz
+              echo "3af9821b71801006835b7fc208a16a890fb0c8fa709ffabf2ad115641da9c51d  $RUNNER_TEMP/kivi.tgz" | sha256sum -c
+              mkdir "$RUNNER_TEMP/peer"
+              tar xf "$RUNNER_TEMP/kivi.tgz" -C "$RUNNER_TEMP/peer"
+              kivi=$(find "$RUNNER_TEMP/peer" -name kividb -type f | head -1)
+              sha256sum "$kivi"
+              export NAZO_EXE="$PWD/target/release/nazo-state-server"
+              printf '%s\n' '#!/bin/sh' 'exec "$NAZO_EXE" "$@" --compact-wal' > "$RUNNER_TEMP/compact"
+              chmod +x "$RUNNER_TEMP/compact"
+              sed 's/"published": "-published"/"published": "-published", "compact": "-published"/' research/ordered-persistence/bench.py > "$RUNNER_TEMP/peers.py"
+              python3 "$RUNNER_TEMP/peers.py" --root "$RUNNER_TEMP" --output "$RUNNER_TEMP/peers.csv" --ops EXPIRE GETEX PERSIST INCR GETDEL MIX --batches 18 --rounds 4 --arms published="$NAZO_EXE" compact="$RUNNER_TEMP/compact" kivi="$kivi"
+              cat "$RUNNER_TEMP/peers.csv"
               ;;
             rescue)
               python3 research/compact-wal/rescue.py "$RUNNER_TEMP/rescue.csv" "$RUNNER_TEMP" --rounds 3

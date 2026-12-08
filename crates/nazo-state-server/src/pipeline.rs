@@ -59,7 +59,7 @@ pub(super) fn run<B: BatchStore>(
             }
             count += 1;
             if out.len() >= crate::collect::BATCH_BYTES
-                || batch.staged_bytes() >= crate::collect::BATCH_BYTES
+                || batch.staged_working_bytes() >= crate::collect::BATCH_BYTES
             {
                 break;
             }
