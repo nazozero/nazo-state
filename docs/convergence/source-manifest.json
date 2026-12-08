@@ -4266,12 +4266,12 @@
       "sha256": "fb89c74397cf94ea913cbefac45cca64221ac8b1798e6bf92edbe978704ed7e0"
     },
     "research/full-path-after-143/tcp_controls.py": {
-      "bytes": 1425,
-      "sha256": "a4cec6b90895d653777f81fba38cae162352a6309a10616376246809daa87b8b"
+      "bytes": 1903,
+      "sha256": "88cc07cbbd99f0243b5c885bbe612eea0b1e3a5084eddf03e3088780bea6f5d4"
     },
     "research/full-path-after-143/tcp_controls.rs": {
-      "bytes": 7213,
-      "sha256": "b7359f0f349de3e8fae5c0b05f4a0afb25beeea09a9b72c64c250fc99754cfcd"
+      "bytes": 7558,
+      "sha256": "a5162eef9ca50c16a4f68ab4212c48267379cb95dbb2ff55d8e331f99d218678"
     },
     "research/full-path-after-143/typed.rs": {
       "bytes": 9176,
@@ -6130,8 +6130,8 @@
       "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
     },
     "src/byte_memory/mod.rs": {
-      "bytes": 32308,
-      "sha256": "d1cdced63aa800e35811cd42b3a802e55e6757e5f767af3fe9778ec5c55483ba"
+      "bytes": 32322,
+      "sha256": "aa7971f3b24d0a62342331bad008ee69bd75e2f746dbb15b662935242e2c9404"
     },
     "src/byte_memory/snapshot.rs": {
       "bytes": 11259,

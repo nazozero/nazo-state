@@ -9,10 +9,13 @@ fn line<'a>(p:&mut Peer,buf:&'a mut Vec<u8>)-> &'a [u8] {
     buf.clear();assert!(p.read_until(b'\n',buf).unwrap()>0);
     buf.strip_suffix(b"\r\n").unwrap()
 }
-fn cpu(pid:&str)->u64 {
+fn cpus(pid:&str)->std::collections::BTreeMap<String,u64> {
     fs::read_dir(format!("/proc/{pid}/task")).unwrap().filter_map(Result::ok)
-        .filter_map(|e|fs::read_to_string(e.path().join("schedstat")).ok())
-        .map(|s|s.split_whitespace().next().unwrap().parse::<u64>().unwrap()).sum()
+        .filter_map(|e|{
+            let name=fs::read_to_string(e.path().join("comm")).ok()?.trim().to_string();
+            let runtime=fs::read_to_string(e.path().join("schedstat")).ok()?;
+            Some((name,runtime.split_whitespace().next()?.parse().ok()?))
+        }).collect()
 }
 fn pss(pid:&str)->usize {
     fs::read_to_string(format!("/proc/{pid}/smaps_rollup")).unwrap().lines()
@@ -61,7 +64,7 @@ fn run(addr:&str,pid:&str,tag:&str,threads:usize,windows:usize,offered:u64){
     }
     let barrier=Barrier::new(threads+1);
     let due=Instant::now()+Duration::from_millis(100);
-    let before=cpu(pid);
+    let before=cpus(pid);
     let mut out=std::thread::scope(|scope|{
         let hs=(0..threads).map(|id|{
             let barrier=&barrier;
@@ -115,7 +118,9 @@ fn run(addr:&str,pid:&str,tag:&str,threads:usize,windows:usize,offered:u64){
             })
         }).collect::<Vec<_>>();barrier.wait();hs.into_iter().map(|h|h.join().unwrap()).collect::<Vec<_>>()
     });
-    let after=cpu(pid);let mem=pss(pid);
+    let after=cpus(pid);let mem=pss(pid);
+    let cost:u64=after.iter().map(|(name,x)|x-before[name]).sum();
+    let active=after.iter().filter(|(name,x)|name.starts_with("nazo-io-") && **x-before[*name]>cost/20).count();
     let elapsed=out.iter().map(|u|u.0).max().unwrap().duration_since(due).as_secs_f64();
     let count=threads*windows*pipeline;
     if !reads {
@@ -125,8 +130,8 @@ fn run(addr:&str,pid:&str,tag:&str,threads:usize,windows:usize,offered:u64){
     let mut latency:Vec<_>=out.iter_mut().flat_map(|u|u.2.drain(..)).collect();latency.sort_unstable();
     let mut planned:Vec<_>=out.iter_mut().flat_map(|u|u.3.drain(..)).collect();planned.sort_unstable();
     let at=(latency.len()*99).div_ceil(100)-1;
-    println!("{tag},{threads},{pipeline},{windows},{offered},{:.2},{:.2},{},{},{}",count as f64/elapsed,
-        (after-before) as f64/count as f64,latency[at],planned[at],mem);
+    println!("{tag},{threads},{pipeline},{windows},{offered},{:.2},{:.2},{},{},{},{}",count as f64/elapsed,
+        cost as f64/count as f64,latency[at],planned[at],mem,active);
 }
 fn main(){
     let a:Vec<_>=env::args().collect();
