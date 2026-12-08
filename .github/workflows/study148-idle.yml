@@ -17,9 +17,9 @@ jobs:
         with: {fetch-depth: 0, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: "1.100.0"}
-      - name: Build the frozen parent and isolate the reactor change
+      - name: Build the parked-worker parent and isolate the timeout change
         run: |
-          git worktree add --detach "$RUNNER_TEMP/base" c4179d218d902539560528265777757100f869d5
+          git worktree add --detach "$RUNNER_TEMP/base" 1edd60d88b5b65e24c6f962c85c45bac6ed5f874
           cd "$RUNNER_TEMP/base"
           cargo build --release --locked -p nazo-state-server
           cp target/release/nazo-state-server "$RUNNER_TEMP/A"
@@ -32,4 +32,4 @@ jobs:
         run: python3 research/full-path-after-147/idle.py "$RUNNER_TEMP/A" "$RUNNER_TEMP/B" crates/nazo-state-server/tests/linux/admission_probe.c
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: idle-windows, path: idle-windows.csv, if-no-files-found: ignore}
+        with: {name: idle-windows, path: 'idle-*.csv', if-no-files-found: ignore}

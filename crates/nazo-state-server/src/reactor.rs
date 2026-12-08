@@ -153,7 +153,8 @@ pub(super) fn run<E: Engine>(
             accept_resume
                 .map_or(next_sweep, |at| at.min(next_sweep))
                 .saturating_duration_since(Instant::now())
-                .as_millis()
+                .as_nanos()
+                .div_ceil(1_000_000)
                 .max(1) as i32
         };
         let mut wait = |ms| unsafe {

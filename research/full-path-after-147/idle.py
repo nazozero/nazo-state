@@ -64,6 +64,48 @@ def idle(binary, cpus):
         server.close()
 
 
+
+def active(binary, cpus):
+    server=Server(binary,cpus)
+    s=socket.create_connection(server.address,3)
+    s.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
+    depth,loops=32,2048
+    req=frame(b'INCR',b'hot')*depth
+    expected=[b''.join(b':%d\r\n'%v for v in range(i*depth+1,(i+1)*depth+1)) for i in range(loops)]
+    clk=(~server.p.pid<<3)|2
+    try:
+        with s.makefile('rb',65536) as reader:
+            def sample(wire,reply):
+                s.sendall(wire)
+                assert reader.read(len(reply))==reply
+            t=time.monotonic_ns()
+            cpu=time.clock_gettime_ns(clk)
+            times=[]
+            for reply in expected:
+                tick=time.monotonic_ns()
+                sample(req,reply)
+                times.append(time.monotonic_ns()-tick)
+            wall=time.monotonic_ns()-t
+            used=time.clock_gettime_ns(clk)-cpu
+            p99=lambda arr: sorted(arr)[(99*len(arr)+99)//100-1]/1000
+            req=frame(b'PING')
+            due=time.monotonic_ns()
+            arrivals=[]
+            service=[]
+            for _ in range(256):
+                due+=1_000_000
+                time.sleep(max(0,due-time.monotonic_ns())/1e9)
+                tick=time.monotonic_ns()
+                sample(req,b'+PONG\r\n')
+                end=time.monotonic_ns()
+                arrivals.append(end-due)
+                service.append(end-tick)
+            return loops*depth*1e9/wall,used/(loops*depth),p99(times),p99(arrivals),p99(service)
+    finally:
+        s.close()
+        server.close()
+
+
 def incomplete(binary,cpus):
     server=Server(binary,cpus)
     sockets=[]
@@ -124,6 +166,19 @@ def main():
             a=[r for r in rows if r[0]==arm]
             print(arm,'median empty-worker switches,CPU ns, owner switches, mean connect+ping us',
                   *[statistics.median(r[k] for r in a) for k in [2,3,4,5]],flush=True)
+    with open('idle-active.csv','w') as f:
+        wr=csv.writer(f)
+        wr.writerow(['round','arm','incr_s','service_ns','batch_p99_us','ping_planned_p99_us','ping_rtt_p99_us'])
+        results=[]
+        for i in range(6):
+            pair={}
+            arms=[('A',args.baseline),('B',args.candidate)]
+            for name,exe in arms if i%4 in (0,3) else reversed(arms):
+                pair[name]=active(exe,service)
+                wr.writerow([i,name,*pair[name]]);f.flush()
+            results.append(pair)
+        print('active B/A medians throughput CPU batch_p99 ping_planned_p99 ping_rtt_p99',
+              *[round(statistics.median(p['B'][j]/p['A'][j] for p in results),3) for j in range(5)],flush=True)
     with tempfile.TemporaryDirectory() as td:
         so=Path(td)/'admission.so'
         # Also inject immediately after a blocked accept returns. The accepted socket
