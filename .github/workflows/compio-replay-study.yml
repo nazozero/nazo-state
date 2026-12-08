@@ -1,0 +1,47 @@
+name: Ordinary WAL recovery read ownership
+on:
+  push:
+    branches: [research/native-io-regression-controls]
+    paths:
+      - '.github/workflows/compio-replay-study.yml'
+      - 'research/native-io/compio/recovery/**'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    env:
+      CARGO_PROFILE_RELEASE_DEBUG: '0'
+      RUSTUP_TOOLCHAIN: '1.100.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: compio-rs/compio
+          ref: 9be8021cc66f75e1a346a0c6e839cb588310dc5c
+          path: compio-upstream
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Measure recovery from checkpoint, live TTL and appended frames
+        shell: python
+        run: |
+          import os, subprocess, sys
+          from pathlib import Path
+          tree = Path(os.environ['RUNNER_TEMP']) / 'nazo-replay'
+          subprocess.run(['git','worktree','add','--detach',str(tree),'9adddd0c39ce608e2e2b90dc70ddbcd242be2580'],check=True)
+          subprocess.run([sys.executable,'research/native-io/compio/recovery/panel.py',str(tree),'compio-upstream','replay.jsonl'],check=True)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: replay-${{ matrix.os }}-${{ github.run_id }}
+          path: replay.jsonl

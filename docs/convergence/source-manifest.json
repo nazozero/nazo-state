@@ -29,6 +29,10 @@
       "bytes": 1334,
       "sha256": "02203b7709f7987c7b3ad4911b948e80b832c2564498d0b8acf7370816f6774a"
     },
+    ".github/workflows/compio-replay-study.yml": {
+      "bytes": 1620,
+      "sha256": "6fb5277c0d02f6360eaad99f171b474e803db396c5281eb09e933426650cdf0b"
+    },
     ".github/workflows/darwin-tcp-qualification.yml": {
       "bytes": 1086,
       "sha256": "33fc7cc7ef6eb8e8db34be3a89ef638e62cba428058c8e515cda2169177a7491"
@@ -4864,6 +4868,22 @@
     "research/native-io/compio/qualify_umbrella.py": {
       "bytes": 8964,
       "sha256": "82ae8a274c0069d79f5834931276f116af3cc107f6d77816cf16944883724a20"
+    },
+    "research/native-io/compio/recovery/apply.py": {
+      "bytes": 1069,
+      "sha256": "9b4d9988cbb4e7519d2b49e36a5475010e66a394533b315993b109d7009a2550"
+    },
+    "research/native-io/compio/recovery/panel.py": {
+      "bytes": 3520,
+      "sha256": "0900b527a9b5397782b4995a643ccfd9ca91818e147924280e1e3de5863f9be2"
+    },
+    "research/native-io/compio/recovery/probe.rs": {
+      "bytes": 3829,
+      "sha256": "634c615d4c13fb1bcf7d128ee14bb2cb46609a751954623cc39d90eed6dd4723"
+    },
+    "research/native-io/compio/recovery/reader.rs": {
+      "bytes": 5692,
+      "sha256": "fa5e43658d5309f21766cdcdefa91a7ed06d6705749a552c9888f54996d87d2a"
     },
     "research/native-io/darwin_accept.py": {
       "bytes": 6280,
