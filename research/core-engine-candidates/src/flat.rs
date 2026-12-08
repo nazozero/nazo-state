@@ -119,21 +119,30 @@ impl Index {
             .find(h, |r| r.key() == key)
             .map(Record::view)
     }
+    #[cfg(not(feature = "extent-cells"))]
     pub(crate) fn put(&mut self, key: &[u8], h: u64, row: Row) -> Option<Row> {
+        self.put_input(key, h, super::record::Input::Ready(row.value), row.deadline)
+    }
+    pub(crate) fn put_input(
+        &mut self,
+        key: &[u8],
+        h: u64,
+        input: super::record::Input<'_>,
+        new: u64,
+    ) -> Option<Row> {
         let table = self.root.write();
-        let new = row.deadline;
         let (old, retired) =
             match table
                 .entries
                 .entry(h, |r| r.key() == key, |r| hash(&self.seed, r.key()))
             {
                 Bucket::Vacant(e) => {
-                    e.insert(Record::new(key, row));
+                    e.insert(Record::from_input(key, input, new));
                     (0, None)
                 }
                 Bucket::Occupied(mut e) => {
                     let old = e.get().view().deadline;
-                    (old, e.get_mut().replace(row))
+                    (old, e.get_mut().replace_input(input, new))
                 }
             };
         table.note(old, new);

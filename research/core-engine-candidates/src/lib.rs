@@ -157,6 +157,9 @@ impl Engine {
             let table = db.shards[id].get_mut();
             let applied = match change {
                 Change::Put(_, v, deadline) => {
+                    #[cfg(feature = "extent-cells")]
+                    table.put_input(key, h, record::Input::Borrowed(v), deadline);
+                    #[cfg(not(feature = "extent-cells"))]
                     table.put(
                         key,
                         h,
@@ -255,11 +258,32 @@ impl Engine {
         Ok(f(live(g.peek(key, h), || self.now()).map(|r| r.value)))
     }
     pub fn put_bytes(&self, key: &[u8], v: &[u8], deadline: u64) -> io::Result<()> {
+        #[cfg(feature = "extent-cells")]
+        return self.publish_input(key, record::Input::Borrowed(v), deadline);
+        #[cfg(not(feature = "extent-cells"))]
         self.put_value(key, Value::from_slice(v), deadline)
     }
     pub fn put(&self, key: &[u8], v: Vec<u8>, deadline: u64) -> io::Result<()> {
+        #[cfg(feature = "extent-cells")]
+        return self.publish_input(key, record::Input::Owned(v), deadline);
+        #[cfg(not(feature = "extent-cells"))]
         self.put_value(key, Value::from_vec(v), deadline)
     }
+    #[cfg(feature = "extent-cells")]
+    fn publish_input(&self, key: &[u8], input: record::Input<'_>, deadline: u64) -> io::Result<()> {
+        // Prepare independently owned large values outside the shard lock.
+        let input = input.prepare(key);
+        let (id, h) = self.route(key);
+        let mut g = self.shards[id].write();
+        if self.journal.is_some() {
+            self.append(&[disk::Change::Put(key, input.bytes(), deadline)])?;
+        }
+        let retired = g.put_input(key, h, input, deadline);
+        drop(g);
+        drop(retired);
+        Ok(())
+    }
+    #[cfg(not(feature = "extent-cells"))]
     fn put_value(&self, key: &[u8], value: Value, deadline: u64) -> io::Result<()> {
         let (id, h) = self.route(key);
         let mut g = self.shards[id].write();
@@ -298,10 +322,16 @@ impl Engine {
         if live(g.peek(key, h), || self.now()).is_some() {
             return Ok(false);
         }
+        #[cfg(feature = "extent-cells")]
+        let value = record::Input::Owned(v);
+        #[cfg(not(feature = "extent-cells"))]
         let value = Value::from_vec(v);
         if self.journal.is_some() {
             self.append(&[disk::Change::Put(key, value.bytes(), deadline)])?;
         }
+        #[cfg(feature = "extent-cells")]
+        let retired = g.put_input(key, h, value, deadline);
+        #[cfg(not(feature = "extent-cells"))]
         let retired = g.put(key, h, Row { value, deadline });
         drop(g);
         drop(retired);
@@ -495,7 +525,8 @@ impl Engine {
                 self.healthy()?;
                 d.reserve_cut()?
             };
-            let prepared = reservation.prepare()?;
+            let prepared =
+                reservation.prepare_checked(|| j.failed.store(true, Ordering::Release))?;
             // The journal gate leaves the cut with its roots. All shard guards
             // are released before rotation performs filesystem operations.
             let (snapshot, mut disk) = self.cut_with(|| Ok(j.disk.lock()))?;
@@ -540,6 +571,9 @@ fn log_change<'a>(
 }
 fn apply(index: &mut Index, key: &[u8], h: u64, edit: Edit) -> Option<Row> {
     match edit {
+        #[cfg(feature = "extent-cells")]
+        Edit::Put(v, deadline) => index.put_input(key, h, record::Input::Owned(v), deadline),
+        #[cfg(not(feature = "extent-cells"))]
         Edit::Put(v, deadline) => index.put(
             key,
             h,

@@ -438,12 +438,16 @@ fn checkpoint(dir: &Path, larger: bool) {
         );
     }
 }
+mod offered;
+
 fn main() {
     let args: Vec<_> = std::env::args().collect();
     let dir = Path::new(&args[2]);
     match args[1].as_str() {
         "million" => million(),
         "varied" => varied(),
+        "offered500" => offered::run(500_000),
+        "offered2000" => offered::run(2_000_000),
         "hot" => contention(true),
         "private" => contention(false),
         "transaction" => transaction::<false>(),

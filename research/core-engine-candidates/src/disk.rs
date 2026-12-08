@@ -415,10 +415,11 @@ impl Disk {
         }
         for entry in fs::read_dir(&dir)? {
             let entry = entry?;
-            if let Some(n) = wal_generation(&entry.path()) {
-                if n > generation && (n - generation > 1 || entry.metadata()?.len() > HEAD) {
-                    return Err(invalid("unreferenced WAL beyond prepared generation"));
-                }
+            if let Some(n) = wal_generation(&entry.path())
+                && n > generation
+                && (n - generation > 1 || entry.metadata()?.len() > HEAD)
+            {
+                return Err(invalid("unreferenced WAL beyond prepared generation"));
             }
         }
         let origin = if first == generation {
@@ -528,12 +529,16 @@ impl Disk {
                 "checkpoint already active",
             ));
         }
-        Ok(Reservation(Cut {
-            dir: self.dir.clone(),
-            id: self.id,
-            generation: self.generation,
-            lease: self.lease.clone(),
-        }))
+        Ok(Reservation(
+            Cut {
+                dir: self.dir.clone(),
+                id: self.id,
+                generation: self.generation,
+                lease: self.lease.clone(),
+            },
+            #[cfg(all(feature = "preflush-cut", not(feature = "offset-cut")))]
+            Arc::clone(&self.wal),
+        ))
     }
     #[cfg(not(feature = "offset-cut"))]
     pub(crate) fn rotate_prepared(&mut self, prepared: Prepared) -> io::Result<Cut> {
@@ -567,7 +572,10 @@ impl Disk {
         self.rotate_prepared(ready)
     }
 }
-pub(crate) struct Reservation(Cut);
+pub(crate) struct Reservation(
+    Cut,
+    #[cfg(all(feature = "preflush-cut", not(feature = "offset-cut")))] Arc<File>,
+);
 #[cfg(not(feature = "offset-cut"))]
 pub(crate) struct Prepared {
     cut: Cut,
@@ -576,13 +584,25 @@ pub(crate) struct Prepared {
 }
 #[cfg(not(feature = "offset-cut"))]
 impl Reservation {
+    // Also used by the standalone rotation harness, which exits on any error.
+    #[allow(dead_code)]
     pub(crate) fn prepare(self) -> io::Result<Prepared> {
+        self.prepare_checked(|| {})
+    }
+
+    pub(crate) fn prepare_checked(self, on_wal_error: impl FnOnce()) -> io::Result<Prepared> {
         let cut = self.0;
         let next = cut
             .generation
             .checked_add(1)
             .ok_or_else(|| invalid("log generation exhausted"))?;
         let wal = prepare_files(&cut.dir, &cut.id, next)?;
+        // This is outside the journal and shard locks. The later seal still
+        // fences any transactions appended after this syscall started.
+        #[cfg(feature = "preflush-cut")]
+        self.1.sync_data().inspect_err(|_| on_wal_error())?;
+        #[cfg(not(feature = "preflush-cut"))]
+        let _ = on_wal_error;
         Ok(Prepared { cut, wal, next })
     }
 }
@@ -987,5 +1007,30 @@ mod tests {
             drop(db);
             assert_eq!(dir.open(true).1.len(), 3);
         }
+    }
+    #[cfg(all(feature = "preflush-cut", target_os = "linux"))]
+    #[test]
+    fn preflush_uncertainty_is_distinct_from_preparing_new_files() {
+        let dir = Dir::new();
+        let (mut disk, _) = dir.open(false);
+        disk.append(&[Change::Put(b"key", b"prefix", 0)]).unwrap();
+        let flagged = AtomicBool::new(false);
+        let flag = || flagged.store(true, Ordering::Release);
+
+        // Preparation cannot install the next manifest. The live WAL remains
+        // valid and the failed attempt releases its generation reservation.
+        fs::create_dir(dir.0.join("manifest.next")).unwrap();
+        assert!(disk.reserve_cut().unwrap().prepare_checked(flag).is_err());
+        assert!(!flagged.load(Ordering::Acquire));
+        fs::remove_dir(dir.0.join("manifest.next")).unwrap();
+
+        // A live-file fence failure is reported before any seal or manifest
+        // activation, allowing all normal engine entry points to fail closed.
+        disk.wal = Arc::new(File::open("/dev/null").unwrap());
+        assert!(disk.reserve_cut().unwrap().prepare_checked(flag).is_err());
+        assert!(flagged.load(Ordering::Acquire));
+        assert_eq!(disk.generation, 1);
+        drop(disk);
+        assert_eq!(dir.open(true).1[&b"key"[..]].0, b"prefix");
     }
 }

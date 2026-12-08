@@ -66,7 +66,7 @@ with tempfile.TemporaryDirectory() as build, tempfile.TemporaryDirectory(dir=VOL
     (build / "src").mkdir()
     (build / "Cargo.toml").write_text(
         '[package]\nname="rotation"\nversion="0.0.0"\nedition="2024"\n'
-        '[workspace]\n[features]\ngroup-sync=[]\n[dependencies]\ncrc32fast="1.5"\n'
+        '[workspace]\n[features]\ngroup-sync=[]\noffset-cut=[]\npreflush-cut=[]\n[dependencies]\ncrc32fast="1.5"\n'
     )
     disk = (ROOT / "src/disk.rs").read_text()
     (build / "src/disk.rs").write_text(disk + BASE)

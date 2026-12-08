@@ -4,16 +4,44 @@ use std::sync::Arc;
 
 const INLINE: usize = 14;
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone)]
+#[cfg_attr(not(feature = "extent-cells"), derive(Debug, PartialEq, Eq))]
 pub struct Value(Storage);
+#[cfg(feature = "extent-cells")]
+impl PartialEq for Value {
+    fn eq(&self, other: &Self) -> bool {
+        self.bytes() == other.bytes()
+    }
+}
+#[cfg(feature = "extent-cells")]
+impl Eq for Value {}
+#[cfg(feature = "extent-cells")]
+impl std::fmt::Debug for Value {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("Value").field(&self.bytes()).finish()
+    }
+}
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum Storage {
-    Inline { len: u8, bytes: [u8; INLINE] },
+    Inline {
+        len: u8,
+        bytes: [u8; INLINE],
+    },
     Shared(Arc<Vec<u8>>),
+    #[cfg(feature = "extent-cells")]
+    Window {
+        data: Arc<[u8]>,
+        start: u16,
+    },
 }
 
 impl Value {
+    #[cfg(feature = "extent-cells")]
+    pub(crate) fn from_extent(data: Arc<[u8]>, start: u16) -> Self {
+        Self(Storage::Window { data, start })
+    }
+
     pub fn from_vec(bytes: Vec<u8>) -> Self {
         if bytes.len() <= INLINE {
             Self::inline(&bytes)
@@ -49,6 +77,8 @@ impl Value {
         match &self.0 {
             Storage::Inline { len, bytes } => &bytes[..usize::from(*len)],
             Storage::Shared(bytes) => bytes,
+            #[cfg(feature = "extent-cells")]
+            Storage::Window { data, start } => &data[usize::from(*start)..],
         }
     }
 
@@ -65,6 +95,8 @@ impl Value {
         let target = match &mut self.0 {
             Storage::Inline { bytes, .. } => &mut bytes[..],
             Storage::Shared(data) => Arc::make_mut(data).as_mut_slice(),
+            #[cfg(feature = "extent-cells")]
+            Storage::Window { data, start } => &mut Arc::make_mut(data)[usize::from(*start)..],
         };
         target[offset..end].copy_from_slice(bytes);
         true
@@ -74,6 +106,8 @@ impl Value {
         match self.0 {
             Storage::Inline { len, bytes } => bytes[..usize::from(len)].to_vec(),
             Storage::Shared(bytes) => Arc::unwrap_or_clone(bytes),
+            #[cfg(feature = "extent-cells")]
+            Storage::Window { data, start } => data[usize::from(start)..].to_vec(),
         }
     }
 }

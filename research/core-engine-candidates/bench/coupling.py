@@ -1,4 +1,4 @@
-"""Build the three engine layouts, run isolated paired processes, emit raw and median CSV."""
+"""Build the engine layouts, run isolated paired processes, emit raw and median CSV."""
 import argparse
 import csv
 import itertools
@@ -27,7 +27,7 @@ def main():
         parser.error("--rounds must be positive")
     args.output.mkdir(parents=True, exist_ok=True)
     groups = {}
-    layouts = ("radix", "hash-pages", "packed-cells", "flat-cells", "owned-root")
+    layouts = ("radix", "hash-pages", "packed-cells", "flat-cells", "owned-root", "extent-cells")
     with tempfile.TemporaryDirectory() as folder:
         tmp = Path(folder)
         (tmp / "src").mkdir()
@@ -36,7 +36,7 @@ def main():
             '[package]\nname="nazo-coupling-probe"\nversion="0.0.0"\nedition="2024"\n[workspace]\n'
             '[dependencies.nazo-core-candidate]\npath=' + json.dumps(str(engine)) +
             '\n[features]\nhash-pages=["nazo-core-candidate/hash-pages"]\n'
-            'packed-cells=["nazo-core-candidate/packed-cells"]\nflat-cells=["nazo-core-candidate/flat-cells"]\nowned-root=["nazo-core-candidate/owned-root"]\n'
+            'packed-cells=["nazo-core-candidate/packed-cells"]\nflat-cells=["nazo-core-candidate/flat-cells"]\nowned-root=["nazo-core-candidate/owned-root"]\nextent-cells=["nazo-core-candidate/extent-cells"]\n'
         )
         if (engine / "Cargo.lock").exists():
             shutil.copyfile(engine / "Cargo.lock", tmp / "Cargo.lock")

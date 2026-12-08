@@ -39,7 +39,9 @@ baseline=["dep:nazo-state"]
 candidate=["dep:nazo-core-candidate"]
 pages=["candidate","nazo-core-candidate/hash-pages"]
 packed=["candidate","nazo-core-candidate/packed-cells"]
+preflush=["flat","nazo-core-candidate/preflush-cut"]
 offset=["flat","nazo-core-candidate/offset-cut"]
+extent=["candidate","nazo-core-candidate/extent-cells"]
 owned=["candidate","nazo-core-candidate/owned-root"]
 flat=["candidate","nazo-core-candidate/flat-cells"]
 grouped=["packed","nazo-core-candidate/group-sync"]
@@ -52,7 +54,7 @@ codegen-units=8
 lto=false
 """)
     shutil.copy2(main/"Cargo.lock",root/"Cargo.lock")
-    for feature,binary in [("baseline","base"),("candidate","radix"),("pages","pages"),("packed","packed"),("flat","flat"),("owned","owned"),("offset","offset"),("grouped","grouped")]:
+    for feature,binary in [("baseline","base"),("candidate","radix"),("pages","pages"),("packed","packed"),("flat","flat"),("owned","owned"),("extent","extent"),("offset","offset"),("preflush","preflush"),("grouped","grouped")]:
         build=["cargo","build","--release","--manifest-path",str(manifest),"--features",feature,
                "--target-dir",str(root/"target")]
         if args.offline:

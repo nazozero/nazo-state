@@ -35,13 +35,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: '1.100.0'
+          components: rustfmt, clippy
       - name: Record environment and test all physical/commit combinations
         run: |
           mkdir -p "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/journals"
           { git rev-parse HEAD; git -C reference rev-parse HEAD; rustc -Vv; nproc; lscpu; df -T "$RUNNER_TEMP"; } > "$RUNNER_TEMP/evidence/host.txt"
           cat "$RUNNER_TEMP/evidence/host.txt"
           cd "$STUDY"
-          for features in '' hash-pages packed-cells flat-cells group-sync hash-pages,group-sync packed-cells,group-sync flat-cells,group-sync owned-root owned-root,group-sync flat-cells,offset-cut owned-root,group-sync,offset-cut; do
+          cargo fmt --all -- --check
+          cargo clippy --locked --all-targets --all-features -- -D warnings
+          for features in '' hash-pages packed-cells flat-cells group-sync hash-pages,group-sync packed-cells,group-sync flat-cells,group-sync owned-root owned-root,group-sync flat-cells,offset-cut owned-root,group-sync,offset-cut flat-cells,preflush-cut flat-cells,group-sync,preflush-cut extent-cells extent-cells,group-sync,offset-cut extent-cells,group-sync,preflush-cut; do
             cargo test --features "$features" --quiet
           done
       - name: Compare fresh processes on the same host
@@ -51,15 +54,19 @@ jobs:
         run: |
           cd "$STUDY"
           python3 bench/build.py "$GITHUB_WORKSPACE/reference" "$RUNNER_TEMP/bin"
-          if [ "$PANEL" = physical ]; then cases="million varied hot private transaction nx large"; engines="base packed flat owned"; rounds=8; else cases="write sync ttl checkpoint checkpoint32m"; engines="base flat offset"; rounds=6; fi
+          if [ "$PANEL" = physical ]; then cases="million varied hot private transaction nx large"; engines="base packed owned extent"; rounds=8; else cases="write sync ttl checkpoint checkpoint32m"; engines="base flat offset preflush"; rounds=8; fi
           python3 bench/run.py --bin-dir "$RUNNER_TEMP/bin" --directory "$RUNNER_TEMP/journals" --rounds "$rounds" --engines $engines --cases $cases --csv "$RUNNER_TEMP/evidence/paired.csv"
           python3 bench/summary.py "$RUNNER_TEMP/evidence/paired.csv" | tee "$RUNNER_TEMP/evidence/summary.csv"
+      - name: Check response latency against fixed arrivals on the same host
+        if: matrix.panel == 'physical'
+        run: python3 "$STUDY/bench/offered.py" "$RUNNER_TEMP/bin" | tee "$RUNNER_TEMP/evidence/offered.csv"
       - name: Compare fences, checkpoint rotation, and retained versions
         if: matrix.panel == 'coupling'
         run: |
           cd "$STUDY"
           python3 bench/sync_study.py --volume "$RUNNER_TEMP/journals" | tee "$RUNNER_TEMP/evidence/sync.csv"
           python3 bench/rotation.py "$RUNNER_TEMP/journals" | tee "$RUNNER_TEMP/evidence/rotation.csv"
+          python3 bench/segment_writes.py "$RUNNER_TEMP/journals" 4 | tee "$RUNNER_TEMP/evidence/segment-writes.csv"
           python3 bench/coupling.py "$RUNNER_TEMP/evidence" --rounds 3
       - uses: actions/upload-artifact@v4
         if: always()
