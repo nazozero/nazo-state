@@ -1,0 +1,35 @@
+name: Integrated public storage and TCP peer panel
+on:
+  push:
+    branches: [research/full-path-after-147]
+    paths: ['research/full-path-after-147/wire.py', '.github/workflows/study148-integrated.yml']
+permissions: {contents: read}
+jobs:
+  integrated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.100.0'}
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@v4
+        with:
+          repository: valkey-io/valkey
+          ref: d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef
+          path: peer-valkey
+          persist-credentials: false
+      - name: Build all arms before sampling
+        run: |
+          set -eu
+          make -C peer-valkey -j2 OPTIMIZATION=-O3 MALLOC=jemalloc valkey-server > "$RUNNER_TEMP/valkey-build.log"
+          git worktree add --detach "$RUNNER_TEMP/base" c4179d218d902539560528265777757100f869d5
+          (cd "$RUNNER_TEMP/base" && cargo build --locked --release -p nazo-state-server)
+          cargo build --locked --release -p nazo-state-server
+          peer-valkey/src/valkey-server --version
+          sha256sum "$RUNNER_TEMP/base/target/release/nazo-state-server" target/release/nazo-state-server peer-valkey/src/valkey-server
+      - name: Check one million real rows, CPU and full wire lifecycles
+        run: python3 research/full-path-after-147/wire.py "$RUNNER_TEMP/base/target/release/nazo-state-server" "$PWD/target/release/nazo-state-server" "$PWD/peer-valkey/src/valkey-server"
+      - uses: actions/upload-artifact@v4
+        with: {name: wire-windows, path: wire-windows.csv}

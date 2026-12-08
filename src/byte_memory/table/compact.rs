@@ -426,6 +426,24 @@ impl<B: Body> Bank<B> {
         Some(Self::take_item(entry.remove().0, time))
     }
 
+    fn remember_deadline(&mut self, bucket: usize, at: Instant, time: &Deadlines) {
+        if bucket == self.deadline_bucket {
+            return;
+        }
+        // A later write need not displace the only hint for an earlier live
+        // deadline. Dense directories are always reaped by scanning the bank.
+        if time.live > 1
+            && time.slots.len() <= self.rows.len() / 8
+            && self
+                .rows
+                .get_bucket(self.deadline_bucket)
+                .and_then(|row| row.expiry(time))
+                .is_some_and(|earlier| earlier <= at)
+        {
+            return;
+        }
+        self.deadline_bucket = bucket;
+    }
     fn overwrite(
         &mut self,
         h: u64,
@@ -438,12 +456,13 @@ impl<B: Body> Bank<B> {
             return false;
         };
 
-        if at.is_some() {
-            self.deadline_bucket = entry.bucket_index();
-        }
         let row = entry.get_mut();
         row.body.overwrite(value);
         row.assign(time, at);
+        if let Some(at) = at {
+            let bucket = entry.bucket_index();
+            self.remember_deadline(bucket, at, time);
+        }
         true
     }
     fn move_to(&mut self, next: &mut Width, hasher: &RandomState, time: &mut Deadlines) {
@@ -481,10 +500,11 @@ impl<B: Body> Bank<B> {
         if old.is_some_and(|d| Instant::now() >= d) || !accept(old) {
             return Ok(false);
         }
-        if at.is_some() {
-            self.deadline_bucket = entry.bucket_index();
-        }
         entry.get_mut().assign(time, at);
+        if let Some(at) = at {
+            let bucket = entry.bucket_index();
+            self.remember_deadline(bucket, at, time);
+        }
         Ok(true)
     }
     fn contains(&self, h: u64, k: &[u8], time: &Deadlines, permanent: bool) -> bool {
@@ -570,8 +590,8 @@ impl<B: Body> Bank<B> {
                 .insert_unique(h, row, |r| hasher.hash_bytes(r.body.key()))
                 .bucket_index()
         };
-        if at.is_some() {
-            self.deadline_bucket = bucket;
+        if let Some(at) = at {
+            self.remember_deadline(bucket, at, time);
         }
     }
     fn sweep(&mut self, now: Instant, note: &mut impl FnMut(Instant), time: &mut Deadlines) {
@@ -732,7 +752,7 @@ impl Compact {
     pub(super) fn set_deadline(&mut self, i: usize, at: Option<Instant>) {
         visit!(&mut self.width, b => {
             b.rows.get_bucket_mut(i).unwrap().assign(&mut self.time, at);
-            if at.is_some() { b.deadline_bucket = i; }
+            if let Some(at) = at { b.remember_deadline(i, at, &self.time); }
         });
     }
     pub(super) fn lookup(&self, h: u64, k: &[u8], now: impl FnOnce() -> Instant) -> Option<&[u8]> {
@@ -802,7 +822,7 @@ impl Compact {
             row.assign(&mut self.time, None);
             let previous = row.body.swap(key, value);
             row.assign(&mut self.time, at);
-            if at.is_some() { bank.deadline_bucket = i; }
+            if let Some(at) = at { bank.remember_deadline(i, at, &self.time); }
             previous
         })
     }
@@ -999,6 +1019,8 @@ mod tests {
         let second = index(&compact, 2);
         compact.set_deadline(first, Some(now));
         compact.set_deadline(second, Some(later));
+        // Force a stale hint as may occur after a grow or shrink.
+        visit!(&mut compact.width, bank => bank.deadline_bucket = second);
         let mut next = None;
         compact.sweep(now, &mut |at| next = Some(at));
         assert_eq!(next, Some(later));

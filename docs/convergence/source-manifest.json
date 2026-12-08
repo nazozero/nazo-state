@@ -25,6 +25,10 @@
       "bytes": 1608,
       "sha256": "0d0748f2400c426ff0b7c52aba0dcb4c30f7e3b964137f3775180ab94134802d"
     },
+    ".github/workflows/study148-integrated.yml": {
+      "bytes": 1724,
+      "sha256": "097626a6318b44b6678f9b058b1890c7e4e0d08c18c57c681bb57e11784fae11"
+    },
     ".github/workflows/study148-pages.yml": {
       "bytes": 1071,
       "sha256": "a7ca61fcd77705872c29b61caa9faeec9b568854a32a4873f5a23a3ed4f4eda0"
@@ -4325,6 +4329,10 @@
       "bytes": 3276,
       "sha256": "fbcfab6f429bfd1199a884d41f701467b56ee9ff0de40c3ce8467ae9e039c8b5"
     },
+    "research/full-path-after-147/wire.py": {
+      "bytes": 3288,
+      "sha256": "ec98a91e684e143888063e40b959f19a59346c4ced4785cd0467288b4669cf7b"
+    },
     "research/global-cut/.gitattributes": {
       "bytes": 314,
       "sha256": "e4c77004335e598f5f126f739cafb8275bb18279f128746edc62bd6bf43e6ed5"
@@ -6442,8 +6450,8 @@
       "sha256": "66e33019272261d6ced059083c1fe943650651c0211eeef6715570423491bf9f"
     },
     "src/byte_memory/table/compact.rs": {
-      "bytes": 41159,
-      "sha256": "657ba67d03234fc9a038ebd69858b077d81524c149229a5903aad0497d691f3f"
+      "bytes": 42134,
+      "sha256": "85b749d1770219e80e2bb7aef67c3596b966845abd6c18691fa5413a6849b0fd"
     },
     "src/byte_memory/table/slot_index.rs": {
       "bytes": 1955,
