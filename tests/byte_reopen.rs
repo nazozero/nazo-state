@@ -309,3 +309,66 @@ fn small_returned_predecessors_release_large_keys_across_reopen() -> io::Result<
     }
     Ok(())
 }
+
+#[test]
+fn foreign_nanosecond_wal_requires_exact_field_witness_and_survives_checkpoint() -> io::Result<()> {
+    // Construct the first-release wire format without using the host's SystemTime
+    // for the deadline or the engine's internal operation or snapshot encoders.
+    fn put(value: &[u8; 3], stamp: Duration) -> Vec<u8> {
+        let mut payload = vec![1, 0, 1, b'k', 3]; // one Put with a one-byte key
+        payload.extend_from_slice(value);
+        payload.push(1); // Some(deadline)
+        payload.extend(postcard::to_stdvec(&(stamp.as_secs(), stamp.subsec_nanos())).unwrap());
+        frame(&payload, crc32fast::hash(&payload))
+    }
+    fn field(stamp: Duration) -> Vec<u8> {
+        let mut payload = vec![1, 4, 1, b'k', 1]; // one TimedField, offset 1
+        payload.extend(postcard::to_stdvec(&(stamp.as_secs(), stamp.subsec_nanos())).unwrap());
+        payload.extend([1, b'z']);
+        frame(&payload, crc32fast::hash(&payload))
+    }
+    let directory = Temp::new();
+    let wal = directory.0.join("state.wal");
+    let clock = FixedClock::new();
+    let open = || W::open_with_shards_and_clock(&directory.0, 4, clock);
+    let seconds = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
+        + 3600;
+    let stamp = Duration::new(seconds, 101);
+    // A past predecessor followed by a live renewal forces the ordinary WAL's
+    // second pass to recover its body and verify the historical field witness.
+    for old in [stamp, Duration::new(1, 101)] {
+        let mut renewal = Vec::new();
+        if old != stamp {
+            let mut payload = vec![1, 5, 1, b'k', 3, 1]; // Renew, body length 3, Some(deadline)
+            payload.extend(postcard::to_stdvec(&(stamp.as_secs(), stamp.subsec_nanos())).unwrap());
+            renewal = frame(&payload, crc32fast::hash(&payload));
+        }
+        let prefix = [b"NZSTATE1".as_slice(), &put(b"abc", old)].concat();
+        let mismatched = [
+            prefix.as_slice(),
+            &field(old + Duration::from_nanos(1)),
+            &renewal,
+        ]
+        .concat();
+        fs::write(&wal, &mismatched)?;
+        let err = open()
+            .err()
+            .expect("a field with a different predecessor deadline was accepted");
+        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
+        assert_eq!(fs::read(&wal)?, mismatched);
+        fs::write(&wal, [prefix.as_slice(), &field(old), &renewal].concat())?;
+        {
+            let db = open()?;
+            db.read(b"k", |v| assert_eq!(v, Some(b"azc".as_slice())))?;
+            db.checkpoint()?;
+        }
+        // A single live row produces exactly one Put in the replacement file.
+        let expected = [b"NZSTATE1".as_slice(), &put(b"azc", stamp)].concat();
+        assert_eq!(fs::read(&wal)?, expected);
+        open()?.read(b"k", |v| assert_eq!(v, Some(b"azc".as_slice())))?;
+    }
+    Ok(())
+}

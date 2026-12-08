@@ -292,7 +292,7 @@ fn number(bytes: &[u8]) -> Syntax<i64> {
     nazo_state::DecimalI64::decode(bytes).map_err(|_| INTEGER)
 }
 
-fn deadline(unit: &[u8], value: &[u8], now: Instant, set: bool) -> Syntax<Instant> {
+fn deadline(unit: &[u8], value: &[u8], set: bool) -> Syntax<(Instant, bool)> {
     let value = number(value)?;
     if set && value <= 0 {
         return Err(TIME);
@@ -303,9 +303,8 @@ fn deadline(unit: &[u8], value: &[u8], now: Instant, set: bool) -> Syntax<Instan
         .checked_mul(if seconds { 1000 } else { 1 })
         .ok_or(TIME)?;
     let anchor = clock();
-    let wall_ms = anchor
-        .to_wall(now)
-        .ok_or(TIME)?
+    let (wall, now) = anchor.sample().ok_or(TIME)?;
+    let wall_ms = wall
         .duration_since(UNIX_EPOCH)
         .map_err(|_| TIME)?
         .as_millis();
@@ -316,15 +315,16 @@ fn deadline(unit: &[u8], value: &[u8], now: Instant, set: bool) -> Syntax<Instan
         wall_ms.checked_add(millis).ok_or(TIME)?
     };
     if target <= wall_ms {
-        return Ok(now);
+        return Ok((now, true));
     }
-    anchor
+    let at = anchor
         .to_instant(
             UNIX_EPOCH
                 .checked_add(Duration::from_millis(target as u64))
                 .ok_or(TIME)?,
         )
-        .ok_or(TIME)
+        .ok_or(TIME)?;
+    Ok((at, false))
 }
 
 #[derive(Default)]
@@ -339,10 +339,9 @@ struct SetOptions {
 
 impl SetOptions {
     fn set_deadline(&mut self, unit: &[u8], value: &[u8]) -> Syntax<()> {
-        let now = Instant::now();
-        let until = deadline(unit, value, now, true)?;
+        let (until, due) = deadline(unit, value, true)?;
         self.until = Some(until);
-        self.due = until <= now;
+        self.due = due;
         Ok(())
     }
 }
@@ -445,8 +444,8 @@ fn read_key_args<R, E: Engine>(
 }
 
 fn expire(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>, unit: &[u8]) -> io::Result<()> {
-    let expire_at = match deadline(unit, args.at(2), Instant::now(), false) {
-        Ok(at) => at,
+    let expire_at = match deadline(unit, args.at(2), false) {
+        Ok((at, _)) => at,
         Err(msg) => {
             error(out, msg);
             return Ok(());
@@ -497,15 +496,13 @@ fn getex(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> 
             });
         }
         3 if is(args.at(2), b"PERSIST") => None,
-        4 if matches_time(args.at(2)) => {
-            match deadline(args.at(2), args.at(3), Instant::now(), true) {
-                Ok(at) => Some(at),
-                Err(msg) => {
-                    error(out, msg);
-                    return Ok(());
-                }
+        4 if matches_time(args.at(2)) => match deadline(args.at(2), args.at(3), true) {
+            Ok((at, _)) => Some(at),
+            Err(msg) => {
+                error(out, msg);
+                return Ok(());
             }
-        }
+        },
         _ => {
             error(out, SYNTAX);
             return Ok(());

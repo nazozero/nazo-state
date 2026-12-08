@@ -17,8 +17,8 @@ fn renew_after_expiry_replays_real_fields_across_a_checkpoint_and_torn_tail() ->
         let dir = path("cut");
         drop(WriteStore::open_with_shards(&dir, 2)?);
         let clock = crate::FixedClock::new();
-        let deadline = Instant::now() + Duration::from_secs(3600);
-        let stamp = clock.to_wall(deadline).unwrap();
+        let stamp = SystemTime::now() + Duration::from_secs(3600);
+        let deadline = clock.to_instant(stamp).unwrap();
         let db = PersistentStore::<SYNC>::open_with_shards_and_clock(&dir, 2, clock)?;
         let mut expected = vec![123; 96 * 1024];
         db.put(b"keep", &expected, Some(deadline))?;
@@ -84,7 +84,7 @@ fn invalid_final_renewal_leaves_a_torn_tail_and_releases_the_directory_lock() ->
         };
         journal.append(&postcard::to_stdvec(&[op][..]).unwrap())?;
         if with_partial_base {
-            let field = Operation::Field {
+            let field: WalOp = Operation::Field {
                 key,
                 offset: 1,
                 bytes: Bytes(b"ab"),

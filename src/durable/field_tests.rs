@@ -81,8 +81,8 @@ fn compact_field_rejects_missing_timed_and_out_of_range_bases() {
 fn fixed_clock_field_reopens_at_its_exact_absolute_deadline() -> io::Result<()> {
     let dir = std::env::temp_dir().join(format!("nazo-timed-field-redo-{}", std::process::id()));
     let clock = crate::FixedClock::new();
-    let at = Instant::now() + Duration::from_secs(3600);
-    let stamp = clock.to_wall(at).unwrap();
+    let stamp = SystemTime::now() + Duration::from_secs(3600);
+    let at = clock.to_instant(stamp).unwrap();
     let db = WriteStore::open_with_shards_and_clock(&dir, 2, clock)?;
     let mut expected = vec![0x35; 4096];
     db.put(b"k", &expected, Some(at))?;
@@ -119,7 +119,9 @@ fn live_timed_field_requires_its_exact_predecessor_deadline() {
         Operation::TimedField {
             key: &b"k"[..],
             offset: 1,
-            expires_at: wall + delta,
+            expires_at: absolute_deadline(Some(mono + delta), wall, mono)
+                .unwrap()
+                .unwrap(),
             bytes: &b"X"[..],
         }
         .replay(inner, wall, mono)
@@ -146,7 +148,9 @@ fn deadline_redo_rejects_a_live_extension_without_a_body() {
     table.restore(b"k", Some(b"current"), Some(mono + Duration::from_secs(20)));
     let op = Operation::Deadline {
         key: &b"k"[..],
-        expires_at: epoch + Duration::from_secs(21),
+        expires_at: absolute_deadline(Some(mono + Duration::from_secs(21)), epoch, mono)
+            .unwrap()
+            .unwrap(),
     };
     assert_eq!(
         op.replay(&mut table, epoch, mono).unwrap_err().kind(),
