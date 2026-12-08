@@ -137,9 +137,20 @@ fn run(dir: &Path, mode: &str) -> io::Result<()> {
         store.put(&independent, b"free", None)?;
         fs::write(dir.join("arm"), [])?;
         release.send(()).unwrap();
+        let mut raw_eio=0;
+        let mut fenced=0;
         for writer in writers {
             let response = writer.join().unwrap();
-            if mode == "error" { assert!(response.is_err()); } else { response?; }
+            if mode == "error" {
+                let e=response.unwrap_err();
+                if e.raw_os_error()==Some(5) { raw_eio+=1; }
+                else { assert_eq!(e.kind(),io::ErrorKind::Other);fenced+=1; }
+            } else { response?; }
+        }
+        if mode=="error" {
+            assert_eq!(raw_eio+fenced,CALLS);
+            assert!(raw_eio>=1);
+            fs::write(dir.join("errno"),format!("EIO={raw_eio},fenced={fenced}"))?;
         }
         Ok(())
     })?;

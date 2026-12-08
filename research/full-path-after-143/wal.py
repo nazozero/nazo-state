@@ -144,7 +144,8 @@ def contracts(binaries, hold, root, report):
             # Every frame was completely written when the injected fdatasync began.
             # Reopen on the same running kernel, with the independent BASE reader.
             subprocess.run([binaries["A"]["wal_contract"],d,"verify"],check=True)
-            report.writerow(["embedded", mode, "pass"])
+            label=mode if mode!="error" else mode+" "+(d/"errno").read_text()
+            report.writerow(["embedded", label, "pass"])
 
 
 def req(*parts):
@@ -291,3 +292,7 @@ with tempfile.TemporaryDirectory(dir=DISK) as tmp:
                         w.writerow([i,arm,int(hot),16384,*tcp(binaries[arm]["nazo-state-server"],
                                    binaries["A" if arm=="B" else "B"]["nazo-state-server"],Path(db),16384,hot)])
                         out.flush()
+
+    noise_spec=importlib.util.spec_from_file_location("wal_noise",HERE/"wal_noise.py")
+    noise=importlib.util.module_from_spec(noise_spec);noise_spec.loader.exec_module(noise)
+    noise.compare(root,OUT,mod,binaries,CORES,Server,req)
