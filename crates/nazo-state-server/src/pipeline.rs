@@ -35,9 +35,9 @@ impl<const S: bool> BatchStore for nazo_state::PublishFirstStore<S> {
     }
 }
 
-pub(super) fn run<B: BatchStore>(
+pub(super) fn run<'a, B: BatchStore>(
     db: &B,
-    commands: &[Args<'_>],
+    commands: impl IntoIterator<Item = Args<'a>>,
     keys: &[&[u8]],
     out: &mut Vec<u8>,
 ) -> io::Result<usize> {
@@ -45,7 +45,7 @@ pub(super) fn run<B: BatchStore>(
     let result = db.batch(keys, |batch| {
         let mut engine = Staged::new(keys, batch);
         let mut count = 0;
-        for &command in commands {
+        for command in commands {
             // Replies remain connection-owned and are sent only after commit.
             let close = execute(&engine, command, out)?;
             if close {
@@ -252,7 +252,7 @@ mod tests {
         let db = PersistentStore::<true>::open_with_shards(&dir, 4).unwrap();
         let mut out = Vec::new();
         assert_eq!(
-            run(&db, &commands, &keys, &mut out).unwrap(),
+            run(&db, commands.iter().copied(), &keys, &mut out).unwrap(),
             commands.len()
         );
         assert_eq!(

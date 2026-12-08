@@ -202,8 +202,8 @@
       "sha256": "d2eef1a00a1fdf7040649cf2e2fb4836f3aa91b07dc9f98b0164835dae82086a"
     },
     "crates/nazo-state-server/src/collect.rs": {
-      "bytes": 3970,
-      "sha256": "952415114d5be22387a5a3e2b4617dda7aa645c7f94a4842a7ce5984abe0c438"
+      "bytes": 4133,
+      "sha256": "ef081f99ca181f7f350be2639ac043209ea0e9c47ee1588afe90456f8e4d41d7"
     },
     "crates/nazo-state-server/src/engine.rs": {
       "bytes": 25313,
@@ -230,20 +230,20 @@
       "sha256": "e2f5d888eb10e4b271c8c2f3dba3fe343cda1e9f1cdef82d4e5bf371ca0f970a"
     },
     "crates/nazo-state-server/src/pipeline.rs": {
-      "bytes": 9004,
-      "sha256": "c889b3511ae8b35b11846b9e241f01c2c0de08f8fcbd174312a66310ec647a6f"
+      "bytes": 9045,
+      "sha256": "a2bc07dfb30f6d85add39969c6f95657afc4ab2d38b94313b3adfc71e076caa2"
     },
     "crates/nazo-state-server/src/published.rs": {
       "bytes": 3784,
       "sha256": "a684dca5db3539bcaac5c7fa3188591ed80df963c6ae0cf60dda08fc4bc2bfcb"
     },
     "crates/nazo-state-server/src/reactor.rs": {
-      "bytes": 10310,
-      "sha256": "561b3a8950ac1168568a959dfcd13cf02ecd190eb011bc8b205e3709b93654ea"
+      "bytes": 10534,
+      "sha256": "3a0e7fd446f72307302c75371156cb4a2058bdae557b59be15a05315a40bab1d"
     },
     "crates/nazo-state-server/src/resp.rs": {
-      "bytes": 10292,
-      "sha256": "8fc5a737ff5713103635a11b9f8afb6266ae1aea720e30980c94433b9b07eaee"
+      "bytes": 10639,
+      "sha256": "e5a646bfbb79491e62e7ac74776a1ea1f78058d29f50f1941c88a104b5356154"
     },
     "crates/nazo-state-server/src/sync_group.rs": {
       "bytes": 6182,
@@ -278,8 +278,8 @@
       "sha256": "1ca877963c14d72bcf1f7e75b2bbbecc57556c712595b832f73b4e7a6f738491"
     },
     "docs/RELIABILITY.md": {
-      "bytes": 17776,
-      "sha256": "22eef999204fba8fc1f2933c85192ed23fee836e2a275bfacb89e17aef7318f0"
+      "bytes": 17930,
+      "sha256": "fe966f349e13ff605660dc9c8b42caf7feac7c9d4c91005f13e25896465fab42"
     },
     "docs/convergence/21001/CONTRACT.md": {
       "bytes": 3746,
@@ -4213,6 +4213,14 @@
       "bytes": 123468,
       "sha256": "e110230efae382a01c6855fa1cfc78bc4230c6beddbfd5739540a69b5cad85b4"
     },
+    "research/full-path-after-147/README.md": {
+      "bytes": 7220,
+      "sha256": "9998e10b1f69a1d880b7beefe03bbd97730ee1538d271e4d73d7e17410e07f4c"
+    },
+    "research/full-path-after-147/windows.zip": {
+      "bytes": 49621,
+      "sha256": "65729b760e231833544196d2d9d64dde7b7d5b93c3427bf216d95a3b3ae76992"
+    },
     "research/global-cut/.gitattributes": {
       "bytes": 314,
       "sha256": "e4c77004335e598f5f126f739cafb8275bb18279f128746edc62bd6bf43e6ed5"
@@ -6330,8 +6338,8 @@
       "sha256": "66e33019272261d6ced059083c1fe943650651c0211eeef6715570423491bf9f"
     },
     "src/byte_memory/table/compact.rs": {
-      "bytes": 38479,
-      "sha256": "a2a5f4f27909c7e17334d0501599ffbfb0b127efb8ccf2de24b5389dd3c33589"
+      "bytes": 42134,
+      "sha256": "85b749d1770219e80e2bb7aef67c3596b966845abd6c18691fa5413a6849b0fd"
     },
     "src/byte_memory/table/slot_index.rs": {
       "bytes": 1955,
@@ -6374,8 +6382,8 @@
       "sha256": "301eaeb0042762a3bbdcb71387d800d778329662a47315461d44c61d37519164"
     },
     "src/durable/byte_recovery.rs": {
-      "bytes": 6356,
-      "sha256": "06d391150e401354bee46e7b072326b9fe1e7e3db176005d74772588bafb11e0"
+      "bytes": 8108,
+      "sha256": "6922ce37b89bd68486d449cef1d2817300a6cd639eb0a844fa7e92666f25a070"
     },
     "src/durable/field_tests.rs": {
       "bytes": 5635,
@@ -6394,8 +6402,8 @@
       "sha256": "3c389f95482a1bccefe1356da3ae91b54b00a9c8f4b2734e002bc2acc12c4063"
     },
     "src/durable/recovery.rs": {
-      "bytes": 9157,
-      "sha256": "68b4bd07f173c55adc71e264caf4a5f184fcb3f213890e765cea0d849a3a55d1"
+      "bytes": 9518,
+      "sha256": "f9779d3ef3ebe325c54ccb924c0df8ad134a0830a03087b847e0b3537484b80d"
     },
     "src/durable/renewal_tests.rs": {
       "bytes": 12096,
@@ -6490,8 +6498,8 @@
       "sha256": "37a5beca60da33ecd17250bcb190ecd0f7186f1dd16f8e156454927a2972c3b6"
     },
     "tests/state.rs": {
-      "bytes": 13362,
-      "sha256": "851510fd60db8de9487b8ed8a98375ebadee311a9558d3209d458fb85c90768c"
+      "bytes": 13478,
+      "sha256": "04570f608c6afed13432a4568f193fcadcde048de419245c91655ac19a23213e"
     },
     "tests/storage_capacity.rs": {
       "bytes": 4863,

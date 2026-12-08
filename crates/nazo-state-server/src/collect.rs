@@ -95,11 +95,12 @@ pub(super) fn execute(
     let mut key_count = first_keys.count(first);
     let mut through_write = 0;
     let mut parsed = Vec::new();
+    let mut next = Decoder::default();
     let mut offset = 0;
+    let mut arguments = 0;
     let window = &input[..input.len().min(crate::REPLY_BATCH)];
     while parsed.len() < remaining && offset < window.len() {
-        let mut next = Decoder::default();
-        next.consumed(offset);
+        next.advance(offset);
         let Ok(Some(Frame::Command(end))) = next.parse(window) else {
             break;
         };
@@ -109,7 +110,9 @@ pub(super) fn execute(
         if key_count > nazo_state::MAX_WRITE_KEYS {
             break;
         }
-        parsed.push((next, keys, end));
+        let next_argument = arguments + args.len();
+        parsed.push((arguments..next_argument, keys, end));
+        arguments = next_argument;
         if keys.can_write() {
             through_write = parsed.len();
         }
@@ -122,16 +125,17 @@ pub(super) fn execute(
 
     let mut keys = Vec::with_capacity(key_count);
     first_keys.add(first, &mut keys);
-    let mut commands = Vec::with_capacity(parsed.len() + 1);
-    commands.push(first);
-    for (decoder, spec, _) in &parsed {
-        let args = decoder.command(window);
-        spec.add(args, &mut keys);
-        commands.push(args);
+    for (range, spec, _) in &parsed {
+        spec.add(next.arguments(window, range.clone()), &mut keys);
     }
     keys.sort_unstable();
     keys.dedup();
-    let count = crate::pipeline::run(db, &commands, &keys, out)?;
+    let commands = std::iter::once(first).chain(
+        parsed
+            .iter()
+            .map(|(range, _, _)| next.arguments(window, range.clone())),
+    );
+    let count = crate::pipeline::run(db, commands, &keys, out)?;
     let extra = count - 1;
     let bytes = if extra == 0 { 0 } else { parsed[extra - 1].2 };
     Ok(Some((bytes, extra)))
