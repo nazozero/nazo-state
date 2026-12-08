@@ -10,8 +10,8 @@
       "sha256": "a8b28c27085a3837f7c7075f63a4129f8b352ef330ef2ac625c71b8fc36283c2"
     },
     ".github/workflows/core-candidates.yml": {
-      "bytes": 3801,
-      "sha256": "eb860f473a181d8741176a166ced6cfc23d7ab576b131ab75c699f8e6313c891"
+      "bytes": 3808,
+      "sha256": "55940f80b1db6aaf52d703e7ad57b5c8ca9a2609491e2a7b632f359c25fe0733"
     },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
@@ -1002,8 +1002,8 @@
       "sha256": "12ffef84dffe425a0ccfa57939972d24b3597404a14197e55dc22b84cceeca22"
     },
     "research/core-engine-candidates/bench/build.py": {
-      "bytes": 2503,
-      "sha256": "e51d9c1e5648df4740cb3e4879ddbd03f057cf5d864b7e75c134cdd947d23a30"
+      "bytes": 2668,
+      "sha256": "69b735e877ef3e1843c8c04716ab755fb18cbf6cc39773a7e6a4c881d93d7488"
     },
     "research/core-engine-candidates/bench/candidate_adapter.rs": {
       "bytes": 3019,
@@ -1114,12 +1114,12 @@
       "sha256": "3fb1ae7736cacd0bd6363a2598d1fdbe269b611b6a402d4f56ac21bafa4c7371"
     },
     "research/core-engine-candidates/src/record.rs": {
-      "bytes": 7948,
-      "sha256": "e5536b63a286a527213fda237c4b5863a115ef108b8259b88196913ea21e0b0b"
+      "bytes": 8242,
+      "sha256": "1ef787b58dde9f93404006096dcc4cc7b30c9fc2ed1452dc5aac0c942652964d"
     },
     "research/core-engine-candidates/src/record/extent.rs": {
-      "bytes": 6265,
-      "sha256": "76a0e2869fbb09e3308e886a6d2b5f00aa9bea8d102a6553b712c2e6608abb6c"
+      "bytes": 5654,
+      "sha256": "3e8929ebd880f1781057389a13ae2fb94722a301d3a9eb526641bb10fae74e32"
     },
     "research/core-engine-candidates/src/sync_group.rs": {
       "bytes": 4980,

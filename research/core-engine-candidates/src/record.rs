@@ -52,7 +52,7 @@ pub(crate) enum Input<'a> {
 impl Input<'_> {
     #[cfg(feature = "extent-cells")]
     pub(crate) fn prepare(self, key: &[u8]) -> Self {
-        if extent::Extent::fits(key.len(), self.bytes().len()) {
+        if extent::fits(key.len(), self.bytes().len()) {
             self
         } else {
             Self::Ready(self.into_value())
@@ -86,7 +86,11 @@ pub(crate) enum Record {
     },
     External(Arc<(Value, Row)>),
     #[cfg(feature = "extent-cells")]
-    Extent(extent::Extent),
+    Extent {
+        data: Arc<[u8]>,
+        // End of the key and the presence bit for the allocation's deadline.
+        split: u16,
+    },
 }
 #[cfg(feature = "packed-cells")]
 impl Record {
@@ -114,7 +118,7 @@ impl Record {
         let inline = Self::inline(key, value, deadline);
         #[cfg(feature = "extent-cells")]
         if inline.is_none() {
-            return extent::Extent::new(key, value, deadline).map(Self::Extent);
+            return extent::pack(key, value, deadline);
         }
         inline
     }
@@ -137,7 +141,7 @@ impl Record {
             Self::Inline { split, data, .. } => &data[..*split as usize],
             Self::External(pair) => pair.0.bytes(),
             #[cfg(feature = "extent-cells")]
-            Self::Extent(e) => e.key(),
+            Self::Extent { data, split } => extent::key(data, *split),
         }
     }
     pub(crate) fn view(&self) -> Entry<'_> {
@@ -156,7 +160,7 @@ impl Record {
             }
             Self::External(pair) => pair.1.view(),
             #[cfg(feature = "extent-cells")]
-            Self::Extent(e) => e.view(),
+            Self::Extent { data, split } => extent::view(data, *split),
         }
     }
     fn retire_replaced(self) -> Option<Row> {
@@ -164,7 +168,7 @@ impl Record {
             Self::Inline { .. } => None,
             Self::External(pair) => Arc::try_unwrap(pair).ok().map(|p| p.1),
             #[cfg(feature = "extent-cells")]
-            Self::Extent(e) => Some(e.retire(false)),
+            Self::Extent { data, split } => Some(extent::retire(data, split, false)),
         }
     }
     pub(crate) fn replace_input(&mut self, input: Input<'_>, deadline: u64) -> Option<Row> {
@@ -173,13 +177,13 @@ impl Record {
         }
         #[cfg(feature = "extent-cells")]
         {
-            if let Self::Extent(e) = self
-                && e.overwrite(input.bytes(), deadline)
+            if let Self::Extent { data, split } = self
+                && extent::overwrite(data, split, input.bytes(), deadline)
             {
                 return None;
             }
-            if let Some(e) = extent::Extent::new(self.key(), input.bytes(), deadline) {
-                return std::mem::replace(self, Self::Extent(e)).retire_replaced();
+            if let Some(record) = extent::pack(self.key(), input.bytes(), deadline) {
+                return std::mem::replace(self, record).retire_replaced();
             }
         }
         let row = Row {
@@ -200,7 +204,7 @@ impl Record {
         match self {
             Self::External(pair) => Arc::unwrap_or_clone(pair).1,
             #[cfg(feature = "extent-cells")]
-            Self::Extent(e) => e.retire(true),
+            Self::Extent { data, split } => extent::retire(data, split, true),
             inline => {
                 let v = inline.view();
                 Row {
@@ -218,7 +222,7 @@ impl Record {
         match self {
             Self::External(pair) => Arc::make_mut(pair).1.deadline = d,
             #[cfg(feature = "extent-cells")]
-            Self::Extent(e) => e.set_deadline(d),
+            Self::Extent { data, split } => extent::set_deadline(data, split, d),
             Self::Inline { .. } => {
                 let row = Row {
                     value: Value::from_slice(self.view().value),
@@ -232,7 +236,7 @@ impl Record {
         match self {
             Self::External(pair) => Arc::make_mut(pair).1.value.patch(offset, v),
             #[cfg(feature = "extent-cells")]
-            Self::Extent(e) => e.patch(offset, v),
+            Self::Extent { data, split } => extent::patch(data, *split, offset, v),
             Self::Inline { data, split, end } => {
                 let n = (*end & 127) as usize - *split as usize;
                 if offset > n || v.len() > n - offset {

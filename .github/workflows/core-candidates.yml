@@ -54,7 +54,7 @@ jobs:
         run: |
           cd "$STUDY"
           python3 bench/build.py "$GITHUB_WORKSPACE/reference" "$RUNNER_TEMP/bin"
-          if [ "$PANEL" = physical ]; then cases="million varied hot private transaction nx large"; engines="base packed owned extent"; rounds=8; else cases="write sync ttl checkpoint checkpoint32m"; engines="base flat offset preflush"; rounds=8; fi
+          if [ "$PANEL" = physical ]; then cases="million varied hot private transaction nx large"; engines="base packed owned extent"; rounds=8; else cases="write sync ttl checkpoint checkpoint32m"; engines="base extent extentoff extentprep"; rounds=8; fi
           python3 bench/run.py --bin-dir "$RUNNER_TEMP/bin" --directory "$RUNNER_TEMP/journals" --rounds "$rounds" --engines $engines --cases $cases --csv "$RUNNER_TEMP/evidence/paired.csv"
           python3 bench/summary.py "$RUNNER_TEMP/evidence/paired.csv" | tee "$RUNNER_TEMP/evidence/summary.csv"
       - name: Check response latency against fixed arrivals on the same host

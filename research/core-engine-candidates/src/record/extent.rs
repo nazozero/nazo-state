@@ -10,102 +10,105 @@ const EXTENT_MAX: usize = 4096;
 const DEADLINE: usize = 8;
 const EXPIRING: u16 = 1 << 15;
 
-#[derive(Clone)]
-pub(crate) struct Extent {
-    data: Arc<[u8]>,
-    // Low bits are the end of the key. The high bit marks a live deadline word.
-    split: u16,
+pub(super) fn fits(key: usize, bytes: usize) -> bool {
+    key <= EXTENT_MAX - DEADLINE && bytes <= EXTENT_MAX - DEADLINE - key
 }
 
-impl Extent {
-    pub(super) fn fits(key: usize, bytes: usize) -> bool {
-        key <= EXTENT_MAX - DEADLINE && bytes <= EXTENT_MAX - DEADLINE - key
+pub(super) fn pack(key: &[u8], bytes: &[u8], deadline: u64) -> Option<super::Record> {
+    if !fits(key.len(), bytes.len()) {
+        return None;
     }
-    pub(super) fn new(key: &[u8], bytes: &[u8], deadline: u64) -> Option<Self> {
-        if !Self::fits(key.len(), bytes.len()) {
-            return None;
-        }
-        let start = DEADLINE + key.len();
-        // Initialize the sized slice once, then copy contiguous runs. Chaining
-        // three iterators also allocates once, but emits a per-byte source switch.
-        let mut data = std::iter::repeat_n(0u8, start + bytes.len()).collect::<Arc<[u8]>>();
-        let target = Arc::get_mut(&mut data).expect("fresh extent has one owner");
-        target[..DEADLINE].copy_from_slice(&deadline.to_le_bytes());
-        target[DEADLINE..start].copy_from_slice(key);
-        target[start..].copy_from_slice(bytes);
-        Some(Self {
-            data,
-            split: start as u16 | if deadline != 0 { EXPIRING } else { 0 },
-        })
+    let start = DEADLINE + key.len();
+    // Initialize the sized slice once, then copy contiguous runs.
+    let mut data = std::iter::repeat_n(0u8, start + bytes.len()).collect::<Arc<[u8]>>();
+    let target = Arc::get_mut(&mut data).expect("fresh extent has one owner");
+    target[..DEADLINE].copy_from_slice(&deadline.to_le_bytes());
+    target[DEADLINE..start].copy_from_slice(key);
+    target[start..].copy_from_slice(bytes);
+    Some(super::Record::Extent {
+        data,
+        split: encode_split(start, deadline),
+    })
+}
+
+fn encode_split(start: usize, deadline: u64) -> u16 {
+    start as u16 | if deadline != 0 { EXPIRING } else { 0 }
+}
+
+fn start(split: u16) -> usize {
+    (split & !EXPIRING) as usize
+}
+
+fn deadline(data: &[u8], split: u16) -> u64 {
+    if split & EXPIRING == 0 {
+        0
+    } else {
+        u64::from_le_bytes(data[..DEADLINE].try_into().unwrap())
     }
-    fn start(&self) -> usize {
-        (self.split & !EXPIRING) as usize
+}
+
+pub(super) fn key(data: &[u8], split: u16) -> &[u8] {
+    &data[DEADLINE..start(split)]
+}
+
+pub(super) fn view(data: &[u8], split: u16) -> Entry<'_> {
+    Entry {
+        value: &data[start(split)..],
+        deadline: deadline(data, split),
     }
-    fn deadline(&self) -> u64 {
-        if self.split & EXPIRING == 0 {
-            0
-        } else {
-            u64::from_le_bytes(self.data[..DEADLINE].try_into().unwrap())
-        }
+}
+
+pub(super) fn overwrite(
+    data: &mut Arc<[u8]>,
+    split: &mut u16,
+    bytes: &[u8],
+    deadline: u64,
+) -> bool {
+    let start = start(*split);
+    if data.len() - start != bytes.len() {
+        return false;
     }
-    pub(super) fn key(&self) -> &[u8] {
-        &self.data[DEADLINE..self.start()]
+    let Some(data) = Arc::get_mut(data) else {
+        return false;
+    };
+    data[start..].copy_from_slice(bytes);
+    if deadline != 0 {
+        data[..DEADLINE].copy_from_slice(&deadline.to_le_bytes());
     }
-    pub(super) fn view(&self) -> Entry<'_> {
-        Entry {
-            value: &self.data[self.start()..],
-            deadline: self.deadline(),
-        }
+    *split = encode_split(start, deadline);
+    true
+}
+
+pub(super) fn set_deadline(data: &mut Arc<[u8]>, split: &mut u16, deadline: u64) {
+    if deadline != 0 {
+        Arc::make_mut(data)[..DEADLINE].copy_from_slice(&deadline.to_le_bytes());
     }
-    pub(super) fn overwrite(&mut self, bytes: &[u8], deadline: u64) -> bool {
-        let start = self.start();
-        if self.data.len() - start != bytes.len() {
-            return false;
-        }
-        let Some(data) = Arc::get_mut(&mut self.data) else {
-            return false;
-        };
-        data[start..].copy_from_slice(bytes);
-        if deadline != 0 {
-            data[..DEADLINE].copy_from_slice(&deadline.to_le_bytes());
-        }
-        self.split = start as u16 | if deadline != 0 { EXPIRING } else { 0 };
-        true
+    *split = encode_split(start(*split), deadline);
+}
+
+pub(super) fn patch(data: &mut Arc<[u8]>, split: u16, offset: usize, bytes: &[u8]) -> bool {
+    let start = start(split);
+    let len = data.len() - start;
+    if offset > len || bytes.len() > len - offset {
+        return false;
     }
-    pub(super) fn set_deadline(&mut self, deadline: u64) {
-        let start = self.start();
-        if deadline != 0 {
-            Arc::make_mut(&mut self.data)[..DEADLINE].copy_from_slice(&deadline.to_le_bytes());
-        }
-        self.split = start as u16 | if deadline != 0 { EXPIRING } else { 0 };
+    if !bytes.is_empty() {
+        Arc::make_mut(data)[start + offset..start + offset + bytes.len()].copy_from_slice(bytes);
     }
-    pub(super) fn patch(&mut self, offset: usize, bytes: &[u8]) -> bool {
-        let start = self.start();
-        let len = self.data.len() - start;
-        if offset > len || bytes.len() > len - offset {
-            return false;
-        }
-        if !bytes.is_empty() {
-            Arc::make_mut(&mut self.data)[start + offset..start + offset + bytes.len()]
-                .copy_from_slice(bytes);
-        }
-        true
-    }
-    pub(super) fn retire(self, extracted: bool) -> Row {
-        let deadline = self.deadline();
-        let start = self.start() as u16;
-        Row {
-            deadline,
-            // A caller may retain a tiny extracted value indefinitely. Do not
-            // tie a long key's allocation to that value. Unobserved retirements
-            // keep the owner for destruction outside the writer lock.
-            value: if extracted && usize::from(start) > self.data.len() - usize::from(start) {
-                Value::from_slice(&self.data[usize::from(start)..])
-            } else {
-                Value::from_extent(self.data, start)
-            },
-        }
-    }
+    true
+}
+
+pub(super) fn retire(data: Arc<[u8]>, split: u16, extracted: bool) -> Row {
+    let deadline = deadline(&data, split);
+    let start = start(split);
+    // Keep a long key allocation out of a tiny caller-owned result. An
+    // unobserved retirement can defer dropping its owner until after unlock.
+    let value = if extracted && start > data.len() - start {
+        Value::from_slice(&data[start..])
+    } else {
+        Value::from_extent(data, start as u16)
+    };
+    Row { value, deadline }
 }
 
 #[cfg(test)]
