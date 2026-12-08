@@ -1,0 +1,47 @@
+name: Compact deadline cost
+on:
+  push:
+    branches: [research/full-path-after-147]
+    paths:
+      - 'src/**'
+      - 'research/full-path-after-147/expiry/**'
+      - '.github/workflows/study148-expiry.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  expiry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      BASE: c4179d218d902539560528265777757100f869d5
+      CARGO_PROFILE_RELEASE_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Build and measure public embedded operations
+        run: |
+          set -eu
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+          mkdir -p "$RUNNER_TEMP/expiry"
+          git rev-parse HEAD "$BASE" > "$RUNNER_TEMP/expiry/commits.txt"
+          rustc -Vv >> "$RUNNER_TEMP/expiry/commits.txt"
+          lscpu >> "$RUNNER_TEMP/expiry/commits.txt"
+          for tree in "$RUNNER_TEMP/base" "$GITHUB_WORKSPACE"; do
+            mkdir -p "$tree/examples"
+            cp research/full-path-after-147/expiry/probe.rs "$tree/examples/expiry_study.rs"
+            (cd "$tree" && cargo build --release --locked --example expiry_study)
+          done
+          python3 research/full-path-after-147/expiry/measure.py "$RUNNER_TEMP/base/target/release/examples/expiry_study" "$GITHUB_WORKSPACE/target/release/examples/expiry_study" "$RUNNER_TEMP/expiry/windows.csv"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: expiry-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/expiry
+          if-no-files-found: error

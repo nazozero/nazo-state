@@ -17,6 +17,10 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
+    ".github/workflows/study148-expiry.yml": {
+      "bytes": 1774,
+      "sha256": "cc6aae650cd49340b89ec4fe0e418f6094491960daf0f631c8c7ed69b70ddc68"
+    },
     ".github/workflows/study148-recovery.yml": {
       "bytes": 1891,
       "sha256": "72a5b68cc7f6e47d59cc90810ed5342b92279ae37ba4cc5b9894ba3fcbe3618a"
@@ -4221,6 +4225,14 @@
       "bytes": 123468,
       "sha256": "e110230efae382a01c6855fa1cfc78bc4230c6beddbfd5739540a69b5cad85b4"
     },
+    "research/full-path-after-147/expiry/measure.py": {
+      "bytes": 1778,
+      "sha256": "839e984464352b45e8890322b8cb257cca719ac216658ddd2b7e5e1b2f9b6217"
+    },
+    "research/full-path-after-147/expiry/probe.rs": {
+      "bytes": 3229,
+      "sha256": "6bcb6876af4fd7d2cb043a3dd7c749525af09d940fc5b8b6662bc4fa639a3168"
+    },
     "research/full-path-after-147/recovery/measure.py": {
       "bytes": 8256,
       "sha256": "1ef564874343d0f022b196fed43b2d7fb3e2642428422970e46347cf3198523b"
@@ -6354,8 +6366,8 @@
       "sha256": "66e33019272261d6ced059083c1fe943650651c0211eeef6715570423491bf9f"
     },
     "src/byte_memory/table/compact.rs": {
-      "bytes": 38479,
-      "sha256": "a2a5f4f27909c7e17334d0501599ffbfb0b127efb8ccf2de24b5389dd3c33589"
+      "bytes": 41159,
+      "sha256": "657ba67d03234fc9a038ebd69858b077d81524c149229a5903aad0497d691f3f"
     },
     "src/byte_memory/table/slot_index.rs": {
       "bytes": 1955,
