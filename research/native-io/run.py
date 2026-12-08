@@ -2,6 +2,7 @@
 import argparse
 import contextlib
 import ctypes
+import csv
 import hashlib
 import json
 import os
@@ -109,26 +110,27 @@ def connect(port):
 
 
 @contextlib.contextmanager
-def launch(binary, label, mode=None, path=None):
+def launch(binary, label, mode=None, path=None, limit=16):
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))
         port = free.getsockname()[1]
     env = os.environ.copy()
     env.pop("NAZO_NETWORK_IO", None)
-    if label in ("uring", "epoll"):
+    if label in ("uring", "uring-payload", "epoll"):
         env["NAZO_NETWORK_IO"] = label
     if label == "valkey":
         args = ["--bind", "127.0.0.1", "--port", str(port), "--save", "", "--appendonly", "no"]
     elif label == "garnet":
         args = ["--bind", "127.0.0.1", "--port", str(port)]
     else:
-        args = [f"127.0.0.1:{port}", "16"]
+        args = [f"127.0.0.1:{port}", str(limit)]
         if mode:
             args += [str(path), mode]
     with (OUT / f"{label}-service.log").open("ab") as output:
         proc = sp.Popen([str(binary), *args], env=env, stdout=output, stderr=sp.STDOUT)
         try:
-            deadline = time.monotonic() + 30
+            # A fresh Windows runner may spend over 30s loading the peer's .NET image.
+            deadline = time.monotonic() + (90 if label == "garnet" else 30)
             while time.monotonic() < deadline:
                 if proc.poll() is not None:
                     raise RuntimeError(f"{label} exited with {proc.returncode}; see service log")
@@ -187,6 +189,34 @@ def wal_control(binary, label, tmp, mode):
     record(version=label, tcp_reopen_after_process_kill=mode)
 
 
+def windows_acl(binary, tmp):
+    parent = tmp / "acl-parent"
+    state = parent / "writable-child"
+    state.mkdir(parents=True)
+    with launch(binary, "candidate", "sync", state) as (port, _), connect(port) as sock:
+        sock.sendall(frame(b"SET", b"acl", b"ok"))
+        expect(sock, b"+OK\r\n")
+    account = sp.check_output(["whoami", "/user", "/fo", "csv", "/nh"], text=True)
+    sid = "*" + next(csv.reader([account.strip()]))[1]
+    # No CI/OI flags: the deny ACE applies to this new test directory alone.
+    sp.run(["icacls", str(parent), "/deny", sid + ":(W)"], check=True)
+    try:
+        # The child remains writable; only the ancestor handle should fail.
+        file = state / "can-write"
+        file.write_bytes(b"ok")
+        file.unlink()
+        result = sp.run([str(binary), "127.0.0.1:0", "1", str(state), "sync"],
+                        capture_output=True, timeout=12, text=True)
+        if result.returncode == 0 or result.stdout.strip() or "code: 5" not in result.stderr:
+            raise RuntimeError(f"unexpected denied open: {result.returncode}, {result.stdout}, {result.stderr}")
+    finally:
+        sp.run(["icacls", str(parent), "/remove:d", sid], check=True)
+    with launch(binary, "candidate", "sync", state) as (port, _), connect(port) as sock:
+        sock.sendall(frame(b"GET", b"acl"))
+        expect(sock, b"$2\r\nok\r\n")
+    record(windows_parent_only_acl="child writable; denied open before listen; value verified on retry")
+
+
 def cpu_seconds(proc):
     c = proc.cpu_times()
     return c.user + c.system
@@ -200,20 +230,45 @@ def cpu_result(seconds, count):
         round(seconds * 1e9 / count, 2) if seconds >= 2 * resolution else None))
 
 
-def bench(binary, label, probe, iteration):
-    with launch(binary, label) as (port, proc):
-        for clients, depth, rounds, size in [(1, 1, 16000, 24), (8, 16, 5000, 24), (4, 1, 600, 65536)]:
+def bench(binary, label, probe, iteration, limit=16):
+    with launch(binary, label, limit=limit) as (port, proc):
+        panels = [("tcp", 1, 1, 16000, 24), ("tcp", 8, 16, 5000, 24),
+                  ("tcp", 4, 1, 600, 65536), ("tcp-mixed", 8, 16, 5000, 24)]
+        if limit == 1:
+            panels = panels[:1]
+        for op, clients, depth, rounds, size in panels:
             with connect(port) as sock:
                 sock.sendall(frame(b"SET", b"k", b"v" * size))
                 expect(sock, b"+OK\r\n")
-            args = [str(probe), "tcp", f"127.0.0.1:{port}", str(clients), str(depth)]
+            args = [str(probe), op, f"127.0.0.1:{port}", str(clients), str(depth)]
             sp.check_output(args + ["80", str(size)], timeout=45)
             before = cpu_seconds(proc)
             result = json.loads(sp.check_output(args + [str(rounds), str(size)], timeout=90))
             cpu = cpu_seconds(proc) - before
-            record(version=label, round=iteration, mode="tcp-get", clients=clients, depth=depth,
+            record(version=label, round=iteration, connection_limit=limit,
+                   mode="tcp-get" if op == "tcp" else "tcp-mixed80", clients=clients, depth=depth,
                    bytes=size, rss_after_bytes=proc.memory_info().rss,
                    **cpu_result(cpu, result["count"]), **result)
+
+
+def durable_panel(binary, label, path, mode, iteration):
+    # A finite set of per-key values changes every pass. Check each complete ACK.
+    packets = [frame(b"SET", i.to_bytes(4, "little"), bytes([v]) * 1024)
+               for v in (0, 1) for i in range(32)]
+    count = 512
+    with launch(binary, label, mode, path) as (port, proc), connect(port) as sock:
+        latency = []
+        before = cpu_seconds(proc)
+        start = time.perf_counter_ns()
+        for n in range(count):
+            t = time.perf_counter_ns()
+            sock.sendall(packets[n % len(packets)])
+            expect(sock, b"+OK\r\n")
+            latency.append(time.perf_counter_ns() - t)
+        elapsed = time.perf_counter_ns() - start
+        record(version=label, mode="tcp-" + mode, round=iteration, count=count, wall_ns=elapsed,
+               p99_ns=sorted(latency)[(99 * count + 99) // 100 - 1], samples=count,
+               rss_after_bytes=proc.memory_info().rss, **cpu_result(cpu_seconds(proc) - before, count))
 
 
 def embedded(probe, mode, path):
@@ -337,7 +392,31 @@ def study(tmp, base, rounds):
                         record(round=r, wal_io=mode, policy=policy, output=output.strip())
         attempt("candidate", "native socket and file I/O", paired_io)
 
+    if "uring" in servers:
+        def payload_server():
+            tree = tmp / "candidate"
+            patch = tree / "research/native-io/linux-resp-payload.patch"
+            sp.run(["git", "apply", str(patch)], cwd=tree, check=True)
+            target = tmp / "build-payload"
+            server = build(tree, target, "server", "uring-payload")
+            def mixed_completion_test():
+                out = sp.check_output(
+                    ["cargo", "test", "--release", "--locked", "--target-dir", str(target),
+                     "-p", "nazo-state-server", "--bin", "nazo-state-server",
+                     "mixed_completion_payload_short_read_eof_and_would_block", "--", "--ignored"],
+                    cwd=tree, timeout=240, text=True)
+                if "1 passed" not in out:
+                    raise RuntimeError(f"real mixed completion test missing: {out[-500:]}")
+                record(uring_mixed_short_read_eof_and_would_block="passed")
+            attempt("uring-payload", "mixed payload completion lifetime", mixed_completion_test)
+            return server
+        server = attempt("uring-payload", "build patched RESP server", payload_server)
+        if server:
+            servers["uring-payload"] = server
+
     if WINDOWS and "candidate" in servers:
+        attempt("candidate", "ancestor directory flush failure and retry",
+                lambda: windows_acl(servers["candidate"], tmp))
         def windows_payload():
             tree = tmp / "candidate"
             target = tmp / "build-candidate"
@@ -374,6 +453,14 @@ def study(tmp, base, rounds):
             client = probes["candidate"] or probes["main"]
             if client:
                 attempt(name, f"tcp-get round {r}", lambda: bench(servers[name], name, client, r))
+            if name not in ("garnet", "valkey"):
+                if client:
+                    attempt(name, f"limit=1 tcp-get round {r}",
+                            lambda: bench(servers[name], name, client, r, limit=1))
+                for mode in ("write", "sync"):
+                    path = tmp / f"dur-{name}-{mode}-{r}"
+                    attempt(name, f"tcp-{mode} round {r}",
+                            lambda: durable_panel(servers[name], name, path, mode, r))
         embedded_order = ["main", "candidate"] if r % 2 == 0 else ["candidate", "main"]
         for name in embedded_order:
             if probe := probes[name]:

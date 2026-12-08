@@ -19,19 +19,50 @@ fn report(start: Instant, count: usize, mut nanos: Vec<u128>) {
     );
 }
 
+fn packets(client: usize, depth: usize, bytes: usize, mixed: bool) -> Vec<(Vec<u8>, Vec<u8>)> {
+    let get = b"*2\r\n$3\r\nGET\r\n$1\r\nk\r\n";
+    let mut bulk = format!("${bytes}\r\n").into_bytes();
+    bulk.resize(bulk.len() + bytes, b'v');
+    bulk.extend_from_slice(b"\r\n");
+    if !mixed {
+        return vec![(get.repeat(depth), bulk.repeat(depth))];
+    }
+    // One SET per five commands across batch boundaries. Each writer owns its
+    // keys; the same key appears after five batches with the opposite value.
+    (0..10)
+        .map(|batch| {
+            let (mut request, mut reply) = (Vec::new(), Vec::new());
+            for slot in 0..depth {
+                if (batch * depth + slot) % 5 == 0 {
+                    let key = format!("writer:{client}:{slot}");
+                    write!(
+                        request,
+                        "*3\r\n$3\r\nSET\r\n${}\r\n{key}\r\n${bytes}\r\n",
+                        key.len()
+                    )
+                    .unwrap();
+                    request.resize(request.len() + bytes, b'a' + (batch % 2) as u8);
+                    request.extend_from_slice(b"\r\n");
+                    reply.extend_from_slice(b"+OK\r\n");
+                } else {
+                    request.extend_from_slice(get);
+                    reply.extend_from_slice(&bulk);
+                }
+            }
+            (request, reply)
+        })
+        .collect()
+}
+
 fn tcp(
     addr: &str,
     clients: usize,
     depth: usize,
     rounds: usize,
     value_len: usize,
+    mixed: bool,
 ) -> io::Result<()> {
     let gate = Arc::new(Barrier::new(clients + 1));
-    let request = b"*2\r\n$3\r\nGET\r\n$1\r\nk\r\n".repeat(depth);
-    let mut bulk = format!("${value_len}\r\n").into_bytes();
-    bulk.resize(bulk.len() + value_len, b'v');
-    bulk.extend_from_slice(b"\r\n");
-    let expected = bulk.repeat(depth);
     let mut clients_tasks = Vec::new();
     for _ in 0..clients {
         // Fail before spawning a thread if admission is unavailable.
@@ -43,18 +74,23 @@ fn tcp(
     }
     let threads: Vec<_> = clients_tasks
         .into_iter()
-        .map(|mut stream| {
-            let (gate, request, expected) = (gate.clone(), request.clone(), expected.clone());
+        .enumerate()
+        .map(|(client, mut stream)| {
+            let gate = gate.clone();
+            let packets = packets(client, depth, value_len, mixed);
             thread::spawn(move || -> io::Result<Vec<u128>> {
-                let mut buf = vec![0; expected.len()];
+                let reply_max = packets.iter().map(|(_, reply)| reply.len()).max().unwrap();
+                let mut storage = vec![0; reply_max];
                 let mut samples = Vec::with_capacity(rounds);
                 gate.wait();
-                for _ in 0..rounds {
+                for index in 0..rounds {
+                    let (request, expected) = &packets[index % packets.len()];
+                    let buf = &mut storage[..expected.len()];
                     let now = Instant::now();
-                    stream.write_all(&request)?;
-                    stream.read_exact(&mut buf)?;
+                    stream.write_all(request)?;
+                    stream.read_exact(buf)?;
                     samples.push(now.elapsed().as_nanos());
-                    assert_eq!(buf, expected, "invalid reply");
+                    assert_eq!(buf, expected.as_slice(), "invalid reply");
                 }
                 Ok(samples)
             })
@@ -138,12 +174,13 @@ fn embedded_wal<const SYNC: bool>(path: &Path) -> io::Result<()> {
 fn main() -> io::Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     match args[0].as_str() {
-        "tcp" => tcp(
+        "tcp" | "tcp-mixed" => tcp(
             &args[1],
             args[2].parse().unwrap(),
             args[3].parse().unwrap(),
             args[4].parse().unwrap(),
             args[5].parse().unwrap(),
+            args[0] == "tcp-mixed",
         ),
         "memory" => {
             embedded_memory();

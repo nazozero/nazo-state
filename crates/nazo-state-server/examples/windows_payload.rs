@@ -210,20 +210,23 @@ mod windows {
 
     pub(super) fn run() -> io::Result<()> {
         let args: Vec<_> = std::env::args().skip(1).collect();
-        let (mut client, server) = sockets()?;
         if args.first().is_some_and(|mode| mode == "cancel") {
-            let port = Port::new(&server)?;
+            let mut byte = [0];
             for i in 0..128 {
-                let mut byte = [0];
-                let err = port.transfer(&mut byte, false, true).unwrap_err();
-                assert_eq!(err.raw_os_error(), Some(ERROR_OPERATION_ABORTED as i32));
+                let (mut client, server) = sockets()?;
+                let port = Port::new(&server)?;
                 client.write_all(&[i])?;
                 port.exact(&mut byte, false)?;
                 assert_eq!(byte, [i]);
+                let err = port.transfer(&mut byte, false, true).unwrap_err();
+                assert_eq!(err.raw_os_error(), Some(ERROR_OPERATION_ABORTED as i32));
+                // Winsock requires retiring the socket after cancellation.
+                // The next connection can now safely reuse the payload storage.
             }
-            println!(r#"{{"payload_cancel_and_reuse":128}}"#);
+            println!(r#"{{"payload_cancel_and_retire":128}}"#);
             return Ok(());
         }
+        let (mut client, server) = sockets()?;
         assert_eq!(
             args.len(),
             3,

@@ -160,7 +160,9 @@ fn main() -> std::io::Result<()> {
     times.sort_unstable();
     let commands = (count * rounds) as f64;
     let wall_ns = times.iter().sum::<u128>() as f64;
-    println!("backend,sockets,bytes,rounds,messages_per_s,server_cpu_ns_per_message,batch_p99_us");
+    println!(
+        "backend,sockets,bytes,rounds,messages_per_s,server_thread_cpu_ns_per_message,batch_p99_us"
+    );
     println!(
         "{},{count},{bytes},{rounds},{:.0},{:.1},{:.1}",
         args[0],

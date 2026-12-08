@@ -6,12 +6,19 @@ mod linux_socket;
 #[cfg(target_os = "linux")]
 pub(super) use linux::Poller;
 #[cfg(target_os = "linux")]
-pub(super) use linux_socket::{accept_retry, bytes_available, recv, resource_pressure};
+pub(super) use linux_socket::{accept_retry, resource_pressure};
 
 #[cfg(not(target_os = "linux"))]
 mod portable;
 #[cfg(not(target_os = "linux"))]
-pub(super) use portable::{Poller, accept_retry, bytes_available, recv, resource_pressure};
+pub(super) use portable::{Poller, accept_retry, resource_pressure};
+#[cfg(windows)]
+pub(super) use portable::{bytes_available, recv};
+
+#[cfg(unix)]
+mod unix;
+#[cfg(unix)]
+pub(super) use unix::{bytes_available, recv};
 
 pub(super) const READ: i16 = 1;
 pub(super) const WRITE: i16 = 4;

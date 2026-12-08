@@ -452,11 +452,11 @@ fn open_directory(path: &Path) -> io::Result<File> {
     #[cfg(windows)]
     {
         use std::os::windows::fs::OpenOptionsExt;
-        // FILE_FLAG_BACKUP_SEMANTICS permits opening the directory itself.
+        const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
         // FlushFileBuffers needs write access. Propagate an ACL or FS refusal.
         OpenOptions::new()
             .write(true)
-            .custom_flags(0x0200_0000)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
             .open(path)
     }
     #[cfg(not(windows))]

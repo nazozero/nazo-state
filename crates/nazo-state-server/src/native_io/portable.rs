@@ -1,10 +1,10 @@
 //! Native socket notifications outside Linux. Operation buffers are borrowed
 //! only for synchronous nonblocking recv/send, including on the IOCP path.
 use super::{ERROR, HUP, READ, RawSocket, WRITE};
-use std::{io, mem::MaybeUninit, net::TcpStream};
+use std::io;
+#[cfg(windows)]
+use std::{mem::MaybeUninit, net::TcpStream};
 
-#[cfg(unix)]
-use std::os::fd::AsRawFd;
 #[cfg(windows)]
 use std::os::windows::io::AsRawSocket;
 #[cfg(windows)]
@@ -125,17 +125,6 @@ mod notifications {
 }
 pub(crate) use notifications::Poller;
 
-#[cfg(unix)]
-pub(crate) fn bytes_available(socket: &TcpStream) -> io::Result<usize> {
-    let mut queued: libc::c_int = 0;
-    // SAFETY: FIONREAD fills a single integer and takes no lasting borrow.
-    if unsafe { libc::ioctl(socket.as_raw_fd(), libc::FIONREAD, &mut queued) } < 0 {
-        Err(io::Error::last_os_error())
-    } else {
-        Ok(queued.max(0) as usize)
-    }
-}
-
 #[cfg(windows)]
 pub(crate) fn bytes_available(socket: &TcpStream) -> io::Result<usize> {
     let mut queued = 0;
@@ -147,12 +136,10 @@ pub(crate) fn bytes_available(socket: &TcpStream) -> io::Result<usize> {
     }
 }
 
+#[cfg(windows)]
 pub(crate) fn recv(socket: &TcpStream, dst: &mut [MaybeUninit<u8>]) -> io::Result<usize> {
-    // SAFETY: dst is writable for the nonblocking call. Only the returned
-    // prefix is initialized; neither backend retains a reference.
-    #[cfg(unix)]
-    let n = unsafe { libc::recv(socket.as_raw_fd(), dst.as_mut_ptr().cast(), dst.len(), 0) };
-    #[cfg(windows)]
+    // SAFETY: recv writes at most the supplied length and returns without
+    // retaining a reference to the socket buffer.
     let n = unsafe {
         wsa::recv(
             socket.as_raw_socket() as _,
@@ -161,11 +148,11 @@ pub(crate) fn recv(socket: &TcpStream, dst: &mut [MaybeUninit<u8>]) -> io::Resul
             0,
         )
     };
-    #[cfg(unix)]
-    let error = io::Error::last_os_error;
-    #[cfg(windows)]
-    let error = wsa_error;
-    if n < 0 { Err(error()) } else { Ok(n as usize) }
+    if n < 0 {
+        Err(wsa_error())
+    } else {
+        Ok(n as usize)
+    }
 }
 
 #[cfg(windows)]
@@ -200,7 +187,7 @@ mod tests {
     use super::*;
     use std::{
         io::{Read, Write},
-        net::TcpListener,
+        net::{TcpListener, TcpStream},
     };
 
     #[test]
