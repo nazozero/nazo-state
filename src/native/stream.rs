@@ -177,6 +177,18 @@ impl<'a> StreamRecords<'a> {
         pack.count = pack.count.min(count.unwrap_or(usize::MAX));
         Ok(Self { pack, high })
     }
+
+    fn last(mut pack: Pack<'a>) -> io::Result<Self> {
+        while pack.count > 1 {
+            read_id(&mut pack.data)?;
+            pack.one()?;
+            pack.count -= 1;
+        }
+        Ok(Self {
+            pack,
+            high: ((u64::MAX, u64::MAX), false),
+        })
+    }
 }
 impl<'a> Iterator for StreamRecords<'a> {
     type Item = io::Result<(Vec<u8>, StreamFieldsRef<'a>)>;
@@ -319,24 +331,30 @@ impl<B: NativeBackend> Native<B> {
             let mut streams = smallvec::SmallVec::<[_; 4]>::new();
             for ((&key, &requested), &value) in keys.iter().zip(ids).zip(values) {
                 let (last, pack) = open(value)?;
-                let bound = match requested {
+                let after = match requested {
                     b"$" => continue,
-                    b"+" => (last, false),
+                    b"+" => None,
                     b">" => return Err(invalid("ERR The > ID is only valid with XREADGROUP")),
-                    _ => (parse(requested, 0)?, true),
+                    _ => Some(parse(requested, 0)?),
                 };
-                if pack.count != 0 && (bound.0 < last || (!bound.1 && bound.0 == last)) {
-                    streams.push((key, pack, bound));
+                if pack.count != 0 && after.is_none_or(|id| id < last) {
+                    streams.push((key, pack, after));
                 }
             }
             let mut served = 0;
-            for (key, pack, bound) in streams {
-                let records = StreamRecords::seek(
-                    pack,
-                    bound,
-                    ((u64::MAX, u64::MAX), false),
-                    count.filter(|&n| n != 0),
-                )?;
+            for (key, pack, after) in streams {
+                let records = if let Some(id) = after {
+                    StreamRecords::seek(
+                        pack,
+                        (id, true),
+                        ((u64::MAX, u64::MAX), false),
+                        count.filter(|&n| n != 0),
+                    )?
+                } else {
+                    // '+' ignores COUNT and reads the last surviving entry,
+                    // even if the last generated ID has since been deleted.
+                    StreamRecords::last(pack)?
+                };
                 if records.pack.count != 0 {
                     visit(key, records)?;
                     served += 1;

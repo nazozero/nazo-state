@@ -56,6 +56,8 @@ assert_eq!(state.key_type(b"jobs")?, "none");
 | Bitmap | `GETBIT`, `SETBIT`, `BITCOUNT` over the complete string | `getbit`, `setbit`, `bitcount` |
 | Pub/Sub | `SUBSCRIBE`, `UNSUBSCRIBE`, `PUBLISH` on literal channels shared across DBs | `subscribe`, `publish`, `Subscription::try_recv` |
 
+For nonblocking `XREAD`, the special ID `+` reads the last surviving entry in that stream, regardless of `COUNT`.
+
 Each collection is one typed, packed value. Reads can inspect its cardinality or visit only the requested fields. Collection mutations replace its encoding atomically under the existing key lock, preserving its deadline. The cost of modifying a large collection includes rewriting its packed bytes. Bitmap commands operate on ordinary strings. Binary-safe string escaping distinguishes raw data from every collection tag. Applications can select owned results or read through borrowing callbacks.
 
 ## Atomic operations and expiration

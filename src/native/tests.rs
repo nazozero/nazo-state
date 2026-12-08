@@ -293,6 +293,15 @@ fn nonblocking_xread_snapshots_streams_in_request_order() -> io::Result<()> {
     assert!(db.xread(&[b"a", b"missing"], &[b"5-1", b"$"])?.is_empty());
     assert_eq!(db.xread(&[b"a"], &[b"+"])?[0].1[0].0, b"5-1");
     db.xdel(b"a", &[b"5-1"])?;
+    assert_eq!(
+        db.xread_options(&[b"a", b"b"], &[b"+", b"0"], Some(1))?,
+        vec![
+            (b"a".to_vec(), db.xrange(b"a", b"5-0", b"5-0", None)?),
+            (b"b".to_vec(), db.xrange(b"b", b"5-0", b"5-0", None)?),
+        ],
+    );
+    assert!(db.xadd(b"a", b"5-1", &[(b"f", b"old")]).is_err());
+    db.xdel(b"a", &[b"5-0"])?;
     assert!(db.xread(&[b"a"], &[b"+"])?.is_empty());
     db.set(b"bad", b"string")?;
     assert!(

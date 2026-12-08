@@ -1,4 +1,4 @@
-use super::{Server, expect, frame};
+use super::{Directory, Server, expect, frame};
 use nazo_state_server::resp_codec::{Decoder, Frame, Limits, RespVersion, decode};
 use std::io::{Read, Write};
 use std::net::TcpStream;
@@ -274,5 +274,42 @@ fn xread_negotiates_map_or_array_and_returns_null_when_caught_up() {
             ],
             b"-ERR syntax error\r\n+PONG\r\n",
         );
+    }
+}
+
+#[test]
+fn xread_plus_returns_last_survivor_after_sync_reopen() {
+    let directory = Directory::new();
+    for reopen in [false, true] {
+        let server = Server::start(Some(&directory.0));
+        if !reopen {
+            expect(
+                &mut server.connect(),
+                &[
+                    &[b"XADD", b"s", b"1-0", b"f", b"oldest"],
+                    &[b"XADD", b"s", b"2-0", b"f", b"kept"],
+                    &[b"XADD", b"s", b"3-0", b"f", b"removed"],
+                    &[b"XDEL", b"s", b"3-0"],
+                ],
+                b"$3\r\n1-0\r\n$3\r\n2-0\r\n$3\r\n3-0\r\n:1\r\n",
+            );
+        }
+        for version in [RespVersion::Resp2, RespVersion::Resp3] {
+            let mut peer = server.connect();
+            hello(&mut peer, version);
+            let mut result = if version == RespVersion::Resp3 {
+                b"%1\r\n".to_vec()
+            } else {
+                b"*1\r\n*2\r\n".to_vec()
+            };
+            result.extend_from_slice(
+                b"$1\r\ns\r\n*1\r\n*2\r\n$3\r\n2-0\r\n*2\r\n$1\r\nf\r\n$4\r\nkept\r\n",
+            );
+            expect(
+                &mut peer,
+                &[&[b"XREAD", b"COUNT", b"5", b"STREAMS", b"s", b"+"]],
+                &result,
+            );
+        }
     }
 }
