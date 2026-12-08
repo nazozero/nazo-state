@@ -64,7 +64,7 @@ impl std::error::Error for DuplicateKey {}
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct SweepStats {
-    /// Number of shard positions visited, including shards not yet due.
+    /// Number of shard positions covered, including shards known not to be due.
     pub shards: usize,
     /// Number of table entries examined in due shards.
     pub examined: usize,

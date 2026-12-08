@@ -193,6 +193,23 @@ impl ByteStore {
     where
         C: AsRef<[T]> + IntoIterator<Item = T>,
     {
+        if let [key] = keys {
+            let route = self.write_route(key);
+            let mut table = self.shards[route.1].table.write();
+            let (bucket, entry) = table.locate(route.0, key, Instant::now).unzip();
+            let (changes, out) = f(&[entry.flatten()])?;
+            if changes.as_ref().len() != 1 {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "wrong transaction change count",
+                ));
+            }
+            let change = changes.into_iter().next().unwrap();
+            let retired = self.apply_change(&mut table, route, key, bucket, change.into());
+            drop(table);
+            drop(retired);
+            return Ok(out);
+        }
         if let [a, b] = keys {
             return self.try_pair([a, b], f);
         }

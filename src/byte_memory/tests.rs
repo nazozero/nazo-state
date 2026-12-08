@@ -924,3 +924,18 @@ fn snapshot_routes_across_bitmap_words_preserve_values_and_guards() {
     .unwrap();
     assert!(db.shards.iter().all(|s| s.table.try_write().is_some()));
 }
+
+#[test]
+fn permanent_only_sweeps_preserve_the_position_for_the_first_deadline() {
+    let store = ByteStore::new(4);
+    assert_eq!(store.sweep_budget(3).shards, 3);
+    assert_eq!(store.sweep_budget(0).shards, 0);
+    let key = (0u64..)
+        .map(u64::to_le_bytes)
+        .find(|key| store.write_route(key).1 == 3)
+        .unwrap();
+    store.put(&key, b"first", Some(Instant::now())).unwrap();
+    let stats = store.sweep_budget(1);
+    assert_eq!((stats.shards, stats.removed), (1, 1));
+    assert_eq!(store.resident_len(), 0);
+}

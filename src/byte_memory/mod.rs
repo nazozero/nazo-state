@@ -8,7 +8,7 @@ use hashbrown::HashTable;
 use parking_lot::RwLock;
 
 use std::io;
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::time::Instant;
 
 // Each input is one complete byte key. AHash::write mixes the full slice
@@ -80,6 +80,8 @@ pub struct ByteStore {
     hash: RandomState,
     origin: Instant,
     cursor: AtomicUsize,
+    // Once set, the shard summaries govern all subsequent sweeps.
+    ever_had_deadline: AtomicBool,
 }
 /// Restores the field if building or submitting the WAL frame fails or unwinds.
 struct FieldEdit<'a> {
@@ -115,6 +117,7 @@ impl ByteStore {
             hash: RandomState::new(),
             origin: Instant::now(),
             cursor: AtomicUsize::new(0),
+            ever_had_deadline: AtomicBool::new(false),
         }
     }
     fn shard_id(&self, h: u64) -> usize {
@@ -132,6 +135,9 @@ impl ByteStore {
             && t < hint.load(Ordering::Relaxed)
         {
             hint.store(t, Ordering::Release);
+            if !self.ever_had_deadline.load(Ordering::Relaxed) {
+                self.ever_had_deadline.store(true, Ordering::Release);
+            }
         }
     }
 }
@@ -159,7 +165,11 @@ impl ByteStore {
         self.exchange_bytes(
             key,
             value,
-            |v| v.capacity() - v.len() == key.len(),
+            |v| {
+                let spare = v.capacity() - v.len();
+                spare == key.len()
+                    || (spare < key.len() && key.len() <= (v.len() / 4).min(table::MAX_VALUE_SLACK))
+            },
             std::convert::identity,
         )
     }
@@ -168,7 +178,7 @@ impl ByteStore {
         &self,
         key: &[u8],
         value: V,
-        has_key_tail: impl FnOnce(&V) -> bool,
+        can_pack: impl FnOnce(&V) -> bool,
         into_owned: impl FnOnce(V) -> Vec<u8>,
     ) -> Option<Vec<u8>> {
         let h = self.hash.hash_bytes(key);
@@ -176,8 +186,8 @@ impl ByteStore {
         let (old, live) = if Table::needs_heap(key, value.as_ref().len()) {
             let owned = into_owned(value);
             table.write().exchange_heap(&self.hash, h, key, owned)
-        } else if key.len() > table::SHORT_KEY && has_key_tail(&value) {
-            // take() leaves suitably sized packed keys available for reinsertion.
+        } else if key.len() > table::SHORT_KEY && can_pack(&value) {
+            // Reuse an owned payload when the key fits exactly or needs only bounded growth.
             let packed = table::Packed::from_value(key, into_owned(value));
             table.write().exchange_packed(&self.hash, h, key, packed)
         } else {
@@ -898,6 +908,10 @@ impl ByteStore {
             return stats;
         }
         let start = self.cursor.fetch_add(n, Ordering::Relaxed);
+        // Preserve rotation even when one store-wide observation covers the budget.
+        if !self.ever_had_deadline.load(Ordering::Acquire) {
+            return stats;
+        }
         let now = Instant::now();
         let tick = self.tick(now);
         // One shard per call gets a chance to retire an idle arena even if all
