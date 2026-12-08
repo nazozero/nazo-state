@@ -55,7 +55,8 @@ with tempfile.TemporaryDirectory(dir=os.environ.get('RUNNER_TEMP')) as d:
             random.Random(89173+idx*100+b).shuffle(ordered)
             for position,(arm,cap) in enumerate(ordered):
                 result,_=invoke('time',seed,n,z,arm,cap)
-                _,wall,cpu=result.split()
-                record('open',shape=name,block=b,position=position,arm=arm,buffer=cap,wall_ns=int(wall),cpu_ns=float(cpu))
+                for measurement in result.splitlines():
+                    _,iteration,wall,cpu,cycles=measurement.split()
+                    record('open',shape=name,block=b,position=position,arm=arm,buffer=cap,iteration=int(iteration),wall_ns=int(wall),cpu_ns=float(cpu),cpu_cycles=int(cycles) if os.name=='nt' else None)
         assert hashlib.sha256(data.read_bytes()).hexdigest()==digest
         shutil.rmtree(seed)

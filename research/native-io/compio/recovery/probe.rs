@@ -48,6 +48,11 @@ fn verify(db:&Db,count:usize,size:usize)->io::Result<()>{
     unsafe extern "C"{fn clock()->std::os::raw::c_long;}
     unsafe{clock() as f64*1000.}
 }
+#[cfg(windows)]fn cycles()->u64{
+    #[link(name="kernel32")]unsafe extern "system" {fn GetCurrentProcess()->isize;fn QueryProcessCycleTime(process:isize,cycles:*mut u64)->i32;}
+    let mut n=0;assert_ne!(unsafe{QueryProcessCycleTime(GetCurrentProcess(),&mut n)},0);n
+}
+#[cfg(unix)]fn cycles()->u64{0}
 fn main()->io::Result<()> {
     let argv:Vec<_>=std::env::args().skip(1).collect();
     let p=Path::new(&argv[1]);let n=argv[2].parse().unwrap();let sz=argv[3].parse().unwrap();
@@ -55,11 +60,14 @@ fn main()->io::Result<()> {
     match argv[0].as_str(){
         "seed"=>seed(p,n,sz)?,
         "time"=>{
-            let t=Instant::now();let c=cpu();
-            let db=Db::open_with_shards(p,4)?;
-            let wall=t.elapsed().as_nanos();let used=cpu()-c;
-            verify(&db,n,sz)?;
-            println!("TIME {wall} {used}");
+            let iterations=if std::env::var_os("NAZO_REPLAY_TRACE").is_some(){1}else{4};
+            for iteration in 0..iterations{
+                let c=cpu();let k=cycles();let t=Instant::now();
+                let db=Db::open_with_shards(p,4)?;
+                let wall=t.elapsed().as_nanos();let ticks=cycles()-k;let used=cpu()-c;
+                verify(&db,n,sz)?;
+                println!("TIME {iteration} {wall} {used} {ticks}");
+            }
         }
         "contract"=>{
             let original=fs::metadata(&wal)?.len();

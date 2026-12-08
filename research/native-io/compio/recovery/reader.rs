@@ -41,9 +41,9 @@ fn full_file(file:File)->compio_fs::File{
     unsafe{compio_fs::File::from_raw_handle(file.into_raw_handle())}
 }
 enum Backend{Native(File),Full(compio_fs::File),Driver(SharedFd<File>)}
-pub(super) struct Reader{backend:Backend,buf:Vec<u8>,used:usize,valid:usize,offset:u64,copies:u64,fills:u64}
+pub struct Reader{backend:Backend,buf:Vec<u8>,used:usize,valid:usize,offset:u64,copies:u64,fills:u64}
 impl Reader{
-    pub(super) fn open(original:&File)->io::Result<Option<Self>>{
+    pub fn open(original:&File)->io::Result<Option<Self>>{
         let mode=std::env::var("NAZO_REPLAY_IO").unwrap_or_default();
         let backend=match mode.as_str(){
             ""|"stock"=>return Ok(None),

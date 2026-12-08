@@ -34,8 +34,10 @@ jobs:
       - run: rustc -O research/native-io/wal/darwin_writev.rs -o "$RUNNER_TEMP/submit-bounds" && "$RUNNER_TEMP/submit-bounds" | tee submit-bounds.txt
       - name: Verify production large-frame and ordered-group short-write prefixes
         run: |
-          cat research/native-io/wal/darwin_limits.rs >> src/journal.rs
-          cargo test --locked --release -p nazo-state --features persistence --lib darwin_file_size_edges
+          mkdir -p tests/darwin-control
+          cat src/journal.rs research/native-io/wal/darwin_limits.rs > tests/darwin-control/journal.rs
+          echo '#[path = "darwin-control/journal.rs"] mod journal;' > tests/darwin_edges.rs
+          cargo test --locked --release -p nazo-state --features persistence --test darwin_edges darwin_file_size_edges
       - uses: actions/upload-artifact@v4
         if: always()
         with:
