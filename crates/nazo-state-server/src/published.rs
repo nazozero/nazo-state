@@ -1,0 +1,119 @@
+//! Service adapter for explicit publication before ordinary-WAL I/O.
+use crate::{
+    collect,
+    engine::{Engine, clock},
+    pipeline::Staged,
+    resp::Args,
+};
+use nazo_state::{Change, EntryRef, PublishFirstStore};
+use std::{
+    io,
+    path::Path,
+    time::{Duration, Instant},
+};
+
+pub(super) struct Published<const SYNC: bool>(PublishFirstStore<SYNC>);
+
+impl<const SYNC: bool> Published<SYNC> {
+    pub(super) fn open(path: &Path) -> io::Result<Self> {
+        PublishFirstStore::open_with_shards_and_clock(
+            path,
+            nazo_state::default_shard_count(),
+            clock(),
+        )
+        .map(Self)
+    }
+
+    fn single<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(&Staged<'_, '_>) -> io::Result<R>,
+    ) -> io::Result<R> {
+        self.0.ordered_batch(keys, |batch| {
+            let result = edit(&Staged::new(keys, batch))?;
+            batch.finish_command()?;
+            Ok(result)
+        })
+    }
+}
+
+impl<const SYNC: bool> Engine for Published<SYNC> {
+    type Bytes = [u8];
+    const MAY_BLOCK: bool = true;
+    const SYNC_EACH_WRITE: bool = SYNC;
+
+    fn pipeline(
+        &self,
+        first: Args<'_>,
+        input: &[u8],
+        remaining: usize,
+        out: &mut Vec<u8>,
+    ) -> io::Result<Option<(usize, usize)>> {
+        collect::execute(&self.0, first, input, remaining, out)
+    }
+    fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+        self.0.read(key, f)
+    }
+    fn read_many_dyn<R>(
+        &self,
+        keys: &[&[u8]],
+        read: impl FnOnce(&[Option<&[u8]>]) -> R,
+    ) -> io::Result<R> {
+        self.0.read_many_dyn(keys, read)
+    }
+    fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
+        self.0.ttl(key)
+    }
+    fn update<R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+    ) -> io::Result<R> {
+        self.single(&[key], |view| view.update(key, f))
+    }
+    fn put(&self, key: &[u8], value: &[u8], at: Option<Instant>) -> io::Result<()> {
+        self.single(&[key], |view| view.put(key, value, at))
+    }
+    fn delete(&self, key: &[u8]) -> io::Result<bool> {
+        self.single(&[key], |view| view.delete(key))
+    }
+    fn expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
+        self.expire_if(key, at, |_| true)
+    }
+    fn expire_if(
+        &self,
+        key: &[u8],
+        at: Option<Instant>,
+        f: impl FnOnce(Option<Instant>) -> bool,
+    ) -> io::Result<bool> {
+        self.single(&[key], |view| view.expire_if(key, at, f))
+    }
+    fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
+        self.single(&[key], |view| view.getex(key, at, out))
+    }
+    fn replace_many<'a>(
+        &self,
+        entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
+    ) -> io::Result<()> {
+        let entries: Vec<_> = entries.collect();
+        let mut keys: Vec<_> = entries.iter().map(|&(k, _)| k).collect();
+        keys.sort_unstable();
+        keys.dedup();
+        self.single(&keys, |view| view.replace_many(entries.into_iter()))
+    }
+    fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
+        let mut keys: Vec<_> = keys.collect();
+        keys.sort_unstable();
+        keys.dedup();
+        self.single(&keys, |view| view.remove_many(keys.iter().copied()))
+    }
+    fn sweep(&self) -> io::Result<()> {
+        self.0.sweep(8).map(drop)
+    }
+    fn barrier(&self) -> io::Result<bool> {
+        self.0.durability_barrier().map(|()| true)
+    }
+    fn checkpoint(&self) -> io::Result<bool> {
+        self.0.checkpoint().map(|()| true)
+    }
+}

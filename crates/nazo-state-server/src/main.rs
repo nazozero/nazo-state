@@ -1,7 +1,10 @@
 mod admission;
+mod collect;
 mod engine;
 mod limits;
 mod memory;
+mod pipeline;
+mod published;
 mod reactor;
 mod resp;
 mod sync_group;
@@ -290,13 +293,15 @@ impl Connection {
         // Yield only between complete commands. Memory mode skips the clock read.
         let turn_start = E::MAY_BLOCK.then(Instant::now);
         if !eof || self.decoder.start < self.rx.len() {
-            for _ in 0..COMMAND_BUDGET {
+            let mut remaining = COMMAND_BUDGET;
+            while remaining > 0 {
+                remaining -= 1;
                 if self.decoder.start == self.rx.len() {
                     self.rx.clear();
                     self.decoder.consumed(0);
                     break;
                 }
-                let end = match self.decoder.parse(&self.rx) {
+                let mut end = match self.decoder.parse(&self.rx) {
                     Ok(Some(resp::Frame::Command(end))) => end,
                     Ok(Some(resp::Frame::EmptyLine(end))) => {
                         // The official CLI puts a blank line before its ECHO sentinel.
@@ -317,42 +322,62 @@ impl Connection {
                     }
                 };
                 self.partial = None;
-                let reply = self.tx.len();
+                let mut reply = self.tx.len();
                 let trailing = end == self.rx.len();
                 let mut direct = None;
-                let quit = match execute_with_reply(
-                    db,
-                    self.decoder.command(&self.rx),
-                    &mut self.tx,
-                    |out, reply| match reply {
-                        ReadReply::Array(values) => match resp::array_size(values) {
-                            Ok(size)
+                let args = self.decoder.command(&self.rx);
+                let group = if E::MAY_BLOCK
+                    && !trailing
+                    && remaining > 0
+                    && end - self.decoder.start <= collect::BATCH_BYTES
+                {
+                    db.pipeline(args, &self.rx[end..], remaining, &mut self.tx)
+                } else {
+                    Ok(None)
+                };
+                let execution = match group {
+                    Ok(Some((bytes, extra))) => {
+                        end += bytes;
+                        remaining -= extra;
+                        Ok(false)
+                    }
+                    Err(error) => {
+                        reply = self.tx.len();
+                        Err(error)
+                    }
+                    Ok(None) => {
+                        execute_with_reply(db, args, &mut self.tx, |out, reply| match reply {
+                            ReadReply::Array(values) => match resp::array_size(values) {
+                                Ok(size)
+                                    if !E::MAY_BLOCK
+                                        && trailing
+                                        && out.is_empty()
+                                        && size >= DIRECT_BULK =>
+                                {
+                                    direct =
+                                        Some(send_large_array(&self.socket, out, values, size));
+                                    // A short write must not turn an oversized array into an idle buffer.
+                                    self.release_tx = size > RETAIN_BUFFER && !out.is_empty();
+                                }
+                                Ok(size) => resp::append_array(out, values, size),
+                                Err(msg) => error(out, msg),
+                            },
+                            ReadReply::Value(value) => {
                                 if !E::MAY_BLOCK
                                     && trailing
-                                    && out.is_empty()
-                                    && size >= DIRECT_BULK =>
-                            {
-                                direct = Some(send_large_array(&self.socket, out, values, size));
-                                // A short write must not turn an oversized array into an idle buffer.
-                                self.release_tx = size > RETAIN_BUFFER && !out.is_empty();
+                                    && let Some(bytes) = value
+                                    && bytes.len() <= resp::MAX_BULK
+                                    && out.len() + bytes.len() >= DIRECT_BULK
+                                {
+                                    direct = Some(send_large_bulk(&self.socket, out, bytes));
+                                } else {
+                                    resp::bulk(out, value);
+                                }
                             }
-                            Ok(size) => resp::append_array(out, values, size),
-                            Err(msg) => error(out, msg),
-                        },
-                        ReadReply::Value(value) => {
-                            if !E::MAY_BLOCK
-                                && trailing
-                                && let Some(bytes) = value
-                                && bytes.len() <= resp::MAX_BULK
-                                && out.len() + bytes.len() >= DIRECT_BULK
-                            {
-                                direct = Some(send_large_bulk(&self.socket, out, bytes));
-                            } else {
-                                resp::bulk(out, value);
-                            }
-                        }
-                    },
-                ) {
+                        })
+                    }
+                };
+                let quit = match execution {
                     Ok(quit) => quit,
                     Err(e) => {
                         self.tx.truncate(reply);
@@ -404,7 +429,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args_os().skip(1);
     let address: SocketAddr = args
         .next()
-        .ok_or("usage: nazo-state-server LOOPBACK:PORT CONNECTION_LIMIT [DURABLE_DIRECTORY [sync|write]]")?
+        .ok_or(
+            "usage: nazo-state-server LOOPBACK:PORT CONNECTION_LIMIT [DURABLE_DIRECTORY [MODE]]",
+        )?
         .to_str()
         .ok_or("address encoding")?
         .parse()?;
@@ -419,15 +446,35 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let durable = args.next().map(PathBuf::from);
     let policy = args.next();
-    if args.next().is_some() || policy.as_ref().is_some_and(|p| p != "sync" && p != "write") {
-        return Err("persistence mode must be sync or write".into());
+    if args.next().is_some() {
+        return Err("too many arguments".into());
     }
+    let policy = policy
+        .as_ref()
+        .map(|p| p.to_str().ok_or("invalid persistence mode"))
+        .transpose()?
+        .unwrap_or("sync");
     let socket = TcpListener::bind(address)?;
     match durable {
-        Some(path) if policy.as_deref() == Some(std::ffi::OsStr::new("write")) => {
-            reactor::serve(socket, Persisted::<false>::open(path, clients)?, clients)?
-        }
-        Some(path) => admission::serve(socket, Persisted::<true>::open(path, clients)?, clients)?,
+        Some(path) => match policy {
+            "sync" | "sync-group" => admission::serve(
+                socket,
+                Persisted::<true>::open(path, clients, policy == "sync-group")?,
+                clients,
+            )?,
+            "write" | "write-group" => reactor::serve(
+                socket,
+                Persisted::<false>::open(path, clients, policy == "write-group")?,
+                clients,
+            )?,
+            "sync-published" => {
+                admission::serve(socket, published::Published::<true>::open(&path)?, clients)?
+            }
+            "write-published" => {
+                admission::serve(socket, published::Published::<false>::open(&path)?, clients)?
+            }
+            _ => return Err("unknown persistence mode".into()),
+        },
         None => admission::serve(socket, Memory::default(), clients)?,
     }
     Ok(())

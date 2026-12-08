@@ -1,5 +1,9 @@
-//! Byte transactions become visible only after their complete WAL frame is written or synced.
+//! Persistent byte transactions with selectable visibility and acknowledgement boundaries.
 mod byte_recovery;
+mod ordered;
+mod publish_first;
+pub use ordered::OrderedBatch;
+pub use publish_first::PublishFirstStore;
 #[cfg(target_os = "linux")]
 mod overlap;
 use crate::byte_memory::{BytePreparedRead, detached_value};
@@ -134,7 +138,7 @@ impl<const SYNC: bool> PersistentPreparedRead<'_, SYNC> {
 impl PersistentStore<true> {
     #[cfg(target_os = "linux")]
     pub fn open_parallel_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
-        Self::open_at(
+        Self::open_at::<false>(
             path.as_ref(),
             shards,
             SystemTime::now(),
@@ -150,7 +154,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         Self::open_with_shards(path, crate::default_shard_count())
     }
     pub fn open_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
-        Self::open_at(
+        Self::open_at::<false>(
             path.as_ref(),
             shards,
             SystemTime::now(),
@@ -167,7 +171,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         clock: crate::FixedClock,
     ) -> io::Result<Self> {
         let (wall, mono) = clock.sample().ok_or_else(|| invalid("clock range"))?;
-        Self::open_at(path.as_ref(), shards, wall, mono, false, Some(clock))
+        Self::open_at::<false>(path.as_ref(), shards, wall, mono, false, Some(clock))
     }
     #[cfg(feature = "fixed-clock")]
     pub fn open_bytes_with_shards_and_clock(
@@ -177,7 +181,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     ) -> io::Result<Self> {
         Self::open_with_shards_and_clock(path, shards, clock)
     }
-    fn open_at(
+    fn open_at<const ORDINARY_ONLY: bool>(
         path: &Path,
         shards: usize,
         wall: SystemTime,
@@ -206,7 +210,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             Ok(())
         };
         #[cfg(target_os = "linux")]
-        let (journal, overlap) = Committer::open_frames(path, _parallel, replay)?;
+        let (journal, overlap) = Committer::open_frames::<ORDINARY_ONLY>(path, _parallel, replay)?;
         #[cfg(not(target_os = "linux"))]
         let journal = Committer::new(Journal::open_frames(path, replay)?);
         Ok(Self {
@@ -394,11 +398,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         // A blind permanent put's WAL bytes depend only on its input. Build the
         // exact frame outside the shard lock; append and publish under that lock.
         self.healthy()?;
-        #[cfg(target_os = "linux")]
-        let prefix = self.journal.frame_prefix_len();
-        #[cfg(not(target_os = "linux"))]
-        let prefix = 0;
-        let frame = encode_put(key, value, Vec::new(), prefix)?;
+        let frame = encode_put(key, value, Vec::new(), self.frame_prefix_len())?;
         #[cfg(target_os = "linux")]
         if SYNC
             && !self.put_lanes.is_empty()
@@ -464,18 +464,31 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         at: Option<Instant>,
         accept: impl FnOnce(Option<Instant>) -> bool,
     ) -> io::Result<bool> {
+        self.inspect_and_set_expiration(key, at, |entry| {
+            entry.is_some_and(|e| accept(e.expires_at))
+        })
+    }
+
+    /// Inspect the borrowed value and choose whether to apply the new deadline.
+    /// The callback runs once on a healthy store, including on a miss, under
+    /// the key's guard. It must not re-enter the store. Its result and any
+    /// externally prepared reply remain provisional until this call succeeds.
+    pub fn inspect_and_set_expiration(
+        &self,
+        key: &[u8],
+        at: Option<Instant>,
+        accept: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> bool,
+    ) -> io::Result<bool> {
         self.healthy()?;
         let mut pending = Some(accept);
         // A rejected predicate leaves the resident entry untouched, even if its
         // deadline passes while the predicate is running.
         let attempt = self.inner.try_update_expiration(key, |entry| {
             self.healthy().map_err(Some)?;
-            let Some(e) = entry else {
-                return Err(None);
-            };
-            if !pending.take().unwrap()(e.expires_at) {
+            if !pending.take().unwrap()(entry) {
                 return Err(None);
             }
+            let Some(e) = entry else { return Err(None) };
             self.append_change(
                 key,
                 &Change::Put {
@@ -641,6 +654,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         Ok(removed)
     }
     pub fn checkpoint(&self) -> io::Result<()> {
+        self.checkpoint_after(|| Ok(()))
+    }
+    fn checkpoint_after(&self, cut: impl FnOnce() -> io::Result<()>) -> io::Result<()> {
         self.healthy()?;
         // Queue other checkpoints before they can take any shard from a
         // foreground writer while the previous generation is being removed.
@@ -657,6 +673,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let mut shareable = false;
         let retired = self.inner.with_locked_tables(|tables| {
             self.healthy()?;
+            cut()?;
             let (wall, mono) = self.times()?;
             let mut count = 0usize;
             let mut first = None;
@@ -758,6 +775,16 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.healthy()?;
         Ok(self.inner.resident_len())
     }
+    fn frame_prefix_len(&self) -> usize {
+        #[cfg(target_os = "linux")]
+        {
+            self.journal.frame_prefix_len()
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            0
+        }
+    }
     fn append(&self, operations: &[WalOp<'_>]) -> io::Result<()> {
         self.healthy()?;
         if let [
@@ -768,11 +795,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             },
         ] = operations
         {
-            #[cfg(target_os = "linux")]
-            let prefix = self.journal.frame_prefix_len();
-            #[cfg(not(target_os = "linux"))]
-            let prefix = 0;
-            let frame = encode_put(key.0, value.0, Vec::new(), prefix)?;
+            let frame = encode_put(key.0, value.0, Vec::new(), self.frame_prefix_len())?;
             return self.journal.append(frame);
         }
         self.append_operations(operations)
@@ -899,6 +922,22 @@ impl io::Write for SnapshotFile<'_> {
     }
 }
 
+// The deadline follows the value in a Put. Let Postcard count its fields
+// (serialize_bytes counts a slice in O(1)) so writing the deadline cannot
+// double the capacity of an already complete large value.
+fn encode_after_images(operations: &[WalOp<'_>], prefix: usize) -> io::Result<Vec<u8>> {
+    let mut buf = Vec::new();
+    if matches!(operations, [Operation::Put { .. }]) {
+        let size = postcard::experimental::serialized_size(operations).map_err(codec_error)?;
+        let capacity = prefix
+            .checked_add(size)
+            .ok_or_else(|| invalid("byte transaction length overflow"))?;
+        buf.try_reserve_exact(capacity).map_err(io::Error::other)?;
+    }
+    buf.resize(prefix, 0);
+    postcard::to_extend(operations, buf).map_err(codec_error)
+}
+
 fn encode_put(key: &[u8], value: &[u8], mut buf: Vec<u8>, prefix: usize) -> io::Result<Vec<u8>> {
     let need = key
         .len()
@@ -1007,6 +1046,49 @@ mod tests {
             check::<false>(take);
             check::<true>(take);
         }
+    }
+
+    #[test]
+    fn ordered_write_failure_rejects_publication_and_fences_followers() {
+        fn check<const SYNC: bool>() {
+            let dir = std::env::temp_dir()
+                .join(format!("nazo-fail-ordered-{SYNC}-{}", std::process::id()));
+            let mut journal = Journal::open(&dir, |_| Ok(())).unwrap();
+            journal.fail_writes();
+            let store = PersistentStore::<SYNC> {
+                inner: ByteStore::new(2),
+                #[cfg(target_os = "linux")]
+                put_lanes: Box::default(),
+                journal: Committer::new(journal),
+                checkpoint: parking_lot::Mutex::new(false),
+                checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
+                #[cfg(feature = "fixed-clock")]
+                clock: None,
+            };
+            store.inner.set(b"a", b"old");
+            assert!(
+                store
+                    .ordered_batch(&[b"a", b"b"], |batch| {
+                        batch.set(0, Change::Delete)?;
+                        batch.finish_command()?;
+                        batch.set(1, Change::set(b"new".to_vec()))?;
+                        batch.finish_command()
+                    })
+                    .is_err()
+            );
+            assert_eq!(store.inner.get_owned(b"a").as_deref(), Some(&b"old"[..]));
+            assert!(store.inner.get_owned(b"b").is_none());
+            assert!(
+                store
+                    .ordered_batch::<()>(&[b"a"], |_| unreachable!())
+                    .is_err()
+            );
+            assert!(store.checkpoint().is_err());
+            drop(store);
+            std::fs::remove_dir_all(dir).unwrap();
+        }
+        check::<false>();
+        check::<true>();
     }
 
     #[test]

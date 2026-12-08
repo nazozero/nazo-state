@@ -1,0 +1,216 @@
+//! Stage a sequence against borrowed store rows, preserving its individual WAL frames.
+use super::{PersistentStore, WalOp, encode_after_images, operation};
+use crate::{Change, EntryRef, MAX_WRITE_KEYS, TooManyWriteKeys};
+use smallvec::SmallVec;
+use std::{
+    cell::Cell,
+    io,
+    time::{Instant, SystemTime},
+};
+
+const _: () = assert!(MAX_WRITE_KEYS <= u64::BITS as usize);
+
+/// An ordered sequence under the declared keys' shard guards. Indices refer
+/// to positions in the distinct key slice supplied to `ordered_batch`.
+pub struct OrderedBatch<'a> {
+    keys: &'a [&'a [u8]],
+    original: &'a [Option<EntryRef<'a, [u8]>>],
+    changes: Vec<Change<Vec<u8>>>,
+    // Bit i marks a key touched since the last command boundary.
+    dirty: u64,
+    observed: Cell<Option<Instant>>,
+    frames: Vec<Vec<u8>>,
+    commands: usize,
+    bytes: usize,
+    prefix: usize,
+    times: &'a dyn Fn() -> io::Result<(SystemTime, Instant)>,
+}
+
+impl OrderedBatch<'_> {
+    /// Borrow the latest staged value, including changes made in this command.
+    /// Out-of-range indices return None. Each logical command observes one snapshot time.
+    pub fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>> {
+        let entry = match self.changes.get(index)? {
+            Change::Keep => self.original[index]?,
+            Change::Delete => return None,
+            Change::Put { value, expires_at } => EntryRef {
+                value: value.as_slice(),
+                expires_at: *expires_at,
+            },
+        };
+        if let Some(at) = entry.expires_at {
+            let now = self.observed.get().unwrap_or_else(|| {
+                let now = Instant::now();
+                self.observed.set(Some(now));
+                now
+            });
+            if at <= now {
+                return None;
+            }
+        }
+        Some(entry)
+    }
+
+    /// Stage one change. Keep preserves previous writes to this position.
+    pub fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()> {
+        let current = self.changes.get_mut(index).ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "ordered batch key index out of bounds",
+            )
+        })?;
+        if self.commands == MAX_WRITE_KEYS {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "too many ordered commands",
+            ));
+        }
+        if !matches!(change, Change::Keep) {
+            *current = change;
+            self.dirty |= 1u64 << index;
+        }
+        Ok(())
+    }
+
+    /// Change a live key's deadline. Values staged by a preceding command
+    /// keep their owned allocation.
+    pub fn expire(&mut self, index: usize, at: Option<Instant>) -> io::Result<()> {
+        if self.commands == MAX_WRITE_KEYS || index >= self.keys.len() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "invalid ordered expiration",
+            ));
+        }
+        if self.entry(index).is_none() {
+            return Ok(());
+        }
+        match &mut self.changes[index] {
+            Change::Keep => {
+                self.changes[index] = Change::Put {
+                    value: self.original[index].unwrap().value.to_vec(),
+                    expires_at: at,
+                };
+            }
+            Change::Put { expires_at, .. } => *expires_at = at,
+            Change::Delete => unreachable!(),
+        }
+        self.dirty |= 1u64 << index;
+        Ok(())
+    }
+
+    /// Finish one logical command. A mutating command gets its own recovery
+    /// frame; repeated changes to one key in that command resolve to the last.
+    pub fn finish_command(&mut self) -> io::Result<()> {
+        if self.commands == MAX_WRITE_KEYS {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "too many ordered commands",
+            ));
+        }
+        if self.dirty != 0 {
+            let mut dirty = self.dirty;
+            let mut operations = SmallVec::<[WalOp<'_>; 2]>::new();
+            let mut sample = None;
+            while dirty != 0 {
+                let i = dirty.trailing_zeros() as usize;
+                dirty &= dirty - 1;
+                if let Some(op) = operation(self.keys[i], &self.changes[i], || match sample {
+                    Some(pair) => Ok(pair),
+                    None => Ok(*sample.insert((self.times)()?)),
+                })? {
+                    operations.push(op);
+                }
+            }
+            let frame = encode_after_images(operations.as_slice(), self.prefix)?;
+            self.bytes = self.bytes.saturating_add(frame.len() - self.prefix);
+            self.frames.push(frame);
+            self.dirty = 0;
+        }
+        self.commands += 1;
+        self.observed.set(None);
+        Ok(())
+    }
+
+    /// Total encoded WAL payload bytes in the completed commands.
+    pub fn staged_bytes(&self) -> usize {
+        self.bytes
+    }
+}
+
+impl<const SYNC: bool> PersistentStore<SYNC> {
+    /// Execute at most MAX_WRITE_KEYS ordered commands on at most MAX_WRITE_KEYS
+    /// distinct positions. The callback runs once under all affected guards
+    /// and must not re-enter the store. Finish each command before returning.
+    /// Callback errors/unwinds discard staged changes. On success all affected
+    /// rows are published after the instance's write/sync barrier. Ordinary
+    /// WALs synchronize the complete group once in Sync. Sync extents use
+    /// their existing group proof and Write extents write ordinary frames. A crash or I/O failure can leave a prefix of complete
+    /// commands on disk even if the group never returned success.
+    pub fn ordered_batch<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(&mut OrderedBatch<'_>) -> io::Result<R>,
+    ) -> io::Result<R> {
+        self.execute_ordered::<false, R>(keys, run)
+    }
+
+    pub(super) fn execute_ordered<const EARLY: bool, R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(&mut OrderedBatch<'_>) -> io::Result<R>,
+    ) -> io::Result<R> {
+        self.healthy()?;
+        if keys.len() > MAX_WRITE_KEYS {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                TooManyWriteKeys,
+            ));
+        }
+        let prefix = self.frame_prefix_len();
+        let mut admitted = None;
+        let mut callback = Some(run);
+        let mut rejected = None;
+        let result = self.inner.try_transaction(keys, |original| {
+            self.healthy()?;
+            let mut batch = OrderedBatch {
+                keys,
+                original,
+                changes: (0..keys.len()).map(|_| Change::Keep).collect(),
+                dirty: 0,
+                observed: Cell::new(None),
+                frames: Vec::new(),
+                commands: 0,
+                bytes: 0,
+                prefix,
+                times: &|| self.times(),
+            };
+            let result = callback.take().unwrap()(&mut batch)?;
+            let commit = if batch.dirty != 0 {
+                Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "unfinished ordered command",
+                ))
+            } else if EARLY {
+                let journal = self.ordinary();
+                journal
+                    .queue_visible(batch.frames)
+                    .map(|at| admitted = Some(super::publish_first::Ticket::new(journal, at)))
+            } else if batch.frames.is_empty() {
+                self.healthy()
+            } else {
+                self.journal.append_ordered(batch.frames)
+            };
+            if let Err(error) = commit {
+                // A caller-supplied result can own arbitrary destructors.
+                rejected = Some(result);
+                return Err(error);
+            }
+            Ok((batch.changes, result))
+        })?;
+        if let Some(ticket) = admitted {
+            ticket.complete()?;
+        }
+        self.healthy()?;
+        Ok(result)
+    }
+}

@@ -1,0 +1,133 @@
+"""Exercise default suffix suppression and explicitly grouped recovery on a real WAL."""
+import os
+from pathlib import Path
+import select
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
+SERVER = str(Path(sys.argv[1]).resolve())
+ROOT = Path(sys.argv[2]).resolve()
+KEYS = [f'key{i}'.encode() for i in range(16)]
+
+def frame(*words):
+    return b'*%d\r\n' % len(words) + b''.join(
+        b'$%d\r\n' % len(word) + word + b'\r\n' for word in words
+    )
+
+def start(directory, shim, mode, fault):
+    with socket.socket() as available:
+        available.bind(('127.0.0.1', 0))
+        port = available.getsockname()[1]
+    env = dict(os.environ, LD_PRELOAD=str(shim))
+    if fault:
+        env[fault] = '1'
+    process = subprocess.Popen(
+        [SERVER, f'127.0.0.1:{port}', '4', '.', mode], cwd=directory,
+        env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(100):
+            try:
+                sock = socket.create_connection(('127.0.0.1', port), .5)
+                sock.settimeout(3)
+                sock.sendall(frame(b'PING'))
+                with sock.makefile('rb') as ready:
+                    assert ready.readline() == b'+PONG\r\n'
+                return process, sock
+            except OSError:
+                if process.poll() is not None:
+                    raise RuntimeError('server failed to start')
+                time.sleep(.02)
+        raise TimeoutError('startup')
+    except BaseException:
+        process.kill()
+        process.wait()
+        raise
+
+def test(shim, mode, fault, expected_keys):
+    with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+        d = Path(tmp)
+        process, sock = start(d, shim, mode, fault)
+        try:
+            (d/'armed').touch()
+            if mode.startswith('sync'):
+                (d/'gate').touch()
+            with sock, sock.makefile('rb') as reader:
+                prefix = frame(b'SET', KEYS[0], b'ignored', b'XX') + frame(b'INCRBY', b'wrong', b'x') if fault == 'POST_EIO' and mode == 'sync-group' else b''
+                sock.sendall(prefix + b''.join(frame(b'INCR', k) for k in KEYS))
+                if (d/'gate').exists():
+                    for _ in range(300):
+                        if (d/'events').exists() and b's' in (d/'events').read_bytes(): break
+                        time.sleep(.005)
+                    else: raise TimeoutError('fdatasync gate')
+                    assert not select.select([sock], [], [], .04)[0], 'premature ACK'
+                    (d/'gate').unlink()
+                if prefix:
+                    assert reader.readline() == b'$-1\r\n'
+                    assert reader.readline().startswith(b'-ERR value is not an integer')
+                if fault:
+                    assert reader.readline() == b'-MISCONF storage operation failed\r\n'
+                    assert not reader.read(1)
+                else:
+                    assert [reader.readline() for k in KEYS] == [b':1\r\n'] * 16
+        finally:
+            process.kill()
+            process.wait()
+        events = (d/'events').read_text()
+        if mode.endswith('-group') and not fault:
+            assert events == ('vs' if mode.startswith('sync') else 'v'), events
+        (d/'armed').unlink()
+        process, sock = start(d, shim, mode, None)
+        try:
+            with sock, sock.makefile('rb') as reader:
+                sock.sendall(b''.join(frame(b'EXISTS', k) for k in KEYS))
+                assert [reader.readline() for k in KEYS] == [
+                    b':1\r\n' if i < expected_keys else b':0\r\n' for i in range(16)]
+        finally:
+            process.kill()
+            process.wait()
+        print(mode, fault or 'success', events, expected_keys, flush=True)
+
+def early_read(shim):
+    with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+        directory = Path(tmp)
+        process, writer = start(directory, shim, 'sync-published', None)
+        try:
+            with writer, socket.create_connection(writer.getpeername(), 3) as observer:
+                observer.settimeout(3)
+                with observer.makefile('rb') as stream, writer.makefile('rb') as acknowledgements:
+                    observer.sendall(frame(b'PING'))
+                    assert stream.readline() == b'+PONG\r\n'
+                    (directory/'armed').touch()
+                    (directory/'gate').touch()
+                    writer.sendall(frame(b'INCR', b'key') * 16)
+                    for _ in range(300):
+                        if (directory/'events').exists() and b's' in (directory/'events').read_bytes():
+                            break
+                        time.sleep(.005)
+                    else:
+                        raise TimeoutError('published writer gate')
+                    observer.sendall(frame(b'GET', b'key'))
+                    assert stream.readline() == b'$2\r\n' and stream.read(4) == b'16\r\n'
+                    assert not select.select([writer], [], [], .04)[0]
+                    observer.sendall(frame(b'SET', b'key', b'ignored', b'NX'))
+                    assert not select.select([observer], [], [], .04)[0], 'dependent no-op ACK'
+                    (directory/'gate').unlink()
+                    assert [acknowledgements.readline() for _ in range(16)] == [b':%d\r\n'%i for i in range(1,17)]
+                    assert stream.readline() == b'$-1\r\n'
+        finally:
+            process.kill()
+            process.wait()
+    print('published read before sync; dependent NX and writer waited', flush=True)
+
+with tempfile.TemporaryDirectory() as build:
+    shim = Path(build)/'probe.so'
+    subprocess.run(['cc','-O2','-shared','-fPIC',str(Path(__file__).with_name('ordered_pipeline_probe.c')),'-o',str(shim)],check=True)
+    for case in [('sync',None,16), ('sync-group',None,16), ('write-group',None,16),
+                 ('sync','POST_EIO',1), ('sync-group','POST_EIO',16), ('write-group','CUT',1),
+                 ('sync-published','POST_EIO',16), ('write-published','CUT',1)]:
+        test(shim, *case)
+    if len(os.sched_getaffinity(0)) >= 2:
+        early_read(shim)

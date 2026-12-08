@@ -132,19 +132,41 @@ impl Journal {
         &mut self,
         payloads: impl IntoIterator<Item = impl AsRef<[u8]>>,
     ) -> io::Result<()> {
+        self.append_with_sync::<SYNC>(|file| {
+            for payload in payloads {
+                write_frame::<SYNC>(file, payload.as_ref())?;
+            }
+            Ok(())
+        })
+    }
+
+    // Explicit ordered groups may gather writes. Ordinary concurrent callers
+    // keep their established frame I/O while sharing the same final barrier.
+    pub(crate) fn append_segments<'a, const SYNC: bool>(
+        &mut self,
+        segments: impl Iterator<Item = (&'a [Vec<u8>], bool)>,
+    ) -> io::Result<()> {
+        self.append_with_sync::<SYNC>(|file| {
+            for (frames, ordered) in segments {
+                if ordered && frames.len() > 1 {
+                    write_group(file, frames.iter())?;
+                } else {
+                    for payload in frames {
+                        write_frame::<SYNC>(file, payload)?;
+                    }
+                }
+            }
+            Ok(())
+        })
+    }
+
+    fn append_with_sync<const SYNC: bool>(
+        &mut self,
+        write: impl FnOnce(&mut File) -> io::Result<()>,
+    ) -> io::Result<()> {
         self.check_healthy()?;
         self.poisoned = true;
-        for payload in payloads {
-            let payload = payload.as_ref();
-            if SYNC {
-                self.file.write_all(&frame_header(payload))?;
-                self.file.write_all(payload)?;
-            } else if payload.len() <= SMALL_PAYLOAD {
-                write_small(&mut self.file, payload)?;
-            } else {
-                write_pair(&mut self.file, &frame_header(payload), payload)?;
-            }
-        }
+        write(&mut self.file)?;
         if SYNC {
             self.file.sync_data()?;
             #[cfg(test)]
@@ -289,6 +311,58 @@ pub(crate) fn write_pair(file: &mut File, prefix: &[u8], field: &[u8]) -> io::Re
     };
     file.write_all(&prefix[sent.min(prefix.len())..])?;
     file.write_all(&field[sent.saturating_sub(prefix.len())..])
+}
+
+fn write_frame<const SYNC: bool>(file: &mut File, payload: &[u8]) -> io::Result<()> {
+    if SYNC {
+        file.write_all(&frame_header(payload))?;
+        file.write_all(payload)
+    } else if payload.len() <= SMALL_PAYLOAD {
+        write_small(file, payload)
+    } else {
+        write_pair(file, &frame_header(payload), payload)
+    }
+}
+
+// Bound the descriptor work space independently of the number or size of
+// queued frames. Complete short writes before taking the next chunk.
+fn write_group<T: AsRef<[u8]>>(
+    file: &mut impl Write,
+    mut payloads: impl Iterator<Item = T>,
+) -> io::Result<()> {
+    use io::IoSlice;
+    use smallvec::SmallVec;
+    loop {
+        let group: SmallVec<[T; 16]> = payloads.by_ref().take(16).collect();
+        if group.is_empty() {
+            return Ok(());
+        }
+        // On Windows one IoSlice cannot exceed ULONG_MAX. Keep the public
+        // embedded API usable even for a frame larger than that limit.
+        #[cfg(windows)]
+        if group.iter().any(|p| p.as_ref().len() > u32::MAX as usize) {
+            for payload in &group {
+                file.write_all(&frame_header(payload.as_ref()))?;
+                file.write_all(payload.as_ref())?;
+            }
+            continue;
+        }
+        let headers: SmallVec<[_; 16]> = group.iter().map(|p| frame_header(p.as_ref())).collect();
+        let mut slices = SmallVec::<[IoSlice<'_>; 32]>::new();
+        for (header, payload) in headers.iter().zip(&group) {
+            slices.push(IoSlice::new(header));
+            slices.push(IoSlice::new(payload.as_ref()));
+        }
+        let mut rest = slices.as_mut_slice();
+        while !rest.is_empty() {
+            match file.write_vectored(rest) {
+                Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+                Ok(n) => IoSlice::advance_slices(&mut rest, n),
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                Err(error) => return Err(error),
+            }
+        }
+    }
 }
 
 fn write_small(file: &mut File, payload: &[u8]) -> io::Result<()> {
@@ -459,6 +533,40 @@ mod tests {
             dir.replay().unwrap(),
             [b"first".to_vec(), vec![], b"last".to_vec()]
         );
+    }
+
+    #[test]
+    fn gathered_short_and_interrupted_writes_cross_frame_and_chunk_boundaries() {
+        struct Short(Vec<u8>, bool);
+        impl Write for Short {
+            fn write(&mut self, data: &[u8]) -> io::Result<usize> {
+                let len = data.len().min(7);
+                self.0.extend_from_slice(&data[..len]);
+                Ok(len)
+            }
+            fn write_vectored(&mut self, parts: &[io::IoSlice<'_>]) -> io::Result<usize> {
+                self.1 = !self.1;
+                if self.1 {
+                    return Err(io::ErrorKind::Interrupted.into());
+                }
+                let bytes = parts.iter().flat_map(|p| p.iter()).take(11).copied();
+                let before = self.0.len();
+                self.0.extend(bytes);
+                Ok(self.0.len() - before)
+            }
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+        let payloads: Vec<_> = (0..35).map(|n| vec![n; (n % 5) as usize]).collect();
+        let mut expected = vec![];
+        for p in &payloads {
+            expected.extend(frame_header(p));
+            expected.extend(p);
+        }
+        let mut short = Short(vec![], false);
+        write_group(&mut short, payloads.iter()).unwrap();
+        assert_eq!(short.0, expected);
     }
 
     #[test]

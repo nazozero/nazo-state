@@ -34,7 +34,7 @@ pub(crate) enum Committer<const SYNC: bool> {
     Parallel(Box<Prefix>),
 }
 impl<const SYNC: bool> Committer<SYNC> {
-    pub(crate) fn open_frames(
+    pub(crate) fn open_frames<const ORDINARY_ONLY: bool>(
         dir: &Path,
         parallel_if_new: bool,
         frame: impl FnMut(&mut dyn Read, usize, u32) -> io::Result<()>,
@@ -51,6 +51,12 @@ impl<const SYNC: bool> Committer<SYNC> {
                     });
                 }
                 if header == *crate::prefix::MAGIC {
+                    if ORDINARY_ONLY {
+                        return Err(io::Error::new(
+                            io::ErrorKind::Unsupported,
+                            "publish-before-I/O requires an ordinary WAL",
+                        ));
+                    }
                     true
                 } else {
                     if has_extent_files(&path)? {
@@ -64,6 +70,12 @@ impl<const SYNC: bool> Committer<SYNC> {
             }
             Err(e) if e.kind() == io::ErrorKind::NotFound => {
                 if has_extent_files(&path)? {
+                    if ORDINARY_ONLY {
+                        return Err(io::Error::new(
+                            io::ErrorKind::Unsupported,
+                            "extent files cannot be opened for publish-before-I/O",
+                        ));
+                    }
                     crate::prefix::discard_unpublished_empty_lanes(&path)?;
                 }
                 parallel_if_new
@@ -75,7 +87,7 @@ impl<const SYNC: bool> Committer<SYNC> {
                 .map(|prefix| (Self::Parallel(Box::new(prefix)), SYNC))
         } else {
             Journal::open_locked(path, lock, frame).map(|j| {
-                let overlap = SYNC && !j.memory_filesystem();
+                let overlap = !ORDINARY_ONLY && SYNC && !j.memory_filesystem();
                 (Self::Original(Original::new(j)), overlap)
             })
         }
@@ -118,6 +130,29 @@ impl<const SYNC: bool> Committer<SYNC> {
                 io::ErrorKind::Unsupported,
                 "not a single WAL",
             )),
+        }
+    }
+
+    pub(crate) fn append_ordered(&self, frames: Vec<Vec<u8>>) -> io::Result<()> {
+        match self {
+            Self::Original(c) => c.append_ordered(frames),
+            Self::Parallel(prefix) if SYNC && frames.len() >= 2 => {
+                prefix.append_group(frames.iter().map(Vec::as_slice))
+            }
+            Self::Parallel(prefix) => {
+                for (i, frame) in frames.into_iter().enumerate() {
+                    if let Err(error) = self.append(frame) {
+                        // Earlier frames may already be complete although the
+                        // caller cannot publish this group. This includes a
+                        // later admission failure (e.g. ticket exhaustion).
+                        if i != 0 {
+                            prefix.fence();
+                        }
+                        return Err(error);
+                    }
+                }
+                Ok(())
+            }
         }
     }
 

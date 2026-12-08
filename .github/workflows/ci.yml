@@ -36,6 +36,8 @@ jobs:
       - run: cargo +1.100.0 build --release --workspace --locked
       - name: Verify Linux admission under injected syscall failures
         run: python3 crates/nazo-state-server/tests/linux/admission.py target/release/nazo-state-server
+      - name: Verify grouped WAL failure prefixes and publication timing
+        run: python3 crates/nazo-state-server/tests/linux/ordered_pipeline.py target/release/nazo-state-server "$RUNNER_TEMP"
       - name: Verify Write prefix faults and service contracts
         run: |
           test_bin=$(cargo +1.100.0 test --locked --features persistence --test write_contract --no-run --message-format=json | python3 -c 'import json,sys; print(next(obj["executable"] for line in sys.stdin if (obj := json.loads(line)).get("executable") and obj["target"]["name"] == "write_contract"))')

@@ -199,7 +199,6 @@ pub fn array_size<V: AsRef<[u8]> + ?Sized>(values: &[Option<&V>]) -> Result<usiz
     Ok(size)
 }
 
-#[cfg(test)]
 pub fn bulk_array<V: AsRef<[u8]> + ?Sized>(out: &mut Vec<u8>, values: &[Option<&V>]) {
     match array_size(values) {
         Ok(size) => append_array(out, values, size),

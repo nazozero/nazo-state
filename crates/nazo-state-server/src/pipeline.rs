@@ -1,0 +1,278 @@
+//! Execute already buffered commands against the ordered WAL batch's private view.
+use crate::{
+    engine::{Engine, execute},
+    resp::{Args, bulk},
+};
+use nazo_state::{Change, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS, OrderedBatch, PersistentStore};
+use std::{cell::RefCell, io, time::Instant};
+
+pub(super) trait BatchStore {
+    const EARLY: bool;
+    fn batch<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(&mut OrderedBatch<'_>) -> io::Result<R>,
+    ) -> io::Result<R>;
+}
+impl<const S: bool> BatchStore for PersistentStore<S> {
+    const EARLY: bool = false;
+    fn batch<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(&mut OrderedBatch<'_>) -> io::Result<R>,
+    ) -> io::Result<R> {
+        self.ordered_batch(keys, run)
+    }
+}
+impl<const S: bool> BatchStore for nazo_state::PublishFirstStore<S> {
+    const EARLY: bool = true;
+    fn batch<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(&mut OrderedBatch<'_>) -> io::Result<R>,
+    ) -> io::Result<R> {
+        self.ordered_batch(keys, run)
+    }
+}
+
+pub(super) fn run<B: BatchStore>(
+    db: &B,
+    commands: &[Args<'_>],
+    keys: &[&[u8]],
+    out: &mut Vec<u8>,
+) -> io::Result<usize> {
+    let mut confirmed = out.len();
+    let result = db.batch(keys, |batch| {
+        let mut engine = Staged::new(keys, batch);
+        let mut count = 0;
+        for &command in commands {
+            // Replies remain connection-owned and are sent only after commit.
+            let close = execute(&engine, command, out)?;
+            if close {
+                return Err(io::Error::other("connection control in ordered batch"));
+            }
+            let batch = engine.batch.get_mut();
+            batch.finish_command()?;
+            // Until the first WAL frame, each completed reply is independent of I/O.
+            if !B::EARLY && batch.staged_bytes() == 0 {
+                confirmed = out.len();
+            }
+            count += 1;
+            if out.len() >= crate::collect::BATCH_BYTES
+                || batch.staged_bytes() >= crate::collect::BATCH_BYTES
+            {
+                break;
+            }
+        }
+        Ok(count)
+    });
+    if result.is_err() {
+        out.truncate(confirmed);
+    }
+    result
+}
+
+pub(super) struct Staged<'a, 'b> {
+    keys: &'a [&'a [u8]],
+    batch: RefCell<&'a mut OrderedBatch<'b>>,
+}
+
+impl<'a, 'b> Staged<'a, 'b> {
+    pub(super) fn new(keys: &'a [&'a [u8]], batch: &'a mut OrderedBatch<'b>) -> Self {
+        Self {
+            keys,
+            batch: RefCell::new(batch),
+        }
+    }
+
+    fn index(&self, key: &[u8]) -> io::Result<usize> {
+        self.keys
+            .binary_search(&key)
+            .map_err(|_| io::Error::other("undeclared ordered batch key"))
+    }
+}
+
+impl Engine for Staged<'_, '_> {
+    type Bytes = [u8];
+
+    fn get<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+        let index = self.index(key)?;
+        Ok(read(self.batch.borrow().entry(index).map(|e| e.value)))
+    }
+
+    fn read_many_dyn<R>(
+        &self,
+        keys: &[&[u8]],
+        read: impl FnOnce(&[Option<&[u8]>]) -> R,
+    ) -> io::Result<R> {
+        let batch = self.batch.borrow();
+        let mut values = [None; MAX_READ_KEYS];
+        for (slot, key) in values.iter_mut().zip(keys) {
+            *slot = batch.entry(self.index(key)?).map(|e| e.value);
+        }
+        Ok(read(&values[..keys.len()]))
+    }
+
+    fn update<R>(
+        &self,
+        key: &[u8],
+        update: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+    ) -> io::Result<R> {
+        let index = self.index(key)?;
+        let mut batch = self.batch.borrow_mut();
+        let (change, result) = update(batch.entry(index));
+        batch.set(index, change)?;
+        Ok(result)
+    }
+
+    fn put(&self, key: &[u8], value: &[u8], expires_at: Option<Instant>) -> io::Result<()> {
+        self.batch.borrow_mut().set(
+            self.index(key)?,
+            Change::Put {
+                value: value.to_vec(),
+                expires_at,
+            },
+        )
+    }
+
+    fn delete(&self, key: &[u8]) -> io::Result<bool> {
+        // The existing single-key DEL records a tombstone even on a miss.
+        self.update(key, |entry| (Change::Delete, entry.is_some()))
+    }
+
+    fn replace_many<'a>(
+        &self,
+        entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
+    ) -> io::Result<()> {
+        let mut last = [None; MAX_WRITE_KEYS];
+        for (key, value) in entries {
+            last[self.index(key)?] = Some(value);
+        }
+        let mut batch = self.batch.borrow_mut();
+        for (index, value) in last[..self.keys.len()].iter().enumerate() {
+            if let Some(value) = value {
+                batch.set(index, Change::set(value.to_vec()))?;
+            }
+        }
+        Ok(())
+    }
+
+    fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
+        let mut seen = [false; MAX_WRITE_KEYS];
+        let mut count = 0;
+        let mut batch = self.batch.borrow_mut();
+        for key in keys {
+            let index = self.index(key)?;
+            if !seen[index] {
+                count += usize::from(batch.entry(index).is_some());
+                batch.set(index, Change::Delete)?;
+                seen[index] = true;
+            }
+        }
+        Ok(count)
+    }
+
+    fn expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
+        self.expire_if(key, at, |_| true)
+    }
+
+    fn expire_if(
+        &self,
+        key: &[u8],
+        at: Option<Instant>,
+        accept: impl FnOnce(Option<Instant>) -> bool,
+    ) -> io::Result<bool> {
+        let index = self.index(key)?;
+        let mut batch = self.batch.borrow_mut();
+        if batch.entry(index).is_some_and(|e| accept(e.expires_at)) {
+            batch.expire(index, at)?;
+            return Ok(true);
+        }
+        Ok(false)
+    }
+
+    fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
+        let index = self.index(key)?;
+        let mut batch = self.batch.borrow_mut();
+        let entry = batch.entry(index);
+        if bulk(out, entry.map(|e| e.value))
+            && entry.is_some_and(|e| at.is_some() || e.expires_at.is_some())
+        {
+            batch.expire(index, at)?;
+        }
+        Ok(())
+    }
+
+    fn sweep(&self) -> io::Result<()> {
+        Err(io::Error::other("maintenance in ordered batch"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::resp::{Decoder, Frame};
+
+    #[test]
+    fn mixed_commands_see_prior_results_and_reopen_in_order() {
+        let mut wires = Vec::new();
+        for words in [
+            "MSET a old b first a 2",
+            "EXPIRE a 60",
+            "GETEX a PERSIST",
+            "PERSIST a",
+            "INCR a",
+            "SET a 9 NX",
+            "SET b second XX GET",
+            "INCR b",
+            "MGET b a a missing",
+            "DEL missing",
+            "DEL a a missing",
+            "GETDEL a",
+            "GETDEL b",
+            "MSET a discarded a final b complete",
+        ] {
+            let args = words.split_whitespace();
+            let mut frame = format!("*{}\r\n", args.clone().count());
+            for arg in args {
+                frame.push_str(&format!("${}\r\n{}\r\n", arg.len(), arg));
+            }
+            let wire = frame.into_bytes();
+            let mut decoder = Decoder::default();
+            assert!(matches!(decoder.parse(&wire), Ok(Some(Frame::Command(n))) if n == wire.len()));
+            wires.push((decoder, wire));
+        }
+        let commands: Vec<_> = wires.iter().map(|(d, w)| d.command(w)).collect();
+        let keys: [&[u8]; 3] = [b"a", b"b", b"missing"];
+        let nonce = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("nazo-ordered-{}-{nonce}", std::process::id()));
+        let db = PersistentStore::<true>::open_with_shards(&dir, 4).unwrap();
+        let mut out = Vec::new();
+        assert_eq!(
+            run(&db, &commands, &keys, &mut out).unwrap(),
+            commands.len()
+        );
+        assert_eq!(
+            out,
+            concat!(
+                "+OK\r\n:1\r\n$1\r\n2\r\n:0\r\n:3\r\n$-1\r\n$5\r\nfirst\r\n",
+                "-ERR value is not an integer or out of range\r\n",
+                "*4\r\n$6\r\nsecond\r\n$1\r\n3\r\n$1\r\n3\r\n$-1\r\n",
+                ":0\r\n:1\r\n$-1\r\n$6\r\nsecond\r\n+OK\r\n",
+            )
+            .as_bytes()
+        );
+        drop(db);
+        let db = PersistentStore::<true>::open_with_shards(&dir, 4).unwrap();
+        db.read(b"a", |v| assert_eq!(v, Some(b"final".as_slice())))
+            .unwrap();
+        db.read(b"b", |v| assert_eq!(v, Some(b"complete".as_slice())))
+            .unwrap();
+        db.read(b"missing", |v| assert!(v.is_none())).unwrap();
+        drop(db);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+}

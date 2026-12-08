@@ -8,15 +8,17 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 enum Payload {
     Single(Vec<u8>),
+    Ordered(Vec<Vec<u8>>),
     #[cfg(target_os = "linux")]
     Shared(std::sync::Arc<[Vec<u8>]>),
 }
 impl Payload {
-    fn frames(&self) -> &[Vec<u8>] {
+    fn segment(&self) -> (&[Vec<u8>], bool) {
         match self {
-            Self::Single(frame) => std::slice::from_ref(frame),
+            Self::Single(frame) => (std::slice::from_ref(frame), false),
+            Self::Ordered(frames) => (frames, true),
             #[cfg(target_os = "linux")]
-            Self::Shared(frames) => frames,
+            Self::Shared(frames) => (frames, false),
         }
     }
 }
@@ -97,7 +99,9 @@ impl<const SYNC: bool> Committer<SYNC> {
         {
             state.next_ticket = ticket;
             drop(state);
-            return self.write(journal, std::iter::once(payload.as_slice()), ticket);
+            return self.write(journal, ticket, |journal| {
+                journal.append_batch_with_sync::<SYNC>(std::iter::once(payload))
+            });
         }
         state.pending.push(Payload::Single(payload));
         state.next_ticket = ticket;
@@ -105,27 +109,74 @@ impl<const SYNC: bool> Committer<SYNC> {
         self.await_write(state, ticket)
     }
 
+    pub(crate) fn append_ordered(&self, frames: Vec<Vec<u8>>) -> io::Result<()> {
+        self.enqueue(
+            frames.len() as u64,
+            std::iter::once(Payload::Ordered(frames)),
+        )
+    }
+
     #[cfg(target_os = "linux")]
     pub(crate) fn append_frames(&self, frames: Vec<Vec<u8>>) -> io::Result<()> {
-        self.enqueue(frames.into_iter().map(Payload::Single))
+        self.enqueue(1, frames.into_iter().map(Payload::Single))
     }
 
     // Publish borrowed puts from the exact frames the I/O leader commits.
     // The group shares ownership even when a different shard leads the I/O.
     #[cfg(target_os = "linux")]
     pub(crate) fn append_shared(&self, frames: std::sync::Arc<[Vec<u8>]>) -> io::Result<()> {
-        self.enqueue(std::iter::once(Payload::Shared(frames)))
+        self.enqueue(1, std::iter::once(Payload::Shared(frames)))
     }
 
-    #[cfg(target_os = "linux")]
-    fn enqueue(&self, payloads: impl IntoIterator<Item = Payload>) -> io::Result<()> {
+    fn enqueue(&self, frames: u64, payloads: impl IntoIterator<Item = Payload>) -> io::Result<()> {
         let mut state = self.state.lock();
+        let ticket = self.reserve(&mut state, frames, payloads)?;
+        self.await_write(state, ticket)
+    }
+
+    fn reserve(
+        &self,
+        state: &mut State,
+        frames: u64,
+        payloads: impl IntoIterator<Item = Payload>,
+    ) -> io::Result<u64> {
         self.healthy()?;
-        let ticket = state.next_ticket.checked_add(1).ok_or_else(|| {
+        let ticket = state.next_ticket.checked_add(frames).ok_or_else(|| {
             io::Error::other("commit ticket space exhausted; close and reopen the store")
         })?;
         state.pending.extend(payloads);
         state.next_ticket = ticket;
+        Ok(ticket)
+    }
+
+    /// Limit outstanding early frames, including frames already in I/O.
+    /// Under pressure a caller can drain previously published work while it
+    /// still owns its shards. No I/O leader ever needs those guards.
+    pub(crate) fn queue_visible(&self, frames: Vec<Vec<u8>>) -> io::Result<u64> {
+        let count = frames.len() as u64;
+        debug_assert!(frames.len() <= crate::MAX_WRITE_KEYS);
+        let mut state = self.state.lock();
+        while count > 0
+            && state.next_ticket - state.completed > crate::MAX_WRITE_KEYS as u64 - count
+        {
+            let through = state.next_ticket;
+            self.await_write(state, through)?;
+            state = self.state.lock();
+        }
+        if count == 0 {
+            self.healthy()?;
+            return Ok(state.next_ticket);
+        }
+        self.reserve(&mut state, count, std::iter::once(Payload::Ordered(frames)))
+    }
+
+    pub(crate) fn complete_visible(&self, ticket: u64) -> io::Result<()> {
+        self.await_write(self.state.lock(), ticket)
+    }
+
+    pub(crate) fn drain_visible(&self) -> io::Result<()> {
+        let state = self.state.lock();
+        let ticket = state.next_ticket;
         self.await_write(state, ticket)
     }
 
@@ -145,31 +196,25 @@ impl<const SYNC: bool> Committer<SYNC> {
                 let completed = state.next_ticket;
                 let batch = std::mem::take(&mut state.pending);
                 drop(state);
-                return self.write(
-                    journal,
-                    batch.iter().flat_map(Payload::frames).map(Vec::as_slice),
-                    completed,
-                );
+                return self.write(journal, completed, |journal| {
+                    journal.append_segments::<SYNC>(batch.iter().map(Payload::segment))
+                });
             }
             self.ready.wait(&mut state);
         }
     }
 
-    fn write<'a>(
+    fn write(
         &self,
         journal: Journal,
-        batch: impl Iterator<Item = &'a [u8]>,
         completed: u64,
+        append: impl FnOnce(&mut Journal) -> io::Result<()>,
     ) -> io::Result<()> {
         let mut leader = Leadership {
             owner: self,
             journal: Some(journal),
         };
-        let result = leader
-            .journal
-            .as_mut()
-            .unwrap()
-            .append_batch_with_sync::<SYNC>(batch);
+        let result = append(leader.journal.as_mut().unwrap());
         leader.finish(result, Some(completed))
     }
 
@@ -361,6 +406,123 @@ mod tests {
         while committer.state.lock().pending.len() != count {
             assert!(Instant::now() < until, "followers did not reach the queue");
             thread::yield_now();
+        }
+    }
+
+    #[test]
+    fn early_visibility_keeps_writes_conditions_barriers_and_checkpoints_waiting() {
+        fn check<const SYNC: bool>(fail: bool) {
+            use crate::{Change, PersistentStore, PublishFirstStore};
+            let directory = Directory::new();
+            let db = PublishFirstStore::<SYNC>::open_with_shards(&directory.0, 2).unwrap();
+            let journal = db.test_committer();
+            thread::scope(|scope| {
+                // Hold the actual WAL descriptor before any writer takes it. An
+                // assertion unwind fences and wakes everyone through Leadership.
+                let mut gate = Leadership {
+                    owner: journal,
+                    journal: journal.state.lock().journal.take(),
+                };
+                let (completed, results) = mpsc::channel();
+                let db = &db;
+                let writer = completed.clone();
+                scope.spawn(move || {
+                    writer
+                        .send(
+                            db.ordered_batch(&[b"a", b"b"], |batch| {
+                                batch.set(0, Change::set(vec![1]))?;
+                                batch.set(1, Change::set(vec![2]))?;
+                                batch.finish_command()
+                            })
+                            .is_ok(),
+                        )
+                        .unwrap();
+                });
+                let (observed, view) = mpsc::channel();
+                scope.spawn(move || {
+                    let until = Instant::now() + Duration::from_secs(3);
+                    while Instant::now() < until {
+                        let Ok(visible) = db.read_many_dyn(&[b"a", b"b"], |entries| {
+                            assert!(
+                                entries.iter().all(Option::is_none)
+                                    || entries == [Some(&[1][..]), Some(&[2][..])]
+                            );
+                            entries[0].is_some()
+                        }) else {
+                            return;
+                        };
+                        if visible {
+                            observed.send(()).unwrap();
+                            return;
+                        }
+                        thread::yield_now();
+                    }
+                });
+                view.recv_timeout(Duration::from_secs(4)).unwrap();
+                let (checked, checked_rx) = mpsc::channel();
+                let no_op = completed.clone();
+                scope.spawn(move || {
+                    no_op
+                        .send(
+                            db.ordered_batch(&[b"b", b"absent"], |batch| {
+                                assert_eq!(batch.entry(0).unwrap().value, &[2]);
+                                assert!(batch.entry(1).is_none());
+                                checked.send(()).unwrap();
+                                batch.finish_command()
+                            })
+                            .is_ok(),
+                        )
+                        .unwrap();
+                });
+                checked_rx.recv_timeout(Duration::from_secs(2)).unwrap();
+                let barrier = completed.clone();
+                scope.spawn(move || {
+                    barrier.send(db.durability_barrier().is_ok()).unwrap();
+                });
+                scope.spawn(move || {
+                    completed.send(db.checkpoint().is_ok()).unwrap();
+                });
+                assert!(matches!(
+                    results.recv_timeout(Duration::from_millis(30)),
+                    Err(mpsc::RecvTimeoutError::Timeout)
+                ));
+                if fail {
+                    gate.journal.as_mut().unwrap().fail_writes();
+                }
+                gate.finish(Ok(()), None).unwrap();
+                for _ in 0..4 {
+                    assert_eq!(results.recv_timeout(Duration::from_secs(3)).unwrap(), !fail);
+                }
+            });
+            assert_eq!(db.read(b"a", |_| ()).is_err(), fail);
+            if fail {
+                assert!(
+                    db.read_many_dyn(&[b"a", b"b"], |_| panic!("fenced callback"))
+                        .is_err()
+                );
+                assert!(
+                    db.ordered_batch::<()>(&[b"untouched"], |_| panic!("fenced callback"))
+                        .is_err()
+                );
+                assert!(db.ttl(b"a").is_err());
+                assert!(db.sweep(2).is_err());
+                assert!(db.durability_barrier().is_err());
+                assert!(db.checkpoint().is_err());
+            }
+            drop(db);
+            let db = PersistentStore::<false>::open(&directory.0).unwrap();
+            db.read_many_dyn(&[b"a", b"b"], |entries| {
+                if fail {
+                    assert_eq!(entries, &[None, None]);
+                } else {
+                    assert_eq!(entries, &[Some(&[1][..]), Some(&[2][..])]);
+                }
+            })
+            .unwrap();
+        }
+        for fail in [false, true] {
+            check::<false>(fail);
+            check::<true>(fail);
         }
     }
 

@@ -262,3 +262,132 @@ fn owned_many_fault_worker() {
     assert!(store.remove_many_owned(vec![vec![0], vec![1]]).is_err());
     println!("POISON {expected_errno}");
 }
+
+#[test]
+fn ordered_commands_keep_independent_frames_and_recover_every_complete_prefix() {
+    use nazo_state::Change;
+    let dir = Directory::new();
+    let store = nazo_state::WriteStore::open(&dir.0).unwrap();
+    store.put(b"seed", b"old", None).unwrap();
+    store
+        .ordered_batch(&[b"seed", b"other"], |batch| {
+            assert_eq!(batch.entry(0).unwrap().value, b"old");
+            batch.set(0, Change::set(b"one".to_vec()))?;
+            batch.finish_command()?;
+            let first = batch.staged_bytes();
+            batch.set(0, Change::Keep)?;
+            batch.finish_command()?;
+            assert_eq!(batch.staged_bytes(), first);
+            batch.set(1, Change::set(b"two".to_vec()))?;
+            batch.set(0, Change::Delete)?;
+            batch.finish_command()?;
+            assert!(batch.entry(0).is_none());
+            assert_eq!(batch.entry(1).unwrap().value, b"two");
+            batch.set(1, Change::set(b"last".to_vec()))?;
+            batch.finish_command()
+        })
+        .unwrap();
+    assert_eq!(store.written_prefix().unwrap().sequence(), 4);
+    store.sync().unwrap();
+    drop(store);
+    let data = frames(&dir.0);
+    let counts: Vec<_> = data.iter().map(Vec::len).collect();
+    assert_eq!(counts, [1, 1, 2, 1]);
+    let image = fs::read(dir.0.join("state.wal")).unwrap();
+    let mut boundaries = vec![8];
+    while *boundaries.last().unwrap() < image.len() {
+        let at = *boundaries.last().unwrap();
+        let n = u64::from_le_bytes(image[at..at + 8].try_into().unwrap()) as usize;
+        boundaries.push(at + 20 + n);
+    }
+    let expected = [
+        (None, None),
+        (Some(b"old".as_slice()), None),
+        (Some(b"one"), None),
+        (None, Some(b"two".as_slice())),
+        (None, Some(b"last")),
+    ];
+    for (i, &end) in boundaries.iter().enumerate() {
+        for cut in [end, (end + 9).min(image.len())] {
+            fs::write(dir.0.join("state.wal"), &image[..cut]).unwrap();
+            let reopened = DurableStore::open_with_shards(&dir.0, 2).unwrap();
+            reopened
+                .read(b"seed", |v| assert_eq!(v, expected[i].0))
+                .unwrap();
+            reopened
+                .read(b"other", |v| assert_eq!(v, expected[i].1))
+                .unwrap();
+        }
+    }
+}
+
+#[test]
+fn ordered_callback_errors_panic_and_unfinished_commands_leave_no_trace() {
+    use nazo_state::Change;
+    let dir = Directory::new();
+    let store = nazo_state::WriteStore::open(&dir.0).unwrap();
+    let error = store
+        .ordered_batch(&[b"x"], |batch| {
+            batch.set(0, Change::set(vec![1]))?;
+            batch.finish_command()?;
+            batch.set(1, Change::Delete)
+        })
+        .unwrap_err();
+    assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
+    assert!(
+        store
+            .ordered_batch(&[b"x"], |batch| batch.set(0, Change::Delete))
+            .is_err()
+    );
+    assert!(
+        store
+            .ordered_batch(&[b"x", b"x"], |_| -> io::Result<()> {
+                panic!("duplicate keys admitted")
+            })
+            .is_err()
+    );
+    assert!(
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            store.ordered_batch(&[b"x"], |batch| -> io::Result<()> {
+                batch.set(0, Change::set(vec![1]))?;
+                batch.finish_command()?;
+                panic!("test abort");
+            })
+        }))
+        .is_err()
+    );
+    assert_eq!(store.written_prefix().unwrap().sequence(), 0);
+    assert!(store.read(b"x", |v| v.is_none()).unwrap());
+    assert!(frames(&dir.0).is_empty());
+}
+
+#[test]
+fn ordered_deadline_is_shared_within_a_command_and_renewed_at_next_command() {
+    use nazo_state::Change;
+    let dir = Directory::new();
+    let store = DurableStore::open_with_shards(&dir.0, 2).unwrap();
+    store
+        .ordered_batch(&[b"a", b"b"], |batch| {
+            let expires = Instant::now() + Duration::from_millis(150);
+            batch.set(0, Change::until(vec![1], expires))?;
+            batch.set(1, Change::until(vec![2], expires))?;
+            batch.finish_command()?;
+            assert_eq!(batch.entry(0).unwrap().value, &[1]);
+            std::thread::sleep(
+                expires.saturating_duration_since(Instant::now()) + Duration::from_millis(2),
+            );
+            assert_eq!(batch.entry(1).unwrap().value, &[2]);
+            batch.finish_command()?;
+            assert!(batch.entry(0).is_none());
+            assert!(batch.entry(1).is_none());
+            batch.set(0, Change::set(vec![3]))?;
+            batch.finish_command()
+        })
+        .unwrap();
+    drop(store);
+    let reopened = DurableStore::open(&dir.0).unwrap();
+    reopened
+        .read(b"a", |v| assert_eq!(v, Some(&[3][..])))
+        .unwrap();
+    reopened.read(b"b", |v| assert!(v.is_none())).unwrap();
+}
