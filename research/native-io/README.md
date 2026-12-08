@@ -76,4 +76,4 @@ WAL 的绝对到期时间沿用原 Postcard 秒及纳秒编码。Windows 的恢�
 python research/native-io/run.py --base 14851df222f968d3a28d2e65f2cdbf646b3de6f4
 ```
 
-[最终三平台正确性与 Linux 故障注入](https://github.com/nazozero/nazo-state/actions/runs/48026260249) · [生产代码原生比较及单槽研究原型的一次失败](https://github.com/nazozero/nazo-state/actions/runs/48026249618)
+[最终三平台正确性与 Linux 故障注入](https://github.com/nazozero/nazo-state/actions/runs/48028378420) · [修订后单连接测量的三平台原生比较](https://github.com/nazozero/nazo-state/actions/runs/48028369126)
