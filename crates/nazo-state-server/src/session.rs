@@ -364,11 +364,7 @@ impl Session {
         slot: usize,
     ) -> io::Result<bool> {
         let word = a.at(0);
-        if word.len() != 5 || !matches!(word[0], b'B' | b'b') {
-            return Ok(false);
-        }
-        let left = word.eq_ignore_ascii_case(b"BLPOP");
-        if !left && !word.eq_ignore_ascii_case(b"BRPOP") {
+        if !crate::blocking_list::is_command(word) {
             return Ok(false);
         }
         if !E::ATOMIC_COMMANDS {
@@ -376,7 +372,7 @@ impl Session {
             return Ok(true);
         }
         let database = nazo_state::DatabaseId(self.db);
-        let request = match crate::blocking_list::Request::parse(database, a, left) {
+        let request = match crate::blocking_list::Request::parse(database, a) {
             Ok(value) => value,
             Err(e) => {
                 error(out, e);

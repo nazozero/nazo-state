@@ -388,3 +388,25 @@ fn stream_delete_keeps_disjoint_runs_in_order() -> io::Result<()> {
     assert!(db.xadd(b"x", b"24-0", &[(b"f", b"v")]).is_err());
     Ok(())
 }
+
+#[test]
+fn list_batch_pop_preserves_state_on_reply_rejection() {
+    let db = Native::new(ByteStore::new(2));
+    db.rpush(b"k", &[b"one", b"two", b"three"]).unwrap();
+    // First item fits, but the second item would exceed the total budget.
+    assert!(db.lmpop_bounded(b"k", false, 2, 5, 70).is_err());
+    assert_eq!(db.llen(b"k").unwrap(), 3);
+    assert_eq!(
+        db.lindex(b"k", -1).unwrap().as_deref(),
+        Some(b"three".as_slice())
+    );
+    assert_eq!(
+        db.lmpop_bounded(b"k", false, 2, 5, 72).unwrap(),
+        [b"three".to_vec(), b"two".to_vec()]
+    );
+    assert_eq!(
+        db.lmpop_bounded(b"k", true, 2, 5, 72).unwrap(),
+        [b"one".to_vec()]
+    );
+    assert_eq!(db.llen(b"k").unwrap(), 0);
+}

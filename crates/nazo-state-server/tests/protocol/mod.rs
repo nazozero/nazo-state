@@ -830,3 +830,118 @@ fn blocking_list_wake_timeout_disconnect_and_durable_ack() {
         }
     }
 }
+
+#[test]
+fn blocking_list_move_and_count_commit_as_a_unit() {
+    use std::io::Write;
+    for mode in [None, Some("write-group"), Some("sync-group")] {
+        let dir = Directory::new();
+        let path = mode.map(|_| dir.0.as_path());
+        let server = Server::start_mode(path, mode);
+        let mut worker = server.connect();
+        let mut producer = server.connect();
+        let mut sink = server.connect();
+        let read = |conn: &mut std::net::TcpStream, expected: &[u8]| {
+            let mut actual = vec![0; expected.len()];
+            conn.read_exact(&mut actual).unwrap();
+            assert_eq!(&actual, expected);
+        };
+        expect(
+            &mut worker,
+            &[&[b"BLMOVE", b"none", b"out", b"LEFT", b"RIGHT", b"0.015"]],
+            b"*-1\r\n",
+        );
+        expect(
+            &mut worker,
+            &[&[b"BLMPOP", b"0.015", b"1", b"none", b"LEFT"]],
+            b"*-1\r\n",
+        );
+        hello(&mut worker, RespVersion::Resp3);
+        expect(
+            &mut worker,
+            &[&[b"BRPOPLPUSH", b"none", b"out", b"0.015"]],
+            b"_\r\n",
+        );
+        expect(
+            &mut producer,
+            &[&[b"RPUSH", b"src", b"a"], &[b"SET", b"wrong", b"string"]],
+            b":1\r\n+OK\r\n",
+        );
+        expect(
+            &mut worker,
+            &[&[b"BRPOPLPUSH", b"src", b"wrong", b"1"]],
+            b"-WRONGTYPE Operation against a key holding the wrong kind of value\r\n",
+        );
+        expect(
+            &mut producer,
+            &[&[b"LRANGE", b"src", b"0", b"-1"]],
+            b"*1\r\n$1\r\na\r\n",
+        );
+        expect(&mut producer, &[&[b"EXPIRE", b"src", b"60"]], b":1\r\n");
+        expect(
+            &mut worker,
+            &[&[b"BLMOVE", b"src", b"src", b"LEFT", b"RIGHT", b"1"]],
+            b"$1\r\na\r\n",
+        );
+        {
+            producer
+                .write_all(&super::frame(&[b"PTTL", b"src"]))
+                .unwrap();
+            let mut line = Vec::new();
+            use std::io::BufRead;
+            std::io::BufReader::new(&mut producer)
+                .read_until(b'\n', &mut line)
+                .unwrap();
+            let ttl: i64 = std::str::from_utf8(&line[1..])
+                .unwrap()
+                .trim()
+                .parse()
+                .unwrap();
+            assert!((1..=60000).contains(&ttl));
+        }
+        sink.write_all(&super::frame(&[b"BLPOP", b"dst", b"2"]))
+            .unwrap();
+        expect(
+            &mut worker,
+            &[&[b"BLMOVE", b"src", b"dst", b"RIGHT", b"LEFT", b"1"]],
+            b"$1\r\na\r\n",
+        );
+        read(&mut sink, b"*2\r\n$3\r\ndst\r\n$1\r\na\r\n");
+        worker
+            .write_all(&super::frame(&[
+                b"BLMPOP", b"2", b"2", b"nil", b"batch", b"RIGHT", b"COUNT", b"2",
+            ]))
+            .unwrap();
+        expect(
+            &mut producer,
+            &[&[b"RPUSH", b"batch", b"x", b"y", b"z"]],
+            b":3\r\n",
+        );
+        read(
+            &mut worker,
+            b"*2\r\n$5\r\nbatch\r\n*2\r\n$1\r\nz\r\n$1\r\ny\r\n",
+        );
+        expect(
+            &mut worker,
+            &[&[b"BRPOPLPUSH", b"batch", b"saved", b"1"]],
+            b"$1\r\nx\r\n",
+        );
+        if mode == Some("write-group") {
+            expect(&mut producer, &[&[b"NZSYNC"]], b"+OK\r\n");
+        }
+        drop((worker, producer, sink, server));
+        if mode.is_some() {
+            let reopened = Server::start_mode(path, mode);
+            expect(
+                &mut reopened.connect(),
+                &[
+                    &[b"LLEN", b"src"],
+                    &[b"LLEN", b"batch"],
+                    &[b"LLEN", b"dst"],
+                    &[b"LRANGE", b"saved", b"0", b"-1"],
+                ],
+                b":0\r\n:0\r\n:0\r\n*1\r\n$1\r\nx\r\n",
+            );
+        }
+    }
+}

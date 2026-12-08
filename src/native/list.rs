@@ -85,6 +85,53 @@ impl<B: NativeBackend> Native<B> {
     pub fn rpop_bounded(&self, key: &[u8], max: usize) -> io::Result<Option<Vec<u8>>> {
         self.pop(key, false, max)
     }
+    /// Remove up to count items in reply order, rejecting an oversized reply
+    /// before mutating the list. The remainder is copied only once.
+    pub fn lmpop_bounded(
+        &self,
+        key: &[u8],
+        left: bool,
+        count: usize,
+        item_max: usize,
+        mut reply_budget: usize,
+    ) -> io::Result<Vec<Vec<u8>>> {
+        self.edit(key, |v| {
+            let mut data = Pack::open(v, LIST)?;
+            let count = count.min(data.count);
+            if count == 0 {
+                return Ok((Change::Keep, Vec::new()));
+            }
+            let sequence = data.data;
+            let skip = if left { 0 } else { data.count - count };
+            for _ in 0..skip {
+                data.one()?;
+            }
+            let prefix_len = sequence.len() - data.data.len();
+            let mut items = Vec::new();
+            for _ in 0..count {
+                let value = data.one()?;
+                // A bulk header and trailing CRLF fit in 32 bytes.
+                reply_budget = reply_budget
+                    .checked_sub(value.len().saturating_add(32))
+                    .filter(|_| value.len() <= item_max)
+                    .ok_or_else(|| invalid("ERR response exceeds configured limit"))?;
+                items.push(value.to_vec());
+            }
+            if !left {
+                items.reverse();
+            }
+            if count == data.count {
+                return Ok((Change::Delete, items));
+            }
+            let mut out = header(LIST, data.count - count)?;
+            out.extend_from_slice(if left {
+                data.data
+            } else {
+                &sequence[..prefix_len]
+            });
+            Ok((Change::set(out), items))
+        })
+    }
     fn pop(&self, key: &[u8], left: bool, max: usize) -> io::Result<Option<Vec<u8>>> {
         self.edit(key, |v| {
             let mut data = Pack::open(v, LIST)?;
