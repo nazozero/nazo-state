@@ -1,0 +1,24 @@
+name: Local page ownership and reclaim comparison
+on:
+  push:
+    branches: [research/full-path-after-147]
+    paths: ['research/full-path-after-147/pages/**', '.github/workflows/study148-pages.yml']
+permissions: {contents: read}
+jobs:
+  heated-and-drained:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.100.0'}
+      - uses: Swatinem/rust-cache@v2
+      - run: |
+          git worktree add --detach "$RUNNER_TEMP/page-base" c4179d218d902539560528265777757100f869d5
+          cp research/full-path-after-147/pages/probe.rs "$RUNNER_TEMP/page-base/examples/page148.rs"
+          cd "$RUNNER_TEMP/page-base"
+          cargo build --release --locked --example page148
+      - run: python3 research/full-path-after-147/pages/measure.py "$RUNNER_TEMP/page-base/target/release/examples/page148"
+      - uses: actions/upload-artifact@v4
+        with: {name: page-windows, path: page-windows.csv}

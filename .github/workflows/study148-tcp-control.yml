@@ -1,0 +1,37 @@
+name: Isolated parser and Sync control
+on:
+  push:
+    branches: [research/full-path-after-147]
+    paths:
+      - '.github/workflows/study148-tcp-control.yml'
+      - 'research/full-path-after-147/tcp_control.py'
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: "1.100.0"}
+      - name: Isolate parser and keep the same baseline ELF for both controls
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" c4179d218d902539560528265777757100f869d5
+          cd "$RUNNER_TEMP/base"
+          cargo build --release --locked -p nazo-state-server
+          cp target/release/nazo-state-server "$RUNNER_TEMP/A"
+          for f in resp.rs collect.rs pipeline.rs; do cp "$GITHUB_WORKSPACE/crates/nazo-state-server/src/$f" "crates/nazo-state-server/src/$f"; done
+          cargo build --release --locked -p nazo-state-server
+          cp target/release/nazo-state-server "$RUNNER_TEMP/B"
+          sha256sum "$RUNNER_TEMP/A" "$RUNNER_TEMP/B"
+          ! cmp -s "$RUNNER_TEMP/A" "$RUNNER_TEMP/B"
+      - name: Six balanced orderings on confirmed requests
+        run: python3 research/full-path-after-147/tcp_control.py "$RUNNER_TEMP/A" "$RUNNER_TEMP/B" "$RUNNER_TEMP/tcp-control"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tcp-control
+          path: ${{ runner.temp }}/tcp-control/tcp-control.csv
+          retention-days: 7

@@ -126,7 +126,19 @@ def main():
                   *[statistics.median(r[k] for r in a) for k in [2,3,4,5]],flush=True)
     with tempfile.TemporaryDirectory() as td:
         so=Path(td)/'admission.so'
-        subprocess.run(['cc','-shared','-fPIC','-O2',args.probe,'-ldl','-o',so],check=True)
+        # Also inject immediately after a blocked accept returns. The accepted socket
+        # then closes in the probe before the dispatcher can assign it to a worker.
+        source=Path(td)/'probe.c'
+        code=Path(args.probe).read_text()
+        for call in ['next(fd, addr, len, flags)', 'next(fd, addr, len)']:
+            target='return '+call+';'
+            assert code.count(target)==1
+            code=code.replace(target,'int accepted = '+call+';\n'
+                              '    if (accepted >= 0 && inject("accept")) {\n'
+                              '        int saved = errno; close(accepted); errno = saved; return -1;\n'
+                              '    }\n    return accepted;')
+        source.write_text(code)
+        subprocess.run(['cc','-shared','-fPIC','-O2',source,'-ldl','-o',so],check=True)
         for exe in [args.baseline,args.candidate]:
             dispatcher_exit(exe,service,so)
             incomplete(exe,service)

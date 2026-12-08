@@ -25,6 +25,10 @@
       "bytes": 1605,
       "sha256": "7d6f1f10b2e535b71d4fae40196b73d7aea5c1c38441c8f4e6c3dc89d137fdbb"
     },
+    ".github/workflows/study148-pages.yml": {
+      "bytes": 1071,
+      "sha256": "a7ca61fcd77705872c29b61caa9faeec9b568854a32a4873f5a23a3ed4f4eda0"
+    },
     ".github/workflows/study148-recovery.yml": {
       "bytes": 2462,
       "sha256": "a699763950b53b3318461f366f97a32b32589ebe615b1aad955005133d451c6a"
@@ -32,6 +36,10 @@
     ".github/workflows/study148-tail.yml": {
       "bytes": 2280,
       "sha256": "5f5f68835587552fb501c151077e8611bcfe70f6202cc937d810ced41e826eb7"
+    },
+    ".github/workflows/study148-tcp-control.yml": {
+      "bytes": 1628,
+      "sha256": "2d0e9b68b12e86fddf12bb7d750dd4e4b0c13a365b1cd85794ec422c09370564"
     },
     ".github/workflows/study148-tcp.yml": {
       "bytes": 1663,
@@ -4246,8 +4254,16 @@
       "sha256": "6bcb6876af4fd7d2cb043a3dd7c749525af09d940fc5b8b6662bc4fa639a3168"
     },
     "research/full-path-after-147/idle.py": {
-      "bytes": 5136,
-      "sha256": "799998d0c074fc939590c5d10fda234d4708184b4628ce92f07aa3aa9e3027f2"
+      "bytes": 5874,
+      "sha256": "f4a0917aa303795f31c936ef8bc286564d6bdd28b73024fee862731202b1c6d4"
+    },
+    "research/full-path-after-147/pages/measure.py": {
+      "bytes": 1623,
+      "sha256": "a313bc9e41900f557bf726047ec99d7d3cf5bab47c9d0745ca9aac71d927037f"
+    },
+    "research/full-path-after-147/pages/probe.rs": {
+      "bytes": 2831,
+      "sha256": "8b25bf2d1a62256c731c3177998e0aaa0ab5c987e702d0e5f05c01ca226f5d29"
     },
     "research/full-path-after-147/recovery/measure.py": {
       "bytes": 8256,
@@ -4272,6 +4288,10 @@
     "research/full-path-after-147/tcp/trial.py": {
       "bytes": 10627,
       "sha256": "05e5fd0f0d6f166883e98b0d83cabab96880ee9d13c3dbc988de53738ddd881a"
+    },
+    "research/full-path-after-147/tcp_control.py": {
+      "bytes": 1937,
+      "sha256": "810b5efbb0e4f2d9153b83ba51215d259a6ede3d4f875f301b632549f48e07a5"
     },
     "research/full-path-after-147/wide_panel.py": {
       "bytes": 1605,
