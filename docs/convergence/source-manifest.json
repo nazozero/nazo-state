@@ -34,8 +34,8 @@
       "sha256": "0d0748f2400c426ff0b7c52aba0dcb4c30f7e3b964137f3775180ab94134802d"
     },
     ".github/workflows/study148-integrated.yml": {
-      "bytes": 1724,
-      "sha256": "097626a6318b44b6678f9b058b1890c7e4e0d08c18c57c681bb57e11784fae11"
+      "bytes": 2255,
+      "sha256": "d87d07efd49a003d81a4a49fac568b044fc9e5cc96ee9409a9e290315efa9d7c"
     },
     ".github/workflows/study148-pages.yml": {
       "bytes": 1071,
