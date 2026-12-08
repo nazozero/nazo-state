@@ -706,6 +706,23 @@ impl Compact {
         Ok(())
     }
 
+    pub(super) fn scan_buckets(&self) -> usize {
+        visit!(&self.width, b => if b.rows.is_empty() { 1 } else { b.rows.num_buckets() })
+    }
+
+    pub(super) fn scan_home(
+        &self,
+        hash: &RandomState,
+        home: u64,
+        mask: u64,
+        visit: &mut impl FnMut(super::super::scan::ScanRow<'_>) -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        visit!(&self.width, bank => super::super::scan::visit_home(
+            &bank.rows, hash, home, mask,
+            |row| (row.body.key(), row.body.value(), row.expiry(&self.time)), visit
+        ))
+    }
+
     pub(super) fn is_empty(&self) -> bool {
         visit!(&self.width,b=>b.rows.is_empty())
     }

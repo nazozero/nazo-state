@@ -39,6 +39,16 @@ impl<const SYNC: bool> Published<SYNC> {
 }
 
 impl<const SYNC: bool> Engine for Published<SYNC> {
+    fn scan_keys(
+        &self,
+        _id: u64,
+        cursor: u64,
+        count: usize,
+        visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
+    ) -> io::Result<u64> {
+        self.0.scan_keys(cursor, count, visit)
+    }
+
     const MAY_BLOCK: bool = true;
     fn grouped_input(&self) -> bool {
         true

@@ -6,6 +6,16 @@ use std::io;
 use std::time::Instant;
 
 impl Engine for Memory {
+    fn scan_keys(
+        &self,
+        _id: u64,
+        cursor: u64,
+        count: usize,
+        visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
+    ) -> io::Result<u64> {
+        Memory::scan_keys(self, cursor, count, visit)
+    }
+
     const ATOMIC_COMMANDS: bool = true;
     fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         Memory::watch_keys(self, keys)

@@ -596,3 +596,95 @@ fn watch_is_precise_across_commands_expiry_and_logical_databases() {
         }
     }
 }
+
+#[test]
+fn scan_cursor_collects_only_live_matching_keys_in_selected_database() {
+    use std::{collections::BTreeSet, io::Write};
+    fn request(page: &mut impl std::io::BufRead, cmd: &[&[u8]]) -> (Vec<u8>, Vec<Vec<u8>>) {
+        fn line(r: &mut impl std::io::BufRead, marker: u8) -> usize {
+            let mut bytes = Vec::new();
+            r.read_until(b'\n', &mut bytes).unwrap();
+            assert_eq!(bytes[0], marker, "{bytes:?}");
+            std::str::from_utf8(&bytes[1..bytes.len() - 2])
+                .unwrap()
+                .parse()
+                .unwrap()
+        }
+        fn bulk(r: &mut impl std::io::BufRead) -> Vec<u8> {
+            let len = line(r, b'$');
+            let mut bytes = vec![0; len];
+            r.read_exact(&mut bytes).unwrap();
+            let mut end = [0; 2];
+            r.read_exact(&mut end).unwrap();
+            assert_eq!(&end, b"\r\n");
+            bytes
+        }
+        assert_eq!(line(page, b'*'), 2, "{cmd:?}");
+        let cursor = bulk(page);
+        let n = line(page, b'*');
+        (cursor, (0..n).map(|_| bulk(page)).collect())
+    }
+    for mode in [None, Some("write-group"), Some("sync-published")] {
+        let dir = Directory::new();
+        let server = Server::start_mode(mode.map(|_| dir.0.as_path()), mode);
+        let mut tx = server.connect();
+        expect(
+            &mut tx,
+            &[
+                &[b"SET", b"demo:db0", b"hidden"],
+                &[b"SELECT", b"17"],
+                &[b"SET", b"demo:\xff\0", b"stored"],
+                &[b"SET", b"demo:x", b"stored"],
+                &[b"SET", b"not-demo", b"hidden"],
+                &[b"HSET", b"demo:hash", b"a", b"b"],
+                &[b"SET", b"demo:expired", b"x", b"PXAT", b"1"],
+            ],
+            b"+OK\r\n+OK\r\n+OK\r\n+OK\r\n+OK\r\n:1\r\n+OK\r\n",
+        );
+        expect(
+            &mut tx,
+            &[&[b"SCAN", b"-1"], &[b"SCAN", b"0", b"COUNT", b"0"]],
+            b"-ERR invalid cursor\r\n-ERR syntax error\r\n",
+        );
+        for version in [RespVersion::Resp2, RespVersion::Resp3] {
+            hello(&mut tx, version);
+            let mut reader = std::io::BufReader::new(&mut tx);
+            let mut cursor = b"0".to_vec();
+            let mut found = BTreeSet::new();
+            let mut complete = false;
+            for _ in 0..8192 {
+                let cmd = &[
+                    b"SCAN".as_slice(),
+                    &cursor,
+                    b"COUNT",
+                    b"3",
+                    b"TYPE",
+                    b"string",
+                    b"MATCH",
+                    b"demo:*",
+                ];
+                let mut wire = format!("*{}\r\n", cmd.len()).into_bytes();
+                for arg in cmd {
+                    write!(wire, "${}\r\n", arg.len()).unwrap();
+                    wire.extend_from_slice(arg);
+                    wire.extend_from_slice(b"\r\n");
+                }
+                reader.get_mut().write_all(&wire).unwrap();
+                let (next, keys) = request(&mut reader, cmd);
+                found.extend(keys);
+                cursor = next;
+                if cursor == b"0" {
+                    complete = true;
+                    break;
+                }
+            }
+            assert!(complete);
+            assert_eq!(
+                found,
+                [b"demo:x".to_vec(), b"demo:\xff\0".to_vec()]
+                    .into_iter()
+                    .collect()
+            );
+        }
+    }
+}

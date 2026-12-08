@@ -31,6 +31,7 @@ impl HashBytes for RandomState {
 
 const NEVER: u64 = u64::MAX;
 
+mod scan;
 #[cfg(feature = "sharded-bytes")]
 pub(crate) mod snapshot;
 mod table;

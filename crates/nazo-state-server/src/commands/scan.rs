@@ -1,0 +1,218 @@
+//! RESP keyspace SCAN. Decode options once before borrowing any storage rows.
+use crate::{
+    engine::Engine,
+    resp::{self, Args, bulk, error},
+};
+use std::io;
+
+const SOFT_REPLY_BYTES: usize = 64 * 1024;
+const MATCH_WORK: usize = 1 << 20;
+
+#[derive(Clone, Copy)]
+enum Token {
+    Star,
+    Literal(u8),
+    Any,
+    Class([u64; 4], bool),
+}
+
+fn pattern(mut input: &[u8]) -> Vec<Token> {
+    let mut tokens = Vec::with_capacity(input.len().min(32));
+    while let Some((&first, rest)) = input.split_first() {
+        input = rest;
+        let token = match first {
+            b'*' if matches!(tokens.last(), Some(Token::Star)) => continue,
+            b'*' => Token::Star,
+            b'?' => Token::Any,
+            b'\\' if !input.is_empty() => {
+                let v = input[0];
+                input = &input[1..];
+                Token::Literal(v)
+            }
+            b'[' => {
+                let negated = input.first() == Some(&b'^');
+                if negated {
+                    input = &input[1..];
+                }
+                let mut bits = [0u64; 4];
+                while let Some((&v, rest)) = input.split_first() {
+                    input = rest;
+                    if v == b']' {
+                        break;
+                    }
+                    let (from, to) = match (v, input) {
+                        (b'\\', [v, tail @ ..]) => {
+                            input = tail;
+                            (*v, *v)
+                        }
+                        (start, [b'-', end, tail @ ..]) => {
+                            input = tail;
+                            (start.min(*end), start.max(*end))
+                        }
+                        (v, _) => (v, v),
+                    };
+                    for v in from..=to {
+                        bits[usize::from(v) / 64] |= 1 << (v % 64);
+                    }
+                }
+                Token::Class(bits, negated)
+            }
+            v => Token::Literal(v),
+        };
+        tokens.push(token);
+    }
+    tokens
+}
+
+fn matches(pattern: &[Token], key: &[u8], budget: &mut usize) -> io::Result<bool> {
+    let (mut i, mut j) = (0, 0);
+    let mut star = None;
+    while let Some(&v) = key.get(j) {
+        *budget = budget.checked_sub(1).ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "SCAN pattern work exceeds service limit",
+            )
+        })?;
+        match pattern.get(i) {
+            Some(Token::Star) => {
+                i += 1;
+                if i == pattern.len() {
+                    return Ok(true);
+                }
+                star = Some((i, j));
+            }
+            Some(t)
+                if match t {
+                    Token::Any => true,
+                    Token::Literal(c) => *c == v,
+                    Token::Class(bits, negated) => {
+                        ((bits[usize::from(v) / 64] >> (v % 64)) & 1 != 0) != *negated
+                    }
+                    Token::Star => unreachable!(),
+                } =>
+            {
+                i += 1;
+                j += 1;
+            }
+            _ => match star.as_mut() {
+                Some((a, b)) => {
+                    *b += 1;
+                    i = *a;
+                    j = *b;
+                }
+                None => return Ok(false),
+            },
+        }
+    }
+    Ok(pattern[i..].iter().all(|t| matches!(t, Token::Star)))
+}
+
+fn unsigned(value: &[u8]) -> Option<u64> {
+    if value.is_empty() {
+        return None;
+    }
+    value.iter().try_fold(0u64, |n, &b| {
+        if b.is_ascii_digit() {
+            n.checked_mul(10)?.checked_add(u64::from(b - b'0'))
+        } else {
+            None
+        }
+    })
+}
+
+pub(crate) fn run(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
+    let Some(cursor) = a.get(1).and_then(unsigned) else {
+        error(out, "-ERR invalid cursor");
+        return Ok(());
+    };
+    let mut count = 10;
+    let mut filter = None;
+    let mut kind = None;
+    let mut args = a.tail(2);
+    while let Some(opt) = args.next() {
+        let Some(value) = args.next() else {
+            error(out, "-ERR syntax error");
+            return Ok(());
+        };
+        if opt.eq_ignore_ascii_case(b"MATCH") && value.len() <= 1024 {
+            filter = (value != b"*").then(|| pattern(value));
+        } else if opt.eq_ignore_ascii_case(b"TYPE") {
+            kind = Some(value);
+        } else if opt.eq_ignore_ascii_case(b"COUNT") {
+            let Some(n) = unsigned(value).filter(|&v| v > 0) else {
+                error(out, "-ERR syntax error");
+                return Ok(());
+            };
+            count = n.min(64) as usize;
+        } else {
+            error(out, "-ERR syntax error");
+            return Ok(());
+        }
+    }
+    let mut keys = Vec::new();
+    let mut found = 0;
+    let mut work = MATCH_WORK;
+    let next = db.scan_keys(0, cursor, count, |key, value| {
+        if let Some(p) = &filter
+            && !matches(p, key, &mut work)?
+        {
+            return Ok(work > MATCH_WORK / 2);
+        }
+        if kind.is_some_and(|wanted| {
+            nazo_state::native::value_type(value).map_or(true, |actual| {
+                !wanted.eq_ignore_ascii_case(actual.as_bytes())
+            })
+        }) {
+            return Ok(true);
+        }
+        if keys.len().saturating_add(key.len()).saturating_add(72) > resp::MAX_FRAME
+            || key.len() > resp::MAX_BULK
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "SCAN reply exceeds service limit",
+            ));
+        }
+        bulk(&mut keys, Some(key));
+        found += 1;
+        Ok(keys.len() < SOFT_REPLY_BYTES && found < count && work > MATCH_WORK / 2)
+    });
+    let next = match next {
+        Ok(next) => next,
+        Err(e) if e.kind() == io::ErrorKind::InvalidInput => {
+            out.extend_from_slice(b"-ERR ");
+            error(out, &e.to_string());
+            return Ok(());
+        }
+        Err(e) => return Err(e),
+    };
+    out.extend_from_slice(b"*2\r\n");
+    bulk(out, Some(next.to_string().as_bytes()));
+    out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', found as i64));
+    out.extend_from_slice(&keys);
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn binary_glob_without_recursive_backtracking() {
+        for (p, key, yes) in [
+            (b"a*[^d-f]?\\*".as_slice(), b"abc\0*".as_slice(), true),
+            (b"a*[^d-f]?\\*", b"ad\0*", false),
+            (b"*", b"", true),
+            (b"?", b"", false),
+            (b"[z-a]", b"x", true),
+            (b"[\\]]", b"]", true),
+            (b"\xff?", b"\xff\0", true),
+        ] {
+            assert_eq!(
+                matches(&pattern(p), key, &mut { MATCH_WORK }).unwrap(),
+                yes,
+                "{p:?} {key:?}"
+            );
+        }
+    }
+}

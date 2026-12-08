@@ -57,6 +57,16 @@ pub trait Engine {
         Ok(None)
     }
 
+    fn scan_keys(
+        &self,
+        _id: u64,
+        _cursor: u64,
+        _count: usize,
+        _visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
+    ) -> io::Result<u64> {
+        Err(io::Error::new(io::ErrorKind::Unsupported, "SCAN"))
+    }
+
     const ATOMIC_COMMANDS: bool = false;
     fn watch_keys(&self, _keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         Err(io::Error::new(io::ErrorKind::Unsupported, "WATCH"))
@@ -201,6 +211,16 @@ impl<const SYNC: bool> Persisted<SYNC> {
 }
 
 impl<const SYNC: bool> Engine for Persisted<SYNC> {
+    fn scan_keys(
+        &self,
+        _id: u64,
+        cursor: u64,
+        count: usize,
+        visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
+    ) -> io::Result<u64> {
+        self.store.scan_keys(cursor, count, visit)
+    }
+
     const ATOMIC_COMMANDS: bool = true;
     fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         self.store.watch_keys(keys)
@@ -797,6 +817,9 @@ fn execute_inner<E: Engine>(
             }
             return Ok(false);
         }
+    } else if is(verb, b"SCAN") {
+        crate::commands::scan::run(db, args, out)?;
+        return Ok(false);
     } else if is(verb, b"MULTI") || is(verb, b"WATCH") || is(verb, b"UNWATCH") {
         // Unsupported transaction entry must not reinterpret already-pipelined
         // transaction commands as independent writes. No transaction is started.

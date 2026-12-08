@@ -71,6 +71,17 @@ impl DatabaseId {
         apply(&views)
     }
 
+    /// Decode a key from the shared physical namespace only if it belongs to this DB.
+    #[doc(hidden)]
+    pub fn logical_key(self, physical: &[u8]) -> Option<&[u8]> {
+        if physical.first() != Some(&0xff) {
+            return (self.0 == 0).then_some(physical);
+        }
+        let tail = physical.get(1..)?;
+        let (id, key) = tail.split_first_chunk::<8>()?;
+        (u64::from_be_bytes(*id) == self.0).then_some(key)
+    }
+
     pub fn with_pairs<R>(
         self,
         entries: &[(&[u8], &[u8])],

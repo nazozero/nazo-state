@@ -34,6 +34,16 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
 }
 
 impl<const SYNC: bool> PublishFirstStore<SYNC> {
+    #[doc(hidden)]
+    pub fn scan_keys(
+        &self,
+        cursor: u64,
+        count: usize,
+        visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
+    ) -> io::Result<u64> {
+        self.0.scan_keys(cursor, count, visit)
+    }
+
     #[cfg(test)]
     pub(crate) fn test_committer(&self) -> &crate::commit::Committer<SYNC> {
         self.0.ordinary()

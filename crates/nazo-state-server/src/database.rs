@@ -19,6 +19,22 @@ impl<'a, E> Database<'a, E> {
 }
 
 impl<E: Engine> Engine for Database<'_, E> {
+    fn scan_keys(
+        &self,
+        _id: u64,
+        cursor: u64,
+        count: usize,
+        mut visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
+    ) -> io::Result<u64> {
+        self.engine
+            .scan_keys(self.id.0, cursor, count, |physical, value| {
+                match self.id.logical_key(physical) {
+                    Some(key) => visit(key, value),
+                    None => Ok(true),
+                }
+            })
+    }
+
     const MAY_BLOCK: bool = E::MAY_BLOCK;
     #[cfg(target_os = "linux")]
     const SYNC_EACH_WRITE: bool = E::SYNC_EACH_WRITE;

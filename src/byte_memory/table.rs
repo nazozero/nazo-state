@@ -380,6 +380,48 @@ impl<L: LongStorage> Table<L> {
 }
 
 impl Table {
+    pub(super) fn scan_buckets(&self) -> usize {
+        self.short
+            .scan_buckets()
+            .max(if self.heap.rows.is_empty() {
+                1
+            } else {
+                self.heap.rows.num_buckets()
+            })
+            .max(if self.long.rows.is_empty() {
+                1
+            } else {
+                self.long.rows.num_buckets()
+            })
+    }
+
+    pub(super) fn scan_home(
+        &self,
+        hash: &RandomState,
+        home: u64,
+        mask: u64,
+        mut visit: impl FnMut(super::scan::ScanRow<'_>) -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        use super::scan::visit_home;
+        self.short.scan_home(hash, home, mask, &mut visit)?;
+        visit_home(
+            &self.heap.rows,
+            hash,
+            home,
+            mask,
+            |row| (row.body.key(), row.body.value(), row.expires_at),
+            &mut visit,
+        )?;
+        visit_home(
+            &self.long.rows,
+            hash,
+            home,
+            mask,
+            |row| (row.body.key(), row.body.value(), row.expires_at),
+            visit,
+        )
+    }
+
     pub(crate) fn len(&self) -> usize {
         self.short.len() + self.heap.rows.len() + self.long.rows.len()
     }

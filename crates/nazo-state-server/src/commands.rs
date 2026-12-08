@@ -10,6 +10,7 @@ use nazo_state::{
 };
 use std::io;
 use std::time::{Duration, Instant};
+pub(super) mod scan;
 mod vector;
 
 pub(super) struct Adapter<'a, E>(pub(super) &'a E);

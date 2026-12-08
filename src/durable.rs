@@ -688,6 +688,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         })
     }
 
+    #[doc(hidden)]
+    pub fn scan_keys(
+        &self,
+        cursor: u64,
+        count: usize,
+        visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
+    ) -> io::Result<u64> {
+        self.healthy()?;
+        self.inner.scan_keys(cursor, count, visit)
+    }
+
     #[cfg(feature = "key-watch")]
     #[doc(hidden)]
     pub fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<crate::KeyWatch>> {

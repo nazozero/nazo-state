@@ -19,7 +19,8 @@ sharded-bytes = ["dep:nazo-shard-journal"]
 [dependencies]
 nazo-shard-journal = { path = "crates/nazo-shard-journal", optional = true }
 ahash = { version = "0.8.12", default-features = false, features = ["std", "runtime-rng"] }
-hashbrown = { version = "0.17.2", default-features = false, features = ["inline-more"] }
+# SCAN uses the pinned table probe geometry (see byte_memory/scan.rs).
+hashbrown = { version = "=0.17.2", default-features = false, features = ["inline-more"] }
 parking_lot = "0.13.0"
 smallvec = "1.16"
 crc32fast = { version = "1.5", optional = true }
