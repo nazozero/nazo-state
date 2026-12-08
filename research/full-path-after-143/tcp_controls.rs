@@ -132,6 +132,8 @@ fn main(){
     let a:Vec<_>=env::args().collect();
     run(&a[1],&a[2],"counter",4,2048,0);
     run(&a[1],&a[2],"counter",4,2048,150_000);
+    run(&a[1],&a[2],"counter",4,8192,2_000_000);
+    run(&a[1],&a[2],"counter",4,8192,3_000_000);
     seed(&a[1]);
     run(&a[1],&a[2],"million",2,2048,0);
 }

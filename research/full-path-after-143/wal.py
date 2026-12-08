@@ -60,7 +60,36 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let q = lane.queue.lock();"""
         else:
             queue = "let _ = key; let q = self.put_lanes[0].queue.lock();"
-        out.write(hooks.replace("STUDY_READ_QUEUE", queue))
+        hooks = hooks.replace("STUDY_READ_QUEUE", queue)
+        if "OnceLock<Box<overlap::Lane>>" in (directory/"src/durable.rs").read_text():
+            enumeration = """
+        let live = self.put_lanes.iter().filter_map(|slot|slot.get());
+        let mut count=0;let mut waiting=0;
+        for lane in live {count += 1;let q=lane.queue.lock();waiting+=q.entries.len()+usize::from(q.active);}
+        (std::mem::size_of_val(&*self.put_lanes),count,count*std::mem::size_of::<Lane>(),waiting)
+"""
+        else:
+            enumeration = """
+        (std::mem::size_of_val(&*self.put_lanes),self.put_lanes.len(),0,0)
+"""
+        hooks += """
+static STUDY_BYPASS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+impl<const SYNC: bool> PersistentStore<SYNC> {
+    pub fn study_bypassed(&self) -> usize {STUDY_BYPASS.load(Ordering::Relaxed)}
+    pub fn study_coordination(&self) -> (usize,usize,usize,usize) { ENUMERATE }
+}
+""".replace("ENUMERATE",enumeration)
+        out.write(hooks)
+    overlap = directory/"src/durable/overlap.rs"
+    source = overlap.read_text()
+    if "try_group_slot()" in source:
+        start = source.index("pub(super) fn original_put")
+        end = source.index("pub(super) fn blind_put",start)
+        part = source[start:end]
+        old = "direct.unwrap_or_else(|| native.write())"
+        assert part.count(old)==1
+        source=source[:start]+part.replace(old,"direct.unwrap_or_else(|| {STUDY_BYPASS.fetch_add(1, Ordering::Relaxed);native.write()})")+source[end:]
+        overlap.write_text(source)
     target = directory.parent/"target"
     env = {**os.environ, "CARGO_TARGET_DIR": str(target)}
     subprocess.run([CARGO, "build", "--locked", "--release", "-p", "nazo-state-server",
@@ -217,6 +246,16 @@ with tempfile.TemporaryDirectory(dir=DISK) as tmp:
         subprocess.run(["cc","-O2","-fPIC","-shared",root/(name+".c"),"-o",root/(name+".so")],check=True)
     spec=importlib.util.spec_from_file_location("wal_windows",root/"windows.py")
     mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
+    with (OUT/"coordination.csv").open("w") as out:
+        print("case,shards,slot_storage_bytes,active_lanes,heap_lane_bytes,ready_pss_kib,total_pss_kib",file=out)
+        for arm in ["A","B"]:
+            with tempfile.TemporaryDirectory(dir=root) as d:
+                result=subprocess.check_output([binaries[arm]["wal_contract"],d,"layout"],text=True)
+                out.write(result.replace("layout,",arm+"-layout,"))
+        if "try_group_slot" in (HEAD/"src/commit.rs").read_text():
+            with tempfile.TemporaryDirectory(dir=root) as d:
+                result=subprocess.check_output([binaries["B"]["wal_contract"],d,"saturated"],text=True)
+                out.write(result)
     with (OUT/"contracts.csv").open("w",newline="") as out:
         w=csv.writer(out);w.writerow(["path","case","status"])
         contracts(binaries,root/"queue_hold.so",root,w)
