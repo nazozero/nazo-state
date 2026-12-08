@@ -1,6 +1,6 @@
 use super::{
     Change, Native, NativeBackend, corrupt, invalid,
-    packed::{Pack, append, header, take_array},
+    packed::{Pack, append, take_array, write_header},
 };
 use std::{
     collections::BTreeSet,
@@ -123,6 +123,17 @@ fn push_id(out: &mut Vec<u8>, id: Id) {
     out.extend(id.0.to_le_bytes());
     out.extend(id.1.to_le_bytes());
 }
+// Reserve the final packed stream once, including the count and last ID.
+fn stream_header(count: usize, last: Id, records_len: usize) -> io::Result<Vec<u8>> {
+    let len = records_len
+        .checked_add(6 + 16)
+        .ok_or_else(|| invalid("stream too large"))?;
+    let mut out = Vec::new();
+    out.try_reserve_exact(len).map_err(io::Error::other)?;
+    write_header(&mut out, STREAM, count)?;
+    push_id(&mut out, last);
+    Ok(out)
+}
 fn read_id(data: &mut &[u8]) -> io::Result<Id> {
     Ok((
         u64::from_le_bytes(take_array(data)?),
@@ -221,24 +232,30 @@ impl<B: NativeBackend> Native<B> {
                 .count
                 .checked_add(1)
                 .ok_or_else(|| invalid("stream too large"))?;
-            let mut out = header(STREAM, count)?;
-            push_id(&mut out, next);
+            let record_len = fields
+                .iter()
+                .try_fold(4usize, |len, (f, v)| {
+                    len.checked_add(8)?
+                        .checked_add(f.len())?
+                        .checked_add(v.len())
+                })
+                .and_then(|n| u32::try_from(n).ok())
+                .ok_or_else(|| invalid("stream record too large"))?;
+            let records_len = pack
+                .data
+                .len()
+                .checked_add(16 + 4 + record_len as usize)
+                .ok_or_else(|| invalid("stream too large"))?;
+            let mut out = stream_header(count, next, records_len)?;
             out.extend_from_slice(pack.data);
             push_id(&mut out, next);
-            // A length prefix for the entire record permits range scans to skip
-            // unrelated entries without traversing or decoding their fields.
-            let len_at = out.len();
-            out.extend([0u8; 4]);
-            let field_count =
-                u32::try_from(fields.len()).map_err(|_| invalid("stream record too large"))?;
-            out.extend(field_count.to_le_bytes());
+            out.extend(record_len.to_le_bytes());
+            // Each field pair contributes at least eight bytes to the checked u32 length.
+            out.extend((fields.len() as u32).to_le_bytes());
             for &(f, v) in fields {
                 append(&mut out, f)?;
                 append(&mut out, v)?;
             }
-            let len = u32::try_from(out.len() - len_at - 4)
-                .map_err(|_| invalid("stream record too large"))?;
-            out[len_at..len_at + 4].copy_from_slice(&len.to_le_bytes());
             Ok((Change::set(out), display(next)))
         })
     }
@@ -367,26 +384,37 @@ impl<B: NativeBackend> Native<B> {
             .collect::<io::Result<BTreeSet<_>>>()?;
         self.edit(key, |v| {
             let (last, mut pack) = open(v)?;
-            let mut retained = Vec::new();
+            let original_len = pack.data.len();
+            let mut run = pack.data;
+            let mut retained = smallvec::SmallVec::<[&[u8]; 4]>::new();
             let mut removed = 0;
+            let mut removed_len = 0;
             for _ in 0..pack.count {
                 let start = pack.data;
                 let id = read_id(&mut pack.data)?;
                 pack.one()?;
                 if ids.contains(&id) {
+                    let keep = run.len() - start.len();
+                    if keep != 0 {
+                        retained.push(&run[..keep]);
+                    }
                     removed += 1;
-                } else {
-                    retained.push(&start[..start.len() - pack.data.len()]);
+                    removed_len += start.len() - pack.data.len();
+                    run = pack.data;
                 }
             }
             if removed == 0 {
                 return Ok((Change::Keep, 0));
             }
-            let mut out = header(STREAM, retained.len())?;
-            push_id(&mut out, last);
-            for record in retained {
-                out.extend_from_slice(record);
+            let mut out = stream_header(
+                pack.count - removed,
+                last,
+                original_len - pack.data.len() - removed_len,
+            )?;
+            for span in retained {
+                out.extend_from_slice(span);
             }
+            out.extend_from_slice(&run[..run.len() - pack.data.len()]);
             Ok((Change::set(out), removed))
         })
     }

@@ -6614,16 +6614,16 @@
       "sha256": "c10c187e06f3ce8db104618c4cba4fd18395282469453912da93af6bbe42db6d"
     },
     "src/native/stream.rs": {
-      "bytes": 13155,
-      "sha256": "0504f750a1efe682342aeab5aea17b622df529f59736ca5c11bee11752f24588"
+      "bytes": 14240,
+      "sha256": "487a7cad921153ae3bf0827d9c4e2be4a46118bc00486c6bacd507c808f3c944"
     },
     "src/native/string.rs": {
       "bytes": 8608,
       "sha256": "9b48bb4f7e720f16358978ed254b3627f8f3e8b573c772e1ec733b6a6da2b0e5"
     },
     "src/native/tests.rs": {
-      "bytes": 12853,
-      "sha256": "3b6f2b436d585d2c7943f6048833023c65f2127f5c1cf9d46a366474e44f78cc"
+      "bytes": 13811,
+      "sha256": "2439237c2a7e8ef2663d5192bc892d64e26c74674e477c16e358316581a77d85"
     },
     "src/postcard_codec.rs": {
       "bytes": 1858,
