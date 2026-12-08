@@ -100,7 +100,7 @@ after an earlier failed directory-creation attempt.
 
 ## Assurance boundaries
 
-The crate forbids unsafe code in its own implementation, not in all dependencies.
+The core crate forbids unsafe code. The Linux support crate confines the OS calls for checkpoint writeback and anonymous page population. When allocating a large byte payload, it samples the residency of one interior page and can ask Linux to populate the full pages about to be initialized. The caller still initializes every byte. The store retains no page pool.
 Blocking, callbacks, allocation, growth and destruction are actual costs.
 Correctness tests include finite concurrent histories and process-kill recovery;
 they are not weak-memory proofs, wait-free guarantees or physical power-loss

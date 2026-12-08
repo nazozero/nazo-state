@@ -33,6 +33,11 @@ impl<const SYNC: bool> Committer<SYNC> {
         }
     }
 
+    pub(crate) fn fence(&self) {
+        let _state = self.state.lock();
+        self.failed.store(true, Ordering::Release);
+        self.ready.notify_all();
+    }
     pub(crate) fn is_failed(&self) -> bool {
         self.failed.load(Ordering::Acquire)
     }
@@ -61,7 +66,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         self.await_write(state, ticket)
     }
 
-    #[cfg(all(target_os = "linux", feature = "fixed-clock"))]
+    #[cfg(target_os = "linux")]
     pub(crate) fn append_frames(&self, frames: Vec<Vec<u8>>) -> io::Result<()> {
         let mut state = self.state.lock();
         self.healthy()?;
@@ -204,9 +209,7 @@ struct PreparationFence<'a, const SYNC: bool>(Option<&'a Committer<SYNC>>);
 impl<const SYNC: bool> Drop for PreparationFence<'_, SYNC> {
     fn drop(&mut self) {
         if let Some(owner) = self.0 {
-            let _state = owner.state.lock();
-            owner.failed.store(true, Ordering::Release);
-            owner.ready.notify_all();
+            owner.fence();
         }
     }
 }

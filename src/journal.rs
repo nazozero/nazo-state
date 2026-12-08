@@ -42,6 +42,12 @@ pub(crate) struct Journal {
 }
 
 impl Journal {
+    #[cfg(target_os = "linux")]
+    pub(crate) fn memory_filesystem(&self) -> bool {
+        use std::os::fd::AsFd;
+        nazo_linux_io::is_memory_filesystem(self.file.as_fd())
+    }
+
     #[cfg(any(test, not(target_os = "linux")))]
     pub(crate) fn open(
         dir: &Path,

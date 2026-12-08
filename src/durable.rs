@@ -205,15 +205,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             Ok(())
         };
         #[cfg(target_os = "linux")]
-        let journal = Committer::open_frames(path, _parallel, replay)?;
+        let (journal, overlap) = Committer::open_frames(path, _parallel, replay)?;
         #[cfg(not(target_os = "linux"))]
         let journal = Committer::new(Journal::open_frames(path, replay)?);
         Ok(Self {
             #[cfg(target_os = "linux")]
-            put_lanes: (0..if SYNC && matches!(journal, Committer::Parallel(_)) {
+            put_lanes: (0..if !overlap {
+                0
+            } else if matches!(journal, Committer::Parallel(_)) {
                 shards
             } else {
-                0
+                1
             })
                 .map(|_| overlap::Lane::new())
                 .collect(),
@@ -401,6 +403,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         #[cfg(not(target_os = "linux"))]
         let prefix = 0;
         let frame = encode_put(key, value, Vec::new(), prefix)?;
+        #[cfg(target_os = "linux")]
+        if SYNC && !self.put_lanes.is_empty() && matches!(self.journal, Committer::Original(_)) {
+            return self.original_put(key, value, frame);
+        }
         self.inner
             .update_borrowed(key, |_| match self.journal.append(frame) {
                 Ok(()) => (Change::set(value), Ok(())),
@@ -553,15 +559,40 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         entries.reverse();
         entries.sort_by(|left, right| left.0.cmp(&right.0));
         entries.dedup_by(|left, right| left.0 == right.0);
-        let (keys, changes): (Vec<_>, Vec<_>) = entries
-            .into_iter()
-            .map(|(key, value)| (key, Change::set(value)))
-            .unzip();
-        let borrowed: Vec<_> = keys.iter().map(Vec::as_slice).collect();
-        self.inner.try_transaction(&borrowed, |_| {
-            self.append_changes(&borrowed, &changes)?;
-            Ok((changes, ()))
-        })?;
+        let (keys, mut values): (Vec<_>, Vec<_>) = entries.into_iter().unzip();
+        self.inner
+            .replace_owned_after(&keys, &mut values, |values| {
+                self.healthy()?;
+                if let [value] = values {
+                    return self.append(&[WalOp::Put {
+                        key: Bytes(&keys[0]),
+                        value: Bytes(value),
+                        expires_at: None,
+                    }]);
+                }
+                struct Puts<'a> {
+                    keys: &'a [Vec<u8>],
+                    values: &'a [Vec<u8>],
+                }
+                impl Serialize for Puts<'_> {
+                    fn serialize<S: serde::Serializer>(
+                        &self,
+                        serializer: S,
+                    ) -> Result<S::Ok, S::Error> {
+                        serializer.collect_seq(self.keys.iter().zip(self.values).map(
+                            |(key, value)| WalOp::Put {
+                                key: Bytes(key),
+                                value: Bytes(value),
+                                expires_at: None,
+                            },
+                        ))
+                    }
+                }
+                self.append_operations(&Puts {
+                    keys: &keys,
+                    values,
+                })
+            })?;
         self.healthy()
     }
     pub fn remove_many_owned(&self, mut keys: Vec<Vec<u8>>) -> io::Result<usize> {
@@ -594,10 +625,18 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         if distinct.is_empty() {
             return Ok(0);
         }
-        let removed = self.inner.try_transaction(distinct, |entries| {
-            let changes: Vec<_> = distinct.iter().map(|_| Change::<[u8; 0]>::Delete).collect();
-            self.append_changes(distinct, &changes)?;
-            Ok((changes, entries.iter().flatten().count()))
+        struct Deletes<'a>(&'a [&'a [u8]]);
+        impl Serialize for Deletes<'_> {
+            fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+                serializer.collect_seq(self.0.iter().map(|key| WalOp::Delete { key: Bytes(key) }))
+            }
+        }
+        let removed = self.inner.remove_keys_after(distinct, || {
+            self.healthy()?;
+            // Count live rows at admission even if a deadline passes during I/O.
+            let at = Instant::now();
+            self.append_operations(&Deletes(distinct))?;
+            Ok(Some(at))
         })?;
         self.healthy()?;
         Ok(removed)
@@ -639,6 +678,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     file,
                     crc: crc32fast::Hasher::new(),
                     bytes: 0,
+                    #[cfg(target_os = "linux")]
+                    writeback: Some((0, Instant::now())),
                     error: None,
                     buffer: postcard::to_stdvec(&count).map_err(codec_error)?,
                 };
@@ -711,6 +752,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             let frame = encode_put(key.0, value.0, Vec::new(), prefix)?;
             return self.journal.append(frame);
         }
+        self.append_operations(operations)
+    }
+    fn append_operations(&self, operations: &(impl Serialize + ?Sized)) -> io::Result<()> {
         #[cfg(target_os = "linux")]
         let bytes = self.journal.encode(operations).map_err(codec_error)?;
         #[cfg(not(target_os = "linux"))]
@@ -770,6 +814,8 @@ struct SnapshotFile<'a> {
     file: &'a mut std::fs::File,
     crc: crc32fast::Hasher,
     bytes: u64,
+    #[cfg(target_os = "linux")]
+    writeback: Option<(u64, Instant)>,
     error: Option<io::Error>,
     buffer: Vec<u8>,
 }
@@ -778,10 +824,34 @@ impl SnapshotFile<'_> {
     fn send(&mut self, field: &[u8]) -> io::Result<()> {
         let prefix = self.buffer.len();
         crate::journal::write_pair(self.file, &self.buffer, field)?;
+        self.bytes += prefix as u64 + field.len() as u64;
+        #[cfg(target_os = "linux")]
+        self.request_writeback()?;
         self.crc.update(&self.buffer);
         self.crc.update(field);
-        self.bytes += prefix as u64 + field.len() as u64;
         self.buffer.clear();
+        Ok(())
+    }
+
+    #[cfg(target_os = "linux")]
+    fn request_writeback(&mut self) -> io::Result<()> {
+        use std::os::fd::AsFd;
+        let Some((start, previous)) = self.writeback else {
+            return Ok(());
+        };
+        // Payload consumption is a lower bound on the current file offset.
+        // Header backpatches and the final partial range use the final fsync.
+        const CHUNK: u64 = 4 << 20;
+        let end = self.bytes / CHUNK * CHUNK;
+        if end > start {
+            let before = Instant::now();
+            let supported = nazo_linux_io::start_writeback(self.file.as_fd(), start..end)?;
+            let after = Instant::now();
+            // A full writeback queue can make this advisory request block.
+            // Stop if it consumed the time spent generating the preceding range.
+            self.writeback =
+                (supported && after - before < before - previous).then_some((end, after));
+        }
         Ok(())
     }
 }

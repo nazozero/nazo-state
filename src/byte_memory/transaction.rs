@@ -279,6 +279,17 @@ impl ByteStore {
     }
 
     #[cfg(all(feature = "persistence", target_os = "linux"))]
+    pub(crate) fn publish_borrowed(
+        &self,
+        table: &mut Table,
+        h: u64,
+        key: &[u8],
+        value: &[u8],
+    ) -> Option<Vec<u8>> {
+        table.upsert(&self.hash, h, key, value, None)
+    }
+
+    #[cfg(all(feature = "persistence", target_os = "linux"))]
     pub(crate) fn publish_put(
         &self,
         table: &mut Table,

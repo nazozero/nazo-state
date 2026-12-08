@@ -25,6 +25,9 @@ crc32fast = { version = "1.5", optional = true }
 serde = { version = "1.0", features = ["derive"], optional = true }
 postcard = { version = "1.1", default-features = false, features = ["use-std"], optional = true }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+nazo-linux-io = { path = "crates/nazo-linux-io" }
+
 [profile.release]
 debug = 1
 lto = "thin"
@@ -32,5 +35,5 @@ codegen-units = 1
 
 [workspace]
 resolver = "3"
-members = [".", "crates/nazo-state-server", "crates/nazo-shard-persistence", "crates/nazo-shard-journal"]
+members = [".", "crates/nazo-linux-io", "crates/nazo-state-server", "crates/nazo-shard-persistence", "crates/nazo-shard-journal"]
 default-members = ["."]

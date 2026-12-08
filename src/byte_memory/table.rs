@@ -52,14 +52,39 @@ impl Packed {
         bytes
     }
 }
+// Only bytes about to be initialized are candidates for prefaulting. A
+// replacement may reserve additional rebound capacity that stays untouched.
+fn payload_buffer(capacity: usize, initialized: usize) -> Vec<u8> {
+    #[cfg(target_os = "linux")]
+    {
+        let mut data = Vec::with_capacity(capacity);
+        nazo_linux_io::prefault_cold(&mut data.spare_capacity_mut()[..initialized]);
+        data
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = initialized;
+        Vec::with_capacity(capacity)
+    }
+}
+
+pub(super) fn copy_payload(value: &[u8]) -> Vec<u8> {
+    #[cfg(target_os = "linux")]
+    if value.len() >= nazo_linux_io::PREFAULT_MIN_BYTES {
+        let mut bytes = payload_buffer(value.len(), value.len());
+        bytes.extend_from_slice(value);
+        return bytes;
+    }
+    value.to_vec()
+}
+
 impl Storage for Packed {
     fn new(key: &[u8], value: &[u8]) -> Self {
-        let mut data = Vec::with_capacity(
-            value
-                .len()
-                .checked_add(key.len())
-                .expect("byte row exceeds address space"),
-        );
+        let len = value
+            .len()
+            .checked_add(key.len())
+            .expect("byte row exceeds address space");
+        let mut data = payload_buffer(len, len);
         data.extend_from_slice(value);
         data.extend_from_slice(key);
         Self {
@@ -84,7 +109,7 @@ pub(super) struct Heap {
 }
 impl Storage for Heap {
     fn new(key: &[u8], value: &[u8]) -> Self {
-        Self::owned(key, value.into())
+        Self::owned(key, copy_payload(value))
     }
     fn key(&self) -> &[u8] {
         &self.key[..self.key_len as usize]
@@ -142,7 +167,7 @@ impl Heap {
                 0
             }
         };
-        let mut next = Vec::with_capacity(len + extra);
+        let mut next = payload_buffer(len + extra, len);
         next.extend_from_slice(value);
         Some(std::mem::replace(&mut self.data, next))
     }

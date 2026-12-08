@@ -7,13 +7,61 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::{collections::VecDeque, sync::Arc};
 type Reply = Arc<Mutex<Option<io::Result<Option<Vec<u8>>>>>>;
 struct Put {
-    key: Vec<u8>,
-    value: Vec<u8>,
+    // Borrowed ordinary puts already own their serialized frame. Only the
+    // last row in an overlapping group needs an allocation for publication.
+    owned: Option<(Vec<u8>, Vec<u8>)>,
     frame: Vec<u8>,
+}
+impl Put {
+    fn fields(&self) -> io::Result<(&[u8], &[u8])> {
+        if let Some((key, value)) = &self.owned {
+            return Ok((key, value));
+        }
+        let (count, body) = postcard::take_from_bytes::<usize>(&self.frame).map_err(codec_error)?;
+        let op: Operation<&[u8], &[u8]> = postcard::from_bytes(body).map_err(codec_error)?;
+        match op {
+            Operation::Put {
+                key,
+                value,
+                expires_at: None,
+            } if count == 1 => Ok((key, value)),
+            _ => Err(invalid("unexpected blind put frame")),
+        }
+    }
+
+    fn take_row(&mut self) -> io::Result<(Vec<u8>, Vec<u8>)> {
+        if let Some(row) = self.owned.take() {
+            return Ok(row);
+        }
+        let (key, value) = self.fields()?;
+        Ok((key.to_vec(), value.to_vec()))
+    }
 }
 struct Waiting {
     put: Put,
     reply: Reply,
+}
+// Extracted waiters no longer belong to Queue. Keep their reply cells
+// reachable until each result is installed, including an unwinding writer.
+struct Followers<'a, const SYNC: bool> {
+    lane: &'a Lane,
+    journal: &'a Committer<SYNC>,
+    entries: Vec<Waiting>,
+    armed: bool,
+}
+impl<const SYNC: bool> Drop for Followers<'_, SYNC> {
+    fn drop(&mut self) {
+        if self.armed {
+            self.journal.fence();
+            for waiter in &self.entries {
+                *waiter.reply.lock() = Some(Err(io::ErrorKind::Other.into()));
+            }
+        }
+        if !self.entries.is_empty() {
+            let _queue = self.lane.queue.lock();
+            self.lane.wake.notify_all();
+        }
+    }
 }
 struct Queue {
     active: bool,
@@ -24,8 +72,9 @@ pub(super) struct Lane {
     queue: Mutex<Queue>,
     wake: Condvar,
     slow: AtomicBool,
-    // Scheduling hint only. Hash collisions and stale hints are harmless:
-    // only Eq under the shard guard can admit another put into a batch.
+    // The extent WAL uses a writer hint. In the ordinary WAL the queue
+    // mutex protects the active hash, which implies a single shard. In both
+    // formats the native guard and exact key equality authorize a batch.
     writer_hash: AtomicU64,
 }
 
@@ -80,6 +129,32 @@ impl Drop for Lead<'_> {
     }
 }
 impl<const SYNC: bool> PersistentStore<SYNC> {
+    pub(super) fn original_put(&self, key: &[u8], value: &[u8], frame: Vec<u8>) -> io::Result<()> {
+        let (hash, id) = self.inner.write_route(key);
+        let native = self.inner.write_table(id);
+        let lane = &self.put_lanes[0];
+        let direct = if lane.writer_hash.load(Ordering::Relaxed) == hash
+            && lane.slow.load(Ordering::Acquire)
+        {
+            None
+        } else {
+            native.try_write()
+        };
+        if direct.is_none()
+            && let Some(preparing) = self.reserve_put(lane, Some(hash))?
+        {
+            return self
+                .contended_put(preparing, (hash, id), || Ok(Put { owned: None, frame }))
+                .map(drop);
+        }
+        let mut table = direct.unwrap_or_else(|| native.write());
+        self.journal.append(frame)?;
+        let old = self.inner.publish_borrowed(&mut table, hash, key, value);
+        drop(table);
+        drop(old);
+        self.healthy()
+    }
+
     pub(super) fn blind_put(
         &self,
         prefix: &crate::prefix::Prefix,
@@ -100,20 +175,57 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     .then(|| native.write())
             })
         };
-        if let Some(mut table) = direct {
-            lane.writer_hash.store(hash, Ordering::Relaxed);
-            self.healthy()?;
-            let (bucket, live) = table.predecessor(hash, &key);
-            self.times()?;
-            prefix.append_sync(&encode_put(&key, &value, Vec::new(), 0)?)?;
-            let old = self
-                .inner
-                .publish_put(&mut table, hash, &key, value, bucket);
-            drop(table);
-            self.healthy()?;
-            return Ok(detached_value(key.len(), if live { old } else { None }));
+        if direct.is_none()
+            && let Some(preparing) = self.reserve_put(lane, None)?
+        {
+            return self.contended_put(preparing, (hash, id), || {
+                self.times()?;
+                let frame = encode_put(&key, &value, Vec::new(), 0)?;
+                Ok(Put {
+                    owned: Some((key, value)),
+                    frame,
+                })
+            });
         }
-        self.contended_put(prefix, (hash, id), key, value)
+        let mut table = direct.unwrap_or_else(|| native.write());
+        lane.writer_hash.store(hash, Ordering::Relaxed);
+        self.healthy()?;
+        let (bucket, live) = table.predecessor(hash, &key);
+        self.times()?;
+        prefix.append_sync(&encode_put(&key, &value, Vec::new(), 0)?)?;
+        let old = self
+            .inner
+            .publish_put(&mut table, hash, &key, value, bucket);
+        drop(table);
+        self.healthy()?;
+        Ok(detached_value(key.len(), if live { old } else { None }))
+    }
+
+    fn reserve_put<'a>(
+        &self,
+        lane: &'a Lane,
+        owner: Option<u64>,
+    ) -> io::Result<Option<Preparing<'a>>> {
+        let mut q = lane.queue.lock();
+        loop {
+            // Original WAL shares one bounded queue. Never let a blocked shard
+            // keep an unrelated shard in this queue or its capacity wait.
+            if let Some(owner) = owner {
+                if !lane.slow.load(Ordering::Relaxed) {
+                    lane.writer_hash.store(owner, Ordering::Relaxed);
+                } else if lane.writer_hash.load(Ordering::Relaxed) != owner {
+                    return Ok(None);
+                }
+            }
+            if q.entries.len() + q.reserved < crate::MAX_WRITE_KEYS {
+                break;
+            }
+            lane.wake.wait(&mut q);
+        }
+        self.healthy()?;
+        lane.slow.store(true, Ordering::Release);
+        q.reserved += 1;
+        Ok(Some(Preparing { lane, armed: true }))
     }
 
     // Keep preparation, coordination, unwind handling and completion off the
@@ -121,30 +233,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     #[inline(never)]
     fn contended_put(
         &self,
-        prefix: &crate::prefix::Prefix,
+        preparing: Preparing<'_>,
         (hash, id): (u64, usize),
-        key: Vec<u8>,
-        value: Vec<u8>,
+        prepare: impl FnOnce() -> io::Result<Put>,
     ) -> io::Result<Option<Vec<u8>>> {
-        let lane = &self.put_lanes[id];
         let native = self.inner.write_table(id);
-        let mut q = lane.queue.lock();
-        while q.entries.len() + q.reserved >= crate::MAX_WRITE_KEYS {
-            lane.wake.wait(&mut q);
-        }
-        self.healthy()?;
-        lane.slow.store(true, Ordering::Release);
-        // A follower serializes its own frame on its original thread. Do
-        // not reserve or enqueue a journal ticket before preparation succeeds.
-        q.reserved += 1;
-        drop(q);
-        let preparing = Preparing { lane, armed: true };
-        self.times()?;
-        let frame = encode_put(&key, &value, Vec::new(), 0)?;
+        let lane = preparing.lane;
+        let put = prepare()?;
         let reply = Arc::new(Mutex::new(None));
         let mut q = preparing.complete();
         q.entries.push_back(Waiting {
-            put: Put { key, value, frame },
+            put,
             reply: reply.clone(),
         });
         loop {
@@ -167,17 +266,21 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 drop(q);
                 let _lead = Lead(lane);
                 let table = native.write();
-                lane.writer_hash.store(hash, Ordering::Relaxed);
+                if matches!(self.journal, Committer::Parallel(_)) {
+                    lane.writer_hash.store(hash, Ordering::Relaxed);
+                }
                 let mut q = lane.queue.lock();
                 q.reserved -= 1;
                 let mut pending = std::mem::take(&mut q.entries);
                 let held = pending.len();
                 q.reserved += held;
                 drop(q);
-                let count = pending
-                    .iter()
-                    .take_while(|w| w.put.key == first.key)
-                    .count();
+                let count = first.fields().map_or(0, |(key, _)| {
+                    pending
+                        .iter()
+                        .take_while(|w| w.put.fields().is_ok_and(|(other, _)| other == key))
+                        .count()
+                });
                 let others = pending.drain(..count).collect();
                 // Unrelated keys retain their place in the bounded FIFO.
                 if held != 0 {
@@ -191,7 +294,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 // The native guard now orders publication against all other
                 // operations. The next coordinator may prepare its own group.
                 drop(_lead);
-                return self.commit_overlapping(prefix, lane, (hash, table), first, others);
+                return self.commit_overlapping(lane, (hash, table), first, others);
             }
             lane.wake.wait(&mut q);
         }
@@ -199,62 +302,79 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
 
     fn commit_overlapping(
         &self,
-        prefix: &crate::prefix::Prefix,
         lane: &Lane,
         locked: (u64, RwLockWriteGuard<'_, crate::byte_memory::Table>),
-        first: Put,
+        mut first: Put,
         others: Vec<Waiting>,
     ) -> io::Result<Option<Vec<u8>>> {
         let (hash, mut table) = locked;
-        let (bucket, live) = table.predecessor(hash, &first.key);
+        let needs_predecessor = first.owned.is_some();
+        let mut followers = Followers {
+            lane,
+            journal: &self.journal,
+            entries: others,
+            armed: true,
+        };
+        let others = &mut followers.entries;
         let result = self.healthy().and_then(|()| {
+            let last = others.last_mut().map_or(&mut first, |w| &mut w.put);
+            let (key, value) = last.take_row()?;
+            let (bucket, live) = table.predecessor(hash, &key);
             if others.is_empty() {
-                prefix.append_sync(&first.frame)
+                self.journal.append(std::mem::take(&mut first.frame))?;
             } else {
-                prefix.append_group(
-                    std::iter::once(first.frame.as_slice())
-                        .chain(others.iter().map(|w| w.put.frame.as_slice())),
-                )
+                match &self.journal {
+                    Committer::Original(original) => original.append_frames(
+                        std::iter::once(std::mem::take(&mut first.frame))
+                            .chain(others.iter_mut().map(|w| std::mem::take(&mut w.put.frame)))
+                            .collect(),
+                    ),
+                    Committer::Parallel(prefix) => prefix.append_group(
+                        std::iter::once(first.frame.as_slice())
+                            .chain(others.iter().map(|w| w.put.frame.as_slice())),
+                    ),
+                }?;
             }
+            Ok((key, value, bucket, live))
         });
-        if let Err(e) = result {
-            drop(table);
-            for Waiting { reply, .. } in others {
-                let error = e.raw_os_error().map_or_else(
-                    || io::Error::new(e.kind(), e.to_string()),
-                    io::Error::from_raw_os_error,
-                );
-                *reply.lock() = Some(Err(error));
+        let (key, value, bucket, live) = match result {
+            Ok(row) => row,
+            Err(e) => {
+                for Waiting { reply, .. } in others.iter() {
+                    let error = e.raw_os_error().map_or_else(
+                        || io::Error::new(e.kind(), e.to_string()),
+                        io::Error::from_raw_os_error,
+                    );
+                    *reply.lock() = Some(Err(error));
+                }
+                followers.armed = false;
+                drop(table);
+                return Err(e);
             }
-            // Deliver all outcomes before waking the waiting callers.
-            {
-                let _q = lane.queue.lock();
-                lane.wake.notify_all();
-            }
-            return Err(e);
+        };
+        let previous = self
+            .inner
+            .publish_put(&mut table, hash, &key, value, bucket);
+        let mut prior = first.owned.as_mut().map(|(_, value)| std::mem::take(value));
+        for waiter in others.iter_mut() {
+            *waiter.reply.lock() = Some(Ok(prior));
+            prior = waiter
+                .put
+                .owned
+                .as_mut()
+                .map(|(_, value)| std::mem::take(value));
         }
-        let Put {
-            key,
-            value: mut last,
-            ..
-        } = first;
-        let mut replies = Vec::with_capacity(others.len());
-        for Waiting { put, reply } in others {
-            replies.push((reply, put.key, std::mem::replace(&mut last, put.value)));
-        }
-        let previous = self.inner.publish_put(&mut table, hash, &key, last, bucket);
+        followers.armed = false;
         drop(table);
-        for (reply, _key, previous) in replies {
-            *reply.lock() = Some(Ok(Some(previous)));
-        }
-        {
-            let _q = lane.queue.lock();
-            lane.wake.notify_all();
-        }
+        drop(followers);
         self.healthy()?;
         Ok(detached_value(
             key.len(),
-            if live { previous } else { None },
+            if needs_predecessor && live {
+                previous
+            } else {
+                None
+            },
         ))
     }
 }

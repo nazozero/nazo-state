@@ -91,6 +91,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "nazo-linux-io"
+version = "0.1.0"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "nazo-shard-journal"
 version = "0.1.0"
 dependencies = [
@@ -114,6 +121,7 @@ dependencies = [
  "ahash",
  "crc32fast",
  "hashbrown",
+ "nazo-linux-io",
  "nazo-shard-journal",
  "parking_lot",
  "postcard",

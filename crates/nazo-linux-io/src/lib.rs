@@ -1,0 +1,94 @@
+//! Operating-system interfaces used by Nazo-State on Linux.
+#![cfg(target_os = "linux")]
+
+use std::{
+    io,
+    os::fd::{AsRawFd, BorrowedFd},
+};
+
+/// Request writeback of a completed range in an unpublished checkpoint.
+/// Returns false if the hint is unavailable. Callers still synchronize
+/// the complete file before publishing it.
+pub fn start_writeback(fd: BorrowedFd<'_>, range: std::ops::Range<u64>) -> io::Result<bool> {
+    let invalid = || io::Error::new(io::ErrorKind::InvalidInput, "invalid writeback range");
+    let offset = i64::try_from(range.start).map_err(|_| invalid())?;
+    let end = i64::try_from(range.end).map_err(|_| invalid())?;
+    if end <= offset {
+        return Err(invalid());
+    }
+    let len = end - offset;
+    loop {
+        // SAFETY: The borrow keeps the descriptor open during the call. The
+        // kernel validates both integer ranges and receives no userspace pointer.
+        let status = unsafe {
+            libc::sync_file_range(fd.as_raw_fd(), offset, len, libc::SYNC_FILE_RANGE_WRITE)
+        };
+        if status == 0 {
+            return Ok(true);
+        }
+        let error = io::Error::last_os_error();
+        match error.raw_os_error() {
+            Some(libc::EINTR) => continue,
+            Some(libc::ENOSYS | libc::EOPNOTSUPP | libc::EINVAL | libc::EPERM) => return Ok(false),
+            _ => return Err(error),
+        }
+    }
+}
+
+/// Amortize the residency query across large writes. This is also the
+/// initial mmap/trim threshold on glibc. Actual residency is sampled.
+pub const PREFAULT_MIN_BYTES: usize = 128 * 1024;
+
+/// Probe one complete interior page. A stale sample only changes whether a
+/// best-effort hint runs. Populate only pages wholly owned by this new buffer.
+#[inline]
+pub fn prefault_cold(bytes: &mut [std::mem::MaybeUninit<u8>]) {
+    if bytes.len() >= PREFAULT_MIN_BYTES {
+        prefault_interior(bytes);
+    }
+}
+
+fn prefault_interior(bytes: &mut [std::mem::MaybeUninit<u8>]) {
+    static PAGE: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    let page = *PAGE.get_or_init(|| {
+        // SAFETY: sysconf reads a process configuration value and takes no pointer.
+        let n = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
+        usize::try_from(n)
+            .ok()
+            .filter(|p| p.is_power_of_two())
+            .unwrap_or(0)
+    });
+    if page == 0 {
+        return;
+    }
+    let ptr = bytes.as_mut_ptr();
+    let offset = ptr.align_offset(page);
+    let len = bytes.len().saturating_sub(offset) / page * page;
+    if len < page {
+        return;
+    }
+    let mut resident = 0;
+    // SAFETY: start and middle are aligned and inside the exclusively borrowed
+    // slice. The single-page query writes one status byte. The write hint
+    // covers only complete pages inside the slice and never changes its length.
+    unsafe {
+        let start = ptr.add(offset);
+        let middle = start.add((len / page / 2) * page);
+        if libc::mincore(middle.cast(), page, &mut resident) == 0 && resident & 1 == 0 {
+            libc::madvise(start.cast(), len, libc::MADV_POPULATE_WRITE);
+        }
+    }
+}
+
+/// A memory-only filesystem has no device flush to share between callers.
+pub fn is_memory_filesystem(fd: BorrowedFd<'_>) -> bool {
+    // linux/magic.h. libc does not expose RAMFS_MAGIC on every target.
+    const RAMFS_MAGIC: u32 = 0x8584_58f6;
+    const TMPFS_MAGIC: u32 = libc::TMPFS_MAGIC as u32;
+    let mut stat = std::mem::MaybeUninit::<libc::statfs>::uninit();
+    // SAFETY: fd remains borrowed and the kernel initializes stat on success.
+    unsafe {
+        libc::fstatfs(fd.as_raw_fd(), stat.as_mut_ptr()) == 0
+            && matches!(stat.assume_init().f_type as u32, TMPFS_MAGIC | RAMFS_MAGIC)
+    }
+}

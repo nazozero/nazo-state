@@ -38,7 +38,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         dir: &Path,
         parallel_if_new: bool,
         frame: impl FnMut(&mut dyn Read, usize, u32) -> io::Result<()>,
-    ) -> io::Result<Self> {
+    ) -> io::Result<(Self, bool)> {
         let (path, lock) = journal::lock_directory(dir)?;
         let choose = match File::open(path.join("state.wal")) {
             Ok(mut f) => {
@@ -71,9 +71,13 @@ impl<const SYNC: bool> Committer<SYNC> {
             Err(e) => return Err(e),
         };
         if choose {
-            Prefix::open_locked(path, lock, frame).map(|prefix| Self::Parallel(Box::new(prefix)))
+            Prefix::open_locked(path, lock, frame)
+                .map(|prefix| (Self::Parallel(Box::new(prefix)), SYNC))
         } else {
-            Journal::open_locked(path, lock, frame).map(|j| Self::Original(Original::new(j)))
+            Journal::open_locked(path, lock, frame).map(|j| {
+                let overlap = SYNC && !j.memory_filesystem();
+                (Self::Original(Original::new(j)), overlap)
+            })
         }
     }
     pub(crate) fn frame_prefix_len(&self) -> usize {
@@ -122,6 +126,12 @@ impl<const SYNC: bool> Committer<SYNC> {
         matches!(self, Self::Original(_))
     }
 
+    pub(crate) fn fence(&self) {
+        match self {
+            Self::Original(journal) => journal.fence(),
+            Self::Parallel(journal) => journal.fence(),
+        }
+    }
     pub(crate) fn is_failed(&self) -> bool {
         match self {
             Self::Original(c) => c.is_failed(),

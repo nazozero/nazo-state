@@ -148,29 +148,35 @@ impl ByteStore {
     /// Insert or replace a permanent value, returning the previous live bytes.
     #[inline]
     pub fn insert(&self, key: &[u8], value: &[u8]) -> Option<Vec<u8>> {
-        self.exchange_bytes(key, value, |_| false)
+        self.exchange_bytes(key, value, |_| false, table::copy_payload)
     }
 
     /// Exchange an owned value and return the previous live bytes. A heap-backed
     /// row can retain the input buffer. Compact rows use their physical width.
     pub fn insert_bytes(&self, key: &[u8], value: Vec<u8>) -> Option<Vec<u8>> {
-        self.exchange_bytes(key, value, |v| v.capacity() - v.len() == key.len())
+        self.exchange_bytes(
+            key,
+            value,
+            |v| v.capacity() - v.len() == key.len(),
+            std::convert::identity,
+        )
     }
 
-    fn exchange_bytes<V: AsRef<[u8]> + Into<Vec<u8>>>(
+    fn exchange_bytes<V: AsRef<[u8]>>(
         &self,
         key: &[u8],
         value: V,
         has_key_tail: impl FnOnce(&V) -> bool,
+        into_owned: impl FnOnce(V) -> Vec<u8>,
     ) -> Option<Vec<u8>> {
         let h = self.hash.hash_bytes(key);
         let table = &self.shards[self.shard_id(h)].table;
         let (old, live) = if Table::needs_heap(key, value.as_ref().len()) {
-            let owned = value.into();
+            let owned = into_owned(value);
             table.write().exchange_heap(&self.hash, h, key, owned)
         } else if key.len() > table::SHORT_KEY && has_key_tail(&value) {
             // take() leaves suitably sized packed keys available for reinsertion.
-            let packed = table::Packed::from_value(key, value.into());
+            let packed = table::Packed::from_value(key, into_owned(value));
             table.write().exchange_packed(&self.hash, h, key, packed)
         } else {
             table.write().exchange(&self.hash, h, key, value.as_ref())
@@ -483,27 +489,33 @@ impl ByteStore {
     }
     // Keep both write guards through both edits. The caller receives both
     // retired buffers only after the guards have been released.
-    fn edit_pair<R>(
+    fn edit_pair<C>(
         &self,
         keys: [&[u8]; 2],
-        mut edit: impl FnMut(usize, &mut Table, u64) -> R,
-    ) -> [R; 2] {
+        prepare: impl FnOnce() -> io::Result<C>,
+        mut edit: impl FnMut(&mut C, usize, &mut Table, u64) -> Option<Vec<u8>>,
+    ) -> io::Result<[Option<Vec<u8>>; 2]> {
         let hashes = keys.map(|key| self.hash.hash_bytes(key));
         let [a, b] = hashes.map(|hash| self.shard_id(hash));
         let mut first = self.shards[a.min(b)].table.write();
         if a == b {
-            return [
-                edit(0, &mut first, hashes[0]),
-                edit(1, &mut first, hashes[1]),
-            ];
+            let mut context = prepare()?;
+            return Ok([
+                edit(&mut context, 0, &mut first, hashes[0]),
+                edit(&mut context, 1, &mut first, hashes[1]),
+            ]);
         }
         let mut second = self.shards[a.max(b)].table.write();
+        let mut context = prepare()?;
         let (left, right) = if a < b {
             (&mut first, &mut second)
         } else {
             (&mut second, &mut first)
         };
-        [edit(0, left, hashes[0]), edit(1, right, hashes[1])]
+        Ok([
+            edit(&mut context, 0, left, hashes[0]),
+            edit(&mut context, 1, right, hashes[1]),
+        ])
     }
 
     pub fn replace_many<'a>(
@@ -524,21 +536,63 @@ impl ByteStore {
         self.edit_keys(
             entries.len(),
             |i| entries[i].0,
-            |i, table, hash| table.upsert(&self.hash, hash, entries[i].0, entries[i].1, None),
+            || Ok(()),
+            |(), i, table, hash| table.upsert(&self.hash, hash, entries[i].0, entries[i].1, None),
         )
     }
 
-    fn edit_keys<'a>(
+    #[cfg(feature = "persistence")]
+    pub(crate) fn replace_owned_after(
+        &self,
+        keys: &[Vec<u8>],
+        values: &mut [Vec<u8>],
+        commit: impl FnOnce(&[Vec<u8>]) -> io::Result<()>,
+    ) -> io::Result<()> {
+        self.edit_keys(
+            keys.len(),
+            |i| keys[i].as_slice(),
+            || {
+                commit(values)?;
+                Ok(values)
+            },
+            |values, i, table, hash| {
+                let key = keys[i].as_slice();
+                let bucket = table.find(hash, key);
+                table.put_owned(
+                    &self.hash,
+                    hash,
+                    bucket,
+                    key,
+                    std::mem::take(&mut values[i]),
+                    None,
+                )
+            },
+        )
+    }
+
+    fn edit_keys<'a, C>(
         &self,
         count: usize,
         key: impl Fn(usize) -> &'a [u8],
-        edit: impl FnMut(usize, &mut Table, u64) -> Option<Vec<u8>>,
+        prepare: impl FnOnce() -> io::Result<C>,
+        mut edit: impl FnMut(&mut C, usize, &mut Table, u64) -> Option<Vec<u8>>,
     ) -> io::Result<()> {
         match count {
             0 => {}
-            2 => drop(self.edit_pair([key(0), key(1)], edit)),
-            1..=16 => self.edit_batch::<16>(count, key, edit),
-            17..=MAX_WRITE_KEYS => self.edit_batch::<MAX_WRITE_KEYS>(count, key, edit),
+            1 => {
+                let key = key(0);
+                let (hash, id) = self.write_route(key);
+                let mut table = self.shards[id].table.write();
+                let mut context = prepare()?;
+                let old = edit(&mut context, 0, &mut table, hash);
+                drop(table);
+                drop(old);
+            }
+            2 => drop(self.edit_pair([key(0), key(1)], prepare, edit)?),
+            3..=16 => self.edit_batch::<16, _>(count, key, prepare, edit)?,
+            17..=MAX_WRITE_KEYS => {
+                self.edit_batch::<MAX_WRITE_KEYS, _>(count, key, prepare, edit)?
+            }
             _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "too many keys")),
         }
         Ok(())
@@ -549,12 +603,13 @@ impl ByteStore {
     // guard before destroying retired buffers.
     // Keep the sorting and guard arrays off the single-key and two-key call frames.
     #[inline(never)]
-    fn edit_batch<'a, const N: usize>(
+    fn edit_batch<'a, const N: usize, C>(
         &self,
         count: usize,
         key: impl Fn(usize) -> &'a [u8],
-        mut edit: impl FnMut(usize, &mut Table, u64) -> Option<Vec<u8>>,
-    ) {
+        prepare: impl FnOnce() -> io::Result<C>,
+        mut edit: impl FnMut(&mut C, usize, &mut Table, u64) -> Option<Vec<u8>>,
+    ) -> io::Result<()> {
         let mut hashes = [0; N];
         let mut routes = [0u32; N];
         let routes = &mut routes[..count];
@@ -570,15 +625,17 @@ impl ByteStore {
         for (slot, group) in tables.iter_mut().zip(groups()) {
             *slot = Some(self.shards[(group[0] >> 8) as usize].table.write());
         }
+        let mut context = prepare()?;
         for (table, group) in tables.iter_mut().zip(groups()) {
             let table = table.as_mut().unwrap();
             for &route in group {
                 let i = (route & 0xff) as usize;
-                retired.extend(edit(i, table, hashes[i]));
+                retired.extend(edit(&mut context, i, table, hashes[i]));
             }
         }
         drop(tables);
         drop(retired);
+        Ok(())
     }
     pub fn remove_many(&self, keys: Vec<Vec<u8>>) -> io::Result<usize> {
         self.remove_key_slice(&keys)
@@ -590,15 +647,23 @@ impl ByteStore {
     }
 
     fn remove_key_slice<K: AsRef<[u8]>>(&self, keys: &[K]) -> io::Result<usize> {
-        let mut now = None;
         if let [key] = keys {
             return self.delete(key.as_ref()).map(usize::from);
         }
+        self.remove_keys_after(keys, || Ok(None))
+    }
+
+    pub(crate) fn remove_keys_after<K: AsRef<[u8]>>(
+        &self,
+        keys: &[K],
+        prepare: impl FnOnce() -> io::Result<Option<Instant>>,
+    ) -> io::Result<usize> {
         let mut count = 0;
         self.edit_keys(
             keys.len(),
             |i| keys[i].as_ref(),
-            |i, table, hash| {
+            prepare,
+            |now, i, table, hash| {
                 let bucket = table.find(hash, keys[i].as_ref())?;
                 count += usize::from(
                     table
@@ -610,6 +675,7 @@ impl ByteStore {
         )?;
         Ok(count)
     }
+
     pub fn read_many_dyn<R>(
         &self,
         keys: &[&[u8]],
