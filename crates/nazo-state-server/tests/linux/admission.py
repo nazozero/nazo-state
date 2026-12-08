@@ -85,6 +85,36 @@ def check(binary, preload, operation, error, count=1, fatal=False):
             assert hits.read_text().splitlines() == [f"{operation} {error}"] * count
 
 
+def check_subscription_wake(binary, preload):
+    with tempfile.TemporaryDirectory() as tmp:
+        arm = Path(tmp) / "arm"
+        hits = Path(tmp) / "hits"
+        env = dict(os.environ, LD_PRELOAD=str(preload), NAZO_TEST_ARM=str(arm), NAZO_TEST_HITS=str(hits))
+        with running(binary, env) as (_, address), socket.create_connection(address, 3) as sub, socket.create_connection(address, 3) as pub:
+            request(sub, (b"PING",), b"+PONG\r\n")
+            request(pub, (b"PING",), b"+PONG\r\n")
+            arm.write_text(f"add {errno.ENOSPC} 4")
+            sub.sendall(frame(b"SUBSCRIBE", b"chan"))
+            with sub.makefile("rb") as reader:
+                ack = b"*3\r\n$9\r\nsubscribe\r\n$4\r\nchan\r\n:1\r\n"
+                assert reader.read(len(ack)) == ack
+                until = time.monotonic() + 3
+                while not hits.exists():
+                    assert time.monotonic() < until, "wake descriptor registration fault did not fire"
+                    time.sleep(.005)
+                request(pub, (b"PUBLISH", b"chan", b"first"), b":1\r\n")
+                push = frame(b"message", b"chan", b"first")
+                assert reader.read(len(push)) == push
+                while arm.exists():
+                    assert time.monotonic() < until, "registration retry stalled"
+                    request(pub, (b"PING",), b"+PONG\r\n")
+                    time.sleep(.01)
+                request(pub, (b"PUBLISH", b"chan", b"again"), b":1\r\n")
+                push = frame(b"message", b"chan", b"again")
+                assert reader.read(len(push)) == push
+                assert hits.read_text().splitlines() == [f"add {errno.ENOSPC}"] * 4
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
@@ -105,7 +135,8 @@ def main():
         subprocess.run(["cc", "-shared", "-fPIC", "-O2", source, "-ldl", "-o", preload], check=True)
         for case in cases:
             check(binary, preload, *case)
-    print(f"passed {len(cases)} Linux admission controls")
+        check_subscription_wake(binary, preload)
+    print(f"passed {len(cases) + 1} Linux admission controls")
 
 
 if __name__ == "__main__":
