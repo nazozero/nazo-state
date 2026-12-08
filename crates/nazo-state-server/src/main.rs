@@ -99,11 +99,19 @@ fn send_large_array<V: AsRef<[u8]> + ?Sized>(
     let mut headers = vec![[0; 24]; values.len()];
     let mut prefix = [0; 24];
     let mut parts = Vec::with_capacity(1 + 3 * values.len());
-    parts.push(IoSlice::new(resp::numeric_line(&mut prefix, b'*', values.len() as i64)));
+    parts.push(IoSlice::new(resp::numeric_line(
+        &mut prefix,
+        b'*',
+        values.len() as i64,
+    )));
     for (value, header) in values.iter().zip(&mut headers) {
         if let Some(value) = value {
             let bytes = value.as_ref();
-            parts.push(IoSlice::new(resp::numeric_line(header, b'$', bytes.len() as i64)));
+            parts.push(IoSlice::new(resp::numeric_line(
+                header,
+                b'$',
+                bytes.len() as i64,
+            )));
             parts.push(IoSlice::new(bytes));
             parts.push(IoSlice::new(b"\r\n"));
         } else {
@@ -113,7 +121,14 @@ fn send_large_array<V: AsRef<[u8]> + ?Sized>(
     let sent = match socket.write_vectored(&parts) {
         Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
         Ok(n) => n,
-        Err(e) if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted) => 0,
+        Err(e)
+            if matches!(
+                e.kind(),
+                io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
+            ) =>
+        {
+            0
+        }
         Err(e) => return Err(e),
     };
     if sent < size {
@@ -311,7 +326,12 @@ impl Connection {
                     &mut self.tx,
                     |out, reply| match reply {
                         ReadReply::Array(values) => match resp::array_size(values) {
-                            Ok(size) if !E::MAY_BLOCK && trailing && out.is_empty() && size >= DIRECT_BULK => {
+                            Ok(size)
+                                if !E::MAY_BLOCK
+                                    && trailing
+                                    && out.is_empty()
+                                    && size >= DIRECT_BULK =>
+                            {
                                 direct = Some(send_large_array(&self.socket, out, values, size));
                                 // A short write must not turn an oversized array into an idle buffer.
                                 self.release_tx = size > RETAIN_BUFFER && !out.is_empty();
@@ -320,16 +340,16 @@ impl Connection {
                             Err(msg) => error(out, msg),
                         },
                         ReadReply::Value(value) => {
-                        if !E::MAY_BLOCK
-                            && trailing
-                            && let Some(bytes) = value
-                            && bytes.len() <= resp::MAX_BULK
-                            && out.len() + bytes.len() >= DIRECT_BULK
-                        {
-                            direct = Some(send_large_bulk(&self.socket, out, bytes));
-                        } else {
-                            resp::bulk(out, value);
-                        }
+                            if !E::MAY_BLOCK
+                                && trailing
+                                && let Some(bytes) = value
+                                && bytes.len() <= resp::MAX_BULK
+                                && out.len() + bytes.len() >= DIRECT_BULK
+                            {
+                                direct = Some(send_large_bulk(&self.socket, out, bytes));
+                            } else {
+                                resp::bulk(out, value);
+                            }
                         }
                     },
                 ) {
@@ -431,8 +451,12 @@ mod tests {
                 Ok(())
             }
             fn write_vectored(&mut self, slices: &[io::IoSlice<'_>]) -> io::Result<usize> {
-                let n = *self.result.as_ref().map_err(|e| io::Error::from(e.kind()))?;
-                self.bytes.extend(slices.iter().flat_map(|s| s.iter().copied()).take(n));
+                let n = *self
+                    .result
+                    .as_ref()
+                    .map_err(|e| io::Error::from(e.kind()))?;
+                self.bytes
+                    .extend(slices.iter().flat_map(|s| s.iter().copied()).take(n));
                 Ok(self.bytes.len())
             }
         }
@@ -444,14 +468,20 @@ mod tests {
         assert_eq!(size, frame.len());
 
         for n in 1..=size {
-            let mut sock = Sink { result: Ok(n), bytes: Vec::new() };
+            let mut sock = Sink {
+                result: Ok(n),
+                bytes: Vec::new(),
+            };
             let mut pending = Vec::new();
             send_large_array(&mut sock, &mut pending, &values, size).unwrap();
             assert_eq!(sock.bytes, &frame[..n]);
             assert_eq!(pending, &frame[n..]);
         }
         for error in [io::ErrorKind::Interrupted, io::ErrorKind::WouldBlock] {
-            let mut sock = Sink { result: Err(error.into()), bytes: Vec::new() };
+            let mut sock = Sink {
+                result: Err(error.into()),
+                bytes: Vec::new(),
+            };
             let mut pending = Vec::new();
             send_large_array(&mut sock, &mut pending, &values, size).unwrap();
             assert!(sock.bytes.is_empty());
@@ -459,9 +489,15 @@ mod tests {
         }
         for (result, expected) in [
             (Ok(0), io::ErrorKind::WriteZero),
-            (Err(io::ErrorKind::BrokenPipe.into()), io::ErrorKind::BrokenPipe),
+            (
+                Err(io::ErrorKind::BrokenPipe.into()),
+                io::ErrorKind::BrokenPipe,
+            ),
         ] {
-            let mut sock = Sink { result, bytes: Vec::new() };
+            let mut sock = Sink {
+                result,
+                bytes: Vec::new(),
+            };
             let mut pending = Vec::new();
             let err = send_large_array(&mut sock, &mut pending, &values, size).unwrap_err();
             assert_eq!(err.kind(), expected);

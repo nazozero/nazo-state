@@ -335,18 +335,19 @@ impl<K: Codec + ?Sized, V: Codec + ?Sized, B: Backend> TypedStore<K, V, B> {
 impl<K: Codec + ?Sized, V: Codec, B: Backend> TypedStore<K, V, B> {
     /// Consume a value whose encoder can transfer the underlying allocation.
     pub fn set_owned(&self, key: &K, value: V) -> io::Result<()> {
-        fn owns_buffer<W: OwnedBytes>(_: &W) -> bool {
-            W::OWNS_BUFFER
+        fn inline<W: OwnedBytes>(_: &W) -> bool {
+            !W::OWNS_BUFFER && size_of::<W>() <= size_of::<Vec<u8>>()
         }
 
         let key = key.encode()?;
         let value = value.into_encoded()?;
-        if owns_buffer(&value) {
+        if inline(&value) {
+            // A handle-sized encoding can use a blind put without retaining
+            // a second large value while the writer waits for its shard.
+            self.bytes.put_bytes(key.as_ref(), value.as_ref())
+        } else {
             self.bytes
                 .update_bytes(key.as_ref(), |_| (Change::set(value), ()))
-        } else {
-            // No allocation to transfer and no previous value to observe.
-            self.bytes.put_bytes(key.as_ref(), value.as_ref())
         }
     }
 

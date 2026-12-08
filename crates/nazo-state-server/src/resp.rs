@@ -207,7 +207,11 @@ pub fn bulk_array<V: AsRef<[u8]> + ?Sized>(out: &mut Vec<u8>, values: &[Option<&
     }
 }
 
-pub fn append_array<V: AsRef<[u8]> + ?Sized>(out: &mut Vec<u8>, values: &[Option<&V>], size: usize) {
+pub fn append_array<V: AsRef<[u8]> + ?Sized>(
+    out: &mut Vec<u8>,
+    values: &[Option<&V>],
+    size: usize,
+) {
     out.reserve(size);
     out.extend_from_slice(numeric_line(&mut [0; 24], b'*', values.len() as i64));
     for value in values {
@@ -236,14 +240,7 @@ pub fn bulk(out: &mut Vec<u8>, value: Option<&[u8]>) -> bool {
         }
         let mut buf = [0; 24];
         let header = numeric_line(&mut buf, b'$', value.len() as i64);
-        let additional = header.len() + value.len() + 2;
-        #[cfg(target_os = "linux")]
-        let growing = additional > out.capacity() - out.len();
-        out.reserve(additional);
-        #[cfg(target_os = "linux")]
-        if growing && additional >= nazo_linux_io::PREFAULT_MIN_BYTES {
-            nazo_linux_io::prefault_cold(&mut out.spare_capacity_mut()[..additional]);
-        }
+        out.reserve(header.len() + value.len() + 2);
         append_bulk(out, header, value);
     } else {
         out.extend_from_slice(NIL);

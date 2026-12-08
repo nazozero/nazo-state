@@ -577,7 +577,9 @@ pub fn execute_with_reply<E: Engine>(
             if is(verb, b"DEL") {
                 int(out, i64::from(db.delete(unary())?));
             } else {
-                db.getdel(unary(), out, |out, value| emit(out, ReadReply::Value(value)))?;
+                db.getdel(unary(), out, |out, value| {
+                    emit(out, ReadReply::Value(value))
+                })?;
             }
             return Ok(false);
         }

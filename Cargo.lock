@@ -134,7 +134,6 @@ name = "nazo-state-server"
 version = "0.1.0"
 dependencies = [
  "libc",
- "nazo-linux-io",
  "nazo-state",
  "postcard",
 ]
