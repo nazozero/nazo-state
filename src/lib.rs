@@ -19,13 +19,17 @@ mod postcard_codec;
 #[cfg(feature = "postcard-codec")]
 pub use postcard_codec::Postcard;
 mod contract;
+mod database;
 mod engine;
+pub mod native;
+pub mod pubsub;
 pub use byte_memory::{BytePreparedRead, ByteStore};
 pub use codec::{Codec, DecimalI64, OwnedBytes, TypedEntry, TypedSnapshot, TypedStore};
 pub use contract::{
     Change, DuplicateKey, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS, SweepStats, TooManyKeys,
     TooManyWriteKeys, default_shard_count,
 };
+pub use database::{DatabaseId, Keyspace};
 pub use engine::NazoState;
 #[cfg(feature = "persistence")]
 mod commit;

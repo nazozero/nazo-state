@@ -6,7 +6,6 @@ use std::io;
 use std::time::Instant;
 
 impl Engine for Memory {
-    type Bytes = [u8];
     fn contains_key(&self, key: &[u8]) -> io::Result<bool> {
         Ok(Memory::contains_key(self, key))
     }
@@ -42,14 +41,21 @@ impl Engine for Memory {
         emit: impl FnOnce(&mut Vec<u8>, Option<&[u8]>),
     ) -> io::Result<()> {
         match self.try_take(key, |v| {
-            if v.len() <= crate::resp::MAX_BULK {
+            let decoded =
+                nazo_state::native::decode_string(v).map_err(|_| crate::engine::WRONGTYPE)?;
+            if decoded.len() <= crate::resp::MAX_BULK {
                 Ok(())
             } else {
-                Err(())
+                Err("-ERR value exceeds service limit")
             }
         }) {
-            Ok(bytes) => emit(out, bytes.as_deref()),
-            Err(()) => crate::resp::error(out, "-ERR value exceeds service limit"),
+            Ok(bytes) => emit(
+                out,
+                bytes
+                    .as_deref()
+                    .map(|v| nazo_state::native::decode_string(v).unwrap()),
+            ),
+            Err(msg) => crate::resp::error(out, msg),
         }
         Ok(())
     }
@@ -57,7 +63,7 @@ impl Engine for Memory {
         // bulk writes the bounded error reply on failure. In that case the
         // deadline callback aborts, just as the generic engine returns Keep.
         let _ = self.try_update_expiration(key, |entry| {
-            if crate::resp::bulk(out, entry.map(|e| e.value)) {
+            if crate::engine::string_bulk(out, entry.map(|e| e.value)) {
                 Ok((at, ()))
             } else {
                 Err(())

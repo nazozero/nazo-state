@@ -1,0 +1,380 @@
+use crate::{
+    admission::{WakeStream, wake_pair},
+    native_io::{RawSocket, raw_socket},
+    resp::{self, Args, bulk, error, int},
+    resp_codec::RespVersion,
+};
+use nazo_state::pubsub::{PubSub, Subscription};
+use std::{
+    collections::HashSet,
+    io::{self, Read, Write},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicI64, Ordering},
+    },
+};
+
+struct Wake {
+    writer: WakeStream,
+    slots: Mutex<HashSet<usize>>,
+}
+
+impl Wake {
+    fn ready(&self, slot: usize) {
+        let mut slots = self.slots.lock().unwrap();
+        let empty = slots.is_empty();
+        slots.insert(slot);
+        if empty {
+            loop {
+                match (&self.writer).write(&[1]) {
+                    Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                    _ => break,
+                }
+            }
+        }
+    }
+}
+
+/// A worker allocates its shared notification descriptor at the first SUBSCRIBE.
+pub(super) struct Delivery<'a> {
+    broker: &'a PubSub,
+    pipe: Option<(WakeStream, Arc<Wake>)>,
+}
+
+impl<'a> Delivery<'a> {
+    pub(super) fn new(broker: &'a PubSub) -> Self {
+        Self { broker, pipe: None }
+    }
+    fn subscriber(&mut self, slot: usize) -> io::Result<Subscription> {
+        if self.pipe.is_none() {
+            let (writer, reader) = wake_pair()?;
+            writer.set_nonblocking(true)?;
+            reader.set_nonblocking(true)?;
+            self.pipe = Some((
+                reader,
+                Arc::new(Wake {
+                    writer,
+                    slots: Mutex::default(),
+                }),
+            ));
+        }
+        let w = self.pipe.as_ref().unwrap().1.clone();
+        Ok(self
+            .broker
+            .subscriber(resp::MAX_FRAME, move || w.ready(slot)))
+    }
+    pub(super) fn fd(&self) -> Option<RawSocket> {
+        self.pipe.as_ref().map(|(r, _)| raw_socket(r))
+    }
+    pub(super) fn take_ready(&self) -> io::Result<HashSet<usize>> {
+        let (r, w) = self.pipe.as_ref().unwrap();
+        let mut slots = w.slots.lock().unwrap();
+        loop {
+            match (&*r).read(&mut [0; 16]) {
+                Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),
+                Ok(_) => continue,
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(std::mem::take(&mut *slots))
+    }
+}
+
+enum Acknowledgements {
+    All(Vec<Arc<[u8]>>),
+    Named(std::vec::IntoIter<(Vec<u8>, usize)>),
+}
+struct Unsubscribing {
+    earlier_messages: usize,
+    acks: Acknowledgements,
+}
+struct Subscriber {
+    inbox: Subscription,
+    unsubscribing: Option<Unsubscribing>,
+}
+pub(super) struct Session {
+    pub(super) db: u64,
+    pub(super) version: RespVersion,
+    sub: Option<Box<Subscriber>>,
+    name: Vec<u8>,
+    id: i64,
+}
+
+impl Default for Session {
+    fn default() -> Self {
+        static ID: AtomicI64 = AtomicI64::new(1);
+        Self {
+            db: 0,
+            version: RespVersion::Resp2,
+            sub: None,
+            name: Vec::new(),
+            id: ID.fetch_add(1, Ordering::Relaxed),
+        }
+    }
+}
+
+fn name_ok(s: &[u8]) -> bool {
+    s.iter().all(|b| (b'!'..=b'~').contains(b))
+}
+fn push_header(out: &mut Vec<u8>, ver: RespVersion, n: i64) {
+    out.extend_from_slice(resp::numeric_line(
+        &mut [0; 24],
+        if ver == RespVersion::Resp3 {
+            b'>'
+        } else {
+            b'*'
+        },
+        n,
+    ));
+}
+fn ack(out: &mut Vec<u8>, ver: RespVersion, kind: &[u8], channel: Option<&[u8]>, n: usize) {
+    push_header(out, ver, 3);
+    bulk(out, Some(kind));
+    if let Some(v) = channel {
+        bulk(out, Some(v));
+    } else {
+        out.extend_from_slice(resp::nil(ver));
+    }
+    int(out, n as i64);
+}
+
+impl Session {
+    fn subscribed(&self) -> bool {
+        self.sub
+            .as_ref()
+            .is_some_and(|s| !s.inbox.channels().is_empty())
+    }
+    pub(super) fn ack_pending(&self) -> bool {
+        self.sub.as_ref().is_some_and(|s| s.unsubscribing.is_some())
+    }
+    pub(super) fn drain(&mut self, out: &mut Vec<u8>) -> io::Result<bool> {
+        let Some(sub) = &mut self.sub else {
+            return Ok(false);
+        };
+        while out.len() < crate::REPLY_BATCH {
+            if let Some(change) = &mut sub.unsubscribing {
+                if change.earlier_messages == 0 {
+                    match &mut change.acks {
+                        Acknowledgements::All(names) => {
+                            if let Some(name) = names.pop() {
+                                ack(out, self.version, b"unsubscribe", Some(&name), names.len());
+                                continue;
+                            }
+                        }
+                        Acknowledgements::Named(names) => {
+                            if let Some((name, remaining)) = names.next() {
+                                ack(out, self.version, b"unsubscribe", Some(&name), remaining);
+                                continue;
+                            }
+                        }
+                    }
+                    sub.unsubscribing = None;
+                    if sub.inbox.channels().is_empty() {
+                        self.sub = None;
+                        return Ok(false);
+                    }
+                } else {
+                    change.earlier_messages -= 1;
+                }
+            }
+            let Some(msg) = sub.inbox.try_recv()? else {
+                return Ok(false);
+            };
+            push_header(out, self.version, 3);
+            for v in [b"message".as_slice(), &msg.channel, &msg.payload] {
+                bulk(out, Some(v));
+            }
+        }
+        Ok(true)
+    }
+    fn hello(&mut self, a: Args<'_>, out: &mut Vec<u8>) {
+        let version = match a.get(1) {
+            None => self.version,
+            Some(b"2") => RespVersion::Resp2,
+            Some(b"3") => RespVersion::Resp3,
+            _ => {
+                error(out, "-NOPROTO unsupported protocol version");
+                return;
+            }
+        };
+        let mut i = 2;
+        let mut client_name = None;
+        while i < a.len() {
+            if a.at(i).eq_ignore_ascii_case(b"SETNAME") && i + 1 < a.len() && name_ok(a.at(i + 1)) {
+                client_name = Some(a.at(i + 1));
+                i += 2;
+            } else if a.at(i).eq_ignore_ascii_case(b"AUTH") && i + 2 < a.len() {
+                // This loopback service has the single default, passwordless user.
+                if a.at(i + 1) != b"default" {
+                    error(
+                        out,
+                        "-WRONGPASS invalid username-password pair or user is disabled.",
+                    );
+                    return;
+                }
+                i += 3;
+            } else {
+                error(out, "-ERR syntax error");
+                return;
+            }
+        }
+        if let Some(name) = client_name {
+            self.name = name.to_vec();
+        }
+        self.version = version;
+        if version == RespVersion::Resp3 {
+            out.extend_from_slice(b"%7\r\n")
+        } else {
+            out.extend_from_slice(b"*14\r\n")
+        }
+        bulk(out, Some(b"server"));
+        bulk(out, Some(b"nazo-state"));
+        bulk(out, Some(b"version"));
+        bulk(out, Some(env!("CARGO_PKG_VERSION").as_bytes()));
+        bulk(out, Some(b"proto"));
+        int(out, if version == RespVersion::Resp3 { 3 } else { 2 });
+        bulk(out, Some(b"id"));
+        int(out, self.id);
+        bulk(out, Some(b"mode"));
+        bulk(out, Some(b"standalone"));
+        bulk(out, Some(b"role"));
+        bulk(out, Some(b"master"));
+        bulk(out, Some(b"modules"));
+        out.extend_from_slice(b"*0\r\n");
+    }
+
+    /// Process connection-level commands before trying the storage pipeline.
+    #[inline]
+    pub(super) fn command(
+        &mut self,
+        a: Args<'_>,
+        out: &mut Vec<u8>,
+        delivery: &mut Delivery<'_>,
+        slot: usize,
+    ) -> io::Result<bool> {
+        let verb = a.at(0);
+        let is = |name: &[u8]| verb.eq_ignore_ascii_case(name);
+        let v = self.version;
+        if self.sub.is_none()
+            && (matches!(verb, b"GET" | b"SET" | b"MSET" | b"MGET")
+                || !matches!(
+                    verb.first().map(u8::to_ascii_uppercase),
+                    Some(b'H' | b'C' | b'P' | b'S' | b'U' | b'A')
+                ))
+        {
+            return Ok(false);
+        }
+        if v == RespVersion::Resp2 && self.subscribed() {
+            if is(b"PING") {
+                if a.len() <= 2 {
+                    out.extend_from_slice(b"*2\r\n");
+                    bulk(out, Some(b"pong"));
+                    bulk(out, Some(a.get(1).unwrap_or(b"")));
+                } else {
+                    error(out, "-ERR wrong number of arguments");
+                }
+                return Ok(true);
+            }
+            if !(is(b"SUBSCRIBE") || is(b"UNSUBSCRIBE") || is(b"QUIT")) {
+                error(out, "-ERR command is not allowed in subscribed mode");
+                return Ok(true);
+            }
+        }
+        if is(b"SELECT") {
+            match a
+                .get(1)
+                .filter(|_| a.len() == 2)
+                .filter(|s| !s.is_empty() && s.iter().all(u8::is_ascii_digit))
+                .and_then(|s| std::str::from_utf8(s).ok())
+                .and_then(|s| s.parse::<u64>().ok())
+            {
+                Some(index) => {
+                    self.db = index;
+                    out.extend_from_slice(resp::OK);
+                }
+                None => error(out, "-ERR invalid DB index"),
+            }
+        } else if is(b"AUTH") {
+            match a.len() {
+                3 if a.at(1) == b"default" => out.extend_from_slice(resp::OK),
+                3 => error(
+                    out,
+                    "-WRONGPASS invalid username-password pair or user is disabled.",
+                ),
+                2 => error(out, "-ERR no password is configured for the default user"),
+                _ => error(out, "-ERR wrong number of arguments"),
+            }
+        } else if is(b"HELLO") {
+            self.hello(a, out);
+        } else if is(b"CLIENT")
+            && a.get(1).is_some_and(|v| v.eq_ignore_ascii_case(b"GETNAME"))
+            && a.len() == 2
+        {
+            if self.name.is_empty() {
+                out.extend_from_slice(resp::nil(v));
+            } else {
+                bulk(out, Some(&self.name));
+            }
+        } else if is(b"CLIENT")
+            && a.get(1).is_some_and(|v| v.eq_ignore_ascii_case(b"ID"))
+            && a.len() == 2
+        {
+            int(out, self.id);
+        } else if is(b"CLIENT")
+            && a.get(1).is_some_and(|v| v.eq_ignore_ascii_case(b"SETNAME"))
+            && a.len() == 3
+        {
+            if name_ok(a.at(2)) {
+                self.name = a.at(2).to_vec();
+                out.extend_from_slice(resp::OK);
+            } else {
+                error(out, "-ERR invalid client name");
+            }
+        } else if is(b"SUBSCRIBE") && a.len() > 1 {
+            if self.sub.is_none() {
+                self.sub = Some(Box::new(Subscriber {
+                    inbox: delivery.subscriber(slot)?,
+                    unsubscribing: None,
+                }));
+            }
+            let sub = self.sub.as_mut().unwrap();
+            for name in a.tail(1) {
+                let n = sub.inbox.subscribe(name);
+                ack(out, v, b"subscribe", Some(name), n);
+            }
+        } else if is(b"UNSUBSCRIBE") {
+            if let Some(sub) = self.sub.as_mut() {
+                let acks = if a.len() == 1 {
+                    Acknowledgements::All(sub.inbox.unsubscribe_all())
+                } else {
+                    let names: Vec<_> = a
+                        .tail(1)
+                        .map(|name| (name.to_vec(), sub.inbox.unsubscribe(name)))
+                        .collect();
+                    Acknowledgements::Named(names.into_iter())
+                };
+                // After membership removal, no later publish on those channels
+                // can enter the inbox. Emit the accepted prefix before the ACKs.
+                sub.unsubscribing = Some(Unsubscribing {
+                    earlier_messages: sub.inbox.pending_messages(),
+                    acks,
+                });
+            } else if a.len() == 1 {
+                ack(out, v, b"unsubscribe", None, 0);
+            } else {
+                for name in a.tail(1) {
+                    ack(out, v, b"unsubscribe", Some(name), 0);
+                }
+            }
+        } else if is(b"PUBLISH") && a.len() == 3 {
+            int(out, delivery.broker.publish(a.at(1), a.at(2)) as i64);
+        } else if is(b"PUBLISH") || is(b"SUBSCRIBE") {
+            error(out, "-ERR wrong number of arguments");
+        } else {
+            return Ok(false);
+        }
+        Ok(true)
+    }
+}

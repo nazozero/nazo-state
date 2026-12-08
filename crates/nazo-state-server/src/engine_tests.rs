@@ -36,14 +36,13 @@ struct PausedRead {
     snapshots: Cell<usize>,
 }
 impl Engine for PausedRead {
-    type Bytes = [u8];
     fn replace_many<'a>(&self, _: impl Iterator<Item = (&'a [u8], &'a [u8])>) -> io::Result<()> {
         unreachable!()
     }
     fn remove_many<'a>(&self, _: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
         unreachable!()
     }
-    fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Self::Bytes>) -> R) -> io::Result<R> {
+    fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.reads.set(self.reads.get() + 1);
         let result = self.inner.get(key, f)?;
         std::thread::sleep(
@@ -54,7 +53,7 @@ impl Engine for PausedRead {
     fn read_many_dyn<R>(
         &self,
         keys: &[&[u8]],
-        read: impl FnOnce(&[Option<&Self::Bytes>]) -> R,
+        read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
         self.snapshots.set(self.snapshots.get() + 1);
         self.inner.read_many_dyn(keys, read)
@@ -62,7 +61,7 @@ impl Engine for PausedRead {
     fn update<R>(
         &self,
         _: &[u8],
-        _: impl FnOnce(Option<EntryRef<'_, Self::Bytes>>) -> (Change<Vec<u8>>, R),
+        _: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
         unreachable!()
     }

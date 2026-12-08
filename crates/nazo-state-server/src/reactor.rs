@@ -22,6 +22,7 @@ pub(super) fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io:
     run(
         admission::Source::Listener(listener),
         &db,
+        &nazo_state::pubsub::PubSub::default(),
         limit,
         true,
         || {
@@ -34,6 +35,7 @@ pub(super) fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io:
 pub(super) fn run<E: Engine>(
     mut source: admission::Source,
     db: &E,
+    broker: &nazo_state::pubsub::PubSub,
     limit: usize,
     sweep: bool,
     ready_to_accept: impl FnOnce() -> io::Result<()>,
@@ -46,7 +48,9 @@ pub(super) fn run<E: Engine>(
     let mut queued = vec![false; limit];
     let mut pending = vec![0; limit];
     // Drop registrations before their sockets, including on an early error.
-    let mut poller = Poller::new(limit + 1)?;
+    let mut pubsub = session::Delivery::new(broker);
+    let mut poller = Poller::new(limit + 2)?;
+    let mut registered = false;
     poller.add(source.fd(), limit, READ)?;
     let mut next_sweep = Instant::now() + MAINTENANCE;
     let mut maintenance_failed = false;
@@ -142,7 +146,11 @@ pub(super) fn run<E: Engine>(
                 }
                 continue;
             }
-            if index == limit {
+            if index == limit + 1 {
+                for slot in pubsub.take_ready()? {
+                    schedule(slot, 0, &mut pending, &mut queued, &mut ready);
+                }
+            } else if index == limit {
                 accepting = true;
             } else {
                 had_io = true;
@@ -167,7 +175,8 @@ pub(super) fn run<E: Engine>(
             if peer.rx.capacity() == 0 {
                 peer.rx = std::mem::take(&mut input);
             }
-            let result = peer.step(db, mask, free.len() + 1 == limit);
+            let result =
+                peer.step_with_session(db, mask, free.len() + 1 == limit, &mut pubsub, index);
             if peer.rx.capacity() == RECEIVE && peer.rx.is_empty() {
                 input = std::mem::take(&mut peer.rx);
             }
@@ -191,6 +200,10 @@ pub(super) fn run<E: Engine>(
             if peer.ready_work() {
                 schedule(index, 0, &mut pending, &mut queued, &mut ready);
             }
+        }
+        if !registered && let Some(fd) = pubsub.fd() {
+            poller.add(fd, limit + 1, READ)?;
+            registered = true;
         }
         // All old event tokens and locally queued entries for closed peers have
         // been consumed before a slot is reused. No fd/slot ABA in this loop.

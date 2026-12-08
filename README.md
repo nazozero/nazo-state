@@ -30,6 +30,35 @@ Integer codecs use fixed-width little-endian bytes. Strings use UTF-8 and valida
 
 Rust object addresses, capacity, custom destructors and application-defined equality have no persisted representation here. A record is identified by its encoded key, including its length. Formats that admit several encodings for a logically equal key must canonicalize keys before writing. Applications control their schema on reopen and across host languages.
 
+## Numeric databases and native commands
+
+```rust
+use nazo_state::NazoState;
+let state = NazoState::new();
+state.set(b"language", b"Rust")?;             // DB 0
+let queue = state.select(1_000_000);
+queue.rpush(b"jobs", &[b"index", b"compact"])?;
+assert_eq!(queue.lpop(b"jobs")?.as_deref(), Some(&b"index"[..]));
+assert_eq!(state.key_type(b"jobs")?, "none");
+# Ok::<(), std::io::Error>(())
+```
+
+`select(u64)` opens an independent handle. A TCP connection starts in DB 0 and `SELECT` changes its own selection. IDs may span `0..=u64::MAX`. An empty selection creates no per-database table, shard, worker, journal or file. One physical namespace covers all numeric databases. Ordinary DB 0 keys retain their bytes. Nonzero database keys and DB 0 keys starting with `0xff` carry a nine-byte prefix. Use `Keyspace::select(&store, id)` over a `WriteStore` or `DurableStore` to access the same keys and formats from Rust after closing the server. Named Rust codec collections remain application-owned handles.
+
+| Family | TCP command coverage | Representative native calls |
+|---|---|---|
+| Key and String | `TYPE`, `GET`, `SET` with options, `SETNX`, `GETSET`, `GETDEL`, `GETEX`, `SETEX`, `PSETEX`, `STRLEN`, `GETRANGE`, `SETRANGE`, `APPEND`, `MGET`, `MSET`, `DEL`, `EXISTS`, `INCR`, `DECR`, `INCRBY`, `DECRBY` | `get`, `set`, `read`, `set_nx`, `mread`, `mget`, `mset`, `incr(key, delta)` |
+| Expiration | `TTL`, `PTTL`, `EXPIRE`, `PEXPIRE`, `EXPIREAT`, `PEXPIREAT`, `PERSIST` | `ttl`, `pttl`, `expire`, `pexpire`, `persist` |
+| Hash | `HSET`, `HMSET`, `HGET`, `HEXISTS`, `HDEL`, `HLEN`, `HGETALL` | `hset(key, field, value)`, `hread`, `hgetall` |
+| List | `LPUSH`, `RPUSH`, `LPOP`, `RPOP`, `LLEN`, `LINDEX`, `LRANGE` | `lpush`, `rpop`, `lrange` |
+| Set | `SADD`, `SREM`, `SCARD`, `SISMEMBER`, `SMEMBERS` | `sadd`, `sismember`, `smembers` |
+| Sorted set | `ZADD` (score/member pairs), `ZREM`, `ZCARD`, `ZSCORE`, `ZRANGE` by rank with optional `WITHSCORES` | `zadd(key, member, score)`, `zscore`, `zrange_withscores` |
+| Stream | `XADD`, `XLEN`, `XRANGE` with optional `COUNT`, `XDEL` | `xadd`, `xrange`, `xdel` |
+| Bitmap | `GETBIT`, `SETBIT`, `BITCOUNT` over the complete string | `getbit`, `setbit`, `bitcount` |
+| Pub/Sub | `SUBSCRIBE`, `UNSUBSCRIBE`, `PUBLISH` on literal channels shared across DBs | `subscribe`, `publish`, `Subscription::try_recv` |
+
+Each collection is one typed, packed value. Reads can inspect its cardinality or visit only the requested fields. Collection mutations replace its encoding atomically under the existing key lock, preserving its deadline. The cost of modifying a large collection includes rewriting its packed bytes. Bitmap commands operate on ordinary strings. Binary-safe string escaping distinguishes raw data from every collection tag. Applications can select owned results or read through borrowing callbacks.
+
 ## Atomic operations and expiration
 
 `update` runs the callback with the current live value under the shard write guard. `transaction` locks its distinct keys in shard order, observes one time after acquiring the locks, and publishes all staged changes together. A rejected or panicking callback preserves the previous state. `replace_many_slice` accepts up to 64 submitted positions and uses the last value for a repeated key. `read_many_dyn` preserves input order and repeated positions.
@@ -55,8 +84,7 @@ Expiry and fixed-width field edits use value-relative WAL records when recovery 
 
 ## Native loopback service
 
-Build the separate `nazo-state-server` workspace member for a bounded RESP2
-String/TTL service. Pass a loopback address and connection limit. A third
+Build the separate `nazo-state-server` workspace member for the RESP2 and RESP3 service. Pass a loopback address and connection limit. A third
 argument selects synchronous storage in a trusted state directory. Port zero
 lets the kernel choose a port. The process prints the bound address when ready.
 
@@ -78,7 +106,7 @@ CPU parallelism. On Linux, when workers can be bound to individual CPUs, a worke
 load preference when capacity permits. Independent Sync callers can share a WAL sync.
 In strict Sync the I/O barrier covers a transaction before the state is visible. The two published modes can release their affected shards before I/O completes. Blocking storage work can delay other connections assigned to that worker. The write and write-group modes use one inline reactor. Memory, the Sync modes and write-published use the worker admission path.
 
-The service supports one database and a bounded RESP2 String/TTL command set.
+Connections start in RESP2. `HELLO 2` and `HELLO 3` negotiate per connection, including mid-pipeline. RESP3 replies use native nulls, maps, sets, doubles and Pub/Sub pushes. The public `nazo_state_server::resp_codec` module reads and writes all RESP2 and RESP3 wire types, including attributes associated with the next value and streamed strings and aggregates. Socket requests use arrays of command arguments. The table above describes command support, independently of the wire value codec. Each slow subscriber has a bounded inbox and workers resume partial writes on socket readiness.
 Atomic `MGET` and `DEL` accept 1–63 keys. Atomic `MSET` accepts 1–31 pairs.
 Each RESP bulk string may contain up to 64 MiB. A complete request or encoded
 `MGET` reply may contain up to 64 MiB + 64 KiB, including framing. Buffers grow

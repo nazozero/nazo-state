@@ -1,7 +1,7 @@
 //! Execute already buffered commands against the ordered WAL batch's private view.
 use crate::{
-    engine::{Engine, execute},
-    resp::{Args, bulk},
+    engine::{Engine, execute_version, string_bulk},
+    resp::Args,
 };
 use nazo_state::{Change, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS, OrderedBatch, PersistentStore};
 use std::{cell::RefCell, io, time::Instant};
@@ -39,15 +39,17 @@ pub(super) fn run<'a, B: BatchStore>(
     db: &B,
     commands: impl IntoIterator<Item = Args<'a>>,
     keys: &[&[u8]],
+    physical: &[&[u8]],
     out: &mut Vec<u8>,
+    version: crate::resp_codec::RespVersion,
 ) -> io::Result<usize> {
     let mut confirmed = out.len();
-    let result = db.batch(keys, |batch| {
+    let result = db.batch(physical, |batch| {
         let mut engine = Staged::new(keys, batch);
         let mut count = 0;
         for command in commands {
             // Replies remain connection-owned and are sent only after commit.
-            let close = execute(&engine, command, out)?;
+            let close = execute_version(&engine, command, out, version)?;
             if close {
                 return Err(io::Error::other("connection control in ordered batch"));
             }
@@ -93,8 +95,6 @@ impl<'a, 'b> Staged<'a, 'b> {
 }
 
 impl Engine for Staged<'_, '_> {
-    type Bytes = [u8];
-
     fn get<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         let index = self.index(key)?;
         Ok(read(self.batch.borrow().entry(index).map(|e| e.value)))
@@ -195,7 +195,7 @@ impl Engine for Staged<'_, '_> {
         let index = self.index(key)?;
         let mut batch = self.batch.borrow_mut();
         let entry = batch.entry(index);
-        if bulk(out, entry.map(|e| e.value))
+        if string_bulk(out, entry.map(|e| e.value))
             && entry.is_some_and(|e| at.is_some() || e.expires_at.is_some())
         {
             batch.expire(index, at)?;
@@ -252,7 +252,15 @@ mod tests {
         let db = PersistentStore::<true>::open_with_shards(&dir, 4).unwrap();
         let mut out = Vec::new();
         assert_eq!(
-            run(&db, commands.iter().copied(), &keys, &mut out).unwrap(),
+            run(
+                &db,
+                commands.iter().copied(),
+                &keys,
+                &keys,
+                &mut out,
+                crate::resp_codec::RespVersion::Resp2
+            )
+            .unwrap(),
             commands.len()
         );
         assert_eq!(

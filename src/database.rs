@@ -1,0 +1,135 @@
+//! Numeric database selection over one physical keyspace and one persistence contract.
+use crate::native::{Native, NativeBackend};
+use crate::{Change, EntryRef};
+use smallvec::SmallVec;
+use std::io;
+use std::time::{Duration, Instant};
+
+/// A sparse database identifier. Selecting an identifier never allocates a database.
+#[derive(Debug, Default, Copy, Clone, PartialEq, Eq)]
+pub struct DatabaseId(pub u64);
+
+impl DatabaseId {
+    /// Ordinary keys in DB 0 are already in physical form. Escape the reserved
+    /// prefix even in DB 0 so that every binary key remains representable.
+    #[inline]
+    pub fn is_unprefixed(self, key: &[u8]) -> bool {
+        self.0 == 0 && key.first() != Some(&0xff)
+    }
+
+    /// The fixed-width id keeps key order within a database. An escaped key
+    /// with an ordinary short name fits on the stack.
+    #[inline]
+    pub fn with_key<R>(self, key: &[u8], use_key: impl FnOnce(&[u8]) -> R) -> R {
+        if self.is_unprefixed(key) {
+            use_key(key)
+        } else {
+            let mut physical = SmallVec::<[u8; 64]>::with_capacity(9 + key.len());
+            physical.push(0xff);
+            physical.extend_from_slice(&self.0.to_be_bytes());
+            physical.extend_from_slice(key);
+            use_key(&physical)
+        }
+    }
+    /// Translate an atomic multi-key operation while preserving argument order and repeats.
+    pub fn with_keys<R>(self, keys: &[&[u8]], apply: impl FnOnce(&[&[u8]]) -> R) -> R {
+        if keys.iter().all(|key| self.is_unprefixed(key)) {
+            return apply(keys);
+        }
+        let mut names = Vec::new();
+        let offsets: SmallVec<[_; 8]> = keys
+            .iter()
+            .map(|key| {
+                let start = names.len();
+                if !self.is_unprefixed(key) {
+                    names.push(0xff);
+                    names.extend_from_slice(&self.0.to_be_bytes());
+                }
+                names.extend_from_slice(key);
+                start..names.len()
+            })
+            .collect();
+        let views: SmallVec<[&[u8]; 8]> = offsets.into_iter().map(|range| &names[range]).collect();
+        apply(&views)
+    }
+
+    pub fn with_pairs<R>(
+        self,
+        entries: &[(&[u8], &[u8])],
+        apply: impl FnOnce(&[(&[u8], &[u8])]) -> R,
+    ) -> R {
+        if entries.iter().all(|(key, _)| self.is_unprefixed(key)) {
+            return apply(entries);
+        }
+        let keys: SmallVec<[&[u8]; 8]> = entries.iter().map(|p| p.0).collect();
+        self.with_keys(&keys, |physical| {
+            let pairs: SmallVec<[_; 8]> = physical
+                .iter()
+                .zip(entries)
+                .map(|(key, (_, val))| (*key, *val))
+                .collect();
+            apply(&pairs)
+        })
+    }
+}
+
+/// A view of an existing backend. All databases share its shards, WAL and checkpoints.
+#[derive(Clone)]
+pub struct Keyspace<B> {
+    backend: B,
+    id: DatabaseId,
+}
+
+impl<B: NativeBackend> Keyspace<B> {
+    pub fn select(backend: B, id: u64) -> Native<Self> {
+        Native::new(Self {
+            backend,
+            id: DatabaseId(id),
+        })
+    }
+}
+
+impl<B: NativeBackend + Clone> Keyspace<B> {
+    pub(crate) fn sibling(&self, id: u64) -> Native<Self> {
+        Self::select(self.backend.clone(), id)
+    }
+}
+
+impl<B: NativeBackend> NativeBackend for Keyspace<B> {
+    fn native_read_many<R>(
+        &self,
+        keys: &[&[u8]],
+        read: impl FnOnce(&[Option<&[u8]>]) -> R,
+    ) -> io::Result<R> {
+        self.id.with_keys(keys, |physical| {
+            self.backend.native_read_many(physical, read)
+        })
+    }
+    fn native_put_many(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {
+        self.id
+            .with_pairs(pairs, |physical| self.backend.native_put_many(physical))
+    }
+    fn native_ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
+        self.id.with_key(key, |key| self.backend.native_ttl(key))
+    }
+    fn native_expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
+        self.id
+            .with_key(key, |key| self.backend.native_expire(key, at))
+    }
+    fn native_read<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+        self.id
+            .with_key(key, |key| self.backend.native_read(key, read))
+    }
+    fn native_update<R>(
+        &self,
+        key: &[u8],
+        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+    ) -> io::Result<R> {
+        self.id
+            .with_key(key, |key| self.backend.native_update(key, edit))
+    }
+    fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
+        self.id
+            .with_key(key, |key| self.backend.native_put(key, value))
+    }
+}

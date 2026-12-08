@@ -38,7 +38,6 @@ impl<const SYNC: bool> Published<SYNC> {
 }
 
 impl<const SYNC: bool> Engine for Published<SYNC> {
-    type Bytes = [u8];
     const MAY_BLOCK: bool = true;
     fn grouped_input(&self) -> bool {
         true
@@ -46,14 +45,16 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
     #[cfg(target_os = "linux")]
     const SYNC_EACH_WRITE: bool = SYNC;
 
-    fn pipeline(
+    fn pipeline_in(
         &self,
+        id: u64,
+        version: crate::resp_codec::RespVersion,
         first: Args<'_>,
         input: &[u8],
         remaining: usize,
         out: &mut Vec<u8>,
     ) -> io::Result<Option<(usize, usize)>> {
-        collect::execute(&self.0, first, input, remaining, out)
+        collect::execute(&self.0, id, version, first, input, remaining, out)
     }
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.0.read(key, f)

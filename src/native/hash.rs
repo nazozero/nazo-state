@@ -1,0 +1,102 @@
+use super::{
+    Change, Native, NativeBackend, invalid,
+    packed::{Pack, finish},
+};
+use std::{collections::BTreeMap, io};
+
+const HASH: u8 = b'h';
+fn all(data: Pack<'_>) -> io::Result<BTreeMap<&[u8], &[u8]>> {
+    let mut items = data;
+    let mut map = BTreeMap::new();
+    for _ in 0..items.count {
+        map.insert(items.one()?, items.one()?);
+    }
+    items.done()?;
+    Ok(map)
+}
+fn write(map: BTreeMap<&[u8], &[u8]>) -> io::Result<Change<Vec<u8>>> {
+    finish(HASH, map.len(), map.into_iter().flat_map(|(k, v)| [k, v]))
+}
+impl<B: NativeBackend> Native<B> {
+    pub fn hget(&self, key: &[u8], field: &[u8]) -> io::Result<Option<Vec<u8>>> {
+        self.hread(key, field, |v| v.map(<[u8]>::to_vec))
+    }
+    pub fn hread<R>(
+        &self,
+        key: &[u8],
+        field: &[u8],
+        f: impl FnOnce(Option<&[u8]>) -> R,
+    ) -> io::Result<R> {
+        self.0.native_read(key, |v| {
+            let mut data = Pack::open(v, HASH)?;
+            for _ in 0..data.count {
+                let name = data.one()?;
+                let value = data.one()?;
+                if name == field {
+                    return Ok(f(Some(value)));
+                }
+                if name > field {
+                    break;
+                }
+            }
+            Ok(f(None))
+        })?
+    }
+    pub fn hexists(&self, key: &[u8], field: &[u8]) -> io::Result<bool> {
+        self.hread(key, field, |v| v.is_some())
+    }
+    pub fn hset(&self, key: &[u8], field: &[u8], value: &[u8]) -> io::Result<usize> {
+        self.hset_multiple(key, &[(field, value)])
+    }
+    pub fn hset_multiple(&self, key: &[u8], fields: &[(&[u8], &[u8])]) -> io::Result<usize> {
+        if fields.is_empty() {
+            return Err(invalid("HSET requires at least one field and value"));
+        }
+        self.edit(key, |v| {
+            let mut map = all(Pack::open(v, HASH)?)?;
+            let before = map.len();
+            let mut changed = false;
+            for &(k, v) in fields {
+                changed |= map.insert(k, v) != Some(v);
+            }
+            let added = map.len() - before;
+            Ok((if changed { write(map)? } else { Change::Keep }, added))
+        })
+    }
+    pub fn hlen(&self, key: &[u8]) -> io::Result<usize> {
+        self.0
+            .native_read(key, |v| Ok(Pack::open(v, HASH)?.count))?
+    }
+    pub fn hdel(&self, key: &[u8], fields: &[&[u8]]) -> io::Result<usize> {
+        if fields.is_empty() {
+            return Err(invalid("HDEL requires at least one field"));
+        }
+        self.edit(key, |v| {
+            let mut map = all(Pack::open(v, HASH)?)?;
+            let n = fields.iter().filter(|&&f| map.remove(f).is_some()).count();
+            Ok((if n == 0 { Change::Keep } else { write(map)? }, n))
+        })
+    }
+    pub fn visit_hgetall(
+        &self,
+        key: &[u8],
+        mut visit: impl FnMut(&[u8], &[u8]) -> io::Result<()>,
+    ) -> io::Result<usize> {
+        self.0.native_read(key, |v| {
+            let mut data = Pack::open(v, HASH)?;
+            for _ in 0..data.count {
+                visit(data.one()?, data.one()?)?;
+            }
+            data.done()?;
+            Ok(data.count)
+        })?
+    }
+    pub fn hgetall(&self, key: &[u8]) -> io::Result<Vec<(Vec<u8>, Vec<u8>)>> {
+        let mut fields = Vec::new();
+        self.visit_hgetall(key, |f, v| {
+            fields.push((f.to_vec(), v.to_vec()));
+            Ok(())
+        })?;
+        Ok(fields)
+    }
+}

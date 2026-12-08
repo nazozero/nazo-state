@@ -1,5 +1,7 @@
 use crate::resp::{Args, NIL, OK, bulk, error, int};
+use crate::resp_codec::RespVersion;
 use crate::sync_group::SyncGroup;
+use nazo_state::native::{decode_string, encode_string};
 use nazo_state::{Change, Codec, EntryRef, FixedClock, PersistentStore};
 use std::io;
 use std::sync::OnceLock;
@@ -10,13 +12,25 @@ pub use crate::memory::Memory;
 #[path = "engine_tests.rs"]
 mod tests;
 
+pub(crate) const WRONGTYPE: &str =
+    "-WRONGTYPE Operation against a key holding the wrong kind of value";
+
+pub(super) fn string_bulk(out: &mut Vec<u8>, value: Option<&[u8]>) -> bool {
+    match value.map(decode_string).transpose() {
+        Ok(value) => bulk(out, value),
+        Err(_) => {
+            error(out, WRONGTYPE);
+            false
+        }
+    }
+}
+
 pub fn clock() -> FixedClock {
     static CLOCK: OnceLock<FixedClock> = OnceLock::new();
     *CLOCK.get_or_init(FixedClock::new)
 }
 
 pub trait Engine {
-    type Bytes: AsRef<[u8]> + ?Sized;
     fn barrier(&self) -> io::Result<bool> {
         Ok(false)
     }
@@ -30,8 +44,10 @@ pub trait Engine {
     #[cfg(target_os = "linux")]
     const SYNC_EACH_WRITE: bool = false;
     /// Execute a bounded prefix already present in this connection's input.
-    fn pipeline(
+    fn pipeline_in(
         &self,
+        _id: u64,
+        _version: crate::resp_codec::RespVersion,
         _first: Args<'_>,
         _input: &[u8],
         _remaining: usize,
@@ -40,16 +56,16 @@ pub trait Engine {
         Ok(None)
     }
 
-    fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Self::Bytes>) -> R) -> io::Result<R>;
+    fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R>;
     fn update<R>(
         &self,
         key: &[u8],
-        f: impl FnOnce(Option<EntryRef<'_, Self::Bytes>>) -> (Change<Vec<u8>>, R),
+        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R>;
     fn update_borrowed<'a, R>(
         &self,
         key: &[u8],
-        f: impl FnOnce(Option<EntryRef<'_, Self::Bytes>>) -> (Change<&'a [u8]>, R),
+        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
     ) -> io::Result<R> {
         self.update(key, |old| {
             let (change, result) = f(old);
@@ -99,7 +115,7 @@ pub trait Engine {
     }
     fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
         self.update(key, |entry| {
-            if !bulk(out, entry.map(|entry| entry.value.as_ref())) {
+            if !string_bulk(out, entry.map(|entry| entry.value)) {
                 return (Change::Keep, ());
             }
             let change = match entry {
@@ -107,7 +123,7 @@ pub trait Engine {
                 Some(entry) if at.is_none() && entry.expires_at.is_none() => Change::Keep,
                 Some(_) if at.is_some_and(|at| at <= Instant::now()) => Change::Delete,
                 Some(entry) => Change::Put {
-                    value: entry.value.as_ref().to_vec(),
+                    value: entry.value.to_vec(),
                     expires_at: at,
                 },
             };
@@ -121,7 +137,7 @@ pub trait Engine {
         _emit: impl FnOnce(&mut Vec<u8>, Option<&[u8]>),
     ) -> io::Result<()> {
         self.update(key, |old| {
-            let emitted = bulk(out, old.map(|entry| entry.value.as_ref()));
+            let emitted = string_bulk(out, old.map(|entry| entry.value));
             let change = if emitted && old.is_some() {
                 Change::Delete
             } else {
@@ -134,7 +150,7 @@ pub trait Engine {
     fn read_many_dyn<R>(
         &self,
         keys: &[&[u8]],
-        read: impl FnOnce(&[Option<&Self::Bytes>]) -> R,
+        read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R>;
 }
 
@@ -174,7 +190,6 @@ impl<const SYNC: bool> Persisted<SYNC> {
 }
 
 impl<const SYNC: bool> Engine for Persisted<SYNC> {
-    type Bytes = [u8];
     fn grouped_input(&self) -> bool {
         self.grouped_pipeline
     }
@@ -199,15 +214,17 @@ impl<const SYNC: bool> Engine for Persisted<SYNC> {
     fn read_many_dyn<R>(
         &self,
         keys: &[&[u8]],
-        read: impl FnOnce(&[Option<&Self::Bytes>]) -> R,
+        read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
         self.store.read_many_dyn(keys, read)
     }
     const MAY_BLOCK: bool = true;
     #[cfg(target_os = "linux")]
     const SYNC_EACH_WRITE: bool = SYNC;
-    fn pipeline(
+    fn pipeline_in(
         &self,
+        id: u64,
+        version: crate::resp_codec::RespVersion,
         first: Args<'_>,
         input: &[u8],
         remaining: usize,
@@ -216,16 +233,16 @@ impl<const SYNC: bool> Engine for Persisted<SYNC> {
         if !self.grouped_pipeline {
             return Ok(None);
         }
-        crate::collect::execute(&self.store, first, input, remaining, out)
+        crate::collect::execute(&self.store, id, version, first, input, remaining, out)
     }
 
-    fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Self::Bytes>) -> R) -> io::Result<R> {
+    fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.store.read(key, f)
     }
     fn update<R>(
         &self,
         key: &[u8],
-        f: impl FnOnce(Option<EntryRef<'_, Self::Bytes>>) -> (Change<Vec<u8>>, R),
+        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
         self.store.update(key, f)
     }
@@ -267,7 +284,7 @@ impl<const SYNC: bool> Engine for Persisted<SYNC> {
     }
     fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
         self.store.inspect_and_set_expiration(key, at, |entry| {
-            bulk(out, entry.map(|row| row.value))
+            string_bulk(out, entry.map(|row| row.value))
                 && entry.is_some_and(|row| at.is_some() || row.expires_at.is_some())
         })?;
         Ok(())
@@ -380,6 +397,8 @@ fn store(
     value: &[u8],
     opt: SetOptions,
 ) -> io::Result<()> {
+    let encoded = encode_string(value);
+    let value = encoded.as_ref();
     if !opt.nx && !opt.xx && !opt.get && !opt.keep {
         if opt.due {
             db.delete(key)?;
@@ -397,7 +416,7 @@ fn store(
     db.update_borrowed(key, |old| {
         let accepted = !(opt.nx && old.is_some() || opt.xx && old.is_none());
         if opt.get {
-            if !bulk(out, old.map(|old| old.value.as_ref())) {
+            if !string_bulk(out, old.map(|old| old.value)) {
                 return (Change::Keep, ());
             }
         } else {
@@ -433,7 +452,7 @@ fn exists(db: &impl Engine, args: Args<'_>) -> io::Result<i64> {
 fn read_key_args<R, E: Engine>(
     db: &E,
     args: Args<'_>,
-    read: impl FnOnce(&[Option<&E::Bytes>]) -> R,
+    read: impl FnOnce(&[Option<&[u8]>]) -> R,
 ) -> io::Result<R> {
     let mut keys = [b"".as_slice(); nazo_state::MAX_READ_KEYS];
     let keys = &mut keys[..args.len() - 1];
@@ -492,7 +511,7 @@ fn getex(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> 
     let at = match args.len() {
         2 => {
             return db.get(args.at(1), |value| {
-                bulk(out, value.map(AsRef::as_ref));
+                string_bulk(out, value);
             });
         }
         3 if is(args.at(2), b"PERSIST") => None,
@@ -519,16 +538,9 @@ fn counter(
     subtract: bool,
 ) -> io::Result<()> {
     db.update_borrowed(key, move |old| {
-        let current = old.map_or(Ok(0), |entry| number(entry.value.as_ref()));
-        let next = current.map(|value| {
-            if subtract {
-                value.checked_sub(delta)
-            } else {
-                value.checked_add(delta)
-            }
-        });
-        let change = match next {
-            Ok(Some(value)) => {
+        let change = match nazo_state::native::counter_value(old.map(|e| e.value), delta, subtract)
+        {
+            Ok(value) => {
                 let start = out.len();
                 int(out, value);
                 Change::Put {
@@ -537,12 +549,9 @@ fn counter(
                     expires_at: old.and_then(|entry| entry.expires_at),
                 }
             }
-            Ok(None) => {
-                error(out, "-ERR increment or decrement would overflow");
-                Change::Keep
-            }
             Err(msg) => {
-                error(out, msg);
+                out.push(b'-');
+                error(out, &msg.to_string());
                 Change::Keep
             }
         };
@@ -551,25 +560,52 @@ fn counter(
 }
 
 /// Returns true to close the connection once this reply is sent.
+#[cfg(test)]
 pub fn execute(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Result<bool> {
-    execute_with_reply(db, args, out, |out, reply| match reply {
+    execute_version(db, args, out, RespVersion::Resp2)
+}
+
+pub fn execute_version(
+    db: &impl Engine,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+) -> io::Result<bool> {
+    execute_with_reply(db, args, out, version, |out, reply| match reply {
         ReadReply::Value(value) => {
             bulk(out, value);
         }
-        ReadReply::Array(values) => crate::resp::bulk_array(out, values),
+        ReadReply::Array(values) => crate::resp::bulk_array_version(out, values, version),
     })
 }
 
-pub enum ReadReply<'a, V: ?Sized> {
+pub enum ReadReply<'a> {
     Value(Option<&'a [u8]>),
-    Array(&'a [Option<&'a V>]),
+    Array(&'a [Option<&'a [u8]>]),
 }
 
 pub fn execute_with_reply<E: Engine>(
     db: &E,
     args: Args<'_>,
     out: &mut Vec<u8>,
-    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_, E::Bytes>),
+    version: RespVersion,
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
+) -> io::Result<bool> {
+    let start = out.len();
+    let result = execute_inner(db, args, out, version, emit);
+    if version == RespVersion::Resp3 && out.get(start..) == Some(NIL) {
+        out.truncate(start);
+        out.extend_from_slice(b"_\r\n");
+    }
+    result
+}
+
+fn execute_inner<E: Engine>(
+    db: &E,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
     let verb = args.at(0);
     let n = args.len();
@@ -578,13 +614,16 @@ pub fn execute_with_reply<E: Engine>(
     if is(verb, b"GET") {
         if exact(2) {
             return db.get(unary(), |value| {
-                emit(out, ReadReply::Value(value.map(AsRef::as_ref)));
+                match value.map(decode_string).transpose() {
+                    Ok(v) => emit(out, ReadReply::Value(v)),
+                    Err(_) => error(out, WRONGTYPE),
+                }
                 false
             });
         }
     } else if is(verb, b"SET") {
         if exact(3) {
-            db.put(unary(), args.at(2), None)?;
+            db.put(unary(), &encode_string(args.at(2)), None)?;
             out.extend_from_slice(OK);
             return Ok(false);
         }
@@ -612,7 +651,10 @@ pub fn execute_with_reply<E: Engine>(
     } else if is(verb, b"STRLEN") {
         if exact(2) {
             db.get(unary(), |value| {
-                int(out, value.map_or(0, |value| value.as_ref().len() as i64))
+                match value.map(decode_string).transpose() {
+                    Ok(v) => int(out, v.map_or(0, |v| v.len() as i64)),
+                    Err(_) => error(out, WRONGTYPE),
+                }
             })?;
             return Ok(false);
         }
@@ -753,28 +795,25 @@ pub fn execute_with_reply<E: Engine>(
             error(out, "-ERR unsupported CLIENT subcommand");
         }
         return Ok(false);
-    } else if is(verb, b"SELECT") {
-        if exact(2) {
-            if unary() == b"0" {
-                out.extend_from_slice(OK);
-            } else {
-                error(out, "-ERR DB index is out of range");
-            }
-            return Ok(false);
-        }
     } else if is(verb, b"MGET") {
         if n >= 2 {
-            read_key_args(db, args, |values| emit(out, ReadReply::Array(values)))?;
+            let mut keys = [&[][..]; nazo_state::MAX_READ_KEYS];
+            let keys = &mut keys[..n - 1];
+            for (slot, key) in keys.iter_mut().zip(args.tail(1)) {
+                *slot = key;
+            }
+            let ops = nazo_state::native::Native::new(crate::commands::Adapter(db));
+            ops.mread(keys, |rows| emit(out, ReadReply::Array(rows)))?;
             return Ok(false);
         }
     } else if is(verb, b"MSET") {
         if n >= 3 && !n.is_multiple_of(2) {
-            let pairs = (1..n).step_by(2).map(|i| (args.at(i), args.at(i + 1)));
-            if n == 5 {
-                db.replace_pair([(args.at(1), args.at(2)), (args.at(3), args.at(4))])?;
-            } else {
-                db.replace_many(pairs)?;
+            let mut pairs = [(&[][..], &[][..]); nazo_state::MAX_WRITE_KEYS / 2];
+            let pairs = &mut pairs[..n / 2];
+            for (i, pair) in pairs.iter_mut().enumerate() {
+                *pair = (args.at(1 + i * 2), args.at(2 + i * 2));
             }
+            nazo_state::native::Native::new(crate::commands::Adapter(db)).mset(pairs)?;
             out.extend_from_slice(OK);
             return Ok(false);
         }
@@ -798,7 +837,9 @@ pub fn execute_with_reply<E: Engine>(
             return Ok(false);
         }
     } else {
-        error(out, "-ERR unknown command");
+        if !crate::commands::execute(db, args, out, version)? {
+            error(out, "-ERR unknown command");
+        }
         return Ok(false);
     }
     error(out, ARITY);
