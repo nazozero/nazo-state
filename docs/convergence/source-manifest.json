@@ -13,6 +13,10 @@
       "bytes": 2787,
       "sha256": "67a82278b0d55b16beaa811e2a97a141a0b13cfb141bd2fe63e6e2201fe35ba0"
     },
+    ".github/workflows/conditional-adoption-service.yml": {
+      "bytes": 1858,
+      "sha256": "db0d8d07a0ff6911d3a4008a6bdbc917dca5b5ec82b9ea7aa734689b58297ad8"
+    },
     ".github/workflows/conditional-adoption-study.yml": {
       "bytes": 1870,
       "sha256": "d938006687a0f760462b691b85af2b3d3ea49c84de53edab8bf5b97483c94025"
@@ -1072,6 +1076,14 @@
     "research/conditional-adoption/validation/nx/run.py": {
       "bytes": 1538,
       "sha256": "7e7e01c681dcf651f2c41951eda79659899cefdd5a024d2db333eee6b6a6e18f"
+    },
+    "research/conditional-adoption/validation/service/build_client.py": {
+      "bytes": 1501,
+      "sha256": "be831307ebd1e504f2d93bc5cb09150a86e0a99d2361811ac1f350478e0f0d03"
+    },
+    "research/conditional-adoption/validation/service/run.py": {
+      "bytes": 4408,
+      "sha256": "3b13ab5063c8efeee036806c7db26fa2ec0dc57606c442c2e2b0f61665cf2950"
     },
     "research/conditional-adoption/validation/txn/bench.rs": {
       "bytes": 11353,
