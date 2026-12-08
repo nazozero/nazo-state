@@ -10,6 +10,7 @@ import time
 
 import compare as c
 from compare import run
+from full153.session_control import checks
 
 MAIN="438ce30df0bc21c97ef13f4be264105cf7bdd121"
 
@@ -51,6 +52,10 @@ def main(tmp,up,kind):
     if kind=="full153":
         variants["native-one"]=(c.build(tmp,up,"native-one",one=True),"1","payload","poll")
     candidate=c.build(tmp,up,kind,net=kind,wal=True,replay=True)
+    if kind=="driver153":
+        with settings(kind,"auto","payload","poll","native"):
+            sp.run([sys.executable,str(c.HERE/"driver153/push_partial.py"),str(run.ROOT),str(candidate)],check=True)
+        run.record(fragmented_push_offsets=24,checked_policies=["ready","payload","hybrid"])
     if kind=="full153":
         variants.update({"full-many":(candidate,"auto","payload","poll"),"full-one":(candidate,"1","payload","poll")})
     else:
@@ -70,6 +75,7 @@ def main(tmp,up,kind):
                     run.record(version=arm,official_tcp_tests=True)
                 if arm!="native-repeat":
                     run.controls(bin,arm,tmp);run.wal_control(bin,arm,tmp,"sync");run.idle_connections(bin,arm)
+                    if bin==candidate or arm=="native":checks(bin,arm)
             active[arm]=variants[arm]
         except Exception as e:
             run.record(version=arm,qualification="failed",error=repr(e));failures.append(arm)

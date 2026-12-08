@@ -1,0 +1,924 @@
+diff --git a/crates/nazo-state-server/Cargo.toml b/crates/nazo-state-server/Cargo.toml
+index e3dcefa..826793f 100644
+--- a/crates/nazo-state-server/Cargo.toml
++++ b/crates/nazo-state-server/Cargo.toml
+@@ -7,6 +7,7 @@ description = "Bounded loopback RESP2 and RESP3 service for Nazo-State"
+ publish = false
+ 
+ [features]
++direct-ring = ["compio-driver/io-uring"]
+ research-uring = ["dep:io-uring"]
+ 
+ [[example]]
+@@ -18,6 +19,10 @@ name = "linux_wal_io"
+ required-features = ["research-uring"]
+ 
+ [dependencies]
++compio-driver = { git = "https://github.com/compio-rs/compio", rev = "9be8021cc66f75e1a346a0c6e839cb588310dc5c", default-features = false, features = ["polling", "io-uring"] }
++compio-buf = { git = "https://github.com/compio-rs/compio", rev = "9be8021cc66f75e1a346a0c6e839cb588310dc5c" }
++futures-util = "0.3"
++
+ nazo-state = { path = "../..", features = ["fixed-clock"] }
+ 
+ [target.'cfg(unix)'.dependencies]
+diff --git a/crates/nazo-state-server/src/admission.rs b/crates/nazo-state-server/src/admission.rs
+index dce79af..9671981 100644
+--- a/crates/nazo-state-server/src/admission.rs
++++ b/crates/nazo-state-server/src/admission.rs
+@@ -168,6 +168,16 @@ pub(super) fn serve<E: Engine + std::marker::Sync>(
+     let count = thread::available_parallelism()
+         .map_or(1, usize::from)
+         .min(limit);
++    serve_n(listener, db, limit, count)
++}
++
++pub(super) fn serve_n<E: Engine + std::marker::Sync>(
++    listener: TcpListener,
++    db: E,
++    limit: usize,
++    count: usize,
++) -> io::Result<()> {
++    #[cfg(unix)]
+     if count == 1 {
+         return reactor::serve(listener, db, limit);
+     }
+@@ -212,7 +222,7 @@ pub(super) fn serve<E: Engine + std::marker::Sync>(
+                         let _stop = StopAccept(stop);
+                         #[cfg(target_os = "linux")]
+                         let bound = cpu.is_some_and(bind_worker);
+-                        reactor::run(source, db, broker, capacity, id == 0, || {
++                        direct::run(source, db, broker, capacity, id == 0, || {
+                             #[cfg(target_os = "linux")]
+                             let placement = (bound, unsafe { libc::gettid() });
+                             #[cfg(not(target_os = "linux"))]
+diff --git a/crates/nazo-state-server/src/direct.rs b/crates/nazo-state-server/src/direct.rs
+new file mode 100644
+index 0000000..99793f3
+--- /dev/null
++++ b/crates/nazo-state-server/src/direct.rs
+@@ -0,0 +1,592 @@
++//! Experimental fixed-worker Compio driver. Each submitted operation owns its buffer.
++use super::*;
++use compio_buf::{BufResult, IntoInner, IoBufExt};
++use compio_driver::{AsFd, AsRawFd, DriverType, Key, OpCode, Proactor, PushEntry, SharedFd, op};
++use futures_util::{FutureExt, StreamExt, future::LocalBoxFuture, stream::FuturesUnordered};
++use std::{
++    cell::{Cell, RefCell},
++    future::poll_fn,
++    net::Shutdown,
++    rc::Rc,
++    sync::{
++        Arc,
++        atomic::{AtomicBool, Ordering},
++    },
++    task::{Context, Poll, Wake, Waker},
++};
++
++type Driver = Rc<RefCell<Proactor>>;
++pub(super) struct Socket<T>(pub(super) T);
++impl<T: AsFd> AsFd for Socket<T> {
++    fn as_fd(&self) -> compio_driver::BorrowedFd<'_> {
++        self.0.as_fd()
++    }
++}
++impl<T: AsFd> compio_driver::AsSocketState for Socket<T> {}
++
++struct Pending<T: OpCode + 'static> {
++    driver: Driver,
++    key: Option<Key<T>>,
++}
++impl<T: OpCode + 'static> Drop for Pending<T> {
++    fn drop(&mut self) {
++        if let Some(k) = self.key.take() {
++            self.driver.borrow_mut().cancel(k);
++        }
++    }
++}
++async fn submit<T: OpCode + 'static>(d: &Driver, op: T) -> BufResult<usize, T> {
++    let key = match d.borrow_mut().push(op) {
++        PushEntry::Ready(done) => return done,
++        PushEntry::Pending(k) => k,
++    };
++    let mut pending = Pending {
++        driver: d.clone(),
++        key: Some(key),
++    };
++    poll_fn(|cx| {
++        let mut d = d.borrow_mut();
++        match d.pop(pending.key.take().expect("operation key")) {
++            PushEntry::Ready(done) => Poll::Ready(done),
++            PushEntry::Pending(k) => {
++                d.update_waker(&k, cx.waker());
++                pending.key = Some(k);
++                Poll::Pending
++            }
++        }
++    })
++    .await
++}
++
++async fn yield_turn() {
++    let mut ready = false;
++    poll_fn(|cx| {
++        if ready {
++            Poll::Ready(())
++        } else {
++            ready = true;
++            cx.waker().wake_by_ref();
++            Poll::Pending
++        }
++    })
++    .await
++}
++struct Runner(AtomicBool);
++impl Wake for Runner {
++    fn wake(self: Arc<Self>) {
++        self.wake_by_ref();
++    }
++    fn wake_by_ref(self: &Arc<Self>) {
++        self.0.store(true, Ordering::Release);
++    }
++}
++type Accepted = (TcpStream, Option<admission::Permit>);
++struct Intake {
++    source: admission::Source,
++    #[cfg(unix)]
++    watch: SharedFd<std::os::fd::OwnedFd>,
++    #[cfg(windows)]
++    watch: SharedFd<TcpStream>,
++}
++impl Intake {
++    fn new(source: admission::Source, driver: &Driver) -> io::Result<Self> {
++        #[cfg(unix)]
++        let watch = match &source {
++            admission::Source::Listener(fd) => fd.as_fd().try_clone_to_owned()?,
++            admission::Source::Assigned(fd, _) => fd.as_fd().try_clone_to_owned()?,
++        };
++        #[cfg(windows)]
++        let watch = match &source {
++            admission::Source::Assigned(fd, _) => fd.try_clone()?,
++            admission::Source::Listener(_) => {
++                return Err(io::Error::other("expected admission dispatcher"));
++            }
++        };
++        driver.borrow_mut().attach(watch.as_fd().as_raw_fd())?;
++        Ok(Self {
++            source,
++            watch: SharedFd::new(watch),
++        })
++    }
++    async fn next(mut self, d: Driver) -> Event {
++        #[cfg(unix)]
++        let result = submit(
++            &d,
++            op::PollOnce::new(self.watch.clone(), op::Interest::Readable),
++        )
++        .await
++        .0;
++        #[cfg(windows)]
++        let result = submit(
++            &d,
++            op::Recv::new(self.watch.clone(), [0; 1], op::RecvFlags::PEEK),
++        )
++        .await
++        .0;
++        let result = result.and_then(|_| self.source.accept());
++        Event::Accept(self, result)
++    }
++}
++enum Event {
++    Accept(Intake, io::Result<Option<Accepted>>),
++    Done(usize),
++    Delivery(SharedFd<Socket<admission::WakeStream>>, io::Result<usize>),
++}
++
++#[derive(Default)]
++struct Signal {
++    since: Cell<Option<Instant>>,
++    ready: Cell<bool>,
++    waiter: RefCell<Option<Waker>>,
++}
++impl Signal {
++    fn fire(&self) {
++        self.ready.set(true);
++        if let Some(w) = self.waiter.borrow_mut().take() {
++            w.wake();
++        }
++    }
++    async fn wait(&self) {
++        poll_fn(|cx| {
++            if self.ready.replace(false) {
++                Poll::Ready(())
++            } else {
++                *self.waiter.borrow_mut() = Some(cx.waker().clone());
++                Poll::Pending
++            }
++        })
++        .await
++    }
++}
++type Token = SharedFd<Socket<admission::WakeStream>>;
++async fn delivery_event(d: Driver, token: Token) -> Event {
++    #[cfg(unix)]
++    let r = submit(&d, op::PollOnce::new(token.clone(), op::Interest::Readable))
++        .await
++        .0;
++    #[cfg(windows)]
++    let r = submit(
++        &d,
++        op::Recv::new(token.clone(), [0; 1], op::RecvFlags::PEEK),
++    )
++    .await
++    .0;
++    Event::Delivery(token, r)
++}
++fn notify_slots(delivery: &session::Delivery<'_>, watches: &[Option<Watch>]) -> io::Result<()> {
++    for i in delivery.take_ready()? {
++        if let Some(w) = &watches[i] {
++            w.signal.fire();
++        }
++    }
++    Ok(())
++}
++
++struct Watch {
++    signal: Rc<Signal>,
++    socket: SharedFd<Socket<TcpStream>>,
++}
++impl Drop for Watch {
++    fn drop(&mut self) {
++        let _ = self.socket.0.shutdown(Shutdown::Both);
++    }
++}
++
++async fn send_one(
++    c: &mut Connection,
++    d: &Driver,
++    fd: &SharedFd<Socket<TcpStream>>,
++    since: &Cell<Option<Instant>>,
++) -> io::Result<()> {
++    let len = c.tx.len();
++    if c.blocked.is_none() {
++        c.blocked = Some(Instant::now());
++        since.set(c.partial.into_iter().chain(c.blocked).min());
++    }
++    let buf = std::mem::take(&mut c.tx).slice(c.sent..len);
++    let BufResult(result, op) =
++        submit(d, op::Send::new(fd.clone(), buf, op::SendFlags::empty())).await;
++    c.tx = op.into_inner().into_inner();
++    match result {
++        Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
++        Ok(n) => c.sent += n,
++        Err(e) if e.kind() == io::ErrorKind::Interrupted => return Ok(()),
++        Err(e) => return Err(e),
++    }
++    if c.sent == len {
++        if std::mem::take(&mut c.release_tx) || c.tx.capacity() > RETAIN_BUFFER {
++            c.tx = vec![];
++        } else {
++            c.tx.clear();
++        }
++        c.sent = 0;
++        c.blocked = None;
++    } else {
++        c.blocked = Some(Instant::now());
++    }
++    since.set(c.partial.into_iter().chain(c.blocked).min());
++    Ok(())
++}
++
++// A subscribed socket may have an owned receive outstanding while broker messages arrive.
++// Its pinned operation keeps the RX buffer. Only the session and the TX buffer are touched by a push.
++async fn with_pushes<F: std::future::Future>(
++    read: F,
++    c: &mut Connection,
++    d: &Driver,
++    fd: &SharedFd<Socket<TcpStream>>,
++    since: &Cell<Option<Instant>>,
++    wake: &Signal,
++) -> io::Result<F::Output> {
++    if !c.session.has_inbox() {
++        return Ok(read.await);
++    }
++    let mut pinned = std::pin::pin!(read);
++    loop {
++        let notified = std::pin::pin!(wake.wait());
++        match futures_util::future::select(pinned.as_mut(), notified).await {
++            futures_util::future::Either::Left((done, _)) => {
++                wake.waiter.borrow_mut().take();
++                return Ok(done);
++            }
++            futures_util::future::Either::Right(_) => {
++                c.pushes = c.session.drain(&mut c.tx)?;
++                if !c.tx.is_empty() {
++                    c.flush()?;
++                }
++                while !c.tx.is_empty() {
++                    send_one(c, d, fd, since).await?;
++                }
++                if c.pushes {
++                    wake.fire();
++                }
++            }
++        }
++    }
++}
++
++async fn serve_peer<E: Engine>(
++    mut c: Connection,
++    db: &E,
++    d: Driver,
++    fd: SharedFd<Socket<TcpStream>>,
++    live: Rc<Cell<usize>>,
++    readiness: bool,
++    driver_sends: bool,
++    spare: Rc<RefCell<Vec<u8>>>,
++    delivery: Rc<RefCell<session::Delivery<'_>>>,
++    slot: usize,
++    signal: Rc<Signal>,
++) -> io::Result<()> {
++    let since = &signal.since;
++    c.driver_sends = driver_sends;
++    loop {
++        since.set(c.partial.into_iter().chain(c.blocked).min());
++        if !c.tx.is_empty() {
++            #[cfg(unix)]
++            if readiness {
++                submit(&d, op::PollOnce::new(fd.clone(), op::Interest::Writable))
++                    .await
++                    .0?;
++                if !c.step_with_session(
++                    db,
++                    native_io::WRITE,
++                    live.get() == 1,
++                    &mut delivery.borrow_mut(),
++                    slot,
++                )? {
++                    return Ok(());
++                }
++                yield_turn().await;
++                continue;
++            }
++            send_one(&mut c, &d, &fd, &since).await?;
++            if c.tx.is_empty() && c.closing {
++                return Ok(());
++            }
++        } else if c.ready_work() {
++            if !c.step_with_session(db, 0, live.get() == 1, &mut delivery.borrow_mut(), slot)? {
++                return Ok(());
++            }
++        } else {
++            if readiness {
++                #[cfg(unix)]
++                with_pushes(
++                    submit(&d, op::PollOnce::new(fd.clone(), op::Interest::Readable)),
++                    &mut c,
++                    &d,
++                    &fd,
++                    &since,
++                    &signal,
++                )
++                .await?
++                .0?;
++                #[cfg(windows)]
++                with_pushes(
++                    submit(&d, op::Recv::new(fd.clone(), [0; 1], op::RecvFlags::PEEK)),
++                    &mut c,
++                    &d,
++                    &fd,
++                    &since,
++                    &signal,
++                )
++                .await?
++                .0?;
++                if c.rx.capacity() == 0 {
++                    c.rx = std::mem::take(&mut *spare.borrow_mut());
++                }
++            } else if let Some(size) = c.receive_size() {
++                c.reserve_receive(size);
++                let start = c.rx.len();
++                let buf = std::mem::take(&mut c.rx).slice(start..start + size);
++                let BufResult(result, op) = with_pushes(
++                    submit(&d, op::Recv::new(fd.clone(), buf, op::RecvFlags::empty())),
++                    &mut c,
++                    &d,
++                    &fd,
++                    &since,
++                    &signal,
++                )
++                .await?;
++                c.rx = op.into_inner().into_inner();
++                // The operation initialized its returned prefix in this owned allocation.
++                c.prefetched = Some(unsafe { c.finish_receive(size, result) });
++            }
++            if !c.step_with_session(
++                db,
++                native_io::READ,
++                live.get() == 1,
++                &mut delivery.borrow_mut(),
++                slot,
++            )? {
++                return Ok(());
++            }
++            // Finish this quantum's response before yielding to the next command turn.
++            if driver_sends && !c.tx.is_empty() {
++                continue;
++            }
++        }
++        if readiness && c.rx.capacity() == RECEIVE && c.rx.is_empty() {
++            *spare.borrow_mut() = std::mem::take(&mut c.rx);
++        }
++        yield_turn().await;
++    }
++}
++
++pub(super) fn single<E: Engine + Sync>(
++    socket: TcpListener,
++    db: E,
++    clients: usize,
++) -> io::Result<()> {
++    #[cfg(unix)]
++    {
++        reactor::serve(socket, db, clients)
++    }
++    #[cfg(windows)]
++    {
++        admission::serve_n(socket, db, clients, 1)
++    }
++}
++
++pub(super) fn run<'a, E: Engine>(
++    source: admission::Source,
++    db: &'a E,
++    broker: &'a nazo_state::pubsub::PubSub,
++    limit: usize,
++    sweep: bool,
++    ready: impl FnOnce() -> io::Result<()>,
++) -> io::Result<()> {
++    let policy = std::env::var("NAZO_COMPIO_SUBMIT").unwrap_or_else(|_| "payload".to_owned());
++    let readiness = policy == "ready";
++    let driver_sends = policy == "payload";
++    if !readiness && !driver_sends && policy != "hybrid" {
++        return Err(io::Error::new(
++            io::ErrorKind::InvalidInput,
++            "unknown Compio submit policy",
++        ));
++    }
++    let mut builder = Proactor::builder();
++    #[cfg(target_os = "linux")]
++    builder.driver_type(
++        if std::env::var("NAZO_COMPIO_BACKEND").as_deref() == Ok("ring") {
++            DriverType::IoUring
++        } else {
++            DriverType::Poll
++        },
++    );
++    let proactor = builder.build()?;
++    #[cfg(target_os = "linux")]
++    if std::env::var("NAZO_COMPIO_BACKEND").as_deref() == Ok("ring")
++        && proactor.driver_type() != DriverType::IoUring
++    {
++        return Err(io::Error::other("requested io_uring is unavailable"));
++    }
++    eprintln!(
++        "direct Compio {:?} policy={policy} owner_capacity={limit}",
++        proactor.driver_type()
++    );
++    let d = Rc::new(RefCell::new(proactor));
++    let signal = Arc::new(Runner(AtomicBool::new(true)));
++    let waker = Waker::from(signal.clone());
++    let mut ctx = Context::from_waker(&waker);
++    let mut tasks: FuturesUnordered<LocalBoxFuture<'a, Event>> = FuturesUnordered::new();
++    let mut free: Vec<usize> = (0..limit).rev().collect();
++    let mut watches: Vec<Option<Watch>> = (0..limit).map(|_| None).collect();
++    let live = Rc::new(Cell::new(0));
++    let spare = Rc::new(RefCell::new(vec![]));
++    let delivery = Rc::new(RefCell::new(session::Delivery::new(broker)));
++    let mut armed = false;
++    let mut retry_delivery = None;
++    let mut paused = None;
++    let mut sweep_failed = false;
++    let mut next_tick = Instant::now() + MAINTENANCE;
++    tasks.push(Intake::new(source, &d)?.next(d.clone()).boxed_local());
++    ready()?;
++    loop {
++        signal.0.store(false, Ordering::Release);
++        let event = tasks.poll_next_unpin(&mut ctx);
++        let made_progress = matches!(event, Poll::Ready(Some(_)));
++        match event {
++            Poll::Ready(Some(Event::Accept(source, result))) => {
++                match result {
++                    Ok(None) => return Ok(()),
++                    Ok(Some((socket, permit))) => {
++                        if let Some(index) = free.pop() {
++                            let peer = (|| {
++                                let c = Connection::new(socket)?;
++                                let fd = c.socket.clone();
++                                d.borrow_mut().attach(fd.as_fd().as_raw_fd())?;
++                                Ok::<_, io::Error>((c, fd))
++                            })();
++                            if let Ok((c, fd)) = peer {
++                                let peer_signal = Rc::new(Signal::default());
++                                let delivery = delivery.clone();
++                                watches[index] = Some(Watch {
++                                    signal: peer_signal.clone(),
++                                    socket: fd.clone(),
++                                });
++                                live.set(live.get() + 1);
++                                let spare = spare.clone();
++                                let (driver, active) = (d.clone(), live.clone());
++                                tasks.push(
++                                    async move {
++                                        let _permit = permit;
++                                        let _ = serve_peer(
++                                            c,
++                                            db,
++                                            driver,
++                                            fd,
++                                            active,
++                                            readiness,
++                                            driver_sends,
++                                            spare,
++                                            delivery,
++                                            index,
++                                            peer_signal,
++                                        )
++                                        .await;
++                                        Event::Done(index)
++                                    }
++                                    .boxed_local(),
++                                );
++                            } else {
++                                free.push(index);
++                            }
++                        }
++                    }
++                    Err(e) if native_io::resource_pressure(&e) => {
++                        paused = Some(source);
++                        continue;
++                    }
++                    Err(e)
++                        if native_io::accept_retry(&e) || e.kind() == io::ErrorKind::WouldBlock => {
++                    }
++                    Err(e) => return Err(e),
++                }
++                tasks.push(source.next(d.clone()).boxed_local());
++            }
++            Poll::Ready(Some(Event::Delivery(token, ready))) => {
++                match ready {
++                    Ok(_) => notify_slots(&delivery.borrow(), &watches)?,
++                    Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
++                    Err(e) if native_io::resource_pressure(&e) => {
++                        armed = false;
++                        retry_delivery = Some(Instant::now() + MAINTENANCE);
++                        notify_slots(&delivery.borrow(), &watches)?;
++                    }
++                    Err(e) => return Err(e),
++                }
++                if armed {
++                    tasks.push(delivery_event(d.clone(), token).boxed_local());
++                }
++            }
++            Poll::Ready(Some(Event::Done(i))) => {
++                watches[i] = None;
++                free.push(i);
++                live.set(live.get() - 1);
++            }
++            _ => {}
++        }
++        let now = Instant::now();
++        if !armed && retry_delivery.is_none_or(|at| now >= at) {
++            let owner = delivery.borrow();
++            if let Some(reader) = owner.wake_reader() {
++                let watch = (|| {
++                    let fd = reader.try_clone()?;
++                    d.borrow_mut().attach(fd.as_fd().as_raw_fd())?;
++                    Ok::<_, io::Error>(SharedFd::new(Socket(fd)))
++                })();
++                match watch {
++                    Ok(token) => {
++                        armed = true;
++                        retry_delivery = None;
++                        tasks.push(delivery_event(d.clone(), token).boxed_local());
++                    }
++                    Err(e) if native_io::resource_pressure(&e) => {
++                        retry_delivery = Some(now + MAINTENANCE);
++                        notify_slots(&owner, &watches)?;
++                    }
++                    Err(e) => return Err(e),
++                }
++            }
++        }
++        if now >= next_tick {
++            if sweep
++                && !sweep_failed
++                && let Err(e) = db.sweep()
++            {
++                eprintln!("maintenance: {e}");
++                sweep_failed = true;
++            }
++            for watch in watches.iter().flatten() {
++                if watch
++                    .signal
++                    .since
++                    .get()
++                    .is_some_and(|t| now.duration_since(t) >= WAIT_LIMIT)
++                {
++                    let _ = watch.socket.0.shutdown(Shutdown::Both);
++                }
++            }
++            if let Some(source) = paused.take() {
++                tasks.push(source.next(d.clone()).boxed_local());
++            }
++            next_tick = now + MAINTENANCE;
++        }
++        let delay = if made_progress || signal.0.load(Ordering::Acquire) {
++            Some(Duration::ZERO)
++        } else if !sweep && paused.is_none() && live.get() == 0 {
++            None
++        } else {
++            Some(next_tick.saturating_duration_since(now))
++        };
++        match d.borrow_mut().poll(delay) {
++            Err(e)
++                if matches!(
++                    e.kind(),
++                    io::ErrorKind::Interrupted | io::ErrorKind::TimedOut
++                ) => {}
++            result => result?,
++        }
++    }
++}
+diff --git a/crates/nazo-state-server/src/main.rs b/crates/nazo-state-server/src/main.rs
+index 12c5ee0..a844fd5 100644
+--- a/crates/nazo-state-server/src/main.rs
++++ b/crates/nazo-state-server/src/main.rs
+@@ -2,6 +2,7 @@ mod admission;
+ mod collect;
+ mod commands;
+ mod database;
++mod direct;
+ mod engine;
+ mod limits;
+ mod memory;
+@@ -31,7 +32,7 @@ const WAIT_LIMIT: Duration = Duration::from_secs(10);
+ const SYNC_TURN: Duration = Duration::from_micros(250);
+ 
+ struct Connection {
+-    socket: TcpStream,
++    socket: compio_driver::SharedFd<direct::Socket<TcpStream>>,
+     rx: Vec<u8>,
+     tx: Vec<u8>,
+     decoder: Decoder,
+@@ -44,6 +45,8 @@ struct Connection {
+     release_tx: bool,
+     blocked: Option<Instant>,
+     partial: Option<Instant>,
++    prefetched: Option<io::Result<bool>>,
++    driver_sends: bool,
+ }
+ 
+ /// Try one nonblocking scatter/gather send while the read guard pins the value.
+@@ -158,7 +161,7 @@ impl Connection {
+         socket.set_nonblocking(true)?;
+         socket.set_nodelay(true)?;
+         Ok(Self {
+-            socket,
++            socket: compio_driver::SharedFd::new(direct::Socket(socket)),
+             rx: Vec::new(),
+             tx: Vec::new(),
+             decoder: Decoder::default(),
+@@ -171,6 +174,8 @@ impl Connection {
+             release_tx: false,
+             blocked: None,
+             partial: None,
++            prefetched: None,
++            driver_sends: false,
+         })
+     }
+ 
+@@ -194,6 +199,19 @@ impl Connection {
+     }
+ 
+     fn receive(&mut self) -> io::Result<bool> {
++        if let Some(done) = self.prefetched.take() {
++            return done;
++        }
++        match self.receive_size() {
++            Some(size) => self.read_available(size),
++            None => {
++                self.protocol_error("frame size exceeds limit");
++                Ok(false)
++            }
++        }
++    }
++
++    fn receive_size(&mut self) -> Option<usize> {
+         // Reclaim consumed pipeline prefixes independently of the legal frame size.
+         if self.rx.len() + RECEIVE > 1024 * 1024 && self.decoder.start > 0 {
+             self.decoder.compact(&mut self.rx);
+@@ -204,10 +222,9 @@ impl Connection {
+         let len = self.rx.len();
+         let end = (len + self.decoder.receive_quantum(len, RECEIVE)).min(MAX_FRAME);
+         if len == end {
+-            self.protocol_error("frame size exceeds limit");
+-            return Ok(false);
++            return None;
+         }
+-        self.read_available(end - len)
++        Some(end - len)
+     }
+ 
+     fn read_group_tail(&mut self) {
+@@ -216,7 +233,7 @@ impl Connection {
+             .min(MAX_FRAME - self.rx.len())
+             .min(REPLY_BATCH);
+         if limit > 0
+-            && let Ok(available) = native_io::bytes_available(&self.socket)
++            && let Ok(available) = native_io::bytes_available(&self.socket.0)
+             && available > 0
+             && self.read_available(limit.min(available)).is_err()
+         {
+@@ -226,7 +243,7 @@ impl Connection {
+         }
+     }
+ 
+-    fn read_available(&mut self, size: usize) -> io::Result<bool> {
++    fn reserve_receive(&mut self, size: usize) {
+         let len = self.rx.len();
+         let end = len + size;
+         if end > self.rx.capacity() && self.rx.capacity() >= MAX_FRAME / 2 {
+@@ -234,9 +251,26 @@ impl Connection {
+         } else {
+             self.rx.reserve(size);
+         }
++    }
++
++    fn read_available(&mut self, size: usize) -> io::Result<bool> {
++        self.reserve_receive(size);
++        let result = native_io::recv(&self.socket.0, &mut self.rx.spare_capacity_mut()[..size]);
++        // SAFETY: native_io::recv reports the initialized prefix of this spare range.
++        unsafe { self.finish_receive(size, result) }
++    }
++
++    // SAFETY of set_len below relies on both callers having initialized exactly
++    // the returned byte count in this buffer's spare capacity.
++    unsafe fn finish_receive(
++        &mut self,
++        size: usize,
++        result: io::Result<usize>,
++    ) -> io::Result<bool> {
++        let len = self.rx.len();
+         // recv writes at most size bytes into this allocation. Only the
+         // initialized prefix becomes visible, and errors preserve the length.
+-        match native_io::recv(&self.socket, &mut self.rx.spare_capacity_mut()[..size]) {
++        match result {
+             Ok(0) => self.closing = true,
+             Ok(n) => {
+                 // recv initialized this prefix of the reserved capacity.
+@@ -261,12 +295,15 @@ impl Connection {
+     }
+ 
+     fn flush(&mut self) -> io::Result<()> {
++        if self.driver_sends {
++            return Ok(());
++        }
+         if self.tx.is_empty() {
+             return Ok(());
+         }
+         // One send attempt per event. Once a reply is pending, only output
+         // readiness is registered and no further request can be executed.
+-        match self.socket.write(&self.tx[self.sent..]) {
++        match (&self.socket.0).write(&self.tx[self.sent..]) {
+             Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+             Ok(n) => {
+                 self.sent += n;
+@@ -460,13 +497,14 @@ impl Connection {
+                                 ReadReply::Array(values) => {
+                                     match resp::array_size_version(values, version) {
+                                         Ok(size)
+-                                            if !E::MAY_BLOCK
++                                            if !self.driver_sends
++                                                && !E::MAY_BLOCK
+                                                 && trailing
+                                                 && out.is_empty()
+                                                 && size >= DIRECT_BULK =>
+                                         {
+                                             direct = Some(send_large_array(
+-                                                &self.socket,
++                                                &self.socket.0,
+                                                 out,
+                                                 values,
+                                                 size,
+@@ -481,13 +519,14 @@ impl Connection {
+                                     }
+                                 }
+                                 ReadReply::Value(value) => {
+-                                    if !E::MAY_BLOCK
++                                    if !self.driver_sends
++                                        && !E::MAY_BLOCK
+                                         && trailing
+                                         && let Some(bytes) = value
+                                         && bytes.len() <= resp::MAX_BULK
+                                         && out.len() + bytes.len() >= DIRECT_BULK
+                                     {
+-                                        direct = Some(send_large_bulk(&self.socket, out, bytes));
++                                        direct = Some(send_large_bulk(&self.socket.0, out, bytes));
+                                     } else {
+                                         resp::bulk(out, value);
+                                     }
+@@ -587,7 +626,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
+                 Persisted::<true>::open(path, clients, policy == "sync-group")?,
+                 clients,
+             )?,
+-            "write" | "write-group" => reactor::serve(
++            "write" | "write-group" => direct::single(
+                 socket,
+                 Persisted::<false>::open(path, clients, policy == "write-group")?,
+                 clients,
+@@ -620,7 +659,7 @@ mod tests {
+         sender.write_all(b"abcd").unwrap();
+         let limit = Instant::now() + Duration::from_secs(3);
+         let mut pending = [0; 4];
+-        while !matches!(connection.socket.peek(&mut pending), Ok(4)) {
++        while !matches!(connection.socket.0.peek(&mut pending), Ok(4)) {
+             assert!(Instant::now() < limit);
+             std::thread::yield_now();
+         }
+diff --git a/crates/nazo-state-server/src/reactor.rs b/crates/nazo-state-server/src/reactor.rs
+index 18535d5..41c87c3 100644
+--- a/crates/nazo-state-server/src/reactor.rs
++++ b/crates/nazo-state-server/src/reactor.rs
+@@ -19,7 +19,7 @@ fn schedule(
+ pub(super) fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io::Result<()> {
+     listener.set_nonblocking(true)?;
+     let address = listener.local_addr()?;
+-    run(
++    direct::run(
+         admission::Source::Listener(listener),
+         &db,
+         &nazo_state::pubsub::PubSub::default(),
+@@ -85,7 +85,7 @@ pub(super) fn run<E: Engine>(
+                 if let Some((p, _)) = peer
+                     && p.pending_timed_out(now)
+                 {
+-                    poller.closing(raw_socket(&p.socket), index)?;
++                    poller.closing(raw_socket(&p.socket.0), index)?;
+                     *peer = None;
+                     free.push(index);
+                 }
+@@ -190,18 +190,18 @@ pub(super) fn run<E: Engine>(
+                 input = std::mem::take(&mut peer.rx);
+             }
+             if !matches!(result, Ok(true)) {
+-                poller.closing(raw_socket(&peer.socket), index)?;
++                poller.closing(raw_socket(&peer.socket.0), index)?;
+                 peers[index] = None;
+                 free.push(index);
+                 continue;
+             }
+             if peer.interests() != before
+-                && let Err(e) = poller.modify(raw_socket(&peer.socket), index, peer.interests())
++                && let Err(e) = poller.modify(raw_socket(&peer.socket.0), index, peer.interests())
+             {
+                 if !resource_pressure(&e) {
+                     return Err(e);
+                 }
+-                poller.closing(raw_socket(&peer.socket), index)?;
++                poller.closing(raw_socket(&peer.socket.0), index)?;
+                 peers[index] = None;
+                 free.push(index);
+                 continue;
+@@ -243,7 +243,7 @@ pub(super) fn run<E: Engine>(
+                             match Connection::new(socket) {
+                                 Ok(peer) => {
+                                     if let Err(e) = poller.add(
+-                                        raw_socket(&peer.socket),
++                                        raw_socket(&peer.socket.0),
+                                         index,
+                                         peer.interests(),
+                                     ) {
+diff --git a/crates/nazo-state-server/src/session.rs b/crates/nazo-state-server/src/session.rs
+index 39387ba..c500936 100644
+--- a/crates/nazo-state-server/src/session.rs
++++ b/crates/nazo-state-server/src/session.rs
+@@ -63,6 +63,9 @@ impl<'a> Delivery<'a> {
+             .broker
+             .subscriber(resp::MAX_FRAME, move || w.ready(slot)))
+     }
++    pub(super) fn wake_reader(&self) -> Option<&WakeStream> {
++        self.pipe.as_ref().map(|(r, _)| r)
++    }
+     pub(super) fn fd(&self) -> Option<RawSocket> {
+         self.pipe.as_ref().map(|(r, _)| raw_socket(r))
+     }
+@@ -141,6 +144,9 @@ fn ack(out: &mut Vec<u8>, ver: RespVersion, kind: &[u8], channel: Option<&[u8]>,
+ }
+ 
+ impl Session {
++    pub(super) fn has_inbox(&self) -> bool {
++        self.sub.is_some()
++    }
+     fn subscribed(&self) -> bool {
+         self.sub
+             .as_ref()
