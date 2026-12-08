@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        panel: [wire, public, typed, wal, resources, review, cut]
+        panel: [wire, typed, wal, resources, review, cut, ablate1, ablate2]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,6 +29,7 @@ jobs:
         run: |
           set -eu
           script="research/full-path-after-143/run-$PANEL.sh"
+          case "$PANEL" in ablate*) script="research/full-path-after-143/ablate-copy.sh" ;; esac
           if [ -f "$script" ]; then
             rustup toolchain install 1.100.0 --profile minimal
             git worktree add --detach "$RUNNER_TEMP/base" 94b31c84919ab02e6f5abbb35202351b92cbe9db

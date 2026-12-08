@@ -134,7 +134,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let (hash, id) = self.inner.write_route(key);
         let native = self.inner.write_table(id);
         let slot = &self.put_lanes[id];
-        let direct = if slot.get().is_some_and(|lane| lane.slow.load(Ordering::Acquire)) {
+        let direct = if slot
+            .get()
+            .is_some_and(|lane| lane.slow.load(Ordering::Acquire))
+        {
             None
         } else {
             native.try_write()
@@ -304,7 +307,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         if let Committer::Original(journal) = &self.journal
             && !others.is_empty()
             && first.fields().is_ok_and(|(key, _)| {
-                others.iter().any(|w| w.put.fields().is_ok_and(|(other, _)| other != key))
+                others
+                    .iter()
+                    .any(|w| w.put.fields().is_ok_and(|(other, _)| other != key))
             })
         {
             let frames: Arc<[Vec<u8>]> = std::iter::once(std::mem::take(&mut first.frame))

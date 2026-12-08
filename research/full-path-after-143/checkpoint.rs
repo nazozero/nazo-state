@@ -88,5 +88,8 @@ fn main() -> io::Result<()> {
     fs::write(dir.join("done"), [])?;
     if mode=="kill" { loop { thread::park(); } }
     drop(store);
+    // Reopening may finish retired extent cleanup. End this single injected
+    // fault before verifying recovery, as the independent old reader does.
+    fs::remove_file(dir.join("arm"))?;
     verify(dir,width)
 }
