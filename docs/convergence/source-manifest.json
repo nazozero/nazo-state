@@ -9,6 +9,10 @@
       "bytes": 4281,
       "sha256": "e53b31ca5fb1a024c92e070c6e8ac7aeaffa7fe643124e44cf985a0910a4f897"
     },
+    ".github/workflows/compio-file-study.yml": {
+      "bytes": 1348,
+      "sha256": "0b35a6a7a4535aac20b84eaba9d4f65a8e37fc66805384a95bf2ed7b1158b5cb"
+    },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
       "sha256": "2670a53f8f5a804143b992206af831a359ec3caa695dfac03c0153a57d73feed"
@@ -4752,6 +4756,18 @@
     "research/native-io/README.md": {
       "bytes": 11861,
       "sha256": "198dd3d2ad74e83c226292d5d1c0f5a39ca865326f1a5a8a53d4eef6b53d293f"
+    },
+    "research/native-io/compio/compare.py": {
+      "bytes": 6059,
+      "sha256": "7db9ef50b3c9a5c70f25c3e4a61a112cd83b8408666a0cf65682d8c6cdce1047"
+    },
+    "research/native-io/compio/file/apply.py": {
+      "bytes": 2178,
+      "sha256": "4c24217d933bbc8b2e0a67c9a33e69d46e7763d09b59ac13354d5d3b991b440d"
+    },
+    "research/native-io/compio/file/sink.rs": {
+      "bytes": 5732,
+      "sha256": "9a8871194ead7803f545a999729675d31361a075ddf691c9579b9df5ce1b915e"
     },
     "research/native-io/darwin_accept.py": {
       "bytes": 6131,
