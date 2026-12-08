@@ -50,3 +50,43 @@ fn embedded_pubsub_is_instance_scoped_and_releases_unsubscribed_channels() {
     sub.unsubscribe(b"ch");
     assert_eq!(db.publish(b"ch", b"gone"), 0);
 }
+
+#[test]
+fn atomic_multi_routing_preserves_repeats_and_mixed_escape_paths() -> std::io::Result<()> {
+    let state = NazoState::new();
+    let ordinary = [b'a'; 96];
+    let mut escaped = [0xff; 256];
+    escaped[1] = 0;
+    for id in [0, u64::MAX] {
+        let db = state.select(id);
+        db.mset(&[
+            (&ordinary, b"a"),
+            (&escaped, b"old"),
+            (&escaped, b"\xffh"),
+            (b"", b"empty"),
+        ])?;
+        db.hset(b"hash", b"field", b"value")?;
+        let keys = [
+            escaped.as_slice(),
+            b"hash",
+            b"missing",
+            &ordinary,
+            &escaped,
+            b"",
+        ];
+        assert_eq!(
+            db.mget(&keys)?,
+            [
+                Some(b"\xffh".to_vec()),
+                None,
+                None,
+                Some(b"a".to_vec()),
+                Some(b"\xffh".to_vec()),
+                Some(b"empty".to_vec())
+            ]
+        );
+        assert!(db.mset(&[(&ordinary, b"bad"); 65]).is_err());
+        assert_eq!(db.get(&ordinary)?.as_deref(), Some(&b"a"[..]));
+    }
+    Ok(())
+}

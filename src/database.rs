@@ -33,23 +33,35 @@ impl DatabaseId {
     }
     /// Translate an atomic multi-key operation while preserving argument order and repeats.
     pub fn with_keys<R>(self, keys: &[&[u8]], apply: impl FnOnce(&[&[u8]]) -> R) -> R {
-        if keys.iter().all(|key| self.is_unprefixed(key)) {
+        if self.0 == 0 && keys.iter().all(|key| key.first() != Some(&0xff)) {
             return apply(keys);
         }
-        let mut names = Vec::new();
-        let offsets: SmallVec<[_; 8]> = keys
+        // Common pairs fit inline. Reserve once for longer translated keys;
+        // unescaped DB 0 keys keep borrowing the caller's input.
+        let capacity = keys
+            .iter()
+            .filter(|key| !self.is_unprefixed(key))
+            .map(|key| 9 + key.len())
+            .sum();
+        let mut names = SmallVec::<[u8; 128]>::with_capacity(capacity);
+        for key in keys.iter().filter(|key| !self.is_unprefixed(key)) {
+            names.push(0xff);
+            names.extend_from_slice(&self.0.to_be_bytes());
+            names.extend_from_slice(key);
+        }
+        let mut remaining = names.as_slice();
+        let views: SmallVec<[&[u8]; 8]> = keys
             .iter()
             .map(|key| {
-                let start = names.len();
-                if !self.is_unprefixed(key) {
-                    names.push(0xff);
-                    names.extend_from_slice(&self.0.to_be_bytes());
+                if self.is_unprefixed(key) {
+                    *key
+                } else {
+                    let (name, tail) = remaining.split_at(9 + key.len());
+                    remaining = tail;
+                    name
                 }
-                names.extend_from_slice(key);
-                start..names.len()
             })
             .collect();
-        let views: SmallVec<[&[u8]; 8]> = offsets.into_iter().map(|range| &names[range]).collect();
         apply(&views)
     }
 
@@ -60,6 +72,11 @@ impl DatabaseId {
     ) -> R {
         if entries.iter().all(|(key, _)| self.is_unprefixed(key)) {
             return apply(entries);
+        }
+        if let [a, b] = entries {
+            return self.with_key(a.0, |ka| {
+                self.with_key(b.0, |kb| apply(&[(ka, a.1), (kb, b.1)]))
+            });
         }
         let keys: SmallVec<[&[u8]; 8]> = entries.iter().map(|p| p.0).collect();
         self.with_keys(&keys, |physical| {

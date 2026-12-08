@@ -191,6 +191,13 @@ impl<B: NativeBackend> Native<B> {
             return Err(invalid("too many read keys"));
         }
         self.0.native_read_many(keys, |rows| {
+            if rows
+                .iter()
+                .flatten()
+                .all(|value| value.first() != Some(&super::ESC))
+            {
+                return read(rows);
+            }
             let mut decoded = [None; crate::MAX_READ_KEYS];
             for (slot, row) in decoded.iter_mut().zip(rows) {
                 *slot = row.and_then(|s| decode_string(s).ok());

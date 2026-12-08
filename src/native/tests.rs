@@ -221,3 +221,72 @@ fn bounded_replies_abort_before_mutation_and_visitors_stop_early() -> io::Result
     assert_eq!(db.get(b"large")?, Some(vec![ESC; 64]));
     Ok(())
 }
+
+#[cfg(feature = "persistence")]
+#[test]
+fn publish_first_uses_the_same_native_schema_and_command_boundaries() -> io::Result<()> {
+    let temp = std::env::temp_dir().join(format!("nazo-native-published-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&temp);
+    {
+        let store = crate::PublishFirstStore::<true>::open_with_shards(&temp, 4)?;
+        let db = crate::Keyspace::select(&store, 9999);
+        db.mset(&[(b"b", b"old"), (b"a", b"one"), (b"b", b"\xffnew")])?;
+        assert_eq!(
+            db.mget(&[b"b", b"b", b"a"])?,
+            [
+                Some(b"\xffnew".to_vec()),
+                Some(b"\xffnew".to_vec()),
+                Some(b"one".to_vec())
+            ]
+        );
+        db.hset(b"h", b"f", b"v")?;
+        assert!(
+            db.backend()
+                .native_expire(b"h", Some(Instant::now() + Duration::from_secs(180)))?
+        );
+        assert!(db.backend().native_expire(b"h", None)?);
+        assert!(!db.backend().native_expire(b"h", None)?);
+    }
+    let store = crate::DurableStore::open_with_shards(&temp, 4)?;
+    let db = crate::Keyspace::select(store, 9999);
+    assert_eq!(db.hget(b"h", b"f")?, Some(b"v".to_vec()));
+    assert_eq!(db.get(b"b")?, Some(b"\xffnew".to_vec()));
+    drop(db);
+    std::fs::remove_dir_all(temp)
+}
+
+#[test]
+fn nonblocking_xread_snapshots_streams_in_request_order() -> io::Result<()> {
+    let db = Native::new(ByteStore::new(4));
+    for key in [b"a", b"b"] {
+        for id in [b"5-0", b"5-1"] {
+            db.xadd(key, id, &[(b"f", key), (b"f", b"\xff")])?;
+        }
+    }
+    let keys: &[&[u8]] = &[b"b", b"absent", b"a", b"a"];
+    let rows = db.xread_options(keys, &[b"5", b"0", b"$", b"0"], Some(1))?;
+    assert_eq!(rows.len(), 2);
+    assert_eq!(
+        rows[0],
+        (b"b".to_vec(), db.xrange(b"b", b"5-1", b"+", None)?)
+    );
+    assert_eq!(
+        rows[1],
+        (b"a".to_vec(), db.xrange(b"a", b"-", b"+", Some(1))?)
+    );
+    assert!(db.xread(&[b"a", b"missing"], &[b"5-1", b"$"])?.is_empty());
+    assert_eq!(db.xread(&[b"a"], &[b"+"])?[0].1[0].0, b"5-1");
+    db.xdel(b"a", &[b"5-1"])?;
+    assert!(db.xread(&[b"a"], &[b"+"])?.is_empty());
+    db.set(b"bad", b"string")?;
+    assert!(
+        db.visit_xread(&[b"a", b"bad"], &[b"0", b"$"], None, |_, _| panic!(
+            "partial result before WRONGTYPE"
+        ))
+        .unwrap_err()
+        .to_string()
+        .starts_with("WRONGTYPE")
+    );
+    assert!(db.xread(&[b"a"], &[b"0", b"1"]).is_err());
+    Ok(())
+}

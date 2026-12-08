@@ -51,6 +51,7 @@ pub(super) fn run<E: Engine>(
     let mut pubsub = session::Delivery::new(broker);
     let mut poller = Poller::new(limit + 2)?;
     let mut registered = false;
+    let mut retry_wake_at = None;
     poller.add(source.fd(), limit, READ)?;
     let mut next_sweep = Instant::now() + MAINTENANCE;
     let mut maintenance_failed = false;
@@ -134,6 +135,14 @@ pub(super) fn run<E: Engine>(
         for (index, mask) in poller.events().take(count) {
             #[cfg(all(target_os = "linux", feature = "research-uring"))]
             if mask == native_io::REGISTER_PRESSURE {
+                if index == limit + 1 {
+                    registered = false;
+                    retry_wake_at = Some(now + MAINTENANCE);
+                    for slot in pubsub.take_ready()? {
+                        schedule(slot, 0, &mut pending, &mut queued, &mut ready);
+                    }
+                    continue;
+                }
                 registration_pressure = true;
                 if index < limit {
                     schedule(
@@ -201,9 +210,27 @@ pub(super) fn run<E: Engine>(
                 schedule(index, 0, &mut pending, &mut queued, &mut ready);
             }
         }
-        if !registered && let Some(fd) = pubsub.fd() {
-            poller.add(fd, limit + 1, READ)?;
-            registered = true;
+        if !registered
+            && let Some(fd) = pubsub.fd()
+            && retry_wake_at.is_none_or(|at| at <= now)
+        {
+            // If registration is temporarily unavailable, deliver pending pushes
+            // on the maintenance tick and retry without stopping sibling peers.
+            match poller.add(fd, limit + 1, READ) {
+                Ok(()) => {
+                    registered = true;
+                    retry_wake_at = None;
+                }
+                Err(error) if resource_pressure(&error) => {
+                    retry_wake_at = Some(now + MAINTENANCE);
+                }
+                Err(error) => return Err(error),
+            }
+            if !registered {
+                for slot in pubsub.take_ready()? {
+                    schedule(slot, 0, &mut pending, &mut queued, &mut ready);
+                }
+            }
         }
         // All old event tokens and locally queued entries for closed peers have
         // been consumed before a slot is reused. No fd/slot ABA in this loop.

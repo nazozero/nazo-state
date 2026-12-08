@@ -88,14 +88,8 @@ impl Engine for Memory {
     ) -> io::Result<bool> {
         Memory::expire_if(self, key, at, accept)
     }
-    fn replace_pair(&self, pairs: [(&[u8], &[u8]); 2]) -> io::Result<()> {
-        Memory::replace_many_slice(self, &pairs)
-    }
-    fn replace_many<'a>(
-        &self,
-        entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
-    ) -> io::Result<()> {
-        Memory::replace_many(self, entries)
+    fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
+        Memory::replace_many_slice(self, entries)
     }
     fn remove_many<'a>(
         &self,

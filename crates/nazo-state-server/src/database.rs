@@ -92,12 +92,6 @@ impl<E: Engine> Engine for Database<'_, E> {
     ) -> io::Result<()> {
         self.id.with_key(key, |k| self.engine.getdel(k, out, emit))
     }
-    fn replace_pair(&self, [(a, va), (b, vb)]: [(&[u8], &[u8]); 2]) -> io::Result<()> {
-        self.id.with_key(a, |ka| {
-            self.id
-                .with_key(b, |kb| self.engine.replace_pair([(ka, va), (kb, vb)]))
-        })
-    }
     fn read_many_dyn<R>(
         &self,
         keys: &[&[u8]],
@@ -117,13 +111,8 @@ impl<E: Engine> Engine for Database<'_, E> {
         self.id
             .with_keys(views, |keys| self.engine.remove_many(keys.iter().copied()))
     }
-    fn replace_many<'a>(
-        &self,
-        entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
-    ) -> io::Result<()> {
-        let entries: Vec<_> = entries.collect();
-        self.id.with_pairs(&entries, |pairs| {
-            self.engine.replace_many(pairs.iter().copied())
-        })
+    fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
+        self.id
+            .with_pairs(entries, |pairs| self.engine.replace_many(pairs))
     }
 }

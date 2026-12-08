@@ -138,6 +138,76 @@ fn open(v: Option<&[u8]>) -> io::Result<(Id, Pack<'_>)> {
     };
     Ok((last, pack))
 }
+/// A range of entries in a borrowed stream snapshot. Fields remain borrowed
+/// until the caller chooses to materialize them. IDs are rendered on demand.
+pub struct StreamRecords<'a> {
+    pack: Pack<'a>,
+    high: (Id, bool),
+}
+impl<'a> StreamRecords<'a> {
+    fn seek(
+        mut pack: Pack<'a>,
+        (lo, exclude): (Id, bool),
+        high: (Id, bool),
+        count: Option<usize>,
+    ) -> io::Result<Self> {
+        if count != Some(0) {
+            while pack.count != 0 {
+                let mut after = pack.data;
+                let id = read_id(&mut after)?;
+                if id > lo || (!exclude && id == lo) {
+                    break;
+                }
+                pack.data = after;
+                pack.one()?;
+                pack.count -= 1;
+            }
+        }
+        pack.count = pack.count.min(count.unwrap_or(usize::MAX));
+        Ok(Self { pack, high })
+    }
+}
+impl<'a> Iterator for StreamRecords<'a> {
+    type Item = io::Result<(Vec<u8>, StreamFieldsRef<'a>)>;
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.pack.count == 0 {
+            return None;
+        }
+        self.pack.count -= 1;
+        let item = (|| {
+            let id = read_id(&mut self.pack.data)?;
+            if id > self.high.0 || (self.high.1 && id == self.high.0) {
+                return Ok(None);
+            }
+            let mut record = self.pack.one()?;
+            let count = u32::from_le_bytes(take_array(&mut record)?) as usize;
+            if count == 0 || count > record.len() / 8 {
+                return Err(corrupt());
+            }
+            Ok(Some((
+                display(id),
+                StreamFieldsRef {
+                    record: Pack {
+                        count,
+                        data: record,
+                    },
+                },
+            )))
+        })();
+        if !matches!(item, Ok(Some(_))) {
+            self.pack.count = 0;
+        }
+        item.transpose()
+    }
+}
+
+pub type StreamRead = Vec<(Vec<u8>, Vec<StreamEntry>)>;
+
+fn owned_fields(fields: StreamFieldsRef<'_>) -> io::Result<StreamFields> {
+    fields
+        .map(|pair| pair.map(|(f, v)| (f.to_vec(), v.to_vec())))
+        .collect()
+}
 impl<B: NativeBackend> Native<B> {
     pub fn xadd(&self, key: &[u8], id: &[u8], fields: &[(&[u8], &[u8])]) -> io::Result<Vec<u8>> {
         if fields.is_empty() {
@@ -193,33 +263,12 @@ impl<B: NativeBackend> Native<B> {
             return Err(invalid("ERR invalid end ID for the interval"));
         }
         self.0.native_read(key, |v| {
-            let (_, mut pack) = open(v)?;
+            let (_, pack) = open(v)?;
+            let records = StreamRecords::seek(pack, (lo, exclude_lo), (hi, exclude_hi), count)?;
             let mut visited = 0;
-            for _ in 0..pack.count {
-                if Some(visited) == count {
-                    break;
-                }
-                let id = read_id(&mut pack.data)?;
-                if id > hi || (exclude_hi && id == hi) {
-                    break;
-                }
-                let mut record = pack.one()?;
-                if id < lo || (exclude_lo && id == lo) {
-                    continue;
-                }
-                let field_count = u32::from_le_bytes(take_array(&mut record)?) as usize;
-                if field_count == 0 || field_count > record.len() / 8 {
-                    return Err(corrupt());
-                }
-                visit(
-                    &display(id),
-                    StreamFieldsRef {
-                        record: Pack {
-                            count: field_count,
-                            data: record,
-                        },
-                    },
-                )?;
+            for record in records {
+                let (id, fields) = record?;
+                visit(&id, fields)?;
                 visited += 1;
             }
             Ok(visited)
@@ -234,13 +283,78 @@ impl<B: NativeBackend> Native<B> {
     ) -> io::Result<Vec<StreamEntry>> {
         let mut entries = Vec::new();
         self.visit_xrange(key, min, max, count, |id, fields| {
-            let pairs = fields
-                .map(|pair| pair.map(|(f, v)| (f.to_vec(), v.to_vec())))
-                .collect::<io::Result<_>>()?;
-            entries.push((id.to_vec(), pairs));
+            entries.push((id.to_vec(), owned_fields(fields)?));
             Ok(())
         })?;
         Ok(entries)
+    }
+    /// Nonblocking XREAD over one multi-key snapshot. A stream with no new
+    /// entries is omitted. The callback may stop reading a stream early.
+    pub fn visit_xread(
+        &self,
+        keys: &[&[u8]],
+        ids: &[&[u8]],
+        count: Option<usize>,
+        mut visit: impl FnMut(&[u8], StreamRecords<'_>) -> io::Result<()>,
+    ) -> io::Result<usize> {
+        if keys.is_empty() || keys.len() != ids.len() {
+            return Err(invalid("XREAD requires one ID per key"));
+        }
+        if keys.len() > crate::MAX_READ_KEYS {
+            return Err(invalid("too many read keys"));
+        }
+        self.0.native_read_many(keys, |values| {
+            // Validate all key types and IDs before passing any stream to the visitor.
+            let mut streams = smallvec::SmallVec::<[_; 4]>::new();
+            for ((&key, &requested), &value) in keys.iter().zip(ids).zip(values) {
+                let (last, pack) = open(value)?;
+                let bound = match requested {
+                    b"$" => continue,
+                    b"+" => (last, false),
+                    b">" => return Err(invalid("ERR The > ID is only valid with XREADGROUP")),
+                    _ => (parse(requested, 0)?, true),
+                };
+                if pack.count != 0 && (bound.0 < last || (!bound.1 && bound.0 == last)) {
+                    streams.push((key, pack, bound));
+                }
+            }
+            let mut served = 0;
+            for (key, pack, bound) in streams {
+                let records = StreamRecords::seek(
+                    pack,
+                    bound,
+                    ((u64::MAX, u64::MAX), false),
+                    count.filter(|&n| n != 0),
+                )?;
+                if records.pack.count != 0 {
+                    visit(key, records)?;
+                    served += 1;
+                }
+            }
+            Ok(served)
+        })?
+    }
+    pub fn xread(&self, keys: &[&[u8]], ids: &[&[u8]]) -> io::Result<StreamRead> {
+        self.xread_options(keys, ids, None)
+    }
+    pub fn xread_options(
+        &self,
+        keys: &[&[u8]],
+        ids: &[&[u8]],
+        count: Option<usize>,
+    ) -> io::Result<StreamRead> {
+        let mut out = Vec::new();
+        self.visit_xread(keys, ids, count, |key, records| {
+            let entries = records
+                .map(|record| {
+                    let (id, fields) = record?;
+                    Ok((id, owned_fields(fields)?))
+                })
+                .collect::<io::Result<_>>()?;
+            out.push((key.to_vec(), entries));
+            Ok(())
+        })?;
+        Ok(out)
     }
     /// Removing the last record preserves the last generated ID and the stream key.
     pub fn xdel(&self, key: &[u8], ids: &[&[u8]]) -> io::Result<usize> {

@@ -36,7 +36,7 @@ struct PausedRead {
     snapshots: Cell<usize>,
 }
 impl Engine for PausedRead {
-    fn replace_many<'a>(&self, _: impl Iterator<Item = (&'a [u8], &'a [u8])>) -> io::Result<()> {
+    fn replace_many(&self, _: &[(&[u8], &[u8])]) -> io::Result<()> {
         unreachable!()
     }
     fn remove_many<'a>(&self, _: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {

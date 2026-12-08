@@ -140,12 +140,9 @@ impl Engine for Staged<'_, '_> {
         self.update(key, |entry| (Change::Delete, entry.is_some()))
     }
 
-    fn replace_many<'a>(
-        &self,
-        entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
-    ) -> io::Result<()> {
+    fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
         let mut last = [None; MAX_WRITE_KEYS];
-        for (key, value) in entries {
+        for &(key, value) in entries {
             last[self.index(key)?] = Some(value);
         }
         let mut batch = self.batch.borrow_mut();

@@ -1,3 +1,4 @@
+mod inline;
 pub use crate::limits::{MAX_BULK, MAX_FRAME};
 const ARGS: usize = 64;
 // The first argument is the verb. All accepted key arrays fit one snapshot.
@@ -6,6 +7,7 @@ const _: () = assert!(ARGS - 1 <= nazo_state::MAX_WRITE_KEYS);
 
 pub enum Frame {
     Command(usize),
+    Inline(usize),
     EmptyLine(usize),
 }
 
@@ -17,6 +19,7 @@ pub struct Decoder {
     filled: usize,
     bulk: Option<usize>,
     spans: Vec<(usize, usize)>,
+    inline: Option<Box<inline::Inline>>,
 }
 
 impl Decoder {
@@ -28,6 +31,28 @@ impl Decoder {
                     Some(b'\n') => Ok(Some(Frame::EmptyLine(self.cursor + 2))),
                     _ => Err("expected multibulk command"),
                 };
+            }
+            if let Some(&first) = bytes.get(self.cursor)
+                && first != b'*'
+            {
+                // A RESP marker always stays on the framed path. A malformed
+                // array or attribute must never become an inline command.
+                if !(first.is_ascii_alphanumeric()
+                    || first.is_ascii_whitespace()
+                    || matches!(first, b'\'' | b'"'))
+                {
+                    return Err("expected multibulk command");
+                }
+                let inline = self.inline.get_or_insert_with(Default::default);
+                return inline.parse(&bytes[self.start..]).map(|n| {
+                    n.map(|n| {
+                        if inline.args().len() == 0 {
+                            Frame::EmptyLine(self.start + n)
+                        } else {
+                            Frame::Inline(self.start + n)
+                        }
+                    })
+                });
             }
             let Some((n, end)) = header(bytes, self.cursor, b'*')? else {
                 return Ok(None);
@@ -83,6 +108,10 @@ impl Decoder {
 
     pub fn command<'a>(&'a self, bytes: &'a [u8]) -> Args<'a> {
         self.arguments(bytes, self.spans.len() - self.filled..self.spans.len())
+    }
+
+    pub fn inline_command(&self) -> Args<'_> {
+        self.inline.as_ref().expect("parsed inline command").args()
     }
 
     pub fn arguments<'a>(&'a self, bytes: &'a [u8], range: std::ops::Range<usize>) -> Args<'a> {

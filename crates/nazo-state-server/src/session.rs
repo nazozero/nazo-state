@@ -182,9 +182,16 @@ impl Session {
             let Some(msg) = sub.inbox.try_recv()? else {
                 return Ok(false);
             };
-            push_header(out, self.version, 3);
-            for v in [b"message".as_slice(), &msg.channel, &msg.payload] {
-                bulk(out, Some(v));
+            let parts = [
+                Some(b"message".as_slice()),
+                Some(&*msg.channel),
+                Some(&*msg.payload),
+            ];
+            let size = resp::array_size_version(&parts, self.version).map_err(io::Error::other)?;
+            let start = out.len();
+            resp::append_array(out, &parts, size, self.version);
+            if self.version == RespVersion::Resp3 {
+                out[start] = b'>';
             }
         }
         Ok(true)
@@ -286,7 +293,11 @@ impl Session {
             match a
                 .get(1)
                 .filter(|_| a.len() == 2)
-                .filter(|s| !s.is_empty() && s.iter().all(u8::is_ascii_digit))
+                .filter(|s| {
+                    !s.is_empty()
+                        && (s.len() == 1 || s[0] != b'0')
+                        && s.iter().all(u8::is_ascii_digit)
+                })
                 .and_then(|s| std::str::from_utf8(s).ok())
                 .and_then(|s| s.parse::<u64>().ok())
             {

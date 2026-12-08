@@ -356,8 +356,13 @@ impl Connection {
                     break;
                 }
                 let mut alternate = None;
+                let mut inline = false;
                 let mut end = match self.decoder.parse(&self.rx) {
                     Ok(Some(resp::Frame::Command(end))) => end,
+                    Ok(Some(resp::Frame::Inline(end))) => {
+                        inline = true;
+                        end
+                    }
                     Ok(Some(resp::Frame::EmptyLine(end))) => {
                         // The official CLI puts a blank line before its ECHO sentinel.
                         self.decoder.consumed(end);
@@ -415,6 +420,7 @@ impl Connection {
                 let mut direct = None;
                 let args = match &alternate {
                     Some((decoder, wire)) => decoder.command(wire),
+                    None if inline => self.decoder.inline_command(),
                     None => self.decoder.command(&self.rx),
                 };
                 let control = self.session.command(args, &mut self.tx, delivery, slot)?;

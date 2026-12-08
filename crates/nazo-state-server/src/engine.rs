@@ -1,6 +1,7 @@
 use crate::resp::{Args, NIL, OK, bulk, error, int};
 use crate::resp_codec::RespVersion;
 use crate::sync_group::SyncGroup;
+use nazo_state::native::NativeBackend;
 use nazo_state::native::{decode_string, encode_string};
 use nazo_state::{Change, Codec, EntryRef, FixedClock, PersistentStore};
 use std::io;
@@ -82,13 +83,7 @@ pub trait Engine {
     }
     fn put(&self, key: &[u8], val: &[u8], deadline: Option<Instant>) -> io::Result<()>;
     fn delete(&self, key: &[u8]) -> io::Result<bool>;
-    fn replace_pair(&self, pairs: [(&[u8], &[u8]); 2]) -> io::Result<()> {
-        self.replace_many(pairs.into_iter())
-    }
-    fn replace_many<'a>(
-        &self,
-        entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
-    ) -> io::Result<()>;
+    fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()>;
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize>;
     fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
         let deadline = self.update(key, |old| (Change::Keep, old.map(|entry| entry.expires_at)))?;
@@ -201,12 +196,8 @@ impl<const SYNC: bool> Engine for Persisted<SYNC> {
         PersistentStore::checkpoint(&self.store)?;
         Ok(true)
     }
-    fn replace_many<'a>(
-        &self,
-        entries: impl Iterator<Item = (&'a [u8], &'a [u8])>,
-    ) -> io::Result<()> {
-        self.store
-            .replace_many_owned(entries.map(|(k, v)| (k.to_vec(), v.to_vec())).collect())
+    fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
+        self.store.native_put_many(entries)
     }
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
         self.store.remove_many_borrowed(keys.collect())

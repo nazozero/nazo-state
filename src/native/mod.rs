@@ -15,14 +15,16 @@ mod bitmap;
 mod hash;
 mod list;
 mod packed;
+#[cfg(feature = "persistence")]
+mod published;
 mod set;
 mod sorted_set;
 mod stream;
 mod string;
-pub use stream::{StreamEntry, StreamFields, StreamFieldsRef};
+pub use stream::{StreamEntry, StreamFields, StreamFieldsRef, StreamRead, StreamRecords};
 pub use string::counter_value;
 
-/// Single-key operations supplied by an engine or logical database.
+/// Physical reads, updates and atomic batches supplied by an engine or logical database.
 pub trait NativeBackend {
     fn native_read_many<R>(
         &self,

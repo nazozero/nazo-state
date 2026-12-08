@@ -130,3 +130,149 @@ fn idle_subscribers_receive_binary_cross_database_pushes_in_both_protocols() {
         );
     }
 }
+
+#[test]
+fn accepted_self_publish_precedes_unsubscribe_ack_in_same_pipeline() {
+    let server = Server::start(None);
+    let mut socket = server.connect();
+    hello(&mut socket, RespVersion::Resp3);
+    expect(&mut socket, &[
+        &[b"SUBSCRIBE",b"a"], &[b"PUBLISH",b"a",b"event"], &[b"UNSUBSCRIBE",b"a"], &[b"PING"],
+    ], b">3\r\n$9\r\nsubscribe\r\n$1\r\na\r\n:1\r\n:1\r\n>3\r\n$7\r\nmessage\r\n$1\r\na\r\n$5\r\nevent\r\n>3\r\n$11\r\nunsubscribe\r\n$1\r\na\r\n:0\r\n+PONG\r\n");
+}
+
+#[test]
+fn unsubscribing_from_all_channels_yields_and_preserves_pipeline_order() {
+    let server = Server::start(None);
+    let mut socket = server.connect();
+    hello(&mut socket, RespVersion::Resp3);
+    let names: Vec<_> = (0u8..100).map(|id| vec![id; 2048]).collect();
+    let mut packet = Vec::new();
+    let mut subscribed = Vec::new();
+    let mut unsubscribed_len = 0;
+    for (i, name) in names.iter().enumerate() {
+        packet.extend(frame(&[b"SUBSCRIBE", name]));
+        let ack = ">3\r\n$9\r\nsubscribe\r\n$2048\r\n";
+        subscribed.extend_from_slice(ack.as_bytes());
+        subscribed.extend(name);
+        write!(subscribed, "\r\n:{}\r\n", i + 1).unwrap();
+        unsubscribed_len += b">3\r\n$11\r\nunsubscribe\r\n$2048\r\n".len()
+            + name.len()
+            + format!("\r\n:{i}\r\n").len();
+    }
+    socket.write_all(&packet).unwrap();
+    let mut received = vec![0; subscribed.len()];
+    socket.read_exact(&mut received).unwrap();
+    assert_eq!(received, subscribed);
+    socket
+        .write_all(&[frame(&[b"UNSUBSCRIBE"]), frame(&[b"PING"])].concat())
+        .unwrap();
+    let mut output = vec![0; unsubscribed_len + 7];
+    socket.read_exact(&mut output).unwrap();
+    let mut remaining = output.as_slice();
+    let mut names_seen = std::collections::HashSet::new();
+    for count in (0..names.len()).rev() {
+        let Some((Frame::Push(parts), size)) =
+            decode(remaining, RespVersion::Resp3, Limits::default()).unwrap()
+        else {
+            panic!("missing unsubscribe push")
+        };
+        assert_eq!(parts[0], Frame::Bulk(b"unsubscribe"));
+        assert_eq!(parts[2], Frame::Integer(count as i64));
+        let Frame::Bulk(name) = parts[1] else {
+            panic!("missing channel")
+        };
+        assert_eq!(name, names[name[0] as usize]);
+        assert!(names_seen.insert(name[0]));
+        remaining = &remaining[size..];
+    }
+    assert_eq!(remaining, b"+PONG\r\n");
+}
+
+#[test]
+fn invalid_select_preserves_database_for_later_commands_in_same_pipeline() {
+    let server = Server::start(None);
+    let mut socket = server.connect();
+    expect(
+        &mut socket,
+        &[&[b"SELECT", b"18446744073709551615"], &[b"SET", b"k", b"v"]],
+        b"+OK\r\n+OK\r\n",
+    );
+    for &invalid in &[
+        b"00".as_slice(),
+        b"01",
+        b"+1",
+        b"-1",
+        b"18446744073709551616",
+        b"",
+    ] {
+        expect(
+            &mut socket,
+            &[&[b"SELECT", invalid], &[b"GET", b"k"]],
+            b"-ERR invalid DB index\r\n$1\r\nv\r\n",
+        );
+    }
+    expect(
+        &mut socket,
+        &[&[b"SELECT", b"0"], &[b"GET", b"k"]],
+        b"+OK\r\n$-1\r\n",
+    );
+}
+
+#[test]
+fn xread_negotiates_map_or_array_and_returns_null_when_caught_up() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        expect(
+            &mut peer,
+            &[&[b"DEL", b"s"]],
+            if version == RespVersion::Resp2 {
+                b":0\r\n"
+            } else {
+                b":1\r\n"
+            },
+        );
+        expect(
+            &mut peer,
+            &[
+                &[b"XADD", b"s", b"5-1", b"f", b"\xff"],
+                &[b"XADD", b"s", b"6-0", b"f", b"x"],
+            ],
+            b"$3\r\n5-1\r\n$3\r\n6-0\r\n",
+        );
+        let mut result = if version == RespVersion::Resp3 {
+            b"%1\r\n".to_vec()
+        } else {
+            b"*1\r\n*2\r\n".to_vec()
+        };
+        result.extend_from_slice(
+            b"$1\r\ns\r\n*1\r\n*2\r\n$3\r\n5-1\r\n*2\r\n$1\r\nf\r\n$1\r\n\xff\r\n",
+        );
+        expect(
+            &mut peer,
+            &[&[
+                b"XREAD", b"COUNT", b"1", b"STREAMS", b"none", b"s", b"0", b"5",
+            ]],
+            &result,
+        );
+        expect(
+            &mut peer,
+            &[&[b"XREAD", b"STREAMS", b"s", b"$"]],
+            if version == RespVersion::Resp3 {
+                b"_\r\n"
+            } else {
+                b"*-1\r\n"
+            },
+        );
+        expect(
+            &mut peer,
+            &[
+                &[b"XREAD", b"BLOCK", b"0", b"STREAMS", b"s", b"$"],
+                &[b"PING"],
+            ],
+            b"-ERR syntax error\r\n+PONG\r\n",
+        );
+    }
+}

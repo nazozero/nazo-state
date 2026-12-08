@@ -21,10 +21,7 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
         self.0.read_many_dyn(keys, read)
     }
     fn native_put_many(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {
-        match pairs {
-            [first, second] => self.0.replace_pair([*first, *second]),
-            _ => self.0.replace_many(pairs.iter().copied()),
-        }
+        self.0.replace_many(pairs)
     }
     fn native_ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
         self.0.ttl(key)
@@ -56,11 +53,25 @@ fn integer<T: TryFrom<i64>>(v: &[u8]) -> io::Result<T> {
         .ok_or_else(|| invalid("ERR value is not an integer or out of range"))
 }
 fn score(v: &[u8]) -> io::Result<f64> {
-    let f = std::str::from_utf8(v)
-        .ok()
-        .and_then(|v| v.parse::<f64>().ok())
-        .filter(|v| !v.is_nan());
-    f.ok_or_else(|| invalid("ERR value is not a valid float"))
+    let invalid_score = || invalid("ERR value is not a valid float");
+    let raw = std::str::from_utf8(v).map_err(|_| invalid_score())?;
+    let number = raw.parse::<f64>().map_err(|_| invalid_score())?;
+    let magnitude = raw.strip_prefix(['-', '+']).unwrap_or(raw);
+    if number.is_nan()
+        || number.is_infinite()
+            && !(magnitude.eq_ignore_ascii_case("inf")
+                || magnitude.eq_ignore_ascii_case("infinity"))
+        || number == 0.0
+            && magnitude
+                .split(['e', 'E'])
+                .next()
+                .unwrap_or("")
+                .bytes()
+                .any(|b| matches!(b, b'1'..=b'9'))
+    {
+        return Err(invalid_score());
+    }
+    Ok(number)
 }
 fn count(out: &mut Vec<u8>, marker: u8, n: usize) {
     out.extend_from_slice(resp::numeric_line(&mut [0; 24], marker, n as i64));
@@ -131,16 +142,34 @@ impl<'a> Aggregate<'a> {
         self.out.extend_from_slice(b"\r\n");
         Ok(())
     }
-    fn finish(self, n: usize) -> io::Result<()> {
+    fn stream_entry(
+        &mut self,
+        id: &[u8],
+        fields: nazo_state::native::StreamFieldsRef<'_>,
+    ) -> io::Result<()> {
+        self.header(2)?;
+        self.bytes(id)?;
+        self.header(fields.len() * 2)?;
+        for field in fields {
+            let (name, value) = field?;
+            self.bytes(name)?;
+            self.bytes(value)?;
+        }
+        Ok(())
+    }
+    fn finish(mut self, n: usize) -> io::Result<()> {
+        let start = self.start;
+        self.finish_at(start, n)
+    }
+    fn finish_at(&mut self, start: usize, n: usize) -> io::Result<()> {
         if n < 10 {
-            self.out[self.start + 1] = b'0' + n as u8;
+            self.out[start + 1] = b'0' + n as u8;
             return Ok(());
         }
         let mut buf = [0; 24];
-        let header = resp::numeric_line(&mut buf, self.out[self.start], n as i64);
+        let header = resp::numeric_line(&mut buf, self.out[start], n as i64);
         self.room(header.len() - 4)?;
-        self.out
-            .splice(self.start..self.start + 4, header.iter().copied());
+        self.out.splice(start..start + 4, header.iter().copied());
         Ok(())
     }
 }
@@ -309,17 +338,55 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
             };
             let mut reply = Aggregate::new(out, b'*');
             let count = db.visit_xrange(key(), a.at(2), a.at(3), limit, |id, fields| {
-                reply.header(2)?;
-                reply.bytes(id)?;
-                reply.header(fields.len() * 2)?;
-                for field in fields {
-                    let (name, value) = field?;
-                    reply.bytes(name)?;
-                    reply.bytes(value)?;
-                }
-                Ok(())
+                reply.stream_entry(id, fields)
             })?;
             reply.finish(count)?;
+        }
+        b"XREAD" => {
+            let mut i = 1;
+            let mut count = None;
+            while a
+                .get(i)
+                .is_some_and(|arg| arg.eq_ignore_ascii_case(b"COUNT"))
+            {
+                let raw = a.get(i + 1).ok_or_else(|| invalid("ERR syntax error"))?;
+                count = Some(integer::<i64>(raw)?.max(0) as usize);
+                i += 2;
+            }
+            if !a
+                .get(i)
+                .is_some_and(|arg| arg.eq_ignore_ascii_case(b"STREAMS"))
+                || n < i + 3
+                || !(n - i - 1).is_multiple_of(2)
+            {
+                return Err(invalid("ERR syntax error"));
+            }
+            let arguments: Vec<_> = a.tail(i + 1).collect();
+            let (keys, ids) = arguments.split_at(arguments.len() / 2);
+            let mut reply = Aggregate::new(out, if resp3 { b'%' } else { b'*' });
+            let streams = db.visit_xread(keys, ids, count, |key, records| {
+                if !resp3 {
+                    reply.header(2)?;
+                }
+                reply.bytes(key)?;
+                let at = reply.out.len();
+                reply.header(0)?;
+                let mut entries = 0;
+                for record in records {
+                    let (id, fields) = record?;
+                    reply.stream_entry(&id, fields)?;
+                    entries += 1;
+                }
+                reply.finish_at(at, entries)
+            })?;
+            if streams == 0 {
+                reply.out.truncate(reply.start);
+                reply
+                    .out
+                    .extend_from_slice(if resp3 { b"_\r\n" } else { b"*-1\r\n" });
+            } else {
+                reply.finish(streams)?;
+            }
         }
         b"GETBIT" if n == 3 => int(out, i64::from(db.getbit(key(), integer(a.at(2))?)?)),
         b"SETBIT" if n == 4 => {
@@ -348,4 +415,20 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
         _ => return Ok(false),
     }
     Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::score;
+
+    #[test]
+    fn scores_allow_explicit_infinity_and_representable_subnormals() {
+        assert_eq!(score(b"+infinity").unwrap(), f64::INFINITY);
+        assert_eq!(score(b"-inf").unwrap(), f64::NEG_INFINITY);
+        assert_eq!(score(b"5e-324").unwrap().to_bits(), 1);
+        assert_eq!(score(b"0e-99999").unwrap(), 0.0);
+        for invalid in [b"1e99999".as_slice(), b"-1e-99999", b"NaN", b" 1", b"12x"] {
+            assert!(score(invalid).is_err());
+        }
+    }
 }
