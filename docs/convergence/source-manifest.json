@@ -1118,8 +1118,8 @@
       "sha256": "e5536b63a286a527213fda237c4b5863a115ef108b8259b88196913ea21e0b0b"
     },
     "research/core-engine-candidates/src/record/extent.rs": {
-      "bytes": 6102,
-      "sha256": "87bfeb15369ebe7aa5ea23200650842098926e68974c7071c8eef16b6321ba24"
+      "bytes": 6265,
+      "sha256": "76a0e2869fbb09e3308e886a6d2b5f00aa9bea8d102a6553b712c2e6608abb6c"
     },
     "research/core-engine-candidates/src/sync_group.rs": {
       "bytes": 4980,

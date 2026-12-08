@@ -26,15 +26,13 @@ impl Extent {
             return None;
         }
         let start = DEADLINE + key.len();
-        // Chained slice iterators have trusted length; std can initialize the
-        // dynamically sized Arc directly without an intermediate Vec.
-        let stamp = deadline.to_le_bytes();
-        let data = stamp
-            .iter()
-            .chain(key)
-            .chain(bytes)
-            .copied()
-            .collect::<Arc<[u8]>>();
+        // Initialize the sized slice once, then copy contiguous runs. Chaining
+        // three iterators also allocates once, but emits a per-byte source switch.
+        let mut data = std::iter::repeat_n(0u8, start + bytes.len()).collect::<Arc<[u8]>>();
+        let target = Arc::get_mut(&mut data).expect("fresh extent has one owner");
+        target[..DEADLINE].copy_from_slice(&deadline.to_le_bytes());
+        target[DEADLINE..start].copy_from_slice(key);
+        target[start..].copy_from_slice(bytes);
         Some(Self {
             data,
             split: start as u16 | if deadline != 0 { EXPIRING } else { 0 },
