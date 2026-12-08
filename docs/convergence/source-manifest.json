@@ -6482,8 +6482,8 @@
       "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
     },
     "src/byte_memory/mod.rs": {
-      "bytes": 35911,
-      "sha256": "a29dced97f4776230427a009e8122b5eeac02c9e9626323f4ffa5b8608617212"
+      "bytes": 35996,
+      "sha256": "538b707613289579eb98d91265e0374834eeb5b846ad905e189c2bf30d6d5095"
     },
     "src/byte_memory/snapshot.rs": {
       "bytes": 11259,
