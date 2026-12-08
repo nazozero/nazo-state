@@ -116,7 +116,7 @@ def launch(binary, label, mode=None, path=None, limit=16):
         port = free.getsockname()[1]
     env = os.environ.copy()
     env.pop("NAZO_NETWORK_IO", None)
-    if label in ("uring", "uring-payload", "epoll"):
+    if label in ("uring", "uring-payload", "epoll", "iocp-payload", "afd-owner"):
         env["NAZO_NETWORK_IO"] = label
     if label == "valkey":
         args = ["--bind", "127.0.0.1", "--port", str(port), "--save", "", "--appendonly", "no"]
@@ -249,6 +249,36 @@ def bench(binary, label, probe, iteration, limit=16):
                    mode="tcp-get" if op == "tcp" else "tcp-mixed80", clients=clients, depth=depth,
                    bytes=size, rss_after_bytes=proc.memory_info().rss,
                    **cpu_result(cpu, result["count"]), **result)
+
+
+def connection_churn(binary, label, iteration):
+    ping = frame(b"PING")
+    count = 512
+    with launch(binary, label) as (port, proc):
+        latency = []
+        before = cpu_seconds(proc)
+        start = time.perf_counter_ns()
+        for _ in range(count):
+            t = time.perf_counter_ns()
+            with connect(port) as sock:
+                sock.sendall(ping)
+                expect(sock, b"+PONG\r\n")
+            latency.append(time.perf_counter_ns() - t)
+        elapsed = time.perf_counter_ns() - start
+        record(version=label, round=iteration, mode="connect-ping-close", count=count, wall_ns=elapsed,
+               p99_ns=sorted(latency)[(99 * count + 99) // 100 - 1],
+               rss_after_bytes=proc.memory_info().rss, **cpu_result(cpu_seconds(proc) - before, count))
+
+
+def idle_connections(binary, label):
+    with launch(binary, label, limit=96) as (port, proc), contextlib.ExitStack() as peers:
+        for i in range(1, 65):
+            sock = peers.enter_context(connect(port))
+            sock.sendall(frame(b"PING"))
+            expect(sock, b"+PONG\r\n")
+            if i in (1, 64):
+                record(version=label, idle_connections=i, threads=proc.num_threads(),
+                       rss_bytes=proc.memory_info().rss)
 
 
 def durable_panel(binary, label, path, mode, iteration):
@@ -392,6 +422,23 @@ def study(tmp, base, rounds):
                         record(round=r, wal_io=mode, policy=policy, output=output.strip())
         attempt("candidate", "native socket and file I/O", paired_io)
 
+    if sys.platform == "darwin" and "candidate" in servers:
+        def direct_kqueue():
+            tree = tmp / "candidate"
+            native = tree / "crates/nazo-state-server/src/native_io"
+            portable = native / "portable.rs"
+            original = portable.read_text()
+            selector = '#[cfg(not(any(target_os = "illumos", target_os = "solaris")))]'
+            assert original.count(selector) == 1, "source selector has changed"
+            direct = '#[cfg(target_os = "macos")]\n#[path = "darwin_kevent.rs"]\nmod notifications;'
+            remaining = '#[cfg(not(any(target_os = "illumos", target_os = "solaris", target_os = "macos")))]'
+            portable.write_text(original.replace(selector, direct + "\n" + remaining))
+            shutil.copyfile(tree / "research/native-io/darwin-kevent.rs", native / "darwin_kevent.rs")
+            return build(tree, tmp / "build-kevent", "server", "kqueue-direct")
+        server = attempt("kqueue-direct", "build direct kevent server", direct_kqueue)
+        if server:
+            servers["kqueue-direct"] = server
+
     if "uring" in servers:
         def payload_server():
             tree = tmp / "candidate"
@@ -433,8 +480,20 @@ def study(tmp, base, rounds):
                         record(round=r, socket_payload=mode, size=size, output=output.strip())
         attempt("candidate", "Windows payload completion", windows_payload)
 
+        def overlapped_server():
+            tree = tmp / "candidate"
+            patch = tree / "research/native-io/windows-resp-payload.patch"
+            sp.run(["git", "apply", str(patch)], cwd=tree, check=True)
+            return build(tree, tmp / "build-iocp", "server", "iocp-payload")
+        server = attempt("iocp-payload", "build preposted receive RESP server", overlapped_server)
+        if server:
+            servers["iocp-payload"] = server
+            servers["afd-owner"] = server
+
     for name, binary in servers.items():
         attempt(name, "network contracts", lambda: controls(binary, name, tmp))
+        if WINDOWS:
+            attempt(name, "idle connected clients", lambda: idle_connections(binary, name))
         for mode in ("write", "sync"):
             attempt(name, f"tcp-{mode}-reopen", lambda: wal_control(binary, name, tmp, mode))
 
@@ -453,6 +512,9 @@ def study(tmp, base, rounds):
             client = probes["candidate"] or probes["main"]
             if client:
                 attempt(name, f"tcp-get round {r}", lambda: bench(servers[name], name, client, r))
+            if sys.platform == "darwin":
+                attempt(name, f"connection churn round {r}",
+                        lambda: connection_churn(servers[name], name, r))
             if name not in ("garnet", "valkey"):
                 if client:
                     attempt(name, f"limit=1 tcp-get round {r}",

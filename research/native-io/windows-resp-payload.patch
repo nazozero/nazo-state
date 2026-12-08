@@ -1,0 +1,281 @@
+diff --git a/crates/nazo-state-server/src/main.rs b/crates/nazo-state-server/src/main.rs
+--- a/crates/nazo-state-server/src/main.rs
++++ b/crates/nazo-state-server/src/main.rs
+@@ -9,6 +9,7 @@
+ mod reactor;
+ mod resp;
+ mod sync_group;
++mod windows_resp;
+ 
+ use engine::{Engine, Memory, Persisted, ReadReply, execute_with_reply};
+ use resp::{Decoder, MAX_FRAME, error};
+@@ -28,6 +29,7 @@
+ 
+ struct Connection {
+     socket: TcpStream,
++    receive_port: Option<std::os::windows::io::OwnedHandle>,
+     rx: Vec<u8>,
+     tx: Vec<u8>,
+     decoder: Decoder,
+@@ -151,6 +153,7 @@
+         socket.set_nodelay(true)?;
+         Ok(Self {
+             socket,
++            receive_port: None,
+             rx: Vec::new(),
+             tx: Vec::new(),
+             decoder: Decoder::default(),
+@@ -196,7 +199,7 @@
+             self.protocol_error("frame size exceeds limit");
+             return Ok(false);
+         }
+-        self.read_available(end - len)
++        self.read_sized(end - len, true)
+     }
+ 
+     fn read_group_tail(&mut self) {
+@@ -216,6 +219,10 @@
+     }
+ 
+     fn read_available(&mut self, size: usize) -> io::Result<bool> {
++        self.read_sized(size, false)
++    }
++
++    fn read_sized(&mut self, size: usize, primary: bool) -> io::Result<bool> {
+         let len = self.rx.len();
+         let end = len + size;
+         if end > self.rx.capacity() && self.rx.capacity() >= MAX_FRAME / 2 {
+@@ -225,7 +232,13 @@
+         }
+         // recv writes at most size bytes into this allocation. Only the
+         // initialized prefix becomes visible, and errors preserve the length.
+-        match native_io::recv(&self.socket, &mut self.rx.spare_capacity_mut()[..size]) {
++        let spare = &mut self.rx.spare_capacity_mut()[..size];
++        let result = if primary && let Some(port) = &self.receive_port {
++            windows_resp::receive(port, &self.socket, spare, self.partial)
++        } else {
++            native_io::recv(&self.socket, spare)
++        };
++        match result {
+             Ok(0) => self.closing = true,
+             Ok(n) => {
+                 // recv initialized this prefix of the reserved capacity.
+@@ -476,25 +489,25 @@
+     let socket = TcpListener::bind(address)?;
+     match durable {
+         Some(path) => match policy {
+-            "sync" | "sync-group" => admission::serve(
++            "sync" | "sync-group" => windows_resp::serve(
+                 socket,
+                 Persisted::<true>::open(path, clients, policy == "sync-group")?,
+                 clients,
+             )?,
+-            "write" | "write-group" => reactor::serve(
++            "write" | "write-group" => windows_resp::serve(
+                 socket,
+                 Persisted::<false>::open(path, clients, policy == "write-group")?,
+                 clients,
+             )?,
+             "sync-published" => {
+-                admission::serve(socket, published::Published::<true>::open(&path)?, clients)?
++                windows_resp::serve(socket, published::Published::<true>::open(&path)?, clients)?
+             }
+             "write-published" => {
+-                admission::serve(socket, published::Published::<false>::open(&path)?, clients)?
++                windows_resp::serve(socket, published::Published::<false>::open(&path)?, clients)?
+             }
+             _ => return Err("unknown persistence mode".into()),
+         },
+-        None => admission::serve(socket, Memory::default(), clients)?,
++        None => windows_resp::serve(socket, Memory::default(), clients)?,
+     }
+     Ok(())
+ }
+diff --git a/crates/nazo-state-server/Cargo.toml b/crates/nazo-state-server/Cargo.toml
+--- a/crates/nazo-state-server/Cargo.toml
++++ b/crates/nazo-state-server/Cargo.toml
+@@ -22,7 +22,7 @@
+ polling = { version = "3.12.0", default-features = false }
+ 
+ [target.'cfg(windows)'.dependencies]
+-windows-sys = { version = "0.101", features = ["Win32_Networking_WinSock"] }
++windows-sys = { version = "0.101", features = ["Win32_Networking_WinSock", "Win32_System_IO"] }
+ 
+ [target.'cfg(windows)'.dev-dependencies]
+ windows-sys = { version = "0.101", features = ["Win32_System_IO"] }
+diff --git a/crates/nazo-state-server/src/windows_resp.rs b/crates/nazo-state-server/src/windows_resp.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/nazo-state-server/src/windows_resp.rs
+@@ -0,0 +1,171 @@
++//! Research control. Each admitted connection gets an owner in both arms so a
++//! blocked payload completion cannot delay another peer. This does not model
++//! the resident cost of the production multiplexed owner.
++use super::*;
++use polling::{Event, Events, PollMode};
++use std::{
++    mem::MaybeUninit,
++    os::windows::io::{AsRawHandle, AsRawSocket, FromRawHandle, OwnedHandle},
++    ptr,
++    sync::{Arc, atomic::{AtomicUsize, Ordering}, mpsc},
++    thread,
++};
++use windows_sys::Win32::{
++    Foundation::{ERROR_NOT_FOUND, WAIT_TIMEOUT},
++    Networking::WinSock::{WSABUF, WSAGetLastError, WSARecv, WSA_IO_PENDING},
++    System::IO::{CancelIoEx, CreateIoCompletionPort, GetQueuedCompletionStatus, OVERLAPPED},
++};
++
++fn port(socket: &TcpStream) -> io::Result<OwnedHandle> {
++    // SAFETY: the port is new and associates this live socket.
++    let handle = unsafe { CreateIoCompletionPort(socket.as_raw_socket() as _, ptr::null_mut(), 1, 1) };
++    if handle.is_null() { return Err(io::Error::last_os_error()); }
++    Ok(unsafe { OwnedHandle::from_raw_handle(handle) })
++}
++
++fn remaining(start: Option<Instant>) -> Option<Duration> {
++    start.map(|at| WAIT_LIMIT.saturating_sub(at.elapsed()))
++}
++
++pub(super) fn receive(
++    port: &OwnedHandle, socket: &TcpStream, spare: &mut [MaybeUninit<u8>], partial: Option<Instant>,
++) -> io::Result<usize> {
++    let timeout = remaining(partial).map_or(u32::MAX, |d| d.as_nanos().div_ceil(1_000_000) as u32);
++    let mut op = OVERLAPPED::default();
++    let op_ptr: *mut OVERLAPPED = &mut op;
++    let mut flags = 0;
++    let fd = socket.as_raw_socket() as usize;
++    let buffer = WSABUF { buf: spare.as_mut_ptr().cast(), len: spare.len().try_into().unwrap() };
++    // SAFETY: this slice and op remain stable through the terminal packet.
++    // Neither an immediate successful submission nor cancellation releases them.
++    if unsafe { WSARecv(fd, &buffer, 1, ptr::null_mut(), &mut flags, op_ptr, None) } != 0 {
++        let error = unsafe { WSAGetLastError() };
++        if error != WSA_IO_PENDING { return Err(io::Error::from_raw_os_error(error)); }
++    }
++    let mut expired = false;
++    loop {
++        let mut completed = ptr::null_mut();
++        let mut bytes = 0;
++        let mut key = 0;
++        let ok = unsafe { GetQueuedCompletionStatus(port.as_raw_handle(), &mut bytes, &mut key,
++            &mut completed, if expired { u32::MAX } else { timeout }) };
++        let err = if ok == 0 { Some(io::Error::last_os_error()) } else { None };
++        if completed == op_ptr && key == 1 {
++            if expired { return Err(io::ErrorKind::TimedOut.into()); }
++            if let Some(e) = err { return Err(e); }
++            return Ok(bytes as usize);
++        }
++        if completed.is_null() && !expired && err.and_then(|e| e.raw_os_error()) == Some(WAIT_TIMEOUT as i32) {
++            expired = true;
++            // Cancellation may lose the race to success. Both cases must drain
++            // exactly one packet, then close the connection without reusing it.
++            if unsafe { CancelIoEx(fd as _, op_ptr) } == 0
++                && io::Error::last_os_error().raw_os_error() != Some(ERROR_NOT_FOUND as i32)
++            {
++                let _ = socket.shutdown(std::net::Shutdown::Both);
++            }
++            continue;
++        }
++        // There is exactly one outstanding operation. An unaccounted status
++        // cannot justify dropping kernel-accessible stack or payload storage.
++        std::process::abort();
++    }
++}
++
++struct Watch {
++    poll: polling::Poller,
++    events: Events,
++    mask: i16,
++    socket: std::os::windows::io::RawSocket,
++}
++impl Drop for Watch {
++    fn drop(&mut self) {
++        // SAFETY: the connection owns the socket for this guard's lifetime.
++        let socket = unsafe { std::os::windows::io::BorrowedSocket::borrow_raw(self.socket) };
++        let _ = self.poll.delete(socket);
++    }
++}
++impl Watch {
++    fn wait(&mut self, socket: &TcpStream, mask: i16, timeout: Option<Duration>) -> io::Result<()> {
++        if self.mask != mask {
++            let ev = Event::new(0, mask == native_io::READ, mask == native_io::WRITE);
++            self.poll.modify_with_mode(socket, ev, PollMode::Level)?;
++            self.mask = mask;
++        }
++        self.events.clear();
++        if self.poll.wait(&mut self.events, timeout)? == 0 {
++            return Err(io::ErrorKind::TimedOut.into());
++        }
++        Ok(())
++    }
++}
++
++fn connection<E: Engine>(stream: TcpStream, db: &E, payload: bool) -> io::Result<()> {
++    let mut peer = Connection::new(stream)?;
++    if payload { peer.receive_port = Some(port(&peer.socket)?); }
++    // A separate readiness port is only constructed if this arm actually waits
++    // for readiness. Both arms use identical production writes and backpressure.
++    let mut watch: Option<Watch> = None;
++    loop {
++            let mask = if peer.ready_work() { 0 } else { peer.interests() };
++            if mask != 0 && !(payload && mask == native_io::READ) {
++                if watch.is_none() {
++                    let poll = polling::Poller::new()?;
++                    let ev = Event::new(0, mask == native_io::READ, mask == native_io::WRITE);
++                    // SAFETY: peer.socket outlives the poller, and it is removed
++                    // after the loop on every ordinary/error result.
++                    unsafe { poll.add_with_mode(&peer.socket, ev, PollMode::Level)?; }
++                    watch = Some(Watch { poll, events: Events::new(), mask, socket: peer.socket.as_raw_socket() });
++                }
++                let since = if mask == native_io::READ { peer.partial } else { peer.blocked };
++                watch.as_mut().unwrap().wait(&peer.socket, mask, remaining(since))?;
++            }
++            if !peer.step(db, mask, true)? { return Ok(()); }
++    }
++}
++
++struct Permit(Arc<AtomicUsize>);
++impl Drop for Permit {
++    fn drop(&mut self) { self.0.fetch_sub(1, Ordering::Relaxed); }
++}
++
++pub(super) fn serve<E: Engine + Send + Sync + 'static>(
++    listener: TcpListener, db: E, limit: usize,
++) -> io::Result<()> {
++    let payload = match std::env::var("NAZO_NETWORK_IO").as_deref() {
++        Ok("afd-owner") => false,
++        Ok("iocp-payload") => true,
++        _ => return Err(io::Error::other("select afd-owner or iocp-payload")),
++    };
++    let db = Arc::new(db);
++    let (keep, stop) = mpsc::channel::<()>();
++    let maintenance = db.clone();
++    thread::Builder::new().spawn(move || {
++        while matches!(stop.recv_timeout(MAINTENANCE), Err(mpsc::RecvTimeoutError::Timeout)) {
++            if let Err(error) = maintenance.sweep() {
++                eprintln!("maintenance: {error}");
++                break;
++            }
++        }
++    })?;
++    let _keep = keep;
++    let clients = Arc::new(AtomicUsize::new(0));
++    println!("{}", listener.local_addr()?);
++    io::stdout().flush()?;
++    loop {
++        let stream = match listener.accept() {
++            Ok((stream, _)) => stream,
++            Err(e) if native_io::accept_retry(&e) => continue,
++            Err(e) if native_io::resource_pressure(&e) => { thread::sleep(MAINTENANCE); continue; }
++            Err(e) => return Err(e),
++        };
++        if clients.load(Ordering::Relaxed) == limit { continue; }
++        clients.fetch_add(1, Ordering::Relaxed);
++        let permit = Permit(clients.clone());
++        let db = db.clone();
++        thread::Builder::new().spawn(move || {
++            let _permit = permit;
++            let _ = connection(stream, &*db, payload);
++        })?;
++    }
++}

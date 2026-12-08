@@ -314,8 +314,8 @@
       "sha256": "781692e9e5cbfbbbe92b59b066afe9effec30f2a2a93b151c9ed3a220906b2ad"
     },
     "crates/nazo-state-server/tests/tcp.rs": {
-      "bytes": 14670,
-      "sha256": "935e677c4845248091da5957254da5606e4594302588b36968ea37b62c1467a2"
+      "bytes": 15387,
+      "sha256": "67d7b94890d45e55bfb1239a9cf99daf4a7901f41b1d50b83cd80f45f7ff3b48"
     },
     "docs/DATA_CONTRACT.md": {
       "bytes": 5521,
@@ -4721,6 +4721,10 @@
       "bytes": 6561,
       "sha256": "f31ab49c8d71c72f87920c982a6c796cd35665d8abe3e3c335a8d858401af862"
     },
+    "research/native-io/darwin-kevent.rs": {
+      "bytes": 3538,
+      "sha256": "a22dd18c525e2c3def645377655415af3eb2076bb24fe82a84f19302c45a8644"
+    },
     "research/native-io/linux-resp-payload.patch": {
       "bytes": 16039,
       "sha256": "ec086d71bf1d0a3d60b12502e368c4fab2392be7265f76812cee9cf569507be5"
@@ -4730,8 +4734,12 @@
       "sha256": "f68e2870bb3f849a4166327ec155a43ad73d8a76a1bc02ab1d4527c7d1c57d63"
     },
     "research/native-io/run.py": {
-      "bytes": 23202,
-      "sha256": "50b04c75be81d6cfd6a77e76092c54524eb4195989fd00fca8275241c9a22b73"
+      "bytes": 26376,
+      "sha256": "0aa40a1b57c9b2576afe520c6cb23c7e6f0a6d2fbf20ebf6c7c5a5964050aaa4"
+    },
+    "research/native-io/windows-resp-payload.patch": {
+      "bytes": 11932,
+      "sha256": "425f86215b3c230c5ee21c08cef38f745d83d09250f7cc5895c85c8ad08be9e6"
     },
     "research/ordered-persistence/README.md": {
       "bytes": 26971,

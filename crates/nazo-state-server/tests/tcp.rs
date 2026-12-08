@@ -301,11 +301,22 @@ fn rejected_oversized_return_preserves_native_bytes_and_expiration() {
 }
 
 #[test]
-fn native_deadline_beyond_resp_millisecond_range_is_preserved() {
+fn far_native_deadline_is_preserved_across_resp_and_reopen() {
     let directory = Directory::new();
     let clock = FixedClock::new();
-    let target =
-        UNIX_EPOCH + Duration::from_millis(future_ms()) + Duration::from_millis(i64::MAX as u64);
+    let origin = UNIX_EPOCH + Duration::from_millis(future_ms());
+    let mut span = i64::MAX as u64;
+    // FILETIME and the platform monotonic clock can reach their own limits
+    // before the signed millisecond range of RESP.
+    let target = loop {
+        if let Some(wall) = origin.checked_add(Duration::from_millis(span))
+            && clock.to_instant(wall).is_some()
+        {
+            break wall;
+        }
+        span /= 2;
+        assert!(span > 0);
+    };
     let open = || DurableStore::open_with_shards_and_clock(&directory.0, 64, clock).unwrap();
     open()
         .insert_until(
@@ -317,7 +328,7 @@ fn native_deadline_beyond_resp_millisecond_range_is_preserved() {
     {
         let server = Server::start(Some(&directory.0));
         let mut conn = BufReader::new(server.connect());
-        let before = target.duration_since(SystemTime::now()).unwrap().as_secs() as i64;
+        let before = target.duration_since(SystemTime::now()).unwrap();
         conn.get_mut()
             .write_all(&[frame(&[b"PTTL", b"far"]), frame(&[b"TTL", b"far"])].concat())
             .unwrap();
@@ -325,18 +336,27 @@ fn native_deadline_beyond_resp_millisecond_range_is_preserved() {
         let mut seconds = String::new();
         conn.read_line(&mut millis).unwrap();
         conn.read_line(&mut seconds).unwrap();
-        assert_eq!(
-            millis, "-ERR TTL exceeds protocol integer range\r\n",
-            "wire TTL: {seconds:?}"
-        );
+        let after = target.duration_since(SystemTime::now()).unwrap();
+        if after.as_millis() > i64::MAX as u128 {
+            assert_eq!(millis, "-ERR TTL exceeds protocol integer range\r\n");
+        } else {
+            let ttl_ms = millis
+                .trim_end()
+                .strip_prefix(':')
+                .unwrap()
+                .parse::<u128>()
+                .unwrap();
+            let range = after.as_millis().saturating_sub(1)..=before.as_millis() + 1;
+            assert!(range.contains(&ttl_ms));
+        }
         let seconds: i64 = seconds
             .trim_end()
             .strip_prefix(':')
             .unwrap()
             .parse()
             .unwrap();
-        let after = target.duration_since(SystemTime::now()).unwrap().as_secs() as i64;
-        assert!((after.saturating_sub(1)..=before + 1).contains(&seconds));
+        let range = after.as_secs().saturating_sub(1) as i64..=before.as_secs() as i64 + 1;
+        assert!(range.contains(&seconds));
         expect(conn.get_mut(), &[&[b"GET", b"far"]], b"$1\r\nv\r\n");
     }
     open()
