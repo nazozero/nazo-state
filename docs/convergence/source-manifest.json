@@ -29,6 +29,10 @@
       "bytes": 1259,
       "sha256": "d2f09fdfa4a4537b9cb1bc8cb2d5e2609f85479afc65d8fd237c2994c9d0daa3"
     },
+    ".github/workflows/native-wait-controls.yml": {
+      "bytes": 1366,
+      "sha256": "0ad90c38540bfd5bb40e6c26d9b07a29672a1b9b15f85df335171261883076fe"
+    },
     ".gitignore": {
       "bytes": 122,
       "sha256": "908236270ec6ea4917bdb7eda64af32930cd9114924aa47f04c04cbe882fba36"
@@ -4741,6 +4745,10 @@
       "bytes": 11861,
       "sha256": "198dd3d2ad74e83c226292d5d1c0f5a39ca865326f1a5a8a53d4eef6b53d293f"
     },
+    "research/native-io/darwin_accept.py": {
+      "bytes": 6131,
+      "sha256": "6847930f4c7bb1013b9080fcb7477a2b6948ac904de0da87f46363e2cb86cb54"
+    },
     "research/native-io/embedded_regression.py": {
       "bytes": 6744,
       "sha256": "fde3a85ca1a693e45426bc985ed82ce8c9bd434eb897719825ab134944fb1b20"
@@ -4764,6 +4772,10 @@
     "research/native-io/run.py": {
       "bytes": 34246,
       "sha256": "81773606e2b8cc87f55fa49d1d9edb7736bf5023d71502aedc081e20e5a03f21"
+    },
+    "research/native-io/single_owner_wait.py": {
+      "bytes": 5963,
+      "sha256": "2ef1eb95edd4eccac607bd23cba93b3601ee23ef5b0c3e6cda2d857d85cde662"
     },
     "research/native-io/windows-mux-payload.patch": {
       "bytes": 29394,
