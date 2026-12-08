@@ -39,6 +39,7 @@ baseline=["dep:nazo-state"]
 candidate=["dep:nazo-core-candidate"]
 pages=["candidate","nazo-core-candidate/hash-pages"]
 packed=["candidate","nazo-core-candidate/packed-cells"]
+flat=["candidate","nazo-core-candidate/flat-cells"]
 grouped=["packed","nazo-core-candidate/group-sync"]
 [dependencies]
 nazo-state={{path={json.dumps(str(main))},features=["persistence"],optional=true}}
@@ -49,7 +50,7 @@ codegen-units=8
 lto=false
 """)
     shutil.copy2(main/"Cargo.lock",root/"Cargo.lock")
-    for feature,binary in [("baseline","base"),("candidate","radix"),("pages","pages"),("packed","packed"),("grouped","grouped")]:
+    for feature,binary in [("baseline","base"),("candidate","radix"),("pages","pages"),("packed","packed"),("flat","flat"),("grouped","grouped")]:
         build=["cargo","build","--release","--manifest-path",str(manifest),"--features",feature,
                "--target-dir",str(root/"target")]
         if args.offline:

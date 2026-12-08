@@ -25,6 +25,14 @@ impl Memory {
         }).unwrap();
     }
 
+    pub fn transfer_fixed(&self, keys: [&[u8]; 2]) {
+        self.0.transaction_fixed(keys, |[a,b]| {
+            let a = super::decode(a.map(|e| e.value)).wrapping_sub(1);
+            let b = super::decode(b.map(|e| e.value)).wrapping_add(1);
+            Ok(([Edit::Put(a.to_le_bytes().to_vec(), 0), Edit::Put(b.to_le_bytes().to_vec(), 0)], ()))
+        }).unwrap();
+    }
+
     pub fn nx(&self, key: &[u8], val: Vec<u8>) -> bool {
         self.0.insert_if_absent(key,val,0).unwrap()
     }

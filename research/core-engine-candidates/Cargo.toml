@@ -7,6 +7,7 @@ publish = false
 
 [features]
 group-sync = []
+flat-cells = ["packed-cells"]
 hash-pages = ["dep:hashbrown"]
 packed-cells = ["hash-pages"]
 

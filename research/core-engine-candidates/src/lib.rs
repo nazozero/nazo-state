@@ -4,12 +4,19 @@
 #![forbid(unsafe_code)]
 
 mod disk;
+mod fixed;
 #[cfg(feature="group-sync")]
 mod sync_group;
 mod index;
 #[cfg(feature = "hash-pages")]
+mod record;
+#[cfg(all(feature="hash-pages",not(feature="flat-cells")))]
 mod hash_pages;
-#[cfg(feature = "hash-pages")]
+#[cfg(feature="flat-cells")]
+mod flat;
+#[cfg(feature="flat-cells")]
+use flat::Index;
+#[cfg(all(feature="hash-pages",not(feature="flat-cells")))]
 use hash_pages::Index;
 #[cfg(not(feature = "hash-pages"))]
 use index::Index;
@@ -90,9 +97,14 @@ impl Engine {
     pub fn new()->Self { Self::with_shards(default_shards()) }
     pub fn with_shards(count:usize)->Self {
         assert!(count.is_power_of_two() && count<=65536);
+        let hash=RandomState::new();
+        #[cfg(feature="flat-cells")]
+        let new_index=||Index::new(&hash);
+        #[cfg(not(feature="flat-cells"))]
+        let new_index=Index::default;
         Self {
-            shards:(0..count).map(|_| RwLock::new(Index::default())).collect(),
-            hash:RandomState::new(), mono:Instant::now(),
+            shards:(0..count).map(|_| RwLock::new(new_index())).collect(),
+            hash, mono:Instant::now(),
             unix:SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos().min(u64::MAX as u128) as u64,
             journal:None, cursor:AtomicUsize::new(0),
         }

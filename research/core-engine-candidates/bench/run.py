@@ -14,6 +14,8 @@ p.add_argument("--cpus",help="optional Linux taskset list")
 p.add_argument("--cases",nargs="+",default="million hot private transaction nx large write sync ttl checkpoint checkpoint32m".split())
 p.add_argument("--engines",nargs="+",default=["base","radix","pages","packed"])
 args=p.parse_args()
+if "transaction" in args.cases and "transaction-fixed" not in args.cases:
+    args.cases.insert(args.cases.index("transaction")+1,"transaction-fixed")
 orders=[("base","radix","pages"),("radix","pages","base"),("pages","base","radix"),
         ("pages","radix","base"),("base","pages","radix"),("radix","base","pages")]
 if args.engines!=["base","radix","pages"]:

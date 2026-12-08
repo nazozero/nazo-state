@@ -33,6 +33,8 @@ impl Memory {
         }).unwrap();
     }
 
+    pub fn transfer_fixed(&self, keys: [&[u8]; 2]) { self.transfer(keys); }
+
     pub fn nx(&self, key: &[u8], val: Vec<u8>) -> bool {
         self.0.update(key, |old| if old.is_none() {
             (Change::set(val), true)

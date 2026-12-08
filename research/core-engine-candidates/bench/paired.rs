@@ -115,17 +115,18 @@ fn contention(hot: bool) {
         (OPS*THREADS) as u64);
     result.report(if hot {"update-hot4"} else {"update-private4"},pss_kib());
 }
-fn transaction() {
+fn transaction<const FIXED:bool>() {
     let db=Memory::new(); let mut state=0x20cca1u64; const N:u64=4096;
     for k in 0..N { db.put(&k.to_le_bytes(),&50_000u64.to_le_bytes()); }
     let mut s=Stats::default();
     s.run(500_000,64,|_| {
         let a=next(&mut state)&(N-1);
         let b=(a+1+next(&mut state)%(N-1))&(N-1);
-        db.transfer([&a.to_le_bytes(),&b.to_le_bytes()]);
+        let (ka,kb)=(a.to_le_bytes(),b.to_le_bytes());
+        if FIXED {db.transfer_fixed([&ka,&kb]);} else {db.transfer([&ka,&kb]);}
     });
     assert_eq!((0..N).map(|k|db.read(&k.to_le_bytes())).sum::<u64>(),N*50_000);
-    s.report("transaction-2",pss_kib());
+    s.report(if FIXED {"transaction-2-fixed"} else {"transaction-2"},pss_kib());
 }
 fn nx() {
     let db=Memory::new(); let mut s=Stats::default();
@@ -231,7 +232,8 @@ fn main() {
     let args:Vec<_>=std::env::args().collect(); let dir=Path::new(&args[2]);
     match args[1].as_str() {
         "million"=>million(),"hot"=>contention(true),"private"=>contention(false),
-        "transaction"=>transaction(),"nx"=>nx(),"large"=>large(),"write"=>durable::<false>(dir),
+        "transaction"=>transaction::<false>(),
+        "transaction-fixed"=>transaction::<true>(),"nx"=>nx(),"large"=>large(),"write"=>durable::<false>(dir),
         "sync"=>durable::<true>(dir),"checkpoint"=>checkpoint(dir,false),
         "checkpoint32m"=>checkpoint(dir,true),"ttl"=>ttl(dir),
         _=>panic!("unknown workload")
