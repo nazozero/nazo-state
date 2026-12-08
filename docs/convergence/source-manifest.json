@@ -10,8 +10,8 @@
       "sha256": "e53b31ca5fb1a024c92e070c6e8ac7aeaffa7fe643124e44cf985a0910a4f897"
     },
     ".github/workflows/conditional-adoption-confirm.yml": {
-      "bytes": 2801,
-      "sha256": "a98c3dfd6ffc1f2fe8d412ffc713a440ae8e14552dbbe04ed283d1fae78ef295"
+      "bytes": 2787,
+      "sha256": "67a82278b0d55b16beaa811e2a97a141a0b13cfb141bd2fe63e6e2201fe35ba0"
     },
     ".github/workflows/conditional-adoption-study.yml": {
       "bytes": 1870,
@@ -6534,8 +6534,8 @@
       "sha256": "ac6a55d46189b0d2a729d247440a2c45cbea8e66a39e92b3b310b0a4e403f653"
     },
     "src/durable/byte_recovery.rs": {
-      "bytes": 9158,
-      "sha256": "98a7df65ee820bf4a67093e4502d78caabd0f7e181d109e85a10711cc3fcef78"
+      "bytes": 8565,
+      "sha256": "98aeac1e63e1abbfcc044108a249790dfa1290833b524e49c3e84ed61af86253"
     },
     "src/durable/field_tests.rs": {
       "bytes": 5968,
@@ -6598,8 +6598,8 @@
       "sha256": "32475857e45c53191860f1b6f32a5b0b5921488d55186cfe3c1ffc90fd479ad6"
     },
     "tests/byte_reopen.rs": {
-      "bytes": 14985,
-      "sha256": "c47356d2c04cf6f3097e0f1014f8d8f097298015050fb4ac26ead45c8a6ef878"
+      "bytes": 14999,
+      "sha256": "4abb9a1e64dbcd1405954cc10839a9ab3ea4d610dffd39a4e8fbd4de284dc118"
     },
     "tests/compact_deadline.rs": {
       "bytes": 7847,

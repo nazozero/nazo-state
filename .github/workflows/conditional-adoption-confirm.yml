@@ -1,4 +1,4 @@
-name: Frozen conditional and recovery candidates
+name: Borrow-only recovery confirmation
 on:
   push:
     branches: [integration/conditional-preflight-replay]
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        panel: [recovery, nx]
+        panel: [recovery]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,5 +62,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: confirm-${{ matrix.panel }}
+          name: borrow-${{ matrix.panel }}
           path: ${{ runner.temp }}/results

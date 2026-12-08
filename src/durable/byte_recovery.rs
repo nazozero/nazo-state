@@ -75,11 +75,6 @@ pub(super) fn visit_input(
     window: &mut Vec<u8>,
     apply: impl FnMut(BorrowedOperation<'_>) -> io::Result<()>,
 ) -> io::Result<()> {
-    if n > WINDOW {
-        // Earlier operations already paid for these initialized bytes. Keep the
-        // old growth bound when an unfinished operation occupies the window.
-        return visit_streamed(reader, n, checksum, window, window.len(), apply);
-    }
     if n <= reader.buffer().len() {
         visit_buffered(&reader.buffer()[..n], checksum, apply)?;
         reader.consume(n);
@@ -88,12 +83,13 @@ pub(super) fn visit_input(
         visit(reader, n, checksum, window, apply)
     }
 }
+
 pub(super) fn visit(
     reader: &mut dyn Read,
-    remaining: usize,
+    mut remaining: usize,
     checksum: u32,
     window: &mut Vec<u8>,
-    apply: impl FnMut(BorrowedOperation<'_>) -> io::Result<()>,
+    mut apply: impl FnMut(BorrowedOperation<'_>) -> io::Result<()>,
 ) -> io::Result<()> {
     if remaining <= WINDOW {
         if window.len() < remaining {
@@ -103,17 +99,6 @@ pub(super) fn visit(
         reader.read_exact(payload)?;
         return visit_buffered(payload, checksum, apply);
     }
-    visit_streamed(reader, remaining, checksum, window, 0, apply)
-}
-
-fn visit_streamed(
-    reader: &mut dyn Read,
-    mut remaining: usize,
-    checksum: u32,
-    window: &mut Vec<u8>,
-    reusable: usize,
-    mut apply: impl FnMut(BorrowedOperation<'_>) -> io::Result<()>,
-) -> io::Result<()> {
     // Only this prefix belongs to an incomplete operation. Bytes beyond it
     // stay initialized for later frames and are overwritten before decoding.
     let mut buffered = 0;
@@ -122,7 +107,7 @@ fn visit_streamed(
     let mut decode_error = None;
     let mut replay_error = None;
     while remaining > 0 {
-        let n = remaining.min(WINDOW.max(reusable.saturating_sub(buffered)));
+        let n = remaining.min(WINDOW);
         let available = buffered + n;
         if window.len() < available {
             window.resize(available, 0);
