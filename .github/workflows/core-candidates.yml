@@ -1,0 +1,68 @@
+name: Independent core engine research
+on:
+  push:
+    branches: [research/core-engine-candidates]
+    paths:
+      - 'research/core-engine-candidates/src/**'
+      - 'research/core-engine-candidates/tests/**'
+      - 'research/core-engine-candidates/bench/**/*.rs'
+      - 'research/core-engine-candidates/bench/**/*.py'
+      - 'research/core-engine-candidates/**/Cargo.toml'
+      - '.github/workflows/core-candidates.yml'
+permissions:
+  contents: read
+env:
+  STUDY: research/core-engine-candidates
+  CARGO_BUILD_JOBS: 2
+  CARGO_INCREMENTAL: 0
+jobs:
+  study:
+    strategy:
+      fail-fast: false
+      matrix:
+        panel: [physical, persistence, coupling]
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 14851df222f968d3a28d2e65f2cdbf646b3de6f4
+          path: reference
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Record environment and test all physical/commit combinations
+        run: |
+          mkdir -p "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/journals"
+          { git rev-parse HEAD; git -C reference rev-parse HEAD; rustc -Vv; nproc; lscpu; df -T "$RUNNER_TEMP"; } > "$RUNNER_TEMP/evidence/host.txt"
+          cat "$RUNNER_TEMP/evidence/host.txt"
+          cd "$STUDY"
+          for features in '' hash-pages packed-cells group-sync hash-pages,group-sync packed-cells,group-sync; do
+            cargo test --features "$features" --quiet
+          done
+      - name: Compare fresh processes on the same host
+        if: matrix.panel != 'coupling'
+        env:
+          PANEL: ${{ matrix.panel }}
+        run: |
+          cd "$STUDY"
+          python3 bench/build.py "$GITHUB_WORKSPACE/reference" "$RUNNER_TEMP/bin"
+          if [ "$PANEL" = physical ]; then cases="million hot private transaction nx large"; else cases="write sync ttl checkpoint checkpoint32m"; fi
+          python3 bench/run.py --bin-dir "$RUNNER_TEMP/bin" --directory "$RUNNER_TEMP/journals" --rounds 8 --cases $cases --csv "$RUNNER_TEMP/evidence/paired.csv"
+          python3 bench/summary.py "$RUNNER_TEMP/evidence/paired.csv" | tee "$RUNNER_TEMP/evidence/summary.csv"
+      - name: Compare fences, checkpoint rotation, and retained versions
+        if: matrix.panel == 'coupling'
+        run: |
+          cd "$STUDY"
+          python3 bench/sync_study.py --volume "$RUNNER_TEMP/journals" | tee "$RUNNER_TEMP/evidence/sync.csv"
+          python3 bench/rotation.py "$RUNNER_TEMP/journals" | tee "$RUNNER_TEMP/evidence/rotation.csv"
+          if [ -f bench/coupling/run.py ]; then python3 bench/coupling/run.py --output "$RUNNER_TEMP/evidence"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-core-${{ matrix.panel }}
+          path: ${{ runner.temp }}/evidence

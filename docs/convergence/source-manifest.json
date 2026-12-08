@@ -9,6 +9,10 @@
       "bytes": 3677,
       "sha256": "a8b28c27085a3837f7c7075f63a4129f8b352ef330ef2ac625c71b8fc36283c2"
     },
+    ".github/workflows/core-candidates.yml": {
+      "bytes": 2961,
+      "sha256": "224f6534dc503e6c98035511bb06655aadbfd0c3a775a9b3377d3c1554af5ae6"
+    },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
       "sha256": "2670a53f8f5a804143b992206af831a359ec3caa695dfac03c0153a57d73feed"
@@ -988,6 +992,86 @@
     "research/compact-wal/cross_open.py": {
       "bytes": 5097,
       "sha256": "bd72815fa3213de778dbe3ae911d21ae58419278ec29ac3a9cd57b0bfde509b3"
+    },
+    "research/core-engine-candidates/Cargo.toml": {
+      "bytes": 497,
+      "sha256": "d55a5057ea4265800d5be656ddfd1c17bde52fedebfed432484d554a2c9ceeb4"
+    },
+    "research/core-engine-candidates/bench/build.py": {
+      "bytes": 2142,
+      "sha256": "a94e827aae2f02e29086876c3a28c3b73662473ee08f64e3b614f18592baba8e"
+    },
+    "research/core-engine-candidates/bench/candidate_adapter.rs": {
+      "bytes": 2081,
+      "sha256": "d167bcd3fc69f3bb5578412fb7b2232a0aa6308e4c3c0fedfabbc3f8b28faa9a"
+    },
+    "research/core-engine-candidates/bench/main_adapter.rs": {
+      "bytes": 2056,
+      "sha256": "6564777d12280f972179e4ae96c92ec0ce40883bc95adea5214d2c3184bf6220"
+    },
+    "research/core-engine-candidates/bench/paired.rs": {
+      "bytes": 9875,
+      "sha256": "f7784b4882bee7ef32401ee0f7f5c3f1945329df33b0fddceef5b6bd029ca459"
+    },
+    "research/core-engine-candidates/bench/radix_shape.py": {
+      "bytes": 1984,
+      "sha256": "d69464e73f9c94d1ef44748cccbb550c1bd17ab8188ce807d1c70becdbcbfb4e"
+    },
+    "research/core-engine-candidates/bench/radix_shape.rs": {
+      "bytes": 1848,
+      "sha256": "d292bd8035e018c1e941ab294b94dc8952f04ff5fbd7f0c65147e860279049c2"
+    },
+    "research/core-engine-candidates/bench/radix_shape_partial_raw.csv": {
+      "bytes": 1424,
+      "sha256": "e83c55f706bd94b76048fd2acd590055257270ec7e107052d90c593aad47f58b"
+    },
+    "research/core-engine-candidates/bench/radix_shape_summary.csv": {
+      "bytes": 1039,
+      "sha256": "96b10ae279730a0d535e4e05bb1aab5a16f0832d9099b1bdedc3ada43615446b"
+    },
+    "research/core-engine-candidates/bench/rotation.py": {
+      "bytes": 3304,
+      "sha256": "1e1072194be1b5a8723447ba03d1bf099278abcc1a424a1dfd4867a556a73a84"
+    },
+    "research/core-engine-candidates/bench/run.py": {
+      "bytes": 2848,
+      "sha256": "c1ff24dfe56bf43903a06b6f23aaf9e7bac256454b8ea6e8ea4c4159637ba3d3"
+    },
+    "research/core-engine-candidates/bench/summary.py": {
+      "bytes": 1151,
+      "sha256": "da47fefc78bdf694788ea75a35b40514fc25bc6812ddb614331c3b64fd3035cc"
+    },
+    "research/core-engine-candidates/bench/sync_study.py": {
+      "bytes": 1961,
+      "sha256": "3d92fa65644135dd07410fba39ea5dd2ff99d45e2ba8f0f9de1448ca76d379b8"
+    },
+    "research/core-engine-candidates/bench/sync_study.rs": {
+      "bytes": 2805,
+      "sha256": "7e7e56b5a4f08f754b6b4f2862a9a7d3a60e7ff4c18d455f8a91dd0a97600059"
+    },
+    "research/core-engine-candidates/src/disk.rs": {
+      "bytes": 25733,
+      "sha256": "fea784465728530fd0cdb53e595f5ae45f4028fc31d67cce9cae98222797e695"
+    },
+    "research/core-engine-candidates/src/hash_pages.rs": {
+      "bytes": 9399,
+      "sha256": "ad739951b7254bf3252e4b707d0c1c85d3d7ba22e903816de7c5efde08f0e911"
+    },
+    "research/core-engine-candidates/src/index.rs": {
+      "bytes": 21734,
+      "sha256": "7d334e7702f57635bf4d975d026022216de94385b9d366c01b002f7ff603244a"
+    },
+    "research/core-engine-candidates/src/lib.rs": {
+      "bytes": 16708,
+      "sha256": "7f24f18eff72b7688ca449875060959c18078a75dae0bc3504dc1cc35bc20bb7"
+    },
+    "research/core-engine-candidates/src/sync_group.rs": {
+      "bytes": 4082,
+      "sha256": "5130ac0c67917f528044bc7a290f84a63b37d19b5a0db85353169632eeb85ee0"
+    },
+    "research/core-engine-candidates/tests/adversarial.rs": {
+      "bytes": 7720,
+      "sha256": "237af2a703b0a1d698bd017ebd0c0ed999039c27524d6d4e377c978cdcb6598c"
     },
     "research/doc1-92/CHECKPOINT.md": {
       "bytes": 2855,
