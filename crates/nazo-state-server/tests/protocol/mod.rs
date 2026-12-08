@@ -322,6 +322,11 @@ fn exact_vector_search_in_both_protocols_and_after_reopening() {
         let mut s = server.connect();
         expect(
             &mut s,
+            &[&[b"VDIM", b"missing"]],
+            b"-ERR key does not exist\r\n",
+        );
+        expect(
+            &mut s,
             &[
                 &[b"VADD", b"k", b"VALUES", b"2", b"1", b"0", b"a", b"NOQUANT"],
                 &[

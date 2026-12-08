@@ -54,7 +54,10 @@ pub(super) fn execute(
     let n = a.len();
     match verb {
         b"VCARD" if n == 2 => int(out, db.vcard(a.at(1))? as i64),
-        b"VDIM" if n == 2 => int(out, db.vdim(a.at(1))? as i64),
+        b"VDIM" if n == 2 => match db.vdim(a.at(1))? {
+            0 => return Err(invalid("ERR key does not exist")),
+            dimensions => int(out, dimensions as i64),
+        },
         b"VREM" if n == 3 => boolean(out, db.vrem(a.at(1), a.at(2))?, v),
         b"VADD" if n >= 5 => {
             let (vector, pos) = input(a)?;
