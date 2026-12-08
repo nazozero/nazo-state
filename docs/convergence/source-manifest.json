@@ -18,8 +18,8 @@
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
     ".github/workflows/physical-study-144.yml": {
-      "bytes": 1546,
-      "sha256": "38011d2043a711352f3dae2facc51f1a921cb8e88effd56a6367577239425a8f"
+      "bytes": 1566,
+      "sha256": "9288b5b1cbc9b176b8c64892f29fd653aee607dd1d6d8e48457d95af0c12b038"
     },
     ".gitignore": {
       "bytes": 105,
@@ -4213,6 +4213,14 @@
       "bytes": 2195,
       "sha256": "76b2d01b73b0791d76c661d0fa9940b9076e753dd318d3fd349def2687cb8969"
     },
+    "research/full-path-after-143/copy_reader_writer.py": {
+      "bytes": 1058,
+      "sha256": "acc8abc5186f34588d54e4da69752a54dd696c744c957de800f1ddf614b09e63"
+    },
+    "research/full-path-after-143/copy_reader_writer.rs": {
+      "bytes": 4291,
+      "sha256": "89a9f825d0e48cced52836337f07610c5a4dcd234eef7c4396e24b80cd127fa1"
+    },
     "research/full-path-after-143/public_copy.py": {
       "bytes": 1607,
       "sha256": "cff2c04f17473b7408eb9a6bd03aaf8d47d11e0890dd4b65c4be44a44f5a2a8b"
@@ -4229,6 +4237,10 @@
       "bytes": 145,
       "sha256": "3a05482fb2ec32b3f335309cfdd627afe847d8d87abb1074f7c3f238bb4c2f5b"
     },
+    "research/full-path-after-143/run-lifecycle.sh": {
+      "bytes": 928,
+      "sha256": "88a317d2c1801712aaabf3a9fdb4d1e8011300c5beace1c40aa3281e64a2a4e9"
+    },
     "research/full-path-after-143/run-pages.sh": {
       "bytes": 494,
       "sha256": "6bc4d5105d6fea1132181da33289c8f7ded08289422bcd90a6b00cd61f342b72"
@@ -4236,6 +4248,10 @@
     "research/full-path-after-143/run-public.sh": {
       "bytes": 1673,
       "sha256": "d2c204456f449b0f8344811cfd724d12a58aa1a371b955a29bb95b42d9217e7d"
+    },
+    "research/full-path-after-143/run-readers.sh": {
+      "bytes": 972,
+      "sha256": "e99b66f0de40d2b98aed3e37ddaec177f492574e41d426fd98e1a5b78f5949e6"
     },
     "research/full-path-after-143/run-resources.sh": {
       "bytes": 150,

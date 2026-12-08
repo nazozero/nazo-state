@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        panel: [wire, typed, wal, resources, review, cut, arrival]
+        panel: [wire, typed, wal, resources, review, cut, arrival, readers, lifecycle]
     steps:
       - uses: actions/checkout@v4
         with:
