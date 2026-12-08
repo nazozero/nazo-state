@@ -37,6 +37,10 @@
       "bytes": 1020,
       "sha256": "2db3fd8406901647c7f5b9fe879aad6aaba69191d247b1b9ed478f72a617e850"
     },
+    ".github/workflows/native-write-controls.yml": {
+      "bytes": 1096,
+      "sha256": "c0ac3d7cae13997f96ef2e05b01e1b8d287474f7de2c0c3bc4aed80f01de95d5"
+    },
     ".gitignore": {
       "bytes": 122,
       "sha256": "908236270ec6ea4917bdb7eda64af32930cd9114924aa47f04c04cbe882fba36"
@@ -4752,6 +4756,10 @@
     "research/native-io/darwin_accept.py": {
       "bytes": 6131,
       "sha256": "6847930f4c7bb1013b9080fcb7477a2b6948ac904de0da87f46363e2cb86cb54"
+    },
+    "research/native-io/darwin_write.py": {
+      "bytes": 4001,
+      "sha256": "1f5b197b58bd3af62128f52d71d5c94d8b99c038acdf186e0b87ac8366237dfc"
     },
     "research/native-io/embedded_regression.py": {
       "bytes": 6744,
