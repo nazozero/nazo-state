@@ -37,7 +37,7 @@ pub(super) fn run<E: Engine>(
     mut source: admission::Source,
     db: &E,
     broker: &nazo_state::pubsub::PubSub,
-    lists: &std::sync::Arc<crate::blocking_list::Broker>,
+    waiters: &session::Waiters,
     limit: usize,
     sweep: bool,
     ready_to_accept: impl FnOnce() -> io::Result<()>,
@@ -50,7 +50,7 @@ pub(super) fn run<E: Engine>(
     let mut queued = vec![false; limit];
     let mut pending = vec![0; limit];
     // Drop registrations before their sockets, including on an early error.
-    let mut pubsub = session::Delivery::new(broker, lists);
+    let mut pubsub = session::Delivery::new(broker, waiters);
     let mut poller = Poller::new(limit + 2)?;
     let mut registered = false;
     let mut retry_wake_at = None;
@@ -88,7 +88,7 @@ pub(super) fn run<E: Engine>(
                     && p.pending_timed_out(now)
                 {
                     poller.closing(raw_socket(&p.socket), index)?;
-                    p.unregister_list_deadline(&mut pubsub, index);
+                    p.unregister_wait_deadline(&mut pubsub, index);
                     *peer = None;
                     free.push(index);
                 }
@@ -199,7 +199,7 @@ pub(super) fn run<E: Engine>(
             }
             if !matches!(result, Ok(true)) {
                 poller.closing(raw_socket(&peer.socket), index)?;
-                peer.unregister_list_deadline(&mut pubsub, index);
+                peer.unregister_wait_deadline(&mut pubsub, index);
                 peers[index] = None;
                 free.push(index);
                 continue;
@@ -211,7 +211,7 @@ pub(super) fn run<E: Engine>(
                     return Err(e);
                 }
                 poller.closing(raw_socket(&peer.socket), index)?;
-                peer.unregister_list_deadline(&mut pubsub, index);
+                peer.unregister_wait_deadline(&mut pubsub, index);
                 peers[index] = None;
                 free.push(index);
                 continue;

@@ -1,5 +1,6 @@
 mod admission;
 mod blocking_list;
+mod blocking_stream;
 mod collect;
 mod commands;
 mod database;
@@ -188,8 +189,8 @@ impl Connection {
         }
     }
 
-    fn unregister_list_deadline(&self, delivery: &mut session::Delivery<'_>, slot: usize) {
-        if let Some(at) = self.session.list_wait.as_ref().and_then(|w| w.deadline) {
+    fn unregister_wait_deadline(&self, delivery: &mut session::Delivery<'_>, slot: usize) {
+        if let Some(at) = self.session.wait.as_ref().and_then(|w| w.deadline()) {
             delivery.deadlines.remove(&(at, slot));
         }
     }
@@ -313,7 +314,7 @@ impl Connection {
             exclusive,
             &mut session::Delivery::new(
                 &nazo_state::pubsub::PubSub::default(),
-                &std::sync::Arc::default(),
+                &session::Waiters::default(),
             ),
             0,
         )
@@ -335,7 +336,7 @@ impl Connection {
                 return Ok(!self.tx.is_empty());
             }
         }
-        if self.session.list_wait.is_some() {
+        if self.session.wait.is_some() {
             if events & native_io::HUP != 0 {
                 return Ok(false);
             }
@@ -345,15 +346,17 @@ impl Connection {
                     return Ok(false);
                 }
             }
-            if !self.session.list_wait.as_ref().unwrap().poll(
-                db,
-                self.session.version,
-                &mut self.tx,
-            )? {
+            if !self
+                .session
+                .wait
+                .as_ref()
+                .unwrap()
+                .poll(db, self.session.version, &mut self.tx)?
+            {
                 return Ok(true);
             }
-            self.unregister_list_deadline(delivery, slot);
-            self.session.list_wait = None;
+            self.unregister_wait_deadline(delivery, slot);
+            self.session.wait = None;
             self.buffered = self.decoder.start < self.rx.len();
         }
         self.pushes = self.session.drain(&mut self.tx)?;
@@ -459,7 +462,7 @@ impl Connection {
                 let (control, transaction_error) = match transaction {
                     None => (
                         self.session.command(args, &mut self.tx, delivery, slot)?
-                            || self.session.blocking_list(
+                            || self.session.blocking_command(
                                 db,
                                 args,
                                 &mut self.tx,
@@ -502,8 +505,8 @@ impl Connection {
                     }
                     Ok(None) if control => Ok(false),
                     Ok(None) => {
-                        let database =
-                            database::Database::new(db, self.session.db).with_lists(delivery.lists);
+                        let database = database::Database::new(db, self.session.db)
+                            .with_waiters(delivery.waiters);
                         execute_with_reply(&database, args, &mut self.tx, version, |out, reply| {
                             match reply {
                                 ReadReply::Array(values) => {
@@ -572,7 +575,7 @@ impl Connection {
                     break;
                 }
                 self.buffered = end < self.rx.len();
-                if self.session.list_wait.is_some() {
+                if self.session.wait.is_some() {
                     self.buffered = false;
                     break;
                 }

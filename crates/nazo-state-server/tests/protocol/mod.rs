@@ -1086,3 +1086,169 @@ fn stream_group_reads_multiple_keys_in_order_and_commits_all_or_none() {
         }
     }
 }
+
+#[test]
+fn blocked_stream_groups_wake_independently_and_reopen() {
+    use std::time::Duration;
+    for mode in [None, Some("write-group"), Some("sync-group")] {
+        let dir = Directory::new();
+        let path = mode.map(|_| dir.0.as_path());
+        let server = Server::start_mode(path, mode);
+        let mut prod = server.connect();
+        let mut one = server.connect();
+        let mut two = server.connect();
+        let mut isolated = server.connect();
+        for conn in [&mut prod, &mut one, &mut two] {
+            expect(conn, &[&[b"SELECT", b"52"]], b"+OK\r\n");
+        }
+        hello(&mut two, RespVersion::Resp3);
+        expect(
+            &mut prod,
+            &[
+                &[b"XGROUP", b"CREATE", b"s", b"g", b"0", b"MKSTREAM"],
+                &[b"XGROUP", b"CREATE", b"s", b"h", b"0"],
+                &[b"XGROUP", b"CREATE", b"other", b"g", b"0", b"MKSTREAM"],
+            ],
+            b"+OK\r\n+OK\r\n+OK\r\n",
+        );
+        expect(
+            &mut isolated,
+            &[&[b"XGROUP", b"CREATE", b"s", b"g", b"0", b"MKSTREAM"]],
+            b"+OK\r\n",
+        );
+        let parked = [
+            (b"g".as_slice(), &mut one, RespVersion::Resp2),
+            (b"h".as_slice(), &mut two, RespVersion::Resp3),
+            (b"g".as_slice(), &mut isolated, RespVersion::Resp2),
+        ];
+        for (group, c, proto) in parked {
+            let first = frame(&[b"PING"]);
+            let read = frame(&[
+                b"XREADGROUP",
+                b"GROUP",
+                group,
+                b"c",
+                b"BLOCK",
+                b"2000",
+                b"STREAMS",
+                b"s",
+                b">",
+            ]);
+            c.write_all(&[first, read, frame(&[b"PING"])].concat())
+                .unwrap();
+            assert_eq!(message(c, proto), b"+PONG\r\n");
+        }
+        expect(
+            &mut prod,
+            &[&[b"PING"], &[b"XADD", b"s", b"1-0", b"f", b"x"]],
+            b"+PONG\r\n$3\r\n1-0\r\n",
+        );
+        let data = b"$1\r\ns\r\n*1\r\n*2\r\n$3\r\n1-0\r\n*2\r\n$1\r\nf\r\n$1\r\nx\r\n";
+        assert_eq!(
+            message(&mut one, RespVersion::Resp2),
+            [b"*1\r\n*2\r\n".as_slice(), data].concat()
+        );
+        assert_eq!(
+            message(&mut two, RespVersion::Resp3),
+            [b"%1\r\n".as_slice(), data].concat()
+        );
+        expect(&mut one, &[], b"+PONG\r\n");
+        expect(&mut two, &[], b"+PONG\r\n");
+        isolated
+            .set_read_timeout(Some(Duration::from_millis(20)))
+            .unwrap();
+        let mut none = [0];
+        let e = isolated.read(&mut none).unwrap_err();
+        assert!(matches!(
+            e.kind(),
+            std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+        ));
+        drop(isolated);
+        expect(
+            &mut one,
+            &[&[
+                b"XREADGROUP",
+                b"GROUP",
+                b"g",
+                b"next",
+                b"BLOCK",
+                b"20",
+                b"STREAMS",
+                b"s",
+                b">",
+            ]],
+            b"*-1\r\n",
+        );
+        expect(
+            &mut two,
+            &[&[
+                b"XREADGROUP",
+                b"GROUP",
+                b"h",
+                b"next",
+                b"BLOCK",
+                b"20",
+                b"STREAMS",
+                b"s",
+                b">",
+            ]],
+            b"_\r\n",
+        );
+        expect(
+            &mut one,
+            &[&[
+                b"XREADGROUP",
+                b"GROUP",
+                b"g",
+                b"next",
+                b"BLOCK",
+                b"0",
+                b"STREAMS",
+                b"other",
+                b"0",
+            ]],
+            b"*1\r\n*2\r\n$5\r\nother\r\n*0\r\n",
+        );
+        one.write_all(
+            &[
+                frame(&[b"PING"]),
+                frame(&[
+                    b"XREADGROUP",
+                    b"GROUP",
+                    b"g",
+                    b"c",
+                    b"BLOCK",
+                    b"0",
+                    b"STREAMS",
+                    b"other",
+                    b">",
+                ]),
+            ]
+            .concat(),
+        )
+        .unwrap();
+        assert_eq!(message(&mut one, RespVersion::Resp2), b"+PONG\r\n");
+        expect(
+            &mut prod,
+            &[&[b"XGROUP", b"DESTROY", b"other", b"g"]],
+            b":1\r\n",
+        );
+        assert!(message(&mut one, RespVersion::Resp2).starts_with(b"-NOGROUP "));
+        if mode == Some("write-group") {
+            expect(&mut prod, &[&[b"NZSYNC"]], b"+OK\r\n");
+        }
+        drop((one, two, prod, server));
+        if mode.is_some() {
+            let server = Server::start_mode(path, mode);
+            expect(
+                &mut server.connect(),
+                &[
+                    &[b"SELECT", b"52"],
+                    &[b"XACK", b"s", b"g", b"1-0"],
+                    &[b"XACK", b"s", b"h", b"1-0"],
+                ],
+                b"+OK\r\n:1\r\n:1\r\n",
+            );
+        }
+    }
+}

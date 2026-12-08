@@ -9,13 +9,14 @@ use crate::{
 use nazo_state::native::{Native, NativeBackend, PendingRange, StreamClaim, StreamDelivery};
 use std::{io, time::Instant};
 
-pub(super) fn execute<B: NativeBackend>(
-    db: &Native<B>,
+pub(super) fn execute(
+    engine: &impl Engine,
     verb: &[u8],
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
 ) -> io::Result<()> {
+    let db = Native::new(Adapter(engine));
     let n = a.len();
     let option = |at, name: &[u8]| a.get(at).is_some_and(|arg| arg.eq_ignore_ascii_case(name));
     let syntax = || invalid("ERR syntax error");
@@ -25,7 +26,11 @@ pub(super) fn execute<B: NativeBackend>(
             out.extend_from_slice(OK);
         }
         b"XGROUP" if option(1, b"DESTROY") && n == 4 => {
-            int(out, i64::from(db.xgroup_destroy(a.at(2), a.at(3))?));
+            let deleted = db.xgroup_destroy(a.at(2), a.at(3))?;
+            if deleted {
+                engine.stream_ready(a.at(2), Some(a.at(3)));
+            }
+            int(out, i64::from(deleted));
         }
         b"XGROUP" if n == 5 && (option(1, b"CREATECONSUMER") || option(1, b"DELCONSUMER")) => {
             int(
@@ -131,16 +136,24 @@ pub(super) fn execute<B: NativeBackend>(
 
 const MAX_READ_STREAMS: usize = 16;
 
-struct Read<'a> {
+pub(crate) struct Read<'a> {
     args: Args<'a>,
     keys_at: usize,
     streams: usize,
-    count: usize,
-    no_ack: bool,
+    pub(crate) delivery: Delivery<'a>,
+    pub(crate) block: Option<u64>,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct Delivery<'a> {
+    pub(crate) group: &'a [u8],
+    pub(crate) consumer: &'a [u8],
+    pub(crate) count: usize,
+    pub(crate) no_ack: bool,
 }
 
 impl<'a> Read<'a> {
-    fn parse(args: Args<'a>) -> io::Result<Self> {
+    pub(crate) fn parse(args: Args<'a>) -> io::Result<Self> {
         let n = args.len();
         let is = |at, name: &[u8]| {
             args.get(at)
@@ -153,6 +166,7 @@ impl<'a> Read<'a> {
         let mut i = 4;
         let mut count = 0;
         let mut no_ack = false;
+        let mut block = None;
         while i < n && !is(i, b"STREAMS") {
             if is(i, b"NOACK") {
                 no_ack = true;
@@ -160,6 +174,9 @@ impl<'a> Read<'a> {
             } else if is(i, b"COUNT") {
                 let n = integer::<i64>(args.get(i + 1).ok_or_else(syntax)?)?.max(0);
                 count = usize::try_from(n).unwrap_or(usize::MAX);
+                i += 2;
+            } else if is(i, b"BLOCK") {
+                block = Some(integer::<u64>(args.get(i + 1).ok_or_else(syntax)?)?);
                 i += 2;
             } else {
                 return Err(syntax());
@@ -177,25 +194,67 @@ impl<'a> Read<'a> {
             args,
             keys_at: i + 1,
             streams,
-            count,
-            no_ack,
+            delivery: Delivery {
+                group: args.at(2),
+                consumer: args.at(3),
+                count,
+                no_ack,
+            },
+            block,
         })
     }
 
-    fn keys(&self) -> impl ExactSizeIterator<Item = &'a [u8]> {
+    pub(crate) fn keys(&self) -> impl ExactSizeIterator<Item = &'a [u8]> + Clone {
         self.args.tail(self.keys_at).take(self.streams)
     }
 
-    fn render<B: NativeBackend>(
-        &self,
+    fn ids(&self) -> impl ExactSizeIterator<Item = &'a [u8]> + Clone {
+        self.args.tail(self.keys_at + self.streams)
+    }
+
+    pub(crate) fn has_history(&self) -> bool {
+        self.ids().any(|id| id != b">")
+    }
+
+    pub(crate) fn run(self, db: &impl Engine, out: &mut Vec<u8>, v: RespVersion) -> io::Result<()> {
+        if self.streams == 1 {
+            return self
+                .delivery
+                .render(
+                    &Native::new(Adapter(db)),
+                    self.keys().zip(self.ids()).map(|(k, id)| (k, id, true)),
+                    out,
+                    v,
+                )
+                .map(|_| ());
+        }
+        self.delivery
+            .atomic(
+                db,
+                self.keys().zip(self.ids()).map(|(k, id)| (k, id, true)),
+                out,
+                v,
+            )
+            .map(|_| ())
+    }
+}
+
+impl Delivery<'_> {
+    fn render<'a, B: NativeBackend>(
+        self,
         db: &Native<B>,
+        streams: impl Iterator<Item = (&'a [u8], &'a [u8], bool)>,
         out: &mut Vec<u8>,
         v: RespVersion,
-    ) -> io::Result<()> {
+    ) -> io::Result<bool> {
         let resp3 = v == RespVersion::Resp3;
         let mut n = 0;
         let mut reply = Aggregate::new(out, if resp3 { b'%' } else { b'*' });
-        for (key, after) in self.keys().zip(self.args.tail(self.keys_at + self.streams)) {
+        for (key, after, eligible) in streams {
+            if !eligible {
+                db.check_stream_group(key, self.group)?;
+                continue;
+            }
             let at = reply.out.len();
             if !resp3 {
                 reply.header(2)?;
@@ -206,8 +265,8 @@ impl<'a> Read<'a> {
             let delivered = db.visit_xreadgroup(
                 key,
                 StreamDelivery {
-                    group: self.args.at(2),
-                    consumer: self.args.at(3),
+                    group: self.group,
+                    consumer: self.consumer,
                     after,
                     count: self.count,
                     no_ack: self.no_ack,
@@ -246,32 +305,42 @@ impl<'a> Read<'a> {
         } else {
             reply.finish(n)?;
         }
-        Ok(())
+        Ok(n != 0)
+    }
+
+    pub(crate) fn atomic<'a, E: Engine>(
+        self,
+        db: &E,
+        streams: impl Iterator<Item = (&'a [u8], &'a [u8], bool)> + Clone,
+        out: &mut Vec<u8>,
+        version: RespVersion,
+    ) -> io::Result<bool> {
+        if !E::ATOMIC_COMMANDS {
+            return Err(invalid(
+                "ERR multiple streams or blocking not supported in this mode",
+            ));
+        }
+        let mut keys: Vec<_> = streams.clone().map(|(key, _, _)| key).collect();
+        keys.sort_unstable();
+        keys.dedup();
+        db.commit_commands(&keys, |entries| {
+            let mut rows = AtomicRows::new(entries, Instant::now());
+            let store = Staged::new(&keys, &mut rows);
+            let delivered = self.render(&Native::new(Adapter(&store)), streams, out, version)?;
+            Ok((rows.changes, delivered))
+        })
     }
 }
 
-pub(super) fn read<E: Engine>(
-    db: &E,
+pub(super) fn read(
+    db: &impl Engine,
     args: Args<'_>,
     out: &mut Vec<u8>,
     version: RespVersion,
 ) -> io::Result<()> {
     let request = Read::parse(args)?;
-    if request.streams == 1 {
-        return request.render(&Native::new(Adapter(db)), out, version);
+    if request.block.is_some() && !request.has_history() {
+        return Err(invalid("ERR blocking stream read requires a connection"));
     }
-    if !E::ATOMIC_COMMANDS {
-        return Err(invalid("ERR multiple streams not supported in this mode"));
-    }
-    // Declare each key once for the store, but serve occurrences in client
-    // order. A repeated key observes the preceding staged delivery.
-    let mut keys: Vec<_> = request.keys().collect();
-    keys.sort_unstable();
-    keys.dedup();
-    db.commit_commands(&keys, |entries| {
-        let mut rows = AtomicRows::new(entries, Instant::now());
-        let store = Staged::new(&keys, &mut rows);
-        request.render(&Native::new(Adapter(&store)), out, version)?;
-        Ok((rows.changes, ()))
-    })
+    request.run(db, out, version)
 }

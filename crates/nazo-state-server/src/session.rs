@@ -35,19 +35,51 @@ impl Wake {
     }
 }
 
+#[derive(Default)]
+pub(super) struct Waiters {
+    pub(super) lists: Arc<crate::blocking_list::Broker>,
+    pub(super) streams: Arc<crate::blocking_stream::Broker>,
+}
+
+pub(super) enum Blocked {
+    List(crate::blocking_list::Block),
+    Stream(crate::blocking_stream::Block),
+}
+
+impl Blocked {
+    pub(super) fn deadline(&self) -> Option<std::time::Instant> {
+        match self {
+            Self::List(w) => w.deadline,
+            Self::Stream(w) => w.deadline,
+        }
+    }
+
+    pub(super) fn poll(
+        &self,
+        db: &impl crate::engine::Engine,
+        v: RespVersion,
+        out: &mut Vec<u8>,
+    ) -> io::Result<bool> {
+        match self {
+            Self::List(w) => w.poll(db, v, out),
+            Self::Stream(w) => w.poll(db, v, out),
+        }
+    }
+}
+
 /// A worker allocates its shared notification descriptor at the first SUBSCRIBE.
 pub(super) struct Delivery<'a> {
     broker: &'a PubSub,
-    pub(super) lists: &'a Arc<crate::blocking_list::Broker>,
+    pub(super) waiters: &'a Waiters,
     pub(super) deadlines: BTreeSet<(std::time::Instant, usize)>,
     pipe: Option<(WakeStream, Arc<Wake>)>,
 }
 
 impl<'a> Delivery<'a> {
-    pub(super) fn new(broker: &'a PubSub, lists: &'a Arc<crate::blocking_list::Broker>) -> Self {
+    pub(super) fn new(broker: &'a PubSub, waiters: &'a Waiters) -> Self {
         Self {
             broker,
-            lists,
+            waiters,
             deadlines: BTreeSet::new(),
             pipe: None,
         }
@@ -109,7 +141,7 @@ pub(super) struct Session {
     pub(super) version: RespVersion,
     sub: Option<Box<Subscriber>>,
     transaction: Option<Box<crate::transaction::Transaction>>,
-    pub(super) list_wait: Option<Box<crate::blocking_list::Block>>,
+    pub(super) wait: Option<Box<Blocked>>,
     watches: Option<Box<crate::transaction::Watches>>,
     name: Vec<u8>,
     id: i64,
@@ -123,7 +155,7 @@ impl Default for Session {
             version: RespVersion::Resp2,
             sub: None,
             transaction: None,
-            list_wait: None,
+            wait: None,
             watches: None,
             name: Vec::new(),
             id: ID.fetch_add(1, Ordering::Relaxed),
@@ -355,7 +387,7 @@ impl Session {
         Some(Ok(()))
     }
 
-    pub(super) fn blocking_list<E: crate::engine::Engine>(
+    pub(super) fn blocking_command<E: crate::engine::Engine>(
         &mut self,
         db: &E,
         a: Args<'_>,
@@ -364,6 +396,9 @@ impl Session {
         slot: usize,
     ) -> io::Result<bool> {
         let word = a.at(0);
+        if word.len() == 10 && word.eq_ignore_ascii_case(b"XREADGROUP") {
+            return self.blocking_stream(db, a, out, delivery, slot);
+        }
         if !crate::blocking_list::is_command(word) {
             return Ok(false);
         }
@@ -380,8 +415,12 @@ impl Session {
             }
         };
         let wake = delivery.notifier()?;
-        let wait = match crate::blocking_list::Block::register(delivery.lists, wake, slot, request)
-        {
+        let wait = match crate::blocking_list::Block::register(
+            &delivery.waiters.lists,
+            wake,
+            slot,
+            request,
+        ) {
             Ok(wait) => wait,
             Err(e) => {
                 error(out, e);
@@ -392,9 +431,76 @@ impl Session {
             if let Some(at) = wait.deadline {
                 delivery.deadlines.insert((at, slot));
             }
-            self.list_wait = Some(Box::new(wait));
+            self.wait = Some(Box::new(Blocked::List(wait)));
         }
         Ok(true)
+    }
+
+    fn blocking_stream<E: crate::engine::Engine>(
+        &mut self,
+        db: &E,
+        args: Args<'_>,
+        out: &mut Vec<u8>,
+        delivery: &mut Delivery<'_>,
+        slot: usize,
+    ) -> io::Result<bool> {
+        let word = args.at(0);
+        if word.len() != 10 || !word.eq_ignore_ascii_case(b"XREADGROUP") {
+            return Ok(false);
+        }
+        // Do not parse the ordinary group command twice. BLOCK and STREAMS
+        // belong to the options after GROUP's two positional names.
+        let mut i = 4;
+        while let Some(option) = args.get(i) {
+            if option.eq_ignore_ascii_case(b"STREAMS") {
+                break;
+            }
+            if option.eq_ignore_ascii_case(b"BLOCK") {
+                let Some(request) = crate::blocking_stream::parse_command(args, out) else {
+                    return Ok(true);
+                };
+                if request.has_history() {
+                    return Ok(false);
+                }
+                if !E::ATOMIC_COMMANDS {
+                    error(
+                        out,
+                        "-ERR blocking stream reads are not supported in this mode",
+                    );
+                    return Ok(true);
+                }
+                let wake = delivery.notifier()?;
+                let timeout = request.block.expect("parsed BLOCK option");
+                let database = nazo_state::DatabaseId(self.db);
+                let wait = match crate::blocking_stream::Block::register(
+                    &delivery.waiters.streams,
+                    database,
+                    wake,
+                    slot,
+                    request,
+                    timeout,
+                ) {
+                    Ok(wait) => wait,
+                    Err(e) => {
+                        error(out, e);
+                        return Ok(true);
+                    }
+                };
+                if !wait.initial(db, self.version, out)? {
+                    if let Some(at) = wait.deadline {
+                        delivery.deadlines.insert((at, slot));
+                    }
+                    self.wait = Some(Box::new(Blocked::Stream(wait)));
+                }
+                return Ok(true);
+            }
+            i += if option.eq_ignore_ascii_case(b"COUNT") {
+                2
+            } else {
+                1
+            };
+        }
+        Ok(false)
     }
 
     /// Process connection-level commands before trying the storage pipeline.

@@ -10,7 +10,7 @@ use nazo_state::{
 };
 use std::io;
 use std::time::{Duration, Instant};
-mod groups;
+pub(crate) mod groups;
 pub(super) mod scan;
 mod vector;
 
@@ -192,25 +192,29 @@ pub(crate) fn execute(
     match result {
         Err(e) if e.kind() == io::ErrorKind::InvalidInput => {
             out.truncate(start);
-            let msg = e.to_string();
-            if msg.starts_with("WRONGTYPE ") {
-                error(out, crate::engine::WRONGTYPE);
-            } else {
-                out.extend_from_slice(
-                    if ["ERR ", "NOGROUP ", "BUSYGROUP "]
-                        .iter()
-                        .any(|prefix| msg.starts_with(prefix))
-                    {
-                        b"-"
-                    } else {
-                        b"-ERR "
-                    },
-                );
-                error(out, &msg);
-            }
+            native_error(out, &e);
             Ok(true)
         }
         other => other,
+    }
+}
+
+pub(crate) fn native_error(out: &mut Vec<u8>, e: &io::Error) {
+    let msg = e.to_string();
+    if msg.starts_with("WRONGTYPE ") {
+        error(out, crate::engine::WRONGTYPE);
+    } else {
+        out.extend_from_slice(
+            if ["ERR ", "NOGROUP ", "BUSYGROUP "]
+                .iter()
+                .any(|prefix| msg.starts_with(prefix))
+            {
+                b"-"
+            } else {
+                b"-ERR "
+            },
+        );
+        error(out, &msg);
     }
 }
 
@@ -344,6 +348,7 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
         b"XADD" if n >= 5 && !n.is_multiple_of(2) => {
             let fields: Vec<_> = (3..n).step_by(2).map(|i| (a.at(i), a.at(i + 1))).collect();
             item(out, Some(&db.xadd(key(), a.at(2), &fields)?), v);
+            adapter.0.stream_ready(key(), None);
         }
         b"XLEN" if n == 2 => int(out, db.xlen(key())? as i64),
         b"XRANGE" if n == 4 || n == 6 && a.at(4).eq_ignore_ascii_case(b"COUNT") => {
@@ -421,7 +426,9 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
             );
         }
         b"XREADGROUP" => groups::read(adapter.0, a, out, v)?,
-        b"XGROUP" | b"XACK" | b"XPENDING" | b"XCLAIM" => groups::execute(&db, name, a, out, v)?,
+        b"XGROUP" | b"XACK" | b"XPENDING" | b"XCLAIM" => {
+            groups::execute(adapter.0, name, a, out, v)?
+        }
         b"VADD" | b"VREM" | b"VCARD" | b"VDIM" | b"VSIM" => vector::execute(&db, name, a, out, v)?,
         b"BITCOUNT" if n == 2 => int(out, db.bitcount(key())? as i64),
         b"APPEND" | b"SETRANGE" | b"GETRANGE" | b"SETNX" | b"XDEL" | b"TYPE" | b"HSET"

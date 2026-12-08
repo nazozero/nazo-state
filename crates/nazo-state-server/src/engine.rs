@@ -33,6 +33,7 @@ pub fn clock() -> FixedClock {
 
 pub trait Engine {
     fn list_pushed(&self, _key: &[u8]) {}
+    fn stream_ready(&self, _key: &[u8], _group: Option<&[u8]>) {}
     fn barrier(&self) -> io::Result<bool> {
         Ok(false)
     }

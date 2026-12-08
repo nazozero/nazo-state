@@ -327,6 +327,15 @@ impl<B: NativeBackend> Native<B> {
         })
     }
 
+    /// Validate a group's existence without touching consumer or pending state.
+    pub fn check_stream_group(&self, key: &[u8], group: &[u8]) -> io::Result<()> {
+        self.0.native_read(key, |v| {
+            open(v)?;
+            let groups = open_directory(split(v)?.1)?;
+            groups.get(group).ok_or_else(missing).map(|_| ())
+        })?
+    }
+
     pub fn xpending(&self, key: &[u8], group: &[u8]) -> io::Result<PendingSummary> {
         self.0.native_read(key, |v| {
             open(v)?;
