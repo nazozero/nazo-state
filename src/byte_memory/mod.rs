@@ -918,6 +918,8 @@ impl ByteStore {
         // its former deadlines were far in the future. The offset advances
         // after each full rotation. This path never waits or scans rows.
         let reclaim = (start / self.shards.len()) % n;
+        // Reuse the retirement buffer across shards without retaining their payloads.
+        let mut expired = Vec::new();
         for off in 0..n {
             let s = &self.shards[start.wrapping_add(off) & (self.shards.len() - 1)];
             let short = s.short_deadline.load(Ordering::Acquire);
@@ -930,7 +932,6 @@ impl ByteStore {
             } else {
                 continue;
             };
-            let mut expired = Vec::new();
             if due {
                 let before = t.len();
                 for (long, hint) in [(false, &s.short_deadline), (true, &s.long_deadline)] {
@@ -955,7 +956,7 @@ impl ByteStore {
                 s.short_deadline.fetch_min(tick, Ordering::Release);
             }
             drop(t);
-            drop(expired);
+            expired.clear();
         }
         stats
     }
