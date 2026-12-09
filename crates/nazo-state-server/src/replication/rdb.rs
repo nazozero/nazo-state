@@ -64,7 +64,7 @@ pub(crate) fn lzf(mut input: &[u8], size: usize) -> Result<Vec<u8>, String> {
     }
     Ok(raw)
 }
-use nazo_state::{Change, DatabaseId, native::encode_string};
+use nazo_state::{Change, DatabaseId};
 use std::{
     collections::BTreeMap,
     io,
@@ -166,9 +166,9 @@ fn decode(bytes: &[u8], databases: crate::database::DatabaseLimit) -> Result<(Im
             249 => {
                 take(&mut body, 1)?;
             }
-            0 => {
+            op @ (0 | 1 | 2 | 4 | 5 | 11 | 16 | 17 | 18 | 20) => {
                 let key = string(&mut body, &mut budget)?;
-                let value = string(&mut body, &mut budget)?;
+                let value = value(op, &mut body, &mut budget)?;
                 let at = expires_at.take();
                 if at.is_none_or(|d| d > Instant::now()) {
                     let physical = DatabaseId(effective_db).with_key(&key, |k| k.to_vec());
@@ -176,7 +176,7 @@ fn decode(bytes: &[u8], databases: crate::database::DatabaseLimit) -> Result<(Im
                         .insert(
                             physical,
                             Change::Put {
-                                value: encode_string(&value).into_owned(),
+                                value,
                                 expires_at: at,
                             },
                         )
@@ -184,9 +184,6 @@ fn decode(bytes: &[u8], databases: crate::database::DatabaseLimit) -> Result<(Im
                     {
                         return Err("duplicate RDB key".into());
                     }
-                }
-                if entries.len() > nazo_state::MAX_WRITE_KEYS {
-                    return Err("full sync exceeds atomic snapshot key limit".into());
                 }
             }
             255 if body.is_empty() => return Ok((entries, stream_db)),
@@ -199,21 +196,439 @@ pub(super) fn install(
     raw: &[u8],
     databases: crate::database::DatabaseLimit,
 ) -> io::Result<u64> {
-    let (mut image, stream_db) = decode(raw, databases).map_err(io::Error::other)?;
-    db.visit_live_rows(&mut |k, _| {
-        if !image.contains_key(k) {
-            image.insert(k.to_vec(), Change::Delete);
+    let (image, stream_db) = decode(raw, databases).map_err(io::Error::other)?;
+    let entries = image
+        .into_iter()
+        .filter_map(|(key, change)| {
+            if let Change::Put { value, expires_at } = change {
+                Some(nazo_state::SnapshotEntry {
+                    key,
+                    value,
+                    expires_at,
+                })
+            } else {
+                None
+            }
+        })
+        .collect();
+    db.replace_snapshot(entries)?;
+    Ok(stream_db)
+}
+
+pub(crate) fn len(out: &mut Vec<u8>, n: u64) {
+    if n < 64 {
+        out.push(n as u8);
+    } else if n < 16384 {
+        out.extend_from_slice(&((n as u16) | 0x4000).to_be_bytes());
+    } else if n <= u64::from(u32::MAX) {
+        out.push(0x80);
+        out.extend_from_slice(&(n as u32).to_be_bytes());
+    } else {
+        out.push(0x81);
+        out.extend_from_slice(&n.to_be_bytes());
+    }
+}
+pub(crate) fn string_out(out: &mut Vec<u8>, s: &[u8]) {
+    len(out, s.len() as u64);
+    out.extend_from_slice(s);
+}
+pub(crate) fn dump(object: &[u8]) -> Vec<u8> {
+    let mut v = object.to_vec();
+    v.extend_from_slice(&17_u16.to_le_bytes());
+    v.extend_from_slice(&crc64(&v).to_le_bytes());
+    v
+}
+pub(crate) fn object(value: &[u8]) -> io::Result<Vec<u8>> {
+    use nazo_state::EntryRef;
+    use nazo_state::native::{Native, NativeBackend};
+    struct Row<'a>(&'a [u8]);
+    impl NativeBackend for Row<'_> {
+        fn native_read_many<R>(
+            &self,
+            _: &[&[u8]],
+            _: impl FnOnce(&[Option<&[u8]>]) -> R,
+        ) -> io::Result<R> {
+            Err(io::ErrorKind::Unsupported.into())
         }
-        if image.len() > nazo_state::MAX_WRITE_KEYS {
-            return Err(io::Error::other(
-                "full sync exceeds atomic replacement key limit",
-            ));
+        fn native_put_many(&self, _: &[(&[u8], &[u8])]) -> io::Result<()> {
+            Err(io::ErrorKind::Unsupported.into())
         }
-        Ok(())
+        fn native_ttl(&self, _: &[u8]) -> io::Result<Option<Option<Duration>>> {
+            Err(io::ErrorKind::Unsupported.into())
+        }
+        fn native_expire(&self, _: &[u8], _: Option<Instant>) -> io::Result<bool> {
+            Err(io::ErrorKind::Unsupported.into())
+        }
+        fn native_read<R>(&self, _: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+            Ok(f(Some(self.0)))
+        }
+        fn native_update<R>(
+            &self,
+            _: &[u8],
+            _: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+        ) -> io::Result<R> {
+            Err(io::ErrorKind::Unsupported.into())
+        }
+    }
+    let native = Native::new(Row(value));
+    let mut out = Vec::new();
+    match nazo_state::native::value_type(value)? {
+        "string" => {
+            out.push(0);
+            string_out(&mut out, nazo_state::native::decode_string(value)?);
+        }
+        "list" => {
+            out.push(1);
+            len(&mut out, native.llen(b"")? as u64);
+            native.visit_lrange(b"", 0, -1, |v| {
+                string_out(&mut out, v);
+                Ok(())
+            })?;
+        }
+        "set" => {
+            out.push(2);
+            len(&mut out, native.scard(b"")? as u64);
+            native.visit_smembers(b"", |v| {
+                string_out(&mut out, v);
+                Ok(())
+            })?;
+        }
+        "hash" => {
+            out.push(4);
+            len(&mut out, native.hlen(b"")? as u64);
+            native.visit_hgetall(b"", |f, v| {
+                string_out(&mut out, f);
+                string_out(&mut out, v);
+                Ok(())
+            })?;
+        }
+        "zset" => {
+            out.push(5);
+            len(&mut out, native.zcard(b"")? as u64);
+            native.visit_zrange(b"", 0, -1, |member, score| {
+                string_out(&mut out, member);
+                out.extend_from_slice(&score.to_le_bytes());
+                Ok(())
+            })?;
+        }
+        kind => {
+            return Err(io::Error::other(format!(
+                "RDB encoding of {kind} is unavailable"
+            )));
+        }
+    }
+    Ok(out)
+}
+fn listpack(mut pack: &[u8]) -> Result<Vec<Vec<u8>>, String> {
+    let size = pack.len();
+    if u32::from_le_bytes(take(&mut pack, 4)?.try_into().unwrap()) as usize != size {
+        return Err("invalid listpack length".into());
+    }
+    let declared = u16::from_le_bytes(take(&mut pack, 2)?.try_into().unwrap());
+    let mut values = Vec::new();
+    while pack.first() != Some(&255) {
+        let before = pack.len();
+        let tag = take(&mut pack, 1)?[0];
+        let val = match tag {
+            0..=127 => tag.to_string().into_bytes(),
+            128..=191 => take(&mut pack, usize::from(tag & 63))?.to_vec(),
+            192..=223 => {
+                let i = (i16::from(tag & 31) << 8) | i16::from(take(&mut pack, 1)?[0]);
+                if i & 4096 != 0 { i - 8192 } else { i }
+                    .to_string()
+                    .into_bytes()
+            }
+            224..=239 => {
+                let n = (usize::from(tag & 15) << 8) | usize::from(take(&mut pack, 1)?[0]);
+                take(&mut pack, n)?.to_vec()
+            }
+            240 => {
+                let n = u32::from_le_bytes(take(&mut pack, 4)?.try_into().unwrap()) as usize;
+                take(&mut pack, n)?.to_vec()
+            }
+            241 => i16::from_le_bytes(take(&mut pack, 2)?.try_into().unwrap())
+                .to_string()
+                .into_bytes(),
+            242 => {
+                let b = take(&mut pack, 3)?;
+                let v =
+                    (i32::from(b[0]) | (i32::from(b[1]) << 8) | (i32::from(b[2]) << 16)) << 8 >> 8;
+                v.to_string().into_bytes()
+            }
+            243 => i32::from_le_bytes(take(&mut pack, 4)?.try_into().unwrap())
+                .to_string()
+                .into_bytes(),
+            244 => i64::from_le_bytes(take(&mut pack, 8)?.try_into().unwrap())
+                .to_string()
+                .into_bytes(),
+            _ => return Err("unsupported listpack entry".into()),
+        };
+        let consumed = before - pack.len();
+        let n = match consumed {
+            0..=127 => 1,
+            128..=16383 => 2,
+            16384..=2097151 => 3,
+            2097152..=268435455 => 4,
+            _ => 5,
+        };
+        let back = take(&mut pack, n)?;
+        let decoded = back
+            .iter()
+            .try_fold(0_usize, |n, b| {
+                n.checked_mul(128)?.checked_add(usize::from(b & 127))
+            })
+            .ok_or("invalid listpack back length")?;
+        if decoded != consumed {
+            return Err("invalid listpack back length".into());
+        }
+        values.push(val);
+        if values.len() > resp::MAX_BULK / size_of::<Vec<u8>>() {
+            return Err("listpack item limit".into());
+        }
+    }
+    if take(&mut pack, 1)? != [255]
+        || !pack.is_empty()
+        || (declared != u16::MAX && usize::from(declared) != values.len())
+    {
+        return Err("invalid listpack element count".into());
+    }
+    Ok(values)
+}
+fn value(op: u8, s: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
+    if op == 0 {
+        return string(s, budget).map(nazo_state::native::encode_owned_string);
+    }
+    let mut pairs = Vec::new();
+    let mut values = Vec::new();
+    match op {
+        1 | 2 | 4 | 5 => {
+            let n = length(s)?;
+            if n > *budget / 2 {
+                return Err("RDB aggregate item limit".into());
+            }
+            for _ in 0..n {
+                let k = string(s, budget)?;
+                if op == 4 {
+                    pairs.push((k, string(s, budget)?));
+                } else if op == 5 {
+                    let score = f64::from_le_bytes(take(s, 8)?.try_into().unwrap());
+                    if score.is_nan() {
+                        return Err("invalid RDB score".into());
+                    }
+                    pairs.push((k, score.to_string().into_bytes()));
+                } else {
+                    values.push(k);
+                }
+            }
+        }
+        11 => {
+            let encoded = string(s, budget)?;
+            let mut b = &encoded[..];
+            let width = u32::from_le_bytes(take(&mut b, 4)?.try_into().unwrap());
+            let n = u32::from_le_bytes(take(&mut b, 4)?.try_into().unwrap()) as usize;
+            if ![2, 4, 8].contains(&width)
+                || n != b.len() / width as usize
+                || !b.len().is_multiple_of(width as usize)
+            {
+                return Err("invalid intset".into());
+            }
+            for _ in 0..n {
+                let v = match width {
+                    2 => i64::from(i16::from_le_bytes(take(&mut b, 2)?.try_into().unwrap())),
+                    4 => i64::from(i32::from_le_bytes(take(&mut b, 4)?.try_into().unwrap())),
+                    _ => i64::from_le_bytes(take(&mut b, 8)?.try_into().unwrap()),
+                };
+                values.push(v.to_string().into_bytes());
+            }
+        }
+        16 | 17 | 20 => {
+            let bytes = string(s, budget)?;
+            let mut items = listpack(&bytes)?.into_iter();
+            if op == 20 {
+                values.extend(items);
+            } else {
+                while let Some(k) = items.next() {
+                    pairs.push((k, items.next().ok_or("odd listpack pairs")?));
+                }
+            }
+        }
+        18 => {
+            let n = length(s)?;
+            if n > *budget / 2 {
+                return Err("RDB quicklist node limit".into());
+            }
+            for _ in 0..n {
+                let container = length(s)?;
+                let bytes = string(s, budget)?;
+                match container {
+                    1 => values.push(bytes),
+                    2 => values.extend(listpack(&bytes)?),
+                    _ => return Err("invalid quicklist container".into()),
+                }
+            }
+        }
+        _ => return Err(format!("unsupported Redis RDB type {op}")),
+    }
+    let store = nazo_state::ByteStore::new(1);
+    let native = nazo_state::native::Native::new(&store);
+    let apply = match op {
+        1 | 18 => native.rpush(b"r", &values.iter().map(Vec::as_slice).collect::<Vec<_>>()),
+        2 | 11 | 20 => native.sadd(b"r", &values.iter().map(Vec::as_slice).collect::<Vec<_>>()),
+        4 | 16 => native.hset_multiple(
+            b"r",
+            &pairs
+                .iter()
+                .map(|(k, v)| (k.as_slice(), v.as_slice()))
+                .collect::<Vec<_>>(),
+        ),
+        5 | 17 => {
+            let members = pairs
+                .iter()
+                .map(|(k, v)| {
+                    let n = std::str::from_utf8(v)
+                        .ok()
+                        .and_then(|v| v.parse::<f64>().ok())
+                        .filter(|v| !v.is_nan())
+                        .ok_or("invalid zset score")?;
+                    Ok((n, k.as_slice()))
+                })
+                .collect::<Result<Vec<_>, String>>()?;
+            native.zadd_multiple(b"r", &members)
+        }
+        _ => unreachable!(),
+    };
+    apply.map_err(|e| e.to_string())?;
+    store.get_owned(b"r").ok_or("empty RDB collection".into())
+}
+pub(crate) fn restore(raw: &[u8]) -> io::Result<Vec<u8>> {
+    let (object, tail) = raw
+        .split_last_chunk::<10>()
+        .ok_or_else(|| io::Error::other("DUMP payload version or checksum are wrong"))?;
+    if u16::from_le_bytes(tail[..2].try_into().unwrap()) > 17
+        || crc64(&raw[..raw.len() - 8]) != u64::from_le_bytes(tail[2..].try_into().unwrap())
+    {
+        return Err(io::Error::other(
+            "DUMP payload version or checksum are wrong",
+        ));
+    }
+    let mut s = object;
+    let tag = take(&mut s, 1).map_err(io::Error::other)?[0];
+    let mut budget = resp::MAX_BULK;
+    let result = value(tag, &mut s, &mut budget).map_err(io::Error::other)?;
+    if !s.is_empty() {
+        return Err(io::Error::other("Bad data format"));
+    }
+    Ok(result)
+}
+pub(crate) fn command(
+    db: &impl crate::engine::Engine,
+    a: crate::resp::Args<'_>,
+    out: &mut Vec<u8>,
+) -> io::Result<bool> {
+    if a.at(0).eq_ignore_ascii_case(b"DUMP") {
+        if a.len() != 2 {
+            resp::wrong_arity(out, b"dump");
+            return Ok(true);
+        }
+        db.get(a.at(1), |v| match v {
+            None => {
+                resp::bulk(out, None);
+            }
+            Some(v) => match object(v) {
+                Ok(raw) => {
+                    resp::bulk(out, Some(&dump(&raw)));
+                }
+                Err(e) => {
+                    out.extend_from_slice(b"-ERR ");
+                    resp::error(out, &e.to_string());
+                }
+            },
+        })?;
+        return Ok(true);
+    }
+    if !a.at(0).eq_ignore_ascii_case(b"RESTORE") {
+        return Ok(false);
+    }
+    if a.len() < 4 {
+        resp::wrong_arity(out, b"restore");
+        return Ok(true);
+    }
+    use nazo_state::{Codec, DecimalI64};
+    let Ok(ttl) = DecimalI64::decode(a.at(2)) else {
+        resp::error(out, "-ERR value is not an integer or out of range");
+        return Ok(true);
+    };
+    if ttl < 0 {
+        resp::error(out, "-ERR Invalid TTL value, must be >= 0");
+        return Ok(true);
+    }
+    let mut replace = false;
+    let mut absolute = false;
+    let mut words = a.tail(4);
+    while let Some(word) = words.next() {
+        if word.eq_ignore_ascii_case(b"REPLACE") {
+            replace = true;
+        } else if word.eq_ignore_ascii_case(b"ABSTTL") {
+            absolute = true;
+        } else if word.eq_ignore_ascii_case(b"IDLETIME") || word.eq_ignore_ascii_case(b"FREQ") {
+            let Some(arg) = words.next() else {
+                resp::error(out, "-ERR syntax error");
+                return Ok(true);
+            };
+            if DecimalI64::decode(arg).is_err() {
+                resp::error(out, "-ERR value is not an integer or out of range");
+                return Ok(true);
+            }
+        } else {
+            resp::error(out, "-ERR syntax error");
+            return Ok(true);
+        }
+    }
+    let mut failure = None;
+    let now = db.command_time();
+    db.update(a.at(1), |old| {
+        if old.is_some() && !replace {
+            resp::error(out, "-BUSYKEY Target key name already exists.");
+            return (Change::Keep, ());
+        }
+        let value = match restore(a.at(3)) {
+            Ok(v) => v,
+            Err(e) => {
+                out.extend_from_slice(b"-ERR ");
+                resp::error(out, &e.to_string());
+                return (Change::Keep, ());
+            }
+        };
+        let at = if ttl == 0 {
+            None
+        } else {
+            let n = Duration::from_millis(ttl as u64);
+            let at = if absolute {
+                UNIX_EPOCH
+                    .checked_add(n)
+                    .and_then(|t| crate::engine::clock().to_instant(t))
+            } else {
+                now.checked_add(n)
+            };
+            if at.is_none() {
+                failure = Some(io::Error::other("restore deadline out of range"));
+                return (Change::Keep, ());
+            }
+            at
+        };
+        out.extend_from_slice(resp::OK);
+        let change = if at.is_some_and(|t| t <= now) {
+            Change::Delete
+        } else {
+            Change::Put {
+                value,
+                expires_at: at,
+            }
+        };
+        (change, ())
     })?;
-    let (keys, changes): (Vec<_>, Vec<_>) = image.into_iter().unzip();
-    let refs = keys.iter().map(Vec::as_slice).collect::<Vec<_>>();
-    db.commit_commands(&refs, |_| {
-        Ok((changes.into_iter().map(Into::into).collect(), stream_db))
-    })
+    if let Some(e) = failure {
+        return Err(e);
+    }
+    Ok(true)
 }

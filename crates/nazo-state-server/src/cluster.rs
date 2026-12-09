@@ -1,0 +1,920 @@
+//! Cluster slots and interoperable Redis cluster-bus membership.
+mod bus;
+mod failover;
+use crate::{
+    engine::Engine,
+    resp::{self, Args},
+    resp_codec::RespVersion,
+};
+use nazo_state::pubsub::PubSub;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    io::{self, Write},
+    net::SocketAddr,
+    path::PathBuf,
+    sync::{Arc, Mutex, OnceLock},
+    time::{Duration, Instant},
+};
+pub(crate) static CONFIG: OnceLock<Options> = OnceLock::new();
+pub(crate) struct Options {
+    pub bus_port: Option<u16>,
+    pub protected: bool,
+    pub file: PathBuf,
+    pub timeout: Duration,
+}
+#[derive(Clone)]
+struct Node {
+    id: String,
+    address: SocketAddr,
+    bus: u16,
+    epoch: u64,
+    offset: i64,
+    slots: Vec<u8>,
+    last: Instant,
+    master: Option<String>,
+    failed: bool,
+}
+struct State {
+    own: Node,
+    nodes: BTreeMap<String, Node>,
+    seeds: BTreeSet<SocketAddr>,
+    importing: BTreeMap<u16, String>,
+    migrating: BTreeMap<u16, String>,
+    owners: Vec<Option<String>>,
+    epoch: u64,
+    voted_epoch: u64,
+    election: Option<(u64, BTreeSet<String>, Instant)>,
+    reports: BTreeMap<String, BTreeSet<String>>,
+    sent: u64,
+    received: u64,
+}
+pub(crate) struct Cluster {
+    state: Mutex<State>,
+    file: PathBuf,
+    timeout: Duration,
+    broker: PubSub,
+    shards: PubSub,
+    _lock: std::fs::File,
+    primary: Arc<crate::replication::primary::Primary>,
+    follower: Arc<crate::replication::follower::Follower>,
+}
+pub(crate) fn slot(key: &[u8]) -> u16 {
+    let mut hashed = key;
+    if let Some(i) = key.iter().position(|b| *b == b'{')
+        && let Some(n) = key[i + 1..].iter().position(|b| *b == b'}')
+        && n > 0
+    {
+        hashed = &key[i + 1..i + 1 + n];
+    }
+    let mut crc = 0_u16;
+    for b in hashed {
+        crc ^= u16::from(*b) << 8;
+        for _ in 0..8 {
+            crc = (crc << 1) ^ if crc & 0x8000 != 0 { 0x1021 } else { 0 };
+        }
+    }
+    crc & 16383
+}
+pub(crate) fn select_database(raw: &[u8]) -> Result<(), &'static str> {
+    use nazo_state::Codec;
+    let id = nazo_state::DecimalI64::decode(raw)
+        .map_err(|_| "-ERR value is not an integer or out of range")?;
+    let id = i32::try_from(id)
+        .map_err(|_| "-ERR value is out of range, value must between -2147483648 and 2147483647")?;
+    if id == 0 {
+        Ok(())
+    } else {
+        Err("-ERR SELECT is not allowed in cluster mode")
+    }
+}
+fn owns(node: &Node, slot: u16) -> bool {
+    node.slots[usize::from(slot) / 8] & (1 << (slot % 8)) != 0
+}
+fn array(out: &mut Vec<u8>, n: usize) {
+    out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', n as i64));
+}
+fn map(out: &mut Vec<u8>, v: RespVersion, n: usize) {
+    if v == RespVersion::Resp3 {
+        out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'%', n as i64));
+    } else {
+        array(out, n * 2);
+    }
+}
+fn fail(out: &mut Vec<u8>, msg: &str) {
+    out.extend_from_slice(b"-ERR ");
+    resp::error(out, msg);
+}
+impl State {
+    fn nodes(&self) -> impl Iterator<Item = &Node> {
+        std::iter::once(&self.own).chain(self.nodes.values())
+    }
+    fn refresh(&mut self) {
+        let mut owners = vec![None; 16384];
+        for n in self.nodes().filter(|n| n.master.is_none()) {
+            for (slot, owner) in owners.iter_mut().enumerate() {
+                if owns(n, slot as u16)
+                    && owner
+                        .as_ref()
+                        .is_none_or(|(epoch, id): &(u64, String)| (*epoch, id) < (n.epoch, &n.id))
+                {
+                    *owner = Some((n.epoch, n.id.clone()));
+                }
+            }
+        }
+        self.owners = owners.into_iter().map(|v| v.map(|(_, id)| id)).collect();
+        if self.own.master.is_none() {
+            self.own.slots.fill(0);
+        }
+        for node in self.nodes.values_mut().filter(|n| n.master.is_none()) {
+            node.slots.fill(0);
+        }
+        for (slot, id) in self.owners.iter().enumerate() {
+            if let Some(id) = id {
+                let owner = if id == &self.own.id {
+                    &mut self.own
+                } else {
+                    self.nodes.get_mut(id).unwrap()
+                };
+                owner.slots[slot / 8] |= 1 << (slot % 8);
+            }
+        }
+    }
+    fn owner(&self, slot: u16) -> Option<&Node> {
+        let id = self.owners.get(usize::from(slot))?.as_ref()?;
+        if id == &self.own.id {
+            Some(&self.own)
+        } else {
+            self.nodes.get(id)
+        }
+    }
+    fn ranges(&self) -> Vec<(u16, u16, String)> {
+        let mut ranges = Vec::new();
+        for i in 0..16384_u16 {
+            if let Some(n) = self.owner(i) {
+                if let Some((_, end, id)) = ranges.last_mut()
+                    && *end + 1 == i
+                    && id == &n.id
+                {
+                    *end = i;
+                } else {
+                    ranges.push((i, i, n.id.clone()));
+                }
+            }
+        }
+        ranges
+    }
+    fn quorum(&self) -> usize {
+        self.nodes()
+            .filter(|n| n.master.is_none() && n.slots.iter().any(|b| *b != 0))
+            .count()
+            / 2
+            + 1
+    }
+    fn healthy(&self, timeout: Duration) -> bool {
+        self.covered() == 16384
+            && self
+                .nodes()
+                .filter(|n| {
+                    n.master.is_none()
+                        && n.slots.iter().any(|b| *b != 0)
+                        && (n.id == self.own.id || (!n.failed && n.last.elapsed() < timeout))
+                })
+                .count()
+                >= self.quorum()
+            && self
+                .owners
+                .iter()
+                .flatten()
+                .all(|id| id == &self.own.id || self.nodes.get(id).is_some_and(|n| !n.failed))
+    }
+    fn covered(&self) -> usize {
+        self.owners.iter().filter(|o| o.is_some()).count()
+    }
+}
+impl Cluster {
+    pub(crate) fn open(
+        address: SocketAddr,
+        broker: PubSub,
+        shards: PubSub,
+        primary: Arc<crate::replication::primary::Primary>,
+        follower: Arc<crate::replication::follower::Follower>,
+    ) -> io::Result<Option<Arc<Self>>> {
+        let Some(config) = CONFIG.get() else {
+            return Ok(None);
+        };
+        if config.protected {
+            return Err(io::Error::other(
+                "cluster-bus-port-protected-mode is enabled and TLS cluster transport is unavailable",
+            ));
+        }
+        let bus_port = config
+            .bus_port
+            .or_else(|| address.port().checked_add(10000))
+            .filter(|p| *p > 0)
+            .ok_or_else(|| io::Error::other("cluster bus port out of range"))?;
+        let mut lock_path = config.file.clone();
+        lock_path.set_extension("lock");
+        let lock = std::fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(lock_path)?;
+        lock.try_lock().map_err(io::Error::other)?;
+        let mut own = Node {
+            id: crate::replication::primary::id(),
+            address,
+            bus: bus_port,
+            epoch: 0,
+            offset: 0,
+            slots: vec![0; 2048],
+            last: Instant::now(),
+            master: None,
+            failed: false,
+        };
+        let mut nodes = BTreeMap::new();
+        let mut epoch = 0;
+        let mut voted_epoch = 0;
+        match std::fs::read(&config.file) {
+            Ok(data) => {
+                let value: serde_json::Value =
+                    serde_json::from_slice(&data).map_err(io::Error::other)?;
+                epoch = value["epoch"]
+                    .as_u64()
+                    .ok_or_else(|| io::Error::other("invalid cluster epoch"))?;
+                voted_epoch = value["voted_epoch"].as_u64().unwrap_or(0);
+                for entry in value["nodes"]
+                    .as_array()
+                    .ok_or_else(|| io::Error::other("invalid cluster nodes"))?
+                {
+                    let id = entry["id"]
+                        .as_str()
+                        .filter(|v| v.len() == 40 && v.bytes().all(|b| b.is_ascii_hexdigit()))
+                        .ok_or_else(|| io::Error::other("invalid node id"))?
+                        .to_owned();
+                    let mut node = Node {
+                        id: id.clone(),
+                        address: entry["address"]
+                            .as_str()
+                            .and_then(|v| v.parse().ok())
+                            .ok_or_else(|| io::Error::other("invalid node address"))?,
+                        bus: entry["bus"]
+                            .as_u64()
+                            .and_then(|v| u16::try_from(v).ok())
+                            .ok_or_else(|| io::Error::other("invalid node bus"))?,
+                        epoch: entry["epoch"].as_u64().unwrap_or(0),
+                        offset: 0,
+                        slots: vec![0; 2048],
+                        last: Instant::now(),
+                        master: entry["master"].as_str().map(str::to_owned),
+                        failed: false,
+                    };
+                    for slot in entry["slots"]
+                        .as_array()
+                        .ok_or_else(|| io::Error::other("invalid cluster slots"))?
+                    {
+                        let i = slot
+                            .as_u64()
+                            .filter(|n| *n < 16384)
+                            .ok_or_else(|| io::Error::other("invalid cluster slot"))?
+                            as usize;
+                        node.slots[i / 8] |= 1 << (i % 8);
+                    }
+                    if value["self"] == id {
+                        node.address = address;
+                        node.bus = bus_port;
+                        own = node;
+                    } else {
+                        nodes.insert(id, node);
+                    }
+                }
+            }
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+        }
+        let cluster = Arc::new(Self {
+            state: Mutex::new(State {
+                own,
+                nodes,
+                seeds: BTreeSet::new(),
+                importing: BTreeMap::new(),
+                migrating: BTreeMap::new(),
+                epoch,
+                owners: vec![None; 16384],
+                voted_epoch,
+                election: None,
+                reports: BTreeMap::new(),
+                sent: 0,
+                received: 0,
+            }),
+            file: config.file.clone(),
+            timeout: config.timeout,
+            broker,
+            shards,
+            _lock: lock,
+            primary,
+            follower,
+        });
+        cluster.save(&mut cluster.state.lock().unwrap())?;
+        bus::start(&cluster)?;
+        Ok(Some(cluster))
+    }
+    pub(crate) fn resume(&self) -> io::Result<()> {
+        let target = {
+            let s = self.state.lock().unwrap();
+            s.own
+                .master
+                .as_ref()
+                .and_then(|id| s.nodes.get(id))
+                .map(|n| n.address)
+        };
+        if let Some(target) = target {
+            self.follower.configure(Some(target))?;
+        }
+        Ok(())
+    }
+    fn offset(&self) -> i64 {
+        if self.follower.active() {
+            self.follower.offset()
+        } else {
+            self.primary.offset()
+        }
+    }
+    fn save(&self, state: &mut State) -> io::Result<()> {
+        state.refresh();
+        let nodes=state.nodes().map(|n|serde_json::json!({"id":n.id,"address":n.address.to_string(),"bus":n.bus,"epoch":n.epoch,"master":n.master,"slots":(0..16384).filter(|s|owns(n,*s)).collect::<Vec<_>>()})).collect::<Vec<_>>();
+        let value = serde_json::json!({"self":state.own.id,"epoch":state.epoch,"voted_epoch":state.voted_epoch,"nodes":nodes});
+        let mut tmp = self.file.clone();
+        tmp.set_extension("tmp");
+        let mut f = std::fs::File::create(&tmp)?;
+        serde_json::to_writer(&mut f, &value).map_err(io::Error::other)?;
+        f.flush()?;
+        f.sync_all()?;
+        drop(f);
+        std::fs::rename(&tmp, &self.file)?;
+        #[cfg(unix)]
+        std::fs::File::open(
+            self.file
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or(std::path::Path::new(".")),
+        )?
+        .sync_all()?;
+        Ok(())
+    }
+    pub(crate) fn route(
+        &self,
+        db: &impl Engine,
+        a: Args<'_>,
+        asking: bool,
+        readonly: bool,
+        out: &mut Vec<u8>,
+    ) -> io::Result<Option<u16>> {
+        if a.at(0).eq_ignore_ascii_case(b"SELECT") && a.len() == 2 {
+            if let Err(error) = select_database(a.at(1)) {
+                resp::error(out, error);
+            }
+            return Ok(None);
+        }
+        let mut names = Vec::new();
+        if a.at(0).eq_ignore_ascii_case(b"SPUBLISH") && a.len() == 3 {
+            names.push(a.at(1));
+        } else if a.at(0).eq_ignore_ascii_case(b"SSUBSCRIBE") {
+            names.extend(a.tail(1));
+        } else if let Ok(keys) = crate::commands::key_arguments(a, 0) {
+            names.extend(keys.into_iter().map(|(key, _)| key));
+        } else {
+            return Ok(None);
+        }
+        let Some(first) = names.first() else {
+            return Ok(None);
+        };
+        let slot = slot(first);
+        if names.iter().any(|k| slot != self::slot(k)) {
+            resp::error(
+                out,
+                "-CROSSSLOT Keys in request don't hash to the same slot",
+            );
+            return Ok(None);
+        }
+        let s = self.state.lock().unwrap();
+        if !s.healthy(self.timeout) {
+            resp::error(out, "-CLUSTERDOWN The cluster is down");
+            return Ok(None);
+        }
+        let Some(owner) = s.owner(slot) else {
+            resp::error(out, "-CLUSTERDOWN Hash slot not served");
+            return Ok(None);
+        };
+        let local = owner.id == s.own.id
+            || (readonly
+                && s.own.master.as_deref() == Some(owner.id.as_str())
+                && !crate::commands::replica_write(a))
+            || (asking && s.importing.contains_key(&slot));
+        if !local {
+            resp::error(out, &format!("-MOVED {slot} {}", owner.address));
+            return Ok(None);
+        }
+        if let Some(target) = s.migrating.get(&slot).and_then(|id| s.nodes.get(id)) {
+            let present = names
+                .iter()
+                .map(|k| {
+                    nazo_state::DatabaseId(0).with_key(k, |physical| db.contains_key(physical))
+                })
+                .collect::<io::Result<Vec<_>>>()?;
+            if present.iter().all(|p| !*p) {
+                resp::error(out, &format!("-ASK {slot} {}", target.address));
+                return Ok(None);
+            }
+            if present.iter().any(|p| !*p) {
+                resp::error(
+                    out,
+                    "-TRYAGAIN Multiple keys request during rehashing of slot",
+                );
+                return Ok(None);
+            }
+        }
+        Ok(Some(slot))
+    }
+    pub(crate) fn publish(&self, channel: &[u8], payload: &[u8], shard: bool) -> io::Result<()> {
+        bus::publish(self, channel, payload, shard)
+    }
+    pub(crate) fn command(
+        &self,
+        db: &impl Engine,
+        a: Args<'_>,
+        v: RespVersion,
+        out: &mut Vec<u8>,
+    ) -> io::Result<bool> {
+        if !a.at(0).eq_ignore_ascii_case(b"CLUSTER") {
+            return Ok(false);
+        }
+        let sub = a.get(1).unwrap_or_default();
+        let current_offset = self.offset();
+        let mut s = self.state.lock().unwrap();
+        s.own.offset = current_offset;
+        if sub.eq_ignore_ascii_case(b"MYID") && a.len() == 2 {
+            resp::bulk(out, Some(s.own.id.as_bytes()));
+        } else if sub.eq_ignore_ascii_case(b"KEYSLOT") && a.len() == 3 {
+            resp::int(out, i64::from(slot(a.at(2))));
+        } else if sub.eq_ignore_ascii_case(b"INFO") && a.len() == 2 {
+            let assigned = s.covered();
+            let masters = s
+                .nodes()
+                .filter(|n| n.master.is_none() && n.slots.iter().any(|b| *b != 0))
+                .count();
+            let pfail = (0..16384)
+                .filter(|slot| {
+                    s.owner(*slot).is_some_and(|n| {
+                        n.id != s.own.id && !n.failed && n.last.elapsed() >= self.timeout
+                    })
+                })
+                .count();
+            let failed = (0..16384)
+                .filter(|slot| s.owner(*slot).is_some_and(|n| n.failed))
+                .count();
+            let ok = assigned - pfail - failed;
+            let info = format!(
+                "cluster_state:{}\r\ncluster_slots_assigned:{assigned}\r\ncluster_slots_ok:{ok}\r\ncluster_slots_pfail:{pfail}\r\ncluster_slots_fail:{failed}\r\ncluster_known_nodes:{}\r\ncluster_size:{masters}\r\ncluster_current_epoch:{}\r\ncluster_my_epoch:{}\r\ncluster_stats_messages_sent:{}\r\ncluster_stats_messages_received:{}\r\n",
+                if s.healthy(self.timeout) {
+                    "ok"
+                } else {
+                    "fail"
+                },
+                s.nodes.len() + 1,
+                s.epoch,
+                s.own.epoch,
+                s.sent,
+                s.received
+            );
+            resp::bulk(out, Some(info.as_bytes()));
+        } else if sub.eq_ignore_ascii_case(b"NODES") && a.len() == 2 {
+            let mut text = String::new();
+            let slots = s.ranges();
+            for n in s.nodes() {
+                let ranges = slots
+                    .iter()
+                    .filter(|(_, _, id)| n.master.is_none() && id == &n.id)
+                    .map(|(start, end, _)| {
+                        if start == end {
+                            start.to_string()
+                        } else {
+                            format!("{start}-{end}")
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                let status = if n.failed {
+                    ",fail"
+                } else if n.id != s.own.id && n.last.elapsed() >= self.timeout {
+                    ",fail?"
+                } else {
+                    ""
+                };
+                text.push_str(&format!(
+                    "{} {}@{} {}{}{status} {} 0 0 {} {}{}{}",
+                    n.id,
+                    n.address,
+                    n.bus,
+                    if n.id == s.own.id { "myself," } else { "" },
+                    if n.master.is_some() {
+                        "slave"
+                    } else {
+                        "master"
+                    },
+                    n.master.as_deref().unwrap_or("-"),
+                    n.epoch,
+                    if n.id == s.own.id || n.last.elapsed() < self.timeout {
+                        "connected"
+                    } else {
+                        "disconnected"
+                    },
+                    if ranges.is_empty() { "" } else { " " },
+                    ranges
+                ));
+                if n.id == s.own.id {
+                    for (slot, id) in &s.migrating {
+                        text.push_str(&format!(" [{slot}->-{id}]"));
+                    }
+                    for (slot, id) in &s.importing {
+                        text.push_str(&format!(" [{slot}-<-{id}]"));
+                    }
+                }
+                text.push('\n');
+            }
+            resp::bulk(out, Some(text.as_bytes()));
+        } else if sub.eq_ignore_ascii_case(b"SLOTS") && a.len() == 2 {
+            let ranges = s.ranges();
+            array(out, ranges.len());
+            for (start, end, id) in ranges {
+                let n = if id == s.own.id {
+                    &s.own
+                } else {
+                    &s.nodes[&id]
+                };
+                let nodes = std::iter::once(n)
+                    .chain(
+                        s.nodes()
+                            .filter(|replica| replica.master.as_deref() == Some(&id)),
+                    )
+                    .collect::<Vec<_>>();
+                array(out, 2 + nodes.len());
+                resp::int(out, i64::from(start));
+                resp::int(out, i64::from(end));
+                for node in nodes {
+                    array(out, 4);
+                    resp::bulk(out, Some(node.address.ip().to_string().as_bytes()));
+                    resp::int(out, i64::from(node.address.port()));
+                    resp::bulk(out, Some(node.id.as_bytes()));
+                    out.extend_from_slice(if v == RespVersion::Resp3 {
+                        b"%0\r\n"
+                    } else {
+                        b"*0\r\n"
+                    });
+                }
+            }
+        } else if (sub.eq_ignore_ascii_case(b"SHARDS") || sub.eq_ignore_ascii_case(b"MYSHARDID"))
+            && a.len() == 2
+        {
+            if sub.eq_ignore_ascii_case(b"MYSHARDID") {
+                resp::bulk(
+                    out,
+                    Some(s.own.master.as_deref().unwrap_or(&s.own.id).as_bytes()),
+                );
+                return Ok(true);
+            }
+            let primaries = s.nodes().filter(|n| n.master.is_none()).collect::<Vec<_>>();
+            array(out, primaries.len());
+            for master in primaries {
+                let ranges = s
+                    .ranges()
+                    .into_iter()
+                    .filter(|(_, _, id)| id == &master.id)
+                    .collect::<Vec<_>>();
+                map(out, v, 2);
+                resp::bulk(out, Some(b"slots"));
+                array(out, ranges.len() * 2);
+                for (a, b, _) in ranges {
+                    resp::int(out, i64::from(a));
+                    resp::int(out, i64::from(b));
+                }
+                resp::bulk(out, Some(b"nodes"));
+                let nodes = s
+                    .nodes()
+                    .filter(|n| {
+                        n.id == master.id || n.master.as_deref() == Some(master.id.as_str())
+                    })
+                    .collect::<Vec<_>>();
+                array(out, nodes.len());
+                for node in nodes {
+                    map(out, v, 7);
+                    for (k, value) in [
+                        (b"id".as_slice(), node.id.clone()),
+                        (b"ip", node.address.ip().to_string()),
+                        (b"endpoint", node.address.ip().to_string()),
+                        (
+                            b"role",
+                            if node.master.is_some() {
+                                "replica"
+                            } else {
+                                "master"
+                            }
+                            .to_owned(),
+                        ),
+                        (
+                            b"health",
+                            if node.id == s.own.id || node.last.elapsed() < self.timeout {
+                                "online"
+                            } else {
+                                "fail"
+                            }
+                            .to_owned(),
+                        ),
+                    ] {
+                        resp::bulk(out, Some(k));
+                        resp::bulk(out, Some(value.as_bytes()));
+                    }
+                    resp::bulk(out, Some(b"port"));
+                    resp::int(out, i64::from(node.address.port()));
+                    resp::bulk(out, Some(b"replication-offset"));
+                    resp::int(out, node.offset);
+                }
+            }
+        } else if sub.eq_ignore_ascii_case(b"MEET") && (a.len() == 4 || a.len() == 5) {
+            let addr = std::str::from_utf8(a.at(2))
+                .ok()
+                .and_then(|s| s.parse::<std::net::IpAddr>().ok())
+                .zip(
+                    std::str::from_utf8(a.at(3))
+                        .ok()
+                        .and_then(|s| s.parse::<u16>().ok()),
+                );
+            if let Some((ip, port)) = addr {
+                let bus = if a.len() == 5 {
+                    std::str::from_utf8(a.at(4))
+                        .ok()
+                        .and_then(|s| s.parse().ok())
+                } else {
+                    port.checked_add(10000)
+                };
+                if let Some(bus) = bus.filter(|p| *p != 0) {
+                    s.seeds.insert(SocketAddr::new(ip, bus));
+                    out.extend_from_slice(resp::OK);
+                } else {
+                    fail(out, "Invalid TCP cluster port specified");
+                }
+            } else {
+                fail(out, "Invalid node address specified");
+            }
+        } else if sub.eq_ignore_ascii_case(b"SET-CONFIG-EPOCH") && a.len() == 3 {
+            if s.own.epoch != 0 || !s.nodes.is_empty() {
+                fail(
+                    out,
+                    "The user can assign a config epoch only when the node does not know any other node.",
+                );
+            } else if let Some(epoch) = std::str::from_utf8(a.at(2))
+                .ok()
+                .and_then(|s| s.parse().ok())
+            {
+                s.own.epoch = epoch;
+                s.epoch = s.epoch.max(epoch);
+                self.save(&mut s)?;
+                out.extend_from_slice(resp::OK);
+            } else {
+                fail(out, "Invalid config epoch specified");
+            }
+        } else if [
+            b"ADDSLOTS".as_slice(),
+            b"DELSLOTS",
+            b"ADDSLOTSRANGE",
+            b"DELSLOTSRANGE",
+        ]
+        .iter()
+        .any(|x| x.eq_ignore_ascii_case(sub))
+        {
+            let ranges = sub.to_ascii_uppercase().ends_with(b"RANGE");
+            let add = sub.to_ascii_uppercase().starts_with(b"ADD");
+            let nums = a
+                .tail(2)
+                .map(|raw| {
+                    std::str::from_utf8(raw)
+                        .ok()
+                        .and_then(|s| s.parse::<u16>().ok())
+                        .filter(|i| *i < 16384)
+                })
+                .collect::<Option<Vec<_>>>();
+            let mut requested = BTreeSet::new();
+            let valid = nums
+                .as_ref()
+                .is_some_and(|ns| !ns.is_empty() && (!ranges || ns.len().is_multiple_of(2)));
+            if !valid {
+                fail(out, "Invalid or out of range slot");
+                return Ok(true);
+            }
+            let nums = nums.unwrap();
+            if ranges {
+                for p in nums.as_chunks::<2>().0 {
+                    if p[0] > p[1] {
+                        fail(out, "start slot number is greater than end slot number");
+                        return Ok(true);
+                    }
+                    requested.extend(p[0]..=p[1]);
+                }
+            } else {
+                requested.extend(nums);
+            }
+            for &slot in &requested {
+                if add && s.owner(slot).is_some() {
+                    fail(out, &format!("Slot {slot} is already busy"));
+                    return Ok(true);
+                }
+                if !add && !owns(&s.own, slot) {
+                    fail(out, &format!("Slot {slot} is already unassigned"));
+                    return Ok(true);
+                }
+            }
+            for slot in requested {
+                if add {
+                    s.own.slots[slot as usize / 8] |= 1 << (slot % 8);
+                } else {
+                    s.own.slots[slot as usize / 8] &= !(1 << (slot % 8));
+                }
+            }
+            self.save(&mut s)?;
+            out.extend_from_slice(resp::OK);
+        } else if sub.eq_ignore_ascii_case(b"REPLICATE") && a.len() == 3 {
+            let id = String::from_utf8_lossy(a.at(2)).into_owned();
+            let Some(master) = s.nodes.get(&id).filter(|n| n.master.is_none()).cloned() else {
+                fail(out, "Unknown node or invalid master");
+                return Ok(true);
+            };
+            if s.own.master.is_none() && s.own.slots.iter().any(|b| *b != 0) {
+                fail(
+                    out,
+                    "To set a master the node must be empty and without assigned slots.",
+                );
+                return Ok(true);
+            }
+            if s.own.master.is_none() {
+                let mut nonempty = false;
+                db.visit_live_rows(&mut |k, _| {
+                    nonempty |= nazo_state::DatabaseId(0).logical_key(k).is_some();
+                    Ok(())
+                })?;
+                if nonempty {
+                    fail(
+                        out,
+                        "To set a master the node must be empty and without assigned slots.",
+                    );
+                    return Ok(true);
+                }
+            }
+            s.own.master = Some(id);
+            s.own.slots = master.slots;
+            s.own.epoch = master.epoch;
+            s.election = None;
+            self.save(&mut s)?;
+            drop(s);
+            self.follower.configure(Some(master.address))?;
+            out.extend_from_slice(resp::OK);
+            return Ok(true);
+        } else if sub.eq_ignore_ascii_case(b"FAILOVER") && (a.len() == 2 || a.len() == 3) {
+            if s.own.master.is_none() {
+                fail(out, "You should send CLUSTER FAILOVER to a replica");
+                return Ok(true);
+            }
+            let takeover = a
+                .get(2)
+                .is_some_and(|v| v.eq_ignore_ascii_case(b"TAKEOVER"));
+            let force = a.get(2).is_some_and(|v| v.eq_ignore_ascii_case(b"FORCE"));
+            if a.len() == 3 && !takeover && !force {
+                fail(out, "syntax error");
+                return Ok(true);
+            }
+            if !force && !takeover {
+                fail(
+                    out,
+                    "coordinated manual failover requires an upstream pause",
+                );
+                return Ok(true);
+            }
+            s.epoch += 1;
+            let epoch = s.epoch;
+            s.election = Some((epoch, BTreeSet::new(), Instant::now()));
+            if takeover {
+                drop(s);
+                self.promote()?;
+            } else {
+                self.save(&mut s)?;
+                drop(s);
+                bus::broadcast(self, 5, &[], true)?;
+            }
+            out.extend_from_slice(resp::OK);
+            return Ok(true);
+        } else if sub.eq_ignore_ascii_case(b"SAVECONFIG") && a.len() == 2 {
+            self.save(&mut s)?;
+            out.extend_from_slice(resp::OK);
+        } else if (sub.eq_ignore_ascii_case(b"COUNTKEYSINSLOT") && a.len() == 3)
+            || (sub.eq_ignore_ascii_case(b"GETKEYSINSLOT") && a.len() == 4)
+        {
+            let target = std::str::from_utf8(a.at(2))
+                .ok()
+                .and_then(|s| s.parse::<u16>().ok())
+                .filter(|n| *n < 16384);
+            let Some(target) = target else {
+                fail(out, "Invalid or out of range slot");
+                return Ok(true);
+            };
+            let limit = if a.len() == 4 {
+                std::str::from_utf8(a.at(3))
+                    .ok()
+                    .and_then(|s| s.parse().ok())
+                    .unwrap_or(0)
+            } else {
+                usize::MAX
+            };
+            let mut keys = Vec::new();
+            let mut n = 0;
+            db.visit_live_rows(&mut |k, _| {
+                if let Some(key) = nazo_state::DatabaseId(0).logical_key(k)
+                    && slot(key) == target
+                {
+                    n += 1;
+                    if keys.len() < limit {
+                        keys.push(key.to_vec());
+                    }
+                }
+                Ok(())
+            })?;
+            if a.len() == 3 {
+                resp::int(out, n);
+            } else {
+                array(out, keys.len());
+                for k in keys {
+                    resp::bulk(out, Some(&k));
+                }
+            }
+        } else if sub.eq_ignore_ascii_case(b"SETSLOT") && (4..=5).contains(&a.len()) {
+            let target = std::str::from_utf8(a.at(2))
+                .ok()
+                .and_then(|v| v.parse::<u16>().ok())
+                .filter(|n| *n < 16384);
+            let Some(slot) = target else {
+                fail(out, "Invalid or out of range slot");
+                return Ok(true);
+            };
+            let kind = a.at(3);
+            let node = a.get(4).map(|id| String::from_utf8_lossy(id).into_owned());
+            if kind.eq_ignore_ascii_case(b"STABLE") && a.len() == 4 {
+                s.importing.remove(&slot);
+                s.migrating.remove(&slot);
+            } else if let Some(id) = node {
+                if id != s.own.id && !s.nodes.contains_key(&id) {
+                    fail(out, "Unknown node");
+                    return Ok(true);
+                }
+                if kind.eq_ignore_ascii_case(b"MIGRATING") {
+                    if !owns(&s.own, slot) {
+                        fail(out, "I'm not the owner of hash slot");
+                        return Ok(true);
+                    }
+                    s.migrating.insert(slot, id);
+                } else if kind.eq_ignore_ascii_case(b"IMPORTING") {
+                    s.importing.insert(slot, id);
+                } else if kind.eq_ignore_ascii_case(b"NODE") {
+                    s.epoch += 1;
+                    let epoch = s.epoch;
+                    s.own.slots[slot as usize / 8] &= !(1 << (slot % 8));
+                    for n in s.nodes.values_mut() {
+                        n.slots[slot as usize / 8] &= !(1 << (slot % 8));
+                    }
+                    let n = if id == s.own.id {
+                        &mut s.own
+                    } else {
+                        s.nodes.get_mut(&id).unwrap()
+                    };
+                    n.slots[slot as usize / 8] |= 1 << (slot % 8);
+                    n.epoch = epoch;
+                    s.importing.remove(&slot);
+                    s.migrating.remove(&slot);
+                } else {
+                    fail(
+                        out,
+                        "Invalid CLUSTER SETSLOT action or number of arguments. Try CLUSTER HELP",
+                    );
+                    return Ok(true);
+                }
+            } else {
+                fail(
+                    out,
+                    "Invalid CLUSTER SETSLOT action or number of arguments. Try CLUSTER HELP",
+                );
+                return Ok(true);
+            }
+            self.save(&mut s)?;
+            out.extend_from_slice(resp::OK);
+        } else {
+            resp::unknown_command(out, a);
+        }
+        Ok(true)
+    }
+}

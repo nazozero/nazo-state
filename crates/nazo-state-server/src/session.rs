@@ -37,7 +37,12 @@ impl Wake {
 
 #[derive(Default)]
 pub(super) struct Waiters {
-    pub(super) follower: crate::replication::follower::Follower,
+    pub(super) vector_single_threaded: std::sync::atomic::AtomicBool,
+    pub(super) cluster: Option<Arc<crate::cluster::Cluster>>,
+    pub(super) shards: PubSub,
+    pub(super) server_info: std::sync::OnceLock<(String, u16)>,
+    pub(super) primary: Arc<crate::replication::primary::Primary>,
+    pub(super) follower: Arc<crate::replication::follower::Follower>,
     pub(super) databases: crate::database::DatabaseLimit,
     pub(super) scripts: crate::script::Scripts,
     pub(super) search: crate::search::Catalog,
@@ -186,9 +191,15 @@ pub(super) struct Session {
     pub(super) db: u64,
     pub(super) version: RespVersion,
     sub: Option<Box<Subscriber>>,
+    shard_sub: Option<Box<Subscriber>>,
     transaction: Option<Box<crate::transaction::Transaction>>,
     pub(super) wait: Option<Box<Blocked>>,
     watches: Option<Box<crate::transaction::Watches>>,
+    pub(super) asking: bool,
+    pub(super) readonly: bool,
+    cluster_slot: Option<u16>,
+    pub(super) replica_port: u16,
+    pub(super) write_offset: i64,
     name: Vec<u8>,
     id: i64,
 }
@@ -200,10 +211,16 @@ impl Default for Session {
             db: 0,
             version: RespVersion::Resp2,
             sub: None,
+            shard_sub: None,
             transaction: None,
             wait: None,
             watches: None,
             name: Vec::new(),
+            replica_port: 0,
+            asking: false,
+            readonly: false,
+            cluster_slot: None,
+            write_offset: 0,
             id: ID.fetch_add(1, Ordering::Relaxed),
         }
     }
@@ -234,63 +251,89 @@ fn ack(out: &mut Vec<u8>, ver: RespVersion, kind: &[u8], channel: Option<&[u8]>,
     int(out, n as i64);
 }
 
+fn drain_subscription(
+    slot: &mut Option<Box<Subscriber>>,
+    version: RespVersion,
+    out: &mut Vec<u8>,
+    shard: bool,
+) -> io::Result<bool> {
+    let unsubscribe = if shard {
+        b"sunsubscribe".as_slice()
+    } else {
+        b"unsubscribe"
+    };
+    let Some(sub) = slot else {
+        return Ok(false);
+    };
+    while out.len() < crate::REPLY_BATCH {
+        if let Some(change) = &mut sub.unsubscribing {
+            if change.earlier_messages == 0 {
+                match &mut change.acks {
+                    Acknowledgements::All(names) => {
+                        if let Some(name) = names.pop() {
+                            ack(out, version, unsubscribe, Some(&name), names.len());
+                            continue;
+                        }
+                    }
+                    Acknowledgements::Named(names) => {
+                        if let Some((name, remaining)) = names.next() {
+                            ack(out, version, unsubscribe, Some(&name), remaining);
+                            continue;
+                        }
+                    }
+                }
+                sub.unsubscribing = None;
+                if sub.inbox.channels().is_empty() {
+                    *slot = None;
+                    return Ok(false);
+                }
+            } else {
+                change.earlier_messages -= 1;
+            }
+        }
+        let Some(msg) = sub.inbox.try_recv()? else {
+            return Ok(false);
+        };
+        let parts = [
+            Some(if shard {
+                b"smessage".as_slice()
+            } else {
+                b"message"
+            }),
+            Some(&*msg.channel),
+            Some(&*msg.payload),
+        ];
+        let size = resp::array_size_version(&parts, version).map_err(io::Error::other)?;
+        let start = out.len();
+        resp::append_array(out, &parts, size, version);
+        if version == RespVersion::Resp3 {
+            out[start] = b'>';
+        }
+    }
+    Ok(true)
+}
+
 impl Session {
     fn subscribed(&self) -> bool {
         self.sub
             .as_ref()
-            .is_some_and(|s| !s.inbox.channels().is_empty())
+            .into_iter()
+            .chain(self.shard_sub.as_ref())
+            .any(|s| !s.inbox.channels().is_empty())
     }
     pub(super) fn ack_pending(&self) -> bool {
-        self.sub.as_ref().is_some_and(|s| s.unsubscribing.is_some())
+        self.sub
+            .as_ref()
+            .into_iter()
+            .chain(self.shard_sub.as_ref())
+            .any(|s| s.unsubscribing.is_some())
     }
     pub(super) fn drain(&mut self, out: &mut Vec<u8>) -> io::Result<bool> {
-        let Some(sub) = &mut self.sub else {
-            return Ok(false);
-        };
-        while out.len() < crate::REPLY_BATCH {
-            if let Some(change) = &mut sub.unsubscribing {
-                if change.earlier_messages == 0 {
-                    match &mut change.acks {
-                        Acknowledgements::All(names) => {
-                            if let Some(name) = names.pop() {
-                                ack(out, self.version, b"unsubscribe", Some(&name), names.len());
-                                continue;
-                            }
-                        }
-                        Acknowledgements::Named(names) => {
-                            if let Some((name, remaining)) = names.next() {
-                                ack(out, self.version, b"unsubscribe", Some(&name), remaining);
-                                continue;
-                            }
-                        }
-                    }
-                    sub.unsubscribing = None;
-                    if sub.inbox.channels().is_empty() {
-                        self.sub = None;
-                        return Ok(false);
-                    }
-                } else {
-                    change.earlier_messages -= 1;
-                }
-            }
-            let Some(msg) = sub.inbox.try_recv()? else {
-                return Ok(false);
-            };
-            let parts = [
-                Some(b"message".as_slice()),
-                Some(&*msg.channel),
-                Some(&*msg.payload),
-            ];
-            let size = resp::array_size_version(&parts, self.version).map_err(io::Error::other)?;
-            let start = out.len();
-            resp::append_array(out, &parts, size, self.version);
-            if self.version == RespVersion::Resp3 {
-                out[start] = b'>';
-            }
-        }
-        Ok(true)
+        let normal = drain_subscription(&mut self.sub, self.version, out, false)?;
+        let shards = drain_subscription(&mut self.shard_sub, self.version, out, true)?;
+        Ok(normal || shards)
     }
-    fn hello(&mut self, a: Args<'_>, out: &mut Vec<u8>) {
+    fn hello(&mut self, a: Args<'_>, out: &mut Vec<u8>, cluster: bool, replica: bool) {
         let version = match a.get(1) {
             None => self.version,
             Some(b"2") => RespVersion::Resp2,
@@ -339,9 +382,9 @@ impl Session {
         bulk(out, Some(b"id"));
         int(out, self.id);
         bulk(out, Some(b"mode"));
-        bulk(out, Some(b"standalone"));
+        bulk(out, Some(if cluster { b"cluster" } else { b"standalone" }));
         bulk(out, Some(b"role"));
-        bulk(out, Some(b"master"));
+        bulk(out, Some(if replica { b"slave" } else { b"master" }));
         bulk(out, Some(b"modules"));
         out.extend_from_slice(b"*0\r\n");
     }
@@ -349,10 +392,30 @@ impl Session {
     /// Canonical hot commands can bypass connection control only when no
     /// transaction or subscription will consume or restrict them.
     #[inline]
+    pub(super) fn poison(&mut self) {
+        if let Some(tx) = self.transaction.as_mut() {
+            tx.poison();
+        }
+    }
+    pub(super) fn check_slot(&mut self, slot: u16, out: &mut Vec<u8>) {
+        if self.transaction.is_some() {
+            if self.cluster_slot.is_some_and(|old| old != slot) {
+                crate::resp::error(
+                    out,
+                    "-CROSSSLOT Keys in request don't hash to the same slot",
+                );
+            } else {
+                self.cluster_slot = Some(slot);
+            }
+        }
+    }
+    pub(super) fn can_sync(&self) -> bool {
+        self.transaction.is_none() && (self.sub.is_none() && self.shard_sub.is_none())
+    }
     pub(super) fn plain_command(&self, verb: &[u8]) -> bool {
         matches!(verb, b"GET" | b"SET" | b"MGET" | b"MSET")
             && self.transaction.is_none()
-            && self.sub.is_none()
+            && (self.sub.is_none() && self.shard_sub.is_none())
     }
 
     pub(super) fn transaction<E: crate::engine::Engine>(
@@ -408,6 +471,7 @@ impl Session {
                 error(out, "-ERR MULTI calls can not be nested");
             } else {
                 self.transaction = Some(Box::default());
+                self.cluster_slot = None;
                 out.extend_from_slice(resp::OK);
             }
         } else if is(b"EXEC") || is(b"DISCARD") {
@@ -461,6 +525,112 @@ impl Session {
         delivery: &mut Delivery<'_>,
         slot: usize,
     ) -> io::Result<bool> {
+        if [b"ASKING".as_slice(), b"READONLY", b"READWRITE"]
+            .iter()
+            .any(|word| word.eq_ignore_ascii_case(a.at(0)))
+        {
+            if a.len() != 1 {
+                crate::resp::wrong_arity(out, a.at(0));
+            } else if delivery.waiters.cluster.is_none() {
+                crate::resp::error(out, "-ERR This instance has cluster support disabled");
+            } else {
+                if a.at(0).eq_ignore_ascii_case(b"ASKING") {
+                    self.asking = true;
+                } else {
+                    self.readonly = a.at(0).eq_ignore_ascii_case(b"READONLY");
+                }
+                out.extend_from_slice(crate::resp::OK);
+            }
+            return Ok(true);
+        }
+        if a.at(0).eq_ignore_ascii_case(b"CLUSTER") {
+            if !crate::commands::validate_family(a, out) {
+                return Ok(true);
+            }
+            if let Some(cluster) = delivery.waiters.cluster.as_ref() {
+                return cluster.command(db, a, self.version, out);
+            }
+            crate::resp::error(out, "-ERR This instance has cluster support disabled");
+            return Ok(true);
+        }
+        if a.at(0).eq_ignore_ascii_case(b"INFO") {
+            let mut text = String::new();
+            let section = |name: &[u8]| {
+                a.len() == 1
+                    || a.tail(1).any(|s| {
+                        s.eq_ignore_ascii_case(name)
+                            || s.eq_ignore_ascii_case(b"ALL")
+                            || s.eq_ignore_ascii_case(b"DEFAULT")
+                    })
+            };
+            if section(b"SERVER") {
+                let (id, port) = delivery
+                    .waiters
+                    .server_info
+                    .get_or_init(|| (crate::replication::primary::id(), 0));
+                text.push_str(&format!("# Server\r\nnazo_version:{}\r\nredis_mode:{}\r\nprocess_id:{}\r\nrun_id:{}\r\ntcp_port:{}\r\n",env!("CARGO_PKG_VERSION"),if delivery.waiters.cluster.is_some(){"cluster"}else{"standalone"},std::process::id(),id,port));
+            }
+            if section(b"CLUSTER") {
+                text.push_str(&format!(
+                    "# Cluster\r\ncluster_enabled:{}\r\n",
+                    u8::from(delivery.waiters.cluster.is_some())
+                ));
+            }
+            if section(b"KEYSPACE") {
+                let mut counts = std::collections::BTreeMap::<u64, usize>::new();
+                db.visit_live_rows(&mut |key, _| {
+                    let id = if key.first() == Some(&255) {
+                        let Some(prefix) = key.get(1..9) else {
+                            return Ok(());
+                        };
+                        u64::from_be_bytes(prefix.try_into().unwrap())
+                    } else {
+                        0
+                    };
+                    *counts.entry(id).or_default() += 1;
+                    Ok(())
+                })?;
+                text.push_str("# Keyspace\r\n");
+                for (id, count) in counts {
+                    text.push_str(&format!("db{id}:keys={count}\r\n"));
+                }
+            }
+            if section(b"REPLICATION") {
+                text.push_str(
+                    &delivery
+                        .waiters
+                        .follower
+                        .info()
+                        .unwrap_or_else(|| delivery.waiters.primary.info()),
+                );
+            }
+            crate::resp::bulk(out, Some(text.as_bytes()));
+            return Ok(true);
+        }
+        if a.at(0).eq_ignore_ascii_case(b"REPLCONF") {
+            if a.len() < 3 || a.len().is_multiple_of(2) {
+                crate::resp::wrong_arity(out, b"replconf");
+            } else {
+                for i in (1..a.len()).step_by(2) {
+                    if a.at(i).eq_ignore_ascii_case(b"listening-port") {
+                        self.replica_port = std::str::from_utf8(a.at(i + 1))
+                            .ok()
+                            .and_then(|p| p.parse().ok())
+                            .unwrap_or(0);
+                    }
+                }
+                out.extend_from_slice(crate::resp::OK);
+            }
+            return Ok(true);
+        }
+        if a.at(0).eq_ignore_ascii_case(b"ROLE") && !delivery.waiters.follower.active() {
+            if a.len() != 1 {
+                crate::resp::wrong_arity(out, b"role");
+            } else {
+                delivery.waiters.primary.role(out);
+            }
+            return Ok(true);
+        }
         Ok(delivery.waiters.follower.command(a, out)
             || self.command(a, out, delivery, slot)?
             || crate::transfer::run(db, self.db, a, out, delivery.waiters)?
@@ -492,7 +662,16 @@ impl Session {
     ) -> io::Result<bool> {
         let word = a.at(0);
         if crate::replication::is_wait(word) {
-            if let Some(wait) = crate::replication::wait(a, true, out) {
+            if let Some(mut state) = delivery.waiters.primary.lock_if_active() {
+                self.write_offset = crate::replication::primary::Primary::capture(&mut state, db);
+            }
+            if let Some(wait) = crate::replication::wait(
+                a,
+                true,
+                Some(delivery.waiters.primary.clone()),
+                self.write_offset,
+                out,
+            ) {
                 if let Some(at) = wait.deadline() {
                     delivery.deadlines.insert((at, slot));
                 }
@@ -503,8 +682,46 @@ impl Session {
         if word.eq_ignore_ascii_case(b"XREADGROUP") || word.eq_ignore_ascii_case(b"XREAD") {
             return self.blocking_stream(db, a, out, delivery, slot);
         }
+        if word.eq_ignore_ascii_case(b"TS.READ")
+            && a.len() >= 3
+            && a.tail(3).any(|p| p.eq_ignore_ascii_case(b"BLOCK"))
+        {
+            let store = crate::database::Database::new(db, self.db);
+            let request = match crate::commands::timeseries::Read::parse(&store, a) {
+                Ok(r) => r,
+                Err(e) => {
+                    crate::commands::native_error(out, &e);
+                    return Ok(true);
+                }
+            };
+            let mut block = match crate::blocking_stream::Block::timeseries(
+                &delivery.waiters.streams,
+                nazo_state::DatabaseId(self.db),
+                delivery.notifier()?,
+                slot,
+                a.at(1),
+                request,
+            ) {
+                Ok(w) => w,
+                Err(e) => {
+                    error(out, e);
+                    return Ok(true);
+                }
+            };
+            if !block.initial(db, self.version, out)? {
+                if let Some(deadline) = block.deadline() {
+                    delivery.deadlines.insert((deadline, slot));
+                }
+                self.wait = Some(Box::new(Blocked::Stream(block)));
+            }
+            return Ok(true);
+        }
         if !crate::blocking_list::is_command(word) {
             return Ok(false);
+        }
+        if !crate::blocking_list::valid_arity(a) {
+            resp::wrong_arity(out, word);
+            return Ok(true);
         }
         if !E::ATOMIC_COMMANDS {
             error(
@@ -663,7 +880,7 @@ impl Session {
         let verb = a.at(0);
         let is = |name: &[u8]| verb.eq_ignore_ascii_case(name);
         let v = self.version;
-        if self.sub.is_none()
+        if (self.sub.is_none() && self.shard_sub.is_none())
             && (matches!(verb, b"GET" | b"SET" | b"MSET" | b"MGET")
                 || !matches!(
                     verb.first().map(u8::to_ascii_uppercase),
@@ -683,7 +900,12 @@ impl Session {
                 }
                 return Ok(true);
             }
-            if !(is(b"SUBSCRIBE") || is(b"UNSUBSCRIBE") || is(b"QUIT")) {
+            if !(is(b"SUBSCRIBE")
+                || is(b"UNSUBSCRIBE")
+                || is(b"SSUBSCRIBE")
+                || is(b"SUNSUBSCRIBE")
+                || is(b"QUIT"))
+            {
                 error(out, "-ERR command is not allowed in subscribed mode");
                 return Ok(true);
             }
@@ -710,21 +932,67 @@ impl Session {
                 let hit = a.tail(2).any(|pattern| {
                     crate::commands::scan::config_pattern_matches(pattern, b"databases")
                 });
+                let vector = a.tail(2).any(|pattern| {
+                    crate::commands::scan::config_pattern_matches(
+                        pattern,
+                        b"vset-force-single-threaded-execution",
+                    )
+                });
                 let map = v == RespVersion::Resp3;
+                let size = i64::from(hit) + i64::from(vector);
                 out.extend_from_slice(resp::numeric_line(
                     &mut [0; 24],
                     if map { b'%' } else { b'*' },
-                    if hit { if map { 1 } else { 2 } } else { 0 },
+                    if map { size } else { size * 2 },
                 ));
                 if hit {
                     bulk(out, Some(b"databases"));
                     match delivery.waiters.databases {
                         crate::database::DatabaseLimit::Redis(n) => {
-                            bulk(out, Some(n.to_string().as_bytes()))
+                            bulk(out, Some(n.to_string().as_bytes()));
                         }
-                        crate::database::DatabaseLimit::Sparse => bulk(out, Some(b"unlimited")),
-                    };
+                        crate::database::DatabaseLimit::Sparse => {
+                            bulk(out, Some(b"unlimited"));
+                        }
+                    }
                 }
+                if vector {
+                    bulk(out, Some(b"vset-force-single-threaded-execution"));
+                    bulk(
+                        out,
+                        Some(
+                            if delivery
+                                .waiters
+                                .vector_single_threaded
+                                .load(Ordering::Relaxed)
+                            {
+                                b"yes"
+                            } else {
+                                b"no"
+                            },
+                        ),
+                    );
+                }
+            }
+        } else if is(b"CONFIG")
+            && a.len() == 4
+            && a.at(1).eq_ignore_ascii_case(b"SET")
+            && a.at(2)
+                .eq_ignore_ascii_case(b"vset-force-single-threaded-execution")
+        {
+            // Native vector operations run synchronously in the caller. Requiring
+            // single-threaded execution is already honored by this scheduler.
+            if a.at(3).eq_ignore_ascii_case(b"yes") || a.at(3).eq_ignore_ascii_case(b"no") {
+                delivery
+                    .waiters
+                    .vector_single_threaded
+                    .store(a.at(3).eq_ignore_ascii_case(b"yes"), Ordering::Relaxed);
+                out.extend_from_slice(resp::OK);
+            } else {
+                error(
+                    out,
+                    "-ERR CONFIG SET failed (possibly related to argument 'vset-force-single-threaded-execution') - argument must be 'yes' or 'no'",
+                );
             }
         } else if is(b"CONFIG")
             && a.len() == 4
@@ -745,7 +1013,12 @@ impl Session {
                 _ => resp::wrong_arity(out, verb),
             }
         } else if is(b"HELLO") {
-            self.hello(a, out);
+            self.hello(
+                a,
+                out,
+                delivery.waiters.cluster.is_some(),
+                delivery.waiters.follower.active(),
+            );
         } else if is(b"CLIENT")
             && a.get(1).is_some_and(|v| v.eq_ignore_ascii_case(b"GETNAME"))
             && a.len() == 2
@@ -770,20 +1043,52 @@ impl Session {
             } else {
                 error(out, "-ERR invalid client name");
             }
-        } else if is(b"SUBSCRIBE") && a.len() > 1 {
-            if self.sub.is_none() {
-                self.sub = Some(Box::new(Subscriber {
-                    inbox: delivery.subscriber(slot)?,
+        } else if (is(b"SUBSCRIBE") || is(b"SSUBSCRIBE")) && a.len() > 1 {
+            let shard = is(b"SSUBSCRIBE");
+            let target = if shard {
+                &mut self.shard_sub
+            } else {
+                &mut self.sub
+            };
+            if target.is_none() {
+                let inbox = if shard {
+                    let wake = delivery.notifier()?;
+                    delivery
+                        .waiters
+                        .shards
+                        .subscriber(resp::MAX_FRAME, move || wake.ready(slot))
+                } else {
+                    delivery.subscriber(slot)?
+                };
+                *target = Some(Box::new(Subscriber {
+                    inbox,
                     unsubscribing: None,
                 }));
             }
-            let sub = self.sub.as_mut().unwrap();
+            let sub = target.as_mut().unwrap();
             for name in a.tail(1) {
                 let n = sub.inbox.subscribe(name);
-                ack(out, v, b"subscribe", Some(name), n);
+                ack(
+                    out,
+                    v,
+                    if shard { b"ssubscribe" } else { b"subscribe" },
+                    Some(name),
+                    n,
+                );
             }
-        } else if is(b"UNSUBSCRIBE") {
-            if let Some(sub) = self.sub.as_mut() {
+        } else if is(b"UNSUBSCRIBE") || is(b"SUNSUBSCRIBE") {
+            let shard = is(b"SUNSUBSCRIBE");
+            let kind = if shard {
+                b"sunsubscribe".as_slice()
+            } else {
+                b"unsubscribe"
+            };
+            let target = if shard {
+                &mut self.shard_sub
+            } else {
+                &mut self.sub
+            };
+            if let Some(sub) = target.as_mut() {
                 let acks = if a.len() == 1 {
                     Acknowledgements::All(sub.inbox.unsubscribe_all())
                 } else {
@@ -800,15 +1105,24 @@ impl Session {
                     acks,
                 });
             } else if a.len() == 1 {
-                ack(out, v, b"unsubscribe", None, 0);
+                ack(out, v, kind, None, 0);
             } else {
                 for name in a.tail(1) {
-                    ack(out, v, b"unsubscribe", Some(name), 0);
+                    ack(out, v, kind, Some(name), 0);
                 }
             }
-        } else if is(b"PUBLISH") && a.len() == 3 {
-            int(out, delivery.broker.publish(a.at(1), a.at(2)) as i64);
-        } else if is(b"PUBLISH") || is(b"SUBSCRIBE") {
+        } else if (is(b"PUBLISH") || is(b"SPUBLISH")) && a.len() == 3 {
+            let shard = is(b"SPUBLISH");
+            let broker = if shard {
+                &delivery.waiters.shards
+            } else {
+                delivery.broker
+            };
+            int(out, broker.publish(a.at(1), a.at(2)) as i64);
+            if let Some(cluster) = delivery.waiters.cluster.as_ref() {
+                cluster.publish(a.at(1), a.at(2), shard)?;
+            }
+        } else if is(b"PUBLISH") || is(b"SUBSCRIBE") || is(b"SPUBLISH") || is(b"SSUBSCRIBE") {
             resp::wrong_arity(out, verb);
         } else {
             return Ok(false);

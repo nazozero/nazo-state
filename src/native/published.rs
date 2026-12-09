@@ -7,6 +7,32 @@ use std::{
 };
 
 impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
+    fn native_expire_if(
+        &self,
+        key: &[u8],
+        at: Option<Instant>,
+        accept: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<bool>,
+    ) -> io::Result<bool> {
+        self.ordered_batch(&[key], |batch| {
+            let entry = batch.entry(0);
+            let accepted = accept(entry)? && entry.is_some();
+            if accepted {
+                batch.expire(0, at)?;
+            }
+            batch.finish_command()?;
+            Ok(accepted)
+        })
+    }
+    fn native_time_millis(&self) -> u64 {
+        self.wall_time_millis()
+    }
+    fn native_entry<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.read_entry(key, read)
+    }
     fn native_read<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.read(key, read)
     }
@@ -15,7 +41,7 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
-        self.read_many_dyn(keys, read)
+        self.read_many_all(keys, read)
     }
     fn native_ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
         self.ttl(key)

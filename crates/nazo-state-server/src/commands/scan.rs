@@ -134,6 +134,10 @@ fn unsigned(value: &[u8]) -> Option<u64> {
 }
 
 pub(crate) fn run(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
+    if a.len() < 2 {
+        resp::wrong_arity(out, a.at(0));
+        return Ok(());
+    }
     let Some(cursor) = a.get(1).and_then(unsigned) else {
         error(out, "-ERR invalid cursor");
         return Ok(());
@@ -204,6 +208,11 @@ pub(crate) fn run(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Resul
     out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', found as i64));
     out.extend_from_slice(&keys);
     Ok(())
+}
+
+pub(super) fn binary_matches(glob: &[u8], key: &[u8]) -> bool {
+    let mut work = MATCH_WORK;
+    matches(&pattern(glob), key, &mut work).unwrap_or(false)
 }
 
 pub(super) fn all_keys(db: &impl Engine, glob: &[u8], out: &mut Vec<u8>) -> io::Result<()> {

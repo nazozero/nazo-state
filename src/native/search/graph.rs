@@ -51,7 +51,7 @@ pub(super) struct Graph {
     calibration: Option<Calibration>,
 }
 impl Graph {
-    pub fn new(field: VectorField) -> Self {
+    pub fn new(field: VectorField, calibration: Option<Calibration>) -> Self {
         Self {
             field,
             nodes: Vec::new(),
@@ -59,8 +59,11 @@ impl Graph {
             vacant: Vec::new(),
             names: BTreeMap::new(),
             entry: None,
-            calibration: None,
+            calibration,
         }
+    }
+    pub fn calibration(&self) -> Option<&Calibration> {
+        self.calibration.as_ref()
     }
     pub fn len(&self) -> usize {
         self.active.len()
@@ -308,7 +311,7 @@ mod tests {
                 ef_search: 20,
                 training: Some(64),
             };
-            let mut g = Graph::new(f);
+            let mut g = Graph::new(f, None);
             for n in 0..160u32 {
                 g.add(
                     &n.to_be_bytes(),

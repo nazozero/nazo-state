@@ -7,7 +7,7 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,13 +54,19 @@ jobs:
           cargo build --locked -p nazo-state-server
           echo "N=$PWD/target/debug/nazo-state-server" >> "$GITHUB_ENV"
       - name: Exercise clients and application scripts
-        run: python3 -B tools/redis_compat/clients.py --redis-server "$R" --modules "$MOD" --candidate "$N" --nazoauth nazoauth-source --output receipts/clients.json
+        run: python3 -B tools/redis_compat/clients.py --redis-server "$R" --modules "$MOD" --candidate "$N" --nazoauth nazoauth-source --output receipts/clients.json --rust-contracts
       - name: Check stream replies and WAL recovery
         run: python3 -B tools/redis_compat/streams.py --redis-server "$R" --nazo-server "$N" | tee receipts/streams.jsonl
       - name: Check time-series replies and restart
         run: python3 -B tools/redis_compat/timeseries.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" | tee receipts/timeseries.jsonl
+      - name: Check probabilistic types and binary cross-load
+        run: python3 -B tools/redis_compat/probabilistic.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" | tee receipts/probabilistic.jsonl
+      - name: Check bidirectional replication and Sentinel promotion
+        run: python3 -B tools/redis_compat/replica.py --redis "$R" --candidate "$N" | tee receipts/replica.json
       - name: Exercise real cluster, replication, failover and recovery
         run: python3 -B tools/redis_compat/topology.py --redis-server "$R" --redis-cli "$CLI" --candidate "$N" --output receipts/topology.json
+      - name: Check mixed Cluster and client failover
+        run: python3 -B tools/redis_compat/cluster.py --reference "$R" --cli "$CLI" --candidate "$N" --failover | tee receipts/cluster.json
       - name: Compare complete catalog and individual protocol observations
         run: python3 -B tools/redis_compat/matrix.py --redis-server "$R" --redis-cli "$CLI" --modules "$MOD" --redis-source reference-source --nazo "$N" --output receipts
       - name: Preserve exact-SHA results including mismatches

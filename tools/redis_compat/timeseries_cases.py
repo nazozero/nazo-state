@@ -28,6 +28,10 @@ def cases(version):
         ["TS.QUERYINDEX", topic + "=active", "region!=(north,east)"], ["TS.QUERYINDEX", topic + "!="],
         ["TS.MGET", "WITHLABELS", "FILTER", topic + "=active"], ["TS.MGET", "SELECTED_LABELS", "region", "name", "FILTER", topic+"=active"],
         ["TS.MRANGE", "-", "+", "AGGREGATION", "max", 8, "WITHLABELS", "FILTER", topic + "=active"],
+        ["TS.MRANGE", "-", "+", "AGGREGATION", "min,max,avg", 8, "WITHLABELS", "FILTER", topic + "=active"],
+        ["TS.MREVRANGE", "-", "+", "COUNT", 2, "AGGREGATION", "countnan,countall,avg", 8, "EMPTY", "FILTER", topic + "=active"],
+        ["TS.MRANGE", "-", "+", "AGGREGATION", "min,max", 8, "FILTER", topic + "=active", "GROUPBY", "region", "REDUCE", "sum"],
+        ["TS.MRANGE", "-", "+", "AGGREGATION", "min,max", 8, "FILTER", topic + "=active", "GROUPBY", "region", "REDUCE", "min,max"],
         ["TS.MREVRANGE", "-", "+", "FILTER", topic + "=active"],
         ["TS.MRANGE", "-", "+", "WITHLABELS", "FILTER", topic + "=active", "GROUPBY", "region", "REDUCE", "sum"],
         ["TS.ALTER", primary, "LABELS", topic, "gone"], ["TS.QUERYINDEX", topic + "=active"],
@@ -103,3 +107,25 @@ def cases(version):
         for t,v in ((1,1),(2,3),(5,5),(7,7),(9,9),(6,4),(5,10)):
             yield "rule sample",["TS.ADD",s,t,v]
             yield "rule output",["TS.RANGE",d,"-","+","LATEST"]
+
+    x,y=k("pivot-a"),k("pivot-b")
+    for cmd in [
+        ["TS.CREATE",x,"LABELS",topic,"pivot","a","1","b","2"],["TS.CREATE",y,"LABELS",topic,"pivot","a","2"],
+        ["TS.ADD",x,1,2],["TS.ADD",y,2,3],["TS.ADD",x,2,5],
+        ["TS.ADD",x,9,1],["TS.ADD",y,11,6],
+        ["TS.QUERYLABELS","LABELS","FILTER",topic+"=pivot"],["TS.QUERYLABELS","VALUES","a","FILTER",topic+"=pivot"],
+        ["TS.QUERYLABELS","X"],["TS.QUERYLABELS","VALUES","a","FILTER"],
+        ["TS.NRANGE",2,x,y,"-","+"],["TS.NREVRANGE",2,x,y,2,11,"COUNT",2],
+        ["TS.NRANGE",2,x,y,"-","+","AGGREGATION","sum,avg","last",4],
+        ["TS.NRANGE",1,x,"-","+","AGGREGATION","max,min,count",4,"EMPTY"],
+        ["TS.NRANGE",2,x,y,"-","+","AGGREGATION","sum",4],
+        ["TS.NRANGE",2,x,k("missing"),"-","+"],
+        ["TS.NRANGE",0,x,"-","+"],
+        ["TS.RANGE",x,"-","+","AGGREGATION","sum,avg",4,"EMPTY"],
+        ["TS.REVRANGE",y,"-","+","AGGREGATION","last,countall",4,"COUNT",1],
+        ["TS.READ",x,"+"],["TS.READ",x,"$", "BLOCK",5,3],["TS.READ",k("absent"),"-"],
+        ["TS.READ",x,"-","BLOCK",5,100,"MAX_COUNT",1],["TS.READ",x,"-","MAX_COUNT",1],
+        ["TS.READ",x,4,"BLOCK",1,20],
+        ["MULTI"],["TS.READ",x,"$","BLOCK",0,1],["TS.NRANGE",2,x,y,"-","+"],["EXEC"],
+    ]:
+        yield "time series pivot, label vocabulary and inclusive cursor reads",cmd

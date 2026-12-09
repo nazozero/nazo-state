@@ -72,3 +72,137 @@ impl<B: NativeBackend> Native<B> {
         })
     }
 }
+
+#[derive(Clone, Copy)]
+pub enum BitOverflow {
+    Wrap,
+    Saturate,
+    Fail,
+}
+#[derive(Clone, Copy)]
+pub enum BitAction {
+    Get,
+    Set(i64),
+    Increment(i64),
+}
+pub struct BitField {
+    pub signed: bool,
+    pub width: u8,
+    pub offset: u64,
+    pub action: BitAction,
+    pub overflow: BitOverflow,
+}
+fn read_field(bytes: &[u8], field: &BitField) -> i64 {
+    let mut value = 0u64;
+    for i in 0..field.width {
+        let offset = field.offset + u64::from(i);
+        value = (value << 1)
+            | u64::from(
+                bytes
+                    .get((offset / 8) as usize)
+                    .is_some_and(|&v| v & (0x80 >> (offset % 8)) != 0),
+            );
+    }
+    if field.signed && field.width < 64 && value & (1u64 << (field.width - 1)) != 0 {
+        value |= u64::MAX << field.width
+    }
+    value as i64
+}
+impl<B: NativeBackend> Native<B> {
+    pub fn bitfields(
+        &self,
+        key: &[u8],
+        operations: &[BitField],
+        max_bytes: usize,
+    ) -> io::Result<Vec<Option<i64>>> {
+        for field in operations {
+            if field.width == 0
+                || field.width > if field.signed { 64 } else { 63 }
+                || field
+                    .offset
+                    .checked_add(u64::from(field.width))
+                    .is_none_or(|n| n > u64::from(u32::MAX) + 1)
+            {
+                return Err(invalid("ERR bit offset is not an integer or out of range"));
+            }
+        }
+        if operations
+            .iter()
+            .all(|f| matches!(f.action, BitAction::Get))
+        {
+            return self.read(key, |v| {
+                operations
+                    .iter()
+                    .map(|f| Some(read_field(v.unwrap_or_default(), f)))
+                    .collect()
+            });
+        }
+        self.edit(key, |raw| {
+            let original = raw.map(decode_string).transpose()?.unwrap_or_default();
+            let mut bytes = original.to_vec();
+            let mut written = false;
+            let mut result = Vec::with_capacity(operations.len());
+            for field in operations {
+                let old = read_field(&bytes, field);
+                let value = match field.action {
+                    BitAction::Get => {
+                        result.push(Some(old));
+                        continue;
+                    }
+                    BitAction::Set(value) => i128::from(value),
+                    BitAction::Increment(delta) => {
+                        let value = i128::from(old) + i128::from(delta);
+                        let (min, max) = if field.signed {
+                            (
+                                -(1i128 << (field.width - 1)),
+                                (1i128 << (field.width - 1)) - 1,
+                            )
+                        } else {
+                            (0, (1i128 << field.width) - 1)
+                        };
+                        if value < min || value > max {
+                            match field.overflow {
+                                BitOverflow::Fail => {
+                                    result.push(None);
+                                    continue;
+                                }
+                                BitOverflow::Saturate => value.clamp(min, max),
+                                BitOverflow::Wrap => value,
+                            }
+                        } else {
+                            value
+                        }
+                    }
+                };
+                let end = (field.offset + u64::from(field.width)).div_ceil(8) as usize;
+                if end > max_bytes {
+                    return Err(invalid("ERR bit offset exceeds service limit"));
+                }
+                if end > bytes.len() {
+                    bytes.resize(end, 0)
+                }
+                for i in 0..field.width {
+                    let offset = field.offset + u64::from(i);
+                    let mask = 0x80 >> (offset % 8);
+                    let set = ((value as u64) >> (field.width - 1 - i)) & 1 != 0;
+                    let byte = &mut bytes[(offset / 8) as usize];
+                    if set { *byte |= mask } else { *byte &= !mask }
+                }
+                written = true;
+                result.push(Some(if matches!(field.action, BitAction::Set(_)) {
+                    old
+                } else {
+                    read_field(&bytes, field)
+                }));
+            }
+            Ok((
+                if written {
+                    Change::set(super::encode_owned_string(bytes))
+                } else {
+                    Change::Keep
+                },
+                result,
+            ))
+        })
+    }
+}

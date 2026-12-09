@@ -36,6 +36,9 @@ pub type LiveRowVisitor<'a> = dyn FnMut(&[u8], &[u8]) -> io::Result<()> + 'a;
 pub(crate) type EntryVisitor<'a> =
     dyn FnMut(usize, Option<(&[u8], &[u8], Option<Instant>)>) -> io::Result<bool> + 'a;
 pub trait Engine {
+    fn replace_snapshot(&self, _entries: Vec<nazo_state::SnapshotEntry>) -> io::Result<()> {
+        Err(io::Error::other("snapshot replacement unavailable"))
+    }
     fn index_entries(
         &self,
         _previous: &[nazo_state::native::search::ShardStamp],
@@ -104,6 +107,17 @@ pub trait Engine {
 
     const ATOMIC_COMMANDS: bool = false;
     const STAGED: bool = false;
+    fn command_scope<R>(
+        &self,
+        _run: impl FnOnce(
+            &dyn nazo_state::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
+    ) -> io::Result<R> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "atomic keyspace scope",
+        ))
+    }
     fn watch_keys(&self, _keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         Err(io::Error::new(io::ErrorKind::Unsupported, "WATCH"))
     }
@@ -122,6 +136,13 @@ pub trait Engine {
     }
 
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R>;
+    fn entry<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.update(key, |entry| (Change::Keep, read(entry)))
+    }
     fn update<R>(
         &self,
         key: &[u8],
@@ -149,8 +170,11 @@ pub trait Engine {
     fn delete(&self, key: &[u8]) -> io::Result<bool>;
     fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()>;
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize>;
+    fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
+        self.entry(key, |old| old.map(|entry| entry.expires_at))
+    }
     fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
-        let deadline = self.update(key, |old| (Change::Keep, old.map(|entry| entry.expires_at)))?;
+        let deadline = self.entry(key, |old| old.map(|entry| entry.expires_at))?;
         Ok(deadline.map(|d| d.map(|at| at.saturating_duration_since(Instant::now()))))
     }
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool>;
@@ -264,6 +288,9 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
     fn visit_live_rows(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
         self.store.borrow().visit_live_rows(visit)
     }
+    fn replace_snapshot(&self, entries: Vec<nazo_state::SnapshotEntry>) -> io::Result<()> {
+        self.store.borrow().replace_snapshot(entries)
+    }
     fn index_entries(
         &self,
         previous: &[nazo_state::native::search::ShardStamp],
@@ -290,6 +317,14 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
     }
 
     const ATOMIC_COMMANDS: bool = true;
+    fn command_scope<R>(
+        &self,
+        run: impl FnOnce(
+            &dyn nazo_state::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
+    ) -> io::Result<R> {
+        self.store.borrow().transaction_scope(run)
+    }
     fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         self.store.borrow().watch_keys(keys)
     }
@@ -326,7 +361,7 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
-        self.store.borrow().read_many_dyn(keys, read)
+        self.store.borrow().read_many_all(keys, read)
     }
     const MAY_BLOCK: bool = true;
     #[cfg(target_os = "linux")]
@@ -357,6 +392,13 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.store.borrow().read(key, f)
     }
+    fn entry<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.store.borrow().read_entry(key, read)
+    }
     fn update<R>(
         &self,
         key: &[u8],
@@ -383,15 +425,25 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
         self.store.borrow().put(key, val, deadline)
     }
     fn delete(&self, key: &[u8]) -> io::Result<bool> {
-        self.store
-            .borrow()
-            .update(key, |entry| (Change::Delete, entry.is_some()))
+        self.update(key, |row| {
+            (
+                if row.is_some() {
+                    Change::Delete
+                } else {
+                    Change::Keep
+                },
+                row.is_some(),
+            )
+        })
+    }
+    fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
+        self.entry(key, |row| row.map(|entry| entry.expires_at))
     }
     fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
         self.store.borrow().ttl(key)
     }
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool> {
-        self.store.borrow().set_expiration(key, deadline)
+        self.expire_if(key, deadline, |_| true)
     }
     fn expire_if(
         &self,
@@ -399,15 +451,15 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
         at: Option<Instant>,
         accept: impl FnOnce(Option<Instant>) -> bool,
     ) -> io::Result<bool> {
-        self.store.borrow().set_expiration_if(key, at, accept)
+        self.store.borrow().native_expire_if(key, at, |entry| {
+            Ok(entry.is_some_and(|row| accept(row.expires_at)))
+        })
     }
     fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
-        self.store
-            .borrow()
-            .inspect_and_set_expiration(key, at, |entry| {
-                string_bulk(out, entry.map(|row| row.value))
-                    && entry.is_some_and(|row| at.is_some() || row.expires_at.is_some())
-            })?;
+        self.store.borrow().native_expire_if(key, at, |entry| {
+            Ok(string_bulk(out, entry.map(|row| row.value))
+                && entry.is_some_and(|row| at.is_some() || row.expires_at.is_some()))
+        })?;
         Ok(())
     }
     fn sweep(&self) -> io::Result<()> {
@@ -547,10 +599,8 @@ fn store(
     }
     db.update_borrowed(key, |old| {
         let mut accepted = !(opt.nx && old.is_some() || opt.xx && old.is_none());
-        if opt.get {
-            if !string_bulk(out, old.map(|old| old.value)) {
-                return (Change::Keep, ());
-            }
+        if opt.get && !string_bulk(out, old.map(|old| old.value)) {
+            return (Change::Keep, ());
         }
         if let Some((cmp, wanted)) = opt.condition {
             match cmp.accepts(old.map(|e| e.value), wanted) {
@@ -793,6 +843,19 @@ fn execute_inner<E: Engine>(
     let n = args.len();
     let exact = |size| n == size;
     let unary = || args.at(1);
+    if is(verb, b"DBSIZE") {
+        if !exact(1) {
+            crate::resp::wrong_arity(out, verb);
+            return Ok(false);
+        }
+        let mut n = 0_i64;
+        db.visit_live_rows(&mut |_, _| {
+            n += 1;
+            Ok(())
+        })?;
+        crate::resp::int(out, n);
+        return Ok(false);
+    }
     if is(verb, b"GET") {
         if exact(2) {
             return db.get(unary(), |value| {
@@ -910,7 +973,7 @@ fn execute_inner<E: Engine>(
         }
     } else if is(verb, b"EXPIRETIME") || is(verb, b"PEXPIRETIME") {
         if exact(2) {
-            let stamp = db.update(unary(), |entry| (Change::Keep, entry.map(|e| e.expires_at)))?;
+            let stamp = db.expiration(unary())?;
             let value = match stamp {
                 None => -2,
                 Some(None) => -1,
@@ -933,11 +996,19 @@ fn execute_inner<E: Engine>(
         }
     } else if is(verb, b"TTL") || is(verb, b"PTTL") {
         if exact(2) {
-            let result = match db.ttl(unary())? {
+            let now = db.command_time();
+            let result = match db.expiration(unary())? {
                 None => -2,
                 Some(None) => -1,
-                Some(Some(remaining)) => {
-                    let ms = remaining.as_millis();
+                Some(Some(deadline)) => {
+                    let epoch_ms = |instant| {
+                        clock()
+                            .sample_at(instant)
+                            .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
+                            .map(|d| d.as_millis())
+                            .ok_or_else(|| io::Error::other("invalid expiry clock"))
+                    };
+                    let ms = epoch_ms(deadline)?.saturating_sub(epoch_ms(now)?);
                     let units = if is(verb, b"TTL") {
                         (ms + 500) / 1000
                     } else {
@@ -1095,7 +1166,9 @@ fn execute_inner<E: Engine>(
             return Ok(false);
         }
     } else {
-        if !crate::commands::execute(db, args, out, version)? {
+        if !crate::replication::rdb::command(db, args, out)?
+            && !crate::commands::execute(db, args, out, version)?
+        {
             crate::resp::unknown_command(out, args);
         }
         return Ok(false);

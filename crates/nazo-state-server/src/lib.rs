@@ -2,6 +2,7 @@
 mod admission;
 mod blocking_list;
 mod blocking_stream;
+mod cluster;
 mod collect;
 mod commands;
 mod database;
@@ -475,6 +476,77 @@ impl Connection {
                     None if inline => self.decoder.inline_command(),
                     None => self.decoder.command(&self.rx),
                 };
+                if let Some(cluster) = delivery.waiters.cluster.as_ref() {
+                    let before = self.tx.len();
+                    let slot = cluster.route(
+                        db,
+                        args,
+                        self.session.asking,
+                        self.session.readonly,
+                        &mut self.tx,
+                    )?;
+                    self.session.asking = false;
+                    if let Some(slot) = slot {
+                        self.session.check_slot(slot, &mut self.tx);
+                    }
+                    if self.tx.len() != before {
+                        self.session.poison();
+                        self.decoder.consumed(end);
+                        self.buffered = end < self.rx.len();
+                        continue;
+                    }
+                }
+                if (args.at(0).eq_ignore_ascii_case(b"PSYNC")
+                    || args.at(0).eq_ignore_ascii_case(b"SYNC"))
+                    && self.session.can_sync()
+                {
+                    let required = if args.at(0).eq_ignore_ascii_case(b"SYNC") {
+                        1
+                    } else {
+                        3
+                    };
+                    if args.len() != required {
+                        resp::wrong_arity(&mut self.tx, args.at(0));
+                        self.decoder.consumed(end);
+                        self.buffered = end < self.rx.len();
+                        continue;
+                    }
+                    if !self.tx.is_empty() {
+                        self.buffered = true;
+                        break;
+                    }
+                    match delivery.waiters.primary.attach(
+                        db,
+                        &self.socket,
+                        self.session.replica_port,
+                        args,
+                    ) {
+                        Ok(()) => return Ok(false),
+                        Err(e) => {
+                            self.tx.extend_from_slice(b"-ERR ");
+                            resp::error(&mut self.tx, &e.to_string());
+                            self.decoder.consumed(end);
+                            self.buffered = end < self.rx.len();
+                            continue;
+                        }
+                    }
+                }
+                let replication = &delivery.waiters.primary;
+                let mut history = if crate::replication::is_wait(args.at(0))
+                    || [
+                        b"ROLE".as_slice(),
+                        b"INFO",
+                        b"REPLICAOF",
+                        b"SLAVEOF",
+                        b"CLUSTER",
+                    ]
+                    .iter()
+                    .any(|s| s.eq_ignore_ascii_case(args.at(0)))
+                {
+                    None
+                } else {
+                    replication.lock_if_active()
+                };
                 let follower = &delivery.waiters.follower;
                 let (control, transaction_error) =
                     if follower.active() && commands::replica_write(args) {
@@ -501,6 +573,8 @@ impl Connection {
                 } else if !control
                     && E::MAY_BLOCK
                     && !follower.active()
+                    && history.is_none()
+                    && delivery.waiters.cluster.is_none()
                     && !trailing
                     && remaining > 0
                     && end - self.decoder.start <= collect::BATCH_BYTES
@@ -585,6 +659,10 @@ impl Connection {
                         true
                     }
                 };
+                if let Some(history) = history.as_mut() {
+                    self.session.write_offset = replication::primary::Primary::capture(history, db);
+                }
+                drop(history);
                 self.decoder.consumed(end);
                 if self.rx.capacity() > RETAIN_BUFFER && end == self.rx.len() {
                     self.rx = Vec::new();
@@ -685,6 +763,54 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             .map_err(|_| "upstream already configured")?;
         options.drain(i..i + 3);
     }
+    if let Some(i) = options.iter().position(|a| a == "--cluster-enabled") {
+        let enabled = options.get(i + 1).is_some_and(|a| a == "yes");
+        if !enabled && !options.get(i + 1).is_some_and(|a| a == "no") {
+            return Err("--cluster-enabled requires yes|no".into());
+        }
+        options.drain(i..i + 2);
+        if enabled {
+            let mut cfg = cluster::Options {
+                bus_port: None,
+                protected: true,
+                file: PathBuf::from("nodes.conf"),
+                timeout: Duration::from_millis(15000),
+            };
+            for name in [
+                "--cluster-port",
+                "--cluster-config-file",
+                "--cluster-node-timeout",
+                "--cluster-bus-port-protected-mode",
+            ] {
+                if let Some(i) = options.iter().position(|a| a == name) {
+                    let value = options.get(i + 1).ok_or("missing cluster option value")?;
+                    match name {
+                        "--cluster-port" => {
+                            cfg.bus_port =
+                                Some(value.to_str().ok_or("invalid cluster port")?.parse()?)
+                        }
+                        "--cluster-config-file" => cfg.file = value.into(),
+                        "--cluster-bus-port-protected-mode" => {
+                            cfg.protected = match value.to_str() {
+                                Some("yes") => true,
+                                Some("no") => false,
+                                _ => return Err("invalid cluster protected mode".into()),
+                            };
+                        }
+                        _ => {
+                            cfg.timeout = Duration::from_millis(
+                                value.to_str().ok_or("invalid cluster timeout")?.parse()?,
+                            )
+                        }
+                    }
+                    options.drain(i..i + 2);
+                }
+            }
+            cluster::CONFIG
+                .set(cfg)
+                .map_err(|_| "cluster already configured")?;
+        }
+    }
     let limit = match options.as_slice() {
         [.., flag, value] if flag == "--databases" => {
             let limit = database::DatabaseLimit::from_option(value)?;
@@ -695,7 +821,11 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         _ => database::DatabaseLimit::Redis(16),
     };
     database::DATABASES
-        .set(limit)
+        .set(if cluster::CONFIG.get().is_some() {
+            database::DatabaseLimit::Redis(1)
+        } else {
+            limit
+        })
         .map_err(|_| "databases already configured")?;
     if options
         .first()

@@ -2,6 +2,119 @@ use super::*;
 use std::time::{Duration, Instant};
 
 #[test]
+fn hash_field_deadlines_preserve_other_fields_and_clear_on_overwrite() -> io::Result<()> {
+    let db = Native::new(ByteStore::new(2));
+    let deadline = db.backend().native_time_millis() + 60_000;
+    db.hset_multiple(b"h", &[(b"a", b"1"), (b"b", b"2")])?;
+    assert_eq!(
+        db.hfield_expire(
+            b"h",
+            &[b"a", b"absent"],
+            Some(deadline),
+            HashExpireCondition::Nx
+        )?,
+        [1, -2]
+    );
+    assert_eq!(
+        db.hfield_ttls(b"h", &[b"a", b"b"], true, false)?,
+        [deadline as i64, -1]
+    );
+    assert_eq!(
+        db.hfield_expire(
+            b"h",
+            &[b"a", b"b"],
+            Some(deadline - 1),
+            HashExpireCondition::Gt
+        )?,
+        [0, 0]
+    );
+    assert_eq!(
+        db.hfield_expire(
+            b"h",
+            &[b"a", b"b"],
+            Some(deadline - 1),
+            HashExpireCondition::Lt
+        )?,
+        [1, 1]
+    );
+    db.htransform(b"h", b"a", |_| Ok((b"3".to_vec(), ())))?;
+    assert_eq!(
+        db.hfield_ttls(b"h", &[b"a"], true, false)?,
+        [deadline as i64 - 1]
+    );
+    assert_eq!(db.hset(b"h", b"a", b"4")?, 0);
+    assert_eq!(
+        db.hfield_ttls(b"h", &[b"a", b"b"], true, false)?,
+        [-1, deadline as i64 - 1]
+    );
+    assert!(!db.hset_ex(
+        b"h",
+        &[(b"a", b"5"), (b"missing", b"6")],
+        HashCondition::AllExist,
+        HashDeadline::Persist
+    )?);
+    assert_eq!(db.hget(b"h", b"a")?.as_deref(), Some(b"4".as_slice()));
+    assert_eq!(
+        db.hget_edit(b"h", &[b"a", b"a", b"b"], HashDeadline::At(0), false)?,
+        [Some(b"4".to_vec()), None, Some(b"2".to_vec())]
+    );
+    assert!(!db.exists(b"h")?);
+    Ok(())
+}
+
+#[test]
+fn hash_passive_expiration_follows_lookup_and_overwrite_semantics() -> io::Result<()> {
+    let raw = ByteStore::new(2);
+    let past = 1u64.to_le_bytes();
+    let encoded = ordered::write(b'e', 1, [[b"field".as_slice(), b"value", &past]])?;
+    let value = match encoded {
+        Change::Put { value, .. } => value,
+        _ => unreachable!(),
+    };
+    raw.put(
+        b"gone",
+        &value,
+        Some(Instant::now() + Duration::from_secs(60)),
+    )?;
+    assert!(raw.contains_key(b"gone"));
+    let db = Native::new(&raw);
+    assert!(db.exists(b"gone")?);
+    assert_eq!(db.key_type(b"gone")?, "hash");
+    assert!(db.get(b"gone").is_err());
+    assert_eq!(db.hlen(b"gone")?, 1);
+    assert!(db.hgetall(b"gone")?.is_empty());
+    assert!(raw.contains_key(b"gone"));
+    assert_eq!(db.hset(b"gone", b"field", b"new")?, 0);
+    assert!(db.pttl(b"gone")? > 0);
+    raw.put(
+        b"gone",
+        &value,
+        Some(Instant::now() + Duration::from_secs(60)),
+    )?;
+    assert_eq!(db.hget(b"gone", b"field")?, None);
+    assert_eq!(db.key_type(b"gone")?, "none");
+    assert_eq!(db.pttl(b"gone")?, -2);
+    assert!(!raw.contains_key(b"gone"));
+    raw.put(
+        b"gone",
+        &value,
+        Some(Instant::now() + Duration::from_secs(60)),
+    )?;
+    assert!(db.hset_nx(b"gone", b"field", b"new")?);
+    assert_eq!(db.pttl(b"gone")?, -1);
+    raw.put(
+        b"gone",
+        &value,
+        Some(Instant::now() + Duration::from_secs(60)),
+    )?;
+    db.hpurge_expired(b"gone")?;
+    assert_eq!(db.rpush(b"gone", &[b"list"])?, 1);
+    assert_eq!(db.pttl(b"gone")?, -1);
+    assert_eq!(db.lpop(b"gone")?.as_deref(), Some(b"list".as_slice()));
+    Ok(())
+}
+
+#[test]
 fn byte_strings_are_disjoint_from_every_collection_tag() -> io::Result<()> {
     let db = Native::new(ByteStore::new(2));
     for second in 0..=255u8 {

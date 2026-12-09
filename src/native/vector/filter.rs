@@ -64,6 +64,9 @@ fn literal(input: &mut &str) -> io::Result<Value> {
 
 impl VectorFilter {
     pub fn parse(input: &[u8]) -> io::Result<Self> {
+        if input.len() > 64 * 1024 {
+            return Err(syntax());
+        }
         let input = std::str::from_utf8(input).map_err(|_| syntax())?;
         let mut rest = input.trim_start();
         let mut output = Vec::new();
@@ -169,12 +172,16 @@ impl VectorFilter {
                     stack.push(Operand::Json(v));
                 }
                 Instr::Apply(op) => {
-                    let Some(b) = stack.pop() else { return false };
+                    let Some(b) = stack.pop() else {
+                        return false;
+                    };
                     if matches!(*op, "!" | "not") {
                         stack.push(Operand::Number(f64::from(!b.truth())));
                         continue;
                     }
-                    let Some(a) = stack.pop() else { return false };
+                    let Some(a) = stack.pop() else {
+                        return false;
+                    };
                     let (x, y) = (a.num(), b.num());
                     let value = match *op {
                         "**" => x.powf(y),
@@ -206,7 +213,7 @@ impl VectorFilter {
                 }
             }
         }
-        matches!(stack.as_slice(), [value] if value.truth())
+        stack.len() == 1 && stack[0].truth()
     }
 }
 #[derive(Clone, Copy)]

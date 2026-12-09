@@ -6,10 +6,13 @@ use crate::{
     resp::{self, Args, error},
     resp_codec::RespVersion,
 };
-use nazo_state::{Change, DatabaseId, EntryRef, KeyWatch, MAX_WRITE_KEYS, TransactionEdit};
-use std::{io, time::Instant};
+use nazo_state::{Change, DatabaseId, EntryRef, KeyWatch, TransactionEdit};
+use std::{borrow::Cow, io, time::Instant};
 
-const QUEUE_BYTES: usize = 256 * 1024;
+mod scope;
+pub(super) use scope::ScopeRows;
+
+const QUEUE_BYTES: usize = crate::limits::MAX_FRAME;
 
 #[derive(Default)]
 pub(super) struct Transaction {
@@ -26,16 +29,10 @@ impl Watches {
     pub(super) fn register(&mut self, db: &impl Engine, id: u64, args: Args<'_>) -> io::Result<()> {
         let mut pending = Vec::<Vec<u8>>::new();
         for key in args.tail(1) {
-            if key.len() > 4096 {
-                return Err(io::Error::other("watch key too large"));
-            }
             DatabaseId(id).with_key(key, |physical| -> io::Result<()> {
                 if !self.0.iter().any(|(key, _)| key == physical)
                     && !pending.iter().any(|key| key == physical)
                 {
-                    if pending.len() + self.0.len() == MAX_WRITE_KEYS {
-                        return Err(io::Error::other("watch key limit exceeded"));
-                    }
                     pending.push(physical.to_vec());
                 }
                 Ok(())
@@ -55,6 +52,7 @@ struct Command {
 }
 
 enum Keys {
+    Replica,
     Select,
     Transfer,
     Script,
@@ -63,8 +61,13 @@ enum Keys {
     All,
     Alternating,
     CountedPairs,
+    SetMove,
+    Counted,
+    Bitmap,
     Triples,
     Pair,
+    Numbered,
+    SketchMerge,
     AllButLast,
     BlockingList,
     Streams,
@@ -75,7 +78,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
     // Options, value types and execution semantics stay in the ordinary
     // command evaluator and can fail independently in the EXEC reply.
     let raw = a.at(0);
-    let mut name = [0; 16];
+    let mut name = [0; 32];
     let name = name
         .get_mut(..raw.len())
         .ok_or("command not supported in MULTI")?;
@@ -85,8 +88,46 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
     let n = a.len();
     let one = Keys::One(1);
     let (keys, valid) = match name {
+        b"SRANDMEMBER" | b"SPOP" => (one, n == 2 || n == 3),
+        b"HRANDFIELD" | b"ZRANDMEMBER" => (one, (2..=4).contains(&n)),
+        b"HSCAN" | b"SSCAN" | b"ZSCAN" => (one, n >= 3),
+        b"BITOP" => (Keys::Bitmap, n >= 4),
+        b"BITFIELD" | b"BITFIELD_RO" => (one, n >= 2),
+        b"BITCOUNT" => (one, matches!(n, 2 | 4 | 5)),
+        b"BITPOS" => (one, (3..=6).contains(&n)),
+        b"GEOADD" => (one, n >= 5),
+        b"GEOPOS" | b"GEOHASH" => (one, n >= 2),
+        b"GEODIST" => (one, n == 4 || n == 5),
+        b"GEOSEARCH" => (one, n >= 7),
+        b"PFADD" => (one, n >= 2),
+        b"PFCOUNT" | b"PFMERGE" => (Keys::All, n >= 2),
+        b"ZINCRBY" | b"ZCOUNT" | b"ZLEXCOUNT" | b"ZREMRANGEBYSCORE" | b"ZREMRANGEBYLEX"
+        | b"ZREMRANGEBYRANK" => (one, n == 4),
+        b"ZMSCORE" => (one, n >= 3),
+        b"ZRANK" | b"ZREVRANK" => (one, n == 3 || n == 4),
+        b"ZPOPMIN" | b"ZPOPMAX" => (one, n == 2 || n == 3),
+        b"ZRANGE" | b"ZREVRANGE" | b"ZRANGEBYSCORE" | b"ZREVRANGEBYSCORE" | b"ZRANGEBYLEX"
+        | b"ZREVRANGEBYLEX" => (one, n >= 4),
+        b"SMOVE" => (Keys::SetMove, n == 4),
+        b"SMISMEMBER" => (one, n >= 3),
+        b"SINTER" | b"SUNION" | b"SDIFF" => (Keys::All, n >= 2),
+        b"SINTERSTORE" | b"SUNIONSTORE" | b"SDIFFSTORE" => (Keys::All, n >= 3),
+        b"SINTERCARD" | b"SUNIONCARD" | b"SDIFFCARD" | b"ZUNION" | b"ZINTER" | b"ZDIFF"
+        | b"ZINTERCARD" => (Keys::Counted, n >= 3),
+        b"ZUNIONSTORE" | b"ZINTERSTORE" | b"ZDIFFSTORE" => (Keys::SketchMerge, n >= 4),
+        b"HKEYS" | b"HVALS" => (one, n == 2),
+        b"HSTRLEN" => (one, n == 3),
+        b"HEXPIRE" | b"HPEXPIRE" | b"HEXPIREAT" | b"HPEXPIREAT" | b"HSETEX" => (one, n >= 6),
+        b"HTTL" | b"HPTTL" | b"HEXPIRETIME" | b"HPEXPIRETIME" | b"HPERSIST" | b"HGETEX"
+        | b"HGETDEL" => (one, n >= 5),
+        b"HSETNX" | b"HINCRBY" | b"HINCRBYFLOAT" | b"LSET" | b"LTRIM" | b"LREM" => (one, n == 4),
+        b"HMGET" | b"LPUSHX" | b"RPUSHX" | b"LPOS" => (one, n >= 3),
+        b"LINSERT" => (one, n == 5),
+        b"LPOP" | b"RPOP" => (one, n == 2 || n == 3),
         b"DELEX" => (one, n >= 2),
         b"DIGEST" => (one, n == 2),
+        b"REPLICAOF" | b"SLAVEOF" => (Keys::Replica, n == 3),
+        b"CONFIG" | b"CLIENT" => (Keys::None, n >= 2),
         b"UNWATCH" => (Keys::None, n == 1),
         b"RENAME" | b"RENAMENX" | b"MOVE" => (Keys::Transfer, n == 3),
         b"COPY" => (Keys::Transfer, n >= 3),
@@ -120,23 +161,24 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"MSETEX" => (Keys::CountedPairs, n >= 4),
         b"MSET" | b"MSETNX" => (Keys::Alternating, n >= 3 && !n.is_multiple_of(2)),
         b"GET" | b"TTL" | b"PTTL" | b"STRLEN" | b"INCR" | b"DECR" | b"GETDEL" | b"TYPE"
-        | b"HLEN" | b"HGETALL" | b"LPOP" | b"RPOP" | b"LLEN" | b"SCARD" | b"SMEMBERS"
-        | b"ZCARD" | b"XLEN" | b"BITCOUNT" | b"VCARD" | b"VDIM" => (one, n == 2),
+        | b"HLEN" | b"HGETALL" | b"LLEN" | b"SCARD" | b"SMEMBERS" | b"ZCARD" | b"XLEN"
+        | b"VCARD" | b"VDIM" => (one, n == 2),
         b"INCRBY" | b"DECRBY" | b"GETSET" | b"SETNX" | b"APPEND" | b"HGET" | b"HEXISTS"
         | b"LINDEX" | b"SISMEMBER" | b"ZSCORE" | b"GETBIT" | b"VREM" => (one, n == 3),
         b"SETEX" | b"PSETEX" | b"SETRANGE" | b"GETRANGE" | b"LRANGE" | b"SETBIT" => (one, n == 4),
         b"SET" | b"LPUSH" | b"RPUSH" | b"SADD" | b"SREM" | b"ZREM" | b"HDEL" | b"XDEL" => {
             (one, n >= 3)
         }
-        b"HSET" | b"HMSET" | b"ZADD" => (one, n >= 4 && n.is_multiple_of(2)),
-        b"ZRANGE" => (one, n == 4 || n == 5),
+        b"HSET" | b"HMSET" => (one, n >= 4 && n.is_multiple_of(2)),
+        b"ZADD" => (one, n >= 4),
         b"XRANGE" | b"XREVRANGE" => (one, n >= 4),
         b"EVAL" | b"EVALSHA" | b"EVAL_RO" | b"EVALSHA_RO" | b"FCALL" | b"FCALL_RO" => {
             (Keys::Script, n >= 3)
         }
         b"SCRIPT" | b"FUNCTION" => (Keys::Script, n >= 2),
-        b"PERSIST" | b"EXPIRETIME" | b"PEXPIRETIME" => (one, n == 2),
+        b"DUMP" | b"PERSIST" | b"EXPIRETIME" | b"PEXPIRETIME" => (one, n == 2),
         b"GETEX" => (one, n >= 2),
+        b"RESTORE" => (one, n >= 4),
         b"EXPIRE" | b"PEXPIRE" | b"EXPIREAT" | b"PEXPIREAT" => (one, n >= 3),
         b"VADD" => (one, n >= 5),
         b"VSIM" => (one, n >= 4),
@@ -150,6 +192,28 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"XREAD" => (Keys::Streams, n >= 4),
         b"XREADGROUP" => (Keys::Streams, n >= 7),
         b"XTRIM" => (one, n >= 4),
+        b"BF.RESERVE" => (one, n >= 4),
+        b"BF.ADD" | b"BF.EXISTS" | b"CF.ADD" | b"CF.ADDNX" | b"CF.EXISTS" | b"CF.COUNT"
+        | b"CF.DEL" | b"BF.SCANDUMP" | b"CF.SCANDUMP" => (one, n == 3),
+        b"BF.MADD" | b"BF.MEXISTS" | b"CF.MEXISTS" | b"CMS.QUERY" | b"TOPK.ADD" | b"TOPK.QUERY"
+        | b"TOPK.COUNT" => (one, n >= 3),
+        b"BF.INSERT" | b"CF.INSERT" | b"CF.INSERTNX" => (one, n >= 4),
+        b"BF.INFO" => (one, n == 2 || n == 3),
+        b"BF.CARD" | b"BF.DEBUG" | b"CF.DEBUG" | b"CF.INFO" | b"CF.COMPACT" | b"CMS.INFO"
+        | b"TOPK.INFO" => (one, n == 2),
+        b"BF.LOADCHUNK" | b"CF.LOADCHUNK" => (one, n == 4),
+        b"CF.RESERVE" | b"TOPK.RESERVE" => (one, n >= 3),
+        b"CMS.INITBYDIM" | b"CMS.INITBYPROB" => (one, n == 4 || n == 6),
+        b"CMS.INCRBY" | b"TOPK.INCRBY" => (one, n >= 4 && n.is_multiple_of(2)),
+        b"CMS.MERGE" | b"TDIGEST.MERGE" => (Keys::SketchMerge, n >= 4),
+        b"TOPK.LIST" => (one, n == 2 || n == 3),
+        b"TDIGEST.CREATE" => (one, n == 2 || n == 4),
+        b"TDIGEST.INFO" | b"TDIGEST.MIN" | b"TDIGEST.MAX" | b"TDIGEST.RESET" => (one, n == 2),
+        b"TDIGEST.ADD" | b"TDIGEST.QUANTILE" | b"TDIGEST.CDF" | b"TDIGEST.RANK"
+        | b"TDIGEST.REVRANK" | b"TDIGEST.BYRANK" | b"TDIGEST.BYREVRANK" => (one, n >= 3),
+        b"TDIGEST.TRIMMED_MEAN" => (one, n == 4),
+        b"TS.READ" => (one, n >= 3),
+        b"TS.NRANGE" | b"TS.NREVRANGE" => (Keys::Numbered, n >= 5),
         b"TS.CREATERULE" => (Keys::Pair, n >= 6),
         b"TS.DELETERULE" => (Keys::Pair, n == 3),
         b"TS.MADD" => (Keys::Triples, n >= 4 && (n - 1).is_multiple_of(3)),
@@ -172,7 +236,9 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
             } else if subcommand.eq_ignore_ascii_case(b"CONSUMERS") {
                 n == 4
             } else if subcommand.eq_ignore_ascii_case(b"STREAM") {
-                matches!(n, 3 | 4 | 6)
+                n >= 3
+            } else if subcommand.eq_ignore_ascii_case(b"HELP") {
+                return Ok(Keys::None);
             } else {
                 return Err("stream info subcommand not supported in MULTI");
             };
@@ -180,10 +246,12 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         }
         b"XGROUP" => {
             let subcommand = a.get(1).unwrap_or_default();
-            let n_valid = if subcommand.eq_ignore_ascii_case(b"CREATE") {
-                (5..=8).contains(&n)
-            } else if subcommand.eq_ignore_ascii_case(b"SETID") {
-                n == 5 || n == 7
+            let n_valid = if subcommand.eq_ignore_ascii_case(b"CREATE")
+                || subcommand.eq_ignore_ascii_case(b"SETID")
+            {
+                n >= 5
+            } else if subcommand.eq_ignore_ascii_case(b"HELP") {
+                return Ok(Keys::None);
             } else if subcommand.eq_ignore_ascii_case(b"DESTROY") {
                 n == 4
             } else if subcommand.eq_ignore_ascii_case(b"CREATECONSUMER")
@@ -205,6 +273,17 @@ impl Transaction {
         self.poisoned = true;
     }
     pub(super) fn queue(&mut self, args: Args<'_>, out: &mut Vec<u8>) {
+        if let Err(error) = crate::commands::check_stream_arity(args) {
+            self.poisoned = true;
+            crate::commands::native_error(out, &error);
+            return;
+        }
+        if args.at(0).eq_ignore_ascii_case(b"FUNCTION")
+            && !crate::commands::validate_family(args, out)
+        {
+            self.poisoned = true;
+            return;
+        }
         let Ok(keys) = plan(args).inspect_err(|reason| {
             self.poisoned = true;
             if *reason == "wrong number of arguments" {
@@ -219,7 +298,7 @@ impl Transaction {
         let len = args.tail(0).map(<[u8]>::len).sum::<usize>();
         // Account for all copied bytes and argument metadata, including empties.
         let footprint = len + args.len() * size_of::<(usize, usize)>() + size_of::<Command>();
-        if self.commands.len() == MAX_WRITE_KEYS || self.bytes + footprint > QUEUE_BYTES {
+        if self.bytes.saturating_add(footprint) > QUEUE_BYTES {
             self.poisoned = true;
             error(out, "-ERR transaction queue limit exceeded");
             return;
@@ -255,6 +334,13 @@ impl Transaction {
             );
             return Ok(());
         }
+        if self
+            .commands
+            .iter()
+            .any(|command| matches!(command.keys, Keys::Script))
+        {
+            return self.execute_scoped(db, connection_db, ver, watches, waiters, out);
+        }
         let mut discovered = Vec::<(u64, Vec<u8>)>::new();
         let has_series = self.commands.iter().any(|cmd| {
             cmd.args()
@@ -268,6 +354,7 @@ impl Transaction {
         });
         loop {
             let mut missing = None;
+            let mut delayed = Vec::new();
             let mut qualified = Vec::new();
             qualified.extend(discovered.iter().map(|(id, key)| (*id, key.as_slice())));
             let mut selected = *connection_db;
@@ -289,7 +376,22 @@ impl Transaction {
                             qualified.extend([op.source, op.destination]);
                         }
                     }
-                    Keys::None => {}
+                    Keys::None | Keys::Replica => {}
+                    Keys::SketchMerge => {
+                        qualified.push((selected, args.at(1)));
+                        if let Ok(n) = crate::commands::integer::<usize>(args.at(2))
+                            && n <= args.len().saturating_sub(3)
+                        {
+                            qualified.extend(args.tail(3).take(n).map(|k| (selected, k)));
+                        }
+                    }
+                    Keys::Numbered => {
+                        if let Ok(n) = crate::commands::integer::<usize>(args.at(1))
+                            && n <= args.len().saturating_sub(4)
+                        {
+                            qualified.extend(args.tail(2).take(n).map(|k| (selected, k)));
+                        }
+                    }
                     Keys::Pair => qualified.extend(args.tail(1).take(2).map(|key| (selected, key))),
                     Keys::One(index) => qualified.push((selected, args.at(index))),
                     Keys::All => qualified.extend(args.tail(1).map(|key| (selected, key))),
@@ -297,6 +399,16 @@ impl Transaction {
                         .extend(args.tail(1).take(args.len() - 2).map(|key| (selected, key))),
                     Keys::Triples => {
                         qualified.extend(args.tail(1).step_by(3).map(|key| (selected, key)))
+                    }
+                    Keys::Bitmap => qualified.extend(args.tail(2).map(|key| (selected, key))),
+                    Keys::SetMove => qualified.extend(args.tail(1).take(2).map(|k| (selected, k))),
+                    Keys::Counted => {
+                        use nazo_state::Codec;
+                        if let Ok(n) = nazo_state::DecimalI64::decode(args.at(1))
+                            && n > 0
+                        {
+                            qualified.extend(args.tail(2).take(n as usize).map(|k| (selected, k)));
+                        }
                     }
                     Keys::CountedPairs => {
                         if let Ok(n) = crate::engine::multi_set::count(args) {
@@ -333,10 +445,6 @@ impl Transaction {
             }
             qualified.sort_unstable();
             qualified.dedup();
-            if qualified.len() + usize::from(use_catalog) > MAX_WRITE_KEYS {
-                error(out, "-EXECABORT transaction key limit exceeded");
-                return Ok(());
-            }
             let keys: Vec<_> = qualified.iter().map(|&(_, key)| key).collect();
             let mut reply = Vec::new();
             reply.extend_from_slice(resp::numeric_line(
@@ -359,11 +467,6 @@ impl Transaction {
                             }
                         }
                     }
-                    if locked.len() > MAX_WRITE_KEYS {
-                        reply.clear();
-                        error(&mut reply, "-EXECABORT transaction key limit exceeded");
-                        return Ok((true, 0));
-                    }
                     &locked
                 } else {
                     physical
@@ -376,7 +479,7 @@ impl Transaction {
                     {
                         return Ok((
                             (0..original.len()).map(|_| Change::Keep.into()).collect(),
-                            (false, 0),
+                            (false, Vec::new()),
                         ));
                     }
                     // Discover compaction destinations under the source locks,
@@ -393,7 +496,7 @@ impl Transaction {
                                             (0..original.len())
                                                 .map(|_| Change::Keep.into())
                                                 .collect(),
-                                            (false, 0),
+                                            (false, Vec::new()),
                                         ));
                                     }
                                 }
@@ -408,6 +511,20 @@ impl Transaction {
                     rows.offset = range.start;
                     for command in &self.commands {
                         let args = command.args();
+                        if matches!(command.keys, Keys::Replica) {
+                            delayed.push((reply.len(), args));
+                            continue;
+                        }
+                        if args.at(0).eq_ignore_ascii_case(b"CONFIG")
+                            && args.at(1).eq_ignore_ascii_case(b"REWRITE")
+                            && args.len() == 2
+                        {
+                            error(
+                                &mut reply,
+                                "-ERR The server is running without a config file",
+                            );
+                            continue;
+                        }
                         if matches!(command.keys, Keys::Select) {
                             match waiters.databases.select(args.at(1)) {
                                 Ok(id) => {
@@ -439,7 +556,7 @@ impl Transaction {
                         }
                         let keys = &keys[range.clone()];
                         if crate::replication::is_wait(args.at(0)) {
-                            crate::replication::wait(args, false, &mut reply);
+                            crate::replication::wait(args, false, None, 0, &mut reply);
                             continue;
                         }
                         if args.at(0).eq_ignore_ascii_case(b"UNWATCH") {
@@ -473,13 +590,14 @@ impl Transaction {
                                 &waiters.scripts,
                                 ver,
                                 prepared,
+                                None,
                                 &mut reply,
                             ) && replayable
                             {
                                 missing = Some((current, key));
                                 return Ok((
                                     (0..original.len()).map(|_| Change::Keep.into()).collect(),
-                                    (false, 0),
+                                    (false, Vec::new()),
                                 ));
                             }
                             false
@@ -521,16 +639,21 @@ impl Transaction {
                 continue;
             }
             if committed {
+                for (at, args) in delayed.into_iter().rev() {
+                    let mut control_reply = Vec::new();
+                    waiters.follower.command(args, &mut control_reply);
+                    reply.splice(at..at, control_reply);
+                }
                 *connection_db = final_db;
                 // Wake only after the one atomic store operation has returned.
                 // A later staged pop/delete may have consumed the list already;
                 // the broker always rechecks availability before serving.
-                while list_pushes != 0 {
-                    let index = list_pushes.trailing_zeros() as usize;
+                list_pushes.sort_unstable();
+                list_pushes.dedup();
+                for index in list_pushes {
                     waiters
                         .lists
                         .pushed(DatabaseId(qualified[index].0), keys[index]);
-                    list_pushes &= list_pushes - 1;
                 }
                 out.extend_from_slice(&reply);
             } else {
@@ -555,19 +678,19 @@ impl Command {
 }
 
 pub(super) struct AtomicRows<'a> {
-    original: &'a [Option<EntryRef<'a, [u8]>>],
+    original: Cow<'a, [Option<EntryRef<'a, [u8]>>]>,
     pub(super) changes: Vec<TransactionEdit>,
     at: Instant,
-    pub(super) list_pushes: u64,
+    pub(super) list_pushes: Vec<usize>,
     offset: usize,
 }
 
 impl<'a> AtomicRows<'a> {
     pub(super) fn new(original: &'a [Option<EntryRef<'a, [u8]>>], at: Instant) -> Self {
         Self {
-            original,
+            original: Cow::Borrowed(original),
             at,
-            list_pushes: 0,
+            list_pushes: Vec::new(),
             offset: 0,
             changes: (0..original.len()).map(|_| Change::Keep.into()).collect(),
         }
@@ -586,7 +709,8 @@ impl Rows for AtomicRows<'_> {
                 value: self.original[index]?.value,
                 expires_at: *at,
             },
-            TransactionEdit::Value(Change::Put { value, expires_at }) => EntryRef {
+            TransactionEdit::Value(Change::Put { value, expires_at })
+            | TransactionEdit::Representation { value, expires_at } => EntryRef {
                 value: value.as_slice(),
                 expires_at: *expires_at,
             },
@@ -609,8 +733,34 @@ impl Rows for AtomicRows<'_> {
     }
 
     fn list_pushed(&mut self, index: usize) {
-        const _: () = assert!(MAX_WRITE_KEYS <= u64::BITS as usize);
-        self.list_pushes |= 1u64 << (self.offset + index);
+        self.list_pushes.push(self.offset + index);
+    }
+
+    fn representation(
+        &mut self,
+        index: usize,
+        value: Vec<u8>,
+        expires_at: Option<Instant>,
+    ) -> io::Result<()> {
+        if self
+            .entry(index)
+            .is_none_or(|entry| entry.expires_at != expires_at)
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "invalid representation update",
+            ));
+        }
+        let current = &mut self.changes[self.offset + index];
+        *current = if matches!(
+            current,
+            TransactionEdit::Value(Change::Keep) | TransactionEdit::Representation { .. }
+        ) {
+            TransactionEdit::Representation { value, expires_at }
+        } else {
+            Change::Put { value, expires_at }.into()
+        };
+        Ok(())
     }
 
     fn expire(&mut self, index: usize, at: Option<Instant>) -> io::Result<()> {
@@ -622,6 +772,14 @@ impl Rows for AtomicRows<'_> {
         }
         match &mut self.changes[self.offset + index] {
             TransactionEdit::Value(Change::Put { expires_at, .. }) => *expires_at = at,
+            TransactionEdit::Representation { value, .. } => {
+                let value = std::mem::take(value);
+                self.changes[self.offset + index] = Change::Put {
+                    value,
+                    expires_at: at,
+                }
+                .into();
+            }
             edit => *edit = TransactionEdit::Expiration(at),
         }
         Ok(())

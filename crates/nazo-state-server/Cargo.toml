@@ -21,6 +21,7 @@ required-features = ["research-uring"]
 mlua = { version = "0.11.6", features = ["lua51", "vendored", "serialize", "send"] }
 sha1 = "0.10"
 serde_json = "1"
+smallvec = "1.15"
 nazo-state = { path = "../..", features = ["fixed-clock", "key-watch", "json", "search"] }
 
 [target.'cfg(unix)'.dependencies]

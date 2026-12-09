@@ -722,8 +722,34 @@ impl Table {
         v: Vec<u8>,
         at: Option<Instant>,
     ) -> Option<Vec<u8>> {
+        self.put_owned_tracking::<true>(hash, h, b, k, v, at)
+    }
+
+    pub(super) fn put_representation(
+        &mut self,
+        hash: &RandomState,
+        h: u64,
+        b: Option<Bucket>,
+        k: &[u8],
+        v: Vec<u8>,
+        at: Option<Instant>,
+    ) -> Option<Vec<u8>> {
+        self.put_owned_tracking::<false>(hash, h, b, k, v, at)
+    }
+
+    fn put_owned_tracking<const NOTIFY: bool>(
+        &mut self,
+        hash: &RandomState,
+        h: u64,
+        b: Option<Bucket>,
+        k: &[u8],
+        v: Vec<u8>,
+        at: Option<Instant>,
+    ) -> Option<Vec<u8>> {
         if k.len() > SHORT_KEY {
-            self.touch(k);
+            if NOTIFY {
+                self.touch(k);
+            }
             let bucket = match b {
                 Some(Bucket::Long(i)) => Some(i),
                 None => None,
@@ -734,16 +760,20 @@ impl Table {
                 .map(|prior| prior.body.into_value());
         }
         if let Some(Bucket::Heap(i)) = b {
-            self.touch(k);
+            if NOTIFY {
+                self.touch(k);
+            }
             note_earlier(&mut self.heap_deadline, at);
             let row = self.heap.rows.get_bucket_mut(i).unwrap();
             row.expires_at = at;
             return Some(row.body.exchange(Heap::bounded(v)));
         }
         if !Self::needs_heap(k, v.len()) {
-            return self.put(hash, h, b, k, &v, at);
+            return self.put_tracking::<NOTIFY>(hash, h, b, k, &v, at);
         }
-        self.touch(k);
+        if NOTIFY {
+            self.touch(k);
+        }
         let v = Heap::bounded(v);
         self.install_heap(hash, h, k, v, at);
         b.and_then(|pos| self.remove(pos))
@@ -1032,7 +1062,21 @@ impl<L: LongStorage> Table<L> {
         v: &[u8],
         at: Option<Instant>,
     ) -> Option<Vec<u8>> {
-        self.touch(k);
+        self.put_tracking::<true>(hash, h, b, k, v, at)
+    }
+
+    fn put_tracking<const NOTIFY: bool>(
+        &mut self,
+        hash: &RandomState,
+        h: u64,
+        b: Option<Bucket>,
+        k: &[u8],
+        v: &[u8],
+        at: Option<Instant>,
+    ) -> Option<Vec<u8>> {
+        if NOTIFY {
+            self.touch(k);
+        }
         if k.len() > SHORT_KEY {
             let idx = match b {
                 Some(Bucket::Long(i)) => Some(i),

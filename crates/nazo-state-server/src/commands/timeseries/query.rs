@@ -93,40 +93,21 @@ struct Hit {
     key: Vec<u8>,
     labels: Vec<(Vec<u8>, Vec<u8>)>,
     samples: Vec<Sample>,
+    columns: Option<Vec<Vec<Sample>>>,
 }
 fn reduce(name: &[u8], values: &[f64]) -> f64 {
-    let mut n = 0u64;
-    let mut sum = 0.;
-    let mut m2 = 0.;
-    let mut mean = 0.;
-    let mut min = f64::INFINITY;
-    let mut max = f64::NEG_INFINITY;
-    for &v in values.iter().filter(|v| !v.is_nan()) {
-        n += 1;
-        sum += v;
-        let d = v - mean;
-        mean += d / n as f64;
-        m2 += d * (v - mean);
-        min = min.min(v);
-        max = max.max(v);
-    }
+    let rows: Vec<_> = values.iter().copied().map(|v| (0, v)).collect();
+    let n = values.iter().filter(|v| !v.is_nan()).count();
     if n == 0 {
         return f64::NAN;
     }
-    match name {
-        b"sum" => sum,
-        b"count" => n as f64,
-        b"min" => min,
-        b"max" => max,
-        b"range" => max - min,
-        b"avg" => mean,
-        b"var.p" => m2 / n as f64,
-        b"std.p" => (m2 / n as f64).sqrt(),
-        b"var.s" if n > 1 => m2 / (n - 1) as f64,
-        b"std.s" if n > 1 => (m2 / (n - 1) as f64).sqrt(),
-        _ => 0.,
+    if name == b"count" {
+        n as f64
+    } else {
+        aggregate_samples(name, &rows)
     }
 }
+
 pub(super) fn execute(
     engine: &impl Engine,
     verb: &[u8],
@@ -196,6 +177,10 @@ pub(super) fn execute(
         return Err(syntax());
     }
     let selection = Selection::parse_options(&opts, lo, hi)?;
+    let multi = selection
+        .agg
+        .as_ref()
+        .is_some_and(|(name, _)| name.contains(&b','));
     let mut matchers = Vec::new();
     let mut groupby = None;
     let mut i = filter + usize::from(!only);
@@ -218,7 +203,12 @@ pub(super) fn execute(
                     | b"var.p"
                     | b"var.s"
             ) {
-                return Err(syntax());
+                return Err(invalid("ERR TSDB: Invalid reducer type"));
+            }
+            if multi {
+                return Err(invalid(
+                    "ERR TSDB: GROUPBY is not allowed when multiple aggregators are specified",
+                ));
             }
             groupby = Some((a.at(i + 1), op));
             break;
@@ -243,6 +233,7 @@ pub(super) fn execute(
             }
         }
         if matchers.iter().all(|q| q.matches(&view.meta.labels)) {
+            let mut columns = None;
             let samples = if only {
                 Vec::new()
             } else if selection.latest && view.meta.latest.is_some() {
@@ -251,6 +242,9 @@ pub(super) fn execute(
                 Vec::new()
             } else if get {
                 view.last.into_iter().collect()
+            } else if multi {
+                columns = Some(selection.columns(&view, lo, hi)?);
+                Vec::new()
             } else {
                 selection.rows(&view, lo, hi, rev)?
             };
@@ -267,6 +261,7 @@ pub(super) fn execute(
                 key: key.to_vec(),
                 labels,
                 samples,
+                columns,
             });
         }
         Ok(())
@@ -279,6 +274,9 @@ pub(super) fn execute(
         }
         hit.samples = if get {
             view.meta.latest.or(view.last).into_iter().collect()
+        } else if multi {
+            hit.columns = Some(selection.columns(&view, lo, hi)?);
+            Vec::new()
         } else {
             selection.rows(&view, lo, hi, rev)?
         };
@@ -359,12 +357,87 @@ pub(super) fn execute(
                 sample(out, hit.samples.first().copied(), v);
             } else {
                 if resp3 {
-                    let names: Vec<_> = selection.agg.iter().map(|(n, _)| n.as_slice()).collect();
+                    let names: Vec<_> = selection
+                        .agg
+                        .iter()
+                        .flat_map(|(n, _)| n.split(|b| *b == b','))
+                        .collect();
                     metadata(out, b"aggregators", &names);
                 }
-                emit_rows(out, &hit.samples, v)?;
+                if let Some(columns) = hit.columns {
+                    read::emit_aligned(
+                        out,
+                        &read::aligned(&columns),
+                        rev,
+                        selection.count,
+                        false,
+                        v,
+                    )?;
+                } else {
+                    emit_rows(out, &hit.samples, v)?;
+                }
             }
         }
+    }
+    Ok(())
+}
+
+pub(super) fn label_values(
+    engine: &impl Engine,
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    v: RespVersion,
+) -> io::Result<()> {
+    let all = eq(a.at(1), b"LABELS");
+    if !all && !eq(a.at(1), b"VALUES") {
+        return Err(invalid(
+            "ERR TSDB: unknown subtype, must be one of LABELS|VALUES",
+        ));
+    }
+    let start = if all { 2 } else { 3 };
+    if a.len() < start {
+        resp::wrong_arity(out, a.at(0));
+        return Ok(());
+    }
+    let mut matchers = Vec::new();
+    if a.len() > start {
+        if !eq(a.at(start), b"FILTER") {
+            return Err(invalid("ERR TSDB: unknown argument, expected FILTER"));
+        }
+        if a.len() == start + 1 {
+            return Err(invalid("ERR TSDB: FILTER given with no filter expressions"));
+        }
+        for token in a.tail(start + 1) {
+            matchers.push(Matcher::parse(token)?);
+        }
+        if !matchers.iter().any(|m| !m.negative && !m.values.is_empty()) {
+            return Err(invalid("ERR TSDB: please provide at least one matcher"));
+        }
+    }
+    let mut words = std::collections::BTreeSet::new();
+    engine.visit_live_rows(&mut |_, value| {
+        if !value.starts_with(&[0xff, nazo_state::native::timeseries::TAG]) {
+            return Ok(());
+        }
+        let view = TimeSeries::open(value)?;
+        if matchers.iter().all(|m| m.matches(&view.meta.labels)) {
+            for (label, val) in view.meta.labels {
+                if all {
+                    words.insert(label.to_vec());
+                } else if label == a.at(2) {
+                    words.insert(val.to_vec());
+                }
+            }
+        }
+        Ok(())
+    })?;
+    count(
+        out,
+        if v == RespVersion::Resp3 { b'~' } else { b'*' },
+        words.len(),
+    );
+    for word in words {
+        bulk(out, Some(&word));
     }
     Ok(())
 }

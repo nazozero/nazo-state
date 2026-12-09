@@ -1,6 +1,8 @@
 """Compare RESP2/RESP3 to the release TimeSeries module and check Sync reopen."""
 import argparse
 from contextlib import closing
+from concurrent.futures import ThreadPoolExecutor
+import time
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -15,6 +17,22 @@ def info_fields(reply):
     tag, contents = reply
     pairs = contents if tag == "%" else zip(contents[::2], contents[1::2])
     return {key[1]: value for key, value in pairs}
+
+
+
+def blocking(port,version):
+    with closing(Connection(port,version)) as writer, closing(Connection(port,version)) as first, closing(Connection(port,version)) as second, ThreadPoolExecutor(max_workers=2) as pool:
+        key=f"ts{version}/blocking"
+        assert writer.request("TS.CREATE",key)==["+", "OK"]
+        pending=[pool.submit(c.request,"TS.READ",key,"$","BLOCK",900,2,"MAX_COUNT",3) for c in (first,second)]
+        time.sleep(.04)
+        assert writer.request("TS.ADD",key,1,1)==[":","1"]
+        time.sleep(.04)
+        assert all(not f.done() for f in pending)
+        assert writer.request("TS.ADD",key,2,2)==[":","2"]
+        values=[f.result() for f in pending]
+        assert values[0]==values[1]
+        return values
 
 
 def main():
@@ -49,6 +67,9 @@ def main():
                                 matched += 1
                             else:
                                 failures.append([ver, command + [field], expected[field], actual[field]])
+                    expected,actual=blocking(rp,ver),blocking(np,ver)
+                    if expected!=actual:failures.append([ver,["broadcast TS.READ"],expected,actual])
+                    else:matched+=2
                     print(json.dumps({"resp":ver,"matched":matched,"differences":sum(f[0]==ver for f in failures)}))
         with server(args.nazo_server, directory, "sync-group") as np:
             for ver in (2,3):

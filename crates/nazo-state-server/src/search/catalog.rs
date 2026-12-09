@@ -5,15 +5,24 @@ use nazo_state::{
     Change,
     native::search::{Schema, SearchIndex},
 };
-use std::{collections::BTreeMap, io};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    io,
+};
 
 pub(super) type Aliases = BTreeMap<Vec<u8>, Vec<u8>>;
-type Stored = (Vec<(Vec<u8>, Schema)>, Vec<(Vec<u8>, Vec<u8>)>);
+pub(super) type Dictionaries = BTreeMap<Vec<u8>, BTreeSet<Vec<u8>>>;
+type Stored = (
+    Vec<(Vec<u8>, Schema)>,
+    Vec<(Vec<u8>, Vec<u8>)>,
+    Vec<(Vec<u8>, BTreeSet<Vec<u8>>)>,
+);
 #[derive(Default)]
 pub(super) struct State {
     image: Option<Vec<u8>>,
     pub indices: Indices,
     pub aliases: Aliases,
+    pub dictionaries: Dictionaries,
 }
 
 impl State {
@@ -22,7 +31,7 @@ impl State {
             (raw != self.image.as_deref()).then(|| raw.map(<[u8]>::to_vec))
         })?;
         if let Some(image) = stale {
-            let (indices, aliases): Stored = image
+            let (indices, aliases, dictionaries): Stored = image
                 .as_deref()
                 .map(serde_json::from_slice)
                 .transpose()
@@ -36,6 +45,7 @@ impl State {
                 image,
                 indices,
                 aliases: aliases.into_iter().collect(),
+                dictionaries: dictionaries.into_iter().collect(),
             };
         }
         Ok(())
@@ -46,6 +56,7 @@ impl State {
         add: Option<(&[u8], &Schema)>,
         drop: Option<&[u8]>,
         aliases: &Aliases,
+        dictionaries: Option<&Dictionaries>,
     ) -> io::Result<()> {
         let schemas = self
             .indices
@@ -54,16 +65,21 @@ impl State {
             .map(|(n, i)| (n.as_slice(), i.schema()))
             .chain(add)
             .collect::<Vec<_>>();
-        let image = if schemas.is_empty() {
+        let dicts = dictionaries.unwrap_or(&self.dictionaries);
+        let image = if schemas.is_empty() && dicts.is_empty() {
             None
         } else {
             let aliases = aliases.iter().collect::<Vec<_>>();
-            let bytes = serde_json::to_vec(&(schemas, aliases)).map_err(io::Error::other)?;
+            let bytes = serde_json::to_vec(&(schemas, aliases, dicts.iter().collect::<Vec<_>>()))
+                .map_err(io::Error::other)?;
             if bytes.len() > crate::limits::MAX_BULK {
                 return Err(invalid("ERR search catalog exceeds limit"));
             }
             Some(bytes)
         };
+        if image == self.image {
+            return Ok(());
+        }
         let committed = db.update_borrowed(CATALOG, |old| {
             if old.map(|v| v.value) != self.image.as_deref() {
                 return (Change::Keep, false);

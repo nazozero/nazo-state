@@ -727,9 +727,6 @@ impl<B: NativeBackend> Native<B> {
         if keys.is_empty() || keys.len() != ids.len() {
             return Err(invalid("XREAD requires one ID per key"));
         }
-        if keys.len() > crate::MAX_READ_KEYS {
-            return Err(invalid("too many read keys"));
-        }
         self.0.native_read_many(keys, |values| {
             // Validate all key types and IDs before passing any stream to the visitor.
             let mut streams = smallvec::SmallVec::<[_; 4]>::new();

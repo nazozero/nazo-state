@@ -138,6 +138,29 @@ impl<B: NativeBackend + Clone> Keyspace<B> {
 }
 
 impl<B: NativeBackend> NativeBackend for Keyspace<B> {
+    fn native_time_instant(&self) -> Instant {
+        self.backend.native_time_instant()
+    }
+    fn native_expire_if(
+        &self,
+        key: &[u8],
+        at: Option<Instant>,
+        accept: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<bool>,
+    ) -> io::Result<bool> {
+        self.id
+            .with_key(key, |key| self.backend.native_expire_if(key, at, accept))
+    }
+    fn native_time_millis(&self) -> u64 {
+        self.backend.native_time_millis()
+    }
+    fn native_entry<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.id
+            .with_key(key, |key| self.backend.native_entry(key, read))
+    }
     fn native_transaction<R>(
         &self,
         keys: &[&[u8]],

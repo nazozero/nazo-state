@@ -3,7 +3,8 @@
 use super::{Algorithm, Metric, VectorField};
 use std::sync::Arc;
 
-pub(super) enum Calibration {
+#[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub enum Calibration {
     Centered(Vec<f32>),
     Global(f32, f32),
 }
@@ -97,7 +98,7 @@ impl Point {
     }
 }
 impl Calibration {
-    pub fn fit<'a>(field: VectorField, points: impl Iterator<Item = &'a Point>) -> Self {
+    pub(super) fn fit<'a>(field: VectorField, points: impl Iterator<Item = &'a Point>) -> Self {
         if field.algorithm == Algorithm::Vamana {
             let (mut lo, mut hi) = (f32::INFINITY, f32::NEG_INFINITY);
             for point in points {

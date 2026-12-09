@@ -10,17 +10,60 @@ use nazo_state::{
 };
 use std::io;
 use std::time::{Duration, Instant};
+mod bitmap;
 mod catalog;
-pub(super) use catalog::replica_write;
+mod collections;
+pub(super) use catalog::{key_arguments, replica_write, script_access, validate_family};
+mod geo;
 pub(crate) mod groups;
+mod hfield;
+mod hll;
+mod iterate;
 mod json;
 mod json_edit;
+mod json_get;
+mod multi_sorted;
+mod probabilistic;
 pub(super) mod scan;
-mod timeseries;
+mod sets;
+mod sorted;
+pub(crate) mod timeseries;
 mod vector;
 
 pub(super) struct Adapter<'a, E>(pub(super) &'a E);
 impl<E: Engine> NativeBackend for Adapter<'_, E> {
+    fn native_entry<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.0.entry(key, read)
+    }
+    fn native_expire_if(
+        &self,
+        key: &[u8],
+        at: Option<Instant>,
+        accept: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<bool>,
+    ) -> io::Result<bool> {
+        self.0.commit_commands(&[key], |entries| {
+            let accepted = accept(entries[0])? && entries[0].is_some();
+            let change = if accepted {
+                nazo_state::TransactionEdit::Expiration(at)
+            } else {
+                Change::Keep.into()
+            };
+            Ok((vec![change], accepted))
+        })
+    }
+    fn native_time_instant(&self) -> Instant {
+        self.0.command_time()
+    }
+    fn native_time_millis(&self) -> u64 {
+        crate::engine::clock()
+            .sample_at(self.0.command_time())
+            .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
+            .map_or(0, |d| d.as_millis() as u64)
+    }
     fn native_transaction<R>(
         &self,
         keys: &[&[u8]],
@@ -62,7 +105,7 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
 fn invalid(text: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, text)
 }
-fn integer<T: TryFrom<i64>>(v: &[u8]) -> io::Result<T> {
+pub(crate) fn integer<T: TryFrom<i64>>(v: &[u8]) -> io::Result<T> {
     use nazo_state::Codec;
     nazo_state::DecimalI64::decode(v)
         .ok()
@@ -223,10 +266,11 @@ pub(crate) fn execute(
 pub(crate) fn native_error(out: &mut Vec<u8>, e: &io::Error) {
     let msg = e.to_string();
     if msg.starts_with("WRONGTYPE ") {
-        error(out, crate::engine::WRONGTYPE);
+        out.push(b'-');
+        error(out, &msg);
     } else {
         out.extend_from_slice(
-            if ["ERR ", "NOGROUP ", "BUSYGROUP ", "TSDB: "]
+            if ["ERR ", "NOGROUP ", "BUSYGROUP ", "TSDB: ", "INVALIDOBJ "]
                 .iter()
                 .any(|prefix| msg.starts_with(prefix))
             {
@@ -289,6 +333,7 @@ pub(super) struct PlainRead<'a> {
 }
 impl<'a> PlainRead<'a> {
     pub fn parse(a: Args<'a>) -> io::Result<Self> {
+        check_stream_arity(a)?;
         let mut i = 1;
         let mut count = None;
         let mut block = None;
@@ -312,9 +357,6 @@ impl<'a> PlainRead<'a> {
             return Err(syntax());
         }
         let streams = (a.len() - i - 1) / 2;
-        if streams > nazo_state::MAX_READ_KEYS {
-            return Err(invalid("ERR too many streams"));
-        }
         limits.validate(count.unwrap_or(0))?;
         Ok(Self {
             limits,
@@ -324,6 +366,69 @@ impl<'a> PlainRead<'a> {
             block,
         })
     }
+}
+
+pub(crate) fn check_stream_arity(a: Args<'_>) -> io::Result<()> {
+    let mut name = [0u8; 16];
+    let Some(name) = name.get_mut(..a.at(0).len()) else {
+        return Ok(());
+    };
+    name.copy_from_slice(a.at(0));
+    name.make_ascii_uppercase();
+    let (label, arity): (&[u8], i64) = match &*name {
+        b"XACK" => (b"xack", -4),
+        b"XREAD" => (b"xread", -4),
+        b"XREADGROUP" => (b"xreadgroup", -7),
+        b"XSETID" => (b"xsetid", -3),
+        b"XDELEX" => (b"xdelex", -5),
+        b"XADD" => (b"xadd", -5),
+        b"XAUTOCLAIM" => (b"xautoclaim", -6),
+        b"XNACK" => (b"xnack", -7),
+        b"XIDMPRECORD" => (b"xidmprecord", 5),
+        b"XLEN" => (b"xlen", 2),
+        b"XREVRANGE" => (b"xrevrange", -4),
+        b"XCFGSET" => (b"xcfgset", -2),
+        b"XDEL" => (b"xdel", -3),
+        b"XPENDING" => (b"xpending", -3),
+        b"XTRIM" => (b"xtrim", -4),
+        b"XACKDEL" => (b"xackdel", -6),
+        b"XCLAIM" => (b"xclaim", -6),
+        b"XRANGE" => (b"xrange", -4),
+        b"XGROUP" | b"XINFO" => {
+            let mut sub = [0u8; 20];
+            let raw = a.get(1).unwrap_or_default();
+            let Some(sub) = sub.get_mut(..raw.len()) else {
+                return Ok(());
+            };
+            sub.copy_from_slice(raw);
+            sub.make_ascii_uppercase();
+            match (&*name, &*sub) {
+                (b"XGROUP", b"CREATE") => (b"xgroup|create", -5),
+                (b"XGROUP", b"SETID") => (b"xgroup|setid", -5),
+                (b"XGROUP", b"DESTROY") => (b"xgroup|destroy", 4),
+                (b"XGROUP", b"CREATECONSUMER") => (b"xgroup|createconsumer", 5),
+                (b"XGROUP", b"DELCONSUMER") => (b"xgroup|delconsumer", 5),
+                (b"XGROUP", b"HELP") => (b"xgroup|help", 2),
+                (b"XINFO", b"STREAM") => (b"xinfo|stream", -3),
+                (b"XINFO", b"GROUPS") => (b"xinfo|groups", 3),
+                (b"XINFO", b"CONSUMERS") => (b"xinfo|consumers", 4),
+                (b"XINFO", b"HELP") => (b"xinfo|help", 2),
+                (b"XGROUP", _) => (b"xgroup", -2),
+                _ => (b"xinfo", -2),
+            }
+        }
+        _ => return Ok(()),
+    };
+    if arity > 0 && a.len() != arity as usize || arity < 0 && a.len() < (-arity) as usize {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!(
+                "ERR wrong number of arguments for '{}' command",
+                String::from_utf8_lossy(label)
+            ),
+        ));
+    }
+    Ok(())
 }
 
 pub(super) fn render_xread<B: NativeBackend>(
@@ -375,18 +480,27 @@ pub(super) fn render_xread<B: NativeBackend>(
 
 fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) -> io::Result<bool> {
     let raw = a.at(0);
-    let mut name = [0; 16];
+    let mut name = [0; 32];
     let Some(name) = name.get_mut(..raw.len()) else {
         return Ok(false);
     };
     name.copy_from_slice(raw);
     name.make_ascii_uppercase();
+    if name.starts_with(b"X") {
+        check_stream_arity(a)?;
+    }
     let adapter = Adapter(db);
     let db = Native::new(&adapter);
     let n = a.len();
     let key = || a.at(1);
     let tail = || a.tail(2).collect::<Vec<_>>();
     let resp3 = v == RespVersion::Resp3;
+    if [b"BF.".as_slice(), b"CF.", b"CMS.", b"TOPK.", b"TDIGEST."]
+        .iter()
+        .any(|prefix| name.starts_with(prefix))
+    {
+        return probabilistic::execute(adapter.0, name, a, out, v);
+    }
     if name.starts_with(b"TS.") {
         return timeseries::execute(adapter.0, name, a, out, v);
     }
@@ -399,6 +513,33 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
     }
     if name.starts_with(b"JSON.") {
         return json::execute(&db, name, a, out, v);
+    }
+    if iterate::run(&db, name, a, out, v)? {
+        return Ok(true);
+    }
+    if hfield::run(&db, name, a, out, v)? {
+        return Ok(true);
+    }
+    if bitmap::run(&db, adapter.0, name, a, out, v)? {
+        return Ok(true);
+    }
+    if geo::run(&db, name, a, out, v)? {
+        return Ok(true);
+    }
+    if hll::run(adapter.0, name, a, out)? {
+        return Ok(true);
+    }
+    if sorted::run(&db, name, a, out, v)? {
+        return Ok(true);
+    }
+    if multi_sorted::run(adapter.0, name, a, out, v)? {
+        return Ok(true);
+    }
+    if sets::run(adapter.0, name, a, out, v)? {
+        return Ok(true);
+    }
+    if collections::run(&db, adapter.0, name, a, out, v)? {
+        return Ok(true);
     }
     match &*name {
         b"KEYS" if n == 2 => scan::all_keys(adapter.0, key(), out)?,

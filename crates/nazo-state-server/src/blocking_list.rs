@@ -133,6 +133,35 @@ pub(super) fn is_immediate_move(word: &[u8]) -> bool {
         || word.eq_ignore_ascii_case(b"RPOPLPUSH")
 }
 
+pub(super) fn valid_arity(args: Args<'_>) -> bool {
+    let word = args.at(0);
+    let fixed = if word.eq_ignore_ascii_case(b"LMOVE") {
+        Some(5)
+    } else if word.eq_ignore_ascii_case(b"BLMOVE") {
+        Some(6)
+    } else if word.eq_ignore_ascii_case(b"RPOPLPUSH") {
+        Some(3)
+    } else if word.eq_ignore_ascii_case(b"BRPOPLPUSH") {
+        Some(4)
+    } else {
+        None
+    };
+    fixed.map_or_else(
+        || {
+            let minimum =
+                if word.eq_ignore_ascii_case(b"BLMPOP") || word.eq_ignore_ascii_case(b"LMOVEM") {
+                    5
+                } else if word.eq_ignore_ascii_case(b"BLMOVEM") {
+                    6
+                } else {
+                    3
+                };
+            args.len() >= minimum
+        },
+        |n| args.len() == n,
+    )
+}
+
 fn side(word: &[u8]) -> Result<bool, &'static str> {
     if word.eq_ignore_ascii_case(b"LEFT") {
         Ok(true)
@@ -152,13 +181,17 @@ fn positive(word: &[u8], max: usize) -> Result<usize, &'static str> {
 }
 
 impl Broker {
+    pub(super) fn pushed_physical(&self, key: &[u8]) {
+        if self.active.load(Ordering::Acquire)
+            && let Some(queue) = self.state.lock().unwrap().queues.get(key)
+        {
+            wake_eligible(queue);
+        }
+    }
+
     pub(super) fn pushed(&self, db: DatabaseId, key: &[u8]) {
         if self.active.load(Ordering::Acquire) {
-            db.with_key(key, |k| {
-                if let Some(queue) = self.state.lock().unwrap().queues.get(k) {
-                    wake_eligible(queue);
-                }
-            });
+            db.with_key(key, |key| self.pushed_physical(key));
         }
     }
 }
@@ -391,6 +424,9 @@ impl Operation {
                     match change {
                         nazo_state::TransactionEdit::Value(change) => rows.set(index, change)?,
                         nazo_state::TransactionEdit::Expiration(at) => rows.expire(index, at)?,
+                        nazo_state::TransactionEdit::Representation { value, expires_at } => {
+                            rows.representation(index, value, expires_at)?;
+                        }
                     }
                 }
                 if let Some((key, values)) = hit {
@@ -403,6 +439,40 @@ impl Operation {
                 }
             }
             Err(e) => list_error(e, out)?,
+        }
+        Ok(())
+    }
+
+    pub(super) fn immediate_engine(
+        &self,
+        db: &impl Engine,
+        args: Args<'_>,
+        version: RespVersion,
+        out: &mut Vec<u8>,
+    ) -> io::Result<()> {
+        let mut keys = self.declare(args).collect::<Vec<_>>();
+        keys.sort_unstable();
+        keys.dedup();
+        let result = db.commit_commands(&keys, |original| {
+            let mut rows = AtomicRows::new(original, db.command_time());
+            let hit = self.action.apply(
+                &keys,
+                original,
+                &mut rows,
+                self.sources(args).map(|key| (key, usize::MAX)),
+            )?;
+            Ok((rows.changes, hit))
+        });
+        match result {
+            Ok(Some((key, values))) => {
+                self.action.reply(key, &values, out);
+                if let Some(destination) = self.action.destination().filter(|target| *target != key)
+                {
+                    db.list_pushed(destination);
+                }
+            }
+            Ok(None) => self.action.immediate_empty(version, out),
+            Err(error) => list_error(error, out)?,
         }
         Ok(())
     }

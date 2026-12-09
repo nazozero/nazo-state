@@ -1,7 +1,7 @@
 //! Atomic string writes with key-count, existence and expiration options.
 use super::{Args, Engine, SetOptions, expiry_error, is, matches_time, number};
 use crate::resp::{self, error, int};
-use nazo_state::{Change, MAX_WRITE_KEYS, native::encode_string};
+use nazo_state::{Change, native::encode_string};
 use std::io;
 
 pub(crate) fn count(a: Args<'_>) -> Result<usize, &'static str> {
@@ -69,7 +69,7 @@ pub(super) fn execute<E: Engine>(db: &E, a: Args<'_>, out: &mut Vec<u8>) -> io::
     let mut keys: Vec<_> = a.tail(start).step_by(2).take(n).collect();
     keys.sort_unstable();
     keys.dedup();
-    if keys.len() > MAX_WRITE_KEYS || !E::ATOMIC_COMMANDS {
+    if !E::ATOMIC_COMMANDS {
         error(
             out,
             "-ERR atomic write exceeds limits for this storage mode",

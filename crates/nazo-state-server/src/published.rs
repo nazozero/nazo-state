@@ -86,7 +86,10 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
-        self.0.read_many_dyn(keys, read)
+        self.0.read_many_all(keys, read)
+    }
+    fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
+        self.0.expiration(key)
     }
     fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
         self.0.ttl(key)

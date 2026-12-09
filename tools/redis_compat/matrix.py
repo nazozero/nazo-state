@@ -126,10 +126,13 @@ def put_jsonl(path, rows):
 
 def collect(args):
     inventory, observations, module_versions = {}, [], {}
+    args.output.mkdir(parents=True, exist_ok=True)
+    candidate_dir = args.output / "candidate"
+    candidate_dir.mkdir(exist_ok=True)
     reply_schemas = schemas(args.redis_source)
     setup = {"bare": "bare executable", "distribution": "release configuration modules",
              "cluster": "cluster enabled, unassigned slots", "sentinel": "sentinel mode"}
-    with tempfile.TemporaryDirectory() as tmp, running([args.nazo, "127.0.0.1:0", "16"], Path(tmp)) as nazo:
+    with running([args.nazo, "127.0.0.1:0", "16"], candidate_dir) as nazo:
         for profile in setup:
             with reference(args, profile) as redis:
                 info = subprocess.check_output([args.redis_cli, "--raw", "-p", str(redis), "INFO", "SERVER"]).decode()
@@ -149,12 +152,33 @@ def collect(args):
                     a, b = Connection(redis, version), Connection(nazo, version)
                     try:
                         def probe(label, request):
-                            left, right = a.request(*request), b.request(*request)
+                            nonlocal a,b
+                            values=[];reset=False
+                            for endpoint in (a,b):
+                                try:
+                                    values.append(endpoint.request(*request))
+                                except (OSError, EOFError, ValueError) as error:
+                                    values.append(["transport-error",type(error).__name__,str(error)])
+                                    reset=True
+                            left,right=values
                             cmd=str(request[0]).lower()
                             sub=(cmd+"|"+str(request[1]).lower()) if len(request)>1 else cmd
-                            observations.append({"profile": profile, "candidate_profile":"standalone", "command": sub if sub in commands else cmd, "resp": version, "case": label,
+                            observations.append({"profile": profile, "candidate_profile":"standalone", "connection_reset":reset, "command": sub if sub in commands else cmd, "resp": version, "case": label,
                                 "request": [x.hex() if isinstance(x, bytes) else str(x) for x in request],
                                 "reference": left, "candidate": right, "equal": left == right})
+                            if reset:
+                                put_jsonl(args.output / "observations.jsonl", observations)
+                                put_jsonl(args.output / "inventory.jsonl", [inventory[n] for n in sorted(inventory)])
+                                a.close();b.close()
+                                try:
+                                    a,b=Connection(redis,version),Connection(nazo,version)
+                                except Exception as error:
+                                    (args.output / "incomplete.json").write_text(json.dumps({
+                                        "request": observations[-1]["request"], "resp": version,
+                                        "error": str(error), "reference_version": VERSION,
+                                        "completed": False,
+                                    }, indent=2)+"\n")
+                                    raise
                         if profile in ("distribution", "sentinel"):
                             for name, item in sorted(commands.items()):
                                 words = name.split("|")

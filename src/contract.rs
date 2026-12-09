@@ -44,6 +44,12 @@ impl<V> Change<V> {
 pub enum TransactionEdit {
     Value(Change<Vec<u8>>),
     Expiration(Option<Instant>),
+    /// Persist a different representation of the same logical value. The key
+    /// must exist and its deadline must be preserved. WATCH remains valid.
+    Representation {
+        value: Vec<u8>,
+        expires_at: Option<Instant>,
+    },
 }
 
 impl From<Change<Vec<u8>>> for TransactionEdit {
@@ -58,10 +64,13 @@ impl TransactionEdit {
         rows: &[Option<EntryRef<'_, [u8]>>],
     ) -> std::io::Result<()> {
         if edits.len() != rows.len()
-            || edits
-                .iter()
-                .zip(rows)
-                .any(|(edit, row)| matches!(edit, Self::Expiration(_)) && row.is_none())
+            || edits.iter().zip(rows).any(|(edit, row)| match edit {
+                Self::Expiration(_) => row.is_none(),
+                Self::Representation { expires_at, .. } => {
+                    row.is_none_or(|entry| entry.expires_at != *expires_at)
+                }
+                Self::Value(_) => false,
+            })
         {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidInput,

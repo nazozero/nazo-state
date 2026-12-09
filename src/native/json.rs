@@ -42,7 +42,10 @@ pub struct DocumentPath {
     source: String,
     modern: bool,
     steps: Vec<JsonPath>,
+    root_queries: Option<Vec<JsonPath>>,
     leaf: Option<String>,
+    index: Option<i64>,
+    static_path: bool,
 }
 
 impl DocumentPath {
@@ -65,6 +68,9 @@ impl DocumentPath {
         let mut pos = 1;
         let mut steps = Vec::new();
         let mut leaf = None;
+        let mut index = None;
+        let mut static_path = true;
+        let mut root_queries = path[1..].contains('$').then(Vec::new);
         while pos < bytes.len() {
             let start = pos;
             if bytes[pos] == b'.' {
@@ -108,11 +114,6 @@ impl DocumentPath {
                                     break;
                                 }
                             }
-                            b'$' if !steps.is_empty() => {
-                                return Err(invalid(
-                                    "ERR root references inside a nested filter are unsupported",
-                                ));
-                            }
                             _ => {}
                         }
                     }
@@ -123,6 +124,11 @@ impl DocumentPath {
             }
             if start == pos || steps.len() >= 128 {
                 return Err(invalid("ERR invalid or oversized JSON path"));
+            }
+            if let Some(queries) = &mut root_queries {
+                queries.push(
+                    JsonPath::parse(&path[..pos]).map_err(|_| invalid("ERR invalid JSON path"))?,
+                );
             }
             let step = &path[start..pos];
             // Only a singular object member can be created when a path does not exist.
@@ -137,13 +143,21 @@ impl DocumentPath {
             {
                 leaf = Some(name.to_owned());
             }
+            index = step
+                .strip_prefix('[')
+                .and_then(|s| s.strip_suffix(']'))
+                .and_then(|s| s.parse().ok());
+            static_path &= leaf.is_some() || index.is_some();
             steps.push(JsonPath::parse(&format!("${step}")).map_err(json_error)?);
         }
         Ok(Self {
             source: source.to_owned(),
             modern,
             steps,
+            root_queries,
             leaf,
+            index,
+            static_path,
         })
     }
     pub fn modern(&self) -> bool {
@@ -153,8 +167,7 @@ impl DocumentPath {
         &self.source
     }
 
-    #[cfg(feature = "search")]
-    pub(super) fn matches<'a>(&self, doc: &'a Value) -> io::Result<Vec<&'a Value>> {
+    pub fn matches<'a>(&self, doc: &'a Value) -> io::Result<Vec<&'a Value>> {
         Ok(self
             .select(doc, self.steps.len())?
             .into_iter()
@@ -163,6 +176,25 @@ impl DocumentPath {
     }
 
     fn select<'a>(&self, doc: &'a Value, steps: usize) -> io::Result<Vec<(String, &'a Value)>> {
+        if steps > 0
+            && let Some(queries) = &self.root_queries
+        {
+            let result = queries[steps - 1].query_located(doc);
+            if result.len() > 1_000_000 {
+                return Err(invalid("ERR JSON path result exceeds budget"));
+            }
+            let mut bytes = 0usize;
+            let mut values = Vec::with_capacity(result.len());
+            for item in result.iter() {
+                let path = item.location().to_json_pointer();
+                bytes = bytes.saturating_add(path.len());
+                if bytes > MAX_JSON_BYTES {
+                    return Err(invalid("ERR JSON path result exceeds budget"));
+                }
+                values.push((path, item.node()));
+            }
+            return Ok(values);
+        }
         let mut values = vec![(String::new(), doc)];
         let mut work: usize = 0;
         let mut path_bytes: usize = 0;
@@ -644,6 +676,9 @@ impl SetPlan {
                 Err(invalid("ERR new objects must be created at the root"))
             };
         };
+        if mode == JsonSetMode::Nx && !path.static_path {
+            return Err(invalid("ERR wrong static path"));
+        }
         let mut targets: Vec<_> = path
             .select(doc, path.steps.len())?
             .into_iter()
@@ -657,11 +692,20 @@ impl SetPlan {
                 Self::Replace(targets)
             });
         }
-        let Some(leaf) = path.leaf.as_ref().filter(|_| mode != JsonSetMode::Xx) else {
+        if mode == JsonSetMode::Xx {
+            return Ok(Self::Skip);
+        }
+        if !path.static_path {
+            return Err(invalid("ERR wrong static path"));
+        }
+        let parents = path.select(doc, path.steps.len() - 1)?;
+        if path.index.is_some() && parents.iter().any(|p| p.1.is_array()) {
+            return Err(invalid("ERR array index out of range"));
+        }
+        let Some(leaf) = path.leaf.as_ref() else {
             return Ok(Self::Skip);
         };
-        let parents = path
-            .select(doc, path.steps.len() - 1)?
+        let parents = parents
             .into_iter()
             .filter(|p| p.1.is_object())
             .map(|p| p.0)

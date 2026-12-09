@@ -26,7 +26,9 @@ pub mod pubsub;
 #[cfg(feature = "key-watch")]
 #[doc(hidden)]
 pub use byte_memory::KeyWatch;
-pub use byte_memory::{BytePreparedRead, ByteStore};
+pub use byte_memory::{
+    BytePreparedRead, ByteStore, SnapshotEntry, TransactionRead, TransactionVisitor,
+};
 pub use codec::{Codec, DecimalI64, OwnedBytes, TypedEntry, TypedSnapshot, TypedStore};
 pub use contract::{
     Change, DuplicateKey, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS, SweepStats, TooManyKeys,

@@ -155,7 +155,7 @@ pub(super) fn run<E: Engine>(
             db.commit_commands(keys, |entries| {
                 let mut rows = AtomicRows::new(entries, Instant::now());
                 op.apply(&mut rows, 0, keys.len() - 1, out)?;
-                Ok((rows.changes, rows.list_pushes != 0))
+                Ok((rows.changes, !rows.list_pushes.is_empty()))
             })
         })
     })?;

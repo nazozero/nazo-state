@@ -88,8 +88,15 @@ impl<'a, E> Database<'a, E> {
     }
 }
 impl<E: Engine> Engine for Database<'_, E> {
+    const STAGED: bool = E::STAGED;
+    fn command_time(&self) -> Instant {
+        self.engine.command_time()
+    }
     fn list_pushed(&self, key: &[u8]) {
-        if let Some(waiters) = self.waiters {
+        if E::STAGED {
+            self.id
+                .with_key(key, |physical| self.engine.list_pushed(physical));
+        } else if let Some(waiters) = self.waiters {
             waiters.lists.pushed(self.id, key);
         }
     }
@@ -150,6 +157,13 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn get<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.id.with_key(key, |k| self.engine.get(k, read))
     }
+    fn entry<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.id.with_key(key, |k| self.engine.entry(k, read))
+    }
     fn update<R>(
         &self,
         key: &[u8],
@@ -177,6 +191,9 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn replace_if_present(&self, key: &[u8], value: &[u8]) -> io::Result<bool> {
         self.id
             .with_key(key, |k| self.engine.replace_if_present(k, value))
+    }
+    fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
+        self.id.with_key(key, |k| self.engine.expiration(k))
     }
     fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
         self.id.with_key(key, |k| self.engine.ttl(k))

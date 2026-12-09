@@ -3,7 +3,7 @@ use crate::{
     engine::{Engine, execute_version, string_bulk},
     resp::Args,
 };
-use nazo_state::{Change, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS, OrderedBatch, PersistentStore};
+use nazo_state::{Change, EntryRef, OrderedBatch, PersistentStore};
 use std::{cell::RefCell, io, time::Instant};
 
 pub(super) trait BatchStore {
@@ -48,6 +48,7 @@ pub(super) fn run<'a, B: BatchStore>(
         let mut engine = Staged::new(keys, batch);
         let mut count = 0;
         for command in commands {
+            engine.at = engine.batch.get_mut().command_time();
             // Replies remain connection-owned and are sent only after commit.
             let close = execute_version(&engine, command, out, version)?;
             if close {
@@ -75,6 +76,15 @@ pub(super) fn run<'a, B: BatchStore>(
 }
 
 pub(super) trait Rows {
+    fn resolve(&mut self, key: &[u8]) -> io::Result<usize> {
+        Err(io::Error::other(UndeclaredKey(key.to_vec())))
+    }
+    fn visit(&self, _visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "staged keyspace scan",
+        ))
+    }
     fn command_time(&self) -> Instant {
         Instant::now()
     }
@@ -82,6 +92,12 @@ pub(super) trait Rows {
     fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>>;
     fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()>;
     fn expire(&mut self, index: usize, at: Option<Instant>) -> io::Result<()>;
+    fn representation(
+        &mut self,
+        index: usize,
+        value: Vec<u8>,
+        expires_at: Option<Instant>,
+    ) -> io::Result<()>;
 }
 
 impl Rows for OrderedBatch<'_> {
@@ -93,6 +109,14 @@ impl Rows for OrderedBatch<'_> {
     }
     fn expire(&mut self, index: usize, at: Option<Instant>) -> io::Result<()> {
         self.expire(index, at)
+    }
+    fn representation(
+        &mut self,
+        index: usize,
+        value: Vec<u8>,
+        expires_at: Option<Instant>,
+    ) -> io::Result<()> {
+        self.representation(index, value, expires_at)
     }
 }
 
@@ -108,12 +132,14 @@ impl std::error::Error for UndeclaredKey {}
 pub(super) struct Staged<'a, B> {
     keys: &'a [&'a [u8]],
     batch: RefCell<&'a mut B>,
+    at: Instant,
 }
 
-impl<'a, B> Staged<'a, B> {
+impl<'a, B: Rows> Staged<'a, B> {
     pub(super) fn new(keys: &'a [&'a [u8]], batch: &'a mut B) -> Self {
         Self {
             keys,
+            at: batch.command_time(),
             batch: RefCell::new(batch),
         }
     }
@@ -121,13 +147,38 @@ impl<'a, B> Staged<'a, B> {
     fn index(&self, key: &[u8]) -> io::Result<usize> {
         self.keys
             .binary_search(&key)
-            .map_err(|_| io::Error::other(UndeclaredKey(key.to_vec())))
+            .or_else(|_| self.batch.borrow_mut().resolve(key))
     }
 }
 
 impl<B: Rows> Engine for Staged<'_, B> {
     const STAGED: bool = true;
     const ATOMIC_COMMANDS: bool = true;
+    fn visit_live_rows(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
+        self.batch.borrow().visit(visit)
+    }
+    fn scan_keys(
+        &self,
+        _id: u64,
+        cursor: u64,
+        count: usize,
+        mut visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
+    ) -> io::Result<u64> {
+        let mut position = 0_u64;
+        let mut accepted = 0_usize;
+        let mut next = None;
+        self.batch.borrow().visit(&mut |key, value| {
+            if position >= cursor && next.is_none() {
+                accepted += 1;
+                if !visit(key, value)? || accepted >= count.max(1) {
+                    next = Some(position + 1);
+                }
+            }
+            position += 1;
+            Ok(())
+        })?;
+        Ok(next.filter(|next| *next < position).unwrap_or(0))
+    }
     fn commit_commands<R>(
         &self,
         keys: &[&[u8]],
@@ -139,28 +190,35 @@ impl<B: Rows> Engine for Staged<'_, B> {
             .iter()
             .map(|key| self.index(key))
             .collect::<io::Result<Vec<_>>>()?;
-        let mut batch = self.batch.borrow_mut();
-        let originals: Vec<_> = indexes.iter().map(|&i| batch.entry(i)).collect();
-        let (edits, result) = run(&originals)?;
+        let (edits, result) = {
+            let batch = self.batch.borrow();
+            let originals: Vec<_> = indexes.iter().map(|&i| batch.entry(i)).collect();
+            run(&originals)?
+        };
         if indexes.len() != edits.len() {
             return Err(io::Error::other("wrong number of staged edits"));
         }
+        let mut batch = self.batch.borrow_mut();
         for (index, edit) in indexes.into_iter().zip(edits) {
             match edit {
                 nazo_state::TransactionEdit::Value(change) => batch.set(index, change)?,
                 nazo_state::TransactionEdit::Expiration(at) => batch.expire(index, at)?,
+                nazo_state::TransactionEdit::Representation { value, expires_at } => {
+                    batch.representation(index, value, expires_at)?;
+                }
             }
         }
         Ok(result)
     }
 
     fn command_time(&self) -> Instant {
-        self.batch.borrow().command_time()
+        self.at
     }
 
     fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<std::time::Duration>>> {
+        let index = self.index(key)?;
         let batch = self.batch.borrow();
-        let entry = batch.entry(self.index(key)?);
+        let entry = batch.entry(index);
         let Some(entry) = entry else {
             return Ok(None);
         };
@@ -189,18 +247,30 @@ impl<B: Rows> Engine for Staged<'_, B> {
         let index = self.index(key)?;
         Ok(read(self.batch.borrow().entry(index).map(|e| e.value)))
     }
+    fn entry<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        let index = self.index(key)?;
+        Ok(read(self.batch.borrow().entry(index)))
+    }
 
     fn read_many_dyn<R>(
         &self,
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
+        let indexes: smallvec::SmallVec<[_; 8]> = keys
+            .iter()
+            .map(|key| self.index(key))
+            .collect::<io::Result<_>>()?;
         let batch = self.batch.borrow();
-        let mut values = [None; MAX_READ_KEYS];
-        for (slot, key) in values.iter_mut().zip(keys) {
-            *slot = batch.entry(self.index(key)?).map(|e| e.value);
-        }
-        Ok(read(&values[..keys.len()]))
+        let values: smallvec::SmallVec<[_; 8]> = indexes
+            .iter()
+            .map(|&index| batch.entry(index).map(|entry| entry.value))
+            .collect();
+        Ok(read(&values))
     }
 
     fn update<R>(
@@ -216,8 +286,9 @@ impl<B: Rows> Engine for Staged<'_, B> {
     }
 
     fn put(&self, key: &[u8], value: &[u8], expires_at: Option<Instant>) -> io::Result<()> {
+        let index = self.index(key)?;
         self.batch.borrow_mut().set(
-            self.index(key)?,
+            index,
             Change::Put {
                 value: value.to_vec(),
                 expires_at,
@@ -227,34 +298,40 @@ impl<B: Rows> Engine for Staged<'_, B> {
 
     fn delete(&self, key: &[u8]) -> io::Result<bool> {
         // The existing single-key DEL records a tombstone even on a miss.
-        self.update(key, |entry| (Change::Delete, entry.is_some()))
+        self.update(key, |entry| {
+            (
+                if entry.is_some() {
+                    Change::Delete
+                } else {
+                    Change::Keep
+                },
+                entry.is_some(),
+            )
+        })
     }
 
     fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
-        let mut last = [None; MAX_WRITE_KEYS];
-        for &(key, value) in entries {
-            last[self.index(key)?] = Some(value);
-        }
+        let indexes: smallvec::SmallVec<[_; 8]> = entries
+            .iter()
+            .map(|(key, _)| self.index(key))
+            .collect::<io::Result<_>>()?;
         let mut batch = self.batch.borrow_mut();
-        for (index, value) in last[..self.keys.len()].iter().enumerate() {
-            if let Some(value) = value {
-                batch.set(index, Change::set(value.to_vec()))?;
-            }
+        for (index, (_, value)) in indexes.into_iter().zip(entries) {
+            batch.set(index, Change::set(value.to_vec()))?;
         }
         Ok(())
     }
 
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
-        let mut seen = [false; MAX_WRITE_KEYS];
+        let mut indexes: smallvec::SmallVec<[_; 8]> =
+            keys.map(|key| self.index(key)).collect::<io::Result<_>>()?;
+        indexes.sort_unstable();
+        indexes.dedup();
         let mut count = 0;
         let mut batch = self.batch.borrow_mut();
-        for key in keys {
-            let index = self.index(key)?;
-            if !seen[index] {
-                count += usize::from(batch.entry(index).is_some());
-                batch.set(index, Change::Delete)?;
-                seen[index] = true;
-            }
+        for index in indexes {
+            count += usize::from(batch.entry(index).is_some());
+            batch.set(index, Change::Delete)?;
         }
         Ok(count)
     }

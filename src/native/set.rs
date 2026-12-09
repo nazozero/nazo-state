@@ -87,3 +87,59 @@ impl<B: NativeBackend> Native<B> {
         Ok(members)
     }
 }
+
+/// Decode a set into borrowed members for a consistent multi-key command.
+pub fn set_members(value: Option<&[u8]>) -> io::Result<BTreeSet<&[u8]>> {
+    let mut data = Ordered::open(value, SET)?.pack;
+    let mut members = BTreeSet::new();
+    for _ in 0..data.count {
+        members.insert(data.one()?);
+    }
+    data.done()?;
+    Ok(members)
+}
+
+/// Encode a destination set after an atomic set operation.
+pub fn encode_set(members: &BTreeSet<&[u8]>) -> io::Result<Change<Vec<u8>>> {
+    ordered::write(SET, members.len(), members.iter().map(|&v| [v]))
+}
+
+impl<B: NativeBackend> Native<B> {
+    pub fn smismember(&self, key: &[u8], members: &[&[u8]]) -> io::Result<Vec<bool>> {
+        self.0.native_read(key, |raw| {
+            let old = Ordered::open(raw, SET)?;
+            members
+                .iter()
+                .map(|member| old.find::<1>(member).map(|v| v.is_some()))
+                .collect()
+        })?
+    }
+
+    pub fn spop_count(
+        &self,
+        key: &[u8],
+        count: usize,
+        mut random: impl FnMut(usize) -> usize,
+    ) -> io::Result<Vec<Vec<u8>>> {
+        self.edit(key, |raw| {
+            let members = set_members(raw)?;
+            let mut values: Vec<_> = members.iter().copied().collect();
+            let count = count.min(values.len());
+            for i in 0..count {
+                let next = i + random(values.len() - i);
+                values.swap(i, next);
+            }
+            let chosen = &values[..count];
+            let result = chosen.iter().map(|v| v.to_vec()).collect();
+            let kept = values[count..].iter().copied().collect();
+            Ok((
+                if count == 0 {
+                    Change::Keep
+                } else {
+                    encode_set(&kept)?
+                },
+                result,
+            ))
+        })
+    }
+}

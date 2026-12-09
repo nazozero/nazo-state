@@ -35,6 +35,27 @@ fn write(entries: BTreeMap<&[u8], f64>) -> io::Result<Change<Vec<u8>>> {
     Ok(Change::set(out))
 }
 
+/// Borrow members and scores from one packed sorted set. Set inputs carry score one.
+pub fn sorted_set_members(
+    value: Option<&[u8]>,
+    allow_set: bool,
+) -> io::Result<BTreeMap<&[u8], f64>> {
+    if allow_set && matches!(value, Some([super::ESC, b's' | b'S', ..])) {
+        return Ok(super::set_members(value)?
+            .into_iter()
+            .map(|member| (member, 1.))
+            .collect());
+    }
+    by_member(Pack::open(value, ZSET)?)
+}
+
+pub fn encode_sorted_set(entries: BTreeMap<&[u8], f64>) -> io::Result<Change<Vec<u8>>> {
+    if entries.values().any(|score| score.is_nan()) {
+        return Err(invalid("ERR resulting score is not a number (NaN)"));
+    }
+    write(entries)
+}
+
 fn edit_one(
     mut pack: Pack<'_>,
     member: &[u8],
@@ -193,5 +214,120 @@ impl<B: NativeBackend> Native<B> {
             Ok(())
         })?;
         Ok(members)
+    }
+}
+
+#[derive(Clone, Copy, Default)]
+pub struct ZAddOptions {
+    pub nx: bool,
+    pub xx: bool,
+    pub gt: bool,
+    pub lt: bool,
+    pub increment: bool,
+}
+
+impl<B: NativeBackend> Native<B> {
+    /// Count insertions and actual score changes independently.
+    pub fn zadd_options(
+        &self,
+        key: &[u8],
+        members: &[(f64, &[u8])],
+        options: ZAddOptions,
+    ) -> io::Result<(usize, usize, Option<f64>)> {
+        self.edit(key, |raw| {
+            let mut map = by_member(Pack::open(raw, ZSET)?)?;
+            let (mut added, mut changed, mut result) = (0, 0, None);
+            for &(score, member) in members {
+                let old = map.get(member).copied();
+                if options.nx && old.is_some() || options.xx && old.is_none() {
+                    continue;
+                }
+                let value = if options.increment {
+                    old.unwrap_or(0.) + score
+                } else {
+                    score
+                };
+                if value.is_nan() {
+                    return Err(invalid("ERR resulting score is not a number (NaN)"));
+                }
+                if old.is_some_and(|old| options.gt && value <= old || options.lt && value >= old) {
+                    continue;
+                }
+                result = Some(value);
+                if old == Some(value) {
+                    continue;
+                }
+                added += usize::from(old.is_none());
+                changed += 1;
+                map.insert(member, if value == 0. { 0. } else { value });
+            }
+            Ok((
+                if changed == 0 {
+                    Change::Keep
+                } else {
+                    write(map)?
+                },
+                (added, changed, result),
+            ))
+        })
+    }
+    pub fn zpop(&self, key: &[u8], count: usize, max: bool) -> io::Result<Vec<(Vec<u8>, f64)>> {
+        self.edit(key, |raw| {
+            let mut pack = Pack::open(raw, ZSET)?;
+            let total = pack.count;
+            let take = count.min(total);
+            let mut out = header(ZSET, total - take)?;
+            let mut result = Vec::with_capacity(take);
+            for i in 0..total {
+                let (member, score) = next(&mut pack)?;
+                if if max { i >= total - take } else { i < take } {
+                    result.push((member.to_vec(), score))
+                } else {
+                    out.extend_from_slice(&score.to_le_bytes());
+                    append(&mut out, member)?
+                }
+            }
+            pack.done()?;
+            if max {
+                result.reverse()
+            }
+            Ok((
+                if take == 0 {
+                    Change::Keep
+                } else if take == total {
+                    Change::Delete
+                } else {
+                    Change::set(out)
+                },
+                result,
+            ))
+        })
+    }
+    pub fn zremove_where(
+        &self,
+        key: &[u8],
+        mut remove: impl FnMut(usize, &[u8], f64, usize) -> bool,
+    ) -> io::Result<usize> {
+        self.edit(key, |raw| {
+            let mut pack = Pack::open(raw, ZSET)?;
+            let mut values = BTreeMap::new();
+            let total = pack.count;
+            for i in 0..total {
+                let (member, score) = next(&mut pack)?;
+                if !remove(i, member, score, total) {
+                    values.insert(member, score);
+                }
+            }
+            pack.done()?;
+            let removed = total - values.len();
+            Ok((
+                if removed == 0 {
+                    Change::Keep
+                } else {
+                    write(values)?
+                },
+                removed,
+            ))
+        })
     }
 }

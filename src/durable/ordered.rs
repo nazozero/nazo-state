@@ -47,7 +47,8 @@ impl OrderedBatch<'_> {
             RowChange::Value(Change::Delete) => return None,
             #[cfg(feature = "key-watch")]
             RowChange::MissingDelete => return None,
-            RowChange::Value(Change::Put { value, expires_at }) => EntryRef {
+            RowChange::Value(Change::Put { value, expires_at })
+            | RowChange::Representation { value, expires_at } => EntryRef {
                 value: value.as_slice(),
                 expires_at: *expires_at,
             },
@@ -87,7 +88,9 @@ impl OrderedBatch<'_> {
             ));
         }
         if !matches!(change, Change::Keep) {
-            if let RowChange::Value(Change::Put { value, .. }) = current {
+            if let RowChange::Value(Change::Put { value, .. })
+            | RowChange::Representation { value, .. } = current
+            {
                 self.owned_bytes -= value.capacity();
             }
             if let Change::Put { value, .. } = &change {
@@ -100,6 +103,33 @@ impl OrderedBatch<'_> {
             }
             self.dirty |= 1u64 << index;
             self.deadline_only &= !(1u64 << index);
+        }
+        Ok(())
+    }
+
+    /// Persist a representation update while retaining any prior logical write.
+    pub fn representation(
+        &mut self,
+        index: usize,
+        value: Vec<u8>,
+        expires_at: Option<Instant>,
+    ) -> io::Result<()> {
+        if self
+            .entry(index)
+            .is_none_or(|entry| entry.expires_at != expires_at)
+        {
+            return Err(invalid("invalid representation update"));
+        }
+        let untouched = matches!(
+            self.changes[index],
+            RowChange::Value(Change::Keep) | RowChange::Representation { .. }
+        );
+        self.set(index, Change::Put { value, expires_at })?;
+        if untouched
+            && let RowChange::Value(Change::Put { value, expires_at }) =
+                std::mem::replace(&mut self.changes[index], RowChange::Value(Change::Keep))
+        {
+            self.changes[index] = RowChange::Representation { value, expires_at };
         }
         Ok(())
     }
@@ -140,6 +170,13 @@ impl OrderedBatch<'_> {
                 });
             }
             RowChange::Value(Change::Put { expires_at, .. }) => *expires_at = at,
+            RowChange::Representation { value, .. } => {
+                let value = std::mem::take(value);
+                self.changes[index] = RowChange::Value(Change::Put {
+                    value,
+                    expires_at: at,
+                });
+            }
             RowChange::Value(Change::Delete) => unreachable!(),
             #[cfg(feature = "key-watch")]
             RowChange::MissingDelete => unreachable!(),
@@ -176,19 +213,23 @@ impl OrderedBatch<'_> {
                     Some(pair) => Ok(pair),
                     None => Ok(*sample.insert((self.times)()?)),
                 };
-                let op = match &self.changes[i] {
-                    RowChange::Value(change) => operation(self.keys[i], change, times)?,
-                    #[cfg(feature = "key-watch")]
-                    RowChange::MissingDelete => Some(Operation::Delete {
-                        key: super::Bytes(self.keys[i]),
-                    }),
-                    RowChange::Expiration(at) => Some(super::put_operation(
-                        self.keys[i],
-                        self.original[i].unwrap().value,
-                        *at,
-                        times,
-                    )?),
-                };
+                let op =
+                    match &self.changes[i] {
+                        RowChange::Value(change) => operation(self.keys[i], change, times)?,
+                        RowChange::Representation { value, expires_at } => Some(
+                            super::put_operation(self.keys[i], value, *expires_at, times)?,
+                        ),
+                        #[cfg(feature = "key-watch")]
+                        RowChange::MissingDelete => Some(Operation::Delete {
+                            key: super::Bytes(self.keys[i]),
+                        }),
+                        RowChange::Expiration(at) => Some(super::put_operation(
+                            self.keys[i],
+                            self.original[i].unwrap().value,
+                            *at,
+                            times,
+                        )?),
+                    };
                 if let Some(op) = op {
                     operations.push(if self.deadline_only & (1u64 << i) != 0 {
                         op.deadline_only(self.renew & (1u64 << i) != 0)

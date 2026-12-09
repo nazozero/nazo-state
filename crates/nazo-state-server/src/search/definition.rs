@@ -1,12 +1,15 @@
 use super::{Cursor, invalid};
 use nazo_state::native::search::{
-    Algorithm, DocumentKind, Field, FieldKind, Metric, Precision, Schema, VectorField,
+    Algorithm, DocumentKind, Field, FieldKind, FieldOptions, Metric, Precision, Schema,
+    VectorField, default_stopwords,
 };
 use std::io;
 
 pub(super) fn parse(name: &[u8], mut c: Cursor<'_>) -> io::Result<Schema> {
     let mut source = DocumentKind::Hash;
     let mut prefixes = vec![Vec::new()];
+    let mut language = "english".to_owned();
+    let mut stopwords = default_stopwords();
     while !c.eat(b"SCHEMA") {
         if c.eat(b"ON") {
             source = if c.eat(b"HASH") {
@@ -16,6 +19,19 @@ pub(super) fn parse(name: &[u8], mut c: Cursor<'_>) -> io::Result<Schema> {
             } else {
                 return Err(invalid("ERR invalid index type"));
             };
+        } else if c.eat(b"LANGUAGE") {
+            language = std::str::from_utf8(c.get()?)
+                .map_err(|_| invalid("ERR invalid language"))?
+                .to_owned();
+        } else if c.eat(b"STOPWORDS") {
+            let n = c.number()?;
+            c.end(n)?;
+            if n > 65536 {
+                return Err(invalid("ERR stopword limit exceeded"));
+            }
+            stopwords = (0..n)
+                .map(|_| c.get().map(<[u8]>::to_vec))
+                .collect::<io::Result<_>>()?;
         } else if c.eat(b"PREFIX") {
             let n = c.number()?;
             c.end(n)?;
@@ -29,6 +45,10 @@ pub(super) fn parse(name: &[u8], mut c: Cursor<'_>) -> io::Result<Schema> {
         }
     }
     let mut schema = Schema {
+        language,
+        stopwords,
+        models: Default::default(),
+        synonyms: Vec::new(),
         source,
         prefixes,
         fields: Vec::new(),
@@ -44,7 +64,7 @@ pub(super) fn fields(name: &[u8], c: &mut Cursor<'_>, schema: &mut Schema) -> io
     while c.more() {
         let src = c.get()?;
         let alias = if c.eat(b"AS") { c.get()? } else { src };
-        let kind = if c.eat(b"TEXT") {
+        let mut kind = if c.eat(b"TEXT") {
             FieldKind::Text
         } else if c.eat(b"NUMERIC") {
             FieldKind::Numeric
@@ -82,7 +102,36 @@ pub(super) fn fields(name: &[u8], c: &mut Cursor<'_>, schema: &mut Schema) -> io
                 String::from_utf8_lossy(alias)
             )));
         }
+        let mut options = FieldOptions::default();
+        loop {
+            if c.eat(b"SORTABLE") {
+                options.sortable = true;
+                let unf = c.eat(b"UNF");
+                options.unnormalized = matches!(kind, FieldKind::Numeric) || unf;
+            } else if matches!(kind, FieldKind::Tag(_)) && c.eat(b"SEPARATOR") {
+                let sep = c.get()?;
+                if sep.len() != 1 {
+                    return Err(invalid("ERR invalid TAG separator"));
+                }
+                kind = FieldKind::Tag(sep[0]);
+            } else if c.eat(b"NOINDEX") {
+                options.noindex = true;
+            } else if matches!(kind, FieldKind::Text) && c.eat(b"NOSTEM") {
+                options.nostem = true;
+            } else if matches!(kind, FieldKind::Tag(_)) && c.eat(b"CASESENSITIVE") {
+                options.case_sensitive = true;
+            } else if matches!(kind, FieldKind::Text) && c.eat(b"WEIGHT") {
+                options.weight = std::str::from_utf8(c.get()?)
+                    .ok()
+                    .and_then(|s| s.parse::<f64>().ok())
+                    .filter(|n| n.is_finite() && *n >= 0.)
+                    .ok_or_else(|| invalid("ERR invalid text weight"))?;
+            } else {
+                break;
+            }
+        }
         schema.fields.push(Field {
+            options,
             source: src.to_vec(),
             name: alias.to_vec(),
             kind,

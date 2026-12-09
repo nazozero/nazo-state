@@ -1,8 +1,12 @@
 //! Query Engine index catalog and RESP command admission. Only FT commands take
 //! the catalog lock. Schemas live in the same WAL as their source documents.
+mod aggregate;
 mod catalog;
+mod cursor;
 mod definition;
+mod expression;
 mod info;
+mod language;
 mod query;
 
 use crate::{
@@ -17,7 +21,10 @@ use std::{collections::BTreeMap, io, sync::Mutex};
 const CATALOG: &[u8] = b"\xffFT";
 type Indices = BTreeMap<Vec<u8>, SearchIndex>;
 #[derive(Default)]
-pub(super) struct Catalog(Mutex<catalog::State>);
+pub(super) struct Catalog {
+    state: Mutex<catalog::State>,
+    cursors: Mutex<cursor::Cursors>,
+}
 
 fn invalid(message: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message.into())
@@ -85,8 +92,14 @@ fn execute(
     out: &mut Vec<u8>,
 ) -> io::Result<()> {
     let verb = a.at(0);
-    let mut state = catalog.0.lock().unwrap_or_else(|p| p.into_inner());
+    let mut state = catalog.state.lock().unwrap_or_else(|p| p.into_inner());
     state.reload(db)?;
+    if verb.eq_ignore_ascii_case(b"FT.CURSOR") {
+        return cursor::command(&state, &catalog.cursors, a, v, out);
+    }
+    if language::dictionary(db, a, v, &mut state, out)? {
+        return Ok(());
+    }
     if verb.eq_ignore_ascii_case(b"FT._LIST") {
         if a.len() != 1 {
             return Err(invalid(
@@ -118,9 +131,10 @@ fn execute(
             if state.indices.contains_key(name) {
                 return Err(invalid("SEARCH_INDEX_EXISTS Index already exists"));
             }
-            let index = SearchIndex::new(definition::parse(name, Cursor { a, i: 2 })?)?;
+            let mut index = SearchIndex::new(definition::parse(name, Cursor { a, i: 2 })?)?;
+            index.refresh(|s, visit| db.index_snapshot(s, visit))?;
             let aliases = state.aliases.clone();
-            state.save(db, Some((name, index.schema())), None, &aliases)?;
+            state.save(db, Some((name, index.schema())), None, &aliases, None)?;
             state.indices.insert(name.to_vec(), index);
             out.extend_from_slice(resp::OK);
         } else if verb.eq_ignore_ascii_case(b"FT.DROPINDEX") {
@@ -133,7 +147,7 @@ fn execute(
             }
             let mut aliases = state.aliases.clone();
             aliases.retain(|_, v| *v != canonical);
-            state.save(db, None, Some(&canonical), &aliases)?;
+            state.save(db, None, Some(&canonical), &aliases, None)?;
             state.indices.remove(&canonical);
             state.aliases = aliases;
             out.extend_from_slice(resp::OK);
@@ -184,7 +198,7 @@ fn execute(
                 }
                 aliases.insert(name.to_vec(), target.to_vec());
             }
-            state.save(db, None, None, &aliases)?;
+            state.save(db, None, None, &aliases, None)?;
             state.aliases = aliases;
             out.extend_from_slice(resp::OK);
         } else {
@@ -193,6 +207,51 @@ fn execute(
                 .indices
                 .get_mut(&canonical)
                 .ok_or_else(|| missing(name))?;
+            if verb.eq_ignore_ascii_case(b"FT.SYNUPDATE") {
+                if a.len() < 4 {
+                    resp::wrong_arity(out, verb);
+                    return Ok(());
+                }
+                if a.at(3).eq_ignore_ascii_case(b"SKIPINITIALSCAN") {
+                    return Err(invalid("ERR SKIPINITIALSCAN is unsupported"));
+                }
+                let mut schema = index.schema().clone();
+                let group = a.at(2);
+                let terms = if let Some((_, terms)) =
+                    schema.synonyms.iter_mut().find(|(id, _)| id == group)
+                {
+                    terms
+                } else {
+                    schema.synonyms.push((group.to_vec(), Vec::new()));
+                    &mut schema.synonyms.last_mut().unwrap().1
+                };
+                for term in a.tail(3) {
+                    let term = term.to_ascii_lowercase();
+                    if !terms.contains(&term) {
+                        terms.push(term);
+                    }
+                }
+                let replacement = SearchIndex::new(schema)?;
+                let aliases = state.aliases.clone();
+                state.save(
+                    db,
+                    Some((&canonical, replacement.schema())),
+                    Some(&canonical),
+                    &aliases,
+                    None,
+                )?;
+                state.indices.insert(canonical, replacement);
+                out.extend_from_slice(resp::OK);
+                return Ok(());
+            }
+            if verb.eq_ignore_ascii_case(b"FT.SYNDUMP") {
+                if a.len() != 2 {
+                    resp::wrong_arity(out, verb);
+                    return Ok(());
+                }
+                language::syndump(index, v, out);
+                return Ok(());
+            }
             if verb.eq_ignore_ascii_case(b"FT.ALTER") {
                 let mut c = Cursor { a, i: 2 };
                 if !c.eat(b"SCHEMA") || !c.eat(b"ADD") {
@@ -207,17 +266,36 @@ fn execute(
                     Some((&canonical, replacement.schema())),
                     Some(&canonical),
                     &aliases,
+                    None,
                 )?;
                 state.indices.insert(canonical, replacement);
                 out.extend_from_slice(resp::OK);
                 return Ok(());
             }
+            index.refresh(|s, visit| db.index_snapshot(s, visit))?;
+            if index.calibration_dirty() {
+                let aliases = state.aliases.clone();
+                if let Err(e) = state.save(db, None, None, &aliases, None) {
+                    *state = Default::default();
+                    return Err(e);
+                }
+            }
+            if verb.eq_ignore_ascii_case(b"FT.SPELLCHECK") {
+                return language::spell(
+                    state.indices.get(&canonical).unwrap(),
+                    &state.dictionaries,
+                    Cursor { a, i: 2 },
+                    v,
+                    out,
+                );
+            }
+            let index = state.indices.get_mut(&canonical).unwrap();
+            index.calibration_saved();
             if verb.eq_ignore_ascii_case(b"FT.INFO") {
                 if a.len() != 2 {
                     resp::wrong_arity(out, verb);
                     return Ok(());
                 }
-                index.refresh(|s, visit| db.index_snapshot(s, visit))?;
                 info::write(index, &canonical, v, out);
                 return Ok(());
             }
@@ -226,7 +304,6 @@ fn execute(
                     resp::wrong_arity(out, verb);
                     return Ok(());
                 }
-                index.refresh(|s, visit| db.index_snapshot(s, visit))?;
                 let tags = index.tags(a.at(2))?;
                 header(
                     out,
@@ -241,7 +318,12 @@ fn execute(
             if id.0 != 0 {
                 return Err(invalid("ERR search queries require database 0"));
             }
-            query::execute(db, index, Cursor { a, i: 2 }, v, out)?;
+            if verb.eq_ignore_ascii_case(b"FT.AGGREGATE") {
+                let result = aggregate::execute(index, Cursor { a, i: 2 })?;
+                cursor::start(&catalog.cursors, &canonical, result, v, out)?;
+            } else {
+                query::execute(db, index, Cursor { a, i: 2 }, v, out)?;
+            }
         }
     }
     Ok(())
@@ -261,6 +343,14 @@ pub(super) fn run(
             b"FT.DROPINDEX",
             b"FT._LIST",
             b"FT.SEARCH",
+            b"FT.AGGREGATE",
+            b"FT.CURSOR",
+            b"FT.DICTADD",
+            b"FT.DICTDEL",
+            b"FT.DICTDUMP",
+            b"FT.SYNUPDATE",
+            b"FT.SYNDUMP",
+            b"FT.SPELLCHECK",
             b"FT.ALIASADD",
             b"FT.ALIASDEL",
             b"FT.ALIASUPDATE",

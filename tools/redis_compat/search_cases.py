@@ -47,3 +47,28 @@ def cases(proto):
             ]
             for request in reqs:
                 yield label, request
+    prefix=f"p{proto}/ft/language/"
+    index=prefix+"i"
+    dictionary=prefix+"dictionary"
+    for request in [
+        ["FT.CREATE",index,"PREFIX",1,prefix,"SCHEMA","t","TEXT","p","NUMERIC","color","TAG"],
+        ["HSET",prefix+"a","t","car cart","p",2,"color","red"],
+        ["HSET",prefix+"b","t","car apple","p",3,"color","blue"],
+        ["FT.DICTDUMP",dictionary],["FT.DICTADD",dictionary,"cart","car","cart"],
+        ["FT.DICTDEL",dictionary,"cart","cart"],["FT.DICTDUMP",dictionary],
+        ["FT.SPELLCHECK",index,"cqr apple"],["FT.SPELLCHECK",index,"car"],
+        ["FT.SPELLCHECK",index,"cqr","FULLSCOREINFO"],
+        ["FT.SPELLCHECK",index,"cqr","TERMS","EXCLUDE",dictionary],
+        ["FT.SPELLCHECK",index,"ca","DISTANCE",2],
+        ["FT.AGGREGATE",index,"*","LOAD",2,"@color","@p","SORTBY",2,"@p","ASC"],
+        ["FT.AGGREGATE",index,"*","GROUPBY",1,"@color","REDUCE","COUNT",0,"AS","n","SORTBY",2,"@color","ASC"],
+        ["FT.AGGREGATE",index,"*","GROUPBY",0,"REDUCE","SUM",1,"@p","AS","s","REDUCE","AVG",1,"@p","AS","m"],
+        ["FT.AGGREGATE",index,"*","LOAD",1,"@p","SORTBY",2,"@p","ASC","LIMIT",0,1],
+        ["FT.SYNUPDATE",index,"group","auto","car"],
+        ["FT.SYNUPDATE",index,"group","van","vehicle"],
+        ["FT.SYNUPDATE",index,"other","auto","van"],
+        ["FT.SEARCH",index,"auto","RETURN",1,"p","SORTBY","p"],
+        ["FT.SEARCH",index,"vehicle","RETURN",1,"p","SORTBY","p"],
+        ["FT.DROPINDEX",index],
+    ]:
+        yield "search aggregation and language",request

@@ -25,6 +25,7 @@ pub(super) struct Mode {
     pub(super) readonly: bool,
     pub(super) client: RespVersion,
     pub(super) function: bool,
+    pub(super) context: Option<super::Context>,
 }
 
 impl Vm {
@@ -221,6 +222,7 @@ impl Vm {
             readonly,
             client,
             function: is_function,
+            context,
         } = mode;
         let lua = &self.lua;
         let keys = lua.create_sequence_from(
@@ -239,6 +241,7 @@ impl Vm {
             self.env.raw_set("ARGV", args.clone())?;
         }
         let inner = Cell::new(RespVersion::Resp2);
+        let selected = Cell::new(context.map_or(0, |context| context.database.0));
         lua.scope(|scope| {
             self.api.raw_set(
                 "setresp",
@@ -252,12 +255,13 @@ impl Vm {
                 })?,
             )?;
             let inner = &inner;
+            let selected = &selected;
             for protected in [false, true] {
                 self.api.raw_set(
                     if protected { "pcall" } else { "call" },
                     scope.create_function(move |lua, args: MultiValue| {
                         let (mut data, mut spans) = (Vec::new(), Vec::new());
-                        if args.is_empty() || args.len() > 64 {
+                        if args.is_empty() || args.len() > crate::limits::MAX_COMMAND_ARGS {
                             return Err(lua_error("invalid number of arguments to redis.call"));
                         }
                         for arg in args {
@@ -274,24 +278,43 @@ impl Vm {
                             spans.push((start, data.len()));
                         }
                         let args = Args::from_spans(&data, &spans);
-                        let name = args.at(0);
                         self.running.check()?;
-                        let permitted = super::permitted(name, readonly);
-                        if permitted && !readonly && !super::permitted(name, true) {
+                        let access = crate::commands::script_access(args, readonly);
+                        if access == Ok(true) {
                             self.running.write()?;
                         }
                         let mut reply = Vec::new();
-                        if !permitted {
-                            resp::error(
-                                &mut reply,
-                                if readonly {
-                                    "-ERR Write commands are not allowed from read-only scripts."
-                                } else {
-                                    "-ERR This Redis command is not allowed from script"
-                                },
-                            );
+                        if let Err(error) = access {
+                            resp::error(&mut reply, error);
                         } else {
-                            if let Err(e) = execute_version(db, args, &mut reply, inner.get()) {
+                            let result = if let Some(context) = context {
+                                if args.at(0).eq_ignore_ascii_case(b"SELECT") {
+                                    if args.len() != 2 {
+                                        resp::wrong_arity(&mut reply, b"SELECT");
+                                    } else {
+                                        let result = if context.cluster {
+                                            crate::cluster::select_database(args.at(1)).map(|()| 0)
+                                        } else {
+                                            context.databases.select(args.at(1))
+                                        };
+                                        match result {
+                                            Ok(id) => {
+                                                selected.set(id);
+                                                reply.extend_from_slice(resp::OK);
+                                            }
+                                            Err(error) => resp::error(&mut reply, error),
+                                        }
+                                    }
+                                    Ok(false)
+                                } else {
+                                    let database =
+                                        crate::database::Database::new(db, selected.get());
+                                    execute_version(&database, args, &mut reply, inner.get())
+                                }
+                            } else {
+                                execute_version(db, args, &mut reply, inner.get())
+                            };
+                            if let Err(e) = result {
                                 if let Some(key) = e.get_ref().and_then(|e| {
                                     e.downcast_ref::<crate::pipeline::UndeclaredKey>()
                                 }) {

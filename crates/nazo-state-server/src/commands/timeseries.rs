@@ -1,9 +1,11 @@
 //! Time-series argument and wire conventions differ from core numeric commands.
 mod query;
+mod read;
 use super::{Adapter, Args, Native, NativeBackend, RespVersion, bulk, count, int, invalid, resp};
 use crate::{engine::Engine, pipeline::Staged, transaction::AtomicRows};
 use nazo_state::native::timeseries::aggregate::{aggregate_samples, weighted_average};
 use nazo_state::native::timeseries::{Duplicate, Sample, SeriesOptions, SeriesWrite, TimeSeries};
+pub(crate) use read::Read;
 use std::{
     io,
     time::{SystemTime, UNIX_EPOCH},
@@ -47,7 +49,7 @@ fn num(a: &[u8]) -> io::Result<f64> {
         .ok_or_else(|| invalid("ERR TSDB: invalid value"))
 }
 // RESP2 uses the module's sample formatter; RESP3 delegates doubles to Redis.
-fn number_text(value: f64, ver: RespVersion) -> String {
+pub(super) fn number_text(value: f64, ver: RespVersion) -> String {
     if value == 0. || !value.is_finite() {
         return if value.is_nan() && ver == RespVersion::Resp3 {
             "nan".into()
@@ -296,7 +298,7 @@ fn info(
     Ok(())
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Selection {
     latest: bool,
     count: Option<usize>,
@@ -358,24 +360,26 @@ impl Selection {
                     return Err(syntax());
                 }
                 let kind = arg.to_ascii_lowercase();
-                if !matches!(
-                    kind.as_slice(),
-                    b"avg"
-                        | b"sum"
-                        | b"countnan"
-                        | b"countall"
-                        | b"twa"
-                        | b"min"
-                        | b"max"
-                        | b"range"
-                        | b"count"
-                        | b"first"
-                        | b"last"
-                        | b"std.p"
-                        | b"std.s"
-                        | b"var.p"
-                        | b"var.s"
-                ) {
+                if !kind.split(|b| *b == b',').all(|kind| {
+                    matches!(
+                        kind,
+                        b"avg"
+                            | b"sum"
+                            | b"countnan"
+                            | b"countall"
+                            | b"twa"
+                            | b"min"
+                            | b"max"
+                            | b"range"
+                            | b"count"
+                            | b"first"
+                            | b"last"
+                            | b"std.p"
+                            | b"std.s"
+                            | b"var.p"
+                            | b"var.s"
+                    )
+                }) {
                     return Err(invalid("ERR TSDB: Unknown aggregation type"));
                 }
                 s.agg = Some((kind, duration));
@@ -384,6 +388,20 @@ impl Selection {
             }
         }
         Ok(s)
+    }
+    fn columns(&self, view: &TimeSeries<'_>, lo: u64, hi: u64) -> io::Result<Vec<Vec<Sample>>> {
+        let Some((names, width)) = &self.agg else {
+            return Ok(vec![self.rows(view, lo, hi, false)?]);
+        };
+        names
+            .split(|b| *b == b',')
+            .map(|name| {
+                let mut one = self.clone();
+                one.agg = Some((name.to_vec(), *width));
+                one.count = None;
+                one.rows(view, lo, hi, false)
+            })
+            .collect()
     }
     fn rows(&self, view: &TimeSeries<'_>, lo: u64, hi: u64, rev: bool) -> io::Result<Vec<Sample>> {
         let floor = lo.max(view.cutoff());
@@ -548,8 +566,31 @@ pub(super) fn execute<E: Engine>(
 ) -> io::Result<bool> {
     let db = Native::new(Adapter(engine));
     let n = a.len();
+    let minimum = match verb {
+        b"TS.CREATE" | b"TS.ALTER" | b"TS.GET" | b"TS.INFO" | b"TS.QUERYINDEX"
+        | b"TS.QUERYLABELS" => 2,
+        b"TS.INCRBY" | b"TS.DECRBY" | b"TS.DELETERULE" | b"TS.MGET" | b"TS.READ" => 3,
+        b"TS.CREATERULE" => 6,
+        b"TS.NRANGE" | b"TS.NREVRANGE" => 5,
+        _ => 4,
+    };
+    if n < minimum {
+        resp::wrong_arity(out, a.at(0));
+        return Ok(true);
+    }
     let key = || a.at(1);
     match verb {
+        b"TS.READ" => {
+            let request = Read::parse(engine, a)?;
+            if request.block.is_some() {
+                return Err(invalid(
+                    "TSDB: blocking TS.READ (with BLOCK) is not allowed inside MULTI, EVAL, or a deny-blocking context",
+                ));
+            }
+            request.render(engine, key(), true, out, v)?;
+        }
+        b"TS.NRANGE" | b"TS.NREVRANGE" => read::nrange(engine, a, out, v, verb == b"TS.NREVRANGE")?,
+        b"TS.QUERYLABELS" => query::label_values(engine, a, out, v)?,
         b"TS.QUERYINDEX" | b"TS.MGET" | b"TS.MRANGE" | b"TS.MREVRANGE" => {
             query::execute(engine, verb, a, out, v)?
         }
@@ -678,7 +719,19 @@ pub(super) fn execute<E: Engine>(
             let hi = bound(a.at(3))?;
             let s = Selection::parse_options(&a.tail(4).collect::<Vec<_>>(), lo, hi)?;
             let render = |view: TimeSeries<'_>| {
-                emit_rows(out, &s.rows(&view, lo, hi, verb == b"TS.REVRANGE")?, v)
+                if s.agg.as_ref().is_some_and(|(name, _)| name.contains(&b',')) {
+                    let columns = s.columns(&view, lo, hi)?;
+                    read::emit_aligned(
+                        out,
+                        &read::aligned(&columns),
+                        verb == b"TS.REVRANGE",
+                        s.count,
+                        false,
+                        v,
+                    )
+                } else {
+                    emit_rows(out, &s.rows(&view, lo, hi, verb == b"TS.REVRANGE")?, v)
+                }
             };
             if s.latest {
                 db.ts_read(key(), render)?;

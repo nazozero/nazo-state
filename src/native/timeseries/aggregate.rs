@@ -1,7 +1,7 @@
 use super::Sample;
 pub fn aggregate_samples(name: &[u8], rows: &[Sample]) -> f64 {
     let mut n = 0u64;
-    let (mut sum, mut mean, mut m2, mut first, mut last) = (0., 0., 0., 0., 0.);
+    let (mut sum, mut squares, mut first, mut last) = (0., 0., 0., 0.);
     let (mut min, mut max) = (f64::INFINITY, f64::NEG_INFINITY);
     for &(_, v) in rows.iter().filter(|s| !s.1.is_nan()) {
         if n == 0 {
@@ -12,10 +12,11 @@ pub fn aggregate_samples(name: &[u8], rows: &[Sample]) -> f64 {
         sum += v;
         min = min.min(v);
         max = max.max(v);
-        let d = v - mean;
-        mean += d / n as f64;
-        m2 += d * (v - mean);
+        squares += v * v;
     }
+    let count = n as f64;
+    let mean = sum / count;
+    let variance = (squares - 2. * sum * sum / count + mean.powi(2) * count) / count;
     match name {
         b"avg" => mean,
         b"sum" => sum,
@@ -24,10 +25,10 @@ pub fn aggregate_samples(name: &[u8], rows: &[Sample]) -> f64 {
         b"range" => max - min,
         b"first" => first,
         b"last" => last,
-        b"var.p" => m2 / n as f64,
-        b"std.p" => (m2 / n as f64).sqrt(),
-        b"var.s" if n > 1 => m2 / (n - 1) as f64,
-        b"std.s" if n > 1 => (m2 / (n - 1) as f64).sqrt(),
+        b"var.p" => variance,
+        b"std.p" => (variance).sqrt(),
+        b"var.s" if n > 1 => variance * count / (count - 1.),
+        b"std.s" if n > 1 => (variance * count / (count - 1.)).sqrt(),
         _ => 0.,
     }
 }
@@ -46,6 +47,9 @@ pub fn weighted_average(rows: &[Sample], begin: usize, end: usize, lo: u64, hi: 
     let (Some(first), Some(last)) = (points.first(), points.last()) else {
         return f64::NAN;
     };
+    if first.0 == last.0 {
+        return first.1;
+    }
     if hi <= first.0 {
         return first.1;
     }

@@ -199,8 +199,26 @@ fn getkeys(
     v: RespVersion,
     with_flags: bool,
 ) -> Result<(), &'static str> {
-    let (mut name, mut row) = named(a.at(2)).ok_or("-ERR Invalid command specified")?;
-    if let Some(next) = a.get(3).and_then(|b| std::str::from_utf8(b).ok())
+    let result = key_arguments(a, 2)?;
+    count(out, b'*', result.len());
+    for (key, flags) in result {
+        if with_flags {
+            count(out, b'*', 2);
+        }
+        item(out, Some(key), v);
+        if with_flags {
+            list(out, flags, v);
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn key_arguments(
+    a: Args<'_>,
+    base: usize,
+) -> Result<Vec<(&[u8], &'static Value)>, &'static str> {
+    let (mut name, mut row) = named(a.at(base)).ok_or("-ERR Invalid command specified")?;
+    if let Some(next) = a.get(base + 1).and_then(|b| std::str::from_utf8(b).ok())
         && let Some((sub, data)) =
             catalog().get_key_value(&format!("{name}|{}", next.to_ascii_lowercase()))
     {
@@ -211,7 +229,7 @@ fn getkeys(
     if specs.is_empty() {
         return Err("-ERR The command has no key arguments");
     }
-    let n = a.len() - 2;
+    let n = a.len() - base;
     let arity = row[1].as_i64().unwrap();
     if n < arity.unsigned_abs() as usize || arity > 0 && n != arity as usize {
         return Err("-ERR Invalid number of arguments specified for command");
@@ -228,11 +246,11 @@ fn getkeys(
                 let word = from["keyword"].as_str().unwrap().as_bytes();
                 let start = from["startfrom"].as_i64().unwrap_or(1);
                 let found = if start >= 0 {
-                    (start as usize..n).find(|i| a.at(2 + i).eq_ignore_ascii_case(word))
+                    (start as usize..n).find(|i| a.at(base + i).eq_ignore_ascii_case(word))
                 } else {
                     (0..n.saturating_add_signed(start as isize) + 1)
                         .rev()
-                        .find(|i| a.at(2 + i).eq_ignore_ascii_case(word))
+                        .find(|i| a.at(base + i).eq_ignore_ascii_case(word))
                 };
                 let Some(i) = found else {
                     continue;
@@ -249,7 +267,7 @@ fn getkeys(
             Some("keynum") => {
                 let idx = start + which["keynumidx"].as_u64().unwrap() as usize;
                 let Some(amount) = a
-                    .get(idx + 2)
+                    .get(idx + base)
                     .and_then(|raw| std::str::from_utf8(raw).ok())
                     .and_then(|s| s.parse::<usize>().ok())
                 else {
@@ -278,23 +296,13 @@ fn getkeys(
             return Err("-ERR Invalid arguments specified for command");
         }
         for i in 0..count_keys {
-            result.push((a.at(2 + first + i * step), &rule["flags"]));
+            result.push((a.at(base + first + i * step), &rule["flags"]));
         }
     }
     if result.is_empty() && matches!(name.as_str(), "xread" | "xreadgroup") {
         return Err("-ERR Invalid arguments specified for command");
     }
-    count(out, b'*', result.len());
-    for (key, flags) in result {
-        if with_flags {
-            count(out, b'*', 2);
-        }
-        item(out, Some(key), v);
-        if with_flags {
-            list(out, flags, v);
-        }
-    }
-    Ok(())
+    Ok(result)
 }
 
 pub(crate) fn replica_write(a: Args<'_>) -> bool {
@@ -308,7 +316,8 @@ pub(crate) fn replica_write(a: Args<'_>) -> bool {
     } else {
         named(verb)
     };
-    verb.eq_ignore_ascii_case(b"EVAL")
+    verb.eq_ignore_ascii_case(b"RESTORE")
+        || verb.eq_ignore_ascii_case(b"EVAL")
         || verb.eq_ignore_ascii_case(b"EVALSHA")
         || verb.eq_ignore_ascii_case(b"FCALL")
         || metadata.is_some_and(|(_, row)| {
@@ -316,4 +325,94 @@ pub(crate) fn replica_write(a: Args<'_>) -> bool {
                 .as_array()
                 .is_some_and(|flags| flags.iter().any(|v| v == "write" || v == "may_replicate"))
         })
+}
+
+pub(crate) fn script_access(a: Args<'_>, readonly: bool) -> Result<bool, &'static str> {
+    let (name, mut row) = named(a.at(0)).ok_or("-ERR Unknown Redis command called from script")?;
+    let prefix = format!("{name}|");
+    if catalog()
+        .range(prefix.clone()..)
+        .next()
+        .is_some_and(|(key, _)| key.starts_with(&prefix))
+    {
+        let subcommand = a
+            .get(1)
+            .ok_or("-ERR Wrong number of args calling Redis command from script")?;
+        let mut qualified = prefix.into_bytes();
+        qualified.extend_from_slice(subcommand);
+        row = named(&qualified)
+            .ok_or("-ERR Unknown Redis command called from script")?
+            .1;
+    }
+    let flags = row[2].as_array().expect("command flags");
+    if flags.iter().any(|flag| flag == "noscript") {
+        return Err("-ERR This Redis command is not allowed from script");
+    }
+    let write = flags
+        .iter()
+        .any(|flag| flag == "write" || flag == "may_replicate")
+        || matches!(name.as_str(), "pfcount" | "publish" | "spublish");
+    if readonly && write {
+        return Err("-ERR Write commands are not allowed from read-only scripts.");
+    }
+    Ok(write)
+}
+
+/// Redis validates container and subcommand arity before mode admission.
+pub(crate) fn validate_family(a: Args<'_>, out: &mut Vec<u8>) -> bool {
+    if a.len() < 2 {
+        resp::wrong_arity(out, a.at(0));
+        return false;
+    }
+    let mut name = a.at(0).to_ascii_lowercase();
+    name.push(b'|');
+    name.extend(a.at(1).iter().map(u8::to_ascii_lowercase));
+    // These arities are from the pinned Redis 8.12.0 inventory. Disabled
+    // Cluster commands still receive their reference admission errors.
+    let arity = match name.as_slice() {
+        b"cluster|addslots" | b"cluster|delslots" | b"cluster|syncslots" | b"function|load"
+        | b"function|restore" => -3,
+        b"cluster|addslotsrange"
+        | b"cluster|delslotsrange"
+        | b"cluster|meet"
+        | b"cluster|migration"
+        | b"cluster|setslot"
+        | b"cluster|slot-stats" => -4,
+        b"cluster|failover" | b"cluster|reset" | b"function|flush" | b"function|list" => -2,
+        b"cluster|count-failure-reports"
+        | b"cluster|countkeysinslot"
+        | b"cluster|forget"
+        | b"cluster|keyslot"
+        | b"cluster|replicas"
+        | b"cluster|replicate"
+        | b"cluster|set-config-epoch"
+        | b"cluster|slaves"
+        | b"function|delete" => 3,
+        b"cluster|getkeysinslot" => 4,
+        b"cluster|bumpepoch"
+        | b"cluster|flushslots"
+        | b"cluster|help"
+        | b"cluster|info"
+        | b"cluster|links"
+        | b"cluster|myid"
+        | b"cluster|myshardid"
+        | b"cluster|nodes"
+        | b"cluster|saveconfig"
+        | b"cluster|shards"
+        | b"cluster|slots"
+        | b"function|dump"
+        | b"function|help"
+        | b"function|kill"
+        | b"function|stats" => 2,
+        _ => {
+            resp::unknown_command(out, a);
+            return false;
+        }
+    };
+    if (arity > 0 && a.len() != arity as usize) || (arity < 0 && a.len() < (-arity) as usize) {
+        resp::wrong_arity(out, &name);
+        false
+    } else {
+        true
+    }
 }

@@ -1,8 +1,11 @@
 //! A secondary index over Redis hash or JSON documents.
 mod graph;
 mod quantized;
+pub use quantized::Calibration;
 mod selection;
+mod text;
 use std::time::Instant;
+pub use text::default_stopwords;
 
 #[derive(Clone, Copy)]
 pub struct ShardStamp {
@@ -10,10 +13,7 @@ pub struct ShardStamp {
     pub(crate) deadline: Option<Instant>,
 }
 
-use super::{
-    DocumentPath, Native, Quantization, VectorAdd, invalid, json, ordered::Ordered,
-    vector::GraphMetric,
-};
+use super::{DocumentPath, Native, Quantization, VectorAdd, invalid, json, vector::GraphMetric};
 use crate::{ByteStore, DatabaseId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -68,13 +68,41 @@ pub enum FieldKind {
     Vector(VectorField),
 }
 #[derive(Clone, Serialize, Deserialize)]
+pub struct FieldOptions {
+    pub sortable: bool,
+    pub unnormalized: bool,
+    pub nostem: bool,
+    pub noindex: bool,
+    pub case_sensitive: bool,
+    pub weight: f64,
+}
+impl Default for FieldOptions {
+    fn default() -> Self {
+        Self {
+            sortable: false,
+            unnormalized: false,
+            nostem: false,
+            noindex: false,
+            case_sensitive: false,
+            weight: 1.,
+        }
+    }
+}
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Field {
+    pub options: FieldOptions,
     pub source: Vec<u8>,
     pub name: Vec<u8>,
     pub kind: FieldKind,
 }
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Schema {
+    pub language: String,
+    pub stopwords: Vec<Vec<u8>>,
+    #[serde(default)]
+    pub models: BTreeMap<usize, Calibration>,
+    #[serde(default)]
+    pub synonyms: Vec<(Vec<u8>, Vec<Vec<u8>>)>,
     pub source: DocumentKind,
     pub prefixes: Vec<Vec<u8>>,
     pub fields: Vec<Field>,
@@ -180,6 +208,8 @@ fn charge(used: &mut usize, amount: usize) -> io::Result<()> {
     Ok(())
 }
 struct Document {
+    length: usize,
+    frequencies: BTreeMap<(usize, Vec<u8>), usize>,
     bytes: usize,
     shard: usize,
     raw: Arc<[u8]>,
@@ -188,17 +218,20 @@ struct Document {
     vectors: BTreeMap<usize, Arc<[f64]>>,
     numbers: BTreeMap<usize, f64>,
     order: u64,
+    sequence: u64,
+    deadline: Option<Instant>,
+    field_deadline: Option<u64>,
 }
 
 #[derive(Default)]
 struct Data {
+    length: usize,
     docs: BTreeMap<Vec<u8>, Document>,
     numbers: BTreeMap<(usize, u64), BTreeSet<Vec<u8>>>,
     terms: BTreeMap<(usize, Vec<u8>), BTreeSet<Vec<u8>>>,
     graphs: BTreeMap<usize, Native<ByteStore>>,
     mutable_graphs: BTreeMap<usize, graph::Graph>,
     stamps: Vec<ShardStamp>,
-    order: u64,
     bytes: usize,
 }
 
@@ -206,6 +239,10 @@ pub struct SearchIndex {
     schema: Schema,
     paths: Vec<DocumentPath>,
     data: Data,
+    calibration_dirty: bool,
+    stemmer: rust_stemmers::Stemmer,
+    stopwords: BTreeSet<Vec<u8>>,
+    synonym_groups: BTreeMap<Vec<u8>, Vec<usize>>,
 }
 
 pub struct Knn<'a> {
@@ -216,6 +253,7 @@ pub struct Knn<'a> {
     pub range: Option<(f64, f64)>,
 }
 pub struct SearchMatch<'a> {
+    pub score: f64,
     pub name: &'a [u8],
     pub distance: Option<f64>,
     pub fields: &'a [(Vec<u8>, Vec<u8>)],
@@ -254,7 +292,14 @@ impl SearchMatch<'_> {
         }))
     }
 }
-pub type ShardVisit<'a> = dyn FnMut(usize, Option<(&[u8], &[u8])>) -> io::Result<bool> + 'a;
+pub struct IndexDocument<'a> {
+    pub key: &'a [u8],
+    pub value: &'a [u8],
+    pub deadline: Option<Instant>,
+    pub field_deadline: Option<u64>,
+    pub sequence: u64,
+}
+pub type ShardVisit<'a> = dyn FnMut(usize, Option<IndexDocument<'_>>) -> io::Result<bool> + 'a;
 impl SearchIndex {
     pub fn new(schema: Schema) -> io::Result<Self> {
         if schema.fields.is_empty() || schema.fields.len() > 1024 {
@@ -283,11 +328,60 @@ impl SearchIndex {
                 return Err(invalid("ERR invalid vector index parameters"));
             }
         }
+        for (&i, model) in &schema.models {
+            let Some(Field {
+                kind: FieldKind::Vector(v),
+                ..
+            }) = schema.fields.get(i)
+            else {
+                return Err(invalid("ERR invalid quantizer field"));
+            };
+            let valid = match model {
+                Calibration::Centered(means) => {
+                    v.algorithm == Algorithm::Hnsw
+                        && means.len() == v.dim
+                        && means.iter().all(|v| v.is_finite())
+                }
+                Calibration::Global(lo, hi) => {
+                    v.algorithm == Algorithm::Vamana && lo.is_finite() && hi.is_finite() && lo <= hi
+                }
+            };
+            if !valid || v.training.is_none() {
+                return Err(invalid("ERR invalid quantizer calibration"));
+            }
+        }
+        if schema.synonyms.len() > 4096
+            || schema.synonyms.iter().map(|(_, v)| v.len()).sum::<usize>() > 65536
+        {
+            return Err(invalid("ERR synonym catalog exceeds limit"));
+        }
+        let mut synonym_groups = BTreeMap::<Vec<u8>, Vec<usize>>::new();
+        for (i, (_, members)) in schema.synonyms.iter().enumerate() {
+            for word in members {
+                synonym_groups.entry(word.clone()).or_default().push(i);
+            }
+        }
+        let stemmer = text::stemmer(&schema.language)?;
+        let stopwords = schema
+            .stopwords
+            .iter()
+            .map(|s| text::lowercase(s))
+            .collect();
         Ok(Self {
+            stemmer,
+            stopwords,
+            synonym_groups,
             schema,
             paths,
             data: Data::default(),
+            calibration_dirty: false,
         })
+    }
+    pub fn calibration_dirty(&self) -> bool {
+        self.calibration_dirty
+    }
+    pub fn calibration_saved(&mut self) {
+        self.calibration_dirty = false;
     }
     pub fn documents(&self) -> usize {
         self.data.docs.len()
@@ -306,6 +400,8 @@ impl SearchIndex {
             return Err(invalid("ERR document exceeds search index limit"));
         }
         let mut doc = Document {
+            length: 0,
+            frequencies: BTreeMap::new(),
             bytes: 256 + raw.len() * 2 + name.len(),
             shard,
             raw: Arc::clone(&raw),
@@ -314,23 +410,35 @@ impl SearchIndex {
             vectors: BTreeMap::new(),
             numbers: BTreeMap::new(),
             order: 0,
+            sequence: 0,
+            deadline: None,
+            field_deadline: None,
         };
         let json = if self.schema.source == DocumentKind::Json {
             let text = json::body(&raw)?;
             doc.fields.push((b"$".to_vec(), text.to_vec()));
             Some(serde_json::from_slice::<Value>(text).map_err(io::Error::other)?)
         } else {
-            let mut packed = Ordered::open(Some(&raw), b'h')?.pack;
-            charge(&mut doc.bytes, packed.count.saturating_mul(64))?;
-            for _ in 0..packed.count {
-                doc.fields
-                    .push((packed.one()?.to_vec(), packed.one()?.to_vec()));
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_millis()
+                .min(u64::MAX as u128) as u64;
+            let count = super::visit_hash_fields(&raw, now, |field, value, _| {
+                charge(&mut doc.bytes, 64)?;
+                doc.fields.push((field.to_vec(), value.to_vec()));
+                Ok(())
+            })?;
+            if count == 0 {
+                return Ok(None);
             }
-            packed.done()?;
             None
         };
 
         for (i, field) in self.schema.fields.iter().enumerate() {
+            if field.options.noindex {
+                continue;
+            }
             let mut strings = Vec::new();
             if let Some(obj) = json.as_ref() {
                 let matches = self.paths[i].matches(obj)?;
@@ -386,7 +494,18 @@ impl SearchIndex {
                             .filter(|s| !s.is_empty())
                         {
                             charge(&mut doc.bytes, 128 + name.len() + token.len() * 2)?;
-                            doc.terms.push((i, token.to_ascii_lowercase()));
+                            let term = text::lowercase(token);
+                            if self.stopwords.contains(&term) {
+                                continue;
+                            }
+                            if !field.options.nostem
+                                && let Some(stem) = text::stem(&self.stemmer, &term)
+                                && stem[1..] != term
+                            {
+                                charge(&mut doc.bytes, 128 + name.len() + stem.len() * 2)?;
+                                doc.terms.push((i, stem));
+                            }
+                            doc.terms.push((i, term));
                         }
                     }
                     FieldKind::Tag(sep) => {
@@ -396,7 +515,14 @@ impl SearchIndex {
                             .filter(|s| !s.is_empty())
                         {
                             charge(&mut doc.bytes, 128 + name.len() + tag.len() * 2)?;
-                            doc.terms.push((i, tag.to_ascii_lowercase()));
+                            doc.terms.push((
+                                i,
+                                if field.options.case_sensitive {
+                                    tag.to_vec()
+                                } else {
+                                    text::lowercase(tag)
+                                },
+                            ));
                         }
                     }
                     FieldKind::Numeric => {
@@ -412,6 +538,15 @@ impl SearchIndex {
                     }
                     FieldKind::Vector(_) => unreachable!(),
                 }
+            }
+        }
+        for term in &doc.terms {
+            if matches!(self.schema.fields[term.0].kind, FieldKind::Text) {
+                if !term.1.starts_with(b"+") {
+                    doc.length += 1;
+                }
+                charge(&mut doc.bytes, 64 + term.1.len())?;
+                *doc.frequencies.entry(term.clone()).or_default() += 1;
             }
         }
         doc.terms.sort_unstable();
@@ -430,16 +565,20 @@ impl SearchIndex {
         let mut shards = BTreeSet::new();
         let mut charged = 0usize;
         let stamps = snapshot(&self.data.stamps, &mut |id, row| {
-            let Some((physical, raw)) = row else {
+            let Some(row) = row else {
                 shards.insert(id);
                 return Ok(false);
             };
-            let Some(key) = DatabaseId(0).logical_key(physical) else {
+            let raw = row.value;
+            let Some(key) = DatabaseId(0).logical_key(row.key) else {
                 return Ok(false);
             };
             let matches_type = match self.schema.source {
                 DocumentKind::Hash => {
-                    raw.starts_with(&[super::ESC, b'h']) || raw.starts_with(&[super::ESC, b'H'])
+                    raw.first() == Some(&super::ESC)
+                        && raw
+                            .get(1)
+                            .is_some_and(|t| matches!(t, b'h' | b'H' | b'e' | b'E'))
                 }
                 DocumentKind::Json => raw.starts_with(&[super::ESC, b'j']),
             };
@@ -454,14 +593,18 @@ impl SearchIndex {
             }
             charge(&mut charged, 64 + key.len())?;
             seen.insert(key.to_vec());
-            if self
-                .data
-                .docs
-                .get(key)
-                .is_none_or(|d| d.raw.as_ref() != raw)
-            {
+            if self.data.docs.get(key).is_none_or(|d| {
+                d.raw.as_ref() != raw || d.sequence != row.sequence || d.deadline != row.deadline
+            }) {
                 charge(&mut charged, raw.len() + key.len() + 64)?;
-                changes.push((id, key.to_vec(), Arc::<[u8]>::from(raw)));
+                changes.push((
+                    id,
+                    key.to_vec(),
+                    Arc::<[u8]>::from(raw),
+                    row.sequence,
+                    row.deadline,
+                    row.field_deadline,
+                ));
             }
             Ok(true)
         })?;
@@ -475,20 +618,29 @@ impl SearchIndex {
             .filter(|(k, d)| shards.contains(&d.shard) && !seen.contains(*k))
             .map(|(k, _)| k.clone())
             .collect::<Vec<_>>();
+        changes.sort_by_key(|(_, _, _, sequence, _, _)| *sequence);
         let result = (|| {
             for name in deletes {
                 self.remove(&name)?;
             }
-            for (id, name, raw) in changes {
+            for (id, name, raw, sequence, deadline, field_deadline) in changes {
                 let parsed = self.parse_document(id, &name, raw)?;
-                let old_order = self.data.docs.get(&name).map(|d| d.order);
+                let old_order = self.data.docs.get(&name).and_then(|old| {
+                    let new = parsed.as_ref()?;
+                    let unchanged = if old.raw == new.raw {
+                        old.deadline != deadline || old.field_deadline != field_deadline
+                    } else {
+                        self.same_indexed_fields(old, new)
+                    };
+                    unchanged.then_some(old.order)
+                });
                 self.remove(&name)?;
                 if let Some(mut doc) = parsed {
                     charge(&mut self.data.bytes, doc.bytes)?;
-                    doc.order = old_order.unwrap_or_else(|| {
-                        self.data.order += 1;
-                        self.data.order
-                    });
+                    doc.order = old_order.unwrap_or(sequence);
+                    doc.sequence = sequence;
+                    doc.deadline = deadline;
+                    doc.field_deadline = field_deadline;
                     for (idx, vector) in &mut doc.vectors {
                         let FieldKind::Vector(v) = self.schema.fields[*idx].kind else {
                             unreachable!()
@@ -497,7 +649,9 @@ impl SearchIndex {
                             self.data
                                 .mutable_graphs
                                 .entry(*idx)
-                                .or_insert_with(|| graph::Graph::new(v))
+                                .or_insert_with(|| {
+                                    graph::Graph::new(v, self.schema.models.get(idx).cloned())
+                                })
                                 .add(&name, std::mem::take(vector));
                         } else if v.algorithm == Algorithm::Hnsw {
                             let graph = self
@@ -534,6 +688,7 @@ impl SearchIndex {
                             .or_default()
                             .insert(name.clone());
                     }
+                    self.data.length += doc.length;
                     self.data.docs.insert(name, doc);
                 }
             }
@@ -543,13 +698,58 @@ impl SearchIndex {
             self.data = Data::default();
             return result;
         }
+        for (&id, graph) in &self.data.mutable_graphs {
+            if let Some(model) = graph.calibration()
+                && self.schema.models.get(&id) != Some(model)
+            {
+                self.schema.models.insert(id, model.clone());
+                self.calibration_dirty = true;
+            }
+        }
         self.data.stamps = stamps;
         Ok(())
+    }
+
+    fn same_indexed_fields(&self, a: &Document, b: &Document) -> bool {
+        if self.schema.source == DocumentKind::Hash {
+            return self
+                .schema
+                .fields
+                .iter()
+                .filter(|f| !f.options.noindex)
+                .all(|f| {
+                    let a = a
+                        .fields
+                        .iter()
+                        .find(|(key, _)| *key == f.source)
+                        .map(|(_, value)| value);
+                    let b = b
+                        .fields
+                        .iter()
+                        .find(|(key, _)| *key == f.source)
+                        .map(|(_, value)| value);
+                    a == b
+                });
+        }
+        let parse = |doc: &Document| {
+            doc.fields
+                .first()
+                .and_then(|(_, v)| serde_json::from_slice::<Value>(v).ok())
+        };
+        let (Some(a), Some(b)) = (parse(a), parse(b)) else {
+            return false;
+        };
+        self.paths
+            .iter()
+            .zip(&self.schema.fields)
+            .filter(|(_, f)| !f.options.noindex)
+            .all(|(path, _)| path.matches(&a).ok() == path.matches(&b).ok())
     }
 
     fn remove(&mut self, name: &[u8]) -> io::Result<()> {
         if let Some(doc) = self.data.docs.remove(name) {
             self.data.bytes -= doc.bytes;
+            self.data.length -= doc.length;
             for (i, n) in doc.numbers {
                 if let std::collections::btree_map::Entry::Occupied(mut entry) =
                     self.data.numbers.entry((i, selection::numeric_key(n)))
@@ -582,6 +782,15 @@ impl SearchIndex {
         Ok(())
     }
 
+    pub fn words(&self) -> BTreeMap<&[u8], usize> {
+        let mut words = BTreeMap::new();
+        for ((i, term), rows) in &self.data.terms {
+            if matches!(self.schema.fields[*i].kind, FieldKind::Text) && !term.starts_with(b"+") {
+                *words.entry(term.as_slice()).or_default() += rows.len();
+            }
+        }
+        words
+    }
     pub fn tags(&self, name: &[u8]) -> io::Result<Vec<&[u8]>> {
         let i = self
             .field(name)
@@ -605,13 +814,37 @@ impl SearchIndex {
             .ok_or_else(|| invalid("ERR Unknown field"))
     }
 
+    fn rank(&self, doc: &Document, terms: &selection::ScoreTerms) -> f64 {
+        let avg = self.data.length as f64 / self.data.docs.len().max(1) as f64;
+        let penalty = f64::from(1.2f32)
+            * (f64::from(1.0f32 - 0.75f32) + f64::from(0.75f32 * doc.length as f32) / avg);
+        terms
+            .iter()
+            .map(|term| {
+                let (frequency, idf, weight) = if let Some(term) = term {
+                    let count = *doc.frequencies.get(term).unwrap_or(&0) as f64;
+                    if count == 0. {
+                        return 0.;
+                    }
+                    let df = self.data.terms.get(term).map_or(0, BTreeSet::len) as f64;
+                    let idf = (1. + (self.data.docs.len() as f64 - df + 0.5) / (df + 0.5)).ln();
+                    (count, idf, self.schema.fields[term.0].options.weight)
+                } else {
+                    (1., 1., 1.)
+                };
+                weight * idf * frequency * f64::from(1.2f32 + 1.) / (frequency + penalty)
+            })
+            .sum()
+    }
+
     pub fn query<'a>(
         &'a self,
         filter: &[u8],
         knn: Option<Knn<'_>>,
     ) -> io::Result<Vec<SearchMatch<'a>>> {
-        let selected = self.filter(filter)?;
-        let include = |key: &[u8]| selected.as_ref().is_none_or(|s| s.contains(key));
+        let plan = self.filter(filter)?;
+        let include = |key: &[u8]| plan.hits.as_ref().is_none_or(|s| s.contains(key));
+        let rank = |doc: &Document| self.rank(doc, &plan.scoring);
         let mut matches = Vec::new();
         if let Some(knn) = knn {
             let i = self.field(knn.field)?;
@@ -706,6 +939,7 @@ impl SearchIndex {
                     .into_iter()
                     .take(knn.count)
                     .map(|(name, doc, distance)| SearchMatch {
+                        score: rank(doc),
                         name,
                         fields: &doc.fields,
                         distance: Some(distance),
@@ -718,8 +952,9 @@ impl SearchIndex {
                 .iter()
                 .filter(|(key, _)| include(key))
                 .collect::<Vec<_>>();
-            docs.sort_unstable_by_key(|(_, d)| d.order);
+            docs.sort_unstable_by(|(ka, a), (kb, b)| a.order.cmp(&b.order).then(ka.cmp(kb)));
             matches.extend(docs.into_iter().map(|(name, doc)| SearchMatch {
+                score: rank(doc),
                 name,
                 fields: &doc.fields,
                 distance: None,

@@ -639,15 +639,13 @@ pub(crate) struct Delivery<'a> {
 
 impl<'a> Read<'a> {
     pub(crate) fn parse(args: Args<'a>) -> io::Result<Self> {
+        super::check_stream_arity(args)?;
         let n = args.len();
         let is = |at, name: &[u8]| {
             args.get(at)
                 .is_some_and(|arg| arg.eq_ignore_ascii_case(name))
         };
         let syntax = || invalid("ERR syntax error");
-        if n < 7 {
-            return Err(syntax());
-        }
         let mut group = None;
         let mut claim = None;
         let mut i = 1;

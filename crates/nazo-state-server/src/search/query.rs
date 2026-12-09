@@ -15,6 +15,8 @@ struct Options<'a> {
     limit: Option<usize>,
     sort: Option<(&'a [u8], bool)>,
     no_content: bool,
+    with_scores: bool,
+    scorer: Option<&'a [u8]>,
 }
 fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
     let mut opt = Options::default();
@@ -51,6 +53,22 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
         } else if c.eat(b"LIMIT") {
             opt.skip = c.number()?;
             opt.limit = Some(c.number()?);
+        } else if c.eat(b"WITHSCORES") {
+            opt.with_scores = true;
+        } else if c.eat(b"SCORER") {
+            let scorer = c.get()?;
+            if ![
+                b"BM25STD".as_slice(),
+                b"DOCSCORE",
+                b"BM25STD.NORM",
+                b"BM25STD.TANH",
+            ]
+            .iter()
+            .any(|s| scorer.eq_ignore_ascii_case(s))
+            {
+                return Err(invalid("ERR unsupported text scorer"));
+            }
+            opt.scorer = Some(scorer);
         } else if c.eat(b"NOCONTENT") {
             opt.no_content = true;
         } else if c.eat(b"SORTBY") {
@@ -72,7 +90,10 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
     Ok(opt)
 }
 type ParsedQuery<'a> = (&'a [u8], Option<Knn<'a>>, Vec<u8>);
-fn parse<'a>(expr: &'a [u8], opt: &Options<'a>) -> io::Result<ParsedQuery<'a>> {
+pub(super) fn parse<'a>(
+    expr: &'a [u8],
+    params: &BTreeMap<&'a [u8], &'a [u8]>,
+) -> io::Result<ParsedQuery<'a>> {
     if let Some(pos) = expr.windows(2).position(|s| s == b":[")
         && expr[pos + 2..]
             .get(..12)
@@ -94,7 +115,7 @@ fn parse<'a>(expr: &'a [u8], opt: &Options<'a>) -> io::Result<ParsedQuery<'a>> {
         words.next();
         let resolve = |word: &'a [u8]| -> io::Result<&'a [u8]> {
             if let Some(name) = word.strip_prefix(b"$") {
-                opt.params
+                params
                     .get(name)
                     .copied()
                     .ok_or_else(|| invalid("ERR missing query parameter"))
@@ -193,7 +214,7 @@ fn parse<'a>(expr: &'a [u8], opt: &Options<'a>) -> io::Result<ParsedQuery<'a>> {
     }
     let n = next()?;
     let n = if let Some(p) = n.strip_prefix(b"$") {
-        *opt.params
+        *params
             .get(p)
             .ok_or_else(|| invalid("ERR missing KNN count parameter"))?
     } else {
@@ -206,8 +227,7 @@ fn parse<'a>(expr: &'a [u8], opt: &Options<'a>) -> io::Result<ParsedQuery<'a>> {
     let parameter = next()?
         .strip_prefix(b"$")
         .ok_or_else(|| invalid("ERR missing vector parameter"))?;
-    let blob = opt
-        .params
+    let blob = params
         .get(parameter)
         .ok_or_else(|| invalid("ERR missing vector parameter"))?;
     let mut label = [b"__".as_slice(), field, b"_score"].concat();
@@ -238,7 +258,7 @@ fn parse<'a>(expr: &'a [u8], opt: &Options<'a>) -> io::Result<ParsedQuery<'a>> {
 }
 
 // RediSearch renders distances as twelve significant digits.
-fn score(value: f64) -> String {
+pub(super) fn score(value: f64) -> String {
     if value == 0.0 {
         return "0".to_owned();
     }
@@ -319,7 +339,7 @@ fn emit_fields(
 }
 
 pub(super) fn execute(
-    db: &impl Engine,
+    _db: &impl Engine,
     index: &mut SearchIndex,
     mut c: Cursor<'_>,
     v: RespVersion,
@@ -327,10 +347,25 @@ pub(super) fn execute(
 ) -> io::Result<()> {
     let expression = c.get()?;
     let opt = options(&mut c)?;
-    let (filter, knn, label) = parse(expression, &opt)?;
-    index.refresh(|s, visit| db.index_snapshot(s, visit))?;
+    let (filter, knn, label) = parse(expression, &opt.params)?;
     let schema = index.schema();
+    let vector_order = knn.is_some();
     let mut results = index.query(filter, knn)?;
+    if let Some(scorer) = opt.scorer {
+        let max = results.iter().map(|h| h.score).fold(0., f64::max);
+        for hit in &mut results {
+            if scorer.eq_ignore_ascii_case(b"DOCSCORE") {
+                hit.score = 1.;
+            } else if scorer.eq_ignore_ascii_case(b"BM25STD.NORM") {
+                hit.score = if max == 0. { 0. } else { hit.score / max };
+            } else if scorer.eq_ignore_ascii_case(b"BM25STD.TANH") {
+                hit.score = (hit.score / 4.).tanh();
+            }
+        }
+    }
+    if !vector_order && opt.sort.is_none() {
+        results.sort_by(|a, b| b.score.total_cmp(&a.score));
+    }
     if let Some((by, desc)) = opt.sort {
         if by == label && !label.is_empty() {
             if desc {
@@ -375,18 +410,40 @@ pub(super) fn execute(
         out.extend_from_slice(b"%5\r\n+attributes\r\n*0\r\n+format\r\n+STRING\r\n+results\r\n");
         header(out, b'*', count);
     } else {
-        header(out, b'*', 1 + count * if opt.no_content { 1 } else { 2 });
+        header(
+            out,
+            b'*',
+            1 + count * ((if opt.no_content { 1 } else { 2 }) + usize::from(opt.with_scores)),
+        );
         int(out, total as i64);
     }
     for hit in hits {
         if modern {
-            header(out, b'%', if opt.no_content { 2 } else { 3 });
+            header(
+                out,
+                b'%',
+                (if opt.no_content { 2 } else { 3 }) + usize::from(opt.with_scores),
+            );
             out.extend_from_slice(b"+id\r\n");
         }
         if out.len().saturating_add(hit.name.len()) > crate::limits::MAX_FRAME {
             return Err(invalid("ERR search reply exceeds service limit"));
         }
         bulk(out, Some(hit.name));
+        if opt.with_scores {
+            let score = if hit.score.is_nan() {
+                "nan".to_owned()
+            } else {
+                hit.score.to_string()
+            };
+            if modern {
+                out.extend_from_slice(b"+score\r\n,");
+                out.extend_from_slice(score.as_bytes());
+                out.extend_from_slice(b"\r\n");
+            } else {
+                bulk(out, Some(score.as_bytes()));
+            }
+        }
         if !opt.no_content {
             emit_fields(out, v, &hit, schema, &label, &opt)?;
         }

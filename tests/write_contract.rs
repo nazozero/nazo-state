@@ -6,6 +6,68 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
+
+#[cfg(feature = "key-watch")]
+#[test]
+fn representation_changes_preserve_watch_and_deadline_but_recover_atomically() -> std::io::Result<()>
+{
+    use nazo_state::TransactionEdit;
+    use std::time::{Duration, Instant};
+    let dir = Directory::new();
+    let db = DurableStore::open_with_shards(&dir.0, 4)?;
+    let deadline = Instant::now() + Duration::from_secs(3600);
+    db.put(b"sketch", b"expanded", Some(deadline))?;
+    let before = fs::metadata(dir.0.join("state.wal"))?.len() as usize;
+    let watched = db.watch_keys(&[b"sketch"])?;
+    db.transaction_edits(&[b"sketch", b"witness"], |rows| {
+        Ok((
+            vec![
+                TransactionEdit::Representation {
+                    value: b"compressed".to_vec(),
+                    expires_at: rows[0].unwrap().expires_at,
+                },
+                Change::set(b"after".to_vec()).into(),
+            ],
+            (),
+        ))
+    })?;
+    assert!(watched[0].unchanged_at(Instant::now()));
+    assert_eq!(db.expiration(b"sketch")?, Some(Some(deadline)));
+    let complete = fs::read(dir.0.join("state.wal"))?;
+    drop(db);
+    for cut in before..=complete.len() {
+        let recovered = Directory::new();
+        fs::create_dir_all(&recovered.0)?;
+        fs::write(recovered.0.join("state.wal"), &complete[..cut])?;
+        let reopened = DurableStore::open_with_shards(&recovered.0, 4)?;
+        reopened.read_many_dyn(&[b"sketch", b"witness"], |rows| {
+            if cut == complete.len() {
+                assert_eq!(
+                    rows,
+                    &[Some(b"compressed".as_slice()), Some(b"after".as_slice())]
+                );
+            } else {
+                assert_eq!(rows, &[Some(b"expanded".as_slice()), None]);
+            }
+        })?;
+        assert!(reopened.expiration(b"sketch")?.flatten().is_some());
+    }
+    let reopened = DurableStore::open_with_shards(&dir.0, 4)?;
+    let watch = reopened.watch_keys(&[b"sketch"])?;
+    reopened.ordered_batch(&[b"sketch"], |batch| {
+        let at = batch.entry(0).unwrap().expires_at;
+        batch.representation(0, b"another representation".to_vec(), at)?;
+        batch.finish_command()?;
+        batch.expire(0, None)?;
+        batch.finish_command()
+    })?;
+    assert!(!watch[0].unchanged_at(Instant::now()));
+    reopened.read(b"sketch", |value| {
+        assert_eq!(value, Some(b"another representation".as_slice()))
+    })?;
+    assert_eq!(reopened.expiration(b"sketch")?, Some(None));
+    Ok(())
+}
 struct Directory(PathBuf);
 impl Directory {
     fn new() -> Self {
@@ -430,4 +492,128 @@ fn atomic_deadline_edit_borrows_predecessor_and_recovers_only_complete_frames()
         })?;
     }
     Ok(())
+}
+
+#[test]
+fn full_keyspace_replacement_is_one_wal_frame_for_more_than_command_key_limit() {
+    use nazo_state::SnapshotEntry;
+    let dir = Directory::new();
+    let store = DurableStore::open_with_shards(&dir.0, 8).unwrap();
+    store.put(b"obsolete", b"old", None).unwrap();
+    let path = dir.0.join("state.wal");
+    let before = fs::metadata(&path).unwrap().len() as usize;
+    let snapshot = || {
+        (0_u32..150)
+            .map(|n| SnapshotEntry {
+                key: n.to_le_bytes().to_vec(),
+                value: vec![n as u8; 11],
+                expires_at: None,
+            })
+            .collect()
+    };
+    store.replace_snapshot(snapshot()).unwrap();
+    assert!(store.read(b"obsolete", |v| v.is_none()).unwrap());
+    assert_eq!(
+        store
+            .read(&149_u32.to_le_bytes(), |v| v.map(|v| v[0]))
+            .unwrap(),
+        Some(149)
+    );
+    drop(store);
+    let original = fs::read(&path).unwrap();
+    let sampled = (before..original.len())
+        .step_by(23)
+        .chain(std::iter::once(original.len()));
+    for length in sampled {
+        fs::write(&path, &original[..length]).unwrap();
+        let recovered = DurableStore::open_with_shards(&dir.0, 4).unwrap();
+        let complete = length == original.len();
+        assert_eq!(
+            recovered.read(b"obsolete", |v| v.is_none()).unwrap(),
+            complete
+        );
+        assert_eq!(
+            recovered
+                .read(&149_u32.to_le_bytes(), |v| v.map(|v| v[0]))
+                .unwrap(),
+            complete.then_some(149)
+        );
+        assert_eq!(
+            recovered
+                .read(&0_u32.to_le_bytes(), |v| v.is_some())
+                .unwrap(),
+            complete
+        );
+        drop(recovered);
+    }
+}
+
+#[test]
+fn discovered_keys_and_deadlines_recover_from_one_complete_scope_frame() {
+    use nazo_state::TransactionEdit;
+    use std::time::{Duration, Instant};
+    let dir = Directory::new();
+    let store = DurableStore::open_with_shards(&dir.0, 8).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(3600);
+    store.put(b"selected", b"derived", Some(deadline)).unwrap();
+    store.put(b"derived", b"before", None).unwrap();
+    let path = dir.0.join("state.wal");
+    let before = fs::metadata(&path).unwrap().len() as usize;
+    store
+        .transaction_scope(|read| {
+            let selected = read.entry(b"selected").unwrap();
+            assert_eq!(read.entry(selected.value).unwrap().value, b"before");
+            let mut edits = vec![
+                (b"selected".to_vec(), TransactionEdit::Expiration(None)),
+                (
+                    selected.value.to_vec(),
+                    Change::set(b"after".to_vec()).into(),
+                ),
+            ];
+            edits.extend((0..96).map(|index| {
+                (
+                    format!("computed:{index}").into_bytes(),
+                    Change::set(b"atomic".to_vec()).into(),
+                )
+            }));
+            Ok((edits, ()))
+        })
+        .unwrap();
+    assert_eq!(store.expiration(b"selected").unwrap(), Some(None));
+    drop(store);
+    let complete = fs::read(&path).unwrap();
+    for cut in (before..complete.len())
+        .step_by(17)
+        .chain(std::iter::once(complete.len()))
+    {
+        fs::write(&path, &complete[..cut]).unwrap();
+        let reopened = DurableStore::open_with_shards(&dir.0, 8).unwrap();
+        let committed = cut == complete.len();
+        assert_eq!(
+            reopened
+                .expiration(b"selected")
+                .unwrap()
+                .flatten()
+                .is_none(),
+            committed
+        );
+        reopened
+            .read(b"derived", |value| {
+                assert_eq!(
+                    value,
+                    Some(if committed {
+                        b"after".as_slice()
+                    } else {
+                        b"before".as_slice()
+                    })
+                )
+            })
+            .unwrap();
+        reopened
+            .read(b"computed:95", |value| {
+                assert_eq!(value, committed.then_some(b"atomic".as_slice()))
+            })
+            .unwrap();
+        drop(reopened);
+    }
 }

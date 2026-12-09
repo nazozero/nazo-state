@@ -80,14 +80,35 @@ pub(super) fn write(index: &SearchIndex, name: &[u8], v: RespVersion, out: &mut 
                 }
             }
         };
-        map(out, modern, 3 + extra + usize::from(modern));
+        let flags = [
+            (f.options.sortable, b"SORTABLE".as_slice()),
+            (f.options.unnormalized, b"UNF"),
+            (f.options.nostem, b"NOSTEM"),
+            (f.options.noindex, b"NOINDEX"),
+            (f.options.case_sensitive, b"CASESENSITIVE"),
+        ]
+        .into_iter()
+        .filter_map(|(flag, name)| flag.then_some(name))
+        .collect::<Vec<_>>();
+        if modern {
+            map(out, true, 4 + extra);
+        } else {
+            header(out, b'*', (3 + extra) * 2 + flags.len());
+        }
         pair(out, b"identifier", &f.source);
         pair(out, b"attribute", &f.name);
         match &f.kind {
             FieldKind::Text => {
                 pair(out, b"type", b"TEXT");
                 simple(out, b"WEIGHT");
-                one(out, modern);
+                let weight = super::query::score(f.options.weight);
+                if modern {
+                    out.push(b',');
+                    out.extend_from_slice(weight.as_bytes());
+                    out.extend_from_slice(b"\r\n");
+                } else {
+                    bulk(out, Some(weight.as_bytes()));
+                }
             }
             FieldKind::Tag(sep) => {
                 pair(out, b"type", b"TAG");
@@ -166,7 +187,10 @@ pub(super) fn write(index: &SearchIndex, name: &[u8], v: RespVersion, out: &mut 
         }
         if modern {
             simple(out, b"flags");
-            header(out, b'*', 0);
+            header(out, b'*', flags.len());
+        }
+        for flag in flags {
+            simple(out, flag);
         }
     }
     number(out, b"num_docs", index.documents());

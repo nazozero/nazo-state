@@ -32,15 +32,17 @@ impl HashBytes for RandomState {
 const NEVER: u64 = u64::MAX;
 
 mod scan;
+mod scope;
 #[cfg(feature = "sharded-bytes")]
 pub(crate) mod snapshot;
 mod table;
 mod transaction;
 #[cfg(feature = "key-watch")]
 mod watch;
-pub use transaction::BytePreparedRead;
+pub use scope::{TransactionRead, TransactionVisitor};
 #[cfg(feature = "persistence")]
 pub(crate) use transaction::RowChange;
+pub use transaction::{BytePreparedRead, SnapshotEntry};
 #[cfg(feature = "key-watch")]
 pub use watch::KeyWatch;
 #[cfg(test)]
@@ -230,6 +232,25 @@ impl ByteStore {
     /// Borrow the live value for the duration of the callback.
     pub fn read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> R {
         self.with_value(key, f)
+    }
+    /// Borrow the live value and its absolute deadline under one read guard.
+    pub fn read_entry<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> R {
+        self.read_entry_at(key, Instant::now(), read)
+    }
+    /// Read entry metadata at a command's fixed observation time.
+    pub fn read_entry_at<R>(
+        &self,
+        key: &[u8],
+        at: Instant,
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> R {
+        let hash = self.hash.hash_bytes(key);
+        let table = self.shards[self.shard_id(hash)].table.read();
+        read(table.locate(hash, key, || at).and_then(|(_, entry)| entry))
     }
     /// Remove a live value and return owned bytes.
     pub fn remove(&self, key: &[u8]) -> Option<Vec<u8>> {
@@ -866,6 +887,43 @@ impl ByteStore {
         } else {
             Ok(self.with_snapshot::<MAX_READ_KEYS, _>(keys, read))
         }
+    }
+
+    /// Borrow an arbitrary runtime key list under one ordered set of shard guards.
+    /// Small requests retain the stack-only bounded implementation.
+    pub fn read_many_all<R>(
+        &self,
+        keys: &[&[u8]],
+        read: impl FnOnce(&[Option<&[u8]>]) -> R,
+    ) -> io::Result<R> {
+        if keys.len() <= MAX_READ_KEYS {
+            return self.read_many_dyn(keys, read);
+        }
+        let mut routes: Vec<_> = keys
+            .iter()
+            .enumerate()
+            .map(|(index, key)| {
+                let (hash, shard) = self.write_route(key);
+                (shard, index, hash)
+            })
+            .collect();
+        routes.sort_unstable_by_key(|r| r.0);
+        let mut guards = Vec::with_capacity(keys.len().min(self.shards.len()));
+        let mut positions = vec![0; keys.len()];
+        for group in routes.chunk_by(|a, b| a.0 == b.0) {
+            let position = guards.len();
+            guards.push(self.shards[group[0].0].table.read());
+            for row in group {
+                positions[row.1] = position;
+            }
+        }
+        let mut now = None;
+        let mut views = vec![None; keys.len()];
+        for (_, index, hash) in routes {
+            views[index] = guards[positions[index]]
+                .read_at(hash, keys[index], || *now.get_or_insert_with(Instant::now));
+        }
+        Ok(read(&views))
     }
     fn with_snapshot<const N: usize, R>(
         &self,

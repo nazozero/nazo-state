@@ -39,7 +39,7 @@ impl<const SYNC: bool> PublishFirstStore<SYNC> {
     pub fn index_snapshot(
         &self,
         previous: &[crate::native::search::ShardStamp],
-        visit: impl FnMut(usize, Option<(&[u8], &[u8])>) -> io::Result<bool>,
+        visit: impl FnMut(usize, Option<crate::native::search::IndexDocument<'_>>) -> io::Result<bool>,
     ) -> io::Result<Vec<crate::native::search::ShardStamp>> {
         self.0.index_snapshot(previous, visit)
     }
@@ -105,12 +105,40 @@ impl<const SYNC: bool> PublishFirstStore<SYNC> {
     pub fn read<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.0.read(key, read)
     }
+    pub fn read_entry<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<crate::EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.0.read_entry(key, read)
+    }
+    pub fn read_entry_at<R>(
+        &self,
+        key: &[u8],
+        at: Instant,
+        read: impl FnOnce(Option<crate::EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.0.read_entry_at(key, at, read)
+    }
+    pub(crate) fn wall_time_millis(&self) -> u64 {
+        crate::native::NativeBackend::native_time_millis(&self.0)
+    }
     pub fn read_many_dyn<R>(
         &self,
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
         self.0.read_many_dyn(keys, read)
+    }
+    pub fn read_many_all<R>(
+        &self,
+        keys: &[&[u8]],
+        read: impl FnOnce(&[Option<&[u8]>]) -> R,
+    ) -> io::Result<R> {
+        self.0.read_many_all(keys, read)
+    }
+    pub fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
+        self.0.expiration(key)
     }
     pub fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
         self.0.ttl(key)

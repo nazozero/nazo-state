@@ -37,3 +37,24 @@ def json_cases(key):
         ["PERSIST",key],["SET",other,"wrong"],["JSON.MSET",key,"$","2",other,"$","1"],["JSON.GET",key]
     ):
         yield "JSON merge and multi-key updates",cmd
+
+    for cmd in (
+        ["JSON.SET",key,"$",'{"x":[1,2],"n":4,"f":1.5,"s":"hi","b":true,"null":null}'],
+        ["JSON.GET",key,"INDENT","--","NEWLINE","|","SPACE"," ","$.x"],
+        ["JSON.GET",key,"INDENT","-"],["JSON.GET",key,"NEWLINE","|"],["JSON.GET",key,"SPACE","::"],
+        ["JSON.GET",key,"FORMAT","EXPAND"],["JSON.GET",key,"FORMAT","EXPAND","$.x","$.n"],
+        ["JSON.GET",key,"FORMAT","EXPAND",".n","$.x"],["JSON.GET",key,"FORMAT","EXPAND","$.absent"],
+        ["JSON.GET",key+"absent","FORMAT","EXPAND"],["JSON.GET",key,"FORMAT","STRING","$.x"],
+        ["JSON.GET",key,"FORMAT","bad"],["JSON.GET",key,"INDENT"],["JSON.GET",key,"INDENT","x","INDENT","y"],
+        ["JSON.SET",key,"$",'{"limit":3,"rows":[{"n":2},{"n":4}]}'],
+        ["JSON.GET",key,"$.rows[?(@.n < $.limit)]"],["JSON.SET",key,"$.rows[?(@.n < $.limit)].x","true"],
+        ["JSON.GET",key],["JSON.DEL",key]
+    ):
+        yield "JSON formatting and RESP3 expanded replies",cmd
+
+    for path in ('$.rows[*].n','$.rows[0,1].n','$.rows[0].n','$.rows[0]',
+                 '$.rows[5]','$..n','$.rows[*].x','$.absent.x'):
+        for options in ([],['NX'],['XX']):
+            yield "JSON static and dynamic creation", ['JSON.SET',key,'$','{"rows":[{"n":1},{"n":2}]}']
+            yield "JSON static and dynamic creation", ['JSON.SET',key,path,'9',*options]
+            yield "JSON static and dynamic creation", ['JSON.GET',key]

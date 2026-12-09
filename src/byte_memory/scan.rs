@@ -119,9 +119,9 @@ impl ByteStore {
     pub fn index_snapshot(
         &self,
         previous: &[crate::native::search::ShardStamp],
-        mut visit: impl FnMut(usize, Option<(&[u8], &[u8])>) -> io::Result<bool>,
+        visit: impl FnMut(usize, Option<crate::native::search::IndexDocument<'_>>) -> io::Result<bool>,
     ) -> io::Result<Vec<crate::native::search::ShardStamp>> {
-        self.index_entries(previous, |id, row| visit(id, row.map(|(k, v, _)| (k, v))))
+        self.index_rows(previous, true, visit)
     }
 
     /// Borrow current bytes and deadlines for each invalidated shard at a single cut.
@@ -130,15 +130,63 @@ impl ByteStore {
         previous: &[crate::native::search::ShardStamp],
         mut visit: impl FnMut(usize, Option<ScanRow<'_>>) -> io::Result<bool>,
     ) -> io::Result<Vec<crate::native::search::ShardStamp>> {
+        self.index_rows(previous, false, |id, row| {
+            visit(id, row.map(|row| (row.key, row.value, row.deadline)))
+        })
+    }
+
+    fn index_rows(
+        &self,
+        previous: &[crate::native::search::ShardStamp],
+        ordered: bool,
+        mut visit: impl FnMut(
+            usize,
+            Option<crate::native::search::IndexDocument<'_>>,
+        ) -> io::Result<bool>,
+    ) -> io::Result<Vec<crate::native::search::ShardStamp>> {
         if previous.len() != self.shards.len() {
             for shard in &self.shards {
-                if shard.table.read().watches.index_epoch() == 0 {
+                if ordered {
+                    shard.table.write().watches.track_order();
+                } else if shard.table.read().watches.index_epoch() == 0 {
                     shard.table.write().watches.track_index();
+                }
+            }
+        }
+        // Retire only absent keys. Live documents keep their original publication
+        // sequence even when one index or replication reader advances sooner.
+        if ordered {
+            for shard in &self.shards {
+                let prune = {
+                    let table = shard.table.read();
+                    table.watches.order_count() > table.len().saturating_mul(2).max(16)
+                };
+                if prune {
+                    let mut table = shard.table.write();
+                    let now = Instant::now();
+                    let retired = table
+                        .watches
+                        .order_keys()
+                        .filter(|key| {
+                            table
+                                .locate(self.hash.hash_bytes(key), key, || now)
+                                .is_none_or(|(_, row)| row.is_none())
+                        })
+                        .map(<[u8]>::to_vec)
+                        .collect::<Vec<_>>();
+                    for key in retired {
+                        table.watches.forget_index_key(&key);
+                    }
                 }
             }
         }
         let tables: Vec<_> = self.shards.iter().map(|s| s.table.read()).collect();
         let now = Instant::now();
+        let wall_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis()
+            .min(u64::MAX as u128) as u64;
         let mut next = Vec::with_capacity(tables.len());
         for (id, table) in tables.iter().enumerate() {
             let epoch = table.watches.index_epoch();
@@ -153,9 +201,35 @@ impl ByteStore {
             visit(id, None)?;
             let mut deadline = None;
             table.visit_rows(|(key, value, until)| {
+                let field_deadline = if ordered {
+                    crate::native::hash_field_deadline(value, wall_ms)?
+                } else {
+                    None
+                };
+                let expires = until
+                    .into_iter()
+                    .chain(field_deadline.and_then(|ms| {
+                        now.checked_add(std::time::Duration::from_millis(
+                            ms.saturating_add(1).saturating_sub(wall_ms),
+                        ))
+                    }))
+                    .min();
                 if until.is_none_or(|at| at > now)
-                    && visit(id, Some((key, value, until)))?
-                    && let Some(at) = until
+                    && visit(
+                        id,
+                        Some(crate::native::search::IndexDocument {
+                            key,
+                            value,
+                            deadline: until,
+                            field_deadline,
+                            sequence: if ordered {
+                                table.watches.index_sequence(key)?
+                            } else {
+                                0
+                            },
+                        }),
+                    )?
+                    && let Some(at) = expires
                 {
                     deadline = Some(deadline.map_or(at, |old: Instant| old.min(at)));
                 }

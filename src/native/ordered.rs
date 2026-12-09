@@ -171,14 +171,14 @@ fn index_size(count: usize) -> usize {
     }
 }
 
-struct Writer {
+pub(super) struct Writer {
     out: Vec<u8>,
     data_start: usize,
     written: usize,
 }
 
 impl Writer {
-    fn new(tag: u8, count: usize, payload: usize) -> io::Result<Self> {
+    pub(super) fn new(tag: u8, count: usize, payload: usize) -> io::Result<Self> {
         let index = index_size(count);
         let data_start = 6 + index;
         let mut out = Vec::with_capacity(data_start.saturating_add(payload));
@@ -198,7 +198,7 @@ impl Writer {
             written: 0,
         })
     }
-    fn push<const N: usize>(&mut self, fields: [&[u8]; N]) -> io::Result<()> {
+    pub(super) fn push<const N: usize>(&mut self, fields: [&[u8]; N]) -> io::Result<()> {
         if self.data_start != 6 && self.written != 0 && self.written.is_multiple_of(STRIDE) {
             let index = 6 + (self.written / STRIDE - 1) * OFFSET_BYTES;
             let offset = (self.out.len() - self.data_start) as u64;
@@ -213,7 +213,7 @@ impl Writer {
         self.written += 1;
         Ok(())
     }
-    fn finish(self) -> Change<Vec<u8>> {
+    pub(super) fn finish(self) -> Change<Vec<u8>> {
         Change::set(self.out)
     }
 }

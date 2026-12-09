@@ -7,7 +7,7 @@ use crate::{
     resp::{self, Args, bulk, error},
     resp_codec::RespVersion,
     session::Waiters,
-    transaction::AtomicRows,
+    transaction::ScopeRows,
 };
 use nazo_state::{Codec, DatabaseId, DecimalI64};
 use sha1::{Digest, Sha1};
@@ -20,6 +20,12 @@ use std::{
 
 pub(super) use library::CATALOG;
 use library::VmCatalog;
+#[derive(Clone, Copy)]
+pub(super) struct Context {
+    pub(super) database: DatabaseId,
+    pub(super) databases: crate::database::DatabaseLimit,
+    pub(super) cluster: bool,
+}
 #[derive(Default)]
 pub(super) struct Scripts {
     // All cached chunks are source text. An EVAL entry is eligible for Redis's
@@ -389,8 +395,8 @@ impl Prepared {
         &self,
         cache: &Scripts,
         db: &impl Engine,
-        a: Args<'_>,
-        n: usize,
+        (a, n): (Args<'_>, usize),
+        context: Option<Context>,
         ver: RespVersion,
         out: &mut Vec<u8>,
     ) -> Option<Vec<u8>> {
@@ -408,6 +414,7 @@ impl Prepared {
                     readonly: self.read_only,
                     client: ver,
                     function,
+                    context,
                 },
                 &missing,
             );
@@ -480,63 +487,45 @@ pub(super) fn run<E: Engine>(
     let is_function = verb
         .get(..5)
         .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"FCALL"));
-    let library = if is_function {
-        let found = library::find(db, &waiters.scripts.functions, a.at(1))?;
-        if found.is_none() {
-            error(out, "-ERR Function not found");
-            return Ok(true);
-        }
-        found
-    } else {
-        None
-    };
-    let mut discovered = Vec::<Vec<u8>>::new();
-    loop {
-        // A standalone Redis script can compute a key outside KEYS. Re-evaluate
-        // on the expanded lock set only when that happens. No speculative edit,
-        // reply, or wake is published. A fresh VM also discards script-local state.
-        let Some(program) = Prepared::new(&waiters.scripts, a, library.clone(), out) else {
-            return Ok(true);
+    let mut reply = Vec::new();
+    let wakes = db.command_scope(|read| {
+        let mut rows = ScopeRows::new(read);
+        let staged = Staged::new(&[], &mut rows);
+        // Resolve the function catalog while the same keyspace scope is held.
+        // A concurrent FUNCTION REPLACE cannot change the selected definition
+        // between lookup and invocation.
+        let definition = if is_function {
+            let found = library::find(&staged, &waiters.scripts.functions, a.at(1))?;
+            if found.is_none() {
+                error(&mut reply, "-ERR Function not found");
+                return Ok((Vec::new(), Vec::new()));
+            }
+            found
+        } else {
+            None
         };
-        let mut keys = a
-            .tail(3)
-            .take(n)
-            .chain(discovered.iter().map(Vec::as_slice))
-            .collect::<Vec<_>>();
-        keys.sort_unstable();
-        keys.dedup();
-        if keys.len() > nazo_state::MAX_WRITE_KEYS {
-            error(out, "-ERR script exceeds atomic key limit");
-            return Ok(true);
+        if let Some(program) = Prepared::new(&waiters.scripts, a, definition, &mut reply) {
+            let context = Context {
+                database: id,
+                databases: waiters.databases,
+                cluster: waiters.cluster.is_some(),
+            };
+            program.run(
+                &waiters.scripts,
+                &staged,
+                (a, n),
+                Some(context),
+                ver,
+                &mut reply,
+            );
         }
-        let mut reply = Vec::new();
-        let (pending_key, mut wakes) = id.with_keys(&keys, |physical| {
-            db.commit_commands(physical, |original| {
-                let mut rows = AtomicRows::new(original, Instant::now());
-                let staged = Staged::new(&keys, &mut rows);
-                if let Some(key) = program.run(&waiters.scripts, &staged, a, n, ver, &mut reply) {
-                    return Ok((
-                        (0..original.len())
-                            .map(|_| nazo_state::Change::Keep.into())
-                            .collect(),
-                        (Some(key), 0),
-                    ));
-                }
-                Ok((rows.changes, (None, rows.list_pushes)))
-            })
-        })?;
-        if let Some(key) = pending_key {
-            discovered.push(key);
-            continue;
-        }
-        while wakes != 0 {
-            let i = wakes.trailing_zeros() as usize;
-            waiters.lists.pushed(id, keys[i]);
-            wakes &= wakes - 1;
-        }
-        out.extend(reply);
-        return Ok(true);
+        Ok(rows.finish())
+    })?;
+    for key in wakes {
+        waiters.lists.pushed_physical(&key);
     }
+    out.extend(reply);
+    Ok(true)
 }
 
 pub(super) fn uses_functions(verb: &[u8]) -> bool {
@@ -575,6 +564,7 @@ pub(super) fn eval_staged(
     cache: &Scripts,
     v: RespVersion,
     prepared: Option<Prepared>,
+    context: Option<Context>,
     out: &mut Vec<u8>,
 ) -> Option<Vec<u8>> {
     if a.at(0).eq_ignore_ascii_case(b"SCRIPT") {
@@ -593,266 +583,5 @@ pub(super) fn eval_staged(
     } else {
         Prepared::new(cache, a, None, out)?
     };
-    program.run(cache, db, a, n, v, out)
-}
-
-// Redis 8.12.0 COMMAND flags. PFCOUNT and PUBLISH are potential writes in scripts.
-fn permitted(name: &[u8], readonly: bool) -> bool {
-    let name = name.to_ascii_uppercase();
-    !matches!(
-        name.as_slice(),
-        b"AUTH"
-            | b"BGREWRITEAOF"
-            | b"BGSAVE"
-            | b"DEBUG"
-            | b"DISCARD"
-            | b"EVAL"
-            | b"EVALSHA"
-            | b"EVALSHA_RO"
-            | b"EVAL_RO"
-            | b"EXEC"
-            | b"FAILOVER"
-            | b"FCALL"
-            | b"FCALL_RO"
-            | b"HELLO"
-            | b"MONITOR"
-            | b"MULTI"
-            | b"NZCHECKPOINT"
-            | b"NZSWEEP"
-            | b"NZSYNC"
-            | b"PSUBSCRIBE"
-            | b"PSYNC"
-            | b"PUNSUBSCRIBE"
-            | b"QUIT"
-            | b"REPLCONF"
-            | b"REPLICAOF"
-            | b"RESET"
-            | b"ROLE"
-            | b"SAVE"
-            | b"SEARCH.CLUSTERINFO"
-            | b"SEARCH.CLUSTERREFRESH"
-            | b"SHUTDOWN"
-            | b"SLAVEOF"
-            | b"SSUBSCRIBE"
-            | b"SUBSCRIBE"
-            | b"SUNSUBSCRIBE"
-            | b"SYNC"
-            | b"TIMESERIES.CLUSTERSET"
-            | b"TIMESERIES.REFRESHCLUSTER"
-            | b"UNSUBSCRIBE"
-            | b"UNWATCH"
-            | b"WATCH"
-    ) && (!readonly
-        || !matches!(
-            name.as_slice(),
-            b"APPEND"
-                | b"ARDEL"
-                | b"ARDELRANGE"
-                | b"ARINSERT"
-                | b"ARMSET"
-                | b"ARRING"
-                | b"ARSEEK"
-                | b"ARSET"
-                | b"BF.ADD"
-                | b"BF.INSERT"
-                | b"BF.LOADCHUNK"
-                | b"BF.MADD"
-                | b"BF.RESERVE"
-                | b"BITFIELD"
-                | b"BITOP"
-                | b"BLMOVE"
-                | b"BLMOVEM"
-                | b"BLMPOP"
-                | b"BLPOP"
-                | b"BRPOP"
-                | b"BRPOPLPUSH"
-                | b"BZMOVE"
-                | b"BZMPOP"
-                | b"BZPOPMAX"
-                | b"BZPOPMIN"
-                | b"CF.ADD"
-                | b"CF.ADDNX"
-                | b"CF.DEL"
-                | b"CF.INSERT"
-                | b"CF.INSERTNX"
-                | b"CF.LOADCHUNK"
-                | b"CF.RESERVE"
-                | b"CMS.INCRBY"
-                | b"CMS.INITBYDIM"
-                | b"CMS.INITBYPROB"
-                | b"CMS.MERGE"
-                | b"COPY"
-                | b"DECR"
-                | b"DECRBY"
-                | b"DEL"
-                | b"DELEX"
-                | b"EXPIRE"
-                | b"EXPIREAT"
-                | b"FLUSHALL"
-                | b"FLUSHDB"
-                | b"FT.ADD"
-                | b"FT.ALIASADD"
-                | b"FT.ALIASDEL"
-                | b"FT.ALIASUPDATE"
-                | b"FT.ALTER"
-                | b"FT.CREATE"
-                | b"FT.DEL"
-                | b"FT.DICTADD"
-                | b"FT.DICTDEL"
-                | b"FT.DROP"
-                | b"FT.DROPINDEX"
-                | b"FT.SAFEADD"
-                | b"FT.SUGADD"
-                | b"FT.SUGDEL"
-                | b"FT.SYNADD"
-                | b"FT.SYNUPDATE"
-                | b"FT._ALIASADDIFNX"
-                | b"FT._ALIASDELIFX"
-                | b"FT._ALTERIFNX"
-                | b"FT._CREATEIFNX"
-                | b"FT._DROPIFX"
-                | b"FT._DROPINDEXIFX"
-                | b"GEOADD"
-                | b"GEORADIUS"
-                | b"GEORADIUSBYMEMBER"
-                | b"GEOSEARCHSTORE"
-                | b"GETDEL"
-                | b"GETEX"
-                | b"GETSET"
-                | b"HDEL"
-                | b"HEXPIRE"
-                | b"HEXPIREAT"
-                | b"HGETDEL"
-                | b"HGETEX"
-                | b"HINCRBY"
-                | b"HINCRBYFLOAT"
-                | b"HMSET"
-                | b"HPERSIST"
-                | b"HPEXPIRE"
-                | b"HPEXPIREAT"
-                | b"HSET"
-                | b"HSETEX"
-                | b"HSETNX"
-                | b"INCR"
-                | b"INCRBY"
-                | b"INCRBYFLOAT"
-                | b"INCREX"
-                | b"JSON.ARRAPPEND"
-                | b"JSON.ARRINSERT"
-                | b"JSON.ARRPOP"
-                | b"JSON.ARRTRIM"
-                | b"JSON.CLEAR"
-                | b"JSON.DEL"
-                | b"JSON.FORGET"
-                | b"JSON.MERGE"
-                | b"JSON.MSET"
-                | b"JSON.NUMINCRBY"
-                | b"JSON.NUMMULTBY"
-                | b"JSON.NUMPOWBY"
-                | b"JSON.SET"
-                | b"JSON.STRAPPEND"
-                | b"JSON.TOGGLE"
-                | b"LINSERT"
-                | b"LMOVE"
-                | b"LMOVEM"
-                | b"LMPOP"
-                | b"LPOP"
-                | b"LPUSH"
-                | b"LPUSHX"
-                | b"LREM"
-                | b"LSET"
-                | b"LTRIM"
-                | b"MIGRATE"
-                | b"MOVE"
-                | b"MSET"
-                | b"MSETEX"
-                | b"MSETNX"
-                | b"PERSIST"
-                | b"PEXPIRE"
-                | b"PEXPIREAT"
-                | b"PFADD"
-                | b"PFCOUNT"
-                | b"PFDEBUG"
-                | b"PFMERGE"
-                | b"PSETEX"
-                | b"PUBLISH"
-                | b"RENAME"
-                | b"RENAMENX"
-                | b"RESTORE"
-                | b"RESTORE-ASKING"
-                | b"RPOP"
-                | b"RPOPLPUSH"
-                | b"RPUSH"
-                | b"RPUSHX"
-                | b"SADD"
-                | b"SADDEX"
-                | b"SDIFFSTORE"
-                | b"SET"
-                | b"SETBIT"
-                | b"SETEX"
-                | b"SETNX"
-                | b"SETRANGE"
-                | b"SEXPIRE"
-                | b"SEXPIREAT"
-                | b"SINTERSTORE"
-                | b"SMOVE"
-                | b"SORT"
-                | b"SPERSIST"
-                | b"SPEXPIRE"
-                | b"SPEXPIREAT"
-                | b"SPOP"
-                | b"SPUBLISH"
-                | b"SREM"
-                | b"SUNIONSTORE"
-                | b"SWAPDB"
-                | b"TDIGEST.ADD"
-                | b"TDIGEST.CREATE"
-                | b"TDIGEST.MERGE"
-                | b"TDIGEST.RESET"
-                | b"TOPK.ADD"
-                | b"TOPK.INCRBY"
-                | b"TOPK.RESERVE"
-                | b"TRIMSLOTS"
-                | b"TS.ADD"
-                | b"TS.ALTER"
-                | b"TS.CREATE"
-                | b"TS.CREATERULE"
-                | b"TS.DECRBY"
-                | b"TS.DEL"
-                | b"TS.DELETERULE"
-                | b"TS.INCRBY"
-                | b"TS.MADD"
-                | b"UNLINK"
-                | b"VADD"
-                | b"VREM"
-                | b"VSETATTR"
-                | b"XACK"
-                | b"XACKDEL"
-                | b"XADD"
-                | b"XAUTOCLAIM"
-                | b"XCFGSET"
-                | b"XCLAIM"
-                | b"XDEL"
-                | b"XDELEX"
-                | b"XIDMPRECORD"
-                | b"XNACK"
-                | b"XREADGROUP"
-                | b"XSETID"
-                | b"XTRIM"
-                | b"ZADD"
-                | b"ZDIFFSTORE"
-                | b"ZINCRBY"
-                | b"ZINTERSTORE"
-                | b"ZMOVE"
-                | b"ZMOVEMEMBER"
-                | b"ZMPOP"
-                | b"ZPOPMAX"
-                | b"ZPOPMIN"
-                | b"ZRANGESTORE"
-                | b"ZREM"
-                | b"ZREMRANGEBYLEX"
-                | b"ZREMRANGEBYRANK"
-                | b"ZREMRANGEBYSCORE"
-                | b"ZUNIONSTORE"
-        ))
+    program.run(cache, db, (a, n), context, v, out)
 }

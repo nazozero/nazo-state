@@ -1,11 +1,15 @@
 //! RESP adapter for the public in-memory byte store.
 use crate::engine::Engine;
 pub use nazo_state::ByteStore as Memory;
+use nazo_state::native::NativeBackend;
 use nazo_state::{Change, EntryRef};
 use std::io;
 use std::time::Instant;
 
 impl Engine for Memory {
+    fn replace_snapshot(&self, entries: Vec<nazo_state::SnapshotEntry>) -> io::Result<()> {
+        Memory::replace_snapshot(self, entries)
+    }
     fn index_entries(
         &self,
         previous: &[nazo_state::native::search::ShardStamp],
@@ -35,6 +39,14 @@ impl Engine for Memory {
     }
 
     const ATOMIC_COMMANDS: bool = true;
+    fn command_scope<R>(
+        &self,
+        run: impl FnOnce(
+            &dyn nazo_state::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
+    ) -> io::Result<R> {
+        self.transaction_scope(run)
+    }
     fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         Memory::watch_keys(self, keys)
     }
@@ -59,6 +71,13 @@ impl Engine for Memory {
     #[inline]
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         Memory::get(self, key, f)
+    }
+    fn entry<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        Ok(Memory::read_entry(self, key, read))
     }
     fn put(&self, key: &[u8], val: &[u8], at: Option<Instant>) -> io::Result<()> {
         Memory::put(self, key, val, at)
@@ -105,23 +124,28 @@ impl Engine for Memory {
     fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
         // bulk writes the bounded error reply on failure. In that case the
         // deadline callback aborts, just as the generic engine returns Keep.
-        let _ = self.try_update_expiration(key, |entry| {
-            if crate::engine::string_bulk(out, entry.map(|e| e.value)) {
-                Ok((at, ()))
-            } else {
-                Err(())
-            }
-        });
+        self.native_expire_if(key, at, |entry| {
+            Ok(crate::engine::string_bulk(out, entry.map(|e| e.value)) && entry.is_some())
+        })?;
         Ok(())
     }
     fn delete(&self, key: &[u8]) -> io::Result<bool> {
         Memory::delete(self, key)
     }
+    fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
+        self.entry(key, |row| row.map(|entry| entry.expires_at))
+    }
     fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<std::time::Duration>>> {
-        Ok(Memory::ttl(self, key))
+        self.entry(key, |row| {
+            row.map(|entry| {
+                entry
+                    .expires_at
+                    .map(|at| at.saturating_duration_since(Instant::now()))
+            })
+        })
     }
     fn expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
-        Memory::expire(self, key, at)
+        Engine::expire_if(self, key, at, |_| true)
     }
     fn expire_if(
         &self,
@@ -129,7 +153,9 @@ impl Engine for Memory {
         at: Option<Instant>,
         accept: impl FnOnce(Option<Instant>) -> bool,
     ) -> io::Result<bool> {
-        Memory::expire_if(self, key, at, accept)
+        self.native_expire_if(key, at, |entry| {
+            Ok(entry.is_some_and(|row| accept(row.expires_at)))
+        })
     }
     fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
         Memory::replace_many_slice(self, entries)
@@ -158,7 +184,7 @@ impl Engine for Memory {
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
-        Memory::read_many_dyn(self, keys, read)
+        Memory::read_many_all(self, keys, read)
     }
     fn sweep(&self) -> io::Result<()> {
         Memory::sweep(self)

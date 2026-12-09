@@ -143,6 +143,9 @@ pub(super) fn command(
     v: RespVersion,
     out: &mut Vec<u8>,
 ) -> io::Result<()> {
+    if !crate::commands::validate_family(a, out) {
+        return Ok(());
+    }
     let sub = a.get(1).unwrap_or_default();
     if sub.eq_ignore_ascii_case(b"KILL") && a.len() == 2 {
         error(out, "-NOTBUSY No scripts in execution right now.");
@@ -222,10 +225,18 @@ pub(super) fn command(
                     add(&mut next, lib, policy.eq_ignore_ascii_case(b"REPLACE"))?;
                 }
                 Ok(None)
-            } else if sub.eq_ignore_ascii_case(b"FLUSH") {
+            } else if sub.eq_ignore_ascii_case(b"LOAD") {
+                Err(format!(
+                    "Unknown option given: {}",
+                    String::from_utf8_lossy(a.at(2))
+                ))
+            } else if sub.eq_ignore_ascii_case(b"FLUSH") && a.len() == 3 {
                 Err("FUNCTION FLUSH only supports SYNC|ASYNC option".into())
             } else {
-                Err("Unknown subcommand or wrong number of arguments for FUNCTION".into())
+                Err(format!(
+                    "unknown subcommand or wrong number of arguments for '{}'. Try FUNCTION HELP.",
+                    String::from_utf8_lossy(sub),
+                ))
             }
         })();
         match result {
@@ -280,7 +291,7 @@ fn list(c: &Catalog, a: Args<'_>, v: RespVersion, out: &mut Vec<u8>) {
                 return;
             }
         } else {
-            error(out, "-ERR Unknown argument");
+            err_text(out, "-ERR Unknown argument ", &String::from_utf8_lossy(x));
             return;
         }
     }

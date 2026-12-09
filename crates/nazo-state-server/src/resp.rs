@@ -324,7 +324,31 @@ pub fn int(out: &mut Vec<u8>, value: i64) {
 
 pub(super) fn wrong_arity(out: &mut Vec<u8>, name: &[u8]) {
     out.extend_from_slice(b"-ERR wrong number of arguments for '");
-    out.extend(name.iter().map(u8::to_ascii_lowercase));
+    let module = name
+        .get(..3)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"FT."))
+        || [
+            b"VADD".as_slice(),
+            b"VCARD",
+            b"VDIM",
+            b"VEMB",
+            b"VGETATTR",
+            b"VINFO",
+            b"VLINKS",
+            b"VRANDMEMBER",
+            b"VREM",
+            b"VSETATTR",
+            b"VSIM",
+            b"VISMEMBER",
+            b"VRANGE",
+        ]
+        .iter()
+        .any(|command| name.eq_ignore_ascii_case(command));
+    if module {
+        out.extend(name.iter().map(u8::to_ascii_uppercase));
+    } else {
+        out.extend(name.iter().map(u8::to_ascii_lowercase));
+    }
     out.extend_from_slice(b"' command\r\n");
 }
 
@@ -341,6 +365,7 @@ pub(super) fn unknown_command(out: &mut Vec<u8>, args: Args<'_>) {
     let verb = args.at(0);
     let container = [
         b"CLIENT".as_slice(),
+        b"CLUSTER",
         b"CONFIG",
         b"FUNCTION",
         b"SCRIPT",

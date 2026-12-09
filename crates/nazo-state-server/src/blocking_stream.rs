@@ -94,6 +94,7 @@ pub(super) struct Block {
     keys: Vec<(Vec<u8>, Vec<u8>)>,
     group: Vec<u8>,
     plain: Option<Vec<Vec<u8>>>,
+    series: Option<commands::timeseries::Read>,
     consumer: Vec<u8>,
     count: usize,
     limits: commands::StreamLimits,
@@ -155,6 +156,36 @@ impl Block {
             request.block.expect("blocking request"),
         )
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, &e[1..]))
+    }
+
+    pub(super) fn timeseries(
+        broker: &Arc<Broker>,
+        db: DatabaseId,
+        wake: Arc<Wake>,
+        slot: usize,
+        key: &[u8],
+        request: commands::timeseries::Read,
+    ) -> Result<Self, &'static str> {
+        let spec = groups::Delivery {
+            group: &[],
+            consumer: &[],
+            count: 0,
+            limits: Default::default(),
+            no_ack: false,
+            claim: None,
+        };
+        let mut block = Self::join(
+            broker,
+            db,
+            wake,
+            slot,
+            [key].into_iter(),
+            spec,
+            Some(Vec::new()),
+            request.block.expect("BLOCK"),
+        )?;
+        block.series = Some(request);
+        Ok(block)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -237,6 +268,7 @@ impl Block {
             keys,
             group: spec.group.to_vec(),
             plain,
+            series: None,
             consumer: spec.consumer.to_vec(),
             count: spec.count,
             limits: spec.limits,
@@ -305,7 +337,7 @@ impl Block {
         timed: bool,
     ) -> io::Result<bool> {
         let now = Instant::now();
-        if timed && self.request_deadline.is_some_and(|t| t <= now) {
+        if self.series.is_none() && timed && self.request_deadline.is_some_and(|t| t <= now) {
             out.extend_from_slice(if version == RespVersion::Resp3 {
                 b"_\r\n"
             } else {
@@ -319,6 +351,24 @@ impl Block {
                 Ok(true)
             } else {
                 Err(e)
+            };
+        }
+        if let Some(request) = self.series {
+            let store = Database::new(db, self.db.0);
+            let at = out.len();
+            return match request.render(
+                &store,
+                &self.keys[0].0,
+                timed && self.request_deadline.is_some_and(|t| t <= now),
+                out,
+                version,
+            ) {
+                Err(e) if e.kind() == io::ErrorKind::InvalidInput => {
+                    out.truncate(at);
+                    commands::native_error(out, &e);
+                    Ok(true)
+                }
+                result => result,
             };
         }
         if let Some(ids) = &self.plain {

@@ -2,6 +2,8 @@
 
 
 def commands_for(version):
+    from core_cases import cases as core_cases
+    yield from core_cases(version)
     from json_cases import json_cases
     yield from json_cases(f"p{version}:json")
     prefix = f"p{version}:"
@@ -114,3 +116,54 @@ def commands_for(version):
                 ["MULTI"],["MSETEX","2",a,"w",b,"v","XX","PXAT","2000000000123"],["DELEX",a,"IFNE","v"],
                 ["DIGEST",b],["EXEC"],["PEXPIRETIME",b],["DEL",a,b]):
         yield "conditional strings and digest",cmd
+
+    from collection_cases import cases as collection_cases
+    yield from collection_cases(version)
+
+    for setup, mutate in (
+        (["SET",key("watch"),"abc"],["APPEND",key("watch"),""]),
+        (["HSET",key("watch"),"f","1"],["HSET",key("watch"),"f","1"]),
+        (["HSET",key("watch"),"f","1"],["HINCRBY",key("watch"),"f","0"]),
+        (["HSET",key("watch"),"f","1"],["HINCRBYFLOAT",key("watch"),"f","0"]),
+        (["RPUSH",key("watch"),"a"],["LSET",key("watch"),"0","a"]),
+        (["RPUSH",key("watch"),"a"],["LTRIM",key("watch"),"0","-1"]),
+        (["SADD",key("watch"),"a"],["SADD",key("watch"),"a"]),
+        (["ZADD",key("watch"),"1","a"],["ZADD",key("watch"),"1","a"]),
+    ):
+        for cmd in (["DEL",key("watch")],setup,["WATCH",key("watch")],mutate,["MULTI"],["PING"],["EXEC"]):
+            yield "WATCH unchanged values",cmd
+
+    g=key("geo2")
+    for cmd in (
+        ["DEL",g],["GEOADD",g,13.361389,38.115556,"Palermo",15.087269,37.502669,"Catania"],
+        ["GEOPOS",g,"Palermo","absent","Catania"],["GEOHASH",g,"Palermo","Catania","absent"],
+        ["GEODIST",g,"Palermo","Catania","km"],["GEODIST",g,"Palermo","Catania","mi"],
+        ["GEOADD",g,"NX","CH",13.5,38.1,"Palermo"],["GEOADD",g,"XX","CH",13.5,38.1,"Palermo"],
+        ["GEOSEARCH",g,"FROMMEMBER","Palermo","BYRADIUS",200,"km","ASC","WITHDIST","WITHHASH"],
+        ["GEOSEARCH",g,"FROMLONLAT",15,37,"BYBOX",400,400,"km","ASC","WITHCOORD","COUNT",1],
+        ["MULTI"],["GEOADD",g,0,0,"origin"],["GEODIST",g,"origin","origin"],["EXEC"],["DEL",g]
+    ):
+        yield "geospatial options",cmd
+
+    h,j=key("hll2"),key("hll3")
+    for cmd in (
+        ["DEL",h,j],["PFADD",h],["GET",h],["PFADD",h,"a","b","c"],["GET",h],["WATCH",h],
+        ["PFCOUNT",h],["GET",h],["MULTI"],["PING"],["EXEC"],["PFADD",j,"c","d"],
+        ["PFCOUNT",h,j],["PFMERGE",h,j],["PFCOUNT",h],["SET",j,"invalid"],["PFADD",j,"x"],
+        ["PFCOUNT",j],["MULTI"],["PFADD",h,"e"],["PFCOUNT",h],["EXEC"],["DEL",h,j]
+    ):
+        yield "HyperLogLog sparse format and union",cmd
+
+    bit,other,dest=key("field"),key("fieldb"),key("fielddest")
+    for cmd in (
+        ["DEL",bit,other,dest],["BITFIELD",bit,"SET","i8",0,127,"GET","i8",0,"INCRBY","i8",0,1],
+        ["BITFIELD",bit,"OVERFLOW","SAT","INCRBY","i8",0,-1,"OVERFLOW","FAIL","INCRBY","i8",0,-1,"GET","u8",0],
+        ["BITFIELD",bit,"SET","u4","#3",12,"GET","i4","#3"],["GET",bit],["BITCOUNT",bit],["BITCOUNT",bit,1,12,"BIT"],
+        ["BITPOS",bit,0],["BITPOS",bit,1,1,-1,"BIT"],["BITPOS",bit,0,2,4],
+        ["BITFIELD_RO",bit,"GET","u4","#3"],["BITFIELD_RO",bit,"SET","u4",0,2],["BITFIELD",bit],
+        ["SET",other,bytes([0xf0,0xff])],["BITOP","AND",dest,bit,other],["GET",dest],
+        ["BITOP","DIFF",dest,bit,other],["GET",dest],["BITOP","DIFF1",dest,bit,other],["GET",dest],
+        ["BITOP","ANDOR",dest,bit,other],["GET",dest],["BITOP","ONE",dest,bit,other,bit],["GET",dest],
+        ["MULTI"],["BITOP","NOT",dest,bit],["BITFIELD",dest,"GET","i8",0],["EXEC"],["DEL",bit,other,dest]
+    ):
+        yield "bitmap fields ranges and operations",cmd

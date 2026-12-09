@@ -172,10 +172,11 @@ fn dispatch<E: Engine>(
         }
         if session.control(db, args, &mut out, delivery, 0)? {
             if let Some(mut wait) = session.wait.take() {
+                let registered = wait.deadline();
                 while !wait.poll(db, session.version, &mut out)? {
                     delivery.wait_in_process(wait.deadline())?;
                 }
-                if let Some(deadline) = wait.deadline() {
+                if let Some(deadline) = registered {
                     delivery.deadlines.remove(&(deadline, 0));
                 }
             }

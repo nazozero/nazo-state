@@ -23,11 +23,12 @@ pub(super) fn serve(
 ) -> io::Result<()> {
     listener.set_nonblocking(true)?;
     let address = listener.local_addr()?;
-    let (db, waiters) = crate::replication::follower::bind(db, address.port())?;
+    let broker = nazo_state::pubsub::PubSub::default();
+    let (db, waiters) = crate::replication::follower::bind(db, address, broker.clone())?;
     run(
         admission::Source::Listener(listener),
         &*db,
-        &nazo_state::pubsub::PubSub::default(),
+        &broker,
         &waiters,
         limit,
         true,

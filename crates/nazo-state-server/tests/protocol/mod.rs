@@ -51,6 +51,19 @@ fn hello(socket: &mut TcpStream, version: RespVersion) {
 }
 
 #[test]
+fn timeseries_read_rejects_short_requests_without_losing_the_connection() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut socket = server.connect();
+        hello(&mut socket, version);
+        expect(&mut socket, &[
+            &[b"TS.READ"], &[b"TS.READ", b"missing"], &[b"PING"],
+            &[b"TS.READ", b"missing", b"-"], &[b"PING"],
+        ], b"-ERR wrong number of arguments for 'ts.read' command\r\n-ERR wrong number of arguments for 'ts.read' command\r\n+PONG\r\n*0\r\n+PONG\r\n");
+    }
+}
+
+#[test]
 fn negotiation_fragmented_metadata_pipeline_and_framing_errors() {
     let server = Server::start(None);
     let mut socket = server.connect();
@@ -534,13 +547,14 @@ fn watch_is_precise_across_commands_expiry_and_logical_databases() {
                 b":0\r\n:0\r\n+OK\r\n",
             );
             exec(&mut tx, false);
+            // Keep registration next to the write on one connection, so a slow
+            // CI scheduler cannot expire the key between two client round trips.
             expect(
-                &mut other,
-                &[&[b"PSETEX", b"ttl", b"100", b"v"]],
-                b"+OK\r\n",
+                &mut tx,
+                &[&[b"PSETEX", b"ttl", b"1000", b"v"], &[b"WATCH", b"ttl"]],
+                b"+OK\r\n+OK\r\n",
             );
-            expect(&mut tx, &[&[b"WATCH", b"ttl"]], b"+OK\r\n");
-            std::thread::sleep(std::time::Duration::from_millis(135));
+            std::thread::sleep(std::time::Duration::from_millis(1100));
             exec(&mut tx, true);
             // Discarded and empty EXECs release their watch registrations.
             expect(
@@ -2171,4 +2185,17 @@ fn lua_dynamic_keys_increment_once_under_concurrent_clients() {
         &[&[b"MGET", b"left", b"right"]],
         b"*2\r\n$3\r\n100\r\n$3\r\n100\r\n",
     );
+}
+
+#[test]
+fn malformed_replication_commands_preserve_the_client_and_listener() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut client = server.connect();
+        hello(&mut client, version);
+        expect(&mut client,
+            &[&[b"PSYNC"],&[b"PING"],&[b"PSYNC",b"?"],&[b"PTTL",b"missing"],&[b"SYNC",b"extra"],&[b"PING"]],
+            b"-ERR wrong number of arguments for 'psync' command\r\n+PONG\r\n-ERR wrong number of arguments for 'psync' command\r\n:-2\r\n-ERR wrong number of arguments for 'sync' command\r\n+PONG\r\n");
+        expect(&mut server.connect(), &[&[b"PING"]], b"+PONG\r\n");
+    }
 }

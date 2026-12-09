@@ -1,0 +1,433 @@
+use super::{Cluster, Node};
+use std::{
+    collections::BTreeSet,
+    io::{self, Read, Write},
+    net::{SocketAddr, TcpListener, TcpStream},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
+    thread,
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+};
+const HEADER: usize = 2256;
+const GOSSIP: usize = 104;
+fn u16at(b: &[u8], i: usize) -> u16 {
+    u16::from_be_bytes(b[i..i + 2].try_into().unwrap())
+}
+fn u64at(b: &[u8], i: usize) -> u64 {
+    u64::from_be_bytes(b[i..i + 8].try_into().unwrap())
+}
+fn put16(b: &mut [u8], i: usize, n: u16) {
+    b[i..i + 2].copy_from_slice(&n.to_be_bytes());
+}
+fn text(b: &[u8]) -> &str {
+    let n = b.iter().position(|b| *b == 0).unwrap_or(b.len());
+    std::str::from_utf8(&b[..n]).unwrap_or("")
+}
+fn nodeid(b: &[u8]) -> Option<String> {
+    let s = std::str::from_utf8(b).ok()?;
+    (s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit())).then(|| s.to_owned())
+}
+fn flags(n: &Node) -> u16 {
+    (if n.master.is_some() { 2 } else { 1 }) | if n.failed { 8 } else { 0 }
+}
+fn packet(cluster: &Cluster, kind: u16, gossip: bool) -> Vec<u8> {
+    let offset = cluster.offset();
+    let mut s = cluster.state.lock().unwrap();
+    s.sent += 1;
+    let count = if gossip { s.nodes.len() } else { 0 };
+    let mut out = vec![0; HEADER + count * GOSSIP];
+    let total = out.len() as u32;
+    out[..4].copy_from_slice(b"RCmb");
+    out[4..8].copy_from_slice(&total.to_be_bytes());
+    put16(&mut out, 8, 1);
+    put16(&mut out, 10, s.own.address.port());
+    put16(&mut out, 12, kind);
+    put16(&mut out, 14, count as u16);
+    out[16..24].copy_from_slice(&s.epoch.to_be_bytes());
+    out[24..32].copy_from_slice(&s.own.epoch.to_be_bytes());
+    out[32..40].copy_from_slice(&(offset as u64).to_be_bytes());
+    out[40..80].copy_from_slice(s.own.id.as_bytes());
+    out[80..2128].copy_from_slice(&s.own.slots);
+    if let Some(master) = &s.own.master {
+        out[2128..2168].copy_from_slice(master.as_bytes());
+    }
+    let ip = s.own.address.ip().to_string();
+    out[2168..2168 + ip.len()].copy_from_slice(ip.as_bytes());
+    put16(&mut out, 2248, s.own.bus);
+    put16(&mut out, 2250, flags(&s.own));
+    out[2252] = u8::from(!s.healthy(cluster.timeout));
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs() as u32;
+    if gossip {
+        for (i, n) in s.nodes.values().enumerate() {
+            let at = HEADER + i * GOSSIP;
+            out[at..at + 40].copy_from_slice(n.id.as_bytes());
+            out[at + 44..at + 48].copy_from_slice(&now.to_be_bytes());
+            let ip = n.address.ip().to_string();
+            out[at + 48..at + 48 + ip.len()].copy_from_slice(ip.as_bytes());
+            put16(&mut out, at + 94, n.address.port());
+            put16(&mut out, at + 96, n.bus);
+            put16(
+                &mut out,
+                at + 98,
+                flags(n)
+                    | if n.last.elapsed() > cluster.timeout {
+                        4
+                    } else {
+                        0
+                    },
+            );
+        }
+    }
+    out
+}
+fn receive(stream: &mut TcpStream) -> io::Result<Vec<u8>> {
+    let mut first = [0; 8];
+    stream.read_exact(&mut first)?;
+    if &first[..4] != b"RCmb" {
+        return Err(io::Error::other("invalid cluster bus signature"));
+    }
+    let size = u32::from_be_bytes(first[4..].try_into().unwrap()) as usize;
+    if !(HEADER..=crate::resp::MAX_FRAME).contains(&size) {
+        return Err(io::Error::other("cluster bus message size exceeded"));
+    }
+    let mut bytes = vec![0; size];
+    bytes[..8].copy_from_slice(&first);
+    stream.read_exact(&mut bytes[8..])?;
+    if u16at(&bytes, 8) != 1 {
+        return Err(io::Error::other("unsupported cluster bus version"));
+    }
+    Ok(bytes)
+}
+fn accept(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16> {
+    let kind = u16at(bytes, 12);
+    if !matches!(kind, 0..=7 | 10) {
+        return Err(io::Error::other("unsupported cluster bus message type"));
+    }
+    let id = nodeid(&bytes[40..80]).ok_or_else(|| io::Error::other("invalid cluster sender"))?;
+    let ip = text(&bytes[2168..2214]).parse().unwrap_or(remote.ip());
+    let address = SocketAddr::new(ip, u16at(bytes, 10));
+    let bus = u16at(bytes, 2248);
+    let epoch = u64at(bytes, 24);
+    if bus == 0 || address.port() == 0 {
+        return Err(io::Error::other("invalid cluster sender address"));
+    }
+    let master = nodeid(&bytes[2128..2168]);
+    {
+        let mut s = cluster.state.lock().unwrap();
+        s.received += 1;
+        if id == s.own.id {
+            return Ok(kind);
+        }
+        if !s.nodes.contains_key(&id) && s.nodes.len() >= 1023 {
+            return Err(io::Error::other("cluster node limit"));
+        }
+        let mut node = Node {
+            id: id.clone(),
+            address,
+            bus,
+            epoch,
+            offset: u64at(bytes, 32) as i64,
+            slots: bytes[80..2128].to_vec(),
+            last: Instant::now(),
+            master,
+            failed: false,
+        };
+        if node.master.is_none() {
+            for slot in 0..16384_u16 {
+                if super::owns(&node, slot)
+                    && s.owner(slot)
+                        .is_some_and(|old| old.id != id && old.epoch > node.epoch)
+                {
+                    node.slots[slot as usize / 8] &= !(1 << (slot % 8));
+                }
+            }
+        }
+        let changed = s.nodes.get(&id).is_none_or(|old| {
+            old.address != node.address
+                || old.bus != bus
+                || old.epoch != epoch
+                || old.slots != node.slots
+                || old.master != node.master
+        });
+        if s.nodes.get(&id).is_none_or(|old| old.epoch <= epoch) {
+            s.nodes.insert(id.clone(), node);
+        } else if let Some(old) = s.nodes.get_mut(&id) {
+            old.last = Instant::now();
+        }
+        s.epoch = s.epoch.max(u64at(bytes, 16)).max(epoch);
+        if matches!(kind, 0..=2) {
+            let n = usize::from(u16at(bytes, 14));
+            if n > (bytes.len() - HEADER) / GOSSIP {
+                return Err(io::Error::other("invalid gossip count"));
+            }
+            let reporter = s
+                .nodes
+                .get(&id)
+                .is_some_and(|n| n.master.is_none() && n.slots.iter().any(|b| *b != 0));
+            for row in bytes[HEADER..HEADER + n * GOSSIP].as_chunks::<GOSSIP>().0 {
+                if reporter && let Some(target) = nodeid(&row[..40]) {
+                    let reports = s.reports.entry(target).or_default();
+                    if u16at(row, 98) & 12 != 0 {
+                        reports.insert(id.clone());
+                    } else {
+                        reports.remove(&id);
+                    }
+                }
+                if let Some(id) = nodeid(&row[..40])
+                    && id != s.own.id
+                    && !s.nodes.contains_key(&id)
+                    && let Ok(ip) = text(&row[48..94]).parse()
+                {
+                    let port = u16at(row, 96);
+                    if port != 0 {
+                        s.seeds.insert(SocketAddr::new(ip, port));
+                    }
+                }
+            }
+        }
+        if kind == 3
+            && bytes.len() == HEADER + 40
+            && let Some(target) = nodeid(&bytes[HEADER..])
+            && let Some(node) = s.nodes.get_mut(&target)
+        {
+            node.failed = true;
+        }
+        if kind == 7
+            && bytes.len() == HEADER + 2096
+            && let Some(target) = nodeid(&bytes[HEADER + 8..HEADER + 48])
+        {
+            let update_epoch = u64at(bytes, HEADER);
+            if let Some(node) = s.nodes.get_mut(&target)
+                && node.epoch < update_epoch
+            {
+                node.epoch = update_epoch;
+                node.slots = bytes[HEADER + 48..].to_vec();
+            }
+            cluster.save(&mut s)?;
+        }
+        if changed {
+            cluster.save(&mut s)?;
+        }
+    }
+    if kind == 5 && !cluster.vote(&id, u64at(bytes, 16), bytes[2253] & 2 != 0)? {
+        return Ok(u16::MAX);
+    }
+    if kind == 6 {
+        cluster.voted(&id, u64at(bytes, 16));
+    }
+    if matches!(kind, 4 | 10) {
+        if bytes.len() < HEADER + 8 {
+            return Err(io::Error::other("truncated cluster publish"));
+        }
+        let channel = u32::from_be_bytes(bytes[HEADER..HEADER + 4].try_into().unwrap()) as usize;
+        let payload =
+            u32::from_be_bytes(bytes[HEADER + 4..HEADER + 8].try_into().unwrap()) as usize;
+        if channel.checked_add(payload) != Some(bytes.len() - HEADER - 8) {
+            return Err(io::Error::other("invalid cluster publish length"));
+        }
+        let data = &bytes[HEADER + 8..];
+        let broker = if kind == 10 {
+            &cluster.shards
+        } else {
+            &cluster.broker
+        };
+        broker.publish(&data[..channel], &data[channel..]);
+    }
+    Ok(kind)
+}
+pub(super) fn start(cluster: &Arc<Cluster>) -> io::Result<()> {
+    let address = {
+        let s = cluster.state.lock().unwrap();
+        SocketAddr::new(s.own.address.ip(), s.own.bus)
+    };
+    let listener = TcpListener::bind(address)?;
+    let weak = Arc::downgrade(cluster);
+    let active = Arc::new(AtomicUsize::new(0));
+    thread::Builder::new()
+        .name("nazo-cluster-accept".into())
+        .spawn(move || {
+            for next in listener.incoming() {
+                let Ok(mut stream) = next else {
+                    continue;
+                };
+                let Some(cluster) = weak.upgrade() else {
+                    break;
+                };
+                let Ok(peer) = stream.peer_addr() else {
+                    continue;
+                };
+                if active.fetch_add(1, Ordering::AcqRel) >= 128 {
+                    active.fetch_sub(1, Ordering::AcqRel);
+                    continue;
+                }
+                let active = active.clone();
+                let _ = thread::Builder::new()
+                    .name("nazo-cluster-link".into())
+                    .spawn(move || {
+                        let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
+                        let _ = stream.set_write_timeout(Some(Duration::from_secs(3)));
+                        let _ = (|| -> io::Result<()> {
+                            loop {
+                                let bytes = receive(&mut stream)?;
+                                let kind = accept(&cluster, &bytes, peer)?;
+                                if matches!(kind, 0 | 2 | 5) {
+                                    stream.write_all(&packet(
+                                        &cluster,
+                                        if kind == 5 { 6 } else { 1 },
+                                        kind != 5,
+                                    ))?;
+                                }
+                            }
+                        })();
+                        active.fetch_sub(1, Ordering::AcqRel);
+                    });
+            }
+        })?;
+    let weak = Arc::downgrade(cluster);
+    thread::Builder::new()
+        .name("nazo-cluster-gossip".into())
+        .spawn(move || {
+            let running = Arc::new(Mutex::new(BTreeSet::new()));
+            loop {
+                let Some(cluster) = weak.upgrade() else {
+                    break;
+                };
+                let targets = {
+                    let s = cluster.state.lock().unwrap();
+                    s.seeds
+                        .iter()
+                        .copied()
+                        .chain(
+                            s.nodes
+                                .values()
+                                .map(|n| SocketAddr::new(n.address.ip(), n.bus)),
+                        )
+                        .filter(|a| *a != address)
+                        .take(128)
+                        .collect::<BTreeSet<_>>()
+                };
+                for target in targets {
+                    if !running.lock().unwrap().insert(target) {
+                        continue;
+                    }
+                    let active = running.clone();
+                    let weak = weak.clone();
+                    let _ = thread::Builder::new()
+                        .name("nazo-cluster-ping".into())
+                        .spawn(move || {
+                            let _ = (|| -> io::Result<()> {
+                                let mut stream = TcpStream::connect_timeout(
+                                    &target,
+                                    Duration::from_millis(500),
+                                )?;
+                                stream.set_read_timeout(Some(Duration::from_secs(2)))?;
+                                stream.set_write_timeout(Some(Duration::from_secs(2)))?;
+                                let mut meet = true;
+                                loop {
+                                    let Some(cluster) = weak.upgrade() else {
+                                        return Ok(());
+                                    };
+                                    stream.write_all(&packet(
+                                        &cluster,
+                                        if meet { 2 } else { 0 },
+                                        true,
+                                    ))?;
+                                    meet = false;
+                                    let reply = receive(&mut stream)?;
+                                    let kind = accept(&cluster, &reply, target)?;
+                                    if matches!(kind, 0 | 2 | 5) {
+                                        stream.write_all(&packet(
+                                            &cluster,
+                                            if kind == 5 { 6 } else { 1 },
+                                            kind != 5,
+                                        ))?;
+                                    }
+                                    drop(cluster);
+                                    thread::sleep(Duration::from_millis(200));
+                                }
+                            })();
+                            active.lock().unwrap().remove(&target);
+                        });
+                }
+                if let Err(e) = cluster.progress() {
+                    eprintln!("cluster election: {e}");
+                }
+                drop(cluster);
+                thread::sleep(Duration::from_millis(250));
+            }
+        })?;
+    Ok(())
+}
+pub(super) fn publish(
+    cluster: &Cluster,
+    channel: &[u8],
+    payload: &[u8],
+    shard: bool,
+) -> io::Result<()> {
+    let targets = {
+        let s = cluster.state.lock().unwrap();
+        s.nodes
+            .values()
+            .filter(|n| {
+                !shard
+                    || n.master.as_deref() == Some(s.own.id.as_str())
+                    || s.own.master.as_deref() == Some(n.id.as_str())
+            })
+            .map(|n| SocketAddr::new(n.address.ip(), n.bus))
+            .collect::<Vec<_>>()
+    };
+    let mut packet = packet(cluster, if shard { 10 } else { 4 }, false);
+    packet.extend_from_slice(&(channel.len() as u32).to_be_bytes());
+    packet.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+    packet.extend_from_slice(channel);
+    packet.extend_from_slice(payload);
+    let len = packet.len() as u32;
+    packet[4..8].copy_from_slice(&len.to_be_bytes());
+    for target in targets {
+        if let Ok(mut socket) = TcpStream::connect_timeout(&target, Duration::from_millis(100)) {
+            socket.set_write_timeout(Some(Duration::from_millis(100)))?;
+            let _ = socket.write_all(&packet);
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn broadcast(
+    cluster: &Cluster,
+    kind: u16,
+    payload: &[u8],
+    force: bool,
+) -> io::Result<()> {
+    let targets = {
+        let s = cluster.state.lock().unwrap();
+        s.nodes
+            .values()
+            .map(|n| SocketAddr::new(n.address.ip(), n.bus))
+            .collect::<Vec<_>>()
+    };
+    let mut bytes = packet(cluster, kind, false);
+    if force {
+        bytes[2253] |= 2;
+    }
+    bytes.extend_from_slice(payload);
+    let n = bytes.len() as u32;
+    bytes[4..8].copy_from_slice(&n.to_be_bytes());
+    for target in targets {
+        if let Ok(mut stream) = TcpStream::connect_timeout(&target, Duration::from_millis(100)) {
+            stream.set_write_timeout(Some(Duration::from_millis(200)))?;
+            stream.set_read_timeout(Some(Duration::from_millis(200)))?;
+            if stream.write_all(&bytes).is_ok()
+                && kind == 5
+                && let Ok(reply) = receive(&mut stream)
+            {
+                accept(cluster, &reply, target)?;
+            }
+        }
+    }
+    Ok(())
+}

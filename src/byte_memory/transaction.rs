@@ -8,6 +8,10 @@ use std::{io, time::Instant};
 pub(crate) enum RowChange<W> {
     Value(Change<W>),
     Expiration(Option<Instant>),
+    Representation {
+        value: W,
+        expires_at: Option<Instant>,
+    },
     // A logged DELETE on a miss remains a tombstone without invalidations.
     #[cfg(all(feature = "persistence", feature = "key-watch"))]
     MissingDelete,
@@ -25,6 +29,9 @@ impl From<crate::TransactionEdit> for RowChange<Vec<u8>> {
         match edit {
             crate::TransactionEdit::Value(change) => Self::Value(change),
             crate::TransactionEdit::Expiration(at) => Self::Expiration(at),
+            crate::TransactionEdit::Representation { value, expires_at } => {
+                Self::Representation { value, expires_at }
+            }
         }
     }
 }
@@ -46,7 +53,79 @@ impl BytePreparedRead<'_> {
 #[cfg(any(feature = "persistence", feature = "search"))]
 pub(super) type SnapshotRow<'a> = (&'a [u8], &'a [u8], Option<Instant>);
 
+/// One binary row in an atomic replacement of the entire physical keyspace.
+pub struct SnapshotEntry {
+    pub key: Vec<u8>,
+    pub value: Vec<u8>,
+    pub expires_at: Option<Instant>,
+}
+
 impl ByteStore {
+    /// Replace all physical keys at one publication boundary. The replacement
+    /// is a cold import operation and locks all shards until publication finishes.
+    #[cfg(any(feature = "persistence", feature = "search"))]
+    pub fn replace_snapshot(&self, entries: Vec<SnapshotEntry>) -> io::Result<()> {
+        self.replace_snapshot_after(entries, |_, _| Ok(()))
+    }
+
+    #[cfg(any(feature = "persistence", feature = "search"))]
+    pub(crate) fn replace_snapshot_after(
+        &self,
+        mut entries: Vec<SnapshotEntry>,
+        commit: impl FnOnce(&[Vec<u8>], &[SnapshotEntry]) -> io::Result<()>,
+    ) -> io::Result<()> {
+        entries.sort_unstable_by(|a, b| a.key.cmp(&b.key));
+        if entries.windows(2).any(|w| w[0].key == w[1].key) {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, DuplicateKey));
+        }
+        let mut tables: Vec<_> = self.shards.iter().map(|s| s.table.write()).collect();
+        let mut obsolete = Vec::new();
+        for table in &tables {
+            table.visit_rows(|(key, _, _)| {
+                if entries
+                    .binary_search_by(|row| row.key.as_slice().cmp(key))
+                    .is_err()
+                {
+                    obsolete.push(key.to_vec());
+                }
+                Ok(())
+            })?;
+        }
+        commit(&obsolete, &entries)?;
+        let mut retired = Vec::new();
+        for key in obsolete {
+            let route = self.write_route(&key);
+            let table = &mut tables[route.1];
+            let bucket = table.find(route.0, &key);
+            if let Some(value) =
+                self.apply_change::<Vec<u8>>(table, route, &key, bucket, Change::Delete.into())
+            {
+                retired.push(value);
+            }
+        }
+        for row in entries {
+            let route = self.write_route(&row.key);
+            let table = &mut tables[route.1];
+            let bucket = table.find(route.0, &row.key);
+            if let Some(value) = self.apply_change(
+                table,
+                route,
+                &row.key,
+                bucket,
+                Change::Put {
+                    value: row.value,
+                    expires_at: row.expires_at,
+                }
+                .into(),
+            ) {
+                retired.push(value);
+            }
+        }
+        drop(tables);
+        drop(retired);
+        Ok(())
+    }
+
     pub fn shard_count(&self) -> usize {
         self.shards.len()
     }
@@ -111,12 +190,6 @@ impl ByteStore {
         keys: &[&[u8]],
         edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        if keys.len() > crate::MAX_WRITE_KEYS {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                crate::TooManyWriteKeys,
-            ));
-        }
         self.try_transaction(keys, |entries| {
             let (edits, result) = edit(entries)?;
             crate::TransactionEdit::validate(&edits, entries)?;
@@ -202,7 +275,7 @@ impl ByteStore {
     }
 
     #[inline]
-    fn apply_change<W: OwnedBytes>(
+    pub(super) fn apply_change<W: OwnedBytes>(
         &self,
         table: &mut Table,
         (hash, shard): (u64, usize),
@@ -211,6 +284,9 @@ impl ByteStore {
         change: RowChange<W>,
     ) -> Option<Vec<u8>> {
         match change {
+            RowChange::Representation { value, expires_at } => {
+                table.put_representation(&self.hash, hash, bucket, key, value.into(), expires_at)
+            }
             RowChange::Expiration(at) => {
                 table.touch(key);
                 table.set_deadline(

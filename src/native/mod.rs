@@ -12,7 +12,16 @@ use std::{
 };
 
 mod bitmap;
+pub use bitmap::{BitAction, BitField, BitOverflow};
+mod geo;
+pub use geo::GeoPoint;
 mod hash;
+pub use hash::expiry::{
+    HashCondition, HashDeadline, HashExpireCondition, expire_hash_fields, hash_field_deadline,
+    hash_next_expiration, hash_value_alive, visit_hash_fields,
+};
+mod hyperloglog;
+pub use hyperloglog::HyperLogLog;
 #[cfg(feature = "json")]
 mod json;
 #[cfg(feature = "json")]
@@ -20,12 +29,15 @@ pub use json::{DocumentPath, JsonEdit, JsonSetMode, json_mset_changes};
 mod list;
 mod ordered;
 mod packed;
+pub mod probabilistic;
 #[cfg(feature = "persistence")]
 mod published;
 #[cfg(feature = "search")]
 pub mod search;
 mod set;
+pub use set::{encode_set, set_members};
 mod sorted_set;
+pub use sorted_set::{ZAddOptions, encode_sorted_set, sorted_set_members};
 mod stream;
 mod string;
 pub mod timeseries;
@@ -46,6 +58,22 @@ pub use vector::{
 
 /// Physical reads, updates and atomic batches supplied by an engine or logical database.
 pub trait NativeBackend {
+    fn native_time_instant(&self) -> Instant {
+        Instant::now()
+    }
+    fn native_time_millis(&self) -> u64 {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis() as u64
+    }
+    fn native_entry<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.native_update(key, |entry| (Change::Keep, read(entry)))
+    }
     fn native_transaction<R>(
         &self,
         _keys: &[&[u8]],
@@ -66,6 +94,24 @@ pub trait NativeBackend {
     fn native_put_many(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()>;
     fn native_ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>>;
     fn native_expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool>;
+    fn native_expire_if(
+        &self,
+        key: &[u8],
+        at: Option<Instant>,
+        accept: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<bool>,
+    ) -> io::Result<bool> {
+        self.native_update(key, |entry| match accept(entry) {
+            Ok(true) if entry.is_some() => (
+                Change::Put {
+                    value: entry.unwrap().value.to_vec(),
+                    expires_at: at,
+                },
+                Ok(true),
+            ),
+            Ok(_) => (Change::Keep, Ok(false)),
+            Err(error) => (Change::Keep, Err(error)),
+        })?
+    }
     fn native_read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R>;
     fn native_update<R>(
         &self,
@@ -80,6 +126,19 @@ pub trait NativeBackend {
 macro_rules! forward_backend {
     ($ty:ty) => {
         impl<B: NativeBackend + ?Sized> NativeBackend for $ty {
+            fn native_time_instant(&self) -> Instant {
+                (**self).native_time_instant()
+            }
+            fn native_time_millis(&self) -> u64 {
+                (**self).native_time_millis()
+            }
+            fn native_entry<R>(
+                &self,
+                key: &[u8],
+                read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+            ) -> io::Result<R> {
+                (**self).native_entry(key, read)
+            }
             fn native_transaction<R>(
                 &self,
                 keys: &[&[u8]],
@@ -105,6 +164,14 @@ macro_rules! forward_backend {
             fn native_expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
                 (**self).native_expire(key, at)
             }
+            fn native_expire_if(
+                &self,
+                key: &[u8],
+                at: Option<Instant>,
+                accept: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<bool>,
+            ) -> io::Result<bool> {
+                (**self).native_expire_if(key, at, accept)
+            }
             fn native_read<R>(
                 &self,
                 key: &[u8],
@@ -129,6 +196,30 @@ forward_backend!(&B);
 forward_backend!(Arc<B>);
 
 impl NativeBackend for ByteStore {
+    fn native_expire_if(
+        &self,
+        key: &[u8],
+        at: Option<Instant>,
+        accept: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<bool>,
+    ) -> io::Result<bool> {
+        match self.try_update_expiration(key, |entry| {
+            if !accept(entry).map_err(Some)? || entry.is_none() {
+                return Err(None);
+            }
+            Ok((at, ()))
+        }) {
+            Ok(()) => Ok(true),
+            Err(None) => Ok(false),
+            Err(Some(error)) => Err(error),
+        }
+    }
+    fn native_entry<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        Ok(self.read_entry(key, read))
+    }
     fn native_transaction<R>(
         &self,
         keys: &[&[u8]],
@@ -141,7 +232,7 @@ impl NativeBackend for ByteStore {
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
-        self.read_many_dyn(keys, read)
+        self.read_many_all(keys, read)
     }
     fn native_put_many(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {
         self.replace_many_slice(pairs)
@@ -170,6 +261,35 @@ impl NativeBackend for ByteStore {
 
 #[cfg(feature = "persistence")]
 impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
+    fn native_time_millis(&self) -> u64 {
+        self.times()
+            .ok()
+            .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
+            .map_or(0, |d| d.as_millis() as u64)
+    }
+    fn native_expire_if(
+        &self,
+        key: &[u8],
+        at: Option<Instant>,
+        accept: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<bool>,
+    ) -> io::Result<bool> {
+        let mut error = None;
+        let changed = self.inspect_and_set_expiration(key, at, |entry| match accept(entry) {
+            Ok(allow) => allow,
+            Err(failure) => {
+                error = Some(failure);
+                false
+            }
+        })?;
+        error.map_or(Ok(changed), Err)
+    }
+    fn native_entry<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.read_entry(key, read)
+    }
     fn native_transaction<R>(
         &self,
         keys: &[&[u8]],
@@ -182,7 +302,7 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
-        self.read_many_dyn(keys, read)
+        self.read_many_all(keys, read)
     }
     fn native_put_many(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {
         self.replace_many_owned(
@@ -241,7 +361,7 @@ pub fn string_digest(bytes: &[u8]) -> [u8; 16] {
     const HEX: &[u8; 16] = b"0123456789abcdef";
     let hash = xxhash_rust::xxh3::xxh3_64(bytes).to_be_bytes();
     let mut out = [0; 16];
-    for (chunk, byte) in out.chunks_exact_mut(2).zip(hash) {
+    for (chunk, byte) in out.as_chunks_mut::<2>().0.iter_mut().zip(hash) {
         chunk[0] = HEX[usize::from(byte >> 4)];
         chunk[1] = HEX[usize::from(byte & 15)];
     }
@@ -287,12 +407,17 @@ pub(crate) fn stream_directory_offset(value: &[u8]) -> Option<usize> {
 /// Logical Redis type of a live physical value.
 pub fn value_type(value: &[u8]) -> io::Result<&'static str> {
     match value {
-        [ESC, b'h' | b'H', ..] => Ok("hash"),
+        [ESC, b'h' | b'H' | b'e' | b'E', ..] => Ok("hash"),
         [ESC, b'l', ..] => Ok("list"),
         [ESC, b's' | b'S', ..] => Ok("set"),
         [ESC, b'z', ..] => Ok("zset"),
         [ESC, b'y' | b'Y', ..] => Ok("stream"),
         [ESC, b'v', ..] => Ok("vectorset"),
+        [ESC, b'B', ..] => Ok("MBbloom--"),
+        [ESC, b'C', ..] => Ok("MBbloomCF"),
+        [ESC, b'M', ..] => Ok("CMSk-TYPE"),
+        [ESC, b'K', ..] => Ok("TopK-TYPE"),
+        [ESC, b'T', ..] => Ok("TDIS-TYPE"),
         [ESC, b'j', ..] => Ok("ReJSON-RL"),
         [ESC, timeseries::TAG, ..] => Ok("TSDB-TYPE"),
         _ => decode_string(value).map(|_| "string"),

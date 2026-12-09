@@ -394,7 +394,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             false
         }
     }
-    fn times(&self) -> io::Result<(SystemTime, Instant)> {
+    pub(crate) fn times(&self) -> io::Result<(SystemTime, Instant)> {
         #[cfg(feature = "fixed-clock")]
         if let Some(clock) = self.clock {
             return clock.sample().ok_or_else(|| invalid("clock range"));
@@ -421,6 +421,28 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             Ok(pending.take().unwrap()(entry))
         })
     }
+    pub fn read_entry<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.read_entry_at(key, Instant::now(), read)
+    }
+    pub fn read_entry_at<R>(
+        &self,
+        key: &[u8],
+        at: Instant,
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.inner.read_entry_at(key, at, |entry| {
+            self.healthy()?;
+            Ok(read(entry))
+        })
+    }
+    pub fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
+        self.healthy()?;
+        Ok(self.inner.expiration(key))
+    }
     pub fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
         self.healthy()?;
         let ttl = self.inner.ttl(key);
@@ -432,8 +454,19 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         keys: &[&[u8]],
         f: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
+        if keys.len() > crate::MAX_READ_KEYS {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "too many keys"));
+        }
+        self.read_many_all(keys, f)
+    }
+
+    pub fn read_many_all<R>(
+        &self,
+        keys: &[&[u8]],
+        f: impl FnOnce(&[Option<&[u8]>]) -> R,
+    ) -> io::Result<R> {
         let mut pending = Some(f);
-        let result = self.inner.read_many_dyn(keys, |entries| {
+        let result = self.inner.read_many_all(keys, |entries| {
             self.healthy()?;
             Ok::<_, io::Error>(pending.take().unwrap()(entries))
         })??;
@@ -759,7 +792,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     pub fn index_snapshot(
         &self,
         previous: &[crate::native::search::ShardStamp],
-        visit: impl FnMut(usize, Option<(&[u8], &[u8])>) -> io::Result<bool>,
+        visit: impl FnMut(usize, Option<crate::native::search::IndexDocument<'_>>) -> io::Result<bool>,
     ) -> io::Result<Vec<crate::native::search::ShardStamp>> {
         self.healthy()?;
         self.inner.index_snapshot(previous, visit)
@@ -818,62 +851,129 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.commit_transaction(keys, edit)
     }
 
-    /// Commit value and deadline edits in one recovery frame. A metadata-only edit
-    /// borrows its predecessor while constructing the WAL and publishing the change.
+    /// Replace the physical keyspace with one recoverable frame before publication.
+    pub fn replace_snapshot(&self, entries: Vec<crate::SnapshotEntry>) -> io::Result<()> {
+        self.healthy()?;
+        self.inner
+            .replace_snapshot_after(entries, |obsolete, entries| {
+                self.healthy()?;
+                let mut clock = None;
+                let mut times = || match clock {
+                    Some(pair) => Ok(pair),
+                    None => Ok(*clock.insert(self.times()?)),
+                };
+                let mut operations = Vec::with_capacity(obsolete.len() + entries.len());
+                for key in obsolete {
+                    operations.push(WalOp::Delete { key: Bytes(key) });
+                }
+                for row in entries {
+                    operations.push(put_operation(
+                        &row.key,
+                        &row.value,
+                        row.expires_at,
+                        &mut times,
+                    )?);
+                }
+                if !operations.is_empty() {
+                    self.append(&operations)?;
+                }
+                Ok(())
+            })?;
+        self.healthy()
+    }
+
     pub fn transaction_edits<R>(
         &self,
         keys: &[&[u8]],
         edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
     ) -> io::Result<R> {
         self.healthy()?;
-        if keys.len() > crate::MAX_WRITE_KEYS {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                crate::TooManyWriteKeys,
-            ));
-        }
         let result = self.inner.try_transaction(keys, |entries| {
             self.healthy()?;
             let (edits, result) = edit(entries)?;
             crate::TransactionEdit::validate(&edits, entries)?;
-            let mut sample = None;
-            let mut times = || match sample {
-                Some(pair) => Ok(pair),
-                None => Ok(*sample.insert(self.times()?)),
-            };
-            let mut operations = smallvec::SmallVec::<[WalOp<'_>; 2]>::new();
-            for ((key, row), edit) in keys.iter().zip(entries).zip(&edits) {
-                let op = match edit {
-                    crate::TransactionEdit::Value(change) => {
-                        self.update_operation(key, *row, change, &mut times)?
-                    }
-                    crate::TransactionEdit::Expiration(at) => {
-                        let row = row.expect("validated live deadline predecessor");
-                        let op = put_operation(key, row.value, *at, &mut times)?;
-                        let shorten = can_shorten_deadline(
-                            row.expires_at,
-                            *at,
-                            self.fixed_deadline_mapping(),
-                        );
-                        Some(if shorten || self.ordinary_wal() {
-                            op.deadline_only(!shorten)
-                        } else {
-                            op
-                        })
-                    }
-                };
-                if let Some(op) = op {
-                    operations.push(op);
-                }
-            }
-            if !operations.is_empty() {
-                self.append(operations.as_slice())?;
-            }
-            drop(operations);
+            self.append_transaction_edits(
+                keys.iter()
+                    .copied()
+                    .zip(entries.iter().copied())
+                    .zip(edits.iter()),
+            )?;
             Ok((edits, result))
         })?;
         self.healthy()?;
         Ok(result)
+    }
+
+    /// Atomically discover keys, borrow rows and commit all resulting edits.
+    /// The complete operation holds every shard guard. Sync mode persists one
+    /// complete WAL frame before any edited row becomes visible.
+    pub fn transaction_scope<R>(
+        &self,
+        run: impl FnOnce(
+            &dyn crate::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
+    ) -> io::Result<R> {
+        self.healthy()?;
+        let result = self.inner.transaction_scope_after(
+            |read| {
+                self.healthy()?;
+                run(read)
+            },
+            |read, edits| {
+                self.append_transaction_edits(
+                    edits
+                        .iter()
+                        .map(|(key, edit)| ((key.as_slice(), read.entry(key)), edit)),
+                )
+            },
+        )?;
+        self.healthy()?;
+        Ok(result)
+    }
+
+    fn append_transaction_edits<'a>(
+        &self,
+        edits: impl Iterator<
+            Item = (
+                (&'a [u8], Option<EntryRef<'a, [u8]>>),
+                &'a crate::TransactionEdit,
+            ),
+        >,
+    ) -> io::Result<()> {
+        let mut sample = None;
+        let mut times = || match sample {
+            Some(pair) => Ok(pair),
+            None => Ok(*sample.insert(self.times()?)),
+        };
+        let mut operations = smallvec::SmallVec::<[WalOp<'_>; 2]>::new();
+        for ((key, row), edit) in edits {
+            let op = match edit {
+                crate::TransactionEdit::Value(change) => {
+                    self.update_operation(key, row, change, &mut times)?
+                }
+                crate::TransactionEdit::Representation { value, expires_at } => {
+                    Some(put_operation(key, value, *expires_at, &mut times)?)
+                }
+                crate::TransactionEdit::Expiration(at) => {
+                    let row = row.expect("validated live deadline predecessor");
+                    let op = put_operation(key, row.value, *at, &mut times)?;
+                    let shorten =
+                        can_shorten_deadline(row.expires_at, *at, self.fixed_deadline_mapping());
+                    Some(if shorten || self.ordinary_wal() {
+                        op.deadline_only(!shorten)
+                    } else {
+                        op
+                    })
+                }
+            };
+            if let Some(op) = op {
+                operations.push(op);
+            }
+        }
+        if !operations.is_empty() {
+            self.append(operations.as_slice())?;
+        }
+        Ok(())
     }
 
     fn commit_transaction<R, C, W: crate::OwnedBytes>(

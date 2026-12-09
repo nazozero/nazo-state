@@ -93,3 +93,78 @@ fn lazy_expiration_invalidates_projected_documents_without_a_source_write() {
         std::thread::sleep(Duration::from_millis(15));
     }
 }
+
+#[test]
+fn quantizer_calibration_survives_source_deletion_and_sync_reopen() {
+    use std::io::Write;
+    let disk = Directory::new();
+    let server = Server::start_mode(Some(&disk.0), Some("sync-group"));
+    let mut socket = server.connect();
+    expect(
+        &mut socket,
+        &[&[
+            b"FT.CREATE",
+            b"i",
+            b"SCHEMA",
+            b"v",
+            b"VECTOR",
+            b"HNSW",
+            b"10",
+            b"DIM",
+            b"3",
+            b"TYPE",
+            b"FLOAT32",
+            b"DISTANCE_METRIC",
+            b"L2",
+            b"COMPRESSION",
+            b"SQ8",
+            b"TRAINING_THRESHOLD",
+            b"3",
+        ]],
+        b"+OK\r\n",
+    );
+    for (id, coords) in [
+        (b"a", [0.3f32, -0.8, 0.7]),
+        (b"b", [1.3f32, 0.2, -0.2]),
+        (b"c", [-1.7f32, 0.8, 0.5]),
+    ] {
+        let coords = coords
+            .into_iter()
+            .flat_map(f32::to_le_bytes)
+            .collect::<Vec<_>>();
+        expect(&mut socket, &[&[b"HSET", id, b"v", &coords]], b":1\r\n");
+    }
+    let q = [0.5f32, -0.4, 0.1]
+        .into_iter()
+        .flat_map(f32::to_le_bytes)
+        .collect::<Vec<_>>();
+    let search = &[
+        b"FT.SEARCH".as_slice(),
+        b"i",
+        b"*=>[KNN 1 @v $q AS d]",
+        b"PARAMS",
+        b"2",
+        b"q",
+        &q,
+        b"RETURN",
+        b"1",
+        b"d",
+        b"DIALECT",
+        b"2",
+    ];
+    socket.write_all(&super::frame(search)).unwrap();
+    super::message(
+        &mut socket,
+        nazo_state_server::resp_codec::RespVersion::Resp2,
+    );
+    expect(&mut socket, &[&[b"DEL", b"b", b"c"]], b":2\r\n");
+    socket.write_all(&super::frame(search)).unwrap();
+    let expected = super::message(
+        &mut socket,
+        nazo_state_server::resp_codec::RespVersion::Resp2,
+    );
+    drop(socket);
+    drop(server);
+    let server = Server::start_mode(Some(&disk.0), Some("sync-group"));
+    expect(&mut server.connect(), &[search], &expected);
+}

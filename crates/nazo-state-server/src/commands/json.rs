@@ -138,17 +138,7 @@ pub(super) fn execute(
                 item(out, value.as_deref(), ver);
             }
         } else if name == b"JSON.GET" {
-            if n == 2 || (n == 3 && a.at(2) == b".") {
-                db.json_read(key, |value| item(out, value, ver))?;
-            } else {
-                let paths = a
-                    .tail(2)
-                    .map(DocumentPath::parse)
-                    .collect::<io::Result<Vec<_>>>()?;
-                // Multiple paths observe one read snapshot, including with a concurrent writer.
-                let bytes = db.json_get_paths(key, &paths)?;
-                item(out, bytes.as_deref(), ver);
-            }
+            super::json_get::run(db, a, out, ver)?;
         } else {
             let path = DocumentPath::parse(a.get(2).unwrap_or(b"."))?;
             if matches!(name, b"JSON.DEL" | b"JSON.FORGET") {

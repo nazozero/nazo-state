@@ -35,10 +35,13 @@ struct State {
     db: u64,
 }
 impl Follower {
+    pub(crate) fn offset(&self) -> i64 {
+        self.state.lock().unwrap().offset
+    }
     pub(crate) fn active(&self) -> bool {
         self.active.load(Ordering::Acquire)
     }
-    fn configure(&self, target: Option<SocketAddr>) -> io::Result<()> {
+    pub(crate) fn configure(&self, target: Option<SocketAddr>) -> io::Result<()> {
         let mut state = self.state.lock().unwrap();
         if state.upstream == target {
             return Ok(());
@@ -63,6 +66,18 @@ impl Follower {
             }
         }
         Ok(())
+    }
+    pub(crate) fn info(&self) -> Option<String> {
+        let s = self.state.lock().unwrap();
+        let addr = s.upstream?;
+        Some(format!(
+            "# Replication\r\nrole:slave\r\nmaster_host:{}\r\nmaster_port:{}\r\nmaster_link_status:{}\r\nmaster_sync_in_progress:0\r\nslave_read_only:1\r\nslave_priority:100\r\nreplica_announced:1\r\nslave_repl_offset:{}\r\nmaster_replid:{}\r\nconnected_slaves:0\r\n",
+            addr.ip(),
+            addr.port(),
+            if s.connected { "up" } else { "down" },
+            s.offset,
+            s.replid
+        ))
     }
     pub(crate) fn command(&self, args: Args<'_>, out: &mut Vec<u8>) -> bool {
         let verb = args.at(0);
@@ -152,10 +167,29 @@ impl Follower {
 }
 pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
     db: E,
-    port: u16,
+    address: SocketAddr,
+    broker: nazo_state::pubsub::PubSub,
 ) -> io::Result<(Arc<E>, Arc<Waiters>)> {
     let db = Arc::new(db);
-    let waiters = Arc::new(Waiters::default());
+    let port = address.port();
+    let shards = nazo_state::pubsub::PubSub::default();
+    let primary = Arc::<super::primary::Primary>::default();
+    let follower = Arc::<Follower>::default();
+    let cluster = crate::cluster::Cluster::open(
+        address,
+        broker,
+        shards.clone(),
+        primary.clone(),
+        follower.clone(),
+    )?;
+    let waiters = Arc::new(Waiters {
+        cluster,
+        shards,
+        primary,
+        follower,
+        ..Default::default()
+    });
+    let _ = waiters.server_info.set((super::primary::id(), port));
     if E::ATOMIC_COMMANDS {
         let backend = Arc::downgrade(&db);
         let shared = Arc::downgrade(&waiters);
@@ -186,6 +220,9 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
                 Ok(())
             }))
             .map_err(|_| io::Error::other("replication already configured"))?;
+    }
+    if let Some(cluster) = waiters.cluster.as_ref() {
+        cluster.resume()?;
     }
     if let Some(&addr) = INITIAL.get() {
         if !E::ATOMIC_COMMANDS {
@@ -289,7 +326,11 @@ fn receive(
         if s.epoch != epoch {
             return Ok(());
         }
+        let mut history = shared.primary.lock_if_active();
         selected = super::rdb::install(db, &snapshot, shared.databases)?;
+        if let Some(state) = history.as_mut() {
+            super::primary::Primary::capture(state, db);
+        }
         s.replid = id.to_owned();
         s.offset = offset;
         s.db = selected;
@@ -344,13 +385,29 @@ fn receive(
                 acknowledge = true;
             } else {
                 let mut out = Vec::new();
+                let mut history = shared.primary.lock_if_active();
                 if let Some(done) = session.transaction(db, a, &mut out, shared) {
                     done?;
                 } else if !session.control(db, a, &mut out, &mut delivery, 0)? {
                     let named = Database::new(db, session.db).with_waiters(shared);
                     execute_version(&named, a, &mut out, RespVersion::Resp2)?;
                 }
-                if out.starts_with(b"-") || session.wait.is_some() {
+                let valid = crate::resp_codec::decode(&out, RespVersion::Resp2, Default::default())
+                    .ok()
+                    .flatten()
+                    .is_some_and(|(frame, n)| {
+                        fn failed(frame: &crate::resp_codec::Frame<'_>) -> bool {
+                            matches!(frame, crate::resp_codec::Frame::Error(_))
+                                || match frame {
+                                    crate::resp_codec::Frame::Array(items) => {
+                                        items.iter().any(failed)
+                                    }
+                                    _ => false,
+                                }
+                        }
+                        n == out.len() && !failed(&frame)
+                    });
+                if !valid || session.wait.is_some() {
                     return Err(io::Error::other(format!(
                         "upstream apply: {}",
                         String::from_utf8_lossy(&out)
@@ -361,6 +418,9 @@ fn receive(
                 }
                 if verb.eq_ignore_ascii_case(b"EXEC") {
                     in_multi = false;
+                }
+                if !in_multi && let Some(state) = history.as_mut() {
+                    super::primary::Primary::capture(state, db);
                 }
             }
             offset = offset

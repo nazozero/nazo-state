@@ -1,0 +1,256 @@
+use super::{AtomicRows, Keys, Transaction, Watches};
+use crate::{
+    blocking_list::Operation,
+    database::Database,
+    engine::{Engine, execute_version},
+    pipeline::{Rows, Staged},
+    resp,
+    resp_codec::RespVersion,
+    session::Waiters,
+};
+use nazo_state::{Change, DatabaseId, EntryRef, TransactionEdit, TransactionRead};
+use std::{borrow::Cow, collections::BTreeMap, io, time::Instant};
+
+pub(crate) type ScopeEdits = Vec<(Vec<u8>, TransactionEdit)>;
+
+/// A script owns only keys and changed values. Untouched values remain borrowed
+/// under the storage scope, including keys discovered by a Lua callback.
+pub(crate) struct ScopeRows<'a> {
+    read: &'a dyn TransactionRead,
+    indexes: BTreeMap<Vec<u8>, usize>,
+    rows: AtomicRows<'a>,
+}
+
+impl<'a> ScopeRows<'a> {
+    pub(crate) fn new(read: &'a dyn TransactionRead) -> Self {
+        Self {
+            read,
+            indexes: BTreeMap::new(),
+            rows: AtomicRows {
+                original: Cow::Owned(Vec::new()),
+                changes: Vec::new(),
+                at: read.command_time(),
+                list_pushes: Vec::new(),
+                offset: 0,
+            },
+        }
+    }
+
+    pub(crate) fn finish(mut self) -> (ScopeEdits, Vec<Vec<u8>>) {
+        self.rows.list_pushes.sort_unstable();
+        self.rows.list_pushes.dedup();
+        let mut edits = Vec::new();
+        let mut wakes = Vec::new();
+        for (key, index) in self.indexes {
+            if self.rows.list_pushes.binary_search(&index).is_ok() {
+                wakes.push(key.clone());
+            }
+            let change = std::mem::replace(&mut self.rows.changes[index], Change::Keep.into());
+            if !matches!(change, TransactionEdit::Value(Change::Keep)) {
+                edits.push((key, change));
+            }
+        }
+        (edits, wakes)
+    }
+}
+
+impl Rows for ScopeRows<'_> {
+    fn visit(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
+        self.read.visit(&mut |key, original| {
+            let entry = if let Some(index) = self.indexes.get(key) {
+                self.rows.entry(*index)
+            } else {
+                Some(original)
+            };
+            if let Some(entry) = entry {
+                visit(key, entry.value)?;
+            }
+            Ok(())
+        })?;
+        for (key, &index) in &self.indexes {
+            if self.rows.original[index].is_none()
+                && let Some(entry) = self.rows.entry(index)
+            {
+                visit(key, entry.value)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn resolve(&mut self, key: &[u8]) -> io::Result<usize> {
+        if let Some(index) = self.indexes.get(key) {
+            return Ok(*index);
+        }
+        let index = self.rows.original.len();
+        self.rows.original.to_mut().push(self.read.entry(key));
+        self.rows.changes.push(Change::Keep.into());
+        self.indexes.insert(key.to_vec(), index);
+        Ok(index)
+    }
+
+    fn command_time(&self) -> Instant {
+        self.rows.command_time()
+    }
+    fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>> {
+        self.rows.entry(index)
+    }
+    fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()> {
+        self.rows.set(index, change)
+    }
+    fn expire(&mut self, index: usize, at: Option<Instant>) -> io::Result<()> {
+        self.rows.expire(index, at)
+    }
+    fn representation(
+        &mut self,
+        index: usize,
+        value: Vec<u8>,
+        at: Option<Instant>,
+    ) -> io::Result<()> {
+        self.rows.representation(index, value, at)
+    }
+    fn list_pushed(&mut self, index: usize) {
+        self.rows.list_pushed(index);
+    }
+}
+
+impl Transaction {
+    pub(super) fn execute_scoped(
+        self,
+        db: &impl Engine,
+        connection_db: &mut u64,
+        version: RespVersion,
+        watches: Option<&Watches>,
+        waiters: &Waiters,
+        out: &mut Vec<u8>,
+    ) -> io::Result<()> {
+        let mut reply = Vec::new();
+        let mut delayed = Vec::new();
+        let mut selected = *connection_db;
+        let (committed, wakes) = db.command_scope(|read| {
+            if watches.is_some_and(|w| {
+                w.0.iter()
+                    .any(|(_, token)| !token.unchanged_at(read.command_time()))
+            }) {
+                return Ok((Vec::new(), (false, Vec::new())));
+            }
+            reply.extend_from_slice(resp::numeric_line(
+                &mut [0; 24],
+                b'*',
+                self.commands.len() as i64,
+            ));
+            let mut rows = ScopeRows::new(read);
+            for command in &self.commands {
+                let args = command.args();
+                if matches!(command.keys, Keys::Replica) {
+                    delayed.push((reply.len(), args));
+                    continue;
+                }
+                if matches!(command.keys, Keys::Select) {
+                    match waiters.databases.select(args.at(1)) {
+                        Ok(id) => {
+                            selected = id;
+                            reply.extend_from_slice(resp::OK);
+                        }
+                        Err(error) => resp::error(&mut reply, error),
+                    }
+                    continue;
+                }
+                if matches!(command.keys, Keys::Transfer) {
+                    match crate::transfer::Transfer::parse(args, selected, waiters.databases) {
+                        Ok(operation) => {
+                            let source = DatabaseId(operation.source.0)
+                                .with_key(operation.source.1, |key| rows.resolve(key))?;
+                            let destination = DatabaseId(operation.destination.0)
+                                .with_key(operation.destination.1, |key| rows.resolve(key))?;
+                            operation.apply(&mut rows, source, destination, &mut reply)?;
+                        }
+                        Err(error) => resp::error(&mut reply, error),
+                    }
+                    continue;
+                }
+                if crate::replication::is_wait(args.at(0)) {
+                    crate::replication::wait(args, false, None, 0, &mut reply);
+                    continue;
+                }
+                if args.at(0).eq_ignore_ascii_case(b"UNWATCH") {
+                    reply.extend_from_slice(resp::OK);
+                    continue;
+                }
+                if args.at(0).eq_ignore_ascii_case(b"CONFIG")
+                    && args.at(1).eq_ignore_ascii_case(b"REWRITE")
+                    && args.len() == 2
+                {
+                    resp::error(
+                        &mut reply,
+                        "-ERR The server is running without a config file",
+                    );
+                    continue;
+                }
+                let staged = Staged::new(&[], &mut rows);
+                let database = Database::new(&staged, selected);
+                if matches!(command.keys, Keys::Script) {
+                    let prepared = if crate::script::uses_functions(args.at(0)) {
+                        let program = crate::script::staged_library(
+                            &staged,
+                            args,
+                            &waiters.scripts,
+                            version,
+                            &mut reply,
+                        )?;
+                        if program.is_none() {
+                            continue;
+                        }
+                        program
+                    } else {
+                        None
+                    };
+                    crate::script::eval_staged(
+                        &staged,
+                        args,
+                        &waiters.scripts,
+                        version,
+                        prepared,
+                        Some(crate::script::Context {
+                            database: DatabaseId(selected),
+                            databases: waiters.databases,
+                            cluster: waiters.cluster.is_some(),
+                        }),
+                        &mut reply,
+                    );
+                } else if matches!(command.keys, Keys::BlockingList) {
+                    match Operation::parse(args) {
+                        Ok(operation) => {
+                            operation.immediate_engine(&database, args, version, &mut reply)?
+                        }
+                        Err(error) => resp::error(&mut reply, error),
+                    }
+                } else if execute_version(&database, args, &mut reply, version)? {
+                    return Err(io::Error::other("connection control in transaction"));
+                }
+                if reply.len() > resp::MAX_FRAME {
+                    return Err(io::Error::other("transaction result exceeds service limit"));
+                }
+            }
+            let (edits, wakes) = rows.finish();
+            Ok((edits, (true, wakes)))
+        })?;
+        if committed {
+            for (at, args) in delayed.into_iter().rev() {
+                let mut control = Vec::new();
+                waiters.follower.command(args, &mut control);
+                reply.splice(at..at, control);
+            }
+            for key in wakes {
+                waiters.lists.pushed_physical(&key);
+            }
+            *connection_db = selected;
+            out.extend(reply);
+        } else {
+            out.extend_from_slice(match version {
+                RespVersion::Resp2 => b"*-1\r\n",
+                RespVersion::Resp3 => b"_\r\n",
+            });
+        }
+        Ok(())
+    }
+}
