@@ -347,6 +347,12 @@ impl Connection {
         // Yield only between complete commands. Memory mode skips the clock read.
         let turn_start = E::MAY_BLOCK.then(Instant::now);
         if !eof || self.decoder.start < self.rx.len() {
+            let request_start = self.decoder.start;
+            let mut reply_budget = if E::MAY_BLOCK {
+                DIRECT_BULK
+            } else {
+                REPLY_BATCH
+            };
             let mut remaining = COMMAND_BUDGET;
             while remaining > 0 {
                 remaining -= 1;
@@ -418,6 +424,7 @@ impl Connection {
                 let mut reply = self.tx.len();
                 let trailing = end == self.rx.len();
                 let mut direct = None;
+                let mut borrowed_reply = false;
                 let args = match &alternate {
                     Some((decoder, wire)) => decoder.command(wire),
                     None if inline => self.decoder.inline_command(),
@@ -480,12 +487,17 @@ impl Connection {
                                         Err(msg) => error(out, msg),
                                     }
                                 }
-                                ReadReply::Value(value) => {
+                                ReadReply::Value {
+                                    bytes: value,
+                                    detached,
+                                } => {
+                                    borrowed_reply = !detached;
                                     if !E::MAY_BLOCK
                                         && trailing
                                         && let Some(bytes) = value
                                         && bytes.len() <= resp::MAX_BULK
-                                        && out.len() + bytes.len() >= DIRECT_BULK
+                                        && (bytes.len() >= DIRECT_BULK
+                                            || (detached && out.len() + bytes.len() >= DIRECT_BULK))
                                     {
                                         direct = Some(send_large_bulk(&self.socket, out, bytes));
                                     } else {
@@ -529,16 +541,22 @@ impl Connection {
                         break;
                     }
                 }
-                // A Memory turn may coalesce up to 64 KiB of queued replies.
-                // Blocking engines retain their original turn and output budgets.
-                let reply_budget = if E::MAY_BLOCK {
-                    DIRECT_BULK
-                } else {
-                    REPLY_BATCH
-                };
-                if self.tx.len() >= reply_budget
-                    || turn_start.is_some_and(|start| start.elapsed() >= SYNC_TURN)
-                {
+                if self.tx.len() >= reply_budget {
+                    // A reply-heavy turn can amortize one more output quantum. The
+                    // command cap is unchanged, including when more input is ready.
+                    if borrowed_reply
+                        && !E::MAY_BLOCK
+                        && reply_budget == REPLY_BATCH
+                        && self.buffered
+                        && self.tx.len() < 2 * REPLY_BATCH
+                        && end.saturating_sub(request_start) <= REPLY_BATCH / 16
+                    {
+                        reply_budget = 2 * REPLY_BATCH;
+                    } else {
+                        break;
+                    }
+                }
+                if turn_start.is_some_and(|start| start.elapsed() >= SYNC_TURN) {
                     break;
                 }
             }
