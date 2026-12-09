@@ -24,25 +24,66 @@ struct Page {
     count: usize,
     idle: Duration,
     deadline: Instant,
+    bytes: usize,
 }
+type Counts = BTreeMap<Vec<u8>, (u64, usize)>;
 #[derive(Default)]
 pub(super) struct Cursors {
     pages: BTreeMap<u64, Page>,
+    counts: Counts,
+    bytes: usize,
+    epoch: Option<u64>,
+    next_expiry: Option<Instant>,
     serial: u64,
 }
-impl Cursors {
-    fn expire(&mut self) -> usize {
-        let old = self.pages.len();
-        let now = Instant::now();
-        self.pages.retain(|_, v| v.deadline > now);
-        old - self.pages.len()
+fn unaccount(counts: &mut Counts, bytes: &mut usize, page: &Page) {
+    *bytes -= page.bytes;
+    if let Some((instance, count)) = counts.get_mut(&page.index)
+        && *instance == page.instance.0
+    {
+        *count -= 1;
+        if *count == 0 {
+            counts.remove(&page.index);
+        }
     }
-    fn bytes(&self) -> usize {
-        self.pages
-            .values()
-            .flat_map(|p| p.rows.iter())
-            .map(size)
-            .sum()
+}
+impl Cursors {
+    fn enter_epoch(&mut self, epoch: u64) {
+        if self.epoch != Some(epoch) {
+            self.pages.clear();
+            self.counts.clear();
+            self.bytes = 0;
+            self.next_expiry = None;
+            self.epoch = Some(epoch);
+        }
+    }
+
+    fn remove(&mut self, id: u64) {
+        if let Some(page) = self.pages.remove(&id) {
+            unaccount(&mut self.counts, &mut self.bytes, &page);
+        }
+    }
+
+    fn expire(&mut self) -> usize {
+        let now = Instant::now();
+        if self.next_expiry.is_none_or(|deadline| deadline > now) {
+            return 0;
+        }
+        let old = self.pages.len();
+        let mut next = None;
+        let counts = &mut self.counts;
+        let bytes = &mut self.bytes;
+        self.pages.retain(|_, page| {
+            if page.deadline <= now {
+                unaccount(counts, bytes, page);
+                false
+            } else {
+                next = Some(next.map_or(page.deadline, |value: Instant| value.min(page.deadline)));
+                true
+            }
+        });
+        self.next_expiry = next;
+        old - self.pages.len()
     }
     fn emit(
         &mut self,
@@ -65,10 +106,17 @@ impl Cursors {
         out.extend_from_slice(b"*2\r\n");
         aggregate::emit(&values, total, v, out)?;
         resp::int(out, if done { 0 } else { id as i64 });
+        let emitted = values.iter().map(size).sum::<usize>();
+        p.bytes -= emitted;
+        self.bytes -= emitted;
         p.rows.drain(..values.len());
         p.deadline = Instant::now() + p.idle;
+        self.next_expiry = Some(
+            self.next_expiry
+                .map_or(p.deadline, |old| old.min(p.deadline)),
+        );
         if done {
-            self.pages.remove(&id);
+            self.remove(id);
         }
         Ok(())
     }
@@ -88,30 +136,58 @@ pub(super) fn start(
         return aggregate::emit(&result.rows, result.total, v, out);
     };
     let mut cursors = cursors.lock().unwrap_or_else(|p| p.into_inner());
+    cursors.enter_epoch(instance.1);
     cursors.expire();
-    if cursors.pages.len() >= 128
-        || cursors
-            .bytes()
-            .saturating_add(result.rows.iter().map(size).sum::<usize>())
-            > 128 * 1024 * 1024
+    if cursors
+        .counts
+        .get(name)
+        .is_some_and(|&(id, count)| id == instance.0 && count >= 128)
     {
+        return Err(invalid(
+            "SEARCH_LIMIT_OVER INDEX_CURSOR_LIMIT of 128 has been reached for an index",
+        ));
+    }
+    let rows: VecDeque<_> = result.rows.into();
+    // Draining a page releases values, but the row slots remain allocated until
+    // the cursor is removed. Keep that capacity charged across partial reads.
+    let bytes = rows.iter().map(size).sum::<usize>()
+        + rows.capacity() * std::mem::size_of::<Values>()
+        + std::mem::size_of::<Page>()
+        + 64
+        + name.len().saturating_mul(2);
+    if cursors.bytes.saturating_add(bytes) > 128 * 1024 * 1024 {
         return Err(invalid("ERR cursor capacity exceeded"));
     }
+    match cursors.counts.get_mut(name) {
+        Some((id, count)) if *id == instance.0 => *count += 1,
+        Some(count) => *count = (instance.0, 1),
+        None => {
+            cursors.counts.insert(name.to_vec(), (instance.0, 1));
+        }
+    }
+    cursors.bytes += bytes;
     let id = cursors.serial.wrapping_add(1).max(1);
     cursors.serial = id;
+    let deadline = Instant::now() + page.idle;
+    cursors.next_expiry = Some(
+        cursors
+            .next_expiry
+            .map_or(deadline, |old| old.min(deadline)),
+    );
     cursors.pages.insert(
         id,
         Page {
             index: name.to_vec(),
             instance,
-            rows: result.rows.into(),
+            rows,
             count: page.count,
             idle: page.idle,
-            deadline: Instant::now() + page.idle,
+            deadline,
+            bytes,
         },
     );
     if let Err(e) = cursors.emit(id, result.total, None, v, out) {
-        cursors.pages.remove(&id);
+        cursors.remove(id);
         return Err(e);
     }
     Ok(())
@@ -140,6 +216,7 @@ pub(super) fn command(
     }
     let id = parse_usize(a.at(3))? as u64;
     let mut cursors = cursors.lock().unwrap_or_else(|p| p.into_inner());
+    cursors.enter_epoch(instance.1);
     if a.at(1).eq_ignore_ascii_case(b"GC") {
         if a.len() != 4 || id != 0 {
             return Err(invalid("ERR cursor GC expects zero"));
@@ -149,9 +226,6 @@ pub(super) fn command(
         return Ok(());
     }
     cursors.expire();
-    cursors
-        .pages
-        .retain(|_, page| page.instance.1 == instance.1);
     let page = cursors
         .pages
         .get(&id)
@@ -169,7 +243,7 @@ pub(super) fn command(
             return Ok(());
         }
         let _ = page;
-        cursors.pages.remove(&id);
+        cursors.remove(id);
         out.extend_from_slice(resp::OK);
         return Ok(());
     }
@@ -186,7 +260,7 @@ pub(super) fn command(
         return Err(invalid("ERR excess cursor arguments"));
     }
     if page.instance.0 != instance.0 {
-        cursors.pages.remove(&id);
+        cursors.remove(id);
         return Err(invalid(
             "SEARCH_INDEX_DROPPED_BG The index was dropped while the cursor was idle",
         ));

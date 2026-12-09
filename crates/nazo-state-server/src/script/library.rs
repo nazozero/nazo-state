@@ -43,8 +43,12 @@ pub(super) type Catalog = BTreeMap<Vec<u8>, Arc<Library>>;
 pub(super) struct VmCatalog(
     std::sync::Mutex<Option<(Vec<u8>, Arc<Catalog>)>>,
     Arc<nazo_lua_libraries::Config>,
+    Arc<super::vm::Random>,
 );
 impl VmCatalog {
+    pub(super) fn random(&self) -> Arc<super::vm::Random> {
+        self.2.clone()
+    }
     pub(super) fn counts(&self) -> (usize, usize) {
         let cache = self.0.lock().unwrap();
         cache.as_ref().map_or((0, 0), |(_, catalog)| {
@@ -68,13 +72,18 @@ impl VmCatalog {
         {
             return Ok(defs.clone());
         }
-        let defs = Arc::new(deserialize(raw, self.1.clone()).map_err(io::Error::other)?);
+        let defs =
+            Arc::new(deserialize(raw, self.1.clone(), self.random()).map_err(io::Error::other)?);
         *cache = Some((raw.to_vec(), defs.clone()));
         Ok(defs)
     }
 }
 
-fn parse(source: &[u8], config: Arc<nazo_lua_libraries::Config>) -> Result<Arc<Library>, String> {
+fn parse(
+    source: &[u8],
+    config: Arc<nazo_lua_libraries::Config>,
+    random: Arc<super::vm::Random>,
+) -> Result<Arc<Library>, String> {
     let i = source
         .iter()
         .position(|&b| b == b'\n')
@@ -95,7 +104,7 @@ fn parse(source: &[u8], config: Arc<nazo_lua_libraries::Config>) -> Result<Arc<L
     {
         return Err("Library names and function names can only contain letters, numbers, or underscores(_).".into());
     }
-    let vm = Vm::with_config(config).map_err(|e| e.to_string())?;
+    let vm = Vm::with_config(config, random).map_err(|e| e.to_string())?;
     let mut entries = Vec::new();
     let mut funcs = Vec::new();
     for r in vm.library(&source[i..]).map_err(|e| {
@@ -229,7 +238,7 @@ pub(super) fn command(
             if sub.eq_ignore_ascii_case(b"LOAD")
                 && (a.len() == 3 || (a.len() == 4 && a.at(2).eq_ignore_ascii_case(b"REPLACE")))
             {
-                let lib = parse(a.at(a.len() - 1), cache.1.clone())?;
+                let lib = parse(a.at(a.len() - 1), cache.1.clone(), cache.random())?;
                 let name = lib.name.clone();
                 add(&mut next, lib, a.len() == 4)?;
                 Ok(Some(name))
@@ -256,7 +265,7 @@ pub(super) fn command(
                         .into(),
                 );
                 }
-                let incoming = deserialize(a.at(2), cache.1.clone())?;
+                let incoming = deserialize(a.at(2), cache.1.clone(), cache.random())?;
                 if policy.eq_ignore_ascii_case(b"FLUSH") {
                     next.clear();
                 }
@@ -403,6 +412,7 @@ use crate::replication::rdb::{crc64, length, lzf, take};
 pub(crate) struct Snapshot {
     libraries: Catalog,
     config: Arc<nazo_lua_libraries::Config>,
+    random: Arc<super::vm::Random>,
     source_bytes: usize,
 }
 impl Snapshot {
@@ -414,7 +424,7 @@ impl Snapshot {
             .ok_or("Invalid library size")?;
         add(
             &mut self.libraries,
-            parse(source, self.config.clone())?,
+            parse(source, self.config.clone(), self.random.clone())?,
             false,
         )
     }
@@ -497,14 +507,22 @@ pub(crate) fn rdb_body(bytes: &[u8]) -> Result<&[u8], String> {
     }
     Ok(body)
 }
-fn deserialize(bytes: &[u8], config: Arc<nazo_lua_libraries::Config>) -> Result<Catalog, String> {
+fn deserialize(
+    bytes: &[u8],
+    config: Arc<nazo_lua_libraries::Config>,
+    random: Arc<super::vm::Random>,
+) -> Result<Catalog, String> {
     let mut input = payload_body(bytes)?;
     let mut out = Catalog::new();
     let mut total = 0;
     while !input.is_empty() {
         add(
             &mut out,
-            parse(&source(&mut input, &mut total)?, config.clone())?,
+            parse(
+                &source(&mut input, &mut total)?,
+                config.clone(),
+                random.clone(),
+            )?,
             false,
         )?;
     }

@@ -16,7 +16,9 @@ mod bitmap;
 pub(crate) use array::ArraySettings;
 pub use array::{ArrayConfig, ArrayEntries, ArraySliceStatistics, ArrayView, encode_array};
 mod number;
-pub use bitmap::{BitAction, BitField, BitOverflow, BitRange};
+pub use bitmap::{
+    BitAction, BitField, BitOverflow, BitRange, BitmapView, bitmap_from_portable, bitmap_operation,
+};
 pub use number::{FloatText, LongDouble, format_float, parse_float};
 pub(crate) mod field_expiry;
 mod geo;
@@ -34,7 +36,11 @@ pub use hyperloglog::HyperLogLog;
 #[cfg(feature = "json")]
 mod json;
 #[cfg(feature = "json")]
-pub use json::{DocumentPath, JsonEdit, JsonSetMode, json_mset_changes};
+pub use json::{
+    DocumentPath, JsonEdit, JsonFloatHint, JsonFormat, JsonSetMode, json_from_cbor,
+    json_from_document, json_mset_changes, json_mset_observed_changes, json_read_serialized,
+    json_to_cbor, json_write,
+};
 mod list;
 mod ordered;
 mod packed;
@@ -81,7 +87,8 @@ pub use stream::{
 pub use string::counter_value;
 pub use vector::{
     MAX_VECTOR_DIMENSIONS, Quantization, VectorAdd, VectorFilter, VectorHit, VectorInfo,
-    VectorNeighbors, VectorQuery, VectorRaw, VectorSearch,
+    VectorNeighbors, VectorQuery, VectorRaw, VectorSearch, VectorSnapshot, VectorSnapshotConfig,
+    VectorSnapshotNode, encode_vector_snapshot,
 };
 
 /// Fields named by a native mutation, used by secondary indexes to distinguish
@@ -95,6 +102,9 @@ pub enum WriteIntent<'a> {
 
 /// Physical reads, updates and atomic batches supplied by an engine or logical database.
 pub trait NativeBackend {
+    fn native_bitmap_roaring(&self) -> bool {
+        false
+    }
     fn native_array_config(&self) -> ArrayConfig {
         ArrayConfig::default()
     }
@@ -279,6 +289,9 @@ pub trait NativeBackend {
 macro_rules! forward_backend {
     ($ty:ty) => {
         impl<B: NativeBackend + ?Sized> NativeBackend for $ty {
+            fn native_bitmap_roaring(&self) -> bool {
+                (**self).native_bitmap_roaring()
+            }
             fn native_array_config(&self) -> ArrayConfig {
                 (**self).native_array_config()
             }
@@ -439,7 +452,20 @@ macro_rules! forward_backend {
 forward_backend!(&B);
 forward_backend!(Arc<B>);
 
+// Called only after an actual native business lookup, under the original
+// guard. The durable backend journals this deletion before publication.
+fn expire_noop<W>(change: Change<W>, expired: bool) -> Change<W> {
+    if expired && matches!(change, Change::Keep) {
+        Change::Delete
+    } else {
+        change
+    }
+}
+
 impl NativeBackend for ByteStore {
+    fn native_bitmap_roaring(&self) -> bool {
+        self.bitmap_roaring()
+    }
     fn native_array_config(&self) -> ArrayConfig {
         self.array_config()
     }
@@ -452,8 +478,9 @@ impl NativeBackend for ByteStore {
         key: &[u8],
         edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
     ) -> io::Result<R> {
-        self.update_borrowed(key, |entry| {
+        self.update_observed_borrowed(key, |entry, expired| {
             let (change, result) = edit(entry);
+            let change = expire_noop(change, expired && self.native_lazy_expiry_enabled());
             if let Change::Put { value, .. } = &change
                 && has_subexpiry(value)
             {
@@ -511,16 +538,17 @@ impl NativeBackend for ByteStore {
         at: Option<Instant>,
         accept: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<bool>,
     ) -> io::Result<bool> {
-        match self.try_update_expiration(key, |entry| {
-            if !accept(entry).map_err(Some)? || entry.is_none() {
-                return Err(None);
-            }
-            Ok((at, ()))
-        }) {
-            Ok(()) => Ok(true),
-            Err(None) => Ok(false),
-            Err(Some(error)) => Err(error),
-        }
+        self.native_transaction(&[key], |rows| {
+            let accepted = accept(rows[0])? && rows[0].is_some();
+            let edit = if accepted && at.is_some_and(|at| at <= self.native_time_instant()) {
+                Change::Delete.into()
+            } else if accepted && rows[0].unwrap().expires_at != at {
+                crate::TransactionEdit::Expiration(at)
+            } else {
+                Change::Keep.into()
+            };
+            Ok((vec![edit], accepted))
+        })
     }
     fn native_entry<R>(
         &self,
@@ -542,6 +570,29 @@ impl NativeBackend for ByteStore {
         edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
         published: impl FnOnce(),
     ) -> io::Result<R> {
+        if keys.len() == 1 && self.native_lazy_expiry_enabled() {
+            return self.transaction_observed_with_publish(
+                keys,
+                |rows, expired| {
+                    let (mut edits, result) = edit(rows)?;
+                    if expired != 0
+                        && let Some(edit) = edits.first_mut()
+                        && matches!(
+                            edit,
+                            crate::TransactionEdit::Value(Change::Keep)
+                                | crate::TransactionEdit::Touch
+                        )
+                    {
+                        *edit = Change::Delete.into();
+                    }
+                    for (key, edit) in keys.iter().zip(&edits) {
+                        note_subexpiry_edit(self, key, edit);
+                    }
+                    Ok((edits, result))
+                },
+                published,
+            );
+        }
         self.transaction_edits_with_publish(
             keys,
             |rows| {
@@ -578,8 +629,9 @@ impl NativeBackend for ByteStore {
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.update_encoded(key, |entry| {
+        self.update_observed_encoded(key, |entry, expired| {
             let (change, result) = f(entry);
+            let change = expire_noop(change, expired && self.native_lazy_expiry_enabled());
             if let Change::Put { value, .. } = &change
                 && has_subexpiry(value)
             {
@@ -603,6 +655,9 @@ impl NativeBackend for ByteStore {
 
 #[cfg(feature = "persistence")]
 impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
+    fn native_bitmap_roaring(&self) -> bool {
+        self.bitmap_roaring()
+    }
     fn native_array_config(&self) -> ArrayConfig {
         self.array_config()
     }
@@ -615,8 +670,9 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
         key: &[u8],
         edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
     ) -> io::Result<R> {
-        self.update_borrowed(key, |entry| {
+        self.update_observed_borrowed(key, |entry, expired| {
             let (change, result) = edit(entry);
+            let change = expire_noop(change, expired && self.native_lazy_expiry_enabled());
             if let Change::Put { value, .. } = &change
                 && has_subexpiry(value)
             {
@@ -679,15 +735,17 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
         at: Option<Instant>,
         accept: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<bool>,
     ) -> io::Result<bool> {
-        let mut error = None;
-        let changed = self.inspect_and_set_expiration(key, at, |entry| match accept(entry) {
-            Ok(allow) => allow,
-            Err(failure) => {
-                error = Some(failure);
-                false
-            }
-        })?;
-        error.map_or(Ok(changed), Err)
+        self.native_transaction(&[key], |rows| {
+            let accepted = accept(rows[0])? && rows[0].is_some();
+            let edit = if accepted && at.is_some_and(|at| at <= self.native_time_instant()) {
+                Change::Delete.into()
+            } else if accepted && rows[0].unwrap().expires_at != at {
+                crate::TransactionEdit::Expiration(at)
+            } else {
+                Change::Keep.into()
+            };
+            Ok((vec![edit], accepted))
+        })
     }
     fn native_entry<R>(
         &self,
@@ -709,6 +767,29 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
         edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
         published: impl FnOnce(),
     ) -> io::Result<R> {
+        if keys.len() == 1 && self.native_lazy_expiry_enabled() {
+            return self.transaction_observed_with_publish(
+                keys,
+                |rows, expired| {
+                    let (mut edits, result) = edit(rows)?;
+                    if expired != 0
+                        && let Some(edit) = edits.first_mut()
+                        && matches!(
+                            edit,
+                            crate::TransactionEdit::Value(Change::Keep)
+                                | crate::TransactionEdit::Touch
+                        )
+                    {
+                        *edit = Change::Delete.into();
+                    }
+                    for (key, edit) in keys.iter().zip(&edits) {
+                        note_subexpiry_edit(self, key, edit);
+                    }
+                    Ok((edits, result))
+                },
+                published,
+            );
+        }
         self.transaction_edits_with_publish(
             keys,
             |rows| {
@@ -750,8 +831,9 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.update(key, |entry| {
+        self.update_observed(key, |entry, expired| {
             let (change, result) = f(entry);
+            let change = expire_noop(change, expired && self.native_lazy_expiry_enabled());
             if let Change::Put { value, .. } = &change
                 && has_subexpiry(value)
             {
@@ -847,6 +929,7 @@ pub(crate) fn stream_directory_offset(value: &[u8]) -> Option<usize> {
 pub fn value_type(value: &[u8]) -> io::Result<&'static str> {
     match value {
         [ESC, b'a', ..] => Ok("array"),
+        [ESC, b'r', ..] => Ok("bitmap"),
         [ESC, suggest::TAG, ..] => Ok("trietype0"),
         [ESC, b'h' | b'H' | b'e' | b'E', ..] => Ok("hash"),
         [ESC, b'l', ..] => Ok("list"),

@@ -58,7 +58,8 @@ pub(super) fn run<'a, B: BatchStore>(
         let mut engine = Staged::new(keys, batch)
             .with_lazy_expiry(db.native_lazy_expiry_enabled())
             .with_array_config(db.native_array_config())
-            .with_stream_config(db.native_stream_config());
+            .with_stream_config(db.native_stream_config())
+            .with_bitmap_roaring(db.native_bitmap_roaring());
         let mut count = 0;
         for command in commands {
             record.note_command(command);
@@ -119,6 +120,9 @@ pub(super) trait Rows {
         Instant::now()
     }
     fn list_pushed(&mut self, _index: usize) {}
+    fn reclaim(&mut self, _index: usize) -> io::Result<()> {
+        Ok(())
+    }
     fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>>;
     fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()>;
     fn touch(&mut self, index: usize) -> io::Result<()>;
@@ -132,6 +136,9 @@ pub(super) trait Rows {
 }
 
 impl Rows for OrderedBatch<'_> {
+    fn reclaim(&mut self, index: usize) -> io::Result<()> {
+        self.reclaim_expired(index)
+    }
     fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>> {
         self.entry(index)
     }
@@ -172,6 +179,8 @@ pub(super) struct Staged<'a, B> {
     cluster_mode: bool,
     array_config: nazo_state::native::ArrayConfig,
     stream_config: nazo_state::native::StreamConfig,
+    bitmap_roaring: bool,
+    bitmap_max_bytes: usize,
     script_mode: bool,
 }
 
@@ -186,6 +195,8 @@ impl<'a, B: Rows> Staged<'a, B> {
             cluster_mode: false,
             array_config: Default::default(),
             stream_config: Default::default(),
+            bitmap_roaring: false,
+            bitmap_max_bytes: 512 * 1024 * 1024,
             script_mode: false,
         }
     }
@@ -206,6 +217,14 @@ impl<'a, B: Rows> Staged<'a, B> {
         self.array_config = config;
         self
     }
+    pub(super) fn with_bitmap_max_bytes(mut self, limit: usize) -> Self {
+        self.bitmap_max_bytes = limit;
+        self
+    }
+    pub(super) fn with_bitmap_roaring(mut self, enabled: bool) -> Self {
+        self.bitmap_roaring = enabled;
+        self
+    }
     pub(super) fn with_stream_config(mut self, config: nazo_state::native::StreamConfig) -> Self {
         self.stream_config = config;
         self
@@ -216,9 +235,14 @@ impl<'a, B: Rows> Staged<'a, B> {
     }
 
     fn index(&self, key: &[u8]) -> io::Result<usize> {
-        self.keys
+        let index = self
+            .keys
             .binary_search(&key)
-            .or_else(|_| self.batch.borrow_mut().resolve(key))
+            .or_else(|_| self.batch.borrow_mut().resolve(key))?;
+        if self.lazy_expiry {
+            self.batch.borrow_mut().reclaim(index)?;
+        }
+        Ok(index)
     }
     fn update_raw<R>(
         &self,
@@ -283,6 +307,12 @@ impl<B: Rows> Engine for Staged<'_, B> {
     }
     fn array_config(&self) -> nazo_state::native::ArrayConfig {
         self.array_config
+    }
+    fn bitmap_roaring(&self) -> bool {
+        self.bitmap_roaring
+    }
+    fn bitmap_max_bytes(&self) -> usize {
+        self.bitmap_max_bytes
     }
     fn stream_config(&self) -> nazo_state::native::StreamConfig {
         self.stream_config

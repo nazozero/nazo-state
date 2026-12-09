@@ -9,6 +9,9 @@ use std::{
 };
 
 impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
+    fn native_bitmap_roaring(&self) -> bool {
+        self.bitmap_roaring()
+    }
     fn native_array_config(&self) -> super::ArrayConfig {
         self.array_config()
     }
@@ -39,6 +42,9 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
             });
         }
         self.ordered_batch(keys, |batch| {
+            if keys.len() == 1 {
+                batch.reclaim_expired(0)?;
+            }
             let entries: Vec<_> = (0..keys.len()).map(|i| batch.entry(i)).collect();
             let (changes, result) = edit(&entries)?;
             crate::TransactionEdit::validate(&changes, &entries)?;
@@ -106,6 +112,7 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
         accept: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<bool>,
     ) -> io::Result<bool> {
         self.ordered_batch(&[key], |batch| {
+            batch.reclaim_expired(0)?;
             let entry = batch.entry(0);
             let accepted = accept(entry)? && entry.is_some();
             if accepted {
@@ -144,6 +151,7 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
         edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
         self.ordered_batch(&[key], |batch| {
+            batch.reclaim_expired(0)?;
             let (change, result) = edit(batch.entry(0));
             if let Change::Put { value, .. } = &change
                 && super::has_subexpiry(value)
@@ -157,6 +165,7 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
     }
     fn native_expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
         self.ordered_batch(&[key], |batch| {
+            batch.reclaim_expired(0)?;
             let accepted = batch
                 .entry(0)
                 .is_some_and(|e| at.is_some() || e.expires_at.is_some());

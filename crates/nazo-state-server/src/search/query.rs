@@ -4,8 +4,12 @@ use crate::{
     resp::{bulk, int},
     resp_codec::RespVersion,
 };
-use nazo_state::native::search::{Knn, Schema, SearchIndex, SearchMatch};
-use std::{borrow::Cow, collections::BTreeMap, io};
+use nazo_state::native::search::{Knn, Schema, SearchIndex, SearchMatch, SearchValue};
+use std::{
+    borrow::Cow,
+    collections::{BTreeMap, BTreeSet},
+    io,
+};
 
 #[derive(Default)]
 struct Options<'a> {
@@ -35,6 +39,7 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
             let n = c.number()?;
             let end = c.end(n)?;
             let mut fields = Vec::new();
+            let mut aliases = BTreeSet::new();
             while c.i < end {
                 let src = c.get()?;
                 let alias = if c.i < end && c.eat(b"AS") {
@@ -45,7 +50,9 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
                 } else {
                     src
                 };
-                fields.push((src, alias));
+                if aliases.insert(alias) {
+                    fields.push((src, alias));
+                }
             }
             if n == 0 {
                 opt.no_content = true;
@@ -275,6 +282,9 @@ pub(super) fn score(value: f64) -> String {
     if !value.is_finite() {
         return value.to_string();
     }
+    if value.fract() == 0.0 && value >= i64::MIN as f64 && value < -(i64::MIN as f64) {
+        return (value as i64).to_string();
+    }
     let scientific = format!("{value:.11e}");
     let (mantissa, exp) = scientific.split_once('e').unwrap();
     let exponent: i32 = exp.parse().unwrap();
@@ -292,19 +302,6 @@ pub(super) fn score(value: f64) -> String {
         fixed
     }
 }
-fn projected<'a>(
-    doc: &'a SearchMatch<'_>,
-    schema: &Schema,
-    label: &[u8],
-    src: &[u8],
-) -> io::Result<Option<Cow<'a, [u8]>>> {
-    if src == label
-        && let Some(v) = doc.distance
-    {
-        return Ok(Some(Cow::Owned(score(v).into_bytes())));
-    }
-    doc.project(schema, src)
-}
 fn emit_fields(
     out: &mut Vec<u8>,
     v: RespVersion,
@@ -315,8 +312,23 @@ fn emit_fields(
 ) -> io::Result<()> {
     let mut values = Vec::new();
     if let Some(fields) = &opt.fields {
+        // The vector pipeline registers its computed result before document
+        // loaders. RETURN selects that existing output name; AS creates a
+        // document lookup rather than an alias of the computed distance.
+        if fields.iter().any(|(_, alias)| *alias == label)
+            && let Some(distance) = doc.distance
+        {
+            values.push((label, Cow::Owned(score(distance).into_bytes())));
+        }
         for &(source, alias) in fields {
-            if let Some(value) = projected(doc, schema, label, source)? {
+            if alias == label && doc.distance.is_some() {
+                continue;
+            }
+            if let Some(value) = doc.project_value(schema, source)? {
+                let value = match value {
+                    SearchValue::Bytes(value) => value,
+                    SearchValue::Number(value) => Cow::Owned(score(value).into_bytes()),
+                };
                 values.push((alias, value));
             }
         }
@@ -327,9 +339,8 @@ fn emit_fields(
             values.push((label, Cow::Owned(score(n).into_bytes())));
         }
         values.extend(
-            doc.fields
-                .iter()
-                .map(|(k, v)| (k.as_slice(), Cow::Borrowed(v.as_slice()))),
+            doc.content_fields()?
+                .map(|(key, value)| (key, Cow::Borrowed(value))),
         );
     }
     if v == RespVersion::Resp3 {

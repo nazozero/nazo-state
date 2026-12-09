@@ -49,6 +49,21 @@ pub trait Engine {
     fn cluster_mode(&self) -> bool {
         false
     }
+    fn bitmap_max_bytes(&self) -> usize {
+        512 * 1024 * 1024
+    }
+    fn bitmap_default_roaring(&self) -> bool {
+        false
+    }
+    fn bitmap_roaring(&self) -> bool {
+        self.bitmap_default_roaring()
+    }
+    fn set_bitmap_default_roaring(&self, _enabled: bool) -> io::Result<()> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "bitmap configuration",
+        ))
+    }
     fn array_config(&self) -> nazo_state::native::ArrayConfig {
         Default::default()
     }
@@ -97,9 +112,6 @@ pub trait Engine {
     }
     fn search_matches(&self, _key: &[u8]) -> bool {
         false
-    }
-    fn search_instance(&self, _index: &[u8]) -> Option<(u64, u64)> {
-        None
     }
     fn indexed_update<R>(
         &self,
@@ -249,6 +261,17 @@ pub trait Engine {
     }
     fn watch_keys(&self, _keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         Err(io::Error::new(io::ErrorKind::Unsupported, "WATCH"))
+    }
+
+    fn commit_observed<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            u64,
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.commit_commands(keys, |entries| run(entries, 0))
     }
 
     fn commit_commands<R>(
@@ -456,9 +479,6 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
     fn search_matches(&self, key: &[u8]) -> bool {
         self.store.borrow().search_cache().matches(key)
     }
-    fn search_instance(&self, index: &[u8]) -> Option<(u64, u64)> {
-        self.store.borrow().search_cache().instance(index)
-    }
     fn indexed_update<R>(
         &self,
         key: &[u8],
@@ -466,6 +486,16 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
         edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
         self.store.borrow().native_indexed_update(key, intent, edit)
+    }
+    fn bitmap_default_roaring(&self) -> bool {
+        self.store.borrow().bitmap_default_roaring()
+    }
+    fn bitmap_roaring(&self) -> bool {
+        self.store.borrow().bitmap_roaring()
+    }
+    fn set_bitmap_default_roaring(&self, enabled: bool) -> io::Result<()> {
+        self.store.borrow().set_bitmap_default_roaring(enabled);
+        Ok(())
     }
     fn array_config(&self) -> nazo_state::native::ArrayConfig {
         self.store.borrow().array_config()
@@ -551,6 +581,28 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
     }
     fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         self.store.borrow().watch_keys(keys)
+    }
+
+    fn commit_observed<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            u64,
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        let store = self.store.borrow();
+        store.transaction_observed_with_publish(
+            keys,
+            |entries, expired| {
+                let (edits, result) = run(entries, expired)?;
+                for (key, edit) in keys.iter().zip(&edits) {
+                    nazo_state::native::note_subexpiry_edit(&*store, key, edit);
+                }
+                Ok((edits, result))
+            },
+            crate::client::tracking::published,
+        )
     }
 
     fn commit_commands<R>(

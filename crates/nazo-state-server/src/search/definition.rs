@@ -46,6 +46,7 @@ pub(super) fn parse(name: &[u8], mut c: Cursor<'_>) -> io::Result<Schema> {
     }
     let mut schema = Schema {
         identity: name.to_vec(),
+        incarnation: super::catalog::new_identity()?,
         language,
         stopwords,
         models: Default::default(),

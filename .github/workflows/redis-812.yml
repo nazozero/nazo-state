@@ -92,6 +92,24 @@ jobs:
       - name: Check FUNCTION registration replacement semantics
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/function_registration.py --redis-server "$R" --nazo-server "$N" | tee receipts/function-registration.jsonl
+      - name: Check array and count-min RDB interoperability and recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/rdb_collections.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --output receipts/rdb-collection-observations.jsonl | tee receipts/rdb-collections.jsonl
+      - name: Check native bitmap representations and command semantics
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/bitmap_native.py --redis-server "$R" --nazo-server "$N" --output receipts/bitmap-native-observations.jsonl | tee receipts/bitmap-native.jsonl
+      - name: Check bitmap RDB and replication representations
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/bitmap_rdb.py --redis-server "$R" --nazo-server "$N" --output receipts/bitmap-rdb-observations.jsonl | tee receipts/bitmap-rdb.jsonl
+      - name: Check typed JSON formats, observers and recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/json_typed.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --output receipts/json-typed-observations.jsonl | tee receipts/json-typed.jsonl
+      - name: Check JSON RDB interoperability in both directions
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/rdb_json.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --output receipts/json-rdb-observations.jsonl | tee receipts/json-rdb.jsonl
+      - name: Check passive expiration publication across business scopes
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/tracking_expiry.py --redis-server "$R" --nazo-server "$N" --output receipts/tracking-expiry-observations.jsonl | tee receipts/tracking-expiry.jsonl
       - name: Check client pause and expiry admission
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/client_pause.py --redis-server "$R" --nazo-server "$N" | tee receipts/client-pause.jsonl

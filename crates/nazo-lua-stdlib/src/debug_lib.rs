@@ -1027,7 +1027,7 @@ pub(crate) fn debug_interactive(state: &mut LuaState) -> Result<usize, LuaError>
                 // `lua_tostring`, which yields the value only for a string or a
                 // number and otherwise NULL — printed via `lua_writestringerror`
                 // as the literal `(null)`.
-                let msg: Vec<u8> = if matches!(
+                let msg: lua_vm::budget::Buffer<u8> = if matches!(
                     state.global().lua_version,
                     LuaVersion::V54 | LuaVersion::V55
                 ) {
@@ -1036,9 +1036,9 @@ pub(crate) fn debug_interactive(state: &mut LuaState) -> Result<usize, LuaError>
                     // `lua_tostring` returning `None` is the meaningful
                     // "not a string or number" signal (C's NULL), which
                     // `lua_writestringerror("%s\n", NULL)` renders as `(null)`.
-                    match state.to_lua_string_bytes(-1) {
+                    match state.peek_budget_bytes(-1) {
                         Some(bytes) => bytes,
-                        None => b"(null)".to_vec(),
+                        None => lua_vm::budget::Buffer::from_slice(b"(null)"),
                     }
                 };
                 let mut err = io::stderr();

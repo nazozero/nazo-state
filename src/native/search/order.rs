@@ -115,21 +115,22 @@ struct Stored(
     Vec<(Vec<u8>, Schema)>,
     serde::de::IgnoredAny,
     serde::de::IgnoredAny,
+    #[serde(default)] u64,
 );
 
 struct Registry {
     image: Vec<u8>,
     indices: Vec<(Vec<u8>, Schema)>,
-    instances: Vec<u64>,
+    epoch: u64,
     generation: u64,
 }
 
 impl Registry {
     fn parse(raw: &[u8], generation: u64) -> io::Result<Self> {
-        let Stored(indices, _, _) = serde_json::from_slice(raw).map_err(io::Error::other)?;
+        let Stored(indices, _, _, epoch) = serde_json::from_slice(raw).map_err(io::Error::other)?;
         Ok(Self {
             image: raw.to_vec(),
-            instances: vec![generation; indices.len()],
+            epoch,
             indices,
             generation,
         })
@@ -152,7 +153,6 @@ impl Registry {
 #[derive(Default)]
 pub struct Cache {
     generation: AtomicU64,
-    flushed: AtomicU64,
     registry: ArcSwapOption<Registry>,
     invalid: AtomicBool,
     moved: ArcSwapOption<BTreeSet<Vec<u8>>>,
@@ -161,7 +161,6 @@ pub struct Cache {
 
 impl Cache {
     pub(crate) fn publish(&self, raw: Option<&[u8]>) {
-        let previous = self.registry.load_full();
         let generation = self
             .generation
             .fetch_add(1, Ordering::AcqRel)
@@ -170,18 +169,8 @@ impl Cache {
         // an error before any source mutation or journal append.
         let parsed = raw.map(|raw| Registry::parse(raw, generation)).transpose();
         self.invalid.store(parsed.is_err(), Ordering::Release);
-        let registry = parsed.ok().flatten().map(|mut registry| {
-            if let Some(previous) = previous {
-                for (i, (name, _)) in registry.indices.iter().enumerate() {
-                    if let Some(old) = previous.indices.iter().position(|(old, _)| old == name) {
-                        registry.instances[i] = previous.instances[old];
-                    }
-                }
-            }
-            Arc::new(registry)
-        });
+        let registry = parsed.ok().flatten().map(Arc::new);
         if raw.is_none() {
-            self.flushed.store(generation, Ordering::Release);
             self.moved_buckets
                 .lock()
                 .unwrap_or_else(|p| p.into_inner())
@@ -239,19 +228,13 @@ impl Cache {
         self.generation.load(Ordering::Acquire)
     }
 
-    /// Live cursor identity. Runtime cursors disappear on reopen, so these
-    /// generations accompany the recovered catalog without extra WAL records.
+    /// The catalog records index and flush identities in the same atomic frame
+    /// as schema edits. Final-image publication cannot erase DROP/CREATE events.
     pub fn instance(&self, name: &[u8]) -> Option<(u64, u64)> {
         let registry = self.registry.load();
         let registry = registry.as_ref()?;
-        let index = registry
-            .indices
-            .iter()
-            .position(|(index, _)| index == name)?;
-        Some((
-            registry.instances[index],
-            self.flushed.load(Ordering::Acquire),
-        ))
+        let (_, schema) = registry.indices.iter().find(|(index, _)| index == name)?;
+        Some((schema.incarnation, registry.epoch))
     }
 
     pub fn matches(&self, key: &[u8]) -> bool {
@@ -727,6 +710,21 @@ pub fn catalog_changes_without_scan(
     image: Option<&[u8]>,
 ) -> io::Result<Vec<(Vec<u8>, TransactionEdit)>> {
     catalog_changes_inner(read, image, false, None)
+}
+
+/// An explicit reindex request remains authoritative when the catalog image
+/// also changes, including a format upgrade or serialization-order change.
+pub fn catalog_changes_rescan(
+    read: &dyn TransactionRead,
+    image: &[u8],
+    index: &[u8],
+) -> io::Result<Vec<(Vec<u8>, TransactionEdit)>> {
+    catalog_changes_inner(
+        read,
+        Some(image),
+        true,
+        Some(&BTreeSet::from([index.to_vec()])),
+    )
 }
 
 pub fn rescan(

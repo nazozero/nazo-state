@@ -3,6 +3,13 @@ use super::{ByteStore, Table};
 use crate::{DuplicateKey, EntryRef, TransactionEdit};
 use std::{io, time::Instant};
 
+#[cfg(debug_assertions)]
+type ScopeCallback<'a> =
+    dyn FnMut(&dyn TransactionRead) -> io::Result<(Vec<(Vec<u8>, TransactionEdit)>, ())> + 'a;
+#[cfg(debug_assertions)]
+type ScopeCommit<'a> =
+    dyn FnMut(&dyn TransactionRead, &[(Vec<u8>, TransactionEdit)]) -> io::Result<()> + 'a;
+
 pub type TransactionVisitor<'a> = dyn FnMut(&[u8], EntryRef<'_, [u8]>) -> io::Result<()> + 'a;
 
 /// A borrowed view held under every shard's write guard.
@@ -12,6 +19,14 @@ pub type TransactionVisitor<'a> = dyn FnMut(&[u8], EntryRef<'_, [u8]>) -> io::Re
 /// view for all reads and must not re-enter the owning store.
 pub trait TransactionRead {
     fn entry(&self, key: &[u8]) -> Option<EntryRef<'_, [u8]>>;
+    /// True only for a physically present, expired row in this same snapshot.
+    /// This is an observation; it must not reclaim or publish an event.
+    fn observed_entry(&self, key: &[u8]) -> (Option<EntryRef<'_, [u8]>>, bool) {
+        (self.entry(key), false)
+    }
+    fn expired(&self, key: &[u8]) -> bool {
+        self.observed_entry(key).1
+    }
     fn command_time(&self) -> Instant;
     fn visit(&self, visitor: &mut TransactionVisitor<'_>) -> io::Result<()>;
 }
@@ -28,6 +43,14 @@ impl TransactionRead for Locked<'_> {
         self.tables[shard]
             .locate(hash, key, || self.at)
             .and_then(|(_, entry)| entry)
+    }
+
+    fn observed_entry(&self, key: &[u8]) -> (Option<EntryRef<'_, [u8]>>, bool) {
+        let (hash, shard) = self.store.write_route(key);
+        match self.tables[shard].locate(hash, key, || self.at) {
+            Some((_, entry)) => (entry, entry.is_none()),
+            None => (None, false),
+        }
     }
 
     fn command_time(&self) -> Instant {
@@ -72,7 +95,40 @@ impl ByteStore {
         self.transaction_scope_after(run, |_, _| Ok(()), published)
     }
 
+    #[inline]
     pub(crate) fn transaction_scope_after<R>(
+        &self,
+        run: impl FnOnce(&dyn TransactionRead) -> io::Result<(Vec<(Vec<u8>, TransactionEdit)>, R)>,
+        commit: impl FnOnce(&dyn TransactionRead, &[(Vec<u8>, TransactionEdit)]) -> io::Result<()>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
+        #[cfg(not(debug_assertions))]
+        return self.transaction_scope_core(run, commit, published);
+        #[cfg(debug_assertions)]
+        {
+            let mut result = None;
+            let mut run = Some(run);
+            let mut commit = Some(commit);
+            let mut published = Some(published);
+            let mut edit = |read: &dyn TransactionRead| {
+                let (edits, value) = run.take().unwrap()(read)?;
+                result = Some(value);
+                Ok((edits, ()))
+            };
+            let mut commit = |read: &dyn TransactionRead, edits: &[(Vec<u8>, TransactionEdit)]| {
+                commit.take().unwrap()(read, edits)
+            };
+            let mut publish = || published.take().unwrap()();
+            self.transaction_scope_core(
+                &mut edit as &mut ScopeCallback<'_>,
+                &mut commit as &mut ScopeCommit<'_>,
+                &mut publish as &mut dyn FnMut(),
+            )?;
+            Ok(result.unwrap())
+        }
+    }
+
+    fn transaction_scope_core<R>(
         &self,
         run: impl FnOnce(&dyn TransactionRead) -> io::Result<(Vec<(Vec<u8>, TransactionEdit)>, R)>,
         commit: impl FnOnce(&dyn TransactionRead, &[(Vec<u8>, TransactionEdit)]) -> io::Result<()>,

@@ -33,8 +33,11 @@ impl<const SYNC: bool> Published<SYNC> {
         self.0.ordered_batch(keys, |batch| {
             let result = edit(
                 &Staged::new(keys, batch)
+                    .with_lazy_expiry(self.0.native_lazy_expiry_enabled())
                     .with_array_config(self.0.array_config())
-                    .with_stream_config(self.0.stream_config()),
+                    .with_stream_config(self.0.stream_config())
+                    .with_bitmap_roaring(self.0.bitmap_roaring())
+                    .with_bitmap_max_bytes(self.bitmap_max_bytes()),
             )?;
             for (index, key) in keys.iter().enumerate() {
                 if batch
@@ -51,6 +54,16 @@ impl<const SYNC: bool> Published<SYNC> {
 }
 
 impl<const SYNC: bool> Engine for Published<SYNC> {
+    fn bitmap_default_roaring(&self) -> bool {
+        self.0.bitmap_default_roaring()
+    }
+    fn bitmap_roaring(&self) -> bool {
+        self.0.bitmap_roaring()
+    }
+    fn set_bitmap_default_roaring(&self, enabled: bool) -> io::Result<()> {
+        self.0.set_bitmap_default_roaring(enabled);
+        Ok(())
+    }
     fn array_config(&self) -> nazo_state::native::ArrayConfig {
         self.0.native_array_config()
     }
@@ -93,9 +106,6 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
     }
     fn search_matches(&self, key: &[u8]) -> bool {
         self.0.search_cache().matches(key)
-    }
-    fn search_instance(&self, index: &[u8]) -> Option<(u64, u64)> {
-        self.0.search_cache().instance(index)
     }
     fn indexed_update<R>(
         &self,

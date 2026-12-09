@@ -499,7 +499,7 @@ impl Table {
         hash: &RandomState,
         h: u64,
         key: &[u8],
-        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<V>, R),
+        f: impl FnOnce(Option<EntryRef<'_, [u8]>>, bool) -> (Change<V>, R),
         replace_heap: impl FnOnce(&mut Heap, V) -> Option<Vec<u8>>,
         put: impl FnOnce(
             &mut Self,
@@ -514,10 +514,8 @@ impl Table {
         if key.len() <= SHORT_KEY && self.short.is_empty() {
             if let Ok(mut entry) = self.heap.rows.find_entry(h, |r| r.body.matches_key(key)) {
                 let prev = entry.get().entry(Instant::now);
-                let (change, out) = f(prev);
-                if matches!(change, Change::Put { .. })
-                    || (matches!(change, Change::Delete) && prev.is_some())
-                {
+                let (change, out) = f(prev, prev.is_none());
+                if matches!(change, Change::Put { .. }) || matches!(change, Change::Delete) {
                     self.signals.touch(key);
                     #[cfg(feature = "key-watch")]
                     self.watches.touch(key);
@@ -535,7 +533,7 @@ impl Table {
                     }
                 };
             }
-            let (change, out) = f(None);
+            let (change, out) = f(None, false);
             return match change {
                 Change::Put { value, expires_at } => (
                     out,
@@ -548,11 +546,11 @@ impl Table {
         let located = self.locate(h, key, Instant::now);
         let index = located.map(|(i, _)| i);
         let prev = located.and_then(|(_, entry)| entry);
-        let (change, out) = f(prev);
+        let (change, out) = f(prev, index.is_some() && prev.is_none());
         match change {
             Change::Keep => (out, None, None),
             Change::Delete => {
-                if prev.is_some() {
+                if index.is_some() {
                     self.touch(key);
                 }
                 (out, None, index.and_then(|i| self.remove(i)))

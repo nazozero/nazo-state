@@ -7,6 +7,16 @@ use std::io;
 use std::time::Instant;
 
 impl Engine for Memory {
+    fn bitmap_default_roaring(&self) -> bool {
+        Memory::bitmap_default_roaring(self)
+    }
+    fn bitmap_roaring(&self) -> bool {
+        Memory::bitmap_roaring(self)
+    }
+    fn set_bitmap_default_roaring(&self, enabled: bool) -> io::Result<()> {
+        Memory::set_bitmap_default_roaring(self, enabled);
+        Ok(())
+    }
     fn array_config(&self) -> nazo_state::native::ArrayConfig {
         self.native_array_config()
     }
@@ -48,9 +58,6 @@ impl Engine for Memory {
     }
     fn search_matches(&self, key: &[u8]) -> bool {
         self.search_cache().matches(key)
-    }
-    fn search_instance(&self, index: &[u8]) -> Option<(u64, u64)> {
-        self.search_cache().instance(index)
     }
     fn indexed_update<R>(
         &self,
@@ -130,6 +137,27 @@ impl Engine for Memory {
     }
     fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         Memory::watch_keys(self, keys)
+    }
+
+    fn commit_observed<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            u64,
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.transaction_observed_with_publish(
+            keys,
+            |entries, expired| {
+                let (edits, result) = run(entries, expired)?;
+                for (key, edit) in keys.iter().zip(&edits) {
+                    nazo_state::native::note_subexpiry_edit(self, key, edit);
+                }
+                Ok((edits, result))
+            },
+            crate::client::tracking::published,
+        )
     }
 
     fn commit_commands<R>(

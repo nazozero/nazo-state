@@ -10,7 +10,9 @@ use crate::state::{
     CIST_HOOKED, CIST_HOOKYIELD, CIST_TAIL, CIST_TRAN,
 };
 use crate::vm::InstructionExt;
-use lua_types::error::LuaError;
+use lua_types::error::{LuaError, LossyBytes, format_bytes};
+use lua_gc::budget::Buffer as Vec;
+use std::io::Write;
 use lua_types::opcode::Instruction;
 use lua_types::{CallInfoIdx, LuaString, StackIdx};
 
@@ -36,7 +38,6 @@ const LUA_ENV: &[u8] = b"_ENV";
 /// Build a `LuaError::Runtime` from a raw byte-string message.
 ///
 fn runtime_bytes(msg: Vec<u8>) -> LuaError {
-    let _message = lua_gc::budget::Reservation::for_current(msg.capacity());
     LuaError::Runtime(lua_types::LuaValue::Str(lua_types::LuaString::allocate(&msg)))
 }
 
@@ -119,7 +120,7 @@ fn find_func_in_table(
         };
         if !matches!(v, LuaValue::Nil) {
             let key_bytes: Option<Vec<u8>> = match &k {
-                LuaValue::Str(s) => Some(s.as_bytes().to_vec()),
+                LuaValue::Str(s) => Some(Vec::from_slice(s.as_bytes())),
                 _ => None,
             };
             if let Some(kb) = key_bytes {
@@ -127,7 +128,7 @@ fn find_func_in_table(
                     if prefix.is_empty() {
                         return Some(kb);
                     }
-                    let mut result = prefix.to_vec();
+                    let mut result = Vec::from_slice(prefix);
                     result.push(b'.');
                     result.extend_from_slice(&kb);
                     return Some(result);
@@ -137,7 +138,7 @@ fn find_func_in_table(
                         let new_prefix = if prefix.is_empty() {
                             kb.clone()
                         } else {
-                            let mut p = prefix.to_vec();
+                            let mut p = Vec::from_slice(prefix);
                             p.push(b'.');
                             p.extend_from_slice(&kb);
                             p
@@ -231,7 +232,7 @@ fn arg_error_global_name(
     let func_val = state.get_at(func_slot).clone();
     let found = find_func_name_in_loaded(state, &func_val)?;
     if !keeps_global_prefix && found.starts_with(b"_G.") {
-        Some(found[3..].to_vec())
+        Some(Vec::from_slice(&found[3..]))
     } else {
         Some(found)
     }
@@ -243,24 +244,24 @@ fn arg_error_global_name(
 pub fn arg_error_impl(state: &mut LuaState, mut arg: i32, extramsg: &[u8]) -> LuaError {
     let mut ar = LuaDebug::default();
     if !get_stack(state, 0, &mut ar) {
-        let msg = format!(
+        let msg = format_bytes(format_args!(
             "bad argument #{} ({})",
             arg,
-            String::from_utf8_lossy(extramsg)
-        );
-        return c_api_runtime(state, msg.into_bytes());
+            LossyBytes(extramsg)
+        ));
+        return c_api_runtime(state, msg);
     }
     get_info(state, b"n", &mut ar);
     if ar.namewhat.as_deref() == Some(b"method") {
         arg -= 1;
         if arg == 0 {
-            let name = ar.name.clone().unwrap_or_else(|| b"?".to_vec());
-            let msg = format!(
+            let name = ar.name.clone().unwrap_or_else(|| Vec::from_slice(b"?"));
+            let msg = format_bytes(format_args!(
                 "calling '{}' on bad self ({})",
-                String::from_utf8_lossy(&name),
-                String::from_utf8_lossy(extramsg)
-            );
-            return c_api_runtime(state, msg.into_bytes());
+                LossyBytes(&name),
+                LossyBytes(extramsg)
+            ));
+            return c_api_runtime(state, msg);
         }
     }
     let version = state.global().lua_version;
@@ -268,14 +269,14 @@ pub fn arg_error_impl(state: &mut LuaState, mut arg: i32, extramsg: &[u8]) -> Lu
         .name
         .clone()
         .or_else(|| arg_error_global_name(state, &ar, version))
-        .unwrap_or_else(|| b"?".to_vec());
-    let msg = format!(
+        .unwrap_or_else(|| Vec::from_slice(b"?"));
+    let msg = format_bytes(format_args!(
         "bad argument #{} to '{}' ({})",
         arg,
-        String::from_utf8_lossy(&fname),
-        String::from_utf8_lossy(extramsg)
-    );
-    c_api_runtime(state, msg.into_bytes())
+        LossyBytes(&fname),
+        LossyBytes(extramsg)
+    ));
+    c_api_runtime(state, msg)
 }
 
 // ─── Debug info structures ────────────────────────────────────────────────────
@@ -654,13 +655,13 @@ pub(crate) fn find_local(
                 if let Some(out_pos) = pos {
                     *out_pos = vpos;
                 }
-                return Some(vname.to_vec());
+                return Some(Vec::from_slice(vname));
             }
             return None;
         } else {
             let proto = ci_lua_proto(ci, state);
             let pc = current_pc(ci);
-            name = crate::func::get_local_name(&proto, n, pc).map(|s| s.to_vec());
+            name = crate::func::get_local_name(&proto, n, pc).map(|s| Vec::from_slice(s));
         }
     }
 
@@ -673,7 +674,7 @@ pub(crate) fn find_local(
                 .unwrap_or_else(|| state.top_idx().0)
         };
         if n > 0 && limit.saturating_sub(base.0) >= n as u32 {
-            name = Some(temporary_local_name(state, ci.is_lua()).to_vec());
+            name = Some(Vec::from_slice(temporary_local_name(state, ci.is_lua())));
         } else {
             return None;
         }
@@ -702,7 +703,7 @@ pub fn get_local(state: &mut LuaState, ar: Option<&LuaDebug>, n: i32) -> Option<
                 LuaValue::Function(LuaClosure::Lua(ref cl)) => cl.clone(),
                 _ => unreachable!(),
             };
-            get_local_name_from_closure(&cl, n, 0).map(|s| s.to_vec())
+            get_local_name_from_closure(&cl, n, 0).map(|s| Vec::from_slice(s))
         };
         return name_owned;
     }
@@ -742,7 +743,7 @@ pub fn set_local(state: &mut LuaState, ar: &LuaDebug, n: i32) -> Option<Vec<u8>>
 ///
 fn func_info(ar: &mut LuaDebug, cl: Option<&LuaClosure>) {
     if !is_lua_closure(cl) {
-        ar.source = Some(b"=[C]".to_vec());
+        ar.source = Some(Vec::from_slice(b"=[C]"));
         ar.srclen = b"=[C]".len();
         ar.linedefined = -1;
         ar.lastlinedefined = -1;
@@ -755,10 +756,10 @@ fn func_info(ar: &mut LuaDebug, cl: Option<&LuaClosure>) {
         let proto: &LuaProto = &lua_cl.proto;
         // renders as "?". Stripped binary chunks commonly have no source.
         if let Some(src) = proto.source_string() {
-            ar.source = Some(src.as_bytes().to_vec());
+            ar.source = Some(Vec::from_slice(src.as_bytes()));
             ar.srclen = src.as_bytes().len();
         } else {
-            ar.source = Some(b"=?".to_vec());
+            ar.source = Some(Vec::from_slice(b"=?"));
             ar.srclen = b"=?".len();
         }
         ar.linedefined = proto.linedefined;
@@ -857,7 +858,7 @@ fn get_func_name<'a>(
         }
         lua_types::LuaVersion::V53 => {
             if ci.callstatus & CIST_FIN != 0 {
-                *name = Some(b"__gc".to_vec());
+                *name = Some(Vec::from_slice(b"__gc"));
                 return Some(b"metamethod");
             }
             if ci.callstatus & CIST_TAIL != 0 {
@@ -893,7 +894,7 @@ fn funcname_from_caller_code<'a>(
         return None;
     }
     if check_hooked && prev_ci.callstatus & CIST_HOOKED != 0 {
-        *name = Some(b"?".to_vec());
+        *name = Some(Vec::from_slice(b"?"));
         return Some(b"hook");
     }
     let proto = ci_lua_proto(&prev_ci, state);
@@ -1079,7 +1080,7 @@ fn info_tailcall(ar: &mut LuaDebug) {
     ar.linedefined = -1;
     ar.lastlinedefined = -1;
     ar.currentline = -1;
-    ar.source = Some(b"=(tail call)".to_vec());
+    ar.source = Some(Vec::from_slice(b"=(tail call)"));
     ar.srclen = b"=(tail call)".len();
     chunk_id(&mut ar.short_src, b"=(tail call)", b"=(tail call)".len());
     ar.nups = 0;
@@ -1326,11 +1327,11 @@ fn funcname_from_code<'a>(
         OpCode::Call | OpCode::TailCall => {
             let mut name_bytes: &[u8] = b"?";
             let kind = get_obj_name(p, pc, instr.arg_a() as i32, &mut name_bytes);
-            *name = Some(name_bytes.to_vec());
+            *name = Some(Vec::from_slice(name_bytes));
             kind
         }
         OpCode::TForCall => {
-            *name = Some(b"for iterator".to_vec());
+            *name = Some(Vec::from_slice(b"for iterator"));
             Some(b"for iterator")
         }
         // Metamethod dispatch cases — look up tm name from GlobalState
@@ -1379,7 +1380,7 @@ fn get_tm_name(
     let raw_bytes: Vec<u8> = state
         .global()
         .tm_name(tm)
-        .map(|s| s.as_bytes().to_vec())
+        .map(|s| Vec::from_slice(s.as_bytes()))
         .unwrap_or_default();
     let keeps_prefix = matches!(
         state.global().lua_version,
@@ -1388,7 +1389,7 @@ fn get_tm_name(
     let resolved = if keeps_prefix {
         raw_bytes
     } else {
-        raw_bytes.strip_prefix(b"__").unwrap_or(&raw_bytes).to_vec()
+        Vec::from_slice(raw_bytes.strip_prefix(b"__").unwrap_or(&raw_bytes))
     };
     *name = Some(resolved);
     Some(b"metamethod")
@@ -1402,11 +1403,11 @@ fn funcname_from_call<'a>(
     name: &mut Option<Vec<u8>>,
 ) -> Option<&'static [u8]> {
     if ci.callstatus & CIST_HOOKED != 0 {
-        *name = Some(b"?".to_vec());
+        *name = Some(Vec::from_slice(b"?"));
         return Some(b"hook");
     }
     if ci.callstatus & CIST_FIN != 0 {
-        *name = Some(b"__gc".to_vec());
+        *name = Some(Vec::from_slice(b"__gc"));
         return Some(b"metamethod");
     }
     if ci.is_lua() {
@@ -1472,7 +1473,7 @@ fn get_upval_name(
         let upval = upval_slot.get();
         if let Some((thread_id, idx)) = upval.try_open_payload() {
             if thread_id == current_thread && idx == val_idx {
-                *name = upval_name(&proto, i).to_vec();
+                *name = Vec::from_slice(upval_name(&proto, i));
                 return Some(b"upvalue");
             }
         }
@@ -1517,10 +1518,10 @@ fn var_info_parts(state: &LuaState, val_idx: StackIdx) -> (Option<Vec<u8>>, Opti
     let ci_idx = state.current_ci_idx();
     let ci = state.get_ci(ci_idx).clone();
     let mut kind: Option<&[u8]> = None;
-    let mut name_owned: Vec<u8> = b"?".to_vec();
+    let mut name_owned: Vec<u8> = Vec::from_slice(b"?");
 
     if ci.is_lua() {
-        let mut up_name: Vec<u8> = b"?".to_vec();
+        let mut up_name: Vec<u8> = Vec::from_slice(b"?");
         kind = get_upval_name(&ci, val_idx, &mut up_name, state);
         if kind.is_some() {
             name_owned = up_name;
@@ -1533,13 +1534,13 @@ fn var_info_parts(state: &LuaState, val_idx: StackIdx) -> (Option<Vec<u8>>, Opti
                 let k = get_obj_name(&proto, pc, reg, &mut nref);
                 kind = k;
                 if kind.is_some() {
-                    name_owned = nref.to_vec();
+                    name_owned = Vec::from_slice(nref);
                 }
             }
         }
     }
     match kind {
-        Some(k) => (Some(k.to_vec()), Some(name_owned)),
+        Some(k) => (Some(Vec::from_slice(k)), Some(name_owned)),
         None => (None, None),
     }
 }
@@ -1708,7 +1709,7 @@ pub(crate) fn call_error(state: &LuaState, val: &LuaValue, val_idx: StackIdx) ->
         let mut name: Option<Vec<u8>> = None;
         let kind = funcname_from_call(state, &ci, &mut name);
         if kind.is_some() {
-            (kind.map(|k| k.to_vec()), name)
+            (kind.map(|k| Vec::from_slice(k)), name)
         } else {
             var_info_parts(state, val_idx)
         }
@@ -1735,7 +1736,7 @@ pub(crate) fn for_error(state: &mut LuaState, val: &LuaValue, what: &[u8]) -> Lu
         return prefixed_runtime(state, msg);
     }
     let t = crate::tagmethods::obj_type_name(state, val)
-        .unwrap_or_else(|_| crate::tagmethods::type_name(val.base_type()).to_vec());
+        .unwrap_or_else(|_| Vec::from_slice(crate::tagmethods::type_name(val.base_type())));
     let mut msg = Vec::new();
     msg.extend_from_slice(b"bad 'for' ");
     msg.extend_from_slice(what);
@@ -1850,8 +1851,7 @@ pub(crate) fn add_info(
     out.extend_from_slice(src_part);
     out.push(b':');
     // Write line number as decimal bytes
-    let line_str = line.to_string();
-    out.extend_from_slice(line_str.as_bytes());
+    write!(&mut out, "{line}").expect("writing line number cannot fail");
     out.extend_from_slice(b": ");
     out.extend_from_slice(msg);
     out

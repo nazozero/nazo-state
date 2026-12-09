@@ -1,5 +1,4 @@
 use super::*;
-use nazo_state::native::DocumentPath;
 use serde_json::Value;
 
 #[derive(Default)]
@@ -35,7 +34,7 @@ impl Format<'_> {
                         out.push(b',')
                     }
                     self.line(out, depth + 1)?;
-                    serde_json::to_writer(&mut *out, k).map_err(io::Error::other)?;
+                    nazo_state::native::json_write(&mut *out, k)?;
                     out.push(b':');
                     out.extend_from_slice(self.space);
                     self.render(out, v, depth + 1)?;
@@ -60,7 +59,7 @@ impl Format<'_> {
                 out.push(b']');
             }
             _ => {
-                serde_json::to_writer(&mut *out, value).map_err(io::Error::other)?;
+                nazo_state::native::json_write(&mut *out, value)?;
             }
         };
         if out.len() > resp::MAX_BULK {
@@ -145,40 +144,38 @@ pub(super) fn run(
                 }
             }
         } else {
-            paths.push(DocumentPath::parse(word)?)
+            paths.push(word)
         }
     }
     if paths.is_empty() {
-        paths.push(DocumentPath::parse(b".")?)
+        paths.push(b".")
     }
     if expand {
-        db.json_read(a.at(1), |raw| -> io::Result<()> {
-            let Some(raw) = raw else {
+        db.json_selections(a.at(1), &paths, |selected| -> io::Result<()> {
+            let Some((_, selections)) = selected else {
                 out.extend_from_slice(resp::nil(ver));
                 return Ok(());
             };
-            let doc: Value = serde_json::from_slice(raw).map_err(io::Error::other)?;
             count(out, b'*', paths.len());
-            for path in &paths {
-                let values = path.matches(&doc)?;
+            for values in selections {
                 count(out, b'*', values.len());
                 for value in values {
                     expanded(out, value)?
                 }
             }
             Ok(())
-        })??;
+        })?;
         return Ok(());
     }
     let formatted = !formatting.indent.is_empty()
         || !formatting.newline.is_empty()
         || !formatting.space.is_empty();
-    if !formatted && paths.len() == 1 && paths[0].source() == "." {
+    if !formatted && paths.len() == 1 && paths[0] == b"." {
         db.json_read(a.at(1), |value| item(out, value, ver))?;
     } else {
-        let raw = db.json_get_paths(a.at(1), &paths)?;
+        let raw = db.json_get_paths_raw(a.at(1), &paths)?;
         if formatted && let Some(raw) = raw {
-            let doc: Value = serde_json::from_slice(&raw).map_err(io::Error::other)?;
+            let doc = nazo_state::native::json_read_serialized(&raw)?;
             let mut result = Vec::new();
             formatting.render(&mut result, &doc, 0)?;
             item(out, Some(&result), ver);

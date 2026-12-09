@@ -7,6 +7,9 @@
 
 #![allow(dead_code)]
 
+use lua_gc::budget::Buffer as ByteBuffer;
+use std::io::Write;
+use lua_types::error::{format_bytes, LossyBytes};
 #[allow(unused_imports)]
 use crate::prelude::*;
 use std::convert::Infallible;
@@ -468,7 +471,7 @@ impl LuaState {
     ///
     /// If the value has a `__tostring` metamethod, it is invoked first and its
     /// (string) result is used in place of the default formatting (matching
-    pub fn to_display_string(&mut self, idx: i32) -> Result<Vec<u8>, LuaError> {
+    pub fn to_display_string(&mut self, idx: i32) -> Result<ByteBuffer<u8>, LuaError> {
         let abs = abs_index(self, idx);
         let v = index_to_value(self, abs);
         let mt: Option<GcRef<LuaTable>> = match &v {
@@ -491,7 +494,7 @@ impl LuaState {
                 let top = self.top_idx();
                 let result = self.get_at(StackIdx(top.0 - 1));
                 if let LuaValue::Str(s) = result {
-                    return Ok(s.as_bytes().to_vec());
+                    return Ok(ByteBuffer::from_slice(s.as_bytes()));
                 }
                 let legacy_no_check = matches!(
                     self.global().lua_version,
@@ -499,7 +502,7 @@ impl LuaState {
                 );
                 if matches!(result, LuaValue::Int(_) | LuaValue::Float(_)) {
                     let s = crate::object::num_to_string(self, &result)?;
-                    let out = s.as_bytes().to_vec();
+                    let out = ByteBuffer::from_slice(s.as_bytes());
                     if !matches!(self.global().lua_version, lua_types::LuaVersion::V51) {
                         let slot = StackIdx(top.0 - 1);
                         self.set_at(slot, LuaValue::Str(s));
@@ -512,19 +515,19 @@ impl LuaState {
                 }
                 return Err(crate::debug::c_api_runtime(
                     self,
-                    b"'__tostring' must return a string".to_vec(),
+                    lua_gc::budget::Buffer::from_slice(b"'__tostring' must return a string"),
                 ));
             }
         }
-        let bytes: Vec<u8> = match &v {
+        let bytes: ByteBuffer<u8> = match &v {
             LuaValue::Str(s) => {
-                let out = s.as_bytes().to_vec();
+                let out = ByteBuffer::from_slice(s.as_bytes());
                 self.push(LuaValue::Str(s.clone()));
                 out
             }
             LuaValue::Int(_) | LuaValue::Float(_) => {
                 let s = crate::object::num_to_string(self, &v)?;
-                let out = s.as_bytes().to_vec();
+                let out = ByteBuffer::from_slice(s.as_bytes());
                 self.push(LuaValue::Str(s));
                 out
             }
@@ -532,18 +535,18 @@ impl LuaState {
                 let lit: &[u8] = if *b { b"true" } else { b"false" };
                 let s = self.intern_str(lit)?;
                 self.push(LuaValue::Str(s));
-                lit.to_vec()
+                ByteBuffer::from_slice(lit)
             }
             LuaValue::Nil => {
                 let s = self.intern_str(b"nil")?;
                 self.push(LuaValue::Str(s));
-                b"nil".to_vec()
+                ByteBuffer::from_slice(b"nil")
             }
             _ => {
                 let named = if self.global().lua_version.honors_name_metafield() {
                     match &mt {
                         Some(mt_ref) => match mt_ref.get_str_bytes(b"__name") {
-                            LuaValue::Str(s) => Some(s.as_bytes().to_vec()),
+                            LuaValue::Str(s) => Some(ByteBuffer::from_slice(s.as_bytes())),
                             _ => None,
                         },
                         None => None,
@@ -551,14 +554,14 @@ impl LuaState {
                 } else {
                     None
                 };
-                let kind: Vec<u8> = match named {
+                let kind: ByteBuffer<u8> = match named {
                     Some(n) => n,
-                    None => crate::tagmethods::type_name(v.base_type()).to_vec(),
+                    None => ByteBuffer::from_slice(crate::tagmethods::type_name(v.base_type())),
                 };
                 let ptr = to_pointer(self, abs).unwrap_or(0);
                 let mut buf = kind;
                 buf.extend_from_slice(b": 0x");
-                buf.extend_from_slice(format!("{:x}", ptr).as_bytes());
+                write!(&mut buf, "{ptr:x}").expect("writing a pointer cannot fail");
                 let s = self.intern_str(&buf)?;
                 self.push(LuaValue::Str(s));
                 buf
@@ -619,15 +622,15 @@ impl LuaState {
             None => {
                 let got = index_to_value(self, arg);
                 let got_name = if lua_type_at(self, arg) == LuaType::None {
-                    b"no value".to_vec()
+                    lua_gc::budget::Buffer::from_slice(b"no value")
                 } else {
                     crate::tagmethods::obj_type_name(self, &got)?
                 };
-                let extramsg = format!(
+                let extramsg = format_bytes(format_args!(
                     "string expected, got {}",
-                    String::from_utf8_lossy(&got_name)
-                );
-                Err(crate::debug::arg_error_impl(self, arg, extramsg.as_bytes()))
+                    LossyBytes(&got_name)
+                ));
+                Err(crate::debug::arg_error_impl(self, arg, &extramsg))
             }
         }
     }
@@ -661,15 +664,15 @@ impl LuaState {
                 } else {
                     let got = index_to_value(self, arg);
                     let got_name = if lua_type_at(self, arg) == LuaType::None {
-                        b"no value".to_vec()
+                        lua_gc::budget::Buffer::from_slice(b"no value")
                     } else {
                         crate::tagmethods::obj_type_name(self, &got)?
                     };
-                    let extramsg = format!(
+                    let extramsg = format_bytes(format_args!(
                         "number expected, got {}",
-                        String::from_utf8_lossy(&got_name)
-                    );
-                    Err(crate::debug::arg_error_impl(self, arg, extramsg.as_bytes()))
+                        LossyBytes(&got_name)
+                    ));
+                    Err(crate::debug::arg_error_impl(self, arg, &extramsg))
                 }
             }
         }
@@ -697,15 +700,15 @@ impl LuaState {
             None => {
                 let got = index_to_value(self, arg);
                 let got_name = if lua_type_at(self, arg) == LuaType::None {
-                    b"no value".to_vec()
+                    lua_gc::budget::Buffer::from_slice(b"no value")
                 } else {
                     crate::tagmethods::obj_type_name(self, &got)?
                 };
-                let extramsg = format!(
+                let extramsg = format_bytes(format_args!(
                     "number expected, got {}",
-                    String::from_utf8_lossy(&got_name)
-                );
-                Err(crate::debug::arg_error_impl(self, arg, extramsg.as_bytes()))
+                    LossyBytes(&got_name)
+                ));
+                Err(crate::debug::arg_error_impl(self, arg, &extramsg))
             }
         }
     }
@@ -995,20 +998,20 @@ fn display_default_bytes(
     state: &mut LuaState,
     val: &LuaValue,
     _idx: i32,
-) -> Result<Vec<u8>, LuaError> {
+) -> Result<ByteBuffer<u8>, LuaError> {
     match val {
-        LuaValue::Str(s) => Ok(s.as_bytes().to_vec()),
+        LuaValue::Str(s) => Ok(ByteBuffer::from_slice(s.as_bytes())),
         LuaValue::Int(_) | LuaValue::Float(_) => {
-            Ok(crate::object::num_to_string(state, val)?.as_bytes().to_vec())
+            Ok(ByteBuffer::from_slice(crate::object::num_to_string(state, val)?.as_bytes()))
         }
-        LuaValue::Bool(b) => Ok(if *b { b"true".to_vec() } else { b"false".to_vec() }),
-        LuaValue::Nil => Ok(b"nil".to_vec()),
+        LuaValue::Bool(b) => Ok(if *b { ByteBuffer::from_slice(b"true") } else { ByteBuffer::from_slice(b"false") }),
+        LuaValue::Nil => Ok(ByteBuffer::from_slice(b"nil")),
         _ => {
             let kind = crate::tagmethods::obj_type_name(state, val)?;
             let ptr = value_identity_pointer(state, val).unwrap_or(0);
             let mut buf = kind;
             buf.extend_from_slice(b": 0x");
-            buf.extend_from_slice(format!("{:x}", ptr).as_bytes());
+            write!(&mut buf, "{ptr:x}").expect("writing a pointer cannot fail");
             Ok(buf)
         }
     }

@@ -554,14 +554,14 @@ fn iter_aux(state: &mut LuaState, strict: bool) -> Result<usize, LuaError> {
     match utf8_decode(&s[n as usize..], mode) {
         None => Err(lua_vm::debug::c_api_runtime(
             state,
-            b"invalid UTF-8 code".to_vec(),
+            lua_vm::budget::Buffer::from_slice(b"invalid UTF-8 code"),
         )),
         Some((remaining, code)) => {
             let next_pos = len - remaining.len();
             if next_pos < len && is_cont(s[next_pos]) {
                 return Err(lua_vm::debug::c_api_runtime(
                     state,
-                    b"invalid UTF-8 code".to_vec(),
+                    lua_vm::budget::Buffer::from_slice(b"invalid UTF-8 code"),
                 ));
             }
             state.push(LuaValue::Int((n + 1) as i64));

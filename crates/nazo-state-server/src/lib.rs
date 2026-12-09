@@ -931,6 +931,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         "--stream-node-max-entries",
         "--stream-idmp-duration",
         "--stream-idmp-maxsize",
+        "--bitmap-default-roaring",
         "--array-slice-size",
         "--array-sparse-kmax",
         "--array-sparse-kmin",
@@ -978,6 +979,13 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                 }
                 "--stream-idmp-maxsize" => {
                     initial.stream.idmp_max_size = config::integer(value, 1, 10000, false)? as usize
+                }
+                "--bitmap-default-roaring" => {
+                    if value.eq_ignore_ascii_case(b"yes") || value.eq_ignore_ascii_case(b"no") {
+                        initial.bitmap_roaring = value.eq_ignore_ascii_case(b"yes");
+                    } else {
+                        return Err("bitmap-default-roaring must be 'yes' or 'no'".into());
+                    }
                 }
                 "--array-slice-size" => {
                     initial.array.slice_size = config::integer(value, 256, 65536, false)? as u32

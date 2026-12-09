@@ -9,7 +9,12 @@ use crate::{
     session::Waiters,
 };
 use nazo_state::{Change, DatabaseId, EntryRef, TransactionEdit, TransactionRead};
-use std::{borrow::Cow, collections::BTreeMap, io, time::Instant};
+use std::{
+    borrow::Cow,
+    collections::{BTreeMap, BTreeSet},
+    io,
+    time::Instant,
+};
 
 pub(crate) type ScopeEdits = Vec<(Vec<u8>, TransactionEdit)>;
 
@@ -18,6 +23,7 @@ pub(crate) type ScopeEdits = Vec<(Vec<u8>, TransactionEdit)>;
 pub(crate) struct ScopeRows<'a> {
     read: &'a dyn TransactionRead,
     indexes: BTreeMap<Vec<u8>, usize>,
+    expired: BTreeSet<usize>,
     rows: AtomicRows<'a>,
     watches: Option<std::sync::Arc<crate::script::watch::Scope>>,
     finished: bool,
@@ -30,6 +36,7 @@ impl<'a> ScopeRows<'a> {
             watches: None,
             finished: false,
             indexes: BTreeMap::new(),
+            expired: BTreeSet::new(),
             rows: AtomicRows {
                 original: Cow::Owned(Vec::new()),
                 changes: Vec::new(),
@@ -37,6 +44,7 @@ impl<'a> ScopeRows<'a> {
                 list_pushes: Vec::new(),
                 offset: 0,
                 tracking_keys: None,
+                expired: 0,
             },
         }
     }
@@ -143,12 +151,26 @@ impl Rows for ScopeRows<'_> {
             return Ok(*index);
         }
         let index = self.rows.original.len();
-        self.rows.original.to_mut().push(self.read.entry(key));
+        let (original, expired) = self.read.observed_entry(key);
+        if expired {
+            self.expired.insert(index);
+        }
+        self.rows.original.to_mut().push(original);
         self.rows.changes.push(Change::Keep.into());
         self.indexes.insert(key.to_vec(), index);
         Ok(index)
     }
 
+    fn reclaim(&mut self, index: usize) -> io::Result<()> {
+        if self.expired.contains(&index) {
+            let tracking = self.tracked_change(index);
+            self.rows.changes[index] = Change::Delete.into();
+            self.expired.remove(&index);
+            tracking.commit();
+            self.changed(index, true);
+        }
+        Ok(())
+    }
     fn command_time(&self) -> Instant {
         self.rows.command_time()
     }
@@ -334,6 +356,8 @@ impl Transaction {
                                                 .with_lazy_expiry(db.lazy_expiry_enabled())
                                                 .with_array_config(db.array_config())
                                                 .with_stream_config(db.stream_config())
+                                                .with_bitmap_roaring(db.bitmap_roaring())
+                                                .with_bitmap_max_bytes(db.bitmap_max_bytes())
                                                 .with_cluster_mode(waiters.cluster.is_some());
                                             let pushed =
                                                 operation.commit(&staged, keys, |entries| {
@@ -374,13 +398,11 @@ impl Transaction {
                     continue;
                 }
                 if args.at(0).eq_ignore_ascii_case(b"CONFIG")
-                    && args.at(1).eq_ignore_ascii_case(b"REWRITE")
-                    && args.len() == 2
+                    && waiters
+                        .config
+                        .command(db, waiters, args, version, &mut reply)?
                 {
-                    resp::error(
-                        &mut reply,
-                        "-ERR The server is running without a config file",
-                    );
+                    replies.filter(&mut reply, reply_start);
                     continue;
                 }
                 let staged = Staged::new(&[], &mut rows)
@@ -388,6 +410,8 @@ impl Transaction {
                     .with_lazy_expiry(db.lazy_expiry_enabled())
                     .with_array_config(db.array_config())
                     .with_stream_config(db.stream_config())
+                    .with_bitmap_roaring(db.bitmap_roaring())
+                    .with_bitmap_max_bytes(db.bitmap_max_bytes())
                     .with_cluster_mode(waiters.cluster.is_some())
                     .with_script_mode(matches!(command.keys, Keys::Script));
                 let database = Database::new(&staged, selected).with_waiters(waiters);

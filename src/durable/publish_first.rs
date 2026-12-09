@@ -69,6 +69,15 @@ impl<const SYNC: bool> PublishFirstStore<SYNC> {
     pub(crate) fn native_expiry_note(&self, key: &[u8]) {
         self.0.native_expiry_note(key);
     }
+    pub fn bitmap_default_roaring(&self) -> bool {
+        self.0.bitmap_default_roaring()
+    }
+    pub fn bitmap_roaring(&self) -> bool {
+        self.0.bitmap_roaring()
+    }
+    pub fn set_bitmap_default_roaring(&self, enabled: bool) {
+        self.0.set_bitmap_default_roaring(enabled);
+    }
     pub fn array_config(&self) -> crate::native::ArrayConfig {
         self.0.array_config()
     }

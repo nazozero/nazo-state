@@ -1,6 +1,6 @@
 //! Wire types for the JSON document operations. Storage and selection live in the native API.
 use super::{Args, Native, NativeBackend, RespVersion, count, int, item, resp};
-use nazo_state::native::{DocumentPath, JsonSetMode};
+use nazo_state::native::{DocumentPath, JsonFloatHint, JsonFormat, JsonSetMode};
 use serde_json::Value;
 use std::io;
 
@@ -8,6 +8,18 @@ fn wrong_arity(name: &[u8], out: &mut Vec<u8>) {
     out.extend_from_slice(b"-ERR wrong number of arguments for '");
     out.extend(name.iter().map(u8::to_ascii_lowercase));
     out.extend_from_slice(b"' command\r\n");
+}
+
+fn input_format(raw: &[u8]) -> io::Result<JsonFormat> {
+    match text(raw)? {
+        "BSON" => Ok(JsonFormat::Bson),
+        "JSON" | "STRING" => Ok(JsonFormat::Json),
+        _ => Err(super::invalid("ERR wrong format")),
+    }
+}
+
+fn text(raw: &[u8]) -> io::Result<&str> {
+    std::str::from_utf8(raw).map_err(|_| super::invalid("Couldn't parse as UTF-8 string"))
 }
 
 pub(super) fn mset<E: crate::engine::Engine>(
@@ -38,17 +50,16 @@ pub(super) fn mset<E: crate::engine::Engine>(
     }
     let ops = (1..a.len())
         .step_by(3)
-        .map(|i| {
-            Ok((
-                positions[a.at(i)],
-                DocumentPath::parse(a.at(i + 1))?,
-                a.at(i + 2),
+        .map(|i| (positions[a.at(i)], a.at(i + 1), a.at(i + 2)))
+        .collect::<Vec<_>>();
+    match engine
+        .indexed_commit(&keys, |entries| {
+            Ok(nazo_state::native::json_mset_observed_changes(
+                entries, &ops,
             ))
         })
-        .collect::<io::Result<Vec<_>>>()?;
-    match engine.indexed_commit(&keys, |entries| {
-        nazo_state::native::json_mset_changes(entries, &ops)
-    }) {
+        .and_then(|result| result)
+    {
         Ok(changed) => out.extend_from_slice(if changed { resp::OK } else { resp::nil(ver) }),
         Err(e) if e.kind() == io::ErrorKind::InvalidInput => {
             out.push(b'-');
@@ -80,8 +91,8 @@ pub(super) fn execute(
 ) -> io::Result<bool> {
     let n = a.len();
     let arity = match name {
-        b"JSON.SET" => (4..=5).contains(&n),
-        b"JSON.MERGE" => n == 4,
+        b"JSON.SET" => n >= 4,
+        b"JSON.MERGE" => n >= 4,
         b"JSON.GET" => n >= 2,
         b"JSON.MGET" => n >= 3,
         b"JSON.ARRINDEX" => (4..=6).contains(&n),
@@ -90,8 +101,8 @@ pub(super) fn execute(
         b"JSON.ARRPOP" => (2..=4).contains(&n),
         b"JSON.TOGGLE" => n == 3,
         b"JSON.ARRTRIM" => n == 5,
-        b"JSON.STRAPPEND" => (3..=4).contains(&n),
-        b"JSON.ARRAPPEND" => n >= 3,
+        b"JSON.STRAPPEND" => n >= 3,
+        b"JSON.ARRAPPEND" => n >= 4,
         b"JSON.ARRINSERT" => n >= 5,
         b"JSON.NUMINCRBY" | b"JSON.NUMMULTBY" | b"JSON.NUMPOWBY" => n == 4,
         b"JSON.DEL" | b"JSON.FORGET" | b"JSON.TYPE" | b"JSON.ARRLEN" | b"JSON.STRLEN"
@@ -120,16 +131,72 @@ pub(super) fn execute(
         ) {
             return super::json_edit::edit(db, name, a, out, ver);
         } else if name == b"JSON.MERGE" {
-            let changed = db.json_merge(key, &DocumentPath::parse(a.at(2))?, a.at(3))?;
+            text(a.at(2))?;
+            text(a.at(3))?;
+            let mut format = JsonFormat::Json;
+            let mut options = a.tail(4);
+            while let Some(option) = options.next() {
+                if !text(option)?.eq_ignore_ascii_case("FORMAT") {
+                    return Err(super::invalid("ERR syntax error"));
+                }
+                let value = options.next().ok_or_else(|| {
+                    super::invalid("ERR wrong number of arguments for 'json.merge' command")
+                })?;
+                format = input_format(value)?;
+            }
+            let changed =
+                db.json_merge_with_format(key, &DocumentPath::parse(a.at(2))?, a.at(3), format)?;
             out.extend_from_slice(if changed { resp::OK } else { resp::nil(ver) });
         } else if name == b"JSON.SET" {
-            let mode = match a.get(4) {
-                None => JsonSetMode::Set,
-                Some(opt) if opt.eq_ignore_ascii_case(b"NX") => JsonSetMode::Nx,
-                Some(opt) if opt.eq_ignore_ascii_case(b"XX") => JsonSetMode::Xx,
-                _ => return Err(super::invalid("ERR syntax error")),
-            };
-            let changed = db.json_set(key, &DocumentPath::parse(a.at(2))?, a.at(3), mode)?;
+            text(a.at(2))?;
+            text(a.at(3))?;
+            let mut mode = JsonSetMode::Set;
+            let mut hint = None;
+            let mut format = JsonFormat::Json;
+            let mut options = a.tail(4);
+            while let Some(option) = options.next() {
+                text(option)?;
+                if mode == JsonSetMode::Set && option.eq_ignore_ascii_case(b"NX") {
+                    mode = JsonSetMode::Nx;
+                } else if mode == JsonSetMode::Set && option.eq_ignore_ascii_case(b"XX") {
+                    mode = JsonSetMode::Xx;
+                } else if option.eq_ignore_ascii_case(b"FPHA") {
+                    let Some(value) = options.next() else {
+                        return Err(super::invalid(
+                            "ERR wrong number of arguments for 'json.set' command",
+                        ));
+                    };
+                    text(value)?;
+                    hint = Some(if value.eq_ignore_ascii_case(b"FP16") {
+                        JsonFloatHint::Fp16
+                    } else if value.eq_ignore_ascii_case(b"BF16") {
+                        JsonFloatHint::Bf16
+                    } else if value.eq_ignore_ascii_case(b"FP32") {
+                        JsonFloatHint::Fp32
+                    } else if value.eq_ignore_ascii_case(b"FP64") {
+                        JsonFloatHint::Fp64
+                    } else {
+                        return Err(super::invalid("ERR invalid FPHA type"));
+                    });
+                } else if option.eq_ignore_ascii_case(b"FORMAT") {
+                    let Some(value) = options.next() else {
+                        return Err(super::invalid(
+                            "ERR wrong number of arguments for 'json.set' command",
+                        ));
+                    };
+                    format = input_format(value)?;
+                } else {
+                    return Err(super::invalid("ERR syntax error"));
+                }
+            }
+            let changed = db.json_set_with_options(
+                key,
+                &DocumentPath::parse(a.at(2))?,
+                a.at(3),
+                mode,
+                format,
+                hint,
+            )?;
             out.extend_from_slice(if changed { resp::OK } else { resp::nil(ver) });
         } else if name == b"JSON.MGET" {
             let path = DocumentPath::parse(a.at(n - 1))?;
@@ -144,6 +211,24 @@ pub(super) fn execute(
             }
         } else if name == b"JSON.GET" {
             super::json_get::run(db, a, out, ver)?;
+        } else if name == b"JSON.RESP" {
+            db.json_selections(key, &[a.get(2).unwrap_or(b".")], |selected| {
+                let Some((paths, values)) = selected else {
+                    out.extend_from_slice(resp::nil(ver));
+                    return Ok(());
+                };
+                if paths[0].modern() || paths[0].computed() {
+                    count(out, b'*', values[0].len());
+                    for value in &values[0] {
+                        render(out, value, ver)?;
+                    }
+                } else if let Some(value) = values[0].first() {
+                    render(out, value, ver)?;
+                } else {
+                    return Err(super::invalid("ERR Path does not exist"));
+                }
+                Ok(())
+            })?;
         } else {
             let path = DocumentPath::parse(a.get(2).unwrap_or(b"."))?;
             if matches!(name, b"JSON.DEL" | b"JSON.FORGET") {
@@ -170,10 +255,6 @@ pub(super) fn execute(
                     for node in values {
                         if name == b"JSON.TYPE" {
                             item(out, Some(json_type(node)), ver);
-                            continue;
-                        }
-                        if name == b"JSON.RESP" {
-                            render(out, node, ver)?;
                             continue;
                         }
                         if name == b"JSON.OBJKEYS" {
@@ -278,7 +359,7 @@ fn render(out: &mut Vec<u8>, value: &Value, ver: RespVersion) -> io::Result<()> 
             if let Some(i) = n.as_i64() {
                 int(out, i);
             } else {
-                item(out, Some(n.to_string().as_bytes()), ver);
+                super::float(out, n.as_f64().unwrap(), ver);
             }
         }
         Value::Array(a) => {

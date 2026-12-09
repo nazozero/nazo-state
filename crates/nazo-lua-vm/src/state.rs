@@ -3786,7 +3786,7 @@ impl LuaState {
                     crate::tagmethods::TagMethod::Len,
                 );
                 if matches!(tm, LuaValue::Nil) {
-                    let mut msg = b"attempt to get length of a ".to_vec();
+                    let mut msg = lua_gc::budget::Buffer::from_slice(b"attempt to get length of a ");
                     msg.extend_from_slice(&self.obj_type_name(other));
                     msg.extend_from_slice(b" value");
                     return Err(crate::debug::prefixed_runtime_pub(self, msg));
@@ -4371,36 +4371,13 @@ impl LuaState {
         let g = self.global();
         g.current_thread_id == g.main_thread_id
     }
-    pub fn obj_type_name<'v>(&self, v: &'v LuaValue) -> std::borrow::Cow<'static, [u8]> {
+    pub fn obj_type_name(&self, value: &LuaValue) -> crate::tagmethods::TypeName {
         let honors_name = self.global().lua_version.honors_name_metafield();
-        match v {
-            LuaValue::LightUserData(_) => std::borrow::Cow::Borrowed(b"light userdata"),
-            LuaValue::Table(t) => {
-                if honors_name {
-                    if let Some(mt) = t.metatable() {
-                        if let LuaValue::Str(s) = mt.get_str_bytes(b"__name") {
-                            return std::borrow::Cow::Owned(s.as_bytes().to_vec());
-                        }
-                    }
-                }
-                std::borrow::Cow::Borrowed(crate::tagmethods::type_name(v.base_type()))
-            }
-            LuaValue::UserData(u) => {
-                if honors_name {
-                    if let Some(mt) = u.metatable() {
-                        if let LuaValue::Str(s) = mt.get_str_bytes(b"__name") {
-                            return std::borrow::Cow::Owned(s.as_bytes().to_vec());
-                        }
-                    }
-                }
-                std::borrow::Cow::Borrowed(crate::tagmethods::type_name(v.base_type()))
-            }
-            _ => std::borrow::Cow::Borrowed(crate::tagmethods::type_name(v.base_type())),
-        }
+        crate::tagmethods::obj_type_name_cow(value, honors_name)
     }
 
-    pub fn full_type_name(&mut self, v: &LuaValue) -> Result<Vec<u8>, LuaError> {
-        crate::tagmethods::obj_type_name(self, v)
+    pub fn full_type_name(&mut self, value: &LuaValue) -> Result<lua_gc::budget::Buffer<u8>, LuaError> {
+        crate::tagmethods::obj_type_name(self, value)
     }
     pub fn emit_warning(&mut self, _msg: &[u8], _to_cont: bool) {
         warning(self, _msg, _to_cont)

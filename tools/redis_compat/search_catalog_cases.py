@@ -3,6 +3,17 @@
 
 def cases(protocol):
     label = "search catalog mutation and scan contract"
+    for request in (
+        ["SELECT", 0], ["FLUSHALL"], ["HSET", "doc", "a", "red"],
+        ["FT.CREATE", "i", "SCHEMA", "a", "TEXT"],
+        ["FT.CREATE", "j", "SCHEMA", "a", "TEXT"],
+        ["FT.SYNUPDATE", "i", "g", "SKIPINITIALSCAN", "red", "blue"],
+        ["FT.ALIASADD", "alias", "i"],
+        ["FT.SEARCH", "i", "blue", "NOCONTENT"],
+        ["FT.SYNUPDATE", "i", "g", "red", "blue"],
+        ["FT.SEARCH", "i", "blue", "NOCONTENT"],
+    ):
+        yield label, request
     for command, options in (("FT.DROPINDEX", []), ("FT.DROPINDEX", ["DD"]),
                              ("FT.DROP", []), ("FT.DROP", ["KEEPDOCS"])):
         for request in (

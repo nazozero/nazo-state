@@ -1,20 +1,5 @@
 use super::*;
-use nazo_state::native::{
-    BitAction, BitField, BitOverflow, BitRange, decode_string, encode_owned_string,
-};
-fn bounds(len: usize, start: i64, end: i64) -> std::ops::Range<usize> {
-    let n = len as i128;
-    let rel = |i: i64| {
-        if i < 0 {
-            n + i128::from(i)
-        } else {
-            i128::from(i)
-        }
-    };
-    let first = rel(start).clamp(0, n) as usize;
-    let last = (rel(end).max(0) + 1).min(n) as usize;
-    first..last.max(first)
-}
+use nazo_state::native::{BitAction, BitField, BitOverflow, BitRange, bitmap_operation};
 fn bit_mode(raw: &[u8]) -> io::Result<bool> {
     if raw.eq_ignore_ascii_case(b"BIT") {
         Ok(true)
@@ -70,6 +55,15 @@ pub(super) fn run<E: Engine>(
     ver: RespVersion,
 ) -> io::Result<bool> {
     let n = a.len();
+    if name == b"BITCONVERT" && crate::replication::replaying() {
+        if n != 2 {
+            resp::wrong_arity(out, name);
+        } else {
+            db.bitmap_convert(a.at(1))?;
+            out.extend_from_slice(resp::OK);
+        }
+        return Ok(true);
+    }
     if name == b"BITRANGEINTARRAY" {
         if n < 4 {
             resp::wrong_arity(out, name);
@@ -152,7 +146,23 @@ pub(super) fn run<E: Engine>(
             operations.push(field(a, at, action, overflow)?);
             at += if get { 2 } else { 3 };
         }
-        let result = db.bitfields(a.at(1), &operations, resp::MAX_BULK)?;
+        for field in &operations {
+            if field.offset > i64::MAX as u64
+                || !crate::replication::replaying()
+                    && field.offset / 8 >= engine.bitmap_max_bytes() as u64
+            {
+                return Err(invalid("ERR bit offset is not an integer or out of range"));
+            }
+        }
+        let result = db.bitfields(
+            a.at(1),
+            &operations,
+            if crate::replication::replaying() {
+                usize::MAX
+            } else {
+                engine.bitmap_max_bytes().saturating_add(8)
+            },
+        )?;
         count(out, b'*', result.len());
         for value in result {
             if let Some(value) = value {
@@ -172,23 +182,15 @@ pub(super) fn run<E: Engine>(
         } else {
             (0, -1)
         };
-        let result = db.read(a.at(1), |v| {
-            let bytes = v.unwrap_or_default();
-            if start < 0 && end < 0 && start > end {
-                return 0;
-            }
-            if bit {
-                let range = bounds(bytes.len() * 8, start, end);
-                range
-                    .filter(|&i| bytes[i / 8] & (0x80 >> (i % 8)) != 0)
-                    .count() as u64
-            } else {
-                bytes[bounds(bytes.len(), start, end)]
-                    .iter()
-                    .map(|b| u64::from(b.count_ones()))
-                    .sum()
-            }
-        })?;
+        let result = db.bitcount_range(
+            a.at(1),
+            BitRange {
+                start,
+                end,
+                bit_units: bit,
+                ..Default::default()
+            },
+        )?;
         int(out, result as i64);
     } else if name == b"BITPOS" {
         if !(3..=6).contains(&n) {
@@ -202,26 +204,19 @@ pub(super) fn run<E: Engine>(
         let bit = n == 6 && bit_mode(a.at(5))?;
         let start = a.get(3).map(integer::<i64>).transpose()?.unwrap_or(0);
         let end = a.get(4).map(integer::<i64>).transpose()?.unwrap_or(-1);
-        let result = db.read(a.at(1), |v| {
-            if v.is_none() {
-                return if target == 0 { 0 } else { -1 };
-            }
-            let bytes = v.unwrap_or_default();
-            let multiplier = if bit { 1 } else { 8 };
-            let range = bounds(bytes.len() * 8 / multiplier, start, end);
-            let mut bits = range.start * multiplier..range.end * multiplier;
-            if let Some(i) =
-                bits.find(|&i| i64::from(bytes[i / 8] & (0x80 >> (i % 8)) != 0) == target)
-            {
-                i as i64
-            } else if target == 0 && n < 5 && !range.is_empty() {
-                (bytes.len() * 8) as i64
-            } else {
-                -1
-            }
-        })?;
+        let result = db.bitpos(
+            a.at(1),
+            target != 0,
+            BitRange {
+                start,
+                end,
+                bit_units: bit,
+                ..Default::default()
+            },
+            n >= 5,
+        )?;
         int(out, result);
-    } else if name == b"BITOP" {
+    } else if name == b"BITOP" || name == b"BITROAROP" && crate::replication::replaying() {
         if n < 4 {
             resp::wrong_arity(out, name);
             return Ok(true);
@@ -264,49 +259,26 @@ pub(super) fn run<E: Engine>(
         let length = engine.commit_commands(&keys, |original| {
             let inputs = source
                 .iter()
-                .map(|key| {
-                    original[keys.binary_search(key).unwrap()]
-                        .map(|e| decode_string(e.value))
-                        .transpose()
-                        .map(|v| v.unwrap_or_default())
-                })
-                .collect::<io::Result<Vec<_>>>()?;
-            let len = inputs.iter().map(|v| v.len()).max().unwrap_or(0);
-            let mut result = vec![0; len];
-            for (i, result) in result.iter_mut().enumerate() {
-                let first = inputs[0].get(i).copied().unwrap_or(0);
-                let mut union = 0u8;
-                let mut intersect = 255u8;
-                let mut xor = 0u8;
-                let mut repeated = 0u8;
-                for input in &inputs {
-                    let v = input.get(i).copied().unwrap_or(0);
-                    repeated |= union & v;
-                    union |= v;
-                    intersect &= v;
-                    xor ^= v;
+                .map(|key| original[keys.binary_search(key).unwrap()].map(|entry| entry.value))
+                .collect::<Vec<_>>();
+            let result = bitmap_operation(
+                &inputs,
+                &op,
+                name == b"BITROAROP" || engine.bitmap_roaring() && !crate::replication::replaying(),
+                engine.bitmap_max_bytes(),
+            )?;
+            let len = if let Some(raw) = &result {
+                if nazo_state::native::value_type(raw)? == "bitmap" {
+                    nazo_state::native::BitmapView::new(raw)?.byte_len()
+                } else {
+                    nazo_state::native::decode_string(raw)?.len() as u64
                 }
-                let others = inputs[1..]
-                    .iter()
-                    .fold(0u8, |sum, v| sum | v.get(i).copied().unwrap_or(0));
-                *result = match op.as_slice() {
-                    b"AND" => intersect,
-                    b"OR" => union,
-                    b"XOR" => xor,
-                    b"NOT" => !first,
-                    b"DIFF" => first & !others,
-                    b"DIFF1" => !first & others,
-                    b"ANDOR" => first & others,
-                    _ => union & !repeated,
-                };
-            }
-            let mut edits: Vec<_> = original.iter().map(|_| Change::Keep.into()).collect();
-            edits[keys.binary_search(&a.at(2)).unwrap()] = if len == 0 {
-                Change::Delete
             } else {
-                Change::set(encode_owned_string(result))
-            }
-            .into();
+                0
+            };
+            let mut edits: Vec<_> = original.iter().map(|_| Change::Keep.into()).collect();
+            edits[keys.binary_search(&a.at(2)).unwrap()] =
+                result.map_or(Change::Delete, Change::set).into();
             Ok((edits, len))
         })?;
         int(out, length as i64);
@@ -314,4 +286,12 @@ pub(super) fn run<E: Engine>(
         return Ok(false);
     }
     Ok(true)
+}
+
+pub(super) fn offset(raw: &[u8], limit: usize) -> io::Result<u64> {
+    integer::<i64>(raw)
+        .ok()
+        .filter(|&n| n >= 0 && (crate::replication::replaying() || (n as u64 / 8) < limit as u64))
+        .map(|n| n as u64)
+        .ok_or_else(|| invalid("ERR bit offset is not an integer or out of range"))
 }

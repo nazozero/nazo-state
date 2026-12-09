@@ -8,7 +8,7 @@ use crate::{
     resp::{self, bulk, int},
     resp_codec::RespVersion,
 };
-use nazo_state::native::search::{FieldKind, Schema, SearchIndex, SearchMatch};
+use nazo_state::native::search::{FieldKind, Schema, SearchIndex, SearchMatch, SearchValue};
 use std::{
     borrow::Cow,
     collections::{BTreeMap, BTreeSet},
@@ -215,8 +215,12 @@ fn projected<'a>(
     schema: &Schema,
     name: &[u8],
 ) -> io::Result<Option<Value<'a>>> {
-    let Some(raw) = hit.project(schema, name)? else {
+    let Some(value) = hit.project_value(schema, name)? else {
         return Ok(None);
+    };
+    let raw = match value {
+        SearchValue::Number(value) => return Ok(Some(Value::Number(value))),
+        SearchValue::Bytes(value) => value,
     };
     if schema
         .fields
@@ -419,13 +423,13 @@ pub(super) fn evaluate(
                             continue;
                         };
                         let current = source.with_fields(&fields);
-                        for (name, raw) in &fields {
+                        for (name, raw) in fields.iter()? {
                             let value = projected(&current, schema, name)?
                                 .map(Value::into_owned)
-                                .unwrap_or_else(|| Value::Bytes(Cow::Owned(raw.clone())));
+                                .unwrap_or_else(|| Value::Bytes(Cow::Owned(raw.to_vec())));
                             charge(&mut charged, name.len() * 2 + value.size() + 96)?;
                             row.insert(name, value, true);
-                            available.insert(name.clone());
+                            available.insert(name.to_vec());
                         }
                     }
                     loaded.push(row);

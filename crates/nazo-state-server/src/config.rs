@@ -24,6 +24,7 @@ pub(crate) struct Initial {
     pub timeout: u64,
     pub array: ArrayConfig,
     pub stream: StreamConfig,
+    pub bitmap_roaring: bool,
 }
 impl Default for Initial {
     fn default() -> Self {
@@ -35,6 +36,7 @@ impl Default for Initial {
             timeout: 0,
             array: ArrayConfig::default(),
             stream: StreamConfig::default(),
+            bitmap_roaring: false,
         }
     }
 }
@@ -71,6 +73,7 @@ impl Config {
         if let Some(initial) = INITIAL.get() {
             db.set_array_config(initial.array)?;
             db.set_stream_config(initial.stream)?;
+            db.set_bitmap_default_roaring(initial.bitmap_roaring)?;
             self.install(initial);
         }
         if let Some(password) = crate::acl::OPTIONS
@@ -125,6 +128,7 @@ impl Config {
             timeout: self.timeout(),
             array: db.array_config(),
             stream: db.stream_config(),
+            bitmap_roaring: db.bitmap_default_roaring(),
         }
     }
     pub(crate) fn command(
@@ -154,6 +158,14 @@ impl Config {
             let current = self.current(db);
             let number = |n: u64| n.to_string().into_bytes();
             let mut rows = vec![
+                (
+                    b"bitmap-default-roaring".as_slice(),
+                    if current.bitmap_roaring {
+                        b"yes".to_vec()
+                    } else {
+                        b"no".to_vec()
+                    },
+                ),
                 (b"maxclients".as_slice(), number(current.max_clients as u64)),
                 (b"proto-max-bulk-len", number(current.bulk_limit as u64)),
                 (
@@ -281,6 +293,14 @@ impl Config {
                     b"timeout" => {
                         integer(value, 0, i32::MAX as u64, false).map(|n| next.timeout = n)
                     }
+                    b"bitmap-default-roaring" => {
+                        if value.eq_ignore_ascii_case(b"yes") || value.eq_ignore_ascii_case(b"no") {
+                            next.bitmap_roaring = value.eq_ignore_ascii_case(b"yes");
+                            Ok(())
+                        } else {
+                            Err("argument must be 'yes' or 'no'".to_owned())
+                        }
+                    }
                     b"array-slice-size" => {
                         last_array = Some(name);
                         integer(value, 256, 65536, false).map(|n| next.array.slice_size = n as u32)
@@ -370,6 +390,9 @@ impl Config {
             }
             if let Some(limit) = tracking {
                 waiters.tracking.set_limit(limit);
+            }
+            if next.bitmap_roaring != db.bitmap_default_roaring() {
+                db.set_bitmap_default_roaring(next.bitmap_roaring)?;
             }
             self.install(&next);
             out.extend_from_slice(resp::OK);

@@ -6,10 +6,13 @@ use crate::{
     resp_codec::{self, Frame, Limits, RespVersion},
 };
 mod protected;
+mod random;
 use omnilua::{
-    Error as LuaError, Function as LuaFunction, Lua, LuaString, Result, Table, Value, Variadic,
+    BudgetBuffer, Error as LuaError, Function as LuaFunction, Lua, LuaString, Result, Table, Value,
+    Variadic,
 };
-use std::sync::Arc;
+pub(super) use random::Random;
+use std::{io::Write, sync::Arc};
 type MultiValue = Variadic<Value>;
 pub(super) type Function = usize;
 use std::cell::Cell;
@@ -24,8 +27,8 @@ fn memory_boundary<T>(run: impl FnOnce() -> Result<T>) -> Result<T> {
     }
 }
 
-pub(super) fn lua_error(s: impl Into<String>) -> LuaError {
-    omnilua::LuaError::runtime(format_args!("{}", s.into())).into()
+pub(super) fn lua_error(s: impl std::fmt::Display) -> LuaError {
+    omnilua::LuaError::runtime(format_args!("{s}")).into()
 }
 #[derive(Debug)]
 pub(super) struct Error {
@@ -70,7 +73,7 @@ pub(super) struct Vm {
     api: Table,
     calls: Table,
     loading: LuaFunction,
-    functions: std::cell::RefCell<Vec<LuaFunction>>,
+    functions: std::cell::RefCell<BudgetBuffer<LuaFunction>>,
     pub(super) running: std::sync::Arc<super::Running>,
 }
 pub(super) struct Mode<'scope, 'catalog> {
@@ -82,12 +85,15 @@ pub(super) struct Mode<'scope, 'catalog> {
 
 impl Vm {
     pub(super) fn new() -> VmResult<Self> {
-        Self::with_config(Arc::default())
+        Self::with_config(Arc::default(), Arc::default())
     }
-    pub(super) fn with_config(config: Arc<nazo_lua_libraries::Config>) -> VmResult<Self> {
-        memory_boundary(|| Self::create(config)).map_err(Into::into)
+    pub(super) fn with_config(
+        config: Arc<nazo_lua_libraries::Config>,
+        random: Arc<Random>,
+    ) -> VmResult<Self> {
+        memory_boundary(|| Self::create(config, random)).map_err(Into::into)
     }
-    fn create(config: Arc<nazo_lua_libraries::Config>) -> Result<Self> {
+    fn create(config: Arc<nazo_lua_libraries::Config>, random: Arc<Random>) -> Result<Self> {
         let running = Arc::<super::Running>::default();
         let stop = running.clone();
         let mut runtime = omnilua::LuaRuntime::with_hooks_versioned(
@@ -135,55 +141,27 @@ impl Vm {
         ] {
             base.raw_set(name, globals.raw_get::<_, Value>(name)?)?;
         }
-        // Redis uses a fixed 48-bit generator. Never seed or advance the
-        // embedding application's process-global C random-number generator.
         let math = base.raw_get::<_, Table>("math")?;
-        let seed = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0x330e));
-        let state = seed.clone();
-        math.raw_set(
-            "randomseed",
-            lua.create_function(move |_, n: i32| {
-                state.store(
-                    (u64::from(n as u32) << 16) | 0x330e,
-                    std::sync::atomic::Ordering::Relaxed,
-                );
-                Ok(())
-            })?,
-        )?;
-        math.raw_set(
-            "random",
-            lua.create_function(move |_, args: Variadic<i32>| {
-                let x = seed
-                    .load(std::sync::atomic::Ordering::Relaxed)
-                    .wrapping_mul(0x5deece66d)
-                    .wrapping_add(11)
-                    & 0xffffffffffff;
-                seed.store(x, std::sync::atomic::Ordering::Relaxed);
-                let r = (((x >> 17) % 0x7fffffff) as f64) / 2147483647.0;
-                match args.as_slice() {
-                    [] => Ok(r),
-                    [hi] if *hi >= 1 => Ok((r * f64::from(*hi)).floor() + 1.0),
-                    [lo, hi] if lo <= hi => {
-                        Ok((r * (f64::from(*hi) - f64::from(*lo) + 1.0)).floor() + f64::from(*lo))
-                    }
-                    _ => Err(lua_error("interval is empty or wrong number of arguments")),
-                }
-            })?,
-        )?;
+        random.install(&lua, &math)?;
         let api = lua.create_table()?;
         api.raw_set(
             "sha1hex",
-            lua.create_function(|_, text: LuaString| Ok(super::digest(&text.as_bytes()?)))?,
+            lua.create_function(|_, text: LuaString| Ok(super::digest(&text.as_budget_bytes()?)))?,
         )?;
         for (name, key) in [("status_reply", "ok"), ("error_reply", "err")] {
             api.raw_set(
                 name,
                 lua.create_function(move |lua, text: LuaString| {
                     let t = lua.create_table()?;
-                    if key == "err" && !text.as_bytes()?.contains(&b' ') {
-                        let mut message = b"ERR ".to_vec();
-                        message.extend_from_slice(&text.as_bytes()?);
-                        t.raw_set(key, lua.create_string(message)?)?;
+                    if key == "err" {
+                        let bytes = text.as_budget_bytes()?;
+                        if !bytes.contains(&b' ') {
+                            let mut message = BudgetBuffer::from_slice(b"ERR ");
+                            message.extend_from_slice(&bytes);
+                            t.raw_set(key, lua.create_string(&message)?)?;
+                        } else {
+                            t.raw_set(key, text)?;
+                        }
                     } else {
                         t.raw_set(key, text)?;
                     }
@@ -238,15 +216,15 @@ impl Vm {
                 if !(0..=3).contains(&level) {
                     return Err(lua_error("Invalid debug level."));
                 }
-                let mut message = Vec::new();
+                let mut message = BudgetBuffer::new();
                 for value in args.into_iter().skip(1) {
                     let bytes = match value {
-                        Value::String(text) => text.as_bytes()?,
+                        Value::String(text) => text.as_budget_bytes()?,
                         value @ (Value::Integer(_) | Value::Number(_)) => lua
                             .globals()
                             .get::<_, LuaFunction>("tostring")?
                             .call::<_, LuaString>(value)?
-                            .as_bytes()?,
+                            .as_budget_bytes()?,
                         _ => continue,
                     };
                     if !message.is_empty() {
@@ -254,11 +232,12 @@ impl Vm {
                     }
                     message.extend_from_slice(&bytes);
                 }
-                eprintln!("[lua:{level}] {}", String::from_utf8_lossy(&message));
+                eprintln!("[lua:{level}] {}", omnilua::LossyBytes(&message));
                 Ok(())
             })?,
         )?;
         let (env, loading) = protected::install(&lua, &base, &api)?;
+        let functions = lua.with_memory_budget(|| Ok(BudgetBuffer::new()))?;
         Ok(Self {
             lua,
             sandbox,
@@ -267,7 +246,7 @@ impl Vm {
             api,
             calls,
             loading,
-            functions: Default::default(),
+            functions: std::cell::RefCell::new(functions),
             running,
         })
     }
@@ -286,12 +265,15 @@ impl Vm {
             .into_function()
     }
     pub(super) fn compile(&self, source: &[u8]) -> VmResult<Function> {
-        let function =
-            memory_boundary(|| self.compiled(source, "@user_script")).map_err(Error::from)?;
-        let mut functions = self.functions.borrow_mut();
-        let index = functions.len();
-        functions.push(function);
-        Ok(index)
+        self.lua
+            .with_memory_budget(|| {
+                let function = self.compiled(source, "@user_script")?;
+                let mut functions = self.functions.borrow_mut();
+                let index = functions.len();
+                functions.push(function);
+                Ok(index)
+            })
+            .map_err(Into::into)
     }
 
     pub(super) fn invoke(
@@ -303,7 +285,10 @@ impl Vm {
         missing: &std::cell::RefCell<Option<Vec<u8>>>,
     ) -> VmResult<Vec<u8>> {
         self.sandbox.reset();
-        memory_boundary(|| self.invoke_inner(function, (source_keys, argv), db, mode, missing))
+        self.lua
+            .with_memory_budget(|| {
+                self.invoke_inner(function, (source_keys, argv), db, mode, missing)
+            })
             .map_err(Into::into)
     }
     fn invoke_inner(
@@ -365,17 +350,17 @@ impl Vm {
                 self.calls.raw_set(
                     if protected { "pcall" } else { "call" },
                     scope.create_function(lua, move |lua, args: MultiValue| {
-                        let (mut data, mut spans) = (Vec::new(), Vec::new());
+                        let (mut data, mut spans) = (BudgetBuffer::new(), BudgetBuffer::new());
                         if args.is_empty() || args.len() > crate::limits::MAX_COMMAND_ARGS {
                             return Err(lua_error("invalid number of arguments to redis.call"));
                         }
                         for arg in args {
                             let start = data.len();
                             let bytes = match arg {
-                                Value::String(value) => value.as_bytes()?,
+                                Value::String(value) => value.as_budget_bytes()?,
                                 value @ (Value::Integer(_) | Value::Number(_)) => {
                                     let tostring: LuaFunction = lua.globals().get("tostring")?;
-                                    tostring.call::<_, LuaString>(value)?.as_bytes()?
+                                    tostring.call::<_, LuaString>(value)?.as_budget_bytes()?
                                 }
                                 _ => return Err(lua_error("Lua redis lib command arguments must be strings or integers")),
                             };
@@ -471,7 +456,7 @@ impl Vm {
                         if !protected
                             && let Frame::Error(message) | Frame::BulkError(message) = frame
                         {
-                            return Err(lua_error(String::from_utf8_lossy(message)));
+                            return Err(lua_error(omnilua::LossyBytes(message)));
                         }
                         from_reply(lua, frame, inner.get())
                     })?,
@@ -483,15 +468,18 @@ impl Vm {
                 function.call::<_, Value>(())?
             };
             self.running.check()?;
-            let mut out = Vec::new();
+            let mut out = BudgetBuffer::new();
             to_reply(value, client, inner.get(), 0, &mut out)?;
-            Ok(out)
+            Ok(out.into_vec())
         })
     }
 
     pub(super) fn library(&self, source: &[u8]) -> VmResult<Vec<Registration>> {
         self.running.begin_load();
-        let result = memory_boundary(|| self.library_inner(source)).map_err(Into::into);
+        let result = self
+            .lua
+            .with_memory_budget(|| self.library_inner(source))
+            .map_err(Into::into);
         self.running.finish_load();
         self.sandbox.reset();
         result
@@ -598,7 +586,30 @@ fn from_reply(lua: &Lua, frame: Frame<'_>, v: RespVersion) -> Result<Value> {
     })
 }
 
-fn line(out: &mut Vec<u8>, prefix: u8, s: &[u8]) {
+fn integer(out: &mut BudgetBuffer<u8>, n: i64) {
+    out.extend_from_slice(resp::numeric_line(&mut [0; 24], b':', n));
+}
+fn bulk(out: &mut BudgetBuffer<u8>, value: Option<&[u8]>) {
+    if let Some(value) = value {
+        out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'$', value.len() as i64));
+        out.extend_from_slice(value);
+        out.extend_from_slice(b"\r\n");
+    } else {
+        out.extend_from_slice(resp::NIL);
+    }
+}
+fn insert_header(out: &mut BudgetBuffer<u8>, at: usize, header: &[u8]) {
+    let len = out.len();
+    out.resize(
+        len.checked_add(header.len())
+            .unwrap_or_else(|| omnilua::MemoryLimit::raise()),
+        0,
+    );
+    out.copy_within(at..len, at + header.len());
+    out[at..at + header.len()].copy_from_slice(header);
+}
+
+fn line(out: &mut BudgetBuffer<u8>, prefix: u8, s: &[u8]) {
     out.push(prefix);
     out.extend(
         s.iter()
@@ -611,17 +622,17 @@ fn to_reply(
     client: RespVersion,
     inner: RespVersion,
     depth: usize,
-    out: &mut Vec<u8>,
+    out: &mut BudgetBuffer<u8>,
 ) -> Result<()> {
     if depth >= 64 || out.len() > resp::MAX_FRAME {
         return Err(lua_error("script result exceeds reply limits"));
     }
     match value {
         Value::String(s) => {
-            resp::bulk(out, Some(&s.as_bytes()?));
+            bulk(out, Some(&s.as_budget_bytes()?));
         }
-        Value::Integer(n) => resp::int(out, n),
-        Value::Number(n) => resp::int(
+        Value::Integer(n) => integer(out, n),
+        Value::Number(n) => integer(
             out,
             if n.is_finite() && n >= i64::MIN as f64 && n < -(i64::MIN as f64) {
                 n as i64
@@ -635,37 +646,37 @@ fn to_reply(
         Value::Boolean(false) if inner == RespVersion::Resp2 => {
             out.extend_from_slice(resp::nil(client))
         }
-        Value::Boolean(b) => resp::int(out, i64::from(b)),
+        Value::Boolean(b) => integer(out, i64::from(b)),
         Value::Table(t) => {
             if let Value::String(s) = t.raw_get("err")? {
-                line(out, b'-', &s.as_bytes()?);
+                line(out, b'-', &s.as_budget_bytes()?);
             } else if let Value::String(s) = t.raw_get("ok")? {
-                line(out, b'+', &s.as_bytes()?);
+                line(out, b'+', &s.as_budget_bytes()?);
             } else if let Value::String(s) = t.raw_get("big_number")? {
                 if client == RespVersion::Resp3 {
-                    line(out, b'(', &s.as_bytes()?);
+                    line(out, b'(', &s.as_budget_bytes()?);
                 } else {
-                    resp::bulk(out, Some(&s.as_bytes()?));
+                    bulk(out, Some(&s.as_budget_bytes()?));
                 }
             } else if let Value::Table(s) = t.raw_get("verbatim_string")? {
                 let format = s.raw_get::<_, LuaString>("format")?;
-                let data = s.raw_get::<_, LuaString>("string")?;
+                let data = s.raw_get::<_, LuaString>("string")?.as_budget_bytes()?;
                 if client == RespVersion::Resp3 {
-                    let format = format.as_bytes()?;
+                    let format = format.as_budget_bytes()?;
                     if format.len() != 3 {
                         return Err(lua_error("verbatim reply requires a three-byte format"));
                     }
                     out.extend_from_slice(resp::numeric_line(
                         &mut [0; 24],
                         b'=',
-                        (data.as_bytes()?.len() + 4) as i64,
+                        (data.len() + 4) as i64,
                     ));
                     out.extend_from_slice(&format);
                     out.push(b':');
-                    out.extend_from_slice(&data.as_bytes()?);
+                    out.extend_from_slice(&data);
                     out.extend_from_slice(b"\r\n");
                 } else {
-                    resp::bulk(out, Some(&data.as_bytes()?));
+                    bulk(out, Some(&data));
                 }
             } else if let v @ (Value::Integer(_) | Value::Number(_)) = t.raw_get("double")? {
                 let n = match v {
@@ -673,11 +684,12 @@ fn to_reply(
                     Value::Number(n) => n,
                     _ => unreachable!(),
                 };
-                let s = n.to_string();
+                let mut s = BudgetBuffer::new();
+                write!(&mut s, "{n}").expect("writing a numeric buffer cannot fail");
                 if client == RespVersion::Resp3 {
-                    line(out, b',', s.as_bytes());
+                    line(out, b',', &s);
                 } else {
-                    resp::bulk(out, Some(s.as_bytes()));
+                    bulk(out, Some(&s));
                 }
             } else if let Value::Table(map) = t.raw_get("map")? {
                 let start = out.len();
@@ -694,10 +706,7 @@ fn to_reply(
                 } else {
                     (b'*', 2 * n)
                 };
-                out.splice(
-                    start..start,
-                    resp::numeric_line(&mut buf, marker, count).iter().copied(),
-                );
+                insert_header(out, start, resp::numeric_line(&mut buf, marker, count));
             } else if let Value::Table(set) = t.raw_get("set")? {
                 let start = out.len();
                 let mut n = 0;
@@ -706,8 +715,9 @@ fn to_reply(
                     n += 1;
                 }
                 let mut buf = [0; 24];
-                out.splice(
-                    start..start,
+                insert_header(
+                    out,
+                    start,
                     resp::numeric_line(
                         &mut buf,
                         if client == RespVersion::Resp3 {
@@ -716,9 +726,7 @@ fn to_reply(
                             b'*'
                         },
                         n,
-                    )
-                    .iter()
-                    .copied(),
+                    ),
                 );
             } else {
                 let header = out.len();
@@ -732,10 +740,7 @@ fn to_reply(
                     count += 1;
                 }
                 let mut temp = [0; 24];
-                out.splice(
-                    header..header,
-                    resp::numeric_line(&mut temp, b'*', count).iter().copied(),
-                );
+                insert_header(out, header, resp::numeric_line(&mut temp, b'*', count));
             }
         }
         _ => out.extend_from_slice(resp::nil(client)),
@@ -746,7 +751,7 @@ fn to_reply(
 // SAFETY: this module is the sole constructor and owner of the complete VM
 // graph. No Lua, Table, Function, Value, Error or GC handle leaves it: callers
 // get integer function slots, owned registration metadata and encoded replies.
-// The only cross-VM native captures are Send+Sync Arc<Running/Config> values.
+// The only cross-VM native captures are Send+Sync Arc<Running/Config/Random> values.
 // Borrowing engine callbacks exist only in a synchronous Lua::scope; that scope
 // invalidates them before returning. Internal references are exclusively local
 // to the same graph. omnilua's HeapGuard and coroutine unwind TLS guards are
@@ -811,4 +816,78 @@ fn cpu_clock() -> Result<f64> {
 #[cfg(not(any(unix, windows)))]
 fn cpu_clock() -> Result<f64> {
     Err(lua_error("process CPU time is unavailable on this target"))
+}
+
+#[cfg(test)]
+mod reply_budget_tests {
+    use super::*;
+
+    #[test]
+    fn lua_reply_copies_are_reserved_before_encoding_and_recover() {
+        let lua = Lua::new_versioned(omnilua::LuaVersion::V51);
+        let input = lua.create_string(vec![b'a'; 350_000]).unwrap();
+        let sandbox = lua
+            .install_sandbox(omnilua::SandboxConfig {
+                instruction_limit: None,
+                memory_limit_bytes: Some(1024 * 1024),
+                check_interval: 1000,
+                remove_globals: vec![],
+            })
+            .unwrap();
+        // A single owned read fits. Holding that copy while producing the
+        // second, encoded output must not escape the same heap allowance.
+        assert_eq!(input.as_budget_bytes().unwrap().len(), 350_000);
+        let failure = lua
+            .with_memory_budget(|| {
+                let mut out = BudgetBuffer::new();
+                to_reply(
+                    Value::String(input.clone()),
+                    RespVersion::Resp2,
+                    RespVersion::Resp2,
+                    0,
+                    &mut out,
+                )
+            })
+            .unwrap_err();
+        assert!(matches!(failure.kind(), omnilua::LuaError::Memory));
+        sandbox.reset();
+        assert_eq!(lua.load("return 42").eval::<i64>().unwrap(), 42);
+    }
+
+    #[test]
+    fn budgeted_collection_prefixes_preserve_wire_values() {
+        let lua = Lua::new_versioned(omnilua::LuaVersion::V51);
+        for (source, expected) in [
+            (
+                "return {1, 'x', {false, {ok='done'}}}",
+                b"*3\r\n:1\r\n$1\r\nx\r\n*2\r\n$-1\r\n+done\r\n".as_slice(),
+            ),
+            (
+                "return {map={answer=42}}",
+                b"%1\r\n$6\r\nanswer\r\n:42\r\n".as_slice(),
+            ),
+            ("return {set={x=true}}", b"~1\r\n$1\r\nx\r\n".as_slice()),
+            (
+                "return {verbatim_string={format='txt',string='hello'}}",
+                b"=9\r\ntxt:hello\r\n".as_slice(),
+            ),
+        ] {
+            let value = lua.load(source).eval::<Value>().unwrap();
+            let wire = lua
+                .with_memory_budget(|| {
+                    let mut out = BudgetBuffer::new();
+                    to_reply(value, RespVersion::Resp3, RespVersion::Resp2, 0, &mut out)?;
+                    Ok(out.into_vec())
+                })
+                .unwrap();
+            // RESP3 uses the negotiated client null while Lua false keeps its
+            // RESP2 meaning, so the nested array's null is RESP3 underscore.
+            let expected = if source.starts_with("return {1,") {
+                b"*3\r\n:1\r\n$1\r\nx\r\n*2\r\n_\r\n+done\r\n".as_slice()
+            } else {
+                expected
+            };
+            assert_eq!(wire, expected, "{source}");
+        }
+    }
 }

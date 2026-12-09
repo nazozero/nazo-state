@@ -30,7 +30,7 @@ def fixtures():
         ]
 
 
-def flow(primary_port, replica_port, protocol, primary_redis=False):
+def flow(primary_port, replica_port, protocol, primary_redis=False, case_fixtures=fixtures):
     rows = []
     with ExitStack() as stack:
         primary = stack.enter_context(closing(Connection(primary_port, protocol)))
@@ -43,7 +43,7 @@ def flow(primary_port, replica_port, protocol, primary_redis=False):
             assert primary.request('CONFIG', 'SET', 'repl-diskless-sync-delay', 0) == ['+', 'OK']
         for connection in (primary, replica, watcher):
             assert connection.request('SELECT', 3) == ['+', 'OK']
-        for key, setup, queries, mutations in fixtures():
+        for key, setup, queries, mutations in case_fixtures():
             for command in setup:
                 observe(key + '/setup', primary.request(*command))
             dumped = primary.request('DUMP', key)
@@ -84,32 +84,32 @@ def flow(primary_port, replica_port, protocol, primary_redis=False):
             assert eventually(lambda: replica.request('GET', 'rdb:barrier') == expected, 5)
 
         sync()
-        for key, setup, queries, mutations in fixtures():
+        for key, setup, queries, mutations in case_fixtures():
             for command in queries:
                 observe(key + '/full query ' + command[0], replica.request(*command))
             observe(key + '/full ttl', replica.request('PEXPIRETIME', key))
         primary.request('MULTI')
-        for key, setup, queries, mutations in fixtures():
+        for key, setup, queries, mutations in case_fixtures():
             for command in mutations:
                 primary.request(*command)
         observe('transaction mutation', primary.request('EXEC'))
         sync()
-        for key, setup, queries, mutations in fixtures():
+        for key, setup, queries, mutations in case_fixtures():
             for command in queries:
                 observe(key + '/incremental query ' + command[0], replica.request(*command))
         observe('promote', replica.request('REPLICAOF', 'NO', 'ONE'))
-        for key, setup, queries, mutations in fixtures():
+        for key, setup, queries, mutations in case_fixtures():
             for command in mutations:
                 observe(key + '/promoted mutation', replica.request(*command))
         recovery = [[list(command), replica.request(*command)]
-                    for key, setup, queries, mutations in fixtures() for command in queries]
+                    for key, setup, queries, mutations in case_fixtures() for command in queries]
         return rows, recovery
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(case_fixtures=fixtures, description=__doc__, profile="distribution"):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--modules', type=Path, required=True)
+    parser.add_argument('--modules', type=Path, required=profile == 'distribution')
     parser.add_argument('--nazo-server')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
@@ -127,8 +127,8 @@ def main():
                     case=label, expected=left, actual=right, equal=same)) + '\n')
             output.flush()
         for protocol in (2, 3):
-            with reference(args, 'distribution') as left, reference(args, 'distribution') as right:
-                expected, recovery = flow(left, right, protocol, True)
+            with reference(args, profile) as left, reference(args, profile) as right:
+                expected, recovery = flow(left, right, protocol, True, case_fixtures)
             if not args.nazo_server:
                 record(protocol, 'reference', 'redis', expected, expected)
                 continue
@@ -139,15 +139,15 @@ def main():
                         first, second = directory / 'first', directory / 'second'
                         first.mkdir(); second.mkdir()
                         if direction == 'from-redis':
-                            left = stack.enter_context(reference(args, 'distribution'))
+                            left = stack.enter_context(reference(args, profile))
                             right = stack.enter_context(server(args.nazo_server, second, mode))
                         elif direction == 'to-redis':
                             left = stack.enter_context(server(args.nazo_server, first, mode))
-                            right = stack.enter_context(reference(args, 'distribution'))
+                            right = stack.enter_context(reference(args, profile))
                         else:
                             left = stack.enter_context(server(args.nazo_server, first, mode))
                             right = stack.enter_context(server(args.nazo_server, second, mode))
-                        actual, saved = flow(left, right, protocol, direction == 'from-redis')
+                        actual, saved = flow(left, right, protocol, direction == 'from-redis', case_fixtures)
                         record(protocol, mode or 'memory', direction, expected, actual)
                         record(protocol, mode or 'memory', direction + '/post promotion', recovery, saved)
                         stack.close()

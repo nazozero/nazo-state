@@ -41,6 +41,9 @@ mod vector;
 
 pub(super) struct Adapter<'a, E>(pub(super) &'a E);
 impl<E: Engine> NativeBackend for Adapter<'_, E> {
+    fn native_bitmap_roaring(&self) -> bool {
+        self.0.bitmap_roaring() && !crate::replication::replaying()
+    }
     fn native_array_config(&self) -> nazo_state::native::ArrayConfig {
         self.0.array_config()
     }
@@ -962,20 +965,29 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
                 v,
             )?;
         }
-        b"GETBIT" if n == 3 => int(out, i64::from(db.getbit(key(), integer(a.at(2))?)?)),
+        b"GETBIT" if n == 3 => {
+            let offset = bitmap::offset(a.at(2), adapter.0.bitmap_max_bytes())?;
+            int(out, i64::from(db.getbit(key(), offset)?));
+        }
         b"SETBIT" if n == 4 => {
+            let offset = bitmap::offset(a.at(2), adapter.0.bitmap_max_bytes())?;
             let bit = match a.at(3) {
                 b"0" => false,
                 b"1" => true,
                 _ => return Err(invalid("ERR bit is not an integer or out of range")),
             };
-            let offset = integer::<u64>(a.at(2))?;
-            if offset / 8 >= resp::MAX_BULK as u64 {
-                return Err(invalid("ERR bit offset exceeds service limit"));
-            }
             int(
                 out,
-                i64::from(db.setbit_bounded(key(), offset, bit, resp::MAX_BULK)?),
+                i64::from(db.setbit_bounded(
+                    key(),
+                    offset,
+                    bit,
+                    if crate::replication::replaying() {
+                        usize::MAX
+                    } else {
+                        adapter.0.bitmap_max_bytes()
+                    },
+                )?),
             );
         }
         b"XREADGROUP" => groups::read(adapter.0, a, out, v)?,

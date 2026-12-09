@@ -793,7 +793,7 @@ fn tofile(state: &mut LuaState) -> Result<Rc<RefCell<LStream>>, LuaError> {
     if closed {
         return Err(lua_vm::debug::c_api_runtime(
             state,
-            b"attempt to use a closed file".to_vec(),
+            lua_vm::budget::Buffer::from_slice(b"attempt to use a closed file"),
         ));
     }
     Ok(p_rc)
@@ -839,13 +839,13 @@ fn new_file(state: &mut LuaState) -> Result<Rc<RefCell<LStream>>, LuaError> {
 /// funcname and location prefix without special-casing either.
 fn open_failure_error(state: &mut LuaState, fname: &[u8], detail: &[u8]) -> LuaError {
     if matches!(state.global().lua_version, lua_types::LuaVersion::V51) {
-        let mut extramsg = Vec::with_capacity(fname.len() + 2 + detail.len());
+        let mut extramsg = lua_vm::budget::Buffer::new();
         extramsg.extend_from_slice(fname);
         extramsg.extend_from_slice(b": ");
         extramsg.extend_from_slice(detail);
         lua_vm::debug::arg_error_impl(state, 1, &extramsg)
     } else {
-        let mut msg = Vec::with_capacity(fname.len() + detail.len() + 20);
+        let mut msg = lua_vm::budget::Buffer::new();
         msg.extend_from_slice(b"cannot open file '");
         msg.extend_from_slice(fname);
         msg.extend_from_slice(b"' (");

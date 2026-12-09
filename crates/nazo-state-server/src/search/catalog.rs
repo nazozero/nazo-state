@@ -8,15 +8,33 @@ use nazo_state::{
 use std::{
     collections::{BTreeMap, BTreeSet},
     io,
+    sync::atomic::{AtomicU64, Ordering},
 };
 
 pub(super) type Aliases = BTreeMap<Vec<u8>, Vec<u8>>;
 pub(super) type Dictionaries = BTreeMap<Vec<u8>, BTreeSet<Vec<u8>>>;
-type Stored = (
+#[derive(Default, serde::Deserialize)]
+struct Stored(
     Vec<(Vec<u8>, Schema)>,
     Vec<(Vec<u8>, Vec<u8>)>,
     Vec<(Vec<u8>, BTreeSet<Vec<u8>>)>,
+    #[serde(default)] u64,
 );
+
+static IDENTITY: AtomicU64 = AtomicU64::new(0);
+
+pub(crate) fn new_identity() -> io::Result<u64> {
+    let mut observed = IDENTITY.load(Ordering::Relaxed);
+    loop {
+        let next = observed
+            .checked_add(1)
+            .ok_or_else(|| invalid("ERR search catalog identity exhausted"))?;
+        match IDENTITY.compare_exchange_weak(observed, next, Ordering::Relaxed, Ordering::Relaxed) {
+            Ok(_) => return Ok(next),
+            Err(current) => observed = current,
+        }
+    }
+}
 #[derive(Clone, Copy, Default, PartialEq)]
 pub(super) enum Scan {
     #[default]
@@ -34,6 +52,7 @@ pub(super) struct SaveOptions<'a> {
 #[derive(Default)]
 pub(super) struct State {
     image: Option<Vec<u8>>,
+    epoch: u64,
     pub indices: Indices,
     pub aliases: Aliases,
     pub dictionaries: Dictionaries,
@@ -46,21 +65,63 @@ impl State {
             (raw != self.image.as_deref()).then(|| raw.map(<[u8]>::to_vec))
         })?;
         if let Some(image) = stale {
-            let (indices, aliases, dictionaries): Stored = image
+            let Stored(schemas, aliases, dictionaries, epoch) = image
                 .as_deref()
                 .map(serde_json::from_slice)
                 .transpose()
                 .map_err(io::Error::other)?
                 .unwrap_or_default();
-            let indices = indices
+            IDENTITY.fetch_max(
+                schemas
+                    .iter()
+                    .map(|(_, schema)| schema.incarnation)
+                    .chain([epoch])
+                    .max()
+                    .unwrap_or_default(),
+                Ordering::Relaxed,
+            );
+            // Validate replacements before taking ownership of live indices.
+            // Alias/dictionary edits reuse the exact same document and graph
+            // state. A schema extension may reuse compatible existing columns.
+            let mut prepared = BTreeMap::new();
+            for (name, mut schema) in schemas {
+                schema.identity = name.clone();
+                let unchanged = self.epoch == epoch
+                    && self
+                        .indices
+                        .get(&name)
+                        .is_some_and(|old| old.schema() == &schema);
+                let replacement = if unchanged {
+                    None
+                } else {
+                    Some(SearchIndex::new(schema)?)
+                };
+                if prepared.insert(name, replacement).is_some() {
+                    return Err(invalid("ERR duplicate index in search catalog"));
+                }
+            }
+            let mut previous = std::mem::take(&mut self.indices);
+            let indices = prepared
                 .into_iter()
-                .map(|(k, mut s)| {
-                    s.identity = k.clone();
-                    Ok((k, SearchIndex::new(s)?))
+                .map(|(name, replacement)| {
+                    let old = previous.remove(&name);
+                    let index = match replacement {
+                        None => old.unwrap(),
+                        Some(mut index) => {
+                            if self.epoch == epoch
+                                && let Some(old) = old
+                            {
+                                index.retain_documents(old);
+                            }
+                            index
+                        }
+                    };
+                    (name, index)
                 })
-                .collect::<io::Result<_>>()?;
+                .collect();
             *self = Self {
                 image,
+                epoch,
                 indices,
                 aliases: aliases.into_iter().collect(),
                 dictionaries: dictionaries.into_iter().collect(),
@@ -85,10 +146,16 @@ impl State {
             .chain(add)
             .collect::<Vec<_>>();
         let dicts = options.dictionaries.unwrap_or(&self.dictionaries);
+        let epoch = if self.image.is_none() {
+            new_identity()?
+        } else {
+            self.epoch
+        };
         let image = {
             let aliases = aliases.iter().collect::<Vec<_>>();
-            let bytes = serde_json::to_vec(&(schemas, aliases, dicts.iter().collect::<Vec<_>>()))
-                .map_err(io::Error::other)?;
+            let bytes =
+                serde_json::to_vec(&(schemas, aliases, dicts.iter().collect::<Vec<_>>(), epoch))
+                    .map_err(io::Error::other)?;
             if bytes.len() > crate::limits::MAX_BULK {
                 return Err(invalid("ERR search catalog exceeds limit"));
             }
@@ -115,6 +182,8 @@ impl State {
                 }
             } else if E::STAGED || options.scan == Scan::Skip {
                 order::catalog_changes_without_scan(read, image.as_deref())?
+            } else if force_scan {
+                order::catalog_changes_rescan(read, image.as_deref().unwrap(), add.unwrap().0)?
             } else {
                 order::catalog_changes(read, image.as_deref())?
             };
@@ -124,6 +193,7 @@ impl State {
             return Err(io::ErrorKind::WouldBlock.into());
         }
         self.image = image;
+        self.epoch = epoch;
         if let Some(name) = drop
             && add.is_none_or(|(replacement, _)| replacement != name)
         {
@@ -142,5 +212,11 @@ impl State {
             return key;
         }
         self.aliases.get(key).map_or(key, Vec::as_slice)
+    }
+
+    pub fn instance(&self, name: &[u8]) -> Option<(u64, u64)> {
+        self.indices
+            .get(self.resolve(name))
+            .map(|index| (index.schema().incarnation, self.epoch))
     }
 }

@@ -43,7 +43,15 @@ pub(super) struct Config {
 impl Config {
     pub(super) fn rank(self, a: &Embedding<'_>, b: &Embedding<'_>) -> u32 {
         match self.metric {
-            super::GraphMetric::Cosine => self.enc.similarity(self.dim, a, b).to_bits(),
+            super::GraphMetric::Cosine => {
+                let score = -self.enc.distance(self.dim, a, b);
+                let bits = score.to_bits();
+                if score.is_sign_negative() {
+                    !bits
+                } else {
+                    bits ^ (1 << 31)
+                }
+            }
             metric => {
                 // FT graph vectors use FP32. Recover the coordinates for the
                 // metric while preserving order for negative inner products.
@@ -73,6 +81,8 @@ impl Config {
 pub(super) struct View<'a> {
     pub config: Config,
     pub count: usize,
+    pub projection: Option<&'a [u8]>,
+    node_ids: Option<&'a [u8]>,
     offsets: &'a [u8],
     sorted: &'a [u8],
     body: &'a [u8],
@@ -107,7 +117,8 @@ impl<'a> View<'a> {
         let dim = num(&mut d)?;
         let input_dim = num(&mut d)?;
         let enc = Encoding::from_byte(take_array::<1>(&mut d)?[0])?;
-        let metric = match take_array::<1>(&mut d)?[0] {
+        let format = take_array::<1>(&mut d)?[0];
+        let metric = match format & 0x7f {
             0 => super::GraphMetric::Cosine,
             1 => super::GraphMetric::L2,
             2 => super::GraphMetric::Ip,
@@ -119,8 +130,8 @@ impl<'a> View<'a> {
         let entry = num(&mut d)?;
         let max_level = num(&mut d)?;
         let attrs = num(&mut d)?;
-        if count == 0
-            || entry >= count
+        if (count != 0 && entry >= count)
+            || (count == 0 && (entry != 0 || max_level != 0))
             || !(1..=super::MAX_VECTOR_DIMENSIONS).contains(&dim)
             || max_level > 31
             || !(4..=4096).contains(&m)
@@ -128,6 +139,24 @@ impl<'a> View<'a> {
         {
             return Err(corrupt());
         }
+        let (projection, node_ids) = if format & 0x80 != 0 {
+            let size = num(&mut d)?;
+            let projection = part(&mut d, size)?;
+            if size != 0
+                && (input_dim == 0
+                    || input_dim > super::MAX_VECTOR_DIMENSIONS
+                    || dim > input_dim
+                    || input_dim.checked_mul(dim).and_then(|n| n.checked_mul(4)) != Some(size))
+            {
+                return Err(corrupt());
+            }
+            (
+                (!projection.is_empty()).then_some(projection),
+                Some(part(&mut d, count.checked_mul(8).ok_or_else(corrupt)?)?),
+            )
+        } else {
+            (None, None)
+        };
         let offsets = part(&mut d, count * 4)?;
         let sorted = part(&mut d, count * 4)?;
         Ok(Self {
@@ -144,10 +173,28 @@ impl<'a> View<'a> {
                 attrs,
             },
             count,
+            projection,
+            node_ids,
             offsets,
             sorted,
             body: d,
         })
+    }
+
+    pub fn node_id(&self, id: usize) -> io::Result<u64> {
+        if id >= self.count {
+            return Err(corrupt());
+        }
+        self.node_ids.map_or(Ok(id as u64 + 1), |ids| {
+            ids.get(id * 8..id * 8 + 8)
+                .and_then(|bytes| bytes.try_into().ok())
+                .map(u64::from_le_bytes)
+                .ok_or_else(corrupt)
+        })
+    }
+
+    pub fn project(&self, values: &[f32]) -> Vec<f32> {
+        super::encoding::project_with(values, self.config.dim, self.projection)
     }
 
     fn raw_row(&self, id: usize) -> io::Result<&'a [u8]> {
@@ -327,18 +374,21 @@ pub(super) struct Node<'a> {
     pub links: Vec<Vec<usize>>,
 }
 
-fn directory(c: Config, count: usize) -> io::Result<Vec<u8>> {
+fn directory(c: Config, count: usize, projection: Option<&[u8]>) -> io::Result<Vec<u8>> {
     let mut out = header(VECTOR, count)?;
     out.extend((c.dim as u32).to_le_bytes());
     out.extend((c.input_dim as u32).to_le_bytes());
     out.push(c.enc as u8);
-    out.push(c.metric as u8);
+    // The high bit extends the original image without changing its row layout.
+    // Node identities and an optional imported projection survive graph edits.
+    out.push(c.metric as u8 | 0x80);
     out.extend((c.m as u32).to_le_bytes());
     out.extend(c.uid.to_le_bytes());
     out.extend(c.serial.to_le_bytes());
     out.extend((c.entry as u32).to_le_bytes());
     out.extend((c.max_level as u32).to_le_bytes());
     out.extend((c.attrs as u32).to_le_bytes());
+    append(&mut out, projection.unwrap_or_default())?;
     Ok(out)
 }
 
@@ -365,17 +415,39 @@ fn write_node(out: &mut Vec<u8>, node: &Node<'_>) -> io::Result<()> {
     Ok(())
 }
 
-pub(super) fn pack(mut c: Config, nodes: &[Node<'_>]) -> io::Result<Vec<u8>> {
+pub(super) fn pack(c: Config, nodes: &[Node<'_>]) -> io::Result<Vec<u8>> {
+    let ids: Vec<_> = (1..=nodes.len() as u64).collect();
+    pack_snapshot(c, nodes, None, &ids, false)
+}
+
+pub(super) fn pack_snapshot(
+    mut c: Config,
+    nodes: &[Node<'_>],
+    projection: Option<&[u8]>,
+    ids: &[u64],
+    preserve_entry: bool,
+) -> io::Result<Vec<u8>> {
     let count = nodes.len();
-    c.entry = nodes
-        .iter()
-        .enumerate()
-        .max_by_key(|(_, n)| n.links.len())
-        .ok_or_else(corrupt)?
-        .0;
+    if ids.len() != count {
+        return Err(corrupt());
+    }
+    if !preserve_entry {
+        c.entry = nodes
+            .iter()
+            .enumerate()
+            .max_by_key(|(_, n)| n.links.len())
+            .map_or(0, |(id, _)| id);
+    }
     c.attrs = nodes.iter().filter(|n| n.attr.is_some()).count();
-    c.max_level = nodes[c.entry].links.len() - 1;
-    let mut out = directory(c, count)?;
+    c.max_level = if count == 0 {
+        0
+    } else {
+        nodes[c.entry].links.len() - 1
+    };
+    let mut out = directory(c, count, projection)?;
+    for id in ids {
+        out.extend(id.to_le_bytes());
+    }
     let offsets = out.len();
     out.resize(offsets + count * 4, 0);
     let mut sorted: Vec<usize> = (0..count).collect();
@@ -397,12 +469,14 @@ pub(super) fn pack(mut c: Config, nodes: &[Node<'_>]) -> io::Result<Vec<u8>> {
 pub(super) struct Update<'a> {
     original: View<'a>,
     nodes: std::collections::BTreeMap<usize, Node<'a>>,
+    new_identity: Option<(usize, u64)>,
 }
 impl<'a> Update<'a> {
     pub fn new(original: View<'a>) -> Self {
         Self {
             original,
             nodes: Default::default(),
+            new_identity: None,
         }
     }
     fn node(&mut self, id: usize) -> io::Result<&mut Node<'a>> {
@@ -459,7 +533,8 @@ impl<'a> Update<'a> {
             }
         }
         c.attrs += usize::from(node.attr.is_some());
-        c.serial += 1;
+        c.serial = c.serial.checked_add(1).ok_or_else(corrupt)?;
+        self.new_identity = Some((id, c.serial));
         if node.links.len() > c.max_level + 1 {
             c.entry = id;
             c.max_level = node.links.len() - 1;
@@ -499,7 +574,17 @@ impl<'a> Update<'a> {
 
     fn finish(self, c: Config, count: usize) -> io::Result<Vec<u8>> {
         let old = &self.original;
-        let mut out = directory(c, count)?;
+        let mut out = directory(c, count, old.projection)?;
+        for id in 0..count {
+            let uid = if let Some((changed, uid)) = self.new_identity
+                && changed == id
+            {
+                uid
+            } else {
+                old.node_id(id)?
+            };
+            out.extend(uid.to_le_bytes());
+        }
         let offsets = out.len();
         out.resize(offsets + count * 4, 0);
         if count == old.count {

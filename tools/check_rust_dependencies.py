@@ -17,6 +17,11 @@ import subprocess
 
 NATIVE_BUILD_PACKAGES = {"cc", "cmake", "cxx", "cxx-build", "autotools", "vcpkg"}
 OS_LINKS = {"c", "m", "dl", "rt", "pthread", "resolv", "System"}
+# This Rust crate uses Cargo's single-version `links` identity for its macro/CLI
+# wire schema. Its pinned build.rs only emits schema hashes and Rust env vars;
+# it does not compile or link a native implementation. Keep other versions and
+# packages subject to the ordinary link check.
+RUST_METADATA_IDENTITIES = {("wasm-bindgen-shared", "0.2.130", "wasm_bindgen")}
 NATIVE_SUFFIXES = {".c", ".cc", ".cpp", ".cxx", ".m", ".mm"}
 TEST_DIRECTORIES = {"tests", "test", "benches", "examples"}
 
@@ -53,7 +58,9 @@ def audit(metadata):
         dependency_path = list(map(label, paths[package_id]))
         if package["name"] in NATIVE_BUILD_PACKAGES:
             violations.append({"kind": "native implementation toolchain", "path": dependency_path})
-        if package.get("links") and package["links"] not in OS_LINKS:
+        metadata_identity = (package["name"], package["version"], package.get("links"))
+        if (package.get("links") and package["links"] not in OS_LINKS
+                and metadata_identity not in RUST_METADATA_IDENTITIES):
             violations.append({"kind": "non-OS native link", "path": dependency_path,
                                "links": package["links"]})
         for target in package["targets"]:
@@ -86,6 +93,7 @@ def audit(metadata):
     return {"passed": not violations,
             "scope": "all workspace members; all features and target dependency edges; normal and build dependencies",
             "os_interface_bindings": "allowed; native implementations beyond OS interfaces require removal",
+            "rust_metadata_identities": sorted([list(identity) for identity in RUST_METADATA_IDENTITIES]),
             "excluded": "dev dependency edges and standalone tests, benchmarks, examples, tools, research",
             "cargo_lock_sha256": sha256(lock),
             "product_packages": sorted(map(label, paths)),

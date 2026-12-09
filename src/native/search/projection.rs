@@ -89,8 +89,7 @@ pub(super) fn capture(schema: &Schema, raw: &[u8], now: u64) -> io::Result<Vec<u
             }
         }
         DocumentKind::Json => {
-            let value: Value =
-                serde_json::from_slice(json::body(raw)?).map_err(io::Error::other)?;
+            let value = json::document(raw)?;
             for (index, field) in schema.fields.iter().enumerate() {
                 if field.options.noindex && !field.options.sortable {
                     continue;

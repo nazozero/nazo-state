@@ -3521,15 +3521,15 @@ pub(crate) fn execute(state: &mut LuaState, mut ci: CallInfoIdx) -> Result<(), L
                         let ra = base + i.arg_a();
                         if !matches!(state.get_at(ra), LuaValue::Nil) {
                             let bx = i.arg_bx();
-                            let name: Vec<u8> = if bx == 0 {
-                                b"?".to_vec()
+                            let name: lua_gc::budget::Buffer<u8> = if bx == 0 {
+                                lua_gc::budget::Buffer::from_slice(b"?")
                             } else {
                                 match constants[(bx - 1) as usize] {
-                                    LuaValue::Str(s) => s.as_bytes().to_vec(),
-                                    _ => b"?".to_vec(),
+                                    LuaValue::Str(s) => lua_gc::budget::Buffer::from_slice(s.as_bytes()),
+                                    _ => lua_gc::budget::Buffer::from_slice(b"?"),
                                 }
                             };
-                            let mut msg = Vec::with_capacity(name.len() + 24);
+                            let mut msg = lua_gc::budget::Buffer::with_capacity(name.len() + 24);
                             msg.extend_from_slice(b"global '");
                             msg.extend_from_slice(&name);
                             msg.extend_from_slice(b"' already defined");
@@ -3660,9 +3660,9 @@ fn arith_op_checked(
         *pc += 1;
         let result = iop(*i1, *i2).map_err(|e| match e {
             LuaError::Runtime(LuaValue::Str(s)) => {
-                crate::debug::prefixed_runtime_pub(state, s.as_bytes().to_vec())
+                crate::debug::prefixed_runtime_pub(state, lua_gc::budget::Buffer::from_slice(s.as_bytes()))
             }
-            LuaError::RuntimeMsg(b) => crate::debug::prefixed_runtime_pub(state, b.into_vec()),
+            LuaError::RuntimeMsg(b) => crate::debug::prefixed_runtime_pub(state, b),
             other => other,
         })?;
         state.set_at(ra, LuaValue::Int(result));

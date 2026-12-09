@@ -21,6 +21,7 @@ impl Drop for Directory {
 fn schema(backend: &impl NativeBackend) {
     let schema = Schema {
         identity: b"index".to_vec(),
+        incarnation: 0,
         language: "english".into(),
         stopwords: Vec::new(),
         models: BTreeMap::new(),
@@ -274,6 +275,78 @@ fn loaded_index(backend: &impl NativeBackend) -> crate::native::search::SearchIn
         })
         .unwrap();
     crate::native::search::SearchIndex::new(schema).unwrap()
+}
+
+#[test]
+fn typed_json_keeps_wide_index_values_and_short_container_rendering_after_reopen() {
+    use crate::native::search::document_fields;
+    use crate::native::{DocumentPath, JsonFloatHint, JsonSetMode};
+    let path = Directory::new();
+    for reopened in [false, true] {
+        let store = DurableStore::open_with_shards(&path.0, if reopened { 8 } else { 4 }).unwrap();
+        if !reopened {
+            schema(&store);
+            let mut schema = loaded_index(&store).schema().clone();
+            schema.source = DocumentKind::Json;
+            schema.fields[0].source = b"$.a[0]".to_vec();
+            schema.fields[0].kind = FieldKind::Numeric;
+            let image = serde_json::to_vec(&(
+                vec![(b"index".to_vec(), schema)],
+                Vec::<(Vec<u8>, Vec<u8>)>::new(),
+                Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
+                17u64,
+            ))
+            .unwrap();
+            store
+                .native_search_scope(|read| Ok((catalog_changes(read, Some(&image))?, ())))
+                .unwrap();
+            Native::new(&store)
+                .json_set_with_hint(
+                    b"d:j",
+                    &DocumentPath::parse(b"$").unwrap(),
+                    b"{\"a\":[0.3]}",
+                    JsonSetMode::Set,
+                    Some(JsonFloatHint::Fp16),
+                )
+                .unwrap();
+        }
+        let mut index = loaded_index(&store);
+        index
+            .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+            .unwrap();
+        assert!(index.query(b"@a:[0.3 0.3]", None).unwrap().is_empty());
+        let matches = index
+            .query(b"@a:[0.300048828125 0.300048828125]", None)
+            .unwrap();
+        assert_eq!(matches.len(), 1);
+        let content = store
+            .native_read(b"d:j", |raw| {
+                document_fields(DocumentKind::Json, raw.unwrap(), 0)
+            })
+            .unwrap()
+            .unwrap()
+            .unwrap();
+        let loaded = matches[0].with_fields(&content);
+        for (field, expected) in [
+            (b"$".as_slice(), b"{\"a\":[0.3]}".as_slice()),
+            (b"$.a", b"[0.3]"),
+            (b"$.a[0]", b"0.300048828125"),
+            (b"a", b"0.300048828125"),
+        ] {
+            assert_eq!(
+                loaded.project(index.schema(), field).unwrap().as_deref(),
+                Some(expected)
+            );
+        }
+        assert_eq!(
+            loaded.content_fields().unwrap().collect::<Vec<_>>(),
+            vec![(b"$".as_slice(), b"{\"a\":[0.3]}".as_slice())]
+        );
+        assert_eq!(
+            store.native_search_cache().unwrap().instance(b"index"),
+            Some((0, 17))
+        );
+    }
 }
 
 #[test]

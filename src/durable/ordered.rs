@@ -21,6 +21,8 @@ pub struct OrderedBatch<'a> {
     changes: Vec<RowChange<Vec<u8>>>,
     // Bit i marks a key touched since the last command boundary.
     dirty: u64,
+    expired: u64,
+    lazy_expiry: bool,
     deadline_only: u64,
     renew: u64,
     ordinary_wal: bool,
@@ -66,6 +68,31 @@ impl OrderedBatch<'_> {
         Some(entry)
     }
 
+    /// Reclaim only when a business lookup observes an expired row. Admission
+    /// and control-plane reads keep using entry() without publishing expiry.
+    pub fn reclaim_expired(&mut self, index: usize) -> io::Result<()> {
+        let mask = 1u64.checked_shl(index as u32).unwrap_or(0);
+        let due = self
+            .original
+            .get(index)
+            .copied()
+            .flatten()
+            .is_some_and(|entry| entry.expires_at.is_some())
+            && matches!(
+                self.changes.get(index),
+                Some(RowChange::Value(Change::Keep) | RowChange::Touch)
+            )
+            && self.entry(index).is_none();
+        if self.lazy_expiry && (self.expired & mask != 0 || due) {
+            self.set(index, Change::Delete)?;
+            // An expired physical row is distinct from a never-present miss.
+            // Preserve its publication even though the logical entry is None.
+            self.touch(index)?;
+            self.expired &= !mask;
+        }
+        Ok(())
+    }
+
     /// Stage one change. Keep preserves previous writes to this position.
     pub fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()> {
         #[cfg(feature = "key-watch")]
@@ -102,6 +129,7 @@ impl OrderedBatch<'_> {
                 *current = RowChange::MissingDelete;
             }
             self.dirty |= 1u64 << index;
+            self.expired &= !(1u64 << index);
             self.deadline_only &= !(1u64 << index);
         }
         Ok(())
@@ -334,50 +362,56 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let mut admitted = None;
         let mut callback = Some(run);
         let mut rejected = None;
-        let result = self.inner.try_transaction(keys, |original| {
-            self.healthy()?;
-            let mut batch = OrderedBatch {
-                keys,
-                original,
-                changes: (0..keys.len())
-                    .map(|_| RowChange::Value(Change::Keep))
-                    .collect(),
-                dirty: 0,
-                deadline_only: 0,
-                renew: 0,
-                ordinary_wal: self.ordinary_wal(),
-                fixed_clock: self.fixed_deadline_mapping(),
-                observed: Cell::new(None),
-                frames: Vec::new(),
-                commands: 0,
-                bytes: 0,
-                owned_bytes: 0,
-                prefix,
-                times: &|| self.times(),
-            };
-            let result = callback.take().unwrap()(&mut batch)?;
-            let commit = if batch.dirty != 0 {
-                Err(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "unfinished ordered command",
-                ))
-            } else if EARLY {
-                let journal = self.ordinary();
-                journal
-                    .queue_visible(batch.frames)
-                    .map(|at| admitted = Some(super::publish_first::Ticket::new(journal, at)))
-            } else if batch.frames.is_empty() {
-                self.healthy()
-            } else {
-                self.journal.append_ordered(batch.frames)
-            };
-            if let Err(error) = commit {
-                // A caller-supplied result can own arbitrary destructors.
-                rejected = Some(result);
-                return Err(error);
-            }
-            Ok((batch.changes, result))
-        })?;
+        let result = self.inner.try_transaction_observed_with_publish(
+            keys,
+            |original, expired| {
+                self.healthy()?;
+                let mut batch = OrderedBatch {
+                    keys,
+                    original,
+                    changes: (0..keys.len())
+                        .map(|_| RowChange::Value(Change::Keep))
+                        .collect(),
+                    dirty: 0,
+                    expired,
+                    lazy_expiry: self.inner.lazy_expiry_enabled(),
+                    deadline_only: 0,
+                    renew: 0,
+                    ordinary_wal: self.ordinary_wal(),
+                    fixed_clock: self.fixed_deadline_mapping(),
+                    observed: Cell::new(None),
+                    frames: Vec::new(),
+                    commands: 0,
+                    bytes: 0,
+                    owned_bytes: 0,
+                    prefix,
+                    times: &|| self.times(),
+                };
+                let result = callback.take().unwrap()(&mut batch)?;
+                let commit = if batch.dirty != 0 {
+                    Err(io::Error::new(
+                        io::ErrorKind::InvalidInput,
+                        "unfinished ordered command",
+                    ))
+                } else if EARLY {
+                    let journal = self.ordinary();
+                    journal
+                        .queue_visible(batch.frames)
+                        .map(|at| admitted = Some(super::publish_first::Ticket::new(journal, at)))
+                } else if batch.frames.is_empty() {
+                    self.healthy()
+                } else {
+                    self.journal.append_ordered(batch.frames)
+                };
+                if let Err(error) = commit {
+                    // A caller-supplied result can own arbitrary destructors.
+                    rejected = Some(result);
+                    return Err(error);
+                }
+                Ok((batch.changes, result))
+            },
+            || {},
+        )?;
         if let Some(ticket) = admitted {
             ticket.complete()?;
         }

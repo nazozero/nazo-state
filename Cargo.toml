@@ -12,7 +12,7 @@ publish = false
 default = []
 key-watch = []
 search = ["key-watch", "json", "dep:serde", "dep:rust-stemmers", "dep:arc-swap"]
-json = ["dep:serde", "dep:serde_json_path", "serde_json/preserve_order"]
+json = ["dep:serde", "dep:serde_json_path", "serde_json/preserve_order", "dep:half", "dep:ciborium", "dep:bson", "dep:ryu", "dep:regex"]
 postcard-codec = ["dep:serde", "dep:postcard"]
 persistence = ["dep:crc32fast", "dep:serde", "dep:postcard"]
 fixed-clock = ["persistence"]
@@ -28,6 +28,12 @@ smallvec = "1.16"
 xxhash-rust = { version = "0.8.21", features = ["xxh3"] }
 serde_json = "1"
 serde_json_path = { version = "0.7.2", optional = true }
+half = { version = "=2.7.1", optional = true }
+ciborium = { version = "=0.2.2", optional = true }
+bson = { version = "=2.15.0", default-features = false, optional = true }
+ryu = { version = "=1.0.23", optional = true }
+regex = { version = "=1.13.2", optional = true }
+roaring = { version = "=0.11.5" }
 rust-stemmers = { version = "1.2.0", optional = true }
 arc-swap = { version = "1.7", optional = true }
 crc32fast = { version = "1.5", optional = true }

@@ -39,6 +39,8 @@ def commands_for(version):
     yield from core_cases(version)
     from json_cases import json_cases
     yield from json_cases(f"p{version}:json")
+    from json_typed_cases import cases as json_typed_cases
+    yield from json_typed_cases(version)
     prefix = f"p{version}:"
     def key(s):
         return prefix + s
@@ -131,6 +133,10 @@ def commands_for(version):
     yield from search_scope_cases(version)
     from search_move_cases import cases as search_move_cases
     yield from search_move_cases(version)
+    from search_json_cases import cases as search_json_cases
+    yield from search_json_cases(version)
+    from search_catalog_cases import cases as search_catalog_cases
+    yield from search_catalog_cases(version)
 
     from timeseries_cases import cases as timeseries_cases
     yield from timeseries_cases(version)

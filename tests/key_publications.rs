@@ -240,3 +240,168 @@ fn expiry_snapshots_preserve_duplicates_and_cross_shard_atomic_reads() {
         assert_eq!(db.sweep_budget(db.shard_count()).removed, 0);
     }
 }
+
+#[test]
+fn observed_expiry_distinguishes_physical_rows_without_publishing_on_admission() -> io::Result<()> {
+    for count in [1, 2, 9, 64] {
+        let db = ByteStore::new(8);
+        let (observer, events) = listener();
+        db.observe_keys(&observer);
+        let keys: Vec<_> = (0..count)
+            .map(|i| format!("observed:{i}").into_bytes())
+            .collect();
+        let refs: Vec<_> = keys.iter().map(Vec::as_slice).collect();
+        let past = Instant::now() - Duration::from_millis(1);
+        let mut expected = 0u64;
+        for (i, key) in keys.iter().enumerate() {
+            if i % 3 == 0 {
+                db.put(key, b"expired", Some(past))?;
+                expected |= 1 << i;
+            } else if i % 3 == 2 {
+                db.put(key, b"live", None)?;
+            }
+        }
+        events.lock().unwrap().clear();
+        let rejected: io::Result<()> = db.transaction_observed_with_publish(
+            &refs,
+            |rows, expired| {
+                assert_eq!(expired, expected);
+                for (i, row) in rows.iter().enumerate() {
+                    assert_eq!(row.is_some(), i % 3 == 2);
+                }
+                assert!(events.lock().unwrap().is_empty());
+                Err(io::Error::other("discard observation"))
+            },
+            || panic!("rejected observation published"),
+        );
+        assert!(rejected.is_err());
+        assert!(events.lock().unwrap().is_empty());
+        db.transaction_scope(|read| {
+            for (i, key) in keys.iter().enumerate() {
+                assert_eq!(read.expired(key), i % 3 == 0);
+                assert_eq!(read.observed_entry(key).1, i % 3 == 0);
+            }
+            Ok((Vec::new(), ()))
+        })?;
+        assert!(events.lock().unwrap().is_empty());
+        let notified = std::cell::Cell::new(false);
+        db.transaction_observed_with_publish(
+            &refs,
+            |_, expired| {
+                assert_eq!(expired, expected);
+                let changes = (0..count)
+                    .map(|i| {
+                        if expired & (1 << i) != 0 {
+                            Change::Delete.into()
+                        } else {
+                            Change::Keep.into()
+                        }
+                    })
+                    .collect();
+                Ok((changes, ()))
+            },
+            || notified.set(true),
+        )?;
+        assert!(notified.get());
+        assert_eq!(events.lock().unwrap().len(), expected.count_ones() as usize);
+        db.transaction_observed_with_publish(
+            &refs,
+            |_, expired| {
+                assert_eq!(expired, 0);
+                Ok(((0..count).map(|_| Change::Keep.into()).collect(), ()))
+            },
+            || {},
+        )?;
+    }
+    Ok(())
+}
+
+fn native_expiry_lookups<B: nazo_state::native::NativeBackend>(backend: &B) -> io::Result<()> {
+    use nazo_state::native::Native;
+    let (observer, events) = listener();
+    backend.native_observe_keys(&observer)?;
+    let db = Native::new(backend);
+    for case in 0..6 {
+        backend.native_update(b"expired", |_| {
+            (
+                Change::until(b"old".to_vec(), Instant::now() - Duration::from_secs(1)),
+                (),
+            )
+        })?;
+        events.lock().unwrap().clear();
+        match case {
+            0 => backend.native_update(b"expired", |row| {
+                assert!(row.is_none());
+                (Change::Keep, ())
+            })?,
+            1 => {
+                let rejected: io::Result<()> = backend.native_update(b"expired", |row| {
+                    assert!(row.is_none());
+                    (Change::Keep, Err(io::Error::other("business reply error")))
+                })?;
+                assert!(rejected.is_err());
+            }
+            2 => backend.native_transaction(&[b"expired"], |rows| {
+                assert!(rows[0].is_none());
+                Ok((vec![Change::Keep.into()], ()))
+            })?,
+            3 => assert!(!backend.native_expire_if(b"expired", None, |row| {
+                assert!(row.is_none());
+                Ok(false)
+            })?),
+            4 => assert_eq!(db.lpush_exists(b"expired", &[b"unused"], true)?, 0),
+            _ => assert_eq!(db.srem(b"expired", &[b"unused"])?, 0),
+        }
+        assert_eq!(
+            *events.lock().unwrap(),
+            [(b"expired".to_vec(), KeyPublication::Write)],
+            "case {case}"
+        );
+        events.lock().unwrap().clear();
+        backend.native_entry(b"expired", |row| assert!(row.is_none()))?;
+        assert!(events.lock().unwrap().is_empty());
+    }
+    backend.native_update(b"expired", |_| {
+        (
+            Change::until(b"old".to_vec(), Instant::now() - Duration::from_secs(1)),
+            (),
+        )
+    })?;
+    events.lock().unwrap().clear();
+    backend.native_set_replica_mode(true);
+    assert_eq!(db.lpush_exists(b"expired", &[b"unused"], true)?, 0);
+    assert!(events.lock().unwrap().is_empty());
+    backend.native_set_replica_mode(false);
+    backend.native_entry(b"expired", |row| assert!(row.is_none()))?;
+    assert_eq!(events.lock().unwrap().len(), 1);
+    Ok(())
+}
+
+#[test]
+fn native_mutator_misses_publish_expiry_under_the_existing_guard() -> io::Result<()> {
+    native_expiry_lookups(&ByteStore::new(4))
+}
+
+#[test]
+#[cfg(feature = "persistence")]
+fn native_expiry_misses_preserve_each_durable_publication_contract() -> io::Result<()> {
+    for early in [false, true] {
+        let path =
+            std::env::temp_dir().join(format!("nazo-native-expiry-{early}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&path);
+        if early {
+            native_expiry_lookups(&nazo_state::PublishFirstStore::<true>::open_with_shards(
+                &path, 4,
+            )?)?;
+        } else {
+            native_expiry_lookups(&nazo_state::PersistentStore::<true>::open_with_shards(
+                &path, 4,
+            )?)?;
+        }
+        let reopened = nazo_state::PersistentStore::<true>::open_with_shards(&path, 4)?;
+        reopened.read(b"expired", |row| assert!(row.is_none()))?;
+        drop(reopened);
+        std::fs::remove_dir_all(path)?;
+    }
+    Ok(())
+}

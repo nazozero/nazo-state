@@ -3,12 +3,16 @@
 mod encoding;
 mod filter;
 mod graph;
+mod snapshot;
 
 use super::{Change, Native, NativeBackend, corrupt, invalid};
 pub use encoding::Quantization;
 use encoding::{Embedding, Quantization as Encoding, project};
 pub use filter::VectorFilter;
 use graph::{Config, Node, Update, View, pack};
+pub use snapshot::{
+    VectorSnapshot, VectorSnapshotConfig, VectorSnapshotNode, encode_vector_snapshot,
+};
 use std::{
     collections::BinaryHeap,
     hash::{BuildHasher, RandomState},
@@ -254,7 +258,9 @@ impl<B: NativeBackend> Native<B> {
             }
             let projected;
             let values = if c.input_dim != 0 {
-                projected = project(vector, c.dim);
+                projected = view
+                    .as_ref()
+                    .map_or_else(|| project(vector, c.dim), |v| v.project(vector));
                 &projected[..]
             } else {
                 vector
@@ -266,11 +272,13 @@ impl<B: NativeBackend> Native<B> {
                 .transpose()?;
             let id = existing.unwrap_or_else(|| view.as_ref().map_or(0, |v| v.count));
             let level = old.as_ref().map_or_else(
-                || ((random().trailing_zeros() / 2) as usize).min(31),
+                || ((random().trailing_zeros() / 2) as usize).min(15),
                 |n| n.level,
             );
             let mut links = vec![Vec::new(); level + 1];
-            if let Some(view) = &view {
+            if let Some(view) = &view
+                && view.count != 0
+            {
                 let mut entry = view.descend(&embedding, level)?;
                 for layer in (0..=level.min(c.max_level)).rev() {
                     let found =
@@ -320,7 +328,11 @@ impl<B: NativeBackend> Native<B> {
                 return Ok((Change::Delete, true));
             }
             let mut nodes = v.nodes()?;
+            let mut ids = (0..v.count)
+                .map(|id| v.node_id(id))
+                .collect::<io::Result<Vec<_>>>()?;
             nodes.remove(id);
+            ids.remove(id);
             for n in &mut nodes {
                 for layer in &mut n.links {
                     layer.retain(|&i| i != id);
@@ -336,7 +348,16 @@ impl<B: NativeBackend> Native<B> {
             for n in near.saturating_sub(1)..=(near + 1).min(nodes.len() - 1) {
                 prune(v.config, &mut nodes, n, 0);
             }
-            Ok((Change::set(pack(v.config, &nodes)?), true))
+            Ok((
+                Change::set(graph::pack_snapshot(
+                    v.config,
+                    &nodes,
+                    v.projection,
+                    &ids,
+                    false,
+                )?),
+                true,
+            ))
         })
     }
     pub fn vinfo(&self, key: &[u8]) -> io::Result<Option<VectorInfo>> {
@@ -494,6 +515,9 @@ impl<B: NativeBackend> Native<B> {
         self.with_vectors(key, |v| {
             let mut out = Vec::new();
             let Some(v) = v else { return Ok(out) };
+            if v.count == 0 {
+                return Ok(out);
+            }
             let amount = if count < 0 {
                 usize::try_from(count.unsigned_abs()).unwrap_or(usize::MAX)
             } else {
@@ -558,7 +582,7 @@ impl<B: NativeBackend> Native<B> {
                     if vec.len() == c.dim {
                         c.enc.encode(vec)?
                     } else if vec.len() == c.input_dim {
-                        c.enc.encode(&project(vec, c.dim))?
+                        c.enc.encode(&v.project(vec))?
                     } else if c.input_dim != 0 {
                         return Err(projection_mismatch(vec.len(), c.input_dim));
                     } else {
@@ -575,19 +599,32 @@ impl<B: NativeBackend> Native<B> {
             if opt.count == 0 {
                 return Err(invalid("ERR invalid COUNT"));
             }
+            if v.count == 0 {
+                return Ok(Some(Vec::new()));
+            }
             let mut best = BinaryHeap::new();
-            let mut collect = |id: usize, score: f32| -> io::Result<()> {
-                if 1.0 - f64::from(score) > opt.epsilon {
+            let mut collect = |id: usize, rank: u32| -> io::Result<()> {
+                let row = v.row(id)?;
+                let distance = if c.metric == GraphMetric::Cosine {
+                    let bits = if rank & (1 << 31) == 0 {
+                        !rank
+                    } else {
+                        rank ^ (1 << 31)
+                    };
+                    -f32::from_bits(bits)
+                } else {
+                    c.enc.distance(c.dim, &q, &row.embedding)
+                };
+                if f64::from(distance) / 2.0 > opt.epsilon {
                     return Ok(());
                 }
-                let row = v.row(id)?;
                 if opt.truth
                     && let Some(filter) = opt.filter
                     && !row.attr.is_some_and(|attr| filter.matches(attr))
                 {
                     return Ok(());
                 }
-                let hit = (std::cmp::Reverse(score.to_bits()), row.member, id);
+                let hit = (std::cmp::Reverse(rank), row.member, id, distance.to_bits());
                 if best.len() < opt.count {
                     best.push(hit);
                 } else if hit < *best.peek().unwrap() {
@@ -597,7 +634,7 @@ impl<B: NativeBackend> Native<B> {
             };
             if opt.truth {
                 for id in 0..v.count {
-                    collect(id, c.enc.similarity(c.dim, &q, &v.row(id)?.embedding))?;
+                    collect(id, c.rank(&q, &v.row(id)?.embedding))?;
                 }
             } else {
                 let entry = v.descend(&q, 0)?;
@@ -612,17 +649,17 @@ impl<B: NativeBackend> Native<B> {
                 } else {
                     v.search(&q, entry, 0, ef)?
                 };
-                for (score, id) in candidates {
-                    collect(id, f32::from_bits(score))?;
+                for (rank, id) in candidates {
+                    collect(id, rank)?;
                 }
             }
             let hits = best
                 .into_sorted_vec()
                 .into_iter()
-                .map(|(std::cmp::Reverse(score), name, id)| {
+                .map(|(_, name, id, distance)| {
                     Ok(VectorHit {
                         member: name.to_vec(),
-                        score: f64::from(f32::from_bits(score)),
+                        score: 1.0 - f64::from(f32::from_bits(distance)) / 2.0,
                         attr: if opt.attributes {
                             v.row(id)?.attr.map(<[u8]>::to_vec)
                         } else {

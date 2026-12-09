@@ -85,6 +85,7 @@ pub(crate) fn detached_value(key_len: usize, value: Option<Vec<u8>>) -> Option<V
 
 /// Embedded binary state. Key length selects a representation within the same locked shard.
 pub struct ByteStore {
+    pub(crate) bitmap_roaring: AtomicBool,
     pub(crate) array_settings: crate::native::ArraySettings,
     pub(crate) stream_settings: crate::native::StreamSettings,
     #[cfg(feature = "search")]
@@ -136,6 +137,7 @@ impl ByteStore {
             origin: Instant::now(),
             cursor: AtomicUsize::new(0),
             ever_had_deadline: AtomicBool::new(false),
+            bitmap_roaring: AtomicBool::new(false),
             array_settings: Default::default(),
             stream_settings: Default::default(),
             native_expiry: Default::default(),
@@ -353,6 +355,10 @@ impl ByteStore {
             drop(table);
             return Ok(detached_value(key.len(), Some(value)));
         }
+        if !self.lazy_expiry_enabled() {
+            return Ok(None);
+        }
+        table.touch(key);
         let expired = table.remove(bucket);
         drop(table);
         drop(expired);
@@ -536,6 +542,13 @@ impl ByteStore {
     ) -> io::Result<R> {
         self.update_using(key, f, table::Heap::replace_value, Table::put)
     }
+    pub(crate) fn update_observed_borrowed<'a, R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<EntryRef<'_, [u8]>>, bool) -> (Change<&'a [u8]>, R),
+    ) -> io::Result<R> {
+        self.update_observed_using(key, f, table::Heap::replace_value, Table::put)
+    }
     pub(crate) fn update_encoded<R, V: crate::OwnedBytes>(
         &self,
         key: &[u8],
@@ -564,10 +577,56 @@ impl ByteStore {
         )
     }
 
+    pub(crate) fn update_observed_encoded<R, V: crate::OwnedBytes>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<EntryRef<'_, [u8]>>, bool) -> (Change<V>, R),
+    ) -> io::Result<R> {
+        self.update_observed_using(
+            key,
+            f,
+            |heap, v| {
+                // Keep the same inline stack budget as journaled typed updates.
+                if !V::OWNS_BUFFER && size_of::<V>() <= size_of::<Vec<u8>>() {
+                    heap.replace_value(v.as_ref())
+                } else {
+                    heap.replace_owned(v.into())
+                }
+            },
+            |table, hash, h, bucket, key, v, at| {
+                if Table::needs_heap(key, v.as_ref().len())
+                    || (key.len() > table::SHORT_KEY && v.has_key_tail(key.len()))
+                {
+                    table.put_owned(hash, h, bucket, key, v.into(), at)
+                } else {
+                    table.put(hash, h, bucket, key, v.as_ref(), at)
+                }
+            },
+        )
+    }
+
     fn update_using<R, V: AsRef<[u8]>>(
         &self,
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<V>, R),
+        replace_heap: impl FnOnce(&mut table::Heap, V) -> Option<Vec<u8>>,
+        put: impl FnOnce(
+            &mut Table,
+            &RandomState,
+            u64,
+            Option<table::Bucket>,
+            &[u8],
+            V,
+            Option<Instant>,
+        ) -> Option<Vec<u8>>,
+    ) -> io::Result<R> {
+        self.update_observed_using(key, |entry, _| f(entry), replace_heap, put)
+    }
+
+    fn update_observed_using<R, V: AsRef<[u8]>>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<EntryRef<'_, [u8]>>, bool) -> (Change<V>, R),
         replace_heap: impl FnOnce(&mut table::Heap, V) -> Option<Vec<u8>>,
         put: impl FnOnce(
             &mut Table,

@@ -480,10 +480,11 @@ impl Prepared {
             a.at(1)
         };
         let (body, flags) = strip_header(code);
-        let result = vm::Vm::with_config(cache.lua_config.clone()).and_then(|vm| {
-            let func = vm.compile(body)?;
-            Ok((vm, func))
-        });
+        let result = vm::Vm::with_config(cache.lua_config.clone(), cache.functions.random())
+            .and_then(|vm| {
+                let func = vm.compile(body)?;
+                Ok((vm, func))
+            });
         match result {
             Ok((vm, func)) => {
                 let name = digest(code);
@@ -650,6 +651,8 @@ pub(super) fn run<E: Engine>(
             .with_lazy_expiry(db.lazy_expiry_enabled())
             .with_array_config(db.array_config())
             .with_stream_config(db.stream_config())
+            .with_bitmap_roaring(db.bitmap_roaring())
+            .with_bitmap_max_bytes(db.bitmap_max_bytes())
             .with_cluster_mode(waiters.cluster.is_some())
             .with_script_mode(true);
         // Resolve the function catalog while the same keyspace scope is held.

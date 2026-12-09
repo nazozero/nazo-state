@@ -3,7 +3,38 @@
 use super::{Change, ESC, Native, NativeBackend, invalid};
 use serde_json::Value;
 use serde_json_path::JsonPath;
-use std::{borrow::Cow, io};
+use std::{
+    borrow::{Borrow, Cow},
+    io,
+};
+mod bson;
+mod projection;
+mod serialization;
+#[cfg(test)]
+mod tests;
+mod typed;
+pub use typed::JsonFloatHint;
+
+/// Supported document input encodings. BSON uses its first document field.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub enum JsonFormat {
+    #[default]
+    Json,
+    Bson,
+}
+
+/// Serialize JSON using the numeric spelling exposed by RedisJSON.
+pub fn json_write<W: io::Write, T: serde::Serialize + ?Sized>(
+    writer: W,
+    value: &T,
+) -> io::Result<()> {
+    serialization::write(writer, value)
+}
+
+/// Reopen serialized JSON without applying client-input number rounding again.
+pub fn json_read_serialized(input: &[u8]) -> io::Result<Value> {
+    serialization::read(input)
+}
 
 const HEADER: [u8; 2] = [ESC, b'j'];
 
@@ -11,22 +42,59 @@ fn json_error(error: impl ToString) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, error.to_string())
 }
 
-pub(super) fn body(raw: &[u8]) -> io::Result<&[u8]> {
+fn contents(raw: &[u8]) -> io::Result<&[u8]> {
     raw.strip_prefix(&HEADER)
         .ok_or_else(|| json_error("Existing key has wrong Redis type"))
 }
 
-fn decode(raw: &[u8]) -> io::Result<Value> {
-    serde_json::from_slice(raw).map_err(json_error)
+pub(super) fn body(raw: &[u8]) -> io::Result<&[u8]> {
+    typed::body(contents(raw)?)
 }
 
-fn encode(doc: &Value) -> io::Result<Vec<u8>> {
-    let mut bytes = HEADER.to_vec();
-    serde_json::to_writer(&mut bytes, doc).map_err(json_error)?;
-    if bytes.len() > MAX_JSON_BYTES {
-        return Err(invalid("ERR JSON document exceeds limit"));
+pub(super) fn document(raw: &[u8]) -> io::Result<Value> {
+    Ok(typed::Document::stored(contents(raw)?)?.value)
+}
+
+/// Import RedisJSON's CBOR document while preserving numeric array kinds.
+pub fn json_from_cbor(raw: &[u8]) -> io::Result<Vec<u8>> {
+    typed::Document::from_cbor(raw)?.encode()
+}
+
+/// Import a plain JSON document using the same array inference as JSON.SET.
+pub fn json_from_document(raw: &[u8]) -> io::Result<Vec<u8>> {
+    typed::Document::parse(raw, None)?.encode()
+}
+
+/// Export the logical document and typed arrays in RedisJSON's CBOR format.
+pub fn json_to_cbor(raw: &[u8]) -> io::Result<Vec<u8>> {
+    typed::Document::stored(contents(raw)?)?.cbor()
+}
+
+#[cfg(feature = "search")]
+pub(super) enum ProjectedField {
+    Number(serde_json::Number),
+    Bytes(Vec<u8>),
+}
+
+#[cfg(feature = "search")]
+pub(super) fn project_field(raw: &[u8], path: &DocumentPath) -> io::Result<Option<ProjectedField>> {
+    let doc = typed::Document::stored(contents(raw)?)?;
+    let selected = path.select(&doc.value, path.steps.len())?;
+    let Some((_, value)) = selected.first() else {
+        return Ok(None);
+    };
+    if let Value::String(value) = value {
+        return Ok(Some(ProjectedField::Bytes(value.as_bytes().to_vec())));
     }
-    Ok(bytes)
+    if let Value::Number(value) = value {
+        return Ok(Some(ProjectedField::Number(value.clone())));
+    }
+    let types = doc.types();
+    to_bytes(&typed::Rendered {
+        value,
+        types: &types,
+    })
+    .map(|bytes| Some(ProjectedField::Bytes(bytes)))
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -46,12 +114,13 @@ pub struct DocumentPath {
     leaf: Option<String>,
     index: Option<i64>,
     static_path: bool,
+    projection: Option<Box<projection::Expr>>,
 }
 
 impl DocumentPath {
     pub fn parse(raw: &[u8]) -> io::Result<Self> {
         let source = std::str::from_utf8(raw).map_err(|_| invalid("ERR invalid JSON path"))?;
-        let modern = source.starts_with('$');
+        let modern = projection::modern(source);
         let path = if modern {
             Cow::Borrowed(source)
         } else if source == "." {
@@ -64,13 +133,59 @@ impl DocumentPath {
         if path.len() > 4096 {
             return Err(invalid("ERR JSON path is too long"));
         }
+        let mut parsed = if projection::looks_computed(&path) {
+            match projection::parse(&path)? {
+                projection::Expr::Path(path) => path,
+                expr => Self {
+                    source: String::new(),
+                    modern,
+                    steps: Vec::new(),
+                    root_queries: None,
+                    leaf: None,
+                    index: None,
+                    static_path: false,
+                    projection: Some(Box::new(expr)),
+                },
+            }
+        } else {
+            Self::parse_plain(&path)?
+        };
+        parsed.source = source.to_owned();
+        parsed.modern = modern;
+        Ok(parsed)
+    }
+
+    fn parse_plain(path: &str) -> io::Result<Self> {
         let bytes = path.as_bytes();
         let mut pos = 1;
         let mut steps = Vec::new();
         let mut leaf = None;
         let mut index = None;
         let mut static_path = true;
-        let mut root_queries = path[1..].contains('$').then(Vec::new);
+        let mut in_bracket = 0usize;
+        let mut quote = None;
+        let mut escaped = false;
+        let mut root_reference = false;
+        for byte in path.bytes().skip(1) {
+            if let Some(end) = quote {
+                if escaped {
+                    escaped = false;
+                } else if byte == b'\\' {
+                    escaped = true;
+                } else if byte == end {
+                    quote = None;
+                }
+            } else {
+                match byte {
+                    b'\'' | b'"' => quote = Some(byte),
+                    b'[' => in_bracket += 1,
+                    b']' => in_bracket = in_bracket.saturating_sub(1),
+                    b'$' if in_bracket != 0 => root_reference = true,
+                    _ => {}
+                }
+            }
+        }
+        let mut root_queries = root_reference.then(Vec::new);
         while pos < bytes.len() {
             let start = pos;
             if bytes[pos] == b'.' {
@@ -148,16 +263,29 @@ impl DocumentPath {
                 .and_then(|s| s.strip_suffix(']'))
                 .and_then(|s| s.parse().ok());
             static_path &= leaf.is_some() || index.is_some();
-            steps.push(JsonPath::parse(&format!("${step}")).map_err(json_error)?);
+            let parsed = JsonPath::parse(&format!("${step}")).or_else(|error| {
+                leaf.as_ref()
+                    .filter(|field| {
+                        step.starts_with('.')
+                            && field.bytes().all(|byte| {
+                                byte.is_ascii_alphanumeric() || b"-_`+#%$^/:".contains(&byte)
+                            })
+                    })
+                    .map_or(Err(error), |field| {
+                        JsonPath::parse(&format!("$[{}]", serde_json::to_string(field).unwrap()))
+                    })
+            });
+            steps.push(parsed.map_err(json_error)?);
         }
         Ok(Self {
-            source: source.to_owned(),
-            modern,
+            source: path.to_owned(),
+            modern: true,
             steps,
             root_queries,
             leaf,
             index,
             static_path,
+            projection: None,
         })
     }
     pub fn modern(&self) -> bool {
@@ -165,6 +293,18 @@ impl DocumentPath {
     }
     pub fn source(&self) -> &str {
         &self.source
+    }
+
+    pub fn computed(&self) -> bool {
+        self.projection.is_some()
+    }
+
+    fn addressable(&self) -> io::Result<()> {
+        if self.computed() {
+            Err(invalid(projection::READ_ONLY))
+        } else {
+            Ok(())
+        }
     }
 
     pub fn matches<'a>(&self, doc: &'a Value) -> io::Result<Vec<&'a Value>> {
@@ -176,6 +316,7 @@ impl DocumentPath {
     }
 
     fn select<'a>(&self, doc: &'a Value, steps: usize) -> io::Result<Vec<(String, &'a Value)>> {
+        self.addressable()?;
         if steps > 0
             && let Some(queries) = &self.root_queries
         {
@@ -224,6 +365,30 @@ impl DocumentPath {
 }
 
 impl<B: NativeBackend> Native<B> {
+    /// A RedisJSON write-open invalidates observers even when validation fails
+    /// or the edit keeps its bytes. Publish that event in the same locked
+    /// transaction as validation, preserving both WAL ordering and the value.
+    fn modify_json<R>(
+        &self,
+        key: &[u8],
+        run: impl FnOnce(Option<&[u8]>) -> io::Result<(Change<Vec<u8>>, R)>,
+    ) -> io::Result<R> {
+        self.0.native_indexed_transaction(&[key], |entries| {
+            let original = entries[0];
+            let (edit, result) = match run(original.map(|entry| entry.value)) {
+                Ok((Change::Keep, result)) => (crate::TransactionEdit::Touch, Ok(result)),
+                Ok((mut change, result)) => {
+                    if let Change::Put { expires_at, .. } = &mut change {
+                        *expires_at = original.and_then(|entry| entry.expires_at);
+                    }
+                    (change.into(), Ok(result))
+                }
+                Err(error) => (crate::TransactionEdit::Touch, Err(error)),
+            };
+            Ok((vec![edit], result))
+        })?
+    }
+
     /// Borrow the compact JSON document without reparsing the root.
     pub fn json_read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.0
@@ -236,15 +401,27 @@ impl<B: NativeBackend> Native<B> {
         path: &DocumentPath,
         f: impl FnOnce(Option<&[&Value]>) -> R,
     ) -> io::Result<R> {
-        self.json_read(key, |raw| -> io::Result<R> {
-            let Some(raw) = raw else {
+        self.json_inspect(key, |doc| -> io::Result<R> {
+            let Some(doc) = doc else {
                 return Ok(f(None));
             };
-            let doc = decode(raw)?;
-            let nodes = path.select(&doc, path.steps.len())?;
+            let nodes = path.select(doc, path.steps.len())?;
             Ok(f(Some(
                 &nodes.iter().map(|(_, value)| *value).collect::<Vec<_>>(),
             )))
+        })?
+    }
+
+    /// Inspect exact logical values, including the values of typed array
+    /// elements which can differ from their short whole-array display.
+    pub fn json_inspect<R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<&Value>) -> R,
+    ) -> io::Result<R> {
+        self.0.native_read(key, |raw| {
+            let doc = raw.map(document).transpose()?;
+            Ok(f(doc.as_ref()))
         })?
     }
 
@@ -255,12 +432,45 @@ impl<B: NativeBackend> Native<B> {
         json: &[u8],
         mode: JsonSetMode,
     ) -> io::Result<bool> {
-        self.set_or_merge(key, path, json, mode, false)
+        self.json_set_with_hint(key, path, json, mode, None)
+    }
+
+    pub fn json_set_with_hint(
+        &self,
+        key: &[u8],
+        path: &DocumentPath,
+        json: &[u8],
+        mode: JsonSetMode,
+        hint: Option<JsonFloatHint>,
+    ) -> io::Result<bool> {
+        self.json_set_with_options(key, path, json, mode, JsonFormat::Json, hint)
+    }
+
+    pub fn json_set_with_options(
+        &self,
+        key: &[u8],
+        path: &DocumentPath,
+        input: &[u8],
+        mode: JsonSetMode,
+        format: JsonFormat,
+        hint: Option<JsonFloatHint>,
+    ) -> io::Result<bool> {
+        self.set_or_merge(key, path, input, mode, false, (format, hint))
     }
 
     /// Apply RFC 7396 to existing values selected by the path.
     pub fn json_merge(&self, key: &[u8], path: &DocumentPath, patch: &[u8]) -> io::Result<bool> {
-        self.set_or_merge(key, path, patch, JsonSetMode::Set, true)
+        self.json_merge_with_format(key, path, patch, JsonFormat::Json)
+    }
+
+    pub fn json_merge_with_format(
+        &self,
+        key: &[u8],
+        path: &DocumentPath,
+        patch: &[u8],
+        format: JsonFormat,
+    ) -> io::Result<bool> {
+        self.set_or_merge(key, path, patch, JsonSetMode::Set, true, (format, None))
     }
 
     fn set_or_merge(
@@ -270,23 +480,34 @@ impl<B: NativeBackend> Native<B> {
         raw_json: &[u8],
         mode: JsonSetMode,
         merge: bool,
+        options: (JsonFormat, Option<JsonFloatHint>),
     ) -> io::Result<bool> {
-        self.edit(key, |raw| {
-            let bytes = raw.map(body).transpose()?;
-            let value = decode(raw_json)?;
+        self.modify_json(key, |raw| {
+            let bytes = raw.map(contents).transpose()?;
+            std::str::from_utf8(raw_json)
+                .map_err(|_| json_error("Couldn't parse as UTF-8 string"))?;
+            let converted;
+            let input = if options.0 == JsonFormat::Bson {
+                converted = bson::json(raw_json)?;
+                &converted
+            } else {
+                raw_json
+            };
+            let value = typed::Document::parse(input, options.1)?;
+            path.addressable()?;
             if path.steps.is_empty() && !merge {
                 if (bytes.is_some() && mode == JsonSetMode::Nx)
                     || (bytes.is_none() && mode == JsonSetMode::Xx)
                 {
                     return Ok((Change::Keep, false));
                 }
-                return Ok((Change::set(encode(&value)?), true));
+                return Ok((Change::set(value.encode()?), true));
             }
-            let mut doc = bytes.map(decode).transpose()?;
-            let plan = SetPlan::prepare(doc.as_ref(), path, mode)?;
+            let mut doc = bytes.map(typed::Document::stored).transpose()?;
+            let plan = SetPlan::prepare(doc.as_ref().map(|doc| &doc.value), path, mode)?;
             if plan.apply(&mut doc, &value, raw_json.len(), merge)? {
                 Ok((
-                    Change::set(encode(doc.as_ref().expect("updated document"))?),
+                    Change::set(doc.as_ref().expect("updated document").encode()?),
                     true,
                 ))
             } else {
@@ -296,16 +517,17 @@ impl<B: NativeBackend> Native<B> {
     }
 
     pub fn json_del(&self, key: &[u8], path: &DocumentPath) -> io::Result<usize> {
-        self.edit(key, |raw| {
-            let Some(raw) = raw.map(body).transpose()? else {
+        self.modify_json(key, |raw| {
+            let Some(raw) = raw.map(contents).transpose()? else {
                 return Ok((Change::Keep, 0));
             };
+            path.addressable()?;
             if path.steps.is_empty() {
                 return Ok((Change::Delete, 1));
             }
-            let mut doc = decode(raw)?;
+            let mut doc = typed::Document::stored(raw)?;
             let mut targets: Vec<_> = path
-                .select(&doc, path.steps.len())?
+                .select(&doc.value, path.steps.len())?
                 .into_iter()
                 .map(|(ptr, _)| ptr)
                 .collect();
@@ -323,38 +545,119 @@ impl<B: NativeBackend> Native<B> {
             let mut count = 0;
             for ptr in targets {
                 let (parent, field) = ptr.rsplit_once('/').unwrap();
-                match doc.pointer_mut(parent) {
+                let mut removed = false;
+                let mut array_index = None;
+                match doc.value.pointer_mut(parent) {
                     Some(Value::Object(map)) => {
                         let field = field.replace("~1", "/").replace("~0", "~");
-                        count += usize::from(map.shift_remove(&field).is_some());
+                        removed = map.shift_remove(&field).is_some();
                     }
                     Some(Value::Array(items)) => {
                         if let Ok(i) = field.parse::<usize>()
                             && i < items.len()
                         {
                             items.remove(i);
-                            count += 1;
+                            removed = true;
+                            array_index = Some(i);
                         }
                     }
                     _ => {}
+                }
+                if removed {
+                    count += 1;
+                    if let Some(index) = array_index {
+                        doc.shift(parent, index, index + 1, 0);
+                    } else {
+                        doc.remove_types(&ptr);
+                    }
                 }
             }
             if count == 0 {
                 Ok((Change::Keep, 0))
             } else {
-                Ok((Change::set(encode(&doc)?), count))
+                let empty = match &doc.value {
+                    Value::Array(values) => values.is_empty(),
+                    Value::Object(values) => values.is_empty(),
+                    _ => false,
+                };
+                Ok((
+                    if empty {
+                        Change::Delete
+                    } else {
+                        Change::set(doc.encode()?)
+                    },
+                    count,
+                ))
             }
         })
     }
 }
 
 impl<B: NativeBackend> Native<B> {
+    /// Parse client paths only after finding a JSON document, under the same
+    /// read guard. This preserves missing-key replies without a second lookup.
+    pub fn json_get_paths_raw(&self, key: &[u8], paths: &[&[u8]]) -> io::Result<Option<Vec<u8>>> {
+        self.0.native_read(key, |raw| {
+            let Some(raw) = raw else {
+                return Ok(None);
+            };
+            contents(raw)?;
+            let paths = paths
+                .iter()
+                .map(|raw| DocumentPath::parse(raw))
+                .collect::<io::Result<Vec<_>>>()?;
+            render_paths(Some(raw), &paths)
+        })?
+    }
+
+    /// Borrow ordinary selections and expose owned computed values together,
+    /// keeping every path in one key snapshot. The callback must not re-enter
+    /// storage while its read guard is held.
+    pub fn json_selections<R>(
+        &self,
+        key: &[u8],
+        raw_paths: &[&[u8]],
+        visit: impl FnOnce(Option<(&[DocumentPath], &[Vec<&Value>])>) -> io::Result<R>,
+    ) -> io::Result<R> {
+        self.0.native_read(key, |raw| {
+            let Some(raw) = raw else {
+                return visit(None);
+            };
+            let doc = typed::Document::stored(contents(raw)?)?;
+            let paths = raw_paths
+                .iter()
+                .map(|raw| DocumentPath::parse(raw))
+                .collect::<io::Result<Vec<_>>>()?;
+            let types = doc.types();
+            let computed = paths
+                .iter()
+                .map(|path| {
+                    path.projection
+                        .as_ref()
+                        .map(|expr| expr.outputs(&doc.value, &types))
+                        .transpose()
+                })
+                .collect::<io::Result<Vec<_>>>()?;
+            let views = paths
+                .iter()
+                .zip(&computed)
+                .map(|(path, computed)| {
+                    computed.as_ref().map_or_else(
+                        || path.matches(&doc.value),
+                        |values| Ok(values.iter().collect()),
+                    )
+                })
+                .collect::<io::Result<Vec<_>>>()?;
+            visit(Some((&paths, &views)))
+        })?
+    }
+
     pub fn json_get_paths(
         &self,
         key: &[u8],
         paths: &[DocumentPath],
     ) -> io::Result<Option<Vec<u8>>> {
-        self.json_read(key, |raw| render_paths(raw, paths))?
+        self.0.native_read(key, |raw| render_paths(raw, paths))?
     }
 
     pub fn json_mget(
@@ -367,7 +670,7 @@ impl<B: NativeBackend> Native<B> {
                 .map(|raw| {
                     // MGET treats a non-document as a miss independently for each key.
                     render_paths(
-                        raw.and_then(|r| r.strip_prefix(&HEADER)),
+                        (*raw).filter(|r| r.starts_with(&HEADER)),
                         std::slice::from_ref(path),
                     )
                     .or_else(|e| {
@@ -388,28 +691,42 @@ fn render_paths(raw: Option<&[u8]>, paths: &[DocumentPath]) -> io::Result<Option
         return Ok(None);
     };
     if paths.is_empty() {
-        return Ok(Some(raw.to_vec()));
+        return Ok(Some(body(raw)?.to_vec()));
     }
-    let doc = decode(raw)?;
+    let doc = typed::Document::stored(contents(raw)?)?;
+    let types = doc.types();
     let modern = paths.iter().any(DocumentPath::modern);
     #[derive(serde::Serialize)]
     #[serde(untagged)]
     enum Selection<'a> {
-        Many(Vec<&'a Value>),
-        One(&'a Value),
+        Many(Vec<typed::Rendered<'a>>),
+        One(typed::Rendered<'a>),
+        Computed(Vec<Value>),
     }
     let mut object = std::collections::BTreeMap::new();
     for path in paths {
-        let nodes = path.select(&doc, path.steps.len())?;
-        let value = if modern {
-            Selection::Many(nodes.into_iter().map(|(_, v)| v).collect())
+        let value = if let Some(expression) = &path.projection {
+            Selection::Computed(expression.outputs(&doc.value, &types)?)
+        } else if modern {
+            Selection::Many(
+                path.select(&doc.value, path.steps.len())?
+                    .into_iter()
+                    .map(|(_, value)| typed::Rendered {
+                        value,
+                        types: &types,
+                    })
+                    .collect(),
+            )
         } else {
-            Selection::One(
-                nodes
-                    .first()
+            Selection::One(typed::Rendered {
+                value: path
+                    .select(&doc.value, path.steps.len())?
+                    .into_iter()
+                    .next()
                     .ok_or_else(|| invalid("ERR Path does not exist"))?
                     .1,
-            )
+                types: &types,
+            })
         };
         if paths.len() == 1 {
             return to_bytes(&value).map(Some);
@@ -434,7 +751,7 @@ impl io::Write for BoundedDocument {
 }
 fn to_bytes<T: serde::Serialize>(value: &T) -> io::Result<Vec<u8>> {
     let mut sink = BoundedDocument(Vec::new());
-    serde_json::to_writer(&mut sink, value).map_err(json_error)?;
+    json_write(&mut sink, value)?;
     Ok(sink.0)
 }
 
@@ -594,12 +911,31 @@ impl<B: NativeBackend> Native<B> {
         path: &DocumentPath,
         edit: &JsonEdit,
     ) -> io::Result<Vec<Option<Value>>> {
-        self.edit(key, |raw| {
+        self.json_edit_deferred(key, path, |_| true, || Ok(edit))
+    }
+
+    /// Parse an edit only when a selected value has the required type. The
+    /// callback runs under the key's write guard and must not re-enter storage.
+    /// A missing key or unmatched type therefore keeps its normal reply even
+    /// when an otherwise unused numeric/string operand is invalid.
+    pub fn json_edit_deferred<E: Borrow<JsonEdit>>(
+        &self,
+        key: &[u8],
+        path: &DocumentPath,
+        accepts: impl Fn(&Value) -> bool,
+        make: impl FnOnce() -> io::Result<E>,
+    ) -> io::Result<Vec<Option<Value>>> {
+        self.modify_json(key, |raw| {
             let raw = raw.ok_or_else(|| {
                 invalid("ERR could not perform this operation on a key that doesn't exist")
             })?;
-            let mut doc = decode(body(raw)?)?;
-            let targets = path.select(&doc, path.steps.len())?;
+            let mut doc = typed::Document::stored(contents(raw)?)?;
+            let targets = path.select(&doc.value, path.steps.len())?;
+            if !targets.iter().any(|(_, value)| accepts(value)) {
+                return Ok((Change::Keep, vec![None; targets.len()]));
+            }
+            let edit = make()?;
+            let edit = edit.borrow();
             if edit.inserted_bytes()?.saturating_mul(targets.len()) > MAX_JSON_BYTES {
                 return Err(invalid("ERR JSON document exceeds limit"));
             }
@@ -612,38 +948,18 @@ impl<B: NativeBackend> Native<B> {
             targets.sort_by_key(|(_, p)| std::cmp::Reverse(p.len()));
             let mut changed = false;
             for (i, p) in targets {
-                if let Some(node) = doc.pointer_mut(&p) {
-                    output[i] = edit.apply(node)?;
-                    changed |= output[i].is_some();
-                }
+                output[i] = doc.edit(&p, edit)?;
+                changed |= output[i].is_some();
             }
             Ok((
                 if changed {
-                    Change::set(encode(&doc)?)
+                    Change::set(doc.encode()?)
                 } else {
                     Change::Keep
                 },
                 output,
             ))
         })
-    }
-}
-
-fn merge_patch(target: &mut Value, patch: &Value) {
-    let Some(fields) = patch.as_object() else {
-        *target = patch.clone();
-        return;
-    };
-    if !target.is_object() {
-        *target = Value::Object(Default::default());
-    }
-    let obj = target.as_object_mut().unwrap();
-    for (field, value) in fields {
-        if value.is_null() {
-            obj.shift_remove(field);
-        } else {
-            merge_patch(obj.entry(field).or_insert(Value::Null), value);
-        }
     }
 }
 
@@ -658,6 +974,7 @@ enum SetPlan {
 
 impl SetPlan {
     fn prepare(doc: Option<&Value>, path: &DocumentPath, mode: JsonSetMode) -> io::Result<Self> {
+        path.addressable()?;
         if path.steps.is_empty() {
             return Ok(
                 if (doc.is_none() && mode == JsonSetMode::Xx)
@@ -718,8 +1035,8 @@ impl SetPlan {
 
     fn apply(
         &self,
-        doc: &mut Option<Value>,
-        value: &Value,
+        doc: &mut Option<typed::Document>,
+        value: &typed::Document,
         input_bytes: usize,
         merge: bool,
     ) -> io::Result<bool> {
@@ -730,7 +1047,7 @@ impl SetPlan {
                 if let Some(existing) = doc
                     && merge
                 {
-                    merge_patch(existing, value)
+                    existing.merge("", value)?;
                 } else {
                     *doc = Some(value.clone())
                 }
@@ -742,21 +1059,24 @@ impl SetPlan {
                 }
                 let Some(doc) = doc else { return Ok(false) };
                 for ptr in paths {
-                    let Some(node) = doc.pointer_mut(ptr) else {
-                        continue;
-                    };
                     if let Self::Insert { leaf, .. } = self {
-                        if let Some(obj) = node.as_object_mut()
+                        if let Some(obj) = doc.value.pointer_mut(ptr).and_then(Value::as_object_mut)
                             && !obj.contains_key(leaf)
                         {
-                            obj.insert(leaf.clone(), value.clone());
+                            obj.insert(leaf.clone(), value.value.clone());
+                            doc.insert_types(&typed::child(ptr, leaf), value);
                             changed = true;
                         }
                     } else {
+                        if doc.value.pointer(ptr).is_none() {
+                            continue;
+                        }
                         if merge {
-                            merge_patch(node, value)
+                            doc.merge(ptr, value)?;
                         } else {
-                            *node = value.clone()
+                            doc.replace_kind(ptr, &value.value)?;
+                            *doc.value.pointer_mut(ptr).unwrap() = value.value.clone();
+                            doc.insert_types(ptr, value);
                         }
                         changed = true;
                     }
@@ -772,23 +1092,86 @@ pub fn json_mset_changes(
     original: &[Option<crate::EntryRef<'_, [u8]>>],
     ops: &[(usize, DocumentPath, &[u8])],
 ) -> io::Result<(Vec<crate::TransactionEdit>, bool)> {
-    let mut documents: Vec<Option<Value>> = (0..original.len()).map(|_| None).collect();
+    mset_changes(
+        original,
+        ops.iter()
+            .map(|(slot, path, input)| (*slot, BatchPath::Parsed(path), *input)),
+        |_| {},
+    )
+}
+
+/// Project a JSON.MSET command including write-open observer events. A command
+/// error keeps every value while touching only keys opened before that error.
+/// Commit the returned edits before exposing the inner command result.
+pub fn json_mset_observed_changes(
+    original: &[Option<crate::EntryRef<'_, [u8]>>],
+    ops: &[(usize, &[u8], &[u8])],
+) -> (Vec<crate::TransactionEdit>, io::Result<bool>) {
+    let mut opened = vec![false; original.len()];
+    let result = mset_changes(
+        original,
+        ops.iter()
+            .map(|(slot, path, input)| (*slot, BatchPath::Raw(path), *input)),
+        |slot| opened[slot] = true,
+    );
+    let (mut changes, result) = match result {
+        Ok((changes, complete)) => (changes, Ok(complete)),
+        Err(error) => (
+            (0..original.len()).map(|_| Change::Keep.into()).collect(),
+            Err(error),
+        ),
+    };
+    for (change, opened) in changes.iter_mut().zip(opened) {
+        if opened && matches!(change, crate::TransactionEdit::Value(Change::Keep)) {
+            *change = crate::TransactionEdit::Touch;
+        }
+    }
+    (changes, result)
+}
+
+enum BatchPath<'a> {
+    Parsed(&'a DocumentPath),
+    Raw(&'a [u8]),
+}
+
+fn mset_changes<'a>(
+    original: &[Option<crate::EntryRef<'_, [u8]>>],
+    ops: impl ExactSizeIterator<Item = (usize, BatchPath<'a>, &'a [u8])>,
+    mut opened: impl FnMut(usize),
+) -> io::Result<(Vec<crate::TransactionEdit>, bool)> {
+    let mut documents: Vec<Option<typed::Document>> = (0..original.len()).map(|_| None).collect();
     let mut loaded = vec![false; original.len()];
     let mut dirty = vec![false; original.len()];
     let mut actions = Vec::with_capacity(ops.len());
     for (slot, path, input) in ops {
-        if *slot >= original.len() {
+        if slot >= original.len() {
             return Err(invalid("invalid JSON batch slot"));
         }
-        if !loaded[*slot] {
-            documents[*slot] = original[*slot]
-                .map(|e| body(e.value).and_then(decode))
+        opened(slot);
+        if !loaded[slot] {
+            documents[slot] = original[slot]
+                .map(|e| contents(e.value).and_then(typed::Document::stored))
                 .transpose()?;
-            loaded[*slot] = true;
+            loaded[slot] = true;
         }
-        let value = decode(input)?;
-        let plan = SetPlan::prepare(documents[*slot].as_ref(), path, JsonSetMode::Set)?;
-        actions.push((*slot, plan, value, input.len()));
+        let parsed;
+        let path = match path {
+            BatchPath::Parsed(path) => path,
+            BatchPath::Raw(raw) => {
+                std::str::from_utf8(raw)
+                    .map_err(|_| json_error("Couldn't parse as UTF-8 string"))?;
+                parsed = DocumentPath::parse(raw)?;
+                &parsed
+            }
+        };
+        let plan = SetPlan::prepare(
+            documents[slot].as_ref().map(|doc| &doc.value),
+            path,
+            JsonSetMode::Set,
+        )?;
+        std::str::from_utf8(input).map_err(|_| json_error("Couldn't parse as UTF-8 string"))?;
+        let value = typed::Document::parse(input, None)?;
+        actions.push((slot, plan, value, input.len()));
     }
     let mut complete = true;
     for (slot, plan, value, bytes) in actions {
@@ -802,7 +1185,7 @@ pub fn json_mset_changes(
         .map(|(i, doc)| {
             let change = if dirty[i] {
                 Change::Put {
-                    value: encode(&doc.unwrap())?,
+                    value: doc.unwrap().encode()?,
                     expires_at: original[i].and_then(|e| e.expires_at),
                 }
             } else {

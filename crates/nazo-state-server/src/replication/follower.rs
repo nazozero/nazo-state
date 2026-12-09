@@ -404,6 +404,7 @@ fn receive(
                 return Err(io::Error::other("unexpected upstream command framing"));
             };
             let a = decoder.command(&buf);
+            let _replay = super::Replay::enter();
             let _clock = crate::command_clock::CommandClock::enter();
             let verb = a.at(0);
             let mut s = shared.follower.state.lock().unwrap();

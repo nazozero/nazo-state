@@ -160,6 +160,21 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn cluster_mode(&self) -> bool {
         self.waiters.is_some_and(|w| w.cluster.is_some()) || self.engine.cluster_mode()
     }
+    fn bitmap_max_bytes(&self) -> usize {
+        self.waiters.map_or_else(
+            || self.engine.bitmap_max_bytes(),
+            |w| w.config.protocol_limits().0,
+        )
+    }
+    fn bitmap_default_roaring(&self) -> bool {
+        self.engine.bitmap_default_roaring()
+    }
+    fn bitmap_roaring(&self) -> bool {
+        self.engine.bitmap_roaring()
+    }
+    fn set_bitmap_default_roaring(&self, enabled: bool) -> io::Result<()> {
+        self.engine.set_bitmap_default_roaring(enabled)
+    }
     fn array_config(&self) -> nazo_state::native::ArrayConfig {
         self.engine.array_config()
     }
@@ -264,9 +279,6 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn search_matches(&self, key: &[u8]) -> bool {
         self.id.with_key(key, |key| self.engine.search_matches(key))
     }
-    fn search_instance(&self, index: &[u8]) -> Option<(u64, u64)> {
-        self.engine.search_instance(index)
-    }
     fn indexed_update<R>(
         &self,
         key: &[u8],
@@ -318,6 +330,18 @@ impl<E: Engine> Engine for Database<'_, E> {
 
     const MAY_BLOCK: bool = E::MAY_BLOCK;
     const ATOMIC_COMMANDS: bool = E::ATOMIC_COMMANDS;
+
+    fn commit_observed<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            u64,
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.id
+            .with_keys(keys, |keys| self.engine.commit_observed(keys, run))
+    }
 
     fn commit_commands<R>(
         &self,

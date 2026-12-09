@@ -7,7 +7,7 @@ use nazo_state::{
 };
 use std::io;
 
-pub(super) type Fields = Vec<(Vec<u8>, Vec<u8>)>;
+pub(super) type Fields = nazo_state::native::search::DocumentFields;
 
 pub(super) fn read(
     db: &impl Engine,

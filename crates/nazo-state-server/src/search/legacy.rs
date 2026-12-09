@@ -31,6 +31,12 @@ pub(super) fn canonical(verb: &[u8]) -> &[u8] {
 pub(super) fn valid_arity(a: Args<'_>, out: &mut Vec<u8>) -> bool {
     let verb = canonical(a.at(0));
     if (verb.eq_ignore_ascii_case(b"FT.DROP") || verb.eq_ignore_ascii_case(b"FT.DROPINDEX"))
+        && a.len() < 2
+    {
+        resp::wrong_arity(out, a.at(0));
+        return false;
+    }
+    if (verb.eq_ignore_ascii_case(b"FT.DROP") || verb.eq_ignore_ascii_case(b"FT.DROPINDEX"))
         && !(2..=3).contains(&a.len())
     {
         resp::error(
@@ -82,9 +88,9 @@ fn get(
         return Ok(());
     }
     header(out, b'*', fields.len() * 2);
-    for (field, value) in fields {
-        resp::bulk(out, Some(&field));
-        resp::bulk(out, Some(&value));
+    for (field, value) in fields.iter()? {
+        resp::bulk(out, Some(field));
+        resp::bulk(out, Some(value));
     }
     Ok(())
 }

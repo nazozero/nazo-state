@@ -126,6 +126,7 @@ use lua_vm::state::{
 };
 
 pub use lua_types::{Feature, LuaError, LuaFileHandle, LuaVersion, NumberModel, Unsupported};
+pub use lua_types::error::LossyBytes;
 pub use lua_vm::state::{DynLibId, DynamicSymbol, OsExecuteReason, OsExecuteResult};
 
 #[cfg(feature = "derive")]
@@ -291,7 +292,7 @@ impl fmt::Display for Error {
     /// not the `Debug` form — so `format!("{err}")` gives an embedder the message
     /// text (e.g. `input:1: boom`) rather than `Runtime(Str(GcRef(..)))`.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.inner.message_lossy())
+        self.inner.fmt_message(f)
     }
 }
 
@@ -1181,6 +1182,10 @@ impl Lua {
     /// Host-side conversions can allocate before or after `with_state`.
     /// Keep the same heap active throughout that work and translate a quota
     /// rejection at this embedding boundary, just as pcall does inside Lua.
+    pub fn with_memory_budget<R>(&self, f: impl FnOnce() -> Result<R>) -> Result<R> {
+        self.allocation_boundary(f)
+    }
+
     fn allocation_boundary<R>(&self, f: impl FnOnce() -> Result<R>) -> Result<R> {
         let heap = self.with_state(|state| state.global().heap.clone());
         let _guard = lua_gc::HeapGuard::push(&heap);
@@ -1412,6 +1417,26 @@ impl Lua {
             }
         });
         self.create_registered_function(callable)
+    }
+
+    /// Read a number from the currently running Rust callback's Lua argument
+    /// stack, with Lua's numeric-string coercion and native argument errors.
+    /// Positive indices start at one; a missing argument remains distinct from
+    /// an explicit nil. This operation is intended for native API bindings.
+    pub fn number_argument(&self, index: i32) -> Result<f64> {
+        self.with_state(|state| match state.check_number(index) {
+            Ok(value) => Ok(value),
+            Err(error) => Err(self.capture_error_in_state(state, error)),
+        })
+    }
+
+    /// Build the native argument error for the current callback, preserving
+    /// its caller's function name, method receiver and source location.
+    pub fn argument_error(&self, index: i32, message: &[u8]) -> Error {
+        self.with_state(|state| {
+            let error = lua_vm::debug::arg_error_impl(state, index, message);
+            self.capture_error_in_state(state, error)
+        })
     }
 
     pub fn create_function_mut<A, R, F>(&self, func: F) -> Result<Function>

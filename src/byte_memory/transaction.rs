@@ -6,6 +6,10 @@ use parking_lot::RwLock;
 use smallvec::SmallVec;
 use std::{io, time::Instant};
 
+#[cfg(debug_assertions)]
+type TransactionCallback<'a, C> =
+    dyn FnMut(&[Option<EntryRef<'_, [u8]>>], u64) -> io::Result<(C, ())> + 'a;
+
 pub(crate) enum RowChange<W> {
     Value(Change<W>),
     Touch,
@@ -495,11 +499,45 @@ impl ByteStore {
         )
     }
 
+    /// Observe which declared keys have a physical row whose deadline has passed.
+    /// Bit i refers to keys[i]; live entries retain the ordinary API semantics.
+    /// Observing does not delete a row or notify observers. The callback chooses
+    /// when to return a Delete, subject to the same atomic publication boundary.
+    pub fn transaction_observed_with_publish<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            u64,
+        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
+        if keys.len() > crate::MAX_WRITE_KEYS {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                crate::TooManyWriteKeys,
+            ));
+        }
+        let mut rejected = None;
+        self.try_transaction_observed_with_publish(
+            keys,
+            |entries, expired| {
+                let (edits, result) = edit(entries, expired)?;
+                if let Err(error) = crate::TransactionEdit::validate(&edits, entries) {
+                    rejected = Some(result);
+                    return Err(error);
+                }
+                Ok((edits, result))
+            },
+            published,
+        )
+    }
+
     /// Two routes need at most two guards; caller order and lock order may differ.
     fn try_pair<R, C, W: OwnedBytes, T: Into<RowChange<W>>>(
         &self,
         keys: [&[u8]; 2],
-        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(C, R)>,
+        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>], u64) -> io::Result<(C, R)>,
         published: impl FnOnce(),
     ) -> io::Result<R>
     where
@@ -527,7 +565,14 @@ impl ByteStore {
         let buckets = rows.map(|row| row.map(|(bucket, _)| bucket));
         let extents =
             rows.map(|row| row.and_then(|(_, e)| e.map(|e| (e.value.len(), e.expires_at))));
-        let (changes, result) = edit(&rows.map(|row| row.and_then(|(_, entry)| entry)))?;
+        let expired = rows.iter().enumerate().fold(0, |bits, (i, row)| {
+            bits | if row.is_some_and(|(_, entry)| entry.is_none()) {
+                1 << i
+            } else {
+                0
+            }
+        });
+        let (changes, result) = edit(&rows.map(|row| row.and_then(|(_, entry)| entry)), expired)?;
         let _ = pending.insert(result);
         if changes.as_ref().len() != 2 {
             return Err(io::Error::new(
@@ -650,6 +695,57 @@ impl ByteStore {
     where
         C: AsRef<[T]> + IntoIterator<Item = T>,
     {
+        self.try_transaction_observed_with_publish(keys, |entries, _| f(entries), published)
+    }
+
+    #[inline]
+    pub(crate) fn try_transaction_observed_with_publish<
+        R,
+        C,
+        W: OwnedBytes,
+        T: Into<RowChange<W>>,
+    >(
+        &self,
+        keys: &[&[u8]],
+        f: impl FnOnce(&[Option<EntryRef<'_, [u8]>>], u64) -> io::Result<(C, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R>
+    where
+        C: AsRef<[T]> + IntoIterator<Item = T>,
+    {
+        #[cfg(not(debug_assertions))]
+        return self.try_transaction_observed_core(keys, f, published);
+        #[cfg(debug_assertions)]
+        {
+            // Keep debug archives bounded without changing the optimized call
+            // path. Both adapters execute the same locking/publication kernel.
+            let mut result = None;
+            let mut f = Some(f);
+            let mut published = Some(published);
+            let mut edit = |entries: &[Option<EntryRef<'_, [u8]>>], expired| {
+                let (changes, value) = f.take().unwrap()(entries, expired)?;
+                result = Some(value);
+                Ok((changes, ()))
+            };
+            let mut publish = || published.take().unwrap()();
+            self.try_transaction_observed_core(
+                keys,
+                &mut edit as &mut TransactionCallback<'_, C>,
+                &mut publish as &mut dyn FnMut(),
+            )?;
+            Ok(result.unwrap())
+        }
+    }
+
+    fn try_transaction_observed_core<R, C, W: OwnedBytes, T: Into<RowChange<W>>>(
+        &self,
+        keys: &[&[u8]],
+        f: impl FnOnce(&[Option<EntryRef<'_, [u8]>>], u64) -> io::Result<(C, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R>
+    where
+        C: AsRef<[T]> + IntoIterator<Item = T>,
+    {
         // User result destructors run after the guards, including an error or
         // an unexpected unwind from the publication hook.
         let mut pending = None;
@@ -657,7 +753,8 @@ impl ByteStore {
             let route = self.write_route(key);
             let mut table = self.shards[route.1].table.write();
             let (bucket, entry) = table.locate(route.0, key, Instant::now).unzip();
-            let (changes, out) = f(&[entry.flatten()])?;
+            let expired = u64::from(bucket.is_some() && entry.flatten().is_none());
+            let (changes, out) = f(&[entry.flatten()], expired)?;
             let _ = pending.insert(out);
             if changes.as_ref().len() != 1 {
                 return Err(io::Error::new(
@@ -693,16 +790,20 @@ impl ByteStore {
             }
         }
         let mut now = None;
+        let mut expired = 0u64;
         let entries: SmallVec<[_; 4]> = keys
             .iter()
             .enumerate()
             .map(|(i, key)| {
-                locks[positions[i]]
-                    .locate(routes[i].0, key, || *now.get_or_insert_with(Instant::now))
-                    .and_then(|(_, e)| e)
+                let row = locks[positions[i]]
+                    .locate(routes[i].0, key, || *now.get_or_insert_with(Instant::now));
+                if row.is_some_and(|(_, entry)| entry.is_none()) {
+                    expired |= 1u64.checked_shl(i as u32).unwrap_or(0);
+                }
+                row.and_then(|(_, entry)| entry)
             })
             .collect();
-        let (changes, out) = f(&entries)?;
+        let (changes, out) = f(&entries, expired)?;
         let _ = pending.insert(out);
         drop(entries);
         if changes.as_ref().len() != keys.len() {

@@ -390,6 +390,15 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     pub(crate) fn native_expiry_note(&self, key: &[u8]) {
         self.inner.note_subexpiry(key);
     }
+    pub fn bitmap_default_roaring(&self) -> bool {
+        self.inner.bitmap_default_roaring()
+    }
+    pub fn bitmap_roaring(&self) -> bool {
+        self.inner.bitmap_roaring()
+    }
+    pub fn set_bitmap_default_roaring(&self, enabled: bool) {
+        self.inner.set_bitmap_default_roaring(enabled);
+    }
     pub fn array_config(&self) -> crate::native::ArrayConfig {
         self.inner.array_config()
     }
@@ -688,17 +697,25 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         key: impl AsRef<[u8]>,
         update: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
+        self.update_observed(key, |entry, _| update(entry))
+    }
+
+    pub(crate) fn update_observed<R>(
+        &self,
+        key: impl AsRef<[u8]>,
+        update: impl FnOnce(Option<EntryRef<'_, [u8]>>, bool) -> (Change<Vec<u8>>, R),
+    ) -> io::Result<R> {
         let key = key.as_ref();
         self.healthy()?;
         // Rejected callback results and unused captures may have arbitrary destructors.
         // Keep their ownership in this outer scope until the shard guard is gone.
         let mut pending = Some(update);
         let mut rejected = None;
-        let result = self.inner.update(key, |entry| {
+        let result = self.inner.update_observed_encoded(key, |entry, expired| {
             if let Err(e) = self.healthy() {
                 return (Change::Keep, Err(e));
             }
-            let (change, result) = pending.take().unwrap()(entry);
+            let (change, result) = pending.take().unwrap()(entry, expired);
             let append = self
                 .update_operation(key, entry, &change, || self.times())
                 .and_then(|op| op.map_or(Ok(()), |op| self.append(&[op])));
@@ -772,24 +789,34 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         key: &[u8],
         update: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
     ) -> io::Result<R> {
+        self.update_observed_borrowed(key, |entry, _| update(entry))
+    }
+
+    pub(crate) fn update_observed_borrowed<'a, R>(
+        &self,
+        key: &[u8],
+        update: impl FnOnce(Option<EntryRef<'_, [u8]>>, bool) -> (Change<&'a [u8]>, R),
+    ) -> io::Result<R> {
         self.healthy()?;
         // Rejected callback results and unused captures may have arbitrary destructors.
         // Keep their ownership in this outer scope until the shard guard is gone.
         let mut pending = Some(update);
         let mut rejected = None;
-        let result = self.inner.update_borrowed(key, |entry| {
-            if let Err(e) = self.healthy() {
-                return (Change::Keep, Err(e));
-            }
-            let (change, result) = pending.take().unwrap()(entry);
-            match self.append_change(key, &change) {
-                Ok(()) => (change, Ok(result)),
-                Err(e) => {
-                    rejected = Some((change, result));
-                    (Change::Keep, Err(e))
+        let result = self
+            .inner
+            .update_observed_borrowed(key, |entry, expired| {
+                if let Err(e) = self.healthy() {
+                    return (Change::Keep, Err(e));
                 }
-            }
-        })??;
+                let (change, result) = pending.take().unwrap()(entry, expired);
+                match self.append_change(key, &change) {
+                    Ok(()) => (change, Ok(result)),
+                    Err(e) => {
+                        rejected = Some((change, result));
+                        (Change::Keep, Err(e))
+                    }
+                }
+            })??;
         self.healthy()?;
         Ok(result)
     }
@@ -1028,6 +1055,50 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             |entries| {
                 self.healthy()?;
                 let (edits, result) = edit(entries)?;
+                let committed = crate::TransactionEdit::validate(&edits, entries).and_then(|()| {
+                    self.append_transaction_edits(
+                        keys.iter()
+                            .copied()
+                            .zip(entries.iter().copied())
+                            .zip(edits.iter()),
+                    )
+                });
+                if let Err(error) = committed {
+                    rejected = Some(result);
+                    return Err(error);
+                }
+                Ok((edits, result))
+            },
+            published,
+        )?;
+        self.healthy()?;
+        Ok(result)
+    }
+
+    /// Same WAL-before-publication contract, with physical-expiry observations
+    /// supplied under the same guards as the logical entries.
+    pub fn transaction_observed_with_publish<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            u64,
+        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
+        if keys.len() > crate::MAX_WRITE_KEYS {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                crate::TooManyWriteKeys,
+            ));
+        }
+        self.healthy()?;
+        let mut rejected = None;
+        let result = self.inner.try_transaction_observed_with_publish(
+            keys,
+            |entries, expired| {
+                self.healthy()?;
+                let (edits, result) = edit(entries, expired)?;
                 let committed = crate::TransactionEdit::validate(&edits, entries).and_then(|()| {
                     self.append_transaction_edits(
                         keys.iter()
@@ -1732,7 +1803,15 @@ mod tests {
                 #[cfg(feature = "fixed-clock")]
                 clock: None,
             };
-            store.inner.set(b"key", b"old");
+            let expired = strategy == 4;
+            store
+                .inner
+                .put(
+                    b"key",
+                    b"old",
+                    expired.then(|| Instant::now() - Duration::from_secs(1)),
+                )
+                .unwrap();
             let wal = dir.join("state.wal");
             let before = std::fs::read(&wal).unwrap();
             let published = std::cell::Cell::new(0);
@@ -1741,7 +1820,22 @@ mod tests {
                 assert!(std::fs::metadata(&wal).unwrap().len() > before.len() as u64);
                 published.set(published.get() + 1);
             };
-            let result = if strategy == 2 {
+            let result = if strategy >= 3 {
+                store.transaction_observed_with_publish(
+                    &[b"key"],
+                    |entries, expired| {
+                        assert_eq!(expired, u64::from(strategy == 4));
+                        assert_eq!(entries[0].is_some(), strategy != 4);
+                        let change = if strategy == 4 {
+                            Change::Delete
+                        } else {
+                            Change::set(b"new".to_vec())
+                        };
+                        Ok((vec![change.into()], 17))
+                    },
+                    notify,
+                )
+            } else if strategy == 2 {
                 store
                     .replace_snapshot_with_publish(
                         vec![crate::SnapshotEntry {
@@ -1772,12 +1866,20 @@ mod tests {
             if fail {
                 assert!(result.is_err());
                 assert_eq!(published.get(), 0);
-                assert_eq!(store.inner.get_owned(b"key").as_deref(), Some(&b"old"[..]));
+                assert_eq!(store.inner.resident_len(), 1);
+                store
+                    .inner
+                    .read_entry_no_expire_at(b"key", Instant::now(), |row| {
+                        assert_eq!(row.map(|row| row.value), (!expired).then_some(&b"old"[..]));
+                    });
                 assert_eq!(std::fs::read(&wal).unwrap(), before);
             } else {
                 assert_eq!(result.unwrap(), 17);
                 assert_eq!(published.get(), 1);
-                assert_eq!(store.inner.get_owned(b"key").as_deref(), Some(&b"new"[..]));
+                assert_eq!(
+                    store.inner.get_owned(b"key").as_deref(),
+                    (!expired).then_some(&b"new"[..])
+                );
                 let committed = std::fs::read(&wal).unwrap();
                 store
                     .transaction_scope_with_publish(
@@ -1799,12 +1901,14 @@ mod tests {
             if !fail {
                 let reopened = PersistentStore::<SYNC>::open_with_shards(&dir, 2).unwrap();
                 reopened
-                    .read(b"key", |value| assert_eq!(value, Some(&b"new"[..])))
+                    .read(b"key", |value| {
+                        assert_eq!(value, (!expired).then_some(&b"new"[..]))
+                    })
                     .unwrap();
             }
             std::fs::remove_dir_all(dir).unwrap();
         }
-        for strategy in 0..3 {
+        for strategy in 0..5 {
             for fail in [false, true] {
                 check::<false>(strategy, fail);
                 check::<true>(strategy, fail);

@@ -189,6 +189,8 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"HRANDFIELD" | b"ZRANDMEMBER" => (one, (2..=4).contains(&n)),
         b"HSCAN" | b"SSCAN" | b"ZSCAN" => (one, n >= 3),
         b"BITOP" => (Keys::Bitmap, n >= 4),
+        b"BITROAROP" if crate::replication::replaying() => (Keys::Bitmap, n >= 4),
+        b"BITCONVERT" if crate::replication::replaying() => (one, n == 2),
         b"BITFIELD" | b"BITFIELD_RO" => (one, n >= 2),
         b"BITCOUNT" => (one, matches!(n, 2 | 4 | 5)),
         b"BITRANGEINTARRAY" => (one, n >= 4),
@@ -244,13 +246,14 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"SELECT" => (Keys::Select, n == 2),
         b"JSON.MSET" => (Keys::Triples, n >= 4 && (n - 1).is_multiple_of(3)),
         b"JSON.MGET" => (Keys::AllButLast, n >= 3),
-        b"JSON.MERGE" => (one, n == 4),
+        b"JSON.MERGE" => (one, n >= 4),
         b"JSON.SET" => (one, n >= 4),
         b"JSON.OBJKEYS" | b"JSON.RESP" => (one, n >= 2),
         b"JSON.ARRINDEX" => (one, n >= 4),
         b"JSON.CLEAR" | b"JSON.ARRPOP" => (one, n >= 2),
         b"JSON.TOGGLE" => (one, n == 3),
-        b"JSON.STRAPPEND" | b"JSON.ARRAPPEND" => (one, n >= 3),
+        b"JSON.STRAPPEND" => (one, n >= 3),
+        b"JSON.ARRAPPEND" => (one, n >= 4),
         b"JSON.ARRTRIM" | b"JSON.ARRINSERT" => (one, n >= 5),
         b"JSON.NUMINCRBY" | b"JSON.NUMMULTBY" | b"JSON.NUMPOWBY" => (one, n == 4),
         b"JSON.GET" | b"JSON.DEL" | b"JSON.FORGET" | b"JSON.TYPE" | b"JSON.ARRLEN"
@@ -674,7 +677,7 @@ impl Transaction {
                     physical
                 };
                 let _tracking = crate::client::tracking::atomic();
-                db.commit_commands(physical, |original| {
+                db.commit_observed(physical, |original, expired| {
                     if physical.iter().any(|key| db.search_matches(key)) {
                         search_scope = true;
                         return Ok((
@@ -713,7 +716,9 @@ impl Transaction {
                             }
                         }
                     }
-                    let mut rows = AtomicRows::new(original, at).with_tracking(&keys);
+                    let mut rows = AtomicRows::new(original, at)
+                        .with_expired(expired)
+                        .with_tracking(&keys);
                     let mut blocking = blocking.iter().map(|(_, _, op)| op);
                     let mut current = *connection_db;
                     let mut range = db_range(&qualified, current);
@@ -738,13 +743,9 @@ impl Transaction {
                             continue;
                         }
                         if args.at(0).eq_ignore_ascii_case(b"CONFIG")
-                            && args.at(1).eq_ignore_ascii_case(b"REWRITE")
-                            && args.len() == 2
+                            && waiters.config.command(db, waiters, args, ver, &mut reply)?
                         {
-                            error(
-                                &mut reply,
-                                "-ERR The server is running without a config file",
-                            );
+                            replies.filter(&mut reply, reply_start);
                             continue;
                         }
                         if matches!(command.keys, Keys::Select) {
@@ -808,6 +809,8 @@ impl Transaction {
                                     .with_lazy_expiry(db.lazy_expiry_enabled())
                                     .with_array_config(db.array_config())
                                     .with_stream_config(db.stream_config())
+                                    .with_bitmap_roaring(db.bitmap_roaring())
+                                    .with_bitmap_max_bytes(db.bitmap_max_bytes())
                                     .with_cluster_mode(waiters.cluster.is_some()),
                                 args,
                                 &mut reply,
@@ -905,6 +908,7 @@ pub(super) struct AtomicRows<'a> {
     pub(super) list_pushes: Vec<usize>,
     offset: usize,
     tracking_keys: Option<Vec<std::sync::Arc<[u8]>>>,
+    expired: u64,
 }
 
 impl<'a> AtomicRows<'a> {
@@ -915,8 +919,13 @@ impl<'a> AtomicRows<'a> {
             list_pushes: Vec::new(),
             offset: 0,
             tracking_keys: None,
+            expired: 0,
             changes: (0..original.len()).map(|_| Change::Keep.into()).collect(),
         }
+    }
+    fn with_expired(mut self, expired: u64) -> Self {
+        self.expired = expired;
+        self
     }
     fn with_tracking(mut self, keys: &[&[u8]]) -> Self {
         if crate::client::tracking::atomic_active() {
@@ -935,6 +944,27 @@ impl<'a> AtomicRows<'a> {
 }
 
 impl Rows for AtomicRows<'_> {
+    fn reclaim(&mut self, index: usize) -> io::Result<()> {
+        let absolute = self.offset + index;
+        let mask = 1u64.checked_shl(absolute as u32).unwrap_or(0);
+        let due = self
+            .original
+            .get(absolute)
+            .copied()
+            .flatten()
+            .is_some_and(|entry| entry.expires_at.is_some_and(|at| at <= self.at))
+            && matches!(
+                self.changes.get(absolute),
+                Some(TransactionEdit::Value(Change::Keep) | TransactionEdit::Touch)
+            );
+        if self.expired & mask != 0 || due {
+            let tracking = self.tracked_change(index);
+            self.changes[absolute] = Change::Delete.into();
+            self.expired &= !mask;
+            tracking.commit();
+        }
+        Ok(())
+    }
     fn command_time(&self) -> Instant {
         self.at
     }

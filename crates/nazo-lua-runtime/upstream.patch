@@ -18,7 +18,24 @@
  
  use lua_stdlib::auxlib::load_buffer;
  use lua_stdlib::init::open_libs;
-@@ -709,9 +711,9 @@
+@@ -124,6 +126,7 @@
+ };
+ 
+ pub use lua_types::{Feature, LuaError, LuaFileHandle, LuaVersion, NumberModel, Unsupported};
++pub use lua_types::error::LossyBytes;
+ pub use lua_vm::state::{DynLibId, DynamicSymbol, OsExecuteReason, OsExecuteResult};
+ 
+ #[cfg(feature = "derive")]
+@@ -289,7 +292,7 @@
+     /// not the `Debug` form — so `format!("{err}")` gives an embedder the message
+     /// text (e.g. `input:1: boom`) rather than `Runtime(Str(GcRef(..)))`.
+     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+-        f.write_str(&self.inner.message_lossy())
++        self.inner.fmt_message(f)
+     }
+ }
+ 
+@@ -709,9 +712,9 @@
          R: IntoLuaMulti + 'static,
          F: Fn(&Lua, A) -> Result<R> + 'scope,
      {
@@ -30,7 +47,7 @@
                  let returns = func(lua, args)?;
                  returns.into_lua_multi(lua)
              });
-@@ -737,6 +739,40 @@
+@@ -737,6 +740,40 @@
          })
      }
  
@@ -71,7 +88,7 @@
      /// Internal: launder the closure's `'scope` lifetime bound to `'static`
      /// so the resulting cell can be held by a `'static` Lua callback, park
      /// the box inside a [`ScopedFnCell`], and register that cell with the
-@@ -744,7 +780,7 @@
+@@ -744,7 +781,7 @@
      fn install_function(
          &self,
          lua: &Lua,
@@ -80,7 +97,7 @@
      ) -> Result<Function> {
          // SAFETY: extending the trait-object lifetime bound from `'scope` to
          // `'static` is sound here because the closure is owned by the
-@@ -756,7 +792,7 @@
+@@ -756,7 +793,7 @@
          // alive. After
          // `invalidate()` the cell holds `None`, so any subsequent call sees
          // "no longer valid" before it can reach a dangling capture.
@@ -89,7 +106,7 @@
              unsafe { std::mem::transmute(adapter) };
          let cell = Rc::new(ScopedFnCell {
              boxed: RefCell::new(Some(adapter_static)),
-@@ -773,7 +809,7 @@
+@@ -773,7 +810,7 @@
      /// once the body returns or unwinds, while every `'scope` borrow is still
      /// alive.
      fn invalidate_all(&self) {
@@ -98,7 +115,7 @@
              inv.invalidate();
          }
      }
-@@ -784,13 +820,13 @@
+@@ -784,13 +821,13 @@
  /// option is taken and the closure (with its `'scope` captures) is dropped.
  /// All later calls see `None` and return a clean Lua runtime error.
  struct ScopedFnCell {
@@ -114,7 +131,7 @@
          let guard = self.boxed.borrow();
          let func = guard.as_deref().ok_or_else(|| {
              LuaError::runtime(format_args!(
-@@ -804,6 +840,32 @@
+@@ -804,6 +841,32 @@
  impl ScopeInvalidate for ScopedFnCell {
      fn invalidate(&self) {
          *self.boxed.borrow_mut() = None;
@@ -147,13 +164,17 @@
      }
  }
  
-@@ -1116,6 +1178,38 @@
+@@ -1116,6 +1179,42 @@
          result
      }
  
 +    /// Host-side conversions can allocate before or after `with_state`.
 +    /// Keep the same heap active throughout that work and translate a quota
 +    /// rejection at this embedding boundary, just as pcall does inside Lua.
++    pub fn with_memory_budget<R>(&self, f: impl FnOnce() -> Result<R>) -> Result<R> {
++        self.allocation_boundary(f)
++    }
++
 +    fn allocation_boundary<R>(&self, f: impl FnOnce() -> Result<R>) -> Result<R> {
 +        let heap = self.with_state(|state| state.global().heap.clone());
 +        let _guard = lua_gc::HeapGuard::push(&heap);
@@ -186,7 +207,7 @@
      fn active_state_mut(&self) -> Option<&mut LuaState> {
          let state = self.inner.active_state.get();
          if state.is_null() {
-@@ -1213,7 +1307,7 @@
+@@ -1213,7 +1312,7 @@
      pub fn load(&self, source: impl AsRef<[u8]>) -> Chunk {
          Chunk {
              lua: self.clone(),
@@ -195,7 +216,7 @@
              name: b"chunk".to_vec(),
              env: None,
          }
-@@ -1307,12 +1401,13 @@
+@@ -1307,16 +1406,37 @@
              };
              match catch_unwind(AssertUnwindSafe(|| {
                  let args = callback_args(state, &lua)?;
@@ -210,7 +231,31 @@
                  Err(_) => Err(LuaError::runtime(format_args!("Rust callback panicked"))),
              }
          });
-@@ -1408,7 +1503,7 @@
+         self.create_registered_function(callable)
++    }
++
++    /// Read a number from the currently running Rust callback's Lua argument
++    /// stack, with Lua's numeric-string coercion and native argument errors.
++    /// Positive indices start at one; a missing argument remains distinct from
++    /// an explicit nil. This operation is intended for native API bindings.
++    pub fn number_argument(&self, index: i32) -> Result<f64> {
++        self.with_state(|state| match state.check_number(index) {
++            Ok(value) => Ok(value),
++            Err(error) => Err(self.capture_error_in_state(state, error)),
++        })
++    }
++
++    /// Build the native argument error for the current callback, preserving
++    /// its caller's function name, method receiver and source location.
++    pub fn argument_error(&self, index: i32, message: &[u8]) -> Error {
++        self.with_state(|state| {
++            let error = lua_vm::debug::arg_error_impl(state, index, message);
++            self.capture_error_in_state(state, error)
++        })
+     }
+ 
+     pub fn create_function_mut<A, R, F>(&self, func: F) -> Result<Function>
+@@ -1408,7 +1528,7 @@
              };
              match catch_unwind(AssertUnwindSafe(|| {
                  let (userdata, args) = callback_userdata_args(state, &lua)?;
@@ -219,7 +264,7 @@
                  let cell = lua.userdata_cell::<T>(&userdata)?;
                  let value = cell.value.try_borrow().map_err(|_| {
                      LuaError::runtime(format_args!("userdata is already mutably borrowed"))
-@@ -1418,6 +1513,7 @@
+@@ -1418,6 +1538,7 @@
                  push_callback_returns(state, &lua, returns)
              })) {
                  Ok(result) => result,
@@ -227,7 +272,7 @@
                  Err(_) => Err(LuaError::runtime(format_args!(
                      "Rust userdata method panicked"
                  ))),
-@@ -1445,7 +1541,7 @@
+@@ -1445,7 +1566,7 @@
              };
              match catch_unwind(AssertUnwindSafe(|| {
                  let (userdata, args) = callback_userdata_args(state, &lua)?;
@@ -236,7 +281,7 @@
                  let cell = lua.userdata_cell::<T>(&userdata)?;
                  let mut value = cell
                      .value
-@@ -1456,6 +1552,7 @@
+@@ -1456,6 +1577,7 @@
                  push_callback_returns(state, &lua, returns)
              })) {
                  Ok(result) => result,
@@ -244,7 +289,7 @@
                  Err(_) => Err(LuaError::runtime(format_args!(
                      "Rust userdata method panicked"
                  ))),
-@@ -1817,13 +1914,14 @@
+@@ -1817,13 +1939,14 @@
              };
              match catch_unwind(AssertUnwindSafe(|| {
                  let (userdata, args) = callback_userdata_args(state, &lua)?;
@@ -260,7 +305,7 @@
                  Err(_) => Err(LuaError::runtime(format_args!(
                      "Rust userdata method panicked"
                  ))),
-@@ -1851,13 +1949,14 @@
+@@ -1851,13 +1974,14 @@
              };
              match catch_unwind(AssertUnwindSafe(|| {
                  let (userdata, args) = callback_userdata_args(state, &lua)?;
@@ -276,7 +321,7 @@
                  Err(_) => Err(LuaError::runtime(format_args!(
                      "Rust userdata method panicked"
                  ))),
-@@ -1888,6 +1987,7 @@
+@@ -1888,6 +2012,7 @@
                  push_callback_returns(state, &lua, returns)
              })) {
                  Ok(result) => result,
@@ -284,7 +329,7 @@
                  Err(_) => Err(LuaError::runtime(format_args!(
                      "scoped Rust callback panicked"
                  ))),
-@@ -1974,7 +2074,7 @@
+@@ -1974,7 +2099,7 @@
  
  pub struct Chunk {
      lua: Lua,
@@ -293,7 +338,7 @@
      name: Vec<u8>,
      env: Option<Table>,
  }
-@@ -2017,9 +2117,14 @@
+@@ -2017,9 +2142,14 @@
      }
  
      pub fn eval<T: FromLuaMulti>(self) -> Result<T> {
@@ -309,7 +354,7 @@
              let saved_top = state.top_idx();
              let env = self.env_raw(state)?;
              let status = load_buffer(state, &self.source, &self.name).map_err(|err| {
-@@ -2028,7 +2133,7 @@
+@@ -2028,7 +2158,7 @@
              if status != 0 {
                  let err = state.pop();
                  let captured =
@@ -318,7 +363,7 @@
                  state.set_top_idx(saved_top);
                  return Err(captured);
              }
-@@ -2040,12 +2145,11 @@
+@@ -2040,12 +2170,11 @@
                      } else {
                          T::NRESULTS
                      };
@@ -335,7 +380,7 @@
                      Ok(values)
                  }
                  Err(err) => {
-@@ -2055,15 +2159,11 @@
+@@ -2055,15 +2184,11 @@
                  }
              }
          });
@@ -353,7 +398,7 @@
      }
  
      /// Compile this chunk once into a reusable [`Function`] without running it.
-@@ -2082,7 +2182,7 @@
+@@ -2082,7 +2207,7 @@
              if status != 0 {
                  let err = state.pop();
                  let captured =
@@ -362,7 +407,7 @@
                  state.set_top_idx(saved_top);
                  return Err(captured);
              }
-@@ -2360,10 +2460,16 @@
+@@ -2360,10 +2485,16 @@
      /// `__index` is never invoked. Each returned [`Value`] is GC-rooted
      /// exactly like [`Table::get`].
      pub fn raw_pairs(&self) -> Result<Vec<(Value, Value)>> {
@@ -381,7 +426,7 @@
              let mut key_raw = RawLuaValue::Nil;
              while let Some((next_key, next_value)) = table_raw.next_pair(&key_raw) {
                  let key = Value::from_raw_in_state(&lua, state, next_key.clone())?;
-@@ -2372,7 +2478,7 @@
+@@ -2372,7 +2503,7 @@
                  key_raw = next_key;
              }
              Ok(pairs)
@@ -390,7 +435,7 @@
      }
  
      /// A lazy iterator over this table's key/value pairs, yielding one pair at
-@@ -2466,33 +2572,34 @@
+@@ -2466,33 +2597,34 @@
          R: FromLuaMulti,
      {
          let lua = self.root.lua.clone();
@@ -439,7 +484,7 @@
                      Ok(results)
                  }
                  Err(err) => {
-@@ -2502,15 +2609,11 @@
+@@ -2502,15 +2634,11 @@
                  }
              }
          });
@@ -457,7 +502,7 @@
      }
  }
  
-@@ -2528,7 +2631,16 @@
+@@ -2528,7 +2656,16 @@
      }
  
      pub fn as_bytes(&self) -> Result<Vec<u8>> {
@@ -475,7 +520,7 @@
      }
  
      pub fn to_str(&self) -> Result<String> {
-@@ -2793,24 +2905,24 @@
+@@ -2793,24 +2930,24 @@
  /// `create_function(|_, args: Variadic<Value>| ...)` receives all Lua
  /// arguments, and returning `Variadic<T>` pushes all contained values.
  #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -506,7 +551,7 @@
  
      fn deref(&self) -> &Self::Target {
          &self.0
-@@ -2825,29 +2937,33 @@
+@@ -2825,29 +2962,33 @@
  
  impl<T> From<Vec<T>> for Variadic<T> {
      fn from(value: Vec<T>) -> Self {
@@ -544,7 +589,7 @@
  }
  
  pub trait UserData: 'static {
-@@ -3690,7 +3806,8 @@
+@@ -3690,7 +3831,8 @@
      T: IntoLua,
  {
      fn into_lua_multi(self, lua: &Lua) -> Result<Vec<Value>> {
@@ -554,7 +599,7 @@
      }
  }
  
-@@ -3719,7 +3836,9 @@
+@@ -3719,7 +3861,9 @@
      T: IntoLua,
  {
      fn into_lua_multi(self, lua: &Lua) -> Result<Vec<Value>> {
@@ -565,7 +610,7 @@
      }
  }
  
-@@ -3729,7 +3848,10 @@
+@@ -3729,7 +3873,10 @@
      B: IntoLua,
  {
      fn into_lua_multi(self, lua: &Lua) -> Result<Vec<Value>> {
@@ -577,7 +622,7 @@
      }
  }
  
-@@ -3739,9 +3861,11 @@
+@@ -3739,9 +3886,11 @@
      T: IntoLua,
  {
      fn into_lua_multi(self, lua: &Lua) -> Result<Vec<Value>> {
@@ -592,7 +637,7 @@
      }
  }
  
-@@ -3752,11 +3876,11 @@
+@@ -3752,11 +3901,11 @@
      C: IntoLua,
  {
      fn into_lua_multi(self, lua: &Lua) -> Result<Vec<Value>> {
@@ -609,7 +654,7 @@
      }
  }
  
-@@ -3767,9 +3891,11 @@
+@@ -3767,9 +3916,11 @@
      T: IntoLua,
  {
      fn into_lua_multi(self, lua: &Lua) -> Result<Vec<Value>> {
@@ -624,7 +669,7 @@
      }
  }
  
-@@ -3962,10 +4088,15 @@
+@@ -3962,10 +4113,15 @@
      Ok(state)
  }
  
@@ -642,7 +687,7 @@
      for i in 0..nargs {
          let raw = state.get_at(func_idx + 1 + i as i32);
          args.push(Value::from_raw_in_state(lua, state, raw)?);
-@@ -3973,7 +4104,7 @@
+@@ -3973,7 +4129,7 @@
      Ok(args)
  }
  
@@ -651,7 +696,7 @@
      let mut args = callback_args(state, lua)?;
      if args.is_empty() {
          return Err(LuaError::runtime(format_args!(
-@@ -3990,6 +4121,7 @@
+@@ -3990,6 +4146,7 @@
      lua: &Lua,
      returns: Vec<Value>,
  ) -> std::result::Result<usize, LuaError> {
@@ -659,7 +704,7 @@
      let mut count = 0usize;
      for value in returns {
          let raw = value.to_raw_for_lua(lua, state)?;
-@@ -4077,13 +4209,15 @@
+@@ -4077,13 +4234,15 @@
          R: FromLuaMulti,
      {
          let lua = self.root.lua.clone();
@@ -681,7 +726,7 @@
          let ok = match returns.first() {
              Some(Value::Boolean(ok)) => *ok,
              _ => {
-@@ -4094,7 +4228,7 @@
+@@ -4094,7 +4253,7 @@
          };
          returns.remove(0);
          if ok {
@@ -690,7 +735,7 @@
          } else {
              let err_val = returns.into_iter().next().unwrap_or(Value::Nil);
              let captured: Result<Error> = lua.with_state(|state| {
-@@ -4760,6 +4894,14 @@
+@@ -4760,6 +4919,14 @@
  /// wraps the result through [`Lua::capture_error_in_state`] to pin it (issue
  /// #189); the lower-level [`LuaRuntime::exec`], which owns its state and has no
  /// external-root drop-cleanup machinery, surfaces the unrooted error verbatim.
@@ -705,7 +750,7 @@
  fn exec_state(
      state: &mut LuaState,
      source: &[u8],
-@@ -4770,7 +4912,7 @@
+@@ -4770,7 +4937,7 @@
      let status = load_buffer(state, source, name)?;
      if status != 0 {
          let err = state.pop();
@@ -714,7 +759,7 @@
      }
      install_chunk_env(state, env);
      protected_call_with_handler(state, 0, 0, handler_raw)
-@@ -4808,6 +4950,7 @@
+@@ -4808,6 +4975,7 @@
      // Build-then-wrap the proto: `GcRef` exposes only `Deref`, so the proto is
      // populated as a `Box<LuaProto>` and wrapped afterwards.
      let proto_ref = GcRef::new(*proto);
@@ -722,7 +767,7 @@
      proto_ref.account_buffer(proto_ref.buffer_bytes() as isize);
      // Route the closure through the canonical constructor: it fires
      // `mark_gc_check_needed` (so a text-chunk load registers its allocations
-@@ -5002,6 +5145,63 @@
+@@ -5002,6 +5170,63 @@
      use super::*;
      use std::cell::Cell;
  
@@ -786,7 +831,7 @@
      fn external_root_count(lua: &Lua) -> usize {
          lua.with_state(|state| state.global().external_roots.len())
      }
-@@ -7127,21 +7327,21 @@
+@@ -7127,21 +7352,21 @@
      #[test]
      fn scope_fn_cell_dispatches_and_invalidates() {
          let counter = Cell::new(0i64);

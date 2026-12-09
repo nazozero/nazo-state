@@ -316,7 +316,7 @@ pub(crate) fn grow_stack(
     if raise_error {
         return Err(crate::debug::prefixed_runtime_pub(
             state,
-            b"stack overflow".to_vec(),
+            lua_gc::budget::Buffer::from_slice(b"stack overflow"),
         ));
     }
     Ok(false)

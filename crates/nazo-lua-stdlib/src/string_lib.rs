@@ -2034,19 +2034,12 @@ fn check_conv_spec(
 /// with no offending spec; Lua 5.4/5.5 `checkformat` raises
 /// `invalid conversion specification: '<form>'`.
 fn invalid_conv_spec(state: &mut LuaState, form: &[u8]) -> LuaError {
-    // The offending format can itself be large. Reserve before allocating
-    // the error text and keep the reservation through location-prefixing.
-    let fixed_message = state.global().lua_version == lua_types::LuaVersion::V53;
-    let _message = lua_vm::budget::Reservation::for_current(if fixed_message {
-        64
+    // The offending format can itself be large: every growth is budgeted
+    // before allocation, including the later source-location prefix.
+    let msg = if state.global().lua_version == lua_types::LuaVersion::V53 {
+        Buffer::from_slice(b"invalid format (width or precision too long)")
     } else {
-        form.len().saturating_add(64)
-    });
-    let msg: Vec<u8> = if fixed_message {
-        b"invalid format (width or precision too long)".to_vec()
-    } else {
-        let mut m = Vec::with_capacity(form.len() + 64);
-        m.extend_from_slice(b"invalid conversion specification: '");
+        let mut m = Buffer::from_slice(b"invalid conversion specification: '");
         m.extend_from_slice(form);
         m.push(b'\'');
         m
@@ -2502,7 +2495,7 @@ pub fn str_format(state: &mut LuaState) -> Result<usize, LuaError> {
         if state.global().lua_version == lua_types::LuaVersion::V53 && i - (spec_start + 1) >= 6 {
             return Err(lua_vm::debug::c_api_runtime(
                 state,
-                b"invalid format (repeated flags)".to_vec(),
+                Buffer::from_slice(b"invalid format (repeated flags)"),
             ));
         }
         // Skip width digits
@@ -2535,7 +2528,7 @@ pub fn str_format(state: &mut LuaState) -> Result<usize, LuaError> {
         if spec_slice.len() + 1 >= 22 {
             return Err(lua_vm::debug::c_api_runtime(
                 state,
-                b"invalid format (too long)".to_vec(),
+                Buffer::from_slice(b"invalid format (too long)"),
             ));
         }
 
@@ -2699,7 +2692,7 @@ pub fn str_format(state: &mut LuaState) -> Result<usize, LuaError> {
                 } else {
                     b"conversion"
                 };
-                let mut msg = b"invalid ".to_vec();
+                let mut msg = Buffer::from_slice(b"invalid ");
                 msg.extend_from_slice(verb);
                 msg.extend_from_slice(b" '");
                 msg.extend_from_slice(form);

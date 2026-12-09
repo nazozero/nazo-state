@@ -138,6 +138,9 @@ impl<B: NativeBackend + Clone> Keyspace<B> {
 }
 
 impl<B: NativeBackend> NativeBackend for Keyspace<B> {
+    fn native_bitmap_roaring(&self) -> bool {
+        self.backend.native_bitmap_roaring()
+    }
     fn native_array_config(&self) -> crate::native::ArrayConfig {
         self.backend.native_array_config()
     }

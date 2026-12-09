@@ -178,6 +178,22 @@ impl State {
                     );
                     return Ok(true);
                 }
+                if super::rdb::search::metadata(k) {
+                    if at.is_some() {
+                        return Err(io::Error::other("Search metadata has an expiration"));
+                    }
+                    if k == nazo_state::native::search::order::CATALOG {
+                        super::rdb::search::Stored::parse(v)?;
+                        map.insert(
+                            k.to_vec(),
+                            Row {
+                                data: v.to_vec(),
+                                deadline: None,
+                            },
+                        );
+                    }
+                    return Ok(true);
+                }
                 unpack(k)?;
                 let deadline = at
                     .map(|d| {
@@ -197,6 +213,14 @@ impl State {
         if !initial {
             let mut selected = None;
             let mut emit = |physical: &[u8], row: Option<&Row>| -> io::Result<()> {
+                if super::rdb::search::metadata(physical) {
+                    // Schema commands and indexed data edits need their original
+                    // order. Until that publication log is available, invalidate
+                    // this history so downstream nodes take a complete AUX image.
+                    return Err(io::Error::other(
+                        "Search catalog mutation requires full synchronization",
+                    ));
+                }
                 if physical == crate::script::library::CATALOG {
                     // Successful mutators carry their original source and
                     // policy. Replacing the whole catalog on every change
@@ -280,11 +304,14 @@ impl State {
                     crate::script::library::rdb_body(&row.data).map_err(io::Error::other)?,
                 );
             }
+            if let Some(row) = rows.get(nazo_state::native::search::order::CATALOG) {
+                super::rdb::search::before(&row.data, &mut out)?;
+            }
         }
         let mut selected = None;
         for rows in &self.images {
             for (k, row) in rows {
-                if k == crate::script::library::CATALOG {
+                if k == crate::script::library::CATALOG || super::rdb::search::metadata(k) {
                     continue;
                 }
                 let (db, key) = unpack(k)?;
@@ -300,6 +327,11 @@ impl State {
                 out.push(row.data[0]);
                 super::rdb::string_out(&mut out, key);
                 out.extend_from_slice(&row.data[1..]);
+            }
+        }
+        for rows in &self.images {
+            if let Some(row) = rows.get(nazo_state::native::search::order::CATALOG) {
+                super::rdb::search::after(&row.data, &mut out)?;
             }
         }
         out.push(255);

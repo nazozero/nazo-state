@@ -16,13 +16,15 @@
 use lua_types::{
     arith::ArithOp,
     closure::{LuaCFnPtr, LuaClosure},
-    error::LuaError,
+    error::{LuaError, LossyBytes, format_bytes},
     gc::GcRef,
     string::LuaString,
     userdata::LuaUserData,
     value::{LuaThread, LuaValue},
     CallInfoIdx, LuaStatus, LuaType,
 };
+
+use lua_vm::budget::Buffer;
 
 pub use lua_vm::state::LuaState;
 
@@ -52,11 +54,11 @@ pub type LuaWriter<'a> = dyn FnMut(&[u8]) -> Result<(), LuaError> + 'a;
 /// Debug introspection record. C: `lua_Debug`.
 #[derive(Debug, Default, Clone)]
 pub struct LuaDebug {
-    pub name: Option<Vec<u8>>,
-    pub namewhat: Vec<u8>,
+    pub name: Option<Buffer<u8>>,
+    pub namewhat: Buffer<u8>,
     pub what: u8,
-    pub source: Vec<u8>,
-    pub short_src: Vec<u8>,
+    pub source: Buffer<u8>,
+    pub short_src: Buffer<u8>,
     pub linedefined: i32,
     pub lastlinedefined: i32,
     pub currentline: i32,
@@ -214,7 +216,7 @@ pub trait LuaStateStubExt {
     fn to_userdata(&mut self, idx: i32) -> Option<GcRef<LuaUserData>> {
         todo!("phase-b-reconcile: to_userdata")
     }
-    fn to_display_string(&mut self, idx: i32) -> Result<Vec<u8>, LuaError> {
+    fn to_display_string(&mut self, idx: i32) -> Result<Buffer<u8>, LuaError> {
         todo!("phase-b-reconcile: to_display_string")
     }
 
@@ -445,6 +447,8 @@ pub trait LuaStateStubExt {
     ) -> Result<(), LuaError> {
         todo!("phase-b-reconcile: require_lib")
     }
+    fn peek_budget_bytes(&mut self, idx: i32) -> Option<Buffer<u8>>;
+
     fn peek_bytes(&mut self, idx: i32) -> Option<Vec<u8>> {
         todo!("phase-b-reconcile: peek_bytes")
     }
@@ -669,13 +673,13 @@ pub trait LuaStateStubExt {
         todo!("phase-b-reconcile: set_hook_full")
     }
 
-    fn get_local_at(&mut self, ar: &LuaDebug, n: i32) -> Result<Option<Vec<u8>>, LuaError> {
+    fn get_local_at(&mut self, ar: &LuaDebug, n: i32) -> Result<Option<Buffer<u8>>, LuaError> {
         todo!("phase-b-reconcile: get_local_at")
     }
-    fn set_local_at(&mut self, ar: &LuaDebug, n: i32) -> Result<Option<Vec<u8>>, LuaError> {
+    fn set_local_at(&mut self, ar: &LuaDebug, n: i32) -> Result<Option<Buffer<u8>>, LuaError> {
         todo!("phase-b-reconcile: set_local_at")
     }
-    fn get_param_name(&mut self, fidx: i32, n: i32) -> Result<Option<Vec<u8>>, LuaError> {
+    fn get_param_name(&mut self, fidx: i32, n: i32) -> Result<Option<Buffer<u8>>, LuaError> {
         todo!("phase-b-reconcile: get_param_name")
     }
 
@@ -824,11 +828,7 @@ impl LuaStateStubExt for LuaState {
     }
 
     fn load(&mut self, chunk: &[u8], name: &[u8], mode: Option<&[u8]>) -> Result<bool, LuaError> {
-        let _source_budget = lua_vm::budget::Reservation::for_current(chunk.len());
-        let mut remaining = Some(chunk.to_vec());
-        let reader: lua_vm::zio::ChunkReader = Box::new(move |_state| Ok(remaining.take()));
-        let status = lua_vm::api::load(self, reader, Some(name), mode)?;
-        Ok(status == LuaStatus::Ok)
+        Ok(self.load_buffer(chunk, name, mode)? == LuaStatus::Ok)
     }
 
     fn push_globals(&mut self) -> Result<(), LuaError> {
@@ -875,19 +875,19 @@ impl LuaStateStubExt for LuaState {
                 LuaType::Thread => "thread",
             };
             let got_name = if lua_vm::api::lua_type_at(self, arg) == LuaType::None {
-                b"no value".to_vec()
+                Buffer::from_slice(b"no value")
             } else {
                 self.full_type_name(&got)?
             };
-            let extramsg = format!(
+            let extramsg = format_bytes(format_args!(
                 "{} expected, got {}",
                 expected,
-                String::from_utf8_lossy(&got_name)
-            );
+                LossyBytes(&got_name)
+            ));
             return Err(lua_vm::debug::arg_error_impl(
                 self,
                 arg,
-                extramsg.as_bytes(),
+                &extramsg,
             ));
         }
         Ok(())
@@ -950,18 +950,18 @@ impl LuaStateStubExt for LuaState {
                 } else {
                     let got = self.value_at(arg);
                     let got_name = if lua_vm::api::lua_type_at(self, arg) == LuaType::None {
-                        b"no value".to_vec()
+                        Buffer::from_slice(b"no value")
                     } else {
                         self.full_type_name(&got)?
                     };
-                    let extramsg = format!(
+                    let extramsg = format_bytes(format_args!(
                         "number expected, got {}",
-                        String::from_utf8_lossy(&got_name)
-                    );
+                        LossyBytes(&got_name)
+                    ));
                     Err(lua_vm::debug::arg_error_impl(
                         self,
                         arg,
-                        extramsg.as_bytes(),
+                        &extramsg,
                     ))
                 }
             }
@@ -974,18 +974,18 @@ impl LuaStateStubExt for LuaState {
             None => {
                 let got = self.value_at(arg);
                 let got_name = if lua_vm::api::lua_type_at(self, arg) == LuaType::None {
-                    b"no value".to_vec()
+                    Buffer::from_slice(b"no value")
                 } else {
                     self.full_type_name(&got)?
                 };
-                let extramsg = format!(
+                let extramsg = format_bytes(format_args!(
                     "string expected, got {}",
-                    String::from_utf8_lossy(&got_name)
-                );
+                    LossyBytes(&got_name)
+                ));
                 Err(lua_vm::debug::arg_error_impl(
                     self,
                     arg,
-                    extramsg.as_bytes(),
+                    &extramsg,
                 ))
             }
         }
@@ -997,18 +997,18 @@ impl LuaStateStubExt for LuaState {
             None => {
                 let got = self.value_at(arg);
                 let got_name = if lua_vm::api::lua_type_at(self, arg) == LuaType::None {
-                    b"no value".to_vec()
+                    Buffer::from_slice(b"no value")
                 } else {
                     self.full_type_name(&got)?
                 };
-                let extramsg = format!(
+                let extramsg = format_bytes(format_args!(
                     "number expected, got {}",
-                    String::from_utf8_lossy(&got_name)
-                );
+                    LossyBytes(&got_name)
+                ));
                 Err(lua_vm::debug::arg_error_impl(
                     self,
                     arg,
-                    extramsg.as_bytes(),
+                    &extramsg,
                 ))
             }
         }
@@ -1084,11 +1084,11 @@ impl LuaStateStubExt for LuaState {
                 return Ok(i);
             }
         }
-        let extramsg = format!("invalid option '{}'", String::from_utf8_lossy(&name));
+        let extramsg = format_bytes(format_args!("invalid option '{}'", LossyBytes(&name)));
         Err(lua_vm::debug::arg_error_impl(
             self,
             arg,
-            extramsg.as_bytes(),
+            &extramsg,
         ))
     }
 
@@ -1344,6 +1344,12 @@ impl LuaStateStubExt for LuaState {
         }
     }
 
+    fn peek_budget_bytes(&mut self, idx: i32) -> Option<Buffer<u8>> {
+        lua_vm::api::to_lua_string(self, idx)
+            .ok().flatten()
+            .map(|value| Buffer::from_slice(value.as_bytes()))
+    }
+
     fn peek_bytes(&mut self, idx: i32) -> Option<Vec<u8>> {
         self.to_lua_string_bytes(idx)
     }
@@ -1510,6 +1516,9 @@ impl LuaStateStubExt for LuaState {
         name: &[u8],
         mode: Option<&[u8]>,
     ) -> Result<LuaStatus, LuaError> {
+        let heap = self.global().heap.clone();
+        let _heap = lua_vm::HeapGuard::push(&heap);
+        let _source_budget = lua_vm::budget::Reservation::for_current(buf.len());
         let mut remaining = Some(buf.to_vec());
         let reader: lua_vm::zio::ChunkReader = Box::new(move |_state| Ok(remaining.take()));
         lua_vm::api::load(self, reader, Some(name), mode)
@@ -1524,11 +1533,7 @@ impl LuaStateStubExt for LuaState {
     where
         M: AsRef<[u8]>,
     {
-        let mut remaining = Some(buf.to_vec());
-        let reader: lua_vm::zio::ChunkReader = Box::new(move |_state| Ok(remaining.take()));
-        let mode_bytes = mode.as_ref();
-        let status = lua_vm::api::load(self, reader, Some(name), Some(mode_bytes))?;
-        Ok(status == LuaStatus::Ok)
+        Ok(self.load_buffer(buf, name, Some(mode.as_ref()))? == LuaStatus::Ok)
     }
 
     fn dump_function(&mut self, strip: bool) -> Result<Vec<u8>, LuaError> {
@@ -1641,7 +1646,7 @@ impl LuaStateStubExt for LuaState {
         Ok(crate::auxlib::get_metafield(self, idx, name)? != LuaType::Nil)
     }
 
-    fn to_display_string(&mut self, idx: i32) -> Result<Vec<u8>, LuaError> {
+    fn to_display_string(&mut self, idx: i32) -> Result<Buffer<u8>, LuaError> {
         crate::auxlib::to_lua_string(self, idx)
     }
 
@@ -1704,19 +1709,19 @@ impl LuaStateStubExt for LuaState {
         LuaStateStubExt::get_info(self, what, ar)
     }
 
-    fn get_local_at(&mut self, ar: &LuaDebug, n: i32) -> Result<Option<Vec<u8>>, LuaError> {
+    fn get_local_at(&mut self, ar: &LuaDebug, n: i32) -> Result<Option<Buffer<u8>>, LuaError> {
         let mut lvm_ar = lua_vm::debug::LuaDebug::default();
         lvm_ar.i_ci = ar.i_ci_idx;
         Ok(lua_vm::debug::get_local(self, Some(&lvm_ar), n))
     }
 
-    fn set_local_at(&mut self, ar: &LuaDebug, n: i32) -> Result<Option<Vec<u8>>, LuaError> {
+    fn set_local_at(&mut self, ar: &LuaDebug, n: i32) -> Result<Option<Buffer<u8>>, LuaError> {
         let mut lvm_ar = lua_vm::debug::LuaDebug::default();
         lvm_ar.i_ci = ar.i_ci_idx;
         Ok(lua_vm::debug::set_local(self, &lvm_ar, n))
     }
 
-    fn get_param_name(&mut self, fidx: i32, n: i32) -> Result<Option<Vec<u8>>, LuaError> {
+    fn get_param_name(&mut self, fidx: i32, n: i32) -> Result<Option<Buffer<u8>>, LuaError> {
         let _ = fidx;
         Ok(lua_vm::debug::get_local(self, None, n))
     }
@@ -1920,7 +1925,7 @@ fn copy_lvm_debug_to_stub_selective(
                     .iter()
                     .position(|&b| b == 0)
                     .unwrap_or(src.short_src.len());
-                dst.short_src = src.short_src[..zero].to_vec();
+                dst.short_src = Buffer::from_slice(&src.short_src[..zero]);
                 dst.linedefined = src.linedefined;
                 dst.lastlinedefined = src.lastlinedefined;
             }
@@ -1938,7 +1943,7 @@ fn copy_lvm_debug_to_stub_selective(
             }
             b'n' => {
                 dst.name = src.name.clone();
-                dst.namewhat = src.namewhat.map(|s| s.to_vec()).unwrap_or_default();
+                dst.namewhat = src.namewhat.map(Buffer::from_slice).unwrap_or_default();
             }
             b'r' => {
                 dst.ftransfer = src.ftransfer;

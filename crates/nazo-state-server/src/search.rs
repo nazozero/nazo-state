@@ -11,6 +11,7 @@ mod language;
 mod legacy;
 mod loader;
 mod query;
+pub(crate) use catalog::new_identity;
 
 use crate::{
     engine::Engine,
@@ -199,7 +200,7 @@ fn execute(
     if verb.eq_ignore_ascii_case(b"FT.CURSOR") {
         let instance = a
             .get(2)
-            .and_then(|name| db.search_instance(state.resolve(name)))
+            .and_then(|name| state.instance(name))
             .unwrap_or_default();
         return cursor::command(state, cursors, instance, a, v, out);
     }
@@ -417,6 +418,9 @@ fn execute(
                         ..Default::default()
                     },
                 )?;
+                let previous = state.indices.remove(&canonical).unwrap();
+                let mut replacement = replacement;
+                replacement.retain_documents(previous);
                 state.indices.insert(canonical, replacement);
                 out.extend_from_slice(resp::OK);
                 return Ok(());
@@ -473,6 +477,9 @@ fn execute(
                         ..Default::default()
                     },
                 )?;
+                let previous = state.indices.remove(&canonical).unwrap();
+                let mut replacement = replacement;
+                replacement.retain_documents(previous);
                 state.indices.insert(canonical, replacement);
                 out.extend_from_slice(resp::OK);
                 return Ok(());
@@ -507,6 +514,7 @@ fn execute(
                     out,
                 );
             }
+            let instance = state.instance(&canonical).unwrap();
             let index = state.indices.get_mut(&canonical).unwrap();
             index.calibration_saved();
             if legacy::execute(db, id, index, a, v, out)? {
@@ -540,7 +548,6 @@ fn execute(
                 hybrid::execute(db, id, index, Cursor { a, i: 2 }, v, out)?;
             } else if verb.eq_ignore_ascii_case(b"FT.AGGREGATE") {
                 let result = aggregate::execute(db, id, index, Cursor { a, i: 2 })?;
-                let instance = db.search_instance(&canonical).unwrap_or_default();
                 cursor::start(cursors, &canonical, instance, result, v, out)?;
             } else {
                 query::execute(db, id, index, Cursor { a, i: 2 }, v, out)?;

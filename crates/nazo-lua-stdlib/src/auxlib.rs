@@ -17,6 +17,8 @@
 //! `lua-cli` or another host backend.
 
 use crate::state_stub::{LuaDebug, LuaState, LuaStateStubExt as _};
+use lua_vm::budget::Buffer;
+use lua_types::error::format_bytes;
 use lua_types::{
     error::LuaError, gc::GcRef, string::LuaString, userdata::LuaUserData, value::LuaValue,
     LuaStatus, LuaType,
@@ -136,12 +138,12 @@ fn push_global_func_name(state: &mut LuaState, ar: &mut LuaDebug) -> Result<bool
     check_stack(state, 6, Some(b"not enough stack"))?;
     if find_field(state, top + 1, 2)? {
         if state
-            .peek_bytes(-1)
+            .peek_budget_bytes(-1)
             .map_or(false, |n| n.starts_with(b"_G."))
         {
             let suffix = state
-                .peek_bytes(-1)
-                .map(|n| n[3..].to_vec())
+                .peek_budget_bytes(-1)
+                .map(|n| Buffer::from_slice(&n[3..]))
                 .unwrap_or_default();
             state.push_bytes(&suffix)?;
             state.remove(-2)?;
@@ -172,12 +174,12 @@ fn push_global_func_name_from_target(
     check_stack(state, 6, Some(b"not enough stack"))?;
     if find_field(state, top + 1, 2)? {
         if state
-            .peek_bytes(-1)
+            .peek_budget_bytes(-1)
             .map_or(false, |n| n.starts_with(b"_G."))
         {
             let suffix = state
-                .peek_bytes(-1)
-                .map(|n| n[3..].to_vec())
+                .peek_budget_bytes(-1)
+                .map(|n| Buffer::from_slice(&n[3..]))
                 .unwrap_or_default();
             state.push_bytes(&suffix)?;
             state.remove(-2)?;
@@ -206,7 +208,7 @@ fn push_func_name(
 ) -> Result<(), LuaError> {
     if state.global().lua_version == lua_types::LuaVersion::V52 {
         if !ar.namewhat.is_empty() {
-            let name = ar.name.clone().unwrap_or_else(|| b"?".to_vec());
+            let name = ar.name.clone().unwrap_or_else(|| Buffer::from_slice(b"?"));
             state.push_fstring(format_args!("function '{}'", BStr(&name)))?;
         } else if ar.what == b'm' {
             state.push_string(b"main chunk")?;
@@ -226,7 +228,7 @@ fn push_func_name(
     let namewhat_first = state.global().lua_version == lua_types::LuaVersion::V55;
     if namewhat_first && !ar.namewhat.is_empty() {
         let namewhat = ar.namewhat.clone();
-        let name = ar.name.clone().unwrap_or_else(|| b"?".to_vec());
+        let name = ar.name.clone().unwrap_or_else(|| Buffer::from_slice(b"?"));
         state.push_fstring(format_args!("{} '{}'", BStr(&namewhat), BStr(&name)))?;
         return Ok(());
     }
@@ -235,12 +237,12 @@ fn push_func_name(
         None => push_global_func_name(state, ar)?,
     };
     if found_global {
-        let name = state.peek_bytes(-1).unwrap_or_else(|| b"?".to_vec());
+        let name = state.peek_budget_bytes(-1).unwrap_or_else(|| Buffer::from_slice(b"?"));
         state.push_fstring(format_args!("function '{}'", BStr(&name)))?;
         state.remove(-2)?;
     } else if !ar.namewhat.is_empty() {
         let namewhat = ar.namewhat.clone();
-        let name = ar.name.clone().unwrap_or_else(|| b"?".to_vec());
+        let name = ar.name.clone().unwrap_or_else(|| Buffer::from_slice(b"?"));
         state.push_fstring(format_args!("{} '{}'", BStr(&namewhat), BStr(&name)))?;
     } else if ar.what == b'm' {
         state.push_string(b"main chunk")?;
@@ -418,7 +420,7 @@ fn traceback_51(
             add_value(state, &mut b)?;
         }
         if !ar.namewhat.is_empty() {
-            let name = ar.name.clone().unwrap_or_else(|| b"?".to_vec());
+            let name = ar.name.clone().unwrap_or_else(|| Buffer::from_slice(b"?"));
             state.push_fstring(format_args!(" in function '{}'", BStr(&name)))?;
             add_value(state, &mut b)?;
         } else if ar.what == b'm' {
@@ -453,10 +455,10 @@ pub fn arg_error(state: &mut LuaState, mut arg: i32, extramsg: &[u8]) -> Result<
         )));
     }
     state.get_info(b"n", &mut ar)?;
-    if ar.namewhat == b"method" {
+    if ar.namewhat.as_slice() == b"method" {
         arg -= 1; // do not count 'self'
         if arg == 0 {
-            let name = ar.name.clone().unwrap_or_else(|| b"?".to_vec());
+            let name = ar.name.clone().unwrap_or_else(|| Buffer::from_slice(b"?"));
             return Err(LuaError::runtime(format_args!(
                 "calling '{}' on bad self ({})",
                 BStr(&name),
@@ -466,12 +468,12 @@ pub fn arg_error(state: &mut LuaState, mut arg: i32, extramsg: &[u8]) -> Result<
     }
     let fname = if ar.name.is_none() {
         if push_global_func_name(state, &mut ar)? {
-            state.peek_bytes(-1).unwrap_or_else(|| b"?".to_vec())
+            state.peek_budget_bytes(-1).unwrap_or_else(|| Buffer::from_slice(b"?"))
         } else {
-            b"?".to_vec()
+            Buffer::from_slice(b"?")
         }
     } else {
-        ar.name.clone().unwrap_or_else(|| b"?".to_vec())
+        ar.name.clone().unwrap_or_else(|| Buffer::from_slice(b"?"))
     };
     Err(LuaError::runtime(format_args!(
         "bad argument #{} to '{}' ({})",
@@ -491,19 +493,19 @@ pub fn type_error_arg(state: &mut LuaState, arg: i32, tname: &[u8]) -> Result<us
     //    else
     //      typearg = luaL_typename(L, arg);
     let honors_name = state.global().lua_version.honors_name_metafield();
-    let typearg: Vec<u8> = if honors_name && get_metafield(state, arg, b"__name")? == LuaType::String {
-        let bytes = state.peek_bytes(-1).unwrap_or_else(|| b"?".to_vec());
+    let typearg: Buffer<u8> = if honors_name && get_metafield(state, arg, b"__name")? == LuaType::String {
+        let bytes = state.peek_budget_bytes(-1).unwrap_or_else(|| Buffer::from_slice(b"?"));
         state.pop_n(1);
         bytes
     } else if state.type_at(arg) == LuaType::LightUserData {
-        b"light userdata".to_vec()
+        Buffer::from_slice(b"light userdata")
     } else if state.type_at(arg) == LuaType::None {
-        b"no value".to_vec()
+        Buffer::from_slice(b"no value")
     } else {
-        state.type_name_at(arg).to_vec()
+        Buffer::from_slice(state.type_name_at(arg))
     };
-    let msg_owned = format!("{} expected, got {}", BStr(tname), BStr(&typearg));
-    arg_error(state, arg, msg_owned.as_bytes())
+    let msg_owned = format_bytes(format_args!("{} expected, got {}", BStr(tname), BStr(&typearg)));
+    arg_error(state, arg, &msg_owned)
 }
 
 /// Push a type-tag error for `arg`, using the Lua type name for `tag`.
@@ -886,7 +888,7 @@ pub fn add_size(_buf: &mut LuaBuffer, sz: usize) {
 /// Pop the string at top of `state`'s stack and append it to `buf`.
 ///
 pub fn add_value(state: &mut LuaState, buf: &mut LuaBuffer) -> Result<(), LuaError> {
-    if let Some(bytes) = state.peek_bytes(-1) {
+    if let Some(bytes) = state.peek_budget_bytes(-1) {
         let owned = bytes.to_vec();
         add_lstring(buf, &owned);
     }
@@ -938,12 +940,12 @@ pub fn gsub<'a>(
     s: &[u8],
     pat: &[u8],
     repl: &[u8],
-) -> Result<Vec<u8>, LuaError> {
+) -> Result<Buffer<u8>, LuaError> {
     let mut b = LuaBuffer::new();
     buf_init(state, &mut b);
     add_gsub(&mut b, s, pat, repl);
     push_result(state, &mut b)?;
-    Ok(state.peek_bytes(-1).unwrap_or_default())
+    Ok(state.peek_budget_bytes(-1).unwrap_or_default())
 }
 
 /// Find `needle` in `haystack`, returning the byte offset or `None`.
@@ -1147,8 +1149,9 @@ pub fn load_bufferx(
     name: &[u8],
     mode: Option<&[u8]>,
 ) -> Result<i32, LuaError> {
-    let ok = state.load(buff, name, mode)?;
-    Ok(if ok { 0 } else { 1 })
+    // Keep syntax and memory failures distinct at the embedding boundary.
+    // The boolean convenience loader intentionally discards that status.
+    Ok(state.load_buffer(buff, name, mode)? as i32)
 }
 
 /// Load a buffer as a Lua chunk (no mode argument).
@@ -1221,7 +1224,7 @@ pub fn lua_len(state: &mut LuaState, idx: i32) -> Result<i64, LuaError> {
 /// the single implementation of the conversion, so tables/functions/userdata/
 /// threads render as `"kind: 0x<addr>"` with a real per-value identity — two
 /// distinct values print distinct addresses, matching the reference.
-pub fn to_lua_string(state: &mut LuaState, idx: i32) -> Result<Vec<u8>, LuaError> {
+pub fn to_lua_string(state: &mut LuaState, idx: i32) -> Result<Buffer<u8>, LuaError> {
     state.to_display_string(idx)
 }
 
@@ -1316,9 +1319,9 @@ pub fn new_state() -> Result<LuaState, LuaError> {
 ///
 fn default_panic_handler(state: &mut LuaState) -> Result<usize, LuaError> {
     let msg = if state.type_at(-1) == LuaType::String {
-        state.peek_bytes(-1).unwrap_or_else(|| b"?".to_vec())
+        state.peek_budget_bytes(-1).unwrap_or_else(|| Buffer::from_slice(b"?"))
     } else {
-        b"error object is not a string".to_vec()
+        Buffer::from_slice(b"error object is not a string")
     };
     eprintln!(
         "PANIC: unprotected error in call to Lua API ({})",

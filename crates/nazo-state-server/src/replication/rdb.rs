@@ -2,9 +2,12 @@
 use crate::resp;
 mod array;
 mod countmin;
+mod json;
+pub(super) mod search;
 mod stream;
 mod subkeys;
 mod suggestion;
+mod vector;
 pub(crate) fn crc64(bytes: &[u8]) -> u64 {
     let mut crc = 0_u64;
     for &b in bytes {
@@ -141,6 +144,7 @@ fn decode(
     }
     let mut entries = BTreeMap::new();
     let mut functions = crate::script::library::Snapshot::default();
+    let mut search = search::Snapshot::default();
     let mut templates = subkeys::Templates::new();
     let mut budget = bytes.len().saturating_mul(132);
     let mut effective_db = 0;
@@ -149,6 +153,10 @@ fn decode(
     loop {
         match take(&mut body, 1)?[0] {
             245 => functions.load(&string(&mut body, &mut budget)?)?,
+            247 => {
+                let identity = length(&mut body)? as u64;
+                search.load(identity, &mut body, &mut budget)?;
+            }
             250 => {
                 let k = string(&mut body, &mut budget)?;
                 let v = string(&mut body, &mut budget)?;
@@ -193,7 +201,7 @@ fn decode(
                 take(&mut body, 1)?;
             }
             op @ (0 | 1 | 2 | 4 | 5 | 7 | 11 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24
-            | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 34 | 35) => {
+            | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35) => {
                 let key = string(&mut body, &mut budget)?;
                 let value = value(
                     op,
@@ -225,6 +233,7 @@ fn decode(
                 if let Some(value) = functions.finish()? {
                     entries.insert(crate::script::library::CATALOG.to_vec(), Change::set(value));
                 }
+                search.finish(&mut entries)?;
                 return Ok((entries, stream_db));
             }
             op => return Err(format!("unsupported Redis RDB object or opcode {op}")),
@@ -330,8 +339,16 @@ pub(crate) fn object(value: &[u8]) -> io::Result<Vec<u8>> {
         }
         "stream" => stream::encode(value, &mut out)?,
         "array" => array::save(value, &mut out)?,
+        "bitmap" => {
+            let bitmap = nazo_state::native::BitmapView::new(value)?;
+            out.push(33);
+            len(&mut out, bitmap.byte_len());
+            string_out(&mut out, bitmap.portable());
+        }
         "CMSk-TYPE" => countmin::save(value, &mut out)?,
+        "ReJSON-RL" => json::save(value, &mut out)?,
         "trietype0" => suggestion::save(value, native.suggestion_len(b"")?, &mut out)?,
+        "vectorset" => vector::save(value, &mut out)?,
         "set" => subkeys::set(value, native.scard(b"")?, &mut out)?,
         "hash" => subkeys::hash(value, native.hlen(b"")?, &mut out)?,
         "zset" => {
@@ -468,7 +485,19 @@ fn value(
         if countmin::matches(id) {
             return countmin::load(id, s, budget);
         }
+        if json::matches(id) {
+            return json::load(id, s, budget);
+        }
+        if vector::matches(id) {
+            return vector::load(id, s, budget);
+        }
         return Err("Unsupported Redis module data type".into());
+    }
+    if op == 33 {
+        let length = length(s)? as u64;
+        let portable = string(s, budget)?;
+        return nazo_state::native::bitmap_from_portable(length, &portable)
+            .map_err(|e| e.to_string());
     }
     if op == 28 {
         return array::load(s, budget, array_config);

@@ -143,9 +143,9 @@ fn check_close_mth(state: &mut LuaState, level: StackIdx) -> Result<(), LuaError
         // CallInfo.func is the StackIdx of the function on the stack.
         let func_idx = state.current_ci().func;
         let idx = (level.0 as i32) - (func_idx.0 as i32);
-        let vname_owned: Vec<u8> = state
+        let vname_owned: lua_gc::budget::Buffer<u8> = state
             .debug_find_local(state.ci, idx)
-            .unwrap_or_else(|| b"?".to_vec());
+            .unwrap_or_else(|| lua_gc::budget::Buffer::from_slice(b"?"));
         // Lua variable names are ASCII identifiers; `escape_ascii` produces a
         // Display-compatible wrapper for the byte slice.
         return Err(LuaError::runtime(format_args!(
@@ -402,7 +402,7 @@ impl LuaState {
 
     /// Returns the local-variable name at frame position `n` for CallInfo `ci`.
     ///
-    pub(crate) fn debug_find_local(&self, ci: CallInfoIdx, n: i32) -> Option<Vec<u8>> {
+    pub(crate) fn debug_find_local(&self, ci: CallInfoIdx, n: i32) -> Option<lua_gc::budget::Buffer<u8>> {
         crate::debug::find_local(self, ci, n, None)
     }
 }

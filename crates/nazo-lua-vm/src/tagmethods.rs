@@ -5,7 +5,7 @@
 //! `LuaValue::Nil` when no metamethod is present; callers check with
 //! `value.is_nil()` (the `notm` macro in C).
 
-use std::borrow::Cow;
+use lua_gc::budget::Buffer;
 
 #[allow(unused_imports)]
 use crate::prelude::*;
@@ -217,45 +217,48 @@ pub(crate) fn get_tm_by_obj(state: &mut LuaState, o: &LuaValue, event: TagMethod
 /// returns `Cow::Borrowed` pointing into the static `TYPE_NAMES` table —
 /// no allocation, no interning, no `LuaState` access required.
 ///
-/// C returns `const char*` — either a pointer into a GC-managed `LuaString`
-/// or a pointer into the static `luaT_typenames_` array. This models that as
-/// `Cow<'static, [u8]>`: `Borrowed` for static names, `Owned` only when the
-/// metatable `__name` field overrides the default. Uses
-/// `LuaTable::get_str_bytes` (linear byte-scan) instead of `intern_str` +
-/// `get_short_str` so the lookup is infallible and requires no mutable state
-/// access.
-pub(crate) fn obj_type_name_cow(o: &LuaValue, honors_name: bool) -> Cow<'static, [u8]> {
-    if matches!(o, LuaValue::LightUserData(_)) {
-        return Cow::Borrowed(b"light userdata");
+/// A primitive name borrows static storage; a metatable override owns a
+/// checked buffer so it cannot escape the VM's quota or a GC value's lifetime.
+pub enum TypeName {
+    Static(&'static [u8]),
+    Owned(Buffer<u8>),
+}
+impl std::ops::Deref for TypeName {
+    type Target = [u8];
+    fn deref(&self) -> &[u8] {
+        match self { Self::Static(name) => name, Self::Owned(name) => name }
     }
-    let mt: Option<GcRef<lua_types::value::LuaTable>> = match o {
-        LuaValue::Table(t) => t.metatable(),
-        LuaValue::UserData(u) => u.metatable(),
-        _ => None,
-    };
+}
+impl PartialEq for TypeName {
+    fn eq(&self, other: &Self) -> bool { self[..] == other[..] }
+}
+impl Eq for TypeName {}
+impl TypeName {
+    fn into_buffer(self) -> Buffer<u8> {
+        match self { Self::Static(name) => Buffer::from_slice(name), Self::Owned(name) => name }
+    }
+}
+pub(crate) fn obj_type_name_cow(value: &LuaValue, honors_name: bool) -> TypeName {
+    if matches!(value, LuaValue::LightUserData(_)) {
+        return TypeName::Static(b"light userdata");
+    }
     if honors_name {
-        if let Some(mt_ref) = mt {
-            // Uses get_str_bytes (raw byte scan) rather than intern_str + get_short_str
-            // so no mutable state is needed and no error can propagate.
-            let name_val = mt_ref.get_str_bytes(b"__name");
-            if let LuaValue::Str(s) = name_val {
-                return Cow::Owned(s.as_bytes().to_vec());
+        let metatable = match value {
+            LuaValue::Table(table) => table.metatable(),
+            LuaValue::UserData(userdata) => userdata.metatable(),
+            _ => None,
+        };
+        if let Some(metatable) = metatable {
+            if let LuaValue::Str(name) = metatable.get_str_bytes(b"__name") {
+                return TypeName::Owned(Buffer::from_slice(name.as_bytes()));
             }
         }
     }
-    Cow::Borrowed(type_name(o.base_type()))
+    TypeName::Static(type_name(value.base_type()))
 }
-
-/// Compatibility wrapper returning `Vec<u8>` for callers that have not yet
-/// migrated to `obj_type_name_cow`.  Always allocates; prefer
-/// `obj_type_name_cow` for allocation-free lookup in error-path code.
-///
-/// `state` supplies the active version: the `__name` metafield override is a
-/// 5.3 addition, so 5.1/5.2 always report the primitive type name (VM finding
-/// F2). Fallibility (`Result`) is retained for API compatibility.
-pub(crate) fn obj_type_name(state: &mut LuaState, o: &LuaValue) -> Result<Vec<u8>, LuaError> {
+pub(crate) fn obj_type_name(state: &mut LuaState, value: &LuaValue) -> Result<Buffer<u8>, LuaError> {
     let honors_name = state.global().lua_version.honors_name_metafield();
-    Ok(obj_type_name_cow(o, honors_name).into_owned())
+    Ok(obj_type_name_cow(value, honors_name).into_buffer())
 }
 
 // ── luaT_callTM ──────────────────────────────────────────────────────────────

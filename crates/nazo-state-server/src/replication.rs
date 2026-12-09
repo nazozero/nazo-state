@@ -6,6 +6,22 @@ use crate::resp::{self, Args, error};
 use nazo_state::{Codec, DecimalI64};
 use std::time::{Duration, Instant};
 
+thread_local! { static REPLAY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+pub(crate) fn replaying() -> bool {
+    REPLAY.get()
+}
+struct Replay(bool);
+impl Replay {
+    fn enter() -> Self {
+        Self(REPLAY.replace(true))
+    }
+}
+impl Drop for Replay {
+    fn drop(&mut self) {
+        REPLAY.set(self.0);
+    }
+}
+
 pub(super) struct Wait {
     deadline: Option<Instant>,
     aof: bool,

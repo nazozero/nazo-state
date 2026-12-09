@@ -300,6 +300,11 @@ impl ByteStore {
             queue.resume_ordinary();
         }
     }
+    pub(crate) fn replica_mode(&self) -> bool {
+        self.native_expiry
+            .get()
+            .is_some_and(|q| q.replica.load(Ordering::Acquire))
+    }
     pub(crate) fn lazy_expiry_enabled(&self) -> bool {
         self.native_expiry.get().is_none_or(|queue| {
             !queue.replica.load(Ordering::Acquire)

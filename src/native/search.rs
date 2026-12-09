@@ -62,7 +62,7 @@ pub enum Precision {
     Int8,
     Uint8,
 }
-#[derive(Clone, Copy, Serialize, Deserialize)]
+#[derive(Clone, Copy, Serialize, Deserialize, PartialEq)]
 pub struct VectorField {
     pub algorithm: Algorithm,
     pub metric: Metric,
@@ -73,14 +73,14 @@ pub struct VectorField {
     pub ef_search: usize,
     pub training: Option<usize>,
 }
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub enum FieldKind {
     Text,
     Tag(u8),
     Numeric,
     Vector(VectorField),
 }
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct FieldOptions {
     pub sortable: bool,
     pub unnormalized: bool,
@@ -101,17 +101,20 @@ impl Default for FieldOptions {
         }
     }
 }
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct Field {
     pub options: FieldOptions,
     pub source: Vec<u8>,
     pub name: Vec<u8>,
     pub kind: FieldKind,
 }
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct Schema {
     #[serde(default)]
     pub identity: Vec<u8>,
+    /// A new identifier for each CREATE, retained by live schema edits.
+    #[serde(default)]
+    pub incarnation: u64,
     pub language: String,
     pub stopwords: Vec<Vec<u8>>,
     #[serde(default)]
@@ -124,6 +127,30 @@ pub struct Schema {
 }
 
 impl Precision {
+    fn json_value(self, value: &Value) -> Option<f64> {
+        let number = match self {
+            Self::Int8 => {
+                let bits = value
+                    .as_i64()
+                    .map(|n| n as u64)
+                    .or_else(|| value.as_u64())?;
+                f64::from(bits as i8)
+            }
+            Self::Uint8 => {
+                let bits = value
+                    .as_i64()
+                    .map(|n| n as u64)
+                    .or_else(|| value.as_u64())?;
+                f64::from(bits as u8)
+            }
+            Self::Float64 => value.as_f64()?,
+            Self::Float32 => f64::from(value.as_f64()? as f32),
+            Self::Float16 => half::f16::from_f32(value.as_f64()? as f32).to_f64(),
+            Self::BFloat16 => half::bf16::from_f32(value.as_f64()? as f32).to_f64(),
+        };
+        number.is_finite().then_some(number)
+    }
+
     fn width(self) -> usize {
         match self {
             Self::Float32 => 4,
@@ -271,10 +298,63 @@ pub struct SearchMatch<'a> {
     pub name: &'a [u8],
     pub distance: Option<f64>,
     pub fields: &'a [(Vec<u8>, Vec<u8>)],
+    json_source: Option<&'a [u8]>,
+}
+
+/// Scalar values retain numeric precision until the caller renders a reply.
+pub enum SearchValue<'a> {
+    Number(f64),
+    Bytes(std::borrow::Cow<'a, [u8]>),
 }
 
 /// Owned document fields loaded independently of committed index projections.
-pub type DocumentFields = Vec<(Vec<u8>, Vec<u8>)>;
+pub enum DocumentFields {
+    Hash(Vec<(Vec<u8>, Vec<u8>)>),
+    /// Keep the native typed document once. Its root rendering is borrowed;
+    /// selected scalar values retain their original numeric precision.
+    Json(Vec<u8>),
+}
+type BorrowedDocumentFields<'a> = (&'a [(Vec<u8>, Vec<u8>)], Option<&'a [u8]>);
+
+fn content_fields<'a>(
+    fields: &'a [(Vec<u8>, Vec<u8>)],
+    json_source: Option<&'a [u8]>,
+) -> io::Result<impl Iterator<Item = (&'a [u8], &'a [u8])>> {
+    let root = json_source
+        .map(json::body)
+        .transpose()?
+        .map(|value| (b"$".as_slice(), value));
+    Ok(root.into_iter().chain(
+        fields
+            .iter()
+            .map(|(name, value)| (name.as_slice(), value.as_slice())),
+    ))
+}
+
+impl DocumentFields {
+    pub fn len(&self) -> usize {
+        match self {
+            Self::Hash(fields) => fields.len(),
+            Self::Json(_) => 1,
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    pub fn iter(&self) -> io::Result<impl Iterator<Item = (&[u8], &[u8])>> {
+        let (fields, json_source) = self.borrowed();
+        content_fields(fields, json_source)
+    }
+
+    fn borrowed(&self) -> BorrowedDocumentFields<'_> {
+        match self {
+            Self::Hash(fields) => (fields, None),
+            Self::Json(raw) => (&[], Some(raw)),
+        }
+    }
+}
 
 /// Decode current document content for RETURN/LOAD, independently of index facts.
 pub fn document_fields(
@@ -287,7 +367,8 @@ pub fn document_fields(
             if !raw.starts_with(&[super::ESC, b'j']) {
                 return Ok(None);
             }
-            Ok(Some(vec![(b"$".to_vec(), json::body(raw)?.to_vec())]))
+            json::body(raw)?;
+            Ok(Some(DocumentFields::Json(raw.to_vec())))
         }
         DocumentKind::Hash => {
             if raw.first() != Some(&super::ESC)
@@ -302,7 +383,7 @@ pub fn document_fields(
                 fields.push((name.to_vec(), value.to_vec()));
                 Ok(())
             })?;
-            Ok((!fields.is_empty()).then_some(fields))
+            Ok((!fields.is_empty()).then_some(DocumentFields::Hash(fields)))
         }
     }
 }
@@ -315,7 +396,8 @@ impl SearchMatch<'_> {
         self.failed
             .store(true, std::sync::atomic::Ordering::Relaxed);
     }
-    pub fn with_fields<'a>(&'a self, fields: &'a [(Vec<u8>, Vec<u8>)]) -> SearchMatch<'a> {
+    pub fn with_fields<'a>(&'a self, fields: &'a DocumentFields) -> SearchMatch<'a> {
+        let (fields, json_source) = fields.borrowed();
         SearchMatch {
             identity: self.identity,
             sequence: self.sequence,
@@ -324,21 +406,57 @@ impl SearchMatch<'_> {
             score: self.score,
             distance: self.distance,
             fields,
+            json_source,
         }
+    }
+
+    pub fn content_fields(&self) -> io::Result<impl Iterator<Item = (&[u8], &[u8])>> {
+        content_fields(self.fields, self.json_source)
     }
     pub fn project(
         &self,
         schema: &Schema,
         name: &[u8],
     ) -> io::Result<Option<std::borrow::Cow<'_, [u8]>>> {
+        self.project_value(schema, name).map(|value| {
+            value.map(|value| match value {
+                SearchValue::Bytes(bytes) => bytes,
+                SearchValue::Number(number) => {
+                    std::borrow::Cow::Owned(number.to_string().into_bytes())
+                }
+            })
+        })
+    }
+
+    pub fn project_value(
+        &self,
+        schema: &Schema,
+        name: &[u8],
+    ) -> io::Result<Option<SearchValue<'_>>> {
         use std::borrow::Cow;
         let source = schema
             .fields
             .iter()
             .find(|f| f.name == name)
             .map_or(name, |f| f.source.as_slice());
+        if let Some(raw) = self.json_source {
+            if source == b"$" {
+                return Ok(Some(SearchValue::Bytes(Cow::Borrowed(json::body(raw)?))));
+            }
+            if !source.starts_with(b"$") {
+                return Ok(None);
+            }
+            return json::project_field(raw, &DocumentPath::parse(source)?).map(|value| {
+                value.map(|value| match value {
+                    json::ProjectedField::Number(number) => {
+                        SearchValue::Number(number.as_f64().unwrap())
+                    }
+                    json::ProjectedField::Bytes(bytes) => SearchValue::Bytes(Cow::Owned(bytes)),
+                })
+            });
+        }
         if let Some((_, v)) = self.fields.iter().find(|(k, _)| k == source) {
-            return Ok(Some(Cow::Borrowed(v)));
+            return Ok(Some(SearchValue::Bytes(Cow::Borrowed(v))));
         }
         if schema.source != DocumentKind::Json || !source.starts_with(b"$") {
             return Ok(None);
@@ -349,12 +467,10 @@ impl SearchMatch<'_> {
         let obj: Value = serde_json::from_slice(raw).map_err(io::Error::other)?;
         let path = DocumentPath::parse(source)?;
         let vals = path.matches(&obj)?;
-        Ok(vals.first().map(|v| {
-            Cow::Owned(if let Value::String(s) = v {
-                s.as_bytes().to_vec()
-            } else {
-                v.to_string().into_bytes()
-            })
+        Ok(vals.first().map(|v| match v {
+            Value::Number(number) => SearchValue::Number(number.as_f64().unwrap()),
+            Value::String(string) => SearchValue::Bytes(Cow::Owned(string.as_bytes().to_vec())),
+            value => SearchValue::Bytes(Cow::Owned(value.to_string().into_bytes())),
         }))
     }
 }
@@ -366,6 +482,24 @@ pub struct IndexDocument<'a> {
 }
 pub type ShardVisit<'a> = dyn FnMut(usize, Option<IndexDocument<'_>>) -> io::Result<bool> + 'a;
 impl SearchIndex {
+    /// Keep document and graph state when extending the same live schema.
+    /// Existing field definitions and calibration must remain identical. This
+    /// preserves loader failures for document IDs that were not reindexed.
+    pub fn retain_documents(&mut self, mut previous: Self) {
+        if self.schema.identity == previous.schema.identity
+            && self.schema.incarnation == previous.schema.incarnation
+            && self.schema.source == previous.schema.source
+            && self.schema.prefixes == previous.schema.prefixes
+            && self.schema.language == previous.schema.language
+            && self.schema.stopwords == previous.schema.stopwords
+            && self.schema.models == previous.schema.models
+            && self.schema.fields.starts_with(&previous.schema.fields)
+        {
+            self.data = std::mem::take(&mut previous.data);
+            self.data.stamps.clear();
+        }
+    }
+
     /// Retain indexed facts while changing to a different snapshot provider.
     pub fn invalidate_snapshot(&mut self) {
         self.data.stamps.clear();
@@ -546,7 +680,10 @@ impl SearchIndex {
                         return Ok(None);
                     }
                     charge(&mut doc.bytes, 128 + v.dim * 12 + v.m * 16)?;
-                    let Some(vector) = array.iter().map(Value::as_f64).collect::<Option<Vec<_>>>()
+                    let Some(vector) = array
+                        .iter()
+                        .map(|value| v.precision.json_value(value))
+                        .collect::<Option<Vec<_>>>()
                     else {
                         return Ok(None);
                     };
@@ -1100,6 +1237,7 @@ impl SearchIndex {
                         failed: &doc.load_failed,
                         name: &doc.name,
                         fields: &doc.fields,
+                        json_source: None,
                         distance: Some(distance),
                     }),
             );
@@ -1118,6 +1256,7 @@ impl SearchIndex {
                 failed: &doc.load_failed,
                 name: &doc.name,
                 fields: &doc.fields,
+                json_source: None,
                 distance: None,
             }));
         }

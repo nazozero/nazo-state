@@ -1,0 +1,118 @@
+"""Cold key expiration publishes once at the actual business lookup in each scope."""
+import argparse
+from contextlib import closing
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import time
+
+from client_replies import frame
+from client_tracking import barrier
+from hash_expiry import reference
+from streams import server
+from wire import Connection
+
+
+KEY = 'tracking:expired'
+
+
+def cases():
+    commands = [
+        ('GET', KEY), ('MGET', KEY, 'missing'), ('EXISTS', KEY),
+        ('TYPE', KEY), ('TTL', KEY), ('STRLEN', KEY), ('GETBIT', KEY, 0),
+        ('BITFIELD_RO', KEY, 'GET', 'u8', 0), ('LLEN', KEY), ('HGET', KEY, 'f'),
+        ('SMEMBERS', KEY), ('ZRANGE', KEY, 0, -1), ('XRANGE', KEY, '-', '+'),
+        ('GETDEL', KEY), ('GETEX', KEY, 'PERSIST'), ('DEL', KEY), ('UNLINK', KEY),
+        ('SET', KEY, 'new', 'XX'), ('SET', KEY, 'new', 'NX'),
+        ('PERSIST', KEY), ('EXPIRE', KEY, 60), ('LPUSHX', KEY, 'x'),
+        ('LPOP', KEY), ('HDEL', KEY, 'f'), ('SREM', KEY, 'x'), ('ZREM', KEY, 'x'),
+        ('LTRIM', KEY, 0, -1), ('SETRANGE', KEY, 0, ''),
+    ]
+    readonly = {'GET', 'MGET', 'EXISTS', 'TYPE', 'TTL', 'STRLEN', 'GETBIT',
+                'BITFIELD_RO', 'LLEN', 'HGET', 'SMEMBERS', 'ZRANGE', 'XRANGE'}
+    for command in commands:
+        for scope in ('direct', 'exec', 'lua', 'exec-lua'):
+            yield scope, command
+        if command[0] in readonly:
+            yield 'lua-ro', command
+    for scope in ('discard', 'script-unused', 'watch-only', 'wrong-arity', 'syntax'):
+        yield scope, ('GET', KEY)
+
+
+def suite(port, version):
+    rows = []
+    for scope, command in cases():
+        with closing(Connection(port, 3)) as reader, closing(Connection(port, version)) as writer:
+            pending = []
+            label = [scope, list(command)]
+
+            def request(client, *args):
+                client.sock.sendall(frame(args))
+                while True:
+                    result = client.read()
+                    if result[0] != '>':
+                        return result
+                    pending.append(result)
+
+            assert request(writer, 'FLUSHALL') == ['+', 'OK']
+            assert request(writer, 'DEBUG', 'SET-ACTIVE-EXPIRE', 0) == ['+', 'OK']
+            assert request(reader, 'CLIENT', 'TRACKING', 'ON') == ['+', 'OK']
+            assert request(writer, 'SET', KEY, 'v', 'PX', 100) == ['+', 'OK']
+            assert request(reader, 'GET', KEY) == ['$', b'v'.hex()]
+            time.sleep(.13)
+            reply = []
+            if scope in ('exec', 'exec-lua', 'discard'):
+                reply.append(request(writer, 'MULTI'))
+            if scope in ('direct', 'exec', 'discard'):
+                reply.append(request(writer, *command))
+            elif scope in ('lua', 'lua-ro', 'exec-lua'):
+                reply.append(request(writer, 'EVAL_RO' if scope == 'lua-ro' else 'EVAL',
+                                     'return redis.pcall(unpack(ARGV))', 1, KEY, *command))
+            elif scope == 'script-unused':
+                reply.append(request(writer, 'EVAL', 'return 7', 1, KEY))
+            elif scope == 'watch-only':
+                reply.append(request(writer, 'WATCH', KEY))
+            elif scope == 'wrong-arity':
+                reply.append(request(writer, 'GET', KEY, 'extra'))
+            elif scope == 'syntax':
+                reply.append(request(writer, 'SET', KEY, 'x', 'invalid-option'))
+            if scope in ('exec', 'exec-lua', 'discard'):
+                reply.append(request(writer, 'DISCARD' if scope == 'discard' else 'EXEC'))
+            rows.append([label, 'reply', reply])
+            rows.append([label, 'expiry publication', pending + barrier(reader)])
+            rows.append([label, 'next write', request(writer, 'SET', KEY, 'after')])
+            rows.append([label, 'remaining registration', barrier(reader)])
+    return rows
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--redis-server', required=True)
+    parser.add_argument('--nazo-server', required=True)
+    parser.add_argument('--output', type=Path, required=True)
+    args = parser.parse_args()
+    expected = {}
+    with reference(args) as port:
+        for version in (2, 3):
+            expected[version] = suite(port, version)
+    total = failed = 0
+    with args.output.open('w') as output:
+        for mode in (None, 'write-group', 'sync-group'):
+            with TemporaryDirectory() as directory, server(
+                    args.nazo_server, Path(directory), mode,
+                    ['--enable-debug-command', 'yes']) as port:
+                for version in (2, 3):
+                    actual = suite(port, version)
+                    for want, got in zip(expected[version], actual, strict=True):
+                        equal = want == got
+                        total += 1
+                        failed += not equal
+                        output.write(json.dumps(dict(mode=mode or 'memory', resp=version,
+                            expected=want, actual=got, equal=equal)) + '\n')
+                    output.flush()
+    print(json.dumps(dict(observations=total, differences=failed)), flush=True)
+    raise SystemExit(bool(failed))
+
+
+if __name__ == '__main__':
+    main()

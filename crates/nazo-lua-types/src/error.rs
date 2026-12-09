@@ -2,7 +2,38 @@
 
 use crate::status::LuaStatus;
 use crate::value::LuaValue;
+use lua_gc::budget::Buffer;
 use std::fmt;
+use std::io::Write;
+
+/// Display arbitrary Lua bytes without allocating a lossy UTF-8 copy.
+pub struct LossyBytes<'a>(pub &'a [u8]);
+impl fmt::Display for LossyBytes<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut bytes = self.0;
+        loop {
+            match std::str::from_utf8(bytes) {
+                Ok(text) => return f.write_str(text),
+                Err(error) => {
+                    let valid = error.valid_up_to();
+                    f.write_str(std::str::from_utf8(&bytes[..valid]).unwrap())?;
+                    f.write_str("\u{fffd}")?;
+                    match error.error_len() {
+                        Some(length) => bytes = &bytes[valid + length..],
+                        None => return Ok(()),
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Format an owned diagnostic, charging every output growth before allocation.
+pub fn format_bytes(args: fmt::Arguments<'_>) -> Buffer<u8> {
+    let mut bytes = Buffer::new();
+    bytes.write_fmt(args).expect("writing a diagnostic buffer cannot fail");
+    bytes
+}
 
 /// Internal control-flow payload used by the standalone CLI to implement
 /// `os.exit` without making Lua protected calls catch it as an ordinary error.
@@ -29,8 +60,8 @@ pub struct LuaThreadClose(pub LuaStatus);
 pub enum LuaError {
     Runtime(LuaValue),
     Syntax(LuaValue),
-    RuntimeMsg(Box<[u8]>),
-    SyntaxMsg(Box<[u8]>),
+    RuntimeMsg(Buffer<u8>),
+    SyntaxMsg(Buffer<u8>),
     Memory,
     Error,
     Yield,
@@ -45,20 +76,16 @@ impl LuaError {
     /// allocation happens here; [`into_value`](LuaError::into_value)
     /// materializes the string when the error enters a VM (#253).
     pub fn runtime(args: fmt::Arguments<'_>) -> Self {
-        LuaError::RuntimeMsg(format!("{}", args).into_bytes().into_boxed_slice())
+        LuaError::RuntimeMsg(format_bytes(args))
     }
     pub fn syntax(args: fmt::Arguments<'_>) -> Self {
-        LuaError::SyntaxMsg(format!("{}", args).into_bytes().into_boxed_slice())
+        LuaError::SyntaxMsg(format_bytes(args))
     }
     pub fn syntax_at(args: fmt::Arguments<'_>, source: &[u8], line: i32) -> Self {
-        LuaError::SyntaxMsg(
-            format!("{}:{}: {}", String::from_utf8_lossy(source), line, args)
-                .into_bytes()
-                .into_boxed_slice(),
-        )
+        LuaError::SyntaxMsg(format_bytes(format_args!("{}:{}: {}", LossyBytes(source), line, args)))
     }
     pub fn syntax_raw(msg: &[u8]) -> Self {
-        LuaError::SyntaxMsg(msg.to_vec().into_boxed_slice())
+        LuaError::SyntaxMsg(Buffer::from_slice(msg))
     }
 
     // ── Standard-shape constructors ──────────────────────────────────────
@@ -180,8 +207,8 @@ impl LuaError {
     /// Panics for `RuntimeMsg`/`SyntaxMsg` payloads when no `HeapGuard` is
     /// active. Host code that only needs the message text should use
     /// [`message_bytes`](LuaError::message_bytes) or
-    /// [`message_lossy`](LuaError::message_lossy) instead — those never
-    /// allocate and never panic.
+    /// [`fmt_message`](LuaError::fmt_message) instead — these do not create
+    /// an owned copy of the message.
     pub fn into_value(self) -> LuaValue {
         match self {
             LuaError::Runtime(v) | LuaError::Syntax(v) => v,
@@ -210,6 +237,26 @@ impl LuaError {
             LuaError::Gc => "garbage collector error".to_string(),
         }
     }
+
+    /// Write the public message without constructing an intermediate String.
+    pub fn fmt_message(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            LuaError::Runtime(v) | LuaError::Syntax(v) => match v {
+                LuaValue::Str(s) => write!(f, "{}", LossyBytes(s.as_bytes())),
+                LuaValue::Nil => f.write_str("nil"),
+                LuaValue::Bool(v) => write!(f, "{v}"),
+                LuaValue::Int(v) => write!(f, "{v}"),
+                LuaValue::Float(v) => write!(f, "{v}"),
+                other => write!(f, "{} error", other.type_name()),
+            },
+            LuaError::RuntimeMsg(b) | LuaError::SyntaxMsg(b) => write!(f, "{}", LossyBytes(b)),
+            LuaError::Memory => f.write_str("not enough memory"),
+            LuaError::Error => f.write_str("error in error handling"),
+            LuaError::Yield => f.write_str("attempt to yield across a C-call boundary"),
+            LuaError::File => f.write_str("file error"),
+            LuaError::Gc => f.write_str("garbage collector error"),
+        }
+    }
 }
 
 fn lua_value_message_lossy(value: &LuaValue) -> String {
@@ -227,7 +274,7 @@ impl fmt::Display for LuaError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             LuaError::RuntimeMsg(b) | LuaError::SyntaxMsg(b) => {
-                write!(f, "{}", String::from_utf8_lossy(b))
+                write!(f, "{}", LossyBytes(b))
             }
             other => write!(f, "{:?}", other),
         }

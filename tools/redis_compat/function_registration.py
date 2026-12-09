@@ -7,6 +7,7 @@ import tempfile
 
 from lua_busy import as_map
 from matrix import reference
+from rdb_wire import function_payload
 from streams import server
 from wire import Connection
 
@@ -18,7 +19,9 @@ def flow(port, protocol):
             reply = connection.request(*args)
             raw.append([[arg.hex() if isinstance(arg, bytes) else arg for arg in args], reply])
             comparable = reply
-            if args[:2] == ('FUNCTION', 'LIST') and reply[0] == '*':
+            if args[:2] == ('FUNCTION', 'DUMP'):
+                comparable = function_payload(reply)
+            elif args[:2] == ('FUNCTION', 'LIST') and reply[0] == '*':
                 libraries = []
                 for library in reply[1]:
                     fields = as_map(library)

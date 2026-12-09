@@ -3,6 +3,7 @@
 //! Modules map to the canonical C source files per `ANALYSES/file_deps.txt`.
 
 pub use lua_gc::budget;
+pub use lua_gc::HeapGuard;
 
 pub mod api;
 pub mod debug;

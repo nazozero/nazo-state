@@ -97,4 +97,4 @@ jobs:
       - name: Diagnose rejected Windows archives
         if: ${{ failure() && runner.os == 'Windows' }}
         shell: pwsh
-        run: Get-ChildItem target -Recurse -Filter '*.rlib' | Sort-Object Length -Descending | Select-Object -First 8 FullName, Length
+        run: Get-ChildItem target -Recurse -Filter '*.rlib' | Sort-Object Length -Descending | Select-Object -First 8 FullName, Length | ConvertTo-Json -Depth 2

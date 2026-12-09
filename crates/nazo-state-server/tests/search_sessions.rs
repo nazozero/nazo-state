@@ -329,3 +329,374 @@ fn initial_scans_wait_for_exec_or_lua_to_finish() {
         );
     }
 }
+
+#[test]
+fn schema_edits_only_repair_load_failures_for_reindexed_documents() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut connection = runtime.connect(RespVersion::Resp2);
+    for source in [b"0".as_slice(), b"1"] {
+        for (action, reindexed) in [
+            (
+                &[
+                    b"FT.ALTER".as_slice(),
+                    b"i",
+                    b"SCHEMA",
+                    b"ADD",
+                    b"b",
+                    b"TAG",
+                ][..],
+                source == b"0",
+            ),
+            (
+                &[
+                    b"FT.SYNUPDATE".as_slice(),
+                    b"i",
+                    b"g",
+                    b"SKIPINITIALSCAN",
+                    b"red",
+                    b"blue",
+                ][..],
+                false,
+            ),
+            (
+                &[b"FT.SYNUPDATE".as_slice(), b"i", b"g", b"red", b"blue"][..],
+                source == b"0",
+            ),
+        ] {
+            connection.command(&[b"SELECT", b"0"]).unwrap();
+            connection.command(&[b"FLUSHALL"]).unwrap();
+            connection
+                .command(&[b"FT.CREATE", b"i", b"SCHEMA", b"a", b"TEXT"])
+                .unwrap();
+            connection.command(&[b"SELECT", source]).unwrap();
+            connection
+                .command(&[b"HSET", b"doc", b"a", b"red", b"b", b"x"])
+                .unwrap();
+            connection
+                .command(&[b"SELECT", if source == b"0" { b"1" } else { b"0" }])
+                .unwrap();
+            let query = &[b"FT.SEARCH".as_slice(), b"i", b"*"];
+            assert_eq!(connection.command(query).unwrap(), b"*1\r\n:0\r\n");
+            connection.command(&[b"SELECT", source]).unwrap();
+            assert_eq!(connection.command(query).unwrap(), b"*1\r\n:0\r\n");
+            assert_eq!(connection.command(action).unwrap(), b"+OK\r\n");
+            let response = connection.command(query).unwrap();
+            if reindexed {
+                assert!(response.starts_with(b"*3\r\n:1\r\n"));
+            } else {
+                assert_eq!(response, b"*1\r\n:0\r\n");
+            }
+            connection
+                .command(&[b"HSET", b"doc", b"a", b"red"])
+                .unwrap();
+            assert!(
+                connection
+                    .command(query)
+                    .unwrap()
+                    .starts_with(b"*3\r\n:1\r\n")
+            );
+        }
+    }
+}
+
+fn cursor(reply: &[u8]) -> String {
+    use nazo_state_server::resp_codec::{Decoder, Frame, Limits};
+    let (frame, size) = Decoder::default()
+        .decode(reply, RespVersion::Resp2, Limits::default())
+        .unwrap()
+        .unwrap();
+    assert_eq!(size, reply.len());
+    let Frame::Array(page) = frame else {
+        panic!("not a cursor page: {frame:?}")
+    };
+    let Frame::Integer(id) = page[1] else {
+        panic!("missing cursor: {page:?}")
+    };
+    assert_ne!(id, 0);
+    id.to_string()
+}
+
+fn cursor_setup(connection: &mut nazo_state_server::EmbeddedConnection<'_, '_>) {
+    connection.command(&[b"FLUSHALL"]).unwrap();
+    assert_eq!(
+        connection
+            .command(&[b"FT.CREATE", b"i", b"SCHEMA", b"n", b"NUMERIC"])
+            .unwrap(),
+        b"+OK\r\n"
+    );
+    for key in [b"1", b"2", b"3"] {
+        connection.command(&[b"HSET", key, b"n", key]).unwrap();
+    }
+}
+
+const CURSOR_START: &[&[u8]] = &[
+    b"FT.AGGREGATE",
+    b"i",
+    b"*",
+    b"LOAD",
+    b"1",
+    b"@n",
+    b"SORTBY",
+    b"2",
+    b"@n",
+    b"ASC",
+    b"WITHCURSOR",
+    b"COUNT",
+    b"1",
+];
+
+fn scoped_command(
+    connection: &mut nazo_state_server::EmbeddedConnection<'_, '_>,
+    scope: &str,
+    request: &[&[u8]],
+) -> Vec<u8> {
+    match scope {
+        "exec" => {
+            connection.command(&[b"MULTI"]).unwrap();
+            assert_eq!(connection.command(request).unwrap(), b"+QUEUED\r\n");
+            connection
+                .command(&[b"EXEC"])
+                .unwrap()
+                .strip_prefix(b"*1\r\n")
+                .unwrap()
+                .to_vec()
+        }
+        "lua" => {
+            let mut args = vec![b"EVAL".as_slice(), b"return redis.call(unpack(ARGV))", b"0"];
+            args.extend_from_slice(request);
+            connection.command(&args).unwrap()
+        }
+        _ => connection.command(request).unwrap(),
+    }
+}
+
+#[test]
+fn cursor_pages_cross_ordinary_exec_and_lua_boundaries() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut connection = runtime.connect(RespVersion::Resp2);
+    for (start, read) in [
+        ("ordinary", "exec"),
+        ("ordinary", "lua"),
+        ("exec", "ordinary"),
+        ("lua", "ordinary"),
+    ] {
+        cursor_setup(&mut connection);
+        let id = cursor(&scoped_command(&mut connection, start, CURSOR_START));
+        let read = scoped_command(
+            &mut connection,
+            read,
+            &[b"FT.CURSOR", b"READ", b"i", id.as_bytes()],
+        );
+        assert_eq!(
+            read,
+            format!("*2\r\n*2\r\n:0\r\n*2\r\n$1\r\nn\r\n$1\r\n2\r\n:{id}\r\n").as_bytes()
+        );
+        let read = connection
+            .command(&[b"FT.CURSOR", b"READ", b"i", id.as_bytes()])
+            .unwrap();
+        assert_eq!(
+            read,
+            format!("*2\r\n*2\r\n:0\r\n*2\r\n$1\r\nn\r\n$1\r\n3\r\n:{id}\r\n").as_bytes()
+        );
+    }
+}
+
+#[test]
+fn final_catalog_images_distinguish_recreate_flush_and_live_alter() {
+    let store = ByteStore::new(4);
+    let first = EmbeddedCommands::memory(&store);
+    let second = EmbeddedCommands::memory(&store);
+    let mut owner = first.connect(RespVersion::Resp2);
+    let mut writer = second.connect(RespVersion::Resp2);
+    for scope in ["exec", "lua"] {
+        for action in ["drop", "flush", "alter"] {
+            cursor_setup(&mut owner);
+            let id = cursor(&owner.command(CURSOR_START).unwrap());
+            if action == "alter" {
+                assert_eq!(
+                    scoped_command(
+                        &mut writer,
+                        scope,
+                        &[b"FT.ALTER", b"i", b"SCHEMA", b"ADD", b"t", b"TEXT"]
+                    ),
+                    b"+OK\r\n"
+                );
+            } else if scope == "exec" {
+                writer.command(&[b"MULTI"]).unwrap();
+                writer
+                    .command(if action == "drop" {
+                        &[b"FT.DROPINDEX", b"i"]
+                    } else {
+                        &[b"FLUSHDB"]
+                    })
+                    .unwrap();
+                writer
+                    .command(&[b"FT.CREATE", b"i", b"SCHEMA", b"n", b"NUMERIC"])
+                    .unwrap();
+                assert_eq!(writer.command(&[b"EXEC"]).unwrap(), b"*2\r\n+OK\r\n+OK\r\n");
+            } else {
+                let first = if action == "drop" {
+                    "redis.call('FT.DROPINDEX','i')"
+                } else {
+                    "redis.call('FLUSHDB')"
+                };
+                let script =
+                    format!("{first}; return redis.call('FT.CREATE','i','SCHEMA','n','NUMERIC')");
+                assert_eq!(
+                    writer.command(&[b"EVAL", script.as_bytes(), b"0"]).unwrap(),
+                    b"+OK\r\n"
+                );
+            }
+            let reply = owner
+                .command(&[b"FT.CURSOR", b"READ", b"i", id.as_bytes()])
+                .unwrap();
+            let expected = match action {
+                "drop" => {
+                    "-SEARCH_INDEX_DROPPED_BG The index was dropped while the cursor was idle\r\n"
+                        .to_owned()
+                }
+                "flush" => format!("-Cursor not found, id: {id}\r\n"),
+                _ => format!("*2\r\n*2\r\n:0\r\n*2\r\n$1\r\nn\r\n$1\r\n2\r\n:{id}\r\n"),
+            };
+            assert_eq!(reply, expected.as_bytes(), "{scope}/{action}");
+        }
+    }
+}
+
+#[test]
+fn another_runtime_catalog_edit_preserves_live_document_failures() {
+    let store = ByteStore::new(4);
+    let first = EmbeddedCommands::memory(&store);
+    let second = EmbeddedCommands::memory(&store);
+    let mut reader = first.connect(RespVersion::Resp2);
+    let mut writer = second.connect(RespVersion::Resp2);
+    reader
+        .command(&[b"FT.CREATE", b"i", b"SCHEMA", b"a", b"TEXT"])
+        .unwrap();
+    reader.command(&[b"HSET", b"doc", b"a", b"red"]).unwrap();
+    reader.command(&[b"SELECT", b"1"]).unwrap();
+    assert_eq!(
+        reader.command(&[b"FT.SEARCH", b"i", b"*"]).unwrap(),
+        b"*1\r\n:0\r\n"
+    );
+    reader.command(&[b"SELECT", b"0"]).unwrap();
+    for edit in [
+        &[b"FT.ALIASADD".as_slice(), b"alias", b"i"][..],
+        &[
+            b"FT.ALTER",
+            b"i",
+            b"SKIPINITIALSCAN",
+            b"SCHEMA",
+            b"ADD",
+            b"b",
+            b"TAG",
+        ],
+    ] {
+        assert_eq!(writer.command(edit).unwrap(), b"+OK\r\n");
+        assert_eq!(
+            reader.command(&[b"FT.SEARCH", b"i", b"*"]).unwrap(),
+            b"*1\r\n:0\r\n"
+        );
+    }
+    writer.command(&[b"FT.DROPINDEX", b"i"]).unwrap();
+    writer
+        .command(&[b"FT.CREATE", b"i", b"SCHEMA", b"a", b"TEXT"])
+        .unwrap();
+    assert!(
+        reader
+            .command(&[b"FT.SEARCH", b"i", b"*"])
+            .unwrap()
+            .starts_with(b"*3\r\n:1\r\n")
+    );
+}
+
+#[test]
+fn legacy_catalog_upgrade_preserves_cursors_until_the_index_is_recreated() {
+    let store = ByteStore::new(4);
+    {
+        let runtime = EmbeddedCommands::memory(&store);
+        cursor_setup(&mut runtime.connect(RespVersion::Resp2));
+    }
+    // Reproduce the persisted three-element catalog before incarnation IDs.
+    // Source rows and committed document IDs are retained unchanged.
+    let mut image: serde_json::Value = store.read(b"\xffFT", |raw| {
+        serde_json::from_slice(raw.unwrap()).unwrap()
+    });
+    image.as_array_mut().unwrap().truncate(3);
+    for index in image[0].as_array_mut().unwrap() {
+        index[1].as_object_mut().unwrap().remove("incarnation");
+    }
+    store.set(b"\xffFT", &serde_json::to_vec(&image).unwrap());
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut connection = runtime.connect(RespVersion::Resp2);
+    let id = cursor(&connection.command(CURSOR_START).unwrap());
+    assert_eq!(
+        connection
+            .command(&[b"FT.ALIASADD", b"alias", b"i"])
+            .unwrap(),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        connection
+            .command(&[b"FT.CURSOR", b"READ", b"alias", id.as_bytes()])
+            .unwrap(),
+        format!("*2\r\n*2\r\n:0\r\n*2\r\n$1\r\nn\r\n$1\r\n2\r\n:{id}\r\n").as_bytes()
+    );
+    connection.command(&[b"FT.DROPINDEX", b"i"]).unwrap();
+    connection
+        .command(&[b"FT.CREATE", b"i", b"SCHEMA", b"n", b"NUMERIC"])
+        .unwrap();
+    assert_eq!(
+        connection
+            .command(&[b"FT.CURSOR", b"READ", b"i", id.as_bytes()])
+            .unwrap(),
+        b"-SEARCH_INDEX_DROPPED_BG The index was dropped while the cursor was idle\r\n"
+    );
+}
+
+#[test]
+fn cursor_capacity_belongs_to_one_live_index_and_is_released_on_close() {
+    for action in ["other", "recreate", "flush", "delete", "exhaust"] {
+        let store = ByteStore::new(4);
+        let runtime = EmbeddedCommands::memory(&store);
+        let mut connection = runtime.connect(RespVersion::Resp2);
+        cursor_setup(&mut connection);
+        let mut id = String::new();
+        for _ in 0..128 {
+            id = cursor(&connection.command(CURSOR_START).unwrap());
+        }
+        assert_eq!(
+            connection.command(CURSOR_START).unwrap(),
+            b"-SEARCH_LIMIT_OVER INDEX_CURSOR_LIMIT of 128 has been reached for an index\r\n"
+        );
+        let mut start = CURSOR_START.to_vec();
+        match action {
+            "other" => {
+                connection
+                    .command(&[b"FT.CREATE", b"j", b"SCHEMA", b"n", b"NUMERIC"])
+                    .unwrap();
+                start[1] = b"j";
+            }
+            "recreate" => {
+                connection.command(&[b"FT.DROPINDEX", b"i"]).unwrap();
+                connection
+                    .command(&[b"FT.CREATE", b"i", b"SCHEMA", b"n", b"NUMERIC"])
+                    .unwrap();
+            }
+            "flush" => cursor_setup(&mut connection),
+            "delete" => {
+                connection
+                    .command(&[b"FT.CURSOR", b"DEL", b"i", id.as_bytes()])
+                    .unwrap();
+            }
+            _ => {
+                connection
+                    .command(&[b"FT.CURSOR", b"READ", b"i", id.as_bytes(), b"COUNT", b"10"])
+                    .unwrap();
+            }
+        }
+        cursor(&connection.command(&start).unwrap());
+    }
+}
