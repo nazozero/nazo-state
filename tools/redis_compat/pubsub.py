@@ -34,6 +34,8 @@ def flow(port, protocol, random_cases=180):
         def save(label, args, value, normalized=None):
             results.append(dict(case=label, request=repr(args), raw=deepcopy(value),
                                 compared=deepcopy(value if normalized is None else normalized)))
+            if control.observations is not None and label in ('memberships', 'messages', 'accepted prefix before removal ack'):
+                control.observations.append(dict(port=port, event=label, frames=deepcopy(value)))
             return value
 
         def ask(*args, client=control, unordered=False):
@@ -255,6 +257,11 @@ def script_flow(port, protocol):
         ask('FUNCTION', 'DELETE', 'pubsub_library')
         rows.append(('unsubscribe', sub.request('PUNSUBSCRIBE', 'script-*')))
     return rows
+
+
+def matrix_flow(port, protocol):
+    return ([(row['case'], row['request'], row['compared']) for row in flow(port, protocol)]
+            + reply_flows(port, protocol) + script_flow(port, protocol))
 
 
 def main():

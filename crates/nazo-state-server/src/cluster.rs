@@ -22,6 +22,84 @@ pub(crate) struct Options {
     pub file: PathBuf,
     pub timeout: Duration,
 }
+
+pub(crate) struct RouteKeys<'a> {
+    names: Vec<&'a [u8]>,
+    checked: usize,
+    sharded: bool,
+    writes: bool,
+}
+impl<'a> RouteKeys<'a> {
+    pub(crate) fn empty() -> Self {
+        Self {
+            names: Vec::new(),
+            checked: 0,
+            sharded: false,
+            writes: false,
+        }
+    }
+    pub(crate) fn command(a: Args<'a>) -> Self {
+        let mut keys = Self::empty();
+        keys.writes = crate::commands::replica_write(a);
+        if a.at(0).eq_ignore_ascii_case(b"SPUBLISH") && a.len() == 3 {
+            keys.names.push(a.at(1));
+            keys.sharded = true;
+        } else if a.at(0).eq_ignore_ascii_case(b"SSUBSCRIBE") && a.len() >= 2 {
+            keys.names.extend(a.tail(1));
+            keys.sharded = true;
+        } else if let Ok(arguments) = crate::commands::key_arguments(a, 0) {
+            keys.names
+                .extend(arguments.into_iter().map(|(name, _)| name));
+            keys.checked = keys.names.len();
+        }
+        keys
+    }
+    pub(crate) fn append(&mut self, mut other: Self) {
+        if !self.sharded {
+            self.checked += other.checked;
+        }
+        self.sharded |= other.sharded;
+        self.writes |= other.writes;
+        self.names.append(&mut other.names);
+    }
+}
+
+pub(crate) enum Route {
+    Local,
+    Migration(Migration),
+}
+
+pub(crate) struct Migration {
+    slot: u16,
+    target: Option<SocketAddr>,
+    keys: Vec<Vec<u8>>,
+}
+impl Migration {
+    pub(crate) fn resolve(
+        &self,
+        mut present: impl FnMut(&[u8]) -> io::Result<bool>,
+        out: &mut Vec<u8>,
+    ) -> io::Result<Option<u16>> {
+        let mut existing = 0;
+        for key in &self.keys {
+            if present(key)? {
+                existing += 1;
+            }
+        }
+        if existing != self.keys.len() {
+            if let Some(target) = self.target.filter(|_| existing == 0) {
+                resp::error(out, &format!("-ASK {} {target}", self.slot));
+            } else {
+                resp::error(
+                    out,
+                    "-TRYAGAIN Multiple keys request during rehashing of slot",
+                );
+            }
+            return Ok(None);
+        }
+        Ok(Some(self.slot))
+    }
+}
 #[derive(Clone)]
 struct Node {
     id: String,
@@ -392,88 +470,73 @@ impl Cluster {
         .sync_all()?;
         Ok(())
     }
+    /// Resolve membership and slots without acquiring keyspace locks. Only
+    /// open slots need an existence lookup, which a BUSY script services on
+    /// its storage owner against the same staged view as WATCH registration.
     pub(crate) fn route(
         &self,
-        db: &impl Engine,
         a: Args<'_>,
         asking: bool,
         readonly: bool,
+        keys: RouteKeys<'_>,
         out: &mut Vec<u8>,
-    ) -> io::Result<Option<u16>> {
-        // MIGRATE's restore variant grants ASKING to this command alone. It
-        // must not change the connection's one-shot ASKING state.
+    ) -> Route {
         let asking = asking || a.at(0).eq_ignore_ascii_case(b"RESTORE-ASKING");
-        if a.at(0).eq_ignore_ascii_case(b"SELECT") && a.len() == 2 {
-            if let Err(error) = select_database(a.at(1)) {
-                resp::error(out, error);
-            }
-            return Ok(None);
-        }
-        let mut names = Vec::new();
-        if a.at(0).eq_ignore_ascii_case(b"SPUBLISH") && a.len() == 3 {
-            names.push(a.at(1));
-        } else if a.at(0).eq_ignore_ascii_case(b"SSUBSCRIBE") {
-            names.extend(a.tail(1));
-        } else if let Ok(keys) = crate::commands::key_arguments(a, 0) {
-            names.extend(keys.into_iter().map(|(key, _)| key));
-        } else {
-            return Ok(None);
-        }
-        let Some(first) = names.first() else {
-            return Ok(None);
+        let Some(first) = keys.names.first() else {
+            return Route::Local;
         };
         let slot = slot(first);
-        if names.iter().any(|k| slot != self::slot(k)) {
+        if keys.names.iter().any(|key| slot != self::slot(key)) {
             resp::error(
                 out,
                 "-CROSSSLOT Keys in request don't hash to the same slot",
             );
-            return Ok(None);
+            return Route::Local;
         }
-        let s = self.state.lock().unwrap();
-        if !s.healthy(self.timeout) {
-            resp::error(out, "-CLUSTERDOWN The cluster is down");
-            return Ok(None);
-        }
-        let Some(owner) = s.owner(slot) else {
+        let state = self.state.lock().unwrap();
+        let Some(owner) = state.owner(slot) else {
             resp::error(out, "-CLUSTERDOWN Hash slot not served");
-            return Ok(None);
+            return Route::Local;
         };
-        let local = owner.id == s.own.id
-            || (readonly
-                && s.own.master.as_deref() == Some(owner.id.as_str())
-                && !crate::commands::replica_write(a))
-            || (asking && s.importing.contains_key(&slot));
+        if !state.healthy(self.timeout) {
+            resp::error(out, "-CLUSTERDOWN The cluster is down");
+            return Route::Local;
+        }
+        let importing = state.importing.contains_key(&slot);
+        let migrating = (owner.id == state.own.id)
+            .then(|| {
+                state
+                    .migrating
+                    .get(&slot)
+                    .and_then(|id| state.nodes.get(id))
+            })
+            .flatten()
+            .map(|node| node.address);
+        if (importing || migrating.is_some()) && a.at(0).eq_ignore_ascii_case(b"MIGRATE") {
+            return Route::Local;
+        }
+        let local = owner.id == state.own.id
+            || ((readonly || keys.sharded)
+                && state.own.master.as_deref() == Some(owner.id.as_str())
+                && !keys.writes)
+            || (asking && importing);
         if !local {
             resp::error(out, &format!("-MOVED {slot} {}", owner.address));
-            return Ok(None);
+            return Route::Local;
         }
-        let migrating = s
-            .migrating
-            .get(&slot)
-            .and_then(|id| s.nodes.get(id))
-            .map(|n| n.address);
-        drop(s);
-        if let Some(target) = migrating {
-            let present = names
+        let multiple = keys.names.iter().any(|key| key != first);
+        if keys.checked != 0 && (migrating.is_some() || (importing && asking && multiple)) {
+            let names = keys.names[..keys.checked]
                 .iter()
-                .map(|k| {
-                    nazo_state::DatabaseId(0).with_key(k, |physical| db.contains_key(physical))
-                })
-                .collect::<io::Result<Vec<_>>>()?;
-            if present.iter().all(|p| !*p) {
-                resp::error(out, &format!("-ASK {slot} {target}"));
-                return Ok(None);
-            }
-            if present.iter().any(|p| !*p) {
-                resp::error(
-                    out,
-                    "-TRYAGAIN Multiple keys request during rehashing of slot",
-                );
-                return Ok(None);
-            }
+                .map(|key| nazo_state::DatabaseId(0).with_key(key, <[u8]>::to_vec))
+                .collect();
+            return Route::Migration(Migration {
+                slot,
+                target: migrating,
+                keys: names,
+            });
         }
-        Ok(Some(slot))
+        Route::Local
     }
     pub(crate) fn publish(&self, channel: &[u8], payload: &[u8], shard: bool) -> io::Result<()> {
         bus::publish(self, channel, payload, shard)

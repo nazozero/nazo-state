@@ -30,7 +30,7 @@ struct Options<'a> {
     ef: Option<usize>,
     radius: Option<f64>,
     epsilon: Option<f64>,
-    rerank: Option<usize>,
+    rerank: bool,
     filter: &'a [u8],
     vector_alias: Option<&'a [u8]>,
     fusion: Fusion,
@@ -150,7 +150,7 @@ fn parse_prefix<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
         ef: None,
         radius: None,
         epsilon: None,
-        rerank: None,
+        rerank: false,
         filter: b"*",
         vector_alias: None,
         fusion: Fusion::Rrf(60.),
@@ -188,7 +188,8 @@ fn parse_prefix<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
             } else if !range && key.eq_ignore_ascii_case(b"EF_RUNTIME") {
                 opt.ef = Some(positive(c, "EF_RUNTIME")?);
             } else if key.eq_ignore_ascii_case(b"RERANK") {
-                opt.rerank = Some(positive(c, "RERANK")?);
+                argument(c, "RERANK")?;
+                opt.rerank = true;
             } else if range && key.eq_ignore_ascii_case(b"RADIUS") {
                 opt.radius = Some(
                     number(argument(c, "RADIUS")?)
@@ -387,7 +388,7 @@ pub(super) fn execute(
     let started = Instant::now();
     let mut opt = parse_prefix(&mut c)?;
     let mut seen = BTreeSet::new();
-    let (mut steps, params, page) = aggregate::parse_with(&mut c, |c| {
+    let (mut steps, params, page, _) = aggregate::parse_with(&mut c, |c| {
         let key = c.a.at(c.i);
         if [
             b"COMBINE".as_slice(),
@@ -497,7 +498,7 @@ pub(super) fn execute(
             "SEARCH_OPTION_INVALID Invalid option (EF_RUNTIME is only valid for HNSW indexes)",
         ));
     }
-    if opt.rerank.is_some() {
+    if opt.rerank {
         return Err(invalid(
             "SEARCH_OPTION_INVALID Invalid option (RERANK is only valid for disk-based HNSW indexes)",
         ));
@@ -586,6 +587,9 @@ pub(super) fn execute(
     let explicit_load = steps
         .iter()
         .any(|s| matches!(s, Step::LoadAll | Step::Load(_)));
+    // HYBRID's LOAD declarations belong to the fused-row input. An APPLY or
+    // FILTER may therefore reference a field declared by a later LOAD option.
+    steps.sort_by_key(|step| !matches!(step, Step::LoadAll | Step::Load(_)));
     let score_name = opt.score_alias.unwrap_or(b"__score");
     let seeds = fused
         .iter()

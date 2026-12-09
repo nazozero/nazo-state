@@ -38,8 +38,11 @@ pub trait Engine {
         None
     }
     fn publish(&self, channel: &[u8], payload: &[u8], shard: bool) -> io::Result<usize> {
-        Ok(self.pubsub(shard).map_or(0, |broker| broker.publish(channel, payload)))
+        Ok(self
+            .pubsub(shard)
+            .map_or(0, |broker| broker.publish(channel, payload)))
     }
+    fn replicate_function(&self, _args: Args<'_>) {}
     fn script_mode(&self) -> bool {
         false
     }
@@ -65,6 +68,15 @@ pub trait Engine {
         ))
     }
 
+    fn indexed_move<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.indexed_commit(keys, run)
+    }
     fn indexed_rename<R>(
         &self,
         keys: &[&[u8]],
@@ -97,8 +109,14 @@ pub trait Engine {
     ) -> io::Result<R> {
         self.update(key, edit)
     }
-    fn replace_snapshot(&self, _entries: Vec<nazo_state::SnapshotEntry>) -> io::Result<()> {
-        Err(io::Error::other("snapshot replacement unavailable"))
+    fn replace_snapshot_with_publish(
+        &self,
+        _entries: Vec<nazo_state::SnapshotEntry>,
+        _published: impl FnOnce(),
+    ) -> io::Result<()> {
+        Err(io::Error::other(
+            "observed snapshot replacement unavailable",
+        ))
     }
     fn index_entries(
         &self,
@@ -132,6 +150,12 @@ pub trait Engine {
     }
     fn set_active_expiry(&self, _enabled: bool) {}
     fn set_replica_mode(&self, _replica: bool) {}
+    fn observe_keys(&self, _observer: &std::sync::Arc<nazo_state::KeyObserver>) -> io::Result<()> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "key publication observers",
+        ))
+    }
     fn set_expiry_pause(&self, _until: u64) {}
     fn lazy_expiry_enabled(&self) -> bool {
         true
@@ -150,6 +174,7 @@ pub trait Engine {
     #[cfg(target_os = "linux")]
     const SYNC_EACH_WRITE: bool = false;
     /// Execute a bounded prefix already present in this connection's input.
+    #[allow(clippy::too_many_arguments)]
     fn pipeline_in(
         &self,
         _id: u64,
@@ -158,6 +183,7 @@ pub trait Engine {
         _input: &[u8],
         _remaining: usize,
         _out: &mut Vec<u8>,
+        _record: &crate::client::Record,
     ) -> io::Result<Option<(usize, usize)>> {
         Ok(None)
     }
@@ -245,6 +271,18 @@ pub trait Engine {
         read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
     ) -> io::Result<R> {
         self.update(key, |entry| (Change::Keep, read(entry)))
+    }
+    /// Observe a routing key at wall time without publishing expiry or access
+    /// events. Script owners override this against their current staged rows.
+    fn routing_entry<R>(
+        &self,
+        key: &[u8],
+        at: Instant,
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.entry(key, |entry| {
+            read(entry.filter(|entry| entry.expires_at.is_none_or(|deadline| deadline > at)))
+        })
     }
     fn update<R>(
         &self,
@@ -388,6 +426,15 @@ impl<'a, const SYNC: bool> Persisted<SYNC, &'a PersistentStore<SYNC>> {
 impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
     for Persisted<SYNC, S>
 {
+    fn indexed_move<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        nazo_state::native::search::order::move_between(self.store.borrow(), keys, run)
+    }
     fn indexed_rename<R>(
         &self,
         keys: &[&[u8]],
@@ -438,6 +485,9 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
     fn set_replica_mode(&self, replica: bool) {
         self.store.borrow().native_set_replica_mode(replica);
     }
+    fn observe_keys(&self, observer: &std::sync::Arc<nazo_state::KeyObserver>) -> io::Result<()> {
+        self.store.borrow().native_observe_keys(observer)
+    }
     fn set_expiry_pause(&self, until: u64) {
         self.store.borrow().native_set_expiry_pause(until);
     }
@@ -447,8 +497,14 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
     fn visit_live_rows(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
         self.store.borrow().visit_live_rows(visit)
     }
-    fn replace_snapshot(&self, entries: Vec<nazo_state::SnapshotEntry>) -> io::Result<()> {
-        self.store.borrow().replace_snapshot(entries)
+    fn replace_snapshot_with_publish(
+        &self,
+        entries: Vec<nazo_state::SnapshotEntry>,
+        published: impl FnOnce(),
+    ) -> io::Result<()> {
+        self.store
+            .borrow()
+            .replace_snapshot_with_publish(entries, published)
     }
     fn index_entries(
         &self,
@@ -482,13 +538,16 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
             &dyn nazo_state::TransactionRead,
         ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
     ) -> io::Result<R> {
-        self.store.borrow().transaction_scope(|read| {
-            let (edits, result) = run(read)?;
-            for (key, edit) in &edits {
-                nazo_state::native::note_subexpiry_edit(self.store.borrow(), key, edit);
-            }
-            Ok((edits, result))
-        })
+        self.store.borrow().transaction_scope_with_publish(
+            |read| {
+                let (edits, result) = run(read)?;
+                for (key, edit) in &edits {
+                    nazo_state::native::note_subexpiry_edit(self.store.borrow(), key, edit);
+                }
+                Ok((edits, result))
+            },
+            crate::client::tracking::published,
+        )
     }
     fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         self.store.borrow().watch_keys(keys)
@@ -501,7 +560,11 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.store.borrow().native_transaction(keys, run)
+        self.store.borrow().native_transaction_with_publish(
+            keys,
+            run,
+            crate::client::tracking::published,
+        )
     }
 
     fn grouped_input(&self) -> bool {
@@ -531,6 +594,7 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
     const MAY_BLOCK: bool = true;
     #[cfg(target_os = "linux")]
     const SYNC_EACH_WRITE: bool = SYNC;
+    #[allow(clippy::too_many_arguments)]
     fn pipeline_in(
         &self,
         id: u64,
@@ -539,6 +603,7 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
         input: &[u8],
         remaining: usize,
         out: &mut Vec<u8>,
+        record: &crate::client::Record,
     ) -> io::Result<Option<(usize, usize)>> {
         if !self.grouped_pipeline {
             return Ok(None);
@@ -551,6 +616,7 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
             input,
             remaining,
             out,
+            record,
         )
     }
 
@@ -563,6 +629,14 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
         read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
     ) -> io::Result<R> {
         self.store.borrow().read_entry(key, read)
+    }
+    fn routing_entry<R>(
+        &self,
+        key: &[u8],
+        at: Instant,
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.store.borrow().read_entry_no_expire_at(key, at, read)
     }
     fn update<R>(
         &self,
@@ -1000,8 +1074,10 @@ pub fn execute_with_reply<E: Engine>(
     version: RespVersion,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
+    let read = crate::client::tracking::read(args, E::STAGED);
     let start = out.len();
     let result = execute_inner(db, args, out, version, emit);
+    read.finish(result.is_ok());
     if version == RespVersion::Resp3 && out.get(start..) == Some(NIL) {
         out.truncate(start);
         out.extend_from_slice(b"_\r\n");

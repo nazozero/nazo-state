@@ -70,16 +70,44 @@
          let status = lua_vm::api::load(self, reader, Some(name), mode)?;
 --- a/src/string_lib.rs
 +++ b/src/string_lib.rs
-@@ -15,6 +15,8 @@
- //!   3. String format (`string.format`)
+@@ -16,6 +16,8 @@
  //!   4. Pack / unpack (`string.pack`, `string.packsize`, `string.unpack`)
  //!   5. Module registration (`luaopen_string`)
-+
-+use lua_vm::budget::Buffer;
  
++use lua_vm::budget::Buffer;
++
  use std::any::Any;
  use std::cell::RefCell;
-@@ -118,6 +120,7 @@
+ use std::rc::Rc;
+@@ -62,6 +64,27 @@
+ const SZINT: usize = 8; // sizeof(i64) == 8
+ 
+ const PACK_PAD_BYTE: u8 = 0x00;
++
++/// Keep an owned argument across native work without first allocating an
++/// unmetered Vec through the compatibility stub.
++fn argument_bytes(state: &mut LuaState, arg: i32) -> Result<Buffer<u8>, LuaError> {
++    match lua_vm::api::to_lua_string(state, arg)? {
++        Some(string) => Ok(Buffer::from_slice(string.as_bytes())),
++        None => {
++            state.check_arg_string(arg)?;
++            unreachable!("check_arg_string rejects a non-string argument")
++        }
++    }
++}
++
++#[inline]
++fn poll_work(state: &LuaState, work: &mut usize) -> Result<(), LuaError> {
++    *work = work.wrapping_add(1);
++    if *work & 1023 == 0 {
++        state.global().poll_execution()?;
++    }
++    Ok(())
++}
+ 
+ // ────────────────────────────────────────────────────────────────────────────
+ // Pattern-matching types
+@@ -118,6 +141,7 @@
      /// Set when `step_limit` is reached; the matcher then unwinds to the caller,
      /// which charges the budget and raises the uncatchable sandbox abort.
      aborted: bool,
@@ -87,7 +115,7 @@
  }
  
  impl<'a> MatchState<'a> {
-@@ -141,6 +144,7 @@
+@@ -141,6 +165,7 @@
              steps: 0,
              step_limit,
              aborted: false,
@@ -95,34 +123,62 @@
          }
      }
  
-@@ -340,7 +344,7 @@
+@@ -340,7 +365,11 @@
          }
      };
      let s: &[u8] = s_ref.as_bytes();
 -    let buf: Vec<u8> = s.iter().copied().rev().collect();
-+    let buf: Buffer<u8> = s.iter().copied().rev().collect();
++    let mut buf = Buffer::with_capacity(s.len());
++    for chunk in s.rchunks(4096) {
++        state.global().poll_execution()?;
++        buf.extend(chunk.iter().rev().copied());
++    }
      state.push_bytes(&buf)?;
      Ok(1)
  }
-@@ -359,7 +363,7 @@
+@@ -359,7 +388,11 @@
          }
      };
      let s: &[u8] = s_ref.as_bytes();
 -    let buf: Vec<u8> = s.iter().map(|&c| c.to_ascii_lowercase()).collect();
-+    let buf: Buffer<u8> = s.iter().map(|&c| c.to_ascii_lowercase()).collect();
++    let mut buf = Buffer::with_capacity(s.len());
++    for chunk in s.chunks(4096) {
++        state.global().poll_execution()?;
++        buf.extend(chunk.iter().map(|&c| c.to_ascii_lowercase()));
++    }
      state.push_bytes(&buf)?;
      Ok(1)
  }
-@@ -379,7 +383,7 @@
+@@ -379,7 +412,11 @@
          }
      };
      let s: &[u8] = s_ref.as_bytes();
 -    let buf: Vec<u8> = s.iter().map(|&c| c.to_ascii_uppercase()).collect();
-+    let buf: Buffer<u8> = s.iter().map(|&c| c.to_ascii_uppercase()).collect();
++    let mut buf = Buffer::with_capacity(s.len());
++    for chunk in s.chunks(4096) {
++        state.global().poll_execution()?;
++        buf.extend(chunk.iter().map(|&c| c.to_ascii_uppercase()));
++    }
      state.push_bytes(&buf)?;
      Ok(1)
  }
-@@ -429,8 +433,9 @@
+@@ -403,10 +440,12 @@
+     let s: &[u8] = s_ref.as_bytes();
+     let l = s.len();
+     let n = state.check_arg_integer(2)?;
+-    let sep_owned = if state.global().lua_version == lua_types::LuaVersion::V51 {
+-        Vec::new()
++    let sep_owned = if state.global().lua_version == lua_types::LuaVersion::V51
++        || matches!(state.type_at(3), LuaType::None | LuaType::Nil)
++    {
++        Buffer::new()
+     } else {
+-        state.opt_arg_string(3, b"")?
++        argument_bytes(state, 3)?
+     };
+     let sep: &[u8] = &sep_owned;
+     let lsep = sep.len();
+@@ -429,8 +468,9 @@
              return Err(err);
          }
  
@@ -133,16 +189,29 @@
              buf.extend_from_slice(s);
              if i < (n as usize - 1) && lsep > 0 {
                  buf.extend_from_slice(sep);
-@@ -484,7 +489,7 @@
+@@ -474,7 +514,9 @@
+     let n = (pose - posi + 1) as usize;
+     state.ensure_stack(n as i32, "string slice too long")?;
+ 
++    let mut work = 0;
+     for i in 0..n {
++        poll_work(state, &mut work)?;
+         state.push(LuaValue::Int(s[posi - 1 + i] as i64));
+     }
+     Ok(n)
+@@ -484,8 +526,10 @@
  ///
  pub fn str_char(state: &mut LuaState) -> Result<usize, LuaError> {
      let n = state.get_top();
 -    let mut buf = Vec::with_capacity(n as usize);
 +    let mut buf = Buffer::with_capacity(n as usize);
++    let mut work = 0;
      for i in 1..=n {
++        poll_work(state, &mut work)?;
          let c = state.check_arg_integer(i)? as u64;
          if c > u8::MAX as u64 {
-@@ -908,6 +913,9 @@
+             return Err(lua_vm::debug::arg_error_impl(
+@@ -908,6 +952,9 @@
          return Ok(None);
      }
      ms.steps += 1;
@@ -152,7 +221,7 @@
      if ms.step_limit != 0 && ms.steps > ms.step_limit {
          ms.aborted = true;
          return Ok(None);
-@@ -1237,6 +1245,7 @@
+@@ -1237,6 +1284,7 @@
          let step_limit = state.sandbox_match_step_limit();
          let bound_depth = matcher_bounds_depth(state.global().lua_version);
          let mut ms = MatchState::new(s, p, step_limit, bound_depth);
@@ -160,7 +229,7 @@
          let anchor = p.first() == Some(&b'^');
          let p_slice = if anchor { &p[1..] } else { p };
          ms.pat = p_slice;
-@@ -1354,6 +1363,7 @@
+@@ -1354,6 +1402,7 @@
  
      let step_limit = state.sandbox_match_step_limit();
      let mut ms = MatchState::new(s, p, step_limit, bound_depth);
@@ -168,7 +237,7 @@
      let start_byte = required_start_byte(p);
  
      let mut src = start_pos;
-@@ -1452,7 +1462,7 @@
+@@ -1452,13 +1501,16 @@
  fn add_s(
      state: &mut LuaState,
      ms: &MatchState,
@@ -177,7 +246,17 @@
      s: usize,
      e: usize,
  ) -> Result<(), LuaError> {
-@@ -1505,7 +1515,7 @@
+-    let news_bytes = state.to_lua_string_bytes(3).unwrap_or_default();
++    let news = lua_vm::api::to_lua_string(state, 3)?;
++    let news_bytes = news.as_ref().map_or(&[][..], |s| s.as_bytes());
+     let mut i = 0usize;
++    let mut work = 0;
+     while i < news_bytes.len() {
++        poll_work(state, &mut work)?;
+         if news_bytes[i] != L_ESC {
+             buf.push(news_bytes[i]);
+             i += 1;
+@@ -1505,7 +1557,7 @@
  fn add_value(
      state: &mut LuaState,
      ms: &MatchState,
@@ -186,7 +265,23 @@
      s: usize,
      e: usize,
      tr: LuaType,
-@@ -1592,12 +1602,13 @@
+@@ -1544,12 +1596,10 @@
+             tname.escape_ascii()
+         )));
+     }
+-    let v = match state.to_string_coerced(-1) {
+-        Some(b) => b,
+-        None => Vec::new(),
+-    };
++    if let Some(value) = lua_vm::api::to_lua_string(state, -1)? {
++        buf.extend_from_slice(value.as_bytes());
++    }
+     state.pop();
+-    buf.extend_from_slice(&v);
+     Ok(true)
+ }
+ 
+@@ -1592,12 +1642,13 @@
  
      let step_limit = state.sandbox_match_step_limit();
      let mut ms = MatchState::new(src, pat_slice, step_limit, matcher_bounds_depth(version));
@@ -201,7 +296,7 @@
      let mut src_pos = 0usize;
      let mut last_match: Option<usize> = None;
      let mut n: i64 = 0;
-@@ -1690,7 +1701,7 @@
+@@ -1690,7 +1741,7 @@
  
  /// Add a hex-float digit to buffer and return the fractional remainder.
  ///
@@ -210,7 +305,7 @@
      let dd = x.floor();
      let d = dd as i32;
      let c = if d < 10 {
-@@ -1741,7 +1752,7 @@
+@@ -1741,7 +1792,7 @@
      }
  
      let (m_raw, exp) = frexp(x);
@@ -219,7 +314,7 @@
      let mut m = m_raw;
      if m < 0.0 {
          buf.push(b'-');
-@@ -1777,7 +1788,7 @@
+@@ -1777,7 +1828,7 @@
  
      let exp_str = format!("p{:+}", e);
      buf.extend_from_slice(exp_str.as_bytes());
@@ -228,25 +323,46 @@
  }
  
  /// Decompose `x` into mantissa in `[-1.0, -0.5] ∪ [0.5, 1.0)` and exponent.
-@@ -1835,7 +1846,7 @@
+@@ -1835,9 +1886,11 @@
  /// decimal escape (`\d`, or `\ddd` when followed by a digit), and other bytes
  /// pass through.
  ///
 -fn addquoted(buf: &mut Vec<u8>, s: &[u8]) {
-+fn addquoted(buf: &mut Buffer<u8>, s: &[u8]) {
++fn addquoted(state: &LuaState, buf: &mut Buffer<u8>, s: &[u8]) -> Result<(), LuaError> {
      buf.push(b'"');
++    let mut work = 0;
      for (idx, &c) in s.iter().enumerate() {
++        poll_work(state, &mut work)?;
          if c == b'"' || c == b'\\' || c == b'\n' {
-@@ -1862,7 +1873,7 @@
+             buf.push(b'\\');
+             buf.push(c);
+@@ -1854,6 +1907,7 @@
+         }
+     }
+     buf.push(b'"');
++    Ok(())
+ }
+ 
+ /// Add a quoted Lua string literal to `buf` using the Lua 5.1 escaping rules.
+@@ -1862,9 +1916,11 @@
  /// backslash-escaped, NUL becomes the 3-digit decimal escape `\000`, carriage
  /// return becomes the named escape `\r`, and every other byte (including other
  /// control characters) is emitted literally.
 -fn addquoted_51(buf: &mut Vec<u8>, s: &[u8]) {
-+fn addquoted_51(buf: &mut Buffer<u8>, s: &[u8]) {
++fn addquoted_51(state: &LuaState, buf: &mut Buffer<u8>, s: &[u8]) -> Result<(), LuaError> {
      buf.push(b'"');
++    let mut work = 0;
      for &c in s.iter() {
++        poll_work(state, &mut work)?;
          match c {
-@@ -1880,7 +1891,7 @@
+             b'"' | b'\\' | b'\n' => {
+                 buf.push(b'\\');
+@@ -1876,15 +1932,16 @@
+         }
+     }
+     buf.push(b'"');
++    Ok(())
+ }
  
  /// Add a Lua literal representation of arg `n` to `buf`.
  ///
@@ -254,8 +370,36 @@
 +fn addliteral(state: &mut LuaState, buf: &mut Buffer<u8>, arg: i32) -> Result<(), LuaError> {
      match state.type_at(arg) {
          LuaType::String => {
-             let s = state.check_arg_string(arg)?.to_vec();
-@@ -2030,7 +2041,7 @@
+-            let s = state.check_arg_string(arg)?.to_vec();
+-            addquoted(buf, &s);
++            let s = argument_bytes(state, arg)?;
++            addquoted(state, buf, &s)?;
+         }
+         LuaType::Number => {
+             if state.is_integer(arg) {
+@@ -1977,10 +2034,19 @@
+ /// with no offending spec; Lua 5.4/5.5 `checkformat` raises
+ /// `invalid conversion specification: '<form>'`.
+ fn invalid_conv_spec(state: &mut LuaState, form: &[u8]) -> LuaError {
+-    let msg: Vec<u8> = if state.global().lua_version == lua_types::LuaVersion::V53 {
++    // The offending format can itself be large. Reserve before allocating
++    // the error text and keep the reservation through location-prefixing.
++    let fixed_message = state.global().lua_version == lua_types::LuaVersion::V53;
++    let _message = lua_vm::budget::Reservation::for_current(if fixed_message {
++        64
++    } else {
++        form.len().saturating_add(64)
++    });
++    let msg: Vec<u8> = if fixed_message {
+         b"invalid format (width or precision too long)".to_vec()
+     } else {
+-        let mut m = b"invalid conversion specification: '".to_vec();
++        let mut m = Vec::with_capacity(form.len() + 64);
++        m.extend_from_slice(b"invalid conversion specification: '");
+         m.extend_from_slice(form);
+         m.push(b'\'');
+         m
+@@ -2030,7 +2096,7 @@
      s
  }
  
@@ -264,7 +408,7 @@
      let body = match spec.precision {
          Some(p) if body.len() > p => &body[..p],
          _ => body,
-@@ -2053,7 +2064,7 @@
+@@ -2053,7 +2119,7 @@
      }
  }
  
@@ -273,16 +417,88 @@
      let min_digits = spec.precision.unwrap_or(0);
      let zeroes_for_prec = if digits.len() < min_digits {
          min_digits - digits.len()
-@@ -2395,7 +2406,7 @@
+@@ -2394,11 +2460,13 @@
+ pub fn str_format(state: &mut LuaState) -> Result<usize, LuaError> {
      let top = state.get_top();
      let mut arg = 1i32;
-     let fmt_bytes = state.check_arg_string(1)?.to_vec();
+-    let fmt_bytes = state.check_arg_string(1)?.to_vec();
 -    let mut buf: Vec<u8> = Vec::new();
++    let fmt_bytes = argument_bytes(state, 1)?;
 +    let mut buf: Buffer<u8> = Buffer::new();
      let mut i = 0usize;
++    let mut work = 0;
  
      while i < fmt_bytes.len() {
-@@ -2858,7 +2869,7 @@
++        poll_work(state, &mut work)?;
+         let c = fmt_bytes[i];
+         if c != L_ESC {
+             buf.push(c);
+@@ -2425,6 +2493,7 @@
+         let spec_start = i - 1; // includes the initial '%'
+                                 // Skip flags: -, +, #, 0, space
+         while i < fmt_bytes.len() && b"-+#0 ".contains(&fmt_bytes[i]) {
++            poll_work(state, &mut work)?;
+             i += 1;
+         }
+         // Lua 5.3 `scanformat`: the flags buffer is `FLAGS = "-+ #0"`, so a flags
+@@ -2439,6 +2508,7 @@
+         // Skip width digits
+         if i < fmt_bytes.len() && fmt_bytes[i] != b'0' {
+             while i < fmt_bytes.len() && fmt_bytes[i].is_ascii_digit() {
++                poll_work(state, &mut work)?;
+                 i += 1;
+             }
+         }
+@@ -2446,13 +2516,13 @@
+         if i < fmt_bytes.len() && fmt_bytes[i] == b'.' {
+             i += 1;
+             while i < fmt_bytes.len() && fmt_bytes[i].is_ascii_digit() {
++                poll_work(state, &mut work)?;
+                 i += 1;
+             }
+         }
+ 
+         if i >= fmt_bytes.len() {
+-            let form: Vec<u8> = fmt_bytes[spec_start..].to_vec();
+-            return Err(invalid_conv_spec(state, &form));
++            return Err(invalid_conv_spec(state, &fmt_bytes[spec_start..]));
+         }
+ 
+         let conv = fmt_bytes[i];
+@@ -2583,11 +2653,11 @@
+                     state.global().lua_version,
+                     lua_types::LuaVersion::V51 | lua_types::LuaVersion::V52
+                 ) {
+-                    let s = state.check_arg_string(arg)?;
++                    let s = argument_bytes(state, arg)?;
+                     if state.global().lua_version == lua_types::LuaVersion::V51 {
+-                        addquoted_51(&mut buf, &s);
++                        addquoted_51(state, &mut buf, &s)?;
+                     } else {
+-                        addquoted(&mut buf, &s);
++                        addquoted(state, &mut buf, &s)?;
+                     }
+                 } else {
+                     if form.len() > 2 {
+@@ -2601,10 +2671,14 @@
+             b's' => {
+                 check_conv_spec(state, form, FMT_FLAGS_C, true)?;
+                 let pushed = matches!(state.global().lua_version, lua_types::LuaVersion::V51);
+-                let s = if pushed {
+-                    state.check_arg_string(arg)?
++                let legacy;
++                let display;
++                let s: &[u8] = if pushed {
++                    legacy = argument_bytes(state, arg)?;
++                    &legacy
+                 } else {
+-                    state.to_display_string(arg)?
++                    display = state.to_display_string(arg)?;
++                    &display
+                 };
+                 let has_modifiers = spec.width != 0 || spec.precision.is_some();
+                 if has_modifiers && s.contains(&0u8) {
+@@ -2858,7 +2932,7 @@
  
  /// Pack integer `n` with `size` bytes into `buf` with given endianness.
  ///
@@ -291,27 +507,190 @@
      let start = buf.len();
      buf.resize(start + size, 0);
      let slice = &mut buf[start..start + size];
-@@ -2937,7 +2948,7 @@
+@@ -2932,15 +3006,17 @@
+ /// `string.pack(fmt, ...)` — pack values into a binary string.
+ ///
+ pub fn str_pack(state: &mut LuaState) -> Result<usize, LuaError> {
+-    let fmt_bytes = state.check_arg_string(1)?.to_vec();
++    let fmt_bytes = argument_bytes(state, 1)?;
+     let fmt = &fmt_bytes[..];
      let mut h = Header::new(state.global().lua_version == lua_types::LuaVersion::V55);
      let mut arg = 1i32;
      let mut total_size = 0usize;
 -    let mut buf: Vec<u8> = Vec::new();
 +    let mut buf: Buffer<u8> = Buffer::new();
      let mut pos = 0usize;
++    let mut work = 0;
  
      while pos < fmt.len() {
++        poll_work(state, &mut work)?;
+         let mut size = 0usize;
+         let mut ntoalign = 0usize;
+         let opt = getdetails(
+@@ -3031,7 +3107,7 @@
+                 );
+             }
+             KOption::Char => {
+-                let s = state.check_arg_string(arg)?.to_vec();
++                let s = argument_bytes(state, arg)?;
+                 if s.len() > size {
+                     return Err(lua_vm::debug::arg_error_impl(
+                         state,
+@@ -3042,11 +3118,12 @@
+                 buf.extend_from_slice(&s);
+                 let pad = size - s.len();
+                 for _ in 0..pad {
++                    poll_work(state, &mut work)?;
+                     buf.push(PACK_PAD_BYTE);
+                 }
+             }
+             KOption::Kstring => {
+-                let s = state.check_arg_string(arg)?.to_vec();
++                let s = argument_bytes(state, arg)?;
+                 let len = s.len();
+                 if size < SZINT && len >= (1usize << (size * 8)) {
+                     return Err(lua_vm::debug::arg_error_impl(
+@@ -3060,7 +3137,7 @@
+                 total_size += len;
+             }
+             KOption::Zstr => {
+-                let s = state.check_arg_string(arg)?.to_vec();
++                let s = argument_bytes(state, arg)?;
+                 if s.contains(&0) {
+                     return Err(lua_vm::debug::arg_error_impl(
+                         state,
+@@ -3089,13 +3166,15 @@
+ /// `string.packsize(fmt)` — return the byte-size the format would produce.
+ ///
+ pub fn str_packsize(state: &mut LuaState) -> Result<usize, LuaError> {
+-    let fmt_bytes = state.check_arg_string(1)?.to_vec();
++    let fmt_bytes = argument_bytes(state, 1)?;
+     let fmt = &fmt_bytes[..];
+     let mut h = Header::new(state.global().lua_version == lua_types::LuaVersion::V55);
+     let mut total_size = 0usize;
+     let mut pos = 0usize;
++    let mut work = 0;
+ 
+     while pos < fmt.len() {
++        poll_work(state, &mut work)?;
+         let mut size = 0usize;
+         let mut ntoalign = 0usize;
+         let opt = getdetails(
+@@ -3136,8 +3215,8 @@
+ /// `string.unpack(fmt, s [, pos])` — unpack binary data from string.
+ ///
+ pub fn str_unpack(state: &mut LuaState) -> Result<usize, LuaError> {
+-    let fmt_bytes = state.check_arg_string(1)?.to_vec();
+-    let data_bytes = state.check_arg_string(2)?.to_vec();
++    let fmt_bytes = argument_bytes(state, 1)?;
++    let data_bytes = argument_bytes(state, 2)?;
+     let ld = data_bytes.len();
+     let pos_raw = state.opt_arg_integer(3, 1)?;
+     let mut pos = if matches!(state.global().lua_version, lua_types::LuaVersion::V53) {
+@@ -3159,8 +3238,10 @@
+     let mut h = Header::new(state.global().lua_version == lua_types::LuaVersion::V55);
+     let mut fmt_pos = 0usize;
+     let mut n = 0usize;
++    let mut work = 0;
+ 
+     while fmt_pos < fmt.len() {
++        poll_work(state, &mut work)?;
+         let mut size = 0usize;
+         let mut ntoalign = 0usize;
+         let opt = getdetails(
 --- a/src/table_lib.rs
 +++ b/src/table_lib.rs
-@@ -4,6 +4,8 @@
- //! `table.remove`, `table.sort`, `table.unpack`.
+@@ -5,6 +5,8 @@
  //!
  //! C source: `reference/lua-5.4.7/src/ltablib.c`.
-+
-+use lua_vm::budget::Buffer;
  
++use lua_vm::budget::Buffer;
++
  use crate::state_stub::{CompareOp, LuaState, LuaStateStubExt as _};
  use lua_types::{GcRef, LuaError, LuaTable, LuaType, LuaValue};
-@@ -291,7 +293,7 @@
+ use lua_vm::state::LuaTableRefExt as _;
+@@ -18,6 +20,15 @@
+ const RANLIMIT: u32 = 100;
+ 
+ type IdxT = u32;
++
++#[inline]
++fn poll_work(state: &LuaState, work: &mut usize) -> Result<(), LuaError> {
++    *work = work.wrapping_add(1);
++    if *work & 1023 == 0 {
++        state.global().poll_execution()?;
++    }
++    Ok(())
++}
+ 
+ // ─── Internal helpers ─────────────────────────────────────────────────────────
+ 
+@@ -112,6 +123,7 @@
+     let mut e = check_table_and_get_len(state, 1, TAB_RW)?;
+     e = (e as u64).wrapping_add(1) as i64;
+     let plain_table = plain_table_at(state, 1);
++    let mut work = 0;
+ 
+     let pos: i64 = match state.get_top() {
+         2 => {
+@@ -137,6 +149,7 @@
+                 let value = state.value_at(3);
+                 let mut i = e;
+                 while i > pos {
++                    poll_work(state, &mut work)?;
+                     let shifted = tbl.get_int(i - 1);
+                     raw_set_int(state, tbl, i, shifted)?;
+                     i -= 1;
+@@ -152,6 +165,7 @@
+             let tbl = state.value_at(1);
+             let mut i = e;
+             while i > pos {
++                poll_work(state, &mut work)?;
+                 state.table_get_i_value(&tbl, i - 1)?;
+                 state.table_set_i_value(&tbl, i)?;
+                 i -= 1;
+@@ -184,6 +198,7 @@
+ /// - **5.4 / 5.5**: the identical check, but the argument index is **#2**.
+ pub fn remove(state: &mut LuaState) -> Result<usize, LuaError> {
+     let size = check_table_and_get_len(state, 1, TAB_RW)?;
++    let mut work = 0;
+     let mut pos = state.opt_arg_integer(2, size)?;
+     if state.global().lua_version == lua_types::LuaVersion::V51 {
+         if !(1 <= pos && pos <= size) {
+@@ -210,6 +225,7 @@
+         let result = tbl.get_int(pos);
+         state.push(result);
+         while pos < size {
++            poll_work(state, &mut work)?;
+             let shifted = tbl.get_int(pos + 1);
+             raw_set_int(state, tbl, pos, shifted)?;
+             pos += 1;
+@@ -220,6 +236,7 @@
+     let tbl = state.value_at(1);
+     state.table_get_i_value(&tbl, pos)?; // push element to be returned
+     while pos < size {
++        poll_work(state, &mut work)?;
+         state.table_get_i_value(&tbl, pos + 1)?;
+         state.table_set_i_value(&tbl, pos)?;
+         pos += 1;
+@@ -268,13 +285,16 @@
+         }
+         // Copy forward (increasing) when safe to do so; backward when ranges overlap.
+         let copy_forward = t > e || t <= f || (tt != 1 && !state.compare(1, tt, CompareOp::Eq)?);
++        let mut work = 0;
+         if copy_forward {
+             for i in 0..n {
++                poll_work(state, &mut work)?;
+                 state.table_get_i(1, f + i)?;
+                 state.table_set_i(tt, t + i)?;
+             }
+         } else {
+             for i in (0..n).rev() {
++                poll_work(state, &mut work)?;
+                 state.table_get_i(1, f + i)?;
+                 state.table_set_i(tt, t + i)?;
+             }
+@@ -291,7 +311,7 @@
  /// (<type>) at index <idx> in table for 'concat'" message (pinned by
  /// `v_table_concat_invalid_value_type_name`). The accumulator is a borrowed
  /// `Vec<u8>` rather than C's stack-backed `luaL_Buffer`.
@@ -320,12 +699,200 @@
      state.table_get_i(1, idx)?;
      if !matches!(state.type_at(-1), LuaType::String | LuaType::Number) {
          let type_name = state.type_name_str_at(-1);
-@@ -322,7 +324,7 @@
+@@ -302,10 +322,9 @@
+         );
+         return crate::auxlib::lua_error(state, msg.as_bytes()).map(|_| ());
+     }
+-    let bytes = state
+-        .to_bytes_at(-1)
++    let string = lua_vm::api::to_lua_string(state, -1)?
+         .ok_or_else(|| LuaError::runtime(format_args!("invalid value at index {}", idx)))?;
+-    buf.extend_from_slice(&bytes);
++    buf.extend_from_slice(string.as_bytes());
+     state.pop_n(1);
+     Ok(())
+ }
+@@ -315,19 +334,29 @@
+ /// string or number; the first that is not raises through [`add_field`].
+ pub fn concat(state: &mut LuaState) -> Result<usize, LuaError> {
+     let last = check_table_and_get_len(state, 1, TAB_R)?;
+-    // Clone the separator before any stack-mutating calls that might invalidate it.
+-    let sep: Vec<u8> = state.opt_arg_lstring(2, Some(b""))?.unwrap_or_default();
++    // Account the owned separator before copying it, retaining it across
++    // table metamethod calls without an unmetered intermediate Vec.
++    let sep = if matches!(state.type_at(2), LuaType::None | LuaType::Nil) {
++        Buffer::new()
++    } else {
++        match lua_vm::api::to_lua_string(state, 2)? {
++            Some(string) => Buffer::from_slice(string.as_bytes()),
++            None => {
++                state.check_arg_string(2)?;
++                unreachable!("check_arg_string rejects a non-string separator")
++            }
++        }
++    };
+     let mut i = state.opt_arg_integer(3, 1)?;
+     let last = state.opt_arg_integer(4, last)?;
  
      // A borrowed Vec<u8> accumulates the result, pushed once at the end —
      // rather than C's luaL_Buffer, which can back-patch the live Lua stack.
 -    let mut buf: Vec<u8> = Vec::new();
 +    let mut buf: Buffer<u8> = Buffer::new();
++    let mut work = 0;
      while i < last {
++        poll_work(state, &mut work)?;
          add_field(state, &mut buf, i)?;
-         if let Some(err) = state.sandbox_reserve(buf.len() + sep.len()) {
+-        if let Some(err) = state.sandbox_reserve(buf.len() + sep.len()) {
+-            return Err(err);
+-        }
+         buf.extend_from_slice(&sep);
+         i += 1;
+     }
+@@ -348,8 +377,10 @@
+     let n = state.get_top();
+     state.create_table(n, 1)?;
+     state.insert(1)?;
++    let mut work = 0;
+     // table_set_i pops the top; args shift from n+1..=2 down to 1..=n as we pop
+     for i in (1..=n).rev() {
++        poll_work(state, &mut work)?;
+         state.table_set_i(1, i as i64)?;
+     }
+     state.push(LuaValue::Int(n as i64));
+@@ -390,7 +421,9 @@
+     }
+     let n = n as i64;
+     let mut k = i;
++    let mut work = 0;
+     while k < e {
++        poll_work(state, &mut work)?;
+         state.table_get_i(1, k)?;
+         k += 1;
+     }
+@@ -427,7 +460,8 @@
+ /// The offsets `a-1` and `b-2` compensate for the function and first-argument
+ /// copies pushed before the respective values: `a-1` accounts for the function
+ /// push; `b-2` accounts for both the function push and the copy of `a`.
+-fn sort_comp(state: &mut LuaState, a: i32, b: i32) -> Result<bool, LuaError> {
++fn sort_comp(state: &mut LuaState, a: i32, b: i32, work: &mut usize) -> Result<bool, LuaError> {
++    poll_work(state, work)?;
+     if state.type_at(2) == LuaType::Nil {
+         // No user comparator: use the default `<` operator.
+         return state.compare(a, b, CompareOp::Lt);
+@@ -448,7 +482,7 @@
+ /// Precondition: `a[lo] <= P == a[up-1] <= a[up]` and `P` is at stack top.
+ /// Postcondition: `a[lo..i-1] <= a[i] == P <= a[i+1..up]`; stack is clean.
+ /// Returns the final pivot index `i`.
+-fn partition(state: &mut LuaState, lo: IdxT, up: IdxT) -> Result<IdxT, LuaError> {
++fn partition(state: &mut LuaState, lo: IdxT, up: IdxT, work: &mut usize) -> Result<IdxT, LuaError> {
+     let mut i: IdxT = lo;
+     let mut j: IdxT = up - 1;
+     // Entry: stack top is P (pivot value).
+@@ -458,7 +492,7 @@
+         loop {
+             i += 1;
+             state.table_get_i(1, i as i64)?; // push a[i]
+-            if !sort_comp(state, -1, -2)? {
++            if !sort_comp(state, -1, -2, work)? {
+                 // a[i] >= P: leave a[i] on stack and exit
+                 break;
+             }
+@@ -476,7 +510,7 @@
+             // wrapping_sub mirrors C's unsigned IdxT behavior for edge cases.
+             j = j.wrapping_sub(1);
+             state.table_get_i(1, j as i64)?; // push a[j]
+-            if !sort_comp(state, -3, -1)? {
++            if !sort_comp(state, -3, -1, work)? {
+                 // P >= a[j]: leave a[j] on stack and exit
+                 break;
+             }
+@@ -517,12 +551,13 @@
+     mut lo: IdxT,
+     mut up: IdxT,
+     mut rnd: u32,
++    work: &mut usize,
+ ) -> Result<(), LuaError> {
+     while lo < up {
+         // Step 1: ensure a[lo] <= a[up] (cheap two-element sort)
+         state.table_get_i(1, lo as i64)?; // push a[lo]
+         state.table_get_i(1, up as i64)?; // push a[up]
+-        if sort_comp(state, -1, -2)? {
++        if sort_comp(state, -1, -2, work)? {
+             set2(state, lo, up)?; // swap so a[lo] <= a[up]
+         } else {
+             state.pop_n(2);
+@@ -541,12 +576,12 @@
+         // Step 3: median-of-three: sort a[lo], a[p], a[up]
+         state.table_get_i(1, p as i64)?; // push a[p]
+         state.table_get_i(1, lo as i64)?; // push a[lo]
+-        if sort_comp(state, -2, -1)? {
++        if sort_comp(state, -2, -1, work)? {
+             set2(state, p, lo)?; // swap a[p] ↔ a[lo]; stack clean
+         } else {
+             state.pop_n(1); // remove a[lo]; stack: a[p]
+             state.table_get_i(1, up as i64)?; // push a[up]; stack: a[p], a[up]
+-            if sort_comp(state, -1, -2)? {
++            if sort_comp(state, -1, -2, work)? {
+                 set2(state, p, up)?; // swap a[p] ↔ a[up]; stack clean
+             } else {
+                 state.pop_n(2); // remove a[up] and a[p]; stack clean
+@@ -571,17 +606,17 @@
+         set2(state, p, up - 1)?;
+         // One copy of the pivot value remains at the stack top for partition.
+ 
+-        p = partition(state, lo, up)?;
++        p = partition(state, lo, up, work)?;
+         // Stack is clean after partition returns.
+ 
+         // Step 5: recurse on smaller partition; tail-loop on larger.
+         let n: IdxT;
+         if p - lo < up - p {
+-            aux_sort(state, lo, p - 1, rnd)?;
++            aux_sort(state, lo, p - 1, rnd, work)?;
+             n = p - lo;
+             lo = p + 1; // tail: sort [p+1 .. up]
+         } else {
+-            aux_sort(state, p + 1, up, rnd)?;
++            aux_sort(state, p + 1, up, rnd, work)?;
+             n = up - p;
+             up = p - 1; // tail: sort [lo .. p-1]
+         }
+@@ -609,7 +644,7 @@
+         // frame); the inherent LuaState::set_top treats its argument as
+         // an absolute stack slot and would corrupt the frame.
+         lua_vm::api::set_top(state, 2)?;
+-        aux_sort(state, 1, n as IdxT, 0)?;
++        aux_sort(state, 1, n as IdxT, 0, &mut 0)?;
+     }
+     Ok(0)
+ }
+@@ -691,7 +726,9 @@
+     state.check_arg_type(1, LuaType::Table)?;
+     let mut max: f64 = 0.0;
+     state.push(LuaValue::Nil);
++    let mut work = 0;
+     while state.table_next(1)? {
++        poll_work(state, &mut work)?;
+         // Stack: ..., key, value. Drop the value, inspect the key.
+         state.pop_n(1);
+         if matches!(state.type_at(-1), LuaType::Number) {
+@@ -714,7 +751,9 @@
+     state.check_arg_type(2, LuaType::Function)?;
+     let n = state.length_at(1)?;
+     let mut i: i64 = 1;
++    let mut work = 0;
+     while i <= n {
++        poll_work(state, &mut work)?;
+         state.push_value_at(2)?;
+         state.push(LuaValue::Int(i));
+         state.table_get_i(1, i)?;
+@@ -735,7 +774,9 @@
+     state.check_arg_type(1, LuaType::Table)?;
+     state.check_arg_type(2, LuaType::Function)?;
+     state.push(LuaValue::Nil);
++    let mut work = 0;
+     while state.table_next(1)? {
++        poll_work(state, &mut work)?;
+         // Stack: ..., key, value.
+         state.push_value_at(2)?; // function
+         state.push_value_at(-3)?; // key copy

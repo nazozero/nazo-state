@@ -7,7 +7,7 @@ use crate::{
     resp_codec::RespVersion,
 };
 use nazo_state::Change;
-use std::{collections::BTreeMap, io, sync::Arc};
+use std::{borrow::Cow, collections::BTreeMap, io, sync::Arc};
 pub(crate) const CATALOG: &[u8] = b"\xffFN";
 pub(super) struct Library {
     name: Vec<u8>,
@@ -45,6 +45,15 @@ pub(super) struct VmCatalog(
     Arc<nazo_lua_libraries::Config>,
 );
 impl VmCatalog {
+    pub(super) fn counts(&self) -> (usize, usize) {
+        let cache = self.0.lock().unwrap();
+        cache.as_ref().map_or((0, 0), |(_, catalog)| {
+            (
+                catalog.len(),
+                catalog.values().map(|library| library.entries.len()).sum(),
+            )
+        })
+    }
     pub(super) fn reset(&self) {
         *self.0.lock().unwrap() = None;
         self.1.reset();
@@ -90,6 +99,9 @@ fn parse(source: &[u8], config: Arc<nazo_lua_libraries::Config>) -> Result<Arc<L
     let mut entries = Vec::new();
     let mut funcs = Vec::new();
     for r in vm.library(&source[i..]).map_err(|e| {
+        if e.syntax {
+            return format!("Error compiling function: {}", e.message);
+        }
         let line = e
             .trace
             .match_indices("user_function:")
@@ -99,11 +111,12 @@ fn parse(source: &[u8], config: Arc<nazo_lua_libraries::Config>) -> Result<Arc<L
                 (digits > 0).then(|| &tail[..digits])
             })
             .unwrap_or("1");
-        let message = if e.message.contains("user_function:") {
-            e.message.clone()
-        } else {
-            format!("user_function:{line}: {}", e.message)
-        };
+        let message =
+            if e.message.contains("user_function:") || e.message == "FUNCTION LOAD timeout" {
+                e.message.clone()
+            } else {
+                format!("user_function:{line}: {}", e.message)
+            };
         format!("Error registering functions: ERR {message}")
     })? {
         entries.push(Function {
@@ -165,17 +178,17 @@ pub(super) fn command(
     a: Args<'_>,
     v: RespVersion,
     out: &mut Vec<u8>,
-) -> io::Result<()> {
+) -> io::Result<bool> {
     if crate::commands::builtin_help(a, out) {
-        return Ok(());
+        return Ok(false);
     }
     if !crate::commands::validate_family(a, out) {
-        return Ok(());
+        return Ok(false);
     }
     let sub = a.get(1).unwrap_or_default();
     if sub.eq_ignore_ascii_case(b"KILL") && a.len() == 2 {
         error(out, "-NOTBUSY No scripts in execution right now.");
-        return Ok(());
+        return Ok(false);
     }
     if sub.eq_ignore_ascii_case(b"DUMP")
         || sub.eq_ignore_ascii_case(b"LIST")
@@ -184,25 +197,25 @@ pub(super) fn command(
         let current = db.get(CATALOG, |bytes| cache.read(bytes))??;
         if sub.eq_ignore_ascii_case(b"DUMP") && a.len() == 2 {
             bulk(out, Some(&serialize(&current)));
-            return Ok(());
+            return Ok(false);
         }
         if sub.eq_ignore_ascii_case(b"LIST") {
             list(&current, a, v, out);
-            return Ok(());
+            return Ok(false);
         }
         if sub.eq_ignore_ascii_case(b"STATS") && a.len() == 2 {
             header(out, v, 2);
             bulk(out, Some(b"running_script"));
             out.extend_from_slice(resp::nil(v));
-            bulk(out, Some(b"engines"));
-            header(out, v, 1);
-            bulk(out, Some(b"LUA"));
-            header(out, v, 2);
-            bulk(out, Some(b"libraries_count"));
-            resp::int(out, current.len() as i64);
-            bulk(out, Some(b"functions_count"));
-            resp::int(out, current.values().map(|v| v.entries.len() as i64).sum());
-            return Ok(());
+            engines(
+                out,
+                v,
+                (
+                    current.len(),
+                    current.values().map(|library| library.entries.len()).sum(),
+                ),
+            );
+            return Ok(false);
         }
     }
     db.update(CATALOG, |original| {
@@ -268,7 +281,7 @@ pub(super) fn command(
         match result {
             Err(msg) => {
                 err_text(out, "-ERR ", &msg);
-                (Change::Keep, Ok(()))
+                (Change::Keep, Ok(false))
             }
             Ok(name) => {
                 if sub.eq_ignore_ascii_case(b"FLUSH") {
@@ -285,7 +298,7 @@ pub(super) fn command(
                     let bytes = serialize(&next);
                     if bytes.len() > resp::MAX_BULK {
                         error(out, "-ERR function libraries exceed storage limit");
-                        return (Change::Keep, Ok(()));
+                        return (Change::Keep, Ok(false));
                     }
                     *cache.0.lock().unwrap() = Some((bytes.clone(), Arc::new(next)));
                     Change::set(bytes)
@@ -295,17 +308,27 @@ pub(super) fn command(
                 } else {
                     out.extend_from_slice(resp::OK);
                 }
-                (change, Ok(()))
+                (change, Ok(true))
             }
         }
     })?
 }
-fn header(out: &mut Vec<u8>, v: RespVersion, n: i64) {
+pub(super) fn header(out: &mut Vec<u8>, v: RespVersion, n: i64) {
     out.extend_from_slice(resp::numeric_line(
         &mut [0; 24],
         if v == RespVersion::Resp3 { b'%' } else { b'*' },
         if v == RespVersion::Resp3 { n } else { n * 2 },
     ));
+}
+pub(super) fn engines(out: &mut Vec<u8>, v: RespVersion, (libraries, functions): (usize, usize)) {
+    bulk(out, Some(b"engines"));
+    header(out, v, 1);
+    bulk(out, Some(b"LUA"));
+    header(out, v, 2);
+    bulk(out, Some(b"libraries_count"));
+    resp::int(out, libraries as i64);
+    bulk(out, Some(b"functions_count"));
+    resp::int(out, functions as i64);
 }
 fn list(c: &Catalog, a: Args<'_>, v: RespVersion, out: &mut Vec<u8>) {
     let (mut pattern, mut code) = (None, false);
@@ -372,6 +395,41 @@ fn list(c: &Catalog, a: Args<'_>, v: RespVersion, out: &mut Vec<u8>) {
     }
 }
 use crate::replication::rdb::{crc64, length, lzf, take};
+
+/// An isolated catalog for full synchronization. Loading source may execute
+/// library initialization, so both the VMs and codec settings must remain
+/// private until every RDB record has been validated and storage publishes.
+#[derive(Default)]
+pub(crate) struct Snapshot {
+    libraries: Catalog,
+    config: Arc<nazo_lua_libraries::Config>,
+    source_bytes: usize,
+}
+impl Snapshot {
+    pub(crate) fn load(&mut self, source: &[u8]) -> Result<(), String> {
+        self.source_bytes = self
+            .source_bytes
+            .checked_add(source.len())
+            .filter(|&n| n <= resp::MAX_BULK)
+            .ok_or("Invalid library size")?;
+        add(
+            &mut self.libraries,
+            parse(source, self.config.clone())?,
+            false,
+        )
+    }
+    pub(crate) fn finish(self) -> Result<Option<Vec<u8>>, String> {
+        if self.libraries.is_empty() {
+            return Ok(None);
+        }
+        let bytes = serialize(&self.libraries);
+        if bytes.len() > resp::MAX_BULK {
+            return Err("function libraries exceed storage limit".into());
+        }
+        Ok(Some(bytes))
+    }
+}
+
 fn serialize(c: &Catalog) -> Vec<u8> {
     let mut out = Vec::new();
     for lib in c.values() {
@@ -392,7 +450,7 @@ fn serialize(c: &Catalog) -> Vec<u8> {
     out.extend_from_slice(&sum.to_le_bytes());
     out
 }
-fn deserialize(bytes: &[u8], config: Arc<nazo_lua_libraries::Config>) -> Result<Catalog, String> {
+fn payload_body(bytes: &[u8]) -> Result<&[u8], String> {
     let Some((body, tail)) = bytes.split_last_chunk::<10>() else {
         return Err("DUMP payload version or checksum are wrong".into());
     };
@@ -401,32 +459,54 @@ fn deserialize(bytes: &[u8], config: Arc<nazo_lua_libraries::Config>) -> Result<
     {
         return Err("DUMP payload version or checksum are wrong".into());
     }
+    Ok(body)
+}
+fn source<'a>(input: &mut &'a [u8], total: &mut usize) -> Result<Cow<'a, [u8]>, String> {
+    if take(input, 1)? != [245] {
+        return Err("Invalid opcode in function payload".into());
+    }
+    let source = if input.first() == Some(&0xc3) {
+        take(input, 1)?;
+        let compressed = length(input)?;
+        let size = length(input)?;
+        if size > resp::MAX_BULK - *total {
+            return Err("Invalid library size".into());
+        }
+        Cow::Owned(lzf(take(input, compressed)?, size)?)
+    } else {
+        let n = length(input)?;
+        Cow::Borrowed(take(input, n)?)
+    };
+    *total = total
+        .checked_add(source.len())
+        .ok_or("Invalid library size")?;
+    if *total > resp::MAX_BULK {
+        return Err("Invalid library size".into());
+    }
+    Ok(source)
+}
+/// Redis FUNCTION DUMP contains the same FUNCTION2 records as a full RDB,
+/// followed by its version and checksum. Validate framing without rerunning
+/// library initialization during ordinary replication snapshot scans.
+pub(crate) fn rdb_body(bytes: &[u8]) -> Result<&[u8], String> {
+    let body = payload_body(bytes)?;
     let mut input = body;
+    let mut total = 0;
+    while !input.is_empty() {
+        source(&mut input, &mut total)?;
+    }
+    Ok(body)
+}
+fn deserialize(bytes: &[u8], config: Arc<nazo_lua_libraries::Config>) -> Result<Catalog, String> {
+    let mut input = payload_body(bytes)?;
     let mut out = Catalog::new();
     let mut total = 0;
     while !input.is_empty() {
-        if take(&mut input, 1)? != [245] {
-            return Err("Invalid opcode in function payload".into());
-        }
-        let raw;
-        let source = if input.first() == Some(&0xc3) {
-            take(&mut input, 1)?;
-            let compressed = length(&mut input)?;
-            let size = length(&mut input)?;
-            if size > resp::MAX_BULK - total {
-                return Err("Invalid library size".into());
-            }
-            raw = lzf(take(&mut input, compressed)?, size)?;
-            &raw[..]
-        } else {
-            let n = length(&mut input)?;
-            take(&mut input, n)?
-        };
-        total += source.len();
-        if total > resp::MAX_BULK {
-            return Err("Invalid library size".into());
-        }
-        add(&mut out, parse(source, config.clone())?, false)?;
+        add(
+            &mut out,
+            parse(&source(&mut input, &mut total)?, config.clone())?,
+            false,
+        )?;
     }
     Ok(out)
 }

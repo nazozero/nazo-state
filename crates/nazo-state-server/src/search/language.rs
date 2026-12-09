@@ -64,7 +64,16 @@ pub(super) fn dictionary(
             dictionaries.remove(name);
         }
         let aliases = state.aliases.clone();
-        state.save(db, None, None, &aliases, Some(&dictionaries))?;
+        state.save(
+            db,
+            None,
+            None,
+            &aliases,
+            super::catalog::SaveOptions {
+                dictionaries: Some(&dictionaries),
+                ..Default::default()
+            },
+        )?;
         state.dictionaries = dictionaries;
         int(out, changed as i64);
     }

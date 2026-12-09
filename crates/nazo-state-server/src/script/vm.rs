@@ -31,12 +31,14 @@ pub(super) fn lua_error(s: impl Into<String>) -> LuaError {
 pub(super) struct Error {
     pub(super) message: String,
     pub(super) trace: String,
+    pub(super) syntax: bool,
 }
 impl Error {
     pub(super) fn runtime(s: impl Into<String>) -> Self {
         Self {
             message: s.into(),
             trace: String::new(),
+            syntax: false,
         }
     }
 }
@@ -48,6 +50,10 @@ impl std::fmt::Display for Error {
 impl From<LuaError> for Error {
     fn from(value: LuaError) -> Self {
         Self {
+            syntax: matches!(
+                value.kind(),
+                omnilua::LuaError::Syntax(_) | omnilua::LuaError::SyntaxMsg(_)
+            ),
             message: value.message_lossy(),
             trace: value.traceback_lossy().unwrap_or_default(),
         }
@@ -67,11 +73,11 @@ pub(super) struct Vm {
     functions: std::cell::RefCell<Vec<LuaFunction>>,
     pub(super) running: std::sync::Arc<super::Running>,
 }
-pub(super) struct Mode {
+pub(super) struct Mode<'scope, 'catalog> {
     pub(super) readonly: bool,
     pub(super) client: RespVersion,
     pub(super) function: bool,
-    pub(super) context: Option<super::Context>,
+    pub(super) context: Option<super::Context<'scope, 'catalog>>,
 }
 
 impl Vm {
@@ -89,14 +95,7 @@ impl Vm {
             omnilua::LuaVersion::V51,
         )?;
         runtime.state_mut().global_mut().execution_observer = Some(Arc::new(move || {
-            stop.check().map_err(omnilua::LuaError::from)?;
-            if stop.timed_out() {
-                Err(omnilua::LuaError::runtime(format_args!(
-                    "script exceeded the execution limit"
-                )))
-            } else {
-                Ok(())
-            }
+            stop.check().map_err(omnilua::LuaError::from)
         }));
         let lua = runtime.into_lua();
         lua.set_capture_tracebacks(true);
@@ -275,7 +274,10 @@ impl Vm {
 
     fn compiled(&self, source: &[u8], name: &str) -> Result<LuaFunction> {
         if source.first() == Some(&0x1b) {
-            return Err(lua_error("attempt to load a binary chunk (mode is 't')"));
+            return Err(omnilua::LuaError::syntax(format_args!(
+                "attempt to load a binary chunk (mode is 't')"
+            ))
+            .into());
         }
         self.lua
             .load(source)
@@ -297,7 +299,7 @@ impl Vm {
         function: &Function,
         (source_keys, argv): (&[&[u8]], &[&[u8]]),
         db: &impl Engine,
-        mode: Mode,
+        mode: Mode<'_, '_>,
         missing: &std::cell::RefCell<Option<Vec<u8>>>,
     ) -> VmResult<Vec<u8>> {
         self.sandbox.reset();
@@ -309,7 +311,7 @@ impl Vm {
         function: &Function,
         (source_keys, argv): (&[&[u8]], &[&[u8]]),
         db: &impl Engine,
-        mode: Mode,
+        mode: Mode<'_, '_>,
         missing: &std::cell::RefCell<Option<Vec<u8>>>,
     ) -> Result<Vec<u8>> {
         let function = self.functions.borrow()[*function].clone();
@@ -337,6 +339,14 @@ impl Vm {
         let selected = Cell::new(context.map_or(0, |context| context.database.0));
         let fieldsets = std::cell::RefCell::new(crate::himport::Fieldsets::default());
         lua.scope(|scope| {
+            if let Some(routing) = context.and_then(|context| context.routing) {
+                scope.set_execution_callback(lua, || {
+                    routing.routes.service(routing, |key, at| {
+                        db.routing_entry(key, at, |entry| entry.is_some())
+                    });
+                    Ok(())
+                })?;
+            }
             self.calls.raw_set(
                 "setresp",
                 scope.create_function(lua, |_, version: i64| {
@@ -407,11 +417,20 @@ impl Vm {
                                     Ok(false)
                                 } else {
                                     let database =
-                                        crate::database::Database::new(db, selected.get());
-                                    if fieldsets
+                                        crate::database::Database::new(db, selected.get()).with_waiters(context.waiters);
+                                    if crate::transfer::run(db, selected.get(), args, &mut reply, context.waiters)
+                                        .map_err(|error| lua_error(error.to_string()))?
+                                        || fieldsets
                                         .borrow_mut()
                                         .execute(&database, args, &mut reply)
                                         .map_err(|error| lua_error(error.to_string()))?
+                                        || context.search.run(
+                                            db,
+                                            nazo_state::DatabaseId(selected.get()),
+                                            args,
+                                            inner.get(),
+                                            &mut reply,
+                                        ).map_err(|error| lua_error(error.to_string()))?
                                     {
                                         Ok(false)
                                     } else {
@@ -471,7 +490,11 @@ impl Vm {
     }
 
     pub(super) fn library(&self, source: &[u8]) -> VmResult<Vec<Registration>> {
-        memory_boundary(|| self.library_inner(source)).map_err(Into::into)
+        self.running.begin_load();
+        let result = memory_boundary(|| self.library_inner(source)).map_err(Into::into);
+        self.running.finish_load();
+        self.sandbox.reset();
+        result
     }
     fn library_inner(&self, source: &[u8]) -> Result<Vec<Registration>> {
         let mut result = Vec::new();
@@ -489,18 +512,25 @@ impl Vm {
                 if name.is_empty() || !name.iter().all(|b| b.is_ascii_alphanumeric() || *b == b'_') {
                     return Err(lua_error("Library names and function names can only contain letters, numbers, or underscores(_)."));
                 }
-                if result.iter().any(|r: &Registration| r.name == name) { return Err(lua_error("Function already exists in the library")); }
                 if flags.iter().any(|v| !matches!(v.as_str(), "no-writes" | "allow-oom" | "allow-stale" | "no-cluster" | "allow-cross-slot-keys")) {
                     return Err(lua_error("unknown function flag"));
                 }
                 let mut functions = self.functions.borrow_mut();
-                let index = functions.len(); functions.push(callback);
-                result.push(Registration { name, callback: index, description, flags }); Ok(())
+                if let Some(existing) = result.iter_mut().find(|r: &&mut Registration| r.name.eq_ignore_ascii_case(&name)) {
+                    functions[existing.callback] = callback;
+                    existing.name = name;
+                    existing.description = description;
+                    existing.flags = flags;
+                } else {
+                    let index = functions.len(); functions.push(callback);
+                    result.push(Registration { name, callback: index, description, flags });
+                }
+                Ok(())
             })?)?;
             self.loading.call::<_, ()>(true)?;
             let execution = self.compiled(source, "@user_function").and_then(|chunk| chunk.call::<_, ()>(()));
-            self.loading.call::<_, ()>(false)?;
-            execution
+            let completed = self.loading.call::<_, ()>(false);
+            execution.and(completed)
         })?;
         if result.is_empty() {
             return Err(lua_error("No functions registered"));

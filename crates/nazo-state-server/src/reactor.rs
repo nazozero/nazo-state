@@ -74,10 +74,35 @@ pub(super) fn run<E: Engine>(
     let mut resume_replies = false;
     let mut previous_turn = Instant::now();
     let mut input = Vec::new();
+    let script_completions = std::sync::Arc::<script::work::Completions>::default();
     ready_to_accept()?;
     loop {
         let now = Instant::now();
+        for finished in script_completions.take() {
+            let index = finished.slot;
+            let peer = finished.connection;
+            debug_assert!(peers[index].is_none());
+            if !matches!(finished.result, Ok(true)) {
+                free.push(index);
+                continue;
+            }
+            if let Err(error) = poller.add(raw_socket(&peer.socket), index, peer.interests()) {
+                free.push(index);
+                if !resource_pressure(&error) {
+                    return Err(error);
+                }
+                continue;
+            }
+            if let Some(at) = peer.session.wait_deadline() {
+                pubsub.deadlines.insert((at, index));
+            }
+            if peer.ready_work() {
+                schedule(index, 0, &mut pending, &mut queued, &mut ready);
+            }
+            peers[index] = Some((peer, finished.permit));
+        }
         waiters.clients.tick(now);
+        waiters.primary.flush_getack(&waiters.clients);
         if accept_resume.is_some_and(|at| now >= at) {
             match poller.add(source.fd(), 0, READ) {
                 Ok(()) => accept_resume = None,
@@ -88,7 +113,8 @@ pub(super) fn run<E: Engine>(
         if now >= next_sweep {
             if sweep
                 && !maintenance_failed
-                && let Err(e) = db.sweep()
+                && !waiters.clients.replication_paused()
+                && let Err(e) = waiters.primary.sweep(db)
             {
                 eprintln!("maintenance: {e}");
                 maintenance_failed = true;
@@ -218,10 +244,30 @@ pub(super) fn run<E: Engine>(
                 input = std::mem::take(&mut peer.rx);
             }
             if !matches!(result, Ok(true)) {
+                if peer.script_offload {
+                    waiters.scripts.executor.release(&waiters.clients);
+                }
                 poller.closing(raw_socket(&peer.socket), index)?;
                 peer.unregister_wait_deadline(&mut pubsub, index);
                 peers[index] = None;
                 free.push(index);
+                continue;
+            }
+            if peer.script_offload {
+                peer.unregister_wait_deadline(&mut pubsub, index);
+                if let Err(error) = poller.delete(raw_socket(&peer.socket), index) {
+                    waiters.scripts.executor.release(&waiters.clients);
+                    return Err(error);
+                }
+                let wake = pubsub.notifier()?;
+                let (peer, permit) = peers[index].take().unwrap();
+                waiters.scripts.executor.dispatch(
+                    peer,
+                    permit,
+                    index,
+                    script_completions.clone(),
+                    wake,
+                )?;
                 continue;
             }
             if peer.interests() != before
@@ -242,28 +288,6 @@ pub(super) fn run<E: Engine>(
             }
         }
         resume_replies = !resumed && owned_replies > 1 && owned_replies == ready.len();
-        if !registered
-            && let Some(fd) = pubsub.fd()
-            && retry_wake_at.is_none_or(|at| at <= now)
-        {
-            // If registration is temporarily unavailable, deliver pending pushes
-            // on the maintenance tick and retry without stopping sibling peers.
-            match poller.add(fd, 1, READ) {
-                Ok(()) => {
-                    registered = true;
-                    retry_wake_at = None;
-                }
-                Err(error) if resource_pressure(&error) => {
-                    retry_wake_at = Some(now + MAINTENANCE);
-                }
-                Err(error) => return Err(error),
-            }
-            if !registered {
-                for slot in pubsub.take_ready()? {
-                    schedule(slot, 0, &mut pending, &mut queued, &mut ready);
-                }
-            }
-        }
         // All old event tokens and locally queued entries for closed peers have
         // been consumed before a slot is reused. No fd/slot ABA in this loop.
         if accepting && accept_resume.is_none() {
@@ -287,6 +311,10 @@ pub(super) fn run<E: Engine>(
                                 Ok(mut peer) => {
                                     peer.session.bind_authority(&waiters.acl);
                                     waiters.clients.register(&peer.session.record);
+                                    peer.session.record.attach_tracking(&waiters.tracking);
+                                    peer.session
+                                        .record
+                                        .bind_notification(&pubsub.notifier()?, index);
                                     if let Err(e) = poller.add(
                                         raw_socket(&peer.socket),
                                         index,
@@ -314,6 +342,28 @@ pub(super) fn run<E: Engine>(
                         break;
                     }
                     Err(e) => return Err(e),
+                }
+            }
+        }
+        if !registered
+            && let Some(fd) = pubsub.fd()
+            && retry_wake_at.is_none_or(|at| at <= now)
+        {
+            // If registration is temporarily unavailable, deliver pending pushes
+            // on the maintenance tick and retry without stopping sibling peers.
+            match poller.add(fd, 1, READ) {
+                Ok(()) => {
+                    registered = true;
+                    retry_wake_at = None;
+                }
+                Err(error) if resource_pressure(&error) => {
+                    retry_wake_at = Some(now + MAINTENANCE);
+                }
+                Err(error) => return Err(error),
+            }
+            if !registered {
+                for slot in pubsub.take_ready()? {
+                    schedule(slot, 0, &mut pending, &mut queued, &mut ready);
                 }
             }
         }

@@ -33,10 +33,11 @@ struct Inbox {
     capacity: usize,
     notify: Box<dyn Fn() + Send + Sync>,
 }
+type PatternRoute = (Glob, Vec<Arc<Inbox>>);
 #[derive(Default)]
 struct Routes {
     channels: HashMap<Arc<[u8]>, Vec<Arc<Inbox>>>,
-    patterns: HashMap<Arc<[u8]>, (Glob, Vec<Arc<Inbox>>)>,
+    patterns: HashMap<Arc<[u8]>, PatternRoute>,
     deferred: Option<Deferred>,
 }
 #[derive(Default)]

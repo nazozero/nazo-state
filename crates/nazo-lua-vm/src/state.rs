@@ -1676,6 +1676,9 @@ pub struct GlobalState {
     pub sandbox: SandboxLimits,
     /// Fallible native observer, shared by the main state and every coroutine.
     pub execution_observer: Option<std::sync::Arc<dyn Fn() -> Result<(), LuaError> + Send + Sync>>,
+    /// Thread-local native control callback installed for one embedding scope.
+    /// Unlike the observer, this may borrow the scope's atomic storage view.
+    pub execution_control: Option<std::rc::Rc<dyn Fn() -> Result<(), LuaError>>>,
 
     pub gc_debt: isize,
 
@@ -2003,6 +2006,9 @@ impl GlobalState {
     pub fn poll_execution(&self) -> Result<(), LuaError> {
         if let Some(observer) = &self.execution_observer {
             if let Err(err) = observer() { self.sandbox.aborting.set(true); return Err(err); }
+        }
+        if let Some(control) = &self.execution_control {
+            if let Err(err) = control() { self.sandbox.aborting.set(true); return Err(err); }
         }
         Ok(())
     }
@@ -6368,6 +6374,7 @@ pub fn new_state() -> Option<LuaState> {
         dynlib_unload_hook: None,
         sandbox: SandboxLimits::default(),
         execution_observer: None,
+        execution_control: None,
         gc_debt: 0,
         gc_estimate: 0,
         lastatomic: 0,

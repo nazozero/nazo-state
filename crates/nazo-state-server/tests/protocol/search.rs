@@ -1,6 +1,25 @@
 use super::{Directory, Server, expect};
 use std::time::{Duration, Instant};
 
+// Read one complete RESP frame per command. A shorter, incorrect reply must
+// fail the byte assertion immediately instead of masquerading as a socket timeout.
+fn expect_pipeline(stream: &mut std::net::TcpStream, commands: &[&[&[u8]]], expected: &[u8]) {
+    use std::io::Write;
+    let packet: Vec<_> = commands
+        .iter()
+        .flat_map(|args| super::frame(args))
+        .collect();
+    stream.write_all(&packet).unwrap();
+    let mut actual = Vec::new();
+    for _ in commands {
+        actual.extend(super::message(
+            stream,
+            nazo_state_server::resp_codec::RespVersion::Resp2,
+        ));
+    }
+    assert_eq!(actual, expected);
+}
+
 #[test]
 fn sync_restores_schema_alias_and_sources_and_rebuilds_the_graph() {
     let disk = Directory::new();
@@ -19,7 +38,7 @@ fn sync_restores_schema_alias_and_sources_and_rebuilds_the_graph() {
         b"DIALECT",
         b"2",
     ];
-    expect(
+    expect_pipeline(
         &mut s,
         &[
             &[b"HSET", b"d:one", b"v", &q, b"color", b"red"],
@@ -53,7 +72,7 @@ fn sync_restores_schema_alias_and_sources_and_rebuilds_the_graph() {
     drop(server);
     let server = Server::start_mode(Some(&disk.0), Some("sync-group"));
     let mut s = server.connect();
-    expect(
+    expect_pipeline(
         &mut s,
         &[
             nearest,

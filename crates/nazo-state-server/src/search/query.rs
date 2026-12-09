@@ -17,6 +17,7 @@ struct Options<'a> {
     no_content: bool,
     with_scores: bool,
     scorer: Option<&'a [u8]>,
+    dialect: Option<u8>,
 }
 fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
     let mut opt = Options::default();
@@ -79,15 +80,24 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
             }
             opt.sort = Some((src, desc));
         } else if c.eat(b"DIALECT") {
-            let v = c.number()?;
-            if !(1..=2).contains(&v) {
-                return Err(invalid("ERR unsupported search dialect"));
-            }
+            opt.dialect = Some(dialect(c)?);
         } else {
             return Err(invalid("ERR unsupported FT.SEARCH option"));
         }
     }
     Ok(opt)
+}
+pub(super) fn dialect(c: &mut Cursor<'_>) -> io::Result<u8> {
+    let raw = c
+        .get()
+        .map_err(|_| invalid("SEARCH_PARSE_ARGS Need an argument for DIALECT"))?;
+    std::str::from_utf8(raw)
+        .ok()
+        .and_then(|s| s.parse::<u8>().ok())
+        .filter(|d| (1..=4).contains(d))
+        .ok_or_else(|| {
+            invalid("SEARCH_PARSE_ARGS DIALECT requires a non negative integer >=1 and <= 4")
+        })
 }
 type ParsedQuery<'a> = (&'a [u8], Option<Knn<'a>>, Vec<u8>);
 pub(super) fn parse<'a>(
@@ -379,7 +389,7 @@ pub(super) fn execute(
     let (filter, knn, label) = parse(expression, &opt.params)?;
     let schema = index.schema();
     let vector_order = knn.is_some();
-    let mut results = index.query(filter, knn)?;
+    let mut results = index.query_with_dialect(filter, knn, opt.dialect.unwrap_or(1))?;
     apply_scorer(&mut results, opt.scorer)?;
     if !vector_order && opt.sort.is_none() {
         results.sort_by(|a, b| b.score.total_cmp(&a.score));
@@ -419,8 +429,12 @@ pub(super) fn execute(
     }
     let mut loaded = Vec::with_capacity(results.len());
     for hit in results {
-        let fields = if opt.no_content { None } else {
-            let Some(fields) = super::loader::read(db, id, schema.source, hit.name)? else { continue; };
+        let fields = if opt.no_content {
+            None
+        } else {
+            let Some(fields) = super::loader::load(db, id, schema.source, &hit)? else {
+                continue;
+            };
             Some(fields)
         };
         loaded.push((hit, fields));
@@ -471,7 +485,14 @@ pub(super) fn execute(
             }
         }
         if !opt.no_content {
-            emit_fields(out, v, &hit.with_fields(fields.as_ref().unwrap()), schema, &label, &opt)?;
+            emit_fields(
+                out,
+                v,
+                &hit.with_fields(fields.as_ref().unwrap()),
+                schema,
+                &label,
+                &opt,
+            )?;
         }
         if modern {
             out.extend_from_slice(b"+values\r\n*0\r\n");

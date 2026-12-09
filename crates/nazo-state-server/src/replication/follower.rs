@@ -207,6 +207,7 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
     let _ = waiters.server_info.set((super::primary::id(), port));
     waiters.acl.configure()?;
     waiters.config.initialize(&*db)?;
+    crate::script::work::install(db.clone(), &waiters)?;
     if E::ATOMIC_COMMANDS {
         let backend = Arc::downgrade(&db);
         waiters
@@ -354,9 +355,11 @@ fn receive(
             return Ok(());
         }
         let mut history = shared.primary.lock_if_active();
-        selected = super::rdb::install(db, &snapshot, shared.databases)?;
+        selected = super::rdb::install(db, &snapshot, shared.databases, || {
+            shared.scripts.reload_functions();
+        })?;
         if let Some(state) = history.as_mut() {
-            super::primary::Primary::capture(state, db);
+            shared.primary.capture(state, db);
         }
         s.replid = id.to_owned();
         s.offset = offset;
@@ -448,7 +451,7 @@ fn receive(
                     in_multi = false;
                 }
                 if !in_multi && let Some(state) = history.as_mut() {
-                    super::primary::Primary::capture(state, db);
+                    shared.primary.capture(state, db);
                 }
             }
             offset = offset

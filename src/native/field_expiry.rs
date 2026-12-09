@@ -191,7 +191,9 @@ impl Scheduler {
             let next = backend.native_update(key, |entry| {
                 let result = (|| {
                     let Some(entry) = entry else {
-                        return Ok((Change::Keep, (None, true)));
+                        // Removing an obsolete advisory alarm is not an active
+                        // expiry visit when ordinary maintenance is disabled.
+                        return Ok((Change::Keep, (None, ordinary)));
                     };
                     let stream = matches!(entry.value, [super::ESC, b'y' | b'Y', ..]);
                     if stream && !idmp_due {

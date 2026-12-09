@@ -1336,7 +1336,7 @@ fn canonical_commands_do_not_bypass_multi_or_resp2_subscribed_mode() {
             &[b"GET", b"k"],
             &[b"UNSUBSCRIBE", b"chan"],
         ],
-        b"+OK\r\n*3\r\n$9\r\nsubscribe\r\n$4\r\nchan\r\n:1\r\n-ERR command is not allowed in subscribed mode\r\n*3\r\n$11\r\nunsubscribe\r\n$4\r\nchan\r\n:0\r\n",
+        b"+OK\r\n*3\r\n$9\r\nsubscribe\r\n$4\r\nchan\r\n:1\r\n-ERR Can't execute 'get': only (P|S)SUBSCRIBE / (P|S)UNSUBSCRIBE / PING / QUIT / RESET are allowed in this context\r\n*3\r\n$11\r\nunsubscribe\r\n$4\r\nchan\r\n:0\r\n",
     );
     expect(
         &mut c,

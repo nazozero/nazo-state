@@ -199,6 +199,10 @@ impl<B: NativeBackend> NativeBackend for Keyspace<B> {
     fn native_set_replica_mode(&self, replica: bool) {
         self.backend.native_set_replica_mode(replica);
     }
+    #[cfg(feature = "key-watch")]
+    fn native_observe_keys(&self, observer: &std::sync::Arc<crate::KeyObserver>) -> io::Result<()> {
+        self.backend.native_observe_keys(observer)
+    }
     fn native_set_expiry_pause(&self, until: u64) {
         self.backend.native_set_expiry_pause(until);
     }
@@ -235,6 +239,17 @@ impl<B: NativeBackend> NativeBackend for Keyspace<B> {
     ) -> io::Result<R> {
         self.id
             .with_keys(keys, |keys| self.backend.native_transaction(keys, edit))
+    }
+    fn native_transaction_with_publish<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
+        self.id.with_keys(keys, |keys| {
+            self.backend
+                .native_transaction_with_publish(keys, edit, published)
+        })
     }
     fn native_read_many<R>(
         &self,

@@ -126,6 +126,10 @@ fn another_embedded_connection_can_cancel_a_read_only_script() {
     let store = ByteStore::new(4);
     let runtime = EmbeddedCommands::memory(&store);
     std::thread::scope(|scope| {
+        runtime
+            .connect(RespVersion::Resp2)
+            .command(&[b"CONFIG", b"SET", b"lua-time-limit", b"10"])
+            .unwrap();
         let script = scope.spawn(|| {
             runtime
                 .connect(RespVersion::Resp2)

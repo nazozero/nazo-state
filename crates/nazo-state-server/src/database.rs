@@ -172,6 +172,16 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn set_stream_config(&self, config: nazo_state::native::StreamConfig) -> io::Result<()> {
         self.engine.set_stream_config(config)
     }
+    fn indexed_move<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.id
+            .with_keys(keys, |keys| self.engine.indexed_move(keys, run))
+    }
     fn indexed_rename<R>(
         &self,
         keys: &[&[u8]],
@@ -338,6 +348,9 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn set_replica_mode(&self, replica: bool) {
         self.engine.set_replica_mode(replica);
     }
+    fn observe_keys(&self, observer: &std::sync::Arc<nazo_state::KeyObserver>) -> io::Result<()> {
+        self.engine.observe_keys(observer)
+    }
     fn set_expiry_pause(&self, until: u64) {
         self.engine.set_expiry_pause(until);
     }
@@ -356,6 +369,15 @@ impl<E: Engine> Engine for Database<'_, E> {
         read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
     ) -> io::Result<R> {
         self.id.with_key(key, |k| self.engine.entry(k, read))
+    }
+    fn routing_entry<R>(
+        &self,
+        key: &[u8],
+        at: Instant,
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.id
+            .with_key(key, |key| self.engine.routing_entry(key, at, read))
     }
     fn update<R>(
         &self,

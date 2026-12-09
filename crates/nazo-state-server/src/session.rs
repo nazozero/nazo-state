@@ -41,6 +41,7 @@ pub(super) struct Waiters {
     pub(super) embedded_sweep: std::sync::atomic::AtomicU64,
     pub(super) config: crate::config::Config,
     pub(super) clients: crate::client::Registry,
+    pub(super) tracking: Arc<crate::client::tracking::Hub>,
     pub(super) acl: crate::acl::Acl,
     pub(super) debugger: crate::debug::Debugger,
     pub(super) vector_single_threaded: std::sync::atomic::AtomicBool,
@@ -60,6 +61,7 @@ pub(super) struct Waiters {
 pub(super) enum Blocked {
     Pause(crate::cluster::failover::Pause),
     ClientPause(crate::client::pause::Wait),
+    ScriptRoute(crate::script::route::Pending),
     Replicas(crate::replication::Wait),
     List(crate::blocking_list::Block),
     Stream(crate::blocking_stream::Block),
@@ -87,6 +89,7 @@ impl Blocked {
         match self {
             Self::Pause(pause) => Some(pause.deadline()),
             Self::ClientPause(pause) => pause.deadline(),
+            Self::ScriptRoute(_) => None,
             Self::Replicas(w) => w.deadline(),
             Self::List(w) => w.deadline,
             Self::Stream(w) => w.deadline(),
@@ -102,6 +105,7 @@ impl Blocked {
         match self {
             Self::Pause(pause) => Ok(pause.poll()),
             Self::ClientPause(pause) => Ok(pause.poll()),
+            Self::ScriptRoute(_) => unreachable!("script routing is completed by Session"),
             Self::Replicas(w) => Ok(w.poll(out)),
             Self::List(w) => w.poll(db, v, out),
             Self::Stream(w) => w.poll(db, v, out),
@@ -115,6 +119,7 @@ pub(super) struct Delivery<'a> {
     pub(super) waiters: &'a Waiters,
     pub(super) deadlines: BTreeSet<(std::time::Instant, usize)>,
     pipe: Option<(WakeStream, Arc<Wake>)>,
+    remote: Option<Arc<Wake>>,
 }
 
 impl<'a> Delivery<'a> {
@@ -124,9 +129,18 @@ impl<'a> Delivery<'a> {
             waiters,
             deadlines: BTreeSet::new(),
             pipe: None,
+            remote: None,
         }
     }
+    pub(super) fn remote(waiters: &'a Waiters, wake: Arc<Wake>) -> Self {
+        let mut delivery = Self::new(&waiters.channels, waiters);
+        delivery.remote = Some(wake);
+        delivery
+    }
     pub(super) fn notifier(&mut self) -> io::Result<Arc<Wake>> {
+        if let Some(wake) = &self.remote {
+            return Ok(wake.clone());
+        }
         if self.pipe.is_none() {
             let (writer, reader) = wake_pair()?;
             writer.set_nonblocking(true)?;
@@ -218,6 +232,7 @@ pub(super) struct Session {
     pub(super) record: Arc<crate::client::Record>,
     pub(super) replies: crate::client::ReplyState,
     reply_handled: bool,
+    last_client: bool,
     wait_timeout: Vec<u8>,
     wait_pause: Option<crate::client::pause::Wait>,
     auth: crate::acl::Auth,
@@ -232,7 +247,6 @@ pub(super) struct Session {
     himports: crate::himport::Fieldsets,
     pub(super) asking: bool,
     pub(super) readonly: bool,
-    cluster_slot: Option<u16>,
     pub(super) replica_port: u16,
     pub(super) write_offset: i64,
     name: Vec<u8>,
@@ -249,6 +263,7 @@ impl Default for Session {
             record,
             replies: Default::default(),
             reply_handled: false,
+            last_client: false,
             wait_timeout: Vec::new(),
             wait_pause: None,
             local: true,
@@ -264,10 +279,16 @@ impl Default for Session {
             replica_port: 0,
             asking: false,
             readonly: false,
-            cluster_slot: None,
             write_offset: 0,
             id,
         }
+    }
+}
+
+impl Drop for Session {
+    fn drop(&mut self) {
+        self.record.closed.store(true, Ordering::Release);
+        self.record.forget_tracking();
     }
 }
 
@@ -346,6 +367,8 @@ impl Session {
             self.replies.filter(out, start);
         }
         self.replies.complete();
+        self.record
+            .complete_tracking(self.last_client, self.transaction.is_some());
     }
 
     pub(super) fn register_wait(
@@ -355,6 +378,12 @@ impl Session {
         slot: usize,
     ) -> io::Result<()> {
         self.wait_pause = None;
+        if matches!(self.wait.as_deref(), Some(Blocked::ScriptRoute(_))) {
+            self.record.postponed.store(true, Ordering::Release);
+            self.record.wait(&delivery.notifier()?, slot);
+            self.record.wake();
+            return Ok(());
+        }
         if self.wait.as_deref().is_some_and(Blocked::postponed) {
             self.record.postponed.store(true, Ordering::Release);
             self.record.wait(&delivery.notifier()?, slot);
@@ -377,13 +406,68 @@ impl Session {
         &mut self,
         db: &impl crate::engine::Engine,
         clients: &crate::client::Registry,
+        primary: &crate::replication::primary::Primary,
         out: &mut Vec<u8>,
     ) -> io::Result<bool> {
         if self.record.closed.load(Ordering::Acquire) {
             return Err(io::ErrorKind::NotConnected.into());
         }
-        let action = self.record.unblock.swap(0, Ordering::AcqRel);
+        if let Some(Blocked::ScriptRoute(route)) = self.wait.as_deref() {
+            let Some(outcome) = route.ticket.take() else {
+                return Ok(false);
+            };
+            let (busy, exec, watch_in_multi) = (route.busy, route.exec, route.watch_in_multi);
+            let outcome = outcome?;
+            if !outcome.reply.is_empty() {
+                out.extend(outcome.reply);
+                self.reject_routing(exec);
+            } else if let Some(message) = busy {
+                self.reject_busy_command(exec, message, out);
+            } else if watch_in_multi {
+                error(out, "-ERR WATCH inside MULTI is not allowed");
+            } else {
+                debug_assert!(outcome.slot.is_some());
+                self.watches
+                    .get_or_insert_with(Box::default)
+                    .registered_script(outcome.watched);
+                out.extend_from_slice(resp::OK);
+            }
+            self.wait_pause = None;
+            self.record.waiting.store(false, Ordering::Release);
+            self.record.postponed.store(false, Ordering::Release);
+            return Ok(true);
+        }
         let wait = self.wait.as_mut().unwrap();
+        let _admission = if wait.postponed() {
+            None
+        } else {
+            let writes = if self.record.unblock.load(Ordering::Acquire) == 0 {
+                wait.key_wait()
+            } else {
+                None
+            };
+            match clients.admit_wait(&self.record, writes) {
+                crate::client::pause::Admission::Blocked(pause) => {
+                    if !pause.script_work()
+                        && wait
+                            .timeout_deadline()
+                            .is_some_and(|at| at <= std::time::Instant::now())
+                    {
+                        out.extend_from_slice(&self.wait_timeout);
+                        self.wait_pause = None;
+                        self.record.waiting.store(false, Ordering::Release);
+                        self.record.postponed.store(false, Ordering::Release);
+                        return Ok(true);
+                    }
+                    self.wait_pause = Some(pause);
+                    return Ok(false);
+                }
+                activity => Some(activity),
+            }
+        };
+        self.wait_pause = None;
+        let _tracking = self.record.tracking_scope();
+        let action = self.record.unblock.swap(0, Ordering::AcqRel);
         let ready = if action == 2 {
             resp::error(out, "-UNBLOCKED client unblocked via CLIENT UNBLOCK");
             true
@@ -394,26 +478,17 @@ impl Session {
                 out.extend_from_slice(&self.wait_timeout);
             }
             true
-        } else if let Some(writes) = wait.key_wait() {
-            let admission = clients.admit(&self.record, false, false, || Some(writes));
-            match admission {
-                crate::client::pause::Admission::Blocked(pause) => {
-                    if wait
-                        .timeout_deadline()
-                        .is_some_and(|at| at <= std::time::Instant::now())
-                    {
-                        out.extend_from_slice(&self.wait_timeout);
-                        true
-                    } else {
-                        self.wait_pause = Some(pause);
-                        false
-                    }
-                }
-                _guard => {
-                    self.wait_pause = None;
-                    wait.poll(db, self.version, out)?
+        } else if wait.key_wait().is_some() {
+            let mut history = primary.lock_if_active();
+            let before = history.as_ref().map(|state| state.offset());
+            let result = wait.poll(db, self.version, out);
+            if let Some(state) = history.as_mut() {
+                let offset = primary.capture(state, db);
+                if before != Some(offset) {
+                    self.write_offset = offset;
                 }
             }
+            result?
         } else {
             wait.poll(db, self.version, out)?
         };
@@ -427,6 +502,9 @@ impl Session {
     pub(super) fn wait_deadline(&self) -> Option<std::time::Instant> {
         let wait = self.wait.as_ref()?;
         if let Some(pause) = &self.wait_pause {
+            if pause.script_work() {
+                return None;
+            }
             match (pause.deadline(), wait.timeout_deadline()) {
                 (Some(left), Some(right)) => Some(left.min(right)),
                 (left, right) => left.or(right),
@@ -464,6 +542,8 @@ impl Session {
         args: Args<'_>,
         out: &mut Vec<u8>,
     ) -> bool {
+        self.record.note_command(args);
+        self.last_client = args.at(0).eq_ignore_ascii_case(b"CLIENT");
         self.auth.set_client_id(self.id);
         self.auth.authorize(acl, args, out) && self.subscribed_admission(args, out)
     }
@@ -478,6 +558,8 @@ impl Session {
         self
     }
     fn reset(&mut self, _waiters: &Waiters) {
+        self.record.forget_tracking();
+        self.record.reset_options();
         self.auth.reset(&_waiters.acl);
         self.replies.reset();
         self.db = 0;
@@ -489,7 +571,6 @@ impl Session {
         self.himports = Default::default();
         self.asking = false;
         self.readonly = false;
-        self.cluster_slot = None;
         self.name.clear();
         self.sync_record();
     }
@@ -510,7 +591,8 @@ impl Session {
     pub(super) fn drain(&mut self, out: &mut Vec<u8>) -> io::Result<bool> {
         let normal = drain_subscription(&mut self.sub, self.version, out, false)?;
         let shards = drain_subscription(&mut self.shard_sub, self.version, out, true)?;
-        Ok(normal || shards)
+        let tracking = self.record.drain_pushes(out);
+        Ok(normal || shards || tracking)
     }
     fn hello(&mut self, a: Args<'_>, out: &mut Vec<u8>, waiters: &Waiters) {
         let version = match a.get(1) {
@@ -599,17 +681,55 @@ impl Session {
             tx.poison();
         }
     }
-    pub(super) fn check_slot(&mut self, slot: u16, out: &mut Vec<u8>) {
-        if self.transaction.is_some() {
-            if self.cluster_slot.is_some_and(|old| old != slot) {
-                crate::resp::error(
-                    out,
-                    "-CROSSSLOT Keys in request don't hash to the same slot",
-                );
-            } else {
-                self.cluster_slot = Some(slot);
-            }
+    pub(crate) fn route_keys<'a>(&'a self, args: Args<'a>) -> crate::cluster::RouteKeys<'a> {
+        if args.at(0).eq_ignore_ascii_case(b"EXEC")
+            && args.len() == 1
+            && let Some(transaction) = &self.transaction
+        {
+            return transaction.route_keys();
         }
+        crate::cluster::RouteKeys::command(args)
+    }
+    pub(crate) fn reject_routing(&mut self, exec: bool) {
+        if exec {
+            self.transaction = None;
+            self.watches = None;
+        } else {
+            self.poison();
+        }
+    }
+    pub(crate) fn defer_script_route(
+        &mut self,
+        migration: crate::cluster::Migration,
+        args: Args<'_>,
+        busy: Option<&'static str>,
+        delivery: &mut Delivery<'_>,
+        slot: usize,
+    ) -> io::Result<()> {
+        let scope = delivery
+            .waiters
+            .scripts
+            .watch_scope()
+            .ok_or_else(|| io::Error::other("active script has no routing scope"))?;
+        let watch_in_multi = busy.is_none() && self.transaction.is_some();
+        let watched = if busy.is_none() && !watch_in_multi {
+            debug_assert!(args.at(0).eq_ignore_ascii_case(b"WATCH"));
+            self.watches
+                .get_or_insert_with(Box::default)
+                .pending(self.db, args)
+        } else {
+            Vec::new()
+        };
+        let ticket = scope.routes.push(migration, watched, &self.record);
+        self.wait = Some(Box::new(Blocked::ScriptRoute(
+            crate::script::route::Pending {
+                ticket,
+                busy,
+                exec: args.at(0).eq_ignore_ascii_case(b"EXEC"),
+                watch_in_multi,
+            },
+        )));
+        self.register_wait(args, delivery, slot)
     }
     pub(super) fn can_sync(&self) -> bool {
         self.transaction.is_none() && (self.sub.is_none() && self.shard_sub.is_none())
@@ -621,14 +741,31 @@ impl Session {
             crate::commands::replica_write(args)
         }
     }
-    pub(super) fn pause_barrier(&self, args: Args<'_>) -> bool {
+    pub(super) fn pause_barrier(&self, args: Args<'_>) -> crate::client::pause::Barrier {
+        use crate::client::pause::Barrier;
         if let Some(transaction) = &self.transaction {
-            args.at(0).eq_ignore_ascii_case(b"EXEC") && transaction.controls_pause()
+            if !args.at(0).eq_ignore_ascii_case(b"EXEC") {
+                return Barrier::None;
+            }
+            if transaction.runs_script() {
+                Barrier::Script
+            } else if transaction.controls_pause() {
+                Barrier::Pause
+            } else {
+                Barrier::None
+            }
+        } else if crate::script::barrier(args) {
+            Barrier::Script
+        } else if crate::client::pause::control(args) {
+            Barrier::Pause
         } else {
-            crate::client::pause::control(args)
+            Barrier::None
         }
     }
-    pub(super) fn pause_classification(&self, args: Args<'_>) -> Option<bool> {
+    pub(super) fn pause_classification(
+        &self,
+        args: Args<'_>,
+    ) -> Option<crate::client::pause::Classification> {
         let (name, row) = crate::commands::acl_metadata(args)?;
         let arity = row[1].as_i64()?;
         if args.len() < arity.unsigned_abs() as usize || arity > 0 && args.len() != arity as usize {
@@ -644,15 +781,36 @@ impl Session {
                 return None;
             }
         }
-        if args.at(0).eq_ignore_ascii_case(b"EXEC") {
-            return Some(self.transaction.as_ref().is_some_and(|tx| tx.writes()));
+        let flags = row[2].as_array()?;
+        Some(crate::client::pause::Classification {
+            writes: if args.at(0).eq_ignore_ascii_case(b"EXEC") {
+                self.transaction.as_ref().is_some_and(|tx| tx.writes())
+            } else {
+                flags
+                    .iter()
+                    .any(|flag| flag == "write" || flag == "may_replicate")
+            },
+            allow_busy: flags.iter().any(|flag| flag == "allow_busy"),
+        })
+    }
+    pub(super) fn reject_busy(&mut self, args: Args<'_>, message: &str, out: &mut Vec<u8>) {
+        self.reject_busy_command(args.at(0).eq_ignore_ascii_case(b"EXEC"), message, out)
+    }
+    fn reject_busy_command(&mut self, exec: bool, message: &str, out: &mut Vec<u8>) {
+        if exec {
+            self.transaction = None;
+            self.watches = None;
+            resp::error(
+                out,
+                &format!(
+                    "-EXECABORT Transaction discarded because of: {}",
+                    message.trim_start_matches('-')
+                ),
+            );
+        } else {
+            self.poison();
+            resp::error(out, message);
         }
-        Some(
-            row[2]
-                .as_array()?
-                .iter()
-                .any(|flag| flag == "write" || flag == "may_replicate"),
-        )
     }
     pub(super) fn plain_command(&self, verb: &[u8]) -> bool {
         matches!(verb, b"GET" | b"SET" | b"MGET" | b"MSET")
@@ -701,7 +859,7 @@ impl Session {
             } else if self
                 .watches
                 .get_or_insert_with(Box::default)
-                .register(db, self.db, args)
+                .register(db, self.db, args, &waiters.scripts)
                 .is_err()
             {
                 error(out, "-ERR failed to register watched keys");
@@ -722,7 +880,6 @@ impl Session {
                 error(out, "-ERR MULTI calls can not be nested");
             } else {
                 self.transaction = Some(Box::default());
-                self.cluster_slot = None;
                 out.extend_from_slice(resp::OK);
             }
         } else if is(b"EXEC") || is(b"DISCARD") {
@@ -766,6 +923,21 @@ impl Session {
                 );
             }
         } else if let Some(transaction) = &mut self.transaction {
+            if args.at(0).eq_ignore_ascii_case(b"CLIENT")
+                && args.get(1).is_some_and(|sub| {
+                    [
+                        b"TRACKING".as_slice(),
+                        b"CACHING",
+                        b"GETREDIR",
+                        b"TRACKINGINFO",
+                    ]
+                    .iter()
+                    .any(|name| sub.eq_ignore_ascii_case(name))
+                })
+                && let Err(error) = waiters.tracking.ensure(db)
+            {
+                return Some(Err(error));
+            }
             transaction.queue(args, out);
         } else {
             return None;
@@ -790,6 +962,19 @@ impl Session {
         delivery: &mut Delivery<'_>,
         slot: usize,
     ) -> io::Result<bool> {
+        let read = crate::client::tracking::read(a, false);
+        let result = self.control_inner(db, a, out, delivery, slot);
+        read.finish(result.as_ref().is_ok_and(|handled| *handled));
+        result
+    }
+    fn control_inner<E: crate::engine::Engine>(
+        &mut self,
+        db: &E,
+        a: Args<'_>,
+        out: &mut Vec<u8>,
+        delivery: &mut Delivery<'_>,
+        slot: usize,
+    ) -> io::Result<bool> {
         if delivery
             .waiters
             .config
@@ -802,6 +987,15 @@ impl Session {
                 return Ok(true);
             }
             self.sync_record();
+            if delivery.waiters.tracking.command(
+                db,
+                &delivery.waiters.clients,
+                &self.record,
+                a,
+                out,
+            )? {
+                return Ok(true);
+            }
             if delivery.waiters.clients.command(&self.record, a, out) {
                 return Ok(true);
             }
@@ -980,9 +1174,6 @@ impl Session {
     ) -> io::Result<bool> {
         let word = a.at(0);
         if crate::replication::is_wait(word) {
-            if let Some(mut state) = delivery.waiters.primary.lock_if_active() {
-                self.write_offset = crate::replication::primary::Primary::capture(&mut state, db);
-            }
             if let Some(wait) = crate::replication::wait(
                 a,
                 true,
@@ -1218,17 +1409,15 @@ impl Session {
             }
             return Ok(true);
         }
-        if v == RespVersion::Resp2 && self.subscribed() {
-            if is(b"PING") {
-                if a.len() <= 2 {
-                    out.extend_from_slice(b"*2\r\n");
-                    bulk(out, Some(b"pong"));
-                    bulk(out, Some(a.get(1).unwrap_or(b"")));
-                } else {
-                    resp::wrong_arity(out, verb);
-                }
-                return Ok(true);
+        if v == RespVersion::Resp2 && self.subscribed() && is(b"PING") {
+            if a.len() <= 2 {
+                out.extend_from_slice(b"*2\r\n");
+                bulk(out, Some(b"pong"));
+                bulk(out, Some(a.get(1).unwrap_or(b"")));
+            } else {
+                resp::wrong_arity(out, verb);
             }
+            return Ok(true);
         }
         if self.replies.command(a, out) {
             return Ok(true);
@@ -1237,7 +1426,12 @@ impl Session {
             if a.len() != 2 {
                 error(out, "-ERR wrong number of arguments for 'select' command");
             } else {
-                match delivery.waiters.databases.select(a.at(1)) {
+                let selected = if delivery.waiters.cluster.is_some() {
+                    crate::cluster::select_database(a.at(1)).map(|()| 0)
+                } else {
+                    delivery.waiters.databases.select(a.at(1))
+                };
+                match selected {
                     Ok(index) => {
                         self.db = index;
                         out.extend_from_slice(resp::OK);
@@ -1287,11 +1481,10 @@ impl Session {
             && a.len() == 2
         {
             int(out, self.id);
-        } else if is(b"CLIENT")
-            && a.get(1).is_some_and(|v| v.eq_ignore_ascii_case(b"SETNAME"))
-            && a.len() == 3
-        {
-            if name_ok(a.at(2)) {
+        } else if is(b"CLIENT") && a.get(1).is_some_and(|v| v.eq_ignore_ascii_case(b"SETNAME")) {
+            if a.len() != 3 {
+                resp::wrong_arity(out, b"client|setname");
+            } else if name_ok(a.at(2)) {
                 self.name = a.at(2).to_vec();
                 out.extend_from_slice(resp::OK);
             } else {

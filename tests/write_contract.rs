@@ -20,7 +20,8 @@ fn observer_invalidation_has_no_storage_effect_and_waits_for_commit() -> std::io
     let wal = directory.0.join("state.wal");
     let before = fs::read(&wal)?;
     let watched = db.watch_keys(&[b"present", b"missing"])?;
-    let rejected = db.transaction_edits::<()>(&[b"present"], |_| Err(std::io::Error::other("rejected")));
+    let rejected =
+        db.transaction_edits::<()>(&[b"present"], |_| Err(std::io::Error::other("rejected")));
     assert!(rejected.is_err());
     assert!(watched[0].unchanged_at(Instant::now()));
     db.ordered_batch(&[b"present", b"missing"], |batch| {

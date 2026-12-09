@@ -23,12 +23,12 @@ mod database;
 mod engine;
 pub mod native;
 pub mod pubsub;
-#[cfg(feature = "key-watch")]
-#[doc(hidden)]
-pub use byte_memory::KeyWatch;
 pub use byte_memory::{
     BytePreparedRead, ByteStore, SnapshotEntry, TransactionRead, TransactionVisitor,
 };
+#[cfg(feature = "key-watch")]
+#[doc(hidden)]
+pub use byte_memory::{KeyObserver, KeyPublication, KeyWatch};
 pub use codec::{Codec, DecimalI64, OwnedBytes, TypedEntry, TypedSnapshot, TypedStore};
 pub use contract::{
     Change, DuplicateKey, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS, SweepStats, TooManyKeys,

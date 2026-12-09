@@ -1,6 +1,9 @@
 //! Redis Lua command admission, transient script cache and atomic script execution.
-mod library;
+pub(crate) mod library;
+pub(crate) mod route;
 mod vm;
+pub(crate) mod watch;
+pub(crate) mod work;
 use crate::{
     engine::Engine,
     pipeline::Staged,
@@ -20,19 +23,24 @@ use std::{
 
 use library::VmCatalog;
 #[derive(Clone, Copy)]
-pub(super) struct Context {
+pub(super) struct Context<'scope, 'catalog> {
     pub(super) database: DatabaseId,
     pub(super) databases: crate::database::DatabaseLimit,
     pub(super) cluster: bool,
+    pub(super) search: &'scope crate::search::Scope<'catalog>,
+    pub(super) waiters: &'scope Waiters,
+    pub(super) routing: Option<&'scope watch::Scope>,
 }
 #[derive(Default)]
 pub(super) struct Scripts {
+    pub(crate) executor: work::Executor,
     // All cached chunks are source text. An EVAL entry is eligible for Redis's
     // 500-entry LRU; an explicitly SCRIPT LOADed entry survives eviction.
     cache: Mutex<Cache>,
     lua_config: Arc<nazo_lua_libraries::Config>,
     functions: VmCatalog,
     active: Mutex<Vec<(bool, std::sync::Weak<Running>)>>,
+    watches: Mutex<Option<Arc<watch::Scope>>>,
 }
 #[derive(Default)]
 struct Cache {
@@ -41,23 +49,42 @@ struct Cache {
 }
 // A kill and the first write must agree on one order. Scripts with earlier
 // writes retain those effects on ordinary Lua errors (as in Redis).
-pub(super) struct Running(std::sync::atomic::AtomicU8, Mutex<Instant>);
+pub(super) struct Running(std::sync::atomic::AtomicU8, Mutex<RunDetails>);
+struct RunDetails {
+    started: Instant,
+    load_deadline: Option<Instant>,
+    admission: Option<crate::client::pause::ScriptHandle>,
+    name: String,
+    command: Vec<Vec<u8>>,
+    counts: (usize, usize),
+}
 impl Default for Running {
     fn default() -> Self {
         Self(
             std::sync::atomic::AtomicU8::new(0),
-            Mutex::new(Instant::now()),
+            Mutex::new(RunDetails {
+                started: Instant::now(),
+                load_deadline: None,
+                admission: None,
+                name: String::new(),
+                command: Vec::new(),
+                counts: (0, 0),
+            }),
         )
     }
 }
 impl Running {
-    fn timed_out(&self) -> bool {
-        self.1.lock().unwrap().elapsed() >= std::time::Duration::from_secs(5)
-    }
     fn check(&self) -> omnilua::Result<()> {
         if self.0.load(std::sync::atomic::Ordering::Acquire) == 2 {
             Err(vm::lua_error("Script killed by user with SCRIPT KILL..."))
         } else {
+            let details = self.1.lock().unwrap();
+            if details.load_deadline.is_some_and(|at| Instant::now() >= at) {
+                return Err(vm::lua_error("FUNCTION LOAD timeout"));
+            }
+            if let Some(admission) = &details.admission {
+                admission.poll();
+            }
             Ok(())
         }
     }
@@ -72,12 +99,35 @@ impl Running {
             _ => self.check(),
         }
     }
+    fn begin_load(&self) {
+        self.0.store(0, std::sync::atomic::Ordering::Release);
+        let mut details = self.1.lock().unwrap();
+        details.admission = None;
+        details.started = Instant::now();
+        details.load_deadline = details
+            .started
+            .checked_add(std::time::Duration::from_millis(500));
+    }
+    fn finish_load(&self) {
+        self.1.lock().unwrap().load_deadline = None;
+        self.0.store(3, std::sync::atomic::Ordering::Release);
+    }
 }
 impl Scripts {
+    pub(crate) fn watch_scope(&self) -> Option<Arc<watch::Scope>> {
+        self.watches.lock().unwrap().clone()
+    }
     pub(crate) fn reload_functions(&self) {
         self.functions.reset();
     }
-    fn track(&self, running: &Arc<Running>, function: bool) {
+    fn track(
+        &self,
+        running: &Arc<Running>,
+        function: bool,
+        a: Args<'_>,
+        name: &str,
+        admission: crate::client::pause::ScriptHandle,
+    ) {
         let mut list = self.active.lock().unwrap();
         list.retain(|(_, w)| {
             w.upgrade().is_some_and(|r| {
@@ -85,8 +135,58 @@ impl Scripts {
             })
         });
         running.0.store(0, std::sync::atomic::Ordering::Release);
-        *running.1.lock().unwrap() = Instant::now();
+        *running.1.lock().unwrap() = RunDetails {
+            started: Instant::now(),
+            load_deadline: None,
+            admission: Some(admission),
+            name: name.to_owned(),
+            command: if function {
+                a.tail(0).map(<[u8]>::to_vec).collect()
+            } else {
+                Vec::new()
+            },
+            counts: if function {
+                self.functions.counts()
+            } else {
+                (0, 0)
+            },
+        };
         list.push((function, Arc::downgrade(running)));
+    }
+    fn running_stats(&self, v: RespVersion, out: &mut Vec<u8>) -> bool {
+        let list = self.active.lock().unwrap();
+        for (function, weak) in list.iter() {
+            let Some(running) = weak.upgrade() else {
+                continue;
+            };
+            if running.0.load(std::sync::atomic::Ordering::Acquire) == 3 {
+                continue;
+            }
+            if !function {
+                error(out, crate::client::pause::EVAL_BUSY_ERROR);
+                return true;
+            }
+            let details = running.1.lock().unwrap();
+            library::header(out, v, 2);
+            bulk(out, Some(b"running_script"));
+            library::header(out, v, 3);
+            bulk(out, Some(b"name"));
+            bulk(out, Some(details.name.as_bytes()));
+            bulk(out, Some(b"command"));
+            out.extend_from_slice(resp::numeric_line(
+                &mut [0; 24],
+                b'*',
+                details.command.len() as i64,
+            ));
+            for arg in &details.command {
+                bulk(out, Some(arg));
+            }
+            bulk(out, Some(b"duration_ms"));
+            resp::int(out, details.started.elapsed().as_millis() as i64);
+            library::engines(out, v, details.counts);
+            return true;
+        }
+        false
     }
     fn kill(&self, function: bool, out: &mut Vec<u8>) {
         let list = self.active.lock().unwrap();
@@ -176,6 +276,22 @@ pub(super) fn invoked(verb: &[u8]) -> bool {
     ]
     .iter()
     .any(|s| verb.eq_ignore_ascii_case(s))
+}
+pub(super) fn barrier(args: Args<'_>) -> bool {
+    [
+        b"EVAL".as_slice(),
+        b"EVALSHA",
+        b"EVAL_RO",
+        b"EVALSHA_RO",
+        b"FCALL",
+        b"FCALL_RO",
+    ]
+    .iter()
+    .any(|verb| args.at(0).eq_ignore_ascii_case(verb))
+        || args.at(0).eq_ignore_ascii_case(b"FUNCTION")
+            && args.get(1).is_some_and(|sub| {
+                sub.eq_ignore_ascii_case(b"LOAD") || sub.eq_ignore_ascii_case(b"RESTORE")
+            })
 }
 pub(super) fn numkeys(a: Args<'_>) -> Result<usize, &'static str> {
     if a.len() < 3 {
@@ -392,10 +508,10 @@ impl Prepared {
     }
     fn run(
         &self,
-        cache: &Scripts,
+        waiters: &Waiters,
         db: &impl Engine,
         (a, n): (Args<'_>, usize),
-        context: Option<Context>,
+        context: Option<Context<'_, '_>>,
         ver: RespVersion,
         out: &mut Vec<u8>,
     ) -> Option<Vec<u8>> {
@@ -404,7 +520,16 @@ impl Prepared {
         let missing = std::cell::RefCell::new(None);
         let function = matches!(self.program, Program::Library(..));
         let invoke = |vm: &vm::Vm, func: &vm::Function| {
-            cache.track(&vm.running, function);
+            let (admission, running) = waiters.clients.begin_script(
+                function,
+                waiters
+                    .config
+                    .lua_time_limit
+                    .load(std::sync::atomic::Ordering::Relaxed),
+            );
+            waiters
+                .scripts
+                .track(&vm.running, function, a, &self.name, admission);
             let result = vm.invoke(
                 func,
                 (&keys, &argv),
@@ -417,11 +542,21 @@ impl Prepared {
                 },
                 &missing,
             );
+            drop(running);
             let stopped = vm.running.0.swap(3, std::sync::atomic::Ordering::AcqRel);
             if stopped == 2 {
-                Err(vm::Error::runtime(
-                    "Script killed by user with SCRIPT KILL...",
-                ))
+                match result {
+                    Err(error)
+                        if error
+                            .message
+                            .contains("Script killed by user with SCRIPT KILL") =>
+                    {
+                        Err(error)
+                    }
+                    _ => Err(vm::Error::runtime(
+                        "Script killed by user with SCRIPT KILL...",
+                    )),
+                }
             } else {
                 result
             }
@@ -472,8 +607,12 @@ pub(super) fn run<E: Engine>(
     if verb.eq_ignore_ascii_case(b"FUNCTION") {
         if a.get(1).is_some_and(|s| s.eq_ignore_ascii_case(b"KILL")) && a.len() == 2 {
             waiters.scripts.kill(true, out);
-        } else {
-            library::command(db, &waiters.scripts.functions, a, ver, out)?;
+        } else if a.len() == 2
+            && a.at(1).eq_ignore_ascii_case(b"STATS")
+            && waiters.scripts.running_stats(ver, out)
+        {
+        } else if library::command(db, &waiters.scripts.functions, a, ver, out)? {
+            waiters.primary.function(a);
         }
         return Ok(true);
     }
@@ -501,8 +640,11 @@ pub(super) fn run<E: Engine>(
         .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"FCALL"));
     let mut reply = Vec::new();
     let publications = crate::pubsub::Pending::new(waiters);
-    let wakes = db.command_scope(|read| {
-        let mut rows = ScopeRows::new(read);
+    let search = waiters.search.scope();
+    let watched = watch::Guard::new(&waiters.scripts, db)?;
+    let _tracking = crate::client::tracking::atomic();
+    let scope_result = db.command_scope(|read| {
+        let mut rows = ScopeRows::new(read).with_watches(watched.scope.clone());
         let staged = Staged::new(&[], &mut rows)
             .with_publications(&publications)
             .with_lazy_expiry(db.lazy_expiry_enabled())
@@ -528,18 +670,17 @@ pub(super) fn run<E: Engine>(
                 database: id,
                 databases: waiters.databases,
                 cluster: waiters.cluster.is_some(),
+                search: &search,
+                waiters,
+                routing: waiters.cluster.as_ref().map(|_| watched.scope.as_ref()),
             };
-            program.run(
-                &waiters.scripts,
-                &staged,
-                (a, n),
-                Some(context),
-                ver,
-                &mut reply,
-            );
+            program.run(waiters, &staged, (a, n), Some(context), ver, &mut reply);
         }
+        search.finish(&staged)?;
         Ok(rows.finish())
-    })?;
+    });
+    watched.publish(db, scope_result.is_ok())?;
+    let wakes = scope_result?;
     publications.commit()?;
     for key in wakes {
         waiters.lists.pushed_physical(&key);
@@ -563,8 +704,8 @@ pub(super) fn staged_library(
     if a.at(0).eq_ignore_ascii_case(b"FUNCTION") {
         if a.get(1).is_some_and(|s| s.eq_ignore_ascii_case(b"KILL")) && a.len() == 2 {
             cache.kill(true, out);
-        } else {
-            library::command(db, &cache.functions, a, v, out)?;
+        } else if library::command(db, &cache.functions, a, v, out)? {
+            db.replicate_function(a);
         }
         return Ok(None);
     }
@@ -581,12 +722,13 @@ pub(super) fn staged_library(
 pub(super) fn eval_staged(
     db: &impl Engine,
     a: Args<'_>,
-    cache: &Scripts,
+    waiters: &Waiters,
     v: RespVersion,
     prepared: Option<Prepared>,
-    context: Option<Context>,
+    context: Option<Context<'_, '_>>,
     out: &mut Vec<u8>,
 ) -> Option<Vec<u8>> {
+    let cache = &waiters.scripts;
     if a.at(0).eq_ignore_ascii_case(b"SCRIPT") {
         script_command(cache, a, out);
         return None;
@@ -603,5 +745,5 @@ pub(super) fn eval_staged(
     } else {
         Prepared::new(cache, a, None, out)?
     };
-    program.run(cache, db, (a, n), context, v, out)
+    program.run(waiters, db, (a, n), context, v, out)
 }

@@ -60,7 +60,7 @@ impl<'a> Sketch<'a> {
         }
         Ok(value)
     }
-    fn encode(&self) -> io::Result<Vec<u8>> {
+    pub fn encode(&self) -> io::Result<Vec<u8>> {
         let mut out = vec![super::ESC, self.kind()];
         match self {
             Self::Bloom(v) => v.encode(&mut out)?,

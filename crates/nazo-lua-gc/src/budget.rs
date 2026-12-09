@@ -186,6 +186,12 @@ impl<T> Buffer<T> {
     pub fn into_vec(mut self) -> Vec<T> {
         std::mem::take(&mut self.inner)
     }
+    /// Transfer the allocation and its existing charge together. The caller
+    /// keeps the reservation until the receiving API has consumed the Vec;
+    /// no second reservation or uncharged intermediate allocation is needed.
+    pub fn into_parts(self) -> (Vec<T>, Reservation) {
+        (self.inner, self.reservation)
+    }
     pub fn release_budget(&self) {
         self.reservation.resize(0);
     }

@@ -147,3 +147,76 @@ fn lua_collection_at_its_quota_preserves_weak_tables_and_suspended_upvalues() {
     lua.gc_collect();
     assert!(heap.memory_used() <= ceiling);
 }
+
+#[test]
+fn busy_scripts_let_watch_observe_only_later_mutations_and_remain_killable() {
+    let store = ByteStore::new(4);
+    let service = EmbeddedCommands::memory(&store);
+    let mut control = service.connect(RespVersion::Resp2);
+    control
+        .command(&[b"CONFIG", b"SET", b"lua-time-limit", b"10"])
+        .unwrap();
+    for (before, after, dirty) in [
+        ("redis.call('SET',KEYS[1],'same');", "", false),
+        ("", "redis.call('SET',KEYS[1],'same');", true),
+    ] {
+        control.command(&[b"SET", b"key", b"same"]).unwrap();
+        let source = format!(
+            "{before}local until_at=os.clock()+0.15;repeat until os.clock()>=until_at;{after}return 42"
+        );
+        std::thread::scope(|threads| {
+            let script = threads.spawn(|| {
+                service
+                    .connect(RespVersion::Resp2)
+                    .command(&[b"EVAL", source.as_bytes(), b"1", b"key"])
+                    .unwrap()
+            });
+            loop {
+                let reply = control.command(&[b"PING"]).unwrap();
+                if reply.starts_with(b"-BUSY ") {
+                    break;
+                }
+                assert!(!script.is_finished(), "script never entered BUSY");
+            }
+            assert_eq!(control.command(&[b"WATCH", b"key"]).unwrap(), b"+OK\r\n");
+            assert_eq!(script.join().unwrap(), b":42\r\n");
+        });
+        assert_eq!(control.command(&[b"MULTI"]).unwrap(), b"+OK\r\n");
+        assert_eq!(control.command(&[b"PING"]).unwrap(), b"+QUEUED\r\n");
+        assert_eq!(
+            control.command(&[b"EXEC"]).unwrap(),
+            if dirty {
+                b"*-1\r\n".as_slice()
+            } else {
+                b"*1\r\n+PONG\r\n".as_slice()
+            }
+        );
+    }
+    std::thread::scope(|threads| {
+        let script = threads.spawn(|| {
+            service
+                .connect(RespVersion::Resp2)
+                .command(&[
+                    b"EVAL",
+                    b"local until_at=os.clock()+1;repeat until os.clock()>=until_at;return 7",
+                    b"0",
+                ])
+                .unwrap()
+        });
+        loop {
+            let reply = control.command(&[b"PING"]).unwrap();
+            if reply.starts_with(b"-BUSY ") {
+                break;
+            }
+            assert!(!script.is_finished(), "script never entered BUSY");
+        }
+        assert_eq!(control.command(&[b"SCRIPT", b"KILL"]).unwrap(), b"+OK\r\n");
+        assert!(
+            script
+                .join()
+                .unwrap()
+                .starts_with(b"-ERR Script killed by user with SCRIPT KILL")
+        );
+    });
+    assert_eq!(control.command(&[b"PING"]).unwrap(), b"+PONG\r\n");
+}

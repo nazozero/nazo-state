@@ -49,7 +49,7 @@ pub(super) fn numeric_key(value: f64) -> u64 {
 }
 
 impl SearchIndex {
-    pub(super) fn filter(&self, q: &[u8]) -> io::Result<QueryPlan<'_>> {
+    pub(super) fn filter(&self, q: &[u8], dialect: u8) -> io::Result<QueryPlan<'_>> {
         if q.len() > 64 * 1024 {
             return Err(invalid("ERR search expression exceeds limit"));
         }
@@ -60,6 +60,7 @@ impl SearchIndex {
             operations: 0,
             scope: None,
             scoring: Vec::new(),
+            dialect,
         };
         let result = p.or(0)?;
         p.space();
@@ -96,8 +97,16 @@ impl SearchIndex {
         if bounds.next().is_some() {
             return Err(error());
         }
+        Ok(self.numeric_range(i, (lo, inc_lo), (hi, inc_hi)))
+    }
+    fn numeric_range(
+        &self,
+        i: usize,
+        (lo, inc_lo): (u64, bool),
+        (hi, inc_hi): (u64, bool),
+    ) -> Names<'_> {
         if lo > hi || (lo == hi && !(inc_lo && inc_hi)) {
-            return Ok(Names::new());
+            return Names::new();
         }
         let b = |n, inclusive| {
             if inclusive {
@@ -106,12 +115,11 @@ impl SearchIndex {
                 Bound::Excluded((i, n))
             }
         };
-        Ok(self
-            .data
+        self.data
             .numbers
             .range((b(lo, inc_lo), b(hi, inc_hi)))
             .flat_map(|(_, rows)| rows.iter().map(Vec::as_slice))
-            .collect())
+            .collect()
     }
     fn extend_terms<'a>(
         &'a self,
@@ -145,11 +153,15 @@ impl SearchIndex {
         } else {
             let mut terms = BTreeSet::from([term.as_slice()]);
             let stem;
+            let mut synonym_terms = Vec::new();
             if matches!(field.kind, FieldKind::Text) {
                 if let Some(groups) = self.synonym_groups.get(&term) {
                     for &i in groups {
-                        terms.extend(self.schema.synonyms[i].1.iter().map(Vec::as_slice));
+                        synonym_terms.push(
+                            [b"+@".as_slice(), self.schema.synonyms[i].0.as_slice()].concat(),
+                        );
                     }
+                    terms.extend(synonym_terms.iter().map(Vec::as_slice));
                 }
                 stem = (!field.options.nostem)
                     .then(|| text::stem(&self.stemmer, &term))
@@ -174,6 +186,8 @@ impl SearchIndex {
         word: &[u8],
         scope: Option<usize>,
         scoring: &mut ScoreTerms,
+        dialect: u8,
+        offset: usize,
     ) -> io::Result<Selection<'_>> {
         if word == b"*" {
             scoring.push(None);
@@ -185,7 +199,18 @@ impl SearchIndex {
                 .iter()
                 .position(|b| *b == b':')
                 .ok_or_else(|| invalid("ERR missing field expression"))?;
-            let i = self.field(&selector[..pos])?;
+            let field_name = &selector[..pos];
+            let Some(i) = self
+                .schema
+                .fields
+                .iter()
+                .position(|field| field.name == field_name)
+            else {
+                if dialect == 1 {
+                    return Ok(Selection::Rows(names));
+                }
+                return Err(field_error("Unknown field", offset, field_name));
+            };
             let term = &selector[pos + 1..];
             if matches!(self.schema.fields[i].kind, FieldKind::Text)
                 && self.stopwords.contains(&text::lowercase(term))
@@ -193,13 +218,22 @@ impl SearchIndex {
                 return Ok(Selection::Ignore);
             }
             if let Some(v) = term.strip_prefix(b"[").and_then(|v| v.strip_suffix(b"]")) {
+                if dialect >= 2 && !matches!(self.schema.fields[i].kind, FieldKind::Numeric) {
+                    return Err(field_error("Expected a NUMERIC field", offset, field_name));
+                }
                 return self.numbers(i, v).map(Selection::Rows);
             }
             if let Some(v) = term.strip_prefix(b"{").and_then(|v| v.strip_suffix(b"}")) {
+                if dialect >= 2 && !matches!(self.schema.fields[i].kind, FieldKind::Tag(_)) {
+                    return Err(field_error("Expected a TAG field", offset, field_name));
+                }
                 for token in v.split(|b| *b == b'|') {
                     self.extend_terms(i, token, &mut names, scoring);
                 }
             } else {
+                if dialect >= 2 && !matches!(self.schema.fields[i].kind, FieldKind::Text) {
+                    return Err(field_error("Expected a TEXT field", offset, field_name));
+                }
                 if term.is_empty() || term.iter().any(|c| b"{}[]\x22".contains(c)) {
                     return Err(invalid("ERR invalid field expression"));
                 }
@@ -230,6 +264,17 @@ struct Parser<'a, 'b> {
     operations: usize,
     scope: Option<usize>,
     scoring: ScoreTerms,
+    dialect: u8,
+}
+
+fn field_error(reason: &str, offset: usize, name: &[u8]) -> io::Error {
+    io::Error::new(
+        io::ErrorKind::InvalidInput,
+        format!(
+            "SEARCH_SYNTAX {reason} at offset {offset} near {}",
+            String::from_utf8_lossy(name)
+        ),
+    )
 }
 impl<'a> Parser<'a, '_> {
     fn space(&mut self) {
@@ -262,6 +307,9 @@ impl<'a> Parser<'a, '_> {
         self.operations += 1;
         if depth > 64 || self.operations > 4096 {
             return Err(invalid("ERR search expression exceeds limit"));
+        }
+        if let Some(selection) = self.comparison()? {
+            return Ok(selection);
         }
         if self.q.get(self.at) == Some(&b'@')
             && let Some(colon) = self.q[self.at..].iter().position(|b| *b == b':')
@@ -327,7 +375,105 @@ impl<'a> Parser<'a, '_> {
         if self.at == start || close.is_some() {
             return Err(invalid("ERR invalid search expression"));
         }
-        self.idx
-            .atom(&self.q[start..self.at], self.scope, &mut self.scoring)
+        self.idx.atom(
+            &self.q[start..self.at],
+            self.scope,
+            &mut self.scoring,
+            self.dialect,
+            start,
+        )
+    }
+
+    fn comparison(&mut self) -> io::Result<Option<Selection<'a>>> {
+        if self.q.get(self.at) != Some(&b'@') {
+            return Ok(None);
+        }
+        let start = self.at;
+        let mut end = start + 1;
+        while self
+            .q
+            .get(end)
+            .is_some_and(|c| !c.is_ascii_whitespace() && !b":()<>!=|{}[]".contains(c))
+        {
+            end += 1;
+        }
+        let name = &self.q[start + 1..end];
+        let mut at = end;
+        while self.q.get(at).is_some_and(u8::is_ascii_whitespace) {
+            at += 1;
+        }
+        let operator_start = at;
+        if !self.q.get(at).is_some_and(|c| b"<>!=".contains(c)) {
+            return Ok(None);
+        }
+        at += 1;
+        if self.q.get(at) == Some(&b'=') {
+            at += 1;
+        }
+        let operator = &self.q[operator_start..at];
+        while self.q.get(at).is_some_and(u8::is_ascii_whitespace) {
+            at += 1;
+        }
+        let value_start = at;
+        while self
+            .q
+            .get(at)
+            .is_some_and(|c| !c.is_ascii_whitespace() && !b"|)(".contains(c))
+        {
+            at += 1;
+        }
+        let value = &self.q[value_start..at];
+        let syntax = |offset, token: &[u8]| field_error("Syntax error", offset, token);
+        if value.is_empty() {
+            return Err(syntax(
+                if value_start < self.q.len() {
+                    value_start
+                } else {
+                    start
+                },
+                name,
+            ));
+        }
+        if self.dialect == 1 || !matches!(operator, b"<" | b"<=" | b">" | b">=" | b"==" | b"!=") {
+            return Err(syntax(value_start, value));
+        }
+        let value = std::str::from_utf8(value)
+            .ok()
+            .and_then(|s| s.parse::<f64>().ok())
+            .filter(|value| !value.is_nan())
+            .ok_or_else(|| syntax(value_start, value))?;
+        let i = self
+            .idx
+            .schema
+            .fields
+            .iter()
+            .position(|field| field.name == name)
+            .ok_or_else(|| field_error("Unknown field", start, name))?;
+        if !matches!(self.idx.schema.fields[i].kind, FieldKind::Numeric) {
+            return Err(field_error("Expected a NUMERIC field", start, name));
+        }
+        let key = numeric_key(value);
+        let low = numeric_key(f64::NEG_INFINITY);
+        let high = numeric_key(f64::INFINITY);
+        let (lo, hi) = match operator {
+            b"<" => ((low, true), (key, false)),
+            b"<=" => ((low, true), (key, true)),
+            b">" => ((key, false), (high, true)),
+            b">=" => ((key, true), (high, true)),
+            _ => ((key, true), (key, true)),
+        };
+        let mut rows = self.idx.numeric_range(i, lo, hi);
+        if operator == b"!=" {
+            rows = self
+                .idx
+                .data
+                .docs
+                .keys()
+                .map(Vec::as_slice)
+                .filter(|key| !rows.contains(key))
+                .collect();
+        }
+        self.at = at;
+        Ok(Some(Selection::Rows(rows)))
     }
 }

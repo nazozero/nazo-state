@@ -1,5 +1,7 @@
 //! Redis length, LZF and checksum primitives shared by snapshot and FUNCTION payloads.
 use crate::resp;
+mod array;
+mod countmin;
 mod stream;
 mod subkeys;
 mod suggestion;
@@ -118,6 +120,7 @@ fn decode(
     bytes: &[u8],
     databases: crate::database::DatabaseLimit,
     stream_config: nazo_state::native::StreamConfig,
+    array_config: nazo_state::native::ArrayConfig,
 ) -> Result<(Image, u64), String> {
     let (mut body, footer) = bytes
         .split_last_chunk::<8>()
@@ -137,6 +140,7 @@ fn decode(
         return Err("unsupported RDB version".into());
     }
     let mut entries = BTreeMap::new();
+    let mut functions = crate::script::library::Snapshot::default();
     let mut templates = subkeys::Templates::new();
     let mut budget = bytes.len().saturating_mul(132);
     let mut effective_db = 0;
@@ -144,6 +148,7 @@ fn decode(
     let mut expires_at = None;
     loop {
         match take(&mut body, 1)?[0] {
+            245 => functions.load(&string(&mut body, &mut budget)?)?,
             250 => {
                 let k = string(&mut body, &mut budget)?;
                 let v = string(&mut body, &mut budget)?;
@@ -188,7 +193,7 @@ fn decode(
                 take(&mut body, 1)?;
             }
             op @ (0 | 1 | 2 | 4 | 5 | 7 | 11 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24
-            | 25 | 26 | 27 | 29 | 30 | 31 | 32 | 34 | 35) => {
+            | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 34 | 35) => {
                 let key = string(&mut body, &mut budget)?;
                 let value = value(
                     op,
@@ -197,6 +202,7 @@ fn decode(
                     Some(&templates),
                     version,
                     stream_config,
+                    array_config,
                 )?;
                 let at = expires_at.take();
                 if at.is_none_or(|d| d > Instant::now()) {
@@ -215,7 +221,12 @@ fn decode(
                     }
                 }
             }
-            255 if body.is_empty() => return Ok((entries, stream_db)),
+            255 if body.is_empty() => {
+                if let Some(value) = functions.finish()? {
+                    entries.insert(crate::script::library::CATALOG.to_vec(), Change::set(value));
+                }
+                return Ok((entries, stream_db));
+            }
             op => return Err(format!("unsupported Redis RDB object or opcode {op}")),
         }
     }
@@ -224,9 +235,10 @@ pub(super) fn install(
     db: &impl crate::engine::Engine,
     raw: &[u8],
     databases: crate::database::DatabaseLimit,
+    published: impl FnOnce(),
 ) -> io::Result<u64> {
     let (image, stream_db) =
-        decode(raw, databases, db.stream_config()).map_err(io::Error::other)?;
+        decode(raw, databases, db.stream_config(), db.array_config()).map_err(io::Error::other)?;
     let entries = image
         .into_iter()
         .filter_map(|(key, change)| {
@@ -241,7 +253,7 @@ pub(super) fn install(
             }
         })
         .collect();
-    db.replace_snapshot(entries)?;
+    db.replace_snapshot_with_publish(entries, published)?;
     Ok(stream_db)
 }
 
@@ -268,6 +280,7 @@ pub(crate) fn dump(object: &[u8]) -> Vec<u8> {
     v.extend_from_slice(&crc64(&v).to_le_bytes());
     v
 }
+
 pub(crate) fn object(value: &[u8]) -> io::Result<Vec<u8>> {
     use nazo_state::EntryRef;
     use nazo_state::native::{Native, NativeBackend};
@@ -316,6 +329,8 @@ pub(crate) fn object(value: &[u8]) -> io::Result<Vec<u8>> {
             })?;
         }
         "stream" => stream::encode(value, &mut out)?,
+        "array" => array::save(value, &mut out)?,
+        "CMSk-TYPE" => countmin::save(value, &mut out)?,
         "trietype0" => suggestion::save(value, native.suggestion_len(b"")?, &mut out)?,
         "set" => subkeys::set(value, native.scard(b"")?, &mut out)?,
         "hash" => subkeys::hash(value, native.hlen(b"")?, &mut out)?,
@@ -443,13 +458,20 @@ fn value(
     templates: Option<&subkeys::Templates>,
     version: u16,
     stream_config: nazo_state::native::StreamConfig,
+    array_config: nazo_state::native::ArrayConfig,
 ) -> Result<Vec<u8>, String> {
     if op == 7 {
         let id = length(s)? as u64;
         if suggestion::matches(id) {
             return suggestion::load(id, s, budget);
         }
+        if countmin::matches(id) {
+            return countmin::load(id, s, budget);
+        }
         return Err("Unsupported Redis module data type".into());
+    }
+    if op == 28 {
+        return array::load(s, budget, array_config);
     }
     if matches!(op, 15 | 19 | 21 | 26 | 27) {
         return stream::decode(op, s, budget, version, stream_config);
@@ -582,12 +604,21 @@ fn restored_object(
     object: &[u8],
     version: u16,
     stream_config: nazo_state::native::StreamConfig,
+    array_config: nazo_state::native::ArrayConfig,
 ) -> io::Result<Vec<u8>> {
     let mut s = object;
     let tag = take(&mut s, 1).map_err(|_| io::Error::other("Bad data format"))?[0];
     let mut budget = object.len().saturating_add(10).saturating_mul(132);
-    let result = value(tag, &mut s, &mut budget, None, version, stream_config)
-        .map_err(|_| io::Error::other("Bad data format"))?;
+    let result = value(
+        tag,
+        &mut s,
+        &mut budget,
+        None,
+        version,
+        stream_config,
+        array_config,
+    )
+    .map_err(|_| io::Error::other("Bad data format"))?;
     if !s.is_empty() {
         return Err(io::Error::other("Bad data format"));
     }
@@ -707,7 +738,7 @@ pub(crate) fn command(
                 return (Change::Keep, ());
             }
         }
-        let value = match restored_object(object, version, db.stream_config()) {
+        let value = match restored_object(object, version, db.stream_config(), db.array_config()) {
             Ok(value) => value,
             Err(error) => {
                 out.extend_from_slice(b"-ERR ");
@@ -751,4 +782,172 @@ pub(crate) fn command(
         return Err(e);
     }
     Ok(true)
+}
+
+#[cfg(test)]
+mod function_snapshot_tests {
+    use super::*;
+    use crate::{EmbeddedCommands, resp_codec::RespVersion};
+    use std::cell::Cell;
+
+    fn image(sources: &[&[u8]], malformed_tail: bool) -> Vec<u8> {
+        let mut raw = b"REDIS0017".to_vec();
+        for source in sources {
+            raw.push(245);
+            string_out(&mut raw, source);
+        }
+        // A binary logical key cannot alias the service's function catalog.
+        raw.push(0);
+        string_out(&mut raw, b"\xffFN");
+        string_out(&mut raw, b"user value");
+        raw.push(if malformed_tail { 241 } else { 255 });
+        raw.extend_from_slice(&crc64(&raw).to_le_bytes());
+        raw
+    }
+
+    #[test]
+    fn function_snapshot_validation_never_partially_replaces_the_live_catalog() {
+        let store = nazo_state::ByteStore::new(4);
+        let runtime = EmbeddedCommands::memory(&store);
+        let mut client = runtime.connect(RespVersion::Resp2);
+        let old = b"#!lua name=old\nlocal n=0;redis.register_function('old',function() n=n+1;return n end)";
+        let incoming =
+            b"#!lua name=incoming\nredis.register_function('incoming',function() return 42 end)";
+        assert!(
+            client
+                .command(&[b"FUNCTION", b"LOAD", old])
+                .unwrap()
+                .starts_with(b"$")
+        );
+        assert_eq!(
+            client.command(&[b"SET", b"old-key", b"unchanged"]).unwrap(),
+            resp::OK
+        );
+        let saved = client.command(&[b"FUNCTION", b"DUMP"]).unwrap();
+        let failures = [
+            image(&[incoming, incoming], false),
+            image(&[incoming, b"#!lua name=bad\nthis is not a program"], false),
+            image(&[incoming], true),
+        ];
+        for (index, raw) in failures.iter().enumerate() {
+            assert!(
+                install(&store, raw, Default::default(), || panic!(
+                    "failed import published"
+                ))
+                .is_err()
+            );
+            assert_eq!(client.command(&[b"FUNCTION", b"DUMP"]).unwrap(), saved);
+            assert_eq!(
+                client.command(&[b"GET", b"old-key"]).unwrap(),
+                b"$9\r\nunchanged\r\n"
+            );
+            assert_eq!(
+                client.command(&[b"FCALL", b"old", b"0"]).unwrap(),
+                format!(":{}\r\n", index + 1).as_bytes()
+            );
+        }
+        let called = Cell::new(0);
+        install(
+            &store,
+            &image(&[incoming], false),
+            Default::default(),
+            || called.set(called.get() + 1),
+        )
+        .unwrap();
+        assert_eq!(called.get(), 1);
+        assert_eq!(client.command(&[b"GET", b"old-key"]).unwrap(), b"$-1\r\n");
+        assert_eq!(
+            client.command(&[b"GET", b"\xffFN"]).unwrap(),
+            b"$10\r\nuser value\r\n"
+        );
+        assert_eq!(
+            client.command(&[b"FCALL", b"incoming", b"0"]).unwrap(),
+            b":42\r\n"
+        );
+        assert!(
+            client
+                .command(&[b"FCALL", b"old", b"0"])
+                .unwrap()
+                .starts_with(b"-")
+        );
+        install(&store, &image(&[], false), Default::default(), || {
+            called.set(called.get() + 1)
+        })
+        .unwrap();
+        assert_eq!(called.get(), 2);
+        assert_eq!(client.command(&[b"FUNCTION", b"LIST"]).unwrap(), b"*0\r\n");
+    }
+}
+
+#[cfg(test)]
+mod collection_codec_tests {
+    use super::*;
+    use nazo_state::native::{ArrayConfig, ArrayView, probabilistic::Sketch};
+
+    // Actual Redis 8.12.0 DUMP payloads. The CMS body uses RDB LZF; the
+    // array includes immediate integer/float/small-string entries, a binary
+    // value, a sparse index beyond u32, and a distinct insertion cursor.
+    const ARRAY: &str = "1c06014538000107000000000000000101f7ffffffffffffff0202000000000000f83f03030568656c6c6f04030200ff81000000010000000003036661721100ab1affa91a629901";
+    const CMS: &str = "078108c4a4f9360f100102080203020e020405c31d4060010000800000078006e00007e01700000ee00620c03fe0030020130000001100b13ac17597355374";
+
+    fn bytes(text: &str) -> Vec<u8> {
+        text.as_bytes()
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
+            .collect()
+    }
+
+    #[test]
+    fn actual_array_and_countmin_payloads_preserve_logical_state() {
+        let config = ArrayConfig {
+            slice_size: 256,
+            ..Default::default()
+        };
+        let payload = bytes(ARRAY);
+        let (encoded, version) = verified_dump(&payload).unwrap();
+        let array = restored_object(encoded, version, Default::default(), config).unwrap();
+        let view = ArrayView::open(Some(&array)).unwrap();
+        assert_eq!(view.slice_size, 256);
+        assert_eq!(view.cursor, Some(1336));
+        assert_eq!(view.len, 4294967297);
+        assert_eq!(
+            view.entries().collect::<io::Result<Vec<_>>>().unwrap(),
+            vec![
+                (0, b"7".as_slice()),
+                (1, b"-9"),
+                (2, b"1.5"),
+                (3, b"hello"),
+                (4, b"\x00\xff"),
+                (4294967296, b"far"),
+            ]
+        );
+        assert_eq!(
+            restored_object(&object(&array).unwrap(), 17, Default::default(), config).unwrap(),
+            array
+        );
+        let payload = bytes(CMS);
+        let (encoded, version) = verified_dump(&payload).unwrap();
+        let cms = restored_object(encoded, version, Default::default(), config).unwrap();
+        let Sketch::CountMin(sketch) = Sketch::open(&cms).unwrap() else {
+            panic!("count-min type lost")
+        };
+        assert_eq!(
+            (sketch.width, sketch.depth, sketch.cell_size, sketch.count),
+            (8, 3, 4, 14)
+        );
+        assert_eq!(
+            (
+                sketch.query(b"alpha"),
+                sketch.query(b"beta"),
+                sketch.query(b"absent")
+            ),
+            (7, 7, 0)
+        );
+        assert_eq!(
+            restored_object(&object(&cms).unwrap(), 17, Default::default(), config).unwrap(),
+            cms
+        );
+    }
 }

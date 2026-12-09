@@ -19,6 +19,15 @@ impl Engine for Memory {
     fn set_stream_config(&self, config: nazo_state::native::StreamConfig) -> io::Result<()> {
         Memory::set_stream_config(self, config)
     }
+    fn indexed_move<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        nazo_state::native::search::order::move_between(self, keys, run)
+    }
     fn indexed_rename<R>(
         &self,
         keys: &[&[u8]],
@@ -57,14 +66,21 @@ impl Engine for Memory {
     fn set_replica_mode(&self, replica: bool) {
         self.native_set_replica_mode(replica);
     }
+    fn observe_keys(&self, observer: &std::sync::Arc<nazo_state::KeyObserver>) -> io::Result<()> {
+        self.native_observe_keys(observer)
+    }
     fn set_expiry_pause(&self, until: u64) {
         self.native_set_expiry_pause(until);
     }
     fn lazy_expiry_enabled(&self) -> bool {
         self.native_lazy_expiry_enabled()
     }
-    fn replace_snapshot(&self, entries: Vec<nazo_state::SnapshotEntry>) -> io::Result<()> {
-        Memory::replace_snapshot(self, entries)
+    fn replace_snapshot_with_publish(
+        &self,
+        entries: Vec<nazo_state::SnapshotEntry>,
+        published: impl FnOnce(),
+    ) -> io::Result<()> {
+        Memory::replace_snapshot_with_publish(self, entries, published)
     }
     fn index_entries(
         &self,
@@ -101,13 +117,16 @@ impl Engine for Memory {
             &dyn nazo_state::TransactionRead,
         ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
     ) -> io::Result<R> {
-        self.transaction_scope(|read| {
-            let (edits, result) = run(read)?;
-            for (key, edit) in &edits {
-                nazo_state::native::note_subexpiry_edit(self, key, edit);
-            }
-            Ok((edits, result))
-        })
+        self.transaction_scope_with_publish(
+            |read| {
+                let (edits, result) = run(read)?;
+                for (key, edit) in &edits {
+                    nazo_state::native::note_subexpiry_edit(self, key, edit);
+                }
+                Ok((edits, result))
+            },
+            crate::client::tracking::published,
+        )
     }
     fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         Memory::watch_keys(self, keys)
@@ -120,7 +139,7 @@ impl Engine for Memory {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.native_transaction(keys, run)
+        self.native_transaction_with_publish(keys, run, crate::client::tracking::published)
     }
 
     fn contains_key(&self, key: &[u8]) -> io::Result<bool> {
@@ -140,6 +159,14 @@ impl Engine for Memory {
         read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
     ) -> io::Result<R> {
         Ok(Memory::read_entry(self, key, read))
+    }
+    fn routing_entry<R>(
+        &self,
+        key: &[u8],
+        at: Instant,
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        Ok(Memory::read_entry_no_expire_at(self, key, at, read))
     }
     fn put(&self, key: &[u8], val: &[u8], at: Option<Instant>) -> io::Result<()> {
         nazo_state::native::search::order::borrowed_update(self, key, |_| {

@@ -50,6 +50,7 @@ impl<'a> EmbeddedCommands<'a> {
         let mut session = Session::default();
         session.bind_authority(&self.waiters.acl);
         self.waiters.clients.register(&session.record);
+        session.record.attach_tracking(&self.waiters.tracking);
         session.version = version;
         EmbeddedConnection {
             store: &self.store,
@@ -194,27 +195,6 @@ fn dispatch_inner<E: Engine>(
     closed: &mut bool,
 ) -> io::Result<Vec<u8>> {
     let mut out = Vec::new();
-    let elapsed = delivery.waiters.clients.tick(std::time::Instant::now());
-    // The embedded adapter owns no background thread. One connection performs
-    // a bounded maintenance cycle on behalf of this runtime each second.
-    let next = delivery
-        .waiters
-        .embedded_sweep
-        .load(std::sync::atomic::Ordering::Relaxed);
-    if elapsed >= next
-        && delivery
-            .waiters
-            .embedded_sweep
-            .compare_exchange(
-                next,
-                elapsed.saturating_add(1000),
-                std::sync::atomic::Ordering::Relaxed,
-                std::sync::atomic::Ordering::Relaxed,
-            )
-            .is_ok()
-    {
-        db.sweep()?;
-    }
     delivery.waiters.clients.observe(&session.record);
     if !session.authorize(&delivery.waiters.acl, args, &mut out) {
         session.poison();
@@ -223,7 +203,7 @@ fn dispatch_inner<E: Engine>(
     let waiters = delivery.waiters;
     let record = session.record.clone();
     let mut admission = Some(loop {
-        match waiters.clients.admit(
+        match waiters.clients.admit_command(
             &record,
             session.pause_barrier(args),
             crate::client::pause::interrupt(args),
@@ -232,7 +212,7 @@ fn dispatch_inner<E: Engine>(
             crate::client::pause::Admission::Blocked(pause) => {
                 session.wait = Some(Box::new(crate::session::Blocked::ClientPause(pause)));
                 session.register_wait(args, delivery, 0)?;
-                while !session.poll_wait(db, &waiters.clients, &mut out)? {
+                while !session.poll_wait(db, &waiters.clients, &waiters.primary, &mut out)? {
                     delivery.wait_in_process(session.wait_deadline())?;
                     if record.closed.load(std::sync::atomic::Ordering::Acquire) {
                         return Err(io::ErrorKind::NotConnected.into());
@@ -240,11 +220,41 @@ fn dispatch_inner<E: Engine>(
                 }
                 session.wait = None;
             }
+            crate::client::pause::Admission::Busy { message, .. } => {
+                session.reject_busy(args, message, &mut out);
+                return Ok(out);
+            }
             admitted => break admitted,
         }
     });
+    if !waiters.clients.script_active() {
+        let elapsed = delivery.waiters.clients.tick(std::time::Instant::now());
+        // The embedded adapter owns no background thread. One connection performs
+        // a bounded maintenance cycle on behalf of this runtime each second.
+        let next = delivery
+            .waiters
+            .embedded_sweep
+            .load(std::sync::atomic::Ordering::Relaxed);
+        if elapsed >= next
+            && delivery
+                .waiters
+                .embedded_sweep
+                .compare_exchange(
+                    next,
+                    elapsed.saturating_add(1000),
+                    std::sync::atomic::Ordering::Relaxed,
+                    std::sync::atomic::Ordering::Relaxed,
+                )
+                .is_ok()
+        {
+            db.sweep()?;
+        }
+    }
     let _clock = crate::command_clock::CommandClock::enter();
     let _authority = session.authority_scope();
+    let _tracking = waiters
+        .tracking
+        .enter(&record, !session.plain_command(args.at(0)));
     if !session.plain_command(args.at(0)) {
         if let Some(done) = session.transaction(db, args, &mut out, delivery, 0) {
             done?;
@@ -255,7 +265,7 @@ fn dispatch_inner<E: Engine>(
                 drop(admission.take());
                 session.register_wait(args, delivery, 0)?;
                 let registered = session.wait_deadline();
-                while !session.poll_wait(db, &waiters.clients, &mut out)? {
+                while !session.poll_wait(db, &waiters.clients, &waiters.primary, &mut out)? {
                     delivery.wait_in_process(session.wait_deadline())?;
                 }
                 session.wait = None;

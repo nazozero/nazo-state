@@ -37,13 +37,14 @@ fn data_library_temporaries_fail_as_lua_memory_before_growing_past_the_budget() 
             lua.globals().set("format", format).unwrap();
         }
         let function = lua.load(script).into_function().unwrap();
-        let sandbox = lua.install_sandbox(omnilua::SandboxConfig {
-            instruction_limit: None,
-            memory_limit_bytes: Some(1024 * 1024),
-            check_interval: 1000,
-            remove_globals: vec![],
-        })
-        .unwrap();
+        let sandbox = lua
+            .install_sandbox(omnilua::SandboxConfig {
+                instruction_limit: None,
+                memory_limit_bytes: Some(1024 * 1024),
+                check_interval: 1000,
+                remove_globals: vec![],
+            })
+            .unwrap();
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             function.call::<_, omnilua::Value>(())
         }));

@@ -5,11 +5,11 @@ use crate::{
 };
 use nazo_state::native::search::ShardStamp;
 use std::{
-    collections::{BTreeMap, VecDeque},
+    collections::{BTreeMap, BTreeSet, VecDeque},
     io::{self, Read, Write},
     net::{SocketAddr, TcpStream},
     sync::{
-        Arc, Mutex, MutexGuard,
+        Arc, Mutex, MutexGuard, OnceLock, TryLockError,
         atomic::{AtomicBool, Ordering},
     },
     thread,
@@ -19,7 +19,75 @@ const BACKLOG: usize = 1 << 20;
 #[derive(Default)]
 pub(crate) struct Primary {
     active: AtomicBool,
+    pending_ack: AtomicBool,
+    publications: Mutex<Publications>,
+    dirty: Mutex<BTreeSet<Vec<u8>>>,
+    observer: OnceLock<Arc<nazo_state::KeyObserver>>,
+    // Replica feedback must remain reachable while a script owns the history
+    // transaction. This registry never waits for storage or history.
+    replicas: Mutex<BTreeMap<u64, Arc<Peer>>>,
     pub(super) state: Mutex<State>,
+}
+
+/// Bound unflushed publication history just like the committed backlog. A
+/// single larger frame is retained whole; an omitted prefix advances the byte
+/// position and requires an older replica to synchronize again.
+#[derive(Default)]
+pub(crate) struct Publications {
+    frames: VecDeque<Vec<u8>>,
+    bytes: usize,
+    omitted: i64,
+    functions: bool,
+}
+impl Publications {
+    pub(crate) fn function(&mut self, args: Args<'_>) {
+        let mut bytes = Vec::new();
+        wire(&mut bytes, &args.tail(0).collect::<Vec<_>>());
+        self.functions = true;
+        self.push(bytes);
+    }
+    pub(crate) fn publish(&mut self, channel: &[u8], payload: &[u8], shard: bool) {
+        let mut bytes = Vec::new();
+        wire(
+            &mut bytes,
+            &[
+                if shard { b"SPUBLISH" } else { b"PUBLISH" },
+                channel,
+                payload,
+            ],
+        );
+        self.push(bytes);
+    }
+    fn push(&mut self, frame: Vec<u8>) {
+        self.bytes += frame.len();
+        self.frames.push_back(frame);
+        while self.frames.len() > 1 && self.bytes > BACKLOG {
+            let removed = self.frames.pop_front().unwrap().len();
+            self.bytes -= removed;
+            self.omitted += removed as i64;
+        }
+    }
+    fn extend(&mut self, incoming: Self) {
+        self.functions |= incoming.functions;
+        self.omitted += incoming.omitted;
+        if incoming.omitted != 0 {
+            self.omitted += self.bytes as i64;
+            self.frames.clear();
+            self.bytes = 0;
+        }
+        for frame in incoming.frames {
+            self.push(frame);
+        }
+    }
+    fn append_to(self, state: &mut State, payload: &mut Vec<u8>) {
+        if self.omitted != 0 {
+            state.backlog.clear();
+            state.offset += self.omitted;
+        }
+        for frame in self.frames {
+            payload.extend_from_slice(&frame);
+        }
+    }
 }
 #[derive(Default)]
 pub(crate) struct State {
@@ -28,7 +96,6 @@ pub(crate) struct State {
     stamps: Vec<ShardStamp>,
     images: Vec<BTreeMap<Vec<u8>, Row>>,
     backlog: VecDeque<(i64, Arc<[u8]>)>,
-    replicas: BTreeMap<u64, Peer>,
     next: u64,
 }
 #[derive(PartialEq)]
@@ -39,6 +106,9 @@ struct Row {
 struct Peer {
     addr: SocketAddr,
     port: u16,
+    feedback: Mutex<Feedback>,
+}
+struct Feedback {
     ack: Option<i64>,
     last_ack: std::time::Instant,
 }
@@ -68,6 +138,9 @@ pub(crate) fn id() -> String {
     format!("{:x}", hash.finalize())
 }
 impl State {
+    pub(crate) fn offset(&self) -> i64 {
+        self.offset
+    }
     fn append(&mut self, bytes: Vec<u8>) {
         if bytes.is_empty() {
             return;
@@ -80,12 +153,31 @@ impl State {
             self.backlog.pop_front();
         }
     }
-    pub(crate) fn refresh(&mut self, db: &impl Engine) -> io::Result<i64> {
+    fn refresh(
+        &mut self,
+        db: &impl Engine,
+        dirty: &BTreeSet<Vec<u8>>,
+        publications: Publications,
+    ) -> io::Result<i64> {
         let initial = self.stamps.is_empty();
         let mut changes = BTreeMap::<usize, BTreeMap<Vec<u8>, Row>>::new();
         let stamps = db.index_entries(&self.stamps, &mut |shard, entry| {
             let map = changes.entry(shard).or_default();
             if let Some((k, v, at)) = entry {
+                if k == crate::script::library::CATALOG {
+                    crate::script::library::rdb_body(v).map_err(io::Error::other)?;
+                    if at.is_some() {
+                        return Err(io::Error::other("function catalog has an expiration"));
+                    }
+                    map.insert(
+                        k.to_vec(),
+                        Row {
+                            data: v.to_vec(),
+                            deadline: None,
+                        },
+                    );
+                    return Ok(true);
+                }
                 unpack(k)?;
                 let deadline = at
                     .map(|d| {
@@ -105,6 +197,24 @@ impl State {
         if !initial {
             let mut selected = None;
             let mut emit = |physical: &[u8], row: Option<&Row>| -> io::Result<()> {
+                if physical == crate::script::library::CATALOG {
+                    // Successful mutators carry their original source and
+                    // policy. Replacing the whole catalog on every change
+                    // would reset unrelated libraries and miss same-source
+                    // LOAD REPLACE initialization. A snapshot installation has
+                    // no command log and intentionally replaces all libraries.
+                    if !publications.functions {
+                        if let Some(row) = row {
+                            wire(
+                                &mut payload,
+                                &[b"FUNCTION", b"RESTORE", &row.data, b"FLUSH"],
+                            );
+                        } else {
+                            wire(&mut payload, &[b"FUNCTION", b"FLUSH", b"SYNC"]);
+                        }
+                    }
+                    return Ok(());
+                }
                 let (db, key) = unpack(physical)?;
                 if selected != Some(db) {
                     wire(&mut payload, &[b"SELECT", db.to_string().as_bytes()]);
@@ -134,12 +244,13 @@ impl State {
                     emit(k, None)?;
                 }
                 for (k, row) in now {
-                    if old.get(k) != Some(row) {
+                    if old.get(k) != Some(row) || dirty.contains(k) {
                         emit(k, Some(row))?;
                     }
                 }
             }
         }
+        publications.append_to(self, &mut payload);
         if !payload.is_empty() {
             let mut atomic = Vec::new();
             wire(&mut atomic, &[b"MULTI"]);
@@ -154,25 +265,28 @@ impl State {
         }
         Ok(self.offset)
     }
-    pub(crate) fn count(&self, target: i64) -> usize {
-        self.replicas
-            .values()
-            .filter(|p| p.ack.is_some_and(|n| n >= target))
-            .count()
-    }
     fn reset(&mut self) {
         self.id = id();
         self.stamps.clear();
         self.images.clear();
         self.backlog.clear();
-        self.replicas.clear();
         self.offset = 0;
     }
     fn snapshot(&self) -> io::Result<Vec<u8>> {
         let mut out = b"REDIS0017".to_vec();
+        for rows in &self.images {
+            if let Some(row) = rows.get(crate::script::library::CATALOG) {
+                out.extend_from_slice(
+                    crate::script::library::rdb_body(&row.data).map_err(io::Error::other)?,
+                );
+            }
+        }
         let mut selected = None;
         for rows in &self.images {
             for (k, row) in rows {
+                if k == crate::script::library::CATALOG {
+                    continue;
+                }
                 let (db, key) = unpack(k)?;
                 if selected != Some(db) {
                     out.push(254);
@@ -194,6 +308,31 @@ impl State {
     }
 }
 impl Primary {
+    fn ensure_observer(self: &Arc<Self>, db: &impl Engine) -> io::Result<()> {
+        // Register outside the history lock: registration acquires shard locks,
+        // and a writer may already own history before acquiring those shards.
+        let observer = self.observer.get_or_init(|| {
+            let primary = Arc::downgrade(self);
+            Arc::new(move |key, kind| {
+                if matches!(kind, nazo_state::KeyPublication::Write)
+                    && (key.first() != Some(&0xff) || key.len() >= 9)
+                    && let Some(primary) = primary.upgrade()
+                    && primary.active()
+                {
+                    primary.dirty.lock().unwrap().insert(key.to_vec());
+                }
+            })
+        });
+        db.observe_keys(observer)
+    }
+    fn refresh(&self, state: &mut State, db: &impl Engine) -> io::Result<i64> {
+        // Never hold the dirty mutex while reading storage: publication
+        // callbacks enter it while still holding their shard's write lock.
+        let dirty = std::mem::take(&mut *self.dirty.lock().unwrap());
+        let publications = std::mem::take(&mut *self.publications.lock().unwrap());
+        state.refresh(db, &dirty, publications)?;
+        Ok(state.offset)
+    }
     pub(crate) fn pause_barrier(&self, set_pause: impl FnOnce(i64)) {
         let history = self.state.lock().unwrap();
         set_pause(history.offset);
@@ -207,35 +346,87 @@ impl Primary {
     pub(crate) fn lock_if_active(&self) -> Option<MutexGuard<'_, State>> {
         self.active().then(|| self.state.lock().unwrap())
     }
-    pub(crate) fn capture(state: &mut State, db: &impl Engine) -> i64 {
-        match state.refresh(db) {
-            Ok(pos) => pos,
+    pub(crate) fn capture(&self, state: &mut State, db: &impl Engine) -> i64 {
+        match self.refresh(state, db) {
+            Ok(position) => position,
             Err(e) => {
                 eprintln!("replication history invalidated: {e}");
+                *self.publications.lock().unwrap() = Publications::default();
                 state.reset();
+                self.replicas.lock().unwrap().clear();
                 0
             }
         }
     }
     pub(crate) fn acked(&self, target: i64) -> usize {
-        self.state.lock().unwrap().count(target)
+        self.replicas
+            .lock()
+            .unwrap()
+            .values()
+            .filter(|p| p.feedback.lock().unwrap().ack.is_some_and(|n| n >= target))
+            .count()
     }
     pub(crate) fn getack(&self) {
-        let mut s = self.state.lock().unwrap();
-        if !s.replicas.is_empty() {
-            let mut buf = Vec::new();
-            wire(&mut buf, &[b"REPLCONF", b"GETACK", b"*"]);
-            s.append(buf);
+        self.pending_ack.store(true, Ordering::Release);
+    }
+    pub(crate) fn flush_getack(&self, clients: &crate::client::Registry) {
+        if !self.pending_ack.load(Ordering::Acquire) {
+            return;
         }
+        clients.with_replication_active(|| {
+            let Ok(mut state) = self.state.try_lock() else {
+                return;
+            };
+            if !self.pending_ack.swap(false, Ordering::AcqRel) {
+                return;
+            }
+            if !self.replicas.lock().unwrap().is_empty() {
+                let mut bytes = Vec::new();
+                wire(&mut bytes, &[b"REPLCONF", b"GETACK", b"*"]);
+                state.append(bytes);
+            }
+        });
+    }
+    pub(crate) fn publish(&self, channel: &[u8], payload: &[u8], shard: bool) {
+        if self.active() {
+            self.publications
+                .lock()
+                .unwrap()
+                .publish(channel, payload, shard);
+        }
+    }
+    pub(crate) fn function(&self, args: Args<'_>) {
+        if self.active() {
+            self.publications.lock().unwrap().function(args);
+        }
+    }
+    pub(crate) fn publish_batch(&self, batch: Publications) {
+        if self.active() && (!batch.frames.is_empty() || batch.omitted != 0) {
+            self.publications.lock().unwrap().extend(batch);
+        }
+    }
+    pub(crate) fn sweep(&self, db: &impl Engine) -> io::Result<()> {
+        if !self.active() {
+            return db.sweep();
+        }
+        // A busy command already owns the capture boundary. Maintenance must
+        // never park its reactor behind that command merely to perform a sweep.
+        let Ok(mut history) = self.state.try_lock() else {
+            return Ok(());
+        };
+        db.sweep()?;
+        self.capture(&mut history, db);
+        Ok(())
     }
     pub(crate) fn info(&self) -> String {
         let mut s = self.state.lock().unwrap();
         if s.id.is_empty() {
             s.id = id();
         }
+        let replicas = self.replicas.lock().unwrap();
         let mut text = format!(
             "# Replication\r\nrole:master\r\nconnected_slaves:{}\r\nmaster_failover_state:no-failover\r\nmaster_replid:{}\r\nmaster_replid2:{}\r\nmaster_repl_offset:{}\r\nsecond_repl_offset:-1\r\nrepl_backlog_active:{}\r\nrepl_backlog_size:{}\r\nrepl_backlog_first_byte_offset:{}\r\nrepl_backlog_histlen:{}\r\n",
-            s.replicas.len(),
+            replicas.len(),
             s.id,
             "0".repeat(40),
             s.offset,
@@ -244,38 +435,40 @@ impl Primary {
             s.backlog.front().map_or(0, |p| p.0 + 1),
             s.backlog.front().map_or(0, |p| s.offset - p.0)
         );
-        for (i, p) in s.replicas.values().enumerate() {
+        for (i, p) in replicas.values().enumerate() {
+            let feedback = p.feedback.lock().unwrap();
             text.push_str(&format!(
                 "slave{i}:ip={},port={},state={},offset={},lag={}\r\n",
                 p.addr.ip(),
                 p.port,
-                if p.ack.is_some() {
+                if feedback.ack.is_some() {
                     "online"
                 } else {
                     "wait_bgsave"
                 },
-                p.ack.unwrap_or(0),
-                p.last_ack.elapsed().as_secs()
+                feedback.ack.unwrap_or(0),
+                feedback.last_ack.elapsed().as_secs()
             ));
         }
         text
     }
     pub(crate) fn role(&self, out: &mut Vec<u8>) {
         let s = self.state.lock().unwrap();
+        let replicas = self.replicas.lock().unwrap();
         out.extend_from_slice(b"*3\r\n");
         resp::bulk(out, Some(b"master"));
         resp::int(out, s.offset);
         out.extend_from_slice(resp::numeric_line(
             &mut [0; 24],
             b'*',
-            s.replicas.len() as i64,
+            replicas.len() as i64,
         ));
-        for p in s.replicas.values() {
+        for p in replicas.values() {
             out.extend_from_slice(b"*3\r\n");
             for field in [
                 p.addr.ip().to_string(),
                 p.port.to_string(),
-                p.ack.unwrap_or(0).to_string(),
+                p.feedback.lock().unwrap().ack.unwrap_or(0).to_string(),
             ] {
                 resp::bulk(out, Some(field.as_bytes()));
             }
@@ -295,14 +488,15 @@ impl Primary {
         if !atomic(db) {
             return Err(io::Error::other("replication requires atomic storage"));
         }
+        self.ensure_observer(db)?;
         let mut s = self.state.lock().unwrap();
-        if s.replicas.len() >= 64 {
+        if self.replicas.lock().unwrap().len() >= 64 {
             return Err(io::Error::other("replica connection limit exceeded"));
         }
         if s.id.is_empty() {
             s.id = id();
         }
-        s.refresh(db)?;
+        self.refresh(&mut s, db)?;
         self.active.store(true, Ordering::Release);
         let offset = if !legacy && a.at(1) == s.id.as_bytes() {
             std::str::from_utf8(a.at(2))
@@ -330,15 +524,18 @@ impl Primary {
         let addr = sock.peer_addr()?;
         let token = s.next;
         s.next = s.next.wrapping_add(1);
-        s.replicas.insert(
-            token,
-            Peer {
-                addr,
-                port,
+        let feedback = Arc::new(Peer {
+            addr,
+            port,
+            feedback: Mutex::new(Feedback {
                 ack: None,
                 last_ack: std::time::Instant::now(),
-            },
-        );
+            }),
+        });
+        self.replicas
+            .lock()
+            .unwrap()
+            .insert(token, feedback.clone());
         let primary = self.clone();
         let launch = thread::Builder::new()
             .name("nazo-primary-replica".into())
@@ -348,36 +545,47 @@ impl Primary {
                     peer.set_read_timeout(Some(Duration::from_millis(20)))?;
                     peer.set_write_timeout(Some(Duration::from_secs(5)))?;
                     peer.write_all(&initial)?;
-                    primary.send(&mut peer, token, start)
+                    primary.send(&mut peer, token, &feedback, start)
                 })();
-                primary.state.lock().unwrap().replicas.remove(&token);
+                primary.replicas.lock().unwrap().remove(&token);
                 if let Err(e) = result {
                     eprintln!("downstream {addr}: {e}");
                 }
             });
         if let Err(e) = launch {
-            s.replicas.remove(&token);
+            self.replicas.lock().unwrap().remove(&token);
             return Err(e);
         }
         Ok(())
     }
-    fn send(&self, peer: &mut TcpStream, token: u64, mut offset: i64) -> io::Result<()> {
+    fn send(
+        &self,
+        peer: &mut TcpStream,
+        token: u64,
+        feedback: &Peer,
+        mut offset: i64,
+    ) -> io::Result<()> {
         let mut decoder = resp::Decoder::default();
         let mut input = Vec::new();
         loop {
-            let chunks = {
-                let s = self.state.lock().unwrap();
-                if !s.replicas.contains_key(&token) {
-                    return Ok(());
+            if !self.replicas.lock().unwrap().contains_key(&token) {
+                return Ok(());
+            }
+            let chunks = match self.state.try_lock() {
+                Ok(s) => {
+                    if s.backlog.front().is_some_and(|(at, _)| *at > offset) {
+                        return Err(io::Error::other("replica exceeded backlog"));
+                    }
+                    s.backlog
+                        .iter()
+                        .filter(|(start, b)| *start + b.len() as i64 > offset)
+                        .cloned()
+                        .collect::<Vec<_>>()
                 }
-                if s.backlog.front().is_some_and(|(at, _)| *at > offset) {
-                    return Err(io::Error::other("replica exceeded backlog"));
+                Err(TryLockError::WouldBlock) => Vec::new(),
+                Err(TryLockError::Poisoned(_)) => {
+                    return Err(io::Error::other("replication history poisoned"));
                 }
-                s.backlog
-                    .iter()
-                    .filter(|(start, b)| *start + b.len() as i64 > offset)
-                    .cloned()
-                    .collect::<Vec<_>>()
             };
             for (at, bytes) in chunks {
                 let skip = (offset - at).max(0) as usize;
@@ -416,10 +624,9 @@ impl Primary {
                             .and_then(|s| s.parse::<i64>().ok())
                             .filter(|n| *n >= 0 && *n <= offset)
                             .ok_or_else(|| io::Error::other("invalid ACK offset"))?;
-                        if let Some(p) = self.state.lock().unwrap().replicas.get_mut(&token) {
-                            p.ack = Some(p.ack.map_or(n, |old| old.max(n)));
-                            p.last_ack = std::time::Instant::now();
-                        }
+                        let mut ack = feedback.feedback.lock().unwrap();
+                        ack.ack = Some(ack.ack.map_or(n, |old| old.max(n)));
+                        ack.last_ack = std::time::Instant::now();
                         end
                     }
                     resp::Frame::EmptyLine(end) => end,

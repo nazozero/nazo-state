@@ -301,13 +301,14 @@ fn node(master: StreamId, bytes: &[u8], version: u16) -> Result<Node<'static>, S
         let same = flags & 2 != 0;
         let count = if same { names.len() } else { values.count()? };
         let mut fields = Vec::new();
-        for index in 0..count {
-            let name = if same {
-                names[index].clone()
-            } else {
-                values.value()?
-            };
-            fields.push((name, values.value()?));
+        if same {
+            for name in &names {
+                fields.push((name.clone(), values.value()?));
+            }
+        } else {
+            for _ in 0..count {
+                fields.push((values.value()?, values.value()?));
+            }
         }
         let expected = if same { 3 + count } else { 4 + 2 * count };
         if values.count()? != expected {

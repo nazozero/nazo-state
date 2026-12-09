@@ -31,6 +31,7 @@ impl HashBytes for RandomState {
 
 const NEVER: u64 = u64::MAX;
 
+mod read;
 mod scan;
 mod scope;
 pub(crate) mod signals;
@@ -45,7 +46,7 @@ pub use scope::{TransactionRead, TransactionVisitor};
 pub(crate) use transaction::RowChange;
 pub use transaction::{BytePreparedRead, SnapshotEntry};
 #[cfg(feature = "key-watch")]
-pub use watch::KeyWatch;
+pub use watch::{KeyObserver, KeyPublication, KeyWatch};
 #[cfg(test)]
 mod tests;
 pub(crate) use table::Table;
@@ -174,11 +175,20 @@ impl ByteStore {
                 self.search.publish(raw);
             }
         });
+        for shard in &self.shards {
+            let table = shard.table.read();
+            let _ = table.visit_rows(|(key, value, _)| {
+                self.search.note_metadata(key, Some(value));
+                Ok(())
+            });
+        }
     }
     #[cfg(feature = "search")]
     fn note_search_catalog(&self, key: &[u8], value: Option<&[u8]>) {
         if key == crate::native::search::order::CATALOG {
             self.search.publish(value);
+        } else {
+            self.search.note_metadata(key, value);
         }
     }
     #[inline]
@@ -187,10 +197,7 @@ impl ByteStore {
         Ok(self.with_value(key, f))
     }
     fn with_value<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> R {
-        let h = self.hash.hash_bytes(key);
-        let table = self.shards[self.shard_id(h)].table.read();
-        let value = table.read(h, key);
-        f(value)
+        self.read_routed(self.hash.hash_bytes(key), key, f)
     }
     /// Insert or replace a permanent value, returning the previous live bytes.
     #[inline]
@@ -252,14 +259,22 @@ impl ByteStore {
     /// Test whether a key has a live value without acquiring ownership.
     #[inline]
     pub fn contains_key(&self, key: &[u8]) -> bool {
-        let h = self.hash.hash_bytes(key);
-        let shard = &self.shards[self.shard_id(h)];
+        let hash = self.hash.hash_bytes(key);
+        let shard = &self.shards[self.shard_id(hash)];
         let table = shard.table.read();
-        table.contains(
-            h,
-            key,
-            shard.deadline_hint(key).load(Ordering::Relaxed) == NEVER,
-        )
+        let permanent = shard.deadline_hint(key).load(Ordering::Relaxed) == NEVER;
+        let present = table.contains(hash, key, permanent);
+        if present
+            || permanent
+            || !self.lazy_expiry_enabled()
+            || !table
+                .deadline(hash, key)
+                .is_some_and(|at| at.is_some_and(|at| at <= Instant::now()))
+        {
+            return present;
+        }
+        drop(table);
+        self.reclaimed_entry(hash, key, None, |entry| entry.is_some())
     }
     /// Borrow the live value for the duration of the callback.
     pub fn read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> R {
@@ -275,6 +290,23 @@ impl ByteStore {
     }
     /// Read entry metadata at a command's fixed observation time.
     pub fn read_entry_at<R>(
+        &self,
+        key: &[u8],
+        at: Instant,
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> R {
+        let hash = self.hash.hash_bytes(key);
+        let table = self.shards[self.shard_id(hash)].table.read();
+        let located = table.locate(hash, key, || at);
+        if !matches!(located, Some((_, None))) || !self.lazy_expiry_enabled() {
+            return read(located.and_then(|(_, entry)| entry));
+        }
+        drop(table);
+        self.reclaimed_entry(hash, key, Some(at), read)
+    }
+    /// Observe liveness without reclaiming an expired row. Control-plane routing
+    /// uses this operation so a presence probe does not publish a key mutation.
+    pub fn read_entry_no_expire_at<R>(
         &self,
         key: &[u8],
         at: Instant,
@@ -668,15 +700,11 @@ impl ByteStore {
         key: &[u8],
         live: impl FnOnce(Instant, std::time::Duration) -> R,
     ) -> Option<Option<R>> {
-        let h = self.hash.hash_bytes(key);
-        let table = self.shards[self.shard_id(h)].table.read();
-        match table.deadline(h, key)? {
-            None => Some(None),
-            Some(at) => {
-                let remaining = at.checked_duration_since(Instant::now())?;
-                (!remaining.is_zero()).then(|| Some(live(at, remaining)))
-            }
-        }
+        let now = Instant::now();
+        self.read_entry_at(key, now, |entry| {
+            let entry = entry?;
+            Some(entry.expires_at.map(|at| live(at, at.duration_since(now))))
+        })
     }
     pub fn expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
         self.expire_if(key, at, |_| true)
@@ -946,112 +974,6 @@ impl ByteStore {
             },
         )?;
         Ok(count)
-    }
-
-    pub fn read_many_dyn<R>(
-        &self,
-        keys: &[&[u8]],
-        read: impl FnOnce(&[Option<&[u8]>]) -> R,
-    ) -> io::Result<R> {
-        if keys.len() > MAX_READ_KEYS {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "too many keys"));
-        }
-        if let [key] = keys {
-            return Ok(self.read(key, |value| read(&[value])));
-        }
-        if let &[left, right] = keys {
-            let (left_hash, a) = self.write_route(left);
-            let (right_hash, b) = self.write_route(right);
-            let mut at = None;
-            let mut now = || *at.get_or_insert_with(Instant::now);
-            let snapshot = |l: &Table, r: &Table| {
-                read(&[
-                    l.read_at(left_hash, left, &mut now),
-                    r.read_at(right_hash, right, &mut now),
-                ])
-            };
-            if a == b {
-                let table = self.shards[a].table.read();
-                return Ok(snapshot(&table, &table));
-            }
-            let first = self.shards[a.min(b)].table.read();
-            let second = self.shards[a.max(b)].table.read();
-            return Ok(if a < b {
-                snapshot(&first, &second)
-            } else {
-                snapshot(&second, &first)
-            });
-        }
-        if keys.len() <= 8 {
-            Ok(self.with_snapshot::<8, _>(keys, read))
-        } else {
-            Ok(self.with_snapshot::<MAX_READ_KEYS, _>(keys, read))
-        }
-    }
-
-    /// Borrow an arbitrary runtime key list under one ordered set of shard guards.
-    /// Small requests retain the stack-only bounded implementation.
-    pub fn read_many_all<R>(
-        &self,
-        keys: &[&[u8]],
-        read: impl FnOnce(&[Option<&[u8]>]) -> R,
-    ) -> io::Result<R> {
-        if keys.len() <= MAX_READ_KEYS {
-            return self.read_many_dyn(keys, read);
-        }
-        let mut routes: Vec<_> = keys
-            .iter()
-            .enumerate()
-            .map(|(index, key)| {
-                let (hash, shard) = self.write_route(key);
-                (shard, index, hash)
-            })
-            .collect();
-        routes.sort_unstable_by_key(|r| r.0);
-        let mut guards = Vec::with_capacity(keys.len().min(self.shards.len()));
-        let mut positions = vec![0; keys.len()];
-        for group in routes.chunk_by(|a, b| a.0 == b.0) {
-            let position = guards.len();
-            guards.push(self.shards[group[0].0].table.read());
-            for row in group {
-                positions[row.1] = position;
-            }
-        }
-        let mut now = None;
-        let mut views = vec![None; keys.len()];
-        for (_, index, hash) in routes {
-            views[index] = guards[positions[index]]
-                .read_at(hash, keys[index], || *now.get_or_insert_with(Instant::now));
-        }
-        Ok(read(&views))
-    }
-    fn with_snapshot<const N: usize, R>(
-        &self,
-        keys: &[&[u8]],
-        read: impl FnOnce(&[Option<&[u8]>]) -> R,
-    ) -> R {
-        let mut hashes = [0; N];
-        for (slot, key) in hashes.iter_mut().zip(keys) {
-            *slot = self.hash.hash_bytes(key);
-        }
-        let mut instant = None;
-        let mut now = || *instant.get_or_insert_with(Instant::now);
-        let mut views = [None; N];
-        if self.shards.len() == 1 && !keys.is_empty() {
-            let table = self.shards[0].table.read();
-            for (i, key) in keys.iter().enumerate() {
-                views[i] = table.read_at(hashes[i], key, &mut now);
-            }
-            return read(&views[..keys.len()]);
-        }
-        let mut tables = [const { None }; N];
-        let mut slots = [0; N];
-        self.lock_snapshot_shards(&hashes[..keys.len()], &mut tables, &mut slots);
-        for (i, key) in keys.iter().enumerate() {
-            let table = tables[usize::from(slots[i])].as_ref().unwrap();
-            views[i] = table.read_at(hashes[i], key, &mut now);
-        }
-        read(&views[..keys.len()])
     }
 
     // Assign each input position its guard slot. Every path locks in ascending

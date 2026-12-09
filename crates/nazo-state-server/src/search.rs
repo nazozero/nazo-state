@@ -8,6 +8,7 @@ mod expression;
 mod hybrid;
 mod info;
 mod language;
+mod legacy;
 mod loader;
 mod query;
 
@@ -17,7 +18,12 @@ use crate::{
     resp_codec::RespVersion,
 };
 use nazo_state::{DatabaseId, native::search::SearchIndex};
-use std::{collections::BTreeMap, io, sync::Mutex};
+use std::{
+    cell::{Cell, RefCell},
+    collections::BTreeMap,
+    io,
+    sync::{Mutex, MutexGuard},
+};
 
 // All logical keys beginning with ff have at least nine physical prefix bytes.
 const CATALOG: &[u8] = b"\xffFT";
@@ -28,9 +34,85 @@ pub(super) struct Catalog {
     cursors: Mutex<cursor::Cursors>,
 }
 impl Catalog {
+    /// Acquire before the storage scope. Ordinary FT commands take these locks
+    /// in the same order, so Lua/EXEC never wait for a catalog while holding a
+    /// keyspace lock that an ordinary query needs.
+    pub(super) fn scope(&self) -> Scope<'_> {
+        Scope {
+            state: RefCell::new(self.state.lock().unwrap_or_else(|p| p.into_inner())),
+            cursors: &self.cursors,
+            used: Cell::new(false),
+        }
+    }
+
     pub(super) fn invalidate(&self) {
         *self.state.lock().unwrap_or_else(|p| p.into_inner()) = Default::default();
         *self.cursors.lock().unwrap_or_else(|p| p.into_inner()) = Default::default();
+    }
+}
+
+pub(super) struct Scope<'a> {
+    state: RefCell<MutexGuard<'a, catalog::State>>,
+    cursors: &'a Mutex<cursor::Cursors>,
+    used: Cell<bool>,
+}
+
+impl Scope<'_> {
+    /// Calculate block-local replies first, then merge deferred index scans
+    /// into the same storage frame as the source and schema changes.
+    pub(super) fn finish(&self, db: &impl Engine) -> io::Result<()> {
+        if !self.used.get() {
+            return Ok(());
+        }
+        let mut state = self.state.borrow_mut();
+        state.reload(db)?;
+        if state.pending_scans.is_empty() {
+            return Ok(());
+        }
+        db.command_scope(|read| {
+            Ok((
+                nazo_state::native::search::order::rescan(read, &state.pending_scans)?,
+                (),
+            ))
+        })?;
+        state.pending_scans.clear();
+        Ok(())
+    }
+
+    pub(super) fn run(
+        &self,
+        db: &impl Engine,
+        id: DatabaseId,
+        a: Args<'_>,
+        version: RespVersion,
+        out: &mut Vec<u8>,
+    ) -> io::Result<bool> {
+        if !is_command(a.at(0)) {
+            return Ok(false);
+        }
+        self.used.set(true);
+        run_in(
+            db,
+            id,
+            a,
+            version,
+            &mut self.state.borrow_mut(),
+            self.cursors,
+            out,
+        )
+    }
+}
+
+impl Drop for Scope<'_> {
+    fn drop(&mut self) {
+        if self.used.get() {
+            // A staged view has a temporary shard layout. Retain the same
+            // posting objects and failed-load state, but force the next normal
+            // query to read the committed store's actual shard generations.
+            for index in self.state.get_mut().indices.values_mut() {
+                index.invalidate_snapshot();
+            }
+        }
     }
 }
 
@@ -96,10 +178,15 @@ fn execute(
     id: DatabaseId,
     a: Args<'_>,
     v: RespVersion,
-    catalog: &Catalog,
+    state: &mut catalog::State,
+    cursors: &Mutex<cursor::Cursors>,
     out: &mut Vec<u8>,
 ) -> io::Result<()> {
-    let verb = a.at(0);
+    let original = a.at(0);
+    let verb = legacy::canonical(original);
+    if verb.eq_ignore_ascii_case(b"FT.SYNADD") {
+        return Err(invalid("No longer supported, use FT.SYNUPDATE"));
+    }
     if verb.eq_ignore_ascii_case(b"FT.HYBRID") && a.len() < 7 {
         resp::wrong_arity(out, verb);
         return Ok(());
@@ -108,16 +195,15 @@ fn execute(
         resp::wrong_arity(out, verb);
         return Ok(());
     }
-    let mut state = catalog.state.lock().unwrap_or_else(|p| p.into_inner());
     state.reload(db)?;
     if verb.eq_ignore_ascii_case(b"FT.CURSOR") {
         let instance = a
             .get(2)
             .and_then(|name| db.search_instance(state.resolve(name)))
             .unwrap_or_default();
-        return cursor::command(&state, &catalog.cursors, instance, a, v, out);
+        return cursor::command(state, cursors, instance, a, v, out);
     }
-    if language::dictionary(db, a, v, &mut state, out)? {
+    if language::dictionary(db, a, v, state, out)? {
         return Ok(());
     }
     if verb.eq_ignore_ascii_case(b"FT._LIST") {
@@ -145,6 +231,11 @@ fn execute(
             return Ok(());
         };
         if verb.eq_ignore_ascii_case(b"FT.CREATE") {
+            if original.eq_ignore_ascii_case(b"FT._CREATEIFNX") && state.indices.contains_key(name)
+            {
+                out.extend_from_slice(resp::OK);
+                return Ok(());
+            }
             if id.0 != 0 {
                 return Err(invalid("Cannot create index on db != 0"));
             }
@@ -153,21 +244,50 @@ fn execute(
             }
             let mut index = SearchIndex::new(definition::parse(name, Cursor { a, i: 2 })?)?;
             let aliases = state.aliases.clone();
-            state.save(db, Some((name, index.schema())), None, &aliases, None)?;
+            state.save(
+                db,
+                Some((name, index.schema())),
+                None,
+                &aliases,
+                Default::default(),
+            )?;
             index.refresh(|s, visit| db.index_snapshot(s, visit))?;
             state.indices.insert(name.to_vec(), index);
             out.extend_from_slice(resp::OK);
-        } else if verb.eq_ignore_ascii_case(b"FT.DROPINDEX") {
-            if a.len() != 2 {
-                return Err(invalid("ERR unsupported FT.DROPINDEX option"));
-            }
+        } else if verb.eq_ignore_ascii_case(b"FT.DROPINDEX")
+            || verb.eq_ignore_ascii_case(b"FT.DROP")
+        {
             let canonical = state.resolve(name).to_vec();
             if !state.indices.contains_key(&canonical) {
+                if original.eq_ignore_ascii_case(b"FT._DROPIFX")
+                    || original.eq_ignore_ascii_case(b"FT._DROPINDEXIFX")
+                {
+                    out.extend_from_slice(resp::OK);
+                    return Ok(());
+                }
                 return Err(missing(name));
             }
+            let legacy_drop = verb.eq_ignore_ascii_case(b"FT.DROP");
+            let delete_documents = if let Some(option) = a.get(2) {
+                if !option.eq_ignore_ascii_case(if legacy_drop { b"KEEPDOCS" } else { b"DD" }) {
+                    return Err(invalid("SEARCH_ARG_UNRECOGNIZED Unknown argument"));
+                }
+                !legacy_drop
+            } else {
+                legacy_drop
+            };
             let mut aliases = state.aliases.clone();
             aliases.retain(|_, v| *v != canonical);
-            state.save(db, None, Some(&canonical), &aliases, None)?;
+            state.save(
+                db,
+                None,
+                Some(&canonical),
+                &aliases,
+                catalog::SaveOptions {
+                    delete_documents: delete_documents.then_some(id),
+                    ..Default::default()
+                },
+            )?;
             state.indices.remove(&canonical);
             state.aliases = aliases;
             out.extend_from_slice(resp::OK);
@@ -187,6 +307,10 @@ fn execute(
                             "SEARCH_INDEX_NOT_FOUND Alias does not belong to provided spec",
                         ));
                     }
+                    if original.eq_ignore_ascii_case(b"FT._ALIASDELIFX") {
+                        out.extend_from_slice(resp::OK);
+                        return Ok(());
+                    }
                     return Err(invalid("Alias does not exist"));
                 }
             } else {
@@ -196,7 +320,9 @@ fn execute(
                 }
                 let target = a.at(2);
                 if !state.indices.contains_key(target) {
-                    if aliases.contains_key(target) {
+                    if aliases.contains_key(target)
+                        || original.eq_ignore_ascii_case(b"FT._ALIASADDIFNX")
+                    {
                         return Err(invalid(
                             "SEARCH_INDEX_NOT_FOUND Unknown index name (or name is an alias itself)",
                         ));
@@ -213,12 +339,18 @@ fn execute(
                         "SEARCH_ALIAS_CONFLICT Alias conflicts with an existing index name",
                     ));
                 }
-                if verb.eq_ignore_ascii_case(b"FT.ALIASADD") && aliases.contains_key(name) {
+                if verb.eq_ignore_ascii_case(b"FT.ALIASADD")
+                    && let Some(existing) = aliases.get(name)
+                {
+                    if original.eq_ignore_ascii_case(b"FT._ALIASADDIFNX") && existing == target {
+                        out.extend_from_slice(resp::OK);
+                        return Ok(());
+                    }
                     return Err(invalid("SEARCH_INDEX_EXISTS Alias already exists"));
                 }
                 aliases.insert(name.to_vec(), target.to_vec());
             }
-            state.save(db, None, None, &aliases, None)?;
+            state.save(db, None, None, &aliases, Default::default())?;
             state.aliases = aliases;
             out.extend_from_slice(resp::OK);
         } else {
@@ -252,9 +384,7 @@ fn execute(
                     resp::wrong_arity(out, verb);
                     return Ok(());
                 }
-                if a.at(3).eq_ignore_ascii_case(b"SKIPINITIALSCAN") {
-                    return Err(invalid("ERR SKIPINITIALSCAN is unsupported"));
-                }
+                let skip_scan = a.at(3).eq_ignore_ascii_case(b"SKIPINITIALSCAN");
                 let mut schema = index.schema().clone();
                 let group = a.at(2);
                 let terms = if let Some((_, terms)) =
@@ -265,7 +395,7 @@ fn execute(
                     schema.synonyms.push((group.to_vec(), Vec::new()));
                     &mut schema.synonyms.last_mut().unwrap().1
                 };
-                for term in a.tail(3) {
+                for term in a.tail(if skip_scan { 4 } else { 3 }) {
                     let term = term.to_ascii_lowercase();
                     if !terms.contains(&term) {
                         terms.push(term);
@@ -278,7 +408,14 @@ fn execute(
                     Some((&canonical, replacement.schema())),
                     Some(&canonical),
                     &aliases,
-                    None,
+                    catalog::SaveOptions {
+                        scan: if skip_scan {
+                            catalog::Scan::Skip
+                        } else {
+                            catalog::Scan::Force
+                        },
+                        ..Default::default()
+                    },
                 )?;
                 state.indices.insert(canonical, replacement);
                 out.extend_from_slice(resp::OK);
@@ -294,8 +431,29 @@ fn execute(
             }
             if verb.eq_ignore_ascii_case(b"FT.ALTER") {
                 let mut c = Cursor { a, i: 2 };
+                let skip_scan = c.eat(b"SKIPINITIALSCAN");
                 if !c.eat(b"SCHEMA") || !c.eat(b"ADD") {
                     return Err(invalid("ERR expected SCHEMA ADD"));
+                }
+                if original.eq_ignore_ascii_case(b"FT._ALTERIFNX") {
+                    let position = if a
+                        .get(c.i + 1)
+                        .is_some_and(|word| word.eq_ignore_ascii_case(b"AS"))
+                    {
+                        c.i + 2
+                    } else {
+                        c.i
+                    };
+                    if a.get(position).is_some_and(|field| {
+                        index
+                            .schema()
+                            .fields
+                            .iter()
+                            .any(|existing| existing.name == field)
+                    }) {
+                        out.extend_from_slice(resp::OK);
+                        return Ok(());
+                    }
                 }
                 let mut schema = index.schema().clone();
                 definition::fields(&canonical, &mut c, &mut schema)?;
@@ -306,7 +464,14 @@ fn execute(
                     Some((&canonical, replacement.schema())),
                     Some(&canonical),
                     &aliases,
-                    None,
+                    catalog::SaveOptions {
+                        scan: if skip_scan {
+                            catalog::Scan::Skip
+                        } else {
+                            catalog::Scan::Auto
+                        },
+                        ..Default::default()
+                    },
                 )?;
                 state.indices.insert(canonical, replacement);
                 out.extend_from_slice(resp::OK);
@@ -328,7 +493,7 @@ fn execute(
             }
             if index.calibration_dirty() {
                 let aliases = state.aliases.clone();
-                if let Err(e) = state.save(db, None, None, &aliases, None) {
+                if let Err(e) = state.save(db, None, None, &aliases, Default::default()) {
                     *state = Default::default();
                     return Err(e);
                 }
@@ -344,6 +509,9 @@ fn execute(
             }
             let index = state.indices.get_mut(&canonical).unwrap();
             index.calibration_saved();
+            if legacy::execute(db, id, index, a, v, out)? {
+                return Ok(());
+            }
             if verb.eq_ignore_ascii_case(b"FT.INFO") {
                 if a.len() != 2 {
                     resp::wrong_arity(out, verb);
@@ -373,7 +541,7 @@ fn execute(
             } else if verb.eq_ignore_ascii_case(b"FT.AGGREGATE") {
                 let result = aggregate::execute(db, id, index, Cursor { a, i: 2 })?;
                 let instance = db.search_instance(&canonical).unwrap_or_default();
-                cursor::start(&catalog.cursors, &canonical, instance, result, v, out)?;
+                cursor::start(cursors, &canonical, instance, result, v, out)?;
             } else {
                 query::execute(db, id, index, Cursor { a, i: 2 }, v, out)?;
             }
@@ -381,18 +549,17 @@ fn execute(
     }
     Ok(())
 }
-pub(super) fn run(
-    db: &impl Engine,
-    id: DatabaseId,
-    a: Args<'_>,
-    v: RespVersion,
-    catalog: &Catalog,
-    out: &mut Vec<u8>,
-) -> io::Result<bool> {
-    let verb = a.at(0);
-    if !verb.first().is_some_and(|c| c.eq_ignore_ascii_case(&b'F'))
-        || ![
+pub(super) fn is_command(verb: &[u8]) -> bool {
+    verb.first().is_some_and(|c| c.eq_ignore_ascii_case(&b'F'))
+        && [
             b"FT.CREATE".as_slice(),
+            b"FT._CREATEIFNX",
+            b"FT._ALTERIFNX",
+            b"FT._DROPINDEXIFX",
+            b"FT._DROPIFX",
+            b"FT._ALIASADDIFNX",
+            b"FT._ALIASDELIFX",
+            b"FT.DROP",
             b"FT.DROPINDEX",
             b"FT._LIST",
             b"FT.SEARCH",
@@ -403,6 +570,10 @@ pub(super) fn run(
             b"FT.DICTDEL",
             b"FT.DICTDUMP",
             b"FT.SYNUPDATE",
+            b"FT.SYNADD",
+            b"FT.GET",
+            b"FT.MGET",
+            b"FT.DEL",
             b"FT.SYNDUMP",
             b"FT.SPELLCHECK",
             b"FT.ALIASADD",
@@ -415,32 +586,77 @@ pub(super) fn run(
         ]
         .iter()
         .any(|s| verb.eq_ignore_ascii_case(s))
-    {
+}
+
+pub(super) fn valid_queue_arity(a: Args<'_>) -> bool {
+    let Some((_, row)) = crate::commands::acl_metadata(a) else {
+        return false;
+    };
+    let arity = row[1].as_i64().unwrap();
+    a.len() >= arity.unsigned_abs() as usize && (arity < 0 || a.len() == arity as usize)
+}
+
+pub(super) fn run(
+    db: &impl Engine,
+    id: DatabaseId,
+    a: Args<'_>,
+    version: RespVersion,
+    catalog: &Catalog,
+    out: &mut Vec<u8>,
+) -> io::Result<bool> {
+    if !is_command(a.at(0)) {
         return Ok(false);
     }
-    let start = out.len();
-    let mut retries = 0;
-    while let Err(e) = execute(db, id, a, v, catalog, out) {
-        out.truncate(start);
-        if e.kind() == io::ErrorKind::WouldBlock {
-            if retries == 8 {
-                resp::error(out, "-TRYAGAIN Search catalog modified concurrently");
-                break;
-            }
-            retries += 1;
-            continue;
-        }
-        if e.kind() != io::ErrorKind::InvalidInput && e.kind() != io::ErrorKind::InvalidData {
-            return Err(e);
-        }
-        out.push(b'-');
-        out.extend(
-            e.to_string()
-                .bytes()
-                .map(|c| if matches!(c, b'\r' | b'\n') { b' ' } else { c }),
-        );
-        out.extend_from_slice(b"\r\n");
-        break;
+    let mut state = catalog.state.lock().unwrap_or_else(|p| p.into_inner());
+    run_in(db, id, a, version, &mut state, &catalog.cursors, out)
+}
+
+fn run_in<E: Engine>(
+    db: &E,
+    id: DatabaseId,
+    a: Args<'_>,
+    version: RespVersion,
+    state: &mut catalog::State,
+    cursors: &Mutex<cursor::Cursors>,
+    out: &mut Vec<u8>,
+) -> io::Result<bool> {
+    if !valid_queue_arity(a) {
+        resp::wrong_arity(out, a.at(0));
+        return Ok(true);
     }
-    Ok(true)
+    if !legacy::valid_arity(a, out) {
+        return Ok(true);
+    }
+    let tracking = E::STAGED.then(|| crate::client::tracking::read(a, true));
+    let result = (|| {
+        let start = out.len();
+        let mut retries = 0;
+        while let Err(e) = execute(db, id, a, version, state, cursors, out) {
+            out.truncate(start);
+            if e.kind() == io::ErrorKind::WouldBlock {
+                if retries == 8 {
+                    resp::error(out, "-TRYAGAIN Search catalog modified concurrently");
+                    break;
+                }
+                retries += 1;
+                continue;
+            }
+            if e.kind() != io::ErrorKind::InvalidInput && e.kind() != io::ErrorKind::InvalidData {
+                return Err(e);
+            }
+            out.push(b'-');
+            out.extend(
+                e.to_string()
+                    .bytes()
+                    .map(|c| if matches!(c, b'\r' | b'\n') { b' ' } else { c }),
+            );
+            out.extend_from_slice(b"\r\n");
+            break;
+        }
+        Ok(true)
+    })();
+    if let Some(tracking) = tracking {
+        tracking.finish(result.is_ok());
+    }
+    result
 }

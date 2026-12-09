@@ -23,23 +23,66 @@ pub(super) struct Transaction {
 
 // WATCH stores physical keys because SELECT outside MULTI does not unwatch.
 #[derive(Default)]
-pub(super) struct Watches(Vec<(Vec<u8>, KeyWatch)>);
+pub(super) struct Watches(Vec<(Vec<u8>, Watched)>);
+
+enum Watched {
+    Native(KeyWatch),
+    Script(std::sync::Arc<crate::script::watch::Token>),
+}
+impl Watched {
+    fn unchanged_at(&self, at: Instant) -> bool {
+        match self {
+            Self::Native(token) => token.unchanged_at(at),
+            Self::Script(token) => token.unchanged_at(at),
+        }
+    }
+}
 
 impl Watches {
-    pub(super) fn register(&mut self, db: &impl Engine, id: u64, args: Args<'_>) -> io::Result<()> {
+    pub(crate) fn pending(&self, id: u64, args: Args<'_>) -> Vec<Vec<u8>> {
         let mut pending = Vec::<Vec<u8>>::new();
         for key in args.tail(1) {
-            DatabaseId(id).with_key(key, |physical| -> io::Result<()> {
+            DatabaseId(id).with_key(key, |physical| {
                 if !self.0.iter().any(|(key, _)| key == physical)
                     && !pending.iter().any(|key| key == physical)
                 {
                     pending.push(physical.to_vec());
                 }
-                Ok(())
-            })?;
+            });
         }
-        let refs: Vec<_> = pending.iter().map(Vec::as_slice).collect();
-        let tokens = db.watch_keys(&refs)?;
+        pending
+    }
+    pub(crate) fn registered_script(
+        &mut self,
+        tokens: Vec<(Vec<u8>, std::sync::Arc<crate::script::watch::Token>)>,
+    ) {
+        self.0.extend(
+            tokens
+                .into_iter()
+                .map(|(key, token)| (key, Watched::Script(token))),
+        );
+    }
+    pub(super) fn register(
+        &mut self,
+        db: &impl Engine,
+        id: u64,
+        args: Args<'_>,
+        scripts: &crate::script::Scripts,
+    ) -> io::Result<()> {
+        let pending = self.pending(id, args);
+        let tokens = if let Some(scope) = scripts.watch_scope() {
+            scope
+                .register(&pending)
+                .into_iter()
+                .map(Watched::Script)
+                .collect::<Vec<_>>()
+        } else {
+            let refs: Vec<_> = pending.iter().map(Vec::as_slice).collect();
+            db.watch_keys(&refs)?
+                .into_iter()
+                .map(Watched::Native)
+                .collect()
+        };
         self.0.extend(pending.into_iter().zip(tokens));
         Ok(())
     }
@@ -89,6 +132,35 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
     name.make_ascii_uppercase();
     let name: &[u8] = name;
     let n = a.len();
+    if crate::search::is_command(name) {
+        return crate::search::valid_queue_arity(a)
+            .then_some(Keys::Scope)
+            .ok_or("wrong number of arguments");
+    }
+    if name == b"CLIENT"
+        && a.get(1).is_some_and(|sub| {
+            [
+                b"TRACKING".as_slice(),
+                b"CACHING",
+                b"GETREDIR",
+                b"TRACKINGINFO",
+            ]
+            .iter()
+            .any(|v| sub.eq_ignore_ascii_case(v))
+        })
+    {
+        let sub = a.at(1);
+        let valid = if sub.eq_ignore_ascii_case(b"TRACKING") {
+            n >= 3
+        } else if sub.eq_ignore_ascii_case(b"CACHING") {
+            n == 3
+        } else {
+            n == 2
+        };
+        return valid
+            .then_some(Keys::Scope)
+            .ok_or("wrong number of arguments");
+    }
     let one = Keys::One(1);
     let (keys, valid) = match name {
         b"PUBLISH" | b"SPUBLISH" => (Keys::Scope, n == 3),
@@ -311,6 +383,18 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
 }
 
 impl Transaction {
+    pub(crate) fn route_keys(&self) -> crate::cluster::RouteKeys<'_> {
+        let mut keys = crate::cluster::RouteKeys::empty();
+        for command in &self.commands {
+            keys.append(crate::cluster::RouteKeys::command(command.args()));
+        }
+        keys
+    }
+    pub(super) fn runs_script(&self) -> bool {
+        self.commands
+            .iter()
+            .any(|command| crate::script::barrier(command.args()))
+    }
     pub(super) fn controls_pause(&self) -> bool {
         self.commands
             .iter()
@@ -472,14 +556,22 @@ impl Transaction {
                 }
                 match command.keys {
                     Keys::Select => {
-                        if let Ok(id) = waiters.databases.select(args.at(1)) {
+                        let selected_id = if waiters.cluster.is_some() {
+                            crate::cluster::select_database(args.at(1)).map(|()| 0)
+                        } else {
+                            waiters.databases.select(args.at(1))
+                        };
+                        if let Ok(id) = selected_id {
                             selected = id;
                         }
                     }
                     Keys::Transfer => {
-                        if let Ok(op) =
-                            crate::transfer::Transfer::parse(args, selected, waiters.databases)
-                        {
+                        if let Ok(op) = crate::transfer::Transfer::parse(
+                            args,
+                            selected,
+                            waiters.databases,
+                            waiters.cluster.is_some(),
+                        ) {
                             qualified.extend([op.source, op.destination]);
                         }
                     }
@@ -581,6 +673,7 @@ impl Transaction {
                 } else {
                     physical
                 };
+                let _tracking = crate::client::tracking::atomic();
                 db.commit_commands(physical, |original| {
                     if physical.iter().any(|key| db.search_matches(key)) {
                         search_scope = true;
@@ -620,7 +713,7 @@ impl Transaction {
                             }
                         }
                     }
-                    let mut rows = AtomicRows::new(original, at);
+                    let mut rows = AtomicRows::new(original, at).with_tracking(&keys);
                     let mut blocking = blocking.iter().map(|(_, _, op)| op);
                     let mut current = *connection_db;
                     let mut range = db_range(&qualified, current);
@@ -655,7 +748,12 @@ impl Transaction {
                             continue;
                         }
                         if matches!(command.keys, Keys::Select) {
-                            match waiters.databases.select(args.at(1)) {
+                            let selected_id = if waiters.cluster.is_some() {
+                                crate::cluster::select_database(args.at(1)).map(|()| 0)
+                            } else {
+                                waiters.databases.select(args.at(1))
+                            };
+                            match selected_id {
                                 Ok(id) => {
                                     current = id;
                                     range = db_range(&qualified, current);
@@ -667,8 +765,12 @@ impl Transaction {
                             continue;
                         }
                         if matches!(command.keys, Keys::Transfer) {
-                            match crate::transfer::Transfer::parse(args, current, waiters.databases)
-                            {
+                            match crate::transfer::Transfer::parse(
+                                args,
+                                current,
+                                waiters.databases,
+                                waiters.cluster.is_some(),
+                            ) {
                                 Ok(op) => {
                                     rows.offset = 0;
                                     op.apply(
@@ -802,6 +904,7 @@ pub(super) struct AtomicRows<'a> {
     at: Instant,
     pub(super) list_pushes: Vec<usize>,
     offset: usize,
+    tracking_keys: Option<Vec<std::sync::Arc<[u8]>>>,
 }
 
 impl<'a> AtomicRows<'a> {
@@ -811,8 +914,23 @@ impl<'a> AtomicRows<'a> {
             at,
             list_pushes: Vec::new(),
             offset: 0,
+            tracking_keys: None,
             changes: (0..original.len()).map(|_| Change::Keep.into()).collect(),
         }
+    }
+    fn with_tracking(mut self, keys: &[&[u8]]) -> Self {
+        if crate::client::tracking::atomic_active() {
+            self.tracking_keys = Some(keys.iter().map(|key| std::sync::Arc::from(*key)).collect());
+        }
+        self
+    }
+    fn tracked_change(&self, index: usize) -> crate::client::tracking::Change {
+        self.tracking_keys
+            .as_ref()
+            .and_then(|keys| keys.get(self.offset + index))
+            .map_or_else(Default::default, |key| {
+                crate::client::tracking::prepare_change(key, false)
+            })
     }
 }
 
@@ -846,12 +964,15 @@ impl Rows for AtomicRows<'_> {
         if !matches!(change, Change::Keep)
             && (!matches!(change, Change::Delete) || self.entry(index).is_some())
         {
+            let tracking = self.tracked_change(index);
             self.changes[self.offset + index] = change.into();
+            tracking.commit();
         }
         Ok(())
     }
 
     fn touch(&mut self, index: usize) -> io::Result<()> {
+        let tracking = self.tracked_change(index);
         let current = &mut self.changes[self.offset + index];
         if matches!(current, TransactionEdit::Value(Change::Keep)) {
             *current = TransactionEdit::Touch;
@@ -859,6 +980,7 @@ impl Rows for AtomicRows<'_> {
             let (value, expires_at) = (std::mem::take(value), *expires_at);
             *current = Change::Put { value, expires_at }.into();
         }
+        tracking.commit();
         Ok(())
     }
 
@@ -900,6 +1022,7 @@ impl Rows for AtomicRows<'_> {
         if at.is_some_and(|at| at <= self.at) {
             return self.set(index, Change::Delete);
         }
+        let tracking = self.tracked_change(index);
         match &mut self.changes[self.offset + index] {
             TransactionEdit::Value(Change::Put { expires_at, .. }) => *expires_at = at,
             TransactionEdit::Representation { value, .. } => {
@@ -912,6 +1035,7 @@ impl Rows for AtomicRows<'_> {
             }
             edit => *edit = TransactionEdit::Expiration(at),
         }
+        tracking.commit();
         Ok(())
     }
 }

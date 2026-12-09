@@ -19,8 +19,8 @@ mod limits;
 mod memory;
 mod native_io;
 mod pipeline;
-mod pubsub;
 mod published;
+mod pubsub;
 mod reactor;
 mod replication;
 mod resp;
@@ -64,6 +64,8 @@ struct Connection {
     release_tx: bool,
     blocked: Option<Instant>,
     partial: Option<Instant>,
+    script_offload: bool,
+    script_worker: bool,
 }
 
 /// Try one nonblocking scatter/gather send while the read guard pins the value.
@@ -195,6 +197,8 @@ impl Connection {
             release_tx: false,
             blocked: None,
             partial: None,
+            script_offload: false,
+            script_worker: false,
         })
     }
 
@@ -388,10 +392,12 @@ impl Connection {
                 .wait
                 .as_deref()
                 .is_some_and(session::Blocked::postponed);
-            if !self
-                .session
-                .poll_wait(db, &delivery.waiters.clients, &mut self.tx)?
-            {
+            if !self.session.poll_wait(
+                db,
+                &delivery.waiters.clients,
+                &delivery.waiters.primary,
+                &mut self.tx,
+            )? {
                 if let Some(at) = self.session.wait_deadline() {
                     delivery.deadlines.insert((at, slot));
                 }
@@ -434,7 +440,11 @@ impl Connection {
             } else {
                 REPLY_BATCH
             };
-            let mut remaining = COMMAND_BUDGET;
+            let mut remaining = if self.script_worker {
+                1
+            } else {
+                COMMAND_BUDGET
+            };
             while remaining > 0 {
                 remaining -= 1;
                 if self.decoder.start == self.rx.len() {
@@ -525,36 +535,30 @@ impl Connection {
                 }
                 let _authority = self.session.authority_scope();
                 let asking = self.session.asking;
-                if let Some(cluster) = delivery.waiters.cluster.as_ref() {
-                    let before = self.tx.len();
-                    let slot = cluster.route(
-                        db,
-                        args,
-                        self.session.asking,
-                        self.session.readonly,
-                        &mut self.tx,
-                    )?;
-                    self.session.asking = false;
-                    if let Some(slot) = slot {
-                        self.session.check_slot(slot, &mut self.tx);
-                    }
-                    if self.tx.len() != before {
-                        self.session.poison();
-                        self.session.finish_command(&mut self.tx, response_start);
-                        self.decoder.consumed(end);
-                        self.buffered = end < self.rx.len();
-                        continue;
-                    }
-                }
                 let waiters = delivery.waiters;
-                if waiters.follower.active() && commands::replica_write(args) {
-                    self.session.reject_replica_write(&mut self.tx);
-                    self.session.finish_command(&mut self.tx, response_start);
-                    self.decoder.consumed(end);
-                    self.buffered = end < self.rx.len();
-                    continue;
+                if !self.script_worker
+                    && matches!(
+                        args.at(0).first().map(u8::to_ascii_uppercase),
+                        Some(b'E' | b'F')
+                    )
+                    && waiters.scripts.executor.configured()
+                    && self.session.pause_barrier(args) == client::pause::Barrier::Script
+                    && !waiters.clients.script_active()
+                {
+                    if waiters.scripts.executor.claim() {
+                        self.script_offload = true;
+                        self.buffered = true;
+                    } else {
+                        let pause = waiters
+                            .clients
+                            .wait_for_worker(waiters.scripts.executor.busy.clone());
+                        self.session.wait = Some(Box::new(session::Blocked::ClientPause(pause)));
+                        self.session.register_wait(args, delivery, slot)?;
+                        self.buffered = false;
+                    }
+                    break;
                 }
-                let _admission = match waiters.clients.admit(
+                let _admission = match waiters.clients.admit_command(
                     &record,
                     self.session.pause_barrier(args),
                     client::pause::interrupt(args),
@@ -572,6 +576,57 @@ impl Connection {
                     }
                     admitted => admitted,
                 };
+                let busy = _admission.busy_message();
+                if let Some(cluster) = delivery.waiters.cluster.as_ref() {
+                    let before = self.tx.len();
+                    let route = cluster.route(
+                        args,
+                        self.session.asking,
+                        self.session.readonly,
+                        self.session.route_keys(args),
+                        &mut self.tx,
+                    );
+                    self.session.asking = false;
+                    match route {
+                        cluster::Route::Local => {}
+                        cluster::Route::Migration(migration) if _admission.during_script() => {
+                            self.session
+                                .defer_script_route(migration, args, busy, delivery, slot)?;
+                            self.decoder.consumed(end);
+                            self.buffered = false;
+                            break;
+                        }
+                        cluster::Route::Migration(migration) => {
+                            let at = Instant::now();
+                            migration.resolve(
+                                |key| db.routing_entry(key, at, |entry| entry.is_some()),
+                                &mut self.tx,
+                            )?;
+                        }
+                    }
+                    if self.tx.len() != before {
+                        self.session
+                            .reject_routing(args.at(0).eq_ignore_ascii_case(b"EXEC"));
+                        self.session.finish_command(&mut self.tx, response_start);
+                        self.decoder.consumed(end);
+                        self.buffered = end < self.rx.len();
+                        continue;
+                    }
+                }
+                if let Some(message) = busy {
+                    self.session.reject_busy(args, message, &mut self.tx);
+                    self.session.finish_command(&mut self.tx, response_start);
+                    self.decoder.consumed(end);
+                    self.buffered = end < self.rx.len();
+                    continue;
+                }
+                if waiters.follower.active() && commands::replica_write(args) {
+                    self.session.reject_replica_write(&mut self.tx);
+                    self.session.finish_command(&mut self.tx, response_start);
+                    self.decoder.consumed(end);
+                    self.buffered = end < self.rx.len();
+                    continue;
+                }
                 if (args.at(0).eq_ignore_ascii_case(b"PSYNC")
                     || args.at(0).eq_ignore_ascii_case(b"SYNC"))
                     && self.session.can_sync()
@@ -610,7 +665,8 @@ impl Connection {
                     }
                 }
                 let replication = &delivery.waiters.primary;
-                let mut history = if crate::replication::is_wait(args.at(0))
+                let mut history = if _admission.during_script()
+                    || crate::replication::is_wait(args.at(0))
                     || [
                         b"ROLE".as_slice(),
                         b"INFO",
@@ -625,6 +681,7 @@ impl Connection {
                 } else {
                     replication.lock_if_active()
                 };
+                let replication_before = history.as_ref().map(|state| state.offset());
                 if let Some(cluster) = delivery.waiters.cluster.as_ref()
                     && cluster.paused()
                     && self.session.may_write(args)
@@ -637,6 +694,9 @@ impl Connection {
                     self.buffered = false;
                     break;
                 }
+                let tracking = waiters
+                    .tracking
+                    .enter(&record, !self.session.plain_command(args.at(0)));
                 let follower = &delivery.waiters.follower;
                 let (control, transaction_error) = if self.session.plain_command(args.at(0)) {
                     (false, None)
@@ -659,6 +719,7 @@ impl Connection {
                 } else if !control
                     && E::MAY_BLOCK
                     && self.session.replies.enabled()
+                    && !record.tracking.load(std::sync::atomic::Ordering::Relaxed)
                     && !delivery.waiters.clients.pause_active()
                     && !follower.active()
                     && self.session.authority_unrestricted()
@@ -675,6 +736,7 @@ impl Connection {
                         &self.rx[end..],
                         remaining,
                         &mut self.tx,
+                        &record,
                     )
                 } else {
                     Ok(None)
@@ -753,9 +815,13 @@ impl Connection {
                     }
                 };
                 if let Some(history) = history.as_mut() {
-                    self.session.write_offset = replication::primary::Primary::capture(history, db);
+                    let offset = replication.capture(history, db);
+                    if replication_before != Some(offset) {
+                        self.session.write_offset = offset;
+                    }
                 }
                 drop(history);
+                drop(tracking);
                 if self.session.wait.is_some() {
                     self.session.register_wait(args, delivery, slot)?;
                 } else {

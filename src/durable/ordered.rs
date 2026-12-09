@@ -109,7 +109,10 @@ impl OrderedBatch<'_> {
 
     /// Invalidate the key at publication without emitting a WAL operation.
     pub fn touch(&mut self, index: usize) -> io::Result<()> {
-        let current = self.changes.get_mut(index).ok_or_else(|| invalid("ordered batch key index out of bounds"))?;
+        let current = self
+            .changes
+            .get_mut(index)
+            .ok_or_else(|| invalid("ordered batch key index out of bounds"))?;
         if matches!(current, RowChange::Value(Change::Keep)) {
             *current = RowChange::Touch;
         } else if let RowChange::Representation { value, expires_at } = current {
@@ -174,7 +177,10 @@ impl OrderedBatch<'_> {
             return self.set(index, Change::Delete);
         }
         match &mut self.changes[index] {
-            row @ (RowChange::Value(Change::Keep) | RowChange::Touch | RowChange::Expiration(_)) if compact => {
+            row
+            @ (RowChange::Value(Change::Keep) | RowChange::Touch | RowChange::Expiration(_))
+                if compact =>
+            {
                 *row = RowChange::Expiration(at);
             }
             RowChange::Value(Change::Keep) | RowChange::Touch | RowChange::Expiration(_) => {

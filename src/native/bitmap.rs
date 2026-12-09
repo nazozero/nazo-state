@@ -14,7 +14,13 @@ pub struct BitRange {
 
 impl Default for BitRange {
     fn default() -> Self {
-        Self { start: 0, end: -1, bit_units: false, limit: u64::MAX, zeros: false }
+        Self {
+            start: 0,
+            end: -1,
+            bit_units: false,
+            limit: u64::MAX,
+            zeros: false,
+        }
     }
 }
 
@@ -23,7 +29,13 @@ fn bounds(length: usize, start: i64, end: i64) -> std::ops::Range<usize> {
         return 0..0;
     }
     let n = length as i128;
-    let relative = |value: i64| if value < 0 { n + i128::from(value) } else { i128::from(value) };
+    let relative = |value: i64| {
+        if value < 0 {
+            n + i128::from(value)
+        } else {
+            i128::from(value)
+        }
+    };
     let first = relative(start).clamp(0, n) as usize;
     let last = (relative(end).max(0) + 1).min(n) as usize;
     first..last.max(first)
@@ -55,7 +67,12 @@ impl<B: NativeBackend> Native<B> {
             if options.limit == 0 || start == end {
                 return Ok(0);
             }
-            for (index, &byte) in bytes.iter().enumerate().take(end.div_ceil(8)).skip(start / 8) {
+            for (index, &byte) in bytes
+                .iter()
+                .enumerate()
+                .take(end.div_ceil(8))
+                .skip(start / 8)
+            {
                 let base = index * 8;
                 let mut matches = if options.zeros { !byte } else { byte };
                 if start > base {

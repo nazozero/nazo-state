@@ -173,8 +173,65 @@ def redirects(port, version, receiver_version):
     return rows
 
 
+def ordered(port, version):
+    """Read/write/flush order must survive EXEC and Lua's physical commit merge."""
+    rows = []
+    with closing(Connection(port, version)) as reader, closing(Connection(port, version)) as writer:
+        for noloop in (False, True):
+            for kind in ('exec', 'lua', 'lua_ro'):
+                if kind == 'lua_ro':
+                    sequences = [(('GET', 'cache:ordered'),)]
+                else:
+                    sequences = [
+                        (('GET', 'cache:ordered'), ('SET', 'cache:ordered', 'new'), ('GET', 'cache:ordered')),
+                        (('GET', 'cache:ordered'), ('SET', 'cache:ordered', 'new'), ('GET', 'cache:ordered'), ('SET', 'cache:ordered', 'last')),
+                        (('SET', 'cache:ordered', 'new'), ('DEL', 'cache:ordered'), ('GET', 'cache:ordered')),
+                        (('GET', 'cache:ordered'), ('FLUSHDB',), ('GET', 'cache:ordered')),
+                    ]
+                for index, sequence in enumerate(sequences):
+                    reader.request('CLIENT', 'TRACKING', 'OFF')
+                    writer.request('FLUSHALL')
+                    reader.request('CLIENT', 'TRACKING', 'ON', *(('NOLOOP',) if noloop else ()))
+                    writer.request('SET', 'cache:ordered', 'old')
+                    if kind == 'exec':
+                        reader.request('MULTI')
+                        for command in sequence:
+                            reader.request(*command)
+                        reply = reader.request('EXEC')
+                    else:
+                        calls = ['redis.call(' + ','.join(repr(part) for part in command) + ')' for command in sequence]
+                        source = 'local out={};' + ';'.join('out[#out+1]=' + call for call in calls) + ';return out'
+                        reply = reader.request('EVAL_RO' if kind == 'lua_ro' else 'EVAL', source, 0)
+                    label = [noloop, kind, index]
+                    rows.append([label, 'reply', reply])
+                    rows.append([label, 'own pushes', barrier(reader)])
+                    rows.append([label, 'peer write', writer.request('SET', 'cache:ordered', 'peer')])
+                    rows.append([label, 'remaining registration', barrier(reader)])
+                    rows.append([label, 'second peer write', writer.request('SET', 'cache:ordered', 'again')])
+                    rows.append([label, 'oneshot', barrier(reader)])
+        for sequence in [
+            [('CLIENT', 'TRACKING', 'ON'), ('GET', 'cache:ordered')],
+            [('GET', 'cache:ordered'), ('SET', 'cache:ordered', 'new'), ('CLIENT', 'TRACKING', 'OFF')],
+            [('GET', 'cache:ordered'), ('CLIENT', 'TRACKING', 'OFF'), ('SET', 'cache:ordered', 'new'), ('CLIENT', 'TRACKING', 'ON')],
+            [('CLIENT', 'CACHING', 'YES'), ('GET', 'cache:ordered'), ('SET', 'cache:ordered', 'new'), ('GET', 'cache:ordered')],
+        ]:
+            reader.request('CLIENT', 'TRACKING', 'OFF')
+            writer.request('SET', 'cache:ordered', 'old')
+            reader.request('CLIENT', 'TRACKING', 'ON', 'OPTIN')
+            reader.request('MULTI')
+            for command in sequence:
+                rows.append(['queue settings', command, reader.request(*command)])
+            rows.append(['exec settings', reader.request('EXEC')])
+            rows.append(['settings pushes', barrier(reader)])
+            rows.append(['settings after', reader.request('CLIENT', 'TRACKINGINFO')])
+            writer.request('SET', 'cache:ordered', 'peer')
+            rows.append(['settings remaining registration', barrier(reader)])
+        reader.request('CLIENT', 'TRACKING', 'OFF')
+    return rows
+
+
 def suite(port, version):
-    rows = settings(port, version) + invalidations(port, version)
+    rows = settings(port, version) + invalidations(port, version) + ordered(port, version)
     for receiver in (2, 3):
         rows += redirects(port, version, receiver)
     return rows

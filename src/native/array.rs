@@ -311,6 +311,34 @@ impl Slice {
     }
 }
 
+/// Rebuild an array from its logical entries and insertion cursor.
+///
+/// Persistence formats do not carry the local slice layout. Reconstruct that
+/// layout once using the receiving store's configuration. Repeated indices
+/// replace earlier entries, as they do when loading a Redis array.
+pub fn encode_array<'a>(
+    entries: impl IntoIterator<Item = (u64, &'a [u8])>,
+    cursor: Option<u64>,
+    config: ArrayConfig,
+) -> io::Result<Vec<u8>> {
+    config.validate()?;
+    if cursor == Some(u64::MAX) {
+        return Err(invalid("invalid array insertion cursor"));
+    }
+    let mut array = ArrayState::new(config);
+    array.cursor = cursor;
+    for (index, value) in entries {
+        if index == u64::MAX {
+            return Err(invalid("invalid array index"));
+        }
+        array.set(index, value);
+    }
+    match array.encode()? {
+        Change::Put { value, .. } => Ok(value),
+        _ => Err(invalid("empty array cannot be persisted")),
+    }
+}
+
 struct ArrayState<'a> {
     entries: BTreeMap<u64, &'a [u8]>,
     slices: BTreeMap<u64, Slice>,

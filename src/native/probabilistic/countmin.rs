@@ -7,6 +7,43 @@ pub struct CountMin<'a> {
     cells: Cow<'a, [u8]>,
 }
 impl<'a> CountMin<'a> {
+    /// Reconstruct the sketch's counters without rehashing observations or
+    /// allocating a second, initially empty counter matrix.
+    pub fn from_parts(
+        width: u32,
+        depth: u32,
+        cell_size: u32,
+        count: u64,
+        cells: Cow<'a, [u8]>,
+    ) -> io::Result<Self> {
+        let size = (width as usize)
+            .checked_mul(depth as usize)
+            .and_then(|n| n.checked_mul(cell_size as usize));
+        if width == 0
+            || depth == 0
+            || ![1, 2, 4, 8].contains(&cell_size)
+            || size != Some(cells.len())
+            || count > i64::MAX as u64
+            || cell_size == 8
+                && cells
+                    .as_chunks::<8>()
+                    .0
+                    .iter()
+                    .any(|raw| u64::from_le_bytes(*raw) > i64::MAX as u64)
+        {
+            return Err(corrupt());
+        }
+        Ok(Self {
+            width,
+            depth,
+            cell_size,
+            count,
+            cells,
+        })
+    }
+    pub fn cells(&self) -> &[u8] {
+        &self.cells
+    }
     pub fn new(width: u32, depth: u32, cell_size: u32) -> io::Result<Self> {
         if width == 0 || depth == 0 {
             return Err(invalid("CMS: invalid width/depth"));
@@ -133,7 +170,10 @@ impl<'a> CountMin<'a> {
         if width == 0
             || depth == 0
             || ![1, 2, 4, 8].contains(&cell_size)
-            || u64::from(width) * u64::from(depth) * u64::from(cell_size) != cells.len() as u64
+            || (width as usize)
+                .checked_mul(depth as usize)
+                .and_then(|n| n.checked_mul(cell_size as usize))
+                != Some(cells.len())
         {
             return Err(corrupt());
         }

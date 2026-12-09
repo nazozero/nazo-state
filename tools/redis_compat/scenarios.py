@@ -123,6 +123,14 @@ def commands_for(version):
 
     from search_cases import cases as search_cases
     yield from search_cases(version)
+    from legacy_search_cases import cases as legacy_search_cases
+    yield from legacy_search_cases(version)
+    from search_numeric_cases import cases as search_numeric_cases
+    yield from search_numeric_cases(version)
+    from search_scope_cases import cases as search_scope_cases
+    yield from search_scope_cases(version)
+    from search_move_cases import cases as search_move_cases
+    yield from search_move_cases(version)
 
     from timeseries_cases import cases as timeseries_cases
     yield from timeseries_cases(version)

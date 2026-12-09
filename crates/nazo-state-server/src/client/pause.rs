@@ -9,13 +9,35 @@ use crate::{
 use std::{
     sync::{
         Arc, Mutex, MutexGuard, TryLockError,
-        atomic::{AtomicBool, AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering},
     },
     time::{Duration, Instant, UNIX_EPOCH},
 };
 
 const ALL: u64 = 1 << 63;
 const DEADLINE: u64 = ALL - 1;
+const SCRIPT_PENDING: u8 = 1;
+const EVAL_RUNNING: u8 = 2;
+const FUNCTION_RUNNING: u8 = 3;
+const EVAL_BUSY: u8 = 4;
+const FUNCTION_BUSY: u8 = 5;
+
+pub(crate) const EVAL_BUSY_ERROR: &str =
+    "-BUSY Redis is busy running a script. You can only call SCRIPT KILL or SHUTDOWN NOSAVE.";
+pub(crate) const FUNCTION_BUSY_ERROR: &str =
+    "-BUSY Redis is busy running a script. You can only call FUNCTION KILL or SHUTDOWN NOSAVE.";
+
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Barrier {
+    None,
+    Pause,
+    Script,
+}
+
+pub(crate) struct Classification {
+    pub(crate) writes: bool,
+    pub(crate) allow_busy: bool,
+}
 
 #[derive(Default)]
 pub(crate) struct Pause {
@@ -23,12 +45,41 @@ pub(crate) struct Pause {
     state: AtomicU64,
     control: Mutex<()>,
     controller: Mutex<Option<std::thread::Thread>>,
+    script: AtomicU8,
+    script_deadline: Mutex<Option<Instant>>,
 }
 
 pub(crate) enum Admission<'a> {
-    Active { _activity: Activity<'a> },
-    Exclusive { _exclusive: Exclusive<'a> },
+    Active {
+        _activity: Activity<'a>,
+        during_script: bool,
+    },
+    Exclusive {
+        _exclusive: Exclusive<'a>,
+    },
     Blocked(Wait),
+    Busy {
+        message: &'static str,
+        _activity: Activity<'a>,
+    },
+}
+impl Admission<'_> {
+    pub(crate) fn during_script(&self) -> bool {
+        matches!(
+            self,
+            Self::Busy { .. }
+                | Self::Active {
+                    during_script: true,
+                    ..
+                }
+        )
+    }
+    pub(crate) fn busy_message(&self) -> Option<&'static str> {
+        match self {
+            Self::Busy { message, .. } => Some(*message),
+            _ => None,
+        }
+    }
 }
 pub(crate) struct Activity<'a> {
     record: &'a Record,
@@ -42,6 +93,49 @@ pub(crate) struct Wait {
     pause: Arc<Pause>,
     writes: bool,
     deadline: Option<Instant>,
+    kind: WaitKind,
+    worker: Option<Arc<AtomicBool>>,
+}
+
+#[derive(Clone, Copy)]
+enum WaitKind {
+    Work,
+    ScriptWork,
+    Command,
+    Paused,
+    Worker,
+}
+
+#[derive(Clone)]
+pub(crate) struct ScriptHandle {
+    pause: Arc<Pause>,
+    phase: u8,
+    deadline: Option<Instant>,
+}
+
+impl ScriptHandle {
+    /// Reaching the configured threshold enables BUSY replies. It never
+    /// terminates a script; only an accepted KILL requests cancellation.
+    pub(crate) fn poll(&self) {
+        if self.deadline.is_some_and(|at| Instant::now() >= at) {
+            let _ = self.pause.script.compare_exchange(
+                self.phase,
+                self.phase + 2,
+                Ordering::SeqCst,
+                Ordering::SeqCst,
+            );
+        }
+    }
+}
+
+pub(crate) struct ScriptRun<'a>(&'a Registry);
+impl Drop for ScriptRun<'_> {
+    fn drop(&mut self) {
+        self.0.pause.script.store(SCRIPT_PENDING, Ordering::SeqCst);
+        // Commands admitted by ALLOW_BUSY must finish registering their
+        // controls/WATCH tokens before the owner publishes the storage scope.
+        self.0.await_activities();
+    }
 }
 
 fn millis(at: Instant) -> u64 {
@@ -56,6 +150,9 @@ impl Pause {
         if !interrupt && self.transition.load(Ordering::SeqCst) {
             return true;
         }
+        self.state_blocked(writes)
+    }
+    fn state_blocked(&self, writes: bool) -> bool {
         let state = self.state.load(Ordering::Acquire);
         if state == 0 {
             return false;
@@ -71,17 +168,35 @@ impl Pause {
 }
 
 impl Wait {
-    fn new(pause: Arc<Pause>, writes: bool) -> Self {
+    fn new(pause: Arc<Pause>, writes: bool, kind: WaitKind) -> Self {
         let mut wait = Self {
             pause,
             writes,
             deadline: None,
+            kind,
+            worker: None,
         };
         wait.refresh_deadline();
         wait
     }
     fn refresh_deadline(&mut self) {
-        if self.pause.transition.load(Ordering::Acquire) {
+        if matches!(self.kind, WaitKind::ScriptWork | WaitKind::Worker) {
+            self.deadline = None;
+            return;
+        }
+        let phase = self.pause.script.load(Ordering::SeqCst);
+        if phase >= EVAL_RUNNING && matches!(self.kind, WaitKind::Command) {
+            self.deadline = *self.pause.script_deadline.lock().unwrap();
+            if self.deadline.is_some_and(|at| at <= Instant::now()) {
+                // The native observer may still be finishing a bounded piece
+                // of work. Recheck without spinning on an expired timer.
+                self.deadline = Instant::now().checked_add(Duration::from_millis(1));
+            }
+            return;
+        }
+        if self.pause.transition.load(Ordering::Acquire)
+            && !(phase >= EVAL_BUSY && matches!(self.kind, WaitKind::Paused))
+        {
             self.deadline = None;
             return;
         }
@@ -92,7 +207,16 @@ impl Wait {
             .and_then(|wall| crate::engine::clock().to_instant(wall));
     }
     pub(crate) fn poll(&mut self) -> bool {
-        let ready = !self.pause.blocked(self.writes, false);
+        let phase = self.pause.script.load(Ordering::SeqCst);
+        let ready = match self.kind {
+            WaitKind::Worker => {
+                phase != 0 || !self.worker.as_ref().unwrap().load(Ordering::Acquire)
+            }
+            WaitKind::ScriptWork => phase == 0,
+            WaitKind::Command if phase >= EVAL_BUSY => true,
+            WaitKind::Paused if phase >= EVAL_BUSY => !self.pause.state_blocked(self.writes),
+            _ => !self.pause.blocked(self.writes, false),
+        };
         if !ready {
             self.refresh_deadline();
         }
@@ -100,6 +224,9 @@ impl Wait {
     }
     pub(crate) fn deadline(&self) -> Option<Instant> {
         self.deadline
+    }
+    pub(crate) fn script_work(&self) -> bool {
+        matches!(self.kind, WaitKind::ScriptWork)
     }
 }
 
@@ -118,6 +245,8 @@ impl Drop for Activity<'_> {
 }
 impl Drop for Exclusive<'_> {
     fn drop(&mut self) {
+        self.registry.pause.script.store(0, Ordering::SeqCst);
+        *self.registry.pause.script_deadline.lock().unwrap() = None;
         self.registry
             .pause
             .transition
@@ -133,61 +262,53 @@ impl Drop for Exclusive<'_> {
 }
 
 impl Registry {
-    pub(crate) fn pause_active(&self) -> bool {
-        self.pause.transition.load(Ordering::Acquire)
-            || self.pause.state.load(Ordering::Acquire) != 0
+    pub(crate) fn wake_waiting(&self) {
+        for client in self.live() {
+            if client.waiting.load(Ordering::Acquire) {
+                client.wake();
+            }
+        }
     }
-    pub(crate) fn admit<'a>(
+    pub(crate) fn wait_for_worker(&self, worker: Arc<AtomicBool>) -> Wait {
+        let mut wait = Wait::new(self.pause.clone(), false, WaitKind::Worker);
+        wait.worker = Some(worker);
+        wait
+    }
+    /// Previously blocked clients are resumed by the normal event-loop turn,
+    /// never by the restricted BUSY loop. Keep their timeout/ACK work outside
+    /// a script scope as well, with the same per-record transition handshake.
+    pub(crate) fn admit_wait<'a>(
         &'a self,
         record: &'a Record,
-        exclusive: bool,
-        interrupt: bool,
-        classify: impl Fn() -> Option<bool>,
+        writes: Option<bool>,
     ) -> Admission<'a> {
         record.executing.store(true, Ordering::SeqCst);
         let activity = Activity {
             record,
             pause: &self.pause,
         };
-        // Classification is cold: no catalog lookup or command-clock sample
-        // is needed while admission is open and no pause is configured.
-        if (self.pause.transition.load(Ordering::SeqCst)
-            || self.pause.state.load(Ordering::Acquire) != 0)
-            && let Some(writes) = classify()
-        {
-            if self.pause.blocked(writes, interrupt) {
-                drop(activity);
-                return Admission::Blocked(Wait::new(self.pause.clone(), writes));
-            }
+        if self.pause.script.load(Ordering::SeqCst) != 0 {
+            drop(activity);
+            return Admission::Blocked(Wait::new(self.pause.clone(), false, WaitKind::ScriptWork));
         }
-        if !exclusive {
-            return Admission::Active {
-                _activity: activity,
+        if let Some(writes) = writes
+            && self.pause.blocked(writes, false)
+        {
+            let kind = if self.pause.script.load(Ordering::SeqCst) != 0 {
+                WaitKind::ScriptWork
+            } else {
+                WaitKind::Work
             };
+            drop(activity);
+            return Admission::Blocked(Wait::new(self.pause.clone(), writes, kind));
         }
-        drop(activity);
-        let control = match self.pause.control.try_lock() {
-            Ok(control) => control,
-            Err(TryLockError::WouldBlock) => {
-                return Admission::Blocked(Wait::new(
-                    self.pause.clone(),
-                    classify().unwrap_or(false),
-                ));
-            }
-            Err(TryLockError::Poisoned(error)) => {
-                panic!("client admission control poisoned: {error}")
-            }
-        };
-        if let Some(writes) = classify()
-            && self.pause.blocked(writes, interrupt)
-        {
-            return Admission::Blocked(Wait::new(self.pause.clone(), writes));
+        Admission::Active {
+            _activity: activity,
+            during_script: false,
         }
-        // SeqCst supplies the store/load ordering between this transition and
-        // each connection's activity announcement. They cannot both miss one
-        // another; an overlapping command either waits or is awaited.
-        *self.pause.controller.lock().unwrap() = Some(std::thread::current());
-        self.pause.transition.store(true, Ordering::SeqCst);
+    }
+
+    fn await_activities(&self) {
         let clients = self
             .clients
             .lock()
@@ -201,6 +322,209 @@ impl Registry {
         {
             std::thread::park();
         }
+    }
+
+    pub(crate) fn begin_script(
+        &self,
+        function: bool,
+        threshold: u64,
+    ) -> (ScriptHandle, ScriptRun<'_>) {
+        let deadline = (threshold != 0)
+            .then(|| Instant::now().checked_add(Duration::from_millis(threshold)))
+            .flatten();
+        let phase = if function {
+            FUNCTION_RUNNING
+        } else {
+            EVAL_RUNNING
+        };
+        *self.pause.script_deadline.lock().unwrap() = deadline;
+        self.pause.script.store(phase, Ordering::SeqCst);
+        for client in self.live() {
+            if client.waiting.load(Ordering::Acquire) {
+                client.wake();
+            }
+        }
+        (
+            ScriptHandle {
+                pause: self.pause.clone(),
+                phase,
+                deadline,
+            },
+            ScriptRun(self),
+        )
+    }
+
+    pub(crate) fn script_active(&self) -> bool {
+        self.pause.script.load(Ordering::Acquire) != 0
+    }
+
+    pub(crate) fn replication_paused(&self) -> bool {
+        self.pause.blocked(true, false)
+    }
+    pub(crate) fn with_replication_active<T>(&self, run: impl FnOnce() -> T) -> Option<T> {
+        // A cold control lock orders this background action with PAUSE/BUSY.
+        // try_lock prevents a reactor from blocking on a transition it serves.
+        let _control = self.pause.control.try_lock().ok()?;
+        if self.replication_paused() {
+            return None;
+        }
+        Some(run())
+    }
+    pub(crate) fn pause_active(&self) -> bool {
+        self.pause.transition.load(Ordering::Acquire)
+            || self.pause.state.load(Ordering::Acquire) != 0
+    }
+    #[cfg(test)]
+    pub(crate) fn admit<'a>(
+        &'a self,
+        record: &'a Record,
+        exclusive: bool,
+        interrupt: bool,
+        classify: impl Fn() -> Option<bool>,
+    ) -> Admission<'a> {
+        self.admit_inner(
+            record,
+            if exclusive {
+                Barrier::Pause
+            } else {
+                Barrier::None
+            },
+            interrupt,
+            false,
+            || {
+                classify().map(|writes| Classification {
+                    writes,
+                    allow_busy: false,
+                })
+            },
+        )
+    }
+
+    pub(crate) fn admit_command<'a>(
+        &'a self,
+        record: &'a Record,
+        barrier: Barrier,
+        interrupt: bool,
+        classify: impl Fn() -> Option<Classification>,
+    ) -> Admission<'a> {
+        self.admit_inner(record, barrier, interrupt, true, classify)
+    }
+
+    fn admit_inner<'a>(
+        &'a self,
+        record: &'a Record,
+        barrier: Barrier,
+        interrupt: bool,
+        command: bool,
+        classify: impl Fn() -> Option<Classification>,
+    ) -> Admission<'a> {
+        record.executing.store(true, Ordering::SeqCst);
+        let activity = Activity {
+            record,
+            pause: &self.pause,
+        };
+        // Classification is cold: no catalog lookup or command-clock sample
+        // is needed while admission is open and no pause is configured.
+        let phase = self.pause.script.load(Ordering::SeqCst);
+        if phase != 0 {
+            let class = classify();
+            let writes = class.as_ref().is_some_and(|class| class.writes);
+            if phase < EVAL_BUSY || !command {
+                drop(activity);
+                return Admission::Blocked(Wait::new(
+                    self.pause.clone(),
+                    writes,
+                    if command {
+                        WaitKind::Command
+                    } else {
+                        WaitKind::Work
+                    },
+                ));
+            }
+            if class.as_ref().is_some_and(|class| !class.allow_busy) {
+                return Admission::Busy {
+                    message: if phase == FUNCTION_BUSY {
+                        FUNCTION_BUSY_ERROR
+                    } else {
+                        EVAL_BUSY_ERROR
+                    },
+                    _activity: activity,
+                };
+            }
+            if class.is_some() && self.pause.state_blocked(writes) {
+                drop(activity);
+                return Admission::Blocked(Wait::new(self.pause.clone(), writes, WaitKind::Paused));
+            }
+            return Admission::Active {
+                _activity: activity,
+                during_script: true,
+            };
+        }
+        if (self.pause.transition.load(Ordering::SeqCst)
+            || self.pause.state.load(Ordering::Acquire) != 0)
+            && let Some(class) = classify()
+        {
+            let writes = class.writes;
+            let scripted = self.pause.script.load(Ordering::SeqCst) != 0;
+            if self.pause.blocked(writes, interrupt && !scripted) {
+                drop(activity);
+                return Admission::Blocked(Wait::new(
+                    self.pause.clone(),
+                    writes,
+                    if scripted && command {
+                        WaitKind::Command
+                    } else {
+                        WaitKind::Work
+                    },
+                ));
+            }
+        }
+        if barrier == Barrier::None {
+            return Admission::Active {
+                _activity: activity,
+                during_script: false,
+            };
+        }
+        drop(activity);
+        let control = match self.pause.control.try_lock() {
+            Ok(control) => control,
+            Err(TryLockError::WouldBlock) => {
+                return Admission::Blocked(Wait::new(
+                    self.pause.clone(),
+                    classify().is_some_and(|class| class.writes),
+                    if command {
+                        WaitKind::Command
+                    } else {
+                        WaitKind::Work
+                    },
+                ));
+            }
+            Err(TryLockError::Poisoned(error)) => {
+                panic!("client admission control poisoned: {error}")
+            }
+        };
+        if let Some(class) = classify()
+            && self.pause.blocked(class.writes, interrupt)
+        {
+            return Admission::Blocked(Wait::new(
+                self.pause.clone(),
+                class.writes,
+                if command {
+                    WaitKind::Command
+                } else {
+                    WaitKind::Work
+                },
+            ));
+        }
+        // SeqCst supplies the store/load ordering between this transition and
+        // each connection's activity announcement. They cannot both miss one
+        // another; an overlapping command either waits or is awaited.
+        *self.pause.controller.lock().unwrap() = Some(std::thread::current());
+        if barrier == Barrier::Script {
+            self.pause.script.store(SCRIPT_PENDING, Ordering::SeqCst);
+        }
+        self.pause.transition.store(true, Ordering::SeqCst);
+        self.await_activities();
         Admission::Exclusive {
             _exclusive: Exclusive {
                 registry: self,

@@ -292,6 +292,7 @@ pub struct PersistentPreparedRead<'a, const SYNC: bool> {
 }
 impl<const SYNC: bool> PersistentPreparedRead<'_, SYNC> {
     pub fn read<R>(&self, f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+        healthy(self.journal)?;
         let mut pending = Some(f);
         self.prepared.read(|value| {
             healthy(self.journal)?;
@@ -475,6 +476,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         }
     }
     pub fn read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+        self.healthy()?;
         let mut pending = Some(f);
         self.inner.read(key, |entry| {
             self.healthy()?;
@@ -494,7 +496,20 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         at: Instant,
         read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
     ) -> io::Result<R> {
+        self.healthy()?;
         self.inner.read_entry_at(key, at, |entry| {
+            self.healthy()?;
+            Ok(read(entry))
+        })
+    }
+    /// Pure presence probe used by routing and control operations.
+    pub fn read_entry_no_expire_at<R>(
+        &self,
+        key: &[u8],
+        at: Instant,
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.inner.read_entry_no_expire_at(key, at, |entry| {
             self.healthy()?;
             Ok(read(entry))
         })
@@ -525,6 +540,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         keys: &[&[u8]],
         f: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
+        self.healthy()?;
         let mut pending = Some(f);
         let result = self.inner.read_many_all(keys, |entries| {
             self.healthy()?;
@@ -916,6 +932,14 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.inner.watch_keys(keys)
     }
 
+    #[cfg(feature = "key-watch")]
+    #[doc(hidden)]
+    pub fn observe_keys(&self, observer: &std::sync::Arc<crate::KeyObserver>) -> io::Result<()> {
+        self.healthy()?;
+        self.inner.observe_keys(observer);
+        Ok(())
+    }
+
     /// Atomically edit up to [crate::MAX_WRITE_KEYS] distinct keys chosen at runtime.
     /// The callback returns one change in caller order for every key, and must not
     /// re-enter the store. A callback or cardinality error publishes nothing and
@@ -937,9 +961,20 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
 
     /// Replace the physical keyspace with one recoverable frame before publication.
     pub fn replace_snapshot(&self, entries: Vec<crate::SnapshotEntry>) -> io::Result<()> {
+        self.replace_snapshot_with_publish(entries, || {})
+    }
+
+    /// Notify after WAL success and all snapshot rows publish, while every
+    /// shard remains locked. The callback must not panic or re-enter storage.
+    pub fn replace_snapshot_with_publish(
+        &self,
+        entries: Vec<crate::SnapshotEntry>,
+        published: impl FnOnce(),
+    ) -> io::Result<()> {
         self.healthy()?;
-        self.inner
-            .replace_snapshot_after(entries, |obsolete, entries| {
+        self.inner.replace_snapshot_after(
+            entries,
+            |obsolete, entries| {
                 self.healthy()?;
                 let mut clock = None;
                 let mut times = || match clock {
@@ -962,7 +997,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     self.append(&operations)?;
                 }
                 Ok(())
-            })?;
+            },
+            published,
+        )?;
         self.healthy()
     }
 
@@ -971,19 +1008,42 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         keys: &[&[u8]],
         edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
     ) -> io::Result<R> {
+        self.transaction_edits_with_publish(keys, edit, || {})
+    }
+
+    /// Publish an infallible notification after the selected WAL write/sync
+    /// barrier and all row edits, before releasing the affected shard guards.
+    /// No-op transactions invoke it too; rejected edits and WAL failures do not.
+    /// The hook must not panic, re-enter the store, or wait for its locks.
+    pub fn transaction_edits_with_publish<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
         self.healthy()?;
-        let result = self.inner.try_transaction(keys, |entries| {
-            self.healthy()?;
-            let (edits, result) = edit(entries)?;
-            crate::TransactionEdit::validate(&edits, entries)?;
-            self.append_transaction_edits(
-                keys.iter()
-                    .copied()
-                    .zip(entries.iter().copied())
-                    .zip(edits.iter()),
-            )?;
-            Ok((edits, result))
-        })?;
+        let mut rejected = None;
+        let result = self.inner.try_transaction_with_publish(
+            keys,
+            |entries| {
+                self.healthy()?;
+                let (edits, result) = edit(entries)?;
+                let committed = crate::TransactionEdit::validate(&edits, entries).and_then(|()| {
+                    self.append_transaction_edits(
+                        keys.iter()
+                            .copied()
+                            .zip(entries.iter().copied())
+                            .zip(edits.iter()),
+                    )
+                });
+                if let Err(error) = committed {
+                    rejected = Some(result);
+                    return Err(error);
+                }
+                Ok((edits, result))
+            },
+            published,
+        )?;
         self.healthy()?;
         Ok(result)
     }
@@ -996,6 +1056,19 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         run: impl FnOnce(
             &dyn crate::TransactionRead,
         ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
+    ) -> io::Result<R> {
+        self.transaction_scope_with_publish(run, || {})
+    }
+
+    /// Discover and edit keys atomically, then notify after successful WAL
+    /// write/sync and publication while every shard is still locked. The hook
+    /// also runs for zero edits, and must not panic or re-enter the store.
+    pub fn transaction_scope_with_publish<R>(
+        &self,
+        run: impl FnOnce(
+            &dyn crate::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
+        published: impl FnOnce(),
     ) -> io::Result<R> {
         self.healthy()?;
         let result = self.inner.transaction_scope_after(
@@ -1010,6 +1083,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                         .map(|(key, edit)| ((key.as_slice(), read.entry(key)), edit)),
                 )
             },
+            published,
         )?;
         self.healthy()?;
         Ok(result)
@@ -1636,6 +1710,107 @@ fn invalid(msg: &'static str) -> io::Error {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn publication_hook_follows_wal_success_and_is_not_called_after_write_failure() {
+        fn check<const SYNC: bool>(strategy: u8, fail: bool) {
+            let dir = std::env::temp_dir().join(format!(
+                "nazo-publication-hook-{SYNC}-{strategy}-{fail}-{}",
+                std::process::id()
+            ));
+            let mut journal = Journal::open(&dir, |_| Ok(())).unwrap();
+            if fail {
+                journal.fail_writes();
+            }
+            let store = PersistentStore::<SYNC> {
+                inner: ByteStore::new(4),
+                #[cfg(target_os = "linux")]
+                put_lanes: Box::default(),
+                journal: Committer::new(journal),
+                checkpoint: parking_lot::Mutex::new(None),
+                checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
+                #[cfg(feature = "fixed-clock")]
+                clock: None,
+            };
+            store.inner.set(b"key", b"old");
+            let wal = dir.join("state.wal");
+            let before = std::fs::read(&wal).unwrap();
+            let published = std::cell::Cell::new(0);
+            let notify = || {
+                assert!(!fail, "failed WAL must not publish");
+                assert!(std::fs::metadata(&wal).unwrap().len() > before.len() as u64);
+                published.set(published.get() + 1);
+            };
+            let result = if strategy == 2 {
+                store
+                    .replace_snapshot_with_publish(
+                        vec![crate::SnapshotEntry {
+                            key: b"key".to_vec(),
+                            value: b"new".to_vec(),
+                            expires_at: None,
+                        }],
+                        notify,
+                    )
+                    .map(|()| 17)
+            } else if strategy == 1 {
+                store.transaction_scope_with_publish(
+                    |_| {
+                        Ok((
+                            vec![(b"key".to_vec(), Change::set(b"new".to_vec()).into())],
+                            17,
+                        ))
+                    },
+                    notify,
+                )
+            } else {
+                store.transaction_edits_with_publish(
+                    &[b"key"],
+                    |_| Ok((vec![Change::set(b"new".to_vec()).into()], 17)),
+                    notify,
+                )
+            };
+            if fail {
+                assert!(result.is_err());
+                assert_eq!(published.get(), 0);
+                assert_eq!(store.inner.get_owned(b"key").as_deref(), Some(&b"old"[..]));
+                assert_eq!(std::fs::read(&wal).unwrap(), before);
+            } else {
+                assert_eq!(result.unwrap(), 17);
+                assert_eq!(published.get(), 1);
+                assert_eq!(store.inner.get_owned(b"key").as_deref(), Some(&b"new"[..]));
+                let committed = std::fs::read(&wal).unwrap();
+                store
+                    .transaction_scope_with_publish(
+                        |_| Ok((vec![], ())),
+                        || published.set(published.get() + 1),
+                    )
+                    .unwrap();
+                store
+                    .transaction_edits_with_publish(
+                        &[],
+                        |_| Ok((vec![], ())),
+                        || published.set(published.get() + 1),
+                    )
+                    .unwrap();
+                assert_eq!(published.get(), 3);
+                assert_eq!(std::fs::read(&wal).unwrap(), committed);
+            }
+            drop(store);
+            if !fail {
+                let reopened = PersistentStore::<SYNC>::open_with_shards(&dir, 2).unwrap();
+                reopened
+                    .read(b"key", |value| assert_eq!(value, Some(&b"new"[..])))
+                    .unwrap();
+            }
+            std::fs::remove_dir_all(dir).unwrap();
+        }
+        for strategy in 0..3 {
+            for fail in [false, true] {
+                check::<false>(strategy, fail);
+                check::<true>(strategy, fail);
+            }
+        }
+    }
 
     #[test]
     fn rejected_wal_keeps_the_original_field_and_conditional_take_value() {

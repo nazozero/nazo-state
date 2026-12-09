@@ -380,6 +380,14 @@ impl<L: LongStorage> Table<L> {
         #[cfg(feature = "key-watch")]
         self.watches.touch(_key);
     }
+
+    #[inline]
+    pub(super) fn invalidate(&mut self, _key: &[u8]) {
+        self.signals.touch(_key);
+        #[cfg(feature = "key-watch")]
+        self.watches
+            .publish(_key, super::watch::KeyPublication::Invalidate);
+    }
 }
 
 impl Table {
@@ -941,21 +949,33 @@ impl Table {
         mut note: impl FnMut(Instant),
         expired: &mut Vec<Vec<u8>>,
     ) -> usize {
+        let signals = &mut self.signals;
+        #[cfg(feature = "key-watch")]
+        let watches = &mut self.watches;
+        let mut notify = |key: &[u8]| {
+            signals.touch(key);
+            #[cfg(feature = "key-watch")]
+            watches.touch(key);
+        };
         if long {
             let examined = self.long.rows.len();
             self.long.sweep(now, &mut note, |row| {
+                notify(row.body.key());
                 expired.push(row.body.bytes.into_vec())
             });
             examined
         } else {
-            let mut examined = self.short.sweep(now, &mut note);
+            let mut examined = self.short.sweep_notifying(now, &mut note, &mut notify);
             if self.heap_deadline.is_some_and(|at| at <= now) {
                 examined += self.heap.rows.len();
                 self.heap_deadline = None;
                 self.heap.sweep(
                     now,
                     &mut |at| note_earlier(&mut self.heap_deadline, Some(at)),
-                    |row| expired.push(row.body.data),
+                    |row| {
+                        notify(row.body.key());
+                        expired.push(row.body.data);
+                    },
                 );
             }
             if let Some(at) = self.heap_deadline {

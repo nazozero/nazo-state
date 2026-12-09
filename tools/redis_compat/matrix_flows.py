@@ -30,6 +30,7 @@ def collect_flows(args, inventory):
     import database_swap
     import hash_import
     import streams
+    import pubsub
     from matrix import reference
 
     flows = []
@@ -48,10 +49,10 @@ def collect_flows(args, inventory):
                     except Exception as error:
                         errors[role] = repr(error)
             passed = not errors and returned["reference"] == returned["candidate"]
-            counts = {role: Counter(command_name(row, inventory) for row in actual)
+            counts = {role: Counter(command_name(row, inventory) for row in actual if "request_hex" in row)
                       for role, actual in records.items()}
             successful = {role: Counter(command_name(row, inventory) for row in actual
-                                       if row.get("response", ["-"])[0] != "-"
+                                       if "request_hex" in row and row.get("response", ["-"])[0] != "-"
                                        and row.get("response") not in (None, ["+", "QUEUED"]))
                           for role, actual in records.items()}
             commands = sorted(counts["reference"].keys() & counts["candidate"].keys())
@@ -99,5 +100,6 @@ def collect_flows(args, inventory):
             compare("Stream delivery and clocks", protocol, streams, native_launch, streams.exchange)
             compare("prepared hash sessions", protocol, hash_import, native_launch, hash_import.exchange)
             compare("database exchange watches and blocking", protocol, database_swap, native_launch, database_swap.exchange)
+            compare("pubsub memberships, delivery, EXEC and Lua", protocol, pubsub, native_launch, pubsub.matrix_flow)
     (args.output / "flows.json").write_text(json.dumps(flows, indent=2, sort_keys=True) + "\n")
     return flows

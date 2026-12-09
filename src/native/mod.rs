@@ -14,7 +14,7 @@ use std::{
 mod array;
 mod bitmap;
 pub(crate) use array::ArraySettings;
-pub use array::{ArrayConfig, ArrayEntries, ArraySliceStatistics, ArrayView};
+pub use array::{ArrayConfig, ArrayEntries, ArraySliceStatistics, ArrayView, encode_array};
 mod number;
 pub use bitmap::{BitAction, BitField, BitOverflow, BitRange};
 pub use number::{FloatText, LongDouble, format_float, parse_float};
@@ -61,9 +61,9 @@ pub use sorted_set::{
 };
 mod increment;
 mod stream;
+pub use stream::StreamConfig;
 pub(crate) use stream::config::StreamSettings;
 pub use stream::persistence as stream_snapshot;
-pub use stream::StreamConfig;
 mod string;
 pub use increment::{Increment, IncrementExpiry, IncrementOptions, IncrementReply};
 mod lcs;
@@ -184,6 +184,13 @@ pub trait NativeBackend {
         true
     }
     fn native_set_replica_mode(&self, _replica: bool) {}
+    #[cfg(feature = "key-watch")]
+    fn native_observe_keys(&self, _observer: &Arc<crate::KeyObserver>) -> io::Result<()> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "key publication observers",
+        ))
+    }
     fn native_set_expiry_pause(&self, _until: u64) {}
     fn native_lazy_expiry_enabled(&self) -> bool {
         true
@@ -214,6 +221,22 @@ pub trait NativeBackend {
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
             "atomic native operation",
+        ))
+    }
+    /// Commit and notify while the affected shard guards are still held.
+    /// Backends with an incompatible publication contract must reject this
+    /// operation before executing either callback.
+    fn native_transaction_with_publish<R>(
+        &self,
+        _keys: &[&[u8]],
+        _edit: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+        _published: impl FnOnce(),
+    ) -> io::Result<R> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "atomic publication notification",
         ))
     }
     fn native_read_many<R>(
@@ -327,6 +350,10 @@ macro_rules! forward_backend {
             fn native_set_replica_mode(&self, replica: bool) {
                 (**self).native_set_replica_mode(replica);
             }
+            #[cfg(feature = "key-watch")]
+            fn native_observe_keys(&self, observer: &Arc<crate::KeyObserver>) -> io::Result<()> {
+                (**self).native_observe_keys(observer)
+            }
             fn native_set_expiry_pause(&self, until: u64) {
                 (**self).native_set_expiry_pause(until);
             }
@@ -354,6 +381,16 @@ macro_rules! forward_backend {
                 ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
             ) -> io::Result<R> {
                 (**self).native_transaction(keys, edit)
+            }
+            fn native_transaction_with_publish<R>(
+                &self,
+                keys: &[&[u8]],
+                edit: impl FnOnce(
+                    &[Option<EntryRef<'_, [u8]>>],
+                ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+                published: impl FnOnce(),
+            ) -> io::Result<R> {
+                (**self).native_transaction_with_publish(keys, edit, published)
             }
             fn native_read_many<R>(
                 &self,
@@ -457,6 +494,11 @@ impl NativeBackend for ByteStore {
     fn native_set_replica_mode(&self, replica: bool) {
         self.set_replica_mode(replica);
     }
+    #[cfg(feature = "key-watch")]
+    fn native_observe_keys(&self, observer: &Arc<crate::KeyObserver>) -> io::Result<()> {
+        self.observe_keys(observer);
+        Ok(())
+    }
     fn native_set_expiry_pause(&self, until: u64) {
         self.set_expiry_pause(until);
     }
@@ -492,13 +534,25 @@ impl NativeBackend for ByteStore {
         keys: &[&[u8]],
         edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.transaction_edits(keys, |rows| {
-            let (edits, result) = edit(rows)?;
-            for (key, edit) in keys.iter().zip(&edits) {
-                note_subexpiry_edit(self, key, edit);
-            }
-            Ok((edits, result))
-        })
+        self.native_transaction_with_publish(keys, edit, || {})
+    }
+    fn native_transaction_with_publish<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
+        self.transaction_edits_with_publish(
+            keys,
+            |rows| {
+                let (edits, result) = edit(rows)?;
+                for (key, edit) in keys.iter().zip(&edits) {
+                    note_subexpiry_edit(self, key, edit);
+                }
+                Ok((edits, result))
+            },
+            published,
+        )
     }
     fn native_read_many<R>(
         &self,
@@ -603,6 +657,10 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
     fn native_set_replica_mode(&self, replica: bool) {
         self.native_expiry_replica(replica);
     }
+    #[cfg(feature = "key-watch")]
+    fn native_observe_keys(&self, observer: &Arc<crate::KeyObserver>) -> io::Result<()> {
+        self.observe_keys(observer)
+    }
     fn native_set_expiry_pause(&self, until: u64) {
         self.native_expiry_pause(until);
     }
@@ -643,13 +701,25 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
         keys: &[&[u8]],
         edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.transaction_edits(keys, |rows| {
-            let (edits, result) = edit(rows)?;
-            for (key, edit) in keys.iter().zip(&edits) {
-                note_subexpiry_edit(self, key, edit);
-            }
-            Ok((edits, result))
-        })
+        self.native_transaction_with_publish(keys, edit, || {})
+    }
+    fn native_transaction_with_publish<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
+        self.transaction_edits_with_publish(
+            keys,
+            |rows| {
+                let (edits, result) = edit(rows)?;
+                for (key, edit) in keys.iter().zip(&edits) {
+                    note_subexpiry_edit(self, key, edit);
+                }
+                Ok((edits, result))
+            },
+            published,
+        )
     }
     fn native_read_many<R>(
         &self,
@@ -800,7 +870,8 @@ impl<B: NativeBackend> Native<B> {
     /// A staged backend retains this event until its outer transaction commits.
     #[doc(hidden)]
     pub fn invalidate_observers(&self, key: &[u8]) -> io::Result<()> {
-        self.0.native_transaction(&[key], |_| Ok((vec![crate::TransactionEdit::Touch], ())))
+        self.0
+            .native_transaction(&[key], |_| Ok((vec![crate::TransactionEdit::Touch], ())))
     }
     /// Borrow a string under its shard guard without decoding or copying its bytes.
     pub fn read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {

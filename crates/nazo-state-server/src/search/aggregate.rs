@@ -59,7 +59,7 @@ pub(super) struct PageOptions {
     pub idle: std::time::Duration,
 }
 pub(super) type Parameters<'a> = BTreeMap<&'a [u8], &'a [u8]>;
-pub(super) type Pipeline<'a> = (Vec<Step<'a>>, Parameters<'a>, Option<PageOptions>);
+pub(super) type Pipeline<'a> = (Vec<Step<'a>>, Parameters<'a>, Option<PageOptions>, u8);
 fn parse<'a>(c: &mut Cursor<'a>) -> io::Result<Pipeline<'a>> {
     parse_with(c, |_| Ok(false))
 }
@@ -70,6 +70,7 @@ pub(super) fn parse_with<'a>(
     let mut steps = Vec::new();
     let mut params = BTreeMap::new();
     let mut page = None;
+    let mut dialect = 1;
     while c.more() {
         if extension(c)? {
             continue;
@@ -199,9 +200,7 @@ pub(super) fn parse_with<'a>(
                 params.insert(c.get()?, c.get()?);
             }
         } else if c.eat(b"DIALECT") {
-            if !(1..=2).contains(&c.number()?) {
-                return Err(invalid("ERR unsupported search dialect"));
-            }
+            dialect = query::dialect(c)?;
         } else {
             return Err(invalid("ERR unsupported FT.AGGREGATE option"));
         }
@@ -209,7 +208,7 @@ pub(super) fn parse_with<'a>(
             return Err(invalid("ERR aggregation pipeline exceeds limit"));
         }
     }
-    Ok((steps, params, page))
+    Ok((steps, params, page, dialect))
 }
 fn projected<'a>(
     hit: &'a SearchMatch<'a>,
@@ -337,11 +336,16 @@ pub(super) struct Seed<'a> {
     pub values: Vec<(Vec<u8>, Value<'a>)>,
     pub visible: Vec<Vec<u8>>,
 }
-pub(super) fn execute(db: &impl crate::engine::Engine, id: nazo_state::DatabaseId, index: &SearchIndex, mut c: Cursor<'_>) -> io::Result<Results> {
+pub(super) fn execute(
+    db: &impl crate::engine::Engine,
+    id: nazo_state::DatabaseId,
+    index: &SearchIndex,
+    mut c: Cursor<'_>,
+) -> io::Result<Results> {
     let expression = c.get()?;
-    let (steps, params, page) = parse(&mut c)?;
+    let (steps, params, page, dialect) = parse(&mut c)?;
     let (filter, knn, label) = query::parse(expression, &params)?;
-    let hits = index.query(filter, knn)?;
+    let hits = index.query_with_dialect(filter, knn, dialect)?;
     let seeds = hits
         .iter()
         .map(|hit| Seed {
@@ -410,10 +414,14 @@ pub(super) fn evaluate(
                 let mut loaded = Vec::with_capacity(rows.len());
                 for mut row in rows {
                     if let Some(source) = row.source {
-                        let Some(fields) = super::loader::read(db, id, schema.source, source.name)? else { continue; };
+                        let Some(fields) = super::loader::load(db, id, schema.source, source)?
+                        else {
+                            continue;
+                        };
                         let current = source.with_fields(&fields);
                         for (name, raw) in &fields {
-                            let value = projected(&current, schema, name)?.map(Value::into_owned)
+                            let value = projected(&current, schema, name)?
+                                .map(Value::into_owned)
                                 .unwrap_or_else(|| Value::Bytes(Cow::Owned(raw.clone())));
                             charge(&mut charged, name.len() * 2 + value.size() + 96)?;
                             row.insert(name, value, true);
@@ -455,13 +463,25 @@ pub(super) fn evaluate(
                 let mut loaded = Vec::with_capacity(rows.len());
                 for mut row in rows {
                     let current_fields = if let Some(source) = row.source {
-                        let Some(content) = super::loader::read(db, id, schema.source, source.name)? else { continue; };
+                        let Some(content) = super::loader::load(db, id, schema.source, source)?
+                        else {
+                            continue;
+                        };
                         Some(content)
-                    } else { None };
+                    } else {
+                        None
+                    };
                     for &(source, alias) in &fields {
-                        let value = if let (Some(hit), Some(content)) = (row.source, current_fields.as_ref()) {
-                            projected(&hit.with_fields(content), schema, source)?.map(Value::into_owned)
-                        } else { row.get(source).map(|value| value.borrowed().into_owned()) };
+                        let value = if names.contains(&source) {
+                            row.get(source).map(|value| value.borrowed().into_owned())
+                        } else if let (Some(hit), Some(content)) =
+                            (row.source, current_fields.as_ref())
+                        {
+                            projected(&hit.with_fields(content), schema, source)?
+                                .map(Value::into_owned)
+                        } else {
+                            row.get(source).map(|value| value.borrowed().into_owned())
+                        };
                         if let Some(value) = value {
                             charge(&mut charged, alias.len() * 2 + value.size() + 96)?;
                             row.insert(alias, value, true);

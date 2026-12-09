@@ -34,7 +34,10 @@ impl<'a, 'b> Context<'a, 'b> {
         pending: &crate::pubsub::Pending<'_>,
     ) -> io::Result<Option<bool>> {
         if a.at(0).eq_ignore_ascii_case(b"SSUBSCRIBE") {
-            resp::error(out, "-ERR SSUBSCRIBE isn't allowed for a DENY BLOCKING client");
+            resp::error(
+                out,
+                "-ERR SSUBSCRIBE isn't allowed for a DENY BLOCKING client",
+            );
             return Ok(Some(false));
         }
         let member = membership(a.at(0));

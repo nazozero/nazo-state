@@ -233,19 +233,426 @@ fn database_exchange_preserves_document_ids_without_reindexing() {
                     read,
                     vec![
                         (b"d:left".to_vec(), Change::Delete.into()),
-                        (b"d:right".to_vec(), Change::set(raw.clone()).into()),
+                        (
+                            DatabaseId(1).with_key(b"d:left", <[u8]>::to_vec),
+                            Change::set(raw.clone()).into(),
+                        ),
                     ],
+                    DatabaseId(0),
+                    DatabaseId(1),
                     store.native_time_millis(),
                 )?;
                 Ok((changes, ()))
             })
             .unwrap();
-        assert_eq!(sequence(&store, b"d:left"), Some(1));
-        assert_eq!(sequence(&store, b"d:right"), None);
+        assert_eq!(sequence(&store, b"d:left"), None);
+        assert_eq!(
+            DatabaseId(1).with_key(b"d:left", |key| sequence(&store, key)),
+            Some(1)
+        );
     }
     let store = DurableStore::open_with_shards(&path.0, 8).unwrap();
-    assert_eq!(sequence(&store, b"d:left"), Some(1));
-    assert_eq!(sequence(&store, b"d:right"), None);
+    assert_eq!(sequence(&store, b"d:left"), None);
+    assert_eq!(
+        DatabaseId(1).with_key(b"d:left", |key| sequence(&store, key)),
+        Some(1)
+    );
     assert!(store.read(b"d:left", |raw| raw.is_none()).unwrap());
-    assert!(store.read(b"d:right", |raw| raw.is_some()).unwrap());
+    assert!(DatabaseId(1).with_key(b"d:left", |key| {
+        store.read(key, |raw| raw.is_some()).unwrap()
+    }));
+}
+
+fn loaded_index(backend: &impl NativeBackend) -> crate::native::search::SearchIndex {
+    let schema = backend
+        .native_read(CATALOG, |raw| {
+            Registry::parse(raw.unwrap(), 0)
+                .unwrap()
+                .indices
+                .remove(0)
+                .1
+        })
+        .unwrap();
+    crate::native::search::SearchIndex::new(schema).unwrap()
+}
+
+#[test]
+fn duplicate_names_and_moved_outside_bindings_survive_reopen() {
+    let path = Directory::new();
+    let outside = DatabaseId(1).with_key(b"outside", <[u8]>::to_vec);
+    {
+        let store = DurableStore::open_with_shards(&path.0, 4).unwrap();
+        schema(&store);
+        let zero = Native::new(&store);
+        let one = crate::Keyspace::select(&store, 1);
+        zero.hset(b"d:same", b"a", b"zero").unwrap();
+        one.hset(b"d:same", b"a", b"one").unwrap();
+        one.hset(b"d:same", b"unindexed", &vec![b'x'; 100_000])
+            .unwrap();
+        let mut index = loaded_index(&store);
+        index
+            .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+            .unwrap();
+        let hits = index.query(b"*", None).unwrap();
+        assert_eq!(hits.len(), 2);
+        assert_eq!(hits[0].name, b"d:same");
+        assert_eq!(hits[1].name, b"d:same");
+        assert_ne!(hits[0].identity, hits[1].identity);
+        assert_eq!(index.query(b"zero", None).unwrap().len(), 1);
+        assert_eq!(index.query(b"one", None).unwrap().len(), 1);
+        let source = DatabaseId(1).with_key(b"d:same", <[u8]>::to_vec);
+        rename(&store, &[&source, &outside], |rows| {
+            let row = rows[0].unwrap();
+            Ok((
+                vec![
+                    Change::Delete.into(),
+                    Change::Put {
+                        value: row.value.to_vec(),
+                        expires_at: row.expires_at,
+                    }
+                    .into(),
+                ],
+                (),
+            ))
+        })
+        .unwrap();
+        assert!(store.native_search_cache().unwrap().matches(&outside));
+        assert!(!store.native_search_cache().unwrap().matches(b"unrelated"));
+        one.hset(b"outside", b"a", b"after").unwrap();
+        index
+            .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+            .unwrap();
+        assert_eq!(index.query(b"one", None).unwrap().len(), 1);
+        assert!(index.query(b"after", None).unwrap().is_empty());
+        let key = bucket(DOCUMENT, b"index", &outside);
+        store
+            .native_read(&key, |raw| {
+                let rows = records(raw).unwrap();
+                assert_eq!(rows.len(), 1);
+                assert!(
+                    rows[0].projection.len() < 64,
+                    "the index must not mirror unindexed source fields"
+                );
+                assert_eq!(rows[0].display, b"d:same");
+            })
+            .unwrap();
+    }
+    let store = DurableStore::open_with_shards(&path.0, 8).unwrap();
+    assert!(store.native_search_cache().unwrap().matches(&outside));
+    assert!(!store.native_search_cache().unwrap().matches(b"unrelated"));
+    let mut index = loaded_index(&store);
+    index
+        .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+        .unwrap();
+    assert_eq!(index.query(b"one", None).unwrap().len(), 1);
+    assert!(index.query(b"after", None).unwrap().is_empty());
+    crate::Keyspace::select(&store, 1).del(b"outside").unwrap();
+    index
+        .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+        .unwrap();
+    assert!(index.query(b"one", None).unwrap().is_empty());
+    assert_eq!(index.query(b"zero", None).unwrap().len(), 1);
+    assert!(!store.native_search_cache().unwrap().matches(&outside));
+}
+
+#[test]
+fn initial_scan_uses_db_zero_and_swap_moves_attachments() {
+    let store = crate::ByteStore::new(4);
+    Native::new(&store).hset(b"d:left", b"a", b"zero").unwrap();
+    crate::Keyspace::select(&store, 1)
+        .hset(b"d:right", b"a", b"one")
+        .unwrap();
+    schema(&store);
+    let mut index = loaded_index(&store);
+    index
+        .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+        .unwrap();
+    assert_eq!(index.query(b"zero", None).unwrap().len(), 1);
+    assert!(index.query(b"one", None).unwrap().is_empty());
+    let moved = DatabaseId(1).with_key(b"d:left", <[u8]>::to_vec);
+    store
+        .native_search_scope(|read| {
+            let row = read.entry(b"d:left").unwrap();
+            let changes = swap_changes(
+                read,
+                vec![
+                    (b"d:left".to_vec(), Change::Delete.into()),
+                    (
+                        moved.clone(),
+                        Change::Put {
+                            value: row.value.to_vec(),
+                            expires_at: row.expires_at,
+                        }
+                        .into(),
+                    ),
+                ],
+                DatabaseId(0),
+                DatabaseId(1),
+                store.native_time_millis(),
+            )?;
+            Ok((changes, ()))
+        })
+        .unwrap();
+    index
+        .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+        .unwrap();
+    let hits = index.query(b"zero", None).unwrap();
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].identity, moved.as_slice());
+    assert_eq!(hits[0].name, b"d:left");
+    crate::Keyspace::select(&store, 1)
+        .hset(b"d:left", b"a", b"after")
+        .unwrap();
+    index
+        .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+        .unwrap();
+    assert!(index.query(b"zero", None).unwrap().is_empty());
+    assert_eq!(index.query(b"after", None).unwrap().len(), 1);
+}
+
+#[test]
+fn legacy_escaped_names_migrate_with_mutations_and_reopen() {
+    let path = Directory::new();
+    let logical = [
+        b"\xffkeep".as_slice(),
+        b"\xffrename",
+        b"\xffdelete",
+        b"\xffexpired",
+    ];
+    let sources: Vec<_> = logical
+        .iter()
+        .map(|key| DatabaseId(0).with_key(key, <[u8]>::to_vec))
+        .collect();
+    let renamed = DatabaseId(0).with_key(b"\xffrenamed", <[u8]>::to_vec);
+    {
+        let store = DurableStore::open_with_shards(&path.0, 4).unwrap();
+        schema(&store);
+        let mut schema = loaded_index(&store).schema().clone();
+        schema.prefixes = vec![vec![0xff]];
+        let image = serde_json::to_vec(&(
+            vec![(b"index".to_vec(), schema)],
+            Vec::<(Vec<u8>, Vec<u8>)>::new(),
+            Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
+        ))
+        .unwrap();
+        store
+            .native_search_scope(|read| Ok((catalog_changes(read, Some(&image))?, ())))
+            .unwrap();
+        for source in &sources {
+            Native::new(&store).hset(source, b"a", b"value").unwrap();
+        }
+        // Reproduce the former format and its logical-name bucket hash rather
+        // than testing a FO2 row with only its version byte changed.
+        store
+            .native_search_scope(|read| {
+                let mut changes = Vec::new();
+                for (key, source) in logical.iter().zip(&sources) {
+                    let canonical = bucket(DOCUMENT, b"index", source);
+                    let record = records(read.entry(&canonical).map(|row| row.value))?.remove(0);
+                    let mut legacy = LEGACY_FORMAT.to_vec();
+                    legacy.extend_from_slice(&5u32.to_le_bytes());
+                    legacy.extend_from_slice(&(key.len() as u32).to_le_bytes());
+                    legacy.extend_from_slice(&record.sequence.to_le_bytes());
+                    legacy.extend_from_slice(b"index");
+                    legacy.extend_from_slice(key);
+                    changes.push((canonical.to_vec(), Change::Delete.into()));
+                    changes.push((
+                        bucket(DOCUMENT, b"index", key).to_vec(),
+                        Change::set(legacy).into(),
+                    ));
+                }
+                Ok((changes, ()))
+            })
+            .unwrap();
+    }
+    {
+        let store = DurableStore::open_with_shards(&path.0, 8).unwrap();
+        let mut index = loaded_index(&store);
+        index
+            .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+            .unwrap();
+        assert_eq!(index.query(b"value", None).unwrap().len(), 4);
+        Native::new(&store)
+            .hset(&sources[0], b"unindexed", b"changed")
+            .unwrap();
+        assert_eq!(sequence(&store, &sources[0]), Some(1));
+        rename(&store, &[&sources[1], &renamed], |rows| {
+            let row = rows[0].unwrap();
+            Ok((
+                vec![
+                    Change::Delete.into(),
+                    Change::Put {
+                        value: row.value.to_vec(),
+                        expires_at: row.expires_at,
+                    }
+                    .into(),
+                ],
+                (),
+            ))
+        })
+        .unwrap();
+        assert_eq!(sequence(&store, &renamed), Some(2));
+        Native::new(&store).del(&sources[2]).unwrap();
+        store
+            .native_search_scope(|_| Ok((vec![(sources[3].clone(), Change::Delete.into())], ())))
+            .unwrap();
+        store
+            .native_search_scope(|read| {
+                Ok((collect_garbage(read, &sources[3..], wall_millis())?, ()))
+            })
+            .unwrap();
+        for key in logical {
+            assert!(
+                store
+                    .native_read(&bucket(DOCUMENT, b"index", key), |raw| raw.is_none())
+                    .unwrap()
+            );
+        }
+    }
+    let store = DurableStore::open_with_shards(&path.0, 4).unwrap();
+    let mut index = loaded_index(&store);
+    index
+        .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+        .unwrap();
+    let hits = index.query(b"value", None).unwrap();
+    assert_eq!(hits.len(), 2);
+    assert_eq!(hits[0].identity, sources[0]);
+    assert_eq!(hits[1].identity, renamed);
+    assert_eq!(hits[1].name, b"\xffrenamed");
+    Native::new(&store)
+        .hset(&sources[0], b"a", b"replacement")
+        .unwrap();
+    assert_eq!(sequence(&store, &sources[0]), Some(5));
+    index
+        .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+        .unwrap();
+    assert_eq!(index.query(b"replacement", None).unwrap().len(), 1);
+    assert_eq!(index.query(b"value", None).unwrap().len(), 1);
+}
+
+#[test]
+fn moving_retires_only_the_source_posting_and_recovery_keeps_the_destination_unindexed() {
+    let path = Directory::new();
+    let source = DatabaseId(1).with_key(b"d:moved", <[u8]>::to_vec);
+    let destination = DatabaseId(2).with_key(b"d:moved", <[u8]>::to_vec);
+    {
+        let store = DurableStore::open_with_shards(&path.0, 4).unwrap();
+        schema(&store);
+        Native::new(&store).hset(b"d:moved", b"a", b"base").unwrap();
+        Native::new(&store).hset(&source, b"a", b"moved").unwrap();
+        assert_eq!(sequence(&store, b"d:moved"), Some(1));
+        assert_eq!(sequence(&store, &source), Some(2));
+        move_between(&store, &[&source, &destination], |rows| {
+            let row = rows[0].unwrap();
+            Ok((
+                vec![
+                    Change::Delete.into(),
+                    Change::Put {
+                        value: row.value.to_vec(),
+                        expires_at: row.expires_at,
+                    }
+                    .into(),
+                ],
+                (),
+            ))
+        })
+        .unwrap();
+        assert_eq!(sequence(&store, &source), None);
+        assert_eq!(sequence(&store, &destination), None);
+        assert_eq!(sequence(&store, b"d:moved"), Some(1));
+    }
+    let store = DurableStore::open_with_shards(&path.0, 8).unwrap();
+    assert_eq!(sequence(&store, &source), None);
+    assert_eq!(sequence(&store, &destination), None);
+    assert_eq!(
+        Native::new(&store).hget(&destination, b"a").unwrap(),
+        Some(b"moved".to_vec())
+    );
+    let mut index = loaded_index(&store);
+    index
+        .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+        .unwrap();
+    assert_eq!(index.query(b"base", None).unwrap().len(), 1);
+    assert!(index.query(b"moved", None).unwrap().is_empty());
+    Native::new(&store)
+        .hset(&destination, b"unindexed", b"write")
+        .unwrap();
+    assert_eq!(sequence(&store, &destination), Some(3));
+    index
+        .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+        .unwrap();
+    assert_eq!(index.query(b"moved", None).unwrap().len(), 1);
+}
+
+#[test]
+fn catalog_publication_order_cannot_hide_a_moved_binding() {
+    for (previous_prefix, prefix, display, logical) in [
+        (
+            None,
+            b"d:".as_slice(),
+            b"d:old".as_slice(),
+            b"outside".as_slice(),
+        ),
+        (Some(b"outside".as_slice()), b"d:", b"d:old", b"outside"),
+        (Some(b"d:".as_slice()), b"x:", b"x:old", b"d:outside"),
+    ] {
+        let store = crate::ByteStore::new(4);
+        let template = crate::ByteStore::new(4);
+        schema(&template);
+        let mut definition = loaded_index(&template).schema().clone();
+        let catalog = |definition: &Schema| {
+            serde_json::to_vec(&(
+                vec![(b"index".to_vec(), definition)],
+                Vec::<(Vec<u8>, Vec<u8>)>::new(),
+                Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
+            ))
+            .unwrap()
+        };
+        if let Some(previous) = previous_prefix {
+            definition.prefixes = vec![previous.to_vec()];
+            let image = catalog(&definition);
+            store
+                .native_search_scope(|read| Ok((catalog_changes(read, Some(&image))?, ())))
+                .unwrap();
+        }
+        definition.prefixes = vec![prefix.to_vec()];
+        let image = catalog(&definition);
+        let source = DatabaseId(1).with_key(logical, <[u8]>::to_vec);
+        let raw = hash();
+        let record = Record {
+            index: b"index".to_vec(),
+            document: source.clone(),
+            display: display.to_vec(),
+            projection: projection::capture(&definition, &raw, wall_millis()).unwrap(),
+            sequence: 1,
+        };
+        // A transaction may create/replace a schema and rename its new document
+        // before one frame publishes both the catalog and its moved attachment.
+        store
+            .native_search_scope(|_| {
+                Ok((
+                    vec![
+                        (source.clone(), Change::set(raw).into()),
+                        (
+                            bucket(DOCUMENT, b"index", &source).to_vec(),
+                            encode(&[record])?.into(),
+                        ),
+                        (CATALOG.to_vec(), Change::set(image).into()),
+                    ],
+                    (),
+                ))
+            })
+            .unwrap();
+        assert!(store.search_cache().matches(&source));
+        let db = Native::new(&store);
+        db.set(&source, b"string").unwrap();
+        db.del(&source).unwrap();
+        db.hset(&source, b"a", b"replacement").unwrap();
+        assert_eq!(sequence(&store, &source), None);
+        let mut index = loaded_index(&store);
+        index
+            .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+            .unwrap();
+        assert!(index.query(b"*", None).unwrap().is_empty());
+    }
 }

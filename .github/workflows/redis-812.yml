@@ -77,6 +77,21 @@ jobs:
       - name: Check reply suppression across execution paths
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/client_replies.py --redis-server "$R" --candidate "$N" | tee receipts/client-replies.jsonl
+      - name: Check PubSub patterns, transactions and Lua publication
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/pubsub.py --redis-server "$R" --nazo-server "$N" --output receipts/pubsub-observations.jsonl | tee receipts/pubsub.jsonl
+      - name: Check replication ACK ownership and paused propagation
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/replication_offsets.py --redis-server "$R" --nazo-server "$N" --output receipts/replication-offset-observations.jsonl | tee receipts/replication-offsets.jsonl
+      - name: Check replica feedback and blocked waits during Lua
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/replication_busy.py --redis-server "$R" --nazo-server "$N" --output receipts/replication-busy-observations.jsonl | tee receipts/replication-busy.jsonl
+      - name: Check FUNCTION replication in both directions and recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/function_replication.py --redis-server "$R" --nazo-server "$N" --output receipts/function-replication-observations.jsonl | tee receipts/function-replication.jsonl
+      - name: Check FUNCTION registration replacement semantics
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/function_registration.py --redis-server "$R" --nazo-server "$N" | tee receipts/function-registration.jsonl
       - name: Check client pause and expiry admission
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/client_pause.py --redis-server "$R" --nazo-server "$N" | tee receipts/client-pause.jsonl

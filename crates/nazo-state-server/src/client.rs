@@ -1,6 +1,7 @@
 //! Live connection records. Registration and management use cold locks.
 pub(crate) mod pause;
 mod replies;
+pub(crate) mod tracking;
 use crate::{
     resp::{self, Args},
     resp_codec::RespVersion,
@@ -32,6 +33,11 @@ pub(crate) struct Record {
     origin: OnceLock<Instant>,
     seen: AtomicU64,
     pub closed: AtomicBool,
+    pub tracking: AtomicBool,
+    pub no_touch: AtomicBool,
+    last_command: AtomicU64,
+    tracker: OnceLock<Weak<tracking::Hub>>,
+    pushes: OnceLock<Mutex<tracking::Queue>>,
     pub unblock: AtomicU8,
     pub waiting: AtomicBool,
     pub postponed: AtomicBool,
@@ -53,6 +59,7 @@ struct Fields {
     pattern_subscriptions: usize,
     shard_subscriptions: usize,
     no_evict: bool,
+    command: &'static str,
 }
 pub(crate) fn text_reply(out: &mut Vec<u8>, text: &[u8], version: RespVersion) {
     if version == RespVersion::Resp2 {
@@ -76,6 +83,11 @@ impl Record {
             origin: OnceLock::new(),
             seen: AtomicU64::new(0),
             closed: AtomicBool::new(false),
+            tracking: AtomicBool::new(false),
+            no_touch: AtomicBool::new(false),
+            last_command: AtomicU64::new(0),
+            tracker: OnceLock::new(),
+            pushes: OnceLock::new(),
             unblock: AtomicU8::new(0),
             waiting: AtomicBool::new(false),
             postponed: AtomicBool::new(false),
@@ -95,6 +107,7 @@ impl Record {
                 pattern_subscriptions: 0,
                 shard_subscriptions: 0,
                 no_evict: false,
+                command: "NULL",
             }),
         })
     }
@@ -130,8 +143,11 @@ impl Record {
             fields.shard_subscriptions,
         ) = counts;
     }
-    pub(crate) fn wait(&self, wake: &Arc<Wake>, slot: usize) {
+    pub(crate) fn bind_notification(&self, wake: &Arc<Wake>, slot: usize) {
         *self.notification.lock().unwrap() = Some((Arc::downgrade(wake), slot));
+    }
+    pub(crate) fn wait(&self, wake: &Arc<Wake>, slot: usize) {
+        self.bind_notification(wake, slot);
         self.waiting.store(true, Ordering::Release);
     }
     pub(crate) fn wake(&self) {
@@ -150,7 +166,81 @@ impl Record {
         }
         self.wake();
     }
+    pub(crate) fn note_command(&self, args: Args<'_>) {
+        let verb = args.at(0);
+        if verb.len() <= 8 {
+            let mut packed = [0u8; 8];
+            packed[..verb.len()].copy_from_slice(verb);
+            packed.make_ascii_lowercase();
+            if matches!(
+                &packed[..verb.len()],
+                b"get"
+                    | b"set"
+                    | b"mget"
+                    | b"mset"
+                    | b"del"
+                    | b"unlink"
+                    | b"exists"
+                    | b"incr"
+                    | b"decr"
+                    | b"incrby"
+                    | b"decrby"
+                    | b"getset"
+                    | b"getdel"
+                    | b"getex"
+                    | b"setex"
+                    | b"psetex"
+                    | b"setnx"
+                    | b"strlen"
+                    | b"expire"
+                    | b"pexpire"
+                    | b"expireat"
+                    | b"persist"
+                    | b"ttl"
+                    | b"pttl"
+                    | b"lpush"
+                    | b"rpush"
+                    | b"lpop"
+                    | b"rpop"
+                    | b"lrange"
+                    | b"llen"
+                    | b"hset"
+                    | b"hget"
+                    | b"hmget"
+                    | b"hdel"
+                    | b"hgetall"
+                    | b"sadd"
+                    | b"srem"
+                    | b"scard"
+                    | b"zadd"
+                    | b"zrem"
+                    | b"zrange"
+                    | b"zscore"
+                    | b"zcard"
+                    | b"xadd"
+                    | b"xrange"
+                    | b"xread"
+                    | b"blpop"
+                    | b"brpop"
+                    | b"ping"
+                    | b"echo"
+            ) {
+                self.last_command
+                    .store(u64::from_le_bytes(packed), Ordering::Release);
+                return;
+            }
+        }
+        if let Some((name, _)) = crate::commands::acl_metadata(args) {
+            self.fields.lock().unwrap().command = name.as_str();
+            self.last_command.store(1 << 63, Ordering::Release);
+        }
+    }
+    pub(crate) fn reset_options(&self) {
+        self.no_touch.store(false, Ordering::Release);
+        self.fields.lock().unwrap().no_evict = false;
+    }
     pub(crate) fn description(&self) -> String {
+        let tracking = self.tracking_description();
         let fields = self.fields.lock().unwrap();
         let now = self
             .origin
@@ -160,24 +250,44 @@ impl Record {
         let subscribed =
             fields.subscriptions + fields.pattern_subscriptions + fields.shard_subscriptions > 0;
         let mut flags = String::new();
+        if subscribed {
+            flags.push('P');
+        }
         if self.waiting.load(Ordering::Acquire) {
             flags.push('b');
         }
-        if subscribed {
-            flags.push('P');
+        if let Some((bcast, broken, _)) = tracking {
+            flags.push('t');
+            if broken {
+                flags.push('R');
+            }
+            if bcast {
+                flags.push('B');
+            }
         }
         if fields.no_evict {
             flags.push('e');
         }
+        if self.no_touch.load(Ordering::Acquire) {
+            flags.push('T');
+        }
         if flags.is_empty() {
             flags.push('N');
         }
+        let packed = self.last_command.load(Ordering::Acquire);
+        let bytes = packed.to_le_bytes();
+        let command = if packed != 0 && packed >> 63 == 0 {
+            std::str::from_utf8(&bytes[..bytes.iter().position(|b| *b == 0).unwrap_or(8)]).unwrap()
+        } else {
+            fields.command
+        };
+        let redir = tracking.map_or(-1, |(_, _, redir)| redir);
         let addresses = match (fields.remote, fields.local) {
             (Some(remote), Some(local)) => format!(" addr={remote} laddr={local}"),
             _ => String::new(),
         };
         format!(
-            "id={}{addresses} name={} age={} idle={idle} flags={flags} db={} sub={} psub={} ssub={} user={} resp={} lib-name={} lib-ver={}\n",
+            "id={}{addresses} name={} age={} idle={idle} flags={flags} db={} sub={} psub={} ssub={} cmd={command} user={} redir={redir} resp={} lib-name={} lib-ver={}\n",
             self.id,
             String::from_utf8_lossy(&fields.name),
             self.created.elapsed().as_secs(),
@@ -267,6 +377,9 @@ impl Registry {
             return true;
         };
         let version = current.fields.lock().unwrap().protocol;
+        if crate::commands::builtin_help(args, out) {
+            return true;
+        }
         if sub.eq_ignore_ascii_case(b"INFO") {
             if args.len() != 2 {
                 resp::wrong_arity(out, b"client|info");
@@ -496,6 +609,19 @@ impl Registry {
                         ),
                     );
                 }
+            }
+        } else if sub.eq_ignore_ascii_case(b"NO-TOUCH") {
+            if args.len() != 3 {
+                resp::wrong_arity(out, b"client|no-touch");
+            } else if args.at(2).eq_ignore_ascii_case(b"ON")
+                || args.at(2).eq_ignore_ascii_case(b"OFF")
+            {
+                current
+                    .no_touch
+                    .store(args.at(2).eq_ignore_ascii_case(b"ON"), Ordering::Release);
+                out.extend_from_slice(resp::OK);
+            } else {
+                resp::error(out, "-ERR syntax error");
             }
         } else if sub.eq_ignore_ascii_case(b"NO-EVICT") {
             if args.len() != 3 {

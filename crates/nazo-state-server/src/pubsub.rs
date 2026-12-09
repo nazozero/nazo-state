@@ -10,12 +10,16 @@ use std::{cell::RefCell, io};
 pub(crate) trait Source {
     fn broker(&self, shard: bool) -> &PubSub;
     fn publish(&self, channel: &[u8], payload: &[u8], shard: bool) -> io::Result<usize>;
+    fn function(&self, args: Args<'_>);
 }
+
+type ClusterPublication = (Vec<u8>, Vec<u8>, bool);
 
 pub(crate) struct Pending<'a> {
     waiters: &'a Waiters,
     batches: RefCell<Option<(PublicationBatch<'a>, PublicationBatch<'a>)>>,
-    broadcasts: RefCell<Vec<(Vec<u8>, Vec<u8>, bool)>>,
+    broadcasts: RefCell<Vec<ClusterPublication>>,
+    replications: RefCell<crate::replication::primary::Publications>,
 }
 impl Source for Pending<'_> {
     fn broker(&self, shard: bool) -> &PubSub {
@@ -24,6 +28,11 @@ impl Source for Pending<'_> {
     fn publish(&self, channel: &[u8], payload: &[u8], shard: bool) -> io::Result<usize> {
         Pending::publish(self, channel, payload, shard)
     }
+    fn function(&self, args: Args<'_>) {
+        if self.waiters.primary.active() {
+            self.replications.borrow_mut().function(args);
+        }
+    }
 }
 impl<'a> Pending<'a> {
     pub(crate) fn new(waiters: &'a Waiters) -> Self {
@@ -31,6 +40,7 @@ impl<'a> Pending<'a> {
             waiters,
             batches: RefCell::new(None),
             broadcasts: RefCell::new(Vec::new()),
+            replications: RefCell::default(),
         }
     }
     pub(crate) fn begin(&self) {
@@ -52,6 +62,11 @@ impl<'a> Pending<'a> {
     }
     pub(crate) fn publish(&self, channel: &[u8], payload: &[u8], shard: bool) -> io::Result<usize> {
         let count = self.broker(shard).publish(channel, payload);
+        if self.waiters.primary.active() {
+            self.replications
+                .borrow_mut()
+                .publish(channel, payload, shard);
+        }
         if self.waiters.cluster.is_some() {
             self.broadcasts
                 .borrow_mut()
@@ -62,6 +77,9 @@ impl<'a> Pending<'a> {
     /// Called after the data operation has durably published. No subscriber
     /// sees an uncommitted publication, including on a WAL error or WATCH abort.
     pub(crate) fn commit(self) -> io::Result<()> {
+        self.waiters
+            .primary
+            .publish_batch(self.replications.into_inner());
         let mut failure = None;
         if let Some(cluster) = &self.waiters.cluster {
             for (channel, payload, shard) in self.broadcasts.into_inner() {
@@ -90,6 +108,7 @@ pub(crate) fn publish(
         &waiters.channels
     };
     let count = broker.publish(channel, payload);
+    waiters.primary.publish(channel, payload, shard);
     if let Some(cluster) = &waiters.cluster {
         cluster.publish(channel, payload, shard)?;
     }

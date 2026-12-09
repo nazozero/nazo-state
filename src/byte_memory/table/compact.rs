@@ -594,7 +594,13 @@ impl<B: Body> Bank<B> {
             self.remember_deadline(bucket, at, time);
         }
     }
-    fn sweep(&mut self, now: Instant, note: &mut impl FnMut(Instant), time: &mut Deadlines) {
+    fn sweep(
+        &mut self,
+        now: Instant,
+        note: &mut impl FnMut(Instant),
+        time: &mut Deadlines,
+        retire: &mut impl FnMut(&[u8]),
+    ) {
         let compact = time.sparse();
         // Rebind handles in the bank's regular maintenance scan.
         // A replacement fits in at most one eighth of the existing capacity.
@@ -629,7 +635,7 @@ impl<B: Body> Bank<B> {
                 }
                 false
             })
-            .for_each(drop);
+            .for_each(|row| retire(row.body.key()));
         if let Some(slots) = packed {
             debug_assert_eq!(slots.len(), time.live as usize);
             time.slots = slots;
@@ -887,6 +893,7 @@ impl Compact {
         rows: usize,
         note: &mut impl FnMut(Instant),
         checked: &mut usize,
+        retire: &mut impl FnMut(&[u8]),
     ) -> bool {
         let Some((due, next)) = self.time.sparse_wakeup(now, rows) else {
             return false;
@@ -900,7 +907,9 @@ impl Compact {
                     if entry.get().body.stored_deadline() != id {
                         return false;
                     }
-                    entry.remove().0.assign(&mut self.time, None);
+                    let mut removed = entry.remove().0;
+                    removed.assign(&mut self.time, None);
+                    retire(removed.body.key());
                     true
                 })
             });
@@ -915,12 +924,21 @@ impl Compact {
         }
         true
     }
+    #[cfg(test)]
     pub(super) fn sweep(&mut self, now: Instant, note: &mut impl FnMut(Instant)) -> usize {
+        self.sweep_notifying(now, note, &mut |_| {})
+    }
+    pub(super) fn sweep_notifying(
+        &mut self,
+        now: Instant,
+        note: &mut impl FnMut(Instant),
+        retire: &mut impl FnMut(&[u8]),
+    ) -> usize {
         let mut examined = 0;
         if !self.time.slots.is_empty() || self.time.has_excess() {
             let rows = self.len();
-            if !self.sweep_sparse(now, rows, note, &mut examined) {
-                visit!(&mut self.width,b=>b.sweep(now,note,&mut self.time));
+            if !self.sweep_sparse(now, rows, note, &mut examined, retire) {
+                visit!(&mut self.width,b=>b.sweep(now,note,&mut self.time,retire));
                 examined += rows;
             }
         }

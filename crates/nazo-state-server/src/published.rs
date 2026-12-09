@@ -64,6 +64,15 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
         self.0.set_stream_config(config)
     }
 
+    fn indexed_move<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        nazo_state::native::search::order::move_between(&self.0, keys, run)
+    }
     fn indexed_rename<R>(
         &self,
         keys: &[&[u8]],
@@ -102,19 +111,25 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
             &dyn nazo_state::TransactionRead,
         ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
     ) -> io::Result<R> {
-        self.0.search_transaction_scope(|read| {
-            let (edits, result) = run(read)?;
-            for (key, edit) in &edits {
-                nazo_state::native::note_subexpiry_edit(&self.0, key, edit);
-            }
-            Ok((edits, result))
-        })
+        self.0.search_transaction_scope_with_publish(
+            |read| {
+                let (edits, result) = run(read)?;
+                for (key, edit) in &edits {
+                    nazo_state::native::note_subexpiry_edit(&self.0, key, edit);
+                }
+                Ok((edits, result))
+            },
+            crate::client::tracking::published,
+        )
     }
     fn set_active_expiry(&self, enabled: bool) {
         self.0.native_set_active_expiry(enabled);
     }
     fn set_replica_mode(&self, replica: bool) {
         self.0.native_set_replica_mode(replica);
+    }
+    fn observe_keys(&self, observer: &std::sync::Arc<nazo_state::KeyObserver>) -> io::Result<()> {
+        self.0.native_observe_keys(observer)
     }
     fn set_expiry_pause(&self, until: u64) {
         self.0.native_set_expiry_pause(until);
@@ -150,6 +165,7 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
     #[cfg(target_os = "linux")]
     const SYNC_EACH_WRITE: bool = SYNC;
 
+    #[allow(clippy::too_many_arguments)]
     fn pipeline_in(
         &self,
         id: u64,
@@ -158,11 +174,20 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
         input: &[u8],
         remaining: usize,
         out: &mut Vec<u8>,
+        record: &crate::client::Record,
     ) -> io::Result<Option<(usize, usize)>> {
-        collect::execute(&self.0, id, version, first, input, remaining, out)
+        collect::execute(&self.0, id, version, first, input, remaining, out, record)
     }
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.0.read(key, f)
+    }
+    fn routing_entry<R>(
+        &self,
+        key: &[u8],
+        at: Instant,
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.0.read_entry_no_expire_at(key, at, read)
     }
     fn read_many_dyn<R>(
         &self,

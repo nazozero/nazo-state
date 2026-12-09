@@ -89,6 +89,10 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
     fn native_set_replica_mode(&self, replica: bool) {
         self.native_expiry_replica(replica);
     }
+    #[cfg(feature = "key-watch")]
+    fn native_observe_keys(&self, observer: &std::sync::Arc<crate::KeyObserver>) -> io::Result<()> {
+        self.observe_keys(observer)
+    }
     fn native_set_expiry_pause(&self, until: u64) {
         self.native_expiry_pause(until);
     }

@@ -1,6 +1,7 @@
 //! Publication and snapshot primitives shared by volatile and journaled byte operations.
 use super::{ByteStore, HashBytes, Table, table::Bucket};
 use crate::{Change, DuplicateKey, EntryRef, OwnedBytes};
+#[cfg(all(feature = "persistence", target_os = "linux"))]
 use parking_lot::RwLock;
 use smallvec::SmallVec;
 use std::{io, time::Instant};
@@ -16,6 +17,267 @@ pub(crate) enum RowChange<W> {
     // A logged DELETE on a miss remains a tombstone without invalidations.
     #[cfg(all(feature = "persistence", feature = "key-watch"))]
     MissingDelete,
+}
+
+#[cfg(test)]
+mod publication_tests {
+    use super::*;
+    use crate::TransactionEdit;
+    use std::{cell::Cell, collections::BTreeSet};
+
+    #[cfg(any(feature = "persistence", feature = "search"))]
+    #[test]
+    fn snapshot_publication_is_atomic_even_for_empty_replacements() {
+        let store = ByteStore::new(4);
+        store.set(b"obsolete", b"old");
+        let make = || SnapshotEntry {
+            key: b"new".to_vec(),
+            value: b"next".to_vec(),
+            expires_at: None,
+        };
+        assert!(
+            store
+                .replace_snapshot_after(
+                    vec![make()],
+                    |_, _| Err(io::Error::other("rejected snapshot journal")),
+                    || panic!("rejected replacement notified"),
+                )
+                .is_err()
+        );
+        assert_eq!(store.get_owned(b"obsolete").as_deref(), Some(&b"old"[..]));
+        assert!(store.get_owned(b"new").is_none());
+        assert!(
+            store
+                .replace_snapshot_with_publish(vec![make(), make()], || panic!(
+                    "duplicate snapshot notified"
+                ))
+                .is_err()
+        );
+        for entries in [vec![make()], vec![], vec![]] {
+            let called = Cell::new(false);
+            store
+                .replace_snapshot_with_publish(entries, || {
+                    assert!(
+                        store
+                            .shards
+                            .iter()
+                            .all(|shard| shard.table.try_read().is_none())
+                    );
+                    called.set(true);
+                })
+                .unwrap();
+            assert!(called.get());
+            assert!(store.get_owned(b"obsolete").is_none());
+        }
+        assert_eq!(store.resident_len(), 0);
+    }
+
+    #[test]
+    fn publication_hook_keeps_each_affected_guard_for_zero_one_two_and_many_keys() {
+        let store = ByteStore::new(4);
+        let mut keys = vec![None; store.shards.len()];
+        for n in 0u32.. {
+            let key = n.to_le_bytes().to_vec();
+            let shard = store.write_route(&key).1;
+            keys[shard].get_or_insert(key);
+            if keys.iter().all(Option::is_some) {
+                break;
+            }
+        }
+        let keys: Vec<_> = keys.into_iter().map(Option::unwrap).collect();
+        for count in 0..=keys.len() {
+            let keys: Vec<_> = keys[..count].iter().map(Vec::as_slice).collect();
+            let affected: BTreeSet<_> = keys.iter().map(|key| store.write_route(key).1).collect();
+            for keep in [false, true] {
+                let called = Cell::new(0);
+                let result = store
+                    .transaction_edits_with_publish(
+                        &keys,
+                        |_| {
+                            Ok((
+                                keys.iter()
+                                    .map(|_| {
+                                        if keep {
+                                            Change::Keep.into()
+                                        } else {
+                                            Change::set(b"committed".to_vec()).into()
+                                        }
+                                    })
+                                    .collect(),
+                                42,
+                            ))
+                        },
+                        || {
+                            called.set(called.get() + 1);
+                            for (index, shard) in store.shards.iter().enumerate() {
+                                assert_eq!(
+                                    shard.table.try_read().is_none(),
+                                    affected.contains(&index)
+                                );
+                            }
+                        },
+                    )
+                    .unwrap();
+                assert_eq!(result, 42);
+                assert_eq!(called.get(), 1);
+                for key in &keys {
+                    assert_eq!(store.get_owned(key).as_deref(), Some(&b"committed"[..]));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn scope_publication_hook_follows_edits_and_keeps_all_guards_even_without_edits() {
+        let store = ByteStore::new(4);
+        for empty in [false, true] {
+            let called = Cell::new(false);
+            store
+                .transaction_scope_with_publish(
+                    |_| {
+                        Ok((
+                            if empty {
+                                vec![]
+                            } else {
+                                vec![
+                                    (b"a".to_vec(), Change::set(b"new".to_vec()).into()),
+                                    (b"b".to_vec(), Change::set(b"other".to_vec()).into()),
+                                ]
+                            },
+                            (),
+                        ))
+                    },
+                    || {
+                        assert!(
+                            store
+                                .shards
+                                .iter()
+                                .all(|shard| shard.table.try_read().is_none())
+                        );
+                        called.set(true);
+                    },
+                )
+                .unwrap();
+            assert!(called.get());
+            assert_eq!(store.get_owned(b"a").as_deref(), Some(&b"new"[..]));
+            assert_eq!(store.get_owned(b"b").as_deref(), Some(&b"other"[..]));
+        }
+    }
+
+    #[test]
+    fn rejection_never_runs_publication_and_result_destructors_run_after_guards() {
+        struct ResultDrop<'a>(&'a ByteStore, &'a Cell<bool>);
+        impl Drop for ResultDrop<'_> {
+            fn drop(&mut self) {
+                assert!(
+                    self.0
+                        .shards
+                        .iter()
+                        .all(|shard| shard.table.try_read().is_some())
+                );
+                self.1.set(true);
+            }
+        }
+        let store = ByteStore::new(4);
+        for scoped in [false, true] {
+            let dropped = Cell::new(false);
+            let result = if scoped {
+                store.transaction_scope_with_publish(
+                    |_| {
+                        Ok((
+                            vec![(b"missing".to_vec(), TransactionEdit::Expiration(None))],
+                            ResultDrop(&store, &dropped),
+                        ))
+                    },
+                    || panic!("invalid scope must not publish"),
+                )
+            } else {
+                store.transaction_edits_with_publish(
+                    &[b"missing"],
+                    |_| {
+                        Ok((
+                            vec![TransactionEdit::Expiration(None)],
+                            ResultDrop(&store, &dropped),
+                        ))
+                    },
+                    || panic!("invalid edits must not publish"),
+                )
+            };
+            assert!(result.is_err());
+            assert!(dropped.get());
+        }
+        assert!(
+            store
+                .transaction_scope_with_publish::<()>(
+                    |_| Err(io::Error::other("abort")),
+                    || panic!("rejected scope must not publish")
+                )
+                .is_err()
+        );
+        assert!(
+            store
+                .transaction_edits_with_publish::<()>(
+                    &[b"a"],
+                    |_| Err(io::Error::other("abort")),
+                    || panic!("rejected callback must not publish")
+                )
+                .is_err()
+        );
+        assert!(
+            store
+                .transaction_edits_with_publish::<()>(
+                    &[b"a", b"a"],
+                    |_| panic!("duplicate keys"),
+                    || panic!("duplicate transaction must not publish")
+                )
+                .is_err()
+        );
+        assert!(
+            store
+                .transaction_scope_with_publish(
+                    |_| Ok((
+                        vec![
+                            (b"a".to_vec(), TransactionEdit::Touch),
+                            (b"a".to_vec(), TransactionEdit::Touch)
+                        ],
+                        ()
+                    )),
+                    || panic!("duplicate scope must not publish")
+                )
+                .is_err()
+        );
+    }
+
+    #[cfg(feature = "key-watch")]
+    #[test]
+    fn all_row_publications_precede_the_scope_notification() {
+        use std::sync::{Arc, Mutex};
+        let store = ByteStore::new(4);
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let observed = events.clone();
+        let observer: Arc<crate::KeyObserver> = Arc::new(move |key, _| {
+            observed.lock().unwrap().push(key.to_vec());
+        });
+        store.observe_keys(&observer);
+        store
+            .transaction_scope_with_publish(
+                |_| {
+                    Ok((
+                        vec![
+                            (b"a".to_vec(), Change::set(vec![1]).into()),
+                            (b"b".to_vec(), Change::set(vec![2]).into()),
+                        ],
+                        (),
+                    ))
+                },
+                || {
+                    assert_eq!(*events.lock().unwrap(), [b"a".to_vec(), b"b".to_vec()]);
+                    events.lock().unwrap().push(b"published".to_vec());
+                },
+            )
+            .unwrap();
+        assert_eq!(events.lock().unwrap().last().unwrap(), b"published");
+    }
 }
 
 impl<W> From<Change<W>> for RowChange<W> {
@@ -41,14 +303,14 @@ impl From<crate::TransactionEdit> for RowChange<Vec<u8>> {
 /// Cached route for repeated reads of the same immutable key.
 #[derive(Copy, Clone)]
 pub struct BytePreparedRead<'a> {
-    table: &'a RwLock<Table>,
+    store: &'a ByteStore,
     key: &'a [u8],
     hash: u64,
 }
 
 impl BytePreparedRead<'_> {
     pub fn read<R>(&self, f: impl FnOnce(Option<&[u8]>) -> R) -> R {
-        f(self.table.read().read(self.hash, self.key))
+        self.store.read_routed(self.hash, self.key, f)
     }
 }
 
@@ -66,7 +328,19 @@ impl ByteStore {
     /// is a cold import operation and locks all shards until publication finishes.
     #[cfg(any(feature = "persistence", feature = "search"))]
     pub fn replace_snapshot(&self, entries: Vec<SnapshotEntry>) -> io::Result<()> {
-        self.replace_snapshot_after(entries, |_, _| Ok(()))
+        self.replace_snapshot_with_publish(entries, || {})
+    }
+
+    /// Replace the keyspace and run an infallible notification after all rows
+    /// are visible but before any shard guard is released. The notification
+    /// must not panic, re-enter the store or wait for another storage operation.
+    #[cfg(any(feature = "persistence", feature = "search"))]
+    pub fn replace_snapshot_with_publish(
+        &self,
+        entries: Vec<SnapshotEntry>,
+        published: impl FnOnce(),
+    ) -> io::Result<()> {
+        self.replace_snapshot_after(entries, |_, _| Ok(()), published)
     }
 
     #[cfg(any(feature = "persistence", feature = "search"))]
@@ -74,6 +348,7 @@ impl ByteStore {
         &self,
         mut entries: Vec<SnapshotEntry>,
         commit: impl FnOnce(&[Vec<u8>], &[SnapshotEntry]) -> io::Result<()>,
+        published: impl FnOnce(),
     ) -> io::Result<()> {
         entries.sort_unstable_by(|a, b| a.key.cmp(&b.key));
         if entries.windows(2).any(|w| w[0].key == w[1].key) {
@@ -122,6 +397,7 @@ impl ByteStore {
                 retired.push(value);
             }
         }
+        published();
         drop(tables);
         drop(retired);
         self.mark_native_expiry_rebuild();
@@ -147,9 +423,9 @@ impl ByteStore {
     }
 
     pub fn prepare_read<'a>(&'a self, key: &'a [u8]) -> BytePreparedRead<'a> {
-        let (hash, id) = self.write_route(key);
+        let hash = self.hash.hash_bytes(key);
         BytePreparedRead {
-            table: &self.shards[id].table,
+            store: self,
             key,
             hash,
         }
@@ -192,11 +468,31 @@ impl ByteStore {
         keys: &[&[u8]],
         edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.try_transaction(keys, |entries| {
-            let (edits, result) = edit(entries)?;
-            crate::TransactionEdit::validate(&edits, entries)?;
-            Ok((edits, result))
-        })
+        self.transaction_edits_with_publish(keys, edit, || {})
+    }
+
+    /// Invoke `published` after all edits while the affected shard guards are
+    /// still held. Successful all-Keep and empty-key transactions invoke it
+    /// once too. It must not panic, re-enter the store, or wait for its locks.
+    pub fn transaction_edits_with_publish<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
+        let mut rejected = None;
+        self.try_transaction_with_publish(
+            keys,
+            |entries| {
+                let (edits, result) = edit(entries)?;
+                if let Err(error) = crate::TransactionEdit::validate(&edits, entries) {
+                    rejected = Some(result);
+                    return Err(error);
+                }
+                Ok((edits, result))
+            },
+            published,
+        )
     }
 
     /// Two routes need at most two guards; caller order and lock order may differ.
@@ -204,10 +500,12 @@ impl ByteStore {
         &self,
         keys: [&[u8]; 2],
         edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(C, R)>,
+        published: impl FnOnce(),
     ) -> io::Result<R>
     where
         C: AsRef<[T]> + IntoIterator<Item = T>,
     {
+        let mut pending = None;
         let routes = keys.map(|key| self.write_route(key));
         if routes[0].0 == routes[1].0 && keys[0] == keys[1] {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, DuplicateKey));
@@ -230,6 +528,7 @@ impl ByteStore {
         let extents =
             rows.map(|row| row.and_then(|(_, e)| e.map(|e| (e.value.len(), e.expires_at))));
         let (changes, result) = edit(&rows.map(|row| row.and_then(|(_, entry)| entry)))?;
+        let _ = pending.insert(result);
         if changes.as_ref().len() != 2 {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -270,10 +569,11 @@ impl ByteStore {
             retired[i] = self.apply_change(table, routes[i], keys[i], bucket, change);
             changed = true;
         }
+        published();
         drop(high);
         drop(low);
         drop(retired);
-        Ok(result)
+        Ok(pending.take().unwrap())
     }
 
     #[inline]
@@ -296,7 +596,7 @@ impl ByteStore {
         }
         match change {
             RowChange::Touch => {
-                table.touch(key);
+                table.invalidate(key);
                 None
             }
             RowChange::Representation { value, expires_at } => {
@@ -338,11 +638,27 @@ impl ByteStore {
     where
         C: AsRef<[T]> + IntoIterator<Item = T>,
     {
+        self.try_transaction_with_publish(keys, f, || {})
+    }
+
+    pub(crate) fn try_transaction_with_publish<R, C, W: OwnedBytes, T: Into<RowChange<W>>>(
+        &self,
+        keys: &[&[u8]],
+        f: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(C, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R>
+    where
+        C: AsRef<[T]> + IntoIterator<Item = T>,
+    {
+        // User result destructors run after the guards, including an error or
+        // an unexpected unwind from the publication hook.
+        let mut pending = None;
         if let [key] = keys {
             let route = self.write_route(key);
             let mut table = self.shards[route.1].table.write();
             let (bucket, entry) = table.locate(route.0, key, Instant::now).unzip();
             let (changes, out) = f(&[entry.flatten()])?;
+            let _ = pending.insert(out);
             if changes.as_ref().len() != 1 {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidInput,
@@ -351,12 +667,13 @@ impl ByteStore {
             }
             let change = changes.into_iter().next().unwrap();
             let retired = self.apply_change(&mut table, route, key, bucket, change.into());
+            published();
             drop(table);
             drop(retired);
-            return Ok(out);
+            return Ok(pending.take().unwrap());
         }
         if let [a, b] = keys {
-            return self.try_pair([a, b], f);
+            return self.try_pair([a, b], f, published);
         }
         // Sort before acquiring guards. Equal hashes still require full byte equality.
         let routes: SmallVec<[_; 4]> = keys.iter().map(|key| self.write_route(key)).collect();
@@ -386,6 +703,7 @@ impl ByteStore {
             })
             .collect();
         let (changes, out) = f(&entries)?;
+        let _ = pending.insert(out);
         drop(entries);
         if changes.as_ref().len() != keys.len() {
             return Err(io::Error::new(
@@ -407,9 +725,10 @@ impl ByteStore {
                 retired.push(old);
             }
         }
+        published();
         drop(locks);
         drop(retired);
-        Ok(out)
+        Ok(pending.take().unwrap())
     }
 
     #[cfg(feature = "persistence")]

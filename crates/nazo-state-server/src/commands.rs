@@ -18,8 +18,8 @@ pub(crate) use catalog::{acl_commands, acl_metadata};
 pub(super) use catalog::{key_arguments, replica_write, script_access, validate_family};
 pub(crate) mod geo;
 pub(crate) mod groups;
-mod hfield;
 mod help;
+mod hfield;
 pub(crate) use help::{run as builtin_help, validate as validate_builtin_help};
 mod hll;
 mod iterate;
@@ -274,6 +274,9 @@ pub(crate) fn execute(
     out: &mut Vec<u8>,
     ver: RespVersion,
 ) -> io::Result<bool> {
+    if builtin_help(args, out) {
+        return Ok(true);
+    }
     let start = out.len();
     let result = dispatch(db, args, out, ver);
     if out.len() - start > resp::MAX_FRAME {

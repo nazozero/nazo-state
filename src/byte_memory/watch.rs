@@ -12,6 +12,18 @@ use std::{
 };
 
 type Wake = dyn Fn() + Send + Sync;
+
+/// Distinguish a committed value/deadline write from an observer-only event.
+/// Internal representation changes produce neither event.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum KeyPublication {
+    Write,
+    Invalidate,
+}
+/// Runs under a shard guard. It must not panic, block on the store, or re-enter
+/// it. The publisher keeps only a weak reference; retain the Arc to subscribe.
+pub type KeyObserver = dyn Fn(&[u8], KeyPublication) + Send + Sync;
+
 type Tokens = BTreeMap<Arc<[u8]>, Registration>;
 
 #[derive(Debug)]
@@ -98,6 +110,7 @@ impl Drop for KeyWatch {
 pub(super) struct Watches(Option<Box<Tracking>>);
 #[derive(Default)]
 struct Tracking {
+    observers: smallvec::SmallVec<[Weak<KeyObserver>; 1]>,
     watches: Option<Arc<Registry>>,
     #[cfg(feature = "search")]
     epoch: u64,
@@ -148,10 +161,37 @@ impl Watches {
     }
 
     #[inline]
+    pub(super) fn observe(&mut self, observer: &Arc<KeyObserver>) {
+        let tracking = self.0.get_or_insert_with(Default::default);
+        tracking.observers.retain(|old| old.strong_count() != 0);
+        let observer = Arc::downgrade(observer);
+        if !tracking
+            .observers
+            .iter()
+            .any(|old| Weak::ptr_eq(old, &observer))
+        {
+            tracking.observers.push(observer);
+        }
+    }
+
+    #[inline]
     pub(super) fn touch(&mut self, key: &[u8]) {
+        self.publish(key, KeyPublication::Write);
+    }
+
+    #[inline]
+    pub(super) fn publish(&mut self, key: &[u8], kind: KeyPublication) {
         let Some(tracking) = self.0.as_mut() else {
             return;
         };
+        tracking.observers.retain(|observer| {
+            if let Some(observer) = observer.upgrade() {
+                observer(key, kind);
+                true
+            } else {
+                false
+            }
+        });
         #[cfg(feature = "search")]
         if tracking.epoch != 0 {
             tracking.epoch = tracking.epoch.wrapping_add(1).max(1);
@@ -191,6 +231,16 @@ impl Table {
 }
 
 impl ByteStore {
+    /// Subscribe to physical key publications, including same-value writes.
+    /// Registration is cold and does not allocate per key or change the normal
+    /// write path for stores without watches/search/observers.
+    #[doc(hidden)]
+    pub fn observe_keys(&self, observer: &Arc<KeyObserver>) {
+        for shard in &self.shards {
+            shard.table.write().watches.observe(observer);
+        }
+    }
+
     #[doc(hidden)]
     pub fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<KeyWatch>> {
         let routes: Vec<_> = keys.iter().map(|k| self.write_route(k)).collect();

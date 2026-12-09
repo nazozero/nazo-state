@@ -8,7 +8,7 @@ use crate::{
     transaction::AtomicRows,
 };
 use nazo_state::{Change, DatabaseId};
-use std::{io, time::Instant};
+use std::io;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Kind {
@@ -40,16 +40,57 @@ impl<'a> Transfer<'a> {
             &[Option<nazo_state::EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        if matches!(self.kind, Kind::Rename | Kind::RenameNx) {
+        if self.kind == Kind::Move {
+            db.indexed_move(keys, run)
+        } else if matches!(self.kind, Kind::Rename | Kind::RenameNx) {
             db.indexed_rename(keys, run)
         } else {
-            db.indexed_commit(keys, run)
+            use nazo_state::native::search::order::{BatchPlan, CATALOG};
+            db.command_scope(|read| {
+                let plan =
+                    BatchPlan::from_catalog(read.entry(CATALOG).map(|entry| entry.value), keys)?;
+                if let Some(plan) = plan {
+                    let plan = plan.copying();
+                    let keys = plan.keys();
+                    let entries: Vec<_> = keys.iter().map(|key| read.entry(key)).collect();
+                    let now = crate::engine::clock()
+                        .sample_at(read.command_time())
+                        .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
+                        .map_or(0, |elapsed| elapsed.as_millis() as u64);
+                    let (edits, result) = plan.apply(&entries, now, &mut Some(run))?;
+                    let changes = keys
+                        .into_iter()
+                        .zip(edits)
+                        .filter(|(_, edit)| {
+                            !matches!(edit, nazo_state::TransactionEdit::Value(Change::Keep))
+                        })
+                        .map(|(key, edit)| (key.to_vec(), edit))
+                        .collect();
+                    Ok((changes, result))
+                } else {
+                    let entries: Vec<_> = keys.iter().map(|key| read.entry(key)).collect();
+                    let (edits, result) = run(&entries)?;
+                    if edits.len() != entries.len() {
+                        return Err(io::Error::other(
+                            "transfer edit count differs from its source set",
+                        ));
+                    }
+                    Ok((
+                        keys.iter()
+                            .zip(edits)
+                            .map(|(key, edit)| (key.to_vec(), edit))
+                            .collect(),
+                        result,
+                    ))
+                }
+            })
         }
     }
     pub(super) fn parse(
         a: Args<'a>,
         current: u64,
         limit: DatabaseLimit,
+        cluster: bool,
     ) -> Result<Self, &'static str> {
         let kind = if a.at(0).eq_ignore_ascii_case(b"RENAME") {
             Kind::Rename
@@ -60,6 +101,9 @@ impl<'a> Transfer<'a> {
         } else {
             Kind::Move
         };
+        if cluster && kind == Kind::Move {
+            return Err("-ERR MOVE is not allowed in cluster mode");
+        }
         let source = (current, a.at(1));
         let mut dest_db = current;
         let mut replace = kind == Kind::Rename;
@@ -78,6 +122,9 @@ impl<'a> Transfer<'a> {
             } else {
                 return Err("-ERR syntax error");
             }
+        }
+        if cluster && kind == Kind::Copy && dest_db != 0 {
+            return Err("-ERR Copying to another database is not allowed in cluster mode");
         }
         let destination = (dest_db, dest_key);
         if source == destination && matches!(kind, Kind::Copy | Kind::Move) {
@@ -161,7 +208,7 @@ pub(super) fn run<E: Engine>(
         );
         return Ok(true);
     }
-    let op = match Transfer::parse(a, current, waiters.databases) {
+    let op = match Transfer::parse(a, current, waiters.databases, waiters.cluster.is_some()) {
         Ok(op) => op,
         Err(e) => {
             resp::error(out, e);
@@ -174,7 +221,7 @@ pub(super) fn run<E: Engine>(
             let pair = [s, d];
             let keys = if s == d { &pair[..1] } else { &pair[..] };
             op.commit(db, keys, |entries| {
-                let mut rows = AtomicRows::new(entries, Instant::now());
+                let mut rows = AtomicRows::new(entries, db.command_time());
                 op.apply(&mut rows, 0, keys.len() - 1, out)?;
                 Ok((rows.changes, !rows.list_pushes.is_empty()))
             })

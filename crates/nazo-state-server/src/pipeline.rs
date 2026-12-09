@@ -43,6 +43,7 @@ pub(super) fn run<'a, B: BatchStore>(
     physical: &[&[u8]],
     out: &mut Vec<u8>,
     version: crate::resp_codec::RespVersion,
+    record: &crate::client::Record,
 ) -> io::Result<usize> {
     let mut confirmed = out.len();
     let result = db.batch(physical, |batch| {
@@ -60,6 +61,7 @@ pub(super) fn run<'a, B: BatchStore>(
             .with_stream_config(db.native_stream_config());
         let mut count = 0;
         for command in commands {
+            record.note_command(command);
             engine.at = engine.batch.get_mut().command_time();
             // Replies remain connection-owned and are sent only after commit.
             let close = execute_version(&engine, command, out, version)?;
@@ -268,6 +270,11 @@ impl<B: Rows> Engine for Staged<'_, B> {
         self.publications
             .map_or(Ok(0), |pending| pending.publish(channel, payload, shard))
     }
+    fn replicate_function(&self, args: Args<'_>) {
+        if let Some(pending) = self.publications {
+            pending.function(args);
+        }
+    }
     fn script_mode(&self) -> bool {
         self.script_mode
     }
@@ -279,6 +286,30 @@ impl<B: Rows> Engine for Staged<'_, B> {
     }
     fn stream_config(&self) -> nazo_state::native::StreamConfig {
         self.stream_config
+    }
+    fn indexed_move<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        if !self.batch.borrow().dynamic_keys() {
+            return self.commit_commands(keys, run);
+        }
+        use nazo_state::native::search::order::{BatchPlan, CATALOG};
+        let plan = self.get(CATALOG, |raw| BatchPlan::from_catalog(raw, keys))??;
+        let Some(plan) = plan else {
+            return self.commit_commands(keys, run);
+        };
+        let plan = plan.moving();
+        self.commit_commands(&plan.keys(), |entries| {
+            plan.apply(
+                entries,
+                crate::commands::Adapter(self).native_time_millis(),
+                &mut Some(run),
+            )
+        })
     }
     fn indexed_rename<R>(
         &self,
@@ -400,6 +431,43 @@ impl<B: Rows> Engine for Staged<'_, B> {
     fn visit_live_rows(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
         self.batch.borrow().visit(visit)
     }
+    fn index_snapshot(
+        &self,
+        previous: &[nazo_state::native::search::ShardStamp],
+        visit: &mut nazo_state::native::search::ShardVisit<'_>,
+    ) -> io::Result<Vec<nazo_state::native::search::ShardStamp>> {
+        use nazo_state::native::search::{IndexDocument, ShardStamp};
+        // The global command scope already protects this merged original/staged
+        // view. Emit all formerly known shard ids so deleted old documents are
+        // retired, then publish this temporary snapshot as one logical shard.
+        for shard in 0..previous.len().max(1) {
+            visit(shard, None)?;
+        }
+        let now = crate::commands::Adapter(self).native_time_millis();
+        let rows = self.batch.borrow();
+        rows.visit(&mut |key, value| {
+            let deadline = if rows.dynamic_keys() {
+                rows.lookup(key).and_then(|row| row.expires_at)
+            } else {
+                self.keys
+                    .binary_search(&key)
+                    .ok()
+                    .and_then(|index| rows.entry(index))
+                    .and_then(|row| row.expires_at)
+            };
+            visit(
+                0,
+                Some(IndexDocument {
+                    key,
+                    value,
+                    deadline,
+                    field_deadline: nazo_state::native::hash_field_deadline(value, now)?,
+                }),
+            )?;
+            Ok(())
+        })?;
+        Ok(vec![ShardStamp::uncached()])
+    }
     fn scan_keys(
         &self,
         _id: u64,
@@ -498,6 +566,26 @@ impl<B: Rows> Engine for Staged<'_, B> {
     ) -> io::Result<R> {
         let index = self.index(key)?;
         Ok(read(self.batch.borrow().entry(index)))
+    }
+    fn routing_entry<R>(
+        &self,
+        key: &[u8],
+        at: Instant,
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        let batch = self.batch.borrow();
+        let entry = if batch.dynamic_keys() {
+            batch.lookup(key)
+        } else {
+            let index = self
+                .keys
+                .binary_search(&key)
+                .map_err(|_| io::Error::other(UndeclaredKey(key.to_vec())))?;
+            batch.entry(index)
+        };
+        Ok(read(entry.filter(|entry| {
+            entry.expires_at.is_none_or(|deadline| deadline > at)
+        })))
     }
 
     fn read_many_dyn<R>(
@@ -663,7 +751,8 @@ mod tests {
                 &keys,
                 &keys,
                 &mut out,
-                crate::resp_codec::RespVersion::Resp2
+                crate::resp_codec::RespVersion::Resp2,
+                &crate::client::Record::new(1),
             )
             .unwrap(),
             commands.len()

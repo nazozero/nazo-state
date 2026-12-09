@@ -161,7 +161,12 @@ impl Config {
                     number(current.query_limit as u64),
                 ),
                 (b"lua-time-limit", number(current.lua_time_limit)),
+                (b"busy-reply-threshold", number(current.lua_time_limit)),
                 (b"timeout", number(current.timeout)),
+                (
+                    b"tracking-table-max-keys",
+                    number(waiters.tracking.limit() as u64),
+                ),
                 (b"array-slice-size", number(current.array.slice_size as u64)),
                 (
                     b"array-sparse-kmax",
@@ -235,13 +240,19 @@ impl Config {
             let mut next = self.current(db);
             let mut password = None;
             let mut vector = None;
+            let mut tracking = None;
             let mut seen = BTreeSet::new();
             let mut last_array = None;
             let mut stream_changed = false;
             for index in (2..args.len()).step_by(2) {
                 let (name, value) = (args.at(index), args.at(index + 1));
                 let lower = name.to_ascii_lowercase();
-                if !seen.insert(lower.clone()) {
+                let canonical = if lower == b"lua-time-limit" {
+                    b"busy-reply-threshold".to_vec()
+                } else {
+                    lower.clone()
+                };
+                if !seen.insert(canonical) {
                     failed(out, name, "duplicate parameter");
                     return Ok(true);
                 }
@@ -262,9 +273,11 @@ impl Config {
                             })
                             .map(|n| next.query_limit = n)
                     }
-                    b"lua-time-limit" => {
+                    b"lua-time-limit" | b"busy-reply-threshold" => {
                         integer(value, 0, i64::MAX as u64, false).map(|n| next.lua_time_limit = n)
                     }
+                    b"tracking-table-max-keys" => integer(value, 0, isize::MAX as u64, false)
+                        .map(|n| tracking = Some(n as usize)),
                     b"timeout" => {
                         integer(value, 0, i32::MAX as u64, false).map(|n| next.timeout = n)
                     }
@@ -354,6 +367,9 @@ impl Config {
                 waiters
                     .vector_single_threaded
                     .store(enabled, Ordering::Relaxed);
+            }
+            if let Some(limit) = tracking {
+                waiters.tracking.set_limit(limit);
             }
             self.install(&next);
             out.extend_from_slice(resp::OK);

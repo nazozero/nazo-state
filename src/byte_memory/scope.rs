@@ -57,13 +57,26 @@ impl ByteStore {
         &self,
         run: impl FnOnce(&dyn TransactionRead) -> io::Result<(Vec<(Vec<u8>, TransactionEdit)>, R)>,
     ) -> io::Result<R> {
-        self.transaction_scope_after(run, |_, _| Ok(()))
+        self.transaction_scope_with_publish(run, || {})
+    }
+
+    /// Run `published` after applying every edit and before releasing any shard
+    /// guard, including a successful scope with no edits. It must not panic,
+    /// re-enter this store, or wait for work that needs its guards. Rejected
+    /// callbacks and invalid edits never invoke it.
+    pub fn transaction_scope_with_publish<R>(
+        &self,
+        run: impl FnOnce(&dyn TransactionRead) -> io::Result<(Vec<(Vec<u8>, TransactionEdit)>, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
+        self.transaction_scope_after(run, |_, _| Ok(()), published)
     }
 
     pub(crate) fn transaction_scope_after<R>(
         &self,
         run: impl FnOnce(&dyn TransactionRead) -> io::Result<(Vec<(Vec<u8>, TransactionEdit)>, R)>,
         commit: impl FnOnce(&dyn TransactionRead, &[(Vec<u8>, TransactionEdit)]) -> io::Result<()>,
+        published: impl FnOnce(),
     ) -> io::Result<R> {
         // A rejected result may own application-defined destructors. Declare
         // its owner before the guards so errors release every lock first.
@@ -86,7 +99,7 @@ impl ByteStore {
             TransactionEdit::validate(std::slice::from_ref(edit), &[read.entry(key)])?;
         }
         commit(&read, edits)?;
-        let (edits, result) = pending.take().unwrap();
+        let edits = std::mem::take(&mut pending.as_mut().unwrap().0);
         drop(views);
         let mut retired = Vec::new();
         for (key, edit) in edits {
@@ -97,8 +110,9 @@ impl ByteStore {
                 retired.push(value);
             }
         }
+        published();
         drop(tables);
         drop(retired);
-        Ok(result)
+        Ok(pending.take().unwrap().1)
     }
 }

@@ -19,12 +19,16 @@ pub(crate) struct ScopeRows<'a> {
     read: &'a dyn TransactionRead,
     indexes: BTreeMap<Vec<u8>, usize>,
     rows: AtomicRows<'a>,
+    watches: Option<std::sync::Arc<crate::script::watch::Scope>>,
+    finished: bool,
 }
 
 impl<'a> ScopeRows<'a> {
     pub(crate) fn new(read: &'a dyn TransactionRead) -> Self {
         Self {
             read,
+            watches: None,
+            finished: false,
             indexes: BTreeMap::new(),
             rows: AtomicRows {
                 original: Cow::Owned(Vec::new()),
@@ -32,16 +36,56 @@ impl<'a> ScopeRows<'a> {
                 at: read.command_time(),
                 list_pushes: Vec::new(),
                 offset: 0,
+                tracking_keys: None,
             },
         }
     }
 
+    pub(crate) fn with_watches(
+        mut self,
+        watches: std::sync::Arc<crate::script::watch::Scope>,
+    ) -> Self {
+        self.watches = Some(watches);
+        self
+    }
+
+    fn service_watches(&self) {
+        if let Some(watches) = &self.watches {
+            watches.routes.service(watches, |key, at| {
+                Ok(self
+                    .lookup(key)
+                    .is_some_and(|entry| entry.expires_at.is_none_or(|deadline| deadline > at)))
+            });
+            watches.service(|key| self.lookup(key), |key| self.read.entry(key));
+        }
+    }
+
+    fn changed(&self, index: usize, deleted: bool) {
+        if let Some(watches) = &self.watches
+            && watches.has_registrations()
+            && let Some((key, _)) = self.indexes.iter().find(|(_, row)| **row == index)
+        {
+            watches.changed(key, deleted);
+        }
+    }
+    fn tracked_change(&self, index: usize) -> crate::client::tracking::Change {
+        if crate::client::tracking::atomic_active()
+            && let Some((key, _)) = self.indexes.iter().find(|(_, row)| **row == index)
+        {
+            crate::client::tracking::prepare_change(key, true)
+        } else {
+            Default::default()
+        }
+    }
+
     pub(crate) fn finish(mut self) -> (ScopeEdits, Vec<Vec<u8>>) {
+        self.service_watches();
+        self.finished = true;
         self.rows.list_pushes.sort_unstable();
         self.rows.list_pushes.dedup();
         let mut edits = Vec::new();
         let mut wakes = Vec::new();
-        for (key, index) in self.indexes {
+        for (key, index) in std::mem::take(&mut self.indexes) {
             if self.rows.list_pushes.binary_search(&index).is_ok() {
                 wakes.push(key.clone());
             }
@@ -51,6 +95,14 @@ impl<'a> ScopeRows<'a> {
             }
         }
         (edits, wakes)
+    }
+}
+
+impl Drop for ScopeRows<'_> {
+    fn drop(&mut self) {
+        if !self.finished {
+            self.service_watches();
+        }
     }
 }
 
@@ -104,13 +156,45 @@ impl Rows for ScopeRows<'_> {
         self.rows.entry(index)
     }
     fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()> {
-        self.rows.set(index, change)
+        self.service_watches();
+        let deleted = matches!(change, Change::Delete);
+        let changed =
+            !matches!(change, Change::Keep) && (!deleted || self.rows.entry(index).is_some());
+        let tracking = changed.then(|| self.tracked_change(index));
+        self.rows.set(index, change)?;
+        if let Some(tracking) = tracking {
+            tracking.commit();
+        }
+        if changed {
+            self.changed(index, deleted);
+        }
+        Ok(())
     }
     fn touch(&mut self, index: usize) -> io::Result<()> {
-        self.rows.touch(index)
+        self.service_watches();
+        let changed = self.rows.entry(index).is_some();
+        let tracking = changed.then(|| self.tracked_change(index));
+        self.rows.touch(index)?;
+        if let Some(tracking) = tracking {
+            tracking.commit();
+        }
+        if changed {
+            self.changed(index, false);
+        }
+        Ok(())
     }
     fn expire(&mut self, index: usize, at: Option<Instant>) -> io::Result<()> {
-        self.rows.expire(index, at)
+        self.service_watches();
+        let changed = self.rows.entry(index).is_some();
+        let tracking = changed.then(|| self.tracked_change(index));
+        self.rows.expire(index, at)?;
+        if let Some(tracking) = tracking {
+            tracking.commit();
+        }
+        if changed {
+            self.changed(index, at.is_some_and(|at| at <= self.rows.command_time()));
+        }
+        Ok(())
     }
     fn representation(
         &mut self,
@@ -145,11 +229,24 @@ impl Transaction {
         let mut delayed = Vec::new();
         let mut selected = *connection_db;
         let publications = crate::pubsub::Pending::new(waiters);
+        let search = self
+            .commands
+            .iter()
+            .any(|command| {
+                matches!(command.keys, Keys::Script)
+                    || crate::search::is_command(command.args().at(0))
+            })
+            .then(|| waiters.search.scope());
+        let watched = self
+            .runs_script()
+            .then(|| crate::script::watch::Guard::new(&waiters.scripts, db))
+            .transpose()?;
         let mut imported = self
             .commands
             .iter()
             .any(|command| matches!(command.keys, Keys::HashImport))
             .then(|| fieldsets.clone());
+        let _tracking = crate::client::tracking::atomic();
         let result = db.command_scope(|read| {
             if watches.is_some_and(|w| {
                 w.0.iter()
@@ -166,6 +263,9 @@ impl Transaction {
             }
             let mut reply_start = reply.len();
             let mut rows = ScopeRows::new(read);
+            if let Some(watched) = &watched {
+                rows = rows.with_watches(watched.scope.clone());
+            }
             for command in &self.commands {
                 replies.filter(&mut reply, reply_start);
                 reply_start = reply.len();
@@ -174,6 +274,10 @@ impl Transaction {
                     continue;
                 }
                 if replies.command(args, &mut reply) {
+                    continue;
+                }
+                if crate::client::tracking::command_current(db, &waiters.clients, args, &mut reply)?
+                {
                     continue;
                 }
                 if let Some(push) = subscriptions.command(args, &mut reply, &publications)? {
@@ -192,7 +296,12 @@ impl Transaction {
                     continue;
                 }
                 if matches!(command.keys, Keys::Select) {
-                    match waiters.databases.select(args.at(1)) {
+                    let selected_id = if waiters.cluster.is_some() {
+                        crate::cluster::select_database(args.at(1)).map(|()| 0)
+                    } else {
+                        waiters.databases.select(args.at(1))
+                    };
+                    match selected_id {
                         Ok(id) => {
                             selected = id;
                             reply.extend_from_slice(resp::OK);
@@ -202,7 +311,12 @@ impl Transaction {
                     continue;
                 }
                 if matches!(command.keys, Keys::Transfer) {
-                    match crate::transfer::Transfer::parse(args, selected, waiters.databases) {
+                    match crate::transfer::Transfer::parse(
+                        args,
+                        selected,
+                        waiters.databases,
+                        waiters.cluster.is_some(),
+                    ) {
                         Ok(operation) => {
                             DatabaseId(operation.source.0).with_key(
                                 operation.source.1,
@@ -301,16 +415,33 @@ impl Transaction {
                     crate::script::eval_staged(
                         &staged,
                         args,
-                        &waiters.scripts,
+                        waiters,
                         version,
                         prepared,
                         Some(crate::script::Context {
                             database: DatabaseId(selected),
                             databases: waiters.databases,
                             cluster: waiters.cluster.is_some(),
+                            search: search.as_ref().expect("script acquired search scope"),
+                            waiters,
+                            routing: waiters
+                                .cluster
+                                .as_ref()
+                                .and_then(|_| watched.as_ref().map(|guard| guard.scope.as_ref())),
                         }),
                         &mut reply,
                     );
+                } else if search
+                    .as_ref()
+                    .is_some_and(|_| crate::search::is_command(args.at(0)))
+                {
+                    search.as_ref().unwrap().run(
+                        &staged,
+                        DatabaseId(selected),
+                        args,
+                        version,
+                        &mut reply,
+                    )?;
                 } else if matches!(command.keys, Keys::BlockingList) {
                     match Operation::parse(args) {
                         Ok(operation) => {
@@ -327,9 +458,15 @@ impl Transaction {
                 }
             }
             replies.filter(&mut reply, reply_start);
+            if let Some(search) = &search {
+                search.finish(&Staged::new(&[], &mut rows))?;
+            }
             let (edits, wakes) = rows.finish();
             Ok((edits, (true, wakes)))
         });
+        if let Some(watched) = &watched {
+            watched.publish(db, result.is_ok())?;
+        }
         let (committed, wakes) = match result {
             Ok(result) => result,
             Err(error) => {

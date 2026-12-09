@@ -181,16 +181,19 @@
              self.slots.push(ExternalRootSlot {
                  value: Some(value),
                  generation: 1,
-@@ -1666,6 +1674,8 @@
+@@ -1666,6 +1674,11 @@
      /// Per-runtime sandbox budget shared across all threads. Inactive by
      /// default (`interval == 0`); see [`SandboxLimits`].
      pub sandbox: SandboxLimits,
 +    /// Fallible native observer, shared by the main state and every coroutine.
 +    pub execution_observer: Option<std::sync::Arc<dyn Fn() -> Result<(), LuaError> + Send + Sync>>,
++    /// Thread-local native control callback installed for one embedding scope.
++    /// Unlike the observer, this may borrow the scope's atomic storage view.
++    pub execution_control: Option<std::rc::Rc<dyn Fn() -> Result<(), LuaError>>>,
  
      pub gc_debt: isize,
  
-@@ -1775,7 +1785,7 @@
+@@ -1775,7 +1788,7 @@
      /// stored here — its `LuaState` is owned externally by the embedder.
      /// `main_thread_id` is reserved as `0` and a `LuaValue::Thread`
      /// carrying id `0` is recognized as the main thread by lookup helpers.
@@ -199,7 +202,7 @@
  
      /// Cached `LuaValue::Thread` payload for the main thread (id 0).
      /// Built once during `new_state` so every `push_thread` on the main
-@@ -1816,7 +1826,7 @@
+@@ -1816,7 +1829,7 @@
      /// `new_thread`. Empty (and never read) on 5.2–5.5, where all threads
      /// share one global table and this field is inert. Traced as a root and
      /// pruned of dead-thread entries after each collection.
@@ -208,7 +211,7 @@
  
      /// Lua 5.1 per-closure environment for closures that carry no `_ENV`
      /// upvalue, keyed by closure identity ([`GcRef::identity`]).
-@@ -1829,7 +1839,7 @@
+@@ -1829,7 +1842,7 @@
      /// have an `_ENV` upvalue never appears here — its environment is that
      /// upvalue's closed value. Empty (and never read) on 5.2–5.5. Traced as a
      /// root and pruned of dead-closure entries after each collection.
@@ -217,7 +220,7 @@
  
      pub memerrmsg: GcRef<LuaString>,
  
-@@ -1895,7 +1905,7 @@
+@@ -1895,7 +1908,7 @@
      /// `&mut` reference up the call stack during resume, so its stack cannot
      /// be reached directly through any `Rc<RefCell<_>>`. The mirror is the
      /// shared scratchpad that bridges the gap for the duration of a resume.
@@ -226,7 +229,7 @@
  
      /// Workaround for GC use-after-free across coroutine boundaries.
      /// When `aux_resume` switches to a child thread, the parent's live stack
-@@ -1910,14 +1920,14 @@
+@@ -1910,14 +1923,14 @@
      /// A reachability-driven thread sweep supersedes most of this, but the
      /// snapshot still guards values that live only on the parent's stack
      /// (i.e. not yet rooted by any thread node).
@@ -243,7 +246,7 @@
  
      /// Capacity pools for the two snapshot kinds above. A resume previously
      /// allocated and freed a fresh `Vec` per snapshot — 2 mallocs + 2 frees
-@@ -1926,8 +1936,8 @@
+@@ -1926,8 +1939,8 @@
      /// their (cleared) buffers here for reuse; pool depth is bounded by the
      /// maximum resume nesting depth. The pooled vectors are always empty, so
      /// they root nothing.
@@ -254,7 +257,7 @@
  
      /// Capacity pool for the transient value buffers a single `aux_resume`
      /// builds — the argument list copied off the parent stack on entry and the
-@@ -1936,19 +1946,19 @@
+@@ -1936,19 +1949,19 @@
      /// fill it, drain it back to empty, then park it here; pool depth is
      /// bounded by the maximum resume-nesting depth. Parked buffers are always
      /// empty, so they root nothing.
@@ -277,7 +280,7 @@
  }
  
  /// `LUA_MASKCOUNT` (`1 << LUA_HOOKCOUNT`) — the count-hook event mask the
-@@ -1990,6 +2000,12 @@
+@@ -1990,6 +2003,15 @@
  }
  
  impl GlobalState {
@@ -285,12 +288,15 @@
 +        if let Some(observer) = &self.execution_observer {
 +            if let Err(err) = observer() { self.sandbox.aborting.set(true); return Err(err); }
 +        }
++        if let Some(control) = &self.execution_control {
++            if let Err(err) = control() { self.sandbox.aborting.set(true); return Err(err); }
++        }
 +        Ok(())
 +    }
      /// True while a sandbox instruction/memory budget is active on this runtime.
      pub fn sandbox_active(&self) -> bool {
          self.sandbox.interval.get() != 0
-@@ -2181,7 +2197,7 @@
+@@ -2181,7 +2203,7 @@
  /// Per-thread Lua execution state.
  ///
  /// All stack-pointer fields in C (`StkIdRel`, `StkId`) become `StackIdx` (u32
@@ -299,7 +305,7 @@
  /// becomes `call_info: Vec<CallInfo>` indexed by `CallInfoIdx`.
  ///
  /// No `extra_space` field: C's `LUA_EXTRASPACE` reserves a small, fixed-size
-@@ -2210,18 +2226,18 @@
+@@ -2210,18 +2232,18 @@
      /// field).
      pub stack_last: StackIdx,
  
@@ -321,7 +327,7 @@
  
      /// Per-thread mirror of C 5.3's per-open-upvalue `touched` flag
      /// (`lfunc.h` `UpVal.u.open.touched`). Set when this thread creates or
-@@ -2236,7 +2252,7 @@
+@@ -2236,7 +2258,7 @@
      /// for modern versions and the baked 5.4/5.5 behavior is unchanged.
      pub legacy_open_upval_touched: std::cell::Cell<bool>,
  
@@ -330,7 +336,7 @@
  
      // ── Global state ──
  
-@@ -2414,6 +2430,7 @@
+@@ -2414,6 +2436,7 @@
              g.sandbox.instr_remaining.set(instr_limit.unwrap_or(0));
              g.sandbox.instr_limit.set(instr_limit.unwrap_or(0));
              g.sandbox.mem_limit.set(mem_limit);
@@ -338,7 +344,7 @@
              g.sandbox.tripped.set(SANDBOX_TRIP_NONE);
          }
          self.hookmask |= SANDBOX_COUNT_MASK;
-@@ -2444,6 +2461,11 @@
+@@ -2444,6 +2467,11 @@
          if g.sandbox.interval.get() == 0 {
              return None;
          }
@@ -350,7 +356,7 @@
          if g.sandbox.instr_limited.get() {
              let rem = g.sandbox.instr_remaining.get().saturating_sub(amount);
              g.sandbox.instr_remaining.set(rem);
-@@ -2456,7 +2478,7 @@
+@@ -2456,7 +2484,7 @@
              }
          }
          if let Some(limit) = g.sandbox.mem_limit.get() {
@@ -359,7 +365,7 @@
                  g.sandbox.tripped.set(SANDBOX_TRIP_MEMORY);
                  g.sandbox.aborting.set(true);
                  return Some(LuaError::runtime(format_args!(
-@@ -2480,7 +2502,7 @@
+@@ -2480,7 +2508,7 @@
              return None;
          }
          if let Some(limit) = g.sandbox.mem_limit.get() {
@@ -368,7 +374,7 @@
              if projected > limit {
                  g.sandbox.tripped.set(SANDBOX_TRIP_MEMORY);
                  g.sandbox.aborting.set(true);
-@@ -2509,7 +2531,8 @@
+@@ -2509,7 +2537,8 @@
      /// (`pcall`/`xpcall`/`coroutine.resume`) must re-raise rather than catch, so
      /// the budget trip is uncatchable. Set on trip, cleared by `sandbox_reset`.
      pub fn sandbox_aborting(&self) -> bool {
@@ -378,7 +384,7 @@
      }
  
      /// Whether an instruction budget is active (vs. only a memory limit / none).
-@@ -2542,6 +2565,7 @@
+@@ -2542,6 +2571,7 @@
          }
          g.sandbox.tripped.set(SANDBOX_TRIP_NONE);
          g.sandbox.aborting.set(false);
@@ -386,7 +392,7 @@
      }
  
      /// Returns the current stack capacity (slots between base and stack_last).
-@@ -2668,15 +2692,13 @@
+@@ -2668,15 +2698,13 @@
                      return Ok(existing);
                  }
              }
@@ -404,7 +410,7 @@
              Ok(new_ref)
          }
      }
-@@ -3001,7 +3023,7 @@
+@@ -3001,7 +3029,7 @@
      pub fn current_ci_idx(&self) -> CallInfoIdx {
          self.ci
      }
@@ -413,7 +419,7 @@
          &mut self.call_info
      }
      #[inline(always)]
-@@ -3285,10 +3307,11 @@
+@@ -3285,10 +3313,11 @@
      /// Allocate a Lua-side closure (compiled function + upvalue slots).
      pub fn new_lclosure(&mut self, proto: GcRef<LuaProto>, nupvals: usize) -> GcRef<LuaClosureLua> {
          self.mark_gc_check_needed();
@@ -426,7 +432,7 @@
          let upvals = upvals.into_boxed_slice();
          let closure = GcRef::new(LuaClosureLua { proto, upvals });
          closure.account_buffer(closure.buffer_bytes() as isize);
-@@ -3412,7 +3435,7 @@
+@@ -3412,7 +3441,7 @@
              .expect("push_closure: current frame is not a Lua closure");
          let child_proto = parent_cl.proto.p[proto_idx].clone();
          let nup = child_proto.upvalues.len();
@@ -435,7 +441,7 @@
          for i in 0..nup {
              let desc = &child_proto.upvalues[i];
              let uv = if desc.instack {
-@@ -4564,7 +4587,7 @@
+@@ -4564,7 +4593,7 @@
      use lua_gc::Trace;
  
      #[cfg(debug_assertions)]
@@ -444,7 +450,7 @@
  
      loop {
          let visited_before = marker.visited_count();
-@@ -4727,7 +4750,7 @@
+@@ -4727,7 +4756,7 @@
  fn close_open_upvalues_for_unreachable_threads(global: &GlobalState, marker: &mut lua_gc::Marker) {
      use lua_gc::Trace;
  
@@ -453,7 +459,7 @@
      for (id, entry) in global.threads.iter() {
          if entry.value.id != *id {
              continue;
-@@ -4750,11 +4773,8 @@
+@@ -4750,11 +4779,8 @@
              }
              let value = thread.get_at(idx);
              uv.close_with(value.clone());
@@ -467,7 +473,7 @@
      }
      marker.drain_gray_queue();
  }
-@@ -4768,7 +4788,7 @@
+@@ -4768,7 +4794,7 @@
  fn record_dead_interned_strings(
      global: &GlobalState,
      marker: &lua_gc::Marker,
@@ -476,7 +482,7 @@
  ) {
      let mut dead = dead_pairs.borrow_mut();
      for s in global.interned_lt.iter() {
-@@ -4790,7 +4810,7 @@
+@@ -4790,7 +4816,7 @@
  /// one bounded load-factor check per GC cycle. This mirrors C, where
  /// `luaS_remove` only unlinks and the shrink lives in `checkSizes`, called
  /// once per `singlestep`/`fullgc` cycle.
@@ -485,7 +491,7 @@
      for (hash, id) in dead_pairs {
          global.interned_lt.remove(hash, id);
      }
-@@ -4945,6 +4965,8 @@
+@@ -4945,6 +4971,8 @@
      }
  
      fn collect_via_heap_mode(&self, mode: HeapCollectMode) {
@@ -494,7 +500,7 @@
          use lua_gc::Trace;
          let state_ref: &LuaState = &*self._state;
  
-@@ -4974,7 +4996,7 @@
+@@ -4974,7 +5002,7 @@
          // alive by the finalizer registry."
          let weak_table_capacity = weak_tables_snapshot.len();
          let (pending_snapshot, thread_capacity, _interned_capacity): (
@@ -503,7 +509,7 @@
              usize,
              usize,
          ) = {
-@@ -4987,15 +5009,15 @@
+@@ -4987,15 +5015,15 @@
          };
          let finalizer_capacity = pending_snapshot.len();
  
@@ -528,7 +534,7 @@
          let collect_ran = std::cell::Cell::new(false);
  
          {
-@@ -5010,6 +5032,7 @@
+@@ -5010,6 +5038,7 @@
                  alive_ids.borrow_mut().reserve(weak_table_capacity);
                  newly_unreachable.borrow_mut().reserve(finalizer_capacity);
                  alive_thread_ids.borrow_mut().reserve(thread_capacity);
@@ -536,7 +542,7 @@
                  trace_reachable_threads(&*global, global.current_thread_id, marker);
                  close_open_upvalues_for_unreachable_threads(&*global, marker);
                  // Lua 5.1 weak-key tables are NOT ephemerons. In 5.1
-@@ -5027,18 +5050,9 @@
+@@ -5027,18 +5056,9 @@
                              continue;
                          }
                          if legacy_weak_key_values {
@@ -557,7 +563,7 @@
                          }
                      }
                      marker.drain_gray_queue();
-@@ -5070,15 +5084,9 @@
+@@ -5070,15 +5090,9 @@
                      .iter()
                      .chain(weak_tables_snapshot.all_weak.iter())
                  {
@@ -576,7 +582,7 @@
                  }
                  marker.drain_gray_queue();
                  for pf in &pending_snapshot {
-@@ -5095,18 +5103,9 @@
+@@ -5095,18 +5109,9 @@
                              continue;
                          }
                          if legacy_weak_key_values {
@@ -597,7 +603,7 @@
                          }
                      }
                      marker.drain_gray_queue();
-@@ -5134,13 +5133,7 @@
+@@ -5134,13 +5139,7 @@
                      if !marker.is_marked_or_old(t.0) {
                          continue;
                      }
@@ -612,7 +618,7 @@
                  }
                  for t in weak_snapshot_tables(&weak_tables_snapshot) {
                      if marker.is_marked_or_old(t.0) {
-@@ -5181,7 +5174,7 @@
+@@ -5181,7 +5180,7 @@
          // swept. This keeps the registry bounded and avoids retaining weak
          // handles whose target can no longer upgrade.
          let alive_set = alive_ids.into_inner();
@@ -621,7 +627,7 @@
          let alive_thread_ids = alive_thread_ids.into_inner();
          let alive_closure_env_ids = alive_closure_env_ids.into_inner();
          let dead_interned = dead_interned.into_inner();
-@@ -5308,6 +5301,8 @@
+@@ -5308,6 +5307,8 @@
      ) -> bool {
          use lua_gc::{StepBudget, StepOutcome, Trace};
          let state_ref: &LuaState = &*self._state;
@@ -630,7 +636,7 @@
  
          let weak_tables_snapshot: lua_gc::WeakRegistrySnapshot<GcRef<LuaTable>> = {
              let mut g = state_ref.global.borrow_mut();
-@@ -5316,7 +5311,7 @@
+@@ -5316,7 +5317,7 @@
  
          let weak_table_capacity = weak_tables_snapshot.len();
          let (pending_snapshot, thread_capacity, _interned_capacity): (
@@ -639,7 +645,7 @@
              usize,
              usize,
          ) = {
-@@ -5329,15 +5324,15 @@
+@@ -5329,15 +5330,15 @@
          };
          let finalizer_capacity = pending_snapshot.len();
  
@@ -664,7 +670,7 @@
          let atomic_ran = std::cell::Cell::new(false);
  
          let stop_target = {
-@@ -5361,6 +5356,7 @@
+@@ -5361,6 +5362,7 @@
                  alive_ids.borrow_mut().reserve(weak_table_capacity);
                  newly_unreachable.borrow_mut().reserve(finalizer_capacity);
                  alive_thread_ids.borrow_mut().reserve(thread_capacity);
@@ -672,7 +678,7 @@
                  trace_reachable_threads(&*global, global.current_thread_id, marker);
                  close_open_upvalues_for_unreachable_threads(&*global, marker);
                  // Lua 5.1 weak-key tables are NOT ephemerons; see the
-@@ -5376,16 +5372,9 @@
+@@ -5376,16 +5378,9 @@
                              continue;
                          }
                          if legacy_weak_key_values {
@@ -691,7 +697,7 @@
                          }
                      }
                      marker.drain_gray_queue();
-@@ -5410,13 +5399,9 @@
+@@ -5410,13 +5405,9 @@
                      .iter()
                      .chain(weak_tables_snapshot.all_weak.iter())
                  {
@@ -708,7 +714,7 @@
                  }
                  marker.drain_gray_queue();
                  for pf in &pending_snapshot {
-@@ -5434,16 +5419,9 @@
+@@ -5434,16 +5425,9 @@
                              continue;
                          }
                          if legacy_weak_key_values {
@@ -727,7 +733,7 @@
                          }
                      }
                      marker.drain_gray_queue();
-@@ -5465,11 +5443,7 @@
+@@ -5465,11 +5449,7 @@
                      if !marker.is_visited(t.identity()) {
                          continue;
                      }
@@ -740,7 +746,7 @@
                  }
                  for t in weak_snapshot_tables(&weak_tables_snapshot) {
                      if marker.is_visited(t.identity()) {
-@@ -5509,7 +5483,7 @@
+@@ -5509,7 +5489,7 @@
  
          if atomic_ran.get() {
              let alive_set = alive_ids.into_inner();
@@ -749,7 +755,7 @@
              let alive_thread_ids = alive_thread_ids.into_inner();
              let alive_closure_env_ids = alive_closure_env_ids.into_inner();
              let dead_interned = dead_interned.into_inner();
-@@ -5553,6 +5527,8 @@
+@@ -5553,6 +5533,8 @@
      /// performs a young sweep. This helper remains for call sites that only
      /// need the weak-table atomic pass.
      pub fn prune_weak_tables_mark_only(&self) {
@@ -758,7 +764,7 @@
          use lua_gc::Trace;
          let state_ref: &LuaState = &*self._state;
  
-@@ -5565,7 +5541,7 @@
+@@ -5565,7 +5547,7 @@
              g.interned_lt.len()
          };
  
@@ -767,7 +773,7 @@
  
          {
              let global = state_ref.global.borrow();
-@@ -5583,10 +5559,7 @@
+@@ -5583,10 +5565,7 @@
                          if !marker.is_visited(t_id) {
                              continue;
                          }
@@ -779,7 +785,7 @@
                      }
                      marker.drain_gray_queue();
                      if marker.visited_count() == visited_before {
-@@ -5595,10 +5568,7 @@
+@@ -5595,10 +5574,7 @@
                  }
                  for t in weak_snapshot_tables(&weak_tables_snapshot) {
                      if marker.is_visited(t.identity()) {
@@ -791,7 +797,7 @@
                      }
                  }
                  marker.drain_gray_queue();
-@@ -5874,11 +5844,11 @@
+@@ -5874,11 +5850,11 @@
  /// thread (`thread`) and ignores the caller.
  fn stack_init(thread: &mut LuaState) {
      let total_slots = BASIC_STACK_SIZE + EXTRA_STACK;
@@ -805,7 +811,7 @@
  
      // The new stack slots are already initialized to LuaValue::Nil via
      // StackValue::default().
-@@ -6082,8 +6052,8 @@
+@@ -6082,8 +6058,8 @@
  
  fn preinit_thread(thread: &mut LuaState, global: Rc<RefCell<GlobalState>>) {
      thread.global = global;
@@ -816,7 +822,7 @@
      // ci is initialized to 0 but call_info is empty; stack_init() must be
      // called before any use of call_info.
      thread.ci = CallInfoIdx(0);
-@@ -6113,7 +6083,7 @@
+@@ -6113,7 +6089,7 @@
              thread.hookcount = interval;
          }
      }
@@ -825,7 +831,7 @@
      thread.status = LuaStatus::Ok as u8;
      thread.errfunc = 0;
      thread.oldpc = 0;
-@@ -6197,12 +6167,12 @@
+@@ -6197,12 +6173,12 @@
          nci: 0,
          top: StackIdx(0),
          stack_last: StackIdx(0),
@@ -842,7 +848,7 @@
          global: global_rc.clone(),
          hook: None,
          hookmask: 0,
-@@ -6353,6 +6323,18 @@
+@@ -6353,6 +6329,18 @@
      // heap into the literal below is safe: the owner-list heads are Cells
      // whose GcBox pointees are stable heap allocations.
      let heap = lua_gc::Heap::new();
@@ -861,15 +867,16 @@
      let placeholder_str = GcRef(heap.allocate_uncollected(LuaString::placeholder()));
      let main_thread_value = GcRef(heap.allocate_uncollected(lua_types::value::LuaThread::new(0)));
  
-@@ -6385,6 +6367,7 @@
+@@ -6385,6 +6373,8 @@
          dynlib_symbol_hook: None,
          dynlib_unload_hook: None,
          sandbox: SandboxLimits::default(),
 +        execution_observer: None,
++        execution_control: None,
          gc_debt: 0,
          gc_estimate: 0,
          lastatomic: 0,
-@@ -6415,14 +6398,14 @@
+@@ -6415,14 +6405,14 @@
          twups: Vec::new(),
          panic: None,
          mainthread: None,
@@ -887,7 +894,7 @@
          memerrmsg: placeholder_str.clone(),
          tmname: Vec::new(),
          mt: std::array::from_fn(|_| None),
-@@ -6439,14 +6422,14 @@
+@@ -6439,14 +6429,14 @@
          c_functions: Vec::new(),
          c_function_index: std::collections::HashMap::new(),
          heap,
@@ -910,7 +917,7 @@
      };
  
      let global_rc = Rc::new(RefCell::new(global));
-@@ -6475,12 +6458,12 @@
+@@ -6475,12 +6465,12 @@
          nci: 0,
          top: StackIdx(0),
          stack_last: StackIdx(0),

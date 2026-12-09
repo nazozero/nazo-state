@@ -21,6 +21,15 @@ const RANLIMIT: u32 = 100;
 
 type IdxT = u32;
 
+#[inline]
+fn poll_work(state: &LuaState, work: &mut usize) -> Result<(), LuaError> {
+    *work = work.wrapping_add(1);
+    if *work & 1023 == 0 {
+        state.global().poll_execution()?;
+    }
+    Ok(())
+}
+
 // ─── Internal helpers ─────────────────────────────────────────────────────────
 
 /// Raw-gets `key` from the table currently sitting at stack depth `n` (a
@@ -114,6 +123,7 @@ pub fn insert(state: &mut LuaState) -> Result<usize, LuaError> {
     let mut e = check_table_and_get_len(state, 1, TAB_RW)?;
     e = (e as u64).wrapping_add(1) as i64;
     let plain_table = plain_table_at(state, 1);
+    let mut work = 0;
 
     let pos: i64 = match state.get_top() {
         2 => {
@@ -139,6 +149,7 @@ pub fn insert(state: &mut LuaState) -> Result<usize, LuaError> {
                 let value = state.value_at(3);
                 let mut i = e;
                 while i > pos {
+                    poll_work(state, &mut work)?;
                     let shifted = tbl.get_int(i - 1);
                     raw_set_int(state, tbl, i, shifted)?;
                     i -= 1;
@@ -154,6 +165,7 @@ pub fn insert(state: &mut LuaState) -> Result<usize, LuaError> {
             let tbl = state.value_at(1);
             let mut i = e;
             while i > pos {
+                poll_work(state, &mut work)?;
                 state.table_get_i_value(&tbl, i - 1)?;
                 state.table_set_i_value(&tbl, i)?;
                 i -= 1;
@@ -186,6 +198,7 @@ pub fn insert(state: &mut LuaState) -> Result<usize, LuaError> {
 /// - **5.4 / 5.5**: the identical check, but the argument index is **#2**.
 pub fn remove(state: &mut LuaState) -> Result<usize, LuaError> {
     let size = check_table_and_get_len(state, 1, TAB_RW)?;
+    let mut work = 0;
     let mut pos = state.opt_arg_integer(2, size)?;
     if state.global().lua_version == lua_types::LuaVersion::V51 {
         if !(1 <= pos && pos <= size) {
@@ -212,6 +225,7 @@ pub fn remove(state: &mut LuaState) -> Result<usize, LuaError> {
         let result = tbl.get_int(pos);
         state.push(result);
         while pos < size {
+            poll_work(state, &mut work)?;
             let shifted = tbl.get_int(pos + 1);
             raw_set_int(state, tbl, pos, shifted)?;
             pos += 1;
@@ -222,6 +236,7 @@ pub fn remove(state: &mut LuaState) -> Result<usize, LuaError> {
     let tbl = state.value_at(1);
     state.table_get_i_value(&tbl, pos)?; // push element to be returned
     while pos < size {
+        poll_work(state, &mut work)?;
         state.table_get_i_value(&tbl, pos + 1)?;
         state.table_set_i_value(&tbl, pos)?;
         pos += 1;
@@ -270,13 +285,16 @@ pub fn tmove(state: &mut LuaState) -> Result<usize, LuaError> {
         }
         // Copy forward (increasing) when safe to do so; backward when ranges overlap.
         let copy_forward = t > e || t <= f || (tt != 1 && !state.compare(1, tt, CompareOp::Eq)?);
+        let mut work = 0;
         if copy_forward {
             for i in 0..n {
+                poll_work(state, &mut work)?;
                 state.table_get_i(1, f + i)?;
                 state.table_set_i(tt, t + i)?;
             }
         } else {
             for i in (0..n).rev() {
+                poll_work(state, &mut work)?;
                 state.table_get_i(1, f + i)?;
                 state.table_set_i(tt, t + i)?;
             }
@@ -304,10 +322,9 @@ fn add_field(state: &mut LuaState, buf: &mut Buffer<u8>, idx: i64) -> Result<(),
         );
         return crate::auxlib::lua_error(state, msg.as_bytes()).map(|_| ());
     }
-    let bytes = state
-        .to_bytes_at(-1)
+    let string = lua_vm::api::to_lua_string(state, -1)?
         .ok_or_else(|| LuaError::runtime(format_args!("invalid value at index {}", idx)))?;
-    buf.extend_from_slice(&bytes);
+    buf.extend_from_slice(string.as_bytes());
     state.pop_n(1);
     Ok(())
 }
@@ -317,19 +334,29 @@ fn add_field(state: &mut LuaState, buf: &mut Buffer<u8>, idx: i64) -> Result<(),
 /// string or number; the first that is not raises through [`add_field`].
 pub fn concat(state: &mut LuaState) -> Result<usize, LuaError> {
     let last = check_table_and_get_len(state, 1, TAB_R)?;
-    // Clone the separator before any stack-mutating calls that might invalidate it.
-    let sep: Vec<u8> = state.opt_arg_lstring(2, Some(b""))?.unwrap_or_default();
+    // Account the owned separator before copying it, retaining it across
+    // table metamethod calls without an unmetered intermediate Vec.
+    let sep = if matches!(state.type_at(2), LuaType::None | LuaType::Nil) {
+        Buffer::new()
+    } else {
+        match lua_vm::api::to_lua_string(state, 2)? {
+            Some(string) => Buffer::from_slice(string.as_bytes()),
+            None => {
+                state.check_arg_string(2)?;
+                unreachable!("check_arg_string rejects a non-string separator")
+            }
+        }
+    };
     let mut i = state.opt_arg_integer(3, 1)?;
     let last = state.opt_arg_integer(4, last)?;
 
     // A borrowed Vec<u8> accumulates the result, pushed once at the end —
     // rather than C's luaL_Buffer, which can back-patch the live Lua stack.
     let mut buf: Buffer<u8> = Buffer::new();
+    let mut work = 0;
     while i < last {
+        poll_work(state, &mut work)?;
         add_field(state, &mut buf, i)?;
-        if let Some(err) = state.sandbox_reserve(buf.len() + sep.len()) {
-            return Err(err);
-        }
         buf.extend_from_slice(&sep);
         i += 1;
     }
@@ -350,8 +377,10 @@ pub fn pack(state: &mut LuaState) -> Result<usize, LuaError> {
     let n = state.get_top();
     state.create_table(n, 1)?;
     state.insert(1)?;
+    let mut work = 0;
     // table_set_i pops the top; args shift from n+1..=2 down to 1..=n as we pop
     for i in (1..=n).rev() {
+        poll_work(state, &mut work)?;
         state.table_set_i(1, i as i64)?;
     }
     state.push(LuaValue::Int(n as i64));
@@ -392,7 +421,9 @@ pub fn unpack(state: &mut LuaState) -> Result<usize, LuaError> {
     }
     let n = n as i64;
     let mut k = i;
+    let mut work = 0;
     while k < e {
+        poll_work(state, &mut work)?;
         state.table_get_i(1, k)?;
         k += 1;
     }
@@ -429,7 +460,8 @@ fn set2(state: &mut LuaState, i: IdxT, j: IdxT) -> Result<(), LuaError> {
 /// The offsets `a-1` and `b-2` compensate for the function and first-argument
 /// copies pushed before the respective values: `a-1` accounts for the function
 /// push; `b-2` accounts for both the function push and the copy of `a`.
-fn sort_comp(state: &mut LuaState, a: i32, b: i32) -> Result<bool, LuaError> {
+fn sort_comp(state: &mut LuaState, a: i32, b: i32, work: &mut usize) -> Result<bool, LuaError> {
+    poll_work(state, work)?;
     if state.type_at(2) == LuaType::Nil {
         // No user comparator: use the default `<` operator.
         return state.compare(a, b, CompareOp::Lt);
@@ -450,7 +482,7 @@ fn sort_comp(state: &mut LuaState, a: i32, b: i32) -> Result<bool, LuaError> {
 /// Precondition: `a[lo] <= P == a[up-1] <= a[up]` and `P` is at stack top.
 /// Postcondition: `a[lo..i-1] <= a[i] == P <= a[i+1..up]`; stack is clean.
 /// Returns the final pivot index `i`.
-fn partition(state: &mut LuaState, lo: IdxT, up: IdxT) -> Result<IdxT, LuaError> {
+fn partition(state: &mut LuaState, lo: IdxT, up: IdxT, work: &mut usize) -> Result<IdxT, LuaError> {
     let mut i: IdxT = lo;
     let mut j: IdxT = up - 1;
     // Entry: stack top is P (pivot value).
@@ -460,7 +492,7 @@ fn partition(state: &mut LuaState, lo: IdxT, up: IdxT) -> Result<IdxT, LuaError>
         loop {
             i += 1;
             state.table_get_i(1, i as i64)?; // push a[i]
-            if !sort_comp(state, -1, -2)? {
+            if !sort_comp(state, -1, -2, work)? {
                 // a[i] >= P: leave a[i] on stack and exit
                 break;
             }
@@ -478,7 +510,7 @@ fn partition(state: &mut LuaState, lo: IdxT, up: IdxT) -> Result<IdxT, LuaError>
             // wrapping_sub mirrors C's unsigned IdxT behavior for edge cases.
             j = j.wrapping_sub(1);
             state.table_get_i(1, j as i64)?; // push a[j]
-            if !sort_comp(state, -3, -1)? {
+            if !sort_comp(state, -3, -1, work)? {
                 // P >= a[j]: leave a[j] on stack and exit
                 break;
             }
@@ -519,12 +551,13 @@ fn aux_sort(
     mut lo: IdxT,
     mut up: IdxT,
     mut rnd: u32,
+    work: &mut usize,
 ) -> Result<(), LuaError> {
     while lo < up {
         // Step 1: ensure a[lo] <= a[up] (cheap two-element sort)
         state.table_get_i(1, lo as i64)?; // push a[lo]
         state.table_get_i(1, up as i64)?; // push a[up]
-        if sort_comp(state, -1, -2)? {
+        if sort_comp(state, -1, -2, work)? {
             set2(state, lo, up)?; // swap so a[lo] <= a[up]
         } else {
             state.pop_n(2);
@@ -543,12 +576,12 @@ fn aux_sort(
         // Step 3: median-of-three: sort a[lo], a[p], a[up]
         state.table_get_i(1, p as i64)?; // push a[p]
         state.table_get_i(1, lo as i64)?; // push a[lo]
-        if sort_comp(state, -2, -1)? {
+        if sort_comp(state, -2, -1, work)? {
             set2(state, p, lo)?; // swap a[p] ↔ a[lo]; stack clean
         } else {
             state.pop_n(1); // remove a[lo]; stack: a[p]
             state.table_get_i(1, up as i64)?; // push a[up]; stack: a[p], a[up]
-            if sort_comp(state, -1, -2)? {
+            if sort_comp(state, -1, -2, work)? {
                 set2(state, p, up)?; // swap a[p] ↔ a[up]; stack clean
             } else {
                 state.pop_n(2); // remove a[up] and a[p]; stack clean
@@ -573,17 +606,17 @@ fn aux_sort(
         set2(state, p, up - 1)?;
         // One copy of the pivot value remains at the stack top for partition.
 
-        p = partition(state, lo, up)?;
+        p = partition(state, lo, up, work)?;
         // Stack is clean after partition returns.
 
         // Step 5: recurse on smaller partition; tail-loop on larger.
         let n: IdxT;
         if p - lo < up - p {
-            aux_sort(state, lo, p - 1, rnd)?;
+            aux_sort(state, lo, p - 1, rnd, work)?;
             n = p - lo;
             lo = p + 1; // tail: sort [p+1 .. up]
         } else {
-            aux_sort(state, p + 1, up, rnd)?;
+            aux_sort(state, p + 1, up, rnd, work)?;
             n = up - p;
             up = p - 1; // tail: sort [lo .. p-1]
         }
@@ -611,7 +644,7 @@ pub fn sort(state: &mut LuaState) -> Result<usize, LuaError> {
         // frame); the inherent LuaState::set_top treats its argument as
         // an absolute stack slot and would corrupt the frame.
         lua_vm::api::set_top(state, 2)?;
-        aux_sort(state, 1, n as IdxT, 0)?;
+        aux_sort(state, 1, n as IdxT, 0, &mut 0)?;
     }
     Ok(0)
 }
@@ -693,7 +726,9 @@ fn maxn(state: &mut LuaState) -> Result<usize, LuaError> {
     state.check_arg_type(1, LuaType::Table)?;
     let mut max: f64 = 0.0;
     state.push(LuaValue::Nil);
+    let mut work = 0;
     while state.table_next(1)? {
+        poll_work(state, &mut work)?;
         // Stack: ..., key, value. Drop the value, inspect the key.
         state.pop_n(1);
         if matches!(state.type_at(-1), LuaType::Number) {
@@ -716,7 +751,9 @@ fn foreachi(state: &mut LuaState) -> Result<usize, LuaError> {
     state.check_arg_type(2, LuaType::Function)?;
     let n = state.length_at(1)?;
     let mut i: i64 = 1;
+    let mut work = 0;
     while i <= n {
+        poll_work(state, &mut work)?;
         state.push_value_at(2)?;
         state.push(LuaValue::Int(i));
         state.table_get_i(1, i)?;
@@ -737,7 +774,9 @@ fn foreach(state: &mut LuaState) -> Result<usize, LuaError> {
     state.check_arg_type(1, LuaType::Table)?;
     state.check_arg_type(2, LuaType::Function)?;
     state.push(LuaValue::Nil);
+    let mut work = 0;
     while state.table_next(1)? {
+        poll_work(state, &mut work)?;
         // Stack: ..., key, value.
         state.push_value_at(2)?; // function
         state.push_value_at(-3)?; // key copy

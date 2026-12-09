@@ -45,8 +45,27 @@ impl<const SYNC: bool> PublishFirstStore<SYNC> {
             &dyn crate::TransactionRead,
         ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
     ) -> io::Result<R> {
-        self.0.transaction_scope(run)
+        self.search_transaction_scope_with_publish(run, || {})
     }
+    /// Search scopes already use the WAL-before-publication contract. Notify
+    /// after that barrier and all edits, with every shard guard still held.
+    /// This does not alter the early publication of `ordered_batch`.
+    #[cfg(feature = "search")]
+    pub fn search_transaction_scope_with_publish<R>(
+        &self,
+        run: impl FnOnce(
+            &dyn crate::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
+        self.0.transaction_scope_with_publish(run, published)
+    }
+    #[cfg(feature = "key-watch")]
+    #[doc(hidden)]
+    pub fn observe_keys(&self, observer: &std::sync::Arc<crate::KeyObserver>) -> io::Result<()> {
+        self.0.observe_keys(observer)
+    }
+
     pub(crate) fn native_expiry_note(&self, key: &[u8]) {
         self.0.native_expiry_note(key);
     }
@@ -162,6 +181,15 @@ impl<const SYNC: bool> PublishFirstStore<SYNC> {
     ) -> io::Result<R> {
         self.0.read_entry_at(key, at, read)
     }
+    pub fn read_entry_no_expire_at<R>(
+        &self,
+        key: &[u8],
+        at: Instant,
+        read: impl FnOnce(Option<crate::EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.0.read_entry_no_expire_at(key, at, read)
+    }
+
     pub(crate) fn wall_time_millis(&self) -> u64 {
         crate::native::NativeBackend::native_time_millis(&self.0)
     }
