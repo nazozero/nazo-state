@@ -53,7 +53,63 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
                 super::note_subexpiry_edit(self, keys[i], &change);
                 match change {
                     crate::TransactionEdit::Touch => batch.touch(i)?,
+                    crate::TransactionEdit::Put { value, expires_at, no_evict } => batch.put_object(i, value, expires_at, no_evict)?,
+                    crate::TransactionEdit::Metadata { expires_at, no_evict } => batch.metadata(i, expires_at, no_evict)?,
                     crate::TransactionEdit::Value(change) => batch.set(i, change)?,
+                    crate::TransactionEdit::Expiration(at) => batch.expire(i, at)?,
+                    crate::TransactionEdit::Representation { value, expires_at } => {
+                        batch.representation(i, value, expires_at)?
+                    }
+                }
+            }
+            batch.finish_command()?;
+            Ok(result)
+        })
+    }
+    #[cfg(feature = "search")]
+    fn native_transaction_observed<R>(
+        &self,
+        keys: &[&[u8]],
+        observed_index: usize,
+        edit: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            bool,
+        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        super::observed_position(keys, observed_index)?;
+        if keys.len() > MAX_WRITE_KEYS {
+            return super::observed_transaction_scope(self, keys, observed_index, edit);
+        }
+        self.ordered_batch(keys, |batch| {
+            let (source, expired) = batch.observed_entry(observed_index);
+            let entries: Vec<_> = (0..keys.len())
+                .map(|i| {
+                    if i == observed_index {
+                        source
+                    } else {
+                        batch.entry(i)
+                    }
+                })
+                .collect();
+            let (changes, result) = edit(&entries, expired)?;
+            crate::TransactionEdit::validate(&changes, &entries)?;
+            drop(entries);
+            for (i, change) in changes.into_iter().enumerate() {
+                super::note_subexpiry_edit(self, keys[i], &change);
+                match change {
+                    crate::TransactionEdit::Touch => batch.touch(i)?,
+                    crate::TransactionEdit::Put { value, expires_at, no_evict } => batch.put_object(i, value, expires_at, no_evict)?,
+                    crate::TransactionEdit::Metadata { expires_at, no_evict } => batch.metadata(i, expires_at, no_evict)?,
+                    crate::TransactionEdit::Value(change) => {
+                        let reclaimed =
+                            i == observed_index && expired && matches!(change, Change::Delete);
+                        batch.set(i, change)?;
+                        if reclaimed {
+                            // A filtered expired row still has a physical
+                            // predecessor; its deletion is a real publication.
+                            batch.touch(i)?;
+                        }
+                    }
                     crate::TransactionEdit::Expiration(at) => batch.expire(i, at)?,
                     crate::TransactionEdit::Representation { value, expires_at } => {
                         batch.representation(i, value, expires_at)?
@@ -144,6 +200,19 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
     }
     fn native_ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
         self.ttl(key)
+    }
+    fn native_byte_edit<R>(
+        &self,
+        key: &[u8],
+        prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
+    ) -> io::Result<R> {
+        self.ordered_batch(&[key], |batch| {
+            batch.reclaim_expired(0)?;
+            let (edit, result) = prepare(batch.entry(0))?;
+            batch.edit_bytes(0, edit)?;
+            batch.finish_command()?;
+            Ok(result)
+        })
     }
     fn native_update<R>(
         &self,

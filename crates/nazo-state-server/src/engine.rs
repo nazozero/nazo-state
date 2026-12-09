@@ -31,8 +31,6 @@ pub fn clock() -> FixedClock {
 
 pub type LiveRowVisitor<'a> = dyn FnMut(&[u8], &[u8]) -> io::Result<()> + 'a;
 
-pub(crate) type EntryVisitor<'a> =
-    dyn FnMut(usize, Option<(&[u8], &[u8], Option<Instant>)>) -> io::Result<bool> + 'a;
 pub trait Engine {
     fn pubsub(&self, _shard: bool) -> Option<&nazo_state::pubsub::PubSub> {
         None
@@ -43,6 +41,26 @@ pub trait Engine {
             .map_or(0, |broker| broker.publish(channel, payload)))
     }
     fn replicate_function(&self, _args: Args<'_>) {}
+    #[doc(hidden)]
+    fn replication_active(&self) -> bool {
+        false
+    }
+    #[doc(hidden)]
+    fn replication_database(&self) -> u64 {
+        0
+    }
+    #[doc(hidden)]
+    fn replicate_effect(&self, _frame: Vec<u8>, _keys: Vec<Vec<u8>>, _owner: u64) {}
+    #[doc(hidden)]
+    fn replication_failed(&self) {}
+    #[doc(hidden)]
+    fn replication_entry<R>(
+        &self,
+        physical: &[u8],
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.routing_entry(physical, self.command_time(), read)
+    }
     fn script_mode(&self) -> bool {
         false
     }
@@ -113,6 +131,12 @@ pub trait Engine {
     fn search_matches(&self, _key: &[u8]) -> bool {
         false
     }
+    fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache> {
+        None
+    }
+    fn search_indexing_options(&self) -> nazo_state::native::search::IndexingOptions {
+        self.search_cache().map(|cache| cache.indexing_options()).unwrap_or_default()
+    }
     fn indexed_update<R>(
         &self,
         key: &[u8],
@@ -128,15 +152,6 @@ pub trait Engine {
     ) -> io::Result<()> {
         Err(io::Error::other(
             "observed snapshot replacement unavailable",
-        ))
-    }
-    fn index_entries(
-        &self,
-        _previous: &[nazo_state::native::search::ShardStamp],
-        _visit: &mut EntryVisitor<'_>,
-    ) -> io::Result<Vec<nazo_state::native::search::ShardStamp>> {
-        Err(io::Error::other(
-            "consistent replication snapshot unavailable",
         ))
     }
 
@@ -176,6 +191,7 @@ pub trait Engine {
     fn barrier(&self) -> io::Result<bool> {
         Ok(false)
     }
+    fn native_durable(&self) -> bool { false }
     fn checkpoint(&self) -> io::Result<bool> {
         Ok(false)
     }
@@ -255,6 +271,7 @@ pub trait Engine {
                 changes,
                 now_ms,
                 written_keys,
+                self.search_indexing_options(),
             )?;
             Ok((changes, result))
         })
@@ -312,6 +329,16 @@ pub trait Engine {
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R>;
+    fn byte_edit<R>(
+        &self,
+        key: &[u8],
+        prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
+    ) -> io::Result<R> {
+        self.update(key, |entry| match prepare(entry).and_then(|(edit, result)| Ok((edit.into_change(entry)?, result))) {
+            Ok((change, result)) => (change, Ok(result)),
+            Err(error) => (Change::Keep, Err(error)),
+        })?
+    }
     fn update_borrowed<'a, R>(
         &self,
         key: &[u8],
@@ -479,6 +506,9 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
     fn search_matches(&self, key: &[u8]) -> bool {
         self.store.borrow().search_cache().matches(key)
     }
+    fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache> {
+        Some(self.store.borrow().search_cache())
+    }
     fn indexed_update<R>(
         &self,
         key: &[u8],
@@ -536,13 +566,7 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
             .borrow()
             .replace_snapshot_with_publish(entries, published)
     }
-    fn index_entries(
-        &self,
-        previous: &[nazo_state::native::search::ShardStamp],
-        visit: &mut EntryVisitor<'_>,
-    ) -> io::Result<Vec<nazo_state::native::search::ShardStamp>> {
-        self.store.borrow().index_entries(previous, visit)
-    }
+
     fn index_snapshot(
         &self,
         previous: &[nazo_state::native::search::ShardStamp],
@@ -568,16 +592,22 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
             &dyn nazo_state::TransactionRead,
         ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
     ) -> io::Result<R> {
-        self.store.borrow().transaction_scope_with_publish(
-            |read| {
-                let (edits, result) = run(read)?;
-                for (key, edit) in &edits {
-                    nazo_state::native::note_subexpiry_edit(self.store.borrow(), key, edit);
-                }
-                Ok((edits, result))
-            },
-            crate::client::tracking::published,
-        )
+        let apply = |read: &dyn nazo_state::TransactionRead| {
+            let (edits, result) = run(read)?;
+            for (key, edit) in &edits {
+                nazo_state::native::note_subexpiry_edit(self.store.borrow(), key, edit);
+            }
+            Ok((edits, result))
+        };
+        if crate::replication::replaying() {
+            self.store
+                .borrow()
+                .transaction_replay_scope_with_publish(apply, crate::client::tracking::published)
+        } else {
+            self.store
+                .borrow()
+                .transaction_scope_with_publish(apply, crate::client::tracking::published)
+        }
     }
     fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         self.store.borrow().watch_keys(keys)
@@ -626,6 +656,7 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
         self.store.borrow().durability_barrier()?;
         Ok(true)
     }
+    fn native_durable(&self) -> bool { true }
     fn checkpoint(&self) -> io::Result<bool> {
         PersistentStore::checkpoint(self.store.borrow())?;
         Ok(true)
@@ -698,6 +729,13 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
         self.store
             .borrow()
             .native_indexed_update(key, nazo_state::native::WriteIntent::All, f)
+    }
+    fn byte_edit<R>(
+        &self,
+        key: &[u8],
+        prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
+    ) -> io::Result<R> {
+        self.store.borrow().native_indexed_byte_edit(key, prepare)
     }
     fn update_borrowed<'a, R>(
         &self,
@@ -1126,14 +1164,25 @@ pub fn execute_with_reply<E: Engine>(
     version: RespVersion,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
+    let observation = crate::diagnostics::Probe::start(args);
+    let effects = crate::replication::effects::Command::begin(db, db.replication_database(), args);
     let read = crate::client::tracking::read(args, E::STAGED);
     let start = out.len();
     let result = execute_inner(db, args, out, version, emit);
     read.finish(result.is_ok());
+    if result.is_ok() {
+        effects.finish(
+            db,
+            db.replication_database(),
+            args,
+            out.get(start..).unwrap_or_default(),
+        );
+    }
     if version == RespVersion::Resp3 && out.get(start..) == Some(NIL) {
         out.truncate(start);
         out.extend_from_slice(b"_\r\n");
     }
+    observation.finish(args, out.get(start..).unwrap_or_default(), 0);
     result
 }
 

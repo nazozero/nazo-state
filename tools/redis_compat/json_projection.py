@@ -11,12 +11,15 @@ from streams import server
 from wire import Connection
 
 
-def run(port, protocol):
+def run(port, protocol, case_factory=cases, extra_behavior=None):
     with closing(Connection(port, protocol)) as connection:
-        return [(label, command, connection.request(*command)) for label, command in cases(protocol)]
+        rows = [(label, command, connection.request(*command)) for label, command in case_factory(protocol)]
+    if extra_behavior is not None:
+        rows.extend(extra_behavior(port, protocol))
+    return rows
 
 
-def main():
+def main(case_factory=cases, extra_behavior=None, recovery_queries=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--redis-server', required=True)
     parser.add_argument('--modules', required=True, type=Path)
@@ -37,9 +40,9 @@ def main():
             output.flush()
         for protocol in (2, 3):
             with reference(args, 'distribution') as port:
-                expected = run(port, protocol)
+                expected = run(port, protocol, case_factory, extra_behavior)
                 with closing(Connection(port, protocol)) as connection:
-                    recovery = [(label, command, connection.request(*command)) for label, command in (
+                    recovery = [(label, command, connection.request(*command)) for label, command in recovery_queries or (
                         ('JSON projection recovery', ('JSON.GET', 'json:projection', '$.arr.sum()')),
                         ('JSON projection recovery', ('JSON.GET', 'json:projection', '$.obj.keys()')),
                         ('JSON projection recovery', ('JSON.RESP', 'json:projection', '$.arr.append(9)')))]
@@ -49,7 +52,7 @@ def main():
             for mode in (None, 'sync'):
                 with tempfile.TemporaryDirectory() as directory:
                     with server(args.nazo_server, Path(directory), mode) as port:
-                        actual = run(port, protocol)
+                        actual = run(port, protocol, case_factory, extra_behavior)
                     compare(protocol, mode or 'memory', expected, actual)
                     if mode:
                         with server(args.nazo_server, Path(directory), mode) as port, closing(Connection(port, protocol)) as connection:

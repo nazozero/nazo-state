@@ -2,6 +2,7 @@
 //! the catalog lock. Schemas live in the same WAL as their source documents.
 mod aggregate;
 mod catalog;
+pub(crate) mod config;
 mod cursor;
 mod definition;
 mod expression;
@@ -33,6 +34,7 @@ type Indices = BTreeMap<Vec<u8>, SearchIndex>;
 pub(super) struct Catalog {
     state: Mutex<catalog::State>,
     cursors: Mutex<cursor::Cursors>,
+    pub(crate) settings: Mutex<config::Settings>,
 }
 impl Catalog {
     /// Acquire before the storage scope. Ordinary FT commands take these locks
@@ -42,6 +44,7 @@ impl Catalog {
         Scope {
             state: RefCell::new(self.state.lock().unwrap_or_else(|p| p.into_inner())),
             cursors: &self.cursors,
+            settings: &self.settings,
             used: Cell::new(false),
         }
     }
@@ -55,6 +58,7 @@ impl Catalog {
 pub(super) struct Scope<'a> {
     state: RefCell<MutexGuard<'a, catalog::State>>,
     cursors: &'a Mutex<cursor::Cursors>,
+    settings: &'a Mutex<config::Settings>,
     used: Cell<bool>,
 }
 
@@ -72,7 +76,11 @@ impl Scope<'_> {
         }
         db.command_scope(|read| {
             Ok((
-                nazo_state::native::search::order::rescan(read, &state.pending_scans)?,
+                nazo_state::native::search::order::rescan(
+                    read,
+                    &state.pending_scans,
+                    db.search_indexing_options(),
+                )?,
                 (),
             ))
         })?;
@@ -100,6 +108,8 @@ impl Scope<'_> {
             &mut self.state.borrow_mut(),
             self.cursors,
             out,
+            None,
+            self.settings,
         )
     }
 }
@@ -182,9 +192,20 @@ fn execute(
     state: &mut catalog::State,
     cursors: &Mutex<cursor::Cursors>,
     out: &mut Vec<u8>,
+    settings: &Mutex<config::Settings>,
 ) -> io::Result<()> {
     let original = a.at(0);
     let verb = legacy::canonical(original);
+    if verb.eq_ignore_ascii_case(b"FT.CONFIG") || verb.eq_ignore_ascii_case(b"_FT.CONFIG") {
+        return config::command(
+            &mut settings.lock().unwrap_or_else(|p| p.into_inner()),
+            db.search_cache(),
+            a,
+            v,
+            out,
+        );
+    }
+    let settings = *settings.lock().unwrap_or_else(|p| p.into_inner());
     if verb.eq_ignore_ascii_case(b"FT.SYNADD") {
         return Err(invalid("No longer supported, use FT.SYNUPDATE"));
     }
@@ -198,11 +219,7 @@ fn execute(
     }
     state.reload(db)?;
     if verb.eq_ignore_ascii_case(b"FT.CURSOR") {
-        let instance = a
-            .get(2)
-            .and_then(|name| state.instance(name))
-            .unwrap_or_default();
-        return cursor::command(state, cursors, instance, a, v, out);
+        return cursor::command(db, id, state, cursors, a, v, out);
     }
     if language::dictionary(db, a, v, state, out)? {
         return Ok(());
@@ -270,10 +287,14 @@ fn execute(
             }
             let legacy_drop = verb.eq_ignore_ascii_case(b"FT.DROP");
             let delete_documents = if let Some(option) = a.get(2) {
-                if !option.eq_ignore_ascii_case(if legacy_drop { b"KEEPDOCS" } else { b"DD" }) {
+                if option.eq_ignore_ascii_case(b"_FORCEKEEPDOCS") {
+                    false
+                } else if option.eq_ignore_ascii_case(if legacy_drop { b"KEEPDOCS" } else { b"DD" })
+                {
+                    !legacy_drop
+                } else {
                     return Err(invalid("SEARCH_ARG_UNRECOGNIZED Unknown argument"));
                 }
-                !legacy_drop
             } else {
                 legacy_drop
             };
@@ -290,6 +311,7 @@ fn execute(
                 },
             )?;
             state.indices.remove(&canonical);
+            crate::replication::effects::drop_index(&canonical);
             state.aliases = aliases;
             out.extend_from_slice(resp::OK);
         } else if verb.eq_ignore_ascii_case(b"FT.ALIASADD")
@@ -545,21 +567,32 @@ fn execute(
                 return Ok(());
             }
             if verb.eq_ignore_ascii_case(b"FT.HYBRID") {
-                hybrid::execute(db, id, index, Cursor { a, i: 2 }, v, out)?;
+                hybrid::execute(db, id, index, Cursor { a, i: 2 }, v, out, &settings)?;
             } else if verb.eq_ignore_ascii_case(b"FT.AGGREGATE") {
-                let result = aggregate::execute(db, id, index, Cursor { a, i: 2 })?;
-                cursor::start(cursors, &canonical, instance, result, v, out)?;
+                let result = aggregate::execute(db, id, index, Cursor { a, i: 2 }, &settings)?;
+                cursor::start(
+                    cursor::Context { db, id, index },
+                    cursors,
+                    &canonical,
+                    instance,
+                    result,
+                    v,
+                    out,
+                )?;
             } else {
-                query::execute(db, id, index, Cursor { a, i: 2 }, v, out)?;
+                query::execute(db, id, index, Cursor { a, i: 2 }, v, out, &settings)?;
             }
         }
     }
     Ok(())
 }
 pub(super) fn is_command(verb: &[u8]) -> bool {
-    verb.first().is_some_and(|c| c.eq_ignore_ascii_case(&b'F'))
+    (verb.first().is_some_and(|c| c.eq_ignore_ascii_case(&b'F'))
+        || verb.eq_ignore_ascii_case(b"_FT.CONFIG"))
         && [
             b"FT.CREATE".as_slice(),
+            b"FT.CONFIG",
+            b"_FT.CONFIG",
             b"FT._CREATEIFNX",
             b"FT._ALTERIFNX",
             b"FT._DROPINDEXIFX",
@@ -603,6 +636,11 @@ pub(super) fn valid_queue_arity(a: Args<'_>) -> bool {
     a.len() >= arity.unsigned_abs() as usize && (arity < 0 || a.len() == arity as usize)
 }
 
+pub(super) fn wrong_arity(a: Args<'_>, out: &mut Vec<u8>) {
+    let name = crate::commands::acl_metadata(a).map_or(a.at(0), |(name, _)| name.as_bytes());
+    resp::wrong_arity(out, name);
+}
+
 pub(super) fn run(
     db: &impl Engine,
     id: DatabaseId,
@@ -610,14 +648,26 @@ pub(super) fn run(
     version: RespVersion,
     catalog: &Catalog,
     out: &mut Vec<u8>,
+    primary: &crate::replication::primary::Primary,
 ) -> io::Result<bool> {
     if !is_command(a.at(0)) {
         return Ok(false);
     }
     let mut state = catalog.state.lock().unwrap_or_else(|p| p.into_inner());
-    run_in(db, id, a, version, &mut state, &catalog.cursors, out)
+    run_in(
+        db,
+        id,
+        a,
+        version,
+        &mut state,
+        &catalog.cursors,
+        out,
+        Some(primary),
+        &catalog.settings,
+    )
 }
 
+#[allow(clippy::too_many_arguments)]
 fn run_in<E: Engine>(
     db: &E,
     id: DatabaseId,
@@ -626,19 +676,30 @@ fn run_in<E: Engine>(
     state: &mut catalog::State,
     cursors: &Mutex<cursor::Cursors>,
     out: &mut Vec<u8>,
+    primary: Option<&crate::replication::primary::Primary>,
+    settings: &Mutex<config::Settings>,
 ) -> io::Result<bool> {
     if !valid_queue_arity(a) {
-        resp::wrong_arity(out, a.at(0));
+        wrong_arity(a, out);
         return Ok(true);
     }
     if !legacy::valid_arity(a, out) {
         return Ok(true);
     }
+    // Search metadata and document identities use physical keys. The service
+    // publication sink must not introduce another logical database mapping.
+    let effects = crate::replication::effects::Command::begin_enabled(
+        db,
+        id.0,
+        a,
+        db.replication_active() || primary.is_some_and(|p| p.active()),
+    );
+    let effect_start = out.len();
     let tracking = E::STAGED.then(|| crate::client::tracking::read(a, true));
     let result = (|| {
         let start = out.len();
         let mut retries = 0;
-        while let Err(e) = execute(db, id, a, version, state, cursors, out) {
+        while let Err(e) = execute(db, id, a, version, state, cursors, out, settings) {
             out.truncate(start);
             if e.kind() == io::ErrorKind::WouldBlock {
                 if retries == 8 {
@@ -664,6 +725,9 @@ fn run_in<E: Engine>(
     })();
     if let Some(tracking) = tracking {
         tracking.finish(result.is_ok());
+    }
+    if result.is_ok() {
+        effects.finish_to(db, id.0, a, &out[effect_start..], primary);
     }
     result
 }

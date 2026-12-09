@@ -157,6 +157,7 @@ fn first(
         key,
         value_len,
         expires_at,
+        no_evict,
     } = op
     {
         // The outer option distinguishes a dead row from a permanent one.
@@ -165,6 +166,7 @@ fn first(
             None => Some(None),
         };
         if table.restore_renewal(key, value_len, deadline, mono)? {
+            if deadline.is_some() { table.restore_no_evict(key, no_evict)?; }
             return Ok(());
         }
         if let Some(row) = waiting.get_mut(key) {
@@ -259,10 +261,12 @@ fn rebuild(
             key,
             value,
             expires_at,
+            no_evict,
         } => {
             let keep = force || value.len() == row.value_len;
             if keep {
                 table.restore(key, Some(value), None);
+                table.restore_no_evict(key, no_evict)?;
             } else if row.materialized {
                 table.restore(key, None, None);
             }
@@ -287,9 +291,10 @@ fn rebuild(
             *old = Some(expires_at);
         }
         Operation::Renew {
+            key,
             value_len,
             expires_at,
-            ..
+            no_evict,
         } => {
             let History::Present(len, old) = &mut row.history else {
                 return Err(invalid("renewal lacks a predecessor"));
@@ -298,6 +303,7 @@ fn rebuild(
                 return Err(invalid("renewal length mismatch"));
             }
             *old = expires_at;
+            if row.materialized { table.restore_no_evict(key, no_evict)?; }
         }
         Operation::Suffix {
             key,

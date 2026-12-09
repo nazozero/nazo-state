@@ -27,6 +27,7 @@ impl Put {
                 key,
                 value,
                 expires_at: None,
+                ..
             } if count == 1 => Ok((key, value)),
             _ => Err(invalid("unexpected blind put frame")),
         }
@@ -135,7 +136,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         original: &crate::commit::Committer<SYNC>,
         key: &[u8],
         value: &[u8],
-        frame: Vec<u8>,
+        mut frame: Vec<u8>,
     ) -> io::Result<()> {
         let (hash, id) = self.inner.write_route(key);
         let native = self.inner.write_table(id);
@@ -166,8 +167,11 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 (Change::set(value), ())
             });
         }
+        let protected = table.protected_at(hash, key, Instant::now());
+        set_put_frame_metadata(&mut frame, protected);
         self.journal.append(frame)?;
         let old = self.inner.publish_borrowed(&mut table, hash, key, value);
+        if protected { table.overwrite_metadata(hash, key, true); }
         drop(table);
         drop(old);
         self.healthy()
@@ -218,10 +222,14 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.healthy()?;
         let (bucket, live) = table.predecessor(hash, &key);
         self.times()?;
-        prefix.append_sync(&encode_put(&key, &value, Vec::new(), 0)?)?;
+        let protected = table.protected_at(hash, &key, Instant::now());
+        let mut frame = encode_put(&key, &value, Vec::new(), 0)?;
+        set_put_frame_metadata(&mut frame, protected);
+        prefix.append_sync(&frame)?;
         let old = self
             .inner
             .publish_put(&mut table, hash, &key, value, bucket);
+        if protected { table.overwrite_metadata(hash, &key, true); }
         drop(table);
         self.healthy()?;
         Ok(detached_value(key.len(), if live { old } else { None }))
@@ -345,6 +353,13 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             armed: true,
         };
         let others = &mut followers.entries;
+        let now = Instant::now();
+        for put in std::iter::once(&mut first).chain(others.iter_mut().map(|w| &mut w.put)) {
+            let (key, _) = put.fields()?;
+            let (hash, _) = self.inner.write_route(key);
+            let protected = table.protected_at(hash, key, now);
+            set_put_frame_metadata(&mut put.frame, protected);
+        }
         if let Committer::Original(journal) = &self.journal
             && !others.is_empty()
             && first.fields().is_ok_and(|(key, _)| {
@@ -361,9 +376,11 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 let mut previous: Option<(&[u8], &[u8])> = None;
                 let mut publish = |key: &[u8], value: &[u8]| {
                     let (hash, _) = self.inner.write_route(key);
+                    let protected = table.protected_at(hash, key, now);
                     if let Some(old) = self.inner.publish_borrowed(&mut table, hash, key, value) {
                         retired.push(old);
                     }
+                    if protected { table.overwrite_metadata(hash, key, true); }
                 };
                 for frame in frames.iter() {
                     let current = Put::frame_fields(frame)?;
@@ -393,6 +410,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             let last = others.last_mut().map_or(&mut first, |w| &mut w.put);
             let (key, value) = last.take_row()?;
             let (bucket, live) = table.predecessor(hash, &key);
+            let protected = table.protected_at(hash, &key, now);
             if others.is_empty() {
                 self.journal.append(std::mem::take(&mut first.frame))?;
             } else {
@@ -408,9 +426,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     ),
                 }?;
             }
-            Ok((key, value, bucket, live))
+            Ok((key, value, bucket, live, protected))
         });
-        let (key, value, bucket, live) = match result {
+        let (key, value, bucket, live, protected) = match result {
             Ok(row) => row,
             Err(e) => {
                 for Waiting { reply, .. } in others.iter() {
@@ -428,6 +446,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let previous = self
             .inner
             .publish_put(&mut table, hash, &key, value, bucket);
+        if protected { table.overwrite_metadata(hash, &key, true); }
         let mut prior = first.owned.as_mut().map(|(_, value)| std::mem::take(value));
         for waiter in others.iter_mut() {
             *waiter.reply.lock() = Some(Ok(prior));

@@ -11,17 +11,30 @@ pub(crate) trait Source {
     fn broker(&self, shard: bool) -> &PubSub;
     fn publish(&self, channel: &[u8], payload: &[u8], shard: bool) -> io::Result<usize>;
     fn function(&self, args: Args<'_>);
+    fn replication_active(&self) -> bool;
+    fn effect(&self, frame: Vec<u8>, keys: Vec<Vec<u8>>, owner: u64);
+    fn failed(&self);
 }
 
 type ClusterPublication = (Vec<u8>, Vec<u8>, bool);
 
 pub(crate) struct Pending<'a> {
+    _owner: crate::replication::effects::Owner,
     waiters: &'a Waiters,
     batches: RefCell<Option<(PublicationBatch<'a>, PublicationBatch<'a>)>>,
     broadcasts: RefCell<Vec<ClusterPublication>>,
     replications: RefCell<crate::replication::primary::Publications>,
 }
 impl Source for Pending<'_> {
+    fn replication_active(&self) -> bool {
+        self.waiters.primary.active()
+    }
+    fn effect(&self, frame: Vec<u8>, keys: Vec<Vec<u8>>, owner: u64) {
+        self.replications.borrow_mut().effect(frame, keys, owner, self.waiters.persistence.recording());
+    }
+    fn failed(&self) {
+        self.replications.borrow_mut().failed = true;
+    }
     fn broker(&self, shard: bool) -> &PubSub {
         Pending::broker(self, shard)
     }
@@ -30,13 +43,14 @@ impl Source for Pending<'_> {
     }
     fn function(&self, args: Args<'_>) {
         if self.waiters.primary.active() {
-            self.replications.borrow_mut().function(args);
+            self.replications.borrow_mut().function(args, self.waiters.persistence.recording());
         }
     }
 }
 impl<'a> Pending<'a> {
     pub(crate) fn new(waiters: &'a Waiters) -> Self {
         Self {
+            _owner: crate::replication::effects::Owner::enter(waiters.primary.active()),
             waiters,
             batches: RefCell::new(None),
             broadcasts: RefCell::new(Vec::new()),
@@ -62,7 +76,7 @@ impl<'a> Pending<'a> {
     }
     pub(crate) fn publish(&self, channel: &[u8], payload: &[u8], shard: bool) -> io::Result<usize> {
         let count = self.broker(shard).publish(channel, payload);
-        if self.waiters.primary.active() {
+        if self.waiters.primary.active() && crate::replication::effects::replicate_enabled() {
             self.replications
                 .borrow_mut()
                 .publish(channel, payload, shard);
@@ -108,7 +122,9 @@ pub(crate) fn publish(
         &waiters.channels
     };
     let count = broker.publish(channel, payload);
-    waiters.primary.publish(channel, payload, shard);
+    if crate::replication::effects::replicate_enabled() {
+        waiters.primary.publish(channel, payload, shard);
+    }
     if let Some(cluster) = &waiters.cluster {
         cluster.publish(channel, payload, shard)?;
     }

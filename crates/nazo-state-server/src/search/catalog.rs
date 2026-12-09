@@ -178,14 +178,23 @@ impl State {
                 if E::STAGED {
                     Vec::new()
                 } else {
-                    order::rescan(read, &BTreeSet::from([add.unwrap().0.to_vec()]))?
+                    order::rescan(
+                        read,
+                        &BTreeSet::from([add.unwrap().0.to_vec()]),
+                        db.search_indexing_options(),
+                    )?
                 }
             } else if E::STAGED || options.scan == Scan::Skip {
                 order::catalog_changes_without_scan(read, image.as_deref())?
             } else if force_scan {
-                order::catalog_changes_rescan(read, image.as_deref().unwrap(), add.unwrap().0)?
+                order::catalog_changes_rescan(
+                    read,
+                    image.as_deref().unwrap(),
+                    add.unwrap().0,
+                    db.search_indexing_options(),
+                )?
             } else {
-                order::catalog_changes(read, image.as_deref())?
+                order::catalog_changes(read, image.as_deref(), db.search_indexing_options())?
             };
             Ok((changes, true))
         })?;

@@ -240,6 +240,7 @@ mod tests {
         let token = guard.scope.register(&[b"key".to_vec()]).remove(0);
         let value = |_: &[u8]| {
             Some(EntryRef {
+                no_evict: false,
                 value: b"old".as_slice(),
                 expires_at: None,
             })
@@ -267,6 +268,7 @@ mod tests {
         let token = guard.scope.register(&[b"key".to_vec()]).remove(0);
         let value = |_: &[u8]| {
             Some(EntryRef {
+                no_evict: false,
                 value: b"old".as_slice(),
                 expires_at: None,
             })

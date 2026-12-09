@@ -12,6 +12,8 @@ type TransactionCallback<'a, C> =
 
 pub(crate) enum RowChange<W> {
     Value(Change<W>),
+    Put { value: W, expires_at: Option<Instant>, no_evict: bool },
+    Metadata { expires_at: Option<Instant>, no_evict: bool },
     Touch,
     Expiration(Option<Instant>),
     Representation {
@@ -35,6 +37,7 @@ mod publication_tests {
         let store = ByteStore::new(4);
         store.set(b"obsolete", b"old");
         let make = || SnapshotEntry {
+            no_evict: false,
             key: b"new".to_vec(),
             value: b"next".to_vec(),
             expires_at: None,
@@ -284,6 +287,15 @@ mod publication_tests {
     }
 }
 
+impl<W> RowChange<W> {
+    pub(super) fn inherit(self, no_evict: bool) -> Self {
+        match self {
+            Self::Value(Change::Put { value, expires_at }) if no_evict => Self::Put { value, expires_at, no_evict },
+            other => other,
+        }
+    }
+}
+
 impl<W> From<Change<W>> for RowChange<W> {
     #[inline]
     fn from(change: Change<W>) -> Self {
@@ -295,6 +307,8 @@ impl From<crate::TransactionEdit> for RowChange<Vec<u8>> {
     fn from(edit: crate::TransactionEdit) -> Self {
         match edit {
             crate::TransactionEdit::Value(change) => Self::Value(change),
+            crate::TransactionEdit::Put { value, expires_at, no_evict } => Self::Put { value, expires_at, no_evict },
+            crate::TransactionEdit::Metadata { expires_at, no_evict } => Self::Metadata { expires_at, no_evict },
             crate::TransactionEdit::Touch => Self::Touch,
             crate::TransactionEdit::Expiration(at) => Self::Expiration(at),
             crate::TransactionEdit::Representation { value, expires_at } => {
@@ -318,10 +332,11 @@ impl BytePreparedRead<'_> {
     }
 }
 
-pub(super) type SnapshotRow<'a> = (&'a [u8], &'a [u8], Option<Instant>);
+pub(super) type SnapshotRow<'a> = (&'a [u8], &'a [u8], Option<Instant>, bool);
 
 /// One binary row in an atomic replacement of the entire physical keyspace.
 pub struct SnapshotEntry {
+    pub no_evict: bool,
     pub key: Vec<u8>,
     pub value: Vec<u8>,
     pub expires_at: Option<Instant>,
@@ -361,7 +376,7 @@ impl ByteStore {
         let mut tables: Vec<_> = self.shards.iter().map(|s| s.table.write()).collect();
         let mut obsolete = Vec::new();
         for table in &tables {
-            table.visit_rows(|(key, _, _)| {
+            table.visit_rows(|(key, _, _, _)| {
                 if entries
                     .binary_search_by(|row| row.key.as_slice().cmp(key))
                     .is_err()
@@ -392,11 +407,11 @@ impl ByteStore {
                 route,
                 &row.key,
                 bucket,
-                Change::Put {
+                RowChange::Put {
                     value: row.value,
                     expires_at: row.expires_at,
-                }
-                .into(),
+                    no_evict: row.no_evict,
+                },
             ) {
                 retired.push(value);
             }
@@ -563,6 +578,7 @@ impl ByteStore {
             table.locate(hash, keys[i], || *now.get_or_insert_with(Instant::now))
         });
         let buckets = rows.map(|row| row.map(|(bucket, _)| bucket));
+        let protection = rows.map(|row| row.and_then(|(_, entry)| entry).is_some_and(|entry| entry.no_evict));
         let extents =
             rows.map(|row| row.and_then(|(_, e)| e.map(|e| (e.value.len(), e.expires_at))));
         let expired = rows.iter().enumerate().fold(0, |bits, (i, row)| {
@@ -583,7 +599,7 @@ impl ByteStore {
         let mut retired = [None, None];
         let mut changed = false;
         for (i, change) in changes.into_iter().enumerate() {
-            let change = change.into();
+            let change = change.into().inherit(protection[i]);
             if matches!(change, RowChange::Value(Change::Keep)) {
                 continue;
             }
@@ -634,12 +650,33 @@ impl ByteStore {
         match &change {
             RowChange::Value(Change::Delete) => self.note_search_catalog(key, None),
             RowChange::Value(Change::Put { value, .. })
+            | RowChange::Put { value, .. }
             | RowChange::Representation { value, .. } => {
                 self.note_search_catalog(key, Some(value.as_ref()))
             }
             _ => {}
         }
         match change {
+            RowChange::Metadata { expires_at, no_evict } => {
+                let bucket = bucket.expect("metadata edit has a live predecessor");
+                table.touch(key);
+                if table.physical_entry(bucket).expires_at != expires_at {
+                    table.set_deadline(bucket, expires_at);
+                    self.note(&self.shards[shard], key, expires_at);
+                }
+                table.set_no_evict(bucket, no_evict);
+                None
+            }
+            RowChange::Put { value, expires_at, no_evict } => {
+                let old = if W::OWNS_BUFFER {
+                    table.put_owned(&self.hash, hash, bucket, key, value.into(), expires_at)
+                } else {
+                    table.put(&self.hash, hash, bucket, key, value.as_ref(), expires_at)
+                };
+                table.set_no_evict(table.find(hash, key).unwrap(), no_evict);
+                self.note(&self.shards[shard], key, expires_at);
+                old
+            }
             RowChange::Touch => {
                 table.invalidate(key);
                 None
@@ -754,6 +791,7 @@ impl ByteStore {
             let mut table = self.shards[route.1].table.write();
             let (bucket, entry) = table.locate(route.0, key, Instant::now).unzip();
             let expired = u64::from(bucket.is_some() && entry.flatten().is_none());
+            let protected = entry.flatten().is_some_and(|row| row.no_evict);
             let (changes, out) = f(&[entry.flatten()], expired)?;
             let _ = pending.insert(out);
             if changes.as_ref().len() != 1 {
@@ -763,7 +801,7 @@ impl ByteStore {
                 ));
             }
             let change = changes.into_iter().next().unwrap();
-            let retired = self.apply_change(&mut table, route, key, bucket, change.into());
+            let retired = self.apply_change(&mut table, route, key, bucket, change.into().inherit(protected));
             published();
             drop(table);
             drop(retired);
@@ -803,6 +841,7 @@ impl ByteStore {
                 row.and_then(|(_, entry)| entry)
             })
             .collect();
+        let protection: SmallVec<[bool; 4]> = entries.iter().map(|row| row.is_some_and(|row| row.no_evict)).collect();
         let (changes, out) = f(&entries, expired)?;
         let _ = pending.insert(out);
         drop(entries);
@@ -814,7 +853,7 @@ impl ByteStore {
         }
         let mut retired: SmallVec<[_; 4]> = SmallVec::new();
         for (i, change) in changes.into_iter().enumerate() {
-            let change = change.into();
+            let change = change.into().inherit(protection[i]);
             if matches!(change, RowChange::Value(Change::Keep)) {
                 continue;
             }
@@ -859,15 +898,16 @@ impl ByteStore {
         &self,
         key: &[u8],
         change: Change<Vec<u8>>,
-        commit: impl FnOnce(&Change<Vec<u8>>) -> io::Result<()>,
+        commit: impl FnOnce(&Change<Vec<u8>>, bool) -> io::Result<()>,
     ) -> io::Result<Option<Vec<u8>>> {
         let (h, shard) = self.write_route(key);
         let s = &self.shards[shard];
         let mut table = s.table.write();
         let located = table.locate(h, key, Instant::now);
         let live = located.is_some_and(|(_, e)| e.is_some());
+        let no_evict = located.and_then(|(_, e)| e).is_some_and(|row| row.no_evict);
         let pos = located.map(|(b, _)| b);
-        commit(&change)?;
+        commit(&change, no_evict)?;
         let old = match change {
             Change::Keep => return Ok(None),
             Change::Delete => match pos {
@@ -880,6 +920,8 @@ impl ByteStore {
             },
             Change::Put { value, expires_at } => {
                 let old = table.exchange_at(&self.hash, h, pos, key, value, expires_at);
+                let new_bucket = table.find(h, key).unwrap();
+                table.set_no_evict(new_bucket, no_evict);
                 self.note(s, key, expires_at);
                 old
             }

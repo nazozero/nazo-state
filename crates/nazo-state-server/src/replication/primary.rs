@@ -3,9 +3,8 @@ use crate::{
     engine::Engine,
     resp::{self, Args},
 };
-use nazo_state::native::search::ShardStamp;
 use std::{
-    collections::{BTreeMap, BTreeSet, VecDeque},
+    collections::{BTreeMap, VecDeque},
     io::{self, Read, Write},
     net::{SocketAddr, TcpStream},
     sync::{
@@ -16,12 +15,59 @@ use std::{
     time::{Duration, UNIX_EPOCH},
 };
 const BACKLOG: usize = 1 << 20;
+thread_local! { static HISTORY_HELD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+pub(crate) fn history_held() -> bool {
+    HISTORY_HELD.get()
+}
+pub(crate) struct History<'a> {
+    state: MutexGuard<'a, State>,
+    previous: bool,
+}
+impl std::ops::Deref for History<'_> {
+    type Target = State;
+    fn deref(&self) -> &State {
+        &self.state
+    }
+}
+impl std::ops::DerefMut for History<'_> {
+    fn deref_mut(&mut self) -> &mut State {
+        &mut self.state
+    }
+}
+impl Drop for History<'_> {
+    fn drop(&mut self) {
+        HISTORY_HELD.set(self.previous);
+    }
+}
+#[derive(Clone, Copy)]
+struct Ownership {
+    last: u64,
+    mixed: bool,
+}
+impl Ownership {
+    fn new(last: u64) -> Self {
+        Self { last, mixed: false }
+    }
+    fn observe(&mut self, next: Self) {
+        self.mixed |= next.mixed || self.last != next.last;
+        self.last = next.last;
+    }
+}
+fn merge_dirty(target: &mut BTreeMap<Vec<u8>, Ownership>, next: BTreeMap<Vec<u8>, Ownership>) {
+    for (key, owner) in next {
+        target
+            .entry(key)
+            .and_modify(|previous| previous.observe(owner))
+            .or_insert(owner);
+    }
+}
 #[derive(Default)]
 pub(crate) struct Primary {
     active: AtomicBool,
+    persistence: OnceLock<Arc<crate::persistence::Persistence>>,
     pending_ack: AtomicBool,
     publications: Mutex<Publications>,
-    dirty: Mutex<BTreeSet<Vec<u8>>>,
+    dirty: Mutex<BTreeMap<Vec<u8>, Ownership>>,
     observer: OnceLock<Arc<nazo_state::KeyObserver>>,
     // Replica feedback must remain reachable while a script owns the history
     // transaction. This registry never waits for storage or history.
@@ -35,16 +81,38 @@ pub(crate) struct Primary {
 #[derive(Default)]
 pub(crate) struct Publications {
     frames: VecDeque<Vec<u8>>,
+    aof: Vec<Vec<u8>>,
     bytes: usize,
     omitted: i64,
-    functions: bool,
+    covered: BTreeMap<Vec<u8>, u64>,
+    pub(crate) failed: bool,
 }
 impl Publications {
-    pub(crate) fn function(&mut self, args: Args<'_>) {
+    pub(crate) fn effect(&mut self, frame: Vec<u8>, keys: Vec<Vec<u8>>, owner: u64, aof: bool) {
+        self.covered
+            .extend(keys.into_iter().map(|key| (key, owner)));
+        if !frame.is_empty() {
+            if aof && super::effects::aof_enabled() {
+                self.aof.push(frame.clone());
+            }
+            if super::effects::replicate_enabled() {
+                self.push(frame);
+            }
+        }
+        if self.omitted != 0 {
+            self.failed = true;
+            self.covered.clear();
+        }
+    }
+    pub(crate) fn function(&mut self, args: Args<'_>, aof: bool) {
         let mut bytes = Vec::new();
         wire(&mut bytes, &args.tail(0).collect::<Vec<_>>());
-        self.functions = true;
-        self.push(bytes);
+        self.effect(
+            bytes,
+            vec![crate::script::library::CATALOG.to_vec()],
+            super::effects::owner(),
+            aof,
+        );
     }
     pub(crate) fn publish(&mut self, channel: &[u8], payload: &[u8], shard: bool) {
         let mut bytes = Vec::new();
@@ -68,7 +136,9 @@ impl Publications {
         }
     }
     fn extend(&mut self, incoming: Self) {
-        self.functions |= incoming.functions;
+        self.aof.extend(incoming.aof);
+        self.failed |= incoming.failed;
+        self.covered.extend(incoming.covered);
         self.omitted += incoming.omitted;
         if incoming.omitted != 0 {
             self.omitted += self.bytes as i64;
@@ -77,6 +147,10 @@ impl Publications {
         }
         for frame in incoming.frames {
             self.push(frame);
+        }
+        if self.omitted != 0 && !self.covered.is_empty() {
+            self.failed = true;
+            self.covered.clear();
         }
     }
     fn append_to(self, state: &mut State, payload: &mut Vec<u8>) {
@@ -93,15 +167,9 @@ impl Publications {
 pub(crate) struct State {
     id: String,
     offset: i64,
-    stamps: Vec<ShardStamp>,
-    images: Vec<BTreeMap<Vec<u8>, Row>>,
     backlog: VecDeque<(i64, Arc<[u8]>)>,
     next: u64,
-}
-#[derive(PartialEq)]
-struct Row {
-    data: Vec<u8>,
-    deadline: Option<u64>,
+    persistence: Option<Arc<crate::persistence::Persistence>>,
 }
 struct Peer {
     addr: SocketAddr,
@@ -110,6 +178,7 @@ struct Peer {
 }
 struct Feedback {
     ack: Option<i64>,
+    fack: Option<i64>,
     last_ack: std::time::Instant,
 }
 pub(crate) fn wire(out: &mut Vec<u8>, args: &[&[u8]]) {
@@ -118,7 +187,7 @@ pub(crate) fn wire(out: &mut Vec<u8>, args: &[&[u8]]) {
         resp::bulk(out, Some(s));
     }
 }
-fn unpack(k: &[u8]) -> io::Result<(u64, &[u8])> {
+pub(super) fn unpack(k: &[u8]) -> io::Result<(u64, &[u8])> {
     if k.first() != Some(&255) {
         return Ok((0, k));
     }
@@ -126,6 +195,16 @@ fn unpack(k: &[u8]) -> io::Result<(u64, &[u8])> {
         .split_first_chunk::<8>()
         .ok_or_else(|| io::Error::other("unsupported service metadata in replication snapshot"))?;
     Ok((u64::from_be_bytes(*db), key))
+}
+fn deadline(at: Option<std::time::Instant>) -> io::Result<Option<u64>> {
+    at.map(|at| {
+        crate::engine::clock()
+            .sample_at(at)
+            .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
+            .and_then(|value| u64::try_from(value.as_millis()).ok())
+            .ok_or_else(|| io::Error::other("invalid replication TTL"))
+    })
+    .transpose()
 }
 pub(crate) fn id() -> String {
     use sha1::{Digest, Sha1};
@@ -155,126 +234,83 @@ impl State {
     }
     fn refresh(
         &mut self,
-        db: &impl Engine,
-        dirty: &BTreeSet<Vec<u8>>,
-        publications: Publications,
+        read: Option<&dyn nazo_state::TransactionRead>,
+        dirty: &BTreeMap<Vec<u8>, Ownership>,
+        mut publications: Publications,
     ) -> io::Result<i64> {
-        let initial = self.stamps.is_empty();
-        let mut changes = BTreeMap::<usize, BTreeMap<Vec<u8>, Row>>::new();
-        let stamps = db.index_entries(&self.stamps, &mut |shard, entry| {
-            let map = changes.entry(shard).or_default();
-            if let Some((k, v, at)) = entry {
-                if k == crate::script::library::CATALOG {
-                    crate::script::library::rdb_body(v).map_err(io::Error::other)?;
-                    if at.is_some() {
-                        return Err(io::Error::other("function catalog has an expiration"));
-                    }
-                    map.insert(
-                        k.to_vec(),
-                        Row {
-                            data: v.to_vec(),
-                            deadline: None,
-                        },
-                    );
-                    return Ok(true);
-                }
-                if super::rdb::search::metadata(k) {
-                    if at.is_some() {
-                        return Err(io::Error::other("Search metadata has an expiration"));
-                    }
-                    if k == nazo_state::native::search::order::CATALOG {
-                        super::rdb::search::Stored::parse(v)?;
-                        map.insert(
-                            k.to_vec(),
-                            Row {
-                                data: v.to_vec(),
-                                deadline: None,
-                            },
-                        );
-                    }
-                    return Ok(true);
-                }
-                unpack(k)?;
-                let deadline = at
-                    .map(|d| {
-                        crate::engine::clock()
-                            .sample_at(d)
-                            .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
-                            .and_then(|d| u64::try_from(d.as_millis()).ok())
-                            .ok_or_else(|| io::Error::other("invalid replication TTL"))
-                    })
-                    .transpose()?;
-                let data = super::rdb::object(v)?;
-                map.insert(k.to_vec(), Row { data, deadline });
+        if publications.failed {
+            return Err(io::Error::other(
+                "unrepresentable ordered replication effect",
+            ));
+        }
+        if !publications.covered.is_empty()
+            && dirty.iter().any(|(key, owner)| {
+                owner.mixed || publications.covered.get(key) != Some(&owner.last)
+            })
+        {
+            // An embedded write can interleave outside the TCP history lock.
+            // Its order relative to a semantic command must never be guessed.
+            return Err(io::Error::other(
+                "concurrent unjournaled storage publication",
+            ));
+        }
+        let mut fallback = Vec::new();
+        let mut selected = None;
+        for physical in dirty.keys() {
+            if publications.covered.contains_key(physical) {
+                continue;
             }
-            Ok(true)
-        })?;
-        let mut payload = Vec::new();
-        if !initial {
-            let mut selected = None;
-            let mut emit = |physical: &[u8], row: Option<&Row>| -> io::Result<()> {
-                if super::rdb::search::metadata(physical) {
-                    // Schema commands and indexed data edits need their original
-                    // order. Until that publication log is available, invalidate
-                    // this history so downstream nodes take a complete AUX image.
-                    return Err(io::Error::other(
-                        "Search catalog mutation requires full synchronization",
-                    ));
-                }
-                if physical == crate::script::library::CATALOG {
-                    // Successful mutators carry their original source and
-                    // policy. Replacing the whole catalog on every change
-                    // would reset unrelated libraries and miss same-source
-                    // LOAD REPLACE initialization. A snapshot installation has
-                    // no command log and intentionally replaces all libraries.
-                    if !publications.functions {
-                        if let Some(row) = row {
-                            wire(
-                                &mut payload,
-                                &[b"FUNCTION", b"RESTORE", &row.data, b"FLUSH"],
-                            );
-                        } else {
-                            wire(&mut payload, &[b"FUNCTION", b"FLUSH", b"SYNC"]);
-                        }
-                    }
-                    return Ok(());
-                }
-                let (db, key) = unpack(physical)?;
-                if selected != Some(db) {
-                    wire(&mut payload, &[b"SELECT", db.to_string().as_bytes()]);
-                    selected = Some(db);
-                }
+            let read = read.ok_or_else(|| io::Error::other("missing replication read boundary"))?;
+            let row = read.entry(physical);
+            if physical == crate::script::library::CATALOG {
                 if let Some(row) = row {
-                    let dump = super::rdb::dump(&row.data);
+                    crate::script::library::rdb_body(row.value).map_err(io::Error::other)?;
                     wire(
-                        &mut payload,
-                        &[
-                            b"RESTORE",
-                            key,
-                            row.deadline.unwrap_or(0).to_string().as_bytes(),
-                            &dump,
-                            b"REPLACE",
-                            b"ABSTTL",
-                        ],
+                        &mut fallback,
+                        &[b"FUNCTION", b"RESTORE", row.value, b"FLUSH"],
                     );
                 } else {
-                    wire(&mut payload, &[b"DEL", key]);
+                    wire(&mut fallback, &[b"FUNCTION", b"FLUSH", b"SYNC"]);
                 }
-                Ok(())
-            };
-            for (shard, now) in &changes {
-                let old = &self.images[*shard];
-                for k in old.keys().filter(|k| !now.contains_key(*k)) {
-                    emit(k, None)?;
+                continue;
+            }
+            if super::rdb::search::metadata(physical) {
+                return Err(io::Error::other("unjournaled Search catalog publication"));
+            }
+            let (database, key) = unpack(physical)?;
+            if selected != Some(database) {
+                wire(&mut fallback, &[b"SELECT", database.to_string().as_bytes()]);
+                selected = Some(database);
+            }
+            if let Some(row) = row {
+                let data = super::rdb::object_at(row.value, key, true)?;
+                let dump = super::rdb::dump(&data);
+                wire(
+                    &mut fallback,
+                    &[
+                        b"RESTORE",
+                        key,
+                        deadline(row.expires_at)?
+                            .unwrap_or(0)
+                            .to_string()
+                            .as_bytes(),
+                        &dump,
+                        b"REPLACE",
+                        b"ABSTTL",
+                    ],
+                );
+                if row.no_evict {
+                    wire(&mut fallback, &[b"BLESS", b"SET", key, b"NO-EVICT"]);
                 }
-                for (k, row) in now {
-                    if old.get(k) != Some(row) || dirty.contains(k) {
-                        emit(k, Some(row))?;
-                    }
-                }
+            } else {
+                wire(&mut fallback, &[b"DEL", key]);
             }
         }
+        let mut aof = std::mem::take(&mut publications.aof).concat();
+        aof.extend_from_slice(&fallback);
+        let mut payload = Vec::new();
         publications.append_to(self, &mut payload);
+        payload.extend(fallback);
         if !payload.is_empty() {
             let mut atomic = Vec::new();
             wire(&mut atomic, &[b"MULTI"]);
@@ -282,57 +318,66 @@ impl State {
             wire(&mut atomic, &[b"EXEC"]);
             self.append(atomic);
         }
-        self.images.resize_with(stamps.len(), Default::default);
-        self.stamps = stamps;
-        for (id, rows) in changes {
-            self.images[id] = rows;
+        if let Some(persistence) = &self.persistence {
+            if !aof.is_empty() {
+                let mut atomic = Vec::new();
+                wire(&mut atomic, &[b"MULTI"]);
+                atomic.extend(aof);
+                wire(&mut atomic, &[b"EXEC"]);
+                persistence.append(&atomic, self.offset)?;
+            }
         }
         Ok(self.offset)
     }
     fn reset(&mut self) {
         self.id = id();
-        self.stamps.clear();
-        self.images.clear();
         self.backlog.clear();
         self.offset = 0;
     }
-    fn snapshot(&self) -> io::Result<Vec<u8>> {
+    pub(crate) fn snapshot(read: &dyn nazo_state::TransactionRead) -> io::Result<Vec<u8>> {
         let mut out = b"REDIS0017".to_vec();
-        for rows in &self.images {
-            if let Some(row) = rows.get(crate::script::library::CATALOG) {
-                out.extend_from_slice(
-                    crate::script::library::rdb_body(&row.data).map_err(io::Error::other)?,
-                );
+        if let Some(row) = read.entry(crate::script::library::CATALOG) {
+            if row.expires_at.is_some() {
+                return Err(io::Error::other("function catalog has an expiration"));
             }
-            if let Some(row) = rows.get(nazo_state::native::search::order::CATALOG) {
-                super::rdb::search::before(&row.data, &mut out)?;
+            out.extend_from_slice(
+                crate::script::library::rdb_body(row.value).map_err(io::Error::other)?,
+            );
+        }
+        let catalog = read.entry(nazo_state::native::search::order::CATALOG);
+        if let Some(row) = catalog {
+            if row.expires_at.is_some() {
+                return Err(io::Error::other("Search metadata has an expiration"));
             }
+            super::rdb::search::before(row.value, &mut out)?;
         }
         let mut selected = None;
-        for rows in &self.images {
-            for (k, row) in rows {
-                if k == crate::script::library::CATALOG || super::rdb::search::metadata(k) {
-                    continue;
-                }
-                let (db, key) = unpack(k)?;
-                if selected != Some(db) {
-                    out.push(254);
-                    super::rdb::len(&mut out, db);
-                    selected = Some(db);
-                }
-                if let Some(at) = row.deadline {
-                    out.push(252);
-                    out.extend_from_slice(&at.to_le_bytes());
-                }
-                out.push(row.data[0]);
-                super::rdb::string_out(&mut out, key);
-                out.extend_from_slice(&row.data[1..]);
+        read.visit(&mut |physical, row| {
+            if physical == crate::script::library::CATALOG || super::rdb::search::metadata(physical)
+            {
+                return Ok(());
             }
-        }
-        for rows in &self.images {
-            if let Some(row) = rows.get(nazo_state::native::search::order::CATALOG) {
-                super::rdb::search::after(&row.data, &mut out)?;
+            let (database, key) = unpack(physical)?;
+            if selected != Some(database) {
+                out.push(254);
+                super::rdb::len(&mut out, database);
+                selected = Some(database);
             }
+            if let Some(at) = deadline(row.expires_at)? {
+                out.push(252);
+                out.extend_from_slice(&at.to_le_bytes());
+            }
+            if row.no_evict {
+                out.push(241);
+            }
+            let data = super::rdb::object_at(row.value, key, true)?;
+            out.push(data[0]);
+            super::rdb::string_out(&mut out, key);
+            out.extend_from_slice(&data[1..]);
+            Ok(())
+        })?;
+        if let Some(row) = catalog {
+            super::rdb::search::after(row.value, &mut out)?;
         }
         out.push(255);
         out.extend_from_slice(&super::rdb::crc64(&out).to_le_bytes());
@@ -340,6 +385,20 @@ impl State {
     }
 }
 impl Primary {
+    pub(crate) fn persistence(&self, persistence: Arc<crate::persistence::Persistence>) {
+        let _ = self.persistence.set(persistence.clone());
+        self.state.lock().unwrap().persistence = Some(persistence);
+    }
+    pub(crate) fn aof(&self) -> Option<Arc<crate::persistence::Persistence>> {
+        self.persistence.get().cloned()
+    }
+    pub(crate) fn enable(self: &Arc<Self>, db: &impl Engine) -> io::Result<()> {
+        if !self.active() {
+            self.ensure_observer(db)?;
+            self.active.store(true, Ordering::Release);
+        }
+        Ok(())
+    }
     fn ensure_observer(self: &Arc<Self>, db: &impl Engine) -> io::Result<()> {
         // Register outside the history lock: registration acquires shard locks,
         // and a writer may already own history before acquiring those shards.
@@ -347,23 +406,41 @@ impl Primary {
             let primary = Arc::downgrade(self);
             Arc::new(move |key, kind| {
                 if matches!(kind, nazo_state::KeyPublication::Write)
-                    && (key.first() != Some(&0xff) || key.len() >= 9)
+                    && super::effects::key(key)
                     && let Some(primary) = primary.upgrade()
                     && primary.active()
                 {
-                    primary.dirty.lock().unwrap().insert(key.to_vec());
+                    let owner = super::effects::written(key);
+                    let mut dirty = primary.dirty.lock().unwrap();
+                    dirty
+                        .entry(key.to_vec())
+                        .and_modify(|previous| previous.observe(Ownership::new(owner)))
+                        .or_insert_with(|| Ownership::new(owner));
                 }
             })
         });
         db.observe_keys(observer)
     }
     fn refresh(&self, state: &mut State, db: &impl Engine) -> io::Result<i64> {
-        // Never hold the dirty mutex while reading storage: publication
-        // callbacks enter it while still holding their shard's write lock.
-        let dirty = std::mem::take(&mut *self.dirty.lock().unwrap());
-        let publications = std::mem::take(&mut *self.publications.lock().unwrap());
-        state.refresh(db, &dirty, publications)?;
-        Ok(state.offset)
+        // An ordered command's accepted effects already contain everything
+        // needed for replay. This path does not scan or copy the dataset.
+        let mut dirty = std::mem::take(&mut *self.dirty.lock().unwrap());
+        let mut publications = std::mem::take(&mut *self.publications.lock().unwrap());
+        if dirty
+            .keys()
+            .all(|key| publications.covered.contains_key(key))
+        {
+            return state.refresh(None, &dirty, publications);
+        }
+        // Unjournaled embedded writes and maintenance are sampled together
+        // under the storage boundary. Drain notifications only after obtaining
+        // those guards, so a value cannot get ahead of its publication token.
+        db.command_scope(|read| {
+            merge_dirty(&mut dirty, std::mem::take(&mut *self.dirty.lock().unwrap()));
+            publications.extend(std::mem::take(&mut *self.publications.lock().unwrap()));
+            let offset = state.refresh(Some(read), &dirty, publications)?;
+            Ok((Vec::new(), offset))
+        })
     }
     pub(crate) fn pause_barrier(&self, set_pause: impl FnOnce(i64)) {
         let history = self.state.lock().unwrap();
@@ -375,14 +452,25 @@ impl Primary {
     pub(crate) fn active(&self) -> bool {
         self.active.load(Ordering::Acquire)
     }
-    pub(crate) fn lock_if_active(&self) -> Option<MutexGuard<'_, State>> {
-        self.active().then(|| self.state.lock().unwrap())
+    pub(crate) fn lock_if_active(&self) -> Option<History<'_>> {
+        self.active().then(|| History {
+            state: self.state.lock().unwrap(),
+            previous: HISTORY_HELD.replace(true),
+        })
+    }
+    pub(crate) fn preflight(&self, state: &mut State, db: &impl Engine) {
+        if !self.dirty.lock().unwrap().is_empty() {
+            self.capture(state, db);
+        }
     }
     pub(crate) fn capture(&self, state: &mut State, db: &impl Engine) -> i64 {
         match self.refresh(state, db) {
             Ok(position) => position,
             Err(e) => {
                 eprintln!("replication history invalidated: {e}");
+                if let Some(persistence) = self.persistence.get() {
+                    persistence.poison(&e);
+                }
                 *self.publications.lock().unwrap() = Publications::default();
                 state.reset();
                 self.replicas.lock().unwrap().clear();
@@ -390,12 +478,28 @@ impl Primary {
             }
         }
     }
+    /// Called at the store's snapshot publication boundary. The persisted RDB
+    /// is the new baseline; downstream replicas must request that baseline too.
+    pub(crate) fn snapshot_installed(&self, state: &mut State) {
+        self.dirty.lock().unwrap().clear();
+        *self.publications.lock().unwrap() = Publications::default();
+        state.reset();
+        self.replicas.lock().unwrap().clear();
+    }
     pub(crate) fn acked(&self, target: i64) -> usize {
         self.replicas
             .lock()
             .unwrap()
             .values()
             .filter(|p| p.feedback.lock().unwrap().ack.is_some_and(|n| n >= target))
+            .count()
+    }
+    pub(crate) fn fsynced(&self, target: i64) -> usize {
+        self.replicas
+            .lock()
+            .unwrap()
+            .values()
+            .filter(|p| p.feedback.lock().unwrap().fack.is_some_and(|n| n >= target))
             .count()
     }
     pub(crate) fn getack(&self) {
@@ -429,11 +533,35 @@ impl Primary {
     }
     pub(crate) fn function(&self, args: Args<'_>) {
         if self.active() {
-            self.publications.lock().unwrap().function(args);
+            self.publications
+                .lock()
+                .unwrap()
+                .function(args, self.persistence.get().is_some_and(|p| p.recording()));
+        }
+    }
+    pub(crate) fn effect(&self, frame: Vec<u8>, keys: Vec<Vec<u8>>, owner: u64) {
+        if self.active() {
+            self.publications.lock().unwrap().effect(
+                frame,
+                keys,
+                owner,
+                self.persistence.get().is_some_and(|p| p.recording()),
+            );
+        }
+    }
+    pub(crate) fn effect_failed(&self) {
+        if self.active() {
+            self.publications.lock().unwrap().failed = true;
         }
     }
     pub(crate) fn publish_batch(&self, batch: Publications) {
-        if self.active() && (!batch.frames.is_empty() || batch.omitted != 0) {
+        if self.active()
+            && (!batch.frames.is_empty()
+                || !batch.aof.is_empty()
+                || batch.omitted != 0
+                || batch.failed
+                || !batch.covered.is_empty())
+        {
             self.publications.lock().unwrap().extend(batch);
         }
     }
@@ -528,7 +656,7 @@ impl Primary {
         if s.id.is_empty() {
             s.id = id();
         }
-        self.refresh(&mut s, db)?;
+        self.capture(&mut s, db);
         self.active.store(true, Ordering::Release);
         let offset = if !legacy && a.at(1) == s.id.as_bytes() {
             std::str::from_utf8(a.at(2))
@@ -542,7 +670,12 @@ impl Primary {
         let (start, initial) = if let Some(at) = offset {
             (at, b"+CONTINUE\r\n".to_vec())
         } else {
-            let raw = s.snapshot()?;
+            let raw = db.command_scope(|read| {
+                let dirty = std::mem::take(&mut *self.dirty.lock().unwrap());
+                let publications = std::mem::take(&mut *self.publications.lock().unwrap());
+                s.refresh(Some(read), &dirty, publications)?;
+                Ok((Vec::new(), State::snapshot(read)?))
+            })?;
             let mut buf = if legacy {
                 Vec::new()
             } else {
@@ -561,6 +694,7 @@ impl Primary {
             port,
             feedback: Mutex::new(Feedback {
                 ack: None,
+                fack: None,
                 last_ack: std::time::Instant::now(),
             }),
         });
@@ -645,9 +779,10 @@ impl Primary {
                 let end = match frame {
                     resp::Frame::Command(end) => {
                         let a = decoder.command(&input);
-                        if a.len() != 3
+                        if !matches!(a.len(), 3 | 5)
                             || !a.at(0).eq_ignore_ascii_case(b"REPLCONF")
                             || !a.at(1).eq_ignore_ascii_case(b"ACK")
+                            || a.len() == 5 && !a.at(3).eq_ignore_ascii_case(b"FACK")
                         {
                             return Err(io::Error::other("unexpected replica feedback"));
                         }
@@ -658,6 +793,16 @@ impl Primary {
                             .ok_or_else(|| io::Error::other("invalid ACK offset"))?;
                         let mut ack = feedback.feedback.lock().unwrap();
                         ack.ack = Some(ack.ack.map_or(n, |old| old.max(n)));
+                        if a.len() == 5 {
+                            let fack = std::str::from_utf8(a.at(4))
+                                .ok()
+                                .and_then(|s| s.parse::<i64>().ok())
+                                .filter(|f| *f >= -1 && *f <= n)
+                                .ok_or_else(|| io::Error::other("invalid FACK offset"))?;
+                            if fack >= 0 {
+                                ack.fack = Some(ack.fack.map_or(fack, |old| old.max(fack)));
+                            }
+                        }
                         ack.last_ack = std::time::Instant::now();
                         end
                     }
@@ -672,4 +817,97 @@ impl Primary {
 }
 fn atomic<E: Engine>(_: &E) -> bool {
     E::ATOMIC_COMMANDS
+}
+
+#[cfg(test)]
+mod effect_tests {
+    use super::*;
+
+    #[test]
+    fn ordered_commands_preserve_history_without_a_dataset_snapshot() {
+        let mut publication = Publications::default();
+        let mut expected = Vec::new();
+        for command in [
+            vec![b"SELECT".as_slice(), b"3"],
+            vec![b"HSET", b"doc", b"title", b"first"],
+            vec![
+                b"_FT.SYNUPDATE",
+                b"index",
+                b"group",
+                b"SKIPINITIALSCAN",
+                b"first",
+                b"second",
+            ],
+            vec![b"HSET", b"doc", b"title", b"second"],
+        ] {
+            let mut frame = Vec::new();
+            wire(&mut frame, &command);
+            expected.extend_from_slice(&frame);
+            publication.effect(frame, vec![b"doc".to_vec()], 7, false);
+        }
+        let mut state = State::default();
+        state
+            .refresh(
+                None,
+                &BTreeMap::from([(b"doc".to_vec(), Ownership::new(7))]),
+                publication,
+            )
+            .unwrap();
+        let mut atomic = Vec::new();
+        wire(&mut atomic, &[b"MULTI"]);
+        atomic.extend(expected);
+        wire(&mut atomic, &[b"EXEC"]);
+        assert_eq!(state.backlog.len(), 1);
+        assert_eq!(state.backlog[0].1.as_ref(), atomic);
+        assert_eq!(state.offset, atomic.len() as i64);
+    }
+
+    #[test]
+    fn foreign_writes_cannot_be_suppressed_by_command_coverage() {
+        let mut publication = Publications::default();
+        publication.effect(b"command".to_vec(), vec![b"key".to_vec()], 8, false);
+        let mut state = State::default();
+        let result = state.refresh(
+            None,
+            &BTreeMap::from([(b"key".to_vec(), Ownership::new(0))]),
+            publication,
+        );
+        assert!(result.is_err());
+        assert_eq!(state.offset, 0);
+        assert!(state.backlog.is_empty());
+    }
+
+    #[test]
+    fn an_earlier_host_write_remains_visible_after_a_later_command_write() {
+        let mut owner = Ownership::new(0);
+        owner.observe(Ownership::new(9));
+        let mut publication = Publications::default();
+        let mut frame = Vec::new();
+        wire(&mut frame, &[b"INCR", b"key"]);
+        publication.effect(frame, vec![b"key".to_vec()], 9, false);
+        let mut state = State::default();
+        assert!(
+            state
+                .refresh(
+                    None,
+                    &BTreeMap::from([(b"key".to_vec(), owner)]),
+                    publication
+                )
+                .is_err()
+        );
+        assert!(state.backlog.is_empty());
+    }
+
+    #[test]
+    fn omitted_effect_prefix_is_never_replayed_as_a_complete_transaction() {
+        let mut publication = Publications::default();
+        publication.effect(vec![b'x'; BACKLOG], vec![b"first".to_vec()], 1, false);
+        publication.effect(vec![b'y'; 32], vec![b"second".to_vec()], 1, false);
+        assert!(publication.failed);
+        assert!(publication.covered.is_empty());
+        assert!(publication.bytes <= BACKLOG);
+        let mut state = State::default();
+        assert!(state.refresh(None, &BTreeMap::new(), publication).is_err());
+        assert!(state.backlog.is_empty());
+    }
 }

@@ -12,6 +12,7 @@ use std::io;
 use std::time::{Duration, Instant};
 mod array;
 mod bitmap;
+pub(crate) mod bless;
 mod catalog;
 mod collections;
 pub(crate) use catalog::{acl_commands, acl_metadata};
@@ -77,7 +78,7 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
         self.0.indexed_update(key, intent, edit)
     }
     fn native_lazy_expiry_enabled(&self) -> bool {
-        self.0.lazy_expiry_enabled()
+        self.0.lazy_expiry_enabled() && !crate::replication::replaying()
     }
     fn native_entry<R>(
         &self,
@@ -139,6 +140,13 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
     }
     fn native_read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.0.get(key, f)
+    }
+    fn native_byte_edit<R>(
+        &self,
+        key: &[u8],
+        prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
+    ) -> io::Result<R> {
+        self.0.byte_edit(key, prepare)
     }
     fn native_update<R>(
         &self,
@@ -539,6 +547,10 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
     }
     if name.starts_with(b"TS.") {
         return timeseries::execute(adapter.0, name, a, out, v);
+    }
+    if name == b"BLESS" {
+        bless::run(adapter.0, a, out)?;
+        return Ok(true);
     }
     if name == b"COMMAND" {
         catalog::run(a, out, v);

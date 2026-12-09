@@ -1,4 +1,4 @@
-use super::{AtomicRows, Keys, Transaction, Watches};
+use super::{AtomicRows, Keys, Transaction, Watches, client_control};
 use crate::{
     blocking_list::Operation,
     database::Database,
@@ -45,6 +45,7 @@ impl<'a> ScopeRows<'a> {
                 offset: 0,
                 tracking_keys: None,
                 expired: 0,
+                replay: crate::replication::replaying(),
             },
         }
     }
@@ -161,15 +162,16 @@ impl Rows for ScopeRows<'_> {
         Ok(index)
     }
 
-    fn reclaim(&mut self, index: usize) -> io::Result<()> {
+    fn reclaim(&mut self, index: usize) -> io::Result<bool> {
         if self.expired.contains(&index) {
             let tracking = self.tracked_change(index);
             self.rows.changes[index] = Change::Delete.into();
             self.expired.remove(&index);
             tracking.commit();
             self.changed(index, true);
+            return Ok(true);
         }
-        Ok(())
+        Ok(false)
     }
     fn command_time(&self) -> Instant {
         self.rows.command_time()
@@ -184,6 +186,52 @@ impl Rows for ScopeRows<'_> {
             !matches!(change, Change::Keep) && (!deleted || self.rows.entry(index).is_some());
         let tracking = changed.then(|| self.tracked_change(index));
         self.rows.set(index, change)?;
+        if let Some(tracking) = tracking {
+            tracking.commit();
+        }
+        if changed {
+            self.changed(index, deleted);
+        }
+        Ok(())
+    }
+    fn put_object(
+        &mut self,
+        index: usize,
+        value: Vec<u8>,
+        expires_at: Option<Instant>,
+        no_evict: bool,
+    ) -> io::Result<()> {
+        self.service_watches();
+        let tracking = self.tracked_change(index);
+        self.rows.put_object(index, value, expires_at, no_evict)?;
+        tracking.commit();
+        self.changed(index, false);
+        Ok(())
+    }
+    fn metadata(
+        &mut self,
+        index: usize,
+        expires_at: Option<Instant>,
+        no_evict: bool,
+    ) -> io::Result<()> {
+        self.service_watches();
+        let tracking = self.tracked_change(index);
+        self.rows.metadata(index, expires_at, no_evict)?;
+        tracking.commit();
+        self.changed(index, false);
+        Ok(())
+    }
+    fn byte_edit(&mut self, index: usize, edit: nazo_state::ByteEdit) -> io::Result<()> {
+        self.service_watches();
+        let deleted = matches!(edit, nazo_state::ByteEdit::Value(Change::Delete));
+        let changed = match &edit {
+            nazo_state::ByteEdit::Value(Change::Keep) => false,
+            nazo_state::ByteEdit::Value(Change::Delete) => self.rows.entry(index).is_some(),
+            nazo_state::ByteEdit::Value(Change::Put { .. }) => true,
+            nazo_state::ByteEdit::Patch(patch) => !patch.is_empty(),
+        };
+        let tracking = changed.then(|| self.tracked_change(index));
+        self.rows.byte_edit(index, edit)?;
         if let Some(tracking) = tracking {
             tracking.commit();
         }
@@ -313,7 +361,10 @@ impl Transaction {
                 {
                     continue;
                 }
-                if matches!(command.keys, Keys::Replica) {
+                if matches!(command.keys, Keys::Replica)
+                    || client_control(args)
+                    || crate::persistence::deferred(args)
+                {
                     delayed.push((reply.len(), args, replies.enabled()));
                     continue;
                 }
@@ -353,12 +404,19 @@ impl Transaction {
                                                 &pair[..]
                                             };
                                             let staged = Staged::new(&[], &mut rows)
+                                                .with_publications(&publications)
                                                 .with_lazy_expiry(db.lazy_expiry_enabled())
                                                 .with_array_config(db.array_config())
+                                                .with_search_cache(db.search_cache())
                                                 .with_stream_config(db.stream_config())
                                                 .with_bitmap_roaring(db.bitmap_roaring())
                                                 .with_bitmap_max_bytes(db.bitmap_max_bytes())
                                                 .with_cluster_mode(waiters.cluster.is_some());
+                                            let mut effects =
+                                                crate::replication::effects::Command::begin(
+                                                    &staged, selected, args,
+                                                );
+                                            effects.observe(&staged, destination);
                                             let pushed =
                                                 operation.commit(&staged, keys, |entries| {
                                                     let mut values = AtomicRows::new(
@@ -379,6 +437,12 @@ impl Transaction {
                                             if pushed {
                                                 staged.list_pushed(destination);
                                             }
+                                            effects.finish(
+                                                &staged,
+                                                selected,
+                                                args,
+                                                &reply[reply_start..],
+                                            );
                                             Ok::<_, io::Error>(())
                                         },
                                     )
@@ -390,7 +454,16 @@ impl Transaction {
                     continue;
                 }
                 if crate::replication::is_wait(args.at(0)) {
-                    crate::replication::wait(args, false, None, 0, &mut reply);
+                    crate::replication::wait(
+                        args,
+                        false,
+                        Some(waiters.primary.clone()),
+                        0,
+                        Some(waiters.persistence.clone()),
+                        0,
+                        waiters.follower.active(),
+                        &mut reply,
+                    );
                     continue;
                 }
                 if args.at(0).eq_ignore_ascii_case(b"UNWATCH") {
@@ -409,6 +482,7 @@ impl Transaction {
                     .with_publications(&publications)
                     .with_lazy_expiry(db.lazy_expiry_enabled())
                     .with_array_config(db.array_config())
+                    .with_search_cache(db.search_cache())
                     .with_stream_config(db.stream_config())
                     .with_bitmap_roaring(db.bitmap_roaring())
                     .with_bitmap_max_bytes(db.bitmap_max_bytes())
@@ -483,7 +557,7 @@ impl Transaction {
             }
             replies.filter(&mut reply, reply_start);
             if let Some(search) = &search {
-                search.finish(&Staged::new(&[], &mut rows))?;
+                search.finish(&Staged::new(&[], &mut rows).with_search_cache(db.search_cache()))?;
             }
             let (edits, wakes) = rows.finish();
             Ok((edits, (true, wakes)))
@@ -505,13 +579,36 @@ impl Transaction {
             if let Some(imported) = imported {
                 *fieldsets = imported;
             }
-            for (at, args, emit) in delayed.into_iter().rev() {
+            let mut controls = Vec::with_capacity(delayed.len());
+            let deferred_jobs = crate::persistence::Batch::enter();
+            for (at, args, emit) in delayed {
                 let mut control = Vec::new();
-                waiters.follower.command(args, &mut control);
+                if client_control(args) {
+                    let current = self
+                        .client
+                        .clone()
+                        .unwrap_or_else(|| crate::client::Record::new(-1));
+                    waiters.clients.command(&current, args, &mut control);
+                } else if crate::persistence::deferred(args) {
+                    if !waiters
+                        .persistence
+                        .command(db, waiters, args, version, &mut control)?
+                    {
+                        waiters
+                            .config
+                            .command(db, waiters, args, version, &mut control)?;
+                    }
+                } else {
+                    waiters.follower.command(args, &mut control);
+                }
+                controls.push((at, emit, control));
+            }
+            for (at, emit, control) in controls.into_iter().rev() {
                 if emit {
                     reply.splice(at..at, control);
                 }
             }
+            drop(deferred_jobs);
             for key in wakes {
                 waiters.lists.pushed_physical(&key);
             }

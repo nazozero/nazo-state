@@ -37,11 +37,12 @@ pub use hyperloglog::HyperLogLog;
 mod json;
 #[cfg(feature = "json")]
 pub use json::{
-    DocumentPath, JsonEdit, JsonFloatHint, JsonFormat, JsonSetMode, json_from_cbor,
+    DocumentPath, JsonEdit, JsonFloatHint, JsonFormat, JsonSelection, JsonSetMode, json_from_cbor,
     json_from_document, json_mset_changes, json_mset_observed_changes, json_read_serialized,
     json_to_cbor, json_write,
 };
 mod list;
+mod metadata;
 mod ordered;
 mod packed;
 pub mod probabilistic;
@@ -233,6 +234,21 @@ pub trait NativeBackend {
             "atomic native operation",
         ))
     }
+    /// Borrow the declared keys and observe physical expiry of one business
+    /// key under the same guards. Observation alone does not reclaim a row;
+    /// the callback chooses the edits, including any dependent index metadata.
+    #[cfg(feature = "search")]
+    fn native_transaction_observed<R>(
+        &self,
+        keys: &[&[u8]],
+        observed_index: usize,
+        edit: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            bool,
+        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        observed_transaction_scope(self, keys, observed_index, edit)
+    }
     /// Commit and notify while the affected shard guards are still held.
     /// Backends with an incompatible publication contract must reject this
     /// operation before executing either callback.
@@ -281,6 +297,60 @@ pub trait NativeBackend {
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R>;
+    /// Retain the document-index admission barrier for prepared byte edits.
+    /// Unindexed keys use the delta path; a matching source or catalog race
+    /// falls back to the existing atomic source-and-postings update.
+    fn native_indexed_byte_edit<R>(
+        &self,
+        key: &[u8],
+        prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
+    ) -> io::Result<R> {
+        #[cfg(feature = "search")]
+        {
+            let Some(cache) = self.native_search_cache() else {
+                return self.native_byte_edit(key, prepare);
+            };
+            let generation = cache.generation();
+            let mut prepare = Some(prepare);
+            if !cache.matches(key) {
+                let attempt = self.native_byte_edit(key, |entry| {
+                    if cache.generation() != generation || (generation != 0 && cache.matches(key)) {
+                        return Err(io::ErrorKind::WouldBlock.into());
+                    }
+                    prepare.take().unwrap()(entry)
+                });
+                match attempt {
+                    Err(error)
+                        if error.kind() == io::ErrorKind::WouldBlock && prepare.is_some() => {}
+                    result => return result,
+                }
+            }
+            self.native_indexed_update(key, WriteIntent::All, |entry| {
+                match prepare.take().unwrap()(entry)
+                    .and_then(|(edit, result)| Ok((edit.into_change(entry)?, result)))
+                {
+                    Ok((change, result)) => (change, Ok(result)),
+                    Err(error) => (Change::Keep, Err(error)),
+                }
+            })?
+        }
+        #[cfg(not(feature = "search"))]
+        self.native_byte_edit(key, prepare)
+    }
+    /// Prepared byte edits for types without document secondary indexes.
+    /// Backends may safely stage a full private value as their fallback.
+    fn native_byte_edit<R>(
+        &self,
+        key: &[u8],
+        prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
+    ) -> io::Result<R> {
+        self.native_update(key, |entry| {
+            match prepare(entry).and_then(|(edit, result)| Ok((edit.into_change(entry)?, result))) {
+                Ok((change, result)) => (change, Ok(result)),
+                Err(error) => (Change::Keep, Err(error)),
+            }
+        })?
+    }
     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
         self.native_indexed_update(key, WriteIntent::All, |_| (Change::set(value.to_vec()), ()))
     }
@@ -395,6 +465,18 @@ macro_rules! forward_backend {
             ) -> io::Result<R> {
                 (**self).native_transaction(keys, edit)
             }
+            #[cfg(feature = "search")]
+            fn native_transaction_observed<R>(
+                &self,
+                keys: &[&[u8]],
+                observed_index: usize,
+                edit: impl FnOnce(
+                    &[Option<EntryRef<'_, [u8]>>],
+                    bool,
+                ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+            ) -> io::Result<R> {
+                (**self).native_transaction_observed(keys, observed_index, edit)
+            }
             fn native_transaction_with_publish<R>(
                 &self,
                 keys: &[&[u8]],
@@ -443,6 +525,18 @@ macro_rules! forward_backend {
             ) -> io::Result<R> {
                 (**self).native_update(key, f)
             }
+            fn native_indexed_byte_edit<R>(
+                &self,
+                key: &[u8],
+                prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
+            ) -> io::Result<R> { (**self).native_indexed_byte_edit(key, prepare) }
+            fn native_byte_edit<R>(
+                &self,
+                key: &[u8],
+                prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
+            ) -> io::Result<R> {
+                (**self).native_byte_edit(key, prepare)
+            }
             fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
                 (**self).native_put(key, value)
             }
@@ -460,6 +554,66 @@ fn expire_noop<W>(change: Change<W>, expired: bool) -> Change<W> {
     } else {
         change
     }
+}
+
+#[cfg(feature = "search")]
+fn observed_position(keys: &[&[u8]], index: usize) -> io::Result<()> {
+    if index >= keys.len() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "observed transaction key index out of bounds",
+        ));
+    }
+    Ok(())
+}
+
+// Large index plans can put their source beyond the core's 64-bit expiry mask.
+// Keep observation and every metadata edit in one scope instead of truncating
+// that position or performing a second, unlocked lookup.
+#[cfg(feature = "search")]
+fn observed_transaction_scope<B: NativeBackend + ?Sized, R>(
+    backend: &B,
+    keys: &[&[u8]],
+    observed_index: usize,
+    edit: impl FnOnce(
+        &[Option<EntryRef<'_, [u8]>>],
+        bool,
+    ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+) -> io::Result<R> {
+    observed_position(keys, observed_index)?;
+    let distinct: std::collections::BTreeSet<_> = keys.iter().copied().collect();
+    if distinct.len() != keys.len() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            crate::DuplicateKey,
+        ));
+    }
+    backend.native_search_scope(|read| {
+        let (source, expired) = read.observed_entry(keys[observed_index]);
+        let entries: Vec<_> = keys
+            .iter()
+            .enumerate()
+            .map(|(i, key)| {
+                if i == observed_index {
+                    source
+                } else {
+                    read.entry(key)
+                }
+            })
+            .collect();
+        let (edits, result) = edit(&entries, expired)?;
+        crate::TransactionEdit::validate(&edits, &entries)?;
+        let edits = keys
+            .iter()
+            .zip(edits)
+            .filter_map(|(key, edit)| {
+                note_subexpiry_edit(backend, key, &edit);
+                (!matches!(edit, crate::TransactionEdit::Value(Change::Keep)))
+                    .then(|| (key.to_vec(), edit))
+            })
+            .collect();
+        Ok((edits, result))
+    })
 }
 
 impl NativeBackend for ByteStore {
@@ -564,6 +718,32 @@ impl NativeBackend for ByteStore {
     ) -> io::Result<R> {
         self.native_transaction_with_publish(keys, edit, || {})
     }
+    #[cfg(feature = "search")]
+    fn native_transaction_observed<R>(
+        &self,
+        keys: &[&[u8]],
+        observed_index: usize,
+        edit: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            bool,
+        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        observed_position(keys, observed_index)?;
+        if keys.len() > crate::MAX_WRITE_KEYS || observed_index >= u64::BITS as usize {
+            return observed_transaction_scope(self, keys, observed_index, edit);
+        }
+        self.transaction_observed_with_publish(
+            keys,
+            |entries, expired| {
+                let (edits, result) = edit(entries, expired & (1u64 << observed_index) != 0)?;
+                for (key, edit) in keys.iter().zip(&edits) {
+                    note_subexpiry_edit(self, key, edit);
+                }
+                Ok((edits, result))
+            },
+            || {},
+        )
+    }
     fn native_transaction_with_publish<R>(
         &self,
         keys: &[&[u8]],
@@ -639,6 +819,26 @@ impl NativeBackend for ByteStore {
             }
             (change, result)
         })
+    }
+    fn native_byte_edit<R>(
+        &self,
+        key: &[u8],
+        prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
+    ) -> io::Result<R> {
+        self.edit_bytes_after(
+            key,
+            |entry, expired| {
+                let (mut edit, result) = prepare(entry)?;
+                if expired
+                    && self.native_lazy_expiry_enabled()
+                    && matches!(edit, crate::ByteEdit::Value(Change::Keep))
+                {
+                    edit = Change::Delete.into();
+                }
+                Ok((edit, result))
+            },
+            |_, _| Ok(()),
+        )
     }
     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
         #[cfg(feature = "search")]
@@ -761,6 +961,32 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
     ) -> io::Result<R> {
         self.native_transaction_with_publish(keys, edit, || {})
     }
+    #[cfg(feature = "search")]
+    fn native_transaction_observed<R>(
+        &self,
+        keys: &[&[u8]],
+        observed_index: usize,
+        edit: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            bool,
+        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        observed_position(keys, observed_index)?;
+        if keys.len() > crate::MAX_WRITE_KEYS || observed_index >= u64::BITS as usize {
+            return observed_transaction_scope(self, keys, observed_index, edit);
+        }
+        self.transaction_observed_with_publish(
+            keys,
+            |entries, expired| {
+                let (edits, result) = edit(entries, expired & (1u64 << observed_index) != 0)?;
+                for (key, edit) in keys.iter().zip(&edits) {
+                    note_subexpiry_edit(self, key, edit);
+                }
+                Ok((edits, result))
+            },
+            || {},
+        )
+    }
     fn native_transaction_with_publish<R>(
         &self,
         keys: &[&[u8]],
@@ -840,6 +1066,22 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
                 self.native_note_subexpiry(key);
             }
             (change, result)
+        })
+    }
+    fn native_byte_edit<R>(
+        &self,
+        key: &[u8],
+        prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
+    ) -> io::Result<R> {
+        self.edit_bytes_observed(key, |entry, expired| {
+            let (mut edit, result) = prepare(entry)?;
+            if expired
+                && self.native_lazy_expiry_enabled()
+                && matches!(edit, crate::ByteEdit::Value(Change::Keep))
+            {
+                edit = Change::Delete.into();
+            }
+            Ok((edit, result))
         })
     }
     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {

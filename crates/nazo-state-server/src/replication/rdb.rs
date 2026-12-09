@@ -1,12 +1,17 @@
 //! Redis length, LZF and checksum primitives shared by snapshot and FUNCTION payloads.
 use crate::resp;
 mod array;
+mod bloom;
 mod countmin;
+mod cuckoo;
+mod digest;
 mod json;
 pub(super) mod search;
 mod stream;
 mod subkeys;
 mod suggestion;
+mod timeseries;
+mod topk;
 mod vector;
 pub(crate) fn crc64(bytes: &[u8]) -> u64 {
     let mut crc = 0_u64;
@@ -78,7 +83,7 @@ pub(crate) fn lzf(mut input: &[u8], size: usize) -> Result<Vec<u8>, String> {
 }
 use nazo_state::{Change, DatabaseId};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     io,
     time::{Duration, Instant, UNIX_EPOCH},
 };
@@ -124,7 +129,7 @@ fn decode(
     databases: crate::database::DatabaseLimit,
     stream_config: nazo_state::native::StreamConfig,
     array_config: nazo_state::native::ArrayConfig,
-) -> Result<(Image, u64), String> {
+) -> Result<(Image, BTreeSet<Vec<u8>>, u64), String> {
     let (mut body, footer) = bytes
         .split_last_chunk::<8>()
         .ok_or("truncated RDB checksum")?;
@@ -143,6 +148,7 @@ fn decode(
         return Err("unsupported RDB version".into());
     }
     let mut entries = BTreeMap::new();
+    let mut protected = BTreeSet::new();
     let mut functions = crate::script::library::Snapshot::default();
     let mut search = search::Snapshot::default();
     let mut templates = subkeys::Templates::new();
@@ -150,8 +156,10 @@ fn decode(
     let mut effective_db = 0;
     let mut stream_db = 0;
     let mut expires_at = None;
+    let mut no_evict = false;
     loop {
         match take(&mut body, 1)?[0] {
+            241 => no_evict = true,
             245 => functions.load(&string(&mut body, &mut budget)?)?,
             247 => {
                 let identity = length(&mut body)? as u64;
@@ -213,20 +221,24 @@ fn decode(
                     array_config,
                 )?;
                 let at = expires_at.take();
-                if at.is_none_or(|d| d > Instant::now()) {
-                    let physical = DatabaseId(effective_db).with_key(&key, |k| k.to_vec());
-                    if entries
-                        .insert(
-                            physical,
-                            Change::Put {
-                                value,
-                                expires_at: at,
-                            },
-                        )
-                        .is_some()
-                    {
-                        return Err("duplicate RDB key".into());
-                    }
+                // An incoming full snapshot is a physical predecessor for
+                // subsequent master effects. It may expire while in transit;
+                // only the primary's later deletion may discard that value.
+                let physical = DatabaseId(effective_db).with_key(&key, |k| k.to_vec());
+                if std::mem::take(&mut no_evict) {
+                    protected.insert(physical.clone());
+                }
+                if entries
+                    .insert(
+                        physical,
+                        Change::Put {
+                            value,
+                            expires_at: at,
+                        },
+                    )
+                    .is_some()
+                {
+                    return Err("duplicate RDB key".into());
                 }
             }
             255 if body.is_empty() => {
@@ -234,25 +246,26 @@ fn decode(
                     entries.insert(crate::script::library::CATALOG.to_vec(), Change::set(value));
                 }
                 search.finish(&mut entries)?;
-                return Ok((entries, stream_db));
+                return Ok((entries, protected, stream_db));
             }
             op => return Err(format!("unsupported Redis RDB object or opcode {op}")),
         }
     }
 }
-pub(super) fn install(
+pub(crate) fn install(
     db: &impl crate::engine::Engine,
     raw: &[u8],
     databases: crate::database::DatabaseLimit,
     published: impl FnOnce(),
 ) -> io::Result<u64> {
-    let (image, stream_db) =
+    let (image, protected, stream_db) =
         decode(raw, databases, db.stream_config(), db.array_config()).map_err(io::Error::other)?;
     let entries = image
         .into_iter()
         .filter_map(|(key, change)| {
             if let Change::Put { value, expires_at } = change {
                 Some(nazo_state::SnapshotEntry {
+                    no_evict: protected.contains(&key),
                     key,
                     value,
                     expires_at,
@@ -290,7 +303,15 @@ pub(crate) fn dump(object: &[u8]) -> Vec<u8> {
     v
 }
 
+#[cfg(test)]
 pub(crate) fn object(value: &[u8]) -> io::Result<Vec<u8>> {
+    object_at(value, b"", false)
+}
+pub(crate) fn object_at(
+    value: &[u8],
+    logical_key: &[u8],
+    full_snapshot: bool,
+) -> io::Result<Vec<u8>> {
     use nazo_state::EntryRef;
     use nazo_state::native::{Native, NativeBackend};
     struct Row<'a>(&'a [u8]);
@@ -345,7 +366,12 @@ pub(crate) fn object(value: &[u8]) -> io::Result<Vec<u8>> {
             len(&mut out, bitmap.byte_len());
             string_out(&mut out, bitmap.portable());
         }
+        "MBbloom--" => bloom::save(value, &mut out)?,
+        "MBbloomCF" => cuckoo::save(value, &mut out)?,
+        "TopK-TYPE" => topk::save(value, &mut out)?,
         "CMSk-TYPE" => countmin::save(value, &mut out)?,
+        "TDIS-TYPE" => digest::save(value, &mut out)?,
+        "TSDB-TYPE" => timeseries::save(value, logical_key, full_snapshot, &mut out)?,
         "ReJSON-RL" => json::save(value, &mut out)?,
         "trietype0" => suggestion::save(value, native.suggestion_len(b"")?, &mut out)?,
         "vectorset" => vector::save(value, &mut out)?,
@@ -484,6 +510,21 @@ fn value(
         }
         if countmin::matches(id) {
             return countmin::load(id, s, budget);
+        }
+        if bloom::matches(id) {
+            return bloom::load(id, s, budget);
+        }
+        if cuckoo::matches(id) {
+            return cuckoo::load(id, s, budget);
+        }
+        if topk::matches(id) {
+            return topk::load(id, s, budget);
+        }
+        if digest::matches(id) {
+            return digest::load(id, s, budget);
+        }
+        if timeseries::matches(id) {
+            return timeseries::load(id, s, budget);
         }
         if json::matches(id) {
             return json::load(id, s, budget);
@@ -664,20 +705,26 @@ pub(crate) fn command(
             resp::wrong_arity(out, b"dump");
             return Ok(true);
         }
-        db.get(a.at(1), |v| match v {
-            None => {
-                resp::bulk(out, None);
-            }
-            Some(v) => match object(v) {
-                Ok(raw) => {
-                    resp::bulk(out, Some(&dump(&raw)));
+        nazo_state::native::Native::new(crate::commands::Adapter(db)).snapshot_read(
+            a.at(1),
+            |v| {
+                match v {
+                    None => {
+                        resp::bulk(out, None);
+                    }
+                    Some(v) => match object_at(v, a.at(1), false) {
+                        Ok(raw) => {
+                            resp::bulk(out, Some(&dump(&raw)));
+                        }
+                        Err(e) => {
+                            out.extend_from_slice(b"-ERR ");
+                            resp::error(out, &e.to_string());
+                        }
+                    },
                 }
-                Err(e) => {
-                    out.extend_from_slice(b"-ERR ");
-                    resp::error(out, &e.to_string());
-                }
+                Ok(())
             },
-        })?;
+        )?;
         return Ok(true);
     }
     if !a.at(0).eq_ignore_ascii_case(b"RESTORE") && !a.at(0).eq_ignore_ascii_case(b"RESTORE-ASKING")
@@ -730,87 +777,143 @@ pub(crate) fn command(
     }
     let mut failure = None;
     let now = db.command_time();
-    db.update(a.at(1), |old| {
-        if old.is_some() && !replace {
-            resp::error(out, "-BUSYKEY Target key name already exists.");
-            return (Change::Keep, ());
-        }
-        let Ok(ttl) = DecimalI64::decode(a.at(2)) else {
-            resp::error(out, "-ERR value is not an integer or out of range");
-            return (Change::Keep, ());
-        };
-        if ttl < 0 {
-            resp::error(out, "-ERR Invalid TTL value, must be >= 0");
-            return (Change::Keep, ());
-        }
-        let (object, version) = match verified_dump(a.at(3)) {
-            Ok(payload) => payload,
-            Err(e) => {
-                out.extend_from_slice(b"-ERR ");
-                resp::error(out, &e.to_string());
+    db.indexed_commit(&[a.at(1)], |rows| {
+        let (change, ()) = (|old: Option<nazo_state::EntryRef<'_, [u8]>>| {
+            if old.is_some() && !replace {
+                resp::error(out, "-BUSYKEY Target key name already exists.");
                 return (Change::Keep, ());
             }
-        };
-        if ttl != 0 && !absolute {
-            let now_ms = crate::engine::clock()
-                .sample_at(now)
-                .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
-                .and_then(|duration| i64::try_from(duration.as_millis()).ok());
-            if now_ms.is_none_or(|now| now.checked_add(ttl).is_none()) {
-                resp::error(
-                    out,
-                    &format!(
-                        "-ERR invalid expire time in '{}' command",
-                        String::from_utf8_lossy(a.at(0)).to_ascii_lowercase(),
-                    ),
-                );
+            let Ok(ttl) = DecimalI64::decode(a.at(2)) else {
+                resp::error(out, "-ERR value is not an integer or out of range");
                 return (Change::Keep, ());
-            }
-        }
-        let value = match restored_object(object, version, db.stream_config(), db.array_config()) {
-            Ok(value) => value,
-            Err(error) => {
-                out.extend_from_slice(b"-ERR ");
-                resp::error(out, &error.to_string());
-                return (Change::Keep, ());
-            }
-        };
-        let at = if ttl == 0 {
-            None
-        } else {
-            let n = Duration::from_millis(ttl as u64);
-            let at = if absolute {
-                UNIX_EPOCH
-                    .checked_add(n)
-                    .and_then(|t| crate::engine::clock().to_instant(t))
-            } else {
-                now.checked_add(n)
             };
-            if at.is_none() {
-                failure = Some(io::Error::other("restore deadline out of range"));
+            if ttl < 0 {
+                resp::error(out, "-ERR Invalid TTL value, must be >= 0");
                 return (Change::Keep, ());
             }
-            at
-        };
-        out.extend_from_slice(resp::OK);
-        let change = if at.is_some_and(|t| t <= now) {
-            if old.is_some() {
-                Change::Delete
+            let (object, version) = match verified_dump(a.at(3)) {
+                Ok(payload) => payload,
+                Err(e) => {
+                    out.extend_from_slice(b"-ERR ");
+                    resp::error(out, &e.to_string());
+                    return (Change::Keep, ());
+                }
+            };
+            if ttl != 0 && !absolute {
+                let now_ms = crate::engine::clock()
+                    .sample_at(now)
+                    .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
+                    .and_then(|duration| i64::try_from(duration.as_millis()).ok());
+                if now_ms.is_none_or(|now| now.checked_add(ttl).is_none()) {
+                    resp::error(
+                        out,
+                        &format!(
+                            "-ERR invalid expire time in '{}' command",
+                            String::from_utf8_lossy(a.at(0)).to_ascii_lowercase(),
+                        ),
+                    );
+                    return (Change::Keep, ());
+                }
+            }
+            let value =
+                match restored_object(object, version, db.stream_config(), db.array_config()) {
+                    Ok(value) => value,
+                    Err(error) => {
+                        out.extend_from_slice(b"-ERR ");
+                        resp::error(out, &error.to_string());
+                        return (Change::Keep, ());
+                    }
+                };
+            let at = if ttl == 0 {
+                None
             } else {
-                Change::Keep
-            }
-        } else {
-            Change::Put {
+                let n = Duration::from_millis(ttl as u64);
+                let at = if absolute {
+                    UNIX_EPOCH
+                        .checked_add(n)
+                        .and_then(|t| crate::engine::clock().to_instant(t))
+                } else {
+                    now.checked_add(n)
+                };
+                if at.is_none() {
+                    failure = Some(io::Error::other("restore deadline out of range"));
+                    return (Change::Keep, ());
+                }
+                at
+            };
+            out.extend_from_slice(resp::OK);
+            let change = if !super::replaying() && at.is_some_and(|t| t <= now) {
+                if old.is_some() {
+                    Change::Delete
+                } else {
+                    Change::Keep
+                }
+            } else {
+                Change::Put {
+                    value,
+                    expires_at: at,
+                }
+            };
+            (change, ())
+        })(rows[0]);
+        let edit = match change {
+            Change::Put { value, expires_at } => nazo_state::TransactionEdit::Put {
                 value,
-                expires_at: at,
-            }
+                expires_at,
+                no_evict: false,
+            },
+            change => change.into(),
         };
-        (change, ())
+        Ok((vec![edit], ()))
     })?;
     if let Some(e) = failure {
         return Err(e);
     }
     Ok(true)
+}
+
+#[cfg(test)]
+mod expired_snapshot_tests {
+    use super::*;
+
+    #[test]
+    fn incoming_snapshot_keeps_expired_predecessors_until_authoritative_delete() {
+        let store = nazo_state::ByteStore::new(4);
+        crate::engine::Engine::set_replica_mode(&store, true);
+        let mut raw = b"REDIS0017".to_vec();
+        raw.push(252);
+        let expired_ms = std::time::SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as u64
+            - 1000;
+        raw.extend_from_slice(&expired_ms.to_le_bytes());
+        raw.push(0);
+        string_out(&mut raw, b"delayed");
+        string_out(&mut raw, b"7");
+        raw.push(255);
+        raw.extend_from_slice(&crc64(&raw).to_le_bytes());
+        install(&store, &raw, Default::default(), || {}).unwrap();
+        let key = DatabaseId(0).with_key(b"delayed", <[u8]>::to_vec);
+        store
+            .transaction_replay_scope_with_publish(
+                |read| {
+                    let entry = read.entry(&key).unwrap();
+                    assert_eq!(entry.value, b"7");
+                    assert!(entry.expires_at.is_some_and(|at| at < read.command_time()));
+                    assert!(!read.expired(&key));
+                    Ok((vec![], ()))
+                },
+                || {},
+            )
+            .unwrap();
+        store
+            .transaction_scope(|read| {
+                assert!(read.entry(&key).is_none());
+                Ok((vec![], ()))
+            })
+            .unwrap();
+    }
 }
 
 #[cfg(test)]

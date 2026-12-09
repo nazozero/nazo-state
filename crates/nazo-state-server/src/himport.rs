@@ -51,6 +51,9 @@ impl Fieldsets {
         if !validate(args, out) {
             return Ok(true);
         }
+        let effects =
+            crate::replication::effects::Command::begin(db, db.replication_database(), args);
+        let reply_start = out.len();
         let sub = args.at(1);
         if sub.eq_ignore_ascii_case(b"PREPARE") {
             let fields: Vec<_> = args.tail(3).collect();
@@ -85,6 +88,7 @@ impl Fieldsets {
         } else {
             resp::int(out, self.0.take().map_or(0, |sets| sets.len()) as i64);
         }
+        effects.finish(db, db.replication_database(), args, &out[reply_start..]);
         Ok(true)
     }
 }

@@ -11,6 +11,16 @@ from streams import server
 from wire import Connection
 
 
+def jsonable(value):
+    if isinstance(value, bytes):
+        return {"hex": value.hex()}
+    if isinstance(value, (list, tuple)):
+        return [jsonable(item) for item in value]
+    if isinstance(value, dict):
+        return {key: jsonable(item) for key, item in value.items()}
+    return value
+
+
 def fixtures():
     key = 'rdb:array'
     yield key, [
@@ -101,6 +111,12 @@ def flow(primary_port, replica_port, protocol, primary_redis=False, case_fixture
         for key, setup, queries, mutations in case_fixtures():
             for command in mutations:
                 observe(key + '/promoted mutation', replica.request(*command))
+        # Queries such as TDIGEST.QUANTILE publish a representation update.
+        # Capture the final live state after the observation pass, so the reopen
+        # comparison does not use metadata sampled before its own later queries.
+        for key, setup, queries, mutations in case_fixtures():
+            for command in queries:
+                replica.request(*command)
         recovery = [[list(command), replica.request(*command)]
                     for key, setup, queries, mutations in case_fixtures() for command in queries]
         return rows, recovery
@@ -123,8 +139,8 @@ def main(case_fixtures=fixtures, description=__doc__, profile="distribution"):
                 same = left == right
                 observations += 1
                 differences += not same
-                output.write(json.dumps(dict(resp=protocol, mode=mode, direction=direction,
-                    case=label, expected=left, actual=right, equal=same)) + '\n')
+                output.write(json.dumps(jsonable(dict(resp=protocol, mode=mode, direction=direction,
+                    case=label, expected=left, actual=right, equal=same))) + '\n')
             output.flush()
         for protocol in (2, 3):
             with reference(args, profile) as left, reference(args, profile) as right:

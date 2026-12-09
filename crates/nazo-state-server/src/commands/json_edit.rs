@@ -11,6 +11,9 @@ pub(super) fn edit(
     v: RespVersion,
 ) -> io::Result<()> {
     use JsonEdit::*;
+    if name == b"JSON.ARRPOP" {
+        return pop(db, a, out, v);
+    }
     let parse = |raw: &[u8]| {
         std::str::from_utf8(raw).map_err(|_| super::invalid("Couldn't parse as UTF-8 string"))?;
         serde_json::from_slice(raw).map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))
@@ -68,10 +71,7 @@ pub(super) fn edit(
         let op = match name {
             b"JSON.CLEAR" => Clear,
             b"JSON.TOGGLE" => Toggle,
-            b"JSON.ARRPOP" => Pop(a
-                .get(3)
-                .and_then(|raw| super::integer(raw).ok())
-                .unwrap_or(-1)),
+
             b"JSON.ARRTRIM" => Trim(super::integer(a.at(3))?, super::integer(a.at(4))?),
             b"JSON.ARRAPPEND" => Append(a.tail(first).map(parse).collect::<io::Result<Vec<_>>>()?),
             b"JSON.ARRINSERT" => Insert(
@@ -136,6 +136,94 @@ pub(super) fn edit(
             }
             Some(Value::String(s)) => item(out, Some(s.as_bytes()), v),
             _ => out.extend_from_slice(resp::nil(v)),
+        }
+    }
+    Ok(())
+}
+
+fn pop(
+    db: &Native<impl NativeBackend>,
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    v: RespVersion,
+) -> io::Result<()> {
+    use super::json_get::{ReplyFormat, expanded};
+    let mut format = ReplyFormat::Strings;
+    let mut path_at = 2;
+    if a.get(2)
+        .is_some_and(|word| word.eq_ignore_ascii_case(b"FORMAT"))
+        && let Some(raw) = a.get(3)
+    {
+        format = ReplyFormat::parse(raw)?;
+        if format == ReplyFormat::String {
+            return Err(super::invalid("ERR wrong reply format"));
+        }
+        if v == RespVersion::Resp2 && !crate::replication::replaying() {
+            return Err(super::invalid(
+                "ERR FORMAT argument is not supported on RESP2",
+            ));
+        }
+        path_at = 4;
+    }
+    let raw_path = a.get(path_at).unwrap_or(b".");
+    let legacy = DocumentPath::is_legacy_syntax(raw_path)?;
+    let index = a
+        .get(path_at + 1)
+        .and_then(|raw| super::integer(raw).ok())
+        .unwrap_or(-1);
+    // The follower validates command replies with its RESP2 codec. Preserve
+    // the accepted mutation while rendering its discarded reply in RESP2.
+    let reply_format = if v == RespVersion::Resp2 {
+        ReplyFormat::Strings
+    } else {
+        format
+    };
+    let (path, results) = db.json_edit_resolved(a.at(1), || {
+        if legacy && format != ReplyFormat::Strings {
+            return Err(super::invalid(
+                "Legacy paths are supported only with FORMAT STRINGS",
+            ));
+        }
+        let edit = match reply_format {
+            ReplyFormat::Expand => JsonEdit::PopExpanded(index),
+            ReplyFormat::ExpandOne => JsonEdit::PopShallow(index),
+            _ => JsonEdit::Pop(index),
+        };
+        Ok((DocumentPath::parse(raw_path)?, edit))
+    })?;
+    if path_at == 4 {
+        // Replication sessions use RESP2. Reply-only FORMAT options cannot be
+        // replayed there, but the resolved path/index retain the mutation.
+        let index = index.to_string();
+        crate::replication::effects::canonical(&[
+            b"JSON.ARRPOP",
+            a.at(1),
+            raw_path,
+            index.as_bytes(),
+        ]);
+    }
+    let last;
+    let values = if path.modern() {
+        count(out, b'*', results.len());
+        &results[..]
+    } else {
+        last = [Some(
+            results
+                .into_iter()
+                .rev()
+                .flatten()
+                .next()
+                .ok_or_else(|| super::invalid("ERR Path does not exist or not an array"))?,
+        )];
+        &last[..]
+    };
+    for value in values {
+        if matches!(reply_format, ReplyFormat::Expand | ReplyFormat::ExpandOne) {
+            expanded(out, value.as_ref().unwrap_or(&Value::Null))?;
+        } else if let Some(Value::String(value)) = value {
+            item(out, Some(value.as_bytes()), v);
+        } else {
+            out.extend_from_slice(resp::nil(v));
         }
     }
     Ok(())

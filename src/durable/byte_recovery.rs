@@ -158,6 +158,7 @@ fn frame_errors_take_precedence_over_deadline_conversion() {
     let now = Instant::now();
     let value = vec![0; WINDOW + 1];
     let ops = [Operation::Put {
+            no_evict: false,
         key: Bytes(b"key"),
         value: Bytes(&value),
         expires_at: Some(wall + Duration::from_secs(i64::MAX as u64)),
@@ -223,6 +224,7 @@ fn reused_window_only_decodes_bytes_from_the_current_frame() {
     let value = vec![31; 2 * WINDOW + 3];
     let operations: &[WalOp<'_>] = &[
         Operation::Put {
+            no_evict: false,
             key: Bytes(b"k"),
             value: Bytes(&value),
             expires_at: None,

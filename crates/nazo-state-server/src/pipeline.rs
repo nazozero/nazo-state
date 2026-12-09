@@ -45,6 +45,7 @@ pub(super) fn run<'a, B: BatchStore>(
     version: crate::resp_codec::RespVersion,
     record: &crate::client::Record,
 ) -> io::Result<usize> {
+    let _children = crate::diagnostics::Children::enter();
     let mut confirmed = out.len();
     let result = db.batch(physical, |batch| {
         // Catalog changes take every shard guard. Checking after this batch
@@ -58,6 +59,7 @@ pub(super) fn run<'a, B: BatchStore>(
         let mut engine = Staged::new(keys, batch)
             .with_lazy_expiry(db.native_lazy_expiry_enabled())
             .with_array_config(db.native_array_config())
+            .with_search_cache(db.native_search_cache())
             .with_stream_config(db.native_stream_config())
             .with_bitmap_roaring(db.native_bitmap_roaring());
         let mut count = 0;
@@ -120,11 +122,17 @@ pub(super) trait Rows {
         Instant::now()
     }
     fn list_pushed(&mut self, _index: usize) {}
-    fn reclaim(&mut self, _index: usize) -> io::Result<()> {
-        Ok(())
+    fn reclaim(&mut self, _index: usize) -> io::Result<bool> {
+        Ok(false)
     }
     fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>>;
     fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()>;
+    fn byte_edit(&mut self, index: usize, edit: nazo_state::ByteEdit) -> io::Result<()> {
+        let change = edit.into_change(self.entry(index))?;
+        self.set(index, change)
+    }
+    fn put_object(&mut self, index: usize, value: Vec<u8>, expires_at: Option<Instant>, no_evict: bool) -> io::Result<()>;
+    fn metadata(&mut self, index: usize, expires_at: Option<Instant>, no_evict: bool) -> io::Result<()>;
     fn touch(&mut self, index: usize) -> io::Result<()>;
     fn expire(&mut self, index: usize, at: Option<Instant>) -> io::Result<()>;
     fn representation(
@@ -136,7 +144,7 @@ pub(super) trait Rows {
 }
 
 impl Rows for OrderedBatch<'_> {
-    fn reclaim(&mut self, index: usize) -> io::Result<()> {
+    fn reclaim(&mut self, index: usize) -> io::Result<bool> {
         self.reclaim_expired(index)
     }
     fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>> {
@@ -144,6 +152,15 @@ impl Rows for OrderedBatch<'_> {
     }
     fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()> {
         self.set(index, change)
+    }
+    fn byte_edit(&mut self, index: usize, edit: nazo_state::ByteEdit) -> io::Result<()> {
+        self.edit_bytes(index, edit)
+    }
+    fn put_object(&mut self, index: usize, value: Vec<u8>, expires_at: Option<Instant>, no_evict: bool) -> io::Result<()> {
+        self.put_object(index, value, expires_at, no_evict)
+    }
+    fn metadata(&mut self, index: usize, expires_at: Option<Instant>, no_evict: bool) -> io::Result<()> {
+        self.metadata(index, expires_at, no_evict)
     }
     fn touch(&mut self, index: usize) -> io::Result<()> {
         self.touch(index)
@@ -171,6 +188,7 @@ impl std::fmt::Display for UndeclaredKey {
 impl std::error::Error for UndeclaredKey {}
 
 pub(super) struct Staged<'a, B> {
+    search_cache: Option<&'a nazo_state::native::search::order::Cache>,
     publications: Option<&'a dyn crate::pubsub::Source>,
     keys: &'a [&'a [u8]],
     batch: RefCell<&'a mut B>,
@@ -187,6 +205,7 @@ pub(super) struct Staged<'a, B> {
 impl<'a, B: Rows> Staged<'a, B> {
     pub(super) fn new(keys: &'a [&'a [u8]], batch: &'a mut B) -> Self {
         Self {
+            search_cache: None,
             publications: None,
             keys,
             at: batch.command_time(),
@@ -203,6 +222,10 @@ impl<'a, B: Rows> Staged<'a, B> {
 
     pub(super) fn with_cluster_mode(mut self, enabled: bool) -> Self {
         self.cluster_mode = enabled;
+        self
+    }
+    pub(super) fn with_search_cache(mut self, cache: Option<&'a nazo_state::native::search::order::Cache>) -> Self {
+        self.search_cache = cache;
         self
     }
     pub(super) fn with_script_mode(mut self, enabled: bool) -> Self {
@@ -239,8 +262,8 @@ impl<'a, B: Rows> Staged<'a, B> {
             .keys
             .binary_search(&key)
             .or_else(|_| self.batch.borrow_mut().resolve(key))?;
-        if self.lazy_expiry {
-            self.batch.borrow_mut().reclaim(index)?;
+        if self.lazy_expiry && self.batch.borrow_mut().reclaim(index)? {
+            self.record(key);
         }
         Ok(index)
     }
@@ -252,8 +275,48 @@ impl<'a, B: Rows> Staged<'a, B> {
         let index = self.index(key)?;
         let mut batch = self.batch.borrow_mut();
         let (change, result) = update(batch.entry(index));
+        let changed = !matches!(change, Change::Keep)
+            && (!matches!(change, Change::Delete) || batch.entry(index).is_some());
         batch.set(index, change)?;
+        if changed {
+            self.record(key);
+        }
         Ok(result)
+    }
+
+    fn record(&self, key: &[u8]) {
+        if self.replication_active() {
+            crate::replication::effects::written(key);
+        }
+    }
+
+    fn apply(
+        &self,
+        rows: &mut B,
+        key: &[u8],
+        index: usize,
+        edit: nazo_state::TransactionEdit,
+    ) -> io::Result<()> {
+        use nazo_state::TransactionEdit;
+        let changed = match &edit {
+            TransactionEdit::Value(Change::Keep) | TransactionEdit::Representation { .. } => false,
+            TransactionEdit::Value(Change::Put { .. }) | TransactionEdit::Put { .. } => true,
+            _ => rows.entry(index).is_some(),
+        };
+        match edit {
+            TransactionEdit::Value(change) => rows.set(index, change)?,
+            TransactionEdit::Put { value, expires_at, no_evict } => rows.put_object(index, value, expires_at, no_evict)?,
+            TransactionEdit::Metadata { expires_at, no_evict } => rows.metadata(index, expires_at, no_evict)?,
+            TransactionEdit::Touch => rows.touch(index)?,
+            TransactionEdit::Expiration(at) => rows.expire(index, at)?,
+            TransactionEdit::Representation { value, expires_at } => {
+                rows.representation(index, value, expires_at)?
+            }
+        }
+        if changed {
+            self.record(key);
+        }
+        Ok(())
     }
 }
 
@@ -287,6 +350,22 @@ impl<B: Rows> nazo_state::TransactionRead for StagedRead<'_, B> {
 }
 
 impl<B: Rows> Engine for Staged<'_, B> {
+    fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache> {
+        self.search_cache
+    }
+    fn replication_active(&self) -> bool {
+        self.publications.is_some_and(|p| p.replication_active())
+    }
+    fn replicate_effect(&self, frame: Vec<u8>, keys: Vec<Vec<u8>>, owner: u64) {
+        if let Some(pending) = self.publications {
+            pending.effect(frame, keys, owner);
+        }
+    }
+    fn replication_failed(&self) {
+        if let Some(pending) = self.publications {
+            pending.failed();
+        }
+    }
     fn pubsub(&self, shard: bool) -> Option<&nazo_state::pubsub::PubSub> {
         self.publications.map(|pending| pending.broker(shard))
     }
@@ -328,7 +407,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
             return self.commit_commands(keys, run);
         }
         use nazo_state::native::search::order::{BatchPlan, CATALOG};
-        let plan = self.get(CATALOG, |raw| BatchPlan::from_catalog(raw, keys))??;
+        let plan = self.get(CATALOG, |raw| BatchPlan::from_catalog(raw, keys, self.search_indexing_options()))??;
         let Some(plan) = plan else {
             return self.commit_commands(keys, run);
         };
@@ -352,7 +431,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
             return self.commit_commands(keys, run);
         }
         use nazo_state::native::search::order::{BatchPlan, CATALOG};
-        let plan = self.get(CATALOG, |raw| BatchPlan::from_catalog(raw, keys))??;
+        let plan = self.get(CATALOG, |raw| BatchPlan::from_catalog(raw, keys, self.search_indexing_options()))??;
         let Some(plan) = plan else {
             return self.commit_commands(keys, run);
         };
@@ -394,15 +473,8 @@ impl<B: Rows> Engine for Staged<'_, B> {
             .map(|key| self.index(key))
             .collect::<io::Result<Vec<_>>>()?;
         let mut rows = self.batch.borrow_mut();
-        for (index, (_, edit)) in indexes.into_iter().zip(edits) {
-            match edit {
-                nazo_state::TransactionEdit::Value(change) => rows.set(index, change)?,
-                nazo_state::TransactionEdit::Touch => rows.touch(index)?,
-                nazo_state::TransactionEdit::Expiration(at) => rows.expire(index, at)?,
-                nazo_state::TransactionEdit::Representation { value, expires_at } => {
-                    rows.representation(index, value, expires_at)?
-                }
-            }
+        for (index, (key, edit)) in indexes.into_iter().zip(edits) {
+            self.apply(&mut **rows, &key, index, edit)?;
         }
         Ok(result)
     }
@@ -418,7 +490,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
             return self.commit_commands(keys, run);
         }
         use nazo_state::native::search::order::{BatchPlan, CATALOG};
-        let plan = self.get(CATALOG, |raw| BatchPlan::from_catalog(raw, keys))??;
+        let plan = self.get(CATALOG, |raw| BatchPlan::from_catalog(raw, keys, self.search_indexing_options()))??;
         let Some(plan) = plan else {
             return self.commit_commands(keys, run);
         };
@@ -443,7 +515,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
             return self.update_raw(key, edit);
         }
         use nazo_state::native::search::order::{CATALOG, Plan};
-        let plan = self.get(CATALOG, |raw| Plan::from_catalog(raw, key))??;
+        let plan = self.get(CATALOG, |raw| Plan::from_catalog(raw, key, self.search_indexing_options()))??;
         let Some(plan) = plan else {
             return self.update_raw(key, edit);
         };
@@ -540,15 +612,8 @@ impl<B: Rows> Engine for Staged<'_, B> {
             return Err(io::Error::other("wrong number of staged edits"));
         }
         let mut batch = self.batch.borrow_mut();
-        for (index, edit) in indexes.into_iter().zip(edits) {
-            match edit {
-                nazo_state::TransactionEdit::Value(change) => batch.set(index, change)?,
-                nazo_state::TransactionEdit::Touch => batch.touch(index)?,
-                nazo_state::TransactionEdit::Expiration(at) => batch.expire(index, at)?,
-                nazo_state::TransactionEdit::Representation { value, expires_at } => {
-                    batch.representation(index, value, expires_at)?;
-                }
-            }
+        for ((index, key), edit) in indexes.into_iter().zip(keys).zip(edits) {
+            self.apply(&mut **batch, key, index, edit)?;
         }
         Ok(result)
     }
@@ -614,7 +679,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
             batch.entry(index)
         };
         Ok(read(entry.filter(|entry| {
-            entry.expires_at.is_none_or(|deadline| deadline > at)
+            crate::replication::replaying() || entry.expires_at.is_none_or(|deadline| deadline > at)
         })))
     }
 
@@ -635,6 +700,35 @@ impl<B: Rows> Engine for Staged<'_, B> {
         Ok(read(&values))
     }
 
+    fn byte_edit<R>(
+        &self,
+        key: &[u8],
+        prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
+    ) -> io::Result<R> {
+        if self.batch.borrow().dynamic_keys() {
+            use nazo_state::native::search::order::{CATALOG, Plan};
+            if self.get(CATALOG, |raw| Plan::from_catalog(raw, key, self.search_indexing_options()))??.is_some() {
+                return self.indexed_update(key, nazo_state::native::WriteIntent::All, |entry| {
+                    match prepare(entry).and_then(|(edit, result)| Ok((edit.into_change(entry)?, result))) {
+                        Ok((change, result)) => (change, Ok(result)),
+                        Err(error) => (Change::Keep, Err(error)),
+                    }
+                })?;
+            }
+        }
+        let index = self.index(key)?;
+        let mut rows = self.batch.borrow_mut();
+        let (edit, result) = prepare(rows.entry(index))?;
+        let changed = match &edit {
+            nazo_state::ByteEdit::Value(Change::Keep) => false,
+            nazo_state::ByteEdit::Value(Change::Delete) => rows.entry(index).is_some(),
+            nazo_state::ByteEdit::Value(Change::Put { .. }) => true,
+            nazo_state::ByteEdit::Patch(patch) => !patch.is_empty(),
+        };
+        rows.byte_edit(index, edit)?;
+        if changed { self.record(key); }
+        Ok(result)
+    }
     fn update<R>(
         &self,
         key: &[u8],
@@ -675,22 +769,28 @@ impl<B: Rows> Engine for Staged<'_, B> {
             .map(|(key, _)| self.index(key))
             .collect::<io::Result<_>>()?;
         let mut batch = self.batch.borrow_mut();
-        for (index, (_, value)) in indexes.into_iter().zip(entries) {
+        for (index, (key, value)) in indexes.into_iter().zip(entries) {
             batch.set(index, Change::set(value.to_vec()))?;
+            self.record(key);
         }
         Ok(())
     }
 
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
-        let mut indexes: smallvec::SmallVec<[_; 8]> =
-            keys.map(|key| self.index(key)).collect::<io::Result<_>>()?;
-        indexes.sort_unstable();
-        indexes.dedup();
+        let mut indexes: smallvec::SmallVec<[_; 8]> = keys
+            .map(|key| self.index(key).map(|index| (index, key)))
+            .collect::<io::Result<_>>()?;
+        indexes.sort_unstable_by_key(|&(index, _)| index);
+        indexes.dedup_by_key(|pair| pair.0);
         let mut count = 0;
         let mut batch = self.batch.borrow_mut();
-        for index in indexes {
-            count += usize::from(batch.entry(index).is_some());
+        for (index, key) in indexes {
+            let changed = batch.entry(index).is_some();
+            count += usize::from(changed);
             batch.set(index, Change::Delete)?;
+            if changed {
+                self.record(key);
+            }
         }
         Ok(count)
     }
@@ -709,6 +809,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         let mut batch = self.batch.borrow_mut();
         if batch.entry(index).is_some_and(|e| accept(e.expires_at)) {
             batch.expire(index, at)?;
+            self.record(key);
             return Ok(true);
         }
         Ok(false)
@@ -722,6 +823,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
             && entry.is_some_and(|e| at.is_some() || e.expires_at.is_some())
         {
             batch.expire(index, at)?;
+            self.record(key);
         }
         Ok(())
     }

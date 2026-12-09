@@ -6,6 +6,29 @@ fn path(text: &str) -> DocumentPath {
 }
 
 #[test]
+fn diagnostic_size_counts_the_stored_encoding_including_typed_metadata() -> io::Result<()> {
+    let store = ByteStore::new(4);
+    let db = Native::new(&store);
+    for hint in [None, Some(JsonFloatHint::Fp16), Some(JsonFloatHint::Fp32)] {
+        for value in [
+            b"null".as_slice(),
+            b"42",
+            b"[]",
+            b"[1,2,300]",
+            br#"{"a/b":[0.3,0.1],"~":[1,2],"nested":[[1],null,[]]}"#,
+        ] {
+            db.json_set_with_hint(b"doc", &path("$"), value, JsonSetMode::Set, hint)?;
+            let stored = store.read(b"doc", |bytes| bytes.unwrap().len());
+            db.json_selections(b"doc", &[b"$"], |selected| {
+                assert_eq!(selected.unwrap().1[0][0].storage_size()?, stored);
+                Ok(())
+            })?;
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn computed_reads_preserve_types_and_reject_addressable_mutations() -> io::Result<()> {
     let store = ByteStore::new(4);
     let db = Native::new(&store);
@@ -46,6 +69,126 @@ fn computed_reads_preserve_types_and_reject_addressable_mutations() -> io::Resul
     assert_eq!(store.read(b"doc", |value| value.unwrap().to_vec()), before);
     assert_eq!(db.json_get_paths_raw(b"missing", &[b"$.a +"])?, None);
     assert!(db.json_get_paths_raw(b"doc", &[b"$.a +"]).is_err());
+    Ok(())
+}
+
+#[test]
+fn reply_formats_share_one_snapshot_and_preserve_popped_array_precision() -> io::Result<()> {
+    let store = ByteStore::new(4);
+    let db = Native::new(&store);
+    for shallow in [false, true] {
+        db.json_set_with_hint(
+            b"doc",
+            &path("$"),
+            b"[[0.3,0.1]]",
+            JsonSetMode::Set,
+            Some(JsonFloatHint::Fp16),
+        )?;
+        db.json_selections(b"doc", &[b"$[0]", b"$[0][0]"], |selected| {
+            let (_, values) = selected.unwrap();
+            assert_eq!(values[0][0].render(b" ", b"\n", b"")?, b"[\n 0.3,\n 0.1\n]");
+            assert_eq!(values[1][0].as_f64(), Some(0.300048828125));
+            Ok(())
+        })?;
+        let edit = if shallow {
+            JsonEdit::PopShallow(0)
+        } else {
+            JsonEdit::PopExpanded(0)
+        };
+        let popped = db.json_edit(b"doc", &path("$"), &edit)?;
+        if shallow {
+            assert_eq!(popped, vec![Some(Value::String("[0.3,0.1]".into()))]);
+        } else {
+            assert_eq!(
+                popped,
+                vec![Some(serde_json::json!([0.300048828125, 0.0999755859375]))]
+            );
+        }
+        assert_eq!(text(&db, "$")?, "[[]]");
+    }
+    #[cfg(feature = "key-watch")]
+    {
+        let watch = store.watch_keys(&[b"doc"])?;
+        let error = db
+            .json_edit_resolved(b"doc", || Err(invalid("format validation")))
+            .err()
+            .unwrap();
+        assert_eq!(error.to_string(), "format validation");
+        assert!(!watch[0].unchanged_at(std::time::Instant::now()));
+        assert_eq!(text(&db, "$")?, "[[]]");
+    }
+    Ok(())
+}
+
+#[test]
+fn expression_filters_share_typed_reads_and_atomic_mutation_targets() -> io::Result<()> {
+    let store = ByteStore::new(4);
+    let db = Native::new(&store);
+    db.json_set_with_hint(
+        b"doc",
+        &path("$"),
+        br#"{"limit":2,"rows":[{"n":1,"a":[0.3,0.1]},{"n":3,"a":[0.1,0.3]},{"n":5,"a":[]}]}"#,
+        JsonSetMode::Set,
+        Some(JsonFloatHint::Fp16),
+    )?;
+    for (query, expected) in [
+        ("$.rows[?@.n + 1 >= 4].n", "[3,5]"),
+        ("$.rows[ ? @.n > $.limit ].n", "[3,5]"),
+        ("$.rows[?@.a.first() > 0.3].n", "[1]"),
+        ("$.rows[?@.a.append(0).first() > 0.3].n", "[]"),
+        ("$.rows[?@.a.append(@.a).last() == [0.3,0.1]].n", "[1]"),
+        ("$.rows[?@.a[?@ > $.limit]].n", "[]"),
+        ("$.rows[?!(@.n == 1 || @.n == 5)].n", "[3]"),
+    ] {
+        assert_eq!(text(&db, query)?, expected, "{query}");
+    }
+    let syntax = DocumentPath::parse(b"$.rows[?value(@.a.append(0)) == 1].n")
+        .err()
+        .unwrap();
+    assert_eq!(
+        syntax.to_string(),
+        "Error occurred at position 18, Error at position 18: expected one of the following: '*', unexpected tokens found: function_name"
+    );
+    let filtered = path("$.rows[?@.n > $.limit].n");
+    assert_eq!(
+        db.json_edit(b"doc", &filtered, &JsonEdit::Add(2.into()))?,
+        vec![Some(Value::from(5)), Some(Value::from(7))]
+    );
+    assert_eq!(text(&db, "$.rows[*].n")?, "[1,5,7]");
+    db.json_set(b"doc", &path("$.limit"), b"6", JsonSetMode::Set)?;
+    // A later invocation cannot reuse the previous read's cached root operand.
+    assert_eq!(text(&db, "$.rows[?@.n > $.limit].n")?, "[7]");
+    assert_eq!(db.json_del(b"doc", &path("$.rows[?@.n < $.limit]"))?, 2);
+    assert_eq!(text(&db, "$.rows[*].n")?, "[7]");
+    Ok(())
+}
+
+#[test]
+fn computed_numeric_folds_and_structured_sets_keep_observable_types() -> io::Result<()> {
+    let store = ByteStore::new(4);
+    let db = Native::new(&store);
+    for (values, sum, first) in [
+        ("[-0.0]", "[-0.0]", "[-0.0]"),
+        ("[-0.0,-0.0]", "[-0.0]", "[-0.0]"),
+        ("[0.0,-0.0]", "[0.0]", "[0.0]"),
+        ("[-0.0,0.0]", "[0.0]", "[-0.0]"),
+    ] {
+        db.json_set(b"doc", &path("$"), values.as_bytes(), JsonSetMode::Set)?;
+        for query in ["$.sum()", "$.avg()"] {
+            assert_eq!(text(&db, query)?, sum);
+        }
+        for query in ["$.min()", "$.max()"] {
+            assert_eq!(text(&db, query)?, first);
+        }
+    }
+    for (query, expected) in [
+        ("subsetof([1],[1.0])", "[true]"),
+        ("subsetof([[1]],[[1.0]])", "[false]"),
+        ("noneof([[1]],[[1.0]])", "[true]"),
+        (r#"subsetof([{"a":1}],[{"a":1.0}])"#, "[false]"),
+    ] {
+        assert_eq!(text(&db, query)?, expected);
+    }
     Ok(())
 }
 

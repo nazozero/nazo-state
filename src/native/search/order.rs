@@ -1,7 +1,7 @@
 //! Document identifiers belong to an index and commit with the source mutation.
 //! Small reserved keys keep the metadata outside every logical database. Hash
 //! collisions share a bucket whose records retain their complete identities.
-use super::{DocumentKind, Schema, projection};
+use super::{DocumentKind, IndexingOptions, Schema, projection};
 use crate::native::{NativeBackend, WriteIntent as Intent};
 use crate::{Change, DatabaseId, EntryRef, TransactionEdit, TransactionRead};
 use arc_swap::ArcSwapOption;
@@ -11,7 +11,7 @@ use std::{
     io,
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
     },
 };
 
@@ -152,6 +152,7 @@ impl Registry {
 /// the immutable schema list without acquiring a store lock.
 #[derive(Default)]
 pub struct Cache {
+    min_stem: AtomicU32,
     generation: AtomicU64,
     registry: ArcSwapOption<Registry>,
     invalid: AtomicBool,
@@ -160,6 +161,23 @@ pub struct Cache {
 }
 
 impl Cache {
+    pub fn indexing_options(&self) -> IndexingOptions {
+        let value = self.min_stem.load(Ordering::Acquire);
+        if value == 0 {
+            IndexingOptions::default()
+        } else {
+            IndexingOptions { min_stem: value }
+        }
+    }
+
+    pub fn set_indexing_options(&self, options: IndexingOptions) -> io::Result<()> {
+        if options.min_stem < 2 {
+            return Err(super::invalid("ERR invalid minimum stem length"));
+        }
+        self.min_stem.store(options.min_stem, Ordering::Release);
+        Ok(())
+    }
+
     pub(crate) fn publish(&self, raw: Option<&[u8]>) {
         let generation = self
             .generation
@@ -262,7 +280,7 @@ impl Cache {
         }
         self.registry
             .load_full()
-            .map(|registry| Plan::new(registry, key))
+            .map(|registry| Plan::new(registry, key, self.indexing_options()))
     }
     fn batch(&self, keys: &[&[u8]]) -> io::Result<Option<BatchPlan>> {
         if self.generation() == 0 || !keys.iter().any(|key| self.matches(key)) {
@@ -270,7 +288,7 @@ impl Cache {
         }
         self.registry
             .load_full()
-            .map(|r| BatchPlan::new(r, keys))
+            .map(|r| BatchPlan::new(r, keys, self.indexing_options()))
             .transpose()
     }
 }
@@ -497,19 +515,26 @@ pub(super) fn visit(
 }
 
 pub struct Plan {
+    indexing: IndexingOptions,
     registry: Arc<Registry>,
     source: Vec<u8>,
     keys: Vec<Vec<u8>>,
 }
 
 impl Plan {
-    pub fn from_catalog(raw: Option<&[u8]>, key: &[u8]) -> io::Result<Option<Self>> {
+    pub fn from_catalog(
+        raw: Option<&[u8]>,
+        key: &[u8],
+        indexing: IndexingOptions,
+    ) -> io::Result<Option<Self>> {
         let Some(raw) = raw else { return Ok(None) };
         let registry = Arc::new(Registry::parse(raw, 0)?);
-        Ok(registry.accepts(key).then(|| Self::new(registry, key)))
+        Ok(registry
+            .accepts(key)
+            .then(|| Self::new(registry, key, indexing)))
     }
 
-    fn new(registry: Arc<Registry>, source: &[u8]) -> Self {
+    fn new(registry: Arc<Registry>, source: &[u8], indexing: IndexingOptions) -> Self {
         let logical = logical_key(source).unwrap();
         let mut keys = vec![CATALOG.to_vec(), source.to_vec()];
         for (name, schema) in &registry.indices {
@@ -521,6 +546,7 @@ impl Plan {
         keys.sort_unstable();
         keys.dedup();
         Self {
+            indexing,
             registry,
             source: source.to_vec(),
             keys,
@@ -531,11 +557,26 @@ impl Plan {
         self.keys.iter().map(Vec::as_slice).collect()
     }
 
+    fn source_position(&self) -> usize {
+        self.keys.binary_search(&self.source).unwrap()
+    }
+
     pub fn apply<R>(
         &self,
         entries: &[Option<EntryRef<'_, [u8]>>],
         intent: Intent<'_>,
         now_ms: u64,
+        edit: &mut Option<impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R)>,
+    ) -> io::Result<(Vec<TransactionEdit>, R)> {
+        self.apply_observed(entries, intent, now_ms, false, edit)
+    }
+
+    fn apply_observed<R>(
+        &self,
+        entries: &[Option<EntryRef<'_, [u8]>>],
+        intent: Intent<'_>,
+        now_ms: u64,
+        expired: bool,
         edit: &mut Option<impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R)>,
     ) -> io::Result<(Vec<TransactionEdit>, R)> {
         let position = |key: &[u8]| {
@@ -549,6 +590,7 @@ impl Plan {
         let source = position(&self.source);
         let old = entries[source];
         let (change, result) = edit.take().unwrap()(old);
+        let change = crate::native::expire_noop(change, expired);
         Ok((
             self.changes(entries, intent, now_ms, change, &[], None)?,
             result,
@@ -649,7 +691,7 @@ impl Plan {
                     index: name.clone(),
                     document: self.source.clone(),
                     display: logical.to_vec(),
-                    projection: projection::capture(schema, new.unwrap(), now_ms)?,
+                    projection: projection::capture(schema, new.unwrap(), now_ms, self.indexing)?,
                     sequence,
                 };
                 if let Some(i) = existing {
@@ -699,8 +741,9 @@ fn increment(counters: &mut Vec<Record>, index: &[u8]) -> io::Result<u64> {
 pub fn catalog_changes(
     read: &dyn TransactionRead,
     image: Option<&[u8]>,
+    indexing: IndexingOptions,
 ) -> io::Result<Vec<(Vec<u8>, TransactionEdit)>> {
-    catalog_changes_inner(read, image, true, None)
+    catalog_changes_inner(read, image, true, None, indexing)
 }
 
 /// Schema changes inside an atomic command block install new write rules now;
@@ -709,7 +752,7 @@ pub fn catalog_changes_without_scan(
     read: &dyn TransactionRead,
     image: Option<&[u8]>,
 ) -> io::Result<Vec<(Vec<u8>, TransactionEdit)>> {
-    catalog_changes_inner(read, image, false, None)
+    catalog_changes_inner(read, image, false, None, IndexingOptions::default())
 }
 
 /// An explicit reindex request remains authoritative when the catalog image
@@ -718,24 +761,27 @@ pub fn catalog_changes_rescan(
     read: &dyn TransactionRead,
     image: &[u8],
     index: &[u8],
+    indexing: IndexingOptions,
 ) -> io::Result<Vec<(Vec<u8>, TransactionEdit)>> {
     catalog_changes_inner(
         read,
         Some(image),
         true,
         Some(&BTreeSet::from([index.to_vec()])),
+        indexing,
     )
 }
 
 pub fn rescan(
     read: &dyn TransactionRead,
     indices: &BTreeSet<Vec<u8>>,
+    indexing: IndexingOptions,
 ) -> io::Result<Vec<(Vec<u8>, TransactionEdit)>> {
     let Some(image) = read.entry(CATALOG).map(|entry| entry.value) else {
         return Ok(Vec::new());
     };
     Ok(
-        catalog_changes_inner(read, Some(image), true, Some(indices))?
+        catalog_changes_inner(read, Some(image), true, Some(indices), indexing)?
             .into_iter()
             .filter(|(key, _)| key != CATALOG)
             .collect(),
@@ -747,6 +793,7 @@ fn catalog_changes_inner(
     image: Option<&[u8]>,
     scan: bool,
     force: Option<&BTreeSet<Vec<u8>>>,
+    indexing: IndexingOptions,
 ) -> io::Result<Vec<(Vec<u8>, TransactionEdit)>> {
     let old = read
         .entry(CATALOG)
@@ -831,7 +878,7 @@ fn catalog_changes_inner(
                     index: name.clone(),
                     document: physical.to_vec(),
                     display: key.to_vec(),
-                    projection: projection::capture(schema, entry.value, wall_millis())?,
+                    projection: projection::capture(schema, entry.value, wall_millis(), indexing)?,
                     sequence,
                 };
                 if let Some(old) = docs
@@ -876,13 +923,19 @@ pub fn drop_index_changes(
         }
         Ok(())
     })?;
-    let mut pending: BTreeMap<_, _> = catalog_changes(read, Some(image))?.into_iter().collect();
+    let mut pending: BTreeMap<_, _> =
+        catalog_changes(read, Some(image), IndexingOptions::default())?
+            .into_iter()
+            .collect();
     read.visit(&mut |key, entry| {
         if key.len() != 8 || !key.starts_with(DOCUMENT) {
             return Ok(());
         }
         let raw = match pending.get(key) {
-            Some(TransactionEdit::Value(Change::Put { value, .. })) => Some(value.as_slice()),
+            Some(
+                TransactionEdit::Value(Change::Put { value, .. })
+                | TransactionEdit::Put { value, .. },
+            ) => Some(value.as_slice()),
             Some(TransactionEdit::Value(Change::Delete)) => None,
             _ => Some(entry.value),
         };
@@ -960,6 +1013,7 @@ enum Transfer {
 /// A prepared multi-key command borrows source rows once and publishes its
 /// document identifiers in the same atomic edit vector.
 pub struct BatchPlan {
+    indexing: IndexingOptions,
     registry: Arc<Registry>,
     sources: Vec<Vec<u8>>,
     keys: Vec<Vec<u8>>,
@@ -967,16 +1021,24 @@ pub struct BatchPlan {
 }
 
 impl BatchPlan {
-    pub fn from_catalog(raw: Option<&[u8]>, keys: &[&[u8]]) -> io::Result<Option<Self>> {
+    pub fn from_catalog(
+        raw: Option<&[u8]>,
+        keys: &[&[u8]],
+        indexing: IndexingOptions,
+    ) -> io::Result<Option<Self>> {
         let Some(raw) = raw else { return Ok(None) };
         let registry = Arc::new(Registry::parse(raw, 0)?);
         if !keys.iter().any(|key| registry.accepts(key)) {
             return Ok(None);
         }
-        Self::new(registry, keys).map(Some)
+        Self::new(registry, keys, indexing).map(Some)
     }
 
-    fn new(registry: Arc<Registry>, sources: &[&[u8]]) -> io::Result<Self> {
+    fn new(
+        registry: Arc<Registry>,
+        sources: &[&[u8]],
+        indexing: IndexingOptions,
+    ) -> io::Result<Self> {
         let distinct: BTreeSet<_> = sources.iter().copied().collect();
         if distinct.len() != sources.len() {
             return Err(io::Error::new(
@@ -988,12 +1050,13 @@ impl BatchPlan {
         keys.push(CATALOG.to_vec());
         for source in sources {
             if registry.accepts(source) {
-                keys.extend(Plan::new(registry.clone(), source).keys);
+                keys.extend(Plan::new(registry.clone(), source, indexing).keys);
             }
         }
         keys.sort_unstable();
         keys.dedup();
         Ok(Self {
+            indexing,
             registry,
             sources: sources.iter().map(|s| s.to_vec()).collect(),
             keys,
@@ -1077,7 +1140,8 @@ impl BatchPlan {
             && let [source, destination] = self.sources.as_slice()
             && let [
                 source_edit,
-                TransactionEdit::Value(Change::Put { value, .. }),
+                TransactionEdit::Value(Change::Put { value, .. })
+                | TransactionEdit::Put { value, .. },
             ] = edits.as_slice()
             && entries[position(source)].is_some_and(|old| old.value == value)
             && let (Some(old_name), Some(new_name)) =
@@ -1126,7 +1190,8 @@ impl BatchPlan {
                             }
                         }
                         if record.projection.is_empty() {
-                            record.projection = projection::capture(schema, value, now_ms)?;
+                            record.projection =
+                                projection::capture(schema, value, now_ms, self.indexing)?;
                         }
                         record.document = destination.clone();
                         renamed.push(record);
@@ -1137,18 +1202,28 @@ impl BatchPlan {
         let mut changes: Vec<TransactionEdit> =
             (0..entries.len()).map(|_| Change::Keep.into()).collect();
         for (source_index, (source, edit)) in self.sources.iter().zip(edits).enumerate() {
-            let TransactionEdit::Value(change) = edit else {
-                changes[position(source)] = edit;
-                continue;
+            let (change, protection) = match edit {
+                TransactionEdit::Value(change) => (change, None),
+                TransactionEdit::Put {
+                    value,
+                    expires_at,
+                    no_evict,
+                } => (Change::Put { value, expires_at }, Some(no_evict)),
+                metadata => {
+                    // Deadline/protection/representation edits retain the
+                    // existing posting identity and captured projection.
+                    changes[position(source)] = metadata;
+                    continue;
+                }
             };
             if matches!(change, Change::Keep) {
                 continue;
             }
             if !self.registry.accepts(source) {
-                changes[position(source)] = change.into();
+                changes[position(source)] = transferred_protection(change.into(), protection);
                 continue;
             }
-            let plan = Plan::new(self.registry.clone(), source);
+            let plan = Plan::new(self.registry.clone(), source, self.indexing);
             let rows: Vec<_> = plan
                 .keys
                 .iter()
@@ -1159,11 +1234,30 @@ impl BatchPlan {
                         TransactionEdit::Value(Change::Delete) => None,
                         TransactionEdit::Value(Change::Put { value, expires_at })
                         | TransactionEdit::Representation { value, expires_at } => Some(EntryRef {
+                            no_evict: entries[i].is_some_and(|entry| entry.no_evict),
                             value: value.as_slice(),
+                            expires_at: *expires_at,
+                        }),
+                        TransactionEdit::Put {
+                            value,
+                            expires_at,
+                            no_evict,
+                        } => Some(EntryRef {
+                            no_evict: *no_evict,
+                            value: value.as_slice(),
+                            expires_at: *expires_at,
+                        }),
+                        TransactionEdit::Metadata {
+                            expires_at,
+                            no_evict,
+                        } => entries[i].map(|entry| EntryRef {
+                            no_evict: *no_evict,
+                            value: entry.value,
                             expires_at: *expires_at,
                         }),
                         TransactionEdit::Expiration(expires_at) => {
                             entries[i].map(|entry| EntryRef {
+                                no_evict: entry.no_evict,
                                 value: entry.value,
                                 expires_at: *expires_at,
                             })
@@ -1195,11 +1289,28 @@ impl BatchPlan {
             )?;
             for (key, edit) in plan.keys.iter().zip(updated) {
                 if !matches!(edit, TransactionEdit::Value(Change::Keep)) {
-                    changes[position(key)] = edit;
+                    changes[position(key)] = if key == source {
+                        transferred_protection(edit, protection)
+                    } else {
+                        edit
+                    };
                 }
             }
         }
         Ok(changes)
+    }
+}
+
+fn transferred_protection(edit: TransactionEdit, protection: Option<bool>) -> TransactionEdit {
+    match (edit, protection) {
+        (TransactionEdit::Value(Change::Put { value, expires_at }), Some(no_evict)) => {
+            TransactionEdit::Put {
+                value,
+                expires_at,
+                no_evict,
+            }
+        }
+        (edit, _) => edit,
     }
 }
 
@@ -1220,9 +1331,14 @@ pub fn scope_changes(
     changes: Vec<(Vec<u8>, TransactionEdit)>,
     now_ms: u64,
     written_keys: &[&[u8]],
+    indexing: IndexingOptions,
 ) -> io::Result<Vec<(Vec<u8>, TransactionEdit)>> {
     let keys: Vec<_> = changes.iter().map(|(key, _)| key.as_slice()).collect();
-    let Some(plan) = BatchPlan::from_catalog(read.entry(CATALOG).map(|entry| entry.value), &keys)?
+    let Some(plan) = BatchPlan::from_catalog(
+        read.entry(CATALOG).map(|entry| entry.value),
+        &keys,
+        indexing,
+    )?
     else {
         return Ok(changes);
     };
@@ -1284,7 +1400,12 @@ pub fn swap_changes(
                         .iter()
                         .find(|(name, _)| *name == record.index)
                 {
-                    record.projection = projection::capture(schema, source.value, now_ms)?;
+                    record.projection = projection::capture(
+                        schema,
+                        source.value,
+                        now_ms,
+                        IndexingOptions::default(),
+                    )?;
                 }
                 record.document = destination;
                 moves.push(record);
@@ -1362,7 +1483,11 @@ fn transaction_mode<B: NativeBackend + ?Sized, R>(
         }
     }
     backend.native_search_scope(|read| {
-        let plan = BatchPlan::from_catalog(read.entry(CATALOG).map(|e| e.value), keys)?;
+        let plan = BatchPlan::from_catalog(
+            read.entry(CATALOG).map(|e| e.value),
+            keys,
+            cache.indexing_options(),
+        )?;
         let (keys, edits, result) = if let Some(mut plan) = plan {
             plan = plan.with_transfer(transfer);
             let rows: Vec<_> = plan.keys.iter().map(|key| read.entry(key)).collect();
@@ -1398,9 +1523,19 @@ pub fn update<B: NativeBackend + ?Sized, R>(
     let generation = cache.generation();
     let mut edit = Some(edit);
     if let Some(plan) = cache.plan(key) {
-        let attempt = backend.native_transaction(&plan.keys(), |entries| {
-            plan.apply(entries, intent, backend.native_time_millis(), &mut edit)
-        });
+        let attempt = backend.native_transaction_observed(
+            &plan.keys(),
+            plan.source_position(),
+            |entries, expired| {
+                plan.apply_observed(
+                    entries,
+                    intent,
+                    backend.native_time_millis(),
+                    expired && backend.native_lazy_expiry_enabled(),
+                    &mut edit,
+                )
+            },
+        );
         match attempt {
             Err(error) if error.kind() == io::ErrorKind::WouldBlock && edit.is_some() => {}
             result => return result,
@@ -1418,15 +1553,38 @@ pub fn update<B: NativeBackend + ?Sized, R>(
         }
     }
     backend.native_search_scope(|read| {
-        let Some(plan) = Plan::from_catalog(read.entry(CATALOG).map(|e| e.value), key)? else {
-            let (change, result) = edit.take().unwrap()(read.entry(key));
+        let plan = Plan::from_catalog(
+            read.entry(CATALOG).map(|e| e.value),
+            key,
+            cache.indexing_options(),
+        )?;
+        let (source, expired) = read.observed_entry(key);
+        let expired = expired && backend.native_lazy_expiry_enabled();
+        let Some(plan) = plan else {
+            let (change, result) = edit.take().unwrap()(source);
+            let change = crate::native::expire_noop(change, expired);
             let change = change.into();
             crate::native::note_subexpiry_edit(backend, key, &change);
             return Ok((vec![(key.to_vec(), change)], result));
         };
-        let entries: Vec<_> = plan.keys.iter().map(|key| read.entry(key)).collect();
-        let (changes, result) =
-            plan.apply(&entries, intent, backend.native_time_millis(), &mut edit)?;
+        let entries: Vec<_> = plan
+            .keys
+            .iter()
+            .map(|current| {
+                if current.as_slice() == key {
+                    source
+                } else {
+                    read.entry(current)
+                }
+            })
+            .collect();
+        let (changes, result) = plan.apply_observed(
+            &entries,
+            intent,
+            backend.native_time_millis(),
+            expired,
+            &mut edit,
+        )?;
         let edits = plan
             .keys
             .into_iter()

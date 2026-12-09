@@ -19,6 +19,7 @@ pub(super) struct Transaction {
     commands: Vec<Command>,
     bytes: usize,
     poisoned: bool,
+    client: Option<std::sync::Arc<crate::client::Record>>,
 }
 
 // WATCH stores physical keys because SELECT outside MULTI does not unwatch.
@@ -132,6 +133,11 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
     name.make_ascii_uppercase();
     let name: &[u8] = name;
     let n = a.len();
+    if name == b"BLESS" {
+        return if !crate::commands::bless::valid_arity(a) { Err("wrong number of arguments") }
+        else if a.get(1).is_some_and(|sub| sub.eq_ignore_ascii_case(b"SCAN")) { Ok(Keys::Scope) }
+        else if a.len() >= 3 { Ok(Keys::One(2)) } else { Ok(Keys::None) };
+    }
     if crate::search::is_command(name) {
         return crate::search::valid_queue_arity(a)
             .then_some(Keys::Scope)
@@ -240,6 +246,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"DIGEST" => (one, n == 2),
         b"REPLICAOF" | b"SLAVEOF" => (Keys::Replica, n == 3),
         b"CONFIG" | b"CLIENT" => (Keys::None, n >= 2),
+        b"BGSAVE" | b"BGREWRITEAOF" | b"LASTSAVE" | b"BACKUP" | b"MODULE" => (Keys::Scope, true),
         b"UNWATCH" => (Keys::None, n == 1),
         b"RENAME" | b"RENAMENX" | b"MOVE" => (Keys::Transfer, n == 3),
         b"COPY" => (Keys::Transfer, n >= 3),
@@ -322,6 +329,10 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"CF.RESERVE" | b"TOPK.RESERVE" => (one, n >= 3),
         b"CMS.INITBYDIM" | b"CMS.INITBYPROB" => (one, n == 4 || n == 6),
         b"CMS.INCRBY" | b"TOPK.INCRBY" => (one, n >= 4 && n.is_multiple_of(2)),
+        b"TOPK._ADD_SEEDED" if crate::replication::replaying() => (one, n >= 4),
+        b"TOPK._INCRBY_SEEDED" if crate::replication::replaying() => {
+            (one, n >= 5 && !n.is_multiple_of(2))
+        }
         b"CMS.MERGE" | b"TDIGEST.MERGE" => (Keys::SketchMerge, n >= 4),
         b"TOPK.LIST" => (one, n == 2 || n == 3),
         b"TDIGEST.CREATE" => (one, n == 2 || n == 4),
@@ -386,6 +397,9 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
 }
 
 impl Transaction {
+    pub(super) fn set_client(&mut self, client: std::sync::Arc<crate::client::Record>) {
+        self.client = Some(client);
+    }
     pub(crate) fn route_keys(&self) -> crate::cluster::RouteKeys<'_> {
         let mut keys = crate::cluster::RouteKeys::empty();
         for command in &self.commands {
@@ -412,6 +426,20 @@ impl Transaction {
         self.poisoned = true;
     }
     pub(super) fn queue(&mut self, args: Args<'_>, out: &mut Vec<u8>) {
+        if crate::commands::acl_metadata(args).is_some_and(|(_, row)| {
+            row[2]
+                .as_array()
+                .is_some_and(|flags| flags.iter().any(|flag| flag == "no_multi"))
+        }) {
+            self.poisoned = true;
+            resp::error(out, "-ERR Command not allowed inside a transaction");
+            return;
+        }
+        if crate::persistence::is_command(args.at(0)) && !crate::persistence::valid_arity(args, out)
+        {
+            self.poisoned = true;
+            return;
+        }
         if args.at(0).eq_ignore_ascii_case(b"PUBSUB")
             && !crate::session::pubsub::validate_introspection(args, out)
         {
@@ -465,7 +493,11 @@ impl Transaction {
         let Ok(keys) = plan(args).inspect_err(|reason| {
             self.poisoned = true;
             if *reason == "wrong number of arguments" {
-                resp::wrong_arity(out, args.at(0));
+                if crate::search::is_command(args.at(0)) {
+                    crate::search::wrong_arity(args, out);
+                } else {
+                    resp::wrong_arity(out, args.at(0));
+                }
             } else {
                 out.extend_from_slice(b"-ERR ");
                 error(out, reason);
@@ -518,10 +550,12 @@ impl Transaction {
             }
             return Ok(());
         }
-        if self
-            .commands
-            .iter()
-            .any(|command| matches!(command.keys, Keys::Script | Keys::HashImport | Keys::Scope))
+        if crate::replication::replaying()
+            || waiters.primary.active()
+            || self.commands.iter().any(|command| {
+                matches!(command.keys, Keys::Script | Keys::HashImport | Keys::Scope)
+                    || crate::persistence::deferred(command.args())
+            })
         {
             return self.execute_scoped(
                 db,
@@ -647,6 +681,34 @@ impl Transaction {
             }
             qualified.sort_unstable();
             qualified.dedup();
+            let wide = qualified.len() > nazo_state::MAX_WRITE_KEYS
+                || watches.is_some_and(|watched| {
+                    let spare = nazo_state::MAX_WRITE_KEYS.saturating_sub(qualified.len());
+                    watched
+                        .0
+                        .iter()
+                        .filter(|(physical, _)| {
+                            !qualified.iter().any(|&(id, key)| {
+                                DatabaseId(id).with_key(key, |key| key == physical.as_slice())
+                            })
+                        })
+                        .take(spare + 1)
+                        .count()
+                        > spare
+                });
+            if wide {
+                return self.execute_scoped(
+                    db,
+                    connection_db,
+                    fieldsets,
+                    connection_replies,
+                    ver,
+                    watches,
+                    waiters,
+                    subscriptions,
+                    out,
+                );
+            }
             let keys: Vec<_> = qualified.iter().map(|&(_, key)| key).collect();
             let mut reply = Vec::new();
             let mut replies = *connection_replies;
@@ -738,7 +800,10 @@ impl Transaction {
                         {
                             continue;
                         }
-                        if matches!(command.keys, Keys::Replica) {
+                        if matches!(command.keys, Keys::Replica)
+                            || client_control(args)
+                            || crate::persistence::deferred(args)
+                        {
                             delayed.push((reply.len(), args, replies.enabled()));
                             continue;
                         }
@@ -788,7 +853,16 @@ impl Transaction {
                         }
                         let keys = &keys[range.clone()];
                         if crate::replication::is_wait(args.at(0)) {
-                            crate::replication::wait(args, false, None, 0, &mut reply);
+                            crate::replication::wait(
+                                args,
+                                false,
+                                Some(waiters.primary.clone()),
+                                0,
+                                Some(waiters.persistence.clone()),
+                                0,
+                                waiters.follower.active(),
+                                &mut reply,
+                            );
                             continue;
                         }
                         if args.at(0).eq_ignore_ascii_case(b"UNWATCH") {
@@ -808,6 +882,7 @@ impl Transaction {
                                 &Staged::new(keys, &mut rows)
                                     .with_lazy_expiry(db.lazy_expiry_enabled())
                                     .with_array_config(db.array_config())
+                                    .with_search_cache(db.search_cache())
                                     .with_stream_config(db.stream_config())
                                     .with_bitmap_roaring(db.bitmap_roaring())
                                     .with_bitmap_max_bytes(db.bitmap_max_bytes())
@@ -860,13 +935,39 @@ impl Transaction {
             }
             if committed {
                 waiters.clients.publish_pause(db, pause);
-                for (at, args, emit) in delayed.into_iter().rev() {
+                let mut controls = Vec::with_capacity(delayed.len());
+                let deferred_jobs = crate::persistence::Batch::enter();
+                for (at, args, emit) in delayed {
                     let mut control_reply = Vec::new();
-                    waiters.follower.command(args, &mut control_reply);
+                    if client_control(args) {
+                        let current = self
+                            .client
+                            .clone()
+                            .unwrap_or_else(|| crate::client::Record::new(-1));
+                        waiters.clients.command(&current, args, &mut control_reply);
+                    } else if crate::persistence::deferred(args) {
+                        if !waiters.persistence.command(
+                            db,
+                            waiters,
+                            args,
+                            ver,
+                            &mut control_reply,
+                        )? {
+                            waiters
+                                .config
+                                .command(db, waiters, args, ver, &mut control_reply)?;
+                        }
+                    } else {
+                        waiters.follower.command(args, &mut control_reply);
+                    }
+                    controls.push((at, emit, control_reply));
+                }
+                for (at, emit, control_reply) in controls.into_iter().rev() {
                     if emit {
                         reply.splice(at..at, control_reply);
                     }
                 }
+                drop(deferred_jobs);
                 *connection_db = final_db;
                 *connection_replies = replies;
                 // Wake only after the one atomic store operation has returned.
@@ -891,6 +992,13 @@ impl Transaction {
     }
 }
 
+fn client_control(args: Args<'_>) -> bool {
+    args.at(0).eq_ignore_ascii_case(b"CLIENT")
+        && args
+            .get(1)
+            .is_some_and(|sub| sub.eq_ignore_ascii_case(b"KILL"))
+}
+
 fn db_range(keys: &[(u64, &[u8])], db: u64) -> std::ops::Range<usize> {
     keys.partition_point(|&(id, _)| id < db)..keys.partition_point(|&(id, _)| id <= db)
 }
@@ -909,6 +1017,7 @@ pub(super) struct AtomicRows<'a> {
     offset: usize,
     tracking_keys: Option<Vec<std::sync::Arc<[u8]>>>,
     expired: u64,
+    replay: bool,
 }
 
 impl<'a> AtomicRows<'a> {
@@ -920,6 +1029,7 @@ impl<'a> AtomicRows<'a> {
             offset: 0,
             tracking_keys: None,
             expired: 0,
+            replay: crate::replication::replaying(),
             changes: (0..original.len()).map(|_| Change::Keep.into()).collect(),
         }
     }
@@ -944,7 +1054,10 @@ impl<'a> AtomicRows<'a> {
 }
 
 impl Rows for AtomicRows<'_> {
-    fn reclaim(&mut self, index: usize) -> io::Result<()> {
+    fn reclaim(&mut self, index: usize) -> io::Result<bool> {
+        if self.replay {
+            return Ok(false);
+        }
         let absolute = self.offset + index;
         let mask = 1u64.checked_shl(absolute as u32).unwrap_or(0);
         let due = self
@@ -962,8 +1075,9 @@ impl Rows for AtomicRows<'_> {
             self.changes[absolute] = Change::Delete.into();
             self.expired &= !mask;
             tracking.commit();
+            return Ok(true);
         }
-        Ok(())
+        Ok(false)
     }
     fn command_time(&self) -> Instant {
         self.at
@@ -973,17 +1087,21 @@ impl Rows for AtomicRows<'_> {
         let value = match self.changes.get(index)? {
             TransactionEdit::Value(Change::Keep) | TransactionEdit::Touch => self.original[index]?,
             TransactionEdit::Expiration(at) => EntryRef {
+                no_evict: self.original[index]?.no_evict,
                 value: self.original[index]?.value,
                 expires_at: *at,
             },
             TransactionEdit::Value(Change::Put { value, expires_at })
             | TransactionEdit::Representation { value, expires_at } => EntryRef {
+                no_evict: self.original[index].is_some_and(|entry| entry.no_evict),
                 value: value.as_slice(),
                 expires_at: *expires_at,
             },
+            TransactionEdit::Metadata { expires_at, no_evict } => EntryRef { value: self.original[index]?.value, expires_at: *expires_at, no_evict: *no_evict },
+            TransactionEdit::Put { value, expires_at, no_evict } => EntryRef { value: value.as_slice(), expires_at: *expires_at, no_evict: *no_evict },
             TransactionEdit::Value(Change::Delete) => return None,
         };
-        if value.expires_at.is_some_and(|d| d <= self.at) {
+        if !self.replay && value.expires_at.is_some_and(|d| d <= self.at) {
             None
         } else {
             Some(value)
@@ -995,12 +1113,68 @@ impl Rows for AtomicRows<'_> {
             && (!matches!(change, Change::Delete) || self.entry(index).is_some())
         {
             let tracking = self.tracked_change(index);
-            self.changes[self.offset + index] = change.into();
+            let no_evict = self.entry(index).is_some_and(|row| row.no_evict);
+            self.changes[self.offset + index] = match change {
+                Change::Put { value, expires_at } => TransactionEdit::Put { value, expires_at, no_evict },
+                other => other.into(),
+            };
             tracking.commit();
         }
         Ok(())
     }
 
+    fn put_object(&mut self, index: usize, value: Vec<u8>, expires_at: Option<Instant>, no_evict: bool) -> io::Result<()> {
+        let tracking = self.tracked_change(index);
+        self.changes[self.offset + index] = TransactionEdit::Put { value, expires_at, no_evict };
+        tracking.commit();
+        Ok(())
+    }
+    fn metadata(&mut self, index: usize, expires_at: Option<Instant>, no_evict: bool) -> io::Result<()> {
+        if self.entry(index).is_none() { return Err(io::Error::other("metadata requires a live value")); }
+        let tracking = self.tracked_change(index);
+        let current = &mut self.changes[self.offset + index];
+        match current {
+            TransactionEdit::Put { expires_at: at, no_evict: flag, .. } => { *at = expires_at; *flag = no_evict; }
+            TransactionEdit::Value(Change::Put { value, .. }) | TransactionEdit::Representation { value, .. } => {
+                *current = TransactionEdit::Put { value: std::mem::take(value), expires_at, no_evict };
+            }
+            _ => *current = TransactionEdit::Metadata { expires_at, no_evict },
+        }
+        tracking.commit();
+        Ok(())
+    }
+    fn byte_edit(&mut self, index: usize, edit: nazo_state::ByteEdit) -> io::Result<()> {
+        let nazo_state::ByteEdit::Patch(patch) = edit else {
+            return self.set(index, edit.into_change(self.entry(index))?);
+        };
+        let entry = self
+            .entry(index)
+            .ok_or_else(|| io::Error::other("byte patch requires a live value"))?;
+        patch.validate(entry.value)?;
+        if patch.is_empty() {
+            return Ok(());
+        }
+        let no_evict = entry.no_evict;
+        let tracking = self.tracked_change(index);
+        match &mut self.changes[self.offset + index] {
+            TransactionEdit::Value(Change::Put { value, .. }) | TransactionEdit::Put { value, .. } => patch.apply(value)?,
+            TransactionEdit::Representation { value, expires_at } => {
+                patch.apply(value)?;
+                self.changes[self.offset + index] = TransactionEdit::Put {
+                    value: std::mem::take(value),
+                    expires_at: *expires_at,
+                    no_evict,
+                };
+            }
+            _ => {
+                let change = nazo_state::ByteEdit::Patch(patch).into_change(self.entry(index))?;
+                let Change::Put { value, expires_at } = change else { unreachable!() };
+                self.changes[self.offset + index] = TransactionEdit::Put { value, expires_at, no_evict };
+            }
+        }
+        tracking.commit();
+        Ok(())
+    }
     fn touch(&mut self, index: usize) -> io::Result<()> {
         let tracking = self.tracked_change(index);
         let current = &mut self.changes[self.offset + index];
@@ -1033,6 +1207,7 @@ impl Rows for AtomicRows<'_> {
                 "invalid representation update",
             ));
         }
+        let no_evict = self.entry(index).is_some_and(|row| row.no_evict);
         let current = &mut self.changes[self.offset + index];
         *current = if matches!(
             current,
@@ -1040,7 +1215,7 @@ impl Rows for AtomicRows<'_> {
         ) {
             TransactionEdit::Representation { value, expires_at }
         } else {
-            Change::Put { value, expires_at }.into()
+            TransactionEdit::Put { value, expires_at, no_evict }
         };
         Ok(())
     }
@@ -1049,12 +1224,12 @@ impl Rows for AtomicRows<'_> {
         if self.entry(index).is_none() {
             return Ok(());
         }
-        if at.is_some_and(|at| at <= self.at) {
+        if !self.replay && at.is_some_and(|at| at <= self.at) {
             return self.set(index, Change::Delete);
         }
         let tracking = self.tracked_change(index);
         match &mut self.changes[self.offset + index] {
-            TransactionEdit::Value(Change::Put { expires_at, .. }) => *expires_at = at,
+            TransactionEdit::Value(Change::Put { expires_at, .. }) | TransactionEdit::Put { expires_at, .. } | TransactionEdit::Metadata { expires_at, .. } => *expires_at = at,
             TransactionEdit::Representation { value, .. } => {
                 let value = std::mem::take(value);
                 self.changes[self.offset + index] = Change::Put {

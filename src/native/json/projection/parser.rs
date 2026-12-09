@@ -1,16 +1,43 @@
+use super::predicate::{Compare, Predicate};
 use super::{DocumentPath, Expr, Value};
 use std::io;
 
 const TERM: &str = "decimal, from_current, from_root, boolean_true, boolean_false, null, array_literal, object_literal, function_name";
 const OPERATORS: &str = "add, sub, mul, div, rem";
 
+#[derive(Debug)]
+struct ParseFailure {
+    position: usize,
+    expected: String,
+}
+impl std::fmt::Display for ParseFailure {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            formatter,
+            "Error occurred at position {}, Error at position {}: expected one of the following: {}",
+            self.position, self.position, self.expected
+        )
+    }
+}
+impl std::error::Error for ParseFailure {}
 fn error(position: usize, expected: &str) -> io::Error {
     io::Error::new(
         io::ErrorKind::InvalidInput,
-        format!(
-            "Error occurred at position {position}, Error at position {position}: expected one of the following: {expected}"
-        ),
+        ParseFailure {
+            position,
+            expected: expected.to_owned(),
+        },
     )
+}
+fn shifted(failure: io::Error, offset: usize) -> io::Error {
+    if let Some(parsed) = failure
+        .get_ref()
+        .and_then(|error| error.downcast_ref::<ParseFailure>())
+    {
+        error(parsed.position.saturating_add(offset), &parsed.expected)
+    } else {
+        failure
+    }
 }
 
 pub(in crate::native::json) fn modern(source: &str) -> bool {
@@ -99,7 +126,7 @@ struct Parser<'a> {
     depth: usize,
     tail: Tail,
 }
-pub(in crate::native::json) fn parse(source: &str) -> io::Result<Expr> {
+fn preflight(source: &str) -> io::Result<()> {
     let (mut depth, mut quote, mut escaped) = (0usize, None, false);
     for byte in source.bytes() {
         if let Some(end) = quote {
@@ -126,6 +153,11 @@ pub(in crate::native::json) fn parse(source: &str) -> io::Result<Expr> {
             }
         }
     }
+    Ok(())
+}
+
+pub(in crate::native::json) fn parse(source: &str) -> io::Result<Expr> {
+    preflight(source)?;
     let mut parser = Parser {
         source,
         position: 0,
@@ -139,7 +171,153 @@ pub(in crate::native::json) fn parse(source: &str) -> io::Result<Expr> {
     }
     Ok(result)
 }
+pub(in crate::native::json) fn parse_predicate(
+    source: &str,
+    offset: usize,
+) -> io::Result<Predicate> {
+    parse_predicate_inner(source).map_err(|error| shifted(error, offset))
+}
+fn parse_predicate_inner(source: &str) -> io::Result<Predicate> {
+    preflight(source)?;
+    let mut parser = Parser {
+        source,
+        position: 0,
+        depth: 0,
+        tail: Tail::Plain,
+    };
+    let result = parser.predicate_or()?;
+    parser.spaces();
+    if parser.position != source.len() {
+        return Err(error(parser.position, "EOI, filter_relation"));
+    }
+    Ok(result)
+}
+
 impl<'a> Parser<'a> {
+    fn consume(&mut self, token: &str) -> bool {
+        if self.source[self.position..].starts_with(token) {
+            self.position += token.len();
+            true
+        } else {
+            false
+        }
+    }
+    fn predicate_or(&mut self) -> io::Result<Predicate> {
+        let mut value = self.predicate_and()?;
+        loop {
+            self.spaces();
+            if !self.consume("||") {
+                break;
+            }
+            value = Predicate::Or(Box::new(value), Box::new(self.predicate_and()?));
+        }
+        Ok(value)
+    }
+    fn predicate_and(&mut self) -> io::Result<Predicate> {
+        let mut value = self.predicate_atom()?;
+        loop {
+            self.spaces();
+            if !self.consume("&&") {
+                break;
+            }
+            value = Predicate::And(Box::new(value), Box::new(self.predicate_atom()?));
+        }
+        Ok(value)
+    }
+    fn predicate_atom(&mut self) -> io::Result<Predicate> {
+        self.spaces();
+        self.depth += 1;
+        if self.depth > 128 {
+            return Err(error(self.position, "filter"));
+        }
+        let value = if self.consume("!") {
+            Predicate::Not(Box::new(self.predicate_atom()?))
+        } else if self.grouped_filter() {
+            self.position += 1;
+            let value = self.predicate_or()?;
+            self.close(b')')?;
+            value
+        } else {
+            let left = self.expression(0)?;
+            self.spaces();
+            if let Some(operator) = self.comparison() {
+                Predicate::Compare(operator, left, self.expression(0)?)
+            } else {
+                Predicate::Test(left)
+            }
+        };
+        self.depth -= 1;
+        Ok(value)
+    }
+    fn comparison(&mut self) -> Option<Compare> {
+        for (token, operator) in [
+            (">=", Compare::Ge),
+            (">", Compare::Gt),
+            ("<=", Compare::Le),
+            ("<", Compare::Lt),
+            ("==", Compare::Eq),
+            ("!=", Compare::Ne),
+            ("=~", Compare::Regex),
+            ("subsetof", Compare::Subset),
+            ("anyof", Compare::Any),
+            ("noneof", Compare::None),
+            ("sizeof", Compare::Size),
+            ("size", Compare::Size),
+            ("empty", Compare::Empty),
+            ("nin", Compare::NotIn),
+            ("in", Compare::In),
+        ] {
+            let remaining = &self.source[self.position..];
+            if remaining.starts_with(token)
+                && (!token.as_bytes()[0].is_ascii_alphabetic()
+                    || !remaining
+                        .as_bytes()
+                        .get(token.len())
+                        .is_some_and(|v| v.is_ascii_alphanumeric() || *v == b'_'))
+            {
+                self.position += token.len();
+                return Some(operator);
+            }
+        }
+        None
+    }
+    fn grouped_filter(&mut self) -> bool {
+        if self.byte() != Some(b'(') {
+            return false;
+        }
+        let (mut depth, mut quote, mut escaped) = (0usize, None, false);
+        let start = self.position;
+        for (offset, byte) in self.source.as_bytes()[start..].iter().copied().enumerate() {
+            if let Some(end) = quote {
+                if escaped {
+                    escaped = false;
+                } else if byte == b'\\' {
+                    escaped = true;
+                } else if byte == end {
+                    quote = None;
+                }
+                continue;
+            }
+            match byte {
+                b'\'' | b'"' => quote = Some(byte),
+                b'(' => depth += 1,
+                b')' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        self.position = start + offset + 1;
+                        self.spaces();
+                        let arithmetic = self.byte().is_some_and(|v| b"+-*/%".contains(&v));
+                        let comparison = self.comparison().is_some();
+                        self.position = start;
+                        return !arithmetic && !comparison;
+                    }
+                }
+                _ => {}
+            }
+        }
+        false
+    }
+
     fn byte(&self) -> Option<u8> {
         self.source.as_bytes().get(self.position).copied()
     }
@@ -230,9 +408,16 @@ impl<'a> Parser<'a> {
         self.tail = Tail::Plain;
         match self.byte() {
             Some(b'$' | b'@') => {
+                let current = self.byte() == Some(b'@');
                 let path = self.path()?;
                 self.tail = Tail::Path;
-                Ok(Expr::Path(DocumentPath::parse_plain(&path)?))
+                let path =
+                    DocumentPath::parse_plain(&path).map_err(|error| shifted(error, start))?;
+                Ok(if current {
+                    Expr::Current(path)
+                } else {
+                    Expr::Path(path)
+                })
             }
             Some(b'\'' | b'"' | b'[' | b'{' | b'0'..=b'9' | b'-') => {
                 self.literal().map(Expr::Literal)
@@ -277,6 +462,20 @@ impl<'a> Parser<'a> {
                 self.term(TERM)?
             });
             self.spaces();
+            if !expression && matches!(self.tail, Tail::Path) && self.byte() == Some(b'.') {
+                let dot = self.position;
+                self.position += 1;
+                let named = !self.name().is_empty();
+                self.spaces();
+                let method = named && self.byte() == Some(b'(');
+                self.position = dot;
+                if method {
+                    return Err(error(
+                        dot + 1,
+                        "'*', unexpected tokens found: function_name",
+                    ));
+                }
+            }
             match self.byte() {
                 Some(b')') => {
                     self.position += 1;

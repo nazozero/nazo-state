@@ -5,6 +5,7 @@ use crate::{
     resp::{self, Args},
     resp_codec::{self, Frame, Limits, RespVersion},
 };
+mod api;
 mod protected;
 mod random;
 use omnilua::{
@@ -179,6 +180,7 @@ impl Vm {
         api.raw_set("call", call)?;
         api.raw_set("pcall", pcall)?;
         api.raw_set("setresp", setresp)?;
+        api::install(&lua, &api, &calls)?;
         base.raw_set("redis", api.clone())?;
         for (name, library) in nazo_lua_libraries::load(&lua, config)? {
             base.raw_set(name, library)?;
@@ -307,6 +309,7 @@ impl Vm {
             context,
         } = mode;
         let lua = &self.lua;
+        api::eval_mode(lua, &self.api, is_function)?;
         let sequence = |values: &[&[u8]]| -> Result<Table> {
             let table = lua.create_table()?;
             for (index, value) in values.iter().enumerate() {
@@ -321,6 +324,7 @@ impl Vm {
             self.base.raw_set("ARGV", args.clone())?;
         }
         let inner = Cell::new(RespVersion::Resp2);
+        let propagation = Cell::new(3u8);
         let selected = Cell::new(context.map_or(0, |context| context.database.0));
         let fieldsets = std::cell::RefCell::new(crate::himport::Fieldsets::default());
         lua.scope(|scope| {
@@ -343,6 +347,14 @@ impl Vm {
                     Ok(())
                 })?,
             )?;
+            self.calls.raw_set(
+                "set_repl",
+                scope.create_function(lua, |lua, args: MultiValue| {
+                    propagation.set(api::replication_flags(lua, args)?);
+                    Ok(())
+                })?,
+            )?;
+            let propagation = &propagation;
             let inner = &inner;
             let selected = &selected;
             let fieldsets = &fieldsets;
@@ -350,26 +362,9 @@ impl Vm {
                 self.calls.raw_set(
                     if protected { "pcall" } else { "call" },
                     scope.create_function(lua, move |lua, args: MultiValue| {
-                        let (mut data, mut spans) = (BudgetBuffer::new(), BudgetBuffer::new());
-                        if args.is_empty() || args.len() > crate::limits::MAX_COMMAND_ARGS {
-                            return Err(lua_error("invalid number of arguments to redis.call"));
-                        }
-                        for arg in args {
-                            let start = data.len();
-                            let bytes = match arg {
-                                Value::String(value) => value.as_budget_bytes()?,
-                                value @ (Value::Integer(_) | Value::Number(_)) => {
-                                    let tostring: LuaFunction = lua.globals().get("tostring")?;
-                                    tostring.call::<_, LuaString>(value)?.as_budget_bytes()?
-                                }
-                                _ => return Err(lua_error("Lua redis lib command arguments must be strings or integers")),
-                            };
-                            if start.saturating_add(bytes.len()) > resp::MAX_FRAME {
-                                return Err(lua_error("script command too large"));
-                            }
-                            data.extend_from_slice(&bytes);
-                            spans.push((start, data.len()));
-                        }
+                        let (data, spans) = api::arguments(lua, args)?;
+                        let _propagation =
+                            crate::replication::effects::Propagation::enter(propagation.get());
                         let args = Args::from_spans(&data, &spans);
                         self.running.check()?;
                         let access = crate::commands::script_access(args, readonly);
@@ -402,20 +397,30 @@ impl Vm {
                                     Ok(false)
                                 } else {
                                     let database =
-                                        crate::database::Database::new(db, selected.get()).with_waiters(context.waiters);
-                                    if crate::transfer::run(db, selected.get(), args, &mut reply, context.waiters)
-                                        .map_err(|error| lua_error(error.to_string()))?
+                                        crate::database::Database::new(db, selected.get())
+                                            .with_waiters(context.waiters);
+                                    if crate::transfer::run(
+                                        db,
+                                        selected.get(),
+                                        args,
+                                        &mut reply,
+                                        context.waiters,
+                                    )
+                                    .map_err(|error| lua_error(error.to_string()))?
                                         || fieldsets
-                                        .borrow_mut()
-                                        .execute(&database, args, &mut reply)
-                                        .map_err(|error| lua_error(error.to_string()))?
-                                        || context.search.run(
-                                            db,
-                                            nazo_state::DatabaseId(selected.get()),
-                                            args,
-                                            inner.get(),
-                                            &mut reply,
-                                        ).map_err(|error| lua_error(error.to_string()))?
+                                            .borrow_mut()
+                                            .execute(&database, args, &mut reply)
+                                            .map_err(|error| lua_error(error.to_string()))?
+                                        || context
+                                            .search
+                                            .run(
+                                                db,
+                                                nazo_state::DatabaseId(selected.get()),
+                                                args,
+                                                inner.get(),
+                                                &mut reply,
+                                            )
+                                            .map_err(|error| lua_error(error.to_string()))?
                                     {
                                         Ok(false)
                                     } else {

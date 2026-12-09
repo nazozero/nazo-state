@@ -243,6 +243,21 @@ impl<B: NativeBackend> NativeBackend for Keyspace<B> {
         self.id
             .with_keys(keys, |keys| self.backend.native_transaction(keys, edit))
     }
+    #[cfg(feature = "search")]
+    fn native_transaction_observed<R>(
+        &self,
+        keys: &[&[u8]],
+        observed_index: usize,
+        edit: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            bool,
+        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.id.with_keys(keys, |keys| {
+            self.backend
+                .native_transaction_observed(keys, observed_index, edit)
+        })
+    }
     fn native_transaction_with_publish<R>(
         &self,
         keys: &[&[u8]],
@@ -285,6 +300,23 @@ impl<B: NativeBackend> NativeBackend for Keyspace<B> {
     ) -> io::Result<R> {
         self.id
             .with_key(key, |key| self.backend.native_update(key, edit))
+    }
+    fn native_indexed_byte_edit<R>(
+        &self,
+        key: &[u8],
+        prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
+    ) -> io::Result<R> {
+        self.id.with_key(key, |key| {
+            self.backend.native_indexed_byte_edit(key, prepare)
+        })
+    }
+    fn native_byte_edit<R>(
+        &self,
+        key: &[u8],
+        prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
+    ) -> io::Result<R> {
+        self.id
+            .with_key(key, |key| self.backend.native_byte_edit(key, prepare))
     }
     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
         self.id

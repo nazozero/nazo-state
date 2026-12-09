@@ -156,18 +156,22 @@ pub(super) fn nrange(
                 })
                 .collect::<io::Result<Vec<_>>>()?;
             let mut more = Vec::new();
-            for (view, selection) in views.iter_mut().zip(&selections) {
+            for (index, (view, selection)) in views.iter_mut().zip(&selections).enumerate() {
                 if selection.latest
                     && let Some(source) = view.meta.source
                 {
                     if let Some(pos) = keys.iter().position(|k| *k == source) {
-                        let valid = values[pos]
-                            .map(TimeSeries::open)
-                            .transpose()?
-                            .is_some_and(|s| s.meta.rules.iter().any(|r| r.dest == keys[pos]));
-                        if !valid {
-                            view.meta.latest = None;
-                        }
+                        view.meta.latest =
+                            values[pos]
+                                .map(TimeSeries::open)
+                                .transpose()?
+                                .and_then(|s| {
+                                    s.meta
+                                        .rules
+                                        .iter()
+                                        .find(|r| r.dest == keys[index])
+                                        .and_then(|r| r.latest())
+                                });
                     } else {
                         more.push(source.to_vec());
                     }

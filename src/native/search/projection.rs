@@ -1,11 +1,11 @@
 //! Persist the indexed columns independently from the value currently bound to
 //! a Redis key. Key metadata can move without a reindex notification; retaining
 //! these columns is what keeps the actual posting facts stable in that case.
-use super::{DocumentKind, DocumentPath, FieldKind, Schema, invalid, json, text};
+use super::{DocumentKind, DocumentPath, FieldKind, IndexingOptions, Schema, invalid, json, text};
 use serde_json::Value;
 use std::{collections::BTreeMap, io};
 
-const MAGIC: &[u8] = b"FP\x01";
+const MAGIC: &[u8] = b"FP\x02";
 pub(super) const SYNONYMS: usize = u32::MAX as usize;
 const MAX: usize = 8 * 1024 * 1024;
 
@@ -20,7 +20,8 @@ pub(super) struct Column<'a> {
 }
 
 pub(super) fn columns(mut raw: &[u8]) -> io::Result<Vec<Column<'_>>> {
-    raw = raw.strip_prefix(MAGIC).ok_or_else(corrupt)?;
+    indexing_options(raw)?;
+    raw = &raw[MAGIC.len() + 4..];
     let mut columns = Vec::new();
     while !raw.is_empty() {
         let (header, tail) = raw.split_first_chunk::<16>().ok_or_else(corrupt)?;
@@ -44,6 +45,18 @@ pub(super) fn columns(mut raw: &[u8]) -> io::Result<Vec<Column<'_>>> {
     Ok(columns)
 }
 
+pub(super) fn indexing_options(raw: &[u8]) -> io::Result<IndexingOptions> {
+    let header = raw
+        .strip_prefix(MAGIC)
+        .and_then(|raw| raw.get(..4))
+        .ok_or_else(corrupt)?;
+    let min_stem = u32::from_le_bytes(header.try_into().unwrap());
+    if min_stem < 2 {
+        return Err(corrupt());
+    }
+    Ok(IndexingOptions { min_stem })
+}
+
 fn corrupt() -> io::Error {
     invalid("ERR invalid search index projection")
 }
@@ -61,8 +74,17 @@ fn append(out: &mut Vec<u8>, index: usize, value: &[u8], expires: Option<u64>) -
 
 /// Hash values retain only columns read by this schema. JSON paths retain only
 /// their matched values, so unrelated subtrees are never mirrored in the index.
-pub(super) fn capture(schema: &Schema, raw: &[u8], now: u64) -> io::Result<Vec<u8>> {
+pub(super) fn capture(
+    schema: &Schema,
+    raw: &[u8],
+    now: u64,
+    options: IndexingOptions,
+) -> io::Result<Vec<u8>> {
     let mut out = MAGIC.to_vec();
+    if options.min_stem < 2 {
+        return Err(invalid("ERR invalid minimum stem length"));
+    }
+    out.extend_from_slice(&options.min_stem.to_le_bytes());
     let mut groups = BTreeMap::<(usize, Vec<u8>), usize>::new();
     match schema.source {
         DocumentKind::Hash => {
@@ -147,11 +169,8 @@ fn synonyms(
     if schema.synonyms.is_empty() || !matches!(schema.fields[column].kind, FieldKind::Text) {
         return;
     }
-    for token in value
-        .split(|c| c.is_ascii_whitespace() || c.is_ascii_punctuation())
-        .filter(|word| !word.is_empty())
-    {
-        let word = text::lowercase(token);
+    for token in text::tokens(value) {
+        let word = text::lowercase(&token);
         for (group, words) in &schema.synonyms {
             if words.contains(&word) {
                 *groups.entry((column, group.clone())).or_default() += 1;

@@ -1,15 +1,22 @@
 //! Read-only JSON expressions. Path operands borrow the stored document; only
 //! literals and synthesized results are owned. Ordinary paths bypass this parser.
 use super::{DocumentPath, Value, invalid, typed};
-use std::{collections::HashMap, io};
+use std::{
+    cell::{Cell, RefCell},
+    collections::HashMap,
+    io,
+};
 mod parser;
-pub(super) use parser::{looks_computed, modern, parse};
+mod predicate;
+pub(super) use parser::{looks_computed, modern, parse, parse_predicate};
+pub(super) use predicate::{Evaluator as FilterEvaluator, Predicate};
 
 pub(super) const READ_ONLY: &str =
     "ERR computed/projection expressions are only supported by JSON.GET/JSON.MGET/JSON.RESP";
 
 pub(super) enum Expr {
     Path(DocumentPath),
+    Current(DocumentPath),
     Literal(Value),
     Unary(bool, Box<Expr>),
     Binary(u8, Box<Expr>, Box<Expr>),
@@ -162,26 +169,157 @@ fn equal_values(left: &Value, right: &Value) -> bool {
     match (Number::of(left), Number::of(right)) {
         (Some(Number::Integer(a)), Some(Number::Integer(b))) => a == b,
         (Some(a), Some(b)) => a.float() == b.float(),
-        _ => match (left, right) {
-            (Value::Array(a), Value::Array(b)) => {
-                a.len() == b.len() && a.iter().zip(b).all(|(a, b)| equal_values(a, b))
-            }
-            (Value::Object(a), Value::Object(b)) => {
-                a.len() == b.len()
-                    && a.iter().all(|(key, value)| {
-                        b.get(key).is_some_and(|other| equal_values(value, other))
-                    })
-            }
-            _ => left == right,
-        },
+        // Numeric coercion applies to the set element itself. Structured
+        // elements keep JSON's integer/float distinction recursively.
+        _ => left == right,
     }
 }
 
-struct Context<'a> {
-    root: &'a Value,
-    types: &'a HashMap<usize, typed::Kind>,
+enum CachedPath<'a> {
+    Empty,
+    One(&'a Value),
+    Many(Vec<&'a Value>),
 }
-impl Context<'_> {
+impl<'a> CachedPath<'a> {
+    fn term(&self) -> Term<'a> {
+        match self {
+            Self::Empty => Term::Missing,
+            Self::One(value) => Term::Node(value),
+            Self::Many(values) => Term::Nodes(values.clone()),
+        }
+    }
+}
+type RegexPatterns = [HashMap<String, Option<regex::Regex>>; 2];
+
+#[derive(Default)]
+struct EvalCache<'a> {
+    roots: RefCell<HashMap<usize, CachedPath<'a>>>,
+    root_nodes: Cell<usize>,
+    owned_ranges: RefCell<Option<Vec<(usize, usize)>>>,
+    patterns: RefCell<Option<Box<RegexPatterns>>>,
+}
+impl<'a> EvalCache<'a> {
+    fn owned(&self, root: &Value, types: &HashMap<usize, typed::Kind>, value: &Value) -> bool {
+        if !value.is_number() || types.is_empty() {
+            return false;
+        }
+        let mut ranges = self.owned_ranges.borrow_mut();
+        let ranges = ranges.get_or_insert_with(|| {
+            fn collect(
+                node: &Value,
+                types: &HashMap<usize, typed::Kind>,
+                out: &mut Vec<(usize, usize)>,
+            ) {
+                match node {
+                    Value::Array(values) => {
+                        if types.contains_key(&(node as *const Value as usize)) {
+                            let start = values.as_ptr() as usize;
+                            out.push((start, start + std::mem::size_of_val(values.as_slice())));
+                        } else {
+                            for value in values {
+                                collect(value, types, out);
+                            }
+                        }
+                    }
+                    Value::Object(values) => {
+                        for value in values.values() {
+                            collect(value, types, out);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            let mut ranges = Vec::new();
+            collect(root, types, &mut ranges);
+            ranges.sort_unstable();
+            ranges
+        });
+        let pointer = value as *const Value as usize;
+        let found = ranges.partition_point(|(start, _)| *start <= pointer);
+        found != 0 && pointer < ranges[found - 1].1
+    }
+    fn path(
+        &self,
+        key: usize,
+        query: impl FnOnce() -> io::Result<Vec<&'a Value>>,
+    ) -> io::Result<Term<'a>> {
+        if let Some(value) = self.roots.borrow().get(&key) {
+            return Ok(value.term());
+        }
+        let result = nodes(query()?);
+        let count = match &result {
+            Term::Nodes(v) => v.len(),
+            Term::Node(_) => 1,
+            _ => 0,
+        };
+        if self.roots.borrow().len() < 64 && self.root_nodes.get().saturating_add(count) <= 1024 {
+            let cached = match &result {
+                Term::Node(v) => CachedPath::One(v),
+                Term::Nodes(v) => CachedPath::Many(v.clone()),
+                _ => CachedPath::Empty,
+            };
+            self.roots.borrow_mut().insert(key, cached);
+            self.root_nodes.set(self.root_nodes.get() + count);
+        }
+        Ok(result)
+    }
+    fn regex(&self, pattern: &str, full: bool, text: &str) -> bool {
+        let mut patterns = self.patterns.borrow_mut();
+        let patterns = patterns.get_or_insert_with(Default::default);
+        let cache = patterns[0].len() + patterns[1].len() < 64;
+        let entries = &mut patterns[usize::from(full)];
+        if let Some(regex) = entries.get(pattern) {
+            return regex.as_ref().is_some_and(|r| r.is_match(text));
+        }
+        let regex = if full {
+            regex::Regex::new(&format!("\\A(?:{pattern})\\z"))
+        } else {
+            regex::Regex::new(pattern)
+        }
+        .ok();
+        let matched = regex.as_ref().is_some_and(|r| r.is_match(text));
+        if cache {
+            entries.insert(pattern.to_owned(), regex);
+        }
+        matched
+    }
+}
+fn nodes(mut values: Vec<&Value>) -> Term<'_> {
+    match values.len() {
+        0 => Term::Missing,
+        1 => Term::Node(values.pop().unwrap()),
+        _ => Term::Nodes(values),
+    }
+}
+
+struct Context<'a, 's> {
+    root: &'a Value,
+    current: &'a Value,
+    types: &'s HashMap<usize, typed::Kind>,
+    cache: &'s EvalCache<'a>,
+}
+impl Context<'_, '_> {
+    fn node_equal(&self, left: &Value, right: &Value) -> bool {
+        match (left, right) {
+            (Value::Object(a), Value::Object(b)) => {
+                a.len() == b.len()
+                    && a.iter().all(|(key, value)| {
+                        b.get(key)
+                            .is_some_and(|other| self.node_equal(value, other))
+                    })
+            }
+            (Value::Array(a), Value::Array(b)) => {
+                self.types.get(&(left as *const Value as usize))
+                    == self.types.get(&(right as *const Value as usize))
+                    && a.len() == b.len()
+                    && a.iter()
+                        .zip(b)
+                        .all(|(value, other)| self.node_equal(value, other))
+            }
+            _ => equal_values(left, right),
+        }
+    }
+
     fn node(&self, value: &Value) -> io::Result<Value> {
         serde_json::to_value(typed::Rendered {
             value,
@@ -212,17 +350,29 @@ impl Expr {
         root: &Value,
         types: &HashMap<usize, typed::Kind>,
     ) -> io::Result<Vec<Value>> {
-        let context = Context { root, types };
+        let cache = EvalCache::default();
+        let context = Context {
+            root,
+            current: root,
+            types,
+            cache: &cache,
+        };
         context.outputs(self.eval(&context)?)
     }
-    fn eval<'a>(&self, context: &Context<'a>) -> io::Result<Term<'a>> {
+    fn eval<'a>(&self, context: &Context<'a, '_>) -> io::Result<Term<'a>> {
         Ok(match self {
-            Self::Path(path) => {
-                let mut values = path.matches(context.root)?;
-                match values.len() {
-                    0 => Term::Missing,
-                    1 => Term::Node(values.pop().unwrap()),
-                    _ => Term::Nodes(values),
+            Self::Path(path) | Self::Current(path) => {
+                let source = if matches!(self, Self::Current(_)) {
+                    context.current
+                } else {
+                    context.root
+                };
+                if matches!(self, Self::Path(_)) {
+                    context.cache.path(self as *const Self as usize, || {
+                        path.matches_typed(source, context.types)
+                    })?
+                } else {
+                    nodes(path.matches_typed(source, context.types)?)
                 }
             }
             Self::Literal(value) => Term::literal(value.clone()),
@@ -289,7 +439,7 @@ fn integral(value: f64) -> Option<i64> {
 fn function<'a>(
     name: &str,
     mut args: Vec<Term<'a>>,
-    context: &Context<'a>,
+    context: &Context<'a, '_>,
 ) -> io::Result<Term<'a>> {
     let arity = match name {
         "concat" => !args.is_empty(),
@@ -345,15 +495,21 @@ fn function<'a>(
             let Some(values) = args[0].sequence().filter(|values| values.len() != 0) else {
                 return Ok(Term::Missing);
             };
-            let (mut sum, mut low, mut high) = (0.0, f64::INFINITY, f64::NEG_INFINITY);
+            let (mut sum, mut low, mut high) = (-0.0, f64::INFINITY, f64::NEG_INFINITY);
             for value in values.iter() {
                 let Some(number) = Number::of(value) else {
                     return Ok(Term::Missing);
                 };
                 let value = number.float();
                 sum += value;
-                low = low.min(value);
-                high = high.max(value);
+                // Preserve the first equal value, including the sign of zero.
+                // LLVM's floating min/max tie choice varies with codegen.
+                if value < low {
+                    low = value;
+                }
+                if value > high {
+                    high = value;
+                }
             }
             let mean = sum / values.len() as f64;
             let value = match name {
@@ -439,14 +595,7 @@ fn function<'a>(
                 .first()
                 .and_then(Term::string)
                 .zip(args.get(1).and_then(Term::string))
-                .is_some_and(|(text, pattern)| {
-                    let pattern = if name == "match" {
-                        format!("\\A(?:{pattern})\\z")
-                    } else {
-                        pattern.to_owned()
-                    };
-                    regex::Regex::new(&pattern).is_ok_and(|regex| regex.is_match(text))
-                });
+                .is_some_and(|(text, pattern)| context.cache.regex(pattern, name == "match", text));
             Term::Scalar(Value::Bool(matched))
         }
         _ => Term::Missing,

@@ -210,7 +210,7 @@ fn info(
         ("firstTimestamp", first),
         ("lastTimestamp", view.last.map_or(0, |s| s.0)),
         ("retentionTime", m.retention),
-        ("chunkCount", 1),
+        ("chunkCount", view.chunks.len() as u64),
         ("chunkSize", u64::from(m.chunk_size)),
     ] {
         simple(out, name);
@@ -226,7 +226,11 @@ fn info(
         },
     );
     simple(out, "duplicatePolicy");
-    simple(out, m.duplicate.name());
+    if m.duplicate_explicit {
+        simple(out, m.duplicate.name());
+    } else {
+        out.extend_from_slice(resp::nil(v));
+    }
     simple(out, "labels");
     labels(out, &m.labels, v);
     simple(out, "sourceKey");
@@ -263,36 +267,40 @@ fn info(
         simple(out, "keySelfName");
         bulk(out, Some(key));
         simple(out, "Chunks");
-        count(out, b'*', 1);
-        count(
-            out,
-            if resp3 { b'%' } else { b'*' },
-            if resp3 { 5 } else { 10 },
-        );
-        let first = view
-            .samples()
-            .next()
-            .transpose()?
-            .map_or(-1, |s| s.0 as i64);
-        for (field, val) in [
-            ("startTimestamp", first),
-            ("endTimestamp", view.last.map_or(-1, |s| s.0 as i64)),
-            ("samples", view.len as i64),
-            ("size", view.payload_bytes() as i64),
-        ] {
-            simple(out, field);
-            int(out, val);
-        }
-        simple(out, "bytesPerSample");
-        let ratio = if view.len == 0 {
-            0.
-        } else {
-            f64::from(view.payload_bytes() as f32 / view.len as f32)
-        };
-        if resp3 {
-            numeric(out, ratio, v);
-        } else {
-            bulk(out, Some(number_text(ratio, RespVersion::Resp3).as_bytes()));
+        count(out, b'*', view.chunks.len());
+        for chunk in &view.chunks {
+            count(
+                out,
+                if resp3 { b'%' } else { b'*' },
+                if resp3 { 5 } else { 10 },
+            );
+            for (field, value) in [
+                (
+                    "startTimestamp",
+                    if chunk.count() == 0 {
+                        -1
+                    } else {
+                        chunk.first() as i64
+                    },
+                ),
+                ("endTimestamp", chunk.last().map_or(-1, |s| s.0 as i64)),
+                ("samples", chunk.count() as i64),
+                ("size", chunk.size() as i64),
+            ] {
+                simple(out, field);
+                int(out, value);
+            }
+            simple(out, "bytesPerSample");
+            let ratio = if chunk.count() == 0 {
+                0.
+            } else {
+                f64::from(chunk.size() as f32 / chunk.count() as f32)
+            };
+            if resp3 {
+                numeric(out, ratio, v);
+            } else {
+                bulk(out, Some(number_text(ratio, RespVersion::Resp3).as_bytes()));
+            }
         }
     }
     Ok(())

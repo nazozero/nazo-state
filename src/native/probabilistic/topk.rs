@@ -8,13 +8,13 @@ pub struct TopK<'a> {
     pub decay: f64,
     random: u64,
     buckets: Cow<'a, [u8]>,
-    heap: Vec<Member<'a>>,
+    heap: Vec<TopKMember<'a>>,
 }
 #[derive(Default)]
-struct Member<'a> {
-    item: Option<Cow<'a, [u8]>>,
-    fingerprint: u32,
-    count: u32,
+pub struct TopKMember<'a> {
+    pub item: Option<Cow<'a, [u8]>>,
+    pub fingerprint: u32,
+    pub count: u32,
 }
 impl<'a> TopK<'a> {
     pub fn new(k: u32, width: u32, depth: u32, decay: f64) -> io::Result<Self> {
@@ -37,7 +37,7 @@ impl<'a> TopK<'a> {
         let mut heap = Vec::new();
         heap.try_reserve_exact(k as usize)
             .map_err(|_| invalid("TopK: insufficient memory"))?;
-        heap.resize_with(k as usize, Member::default);
+        heap.resize_with(k as usize, TopKMember::default);
         use std::hash::{BuildHasher, Hasher};
         let random = std::collections::hash_map::RandomState::new()
             .build_hasher()
@@ -52,6 +52,51 @@ impl<'a> TopK<'a> {
             heap,
         })
     }
+    /// Restore counters and heap order without replaying the randomized stream.
+    pub fn from_parts(
+        k: u32,
+        width: u32,
+        depth: u32,
+        decay: f64,
+        buckets: Cow<'a, [u8]>,
+        heap: Vec<TopKMember<'a>>,
+    ) -> io::Result<Self> {
+        let bytes = (width as usize)
+            .checked_mul(depth as usize)
+            .and_then(|n| n.checked_mul(8));
+        if k == 0
+            || width == 0
+            || depth == 0
+            || !(0. < decay && decay <= 1.)
+            || bytes != Some(buckets.len())
+            || heap.len() != k as usize
+        {
+            return Err(corrupt());
+        }
+        use std::hash::{BuildHasher, Hasher};
+        let random = std::collections::hash_map::RandomState::new()
+            .build_hasher()
+            .finish();
+        Ok(Self {
+            k,
+            width,
+            depth,
+            decay,
+            random,
+            buckets,
+            heap,
+        })
+    }
+    pub fn counters(&self) -> &[u8] {
+        &self.buckets
+    }
+    pub fn members(&self) -> &[TopKMember<'a>] {
+        &self.heap
+    }
+    /// A replayed Redis command supplies one seed for its whole item batch.
+    pub fn set_seed(&mut self, seed: u64) {
+        self.random = seed;
+    }
     fn bucket(&self, at: usize) -> (u32, u32) {
         let bytes = &self.buckets[at * 8..at * 8 + 8];
         (
@@ -65,15 +110,15 @@ impl<'a> TopK<'a> {
         bytes[4..].copy_from_slice(&count.to_le_bytes());
     }
     fn find(&self, item: &[u8], fingerprint: u32) -> Option<usize> {
-        self.heap
-            .iter()
-            .rposition(|m| m.fingerprint == fingerprint && m.item.as_deref() == Some(item))
+        self.heap.iter().rposition(|m| {
+            m.fingerprint == fingerprint && m.item.as_deref().unwrap_or_default() == item
+        })
     }
     fn restore_heap(&mut self, mut at: usize) {
         if self.heap.len() < 2 || at > (self.heap.len() - 2) / 2 {
             return;
         }
-        let child = |heap: &[Member<'_>], at: usize| {
+        let child = |heap: &[TopKMember<'_>], at: usize| {
             let left = at * 2 + 1;
             if left + 1 < heap.len() && heap[left + 1].count < heap[left].count {
                 left + 1
@@ -119,10 +164,10 @@ impl<'a> TopK<'a> {
             } else {
                 for remaining in (1..=amount).rev() {
                     let likelihood = if count < 256 {
-                        self.decay.powi(count as i32)
+                        self.decay.powf(f64::from(count))
                     } else {
-                        self.decay.powi(255).powf(f64::from(count / 255))
-                            * self.decay.powi((count % 255) as i32)
+                        self.decay.powf(255.).powf(f64::from(count / 255))
+                            * self.decay.powf(f64::from(count % 255))
                     };
                     if self.random() < likelihood {
                         count -= 1;
@@ -147,7 +192,7 @@ impl<'a> TopK<'a> {
             None
         } else {
             let old = self.heap[0].item.take().map(Cow::into_owned);
-            self.heap[0] = Member {
+            self.heap[0] = TopKMember {
                 item: Some(Cow::Owned(item.to_vec())),
                 fingerprint,
                 count: maximum,
@@ -214,7 +259,10 @@ impl<'a> TopK<'a> {
             || width == 0
             || depth == 0
             || !(0. < decay && decay <= 1.)
-            || u64::from(width) * u64::from(depth) * 8 != buckets.len() as u64
+            || u64::from(width)
+                .checked_mul(u64::from(depth))
+                .and_then(|n| n.checked_mul(8))
+                != Some(buckets.len() as u64)
             || k as usize > rd.0.len() / 9
         {
             return Err(corrupt());
@@ -229,7 +277,7 @@ impl<'a> TopK<'a> {
                 1 => Some(Cow::Borrowed(rd.bytes()?)),
                 _ => return Err(corrupt()),
             };
-            heap.push(Member {
+            heap.push(TopKMember {
                 fingerprint,
                 count,
                 item,

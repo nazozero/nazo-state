@@ -22,7 +22,8 @@ OS_LINKS = {"c", "m", "dl", "rt", "pthread", "resolv", "System"}
 # it does not compile or link a native implementation. Keep other versions and
 # packages subject to the ordinary link check.
 RUST_METADATA_IDENTITIES = {("wasm-bindgen-shared", "0.2.130", "wasm_bindgen")}
-NATIVE_SUFFIXES = {".c", ".cc", ".cpp", ".cxx", ".m", ".mm"}
+NATIVE_SUFFIXES = {".c", ".cc", ".cpp", ".cxx", ".m", ".mm", ".a", ".lib", ".so"}
+SUPPORTED_TARGETS = ("x86_64-unknown-linux-gnu", "x86_64-apple-darwin", "aarch64-apple-darwin", "x86_64-pc-windows-msvc")
 TEST_DIRECTORIES = {"tests", "test", "benches", "examples"}
 
 
@@ -30,7 +31,7 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def audit(metadata):
+def audit(metadata, target_triple):
     packages = {package["id"]: package for package in metadata["packages"]}
     nodes = {node["id"]: node for node in metadata["resolve"]["nodes"]}
     roots = sorted(metadata["workspace_members"])
@@ -68,8 +69,6 @@ def audit(metadata):
                 source = Path(target["src_path"])
                 build_scripts.append({"package": label(package_id), "file": source.name,
                                       "sha256": sha256(source)})
-        if package_id not in roots:
-            continue
         package_root = Path(package["manifest_path"]).parent
         # These are implementation source directories, not the independent
         # reference checkouts installed in the repository root by behavior CI.
@@ -86,12 +85,13 @@ def audit(metadata):
             if any(part in TEST_DIRECTORIES or part in {"target", ".git", "research", "tools"}
                    for part in relative.parts[:-1]):
                 continue
-            violations.append({"kind": "workspace native implementation source",
-                               "path": dependency_path, "file": str(source.relative_to(workspace)),
+            violations.append({"kind": "native implementation source or precompiled library",
+                               "path": dependency_path, "file": str(relative),
                                "sha256": sha256(source)})
     lock = workspace / "Cargo.lock"
     return {"passed": not violations,
-            "scope": "all workspace members; all features and target dependency edges; normal and build dependencies",
+            "scope": "all workspace members and transitive dependencies; all features; normal and build dependencies",
+            "target": target_triple,
             "os_interface_bindings": "allowed; native implementations beyond OS interfaces require removal",
             "rust_metadata_identities": sorted([list(identity) for identity in RUST_METADATA_IDENTITIES]),
             "excluded": "dev dependency edges and standalone tests, benchmarks, examples, tools, research",
@@ -103,10 +103,21 @@ def audit(metadata):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--target", action="append", help="target triple; repeat to audit several, or use all to include every target edge")
+    parser.add_argument("--offline", action="store_true")
     args = parser.parse_args()
-    metadata = json.loads(subprocess.check_output(
-        ["cargo", "metadata", "--format-version", "1", "--locked", "--all-features"], text=True))
-    result = audit(metadata)
+    results = []
+    for target in args.target or SUPPORTED_TARGETS:
+        command = ["cargo", "metadata", "--format-version", "1", "--locked", "--all-features"]
+        if args.offline:
+            command.append("--offline")
+        if target != "all":
+            command += ["--filter-platform", target]
+        results.append(audit(json.loads(subprocess.check_output(command, text=True)), target))
+    result = {"passed": all(row["passed"] for row in results),
+              "scope": "the selected native deployment targets only; --target all also audits inactive platform branches",
+              "unsupported_platforms": "WASI is not validated: getrandom -> wasip2 -> wit-bindgen currently contains a C component-ABI allocator archive; --target all rejects it",
+              "targets": results}
     rendered = json.dumps(result, indent=2, sort_keys=True) + "\n"
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)

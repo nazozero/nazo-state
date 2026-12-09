@@ -113,8 +113,9 @@ pub(super) fn run<E: Engine>(
         if now >= next_sweep {
             if sweep
                 && !maintenance_failed
-                && !waiters.clients.replication_paused()
-                && let Err(e) = waiters.primary.sweep(db)
+                && let Some(Err(e)) = waiters
+                    .clients
+                    .with_maintenance(|| waiters.primary.sweep(db))
             {
                 eprintln!("maintenance: {e}");
                 maintenance_failed = true;

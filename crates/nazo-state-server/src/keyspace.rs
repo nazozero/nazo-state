@@ -33,16 +33,17 @@ pub(super) fn swap<E: Engine + ?Sized>(
             let row_second = read.entry(&second);
             for (key, row) in [(first, row_second), (second, row_first)] {
                 let change = match row {
-                    Some(row) => Change::Put {
+                    Some(row) => nazo_state::TransactionEdit::Put {
                         value: row.value.to_vec(),
                         expires_at: row.expires_at,
+                        no_evict: row.no_evict,
                     },
-                    None => Change::Delete,
+                    None => Change::Delete.into(),
                 };
                 if E::STAGED {
                     changed.push(key.clone());
                 }
-                edits.push((key, change.into()));
+                edits.push((key, change));
             }
         }
         let now_ms = crate::engine::clock()

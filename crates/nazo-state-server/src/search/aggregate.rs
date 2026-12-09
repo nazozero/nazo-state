@@ -1,14 +1,20 @@
 //! Aggregation pipelines over the same indexed document snapshot as SEARCH.
+#[path = "aggregate/continuation.rs"]
+mod continuation;
+#[path = "aggregate/reducer.rs"]
+mod reducer;
 use super::{
     Cursor,
     expression::{Expr, Value},
     header, invalid, query,
 };
 use crate::{
-    resp::{self, bulk, int},
+    resp::{bulk, int},
     resp_codec::RespVersion,
 };
+pub(super) use continuation::Continuation;
 use nazo_state::native::search::{FieldKind, Schema, SearchIndex, SearchMatch, SearchValue};
+pub(super) use reducer::Reducer;
 use std::{
     borrow::Cow,
     collections::{BTreeMap, BTreeSet},
@@ -36,11 +42,6 @@ impl<'a> Row<'a> {
         }
     }
 }
-pub(super) struct Reducer<'a> {
-    op: &'a [u8],
-    argument: Option<&'a [u8]>,
-    alias: Vec<u8>,
-}
 pub(super) enum Step<'a> {
     Apply(Expr, &'a [u8]),
     Filter(Expr),
@@ -57,20 +58,27 @@ fn property(raw: &[u8]) -> io::Result<&[u8]> {
 pub(super) struct PageOptions {
     pub count: usize,
     pub idle: std::time::Duration,
+    pub index_limit: usize,
 }
 pub(super) type Parameters<'a> = BTreeMap<&'a [u8], &'a [u8]>;
 pub(super) type Pipeline<'a> = (Vec<Step<'a>>, Parameters<'a>, Option<PageOptions>, u8);
-fn parse<'a>(c: &mut Cursor<'a>) -> io::Result<Pipeline<'a>> {
-    parse_with(c, |_| Ok(false))
+fn parse<'a>(c: &mut Cursor<'a>, settings: &super::config::Settings) -> io::Result<Pipeline<'a>> {
+    let (mut steps, params, page, dialect) = parse_with(c, |_| Ok(false), settings)?;
+    if !steps.iter().any(|step| matches!(step, Step::Limit(..))) {
+        steps.push(Step::Limit(0, settings.max_aggregate));
+    }
+    Ok((steps, params, page, dialect))
 }
 pub(super) fn parse_with<'a>(
     c: &mut Cursor<'a>,
     mut extension: impl FnMut(&mut Cursor<'a>) -> io::Result<bool>,
+    settings: &super::config::Settings,
 ) -> io::Result<Pipeline<'a>> {
     let mut steps = Vec::new();
     let mut params = BTreeMap::new();
     let mut page = None;
-    let mut dialect = 1;
+    let mut dialect = settings.dialect;
+    let mut arrange = None;
     while c.more() {
         if extension(c)? {
             continue;
@@ -113,45 +121,16 @@ pub(super) fn parse_with<'a>(
             while c.eat(b"REDUCE") {
                 let op = c.get()?;
                 let n = c.number()?;
-                if ![
-                    b"COUNT".as_slice(),
-                    b"SUM",
-                    b"MIN",
-                    b"MAX",
-                    b"AVG",
-                    b"STDDEV",
-                    b"COUNT_DISTINCT",
-                ]
-                .iter()
-                .any(|v| op.eq_ignore_ascii_case(v))
-                {
-                    return Err(invalid("ERR unsupported reducer"));
+                c.end(n)?;
+                let args = (0..n).map(|_| c.get()).collect::<io::Result<Vec<_>>>()?;
+                let mut reducer = Reducer::parse(op, &args)?;
+                if c.eat(b"AS") {
+                    reducer.alias = c.get()?.to_vec();
                 }
-                if n != usize::from(!op.eq_ignore_ascii_case(b"COUNT")) {
-                    return Err(invalid("ERR invalid reducer arity"));
-                }
-                let argument = if n == 0 {
-                    None
-                } else {
-                    Some(property(c.get()?)?)
-                };
-                let alias = if c.eat(b"AS") {
-                    c.get()?.to_vec()
-                } else {
-                    [
-                        b"__generated_alias".as_slice(),
-                        &op.to_ascii_lowercase(),
-                        argument.unwrap_or(b""),
-                    ]
-                    .concat()
-                };
-                reducers.push(Reducer {
-                    op,
-                    argument,
-                    alias,
-                });
+                reducers.push(reducer);
             }
             steps.push(Step::Group(keys, reducers));
+            arrange = None;
         } else if c.eat(b"SORTBY") {
             let n = c.number()?;
             let end = c.end(n)?;
@@ -169,16 +148,60 @@ pub(super) fn parse_with<'a>(
             } else {
                 None
             };
-            steps.push(Step::Sort(keys, max));
+            match arrange {
+                Some(at) => match steps.get_mut(at) {
+                    Some(Step::Limit(_, count)) => {
+                        if let Some(max) = max {
+                            *count = max;
+                        }
+                        steps.insert(at, Step::Sort(keys, None));
+                    }
+                    _ => {
+                        return Err(invalid(
+                            "SEARCH_PARSE_ARGS Multiple SORTBY steps are not allowed. Sort multiple fields in a single step",
+                        ));
+                    }
+                },
+                None => {
+                    arrange = Some(steps.len());
+                    steps.push(Step::Sort(keys, max));
+                }
+            }
         } else if c.eat(b"LIMIT") {
-            steps.push(Step::Limit(c.number()?, c.number()?));
+            let (offset, count) = (c.number()?, c.number()?);
+            settings.limit(offset, count, true)?;
+            if offset != 0 && count == 0 {
+                return Err(invalid(
+                    "SEARCH_LIMIT_OVER The `offset` of the LIMIT must be 0 when `num` is 0",
+                ));
+            }
+            let limit = Step::Limit(offset, count);
+            match arrange {
+                Some(at) => {
+                    let at = if let Step::Sort(_, max) = &mut steps[at] {
+                        *max = None;
+                        at + 1
+                    } else {
+                        at
+                    };
+                    if matches!(steps.get(at), Some(Step::Limit(_, _))) {
+                        steps[at] = limit;
+                    } else {
+                        steps.insert(at, limit);
+                    }
+                }
+                None => {
+                    arrange = Some(steps.len());
+                    steps.push(limit);
+                }
+            }
         } else if c.eat(b"WITHCURSOR") {
-            let (mut count, mut idle) = (1000, 300000);
+            let (mut count, mut idle) = (1000, settings.cursor_idle);
             loop {
                 if c.eat(b"COUNT") {
                     count = c.number()?;
                 } else if c.eat(b"MAXIDLE") {
-                    idle = c.number()?.min(300000);
+                    idle = (c.number()? as u64).min(settings.cursor_idle);
                 } else {
                     break;
                 }
@@ -189,6 +212,7 @@ pub(super) fn parse_with<'a>(
             page = Some(PageOptions {
                 count,
                 idle: std::time::Duration::from_millis(idle as u64),
+                index_limit: settings.cursor_limit,
             });
         } else if c.eat(b"PARAMS") {
             let n = c.number()?;
@@ -235,51 +259,6 @@ fn projected<'a>(
     }
     Ok(Some(Value::Bytes(raw)))
 }
-fn identity(value: &Value<'_>) -> (u8, Vec<u8>) {
-    let kind = match value {
-        Value::Null => 0,
-        Value::Number(_) => 1,
-        Value::Bytes(_) => 2,
-    };
-    (kind, value.borrowed().output().unwrap_or_default())
-}
-fn reduce(r: &Reducer<'_>, rows: &[Row<'_>]) -> Value<'static> {
-    if r.op.eq_ignore_ascii_case(b"COUNT") {
-        return Value::Number(rows.len() as f64);
-    }
-    let values = rows.iter().filter_map(|row| row.get(r.argument.unwrap()));
-    if r.op.eq_ignore_ascii_case(b"COUNT_DISTINCT") {
-        return Value::Number(values.map(identity).collect::<BTreeSet<_>>().len() as f64);
-    }
-    let mut count = 0f64;
-    let (mut sum, mut mean, mut variance) = (0., 0., 0.);
-    let (mut min, mut max) = (f64::INFINITY, f64::NEG_INFINITY);
-    for x in values.filter_map(Value::number).filter(|n| n.is_finite()) {
-        count += 1.;
-        sum += x;
-        min = min.min(x);
-        max = max.max(x);
-        let delta = x - mean;
-        mean += delta / count;
-        variance += delta * (x - mean);
-    }
-    if count == 0. {
-        return Value::Null;
-    }
-    Value::Number(if r.op.eq_ignore_ascii_case(b"SUM") {
-        sum
-    } else if r.op.eq_ignore_ascii_case(b"MIN") {
-        min
-    } else if r.op.eq_ignore_ascii_case(b"MAX") {
-        max
-    } else if r.op.eq_ignore_ascii_case(b"AVG") {
-        mean
-    } else if count > 1. {
-        (variance / (count - 1.)).sqrt()
-    } else {
-        0.
-    })
-}
 fn charge(used: &mut usize, bytes: usize) -> io::Result<()> {
     *used = used.saturating_add(bytes);
     if *used > 256 * 1024 * 1024 {
@@ -287,11 +266,27 @@ fn charge(used: &mut usize, bytes: usize) -> io::Result<()> {
     }
     Ok(())
 }
+fn group_identity(value: &Value<'_>) -> (u8, Vec<u8>) {
+    let kind = match value {
+        Value::Null | Value::Missing => 0,
+        Value::Number(_) => 1,
+        Value::Bytes(_) => 2,
+        Value::Array(_) => 3,
+        Value::Map(_) => 4,
+    };
+    let bytes = if kind < 3 {
+        value.borrowed().output().unwrap_or_default()
+    } else {
+        reducer::identity(value)
+    };
+    (kind, bytes)
+}
 fn group<'a>(
     rows: Vec<Row<'a>>,
     keys: &[&[u8]],
     reducers: &[Reducer<'_>],
     charged: &mut usize,
+    max_groups: usize,
 ) -> io::Result<Vec<Row<'a>>> {
     type GroupKey = Vec<Option<(u8, Vec<u8>)>>;
     let mut groups = BTreeMap::<GroupKey, Vec<Row<'a>>>::new();
@@ -301,10 +296,15 @@ fn group<'a>(
             .map(|key| {
                 let value = row.get(key);
                 charge(charged, value.map_or(0, Value::size).saturating_add(64))?;
-                Ok(value.map(identity))
+                Ok(value.map(group_identity))
             })
             .collect::<io::Result<_>>()?;
         groups.entry(key).or_default().push(row);
+        if groups.len() > max_groups {
+            return Err(invalid(format!(
+                "SEARCH_LIMIT_OVER Aggregate GROUPBY exceeded MAX_AGGREGATE_GROUPS limit of {max_groups} groups"
+            )));
+        }
     }
     groups
         .into_values()
@@ -317,12 +317,12 @@ fn group<'a>(
             for &name in keys {
                 let value = rows[0]
                     .get(name)
-                    .map_or(Value::Null, |v| v.borrowed().into_owned());
+                    .map_or(Value::Missing, |v| v.borrowed().into_owned());
                 charge(charged, name.len() * 2 + value.size() + 96)?;
                 grouped.insert(name, value, true);
             }
             for reducer in reducers {
-                let value = reduce(reducer, &rows);
+                let value = reducer.apply(&rows, charged)?;
                 charge(charged, reducer.alias.len() * 2 + value.size() + 96)?;
                 grouped.insert(&reducer.alias, value, true);
             }
@@ -334,22 +334,37 @@ pub(super) struct Results {
     pub rows: Vec<Values>,
     pub total: usize,
     pub page: Option<PageOptions>,
+    pub continuation: Option<Continuation>,
+    pub prefix_expansions_limited: bool,
 }
 pub(super) struct Seed<'a> {
     pub hit: &'a SearchMatch<'a>,
     pub values: Vec<(Vec<u8>, Value<'a>)>,
     pub visible: Vec<Vec<u8>>,
 }
+pub(super) struct Evaluation<'a> {
+    pub page: Option<PageOptions>,
+    pub query_fields: &'a [&'a [u8]],
+    pub expose_implicit: bool,
+    pub materialized: bool,
+    pub prefix_expansions_limited: bool,
+    pub settings: &'a super::config::Settings,
+}
 pub(super) fn execute(
     db: &impl crate::engine::Engine,
     id: nazo_state::DatabaseId,
-    index: &SearchIndex,
+    index: &mut SearchIndex,
     mut c: Cursor<'_>,
+    settings: &super::config::Settings,
 ) -> io::Result<Results> {
     let expression = c.get()?;
-    let (steps, params, page, dialect) = parse(&mut c)?;
+    let (steps, params, page, dialect) = parse(&mut c, settings)?;
     let (filter, knn, label) = query::parse(expression, &params)?;
-    let hits = index.query_with_dialect(filter, knn, dialect)?;
+    if page.is_some() {
+        index.enable_document_lookup()?;
+    }
+    let report = index.query_with_report(filter, knn, settings.query(Some(dialect)))?;
+    let hits = report.matches;
     let seeds = hits
         .iter()
         .map(|hit| Seed {
@@ -365,7 +380,21 @@ pub(super) fn execute(
         .then_some(label.as_slice())
         .into_iter()
         .collect();
-    evaluate(db, id, index, seeds, steps, page, &names)
+    evaluate(
+        db,
+        id,
+        index,
+        seeds,
+        steps,
+        Evaluation {
+            page,
+            query_fields: &names,
+            expose_implicit: true,
+            materialized: false,
+            prefix_expansions_limited: report.prefix_expansions_limited,
+            settings,
+        },
+    )
 }
 /// Apply the shared aggregation pipeline to a borrowed document snapshot.
 /// Initial values may include fused scores or other query-produced fields.
@@ -374,11 +403,40 @@ pub(super) fn evaluate(
     id: nazo_state::DatabaseId,
     index: &SearchIndex,
     seeds: Vec<Seed<'_>>,
-    steps: Vec<Step<'_>>,
-    page: Option<PageOptions>,
-    names: &[&[u8]],
+    mut steps: Vec<Step<'_>>,
+    options: Evaluation<'_>,
 ) -> io::Result<Results> {
+    let Evaluation {
+        page,
+        query_fields: names,
+        expose_implicit,
+        mut materialized,
+        prefix_expansions_limited,
+        settings,
+    } = options;
     let schema = index.schema();
+    let mut grouped = false;
+    for step in &steps {
+        if matches!(step, Step::Group(_, _)) {
+            grouped = true;
+        }
+        if grouped && matches!(step, Step::Load(_) | Step::LoadAll) {
+            return Err(invalid(
+                "SEARCH_QUERY_BAD LOAD cannot be applied after projectors or reducers",
+            ));
+        }
+    }
+    let count_only = steps.iter().any(|step| matches!(step, Step::Limit(0, 0)));
+    let boundary = if count_only {
+        steps.len().checked_sub(1)
+    } else {
+        steps
+            .iter()
+            .rposition(|step| matches!(step, Step::Sort(_, _) | Step::Group(_, _)))
+    };
+    let deferred = page
+        .as_ref()
+        .map(|_| steps.split_off(boundary.map_or(0, |at| at + 1)));
     let mut charged = 0usize;
     let mut rows = seeds
         .into_iter()
@@ -405,6 +463,7 @@ pub(super) fn evaluate(
         })
         .collect::<io::Result<Vec<_>>>()?;
     let mut total = rows.len();
+    let mut count_total = None;
     let mut available = schema
         .fields
         .iter()
@@ -412,10 +471,17 @@ pub(super) fn evaluate(
         .map(|f| f.name.clone())
         .collect::<BTreeSet<_>>();
     available.extend(names.iter().map(|name| name.to_vec()));
+    let mut loaded = schema
+        .fields
+        .iter()
+        .filter(|field| query::sortable_value(schema, &field.name))
+        .map(|field| field.name.clone())
+        .collect::<BTreeSet<_>>();
+    loaded.extend(names.iter().map(|name| name.to_vec()));
     for step in steps {
         match step {
             Step::LoadAll => {
-                let mut loaded = Vec::with_capacity(rows.len());
+                let mut selected = Vec::with_capacity(rows.len());
                 for mut row in rows {
                     if let Some(source) = row.source {
                         let Some(fields) = super::loader::load(db, id, schema.source, source)?
@@ -430,17 +496,29 @@ pub(super) fn evaluate(
                             charge(&mut charged, name.len() * 2 + value.size() + 96)?;
                             row.insert(name, value, true);
                             available.insert(name.to_vec());
+                            loaded.insert(name.to_vec());
                         }
                     }
-                    loaded.push(row);
+                    selected.push(row);
                 }
-                rows = loaded;
+                rows = selected;
                 total = rows.len();
             }
             Step::Apply(expr, name) => {
                 expr.validate(&available)?;
+                let properties = if expose_implicit {
+                    expr.properties()
+                } else {
+                    Vec::new()
+                };
                 available.insert(name.to_vec());
+                loaded.insert(name.to_vec());
                 for row in &mut rows {
+                    for property in &properties {
+                        if !row.visible.contains(property) {
+                            row.visible.push(property.clone());
+                        }
+                    }
                     let value = expr
                         .evaluate(&|name| row.get(name).map(Value::borrowed))?
                         .into_owned();
@@ -450,8 +528,18 @@ pub(super) fn evaluate(
             }
             Step::Filter(expr) => {
                 expr.validate(&available)?;
+                let properties = if expose_implicit {
+                    expr.properties()
+                } else {
+                    Vec::new()
+                };
                 let mut selected = Vec::new();
-                for row in rows {
+                for mut row in rows {
+                    for property in &properties {
+                        if !row.visible.contains(property) {
+                            row.visible.push(property.clone());
+                        }
+                    }
                     if expr
                         .evaluate(&|name| row.get(name).map(Value::borrowed))?
                         .truth()
@@ -464,9 +552,24 @@ pub(super) fn evaluate(
             }
             Step::Load(fields) => {
                 available.extend(fields.iter().map(|(_, alias)| alias.to_vec()));
-                let mut loaded = Vec::with_capacity(rows.len());
+                let plan: Vec<_> = fields
+                    .iter()
+                    .map(|&(source, alias)| {
+                        let existing = if loaded.contains(alias) {
+                            Some(alias)
+                        } else if query::sortable_value(schema, source) {
+                            Some(source)
+                        } else {
+                            None
+                        };
+                        (source, alias, existing)
+                    })
+                    .collect();
+                loaded.extend(fields.iter().map(|(_, alias)| alias.to_vec()));
+                let needs_document = plan.iter().any(|(_, _, existing)| existing.is_none());
+                let mut selected = Vec::with_capacity(rows.len());
                 for mut row in rows {
-                    let current_fields = if let Some(source) = row.source {
+                    let current_fields = if needs_document && let Some(source) = row.source {
                         let Some(content) = super::loader::load(db, id, schema.source, source)?
                         else {
                             continue;
@@ -475,8 +578,8 @@ pub(super) fn evaluate(
                     } else {
                         None
                     };
-                    for &(source, alias) in &fields {
-                        let value = if names.contains(&source) {
+                    for &(source, alias, existing) in &plan {
+                        let value = if let Some(source) = existing {
                             row.get(source).map(|value| value.borrowed().into_owned())
                         } else if let (Some(hit), Some(content)) =
                             (row.source, current_fields.as_ref())
@@ -491,16 +594,16 @@ pub(super) fn evaluate(
                             row.insert(alias, value, true);
                         }
                     }
-                    loaded.push(row);
+                    selected.push(row);
                 }
-                rows = loaded;
+                rows = selected;
                 total = rows.len();
             }
             Step::Group(keys, reducers) => {
                 for name in keys
                     .iter()
                     .copied()
-                    .chain(reducers.iter().filter_map(|r| r.argument))
+                    .chain(reducers.iter().flat_map(Reducer::keys))
                 {
                     if !available.contains(name) && !schema.fields.iter().any(|f| f.name == name) {
                         return Err(property_missing(name));
@@ -511,19 +614,30 @@ pub(super) fn evaluate(
                     .map(|n| n.to_vec())
                     .chain(reducers.iter().map(|r| r.alias.clone()))
                     .collect();
-                rows = group(rows, &keys, &reducers, &mut charged)?;
+                loaded = available.clone();
+                rows = group(rows, &keys, &reducers, &mut charged, settings.max_groups)?;
                 total = rows.len();
+                materialized = true;
             }
             Step::Limit(offset, count) => {
+                if count == 0 {
+                    count_total.get_or_insert(total);
+                } else if !materialized {
+                    total = total.min(offset.saturating_add(count));
+                }
                 rows = rows.into_iter().skip(offset).take(count).collect();
             }
             Step::Sort(keys, max) => {
+                materialized = true;
                 for &(name, _) in &keys {
                     if !available.contains(name) {
                         if !schema.fields.iter().any(|f| f.name == name) {
                             return Err(property_missing(name));
                         }
                         available.insert(name.to_vec());
+                        loaded.insert(name.to_vec());
+                    }
+                    if expose_implicit {
                         for row in &mut rows {
                             if row.get(name).is_some() && !row.visible.iter().any(|key| key == name)
                             {
@@ -554,6 +668,24 @@ pub(super) fn evaluate(
             }
         }
     }
+    let total = count_total.unwrap_or(total);
+    if let Some(steps) = deferred {
+        let continuation = Continuation::new(
+            rows,
+            schema,
+            steps,
+            available,
+            loaded,
+            boundary.map(|_| total),
+        )?;
+        return Ok(Results {
+            rows: Vec::new(),
+            total: 0,
+            page,
+            continuation: Some(continuation),
+            prefix_expansions_limited,
+        });
+    }
     let rows = rows
         .into_iter()
         .map(|mut row| {
@@ -566,7 +698,13 @@ pub(super) fn evaluate(
                 .collect()
         })
         .collect();
-    Ok(Results { rows, total, page })
+    Ok(Results {
+        rows,
+        total,
+        page,
+        continuation: None,
+        prefix_expansions_limited,
+    })
 }
 fn property_missing(name: &[u8]) -> io::Error {
     invalid(format!(
@@ -577,6 +715,7 @@ fn property_missing(name: &[u8]) -> io::Error {
 pub(super) fn emit(
     rows: &[Values],
     total: usize,
+    prefix_expansions_limited: bool,
     v: RespVersion,
     out: &mut Vec<u8>,
 ) -> io::Result<()> {
@@ -605,15 +744,7 @@ pub(super) fn emit(
                 return Err(invalid("ERR aggregation reply exceeds limit"));
             }
             bulk(out, Some(key));
-            match value {
-                Value::Null => out.extend_from_slice(resp::nil(v)),
-                Value::Bytes(value) => {
-                    bulk(out, Some(value));
-                }
-                Value::Number(number) => {
-                    bulk(out, Some(&Value::Number(*number).output().unwrap()));
-                }
-            }
+            value.emit(out, v, false)?;
         }
         if modern {
             out.extend_from_slice(b"+values\r\n*0\r\n");
@@ -622,7 +753,8 @@ pub(super) fn emit(
     if modern {
         out.extend_from_slice(b"+total_results\r\n");
         int(out, total as i64);
-        out.extend_from_slice(b"+warning\r\n*0\r\n");
+        out.extend_from_slice(b"+warning\r\n");
+        query::emit_warnings(out, prefix_expansions_limited);
     }
     Ok(())
 }

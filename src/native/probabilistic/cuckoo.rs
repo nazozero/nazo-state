@@ -71,6 +71,45 @@ impl<'a> Cuckoo<'a> {
             filters: vec![Cow::Owned(zeros(n)?)],
         })
     }
+    /// Import the physical fingerprint buckets without replaying insertions.
+    pub fn from_parts(
+        bucket_size: u32,
+        iterations: u32,
+        expansion: u32,
+        buckets: u64,
+        items: u64,
+        deleted: u64,
+        filters: Vec<Cow<'a, [u8]>>,
+    ) -> io::Result<Self> {
+        if !(1..=255).contains(&bucket_size)
+            || !(1..=65535).contains(&iterations)
+            || expansion > 32768
+            || !buckets.is_power_of_two()
+            || buckets > 0x00ff_ffff_ffff_ffff
+            || filters.is_empty()
+            || filters.len() > u16::MAX as usize
+            || (expansion == 0 && filters.len() != 1)
+            || filters.iter().any(|filter| {
+                !filter.len().is_multiple_of(bucket_size as usize)
+                    || !(filter.len() / bucket_size as usize).is_power_of_two()
+                    || (filter.len() / bucket_size as usize) as u64 > 0x00ff_ffff_ffff_ffff
+            })
+        {
+            return Err(corrupt());
+        }
+        Ok(Self {
+            bucket_size,
+            iterations,
+            expansion,
+            buckets,
+            items,
+            deleted,
+            filters,
+        })
+    }
+    pub fn filters(&self) -> &[Cow<'a, [u8]>] {
+        &self.filters
+    }
     pub fn count(&self, item: &[u8]) -> u64 {
         let hash = hash64(item, 0);
         let fp = (hash % 255 + 1) as u8;
@@ -124,9 +163,17 @@ impl<'a> Cuckoo<'a> {
         if self.expansion == 0 {
             return Err(invalid("Filter is full"));
         }
-        let n = last
-            .len()
-            .checked_mul(self.expansion as usize)
+        if self.filters.len() == u16::MAX as usize {
+            return Err(invalid("ERR allocation failed"));
+        }
+        // RDB version four preserves each subfilter's size independently.
+        // Future growth is based on the configured base, not the last layer.
+        let n = u64::from(self.expansion)
+            .checked_pow(self.filters.len() as u32)
+            .and_then(|growth| self.buckets.checked_mul(growth))
+            .filter(|buckets| *buckets <= 0x00ff_ffff_ffff_ffff)
+            .and_then(|buckets| usize::try_from(buckets).ok())
+            .and_then(|buckets| buckets.checked_mul(size))
             .ok_or_else(|| invalid("ERR allocation failed"))?;
         let mut next = zeros(n)?;
         let at = free(&next, size, hash, fp).expect("empty filter");
@@ -219,7 +266,7 @@ impl<'a> Cuckoo<'a> {
             }
             filters.push(Cow::Borrowed(f));
         }
-        Ok(Self {
+        Self::from_parts(
             bucket_size,
             iterations,
             expansion,
@@ -227,7 +274,7 @@ impl<'a> Cuckoo<'a> {
             items,
             deleted,
             filters,
-        })
+        )
     }
 }
 impl Cuckoo<'_> {
@@ -297,7 +344,7 @@ impl Cuckoo<'_> {
         if buckets == 0
             || !buckets.is_power_of_two()
             || n == 0
-            || n > 32
+            || n > u16::MAX as u64
             || bucket == 0
             || bucket > 255
             || iterations == 0

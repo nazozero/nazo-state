@@ -25,16 +25,19 @@ pub(super) fn run(
     let results = match name {
         b"SEXPIRE" | b"SPEXPIRE" | b"SEXPIREAT" | b"SPEXPIREAT" => {
             let args = hfield::expire_args::<true>(name, a, db.backend().native_time_millis())?;
-            let members: Vec<_> = args.fields.map(|pos| a.at(pos)).collect();
-            db.smember_expire(key, &members, Some(args.deadline), args.condition)?
+            let members: Vec<_> = args.fields.clone().map(|pos| a.at(pos)).collect();
+            let results = db.smember_expire(key, &members, Some(args.deadline), args.condition)?;
+            hfield::canonical_expire::<true>(a, &args);
+            results
         }
         b"SADDEX" => {
             let args = hfield::edit_args::<true>(name, a, db.backend().native_time_millis(), true)?;
-            let members: Vec<_> = args.fields.map(|pos| a.at(pos)).collect();
+            let members: Vec<_> = args.fields.clone().map(|pos| a.at(pos)).collect();
             int(
                 out,
                 i64::from(db.sadd_ex(key, &members, args.condition, args.deadline)?),
             );
+            hfield::canonical_edit::<true>(name, a, &args, true);
             return Ok(true);
         }
         _ => {

@@ -48,7 +48,7 @@ impl<'a> Transfer<'a> {
             use nazo_state::native::search::order::{BatchPlan, CATALOG};
             db.command_scope(|read| {
                 let plan =
-                    BatchPlan::from_catalog(read.entry(CATALOG).map(|entry| entry.value), keys)?;
+                    BatchPlan::from_catalog(read.entry(CATALOG).map(|entry| entry.value), keys, db.search_indexing_options())?;
                 if let Some(plan) = plan {
                     let plan = plan.copying();
                     let keys = plan.keys();
@@ -166,6 +166,7 @@ impl<'a> Transfer<'a> {
                 nazo_state::native::value_type(entry.value).ok(),
                 Some("list" | "zset")
             );
+            let no_evict = entry.no_evict;
             let put = Change::Put {
                 value: entry.value.to_vec(),
                 expires_at: entry.expires_at,
@@ -173,7 +174,8 @@ impl<'a> Transfer<'a> {
             if self.kind != Kind::Copy {
                 rows.set(src, Change::Delete)?
             }
-            rows.set(dst, put)?;
+            let Change::Put { value, expires_at } = put else { unreachable!() };
+            rows.put_object(dst, value, expires_at, no_evict)?;
             if list {
                 rows.list_pushed(dst)
             }
@@ -216,6 +218,11 @@ pub(super) fn run<E: Engine>(
         }
     };
     let dest = DatabaseId(op.destination.0);
+    let effects_db = crate::database::Database::new(db, 0).with_waiters(waiters);
+    let mut effects = crate::replication::effects::Command::begin(&effects_db, current, a);
+    DatabaseId(op.destination.0)
+        .with_key(op.destination.1, |key| effects.observe(&effects_db, key));
+    let reply_start = out.len();
     let pushed = DatabaseId(current).with_key(op.source.1, |s| {
         dest.with_key(op.destination.1, |d| {
             let pair = [s, d];
@@ -230,5 +237,6 @@ pub(super) fn run<E: Engine>(
     if pushed {
         waiters.lists.pushed(dest, op.destination.1)
     }
+    effects.finish(&effects_db, current, a, &out[reply_start..]);
     Ok(true)
 }

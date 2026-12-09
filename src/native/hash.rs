@@ -210,9 +210,10 @@ impl<B: NativeBackend> Native<B> {
             if expiry::timed(raw) {
                 let mut map = expiry::fields(raw)?;
                 let mut recreated = false;
-                if map
-                    .get(field)
-                    .is_some_and(|f| f.expired(self.0.native_time_millis()))
+                if self.0.native_lazy_expiry_enabled()
+                    && map
+                        .get(field)
+                        .is_some_and(|f| f.expired(self.0.native_time_millis()))
                 {
                     map.remove(field);
                     recreated = map.is_empty();
@@ -241,9 +242,10 @@ impl<B: NativeBackend> Native<B> {
             if expiry::timed(raw) {
                 let mut map = expiry::fields(raw)?;
                 let mut recreated = false;
-                if map
-                    .get(field)
-                    .is_some_and(|f| f.expired(self.0.native_time_millis()))
+                if self.0.native_lazy_expiry_enabled()
+                    && map
+                        .get(field)
+                        .is_some_and(|f| f.expired(self.0.native_time_millis()))
                 {
                     map.remove(field);
                     recreated = map.is_empty();

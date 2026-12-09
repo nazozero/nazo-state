@@ -405,3 +405,34 @@ fn native_expiry_misses_preserve_each_durable_publication_contract() -> io::Resu
     }
     Ok(())
 }
+
+#[test]
+fn conditional_replacement_reclaims_expired_physical_rows_without_replacing_them() -> io::Result<()>
+{
+    let db = ByteStore::new(4);
+    let (observer, events) = listener();
+    db.observe_keys(&observer);
+    for (key, value) in [
+        (b"compact".as_slice(), b"old".as_slice()),
+        (b"heap".as_slice(), &[42; 256]),
+        (
+            b"long key exceeding the short key storage width".as_slice(),
+            b"old".as_slice(),
+        ),
+    ] {
+        for replica in [true, false] {
+            db.put(key, value, Some(Instant::now() - Duration::from_secs(1)))?;
+            events.lock().unwrap().clear();
+            nazo_state::native::NativeBackend::native_set_replica_mode(&db, replica);
+            assert!(!db.replace_if_present(key, b"unused"));
+            assert_eq!(events.lock().unwrap().len(), usize::from(!replica));
+            nazo_state::native::NativeBackend::native_set_replica_mode(&db, false);
+            assert!(db.get_owned(key).is_none());
+            assert_eq!(
+                *events.lock().unwrap(),
+                [(key.to_vec(), KeyPublication::Write)]
+            );
+        }
+    }
+    Ok(())
+}

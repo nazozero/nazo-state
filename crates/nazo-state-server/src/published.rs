@@ -35,6 +35,7 @@ impl<const SYNC: bool> Published<SYNC> {
                 &Staged::new(keys, batch)
                     .with_lazy_expiry(self.0.native_lazy_expiry_enabled())
                     .with_array_config(self.0.array_config())
+                    .with_search_cache(self.0.native_search_cache())
                     .with_stream_config(self.0.stream_config())
                     .with_bitmap_roaring(self.0.bitmap_roaring())
                     .with_bitmap_max_bytes(self.bitmap_max_bytes()),
@@ -54,6 +55,10 @@ impl<const SYNC: bool> Published<SYNC> {
 }
 
 impl<const SYNC: bool> Engine for Published<SYNC> {
+    fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache> {
+        self.0.native_search_cache()
+    }
+    fn native_durable(&self) -> bool { true }
     fn bitmap_default_roaring(&self) -> bool {
         self.0.bitmap_default_roaring()
     }
@@ -121,16 +126,22 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
             &dyn nazo_state::TransactionRead,
         ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
     ) -> io::Result<R> {
-        self.0.search_transaction_scope_with_publish(
-            |read| {
-                let (edits, result) = run(read)?;
-                for (key, edit) in &edits {
-                    nazo_state::native::note_subexpiry_edit(&self.0, key, edit);
-                }
-                Ok((edits, result))
-            },
-            crate::client::tracking::published,
-        )
+        let apply = |read: &dyn nazo_state::TransactionRead| {
+            let (edits, result) = run(read)?;
+            for (key, edit) in &edits {
+                nazo_state::native::note_subexpiry_edit(&self.0, key, edit);
+            }
+            Ok((edits, result))
+        };
+        if crate::replication::replaying() {
+            self.0.search_transaction_replay_scope_with_publish(
+                apply,
+                crate::client::tracking::published,
+            )
+        } else {
+            self.0
+                .search_transaction_scope_with_publish(apply, crate::client::tracking::published)
+        }
     }
     fn set_active_expiry(&self, enabled: bool) {
         self.0.native_set_active_expiry(enabled);
@@ -211,6 +222,13 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
     }
     fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
         self.0.ttl(key)
+    }
+    fn byte_edit<R>(
+        &self,
+        key: &[u8],
+        prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
+    ) -> io::Result<R> {
+        self.0.native_indexed_byte_edit(key, prepare)
     }
     fn update<R>(
         &self,

@@ -40,12 +40,14 @@ impl Wake {
 pub(super) struct Waiters {
     pub(super) embedded_sweep: std::sync::atomic::AtomicU64,
     pub(super) config: crate::config::Config,
+    pub(super) persistence: Arc<crate::persistence::Persistence>,
     pub(super) clients: crate::client::Registry,
     pub(super) tracking: Arc<crate::client::tracking::Hub>,
     pub(super) acl: crate::acl::Acl,
     pub(super) debugger: crate::debug::Debugger,
     pub(super) vector_single_threaded: std::sync::atomic::AtomicBool,
     pub(super) cluster: Option<Arc<crate::cluster::Cluster>>,
+    pub(super) sentinel: Option<Arc<crate::sentinel::Sentinel>>,
     pub(super) shards: PubSub,
     pub(super) channels: PubSub,
     pub(super) server_info: std::sync::OnceLock<(String, u16)>,
@@ -249,6 +251,7 @@ pub(super) struct Session {
     pub(super) readonly: bool,
     pub(super) replica_port: u16,
     pub(super) write_offset: i64,
+    pub(super) aof_sequence: u64,
     name: Vec<u8>,
     id: i64,
 }
@@ -280,6 +283,7 @@ impl Default for Session {
             asking: false,
             readonly: false,
             write_offset: 0,
+            aof_sequence: 0,
             id,
         }
     }
@@ -480,12 +484,17 @@ impl Session {
             true
         } else if wait.key_wait().is_some() {
             let mut history = primary.lock_if_active();
+            if let Some(aof) = primary.aof() { aof.health()?; }
             let before = history.as_ref().map(|state| state.offset());
             let result = wait.poll(db, self.version, out);
             if let Some(state) = history.as_mut() {
                 let offset = primary.capture(state, db);
                 if before != Some(offset) {
                     self.write_offset = offset;
+                }
+                if let Some(aof) = primary.aof() {
+                    self.aof_sequence = aof.sequence();
+                    aof.health()?;
                 }
             }
             result?
@@ -543,6 +552,10 @@ impl Session {
         out: &mut Vec<u8>,
     ) -> bool {
         self.record.note_command(args);
+        if crate::sentinel::enabled() && crate::commands::acl_metadata(args).is_none() {
+            resp::unknown_command(out, args);
+            return false;
+        }
         self.last_client = args.at(0).eq_ignore_ascii_case(b"CLIENT");
         self.auth.set_client_id(self.id);
         self.auth.authorize(acl, args, out) && self.subscribed_admission(args, out)
@@ -638,11 +651,8 @@ impl Session {
             self.name = name.to_vec();
         }
         self.version = version;
-        if version == RespVersion::Resp3 {
-            out.extend_from_slice(b"%7\r\n")
-        } else {
-            out.extend_from_slice(b"*14\r\n")
-        }
+        let fields = if waiters.sentinel.is_some() { 6 } else { 7 };
+        out.extend_from_slice(resp::numeric_line(&mut [0;24], if version == RespVersion::Resp3 { b'%' } else { b'*' }, fields * if version == RespVersion::Resp3 { 1 } else { 2 }));
         bulk(out, Some(b"server"));
         bulk(out, Some(b"nazo-state"));
         bulk(out, Some(b"version"));
@@ -654,21 +664,18 @@ impl Session {
         bulk(out, Some(b"mode"));
         bulk(
             out,
-            Some(if waiters.cluster.is_some() {
+            Some(if waiters.sentinel.is_some() {
+                b"sentinel"
+            } else if waiters.cluster.is_some() {
                 b"cluster"
             } else {
                 b"standalone"
             }),
         );
-        bulk(out, Some(b"role"));
-        bulk(
-            out,
-            Some(if waiters.follower.active() {
-                b"slave"
-            } else {
-                b"master"
-            }),
-        );
+        if waiters.sentinel.is_none() {
+            bulk(out, Some(b"role"));
+            bulk(out, Some(if waiters.follower.active() { b"slave" } else { b"master" }));
+        }
         bulk(out, Some(b"modules"));
         out.extend_from_slice(b"*0\r\n");
     }
@@ -818,6 +825,45 @@ impl Session {
             && (self.sub.is_none() && self.shard_sub.is_none())
     }
 
+    /// Every data command received from a primary uses the same physical-row
+    /// view as its MULTI form. Local deadlines must not erase its predecessor;
+    /// the primary's later DEL/HDEL is authoritative.
+    pub(super) fn replay_command<E: crate::engine::Engine>(
+        &mut self,
+        db: &E,
+        args: Args<'_>,
+        out: &mut Vec<u8>,
+        delivery: &mut Delivery<'_>,
+    ) -> io::Result<()> {
+        debug_assert!(crate::replication::replaying());
+        debug_assert!(self.transaction.is_none());
+        let mut transaction = crate::transaction::Transaction::default();
+        transaction.queue(args, out);
+        if out.as_slice() != b"+QUEUED\r\n" {
+            return Ok(());
+        }
+        out.clear();
+        let waiters = delivery.waiters;
+        let mut subscriptions = pubsub::Context::new(
+            &mut self.sub,
+            &mut self.shard_sub,
+            self.version,
+            delivery,
+            0,
+        );
+        transaction.execute(
+            db,
+            &mut self.db,
+            &mut self.himports,
+            &mut self.replies,
+            self.version,
+            None,
+            waiters,
+            &mut subscriptions,
+            out,
+        )
+    }
+
     pub(super) fn transaction<E: crate::engine::Engine>(
         &mut self,
         db: &E,
@@ -885,7 +931,8 @@ impl Session {
         } else if is(b"EXEC") || is(b"DISCARD") {
             if args.len() != 1 {
                 resp::wrong_arity(out, verb);
-            } else if let Some(transaction) = self.transaction.take() {
+            } else if let Some(mut transaction) = self.transaction.take() {
+                transaction.set_client(self.record.clone());
                 let watches = self.watches.take();
                 if is(b"EXEC") {
                     let mut subscriptions = pubsub::Context::new(
@@ -975,6 +1022,13 @@ impl Session {
         delivery: &mut Delivery<'_>,
         slot: usize,
     ) -> io::Result<bool> {
+        if delivery.waiters.clients.diagnostics.command(a, self.version, delivery.waiters.cluster.as_deref(), out) { return Ok(true); }
+        if delivery.waiters.persistence.command(db, delivery.waiters, a, self.version, out)? { return Ok(true); }
+        if let Some(sentinel) = &delivery.waiters.sentinel
+            && sentinel.command(a, self.version, out)
+        {
+            return Ok(true);
+        }
         if delivery
             .waiters
             .config
@@ -1072,12 +1126,16 @@ impl Session {
                             || s.eq_ignore_ascii_case(b"DEFAULT")
                     })
             };
+            text.push_str(&delivery.waiters.clients.diagnostics.info(section(b"COMMANDSTATS"), section(b"LATENCYSTATS"), section(b"STATS")));
             if section(b"SERVER") {
                 let (id, port) = delivery
                     .waiters
                     .server_info
                     .get_or_init(|| (crate::replication::primary::id(), 0));
-                text.push_str(&format!("# Server\r\nnazo_version:{}\r\nredis_mode:{}\r\nprocess_id:{}\r\nrun_id:{}\r\ntcp_port:{}\r\n",env!("CARGO_PKG_VERSION"),if delivery.waiters.cluster.is_some(){"cluster"}else{"standalone"},std::process::id(),id,port));
+                text.push_str(&format!("# Server\r\nnazo_version:{}\r\nredis_mode:{}\r\nprocess_id:{}\r\nrun_id:{}\r\ntcp_port:{}\r\n",env!("CARGO_PKG_VERSION"),if delivery.waiters.sentinel.is_some(){"sentinel"}else if delivery.waiters.cluster.is_some(){"cluster"}else{"standalone"},std::process::id(),id,port));
+            }
+            if section(b"SENTINEL") && let Some(sentinel) = &delivery.waiters.sentinel {
+                text.push_str(&sentinel.info());
             }
             if section(b"CLUSTER") {
                 text.push_str(&format!(
@@ -1085,7 +1143,7 @@ impl Session {
                     u8::from(delivery.waiters.cluster.is_some())
                 ));
             }
-            if section(b"KEYSPACE") {
+            if section(b"KEYSPACE") && delivery.waiters.sentinel.is_none() {
                 let mut counts = std::collections::BTreeMap::<u64, usize>::new();
                 db.visit_live_rows(&mut |key, _| {
                     let id = if key.first() == Some(&255) {
@@ -1104,7 +1162,7 @@ impl Session {
                     text.push_str(&format!("db{id}:keys={count}\r\n"));
                 }
             }
-            if section(b"REPLICATION") {
+            if section(b"REPLICATION") && delivery.waiters.sentinel.is_none() {
                 text.push_str(
                     &delivery
                         .waiters
@@ -1113,6 +1171,7 @@ impl Session {
                         .unwrap_or_else(|| delivery.waiters.primary.info()),
                 );
             }
+            if section(b"PERSISTENCE") && delivery.waiters.sentinel.is_none() { text.push_str(&delivery.waiters.persistence.info()); }
             crate::client::text_reply(out, text.as_bytes(), self.version);
             return Ok(true);
         }
@@ -1161,6 +1220,7 @@ impl Session {
                 self.version,
                 &delivery.waiters.search,
                 out,
+                &delivery.waiters.primary,
             )?
             || self.blocking_command(db, a, out, delivery, slot)?)
     }
@@ -1179,6 +1239,9 @@ impl Session {
                 true,
                 Some(delivery.waiters.primary.clone()),
                 self.write_offset,
+                Some(delivery.waiters.persistence.clone()),
+                self.aof_sequence,
+                delivery.waiters.follower.active(),
                 out,
             ) {
                 if let Some(at) = wait.deadline() {

@@ -68,7 +68,7 @@ impl Format<'_> {
         Ok(())
     }
 }
-fn expanded(out: &mut Vec<u8>, value: &Value) -> io::Result<()> {
+pub(super) fn expanded(out: &mut Vec<u8>, value: &Value) -> io::Result<()> {
     if out.len() > resp::MAX_FRAME {
         return Err(invalid("ERR JSON reply exceeds limit"));
     }
@@ -101,6 +101,25 @@ fn expanded(out: &mut Vec<u8>, value: &Value) -> io::Result<()> {
     }
     Ok(())
 }
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum ReplyFormat {
+    String,
+    Strings,
+    Expand,
+    ExpandOne,
+}
+impl ReplyFormat {
+    pub(super) fn parse(raw: &[u8]) -> io::Result<Self> {
+        match raw {
+            b"STRING" => Ok(Self::String),
+            b"STRINGS" => Ok(Self::Strings),
+            b"EXPAND" => Ok(Self::Expand),
+            b"EXPAND1" => Ok(Self::ExpandOne),
+            _ => Err(invalid("ERR wrong reply format")),
+        }
+    }
+}
+
 pub(super) fn run(
     db: &Native<impl NativeBackend>,
     a: Args<'_>,
@@ -112,7 +131,7 @@ pub(super) fn run(
         return Ok(());
     }
     let mut formatting = Format::default();
-    let mut expand = false;
+    let mut reply_format = ReplyFormat::String;
     let mut paths = Vec::new();
     let mut args = a.tail(2);
     while let Some(word) = args.next() {
@@ -130,19 +149,18 @@ pub(super) fn run(
                 .next()
                 .ok_or_else(|| invalid("ERR wrong number of arguments for 'json.get' command"))?
         } else if word.eq_ignore_ascii_case(b"FORMAT") {
-            if ver == RespVersion::Resp2 {
+            if ver == RespVersion::Resp2 && paths.is_empty() {
                 return Err(invalid("ERR FORMAT argument is not supported on RESP2"));
             }
-            expand = match args.next() {
-                Some(v) if v.eq_ignore_ascii_case(b"EXPAND") => true,
-                Some(v) if v.eq_ignore_ascii_case(b"STRING") => false,
-                Some(_) => return Err(invalid("ERR wrong reply format")),
-                None => {
-                    return Err(invalid(
-                        "ERR wrong number of arguments for 'json.get' command",
-                    ));
-                }
+            reply_format =
+                ReplyFormat::parse(args.next().ok_or_else(|| {
+                    invalid("ERR wrong number of arguments for 'json.get' command")
+                })?)?;
+            if reply_format == ReplyFormat::Strings {
+                return Err(invalid("ERR wrong reply format"));
             }
+        } else if word.eq_ignore_ascii_case(b"NOESCAPE") {
+            continue;
         } else {
             paths.push(word)
         }
@@ -150,7 +168,9 @@ pub(super) fn run(
     if paths.is_empty() {
         paths.push(b".")
     }
-    if expand {
+    if ver == RespVersion::Resp3
+        && matches!(reply_format, ReplyFormat::Expand | ReplyFormat::ExpandOne)
+    {
         db.json_selections(a.at(1), &paths, |selected| -> io::Result<()> {
             let Some((_, selections)) = selected else {
                 out.extend_from_slice(resp::nil(ver));
@@ -160,7 +180,23 @@ pub(super) fn run(
             for values in selections {
                 count(out, b'*', values.len());
                 for value in values {
-                    expanded(out, value)?
+                    if reply_format == ReplyFormat::ExpandOne
+                        && matches!(
+                            &**value,
+                            Value::String(_) | Value::Array(_) | Value::Object(_)
+                        )
+                    {
+                        bulk(
+                            out,
+                            Some(&value.render(
+                                formatting.indent,
+                                formatting.newline,
+                                formatting.space,
+                            )?),
+                        );
+                    } else {
+                        expanded(out, value)?;
+                    }
                 }
             }
             Ok(())

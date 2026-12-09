@@ -175,6 +175,7 @@ fn dispatch<E: Engine>(
     delivery: &mut Delivery<'_>,
     closed: &mut bool,
 ) -> io::Result<Vec<u8>> {
+    let _diagnostics = crate::diagnostics::enter(&delivery.waiters.clients, &session.record);
     let result = dispatch_inner(db, args, session, delivery, closed);
     match result {
         Ok(mut out) => {
@@ -251,6 +252,7 @@ fn dispatch_inner<E: Engine>(
         }
     }
     let _clock = crate::command_clock::CommandClock::enter();
+    let observation = crate::diagnostics::Probe::start(args);
     let _authority = session.authority_scope();
     let _tracking = waiters
         .tracking
@@ -258,9 +260,11 @@ fn dispatch_inner<E: Engine>(
     if !session.plain_command(args.at(0)) {
         if let Some(done) = session.transaction(db, args, &mut out, delivery, 0) {
             done?;
+            if out.as_slice() == b"+QUEUED\r\n" { observation.cancel(); } else { observation.finish(args, &out, 0); }
             return Ok(out);
         }
         if session.control(db, args, &mut out, delivery, 0)? {
+            observation.finish(args, &out, 0);
             if session.wait.is_some() {
                 drop(admission.take());
                 session.register_wait(args, delivery, 0)?;
@@ -278,5 +282,6 @@ fn dispatch_inner<E: Engine>(
     }
     let named = Database::new(db, session.db).with_waiters(delivery.waiters);
     *closed = engine::execute_version(&named, args, &mut out, session.version)?;
+    observation.finish(args, &out, 0);
     Ok(out)
 }

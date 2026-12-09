@@ -23,6 +23,99 @@ pub enum JsonFormat {
     Bson,
 }
 
+/// A selected value keeps its document's physical numeric-array information.
+/// RESP expansion reads the exact values; JSON rendering uses the stored kind.
+pub struct JsonSelection<'a> {
+    value: &'a Value,
+    types: &'a std::collections::HashMap<usize, typed::Kind>,
+}
+
+impl std::ops::Deref for JsonSelection<'_> {
+    type Target = Value;
+    fn deref(&self) -> &Value {
+        self.value
+    }
+}
+
+impl JsonSelection<'_> {
+    /// Serialize this value without widening a typed array through another JSON tree.
+    pub fn render(&self, indent: &[u8], newline: &[u8], space: &[u8]) -> io::Result<Vec<u8>> {
+        let mut sink = BoundedDocument(Vec::new());
+        serialization::write_formatted(
+            &mut sink,
+            &typed::Rendered {
+                value: self.value,
+                types: self.types,
+            },
+            indent,
+            newline,
+            space,
+        )?;
+        Ok(sink.0)
+    }
+
+    /// Bytes in this engine's encoded document value, excluding the keyspace
+    /// entry and allocator overhead. Count the stream without allocating a
+    /// second document, including numeric-array metadata and precision data.
+    pub fn storage_size(&self) -> io::Result<usize> {
+        struct Size(usize);
+        impl io::Write for Size {
+            fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+                self.0 = self
+                    .0
+                    .checked_add(bytes.len())
+                    .ok_or_else(|| invalid("JSON size overflow"))?;
+                Ok(bytes.len())
+            }
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+        fn arrays(
+            value: &Value,
+            path: &str,
+            types: &std::collections::HashMap<usize, typed::Kind>,
+            found: &mut bool,
+            size: &mut usize,
+        ) {
+            match value {
+                Value::Array(values) => {
+                    *found = true;
+                    if let Some(kind) = types.get(&(value as *const Value as usize)) {
+                        let width = match kind {
+                            typed::Kind::F16 | typed::Kind::BF16 => 2,
+                            typed::Kind::F32 => 4,
+                            _ => 0,
+                        };
+                        *size += 9 + path.len() + width * values.len();
+                    }
+                    for (index, value) in values.iter().enumerate() {
+                        arrays(value, &format!("{path}/{index}"), types, found, size);
+                    }
+                }
+                Value::Object(values) => {
+                    for (key, value) in values {
+                        let escaped = key.replace('~', "~0").replace('/', "~1");
+                        arrays(value, &format!("{path}/{escaped}"), types, found, size);
+                    }
+                }
+                _ => (),
+            }
+        }
+        let mut size = Size(HEADER.len());
+        json_write(
+            &mut size,
+            &typed::Rendered {
+                value: self.value,
+                types: self.types,
+            },
+        )?;
+        let mut found = false;
+        arrays(self.value, "", self.types, &mut found, &mut size.0);
+        Ok(size.0 + if found { 10 } else { 0 })
+    }
+}
+
 /// Serialize JSON using the numeric spelling exposed by RedisJSON.
 pub fn json_write<W: io::Write, T: serde::Serialize + ?Sized>(
     writer: W,
@@ -79,7 +172,7 @@ pub(super) enum ProjectedField {
 #[cfg(feature = "search")]
 pub(super) fn project_field(raw: &[u8], path: &DocumentPath) -> io::Result<Option<ProjectedField>> {
     let doc = typed::Document::stored(contents(raw)?)?;
-    let selected = path.select(&doc.value, path.steps.len())?;
+    let selected = path.select_typed(&doc.value, path.steps.len(), &path.types_for(&doc))?;
     let Some((_, value)) = selected.first() else {
         return Ok(None);
     };
@@ -109,15 +202,28 @@ pub enum JsonSetMode {
 pub struct DocumentPath {
     source: String,
     modern: bool,
-    steps: Vec<JsonPath>,
-    root_queries: Option<Vec<JsonPath>>,
+    steps: Vec<PathStep>,
     leaf: Option<String>,
     index: Option<i64>,
     static_path: bool,
     projection: Option<Box<projection::Expr>>,
 }
 
+enum PathStep {
+    Select(JsonPath),
+    Filter {
+        predicate: Box<projection::Predicate>,
+        recursive: bool,
+    },
+}
+
 impl DocumentPath {
+    pub fn is_legacy_syntax(raw: &[u8]) -> io::Result<bool> {
+        let text =
+            std::str::from_utf8(raw).map_err(|_| invalid("Couldn't parse as UTF-8 string"))?;
+        Ok(!projection::modern(text))
+    }
+
     pub fn parse(raw: &[u8]) -> io::Result<Self> {
         let source = std::str::from_utf8(raw).map_err(|_| invalid("ERR invalid JSON path"))?;
         let modern = projection::modern(source);
@@ -140,7 +246,6 @@ impl DocumentPath {
                     source: String::new(),
                     modern,
                     steps: Vec::new(),
-                    root_queries: None,
                     leaf: None,
                     index: None,
                     static_path: false,
@@ -162,30 +267,6 @@ impl DocumentPath {
         let mut leaf = None;
         let mut index = None;
         let mut static_path = true;
-        let mut in_bracket = 0usize;
-        let mut quote = None;
-        let mut escaped = false;
-        let mut root_reference = false;
-        for byte in path.bytes().skip(1) {
-            if let Some(end) = quote {
-                if escaped {
-                    escaped = false;
-                } else if byte == b'\\' {
-                    escaped = true;
-                } else if byte == end {
-                    quote = None;
-                }
-            } else {
-                match byte {
-                    b'\'' | b'"' => quote = Some(byte),
-                    b'[' => in_bracket += 1,
-                    b']' => in_bracket = in_bracket.saturating_sub(1),
-                    b'$' if in_bracket != 0 => root_reference = true,
-                    _ => {}
-                }
-            }
-        }
-        let mut root_queries = root_reference.then(Vec::new);
         while pos < bytes.len() {
             let start = pos;
             if bytes[pos] == b'.' {
@@ -234,18 +315,41 @@ impl DocumentPath {
                     }
                 }
                 if depth != 0 || quote.is_some() {
+                    if bytes.last() == Some(&b'[') {
+                        return Err(json_error(format!(
+                            "Error occurred at position {pos}, Error at position {pos}: expected one of the following: '<string>[,<string>,...]', '<number>', ['start:end:steps'], '*'"
+                        )));
+                    }
                     return Err(invalid("ERR incomplete JSON path"));
                 }
             }
             if start == pos || steps.len() >= 128 {
                 return Err(invalid("ERR invalid or oversized JSON path"));
             }
-            if let Some(queries) = &mut root_queries {
-                queries.push(
-                    JsonPath::parse(&path[..pos]).map_err(|_| invalid("ERR invalid JSON path"))?,
-                );
-            }
             let step = &path[start..pos];
+            let recursive = step.starts_with("..");
+            if let Some(filter) = step
+                .strip_prefix("..")
+                .unwrap_or(step)
+                .strip_prefix('[')
+                .map(|s| s.trim_start_matches(' '))
+                .and_then(|s| s.strip_prefix('?'))
+            {
+                let filter = filter
+                    .strip_suffix(']')
+                    .ok_or_else(|| invalid("ERR incomplete JSON path"))?;
+                steps.push(PathStep::Filter {
+                    predicate: Box::new(projection::parse_predicate(
+                        filter,
+                        pos - 1 - filter.len(),
+                    )?),
+                    recursive,
+                });
+                leaf = None;
+                index = None;
+                static_path = false;
+                continue;
+            }
             // Only a singular object member can be created when a path does not exist.
             leaf = step
                 .strip_prefix('.')
@@ -275,13 +379,12 @@ impl DocumentPath {
                         JsonPath::parse(&format!("$[{}]", serde_json::to_string(field).unwrap()))
                     })
             });
-            steps.push(parsed.map_err(json_error)?);
+            steps.push(PathStep::Select(parsed.map_err(json_error)?));
         }
         Ok(Self {
             source: path.to_owned(),
             modern: true,
             steps,
-            root_queries,
             leaf,
             index,
             static_path,
@@ -316,46 +419,121 @@ impl DocumentPath {
     }
 
     fn select<'a>(&self, doc: &'a Value, steps: usize) -> io::Result<Vec<(String, &'a Value)>> {
-        self.addressable()?;
-        if steps > 0
-            && let Some(queries) = &self.root_queries
+        self.select_typed(doc, steps, &std::collections::HashMap::new())
+    }
+    fn matches_typed<'a>(
+        &self,
+        doc: &'a Value,
+        types: &std::collections::HashMap<usize, typed::Kind>,
+    ) -> io::Result<Vec<&'a Value>> {
+        Ok(self
+            .select_typed(doc, self.steps.len(), types)?
+            .into_iter()
+            .map(|(_, value)| value)
+            .collect())
+    }
+    fn types_for(&self, doc: &typed::Document) -> std::collections::HashMap<usize, typed::Kind> {
+        if self
+            .steps
+            .iter()
+            .any(|step| matches!(step, PathStep::Filter { .. }))
         {
-            let result = queries[steps - 1].query_located(doc);
-            if result.len() > 1_000_000 {
-                return Err(invalid("ERR JSON path result exceeds budget"));
-            }
-            let mut bytes = 0usize;
-            let mut values = Vec::with_capacity(result.len());
-            for item in result.iter() {
-                let path = item.location().to_json_pointer();
-                bytes = bytes.saturating_add(path.len());
-                if bytes > MAX_JSON_BYTES {
-                    return Err(invalid("ERR JSON path result exceeds budget"));
-                }
-                values.push((path, item.node()));
-            }
-            return Ok(values);
+            doc.types()
+        } else {
+            std::collections::HashMap::new()
         }
+    }
+    fn select_typed<'a>(
+        &self,
+        doc: &'a Value,
+        steps: usize,
+        types: &std::collections::HashMap<usize, typed::Kind>,
+    ) -> io::Result<Vec<(String, &'a Value)>> {
+        self.addressable()?;
         let mut values = vec![(String::new(), doc)];
         let mut work: usize = 0;
         let mut path_bytes: usize = 0;
         for step in &self.steps[..steps] {
+            let evaluator = matches!(step, PathStep::Filter { .. })
+                .then(|| projection::FilterEvaluator::new(doc, types));
             let mut next = Vec::new();
             for (prefix, value) in values {
-                let matches = step.query_located(value);
-                work = work.saturating_add(1 + matches.len());
-                if work > 1_000_000 {
-                    return Err(invalid("ERR JSON path result exceeds budget"));
-                }
-                for item in matches.iter() {
-                    let suffix = item.location().to_json_pointer();
-                    path_bytes = path_bytes
-                        .saturating_add(prefix.len())
-                        .saturating_add(suffix.len());
-                    if path_bytes > MAX_JSON_BYTES {
-                        return Err(invalid("ERR JSON path result exceeds budget"));
+                match step {
+                    PathStep::Select(step) => {
+                        let matches = step.query_located(value);
+                        work = work.saturating_add(1 + matches.len());
+                        if work > 1_000_000 {
+                            return Err(invalid("ERR JSON path result exceeds budget"));
+                        }
+                        for item in matches.iter() {
+                            let suffix = item.location().to_json_pointer();
+                            path_bytes = path_bytes
+                                .saturating_add(prefix.len())
+                                .saturating_add(suffix.len());
+                            if path_bytes > MAX_JSON_BYTES {
+                                return Err(invalid("ERR JSON path result exceeds budget"));
+                            }
+                            next.push((format!("{prefix}{suffix}"), item.node()));
+                        }
                     }
-                    next.push((format!("{prefix}{suffix}"), item.node()));
+                    PathStep::Filter {
+                        predicate,
+                        recursive,
+                    } => {
+                        let mut containers = vec![(prefix, value)];
+                        while let Some((prefix, value)) = containers.pop() {
+                            let mut descendants = Vec::new();
+                            let mut visit = |field: Option<&str>,
+                                             index: usize,
+                                             value: &'a Value|
+                             -> io::Result<()> {
+                                work = work.saturating_add(1);
+                                if work > 1_000_000 {
+                                    return Err(invalid("ERR JSON path result exceeds budget"));
+                                }
+                                let matched =
+                                    evaluator.as_ref().unwrap().matches(predicate, value)?;
+                                let descend = *recursive && (value.is_array() || value.is_object());
+                                if !matched && !descend {
+                                    return Ok(());
+                                }
+                                let path = match field {
+                                    Some(field) => format!(
+                                        "{prefix}/{}",
+                                        field.replace('~', "~0").replace('/', "~1")
+                                    ),
+                                    None => format!("{prefix}/{index}"),
+                                };
+                                path_bytes = path_bytes.saturating_add(path.len());
+                                if path_bytes > MAX_JSON_BYTES {
+                                    return Err(invalid("ERR JSON path result exceeds budget"));
+                                }
+                                if matched && descend {
+                                    next.push((path.clone(), value));
+                                    descendants.push((path, value));
+                                } else if matched {
+                                    next.push((path, value));
+                                } else {
+                                    descendants.push((path, value));
+                                }
+                                Ok(())
+                            };
+                            match value {
+                                Value::Array(values) => {
+                                    for (index, value) in values.iter().enumerate() {
+                                        visit(None, index, value)?;
+                                    }
+                                }
+                                Value::Object(values) => {
+                                    for (key, value) in values {
+                                        visit(Some(key), 0, value)?;
+                                    }
+                                }
+                                _ => {}
+                            }
+                            containers.extend(descendants.into_iter().rev());
+                        }
+                    }
                 }
             }
             values = next;
@@ -401,14 +579,13 @@ impl<B: NativeBackend> Native<B> {
         path: &DocumentPath,
         f: impl FnOnce(Option<&[&Value]>) -> R,
     ) -> io::Result<R> {
-        self.json_inspect(key, |doc| -> io::Result<R> {
-            let Some(doc) = doc else {
+        self.0.native_read(key, |raw| {
+            let Some(raw) = raw else {
                 return Ok(f(None));
             };
-            let nodes = path.select(doc, path.steps.len())?;
-            Ok(f(Some(
-                &nodes.iter().map(|(_, value)| *value).collect::<Vec<_>>(),
-            )))
+            let doc = typed::Document::stored(contents(raw)?)?;
+            let nodes = path.matches_typed(&doc.value, &path.types_for(&doc))?;
+            Ok(f(Some(&nodes)))
         })?
     }
 
@@ -504,7 +681,7 @@ impl<B: NativeBackend> Native<B> {
                 return Ok((Change::set(value.encode()?), true));
             }
             let mut doc = bytes.map(typed::Document::stored).transpose()?;
-            let plan = SetPlan::prepare(doc.as_ref().map(|doc| &doc.value), path, mode)?;
+            let plan = SetPlan::prepare(doc.as_ref(), path, mode)?;
             if plan.apply(&mut doc, &value, raw_json.len(), merge)? {
                 Ok((
                     Change::set(doc.as_ref().expect("updated document").encode()?),
@@ -527,7 +704,7 @@ impl<B: NativeBackend> Native<B> {
             }
             let mut doc = typed::Document::stored(raw)?;
             let mut targets: Vec<_> = path
-                .select(&doc.value, path.steps.len())?
+                .select_typed(&doc.value, path.steps.len(), &path.types_for(&doc))?
                 .into_iter()
                 .map(|(ptr, _)| ptr)
                 .collect();
@@ -617,7 +794,7 @@ impl<B: NativeBackend> Native<B> {
         &self,
         key: &[u8],
         raw_paths: &[&[u8]],
-        visit: impl FnOnce(Option<(&[DocumentPath], &[Vec<&Value>])>) -> io::Result<R>,
+        visit: impl FnOnce(Option<(&[DocumentPath], &[Vec<JsonSelection<'_>>])>) -> io::Result<R>,
     ) -> io::Result<R> {
         self.0.native_read(key, |raw| {
             let Some(raw) = raw else {
@@ -642,10 +819,17 @@ impl<B: NativeBackend> Native<B> {
                 .iter()
                 .zip(&computed)
                 .map(|(path, computed)| {
-                    computed.as_ref().map_or_else(
-                        || path.matches(&doc.value),
+                    let values = computed.as_ref().map_or_else(
+                        || path.matches_typed(&doc.value, &types),
                         |values| Ok(values.iter().collect()),
-                    )
+                    )?;
+                    Ok(values
+                        .into_iter()
+                        .map(|value| JsonSelection {
+                            value,
+                            types: &types,
+                        })
+                        .collect())
                 })
                 .collect::<io::Result<Vec<_>>>()?;
             visit(Some((&paths, &views)))
@@ -709,7 +893,7 @@ fn render_paths(raw: Option<&[u8]>, paths: &[DocumentPath]) -> io::Result<Option
             Selection::Computed(expression.outputs(&doc.value, &types)?)
         } else if modern {
             Selection::Many(
-                path.select(&doc.value, path.steps.len())?
+                path.select_typed(&doc.value, path.steps.len(), &types)?
                     .into_iter()
                     .map(|(_, value)| typed::Rendered {
                         value,
@@ -720,7 +904,7 @@ fn render_paths(raw: Option<&[u8]>, paths: &[DocumentPath]) -> io::Result<Option
         } else {
             Selection::One(typed::Rendered {
                 value: path
-                    .select(&doc.value, path.steps.len())?
+                    .select_typed(&doc.value, path.steps.len(), &types)?
                     .into_iter()
                     .next()
                     .ok_or_else(|| invalid("ERR Path does not exist"))?
@@ -763,6 +947,10 @@ pub enum JsonEdit {
     Append(Vec<Value>),
     Insert(i64, Vec<Value>),
     Pop(i64),
+    /// Return the exact popped JSON value for recursive RESP3 expansion.
+    PopExpanded(i64),
+    /// Expand scalar values and serialize arrays, objects and strings as JSON.
+    PopShallow(i64),
     Trim(i64, i64),
     Add(serde_json::Number),
     Multiply(serde_json::Number),
@@ -831,7 +1019,7 @@ impl JsonEdit {
                 items.splice(index..index, more.iter().cloned());
                 Value::from(items.len())
             }
-            Self::Pop(index) => {
+            Self::Pop(index) | Self::PopExpanded(index) | Self::PopShallow(index) => {
                 let Some(items) = node.as_array_mut() else {
                     return Ok(None);
                 };
@@ -839,7 +1027,15 @@ impl JsonEdit {
                     return Ok(Some(Value::Null));
                 }
                 let index = relative(*index, items.len()).clamp(0, items.len() as i64 - 1) as usize;
-                Value::String(serde_json::to_string(&items.remove(index)).map_err(json_error)?)
+                let value = items.remove(index);
+                if matches!(self, Self::PopExpanded(_))
+                    || matches!(self, Self::PopShallow(_))
+                        && matches!(value, Value::Null | Value::Bool(_) | Value::Number(_))
+                {
+                    value
+                } else {
+                    Value::String(String::from_utf8(to_bytes(&value)?).map_err(json_error)?)
+                }
             }
             Self::Trim(first, last) => {
                 let Some(items) = node.as_array_mut() else {
@@ -925,42 +1121,65 @@ impl<B: NativeBackend> Native<B> {
         accepts: impl Fn(&Value) -> bool,
         make: impl FnOnce() -> io::Result<E>,
     ) -> io::Result<Vec<Option<Value>>> {
+        self.modify_json(key, |raw| edit_document(raw, path, accepts, make))
+    }
+
+    /// Resolve command options after opening the key for writing, before
+    /// inspecting its value. Resolution failures retain write-open observers.
+    pub fn json_edit_resolved(
+        &self,
+        key: &[u8],
+        resolve: impl FnOnce() -> io::Result<(DocumentPath, JsonEdit)>,
+    ) -> io::Result<(DocumentPath, Vec<Option<Value>>)> {
         self.modify_json(key, |raw| {
-            let raw = raw.ok_or_else(|| {
-                invalid("ERR could not perform this operation on a key that doesn't exist")
-            })?;
-            let mut doc = typed::Document::stored(contents(raw)?)?;
-            let targets = path.select(&doc.value, path.steps.len())?;
-            if !targets.iter().any(|(_, value)| accepts(value)) {
-                return Ok((Change::Keep, vec![None; targets.len()]));
-            }
-            let edit = make()?;
-            let edit = edit.borrow();
-            if edit.inserted_bytes()?.saturating_mul(targets.len()) > MAX_JSON_BYTES {
-                return Err(invalid("ERR JSON document exceeds limit"));
-            }
-            let mut targets: Vec<_> = targets
-                .into_iter()
-                .enumerate()
-                .map(|(i, (ptr, _))| (i, ptr))
-                .collect();
-            let mut output = vec![None; targets.len()];
-            targets.sort_by_key(|(_, p)| std::cmp::Reverse(p.len()));
-            let mut changed = false;
-            for (i, p) in targets {
-                output[i] = doc.edit(&p, edit)?;
-                changed |= output[i].is_some();
-            }
-            Ok((
-                if changed {
-                    Change::set(doc.encode()?)
-                } else {
-                    Change::Keep
-                },
-                output,
-            ))
+            let (path, edit) = resolve()?;
+            let (change, result) = edit_document(raw, &path, |_| true, || Ok(&edit))?;
+            Ok((change, (path, result)))
         })
     }
+}
+
+type EditedDocument = (Change<Vec<u8>>, Vec<Option<Value>>);
+
+fn edit_document<E: Borrow<JsonEdit>>(
+    raw: Option<&[u8]>,
+    path: &DocumentPath,
+    accepts: impl Fn(&Value) -> bool,
+    make: impl FnOnce() -> io::Result<E>,
+) -> io::Result<EditedDocument> {
+    let raw = raw.ok_or_else(|| {
+        invalid("ERR could not perform this operation on a key that doesn't exist")
+    })?;
+    let mut doc = typed::Document::stored(contents(raw)?)?;
+    let targets = path.select_typed(&doc.value, path.steps.len(), &path.types_for(&doc))?;
+    if !targets.iter().any(|(_, value)| accepts(value)) {
+        return Ok((Change::Keep, vec![None; targets.len()]));
+    }
+    let edit = make()?;
+    let edit = edit.borrow();
+    if edit.inserted_bytes()?.saturating_mul(targets.len()) > MAX_JSON_BYTES {
+        return Err(invalid("ERR JSON document exceeds limit"));
+    }
+    let mut targets: Vec<_> = targets
+        .into_iter()
+        .enumerate()
+        .map(|(i, (ptr, _))| (i, ptr))
+        .collect();
+    let mut output = vec![None; targets.len()];
+    targets.sort_by_key(|(_, p)| std::cmp::Reverse(p.len()));
+    let mut changed = false;
+    for (i, p) in targets {
+        output[i] = doc.edit(&p, edit)?;
+        changed |= output[i].is_some();
+    }
+    Ok((
+        if changed {
+            Change::set(doc.encode()?)
+        } else {
+            Change::Keep
+        },
+        output,
+    ))
 }
 
 // RedisJSON resolves every MSET path on the original document, then applies those
@@ -973,7 +1192,11 @@ enum SetPlan {
 }
 
 impl SetPlan {
-    fn prepare(doc: Option<&Value>, path: &DocumentPath, mode: JsonSetMode) -> io::Result<Self> {
+    fn prepare(
+        doc: Option<&typed::Document>,
+        path: &DocumentPath,
+        mode: JsonSetMode,
+    ) -> io::Result<Self> {
         path.addressable()?;
         if path.steps.is_empty() {
             return Ok(
@@ -993,11 +1216,13 @@ impl SetPlan {
                 Err(invalid("ERR new objects must be created at the root"))
             };
         };
+        let types = path.types_for(doc);
+        let doc = &doc.value;
         if mode == JsonSetMode::Nx && !path.static_path {
             return Err(invalid("ERR wrong static path"));
         }
         let mut targets: Vec<_> = path
-            .select(doc, path.steps.len())?
+            .select_typed(doc, path.steps.len(), &types)?
             .into_iter()
             .map(|p| p.0)
             .collect();
@@ -1015,7 +1240,7 @@ impl SetPlan {
         if !path.static_path {
             return Err(invalid("ERR wrong static path"));
         }
-        let parents = path.select(doc, path.steps.len() - 1)?;
+        let parents = path.select_typed(doc, path.steps.len() - 1, &types)?;
         if path.index.is_some() && parents.iter().any(|p| p.1.is_array()) {
             return Err(invalid("ERR array index out of range"));
         }
@@ -1164,11 +1389,7 @@ fn mset_changes<'a>(
                 &parsed
             }
         };
-        let plan = SetPlan::prepare(
-            documents[slot].as_ref().map(|doc| &doc.value),
-            path,
-            JsonSetMode::Set,
-        )?;
+        let plan = SetPlan::prepare(documents[slot].as_ref(), path, JsonSetMode::Set)?;
         std::str::from_utf8(input).map_err(|_| json_error("Couldn't parse as UTF-8 string"))?;
         let value = typed::Document::parse(input, None)?;
         actions.push((slot, plan, value, input.len()));

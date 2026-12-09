@@ -32,6 +32,7 @@ impl HashBytes for RandomState {
 const NEVER: u64 = u64::MAX;
 
 mod read;
+mod edit;
 mod scan;
 mod scope;
 pub(crate) mod signals;
@@ -179,7 +180,7 @@ impl ByteStore {
         });
         for shard in &self.shards {
             let table = shard.table.read();
-            let _ = table.visit_rows(|(key, value, _)| {
+            let _ = table.visit_rows(|(key, value, _, _)| {
                 self.search.note_metadata(key, Some(value));
                 Ok(())
             });
@@ -247,14 +248,15 @@ impl ByteStore {
             None
         }
     }
-    /// Replace a live value, clearing its deadline. Missing or expired keys are unchanged.
+    /// Replace a live value, clearing its deadline. Missing or expired keys
+    /// receive no replacement; an observed expired row follows lazy expiry.
     #[inline]
     pub fn replace_if_present(&self, key: &[u8], value: &[u8]) -> bool {
         let h = self.hash.hash_bytes(key);
         let (changed, retired) = self.shards[self.shard_id(h)]
             .table
             .write()
-            .replace_if_present(&self.hash, h, key, value);
+            .replace_if_present(&self.hash, h, key, value, || self.lazy_expiry_enabled());
         drop(retired);
         changed
     }
@@ -403,6 +405,14 @@ impl ByteStore {
                 }
             }
         }
+    }
+    #[cfg(feature = "persistence")]
+    pub(crate) fn restore_no_evict(&mut self, key: &[u8], enabled: bool) -> io::Result<()> {
+        let (hash, shard) = self.write_route(key);
+        let table = self.shards[shard].table.get_mut();
+        let bucket = table.find(hash, key).ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "metadata lacks a predecessor"))?;
+        table.set_no_evict(bucket, enabled);
+        Ok(())
     }
     #[cfg(feature = "persistence")]
     pub(crate) fn restore_deadline(
@@ -656,7 +666,7 @@ impl ByteStore {
         key: &[u8],
         offset: usize,
         edit: impl FnOnce(&mut [u8; N]) -> io::Result<()>,
-        commit: impl FnOnce(&[u8], Option<Instant>) -> io::Result<()>,
+        commit: impl FnOnce(&[u8], Option<Instant>, bool) -> io::Result<()>,
     ) -> io::Result<bool> {
         // Large rollback buffers and unused callbacks retire after the shard guard.
         let mut inline = [0u8; 32];
@@ -668,6 +678,7 @@ impl ByteStore {
             return Ok(false);
         };
         let expires_at = entry.expires_at;
+        let no_evict = entry.no_evict;
         let field = entry
             .value
             .get(offset..)
@@ -693,7 +704,7 @@ impl ByteStore {
         };
         let field = staged.value[offset..].first_chunk_mut::<N>().unwrap();
         pending.take().unwrap()(field)?;
-        commit(staged.value, expires_at)?;
+        commit(staged.value, expires_at, no_evict)?;
         staged.previous = None;
         drop(staged);
         table.touch(key);
@@ -865,33 +876,16 @@ impl ByteStore {
         &self,
         keys: &[Vec<u8>],
         values: &mut [Vec<u8>],
-        commit: impl FnOnce(&[Vec<u8>]) -> io::Result<()>,
+        commit: impl FnOnce(&[Vec<u8>], &[Option<EntryRef<'_, [u8]>>]) -> io::Result<()>,
     ) -> io::Result<()> {
-        self.edit_keys(
-            keys.len(),
-            |i| keys[i].as_slice(),
-            || {
-                #[cfg(feature = "search")]
-                crate::native::search::order::admit_unindexed(
-                    &self.search,
-                    keys.iter().map(Vec::as_slice),
-                )?;
-                commit(values)?;
-                Ok(values)
-            },
-            |values, i, table, hash| {
-                let key = keys[i].as_slice();
-                let bucket = table.find(hash, key);
-                table.put_owned(
-                    &self.hash,
-                    hash,
-                    bucket,
-                    key,
-                    std::mem::take(&mut values[i]),
-                    None,
-                )
-            },
-        )
+        let refs: smallvec::SmallVec<[&[u8]; 4]> = keys.iter().map(Vec::as_slice).collect();
+        self.try_transaction(&refs, |rows| {
+            #[cfg(feature = "search")]
+            crate::native::search::order::admit_unindexed(&self.search, refs.iter().copied())?;
+            commit(values, rows)?;
+            let changes: Vec<_> = values.iter_mut().map(|value| Change::set(std::mem::take(value))).collect();
+            Ok((changes, ()))
+        })
     }
 
     fn edit_keys<'a, C>(

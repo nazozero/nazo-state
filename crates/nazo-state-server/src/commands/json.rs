@@ -94,11 +94,12 @@ pub(super) fn execute(
         b"JSON.SET" => n >= 4,
         b"JSON.MERGE" => n >= 4,
         b"JSON.GET" => n >= 2,
+        b"JSON.DEBUG" => n >= 2,
         b"JSON.MGET" => n >= 3,
         b"JSON.ARRINDEX" => (4..=6).contains(&n),
         b"JSON.OBJKEYS" | b"JSON.RESP" => (2..=3).contains(&n),
         b"JSON.CLEAR" => (2..=3).contains(&n),
-        b"JSON.ARRPOP" => (2..=4).contains(&n),
+        b"JSON.ARRPOP" => n >= 2,
         b"JSON.TOGGLE" => n == 3,
         b"JSON.ARRTRIM" => n == 5,
         b"JSON.STRAPPEND" => n >= 3,
@@ -116,7 +117,51 @@ pub(super) fn execute(
     let start = out.len();
     let key = a.at(1);
     let result = (|| -> io::Result<()> {
-        if matches!(
+        if name == b"JSON.DEBUG" {
+            if key.eq_ignore_ascii_case(b"HELP") {
+                count(out, b'*', 2);
+                item(
+                    out,
+                    Some(b"MEMORY <key> [path] - reports memory usage"),
+                    ver,
+                );
+                item(out, Some(b"HELP                - this message"), ver);
+                return Ok(());
+            }
+            if !key.eq_ignore_ascii_case(b"MEMORY") {
+                return Err(super::invalid(
+                    "ERR unknown subcommand - try `JSON.DEBUG HELP`",
+                ));
+            }
+            let Some(key) = a.get(2) else {
+                wrong_arity(name, out);
+                return Ok(());
+            };
+            let path = a.get(3).unwrap_or(b".");
+            let modern = !DocumentPath::is_legacy_syntax(path)?;
+            return db.json_selections(key, &[path], |selected| {
+                let Some((_, selected)) = selected else {
+                    if modern {
+                        count(out, b'*', 0);
+                    } else {
+                        int(out, 0);
+                    }
+                    return Ok(());
+                };
+                if modern {
+                    count(out, b'*', selected[0].len());
+                    for value in &selected[0] {
+                        int(out, value.storage_size()? as i64);
+                    }
+                } else {
+                    let value = selected[0]
+                        .first()
+                        .ok_or_else(|| super::invalid("ERR Path does not exist"))?;
+                    int(out, value.storage_size()? as i64);
+                }
+                Ok(())
+            });
+        } else if matches!(
             name,
             b"JSON.CLEAR"
                 | b"JSON.TOGGLE"

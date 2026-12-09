@@ -801,7 +801,7 @@ impl Document {
                 }
                 edit.apply(self.value.pointer_mut(path).unwrap())
             }
-            JsonEdit::Pop(index) => {
+            JsonEdit::Pop(index) | JsonEdit::PopExpanded(index) | JsonEdit::PopShallow(index) => {
                 let Some(items) = node.as_array() else {
                     return Ok(None);
                 };
@@ -810,11 +810,22 @@ impl Document {
                 }
                 let index =
                     super::relative(*index, items.len()).clamp(0, items.len() as i64 - 1) as usize;
-                let types = self.types();
-                let output = super::to_bytes(&Rendered {
-                    value: &items[index],
-                    types: &types,
-                })?;
+                let value = &items[index];
+                let output = if matches!(edit, JsonEdit::PopExpanded(_))
+                    || matches!(edit, JsonEdit::PopShallow(_))
+                        && matches!(value, Value::Null | Value::Bool(_) | Value::Number(_))
+                {
+                    value.clone()
+                } else {
+                    let types = self.types();
+                    Value::String(
+                        String::from_utf8(super::to_bytes(&Rendered {
+                            value,
+                            types: &types,
+                        })?)
+                        .map_err(json_error)?,
+                    )
+                };
                 self.shift(path, index, index + 1, 0);
                 self.value
                     .pointer_mut(path)
@@ -822,9 +833,7 @@ impl Document {
                     .as_array_mut()
                     .unwrap()
                     .remove(index);
-                Ok(Some(Value::String(
-                    String::from_utf8(output).map_err(json_error)?,
-                )))
+                Ok(Some(output))
             }
             JsonEdit::Trim(first, last) => {
                 let Some(items) = node.as_array() else {

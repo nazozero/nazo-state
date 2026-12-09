@@ -7,6 +7,9 @@ use std::io;
 use std::time::Instant;
 
 impl Engine for Memory {
+    fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache> {
+        Some(Memory::search_cache(self))
+    }
     fn bitmap_default_roaring(&self) -> bool {
         Memory::bitmap_default_roaring(self)
     }
@@ -89,13 +92,6 @@ impl Engine for Memory {
     ) -> io::Result<()> {
         Memory::replace_snapshot_with_publish(self, entries, published)
     }
-    fn index_entries(
-        &self,
-        previous: &[nazo_state::native::search::ShardStamp],
-        visit: &mut crate::engine::EntryVisitor<'_>,
-    ) -> io::Result<Vec<nazo_state::native::search::ShardStamp>> {
-        Memory::index_entries(self, previous, visit)
-    }
     fn index_snapshot(
         &self,
         previous: &[nazo_state::native::search::ShardStamp],
@@ -124,16 +120,18 @@ impl Engine for Memory {
             &dyn nazo_state::TransactionRead,
         ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
     ) -> io::Result<R> {
-        self.transaction_scope_with_publish(
-            |read| {
-                let (edits, result) = run(read)?;
-                for (key, edit) in &edits {
-                    nazo_state::native::note_subexpiry_edit(self, key, edit);
-                }
-                Ok((edits, result))
-            },
-            crate::client::tracking::published,
-        )
+        let apply = |read: &dyn nazo_state::TransactionRead| {
+            let (edits, result) = run(read)?;
+            for (key, edit) in &edits {
+                nazo_state::native::note_subexpiry_edit(self, key, edit);
+            }
+            Ok((edits, result))
+        };
+        if crate::replication::replaying() {
+            self.transaction_replay_scope_with_publish(apply, crate::client::tracking::published)
+        } else {
+            self.transaction_scope_with_publish(apply, crate::client::tracking::published)
+        }
     }
     fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         Memory::watch_keys(self, keys)
@@ -210,6 +208,13 @@ impl Engine for Memory {
             self.native_note_subexpiry(key);
         }
         Ok(())
+    }
+    fn byte_edit<R>(
+        &self,
+        key: &[u8],
+        prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
+    ) -> io::Result<R> {
+        self.native_indexed_byte_edit(key, prepare)
     }
     fn update<R>(
         &self,

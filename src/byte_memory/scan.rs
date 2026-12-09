@@ -52,7 +52,7 @@ impl ByteStore {
         let guards: Vec<_> = self.shards.iter().map(|s| s.table.read()).collect();
         let now = Instant::now();
         for table in guards {
-            table.visit_rows(|(key, value, deadline)| {
+            table.visit_rows(|(key, value, deadline, _)| {
                 if deadline.is_none_or(|t| t > now) {
                     visit(key, value)?;
                 }
@@ -170,7 +170,7 @@ impl ByteStore {
             }
             visit(id, None)?;
             let mut deadline = None;
-            table.visit_rows(|(key, value, until)| {
+            table.visit_rows(|(key, value, until, _)| {
                 let field_deadline = if ordered {
                     crate::native::hash_field_deadline(value, wall_ms)?
                 } else {

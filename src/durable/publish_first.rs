@@ -60,6 +60,18 @@ impl<const SYNC: bool> PublishFirstStore<SYNC> {
     ) -> io::Result<R> {
         self.0.transaction_scope_with_publish(run, published)
     }
+    /// Authoritative replay uses the same WAL-before-publication contract as
+    /// the existing Search scope; ordinary ordered batches remain unchanged.
+    #[cfg(feature = "search")]
+    pub fn search_transaction_replay_scope_with_publish<R>(
+        &self,
+        run: impl FnOnce(
+            &dyn crate::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
+        self.0.transaction_replay_scope_with_publish(run, published)
+    }
     #[cfg(feature = "key-watch")]
     #[doc(hidden)]
     pub fn observe_keys(&self, observer: &std::sync::Arc<crate::KeyObserver>) -> io::Result<()> {

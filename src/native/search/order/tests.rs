@@ -42,7 +42,9 @@ fn schema(backend: &impl NativeBackend) {
     ))
     .unwrap();
     backend
-        .native_search_scope(|read| Ok((catalog_changes(read, Some(&image))?, ())))
+        .native_search_scope(|read| {
+            Ok((catalog_changes(read, Some(&image), Default::default())?, ()))
+        })
         .unwrap();
 }
 fn sequence(backend: &impl NativeBackend, document: &[u8]) -> Option<u64> {
@@ -62,6 +64,240 @@ fn hash() -> Vec<u8> {
         .hset(b"source", b"a", b"value")
         .unwrap();
     source.read(b"source", |raw| raw.unwrap().to_vec())
+}
+
+fn indexed_expiry(backend: &impl NativeBackend, high_position: bool) {
+    use crate::KeyPublication;
+    use std::time::{Duration, Instant};
+    schema(backend);
+    if high_position {
+        let template = loaded_index(backend).schema().clone();
+        let definitions: Vec<_> = (0..40)
+            .map(|n| {
+                let name = if n == 0 {
+                    b"index".to_vec()
+                } else {
+                    format!("index-{n}").into_bytes()
+                };
+                let mut schema = template.clone();
+                schema.identity = name.clone();
+                (name, schema)
+            })
+            .collect();
+        let image = serde_json::to_vec(&(
+            definitions,
+            Vec::<(Vec<u8>, Vec<u8>)>::new(),
+            Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
+        ))
+        .unwrap();
+        backend
+            .native_search_scope(|read| {
+                Ok((catalog_changes(read, Some(&image), Default::default())?, ()))
+            })
+            .unwrap();
+    }
+    let source =
+        DatabaseId(if high_position { u64::MAX } else { 0 }).with_key(b"d:expired", <[u8]>::to_vec);
+    let plan = backend
+        .native_search_cache()
+        .unwrap()
+        .plan(&source)
+        .unwrap();
+    assert_eq!(plan.source_position() >= 64, high_position);
+    assert_eq!(plan.keys.len() > crate::MAX_WRITE_KEYS, high_position);
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let output = events.clone();
+    let observer: Arc<crate::KeyObserver> = Arc::new(move |key, kind| {
+        output.lock().unwrap().push((key.to_vec(), kind));
+    });
+    backend.native_observe_keys(&observer).unwrap();
+    let db = Native::new(backend);
+    for case in 0..3 {
+        db.hset(&source, b"a", b"value").unwrap();
+        assert!(sequence(backend, &source).is_some());
+        backend
+            .native_update(&source, |row| {
+                (
+                    Change::until(
+                        row.unwrap().value.to_vec(),
+                        Instant::now() - Duration::from_secs(1),
+                    ),
+                    (),
+                )
+            })
+            .unwrap();
+        events.lock().unwrap().clear();
+        // Replica mode observes the same logical miss without reclaiming the
+        // source or its index facts. Promotion re-enables that one lookup.
+        backend.native_set_replica_mode(true);
+        assert_eq!(db.hdel(&source, &[b"a"]).unwrap(), 0);
+        assert!(events.lock().unwrap().is_empty());
+        assert!(sequence(backend, &source).is_some());
+        backend.native_set_replica_mode(false);
+        match case {
+            0 => assert_eq!(db.hdel(&source, &[b"a"]).unwrap(), 0),
+            1 => assert_eq!(db.lpush_exists(&source, &[b"unused"], true).unwrap(), 0),
+            _ => {
+                let reply: io::Result<()> = backend
+                    .native_indexed_update(&source, Intent::All, |row| {
+                        assert!(row.is_none());
+                        (Change::Keep, Err(io::Error::other("business reply error")))
+                    })
+                    .unwrap();
+                assert!(reply.is_err());
+            }
+        }
+        assert_eq!(sequence(backend, &source), None);
+        let source_events: Vec<_> = events
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(key, _)| key == &source)
+            .cloned()
+            .collect();
+        assert_eq!(source_events, [(source.clone(), KeyPublication::Write)]);
+        events.lock().unwrap().clear();
+        backend
+            .native_search_scope(|read| {
+                assert!(
+                    !read.expired(&source),
+                    "the physical source must be reclaimed"
+                );
+                assert!(read.entry(&source).is_none());
+                Ok((vec![], ()))
+            })
+            .unwrap();
+        assert_eq!(db.hdel(&source, &[b"a"]).unwrap(), 0);
+        assert!(
+            events.lock().unwrap().is_empty(),
+            "a never-present miss must not publish"
+        );
+    }
+}
+
+fn indexed_expiry_backends(high_position: bool) {
+    indexed_expiry(&crate::ByteStore::new(4), high_position);
+    for early in [false, true] {
+        let path = Directory::new();
+        if early {
+            indexed_expiry(
+                &crate::PublishFirstStore::<true>::open_with_shards(&path.0, 4).unwrap(),
+                high_position,
+            );
+        } else {
+            indexed_expiry(
+                &DurableStore::open_with_shards(&path.0, 4).unwrap(),
+                high_position,
+            );
+        }
+        let reopened = DurableStore::open_with_shards(&path.0, 8).unwrap();
+        let source = DatabaseId(if high_position { u64::MAX } else { 0 })
+            .with_key(b"d:expired", <[u8]>::to_vec);
+        assert_eq!(sequence(&reopened, &source), None);
+        assert!(reopened.read(&source, |row| row.is_none()).unwrap());
+    }
+}
+
+#[test]
+fn indexed_expired_misses_commit_the_source_and_postings_together() {
+    indexed_expiry_backends(false);
+}
+
+#[test]
+fn indexed_expired_source_beyond_the_mask_is_observed_without_truncation() {
+    indexed_expiry_backends(true);
+}
+
+#[test]
+fn indexed_expiry_observation_never_reclaims_declared_metadata_or_rejected_edits() {
+    use std::time::{Duration, Instant};
+    fn check(backend: &impl NativeBackend) {
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let output = events.clone();
+        let observer: Arc<crate::KeyObserver> = Arc::new(move |key, _| {
+            output.lock().unwrap().push(key.to_vec());
+        });
+        backend.native_observe_keys(&observer).unwrap();
+        for count in [2, 65] {
+            let keys: Vec<_> = (0..count)
+                .map(|n| format!("observed-{n}").into_bytes())
+                .collect();
+            let keys: Vec<_> = keys.iter().map(Vec::as_slice).collect();
+            let last = keys.len() - 1;
+            backend
+                .native_update(keys[0], |_| {
+                    (
+                        Change::until(
+                            b"expired metadata".to_vec(),
+                            Instant::now() - Duration::from_secs(1),
+                        ),
+                        (),
+                    )
+                })
+                .unwrap();
+            backend
+                .native_update(keys[last], |_| (Change::set(b"business".to_vec()), ()))
+                .unwrap();
+            events.lock().unwrap().clear();
+            backend
+                .native_transaction_observed(&keys, last, |rows, expired| {
+                    assert!(!expired);
+                    assert!(rows[0].is_none());
+                    assert!(rows[last].is_some());
+                    Ok((keys.iter().map(|_| Change::Keep.into()).collect(), ()))
+                })
+                .unwrap();
+            assert!(events.lock().unwrap().is_empty());
+            backend
+                .native_search_scope(|read| {
+                    assert!(read.expired(keys[0]));
+                    Ok((vec![], ()))
+                })
+                .unwrap();
+            backend
+                .native_update(keys[last], |_| {
+                    (
+                        Change::until(
+                            b"expired business".to_vec(),
+                            Instant::now() - Duration::from_secs(1),
+                        ),
+                        (),
+                    )
+                })
+                .unwrap();
+            events.lock().unwrap().clear();
+            let rejected =
+                backend.native_transaction_observed::<()>(&keys, last, |rows, expired| {
+                    assert!(expired);
+                    assert!(rows[last].is_none());
+                    Err(io::Error::other("abort indexed mutation"))
+                });
+            assert!(rejected.is_err());
+            assert!(events.lock().unwrap().is_empty());
+            backend
+                .native_transaction_observed(&keys, last, |_, expired| {
+                    assert!(expired);
+                    let mut edits: Vec<TransactionEdit> =
+                        keys.iter().map(|_| Change::Keep.into()).collect();
+                    edits[last] = Change::Delete.into();
+                    Ok((edits, ()))
+                })
+                .unwrap();
+            assert_eq!(*events.lock().unwrap(), [keys[last].to_vec()]);
+            backend
+                .native_search_scope(|read| {
+                    assert!(read.expired(keys[0]));
+                    assert!(!read.expired(keys[last]));
+                    Ok((vec![], ()))
+                })
+                .unwrap();
+        }
+    }
+    check(&crate::ByteStore::new(4));
+    let path = Directory::new();
+    check(&DurableStore::open_with_shards(&path.0, 4).unwrap());
+    let path = Directory::new();
+    check(&crate::PublishFirstStore::<true>::open_with_shards(&path.0, 4).unwrap());
 }
 
 #[test]
@@ -161,6 +397,7 @@ fn scope_source_edits_extend_the_same_atomic_write_set() {
                 ],
                 store.native_time_millis(),
                 &[b"d:first", b"d:second"],
+                Default::default(),
             )?;
             Ok((changes, ()))
         })
@@ -183,6 +420,7 @@ fn scope_source_edits_extend_the_same_atomic_write_set() {
                 ],
                 store.native_time_millis(),
                 &[b"d:first"],
+                Default::default(),
             )?;
             Ok((changes, ()))
         })
@@ -196,6 +434,7 @@ fn scope_source_edits_extend_the_same_atomic_write_set() {
                 vec![(b"d:second".to_vec(), Change::set(raw.clone()).into())],
                 store.native_time_millis(),
                 &[],
+                Default::default(),
             )?;
             assert!(matches!(
                 changes.as_slice(),
@@ -212,6 +451,7 @@ fn scope_source_edits_extend_the_same_atomic_write_set() {
                 vec![(b"d:second".to_vec(), Change::Delete.into())],
                 store.native_time_millis(),
                 &[],
+                Default::default(),
             )?;
             Ok((changes, ()))
         })
@@ -278,6 +518,103 @@ fn loaded_index(backend: &impl NativeBackend) -> crate::native::search::SearchIn
 }
 
 #[test]
+fn protected_object_transfers_keep_both_postings_and_explicit_metadata() {
+    let store = crate::ByteStore::new(4);
+    schema(&store);
+    Native::new(&store).hset(b"d:source", b"a", b"before").unwrap();
+    let id = sequence(&store, b"d:source");
+    transaction(&store, &[b"d:source"], |rows| Ok((vec![TransactionEdit::Metadata {
+        expires_at: rows[0].unwrap().expires_at, no_evict: true,
+    }], ()))).unwrap();
+    assert_eq!(sequence(&store, b"d:source"), id);
+    rename(&store, &[b"d:source", b"d:destination"], |rows| {
+        let source = rows[0].unwrap();
+        Ok((vec![Change::Delete.into(), TransactionEdit::Put {
+            value: source.value.to_vec(), expires_at: source.expires_at,
+            no_evict: source.no_evict,
+        }], ()))
+    }).unwrap();
+    assert_eq!(sequence(&store, b"d:destination"), id);
+    assert_eq!(sequence(&store, b"d:source"), None);
+    assert!(store.native_entry(b"d:destination", |row| row.unwrap().no_evict).unwrap());
+    transaction(&store, &[b"d:destination"], |rows| Ok((vec![TransactionEdit::Put {
+        value: rows[0].unwrap().value.to_vec(), expires_at: None, no_evict: false,
+    }], ()))).unwrap();
+    assert!(!store.native_entry(b"d:destination", |row| row.unwrap().no_evict).unwrap());
+    assert_ne!(sequence(&store, b"d:destination"), id);
+    let mut index = loaded_index(&store);
+    index.refresh(|stamps, visit| store.index_snapshot(stamps, visit)).unwrap();
+    assert_eq!(index.query(b"before", None).unwrap().iter().map(|hit| hit.name).collect::<Vec<_>>(), [b"d:destination".as_slice()]);
+}
+
+#[test]
+fn tokenization_settings_are_instance_local_and_survive_in_document_projections() {
+    let path = Directory::new();
+    {
+        let store = DurableStore::open_with_shards(&path.0, 4).unwrap();
+        schema(&store);
+        Native::new(&store)
+            .hset(b"d:before", b"a", b"cats")
+            .unwrap();
+        store
+            .native_search_cache()
+            .unwrap()
+            .set_indexing_options(IndexingOptions { min_stem: 10 })
+            .unwrap();
+        Native::new(&store).hset(b"d:after", b"a", b"cats").unwrap();
+        let mut index = loaded_index(&store);
+        index
+            .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+            .unwrap();
+        assert_eq!(
+            index
+                .query(b"cat", None)
+                .unwrap()
+                .iter()
+                .map(|hit| hit.name)
+                .collect::<Vec<_>>(),
+            [b"d:before".as_slice()]
+        );
+        assert_eq!(index.query(b"cats", None).unwrap().len(), 2);
+        let other = crate::ByteStore::new(4);
+        assert_eq!(
+            other
+                .native_search_cache()
+                .unwrap()
+                .indexing_options()
+                .min_stem,
+            4
+        );
+    }
+    let store = DurableStore::open_with_shards(&path.0, 8).unwrap();
+    assert_eq!(
+        store
+            .native_search_cache()
+            .unwrap()
+            .indexing_options()
+            .min_stem,
+        4
+    );
+    Native::new(&store)
+        .hset(b"d:reopened", b"a", b"cats")
+        .unwrap();
+    let mut index = loaded_index(&store);
+    index
+        .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+        .unwrap();
+    assert_eq!(
+        index
+            .query(b"cat", None)
+            .unwrap()
+            .iter()
+            .map(|hit| hit.name)
+            .collect::<Vec<_>>(),
+        [b"d:before".as_slice(), b"d:reopened".as_slice()]
+    );
+    assert_eq!(index.query(b"cats", None).unwrap().len(), 3);
+}
+
+#[test]
 fn typed_json_keeps_wide_index_values_and_short_container_rendering_after_reopen() {
     use crate::native::search::document_fields;
     use crate::native::{DocumentPath, JsonFloatHint, JsonSetMode};
@@ -298,7 +635,9 @@ fn typed_json_keeps_wide_index_values_and_short_container_rendering_after_reopen
             ))
             .unwrap();
             store
-                .native_search_scope(|read| Ok((catalog_changes(read, Some(&image))?, ())))
+                .native_search_scope(|read| {
+                    Ok((catalog_changes(read, Some(&image), Default::default())?, ()))
+                })
                 .unwrap();
             Native::new(&store)
                 .json_set_with_hint(
@@ -509,7 +848,9 @@ fn legacy_escaped_names_migrate_with_mutations_and_reopen() {
         ))
         .unwrap();
         store
-            .native_search_scope(|read| Ok((catalog_changes(read, Some(&image))?, ())))
+            .native_search_scope(|read| {
+                Ok((catalog_changes(read, Some(&image), Default::default())?, ()))
+            })
             .unwrap();
         for source in &sources {
             Native::new(&store).hset(source, b"a", b"value").unwrap();
@@ -685,7 +1026,9 @@ fn catalog_publication_order_cannot_hide_a_moved_binding() {
             definition.prefixes = vec![previous.to_vec()];
             let image = catalog(&definition);
             store
-                .native_search_scope(|read| Ok((catalog_changes(read, Some(&image))?, ())))
+                .native_search_scope(|read| {
+                    Ok((catalog_changes(read, Some(&image), Default::default())?, ()))
+                })
                 .unwrap();
         }
         definition.prefixes = vec![prefix.to_vec()];
@@ -696,7 +1039,8 @@ fn catalog_publication_order_cannot_hide_a_moved_binding() {
             index: b"index".to_vec(),
             document: source.clone(),
             display: display.to_vec(),
-            projection: projection::capture(&definition, &raw, wall_millis()).unwrap(),
+            projection: projection::capture(&definition, &raw, wall_millis(), Default::default())
+                .unwrap(),
             sequence: 1,
         };
         // A transaction may create/replace a schema and rename its new document

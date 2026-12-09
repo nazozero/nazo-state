@@ -291,6 +291,61 @@ pub(super) fn edit_args<const MEMBERS: bool>(
     })
 }
 
+// Canonical propagation uses the actual absolute deadline computed at command
+// admission. Replaying a relative timeout would extend its lifetime in transit.
+pub(super) fn canonical_expire<const MEMBERS: bool>(a: Args<'_>, args: &ExpireArgs) {
+    if !crate::replication::effects::collecting() {
+        return;
+    }
+    let deadline = args.deadline.to_string();
+    let verb = if MEMBERS {
+        b"SPEXPIREAT".as_slice()
+    } else {
+        b"HPEXPIREAT"
+    };
+    let mut words = vec![verb, a.at(1), deadline.as_bytes()];
+    words.extend(a.tail(3));
+    crate::replication::effects::canonical(&words);
+}
+
+pub(super) fn canonical_edit<const MEMBERS: bool>(
+    name: &[u8],
+    a: Args<'_>,
+    args: &EditArgs,
+    set: bool,
+) {
+    if !crate::replication::effects::collecting() {
+        return;
+    }
+    let mut words = vec![name, a.at(1)];
+    match args.condition {
+        HashCondition::Always => {}
+        HashCondition::AllExist => words.push(if MEMBERS { b"MXX" } else { b"FXX" }),
+        HashCondition::NoneExist => words.push(if MEMBERS { b"MNX" } else { b"FNX" }),
+    }
+    let deadline;
+    match args.deadline {
+        HashDeadline::At(at) => {
+            deadline = at.to_string();
+            words.extend([b"PXAT".as_slice(), deadline.as_bytes()]);
+        }
+        HashDeadline::Keep if set => words.push(b"KEEPTTL"),
+        HashDeadline::Persist if !set => words.push(b"PERSIST"),
+        _ => {}
+    }
+    let count = (args.fields.len() / if set && !MEMBERS { 2 } else { 1 }).to_string();
+    words.extend([
+        if MEMBERS {
+            b"MEMBERS".as_slice()
+        } else {
+            b"FIELDS"
+        },
+        count.as_bytes(),
+    ]);
+    words.extend(args.fields.clone().map(|pos| a.at(pos)));
+    crate::replication::effects::canonical(&words);
+}
+
 pub(super) fn run(
     db: &Native<impl NativeBackend>,
     name: &[u8],
@@ -317,8 +372,9 @@ pub(super) fn run(
     match name {
         b"HEXPIRE" | b"HPEXPIRE" | b"HEXPIREAT" | b"HPEXPIREAT" => {
             let args = expire_args::<false>(name, a, db.backend().native_time_millis())?;
-            let fields: Vec<_> = args.fields.map(|pos| a.at(pos)).collect();
+            let fields: Vec<_> = args.fields.clone().map(|pos| a.at(pos)).collect();
             let results = db.hfield_expire(key, &fields, Some(args.deadline), args.condition)?;
+            canonical_expire::<false>(a, &args);
             count(out, b'*', results.len());
             for result in results {
                 int(out, result);
@@ -330,6 +386,7 @@ pub(super) fn run(
             if set {
                 let fields: Vec<_> = args
                     .fields
+                    .clone()
                     .step_by(2)
                     .map(|pos| (a.at(pos), a.at(pos + 1)))
                     .collect();
@@ -338,13 +395,14 @@ pub(super) fn run(
                     i64::from(db.hset_ex(key, &fields, args.condition, args.deadline)?),
                 );
             } else {
-                let fields: Vec<_> = args.fields.map(|pos| a.at(pos)).collect();
+                let fields: Vec<_> = args.fields.clone().map(|pos| a.at(pos)).collect();
                 let values = db.hget_edit(key, &fields, args.deadline, false)?;
                 count(out, b'*', values.len());
                 for value in values {
                     item(out, value.as_deref(), version);
                 }
             }
+            canonical_edit::<false>(name, a, &args, set);
         }
         b"HGETDEL" => {
             let fields = fixed_fields::<false>(a)?;

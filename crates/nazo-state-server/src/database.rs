@@ -1,5 +1,6 @@
 //! Route every key-bearing operation through the same physical namespace as embedded clients.
 use crate::engine::Engine;
+use crate::resp::Args;
 use nazo_state::{Change, DatabaseId, EntryRef, MAX_WRITE_KEYS};
 use std::io;
 use std::time::{Duration, Instant};
@@ -128,6 +129,9 @@ impl nazo_state::TransactionRead for DatabaseRead<'_> {
     fn entry(&self, key: &[u8]) -> Option<EntryRef<'_, [u8]>> {
         self.id.with_key(key, |key| self.inner.entry(key))
     }
+    fn observed_entry(&self, key: &[u8]) -> (Option<EntryRef<'_, [u8]>>, bool) {
+        self.id.with_key(key, |key| self.inner.observed_entry(key))
+    }
     fn command_time(&self) -> Instant {
         self.inner.command_time()
     }
@@ -142,6 +146,49 @@ impl nazo_state::TransactionRead for DatabaseRead<'_> {
 }
 
 impl<E: Engine> Engine for Database<'_, E> {
+    fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache> {
+        self.engine.search_cache()
+    }
+    fn replication_active(&self) -> bool {
+        self.engine.replication_active() || self.waiters.is_some_and(|w| w.primary.active())
+    }
+    fn replication_database(&self) -> u64 {
+        self.id.0
+    }
+    fn replicate_effect(&self, frame: Vec<u8>, keys: Vec<Vec<u8>>, owner: u64) {
+        if E::STAGED {
+            self.engine.replicate_effect(frame, keys, owner);
+        } else if let Some(waiters) = self.waiters {
+            waiters.primary.effect(frame, keys, owner);
+        } else {
+            self.engine.replicate_effect(frame, keys, owner);
+        }
+    }
+    fn replication_failed(&self) {
+        if E::STAGED {
+            self.engine.replication_failed();
+        } else if let Some(waiters) = self.waiters {
+            waiters.primary.effect_failed();
+        } else {
+            self.engine.replication_failed();
+        }
+    }
+    fn replication_entry<R>(
+        &self,
+        physical: &[u8],
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.engine.replication_entry(physical, read)
+    }
+    fn replicate_function(&self, args: Args<'_>) {
+        if E::STAGED {
+            self.engine.replicate_function(args);
+        } else if let Some(waiters) = self.waiters {
+            waiters.primary.function(args);
+        } else {
+            self.engine.replicate_function(args);
+        }
+    }
     fn pubsub(&self, shard: bool) -> Option<&nazo_state::pubsub::PubSub> {
         self.engine.pubsub(shard).or_else(|| {
             self.waiters
@@ -360,6 +407,7 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn barrier(&self) -> io::Result<bool> {
         self.engine.barrier()
     }
+    fn native_durable(&self) -> bool { self.engine.native_durable() }
     fn checkpoint(&self) -> io::Result<bool> {
         self.engine.checkpoint()
     }
@@ -402,6 +450,13 @@ impl<E: Engine> Engine for Database<'_, E> {
     ) -> io::Result<R> {
         self.id
             .with_key(key, |key| self.engine.routing_entry(key, at, read))
+    }
+    fn byte_edit<R>(
+        &self,
+        key: &[u8],
+        prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
+    ) -> io::Result<R> {
+        self.id.with_key(key, |key| self.engine.byte_edit(key, prepare))
     }
     fn update<R>(
         &self,

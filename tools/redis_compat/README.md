@@ -46,5 +46,8 @@ remain in the evidence; these schema checks do not establish accounting accuracy
 Native Redis module loading is not a product implementation requirement: the
 runtime and data libraries are Rust, with OS interfaces allowed. The CI dependency
 audit records the locked normal/build dependency graph, build-script hashes and
-native implementation paths; the independent Redis reference and fault-injection
-test programs are outside that product graph.
+native implementation paths in every transitive package for Linux, macOS and
+Windows. `--target all` also checks inactive platform branches and currently
+rejects the WASI component-ABI allocator archive brought in by `getrandom`; WASI
+is not a validated pure-Rust deployment target. The independent Redis reference
+and fault-injection test programs are outside the product graph.

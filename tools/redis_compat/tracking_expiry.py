@@ -1,6 +1,7 @@
 """Cold key expiration publishes once at the actual business lookup in each scope."""
 import argparse
 from contextlib import closing
+from copy import deepcopy
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -39,22 +40,31 @@ def cases():
         yield scope, ('GET', KEY)
 
 
-def suite(port, version):
+def suite(port, version, *, setup=(), test_cases=None):
     rows = []
-    for scope, command in cases():
+    for scope, command in cases() if test_cases is None else test_cases:
         with closing(Connection(port, 3)) as reader, closing(Connection(port, version)) as writer:
             pending = []
             label = [scope, list(command)]
 
             def request(client, *args):
                 client.sock.sendall(frame(args))
+                pushes = []
                 while True:
                     result = client.read()
                     if result[0] != '>':
+                        if client.observations is not None:
+                            client.observations.append(dict(port=client.port,
+                                request_hex=[(a if isinstance(a, bytes) else str(a).encode()).hex()
+                                             for a in args], response=deepcopy(result),
+                                pushes=deepcopy(pushes)))
                         return result
+                    pushes.append(result)
                     pending.append(result)
 
             assert request(writer, 'FLUSHALL') == ['+', 'OK']
+            for command_setup in setup:
+                assert request(writer, *command_setup) == ['+', 'OK']
             assert request(writer, 'DEBUG', 'SET-ACTIVE-EXPIRE', 0) == ['+', 'OK']
             assert request(reader, 'CLIENT', 'TRACKING', 'ON') == ['+', 'OK']
             assert request(writer, 'SET', KEY, 'v', 'PX', 100) == ['+', 'OK']

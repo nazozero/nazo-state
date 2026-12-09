@@ -266,6 +266,7 @@ pub fn note_subexpiry_edit(
 ) {
     let value = match edit {
         TransactionEdit::Value(Change::Put { value, .. })
+        | TransactionEdit::Put { value, .. }
         | TransactionEdit::Representation { value, .. } => value,
         _ => return,
     };

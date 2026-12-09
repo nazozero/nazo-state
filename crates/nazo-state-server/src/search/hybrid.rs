@@ -384,71 +384,81 @@ pub(super) fn execute(
     mut c: Cursor<'_>,
     version: RespVersion,
     out: &mut Vec<u8>,
+    settings: &super::config::Settings,
 ) -> io::Result<()> {
     let started = Instant::now();
     let mut opt = parse_prefix(&mut c)?;
     let mut seen = BTreeSet::new();
-    let (mut steps, params, page, _) = aggregate::parse_with(&mut c, |c| {
-        let key = c.a.at(c.i);
-        if [
-            b"COMBINE".as_slice(),
-            b"NOSORT",
-            b"TIMEOUT",
-            b"FORMAT",
-            b"LIMIT",
-            b"SORTBY",
-            b"PARAMS",
-            b"GROUPBY",
-            b"FILTER",
-        ]
-        .iter()
-        .any(|v| key.eq_ignore_ascii_case(v))
-            && !seen.insert(key.to_ascii_uppercase())
-        {
-            return Err(invalid(format!(
-                "SEARCH_PARSE_ARGS {}: Argument was specified more than once",
-                display(key)
-            )));
-        }
-        if c.eat(b"COMBINE") {
-            combine(c, &mut opt)?;
-        } else if c.eat(b"NOSORT") {
-            opt.no_sort = true;
-        } else if c.eat(b"FORMAT") {
-            let raw = argument(c, "FORMAT")?;
-            opt.expand = raw.eq_ignore_ascii_case(b"EXPAND");
-            if !opt.expand && !raw.eq_ignore_ascii_case(b"STRING") {
-                return Err(invalid("SEARCH_PARSE_ARGS FORMAT: Invalid value"));
-            }
-        } else if c.eat(b"TIMEOUT") {
-            opt.timeout = Some(integer(argument(c, "TIMEOUT")?).ok_or_else(|| {
-                invalid("SEARCH_PARSE_ARGS TIMEOUT: Could not convert argument to expected type")
-            })?);
-        } else if c.eat(b"DIALECT") {
-            return Err(invalid(DIALECT_ERROR));
-        } else if c.eat(b"WITHCURSOR") || c.eat(b"WITHSCORES") {
-            return Err(invalid(format!(
-                "SEARCH_PARSE_ARGS {}: Unknown argument",
-                display(key)
-            )));
-        } else if c.eat(b"EXPLAINSCORE") {
-            return Err(invalid("ERR FT.HYBRID score explanations are unavailable"));
-        } else {
-            if key.eq_ignore_ascii_case(b"LOAD") && c.a.get(c.i + 1).and_then(integer) == Some(0) {
-                return Err(invalid(
-                    "SEARCH_PARSE_ARGS Bad arguments for LOAD: Expected number of fields or `*`",
-                ));
-            }
-            if key.eq_ignore_ascii_case(b"GROUPBY") && c.a.get(c.i + 1).and_then(integer) == Some(0)
+    let (mut steps, params, page, _) = aggregate::parse_with(
+        &mut c,
+        |c| {
+            let key = c.a.at(c.i);
+            if [
+                b"COMBINE".as_slice(),
+                b"NOSORT",
+                b"TIMEOUT",
+                b"FORMAT",
+                b"LIMIT",
+                b"SORTBY",
+                b"PARAMS",
+                b"GROUPBY",
+                b"FILTER",
+            ]
+            .iter()
+            .any(|v| key.eq_ignore_ascii_case(v))
+                && !seen.insert(key.to_ascii_uppercase())
             {
-                return Err(invalid(
-                    "SEARCH_PARSE_ARGS Bad arguments for GROUPBY: Expected at least one property",
-                ));
+                return Err(invalid(format!(
+                    "SEARCH_PARSE_ARGS {}: Argument was specified more than once",
+                    display(key)
+                )));
             }
-            return Ok(false);
-        }
-        Ok(true)
-    })?;
+            if c.eat(b"COMBINE") {
+                combine(c, &mut opt)?;
+            } else if c.eat(b"NOSORT") {
+                opt.no_sort = true;
+            } else if c.eat(b"FORMAT") {
+                let raw = argument(c, "FORMAT")?;
+                opt.expand = raw.eq_ignore_ascii_case(b"EXPAND");
+                if !opt.expand && !raw.eq_ignore_ascii_case(b"STRING") {
+                    return Err(invalid("SEARCH_PARSE_ARGS FORMAT: Invalid value"));
+                }
+            } else if c.eat(b"TIMEOUT") {
+                opt.timeout = Some(integer(argument(c, "TIMEOUT")?).ok_or_else(|| {
+                    invalid(
+                        "SEARCH_PARSE_ARGS TIMEOUT: Could not convert argument to expected type",
+                    )
+                })?);
+            } else if c.eat(b"DIALECT") {
+                return Err(invalid(DIALECT_ERROR));
+            } else if c.eat(b"WITHCURSOR") || c.eat(b"WITHSCORES") {
+                return Err(invalid(format!(
+                    "SEARCH_PARSE_ARGS {}: Unknown argument",
+                    display(key)
+                )));
+            } else if c.eat(b"EXPLAINSCORE") {
+                return Err(invalid("ERR FT.HYBRID score explanations are unavailable"));
+            } else {
+                if key.eq_ignore_ascii_case(b"LOAD")
+                    && c.a.get(c.i + 1).and_then(integer) == Some(0)
+                {
+                    return Err(invalid(
+                        "SEARCH_PARSE_ARGS Bad arguments for LOAD: Expected number of fields or `*`",
+                    ));
+                }
+                if key.eq_ignore_ascii_case(b"GROUPBY")
+                    && c.a.get(c.i + 1).and_then(integer) == Some(0)
+                {
+                    return Err(invalid(
+                        "SEARCH_PARSE_ARGS Bad arguments for GROUPBY: Expected at least one property",
+                    ));
+                }
+                return Ok(false);
+            }
+            Ok(true)
+        },
+        settings,
+    )?;
     if opt.no_sort && steps.iter().any(|s| matches!(s, Step::Sort(..))) {
         return Err(invalid(
             "SEARCH_PARSE_ARGS NOSORT is not allowed with SORTBY",
@@ -508,11 +518,13 @@ pub(super) fn execute(
             "SEARCH_OPTION_INVALID Invalid option (EPSILON is only valid for HNSW or SVS indexes)",
         ));
     }
-    let mut text = index.query(opt.text, None)?;
-    query::apply_scorer(&mut text, opt.scorer)?;
+    let query_options = settings.query(Some(settings.dialect.max(2)));
+    let text_report = index.query_with_report(opt.text, None, query_options)?;
+    let mut text = text_report.matches;
+    query::apply_scorer(&mut text, opt.scorer.or(Some(settings.scorer)), settings)?;
     text.sort_by(|a, b| b.score.total_cmp(&a.score));
     text.truncate(opt.window);
-    let vectors = index.query(
+    let vector_report = index.query_with_report(
         opt.filter,
         Some(Knn {
             field: opt.field,
@@ -527,7 +539,9 @@ pub(super) fn execute(
                 .radius
                 .map(|radius| (radius, opt.epsilon.unwrap_or(0.01))),
         }),
+        query_options,
     )?;
+    let vectors = vector_report.matches;
     let mut fused = BTreeMap::<&[u8], Ranked<'_>>::new();
     for (rank, hit) in text.into_iter().enumerate() {
         let score = hit.score;
@@ -626,7 +640,22 @@ pub(super) fn execute(
     if !steps.iter().any(|s| matches!(s, Step::Limit(..))) {
         steps.push(Step::Limit(0, 10));
     }
-    let result = aggregate::evaluate(db, id, index, seeds, steps, page, &names)?;
+    let result = aggregate::evaluate(
+        db,
+        id,
+        index,
+        seeds,
+        steps,
+        aggregate::Evaluation {
+            page,
+            query_fields: &names,
+            expose_implicit: false,
+            materialized: true,
+            prefix_expansions_limited: text_report.prefix_expansions_limited
+                || vector_report.prefix_expansions_limited,
+            settings,
+        },
+    )?;
     if opt
         .timeout
         .is_some_and(|timeout| timeout > 0 && started.elapsed().as_millis() > timeout as u128)
@@ -668,25 +697,12 @@ fn emit(
                 return Err(invalid("ERR search reply exceeds service limit"));
             }
             resp::bulk(out, Some(&name));
-            match value {
-                Value::Null => out.extend_from_slice(resp::nil(version)),
-                Value::Number(n) if expand => {
-                    let text = nazo_state::native::format_float(n);
-                    if modern {
-                        out.push(b',');
-                        out.extend_from_slice(text.as_bytes());
-                        out.extend_from_slice(b"\r\n");
-                    } else {
-                        resp::bulk(out, Some(text.as_bytes()));
-                    }
-                }
-                value => {
-                    resp::bulk(out, value.output().as_deref());
-                }
-            }
+            value.emit(out, version, expand)?;
         }
     }
-    out.extend_from_slice(b"+warnings\r\n*0\r\n+execution_time\r\n");
+    out.extend_from_slice(b"+warnings\r\n");
+    query::emit_warnings(out, result.prefix_expansions_limited);
+    out.extend_from_slice(b"+execution_time\r\n");
     let elapsed = nazo_state::native::format_float(started.elapsed().as_secs_f64() * 1000.);
     if modern {
         out.push(b',');

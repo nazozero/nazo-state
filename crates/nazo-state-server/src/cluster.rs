@@ -298,6 +298,10 @@ impl State {
     }
 }
 impl Cluster {
+    pub(crate) fn local_slots(&self) -> Vec<u16> {
+        let state = self.state.lock().unwrap();
+        (0..16384).filter(|slot| owns(&state.own, *slot)).collect()
+    }
     pub(crate) fn open(
         address: SocketAddr,
         broker: PubSub,

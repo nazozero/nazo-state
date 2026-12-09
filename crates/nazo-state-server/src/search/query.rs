@@ -4,7 +4,9 @@ use crate::{
     resp::{bulk, int},
     resp_codec::RespVersion,
 };
-use nazo_state::native::search::{Knn, Schema, SearchIndex, SearchMatch, SearchValue};
+use nazo_state::native::search::{
+    DocumentKind, FieldKind, Knn, Schema, SearchIndex, SearchMatch, SearchValue,
+};
 use std::{
     borrow::Cow,
     collections::{BTreeMap, BTreeSet},
@@ -302,10 +304,65 @@ pub(super) fn score(value: f64) -> String {
         fixed
     }
 }
+fn field_value<'a>(
+    doc: &'a SearchMatch<'_>,
+    schema: &Schema,
+    name: &[u8],
+) -> io::Result<Option<Cow<'a, [u8]>>> {
+    let Some(value) = doc.project_value(schema, name)? else {
+        return Ok(None);
+    };
+    let value = match value {
+        SearchValue::Number(value) => Cow::Owned(score(value).into_bytes()),
+        SearchValue::Bytes(value)
+            if schema
+                .fields
+                .iter()
+                .any(|f| f.name == name && matches!(f.kind, FieldKind::Numeric)) =>
+        {
+            let number = std::str::from_utf8(&value)
+                .ok()
+                .and_then(|s| s.parse::<f64>().ok())
+                .ok_or_else(|| invalid("SEARCH_NUMERIC_VALUE_INVALID Invalid numeric value"))?;
+            Cow::Owned(score(number).into_bytes())
+        }
+        SearchValue::Bytes(value) => value,
+    };
+    Ok(Some(value))
+}
+
+pub(super) fn sortable_value(schema: &Schema, name: &[u8]) -> bool {
+    schema.fields.iter().any(|f| {
+        f.name == name
+            && f.options.sortable
+            && (f.options.unnormalized
+                || schema.source == DocumentKind::Json
+                || matches!(f.kind, FieldKind::Numeric))
+    })
+}
+
+fn returned_value<'a>(
+    indexed: &'a SearchMatch<'_>,
+    current: &'a SearchMatch<'_>,
+    schema: &Schema,
+    source: &[u8],
+) -> io::Result<Option<Cow<'a, [u8]>>> {
+    field_value(
+        if sortable_value(schema, source) {
+            indexed
+        } else {
+            current
+        },
+        schema,
+        source,
+    )
+}
+
 fn emit_fields(
     out: &mut Vec<u8>,
     v: RespVersion,
     doc: &SearchMatch<'_>,
+    indexed: &SearchMatch<'_>,
     schema: &Schema,
     label: &[u8],
     opt: &Options<'_>,
@@ -320,15 +377,31 @@ fn emit_fields(
         {
             values.push((label, Cow::Owned(score(distance).into_bytes())));
         }
+        // SORTBY registers its lookup column before RETURN. Available sorting
+        // values keep that column's source; a normalized text value still has
+        // to be loaded using the explicitly requested document path.
+        if let Some((by, _)) = opt.sort
+            && by != label
+            && let Some(&(source, _)) = fields.iter().find(|(_, alias)| *alias == by)
+        {
+            let retained = sortable_value(schema, by)
+                || schema
+                    .fields
+                    .iter()
+                    .any(|f| f.name == by && !f.options.sortable);
+            if let Some(value) =
+                returned_value(indexed, doc, schema, if retained { by } else { source })?
+            {
+                values.push((by, value));
+            }
+        }
         for &(source, alias) in fields {
-            if alias == label && doc.distance.is_some() {
+            if (alias == label && doc.distance.is_some())
+                || opt.sort.is_some_and(|(by, _)| by == alias && by != label)
+            {
                 continue;
             }
-            if let Some(value) = doc.project_value(schema, source)? {
-                let value = match value {
-                    SearchValue::Bytes(value) => value,
-                    SearchValue::Number(value) => Cow::Owned(score(value).into_bytes()),
-                };
+            if let Some(value) = returned_value(indexed, doc, schema, source)? {
                 values.push((alias, value));
             }
         }
@@ -338,10 +411,21 @@ fn emit_fields(
         {
             values.push((label, Cow::Owned(score(n).into_bytes())));
         }
-        values.extend(
-            doc.content_fields()?
-                .map(|(key, value)| (key, Cow::Borrowed(value))),
-        );
+        if let Some((by, _)) = opt.sort
+            && by != label
+            && let Some(value) = returned_value(indexed, doc, schema, by)?
+        {
+            values.push((by, value));
+        }
+        for (key, value) in doc.content_fields()? {
+            // LOAD * retains the lookup slot's position but returns the raw
+            // hash value, including its original numeric spelling.
+            if let Some((_, prior)) = values.iter_mut().find(|(name, _)| *name == key) {
+                *prior = Cow::Borrowed(value);
+            } else {
+                values.push((key, Cow::Borrowed(value)));
+            }
+        }
     }
     if v == RespVersion::Resp3 {
         out.extend_from_slice(b"+extra_attributes\r\n");
@@ -362,6 +446,7 @@ fn emit_fields(
 pub(super) fn apply_scorer(
     results: &mut [SearchMatch<'_>],
     scorer: Option<&[u8]>,
+    settings: &super::config::Settings,
 ) -> io::Result<()> {
     let Some(scorer) = scorer else { return Ok(()) };
     if ![
@@ -382,7 +467,7 @@ pub(super) fn apply_scorer(
         } else if scorer.eq_ignore_ascii_case(b"BM25STD.NORM") {
             hit.score = if max == 0. { 0. } else { hit.score / max };
         } else if scorer.eq_ignore_ascii_case(b"BM25STD.TANH") {
-            hit.score = (hit.score / 4.).tanh();
+            hit.score = (hit.score / settings.tanh_factor as f64).tanh();
         }
     }
     Ok(())
@@ -394,14 +479,27 @@ pub(super) fn execute(
     mut c: Cursor<'_>,
     v: RespVersion,
     out: &mut Vec<u8>,
+    settings: &super::config::Settings,
 ) -> io::Result<()> {
     let expression = c.get()?;
     let opt = options(&mut c)?;
+    settings.limit(opt.skip, opt.limit.unwrap_or(0), false)?;
     let (filter, knn, label) = parse(expression, &opt.params)?;
     let schema = index.schema();
+    if let Some((by, _)) = opt.sort
+        && by != label
+        && !schema.fields.iter().any(|field| field.name == by)
+    {
+        return Err(invalid(format!(
+            "SEARCH_PROP_NOT_FOUND Property `{}` not loaded nor in schema",
+            String::from_utf8_lossy(by)
+        )));
+    }
     let vector_order = knn.is_some();
-    let mut results = index.query_with_dialect(filter, knn, opt.dialect.unwrap_or(1))?;
-    apply_scorer(&mut results, opt.scorer)?;
+    let report = index.query_with_report(filter, knn, settings.query(opt.dialect))?;
+    let prefix_expansions_limited = report.prefix_expansions_limited;
+    let mut results = report.matches;
+    apply_scorer(&mut results, opt.scorer.or(Some(settings.scorer)), settings)?;
     if !vector_order && opt.sort.is_none() {
         results.sort_by(|a, b| b.score.total_cmp(&a.score));
     }
@@ -453,6 +551,7 @@ pub(super) fn execute(
     let total = loaded.len();
     let hits = loaded
         .into_iter()
+        .take(settings.max_search)
         .skip(opt.skip)
         .take(opt.limit.unwrap_or(10));
     let count = hits.len();
@@ -500,6 +599,7 @@ pub(super) fn execute(
                 out,
                 v,
                 &hit.with_fields(fields.as_ref().unwrap()),
+                &hit,
                 schema,
                 &label,
                 &opt,
@@ -512,7 +612,16 @@ pub(super) fn execute(
     if modern {
         out.extend_from_slice(b"+total_results\r\n");
         int(out, total as i64);
-        out.extend_from_slice(b"+warning\r\n*0\r\n");
+        out.extend_from_slice(b"+warning\r\n");
+        emit_warnings(out, prefix_expansions_limited);
     }
     Ok(())
+}
+
+pub(super) fn emit_warnings(out: &mut Vec<u8>, prefix_expansions_limited: bool) {
+    if prefix_expansions_limited {
+        out.extend_from_slice(b"*1\r\n+Max prefix expansions limit was reached\r\n");
+    } else {
+        out.extend_from_slice(b"*0\r\n");
+    }
 }

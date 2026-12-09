@@ -91,6 +91,10 @@ fn execute_inner<E: Engine>(
 ) -> io::Result<bool> {
     let db = Native::new(Adapter(engine));
     let n = a.len();
+    let seeded = matches!(verb, b"TOPK._ADD_SEEDED" | b"TOPK._INCRBY_SEEDED");
+    if seeded && !crate::replication::replaying() {
+        return Ok(false);
+    }
     if n < 2 {
         resp::wrong_arity(out, a.at(0));
         return Ok(true);
@@ -129,16 +133,30 @@ fn execute_inner<E: Engine>(
                 })?;
             out.extend_from_slice(resp::OK);
         }
-        b"TOPK.ADD" | b"TOPK.INCRBY" if n >= 3 => {
-            let incr = verb == b"TOPK.INCRBY";
-            if incr && (n < 4 || !n.is_multiple_of(2)) {
+        b"TOPK.ADD" | b"TOPK.INCRBY" | b"TOPK._ADD_SEEDED" | b"TOPK._INCRBY_SEEDED" => {
+            let incr = matches!(verb, b"TOPK.INCRBY" | b"TOPK._INCRBY_SEEDED");
+            let first = if seeded { 3 } else { 2 };
+            if n <= first || incr && (n < first + 2 || !(n - first).is_multiple_of(2)) {
                 resp::wrong_arity(out, a.at(0));
                 return Ok(true);
             }
+            let seed = if seeded {
+                integer::<i64>(a.at(2))
+                    .ok()
+                    .filter(|v| *v >= 0)
+                    .ok_or_else(|| invalid("TopK: invalid seed"))? as u64
+            } else {
+                use std::hash::{BuildHasher, Hasher};
+                std::collections::hash_map::RandomState::new()
+                    .build_hasher()
+                    .finish()
+                    & i64::MAX as u64
+            };
             let rows = db.sketch_update(key, b'K', || Err(invalid("TopK: key does not exist")), |s| {
                 let Sketch::TopK(t) = s else { unreachable!() };
+                t.set_seed(seed);
                 let mut rows = Vec::new();
-                for i in (2..n).step_by(if incr { 2 } else { 1 }) {
+                for i in (first..n).step_by(if incr { 2 } else { 1 }) {
                     let amount = if incr { integer::<u32>(a.at(i+1)).ok().filter(|n| *n <= 100000) } else { Some(1) };
                     let Some(amount) = amount else {
                         rows.push(Err(invalid("TopK: increment must be an integer greater or equal to 0                            and smaller or equal to 100,000")));
@@ -148,6 +166,18 @@ fn execute_inner<E: Engine>(
                 }
                 Ok(rows)
             })?;
+            let accepted = rows.iter().take_while(|result| result.is_ok()).count();
+            if accepted != 0 && engine.replication_active() {
+                let command = if incr {
+                    b"TOPK._INCRBY_SEEDED".as_slice()
+                } else {
+                    b"TOPK._ADD_SEEDED".as_slice()
+                };
+                let seed = seed.to_string();
+                let mut args = vec![command, key, seed.as_bytes()];
+                args.extend(a.tail(first).take(accepted * if incr { 2 } else { 1 }));
+                crate::replication::effects::canonical(&args);
+            }
             count(out, b'*', rows.len());
             for row in rows {
                 match row {

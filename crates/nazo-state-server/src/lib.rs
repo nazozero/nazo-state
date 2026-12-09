@@ -11,6 +11,7 @@ mod commands;
 mod config;
 mod database;
 mod debug;
+mod diagnostics;
 mod embedded;
 mod engine;
 mod himport;
@@ -19,6 +20,7 @@ mod limits;
 mod memory;
 mod native_io;
 mod pipeline;
+mod persistence;
 mod published;
 mod pubsub;
 mod reactor;
@@ -28,6 +30,7 @@ pub mod resp_codec;
 pub use embedded::{EmbeddedCommands, EmbeddedConnection};
 mod script;
 mod search;
+mod sentinel;
 mod session;
 mod sync_group;
 mod transaction;
@@ -365,6 +368,7 @@ impl Connection {
         }
         delivery.waiters.clients.observe(&self.session.record);
         let record = self.session.record.clone();
+        let _diagnostics = diagnostics::enter(&delivery.waiters.clients, &record);
         if events & native_io::ERROR != 0 {
             return Ok(false);
         }
@@ -666,6 +670,7 @@ impl Connection {
                 }
                 let replication = &delivery.waiters.primary;
                 let mut history = if _admission.during_script()
+                    || crate::persistence::unlocked(args)
                     || crate::replication::is_wait(args.at(0))
                     || [
                         b"ROLE".as_slice(),
@@ -681,7 +686,24 @@ impl Connection {
                 } else {
                     replication.lock_if_active()
                 };
+                if let Some(history) = history.as_mut() {
+                    replication.preflight(history, db);
+                }
+                let persistence_write = self.session.may_write(args);
+                if persistence_write && delivery.waiters.persistence.health().is_err() {
+                    resp::error(&mut self.tx, "-MISCONF append only file operation failed");
+                    self.session.finish_command(&mut self.tx, response_start);
+                    self.decoder.consumed(end);
+                    self.buffered = end < self.rx.len();
+                    continue;
+                }
                 let replication_before = history.as_ref().map(|state| state.offset());
+                let aof_before = delivery.waiters.persistence.sequence();
+                let effect_database =
+                    database::Database::new(db, self.session.db).with_waiters(delivery.waiters);
+                let effect_db = self.session.db;
+                let effect_command =
+                    replication::effects::Command::begin(&effect_database, effect_db, args);
                 if let Some(cluster) = delivery.waiters.cluster.as_ref()
                     && cluster.paused()
                     && self.session.may_write(args)
@@ -698,6 +720,7 @@ impl Connection {
                     .tracking
                     .enter(&record, !self.session.plain_command(args.at(0)));
                 let follower = &delivery.waiters.follower;
+                let observation = diagnostics::Probe::start(args);
                 let (control, transaction_error) = if self.session.plain_command(args.at(0)) {
                     (false, None)
                 } else {
@@ -741,6 +764,7 @@ impl Connection {
                 } else {
                     Ok(None)
                 };
+                let grouped = matches!(&group, Ok(Some(_)));
                 let execution = match group {
                     Ok(Some((bytes, extra))) => {
                         end += bytes;
@@ -814,14 +838,33 @@ impl Connection {
                         true
                     }
                 };
+                effect_command.finish(
+                    &effect_database,
+                    effect_db,
+                    args,
+                    self.tx.get(reply..).unwrap_or_default(),
+                );
                 if let Some(history) = history.as_mut() {
                     let offset = replication.capture(history, db);
                     if replication_before != Some(offset) {
                         self.session.write_offset = offset;
                     }
                 }
+                let aof_after = delivery.waiters.persistence.sequence();
+                if aof_after != aof_before { self.session.aof_sequence = aof_after; }
+                if persistence_write && let Err(error) = delivery.waiters.persistence.health() {
+                    self.tx.truncate(reply);
+                    resp::error(&mut self.tx, "-MISCONF append only file operation failed");
+                    eprintln!("AOF: {error}");
+                    self.closing = true;
+                }
                 drop(history);
                 drop(tracking);
+                if grouped || self.tx.get(response_start..) == Some(b"+QUEUED\r\n") {
+                    observation.cancel();
+                } else {
+                    observation.finish(args, self.tx.get(response_start..).unwrap_or_default(), 0);
+                }
                 if self.session.wait.is_some() {
                     self.session.register_wait(args, delivery, slot)?;
                 } else {
@@ -903,7 +946,39 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("address encoding")?
         .parse()?;
     let mut options = args.collect::<Vec<_>>();
+    let persistence_options = persistence::arguments(&mut options)?;
+    persistence::INITIAL.set(persistence_options).map_err(|_| "persistence already configured")?;
+    if let Some(index) = options.iter().position(|arg| arg == "--sentinel") {
+        options.remove(index);
+        let mut file = PathBuf::from("sentinel-state.json");
+        let mut deny_scripts = true;
+        if let Some(index) = options.iter().position(|arg| arg == "--sentinel-config-file") {
+            file = PathBuf::from(options.get(index + 1).ok_or("missing Sentinel state path")?);
+            options.drain(index..index + 2);
+        }
+        if let Some(index) = options.iter().position(|arg| arg == "--sentinel-deny-scripts-reconfig") {
+            deny_scripts = match options.get(index + 1).and_then(|arg| arg.to_str()) {
+                Some("yes") => true,
+                Some("no") => false,
+                _ => return Err("--sentinel-deny-scripts-reconfig requires yes|no".into()),
+            };
+            options.drain(index..index + 2);
+        }
+        sentinel::CONFIG.set(sentinel::Options { file, deny_scripts })
+            .map_err(|_| "Sentinel already configured")?;
+    }
     let mut initial = config::Initial::default();
+    let mut diagnostic_options = diagnostics::Options::default();
+    let mut diagnostic_index = 0;
+    while diagnostic_index < options.len() {
+        let Some(name) = options[diagnostic_index].to_str().and_then(|name| name.strip_prefix("--")) else { diagnostic_index += 1; continue; };
+        let Some(value) = options.get(diagnostic_index + 1) else { diagnostic_index += 1; continue; };
+        if let Some(result) = diagnostic_options.set(name.as_bytes(), value.as_encoded_bytes()) {
+            result?;
+            options.drain(diagnostic_index..diagnostic_index + 2);
+        } else { diagnostic_index += 1; }
+    }
+    diagnostics::INITIAL.set(diagnostic_options).map_err(|_| "diagnostics already configured")?;
     if options
         .first()
         .and_then(|value| value.to_str())
@@ -1129,6 +1204,9 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         .is_some_and(|arg| arg.as_encoded_bytes().starts_with(b"--"))
     {
         return Err("unknown server option".into());
+    }
+    if sentinel::enabled() && (cluster::CONFIG.get().is_some() || replication::follower::INITIAL.get().is_some()) {
+        return Err("Sentinel mode cannot be combined with a data-node role".into());
     }
     let mut positional = options.into_iter();
     let durable = positional.next().map(PathBuf::from);

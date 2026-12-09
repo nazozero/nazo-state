@@ -7,33 +7,64 @@ use std::{borrow::Cow, cmp::Ordering, collections::BTreeSet, io};
 pub(super) enum Value<'a> {
     Number(f64),
     Bytes(Cow<'a, [u8]>),
+    Array(Vec<Value<'a>>),
+    Map(Vec<(Vec<u8>, Value<'a>)>),
     Null,
+    /// A missing group key or reducer input. It renders as null, but distinct
+    /// reducers exclude it until an expression creates an explicit null value.
+    Missing,
 }
 impl Value<'_> {
     pub fn number(&self) -> Option<f64> {
         match self {
             Self::Number(n) => Some(*n),
             Self::Bytes(s) => std::str::from_utf8(s).ok()?.parse().ok(),
-            Self::Null => None,
+            Self::Null | Self::Missing | Self::Array(_) | Self::Map(_) => None,
         }
     }
     pub fn borrowed(&self) -> Value<'_> {
         match self {
             Self::Number(n) => Value::Number(*n),
             Self::Bytes(bytes) => Value::Bytes(Cow::Borrowed(bytes)),
+            Self::Array(values) => Value::Array(values.iter().map(Value::borrowed).collect()),
+            Self::Map(values) => Value::Map(
+                values
+                    .iter()
+                    .map(|(key, value)| (key.clone(), value.borrowed()))
+                    .collect(),
+            ),
             Self::Null => Value::Null,
+            Self::Missing => Value::Missing,
         }
     }
     pub fn into_owned(self) -> Value<'static> {
         match self {
             Self::Number(n) => Value::Number(n),
             Self::Bytes(bytes) => Value::Bytes(Cow::Owned(bytes.into_owned())),
+            Self::Array(values) => {
+                Value::Array(values.into_iter().map(Value::into_owned).collect())
+            }
+            Self::Map(values) => Value::Map(
+                values
+                    .into_iter()
+                    .map(|(key, value)| (key, value.into_owned()))
+                    .collect(),
+            ),
             Self::Null => Value::Null,
+            Self::Missing => Value::Missing,
         }
     }
     pub fn size(&self) -> usize {
         match self {
             Self::Bytes(bytes) => bytes.len(),
+            Self::Array(values) => values
+                .iter()
+                .map(|value| value.size().saturating_add(32))
+                .sum(),
+            Self::Map(values) => values
+                .iter()
+                .map(|(key, value)| key.len().saturating_add(value.size()).saturating_add(64))
+                .sum(),
             _ => 32,
         }
     }
@@ -41,7 +72,8 @@ impl Value<'_> {
         match self {
             Self::Number(n) => *n != 0.,
             Self::Bytes(s) => !s.is_empty(),
-            Self::Null => false,
+            Self::Array(values) => !values.is_empty(),
+            Self::Null | Self::Missing | Self::Map(_) => false,
         }
     }
     pub fn output(self) -> Option<Vec<u8>> {
@@ -53,15 +85,76 @@ impl Value<'_> {
             }),
             Self::Number(n) => Some(query::score(n).into_bytes()),
             Self::Bytes(s) => Some(s.into_owned()),
-            Self::Null => None,
+            Self::Array(_) | Self::Map(_) => Some(Vec::new()),
+            Self::Null | Self::Missing => None,
         }
     }
     pub fn compare(&self, rhs: &Self) -> Option<Ordering> {
         match (self, rhs) {
-            (Self::Null, Self::Null) => Some(Ordering::Equal),
+            (Self::Null | Self::Missing, Self::Null | Self::Missing) => Some(Ordering::Equal),
+            (Self::Null | Self::Missing, _) => Some(Ordering::Less),
+            (_, Self::Null | Self::Missing) => Some(Ordering::Greater),
             (Self::Bytes(a), Self::Bytes(b)) => Some(a.cmp(b)),
+            (Self::Array(a), Self::Array(b)) => match (a.first(), b.first()) {
+                (Some(a), Some(b)) => a.compare(b),
+                _ => Some(a.len().cmp(&b.len())),
+            },
+            (Self::Map(_), Self::Map(_))
+            | (Self::Array(_), Self::Map(_))
+            | (Self::Map(_), Self::Array(_)) => Some(Ordering::Equal),
+            (Self::Bytes(a), Self::Array(_) | Self::Map(_)) => Some(a.as_ref().cmp(b"")),
+            (Self::Array(_) | Self::Map(_), Self::Bytes(b)) => Some(b"".as_slice().cmp(b)),
             _ => self.number()?.partial_cmp(&rhs.number()?),
         }
+    }
+    pub(super) fn emit(
+        &self,
+        out: &mut Vec<u8>,
+        version: crate::resp_codec::RespVersion,
+        expand: bool,
+    ) -> io::Result<()> {
+        use crate::{resp, resp_codec::RespVersion};
+        if out.len().saturating_add(self.size()) > crate::limits::MAX_FRAME {
+            return Err(invalid("ERR aggregation reply exceeds limit"));
+        }
+        match self {
+            Self::Null | Self::Missing => out.extend_from_slice(resp::nil(version)),
+            Self::Bytes(value) => {
+                resp::bulk(out, Some(value));
+            }
+            Self::Number(n) if expand => {
+                let number = nazo_state::native::format_float(*n);
+                if version == RespVersion::Resp3 {
+                    out.push(b',');
+                    out.extend_from_slice(number.as_bytes());
+                    out.extend_from_slice(b"\r\n");
+                } else {
+                    resp::bulk(out, Some(number.as_bytes()));
+                }
+            }
+            Self::Number(n) => {
+                resp::bulk(out, Some(&Self::Number(*n).output().unwrap()));
+            }
+            Self::Array(values) => {
+                super::header(out, b'*', values.len());
+                for value in values {
+                    value.emit(out, version, expand)?;
+                }
+            }
+            Self::Map(values) => {
+                let modern = version == RespVersion::Resp3;
+                super::header(
+                    out,
+                    if modern { b'%' } else { b'*' },
+                    values.len() * if modern { 1 } else { 2 },
+                );
+                for (key, value) in values {
+                    resp::bulk(out, Some(key));
+                    value.emit(out, version, expand)?;
+                }
+            }
+        }
+        Ok(())
     }
 }
 
@@ -75,6 +168,48 @@ pub(super) enum Expr {
     Function(Vec<u8>, Vec<Expr>),
 }
 impl Expr {
+    pub(super) fn properties(&self) -> Vec<Vec<u8>> {
+        fn visit(expr: &Expr, names: &mut Vec<Vec<u8>>) {
+            match expr {
+                Expr::Property(name) => {
+                    if !names.contains(name) {
+                        names.push(name.clone());
+                    }
+                }
+                Expr::Not(child) => visit(child, names),
+                Expr::Binary(_, left, right) => {
+                    visit(left, names);
+                    visit(right, names);
+                }
+                Expr::Function(_, children) => {
+                    for child in children {
+                        visit(child, names);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let mut names = Vec::new();
+        visit(self, &mut names);
+        names
+    }
+
+    pub(super) fn size(&self) -> usize {
+        std::mem::size_of::<Self>()
+            + match self {
+                Self::String(value) | Self::Property(value) => value.capacity(),
+                Self::Not(child) => child.size(),
+                Self::Binary(_, left, right) => left.size() + right.size(),
+                Self::Function(name, children) => {
+                    name.capacity()
+                        + children.iter().map(Self::size).sum::<usize>()
+                        + children.capacity().saturating_sub(children.len())
+                            * std::mem::size_of::<Self>()
+                }
+                Self::Number(_) | Self::Null => 0,
+            }
+    }
+
     pub fn parse(input: &[u8]) -> io::Result<Self> {
         if input.len() > 64 * 1024 {
             return Err(invalid("SEARCH_EXPR expression exceeds service limit"));
@@ -132,7 +267,7 @@ impl Expr {
             Self::Number(n) => Ok(Value::Number(*n)),
             Self::String(s) => Ok(Value::Bytes(Cow::Borrowed(s))),
             Self::Null => Ok(Value::Null),
-            Self::Property(name) => get(name).ok_or_else(|| invalid(format!(
+            Self::Property(name) => get(name).map(|v| if matches!(v, Value::Missing) { Value::Null } else { v }).ok_or_else(|| invalid(format!(
                 "SEARCH_VALUE_NOT_FOUND Could not find the value for a parameter name, consider using EXISTS if applicable for {}", String::from_utf8_lossy(name)
             ))),
             Self::Not(a) => Ok(Value::Number(f64::from(!a.evaluate_with(get, allocated)?.truth()))),
@@ -161,8 +296,8 @@ impl Expr {
             }
             Self::Function(name, args) if name == b"exists" => {
                 let value = match &args[0] {
-                    Self::Property(name) => get(name).is_some_and(|v| !matches!(v, Value::Null)),
-                    expr => !matches!(expr.evaluate_with(get, allocated)?, Value::Null),
+                    Self::Property(name) => get(name).is_some_and(|v| !matches!(v, Value::Null | Value::Missing)),
+                    expr => !matches!(expr.evaluate_with(get, allocated)?, Value::Null | Value::Missing),
                 };
                 Ok(Value::Number(f64::from(value)))
             }
@@ -198,10 +333,11 @@ fn string<'a>(values: &'a [Value<'_>], name: &[u8], i: usize) -> io::Result<&'a 
     }
     Err(invalid(format!(
         "SEARCH_PARSE_ARGS Invalid type ({}) for argument {i} in function '{}'. VALIDATE_ARG__STRING(v, {i}) was false.",
-        if matches!(values[i], Value::Null) {
-            0
-        } else {
-            1
+        match values[i] {
+            Value::Null | Value::Missing => 3,
+            Value::Array(_) => 5,
+            Value::Map(_) => 8,
+            _ => 1,
         },
         String::from_utf8_lossy(name)
     )))
@@ -225,7 +361,10 @@ fn function<'a>(name: &[u8], mut values: Vec<Value<'a>>) -> io::Result<Value<'a>
         b"to_number" => values[0].number().map(Value::Number).ok_or_else(|| {
             invalid(format!(
                 "SEARCH_PARSE_ARGS to_number: cannot convert string '{}'",
-                String::from_utf8_lossy(&values.remove(0).output().unwrap_or_default())
+                String::from_utf8_lossy(&match values.remove(0) {
+                    Value::Bytes(value) => value.into_owned(),
+                    _ => b"(null)".to_vec(),
+                })
             ))
         }),
         b"to_str" => Ok(Value::Bytes(Cow::Owned(
@@ -304,9 +443,10 @@ fn function<'a>(name: &[u8], mut values: Vec<Value<'a>>) -> io::Result<Value<'a>
                     return Err(invalid("SEARCH_PARSE_ARGS Unknown format specifier passed"));
                 }
                 let value = match &values[argument] {
-                    Value::Null => Cow::Borrowed(b"(null)".as_slice()),
+                    Value::Null | Value::Missing => Cow::Borrowed(b"(null)".as_slice()),
                     Value::Bytes(s) => Cow::Borrowed(s.as_ref()),
                     Value::Number(n) => Cow::Owned(query::score(*n).into_bytes()),
+                    Value::Array(_) | Value::Map(_) => Cow::Borrowed(b"".as_slice()),
                 };
                 if result.len().saturating_add(value.len()) > 8 * 1024 * 1024 {
                     return Err(invalid(

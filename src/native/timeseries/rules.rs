@@ -1,10 +1,7 @@
 //! A rule and its destination live in the same datastore transaction. The
 //! destination carries the open bucket separately so ordinary reads see only
 //! completed buckets. Both parts survive checkpointing and WAL replay.
-use super::{
-    aggregate::{aggregate_samples, weighted_average},
-    *,
-};
+use super::*;
 use crate::{EntryRef, TransactionEdit};
 use std::collections::BTreeSet;
 
@@ -16,9 +13,10 @@ pub struct Rule<'a> {
     pub align: u64,
     /// Samples already present when the rule is installed are not ingested.
     pub first: u64,
+    pub state: OpenBucket,
 }
 impl Rule<'_> {
-    fn bucket(&self, ts: u64) -> u64 {
+    pub(super) fn bucket(&self, ts: u64) -> u64 {
         let shift = i128::from(self.align);
         let width = i128::from(self.width);
         (shift + (i128::from(ts) - shift).div_euclid(width) * width).max(0) as u64
@@ -31,25 +29,59 @@ impl Rule<'_> {
             bucket.saturating_add(self.width)
         }
     }
-    fn result(self, rows: &[Sample], bucket: u64, since: u64) -> Option<Sample> {
-        let end = self.end(bucket);
-        let i = rows.partition_point(|s| s.0 < bucket.max(since));
-        let j = rows.partition_point(|s| s.0 < end);
-        if i >= j {
-            return None;
-        }
-        let part = &rows[i..j];
-        let nans = part.iter().filter(|s| s.1.is_nan()).count();
-        let n = part.len() - nans;
-        let val = match self.aggregation {
-            b"countall" => part.len() as f64,
-            b"countnan" => nans as f64,
-            _ if n == 0 => return None,
-            b"count" => n as f64,
-            b"twa" => weighted_average(rows, i, j, bucket.max(since), end),
-            op => aggregate_samples(op, part),
+    pub fn latest(&self) -> Option<Sample> {
+        self.state
+            .start
+            .map(|t| (t, self.state.context.value(self.aggregation)))
+    }
+    fn calculate(
+        &self,
+        rows: &[Sample],
+        bucket: u64,
+        cutoff: u64,
+        unbounded: bool,
+    ) -> io::Result<OpenBucket> {
+        // Redis's range recomputation invokes the aggregation directly; its
+        // streaming NaN predicate is not applied here. This distinction is
+        // observable for COUNTNAN after a backfill or deletion.
+        let end = if unbounded { 0 } else { self.end(bucket) };
+        let mut state = OpenBucket {
+            start: Some(bucket),
+            valid: false,
+            context: Context::new(self.aggregation)?,
         };
-        Some((bucket, val))
+        state.context.set_bounds(bucket, end);
+        let i = rows.partition_point(|s| s.0 < bucket.max(cutoff));
+        let j = if unbounded {
+            rows.len()
+        } else {
+            rows.partition_point(|s| s.0 < end)
+        };
+        if self.aggregation == b"twa" && i > 0 && rows[i - 1].0 >= cutoff {
+            state.context.seed_previous(rows[i - 1]);
+        }
+        if i < j {
+            for &sample in &rows[i..j] {
+                state.context.append(self.aggregation, sample);
+                state.valid = true;
+            }
+        }
+        if self.aggregation == b"twa"
+            && let Some(&sample) = rows.get(if unbounded {
+                rows.partition_point(|s| s.0 < cutoff)
+            } else {
+                j
+            })
+        {
+            state.context.finish_with_next(sample);
+        }
+        Ok(state)
+    }
+    fn result(&self, rows: &[Sample], bucket: u64, cutoff: u64) -> io::Result<Option<Sample>> {
+        let state = self.calculate(rows, bucket, cutoff, false)?;
+        Ok(state
+            .valid
+            .then(|| (bucket, state.context.value(self.aggregation))))
     }
 }
 
@@ -71,36 +103,54 @@ fn keep_ttl(entry: Option<EntryRef<'_, [u8]>>, data: Vec<u8>) -> TransactionEdit
 }
 
 fn update_destination(
-    rule: Rule<'_>,
+    rule: &mut Rule<'_>,
     old_last: Option<Sample>,
     rows: &[Sample],
+    cutoff: u64,
     edit: SampleEdit,
     dst: &mut TimeSeries<'_>,
 ) -> io::Result<Vec<u8>> {
     let mut sealed = dst.samples().collect::<io::Result<Vec<_>>>()?;
     let mut recompute = BTreeSet::new();
-    let mut latest = dst.meta.latest;
     match edit {
         SampleEdit::Add(t) => {
             let bucket = rule.bucket(t);
             if old_last.is_none_or(|s| t > s.0) {
-                if let Some(prev) = latest.filter(|s| s.0 != bucket) {
-                    let finished = if rule.aggregation == b"twa" {
-                        rule.result(rows, prev.0, rule.first)
-                    } else {
-                        Some(prev)
-                    };
-                    if rule.aggregation == b"countnan" && prev.1 == 0. {
-                        set_bucket(&mut sealed, prev.0, None);
-                    } else {
-                        set_bucket(&mut sealed, prev.0, finished);
+                let incoming = rows
+                    .binary_search_by_key(&t, |s| s.0)
+                    .ok()
+                    .map(|i| rows[i])
+                    .ok_or_else(corrupt)?;
+                if let Some(previous) = rule.state.start.filter(|&start| bucket > start) {
+                    let had_valid = rule.state.valid;
+                    if had_valid {
+                        if Context::accepts(rule.aggregation, incoming.1) {
+                            rule.state.context.finish_with_next(incoming);
+                        }
+                        set_bucket(
+                            &mut sealed,
+                            previous,
+                            Some((previous, rule.state.context.value(rule.aggregation))),
+                        );
                     }
+                    let seed = had_valid.then(|| rule.state.context.previous()).flatten();
+                    rule.state.context.reset(rule.aggregation)?;
+                    rule.state.context.set_bounds(bucket, rule.end(bucket));
+                    if let Some(sample) = seed {
+                        rule.state.context.seed_previous(sample);
+                    }
+                    rule.state.valid = false;
+                    rule.state.start = Some(bucket);
+                } else if rule.state.start.is_none() {
+                    rule.state.start = Some(bucket);
+                    rule.state.context.set_bounds(bucket, rule.end(bucket));
                 }
-                latest = rule.result(rows, bucket, rule.first);
-            } else if latest.is_some_and(|s| s.0 == bucket)
-                || old_last.is_none_or(|s| rule.bucket(s.0) == bucket)
-            {
-                latest = rule.result(rows, bucket, 0);
+                if Context::accepts(rule.aggregation, incoming.1) {
+                    rule.state.context.append(rule.aggregation, incoming);
+                    rule.state.valid = true;
+                }
+            } else if old_last.is_none_or(|s| bucket >= rule.bucket(s.0)) {
+                rule.state.context = rule.calculate(rows, bucket, cutoff, false)?.context;
             } else {
                 recompute.insert(bucket);
             }
@@ -108,24 +158,50 @@ fn update_destination(
         SampleEdit::Delete(lo, hi) if lo <= hi => {
             let (a, b) = (rule.bucket(lo), rule.bucket(hi));
             for &(t, _) in &sealed {
-                if t >= a && t <= b && rule.bucket(t) == t {
+                if (a..=b).contains(&t) && rule.bucket(t) == t {
                     recompute.insert(t);
                 }
             }
-            if let Some((t, _)) = latest
-                && (a..=b).contains(&t)
-            {
-                latest = rule.result(rows, t, 0);
+            if rule.state.start.is_some_and(|open| a < open) {
+                // The boundary bucket can have been omitted by the streaming
+                // predicate (notably COUNTNAN). Range recomputation may create
+                // it before deletion promotes the preceding sealed bucket.
+                set_bucket(&mut sealed, a, rule.result(rows, a, cutoff)?);
+                recompute.remove(&a);
+                if rule.state.start.is_some_and(|open| b < open) {
+                    set_bucket(&mut sealed, b, rule.result(rows, b, cutoff)?);
+                    recompute.remove(&b);
+                }
+            }
+            if let Some(open) = rule.state.start.filter(|t| (a..=b).contains(t)) {
+                // A deletion spanning the current bucket uses an inclusive
+                // UINT64_MAX endpoint. Its wrapping successor is part of the
+                // reference TWA result; model it with defined Rust arithmetic.
+                let state = rule.calculate(rows, open, cutoff, lo < open)?;
+                rule.state.context = state.context;
+                if !state.valid {
+                    // Deleting the current window turns the last completed
+                    // source window back into the unfinished one.
+                    let previous = sealed
+                        .iter()
+                        .rposition(|s| old_last.is_some_and(|last| s.0 < last.0));
+                    let bucket = previous.map_or(0, |i| sealed.remove(i).0);
+                    recompute.remove(&bucket);
+                    let state = rule.calculate(rows, rule.bucket(bucket), cutoff, false)?;
+                    rule.state.context = state.context;
+                    rule.state.start = state.valid.then_some(rule.bucket(bucket));
+                }
             }
         }
         _ => {}
     }
-    for t in recompute {
-        set_bucket(&mut sealed, t, rule.result(rows, t, 0));
+    for bucket in recompute {
+        set_bucket(&mut sealed, bucket, rule.result(rows, bucket, cutoff)?);
     }
-    dst.meta.latest = latest;
+    dst.meta.latest = rule.latest();
     dst.store(&sealed)
 }
+
 fn set_bucket(samples: &mut Vec<Sample>, bucket: u64, value: Option<Sample>) {
     match (samples.binary_search_by_key(&bucket, |s| s.0), value) {
         (Ok(i), Some(row)) => samples[i] = row,
@@ -151,11 +227,15 @@ fn reconcile<'a>(
             .map(TimeSeries::open)
             .transpose()
     };
-    if let Some(source) = view.meta.source
-        && get(source)?.is_none_or(|v| !v.meta.rules.iter().any(|r| r.dest == key))
-    {
-        view.meta.source = None;
-        view.meta.latest = None;
+    if let Some(source) = view.meta.source {
+        let source = get(source)?;
+        let rule = source
+            .as_ref()
+            .and_then(|s| s.meta.rules.iter().find(|r| r.dest == key));
+        view.meta.latest = rule.and_then(Rule::latest);
+        if rule.is_none() {
+            view.meta.source = None;
+        }
     }
     for rule in std::mem::take(&mut view.meta.rules) {
         if get(rule.dest)?.is_some_and(|v| v.meta.source == Some(key)) {
@@ -294,6 +374,11 @@ impl<B: NativeBackend> Native<B> {
                         width,
                         align,
                         first: src.last.map_or(0, |s| s.0.saturating_add(1)),
+                        state: OpenBucket {
+                            start: None,
+                            valid: false,
+                            context: Context::new(op)?,
+                        },
                     });
                     dst.meta.source = Some(source);
                 } else {
@@ -349,13 +434,16 @@ impl<B: NativeBackend> Native<B> {
                 }
                 let (ch, result) = apply(original)?;
                 if let Change::Put { value, .. } = ch {
-                    let source = TimeSeries::open(&value)?;
-                    let samples = source.samples().collect::<io::Result<Vec<_>>>()?;
+                    let mut source = TimeSeries::open(&value)?;
                     let prev = original
                         .map(TimeSeries::open)
                         .transpose()?
                         .and_then(|s| s.last);
-                    for (i, rule) in source.meta.rules.iter().enumerate() {
+                    let samples = if matches!(edit, SampleEdit::Add(t) if prev.is_none_or(|s| t > s.0)) {
+                        source.last.into_iter().collect::<Vec<_>>()
+                    } else { source.samples().collect::<io::Result<Vec<_>>>()? };
+                    let cutoff = source.cutoff();
+                    for (i, rule) in source.meta.rules.iter_mut().enumerate() {
                         let Some(original) =
                             old[i + 1].filter(|e| e.value.starts_with(&[super::super::ESC, TAG]))
                         else {
@@ -365,10 +453,11 @@ impl<B: NativeBackend> Native<B> {
                         if dst.meta.source != Some(key) {
                             continue;
                         }
-                        let updated = update_destination(*rule, prev, &samples, edit, &mut dst)?;
+                        let updated =
+                            update_destination(rule, prev, &samples, cutoff, edit, &mut dst)?;
                         changes[i + 1] = keep_ttl(Some(original), updated);
                     }
-                    changes[0] = keep_ttl(old[0], value);
+                    changes[0] = keep_ttl(old[0], source.encode()?);
                 }
                 Ok((changes, Edit::Applied(result)))
             })?;

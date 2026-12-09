@@ -7,7 +7,8 @@ struct Short<const N: usize> {
 // The bounded key length and occupied byte count need 5 and 6 bits.
 const END_SHIFT: u32 = 5;
 const DEADLINE_SHIFT: u32 = 11;
-const DEADLINE_ESCAPE: u32 = u32::MAX >> DEADLINE_SHIFT;
+const NO_EVICT: u32 = 1 << 31;
+const DEADLINE_ESCAPE: u32 = (u32::MAX >> 1) >> DEADLINE_SHIFT;
 impl<const N: usize> Short<N> {
     fn key_end(&self) -> usize {
         (self.header & 31) as usize
@@ -17,6 +18,8 @@ impl<const N: usize> Short<N> {
     }
 }
 impl<const N: usize> Storage for Short<N> {
+    fn no_evict(&self) -> bool { self.header & NO_EVICT != 0 }
+    fn set_no_evict(&mut self, enabled: bool) { self.header = (self.header & !NO_EVICT) | if enabled { NO_EVICT } else { 0 }; }
     fn new(key: &[u8], value: &[u8]) -> Self {
         let end = key.len() + value.len();
         let mut data = [0; N];
@@ -171,7 +174,9 @@ trait Body: Sized + Storage {
     fn overwrite(&mut self, v: &[u8]);
     fn into_value(self) -> Vec<u8>;
     fn swap(&mut self, k: &[u8], v: &[u8]) -> Vec<u8> {
-        std::mem::replace(self, Self::new(k, v)).into_value()
+        let mut next = Self::new(k, v);
+        next.set_no_evict(self.no_evict());
+        std::mem::replace(self, next).into_value()
     }
     fn matches(&self, k: &[u8]) -> bool {
         super::key_eq(self.key(), k)
@@ -205,6 +210,7 @@ impl<B: Body> Item<B> {
             return None;
         }
         Some(EntryRef {
+            no_evict: self.body.no_evict(),
             value: self.body.value(),
             expires_at,
         })
@@ -221,7 +227,7 @@ impl<const N: usize> Body for Short<N> {
     }
 
     fn stored_deadline(&self) -> u32 {
-        match self.header >> DEADLINE_SHIFT {
+        match (self.header & !NO_EVICT) >> DEADLINE_SHIFT {
             0 => PERMANENT,
             DEADLINE_ESCAPE => BY_KEY,
             slot => slot - 1,
@@ -234,7 +240,7 @@ impl<const N: usize> Body for Short<N> {
             slot => slot + 1,
         };
         debug_assert!(code <= DEADLINE_ESCAPE);
-        self.header = (self.header & ((1 << DEADLINE_SHIFT) - 1)) | (code << DEADLINE_SHIFT);
+        self.header = (self.header & (((1 << DEADLINE_SHIFT) - 1) | NO_EVICT)) | (code << DEADLINE_SHIFT);
     }
     fn into_value(self) -> Vec<u8> {
         self.value().to_vec()
@@ -254,7 +260,7 @@ struct Wide<const N: usize> {
     header: u32,
 }
 const WIDE_SHIFT: u32 = 12;
-const WIDE_ESCAPE: u32 = u32::MAX >> WIDE_SHIFT;
+const WIDE_ESCAPE: u32 = (u32::MAX >> 1) >> WIDE_SHIFT;
 impl<const N: usize> Wide<N> {
     fn data(v: &[u8]) -> Box<[u8; N]> {
         let mut bytes = Vec::with_capacity(N);
@@ -276,6 +282,8 @@ impl<const N: usize> Wide<N> {
     }
 }
 impl<const N: usize> Storage for Wide<N> {
+    fn no_evict(&self) -> bool { self.header & NO_EVICT != 0 }
+    fn set_no_evict(&mut self, enabled: bool) { self.header = (self.header & !NO_EVICT) | if enabled { NO_EVICT } else { 0 }; }
     fn new(k: &[u8], v: &[u8]) -> Self {
         let mut key = [0; 16];
         key[..k.len()].copy_from_slice(k);
@@ -343,7 +351,7 @@ impl<const N: usize> Body for Wide<N> {
         self.key.get(..k.len()) == Some(k)
     }
     fn stored_deadline(&self) -> u32 {
-        match self.header >> WIDE_SHIFT {
+        match (self.header & !NO_EVICT) >> WIDE_SHIFT {
             0 => PERMANENT,
             WIDE_ESCAPE => BY_KEY,
             n => n - 1,
@@ -355,7 +363,7 @@ impl<const N: usize> Body for Wide<N> {
             BY_KEY => WIDE_ESCAPE,
             n => n + 1,
         };
-        self.header = (self.header & ((1 << WIDE_SHIFT) - 1)) | (tag << WIDE_SHIFT);
+        self.header = (self.header & (((1 << WIDE_SHIFT) - 1) | NO_EVICT)) | (tag << WIDE_SHIFT);
     }
 }
 // A shard has exactly one inline table. Small tables can widen before a new key
@@ -457,6 +465,9 @@ impl<B: Body> Bank<B> {
         };
 
         let row = entry.get_mut();
+        if row.body.no_evict() && row.expiry(time).is_some_and(|at| at <= Instant::now()) {
+            row.body.set_no_evict(false);
+        }
         row.body.overwrite(value);
         row.assign(time, at);
         if let Some(at) = at {
@@ -468,10 +479,17 @@ impl<B: Body> Bank<B> {
     fn move_to(&mut self, next: &mut Width, hasher: &RandomState, time: &mut Deadlines) {
         for mut item in self.rows.drain() {
             let at = item.expiry(time);
+            let protected = item.body.no_evict();
             item.assign(time, None);
             let k = item.body.key();
             let h = hasher.hash_bytes(k);
             visit!(next,b=>b.put(hasher,h,None,(k,item.body.value()),at,time));
+            if protected {
+                visit!(next,b=> {
+                    let i = b.find(h, k).unwrap();
+                    b.rows.get_bucket_mut(i).unwrap().body.set_no_evict(true);
+                });
+            }
         }
     }
     fn remove(&mut self, index: usize, time: &mut Deadlines) {
@@ -548,6 +566,7 @@ impl<B: Body> Bank<B> {
             // swap installs a new permanent body, including its empty handle.
             live
         };
+        if !live { row.body.set_no_evict(false); }
         let old = row.body.swap(k, v);
         Some(live.then_some(old))
     }
@@ -580,6 +599,9 @@ impl<B: Body> Bank<B> {
         let (k, v) = kv;
         let bucket = if let Some(i) = i {
             let row = self.rows.get_bucket_mut(i).unwrap();
+            if row.body.no_evict() && row.expiry(time).is_some_and(|at| at <= Instant::now()) {
+                row.body.set_no_evict(false);
+            }
             row.body.overwrite(v);
             row.assign(time, at);
             i
@@ -705,7 +727,7 @@ impl Compact {
     ) -> std::io::Result<()> {
         visit!(&self.width, bank => {
             for row in &bank.rows {
-                visit((row.body.key(), row.body.value(), row.expiry(&self.time)))?;
+                visit((row.body.key(), row.body.value(), row.expiry(&self.time), row.body.no_evict()))?;
             }
         });
         Ok(())
@@ -768,6 +790,12 @@ impl Compact {
     pub(super) fn deadline(&self, h: u64, key: &[u8]) -> Option<Option<Instant>> {
         visit!(&self.width, bank => bank.rows.find(h, |row| row.body.matches(key)).map(|row| row.expiry(&self.time)))
     }
+    pub(super) fn no_evict(&self, index: usize) -> bool {
+        visit!(&self.width, bank => bank.rows.get_bucket(index).unwrap().body.no_evict())
+    }
+    pub(super) fn set_no_evict(&mut self, index: usize, enabled: bool) {
+        visit!(&mut self.width, bank => bank.rows.get_bucket_mut(index).unwrap().body.set_no_evict(enabled))
+    }
     pub(super) fn value_mut(&mut self, index: usize) -> &mut [u8] {
         visit!(&mut self.width, bank => bank.rows.get_bucket_mut(index).unwrap().body.value_mut())
     }
@@ -786,6 +814,12 @@ impl Compact {
         now: impl FnOnce() -> Instant,
     ) -> Option<EntryRef<'_, [u8]>> {
         visit!(&self.width,b=>b.entry(i,&self.time,now))
+    }
+    pub(super) fn physical_entry(&self, i: usize) -> EntryRef<'_, [u8]> {
+        visit!(&self.width, bank => {
+            let row = bank.rows.get_bucket(i).unwrap();
+            EntryRef { value: row.body.value(), expires_at: row.expiry(&self.time), no_evict: row.body.no_evict() }
+        })
     }
     pub(super) fn fits(&self, k: &[u8], v: &[u8]) -> bool {
         v.len() <= self.width.room(k.len())

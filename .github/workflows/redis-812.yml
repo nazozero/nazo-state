@@ -110,6 +110,9 @@ jobs:
       - name: Check passive expiration publication across business scopes
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/tracking_expiry.py --redis-server "$R" --nazo-server "$N" --output receipts/tracking-expiry-observations.jsonl | tee receipts/tracking-expiry.jsonl
+      - name: Check indexed source expiration across business scopes
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_indexed_expiry.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-indexed-expiry-observations.jsonl | tee receipts/search-indexed-expiry.jsonl
       - name: Check client pause and expiry admission
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/client_pause.py --redis-server "$R" --nazo-server "$N" | tee receipts/client-pause.jsonl
@@ -161,6 +164,15 @@ jobs:
       - name: Check probabilistic types and binary cross-load
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/probabilistic.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" | tee receipts/probabilistic.jsonl
+      - name: Check probabilistic RDB, replication and durable recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/probabilistic_rdb.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --output receipts/probabilistic-rdb-observations.jsonl | tee receipts/probabilistic-rdb.jsonl
+      - name: Check ordered Search replication effects
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_replication.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-replication-observations.jsonl | tee receipts/search-replication.jsonl
+      - name: Check Search cursor loading across mutations
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_cursor_loading.py --redis-server "$R" --modules "$MOD" --candidate "$N" | tee receipts/search-cursor-loading.jsonl
       - name: Check hash field expiration and recovery
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/hash_expiry.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" | tee receipts/hash-expiry.jsonl

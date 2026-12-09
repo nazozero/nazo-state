@@ -229,6 +229,8 @@ impl Config {
                     },
                 ),
             ];
+            rows.extend(waiters.persistence.config_rows());
+            rows.extend(waiters.clients.diagnostics.options().rows());
             rows.retain(|(name, _)| {
                 args.tail(2)
                     .any(|pattern| crate::commands::scan::config_pattern_matches(pattern, name))
@@ -256,6 +258,10 @@ impl Config {
             let mut seen = BTreeSet::new();
             let mut last_array = None;
             let mut stream_changed = false;
+            let mut persistence = waiters.persistence.options();
+            let mut persistence_changed = false;
+            let mut diagnostics = waiters.clients.diagnostics.options();
+            let mut diagnostics_changed = false;
             for index in (2..args.len()).step_by(2) {
                 let (name, value) = (args.at(index), args.at(index + 1));
                 let lower = name.to_ascii_lowercase();
@@ -349,6 +355,14 @@ impl Config {
                     b"databases" | b"cluster-enabled" | b"enable-debug-command" => {
                         Err("can't set immutable config".to_owned())
                     }
+                    _ if diagnostics.set(&lower, value).is_some() => {
+                        diagnostics_changed = true;
+                        diagnostics.set(&lower, value).unwrap()
+                    }
+                    _ if persistence.set(&lower, value, true).is_some() => {
+                        persistence_changed = true;
+                        persistence.set(&lower, value, true).unwrap()
+                    }
                     _ => {
                         resp::error(
                             out,
@@ -373,6 +387,8 @@ impl Config {
                 );
                 return Ok(true);
             }
+            if persistence_changed { waiters.persistence.configure(persistence, db, waiters)?; }
+            if diagnostics_changed { waiters.clients.diagnostics.configure(diagnostics); }
             if last_array.is_some() {
                 db.set_array_config(next.array)?;
             }
@@ -396,6 +412,9 @@ impl Config {
             }
             self.install(&next);
             out.extend_from_slice(resp::OK);
+        } else if sub.eq_ignore_ascii_case(b"RESETSTAT") {
+            if args.len() != 2 { resp::wrong_arity(out, b"config|resetstat"); }
+            else { waiters.clients.diagnostics.reset(); out.extend_from_slice(resp::OK); }
         } else if sub.eq_ignore_ascii_case(b"REWRITE") {
             if args.len() != 2 {
                 resp::wrong_arity(out, b"config|rewrite");

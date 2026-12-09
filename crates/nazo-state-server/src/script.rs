@@ -650,6 +650,7 @@ pub(super) fn run<E: Engine>(
             .with_publications(&publications)
             .with_lazy_expiry(db.lazy_expiry_enabled())
             .with_array_config(db.array_config())
+            .with_search_cache(db.search_cache())
             .with_stream_config(db.stream_config())
             .with_bitmap_roaring(db.bitmap_roaring())
             .with_bitmap_max_bytes(db.bitmap_max_bytes())

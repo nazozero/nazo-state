@@ -66,7 +66,7 @@ pub(super) fn run(
             } else {
                 count(out, b'*', values.len());
                 for value in &values {
-                    item(out, *value, version);
+                    item(out, value.as_deref(), version);
                 }
             }
             values.len()

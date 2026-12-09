@@ -370,6 +370,16 @@ impl Registry {
         }
         Some(run())
     }
+    pub(crate) fn with_maintenance<T>(&self, run: impl FnOnce() -> T) -> Option<T> {
+        // IDMP cleanup continues during CLIENT PAUSE; the storage scheduler
+        // independently suspends ordinary key/field expiry. Still order the
+        // whole cycle with pause publication and every phase of a Lua scope.
+        let _control = self.pause.control.try_lock().ok()?;
+        if self.pause.transition.load(Ordering::Acquire) || self.script_active() {
+            return None;
+        }
+        Some(run())
+    }
     pub(crate) fn pause_active(&self) -> bool {
         self.pause.transition.load(Ordering::Acquire)
             || self.pause.state.load(Ordering::Acquire) != 0
@@ -657,6 +667,69 @@ impl Pending {
 mod tests {
     use super::*;
     use std::sync::mpsc;
+
+    #[test]
+    fn maintenance_expires_producers_during_pause_but_never_crosses_script_admission() {
+        use nazo_state::native::{Native, NativeBackend};
+
+        let registry = Registry::default();
+        let controller = Record::new(1);
+        registry.register(&controller);
+        let db = crate::memory::Memory::new(2);
+        let stream = Native::new(&db);
+        stream.xadd(b"s", b"1-0", &[(b"f", b"value")]).unwrap();
+        stream
+            .xidmprecord(b"s", b"producer", b"chosen", b"1-0")
+            .unwrap();
+        let deadline = Instant::now() + Duration::from_secs(600);
+        db.native_expire(b"s", Some(deadline)).unwrap();
+
+        let barrier = registry.admit(&controller, true, false, || Some(false));
+        registry.publish_pause(
+            &db,
+            Pending {
+                state: millis(Instant::now()) + 60_000,
+                changed: true,
+            },
+        );
+        assert!(registry.with_maintenance(|| db.sweep()).is_none());
+        drop(barrier);
+        assert!(registry.replication_paused());
+        registry.with_maintenance(|| db.sweep()).unwrap().unwrap();
+        stream
+            .visit_xinfo_stream(b"s", |info| {
+                assert_eq!((info.producer.entries, info.producer.added), (0, 1));
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(db.expiration(b"s"), Some(Some(deadline)));
+        assert_eq!(stream.xlen(b"s").unwrap(), 1);
+
+        // CLIENT UNPAUSE permits script admission. Its pending/running/BUSY
+        // phases all own the same control boundary as the maintenance cycle.
+        let barrier = registry.admit(&controller, true, true, || Some(false));
+        registry.publish_pause(
+            &db,
+            Pending {
+                state: 0,
+                changed: true,
+            },
+        );
+        drop(barrier);
+        let script = registry.admit_command(&controller, Barrier::Script, false, || {
+            Some(Classification {
+                writes: true,
+                allow_busy: false,
+            })
+        });
+        assert!(matches!(script, Admission::Exclusive { .. }));
+        assert!(registry.with_maintenance(|| ()).is_none());
+        let (_handle, running) = registry.begin_script(false, 0);
+        assert!(registry.with_maintenance(|| ()).is_none());
+        drop(running);
+        drop(script);
+        assert_eq!(registry.with_maintenance(|| 1), Some(1));
+    }
 
     #[test]
     fn transition_waits_for_running_commands_including_closed_transports() {

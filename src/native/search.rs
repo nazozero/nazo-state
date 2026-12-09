@@ -9,6 +9,42 @@ mod text;
 use std::time::Instant;
 pub use text::default_stopwords;
 
+/// Query admission and expansion bounds. The command service takes one
+/// configuration snapshot per query; embedded callers may choose their own.
+#[derive(Clone, Copy)]
+pub struct QueryOptions {
+    pub dialect: u8,
+    pub min_prefix: usize,
+    pub max_expansions: usize,
+    pub verbatim: bool,
+    pub no_stopwords: bool,
+    pub slop: Option<usize>,
+}
+
+impl Default for QueryOptions {
+    fn default() -> Self {
+        Self { dialect: 2, min_prefix: 2, max_expansions: 200,
+            verbatim: false, no_stopwords: false, slop: None }
+    }
+}
+
+/// Tokenization rules are captured with each indexed document. Changing the
+/// runtime setting affects subsequent index notifications, including rebuilds.
+#[derive(Clone, Copy)]
+pub struct IndexingOptions {
+    pub min_stem: u32,
+}
+impl Default for IndexingOptions {
+    fn default() -> Self {
+        Self { min_stem: 4 }
+    }
+}
+
+pub struct QueryResults<'a> {
+    pub matches: Vec<SearchMatch<'a>>,
+    pub prefix_expansions_limited: bool,
+}
+
 #[derive(Clone, Copy)]
 pub struct ShardStamp {
     pub(crate) epoch: u64,
@@ -265,6 +301,9 @@ struct Document {
 struct Data {
     length: usize,
     docs: BTreeMap<Vec<u8>, Document>,
+    // Cursors keep document IDs across key moves. Build this directory only
+    // when a suspended pipeline needs to resolve those IDs again.
+    sequences: Option<BTreeMap<u64, Vec<u8>>>,
     numbers: BTreeMap<(usize, u64), BTreeSet<Vec<u8>>>,
     terms: BTreeMap<(usize, Vec<u8>), BTreeSet<Vec<u8>>>,
     mutable_graphs: BTreeMap<usize, graph::Graph>,
@@ -613,7 +652,12 @@ impl SearchIndex {
         let raw = if projection::is_projection(&raw) {
             raw
         } else {
-            Arc::<[u8]>::from(projection::capture(&self.schema, &raw, now)?)
+            Arc::<[u8]>::from(projection::capture(
+                &self.schema,
+                &raw,
+                now,
+                IndexingOptions::default(),
+            )?)
         };
         let mut doc = Document {
             length: 0,
@@ -633,6 +677,7 @@ impl SearchIndex {
             field_deadline: None,
             legacy: false,
         };
+        let indexing = projection::indexing_options(&raw)?;
         for column in projection::columns(&raw)? {
             let i = column.index;
             if i == projection::SYNONYMS {
@@ -723,16 +768,14 @@ impl SearchIndex {
             for value in strings {
                 match field.kind {
                     FieldKind::Text => {
-                        for token in value
-                            .split(|c| c.is_ascii_whitespace() || c.is_ascii_punctuation())
-                            .filter(|s| !s.is_empty())
-                        {
+                        for token in text::tokens(&value) {
                             charge(&mut doc.bytes, 128 + name.len() + token.len() * 2)?;
-                            let term = text::lowercase(token);
+                            let term = text::lowercase(&token);
                             if self.stopwords.contains(&term) {
                                 continue;
                             }
                             if !field.options.nostem
+                                && term.len() >= indexing.min_stem as usize
                                 && let Some(stem) = text::stem(&self.stemmer, &term)
                                 && stem[1..] != term
                             {
@@ -944,7 +987,12 @@ impl SearchIndex {
                         .get(&change.source)
                         .and_then(|source| source.legacy_raw.as_ref())
                     {
-                        Some(raw) => Arc::from(projection::capture(&self.schema, raw, now)?),
+                        Some(raw) => Arc::from(projection::capture(
+                            &self.schema,
+                            raw,
+                            now,
+                            IndexingOptions::default(),
+                        )?),
                         None => Arc::clone(&change.projection),
                     }
                 } else {
@@ -954,6 +1002,12 @@ impl SearchIndex {
                     && doc.raw == raw
                     && doc.field_deadline.is_none_or(|at| at >= now)
                 {
+                    if doc.order != change.sequence
+                        && let Some(sequences) = &mut self.data.sequences
+                        && let Some(source) = sequences.remove(&doc.order)
+                    {
+                        sequences.insert(change.sequence, source);
+                    }
                     doc.shard = change.shard;
                     doc.source_shard = source_shard;
                     doc.deadline = deadline;
@@ -1009,6 +1063,10 @@ impl SearchIndex {
                             .insert(change.source.clone());
                     }
                     self.data.length += doc.length;
+                    if let Some(sequences) = &mut self.data.sequences {
+                        charge(&mut self.data.bytes, 64 + change.source.len())?;
+                        sequences.insert(doc.order, change.source.clone());
+                    }
                     self.data.docs.insert(change.source, doc);
                 }
             }
@@ -1042,6 +1100,11 @@ impl SearchIndex {
     fn remove(&mut self, name: &[u8]) -> io::Result<()> {
         if let Some(doc) = self.data.docs.remove(name) {
             self.data.bytes -= doc.bytes;
+            if let Some(sequences) = &mut self.data.sequences
+                && let Some(source) = sequences.remove(&doc.order)
+            {
+                self.data.bytes -= 64 + source.len();
+            }
             self.data.length -= doc.length;
             for (i, n) in doc.numbers {
                 if let std::collections::btree_map::Entry::Occupied(mut entry) =
@@ -1132,6 +1195,43 @@ impl SearchIndex {
         self.data.docs.get(name).map(|doc| doc.order)
     }
 
+    /// Enable bounded resolution of suspended document IDs after key moves.
+    pub fn enable_document_lookup(&mut self) -> io::Result<()> {
+        if self.data.sequences.is_none() {
+            let bytes = self
+                .data
+                .docs
+                .keys()
+                .try_fold(0usize, |total, name| total.checked_add(64 + name.len()))
+                .ok_or_else(|| invalid("ERR search index exceeds memory budget"))?;
+            charge(&mut self.data.bytes, bytes)?;
+            self.data.sequences = Some(
+                self.data
+                    .docs
+                    .iter()
+                    .map(|(source, doc)| (doc.order, source.clone()))
+                    .collect(),
+            );
+        }
+        Ok(())
+    }
+
+    /// Reindexing retires the old ID; moving a key preserves its ID and name.
+    pub fn document_by_sequence(&self, sequence: u64) -> Option<SearchMatch<'_>> {
+        let source = self.data.sequences.as_ref()?.get(&sequence)?;
+        let doc = self.data.docs.get(source)?;
+        Some(SearchMatch {
+            identity: source,
+            sequence,
+            failed: &doc.load_failed,
+            score: 0.,
+            name: &doc.name,
+            distance: None,
+            fields: &doc.fields,
+            json_source: None,
+        })
+    }
+
     pub fn query<'a>(
         &'a self,
         filter: &[u8],
@@ -1146,7 +1246,35 @@ impl SearchIndex {
         knn: Option<Knn<'_>>,
         dialect: u8,
     ) -> io::Result<Vec<SearchMatch<'a>>> {
-        let plan = self.filter(filter, dialect)?;
+        self.query_with_options(
+            filter,
+            knn,
+            QueryOptions {
+                dialect,
+                min_prefix: 0,
+                max_expansions: usize::MAX,
+                ..QueryOptions::default()
+            },
+        )
+    }
+
+    pub fn query_with_options<'a>(
+        &'a self,
+        filter: &[u8],
+        knn: Option<Knn<'_>>,
+        options: QueryOptions,
+    ) -> io::Result<Vec<SearchMatch<'a>>> {
+        self.query_with_report(filter, knn, options)
+            .map(|result| result.matches)
+    }
+
+    pub fn query_with_report<'a>(
+        &'a self,
+        filter: &[u8],
+        knn: Option<Knn<'_>>,
+        options: QueryOptions,
+    ) -> io::Result<QueryResults<'a>> {
+        let plan = self.filter(filter, options)?;
         let include = |key: &[u8]| plan.hits.as_ref().is_none_or(|s| s.contains(key));
         let rank = |doc: &Document| self.rank(doc, &plan.scoring);
         let mut matches = Vec::new();
@@ -1260,6 +1388,9 @@ impl SearchIndex {
                 distance: None,
             }));
         }
-        Ok(matches)
+        Ok(QueryResults {
+            matches,
+            prefix_expansions_limited: plan.prefix_expansions_limited,
+        })
     }
 }

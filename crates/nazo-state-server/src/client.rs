@@ -21,6 +21,7 @@ use std::{
 
 #[derive(Default)]
 pub(crate) struct Registry {
+    pub(crate) diagnostics: Arc<crate::diagnostics::Stats>,
     pub(crate) active: Arc<AtomicUsize>,
     clients: Mutex<BTreeMap<i64, Weak<Record>>>,
     origin: OnceLock<Instant>,
@@ -76,6 +77,10 @@ pub(crate) fn text_reply(out: &mut Vec<u8>, text: &[u8], version: RespVersion) {
     }
 }
 impl Record {
+    pub(crate) fn slow_identity(&self) -> (Vec<u8>, Vec<u8>) {
+        let fields = self.fields.lock().unwrap();
+        (fields.remote.map_or_else(|| "?:0".into(), |address| address.to_string()).into_bytes(), fields.name.clone())
+    }
     pub(crate) fn new(id: i64) -> Arc<Self> {
         Arc::new(Self {
             id,

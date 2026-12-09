@@ -2,6 +2,8 @@ use std::{fmt, time::Instant};
 
 /// An immutable entry observed by an update or transaction.
 pub struct EntryRef<'a, V: ?Sized> {
+    /// Protection from eviction; ordinary value replacement preserves this key metadata.
+    pub no_evict: bool,
     pub value: &'a V,
     pub expires_at: Option<Instant>,
 }
@@ -43,6 +45,10 @@ impl<V> Change<V> {
 #[derive(Debug)]
 pub enum TransactionEdit {
     Value(Change<Vec<u8>>),
+    /// Replace a complete object, explicitly transferring its key metadata.
+    Put { value: Vec<u8>, expires_at: Option<Instant>, no_evict: bool },
+    /// Change eviction protection of an existing key without copying its value.
+    Metadata { expires_at: Option<Instant>, no_evict: bool },
     /// Invalidate observers without changing the value, deadline or WAL. This
     /// models a write-open operation even when its subsequent edit is a no-op.
     Touch,
@@ -68,11 +74,11 @@ impl TransactionEdit {
     ) -> std::io::Result<()> {
         if edits.len() != rows.len()
             || edits.iter().zip(rows).any(|(edit, row)| match edit {
-                Self::Expiration(_) => row.is_none(),
+                Self::Expiration(_) | Self::Metadata { .. } => row.is_none(),
                 Self::Representation { expires_at, .. } => {
                     row.is_none_or(|entry| entry.expires_at != *expires_at)
                 }
-                Self::Value(_) | Self::Touch => false,
+                Self::Value(_) | Self::Put { .. } | Self::Touch => false,
             })
         {
             return Err(std::io::Error::new(

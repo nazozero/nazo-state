@@ -1,5 +1,6 @@
 //! Persistent byte transactions with selectable visibility and acknowledgement boundaries.
 mod byte_recovery;
+mod edit;
 mod recovery;
 #[cfg(test)]
 mod renewal_tests;
@@ -59,6 +60,7 @@ enum Operation<K, V, S = WireStamp> {
         key: K,
         value: V,
         expires_at: Option<S>,
+        no_evict: bool,
     },
     Delete {
         key: K,
@@ -82,6 +84,7 @@ enum Operation<K, V, S = WireStamp> {
         key: K,
         value_len: usize,
         expires_at: Option<S>,
+        no_evict: bool,
     },
     Suffix {
         key: K,
@@ -99,6 +102,7 @@ impl Operation<&[u8], &[u8]> {
                 key,
                 value,
                 expires_at,
+                no_evict,
             } => {
                 let deadline = match expires_at {
                     None => None,
@@ -111,6 +115,7 @@ impl Operation<&[u8], &[u8]> {
                     },
                 };
                 table.restore(key, Some(value), deadline);
+                table.restore_no_evict(key, no_evict)?;
             }
             Self::Delete { key } => table.restore(key, None, None),
             Self::Deadline { key, expires_at } => {
@@ -193,6 +198,12 @@ fn can_shorten_deadline(old: Option<Instant>, new: Option<Instant>, fixed_clock:
 }
 
 impl<'a> Operation<Bytes<'a>, Bytes<'a>> {
+    fn with_no_evict(mut self, enabled: bool) -> Self {
+        if let Self::Put { no_evict, .. } | Self::Renew { no_evict, .. } = &mut self {
+            *no_evict = enabled;
+        }
+        self
+    }
     fn deadline_only(self, renew: bool) -> Self {
         // A full post-image spends exactly the value length beyond a renewal.
         // Avoid deferring a body cheaper than its key and recovery descriptor.
@@ -207,10 +218,12 @@ impl<'a> Operation<Bytes<'a>, Bytes<'a>> {
                 key,
                 value,
                 expires_at,
+                no_evict,
             } if renew => Self::Renew {
                 key,
                 value_len: value.0.len(),
                 expires_at,
+                no_evict,
             },
             Self::Put {
                 key,
@@ -600,14 +613,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.healthy()?;
         let old = self
             .inner
-            .exchange_committed(key, change, |change| self.append_change(key, change))?;
+            .exchange_committed(key, change, |change, no_evict| self.append_change_with_metadata(key, change, no_evict))?;
         self.healthy()?;
         Ok(detached_value(key.len(), old))
     }
     fn append_change<V: AsRef<[u8]>>(&self, key: &[u8], change: &Change<V>) -> io::Result<()> {
+        self.append_change_with_metadata(key, change, false)
+    }
+    fn append_change_with_metadata<V: AsRef<[u8]>>(&self, key: &[u8], change: &Change<V>, no_evict: bool) -> io::Result<()> {
         self.healthy()?;
         if let Some(op) = operation(key, change, || self.times())? {
-            self.append(&[op])?;
+            self.append(&[op.with_no_evict(no_evict)])?;
         }
         Ok(())
     }
@@ -618,13 +634,14 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         change: &'a Change<Vec<u8>>,
         times: impl FnOnce() -> io::Result<(SystemTime, Instant)>,
     ) -> io::Result<Option<WalOp<'a>>> {
-        let op = operation(key, change, times)?;
+        let op = operation(key, change, times)?.map(|op| op.with_no_evict(old.is_some_and(|row| row.no_evict)));
         if let (
             Some(row),
             Some(Operation::Put {
                 key,
                 value,
                 expires_at,
+                ..
             }),
             Change::Put {
                 expires_at: new_at, ..
@@ -663,10 +680,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 self.healthy()?;
                 pending.take().unwrap()(field)
             },
-            |value, expires_at| {
+            |value, expires_at, no_evict| {
                 let change = Change::Put { value, expires_at };
                 if N >= value.len() || (expires_at.is_some() && !self.fixed_deadline_mapping()) {
-                    return self.append_change(key, &change);
+                    return self.append_change_with_metadata(key, &change, no_evict);
                 }
                 let bytes = Bytes(&value[offset..][..N]);
                 let op = match operation(key, &change, || self.times())?
@@ -756,7 +773,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         // A blind permanent put's WAL bytes depend only on its input. Build the
         // exact frame outside the shard lock; append and publish under that lock.
         self.healthy()?;
-        let frame = encode_put(key, value, Vec::new(), self.frame_prefix_len())?;
+        let mut frame = encode_put(key, value, Vec::new(), self.frame_prefix_len())?;
         #[cfg(target_os = "linux")]
         if SYNC
             && !self.put_lanes.is_empty()
@@ -764,11 +781,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         {
             return self.original_put(original, key, value, frame);
         }
-        let direct = self.inner.update_borrowed(key, |_| {
+        let direct = self.inner.update_borrowed(key, |entry| {
             #[cfg(feature = "search")]
             if self.search_cache().matches(key) {
                 return (Change::Keep, Ok(false));
             }
+            set_put_frame_metadata(&mut frame, entry.is_some_and(|row| row.no_evict));
             match self.journal.append(frame) {
                 Ok(()) => (Change::set(value), Ok(true)),
                 Err(error) => (Change::Keep, Err(error)),
@@ -809,7 +827,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     return (Change::Keep, Err(e));
                 }
                 let (change, result) = pending.take().unwrap()(entry, expired);
-                match self.append_change(key, &change) {
+                match self.append_change_with_metadata(key, &change, entry.is_some_and(|row| row.no_evict)) {
                     Ok(()) => (change, Ok(result)),
                     Err(e) => {
                         rejected = Some((change, result));
@@ -878,10 +896,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             if shorten || self.ordinary_wal() {
                 let op = operation(key, &change, || self.times())
                     .map_err(Some)?
-                    .expect("an expiration changes a live key");
+                    .expect("an expiration changes a live key").with_no_evict(e.no_evict);
                 self.append(&[op.deadline_only(!shorten)]).map_err(Some)?;
             } else {
-                self.append_change(key, &change).map_err(Some)?;
+                self.append_change_with_metadata(key, &change, e.no_evict).map_err(Some)?;
             }
             Ok((at, ()))
         });
@@ -1018,7 +1036,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                         &row.value,
                         row.expires_at,
                         &mut times,
-                    )?);
+                    )?.with_no_evict(row.no_evict));
                 }
                 if !operations.is_empty() {
                     self.append(&operations)?;
@@ -1141,8 +1159,32 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
         published: impl FnOnce(),
     ) -> io::Result<R> {
+        self.transaction_scope_mode_with_publish(false, run, published)
+    }
+
+    /// Replay authoritative effects against physical rows, including locally
+    /// expired predecessors. The WAL still commits before any publication.
+    pub fn transaction_replay_scope_with_publish<R>(
+        &self,
+        run: impl FnOnce(
+            &dyn crate::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
+        self.transaction_scope_mode_with_publish(true, run, published)
+    }
+
+    fn transaction_scope_mode_with_publish<R>(
+        &self,
+        physical: bool,
+        run: impl FnOnce(
+            &dyn crate::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
         self.healthy()?;
-        let result = self.inner.transaction_scope_after(
+        let result = self.inner.transaction_scope_mode_after(
+            physical,
             |read| {
                 self.healthy()?;
                 run(read)
@@ -1178,15 +1220,21 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         for ((key, row), edit) in edits {
             let op = match edit {
                 crate::TransactionEdit::Touch => None,
+                crate::TransactionEdit::Put { value, expires_at, no_evict } => Some(put_operation(key, value, *expires_at, &mut times)?.with_no_evict(*no_evict)),
+                crate::TransactionEdit::Metadata { expires_at, no_evict } => {
+                    let row = row.expect("validated metadata predecessor");
+                    let op = put_operation(key, row.value, *expires_at, &mut times)?.with_no_evict(*no_evict);
+                    Some(if self.ordinary_wal() { op.deadline_only(true) } else { op })
+                },
                 crate::TransactionEdit::Value(change) => {
                     self.update_operation(key, row, change, &mut times)?
                 }
                 crate::TransactionEdit::Representation { value, expires_at } => {
-                    Some(put_operation(key, value, *expires_at, &mut times)?)
+                    Some(put_operation(key, value, *expires_at, &mut times)?.with_no_evict(row.is_some_and(|row| row.no_evict)))
                 }
                 crate::TransactionEdit::Expiration(at) => {
                     let row = row.expect("validated live deadline predecessor");
-                    let op = put_operation(key, row.value, *at, &mut times)?;
+                    let op = put_operation(key, row.value, *at, &mut times)?.with_no_evict(row.no_evict);
                     let shorten =
                         can_shorten_deadline(row.expires_at, *at, self.fixed_deadline_mapping());
                     Some(if shorten || self.ordinary_wal() {
@@ -1222,7 +1270,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             // Check before appending, not at the table publication boundary:
             // zip would otherwise persist a prefix of a malformed change set.
             let write = if changes.as_ref().len() == keys.len() {
-                self.append_changes(keys, changes.as_ref())
+                self.append_changes(keys, changes.as_ref(), entries)
             } else {
                 Err(io::Error::new(
                     io::ErrorKind::InvalidInput,
@@ -1244,6 +1292,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         &self,
         keys: &[&[u8]],
         changes: &[Change<W>],
+        entries: &[Option<EntryRef<'_, [u8]>>],
     ) -> io::Result<()> {
         self.healthy()?;
         if changes.iter().all(|op| matches!(op, Change::Keep)) {
@@ -1256,8 +1305,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         };
         let operations = keys
             .iter()
-            .zip(changes)
-            .filter_map(|(k, c)| operation(k, c, &mut times).transpose())
+            .zip(changes).zip(entries)
+            .filter_map(|((k, c), row)| operation(k, c, &mut times).map(|op| op.map(|op| op.with_no_evict(row.is_some_and(|row| row.no_evict)))).transpose())
             .collect::<io::Result<Vec<_>>>()?;
         self.append(&operations)
     }
@@ -1280,29 +1329,32 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let (keys, mut values): (Vec<_>, Vec<_>) = entries.into_iter().unzip();
         let result = self
             .inner
-            .replace_owned_after(&keys, &mut values, |values| {
+            .replace_owned_after(&keys, &mut values, |values, rows| {
                 self.healthy()?;
                 if let [value] = values {
                     return self.append(&[WalOp::Put {
                         key: Bytes(&keys[0]),
                         value: Bytes(value),
                         expires_at: None,
+                        no_evict: rows[0].is_some_and(|row| row.no_evict),
                     }]);
                 }
                 struct Puts<'a> {
                     keys: &'a [Vec<u8>],
                     values: &'a [Vec<u8>],
+                    rows: &'a [Option<EntryRef<'a, [u8]>>],
                 }
                 impl Serialize for Puts<'_> {
                     fn serialize<S: serde::Serializer>(
                         &self,
                         serializer: S,
                     ) -> Result<S::Ok, S::Error> {
-                        serializer.collect_seq(self.keys.iter().zip(self.values).map(
-                            |(key, value)| WalOp::Put {
+                        serializer.collect_seq(self.keys.iter().zip(self.values).zip(self.rows).map(
+                            |((key, value), row)| WalOp::Put {
                                 key: Bytes(key),
                                 value: Bytes(value),
                                 expires_at: None,
+                                no_evict: row.is_some_and(|row| row.no_evict),
                             },
                         ))
                     }
@@ -1310,6 +1362,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 self.append_operations(&Puts {
                     keys: &keys,
                     values,
+                    rows,
                 })
             });
         #[cfg(feature = "search")]
@@ -1451,12 +1504,13 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     buffer: postcard::to_stdvec(&count).map_err(codec_error)?,
                 };
                 for table in tables {
-                    table.visit_rows(|(key, value, at)| {
+                    table.visit_rows(|(key, value, at, no_evict)| {
                         if at.is_none_or(|at| at > mono) {
                             let put = Operation::Put {
                                 key: Bytes(key),
                                 value: Bytes(value),
                                 expires_at: absolute_deadline(at, wall, mono)?,
+                                no_evict,
                             };
                             if key.len().max(value.len()) >= byte_recovery::WINDOW {
                                 // Leave a window-sized field in its borrowed row.
@@ -1538,10 +1592,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 key,
                 value,
                 expires_at: None,
+                no_evict,
             },
         ] = operations
         {
-            let frame = encode_put(key.0, value.0, Vec::new(), self.frame_prefix_len())?;
+            let mut frame = encode_put(key.0, value.0, Vec::new(), self.frame_prefix_len())?;
+            set_put_frame_metadata(&mut frame, *no_evict);
             return self.journal.append(frame);
         }
         self.append_operations(operations)
@@ -1586,11 +1642,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         }
         frames.push(encode_put(&key, &last, buffer, 0)?);
         let mut frames = Some(frames);
-        let direct = self.inner.update(&key, |_| {
+        let direct = self.inner.update(&key, |entry| {
             #[cfg(feature = "search")]
             if self.search_cache().matches(&key) {
                 return (Change::Keep, Ok(false));
             }
+            for frame in frames.as_mut().unwrap() { set_put_frame_metadata(frame, entry.is_some_and(|row| row.no_evict)); }
             match self.journal.append_frames(frames.take().unwrap()) {
                 Ok(()) => (Change::set(last), Ok(true)),
                 Err(e) => (Change::Keep, Err(e)),
@@ -1710,10 +1767,16 @@ fn encode_put(key: &[u8], value: &[u8], mut buf: Vec<u8>, prefix: usize) -> io::
             key: Bytes(key),
             value: Bytes(value),
             expires_at: None,
+            no_evict: false,
         }][..],
         buf,
     )
     .map_err(codec_error)
+}
+// The final field of a standalone Put frame is a Postcard bool. It can be
+// filled under the row guard without re-encoding or copying its value.
+fn set_put_frame_metadata(frame: &mut [u8], no_evict: bool) {
+    *frame.last_mut().expect("complete Put frame") = u8::from(no_evict);
 }
 fn operation<'a, V: AsRef<[u8]>>(
     key: &'a [u8],
@@ -1749,6 +1812,7 @@ fn put_operation<'a>(
         key: Bytes(key),
         value: Bytes(value),
         expires_at: stamp,
+        no_evict: false,
     })
 }
 fn absolute_deadline(
@@ -1803,7 +1867,12 @@ mod tests {
                 #[cfg(feature = "fixed-clock")]
                 clock: None,
             };
-            let expired = strategy == 4;
+            let expired = strategy >= 4;
+            let expected = if strategy == 5 {
+                Some(b"old".as_slice())
+            } else {
+                (!expired).then_some(b"new".as_slice())
+            };
             store
                 .inner
                 .put(
@@ -1820,7 +1889,20 @@ mod tests {
                 assert!(std::fs::metadata(&wal).unwrap().len() > before.len() as u64);
                 published.set(published.get() + 1);
             };
-            let result = if strategy >= 3 {
+            let result = if strategy == 5 {
+                store.transaction_replay_scope_with_publish(
+                    |read| {
+                        let row = read.entry(b"key").unwrap();
+                        assert_eq!(row.value, b"old");
+                        assert!(row.expires_at.is_some_and(|at| at <= read.command_time()));
+                        Ok((
+                            vec![(b"key".to_vec(), crate::TransactionEdit::Expiration(None))],
+                            17,
+                        ))
+                    },
+                    notify,
+                )
+            } else if strategy >= 3 {
                 store.transaction_observed_with_publish(
                     &[b"key"],
                     |entries, expired| {
@@ -1839,6 +1921,7 @@ mod tests {
                 store
                     .replace_snapshot_with_publish(
                         vec![crate::SnapshotEntry {
+                            no_evict: false,
                             key: b"key".to_vec(),
                             value: b"new".to_vec(),
                             expires_at: None,
@@ -1876,10 +1959,7 @@ mod tests {
             } else {
                 assert_eq!(result.unwrap(), 17);
                 assert_eq!(published.get(), 1);
-                assert_eq!(
-                    store.inner.get_owned(b"key").as_deref(),
-                    (!expired).then_some(&b"new"[..])
-                );
+                assert_eq!(store.inner.get_owned(b"key").as_deref(), expected);
                 let committed = std::fs::read(&wal).unwrap();
                 store
                     .transaction_scope_with_publish(
@@ -1901,14 +1981,12 @@ mod tests {
             if !fail {
                 let reopened = PersistentStore::<SYNC>::open_with_shards(&dir, 2).unwrap();
                 reopened
-                    .read(b"key", |value| {
-                        assert_eq!(value, (!expired).then_some(&b"new"[..]))
-                    })
+                    .read(b"key", |value| assert_eq!(value, expected))
                     .unwrap();
             }
             std::fs::remove_dir_all(dir).unwrap();
         }
-        for strategy in 0..5 {
+        for strategy in 0..6 {
             for fail in [false, true] {
                 check::<false>(strategy, fail);
                 check::<true>(strategy, fail);

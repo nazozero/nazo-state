@@ -3,11 +3,12 @@ use super::{
     Change, decode_string,
     hash::expiry,
     invalid,
-    packed::{Pack, append, header},
+    list::{ListView, encode_list},
     set_members_at, sorted_set_rows, value_type, wrong_type,
 };
 use crate::{TransactionEdit, TransactionRead};
 use std::{
+    borrow::Cow,
     cmp::Ordering,
     collections::{BTreeMap, BTreeSet},
     io,
@@ -45,12 +46,12 @@ impl Default for SortOptions<'_> {
 pub struct SortResult<'a> {
     /// Passive field expiration also commits when a numeric score is invalid.
     pub changes: Vec<(Vec<u8>, TransactionEdit)>,
-    pub values: io::Result<Vec<Option<&'a [u8]>>>,
+    pub values: io::Result<Vec<Option<Cow<'a, [u8]>>>>,
 }
 
 struct Element<'a> {
-    member: &'a [u8],
-    comparison: Option<&'a [u8]>,
+    member: Cow<'a, [u8]>,
+    comparison: Option<Cow<'a, [u8]>>,
     score: f64,
 }
 
@@ -62,10 +63,10 @@ struct Lookup<'a> {
 }
 
 impl<'a> Lookup<'a> {
-    fn get(&mut self, pattern: &[u8], member: &'a [u8]) -> io::Result<Option<&'a [u8]>> {
+    fn get(&mut self, pattern: &[u8], member: &Cow<'a, [u8]>) -> io::Result<Option<Cow<'a, [u8]>>> {
         let prefix = c_string(pattern);
         if prefix == b"#" {
-            return Ok(Some(member));
+            return Ok(Some(member.clone()));
         }
         let Some(star) = prefix.iter().position(|byte| *byte == b'*') else {
             return Ok(None);
@@ -98,9 +99,9 @@ impl<'a> Lookup<'a> {
                 }
                 return Ok(None);
             }
-            Ok(field.map(|field| field.value))
+            Ok(field.map(|field| Cow::Borrowed(field.value)))
         } else {
-            Ok(decode_string(entry.value).ok())
+            Ok(decode_string(entry.value).ok().map(Cow::Borrowed))
         }
     }
 
@@ -143,19 +144,14 @@ pub fn sort_changes<'a>(
     let raw = read.entry(source).map(|entry| entry.value);
     let kind = raw.map_or(Ok("list"), value_type)?;
     let mut members = match kind {
-        "list" => {
-            let mut packed = Pack::open(raw, b'l')?;
-            let mut members = Vec::with_capacity(packed.count);
-            for _ in 0..packed.count {
-                members.push(packed.one()?);
-            }
-            packed.done()?;
-            members
-        }
-        "set" => set_members_at(raw, now)?.into_iter().collect(),
+        "list" => ListView::open(raw)?.values()?,
+        "set" => set_members_at(raw, now)?
+            .into_iter()
+            .map(Cow::Borrowed)
+            .collect(),
         "zset" => sorted_set_rows(raw)?
             .into_iter()
-            .map(|(member, _)| member)
+            .map(|(member, _)| Cow::Borrowed(member))
             .collect(),
         _ => return Err(wrong_type()),
     };
@@ -179,12 +175,12 @@ pub fn sort_changes<'a>(
         let mut elements = Vec::with_capacity(members.len());
         for member in members {
             let comparison = match options.by {
-                Some(pattern) => lookup.get(pattern, member)?,
-                None => Some(member),
+                Some(pattern) => lookup.get(pattern, &member)?,
+                None => Some(member.clone()),
             };
             let score = if options.alphabetic {
                 0.0
-            } else if let Some(value) = comparison {
+            } else if let Some(value) = comparison.as_deref() {
                 match super::parse_float(value) {
                     Ok(score) => score,
                     Err(_) => {
@@ -207,14 +203,15 @@ pub fn sort_changes<'a>(
                     left.comparison.cmp(&right.comparison)
                 } else {
                     left.comparison
+                        .as_deref()
                         .map(c_string)
-                        .cmp(&right.comparison.map(c_string))
+                        .cmp(&right.comparison.as_deref().map(c_string))
                 }
             } else {
                 left.score
                     .partial_cmp(&right.score)
                     .unwrap_or(Ordering::Equal)
-                    .then_with(|| left.member.cmp(right.member))
+                    .then_with(|| left.member.cmp(&right.member))
             };
             if options.descending {
                 order.reverse()
@@ -237,7 +234,7 @@ pub fn sort_changes<'a>(
                 values.push(Some(member));
             } else {
                 for pattern in options.get {
-                    values.push(lookup.get(pattern, member)?);
+                    values.push(lookup.get(pattern, &member)?);
                 }
             }
         }
@@ -259,11 +256,11 @@ pub fn sort_changes<'a>(
                 Change::Keep
             }
         } else {
-            let mut encoded = header(b'l', values.len())?;
-            for value in &values {
-                append(&mut encoded, value.unwrap_or_default())?;
-            }
-            Change::set(encoded)
+            let values: Vec<_> = values
+                .iter()
+                .map(|value| value.as_deref().unwrap_or_default())
+                .collect();
+            Change::set(encode_list(&values)?)
         };
         changes.insert(destination.to_vec(), change.into());
     }

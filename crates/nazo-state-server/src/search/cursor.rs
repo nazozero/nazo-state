@@ -1,17 +1,18 @@
-//! Cursor results are bounded, idle-expiring snapshots independent of RESP
-//! negotiation. A full final page requires one subsequent exhaustion read.
+//! Bounded, idle-expiring pipelines. Materialized rows survive mutations;
+//! downstream document loaders resume against the current command's database.
 use super::{
     Cursor,
-    aggregate::{self, Results, Values},
+    aggregate::{self, Continuation, Results},
     catalog::State,
     invalid, missing, parse_usize,
 };
 use crate::{
+    engine::Engine,
     resp::{self, Args},
     resp_codec::RespVersion,
 };
 use std::{
-    collections::{BTreeMap, VecDeque},
+    collections::BTreeMap,
     io,
     sync::Mutex,
     time::{Duration, Instant},
@@ -20,11 +21,17 @@ use std::{
 struct Page {
     index: Vec<u8>,
     instance: (u64, u64),
-    rows: VecDeque<Values>,
+    continuation: Continuation,
     count: usize,
     idle: Duration,
     deadline: Instant,
     bytes: usize,
+    prefix_expansions_limited: bool,
+}
+pub(super) struct Context<'a, E> {
+    pub db: &'a E,
+    pub id: nazo_state::DatabaseId,
+    pub index: &'a nazo_state::native::search::SearchIndex,
 }
 type Counts = BTreeMap<Vec<u8>, (u64, usize)>;
 #[derive(Default)]
@@ -87,8 +94,8 @@ impl Cursors {
     }
     fn emit(
         &mut self,
+        context: Context<'_, impl Engine>,
         id: u64,
-        total: usize,
         count: Option<usize>,
         v: RespVersion,
         out: &mut Vec<u8>,
@@ -101,15 +108,17 @@ impl Cursors {
         if count == 0 {
             return Err(invalid("ERR cursor count must be positive"));
         }
-        let done = p.rows.len() < count;
-        let values = p.rows.iter().take(count).cloned().collect::<Vec<_>>();
-        out.extend_from_slice(b"*2\r\n");
-        aggregate::emit(&values, total, v, out)?;
-        resp::int(out, if done { 0 } else { id as i64 });
-        let emitted = values.iter().map(size).sum::<usize>();
+        let before = p.continuation.size();
+        let result = p
+            .continuation
+            .read(context.db, context.id, context.index, count);
+        let emitted = before - p.continuation.size();
         p.bytes -= emitted;
         self.bytes -= emitted;
-        p.rows.drain(..values.len());
+        let (values, total, done) = result?;
+        out.extend_from_slice(b"*2\r\n");
+        aggregate::emit(&values, total, p.prefix_expansions_limited, v, out)?;
+        resp::int(out, if done { 0 } else { id as i64 });
         p.deadline = Instant::now() + p.idle;
         self.next_expiry = Some(
             self.next_expiry
@@ -121,10 +130,8 @@ impl Cursors {
         Ok(())
     }
 }
-fn size(row: &Values) -> usize {
-    row.iter().map(|(k, v)| 64 + k.len() + v.size()).sum()
-}
 pub(super) fn start(
+    context: Context<'_, impl Engine>,
     cursors: &Mutex<Cursors>,
     name: &[u8],
     instance: (u64, u64),
@@ -133,28 +140,33 @@ pub(super) fn start(
     out: &mut Vec<u8>,
 ) -> io::Result<()> {
     let Some(page) = result.page else {
-        return aggregate::emit(&result.rows, result.total, v, out);
+        return aggregate::emit(
+            &result.rows,
+            result.total,
+            result.prefix_expansions_limited,
+            v,
+            out,
+        );
     };
     let mut cursors = cursors.lock().unwrap_or_else(|p| p.into_inner());
     cursors.enter_epoch(instance.1);
     cursors.expire();
-    if cursors
-        .counts
-        .get(name)
-        .is_some_and(|&(id, count)| id == instance.0 && count >= 128)
+    if page.index_limit == 0
+        || cursors
+            .counts
+            .get(name)
+            .is_some_and(|&(id, count)| id == instance.0 && count >= page.index_limit)
     {
-        return Err(invalid(
-            "SEARCH_LIMIT_OVER INDEX_CURSOR_LIMIT of 128 has been reached for an index",
-        ));
+        return Err(invalid(format!(
+            "SEARCH_LIMIT_OVER INDEX_CURSOR_LIMIT of {} has been reached for an index",
+            page.index_limit
+        )));
     }
-    let rows: VecDeque<_> = result.rows.into();
-    // Draining a page releases values, but the row slots remain allocated until
-    // the cursor is removed. Keep that capacity charged across partial reads.
-    let bytes = rows.iter().map(size).sum::<usize>()
-        + rows.capacity() * std::mem::size_of::<Values>()
-        + std::mem::size_of::<Page>()
-        + 64
-        + name.len().saturating_mul(2);
+    let continuation = result
+        .continuation
+        .ok_or_else(|| invalid("ERR cursor continuation is absent"))?;
+    let bytes =
+        continuation.size() + std::mem::size_of::<Page>() + 64 + name.len().saturating_mul(2);
     if cursors.bytes.saturating_add(bytes) > 128 * 1024 * 1024 {
         return Err(invalid("ERR cursor capacity exceeded"));
     }
@@ -179,23 +191,25 @@ pub(super) fn start(
         Page {
             index: name.to_vec(),
             instance,
-            rows,
+            continuation,
             count: page.count,
             idle: page.idle,
             deadline,
             bytes,
+            prefix_expansions_limited: result.prefix_expansions_limited,
         },
     );
-    if let Err(e) = cursors.emit(id, result.total, None, v, out) {
+    if let Err(e) = cursors.emit(context, id, None, v, out) {
         cursors.remove(id);
         return Err(e);
     }
     Ok(())
 }
 pub(super) fn command(
-    state: &State,
+    db: &impl Engine,
+    database: nazo_state::DatabaseId,
+    state: &mut State,
     cursors: &Mutex<Cursors>,
-    instance: (u64, u64),
     a: Args<'_>,
     v: RespVersion,
     out: &mut Vec<u8>,
@@ -210,10 +224,8 @@ pub(super) fn command(
         resp::wrong_arity(out, name);
         return Ok(());
     }
-    let name = state.resolve(a.at(2));
-    if !state.indices.contains_key(name) {
-        return Err(missing(a.at(2)));
-    }
+    let name = state.resolve(a.at(2)).to_vec();
+    let instance = state.instance(&name).ok_or_else(|| missing(a.at(2)))?;
     let id = parse_usize(a.at(3))? as u64;
     let mut cursors = cursors.lock().unwrap_or_else(|p| p.into_inner());
     cursors.enter_epoch(instance.1);
@@ -259,11 +271,31 @@ pub(super) fn command(
     if c.more() {
         return Err(invalid("ERR excess cursor arguments"));
     }
+    if count == Some(0) {
+        return Err(invalid("ERR cursor count must be positive"));
+    }
     if page.instance.0 != instance.0 {
         cursors.remove(id);
         return Err(invalid(
             "SEARCH_INDEX_DROPPED_BG The index was dropped while the cursor was idle",
         ));
     }
-    cursors.emit(id, 0, count, v, out)
+    let index = state.indices.get_mut(&name).unwrap();
+    index.refresh(|stamps, visit| db.index_snapshot(stamps, visit))?;
+    index.enable_document_lookup()?;
+    let result = cursors.emit(
+        Context {
+            db,
+            id: database,
+            index,
+        },
+        id,
+        count,
+        v,
+        out,
+    );
+    if result.is_err() {
+        cursors.remove(id);
+    }
+    result
 }

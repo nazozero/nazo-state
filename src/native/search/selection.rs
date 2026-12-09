@@ -1,6 +1,6 @@
 //! Boolean clauses over text, tag and numeric postings. Parsing is bounded
 //! independently of corpus size; hit sets borrow document names.
-use super::{FieldKind, SearchIndex, invalid, text};
+use super::{FieldKind, QueryOptions, SearchIndex, invalid, text};
 use std::{collections::BTreeSet, io, ops::Bound};
 
 type Names<'a> = BTreeSet<&'a [u8]>;
@@ -8,6 +8,7 @@ pub(super) type ScoreTerms = Vec<Option<(usize, Vec<u8>)>>;
 pub(super) struct QueryPlan<'a> {
     pub hits: Option<Names<'a>>,
     pub scoring: ScoreTerms,
+    pub prefix_expansions_limited: bool,
 }
 
 enum Selection<'a> {
@@ -49,7 +50,7 @@ pub(super) fn numeric_key(value: f64) -> u64 {
 }
 
 impl SearchIndex {
-    pub(super) fn filter(&self, q: &[u8], dialect: u8) -> io::Result<QueryPlan<'_>> {
+    pub(super) fn filter(&self, q: &[u8], options: QueryOptions) -> io::Result<QueryPlan<'_>> {
         if q.len() > 64 * 1024 {
             return Err(invalid("ERR search expression exceeds limit"));
         }
@@ -60,7 +61,8 @@ impl SearchIndex {
             operations: 0,
             scope: None,
             scoring: Vec::new(),
-            dialect,
+            prefix_expansions_limited: false,
+            options,
         };
         let result = p.or(0)?;
         p.space();
@@ -75,6 +77,7 @@ impl SearchIndex {
         Ok(QueryPlan {
             hits,
             scoring: p.scoring,
+            prefix_expansions_limited: p.prefix_expansions_limited,
         })
     }
     fn numbers(&self, i: usize, range: &[u8]) -> io::Result<Names<'_>> {
@@ -127,10 +130,11 @@ impl SearchIndex {
         term: &[u8],
         names: &mut Names<'a>,
         scoring: &mut ScoreTerms,
-    ) {
+        options: QueryOptions,
+    ) -> bool {
         let field = &self.schema.fields[i];
         if field.options.noindex {
-            return;
+            return false;
         }
         let term = if field.options.case_sensitive {
             term.trim_ascii().to_vec()
@@ -138,12 +142,20 @@ impl SearchIndex {
             text::lowercase(term.trim_ascii())
         };
         if matches!(field.kind, FieldKind::Text) && self.stopwords.contains(&term) {
-            return;
+            return false;
         }
         if let Some(prefix) = term.strip_suffix(b"*") {
-            for ((field, word), rows) in self.data.terms.range((i, prefix.to_vec())..) {
+            if prefix.len() < options.min_prefix {
+                return false;
+            }
+            for (position, ((field, word), rows)) in
+                self.data.terms.range((i, prefix.to_vec())..).enumerate()
+            {
                 if *field != i || !word.starts_with(prefix) {
                     break;
+                }
+                if position >= options.max_expansions {
+                    return true;
                 }
                 if matches!(self.schema.fields[i].kind, FieldKind::Text) {
                     scoring.push(Some((i, word.clone())));
@@ -180,14 +192,16 @@ impl SearchIndex {
                 }
             }
         }
+        false
     }
     fn atom(
         &self,
         word: &[u8],
         scope: Option<usize>,
         scoring: &mut ScoreTerms,
-        dialect: u8,
+        options: QueryOptions,
         offset: usize,
+        prefix_expansions_limited: &mut bool,
     ) -> io::Result<Selection<'_>> {
         if word == b"*" {
             scoring.push(None);
@@ -206,7 +220,7 @@ impl SearchIndex {
                 .iter()
                 .position(|field| field.name == field_name)
             else {
-                if dialect == 1 {
+                if options.dialect == 1 {
                     return Ok(Selection::Rows(names));
                 }
                 return Err(field_error("Unknown field", offset, field_name));
@@ -218,26 +232,30 @@ impl SearchIndex {
                 return Ok(Selection::Ignore);
             }
             if let Some(v) = term.strip_prefix(b"[").and_then(|v| v.strip_suffix(b"]")) {
-                if dialect >= 2 && !matches!(self.schema.fields[i].kind, FieldKind::Numeric) {
+                if options.dialect >= 2 && !matches!(self.schema.fields[i].kind, FieldKind::Numeric)
+                {
                     return Err(field_error("Expected a NUMERIC field", offset, field_name));
                 }
                 return self.numbers(i, v).map(Selection::Rows);
             }
             if let Some(v) = term.strip_prefix(b"{").and_then(|v| v.strip_suffix(b"}")) {
-                if dialect >= 2 && !matches!(self.schema.fields[i].kind, FieldKind::Tag(_)) {
+                if options.dialect >= 2 && !matches!(self.schema.fields[i].kind, FieldKind::Tag(_))
+                {
                     return Err(field_error("Expected a TAG field", offset, field_name));
                 }
                 for token in v.split(|b| *b == b'|') {
-                    self.extend_terms(i, token, &mut names, scoring);
+                    *prefix_expansions_limited |=
+                        self.extend_terms(i, token, &mut names, scoring, options);
                 }
             } else {
-                if dialect >= 2 && !matches!(self.schema.fields[i].kind, FieldKind::Text) {
+                if options.dialect >= 2 && !matches!(self.schema.fields[i].kind, FieldKind::Text) {
                     return Err(field_error("Expected a TEXT field", offset, field_name));
                 }
                 if term.is_empty() || term.iter().any(|c| b"{}[]\x22".contains(c)) {
                     return Err(invalid("ERR invalid field expression"));
                 }
-                self.extend_terms(i, term, &mut names, scoring);
+                *prefix_expansions_limited |=
+                    self.extend_terms(i, term, &mut names, scoring, options);
             }
         } else {
             if self.stopwords.contains(&text::lowercase(word)) {
@@ -249,7 +267,8 @@ impl SearchIndex {
             }
             for (i, f) in self.schema.fields.iter().enumerate() {
                 if matches!(f.kind, FieldKind::Text) && scope.is_none_or(|field| field == i) {
-                    self.extend_terms(i, word, &mut names, scoring);
+                    *prefix_expansions_limited |=
+                        self.extend_terms(i, word, &mut names, scoring, options);
                 }
             }
         }
@@ -264,7 +283,8 @@ struct Parser<'a, 'b> {
     operations: usize,
     scope: Option<usize>,
     scoring: ScoreTerms,
-    dialect: u8,
+    prefix_expansions_limited: bool,
+    options: QueryOptions,
 }
 
 fn field_error(reason: &str, offset: usize, name: &[u8]) -> io::Error {
@@ -379,8 +399,9 @@ impl<'a> Parser<'a, '_> {
             &self.q[start..self.at],
             self.scope,
             &mut self.scoring,
-            self.dialect,
+            self.options,
             start,
+            &mut self.prefix_expansions_limited,
         )
     }
 
@@ -434,7 +455,9 @@ impl<'a> Parser<'a, '_> {
                 name,
             ));
         }
-        if self.dialect == 1 || !matches!(operator, b"<" | b"<=" | b">" | b">=" | b"==" | b"!=") {
+        if self.options.dialect == 1
+            || !matches!(operator, b"<" | b"<=" | b">" | b">=" | b"==" | b"!=")
+        {
             return Err(syntax(value_start, value));
         }
         let value = std::str::from_utf8(value)

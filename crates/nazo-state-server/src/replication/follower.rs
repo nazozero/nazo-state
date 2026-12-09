@@ -197,6 +197,7 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
         follower.clone(),
     )?;
     let waiters = Arc::new(Waiters {
+        sentinel: crate::sentinel::Sentinel::open(address, broker.clone())?,
         channels: broker,
         cluster,
         shards,
@@ -208,6 +209,7 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
     waiters.acl.configure()?;
     waiters.config.initialize(&*db)?;
     crate::script::work::install(db.clone(), &waiters)?;
+    crate::persistence::bind(&db, &waiters)?;
     if E::ATOMIC_COMMANDS {
         let backend = Arc::downgrade(&db);
         waiters
@@ -357,7 +359,11 @@ fn receive(
         let mut history = shared.primary.lock_if_active();
         selected = super::rdb::install(db, &snapshot, shared.databases, || {
             shared.scripts.reload_functions();
+            if let Some(state) = history.as_mut() {
+                shared.primary.snapshot_installed(state);
+            }
         })?;
+        shared.persistence.install_snapshot(&snapshot, offset)?;
         if let Some(state) = history.as_mut() {
             shared.primary.capture(state, db);
         }
@@ -403,9 +409,17 @@ fn receive(
             let resp::Frame::Command(end) = frame else {
                 return Err(io::Error::other("unexpected upstream command framing"));
             };
-            let a = decoder.command(&buf);
             let _replay = super::Replay::enter();
             let _clock = crate::command_clock::CommandClock::enter();
+            let original = decoder.command(&buf);
+            let rewritten = replay_search(original);
+            let mut command = resp::Decoder::default();
+            let a = if let Some(bytes) = rewritten.as_ref() {
+                command.parse(bytes).map_err(io::Error::other)?;
+                command.command(bytes)
+            } else {
+                original
+            };
             let verb = a.at(0);
             let mut s = shared.follower.state.lock().unwrap();
             if s.epoch != epoch {
@@ -420,6 +434,10 @@ fn receive(
                 let mut history = shared.primary.lock_if_active();
                 if let Some(done) = session.transaction(db, a, &mut out, &mut delivery, 0) {
                     done?;
+                } else if !verb.eq_ignore_ascii_case(b"SELECT")
+                    && !verb.eq_ignore_ascii_case(b"PING")
+                {
+                    session.replay_command(db, a, &mut out, &mut delivery)?;
                 } else if !session.control(db, a, &mut out, &mut delivery, 0)? {
                     let named = Database::new(db, session.db).with_waiters(shared);
                     execute_version(&named, a, &mut out, RespVersion::Resp2)?;
@@ -428,16 +446,25 @@ fn receive(
                     .ok()
                     .flatten()
                     .is_some_and(|(frame, n)| {
-                        fn failed(frame: &crate::resp_codec::Frame<'_>) -> bool {
-                            matches!(frame, crate::resp_codec::Frame::Error(_))
-                                || match frame {
-                                    crate::resp_codec::Frame::Array(items) => {
-                                        items.iter().any(failed)
-                                    }
-                                    _ => false,
+                        fn valid(frame: &crate::resp_codec::Frame<'_>, nested: bool) -> bool {
+                            match frame {
+                                // Redis can propagate a transaction containing
+                                // deterministic command errors, including a
+                                // full non-scaling Bloom filter. Accepted work
+                                // before/after that element must still replay.
+                                crate::resp_codec::Frame::Error(error) => {
+                                    nested
+                                        && !error.starts_with(b"ERR unknown command")
+                                        && !error.starts_with(b"ERR unsupported")
+                                        && !error.starts_with(b"ERR wrong number of arguments")
                                 }
+                                crate::resp_codec::Frame::Array(items) => {
+                                    items.iter().all(|item| valid(item, true))
+                                }
+                                _ => true,
+                            }
                         }
-                        n == out.len() && !failed(&frame)
+                        n == out.len() && valid(&frame, false)
                     });
                 if !valid || session.wait.is_some() {
                     return Err(io::Error::other(format!(
@@ -461,6 +488,8 @@ fn receive(
             if !in_multi {
                 s.offset = offset;
                 s.db = session.db;
+                shared.persistence.health()?;
+                shared.persistence.upstream(offset);
             }
             buf.drain(..end);
             decoder.consumed(0);
@@ -489,11 +518,63 @@ fn receive(
             }
             let applied = s.offset;
             drop(s);
-            write_command(
-                &mut tx,
-                &[b"REPLCONF", b"ACK", applied.to_string().as_bytes()],
-            )?;
+            let ack = applied.to_string();
+            let fack = shared.persistence.upstream_durable().to_string();
+            if shared.persistence.enabled() {
+                write_command(
+                    &mut tx,
+                    &[
+                        b"REPLCONF",
+                        b"ACK",
+                        ack.as_bytes(),
+                        b"FACK",
+                        fack.as_bytes(),
+                    ],
+                )?;
+            } else {
+                write_command(&mut tx, &[b"REPLCONF", b"ACK", ack.as_bytes()])?;
+            }
             last_ack = Instant::now();
         }
     }
+}
+
+/// Redis Search uses coordinator-only command names in its replication stream.
+/// Rewrite only the supported mutations, before MULTI queues command metadata.
+/// Client requests never pass through this path; ordinary frames stay borrowed.
+fn replay_search(a: Args<'_>) -> Option<Vec<u8>> {
+    if !super::replaying() {
+        return None;
+    }
+    let public = a.at(0).strip_prefix(b"_")?;
+    if ![
+        b"FT.CREATE".as_slice(),
+        b"FT._CREATEIFNX",
+        b"FT.ALTER",
+        b"FT._ALTERIFNX",
+        b"FT.DROP",
+        b"FT._DROPIFX",
+        b"FT.DROPINDEX",
+        b"FT._DROPINDEXIFX",
+        b"FT.SYNUPDATE",
+        b"FT.DICTADD",
+        b"FT.DICTDEL",
+        b"FT.ALIASADD",
+        b"FT._ALIASADDIFNX",
+        b"FT.ALIASDEL",
+        b"FT._ALIASDELIFX",
+        b"FT.ALIASUPDATE",
+    ]
+    .iter()
+    .any(|name| public.eq_ignore_ascii_case(name))
+    {
+        return None;
+    }
+    let mut out = Vec::new();
+    out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', a.len() as i64));
+    resp::bulk(&mut out, Some(public));
+    for arg in a.tail(1) {
+        resp::bulk(&mut out, Some(arg));
+    }
+    Some(out)
 }

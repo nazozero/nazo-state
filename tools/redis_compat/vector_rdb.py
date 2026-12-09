@@ -174,6 +174,8 @@ def flow(first, second, version, first_redis, check):
         sync()
         for key, members, setup, query in datasets:
             compare('incremental-delete', key, members[:-1], query)
+            check('delete-retains-object-identity/' + key, identities[key],
+                  fields(replica.request('VINFO', key))['vset-uid'])
         # Replacing existing embeddings after import exercises retained REDUCE
         # coefficients and IDs. The new graph may choose random levels.
         prior_replace = {
@@ -200,6 +202,8 @@ def flow(first, second, version, first_redis, check):
             # primaries remain subject to complete write propagation here.
             compare('incremental-replace', key, members[:-1], query,
                     reference_conflict=first_redis)
+            check('replacement-retains-object-identity/' + key, identities[key],
+                  fields(replica.request('VINFO', key))['vset-uid'])
         check('promote', ['+', 'OK'], replica.request('REPLICAOF', 'NO', 'ONE'))
         saved = [(command, replica.request(*command)) for key, members, setup, query in datasets
                  for command in queries(key, members[:-1], query)]

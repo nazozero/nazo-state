@@ -3,6 +3,7 @@ use super::*;
 /// A bounded t-digest. Unmerged centroids retain input order until compression.
 pub struct Digest<'a> {
     pub compression: u64,
+    compression_value: f64,
     pub merged: u32,
     pub merged_weight: u64,
     pub unmerged_weight: u64,
@@ -30,6 +31,7 @@ impl<'a> Digest<'a> {
         }
         Ok(Self {
             compression,
+            compression_value: compression as f64,
             merged: 0,
             merged_weight: 0,
             unmerged_weight: 0,
@@ -38,6 +40,55 @@ impl<'a> Digest<'a> {
             max: -f64::MAX,
             data: Cow::Owned(Vec::new()),
         })
+    }
+    /// Restore the merged centroid image without re-sampling or recompressing it.
+    /// Redis snapshots can carry a fractional compression setting even though
+    /// the command that creates a digest accepts only an integer setting.
+    pub fn from_parts(
+        compression: f64,
+        min: f64,
+        max: f64,
+        compressions: u64,
+        data: Cow<'a, [u8]>,
+    ) -> io::Result<Self> {
+        let integral = compression as u64;
+        if !compression.is_finite()
+            || compression <= 0.
+            || integral > (i32::MAX as u64 - 10) / 6
+            || !min.is_finite()
+            || !max.is_finite()
+            || compressions >= i64::MAX as u64
+            || !data.len().is_multiple_of(16)
+            || data.len() / 16 > (6 * integral + 10) as usize
+        {
+            return Err(corrupt());
+        }
+        let mut weight = 0u64;
+        for centroid in data.as_chunks::<16>().0 {
+            let mean = f64::from_le_bytes(centroid[..8].try_into().expect("mean"));
+            let count = u64::from_le_bytes(centroid[8..].try_into().expect("weight"));
+            weight = weight.checked_add(count).ok_or_else(corrupt)?;
+            if !mean.is_finite() || count == 0 || weight > i64::MAX as u64 {
+                return Err(corrupt());
+            }
+        }
+        Ok(Self {
+            compression: integral,
+            compression_value: compression,
+            merged: (data.len() / 16) as u32,
+            merged_weight: weight,
+            unmerged_weight: 0,
+            compressions,
+            min,
+            max,
+            data,
+        })
+    }
+    pub fn compression_value(&self) -> f64 {
+        self.compression_value
+    }
+    pub fn centroids(&self) -> &[u8] {
+        &self.data
     }
     pub fn capacity(&self) -> u64 {
         6 * self.compression + 10
@@ -79,8 +130,12 @@ impl<'a> Digest<'a> {
         {
             return Err(invalid("ERR T-Digest: overflow detected"));
         }
-        self.min = self.min.min(mean);
-        self.max = self.max.max(mean);
+        if mean < self.min {
+            self.min = mean;
+        }
+        if mean > self.max {
+            self.max = mean;
+        }
         self.unmerged_weight += weight;
         let data = self.data.to_mut();
         data.extend(mean.to_le_bytes());
@@ -95,7 +150,7 @@ impl<'a> Digest<'a> {
         let depth = points.len().ilog2() as usize * 2;
         sort_centroids(&mut points, depth);
         let total = self.size();
-        let scale = self.compression as f64
+        let scale = self.compression_value
             / (2. * std::f64::consts::PI * total as f64 * (total as f64).ln());
         let mut done = 0.;
         let mut at = 0;
@@ -125,7 +180,7 @@ impl<'a> Digest<'a> {
         self.unmerged_weight = 0;
         self.compressions += 1;
     }
-    pub fn append_digest(&mut self, other: &Self) -> io::Result<()> {
+    pub fn append_digest(&mut self, other: &Digest<'_>) -> io::Result<()> {
         self.compress();
         for i in 0..other.nodes() {
             let (mean, weight) = other.centroid(i);
@@ -265,7 +320,11 @@ impl<'a> Digest<'a> {
         sum / count
     }
     pub(super) fn encode(&self, out: &mut Vec<u8>) -> io::Result<()> {
-        out.extend(self.compression.to_le_bytes());
+        let extended = self.compression_value != self.compression as f64;
+        out.extend((self.compression | (u64::from(extended) << 63)).to_le_bytes());
+        if extended {
+            out.extend(self.compression_value.to_le_bytes());
+        }
         out.extend(self.merged.to_le_bytes());
         for n in [self.merged_weight, self.unmerged_weight, self.compressions] {
             out.extend(n.to_le_bytes());
@@ -276,7 +335,13 @@ impl<'a> Digest<'a> {
         append(out, &self.data)
     }
     pub(super) fn decode(rd: &mut Reader<'a>) -> io::Result<Self> {
-        let compression = rd.u64()?;
+        let encoded = rd.u64()?;
+        let compression = encoded & !(1 << 63);
+        let compression_value = if encoded >> 63 != 0 {
+            rd.float()?
+        } else {
+            compression as f64
+        };
         let merged = rd.u32()?;
         let merged_weight = rd.u64()?;
         let unmerged_weight = rd.u64()?;
@@ -284,15 +349,19 @@ impl<'a> Digest<'a> {
         let min = rd.float()?;
         let max = rd.float()?;
         let data = Cow::Borrowed(rd.bytes()?);
-        if compression == 0
+        if !compression_value.is_finite()
+            || compression_value <= 0.
+            || compression_value as u64 != compression
             || compression > (i32::MAX as u64 - 10) / 6
             || !data.len().is_multiple_of(16)
             || merged as usize > data.len() / 16
+            || data.len() / 16 > (6 * compression + 10) as usize
         {
             return Err(corrupt());
         }
         Ok(Self {
             compression,
+            compression_value,
             merged,
             merged_weight,
             unmerged_weight,
@@ -308,7 +377,10 @@ impl<'a> Digest<'a> {
 // deterministic partition order so subsequent compression has the same boundaries.
 fn sort_centroids(points: &mut [(f64, u64)], depth: usize) {
     if points.len() <= 17 {
-        points.sort_by(|a, b| a.0.total_cmp(&b.0));
+        // The reference compares floating values, so signed zeros are equal.
+        // Keeping their insertion order also keeps equal-mean weighted nodes
+        // on the same compression boundaries.
+        points.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
         return;
     }
     if depth == 0 {
