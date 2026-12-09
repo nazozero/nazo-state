@@ -34,6 +34,21 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
 }
 
 impl<const SYNC: bool> PublishFirstStore<SYNC> {
+    #[cfg(feature = "search")]
+    #[doc(hidden)]
+    pub fn index_snapshot(
+        &self,
+        previous: &[crate::native::search::ShardStamp],
+        visit: impl FnMut(usize, Option<(&[u8], &[u8])>) -> io::Result<bool>,
+    ) -> io::Result<Vec<crate::native::search::ShardStamp>> {
+        self.0.index_snapshot(previous, visit)
+    }
+    pub fn visit_live_rows(
+        &self,
+        visit: impl FnMut(&[u8], &[u8]) -> io::Result<()>,
+    ) -> io::Result<()> {
+        self.0.visit_live_rows(visit)
+    }
     #[doc(hidden)]
     pub fn scan_keys(
         &self,

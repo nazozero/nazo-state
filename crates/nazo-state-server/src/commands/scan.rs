@@ -206,6 +206,21 @@ pub(crate) fn run(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Resul
     Ok(())
 }
 
+pub(super) fn all_keys(db: &impl Engine, glob: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
+    let tokens = pattern(glob);
+    let mut budget = crate::resp::MAX_FRAME.saturating_mul(16);
+    let mut array = super::Aggregate::new(out, b'*');
+    let mut count = 0;
+    db.visit_live_rows(&mut |key, _| {
+        if matches(&tokens, key, &mut budget)? {
+            array.bytes(key)?;
+            count += 1;
+        }
+        Ok(())
+    })?;
+    array.finish(count)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

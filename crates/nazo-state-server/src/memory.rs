@@ -6,6 +6,17 @@ use std::io;
 use std::time::Instant;
 
 impl Engine for Memory {
+    fn index_snapshot(
+        &self,
+        previous: &[nazo_state::native::search::ShardStamp],
+        visit: &mut nazo_state::native::search::ShardVisit<'_>,
+    ) -> io::Result<Vec<nazo_state::native::search::ShardStamp>> {
+        Memory::index_snapshot(self, previous, visit)
+    }
+
+    fn visit_live_rows(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
+        Memory::visit_live_rows(self, visit)
+    }
     fn scan_keys(
         &self,
         _id: u64,
@@ -24,9 +35,11 @@ impl Engine for Memory {
     fn commit_commands<R>(
         &self,
         keys: &[&[u8]],
-        run: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<Change<Vec<u8>>>, R)>,
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.transaction_dyn(keys, run)
+        self.transaction_edits(keys, run)
     }
 
     fn contains_key(&self, key: &[u8]) -> io::Result<bool> {

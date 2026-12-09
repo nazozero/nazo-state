@@ -374,3 +374,60 @@ fn runtime_key_transaction_has_one_durable_recovery_boundary() -> std::io::Resul
     }
     Ok(())
 }
+
+#[test]
+fn atomic_deadline_edit_borrows_predecessor_and_recovers_only_complete_frames()
+-> std::io::Result<()> {
+    use nazo_state::TransactionEdit;
+    use std::time::{Duration, Instant};
+    let dir = Directory::new();
+    let large = vec![7; 256 * 1024];
+    let keys: [&[u8]; 2] = [b"expires", b"witness"];
+    let wal = dir.0.join("state.wal");
+    {
+        let seed = WriteStore::open_with_shards(&dir.0, 4)?;
+        seed.put(
+            keys[0],
+            &large,
+            Some(Instant::now() + Duration::from_secs(3600)),
+        )?;
+        seed.put(keys[1], b"before", None)?;
+        seed.durability_barrier()?;
+    }
+    let before = fs::metadata(&wal)?.len() as usize;
+    {
+        let db = DurableStore::open_with_shards(&dir.0, 4)?;
+        db.transaction_edits(&keys, |_| {
+            Ok((
+                vec![
+                    TransactionEdit::Expiration(None),
+                    Change::set(b"after".to_vec()).into(),
+                ],
+                (),
+            ))
+        })?;
+    }
+    let complete = fs::read(&wal)?;
+    assert!((1..256).contains(&(complete.len() - before)));
+    for cut in before..=complete.len() {
+        let reopen = Directory::new();
+        fs::create_dir_all(&reopen.0)?;
+        fs::write(reopen.0.join("state.wal"), &complete[..cut])?;
+        let db = WriteStore::open_with_shards(&reopen.0, 4)?;
+        db.transaction_dyn(&keys, |rows| {
+            assert_eq!(rows[0].unwrap().value, large);
+            let committed = cut == complete.len();
+            assert_eq!(rows[0].unwrap().expires_at.is_none(), committed);
+            assert_eq!(
+                rows[1].unwrap().value,
+                if committed {
+                    b"after".as_slice()
+                } else {
+                    b"before"
+                }
+            );
+            Ok((vec![Change::Keep, Change::Keep], ()))
+        })?;
+    }
+    Ok(())
+}

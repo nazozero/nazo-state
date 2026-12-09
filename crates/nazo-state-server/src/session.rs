@@ -37,11 +37,15 @@ impl Wake {
 
 #[derive(Default)]
 pub(super) struct Waiters {
+    pub(super) databases: crate::database::DatabaseLimit,
+    pub(super) scripts: crate::script::Scripts,
+    pub(super) search: crate::search::Catalog,
     pub(super) lists: Arc<crate::blocking_list::Broker>,
     pub(super) streams: Arc<crate::blocking_stream::Broker>,
 }
 
 pub(super) enum Blocked {
+    Replicas(crate::replication::Wait),
     List(crate::blocking_list::Block),
     Stream(crate::blocking_stream::Block),
 }
@@ -49,6 +53,7 @@ pub(super) enum Blocked {
 impl Blocked {
     pub(super) fn deadline(&self) -> Option<std::time::Instant> {
         match self {
+            Self::Replicas(w) => w.deadline(),
             Self::List(w) => w.deadline,
             Self::Stream(w) => w.deadline(),
         }
@@ -61,6 +66,7 @@ impl Blocked {
         out: &mut Vec<u8>,
     ) -> io::Result<bool> {
         match self {
+            Self::Replicas(w) => Ok(w.poll(out)),
             Self::List(w) => w.poll(db, v, out),
             Self::Stream(w) => w.poll(db, v, out),
         }
@@ -98,6 +104,45 @@ impl<'a> Delivery<'a> {
             ));
         }
         Ok(self.pipe.as_ref().unwrap().1.clone())
+    }
+    /// An in-process connection has one owner and its own notification
+    /// descriptor. Sleep until the same broker wakes the TCP reactor.
+    pub(super) fn wait_in_process(
+        &mut self,
+        deadline: Option<std::time::Instant>,
+    ) -> io::Result<()> {
+        let timeout = deadline.map(|at| at.saturating_duration_since(std::time::Instant::now()));
+        if timeout.is_some_and(|d| d.is_zero()) {
+            return Ok(());
+        }
+        let Some((reader, _)) = &mut self.pipe else {
+            match timeout {
+                Some(t) => std::thread::sleep(t),
+                None => std::thread::park(),
+            }
+            return Ok(());
+        };
+        reader.set_read_timeout(timeout)?;
+        reader.set_nonblocking(false)?;
+        let result = reader.read(&mut [0; 1]);
+        reader.set_nonblocking(true)?;
+        reader.set_read_timeout(None)?;
+        match result {
+            Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),
+            Err(e)
+                if !matches!(
+                    e.kind(),
+                    io::ErrorKind::Interrupted
+                        | io::ErrorKind::WouldBlock
+                        | io::ErrorKind::TimedOut
+                ) =>
+            {
+                return Err(e);
+            }
+            _ => (),
+        }
+        self.take_ready()?;
+        Ok(())
     }
     fn subscriber(&mut self, slot: usize) -> io::Result<Subscription> {
         let w = self.notifier()?;
@@ -314,7 +359,7 @@ impl Session {
         db: &E,
         args: Args<'_>,
         out: &mut Vec<u8>,
-        lists: &crate::blocking_list::Broker,
+        waiters: &Waiters,
     ) -> Option<io::Result<()>> {
         if !E::ATOMIC_COMMANDS {
             return None;
@@ -335,7 +380,7 @@ impl Session {
         }
         if is(b"WATCH") {
             if args.len() < 2 {
-                error(out, "-ERR wrong number of arguments");
+                resp::wrong_arity(out, verb);
             } else if buffered {
                 error(out, "-ERR WATCH inside MULTI is not allowed");
             } else if self
@@ -350,14 +395,14 @@ impl Session {
             }
         } else if is(b"UNWATCH") && !buffered {
             if args.len() != 1 {
-                error(out, "-ERR wrong number of arguments");
+                resp::wrong_arity(out, verb);
             } else {
                 self.watches = None;
                 out.extend_from_slice(resp::OK);
             }
         } else if is(b"MULTI") {
             if args.len() != 1 {
-                error(out, "-ERR wrong number of arguments");
+                resp::wrong_arity(out, verb);
             } else if buffered {
                 error(out, "-ERR MULTI calls can not be nested");
             } else {
@@ -366,7 +411,7 @@ impl Session {
             }
         } else if is(b"EXEC") || is(b"DISCARD") {
             if args.len() != 1 {
-                error(out, "-ERR wrong number of arguments");
+                resp::wrong_arity(out, verb);
             } else if let Some(transaction) = self.transaction.take() {
                 let watches = self.watches.take();
                 if is(b"EXEC") {
@@ -375,7 +420,7 @@ impl Session {
                         &mut self.db,
                         self.version,
                         watches.as_deref(),
-                        lists,
+                        waiters,
                         out,
                     ));
                 }
@@ -398,6 +443,33 @@ impl Session {
         Some(Ok(()))
     }
 
+    pub(super) fn control<E: crate::engine::Engine>(
+        &mut self,
+        db: &E,
+        a: Args<'_>,
+        out: &mut Vec<u8>,
+        delivery: &mut Delivery<'_>,
+        slot: usize,
+    ) -> io::Result<bool> {
+        Ok(self.command(a, out, delivery, slot)?
+            || crate::script::run(
+                db,
+                nazo_state::DatabaseId(self.db),
+                a,
+                self.version,
+                delivery.waiters,
+                out,
+            )?
+            || crate::search::run(
+                db,
+                nazo_state::DatabaseId(self.db),
+                a,
+                self.version,
+                &delivery.waiters.search,
+                out,
+            )?
+            || self.blocking_command(db, a, out, delivery, slot)?)
+    }
     pub(super) fn blocking_command<E: crate::engine::Engine>(
         &mut self,
         db: &E,
@@ -407,7 +479,16 @@ impl Session {
         slot: usize,
     ) -> io::Result<bool> {
         let word = a.at(0);
-        if word.len() == 10 && word.eq_ignore_ascii_case(b"XREADGROUP") {
+        if crate::replication::is_wait(word) {
+            if let Some(wait) = crate::replication::wait(a, true, out) {
+                if let Some(at) = wait.deadline() {
+                    delivery.deadlines.insert((at, slot));
+                }
+                self.wait = Some(Box::new(Blocked::Replicas(wait)));
+            }
+            return Ok(true);
+        }
+        if word.eq_ignore_ascii_case(b"XREADGROUP") || word.eq_ignore_ascii_case(b"XREAD") {
             return self.blocking_stream(db, a, out, delivery, slot);
         }
         if !crate::blocking_list::is_command(word) {
@@ -468,45 +549,74 @@ impl Session {
         slot: usize,
     ) -> io::Result<bool> {
         let word = args.at(0);
-        if word.len() != 10 || !word.eq_ignore_ascii_case(b"XREADGROUP") {
-            return Ok(false);
-        }
-        // Do not parse the ordinary group command twice. BLOCK and STREAMS
-        // belong to the options after GROUP's two positional names.
-        let mut i = 4;
+        let plain = word.eq_ignore_ascii_case(b"XREAD");
+        let mut i = 1;
         while let Some(option) = args.get(i) {
             if option.eq_ignore_ascii_case(b"STREAMS") {
                 break;
             }
             if option.eq_ignore_ascii_case(b"BLOCK") {
-                let Some(request) = crate::blocking_stream::parse_command(args, out) else {
-                    return Ok(true);
-                };
-                if request.has_history() {
-                    return Ok(false);
-                }
-                if !E::ATOMIC_COMMANDS {
-                    error(
-                        out,
-                        "-ERR blocking stream reads are not supported in this mode",
-                    );
-                    return Ok(true);
-                }
-                let wake = delivery.notifier()?;
-                let timeout = request.block.expect("parsed BLOCK option");
                 let database = nazo_state::DatabaseId(self.db);
-                let mut wait = match crate::blocking_stream::Block::register(
-                    &delivery.waiters.streams,
-                    database,
-                    wake,
-                    slot,
-                    request,
-                    timeout,
-                ) {
-                    Ok(wait) => wait,
-                    Err(e) => {
-                        error(out, e);
+                let mut wait = if plain {
+                    let request = match crate::commands::PlainRead::parse(args) {
+                        Ok(r) => r,
+                        Err(e) => {
+                            crate::commands::native_error(out, &e);
+                            return Ok(true);
+                        }
+                    };
+                    if !E::ATOMIC_COMMANDS {
+                        error(
+                            out,
+                            "-ERR blocking stream reads are not supported in this mode",
+                        );
                         return Ok(true);
+                    }
+                    let wake = delivery.notifier()?;
+                    match crate::blocking_stream::Block::plain(
+                        &delivery.waiters.streams,
+                        database,
+                        wake,
+                        slot,
+                        request,
+                        db,
+                    ) {
+                        Ok(wait) => wait,
+                        Err(e) if e.kind() == io::ErrorKind::InvalidInput => {
+                            crate::commands::native_error(out, &e);
+                            return Ok(true);
+                        }
+                        Err(e) => return Err(e),
+                    }
+                } else {
+                    let Some(request) = crate::blocking_stream::parse_command(args, out) else {
+                        return Ok(true);
+                    };
+                    if request.has_history() {
+                        return Ok(false);
+                    }
+                    if !E::ATOMIC_COMMANDS {
+                        error(
+                            out,
+                            "-ERR blocking stream reads are not supported in this mode",
+                        );
+                        return Ok(true);
+                    }
+                    let wake = delivery.notifier()?;
+                    let timeout = request.block.expect("parsed BLOCK option");
+                    match crate::blocking_stream::Block::register(
+                        &delivery.waiters.streams,
+                        database,
+                        wake,
+                        slot,
+                        request,
+                        timeout,
+                    ) {
+                        Ok(wait) => wait,
+                        Err(e) => {
+                            error(out, e);
+                            return Ok(true);
+                        }
                     }
                 };
                 if !wait.initial(db, self.version, out)? {
@@ -517,7 +627,10 @@ impl Session {
                 }
                 return Ok(true);
             }
-            i += if option.eq_ignore_ascii_case(b"COUNT") {
+            i += if option.eq_ignore_ascii_case(b"GROUP") {
+                3
+            } else if option.eq_ignore_ascii_case(b"COUNT") || option.eq_ignore_ascii_case(b"CLAIM")
+            {
                 2
             } else {
                 1
@@ -554,7 +667,7 @@ impl Session {
                     bulk(out, Some(b"pong"));
                     bulk(out, Some(a.get(1).unwrap_or(b"")));
                 } else {
-                    error(out, "-ERR wrong number of arguments");
+                    resp::wrong_arity(out, verb);
                 }
                 return Ok(true);
             }
@@ -567,7 +680,7 @@ impl Session {
             if a.len() != 2 {
                 error(out, "-ERR wrong number of arguments for 'select' command");
             } else {
-                match crate::database::DatabaseLimit::current().select(a.at(1)) {
+                match delivery.waiters.databases.select(a.at(1)) {
                     Ok(index) => {
                         self.db = index;
                         out.extend_from_slice(resp::OK);
@@ -593,7 +706,7 @@ impl Session {
                 ));
                 if hit {
                     bulk(out, Some(b"databases"));
-                    match crate::database::DatabaseLimit::current() {
+                    match delivery.waiters.databases {
                         crate::database::DatabaseLimit::Redis(n) => {
                             bulk(out, Some(n.to_string().as_bytes()))
                         }
@@ -617,7 +730,7 @@ impl Session {
                     "-WRONGPASS invalid username-password pair or user is disabled.",
                 ),
                 2 => error(out, "-ERR no password is configured for the default user"),
-                _ => error(out, "-ERR wrong number of arguments"),
+                _ => resp::wrong_arity(out, verb),
             }
         } else if is(b"HELLO") {
             self.hello(a, out);
@@ -684,7 +797,7 @@ impl Session {
         } else if is(b"PUBLISH") && a.len() == 3 {
             int(out, delivery.broker.publish(a.at(1), a.at(2)) as i64);
         } else if is(b"PUBLISH") || is(b"SUBSCRIBE") {
-            error(out, "-ERR wrong number of arguments");
+            resp::wrong_arity(out, verb);
         } else {
             return Ok(false);
         }

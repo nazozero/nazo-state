@@ -39,6 +39,39 @@ impl<V> Change<V> {
     }
 }
 
+/// A byte transaction may replace a value or edit only its deadline.
+#[derive(Debug)]
+pub enum TransactionEdit {
+    Value(Change<Vec<u8>>),
+    Expiration(Option<Instant>),
+}
+
+impl From<Change<Vec<u8>>> for TransactionEdit {
+    fn from(value: Change<Vec<u8>>) -> Self {
+        Self::Value(value)
+    }
+}
+
+impl TransactionEdit {
+    pub(crate) fn validate(
+        edits: &[Self],
+        rows: &[Option<EntryRef<'_, [u8]>>],
+    ) -> std::io::Result<()> {
+        if edits.len() != rows.len()
+            || edits
+                .iter()
+                .zip(rows)
+                .any(|(edit, row)| matches!(edit, Self::Expiration(_)) && row.is_none())
+        {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "invalid transaction edits",
+            ));
+        }
+        Ok(())
+    }
+}
+
 /// Maximum number of input positions in one dynamic atomic read, including repeats.
 pub const MAX_READ_KEYS: usize = 64;
 

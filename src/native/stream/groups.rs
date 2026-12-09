@@ -7,7 +7,7 @@ const CONSUMERS: usize = 256;
 const PENDING: usize = 4096;
 const NAME_BYTES: usize = 256;
 const DIRECTORY_BYTES: usize = 4 * 1024 * 1024;
-pub(super) const TAG: u8 = b'Y';
+pub(in crate::native) const TAG: u8 = b'Y';
 
 pub(super) type Groups = std::collections::BTreeMap<Vec<u8>, Group>;
 pub(super) type Queue = std::collections::BTreeMap<Id, Pending>;
@@ -18,6 +18,7 @@ pub(super) struct Group {
     pub(super) entries_read: Option<u64>,
     pub(super) consumers: std::collections::BTreeMap<Vec<u8>, Consumer>,
     pub(super) pending: Queue,
+    next_order: u64,
 }
 
 #[derive(Clone, Copy)]
@@ -27,7 +28,8 @@ pub(super) struct Consumer {
 }
 
 pub(super) struct Pending {
-    pub(super) consumer: Vec<u8>,
+    pub(super) consumer: Option<Vec<u8>>,
+    order: u64,
     pub(super) deliveries: u64,
     pub(super) at_ms: u64,
 }
@@ -128,18 +130,29 @@ pub(super) fn open_directory(mut data: &[u8]) -> io::Result<Groups> {
             }
         }
         let mut pending = Queue::new();
+        let mut next_order = 0;
         for _ in 0..decode_count(&mut data, PENDING)? {
             let id = read_id(&mut data)?;
-            let consumer = name(&mut data)?;
+            let consumer = if data.starts_with(&u32::MAX.to_le_bytes()) {
+                data = &data[4..];
+                None
+            } else {
+                Some(name(&mut data)?)
+            };
+            let order = u64::from_le_bytes(take_array(&mut data)?);
+            next_order = next_order.max(order.checked_add(1).ok_or_else(corrupt)?);
             let at_ms = u64::from_le_bytes(take_array(&mut data)?);
             let deliveries = u64::from_le_bytes(take_array(&mut data)?);
-            if !consumers.contains_key(&consumer)
-                || deliveries == 0
+            if consumer
+                .as_ref()
+                .is_some_and(|name| !consumers.contains_key(name))
+                || (consumer.is_none() && at_ms != 0)
                 || pending
                     .insert(
                         id,
                         Pending {
                             consumer,
+                            order,
                             at_ms,
                             deliveries,
                         },
@@ -157,6 +170,7 @@ pub(super) fn open_directory(mut data: &[u8]) -> io::Result<Groups> {
                     entries_read,
                     consumers,
                     pending,
+                    next_order,
                 },
             )
             .is_some()
@@ -199,7 +213,7 @@ pub(super) fn estimate_entries_with_first(
         .then(|| meta.added - len as u64 + u64::from(id == first))
 }
 
-fn encode_directory(groups: &Groups) -> io::Result<Vec<u8>> {
+pub(super) fn encode_directory(groups: &Groups) -> io::Result<Vec<u8>> {
     let mut dir = Vec::new();
     if !groups.is_empty() {
         dir.extend((groups.len() as u32).to_le_bytes());
@@ -216,7 +230,12 @@ fn encode_directory(groups: &Groups) -> io::Result<Vec<u8>> {
             dir.extend((state.pending.len() as u32).to_le_bytes());
             for (id, pending) in &state.pending {
                 push_id(&mut dir, *id);
-                append(&mut dir, &pending.consumer)?;
+                if let Some(owner) = &pending.consumer {
+                    append(&mut dir, owner)?;
+                } else {
+                    dir.extend(u32::MAX.to_le_bytes());
+                }
+                dir.extend(pending.order.to_le_bytes());
                 dir.extend(pending.at_ms.to_le_bytes());
                 dir.extend(pending.deliveries.to_le_bytes());
                 if dir.len() > DIRECTORY_BYTES {
@@ -276,7 +295,7 @@ pub struct PendingSummary {
 pub struct PendingEntry {
     pub id: Vec<u8>,
     pub consumer: Vec<u8>,
-    pub idle_ms: u64,
+    pub idle_ms: i64,
     pub deliveries: u64,
 }
 
@@ -288,11 +307,19 @@ pub struct PendingRange<'a> {
     pub min_idle_ms: u64,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 pub enum StreamDeletePolicy {
+    #[default]
     KeepReferences,
     DeleteReferences,
     Acked,
+}
+
+#[derive(Clone, Copy)]
+pub enum StreamNackMode {
+    Silent,
+    Fail,
+    Fatal,
 }
 
 pub struct StreamClaim<'a> {
@@ -346,11 +373,11 @@ pub struct StreamClaimPage<'a> {
 }
 
 impl Pending {
-    fn claim(&mut self, consumer: &[u8], now: u64, just_id: bool) {
+    fn claim(&mut self, consumer: &[u8], now: u64, just_id: bool, order: u64) {
+        self.order = order;
         self.at_ms = now;
-        if self.consumer != consumer {
-            self.consumer.clear();
-            self.consumer.extend_from_slice(consumer);
+        if self.consumer.as_deref() != Some(consumer) {
+            self.consumer = Some(consumer.to_vec());
         }
         if !just_id {
             self.deliveries = self.deliveries.saturating_add(1).min(i64::MAX as u64);
@@ -460,7 +487,8 @@ impl<B: NativeBackend> Native<B> {
                     return Ok((Change::Keep, 0));
                 }
                 let before = g.pending.len();
-                g.pending.retain(|_, p| p.consumer != consumer);
+                g.pending
+                    .retain(|_, p| p.consumer.as_deref() != Some(consumer));
                 before - g.pending.len()
             } else {
                 if !admit(g, consumer)? {
@@ -491,6 +519,77 @@ impl<B: NativeBackend> Native<B> {
                 return Ok((Change::Keep, 0));
             }
             Ok((Change::set(encode(last, records, &groups)?), n))
+        })
+    }
+
+    pub fn xnack(
+        &self,
+        key: &[u8],
+        group: &[u8],
+        mode: StreamNackMode,
+        ids: &[&[u8]],
+        retry_count: Option<u64>,
+        force: bool,
+    ) -> io::Result<usize> {
+        self.edit(key, |v| {
+            let (meta, records) = open(v)?;
+            let mut groups = open_directory(split(v)?.1)?;
+            let g = groups.get_mut(group).ok_or_else(missing)?;
+            let ids = ids
+                .iter()
+                .map(|id| parse(id, 0))
+                .collect::<io::Result<Vec<_>>>()?;
+            let mut existing = BTreeSet::new();
+            if force {
+                let wanted: BTreeSet<_> = ids
+                    .iter()
+                    .copied()
+                    .filter(|id| !g.pending.contains_key(id))
+                    .collect();
+                let mut raw = records;
+                for id in wanted {
+                    if fields_at(&mut raw, id)?.is_some() {
+                        existing.insert(id);
+                    }
+                }
+            }
+            let mut changed = 0;
+            for id in ids {
+                let full = g.pending.len() == PENDING;
+                let p = match g.pending.entry(id) {
+                    std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
+                    std::collections::btree_map::Entry::Vacant(e) if existing.contains(&id) => {
+                        if full {
+                            return Err(limit());
+                        }
+                        e.insert(Pending {
+                            consumer: None,
+                            deliveries: 0,
+                            at_ms: 0,
+                            order: 0,
+                        })
+                    }
+                    _ => continue,
+                };
+                p.consumer = None;
+                p.order = g.next_order;
+                g.next_order += 1;
+                p.at_ms = 0;
+                p.deliveries = retry_count.unwrap_or_else(|| match mode {
+                    StreamNackMode::Silent => p.deliveries.saturating_sub(1),
+                    StreamNackMode::Fail => p.deliveries,
+                    StreamNackMode::Fatal => i64::MAX as u64,
+                });
+                changed += 1;
+            }
+            Ok((
+                if changed == 0 {
+                    Change::Keep
+                } else {
+                    Change::set(encode(meta, records, &groups)?)
+                },
+                changed,
+            ))
         })
     }
 
@@ -581,7 +680,7 @@ impl<B: NativeBackend> Native<B> {
             let (removed, _) = if deletion.is_empty() {
                 (None, 0)
             } else {
-                remove_records(meta, records, |id| {
+                remove_records(meta, records, true, |id, _node| {
                     if let Some(&position) = deletion.get(&id) {
                         result[position] = 1;
                         true
@@ -618,7 +717,9 @@ impl<B: NativeBackend> Native<B> {
             let g = groups.get(group).ok_or_else(missing)?;
             let mut counts = std::collections::BTreeMap::new();
             for p in g.pending.values() {
-                *counts.entry(p.consumer.clone()).or_insert(0) += 1;
+                if let Some(owner) = &p.consumer {
+                    *counts.entry(owner.clone()).or_insert(0) += 1;
+                }
             }
             Ok(PendingSummary {
                 count: g.pending.len(),
@@ -648,12 +749,18 @@ impl<B: NativeBackend> Native<B> {
                 .filter_map(|(&id, p)| {
                     let idle_ms = now.saturating_sub(p.at_ms);
                     (!(exclude_lo && id == lo || exclude_hi && id == hi)
-                        && idle_ms >= range.min_idle_ms
-                        && range.consumer.is_none_or(|c| c == p.consumer))
+                        && (p.consumer.is_none() || idle_ms >= range.min_idle_ms)
+                        && range
+                            .consumer
+                            .is_none_or(|c| Some(c) == p.consumer.as_deref()))
                     .then(|| PendingEntry {
                         id: display(id),
-                        consumer: p.consumer.clone(),
-                        idle_ms,
+                        consumer: p.consumer.clone().unwrap_or_default(),
+                        idle_ms: if p.consumer.is_none() {
+                            -1
+                        } else {
+                            idle_ms.min(i64::MAX as u64) as i64
+                        },
                         deliveries: p.deliveries,
                     })
                 })
@@ -718,7 +825,8 @@ impl<B: NativeBackend> Native<B> {
                 let at_capacity = g.pending.len() == PENDING;
                 let p = match g.pending.entry(id) {
                     std::collections::btree_map::Entry::Occupied(e)
-                        if now.saturating_sub(e.get().at_ms) >= request.min_idle_ms =>
+                        if e.get().consumer.is_none()
+                            || now.saturating_sub(e.get().at_ms) >= request.min_idle_ms =>
                     {
                         e.into_mut()
                     }
@@ -727,7 +835,8 @@ impl<B: NativeBackend> Native<B> {
                             return Err(limit());
                         }
                         e.insert(Pending {
-                            consumer: Vec::new(),
+                            consumer: None,
+                            order: 0,
                             at_ms: delivery,
                             deliveries: 1,
                         })
@@ -738,7 +847,9 @@ impl<B: NativeBackend> Native<B> {
                     request.consumer,
                     delivery,
                     options.just_id || count.is_some(),
+                    g.next_order,
                 );
+                g.next_order += 1;
                 if let Some(count) = count {
                     p.deliveries = count;
                 }
@@ -796,8 +907,12 @@ impl<B: NativeBackend> Native<B> {
                 };
                 match fields_at(&mut raw, id)? {
                     None => deleted.push(id),
-                    Some(fields) if now.saturating_sub(p.at_ms) >= request.min_idle_ms => {
-                        p.claim(request.consumer, now, request.just_id);
+                    Some(fields)
+                        if p.consumer.is_none()
+                            || now.saturating_sub(p.at_ms) >= request.min_idle_ms =>
+                    {
+                        p.claim(request.consumer, now, request.just_id, g.next_order);
+                        g.next_order += 1;
                         entries.push((display(id), fields));
                     }
                     _ => {}
@@ -843,6 +958,47 @@ impl<B: NativeBackend> Native<B> {
         record_empty_attempt: bool,
         mut visit: impl FnMut(&[u8], Option<StreamFieldsRef<'_>>) -> io::Result<()>,
     ) -> io::Result<usize> {
+        self.visit_xreadgroup_claim(key, request, record_empty_attempt, None, |id, fields, _| {
+            visit(id, fields)
+        })
+        .map(|(count, _)| count)
+    }
+
+    /// Claim idle messages in delivery order before consuming new entries.
+    /// The optional delay is the next live pending entry's eligibility time.
+    pub fn visit_xreadgroup_claim(
+        &self,
+        key: &[u8],
+        request: StreamDelivery<'_>,
+        record_empty_attempt: bool,
+        min_idle: Option<u64>,
+        mut visit: impl FnMut(&[u8], Option<StreamFieldsRef<'_>>, Option<(u64, u64)>) -> io::Result<()>,
+    ) -> io::Result<(usize, Option<u64>)> {
+        self.visit_xreadgroup_bounded(
+            key,
+            request,
+            record_empty_attempt,
+            min_idle,
+            |id, fields, claim| {
+                visit(id, fields, claim)?;
+                Ok(true)
+            },
+        )
+    }
+    /// The visitor may decline the next entry without advancing its group's
+    /// delivery cursor or adding it to the pending list.
+    pub fn visit_xreadgroup_bounded(
+        &self,
+        key: &[u8],
+        request: StreamDelivery<'_>,
+        record_empty_attempt: bool,
+        min_idle: Option<u64>,
+        mut visit: impl FnMut(
+            &[u8],
+            Option<StreamFieldsRef<'_>>,
+            Option<(u64, u64)>,
+        ) -> io::Result<bool>,
+    ) -> io::Result<(usize, Option<u64>)> {
         valid_name(request.consumer)?;
         let after = if request.after == b">" {
             None
@@ -860,28 +1016,70 @@ impl<B: NativeBackend> Native<B> {
             let mut n = 0;
             let at = timestamp();
             let created = admit(g, request.consumer)?;
+            let mut next_delay = None;
+            let mut stopped = false;
+            if let Some(min_idle) = min_idle.filter(|_| after.is_none()) {
+                // Look up bodies once in physical ID order. Only the candidates
+                // returned to the caller are reordered by PEL time and FIFO.
+                let mut raw = records;
+                let mut ready = Vec::new();
+                for (&id, p) in &g.pending {
+                    let Some(fields) = fields_at(&mut raw, id)? else {
+                        continue;
+                    };
+                    let idle = at.saturating_sub(p.at_ms);
+                    if idle >= min_idle {
+                        ready.push((p.consumer.is_some(), p.at_ms, p.order, id, fields));
+                    } else {
+                        let delay = min_idle - idle;
+                        next_delay = Some(next_delay.map_or(delay, |old: u64| old.min(delay)));
+                    }
+                }
+                ready.sort_unstable_by_key(|&(owned, time, order, _, _)| (owned, time, order));
+                for (_, time, _, id, fields) in ready.into_iter().take(count) {
+                    let p = g.pending.get_mut(&id).expect("borrowed PEL candidate");
+                    if !visit(
+                        &display(id),
+                        Some(fields),
+                        Some((at.saturating_sub(time), p.deliveries)),
+                    )? {
+                        stopped = true;
+                        break;
+                    }
+                    p.claim(request.consumer, at, false, g.next_order);
+                    g.next_order += 1;
+                    n += 1;
+                }
+            }
             if let Some(after) = after {
                 use std::ops::Bound::{Excluded, Unbounded};
                 let mut raw = records;
                 for (&id, pending) in g.pending.range_mut((Excluded(after), Unbounded)) {
-                    if pending.consumer != request.consumer {
+                    if pending.consumer.as_deref() != Some(request.consumer) {
                         continue;
                     }
                     let fields = fields_at(&mut raw, id)?;
-                    visit(&display(id), fields)?;
-                    pending.deliveries = pending.deliveries.saturating_add(1);
+                    if !visit(&display(id), fields, None)? {
+                        break;
+                    }
+                    pending.deliveries = pending.deliveries.saturating_add(1).min(i64::MAX as u64);
+                    pending.order = g.next_order;
+                    g.next_order += 1;
                     pending.at_ms = at;
                     n += 1;
                     if n == count {
                         break;
                     }
                 }
-            } else if g.last < last.last {
+            } else if !stopped && g.last < last.last {
                 let mut raw = records;
                 while raw.count != 0 && n < count {
                     let (id, fields) = next_fields(&mut raw)?;
                     if id <= g.last {
                         continue;
+                    }
+                    if !visit(&display(id), Some(fields), min_idle.map(|_| (0, 0)))? {
+                        break;
                     }
                     if !request.no_ack {
                         if g.pending.len() == PENDING {
@@ -890,13 +1088,14 @@ impl<B: NativeBackend> Native<B> {
                         g.pending.insert(
                             id,
                             Pending {
-                                consumer: request.consumer.to_vec(),
+                                consumer: Some(request.consumer.to_vec()),
+                                order: g.next_order,
                                 at_ms: at,
                                 deliveries: 1,
                             },
                         );
                     }
-                    visit(&display(id), Some(fields))?;
+                    g.next_order += 1;
                     g.entries_read = match g.entries_read {
                         Some(read) if g.last >= last.max_deleted => read.checked_add(1),
                         _ => estimate_entries(last, records, id)?,
@@ -908,9 +1107,9 @@ impl<B: NativeBackend> Native<B> {
             let activity = (n != 0 || record_empty_attempt)
                 && record_activity(g, request.consumer, at, n != 0);
             if n == 0 && !created && !activity {
-                return Ok((Change::Keep, 0));
+                return Ok((Change::Keep, (0, next_delay)));
             }
-            Ok((Change::set(encode(last, records, &all)?), n))
+            Ok((Change::set(encode(last, records, &all)?), (n, next_delay)))
         })
     }
 }
@@ -931,7 +1130,10 @@ fn next_fields<'a>(raw: &mut Pack<'a>) -> io::Result<(Id, StreamFieldsRef<'a>)> 
         },
     ))
 }
-fn fields_at<'a>(raw: &mut Pack<'a>, want: Id) -> io::Result<Option<StreamFieldsRef<'a>>> {
+pub(super) fn fields_at<'a>(
+    raw: &mut Pack<'a>,
+    want: Id,
+) -> io::Result<Option<StreamFieldsRef<'a>>> {
     while raw.count != 0 {
         let mut next = raw.data;
         let id = read_id(&mut next)?;

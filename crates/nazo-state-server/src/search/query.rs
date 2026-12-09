@@ -1,0 +1,403 @@
+use super::{Cursor, header, invalid, parse_usize};
+use crate::{
+    engine::Engine,
+    resp::{bulk, int},
+    resp_codec::RespVersion,
+};
+use nazo_state::native::search::{Knn, Schema, SearchIndex, SearchMatch};
+use std::{borrow::Cow, collections::BTreeMap, io};
+
+#[derive(Default)]
+struct Options<'a> {
+    params: BTreeMap<&'a [u8], &'a [u8]>,
+    fields: Option<Vec<(&'a [u8], &'a [u8])>>,
+    skip: usize,
+    limit: Option<usize>,
+    sort: Option<(&'a [u8], bool)>,
+    no_content: bool,
+}
+fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
+    let mut opt = Options::default();
+    while c.more() {
+        if c.eat(b"PARAMS") {
+            let n = c.number()?;
+            let end = c.end(n)?;
+            if n % 2 != 0 {
+                return Err(invalid("ERR invalid PARAMS count"));
+            }
+            while c.i < end {
+                opt.params.insert(c.get()?, c.get()?);
+            }
+        } else if c.eat(b"RETURN") {
+            let n = c.number()?;
+            let end = c.end(n)?;
+            let mut fields = Vec::new();
+            while c.i < end {
+                let src = c.get()?;
+                let alias = if c.i < end && c.eat(b"AS") {
+                    if c.i >= end {
+                        return Err(invalid("ERR RETURN alias missing"));
+                    }
+                    c.get()?
+                } else {
+                    src
+                };
+                fields.push((src, alias));
+            }
+            if n == 0 {
+                opt.no_content = true;
+            }
+            opt.fields = Some(fields);
+        } else if c.eat(b"LIMIT") {
+            opt.skip = c.number()?;
+            opt.limit = Some(c.number()?);
+        } else if c.eat(b"NOCONTENT") {
+            opt.no_content = true;
+        } else if c.eat(b"SORTBY") {
+            let src = c.get()?;
+            let desc = c.eat(b"DESC");
+            if !desc {
+                c.eat(b"ASC");
+            }
+            opt.sort = Some((src, desc));
+        } else if c.eat(b"DIALECT") {
+            let v = c.number()?;
+            if !(1..=2).contains(&v) {
+                return Err(invalid("ERR unsupported search dialect"));
+            }
+        } else {
+            return Err(invalid("ERR unsupported FT.SEARCH option"));
+        }
+    }
+    Ok(opt)
+}
+type ParsedQuery<'a> = (&'a [u8], Option<Knn<'a>>, Vec<u8>);
+fn parse<'a>(expr: &'a [u8], opt: &Options<'a>) -> io::Result<ParsedQuery<'a>> {
+    if let Some(pos) = expr.windows(2).position(|s| s == b":[")
+        && expr[pos + 2..]
+            .get(..12)
+            .is_some_and(|s| s.eq_ignore_ascii_case(b"VECTOR_RANGE"))
+    {
+        let field = expr[..pos]
+            .trim_ascii()
+            .strip_prefix(b"@")
+            .ok_or_else(|| invalid("ERR missing vector range field"))?;
+        let close = expr[pos + 2..]
+            .iter()
+            .position(|b| *b == b']')
+            .ok_or_else(|| invalid("ERR incomplete vector range"))?
+            + pos
+            + 2;
+        let mut words = expr[pos + 2..close]
+            .split(u8::is_ascii_whitespace)
+            .filter(|s| !s.is_empty());
+        words.next();
+        let resolve = |word: &'a [u8]| -> io::Result<&'a [u8]> {
+            if let Some(name) = word.strip_prefix(b"$") {
+                opt.params
+                    .get(name)
+                    .copied()
+                    .ok_or_else(|| invalid("ERR missing query parameter"))
+            } else {
+                Ok(word)
+            }
+        };
+        let number = |word: &[u8]| -> io::Result<f64> {
+            std::str::from_utf8(word)
+                .ok()
+                .and_then(|s| s.parse::<f64>().ok())
+                .filter(|n| n.is_finite() && *n >= 0.0)
+                .ok_or_else(|| invalid("ERR invalid range value"))
+        };
+        let radius = number(resolve(
+            words
+                .next()
+                .ok_or_else(|| invalid("ERR missing vector radius"))?,
+        )?)?;
+        let blob = resolve(
+            words
+                .next()
+                .ok_or_else(|| invalid("ERR missing vector parameter"))?,
+        )?;
+        let mut epsilon = 0.01;
+        if let Some(key) = words.next() {
+            if !key.eq_ignore_ascii_case(b"EPSILON") {
+                return Err(invalid("ERR unsupported vector range option"));
+            }
+            epsilon = number(resolve(
+                words
+                    .next()
+                    .ok_or_else(|| invalid("ERR missing range epsilon"))?,
+            )?)?;
+            if words.next().is_some() {
+                return Err(invalid("ERR excess vector range arguments"));
+            }
+        }
+        let mut label = Vec::new();
+        let tail = expr[close + 1..].trim_ascii();
+        if !tail.is_empty() {
+            let attr = tail
+                .strip_prefix(b"=>{")
+                .and_then(|s| s.strip_suffix(b"}"))
+                .ok_or_else(|| invalid("ERR invalid range attributes"))?;
+            for pair in attr.split(|b| *b == b';') {
+                let Some(pos) = pair.iter().position(|b| *b == b':') else {
+                    return Err(invalid("ERR invalid range attribute"));
+                };
+                let key = pair[..pos].trim_ascii();
+                let value = pair[pos + 1..].trim_ascii();
+                if key.eq_ignore_ascii_case(b"$YIELD_DISTANCE_AS") {
+                    label = value.to_vec();
+                } else if key.eq_ignore_ascii_case(b"$EPSILON") {
+                    epsilon = number(resolve(value)?)?;
+                } else {
+                    return Err(invalid("ERR unknown range attribute"));
+                }
+            }
+        }
+        return Ok((
+            b"*",
+            Some(Knn {
+                field,
+                blob,
+                count: usize::MAX,
+                ef: None,
+                range: Some((radius, epsilon)),
+            }),
+            label,
+        ));
+    }
+    let Some(at) = expr.windows(2).position(|s| s == b"=>") else {
+        return Ok((expr, None, Vec::new()));
+    };
+    let filter = expr[..at].trim_ascii();
+    let filter = filter
+        .strip_prefix(b"(")
+        .and_then(|s| s.strip_suffix(b")"))
+        .unwrap_or(filter);
+    let clause = expr[at + 2..]
+        .trim_ascii()
+        .strip_prefix(b"[")
+        .and_then(|v| v.strip_suffix(b"]"))
+        .ok_or_else(|| invalid("ERR invalid vector clause"))?;
+    let mut words = clause
+        .split(u8::is_ascii_whitespace)
+        .filter(|s| !s.is_empty());
+    let mut next = || {
+        words
+            .next()
+            .ok_or_else(|| invalid("ERR invalid KNN expression"))
+    };
+    if !next()?.eq_ignore_ascii_case(b"KNN") {
+        return Err(invalid("ERR unsupported vector clause"));
+    }
+    let n = next()?;
+    let n = if let Some(p) = n.strip_prefix(b"$") {
+        *opt.params
+            .get(p)
+            .ok_or_else(|| invalid("ERR missing KNN count parameter"))?
+    } else {
+        n
+    };
+    let count = parse_usize(n)?;
+    let field = next()?
+        .strip_prefix(b"@")
+        .ok_or_else(|| invalid("ERR missing vector field"))?;
+    let parameter = next()?
+        .strip_prefix(b"$")
+        .ok_or_else(|| invalid("ERR missing vector parameter"))?;
+    let blob = opt
+        .params
+        .get(parameter)
+        .ok_or_else(|| invalid("ERR missing vector parameter"))?;
+    let mut label = [b"__".as_slice(), field, b"_score"].concat();
+    let mut ef = None;
+    while let Some(key) = words.next() {
+        let value = words
+            .next()
+            .ok_or_else(|| invalid("ERR missing KNN option argument"))?;
+        if key.eq_ignore_ascii_case(b"AS") {
+            label = value.to_vec();
+        } else if key.eq_ignore_ascii_case(b"EF_RUNTIME") {
+            ef = Some(parse_usize(value)?);
+        } else {
+            return Err(invalid("ERR unsupported KNN option"));
+        }
+    }
+    Ok((
+        filter,
+        Some(Knn {
+            field,
+            blob,
+            count,
+            ef,
+            range: None,
+        }),
+        label,
+    ))
+}
+
+// RediSearch renders distances as twelve significant digits.
+fn score(value: f64) -> String {
+    if value == 0.0 {
+        return "0".to_owned();
+    }
+    if !value.is_finite() {
+        return value.to_string();
+    }
+    let scientific = format!("{value:.11e}");
+    let (mantissa, exp) = scientific.split_once('e').unwrap();
+    let exponent: i32 = exp.parse().unwrap();
+    if !(-4..12).contains(&exponent) {
+        return format!(
+            "{}e{exponent:+03}",
+            mantissa.trim_end_matches('0').trim_end_matches('.')
+        );
+    }
+    let digits = (11 - exponent).max(0) as usize;
+    let fixed = format!("{value:.digits$}");
+    if fixed.contains('.') {
+        fixed.trim_end_matches('0').trim_end_matches('.').to_owned()
+    } else {
+        fixed
+    }
+}
+fn projected<'a>(
+    doc: &'a SearchMatch<'_>,
+    schema: &Schema,
+    label: &[u8],
+    src: &[u8],
+) -> io::Result<Option<Cow<'a, [u8]>>> {
+    if src == label
+        && let Some(v) = doc.distance
+    {
+        return Ok(Some(Cow::Owned(score(v).into_bytes())));
+    }
+    doc.project(schema, src)
+}
+fn emit_fields(
+    out: &mut Vec<u8>,
+    v: RespVersion,
+    doc: &SearchMatch<'_>,
+    schema: &Schema,
+    label: &[u8],
+    opt: &Options<'_>,
+) -> io::Result<()> {
+    let mut values = Vec::new();
+    if let Some(fields) = &opt.fields {
+        for &(source, alias) in fields {
+            if let Some(value) = projected(doc, schema, label, source)? {
+                values.push((alias, value));
+            }
+        }
+    } else {
+        if !label.is_empty()
+            && let Some(n) = doc.distance
+        {
+            values.push((label, Cow::Owned(score(n).into_bytes())));
+        }
+        values.extend(
+            doc.fields
+                .iter()
+                .map(|(k, v)| (k.as_slice(), Cow::Borrowed(v.as_slice()))),
+        );
+    }
+    if v == RespVersion::Resp3 {
+        out.extend_from_slice(b"+extra_attributes\r\n");
+        header(out, b'%', values.len());
+    } else {
+        header(out, b'*', values.len() * 2);
+    }
+    for (k, data) in values {
+        if out.len().saturating_add(k.len()).saturating_add(data.len()) > crate::limits::MAX_FRAME {
+            return Err(invalid("ERR search reply exceeds service limit"));
+        }
+        bulk(out, Some(k));
+        bulk(out, Some(&data));
+    }
+    Ok(())
+}
+
+pub(super) fn execute(
+    db: &impl Engine,
+    index: &mut SearchIndex,
+    mut c: Cursor<'_>,
+    v: RespVersion,
+    out: &mut Vec<u8>,
+) -> io::Result<()> {
+    let expression = c.get()?;
+    let opt = options(&mut c)?;
+    let (filter, knn, label) = parse(expression, &opt)?;
+    index.refresh(|s, visit| db.index_snapshot(s, visit))?;
+    let schema = index.schema();
+    let mut results = index.query(filter, knn)?;
+    if let Some((by, desc)) = opt.sort {
+        if by == label && !label.is_empty() {
+            if desc {
+                results.reverse();
+            }
+        } else {
+            let numeric = schema.fields.iter().any(|f| {
+                f.name == by && matches!(f.kind, nazo_state::native::search::FieldKind::Numeric)
+            });
+            let mut keyed = results
+                .into_iter()
+                .map(|doc| {
+                    let field = doc.project(schema, by)?.map(Cow::into_owned);
+                    Ok((field, doc))
+                })
+                .collect::<io::Result<Vec<_>>>()?;
+            keyed.sort_by(|(a, _), (b, _)| {
+                let cmp = if numeric {
+                    let num = |v: &Option<Vec<u8>>| {
+                        v.as_deref()
+                            .and_then(|x| std::str::from_utf8(x).ok())
+                            .and_then(|x| x.parse::<f64>().ok())
+                            .unwrap_or(f64::INFINITY)
+                    };
+                    num(a).total_cmp(&num(b))
+                } else {
+                    a.cmp(b)
+                };
+                if desc { cmp.reverse() } else { cmp }
+            });
+            results = keyed.into_iter().map(|(_, doc)| doc).collect();
+        }
+    }
+    let total = results.len();
+    let hits = results
+        .into_iter()
+        .skip(opt.skip)
+        .take(opt.limit.unwrap_or(10));
+    let count = hits.len();
+    let modern = v == RespVersion::Resp3;
+    if modern {
+        out.extend_from_slice(b"%5\r\n+attributes\r\n*0\r\n+format\r\n+STRING\r\n+results\r\n");
+        header(out, b'*', count);
+    } else {
+        header(out, b'*', 1 + count * if opt.no_content { 1 } else { 2 });
+        int(out, total as i64);
+    }
+    for hit in hits {
+        if modern {
+            header(out, b'%', if opt.no_content { 2 } else { 3 });
+            out.extend_from_slice(b"+id\r\n");
+        }
+        if out.len().saturating_add(hit.name.len()) > crate::limits::MAX_FRAME {
+            return Err(invalid("ERR search reply exceeds service limit"));
+        }
+        bulk(out, Some(hit.name));
+        if !opt.no_content {
+            emit_fields(out, v, &hit, schema, &label, &opt)?;
+        }
+        if modern {
+            out.extend_from_slice(b"+values\r\n*0\r\n");
+        }
+    }
+    if modern {
+        out.extend_from_slice(b"+total_results\r\n");
+        int(out, total as i64);
+        out.extend_from_slice(b"+warning\r\n*0\r\n");
+    }
+    Ok(())
+}

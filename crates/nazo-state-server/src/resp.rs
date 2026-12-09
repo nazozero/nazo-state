@@ -1,9 +1,6 @@
 mod inline;
+use crate::limits::MAX_COMMAND_ARGS as ARGS;
 pub use crate::limits::{MAX_BULK, MAX_FRAME};
-const ARGS: usize = 64;
-// The first argument is the verb. All accepted key arrays fit one snapshot.
-const _: () = assert!(ARGS - 1 <= nazo_state::MAX_READ_KEYS);
-const _: () = assert!(ARGS - 1 <= nazo_state::MAX_WRITE_KEYS);
 
 pub enum Frame {
     Command(usize),
@@ -133,6 +130,10 @@ impl Decoder {
     pub fn consumed(&mut self, end: usize) {
         self.advance(end);
         self.spans.clear();
+        // A single wide request must not pin its offset directory on an idle socket.
+        if self.spans.capacity() * size_of::<(usize, usize)>() > crate::RETAIN_BUFFER {
+            self.spans = Vec::new();
+        }
     }
 
     pub fn compact(&mut self, bytes: &mut Vec<u8>) {
@@ -319,6 +320,66 @@ pub fn bulk(out: &mut Vec<u8>, value: Option<&[u8]>) -> bool {
 
 pub fn int(out: &mut Vec<u8>, value: i64) {
     out.extend_from_slice(numeric_line(&mut [0; 24], b':', value));
+}
+
+pub(super) fn wrong_arity(out: &mut Vec<u8>, name: &[u8]) {
+    out.extend_from_slice(b"-ERR wrong number of arguments for '");
+    out.extend(name.iter().map(u8::to_ascii_lowercase));
+    out.extend_from_slice(b"' command\r\n");
+}
+
+pub(super) fn unknown_command(out: &mut Vec<u8>, args: Args<'_>) {
+    fn literal(out: &mut Vec<u8>, bytes: &[u8], max: usize) {
+        out.extend(
+            bytes
+                .iter()
+                .take(max)
+                .take_while(|&&b| b != 0)
+                .map(|&b| if matches!(b, b'\r' | b'\n') { b' ' } else { b }),
+        );
+    }
+    let verb = args.at(0);
+    let container = [
+        b"CLIENT".as_slice(),
+        b"CONFIG",
+        b"FUNCTION",
+        b"SCRIPT",
+        b"XGROUP",
+        b"XINFO",
+        b"COMMAND",
+    ];
+    if let Some(name) = container
+        .iter()
+        .find(|name| verb.eq_ignore_ascii_case(name))
+    {
+        if let Some(subcommand) = args.get(1) {
+            out.extend_from_slice(b"-ERR unknown subcommand '");
+            literal(out, subcommand, 128);
+            out.extend_from_slice(b"'. Try ");
+        } else {
+            out.extend_from_slice(b"-ERR missing subcommand. Try ");
+        }
+        out.extend_from_slice(name);
+        out.extend_from_slice(b" HELP.\r\n");
+        return;
+    }
+    out.extend_from_slice(b"-ERR unknown command '");
+    literal(out, verb, 128);
+    out.push(b'\'');
+    if args.len() > 1 {
+        out.extend_from_slice(b", with args beginning with: ");
+        let start = out.len();
+        for arg in args.tail(1) {
+            let used = out.len() - start;
+            if used >= 128 {
+                break;
+            }
+            out.push(b'\'');
+            literal(out, arg, 128 - used);
+            out.extend_from_slice(b"' ");
+        }
+    }
+    out.extend_from_slice(b"\r\n");
 }
 
 pub fn error(out: &mut Vec<u8>, s: &str) {

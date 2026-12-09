@@ -1,6 +1,8 @@
 use super::{groups::*, *};
 
 pub struct StreamInfo<'a> {
+    pub nodes: (usize, usize),
+    pub producer: StreamProducerInfo,
     pub length: usize,
     pub entries_added: u64,
     pub last_generated: Vec<u8>,
@@ -49,7 +51,12 @@ impl<B: NativeBackend> Native<B> {
             } else {
                 decode_count(&mut dir, GROUPS)?
             };
+            let (base, registry) = nodes::split(records.data)?;
+            let node_info = nodes::stats(nodes::split(base)?.1)?;
+            let producer = idempotency::Registry::decode(registry)?.info();
             render(StreamInfo {
+                nodes: node_info,
+                producer,
                 length: records.count,
                 entries_added: meta.added,
                 last_generated: display(meta.last),
@@ -96,7 +103,9 @@ impl<B: NativeBackend> Native<B> {
             let state = groups.get(group).ok_or_else(missing)?;
             let mut counts = std::collections::BTreeMap::new();
             for pending in state.pending.values() {
-                *counts.entry(pending.consumer.as_slice()).or_insert(0) += 1;
+                if let Some(owner) = pending.consumer.as_deref() {
+                    *counts.entry(owner).or_insert(0) += 1;
+                }
             }
             let now = timestamp();
             for (name, consumer) in &state.consumers {
@@ -117,6 +126,8 @@ fn no_key() -> io::Error {
 }
 
 pub struct StreamFullInfo<'a, 'g> {
+    pub nodes: (usize, usize),
+    pub producer: StreamProducerInfo,
     pub length: usize,
     pub entries_added: u64,
     pub last_generated: Vec<u8>,
@@ -223,6 +234,13 @@ impl<'a> Iterator for StreamFullGroups<'a> {
 }
 impl ExactSizeIterator for StreamFullGroups<'_> {}
 impl<'a> StreamFullGroup<'a> {
+    pub fn nacked_count(&self) -> usize {
+        self.state
+            .pending
+            .values()
+            .filter(|p| p.consumer.is_none())
+            .count()
+    }
     pub fn pending(&self) -> impl ExactSizeIterator<Item = StreamFullPending<'a>> + use<'a> {
         self.state.pending.iter().map(pending_row)
     }
@@ -244,7 +262,7 @@ impl<'a> StreamFullConsumer<'a> {
         self.state
             .pending
             .values()
-            .filter(|p| p.consumer == self.name)
+            .filter(|p| p.consumer.as_deref() == Some(self.name))
             .count()
     }
 
@@ -253,14 +271,14 @@ impl<'a> StreamFullConsumer<'a> {
         self.state
             .pending
             .iter()
-            .filter(move |(_, p)| p.consumer == name)
+            .filter(move |(_, p)| p.consumer.as_deref() == Some(name))
             .map(pending_row)
     }
 }
 fn pending_row<'a>((&id, p): (&Id, &'a Pending)) -> StreamFullPending<'a> {
     StreamFullPending {
         id: display(id),
-        consumer: &p.consumer,
+        consumer: p.consumer.as_deref().unwrap_or_default(),
         delivered_at_ms: p.at_ms,
         deliveries: p.deliveries,
     }
@@ -283,7 +301,12 @@ impl<B: NativeBackend> Native<B> {
                 ((u64::MAX, u64::MAX), false),
                 Some(count),
             )?;
+            let (base, registry) = nodes::split(records.data)?;
+            let node_info = nodes::stats(nodes::split(base)?.1)?;
+            let producer = idempotency::Registry::decode(registry)?.info();
             render(StreamFullInfo {
+                nodes: node_info,
+                producer,
                 length: records.count,
                 entries_added: meta.added,
                 last_generated: display(meta.last),

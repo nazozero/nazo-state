@@ -8,7 +8,7 @@ use crate::{
 };
 use nazo_state::native::{
     Native, NativeBackend, PendingRange, StreamAutoClaim, StreamClaim, StreamClaimOptions,
-    StreamClaimTime, StreamDeletePolicy, StreamDelivery,
+    StreamClaimTime, StreamDeletePolicy, StreamDelivery, StreamNackMode,
 };
 use std::{io, time::Instant};
 
@@ -99,7 +99,8 @@ pub(super) fn execute(
             let count = if n == 4 {
                 10
             } else if n == 6 && option(4, b"COUNT") {
-                let count = integer::<i64>(a.at(5))?.max(0);
+                let count = integer::<i64>(a.at(5))?;
+                let count = if count < 0 { 10 } else { count };
                 if count == 0 {
                     usize::MAX
                 } else {
@@ -110,7 +111,7 @@ pub(super) fn execute(
             };
             let mut reply = Aggregate::new(out, if v == RespVersion::Resp3 { b'%' } else { b'*' });
             db.visit_xinfo_stream_full(a.at(2), count, |x| info_full(&mut reply, v, x, count))?;
-            reply.finish(if v == RespVersion::Resp3 { 7 } else { 14 })?;
+            reply.finish(if v == RespVersion::Resp3 { 15 } else { 30 })?;
         }
         b"XINFO" if n == 2 && option(1, b"HELP") => {
             info_help(
@@ -140,6 +141,7 @@ pub(super) fn execute(
             let mut reply = Aggregate::new(out, if v == RespVersion::Resp3 { b'%' } else { b'*' });
             db.visit_xinfo_stream(a.at(2), |x| {
                 info_int(&mut reply, v, b"length", Some(x.length as i128))?;
+                node_info(&mut reply, v, x.nodes)?;
                 info_bytes(&mut reply, b"last-generated-id", &x.last_generated)?;
                 info_bytes(&mut reply, b"max-deleted-entry-id", &x.max_deleted)?;
                 info_int(
@@ -153,6 +155,7 @@ pub(super) fn execute(
                     b"recorded-first-entry-id",
                     x.first.as_ref().map_or(b"0-0", |(id, _)| id.as_slice()),
                 )?;
+                producer_info(&mut reply, v, x.producer)?;
                 info_int(&mut reply, v, b"groups", Some(x.groups as i128))?;
                 for (name, entry) in [
                     (b"first-entry".as_slice(), x.first),
@@ -168,11 +171,65 @@ pub(super) fn execute(
                 }
                 Ok(())
             })?;
-            reply.finish(if v == RespVersion::Resp3 { 8 } else { 16 })?;
+            reply.finish(if v == RespVersion::Resp3 { 16 } else { 32 })?;
         }
         b"XACK" if n >= 4 => {
             let ids: Vec<_> = a.tail(3).collect();
             int(out, db.xack(a.at(1), a.at(2), &ids)? as i64);
+        }
+        b"XNACK" if n >= 7 => {
+            let mode = if option(3, b"SILENT") {
+                StreamNackMode::Silent
+            } else if option(3, b"FAIL") {
+                StreamNackMode::Fail
+            } else if option(3, b"FATAL") {
+                StreamNackMode::Fatal
+            } else {
+                return Err(invalid("ERR mode must be SILENT, FAIL, or FATAL"));
+            };
+            let mut ids = None;
+            let mut retry = None;
+            let mut force = false;
+            let mut i = 4;
+            while i < n {
+                if option(i, b"IDS") && i + 1 < n {
+                    let count: i32 = integer(a.at(i + 1))
+                        .map_err(|_| invalid("ERR numids must be a positive integer"))?;
+                    if count < 1 {
+                        return Err(invalid("ERR numids must be a positive integer"));
+                    }
+                    let end = i + 2 + count as usize;
+                    if end > n {
+                        return Err(invalid("ERR number of IDs doesn't match numids"));
+                    }
+                    ids = Some(a.tail(i + 2).take(count as usize).collect::<Vec<_>>());
+                    i = end;
+                } else if option(i, b"RETRYCOUNT") && i + 1 < n {
+                    let count: i64 = integer(a.at(i + 1))?;
+                    retry = Some(
+                        count
+                            .try_into()
+                            .map_err(|_| invalid("ERR Invalid RETRYCOUNT value, must be >= 0"))?,
+                    );
+                    i += 2;
+                } else if option(i, b"FORCE") {
+                    force = true;
+                    i += 1;
+                } else {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidInput,
+                        format!(
+                            "ERR Unrecognized XNACK option '{}'",
+                            String::from_utf8_lossy(a.at(i)).replace(['\r', '\n'], " ")
+                        ),
+                    ));
+                }
+            }
+            let ids = ids.ok_or_else(|| invalid("ERR syntax error, expected IDS keyword"))?;
+            int(
+                out,
+                db.xnack(a.at(1), a.at(2), mode, &ids, retry, force)? as i64,
+            );
         }
         b"XACKDEL" | b"XDELEX" => {
             let ack = verb == b"XACKDEL";
@@ -277,7 +334,7 @@ pub(super) fn execute(
                 reply.header(4)?;
                 reply.bytes(&row.id)?;
                 reply.bytes(&row.consumer)?;
-                int(reply.out, row.idle_ms.min(i64::MAX as u64) as i64);
+                int(reply.out, row.idle_ms);
                 int(reply.out, row.deliveries.min(i64::MAX as u64) as i64);
             }
             reply.finish(n)?;
@@ -408,6 +465,28 @@ fn info_help(out: &mut Vec<u8>, lines: &[&[u8]]) -> io::Result<()> {
     reply.finish(lines.len())
 }
 
+fn node_info(reply: &mut Aggregate<'_>, v: RespVersion, nodes: (usize, usize)) -> io::Result<()> {
+    info_int(reply, v, b"radix-tree-keys", Some(nodes.0 as i128))?;
+    info_int(reply, v, b"radix-tree-nodes", Some(nodes.1 as i128))
+}
+fn producer_info(
+    reply: &mut Aggregate<'_>,
+    v: RespVersion,
+    info: nazo_state::native::StreamProducerInfo,
+) -> io::Result<()> {
+    for (name, n) in [
+        (b"idmp-duration".as_slice(), i128::from(info.duration)),
+        (b"idmp-maxsize", info.max_size as i128),
+        (b"pids-tracked", info.producers as i128),
+        (b"iids-tracked", info.entries as i128),
+        (b"iids-added", i128::from(info.added)),
+        (b"iids-duplicates", i128::from(info.duplicates)),
+    ] {
+        info_int(reply, v, name, Some(n))?;
+    }
+    Ok(())
+}
+
 fn info_full(
     reply: &mut Aggregate<'_>,
     v: RespVersion,
@@ -415,6 +494,7 @@ fn info_full(
     count: usize,
 ) -> io::Result<()> {
     info_int(reply, v, b"length", Some(x.length as i128))?;
+    node_info(reply, v, x.nodes)?;
     info_bytes(reply, b"last-generated-id", &x.last_generated)?;
     info_bytes(reply, b"max-deleted-entry-id", &x.max_deleted)?;
     info_int(
@@ -424,6 +504,7 @@ fn info_full(
         Some(i128::from(x.entries_added)),
     )?;
     info_bytes(reply, b"recorded-first-entry-id", &x.first_id)?;
+    producer_info(reply, v, x.producer)?;
     reply.bytes(b"entries")?;
     reply.header(x.length.min(count))?;
     for row in x.records {
@@ -433,7 +514,7 @@ fn info_full(
     reply.bytes(b"groups")?;
     reply.header(x.groups.len())?;
     for group in x.groups {
-        info_map(reply, v, 7)?;
+        info_map(reply, v, 8)?;
         info_bytes(reply, b"name", group.name)?;
         info_bytes(reply, b"last-delivered-id", &group.last_delivered)?;
         info_int(
@@ -445,6 +526,12 @@ fn info_full(
         info_int(reply, v, b"lag", group.lag)?;
         let pending = group.pending();
         info_int(reply, v, b"pel-count", Some(pending.len() as i128))?;
+        info_int(
+            reply,
+            v,
+            b"nacked-count",
+            Some(group.nacked_count() as i128),
+        )?;
         reply.bytes(b"pending")?;
         reply.header(pending.len().min(count))?;
         for row in pending.take(count) {
@@ -542,7 +629,9 @@ pub(crate) struct Delivery<'a> {
     pub(crate) group: &'a [u8],
     pub(crate) consumer: &'a [u8],
     pub(crate) count: usize,
+    pub(crate) limits: super::StreamLimits,
     pub(crate) no_ack: bool,
+    pub(crate) claim: Option<u64>,
 }
 
 impl<'a> Read<'a> {
@@ -553,15 +642,33 @@ impl<'a> Read<'a> {
                 .is_some_and(|arg| arg.eq_ignore_ascii_case(name))
         };
         let syntax = || invalid("ERR syntax error");
-        if n < 7 || !is(1, b"GROUP") {
+        if n < 7 {
             return Err(syntax());
         }
-        let mut i = 4;
+        let mut group = None;
+        let mut claim = None;
+        let mut i = 1;
         let mut count = 0;
+        let mut limits = super::StreamLimits::default();
         let mut no_ack = false;
         let mut block = None;
         while i < n && !is(i, b"STREAMS") {
-            if is(i, b"NOACK") {
+            if is(i, b"GROUP") {
+                group = Some((
+                    args.get(i + 1).ok_or_else(syntax)?,
+                    args.get(i + 2).ok_or_else(syntax)?,
+                ));
+                i += 3;
+            } else if is(i, b"CLAIM") {
+                let value: i64 = integer(args.get(i + 1).ok_or_else(syntax)?)
+                    .map_err(|_| invalid("ERR min-idle-time is not an integer or out of range"))?;
+                claim = Some(
+                    value
+                        .try_into()
+                        .map_err(|_| invalid("ERR min-idle-time must be a positive integer"))?,
+                );
+                i += 2;
+            } else if is(i, b"NOACK") {
                 no_ack = true;
                 i += 1;
             } else if is(i, b"COUNT") {
@@ -571,10 +678,15 @@ impl<'a> Read<'a> {
             } else if is(i, b"BLOCK") {
                 block = Some(integer::<u64>(args.get(i + 1).ok_or_else(syntax)?)?);
                 i += 2;
+            } else if limits.set(args.at(i), args.get(i + 1).ok_or_else(syntax)?)? {
+                i += 2;
             } else {
                 return Err(syntax());
             }
         }
+        limits.validate(count)?;
+        let (group, consumer) =
+            group.ok_or_else(|| invalid("ERR Missing GROUP option for XREADGROUP"))?;
         let args_after_marker = n.saturating_sub(i + 1);
         if args_after_marker < 2 || !args_after_marker.is_multiple_of(2) {
             return Err(syntax());
@@ -588,10 +700,12 @@ impl<'a> Read<'a> {
             keys_at: i + 1,
             streams,
             delivery: Delivery {
-                group: args.at(2),
-                consumer: args.at(3),
+                group,
+                consumer,
+                claim,
                 count,
                 no_ack,
+                limits,
             },
             block,
         })
@@ -642,12 +756,14 @@ impl Delivery<'_> {
         record_empty_attempt: bool,
         out: &mut Vec<u8>,
         v: RespVersion,
-    ) -> io::Result<bool> {
+    ) -> io::Result<(bool, Option<u64>)> {
+        let mut next_delay = None;
         let resp3 = v == RespVersion::Resp3;
         let mut n = 0;
         let mut reply = Aggregate::new(out, if resp3 { b'%' } else { b'*' });
+        let mut emitted = 0;
         for (key, after, eligible) in streams {
-            if !eligible {
+            if !eligible || self.limits.exhausted(&reply, emitted, 1) {
                 db.check_stream_group(key, self.group)?;
                 continue;
             }
@@ -658,7 +774,8 @@ impl Delivery<'_> {
             reply.bytes(key)?;
             let entries_at = reply.out.len();
             reply.header(0)?;
-            let delivered = db.visit_xreadgroup_attempt(
+            let mut stopped = false;
+            let (delivered, delay) = db.visit_xreadgroup_bounded(
                 key,
                 StreamDelivery {
                     group: self.group,
@@ -668,9 +785,23 @@ impl Delivery<'_> {
                     no_ack: self.no_ack,
                 },
                 record_empty_attempt,
-                |id, fields| {
+                self.claim,
+                |id, fields, claim| {
+                    if self.limits.exhausted(&reply, emitted, 2) {
+                        stopped = true;
+                        return Ok(false);
+                    }
+                    emitted += 1;
                     if let Some(fields) = fields {
-                        reply.stream_entry(id, fields)?;
+                        if let Some((idle, deliveries)) = claim {
+                            reply.header(4)?;
+                            reply.stream_body(id, fields)?;
+                            reply.room(48)?;
+                            int(reply.out, idle.min(i64::MAX as u64) as i64);
+                            int(reply.out, deliveries.min(i64::MAX as u64) as i64);
+                        } else {
+                            reply.stream_entry(id, fields)?;
+                        }
                     } else {
                         reply.header(2)?;
                         reply.bytes(id)?;
@@ -684,10 +815,14 @@ impl Delivery<'_> {
                     }
                     // Reserve growth of this stream's length (up to 256)
                     // and the outer length (up to 16) before publishing.
-                    reply.room(3)
+                    reply.room(3)?;
+                    Ok(true)
                 },
             )?;
-            if delivered == 0 && after == b">" {
+            if let Some(delay) = delay {
+                next_delay = Some(next_delay.map_or(delay, |old: u64| old.min(delay)));
+            }
+            if delivered == 0 && after == b">" && !stopped {
                 reply.out.truncate(at);
             } else {
                 reply.finish_at(entries_at, delivered)?;
@@ -702,7 +837,7 @@ impl Delivery<'_> {
         } else {
             reply.finish(n)?;
         }
-        Ok(n != 0)
+        Ok((n != 0, next_delay))
     }
 
     pub(crate) fn atomic<'a, E: Engine>(
@@ -712,7 +847,7 @@ impl Delivery<'_> {
         record_empty_attempt: bool,
         out: &mut Vec<u8>,
         version: RespVersion,
-    ) -> io::Result<bool> {
+    ) -> io::Result<(bool, Option<u64>)> {
         if !E::ATOMIC_COMMANDS {
             return Err(invalid(
                 "ERR multiple streams or blocking not supported in this mode",
@@ -736,14 +871,14 @@ impl Delivery<'_> {
     }
 }
 
-pub(super) fn read(
-    db: &impl Engine,
+pub(super) fn read<E: Engine>(
+    db: &E,
     args: Args<'_>,
     out: &mut Vec<u8>,
     version: RespVersion,
 ) -> io::Result<()> {
     let request = Read::parse(args)?;
-    if request.block.is_some() && !request.has_history() {
+    if !E::STAGED && request.block.is_some() && !request.has_history() {
         return Err(invalid("ERR blocking stream read requires a connection"));
     }
     request.run(db, out, version)

@@ -361,6 +361,47 @@ impl ByteStore {
     }
     /// A field redo borrows its value and unchanged deadline from its predecessor.
     #[cfg(feature = "persistence")]
+    pub(crate) fn restore_suffix(
+        &mut self,
+        key: &[u8],
+        old_len: usize,
+        prefix: usize,
+        bytes: &[u8],
+        expires_at: Option<Instant>,
+        mono: Instant,
+    ) -> io::Result<()> {
+        let (hash, shard) = self.write_route(key);
+        let table = self.shards[shard].table.get_mut();
+        let (bucket, Some(entry)) = table.locate(hash, key, || mono).ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                "suffix redo lacks a predecessor",
+            )
+        })?
+        else {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "suffix redo lacks a live predecessor",
+            ));
+        };
+        if entry.expires_at != expires_at || entry.value.len() != old_len || prefix > old_len {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "suffix redo predecessor mismatch",
+            ));
+        }
+        let mut new = Vec::new();
+        new.try_reserve_exact(prefix.checked_add(bytes.len()).ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidData, "suffix redo length overflow")
+        })?)
+        .map_err(io::Error::other)?;
+        new.extend_from_slice(&entry.value[..prefix]);
+        new.extend_from_slice(bytes);
+        table.put_owned(&self.hash, hash, Some(bucket), key, new, expires_at);
+        Ok(())
+    }
+
+    #[cfg(feature = "persistence")]
     pub(crate) fn restore_field(
         &mut self,
         key: &[u8],

@@ -30,7 +30,7 @@ pub use byte_memory::{BytePreparedRead, ByteStore};
 pub use codec::{Codec, DecimalI64, OwnedBytes, TypedEntry, TypedSnapshot, TypedStore};
 pub use contract::{
     Change, DuplicateKey, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS, SweepStats, TooManyKeys,
-    TooManyWriteKeys, default_shard_count,
+    TooManyWriteKeys, TransactionEdit, default_shard_count,
 };
 pub use database::{DatabaseId, Keyspace};
 pub use engine::NazoState;

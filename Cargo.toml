@@ -11,6 +11,8 @@ publish = false
 [features]
 default = []
 key-watch = []
+search = ["key-watch", "json", "dep:serde"]
+json = ["dep:serde", "dep:serde_json_path", "serde_json/preserve_order"]
 postcard-codec = ["dep:serde", "dep:postcard"]
 persistence = ["dep:crc32fast", "dep:serde", "dep:postcard"]
 fixed-clock = ["persistence"]
@@ -23,6 +25,9 @@ ahash = { version = "0.8.12", default-features = false, features = ["std", "runt
 hashbrown = { version = "=0.17.2", default-features = false, features = ["inline-more"] }
 parking_lot = "0.13.0"
 smallvec = "1.16"
+xxhash-rust = { version = "0.8.21", features = ["xxh3"] }
+serde_json = "1"
+serde_json_path = { version = "0.7.2", optional = true }
 crc32fast = { version = "1.5", optional = true }
 serde = { version = "1.0", features = ["derive"], optional = true }
 postcard = { version = "1.1", default-features = false, features = ["use-std"], optional = true }

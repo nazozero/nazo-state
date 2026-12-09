@@ -31,7 +31,29 @@ pub fn clock() -> FixedClock {
     *CLOCK.get_or_init(FixedClock::new)
 }
 
+pub type LiveRowVisitor<'a> = dyn FnMut(&[u8], &[u8]) -> io::Result<()> + 'a;
+
 pub trait Engine {
+    fn visit_live_rows(&self, _visit: &mut LiveRowVisitor<'_>) -> io::Result<()> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "consistent key scan",
+        ))
+    }
+    fn index_snapshot(
+        &self,
+        _previous: &[nazo_state::native::search::ShardStamp],
+        _visit: &mut nazo_state::native::search::ShardVisit<'_>,
+    ) -> io::Result<Vec<nazo_state::native::search::ShardStamp>> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "search snapshot",
+        ))
+    }
+
+    fn command_time(&self) -> Instant {
+        Instant::now()
+    }
     fn list_pushed(&self, _key: &[u8]) {}
     fn barrier(&self) -> io::Result<bool> {
         Ok(false)
@@ -69,6 +91,7 @@ pub trait Engine {
     }
 
     const ATOMIC_COMMANDS: bool = false;
+    const STAGED: bool = false;
     fn watch_keys(&self, _keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         Err(io::Error::new(io::ErrorKind::Unsupported, "WATCH"))
     }
@@ -76,7 +99,9 @@ pub trait Engine {
     fn commit_commands<R>(
         &self,
         _keys: &[&[u8]],
-        _run: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<Change<Vec<u8>>>, R)>,
+        _run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
@@ -176,8 +201,8 @@ pub trait Engine {
     ) -> io::Result<R>;
 }
 
-pub(super) struct Persisted<const SYNC: bool> {
-    store: PersistentStore<SYNC>,
+pub(super) struct Persisted<const SYNC: bool, S = PersistentStore<SYNC>> {
+    store: S,
     group: Option<Box<SyncGroup>>,
     grouped_pipeline: bool,
 }
@@ -211,7 +236,30 @@ impl<const SYNC: bool> Persisted<SYNC> {
     }
 }
 
-impl<const SYNC: bool> Engine for Persisted<SYNC> {
+impl<'a, const SYNC: bool> Persisted<SYNC, &'a PersistentStore<SYNC>> {
+    pub(super) fn borrowed(store: &'a PersistentStore<SYNC>) -> Self {
+        Self {
+            store,
+            group: None,
+            grouped_pipeline: false,
+        }
+    }
+}
+
+impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
+    for Persisted<SYNC, S>
+{
+    fn visit_live_rows(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
+        self.store.borrow().visit_live_rows(visit)
+    }
+    fn index_snapshot(
+        &self,
+        previous: &[nazo_state::native::search::ShardStamp],
+        visit: &mut nazo_state::native::search::ShardVisit<'_>,
+    ) -> io::Result<Vec<nazo_state::native::search::ShardStamp>> {
+        self.store.borrow().index_snapshot(previous, visit)
+    }
+
     fn scan_keys(
         &self,
         _id: u64,
@@ -219,45 +267,47 @@ impl<const SYNC: bool> Engine for Persisted<SYNC> {
         count: usize,
         visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
     ) -> io::Result<u64> {
-        self.store.scan_keys(cursor, count, visit)
+        self.store.borrow().scan_keys(cursor, count, visit)
     }
 
     const ATOMIC_COMMANDS: bool = true;
     fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
-        self.store.watch_keys(keys)
+        self.store.borrow().watch_keys(keys)
     }
 
     fn commit_commands<R>(
         &self,
         keys: &[&[u8]],
-        run: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<Change<Vec<u8>>>, R)>,
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.store.transaction_dyn(keys, run)
+        self.store.borrow().transaction_edits(keys, run)
     }
 
     fn grouped_input(&self) -> bool {
         self.grouped_pipeline
     }
     fn barrier(&self) -> io::Result<bool> {
-        self.store.durability_barrier()?;
+        self.store.borrow().durability_barrier()?;
         Ok(true)
     }
     fn checkpoint(&self) -> io::Result<bool> {
-        PersistentStore::checkpoint(&self.store)?;
+        PersistentStore::checkpoint(self.store.borrow())?;
         Ok(true)
     }
     fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
-        self.store.native_put_many(entries)
+        self.store.borrow().native_put_many(entries)
     }
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
-        self.store.remove_many_borrowed(keys.collect())
+        self.store.borrow().remove_many_borrowed(keys.collect())
     }
     fn read_many_dyn<R>(
         &self,
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
-        self.store.read_many_dyn(keys, read)
+        self.store.borrow().read_many_dyn(keys, read)
     }
     const MAY_BLOCK: bool = true;
     #[cfg(target_os = "linux")]
@@ -274,25 +324,33 @@ impl<const SYNC: bool> Engine for Persisted<SYNC> {
         if !self.grouped_pipeline {
             return Ok(None);
         }
-        crate::collect::execute(&self.store, id, version, first, input, remaining, out)
+        crate::collect::execute(
+            self.store.borrow(),
+            id,
+            version,
+            first,
+            input,
+            remaining,
+            out,
+        )
     }
 
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
-        self.store.read(key, f)
+        self.store.borrow().read(key, f)
     }
     fn update<R>(
         &self,
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.store.update(key, f)
+        self.store.borrow().update(key, f)
     }
     fn update_borrowed<'a, R>(
         &self,
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
     ) -> io::Result<R> {
-        self.store.update_borrowed(key, f)
+        self.store.borrow().update_borrowed(key, f)
     }
     fn put(&self, key: &[u8], val: &[u8], deadline: Option<Instant>) -> io::Result<()> {
         if SYNC
@@ -301,19 +359,20 @@ impl<const SYNC: bool> Engine for Persisted<SYNC> {
             && key.len() <= 256
             && let Some(group) = &self.group
         {
-            return group.put(&self.store, key, val);
+            return group.put(self.store.borrow(), key, val);
         }
-        self.store.put(key, val, deadline)
+        self.store.borrow().put(key, val, deadline)
     }
     fn delete(&self, key: &[u8]) -> io::Result<bool> {
         self.store
+            .borrow()
             .update(key, |entry| (Change::Delete, entry.is_some()))
     }
     fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
-        self.store.ttl(key)
+        self.store.borrow().ttl(key)
     }
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool> {
-        self.store.set_expiration(key, deadline)
+        self.store.borrow().set_expiration(key, deadline)
     }
     fn expire_if(
         &self,
@@ -321,23 +380,25 @@ impl<const SYNC: bool> Engine for Persisted<SYNC> {
         at: Option<Instant>,
         accept: impl FnOnce(Option<Instant>) -> bool,
     ) -> io::Result<bool> {
-        self.store.set_expiration_if(key, at, accept)
+        self.store.borrow().set_expiration_if(key, at, accept)
     }
     fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
-        self.store.inspect_and_set_expiration(key, at, |entry| {
-            string_bulk(out, entry.map(|row| row.value))
-                && entry.is_some_and(|row| at.is_some() || row.expires_at.is_some())
-        })?;
+        self.store
+            .borrow()
+            .inspect_and_set_expiration(key, at, |entry| {
+                string_bulk(out, entry.map(|row| row.value))
+                    && entry.is_some_and(|row| at.is_some() || row.expires_at.is_some())
+            })?;
         Ok(())
     }
     fn sweep(&self) -> io::Result<()> {
-        PersistentStore::sweep(&self.store, 8)?;
+        PersistentStore::sweep(self.store.borrow(), 8)?;
         Ok(())
     }
 }
 
 const SYNTAX: &str = "-ERR syntax error";
-const ARITY: &str = "-ERR wrong number of arguments";
+
 const INTEGER: &str = "-ERR value is not an integer or out of range";
 const TIME: &str = "-ERR invalid expire time";
 type Syntax<T> = Result<T, &'static str>;
@@ -350,7 +411,7 @@ fn number(bytes: &[u8]) -> Syntax<i64> {
     nazo_state::DecimalI64::decode(bytes).map_err(|_| INTEGER)
 }
 
-fn deadline(unit: &[u8], value: &[u8], set: bool) -> Syntax<(Instant, bool)> {
+fn deadline(now: Instant, unit: &[u8], value: &[u8], set: bool) -> Syntax<(Instant, bool)> {
     let value = number(value)?;
     if set && value <= 0 {
         return Err(TIME);
@@ -361,7 +422,7 @@ fn deadline(unit: &[u8], value: &[u8], set: bool) -> Syntax<(Instant, bool)> {
         .checked_mul(if seconds { 1000 } else { 1 })
         .ok_or(TIME)?;
     let anchor = clock();
-    let (wall, now) = anchor.sample().ok_or(TIME)?;
+    let (wall, now) = anchor.sample_at(now).ok_or(TIME)?;
     let wall_ms = wall
         .duration_since(UNIX_EPOCH)
         .map_err(|_| TIME)?
@@ -396,15 +457,15 @@ struct SetOptions {
 }
 
 impl SetOptions {
-    fn set_deadline(&mut self, unit: &[u8], value: &[u8]) -> Syntax<()> {
-        let (until, due) = deadline(unit, value, true)?;
+    fn set_deadline(&mut self, now: Instant, unit: &[u8], value: &[u8]) -> Syntax<()> {
+        let (until, due) = deadline(now, unit, value, true)?;
         self.until = Some(until);
         self.due = due;
         Ok(())
     }
 }
 
-fn set_options(args: Args<'_>) -> Syntax<SetOptions> {
+fn set_options(db: &impl Engine, args: Args<'_>) -> Syntax<SetOptions> {
     let mut opt = SetOptions::default();
     let mut tail = args.tail(3);
     while let Some(arg) = tail.next() {
@@ -417,7 +478,7 @@ fn set_options(args: Args<'_>) -> Syntax<SetOptions> {
         } else if is(arg, b"KEEPTTL") && opt.until.is_none() {
             opt.keep = true;
         } else if matches_time(arg) && !opt.keep && opt.until.is_none() {
-            opt.set_deadline(arg, tail.next().ok_or(SYNTAX)?)?;
+            opt.set_deadline(db.command_time(), arg, tail.next().ok_or(SYNTAX)?)?;
         } else {
             return Err(SYNTAX);
         }
@@ -479,6 +540,8 @@ fn store(
     })
 }
 
+mod wide;
+
 fn exists(db: &impl Engine, args: Args<'_>) -> io::Result<i64> {
     let first = args.at(1);
     if args.tail(2).all(|key| key == first) {
@@ -504,13 +567,6 @@ fn read_key_args<R, E: Engine>(
 }
 
 fn expire(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>, unit: &[u8]) -> io::Result<()> {
-    let expire_at = match deadline(unit, args.at(2), false) {
-        Ok((at, _)) => at,
-        Err(msg) => {
-            error(out, msg);
-            return Ok(());
-        }
-    };
     let mut nx = false;
     let mut xx = false;
     let mut gt = false;
@@ -525,14 +581,39 @@ fn expire(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>, unit: &[u8]) -> i
         } else if is(flag, b"LT") {
             lt = true;
         } else {
-            error(out, SYNTAX);
+            out.extend_from_slice(b"-ERR Unsupported option ");
+            for &byte in flag.iter().take_while(|&&byte| byte != 0) {
+                out.push(if matches!(byte, b'\r' | b'\n') {
+                    b' '
+                } else {
+                    byte
+                });
+            }
+            out.extend_from_slice(b"\r\n");
             return Ok(());
         }
     }
-    if (nx && (xx || gt || lt)) || (gt && lt) {
-        error(out, SYNTAX);
+    if nx && (xx || gt || lt) {
+        error(
+            out,
+            "-ERR NX and XX, GT or LT options at the same time are not compatible",
+        );
         return Ok(());
     }
+    if gt && lt {
+        error(
+            out,
+            "-ERR GT and LT options at the same time are not compatible",
+        );
+        return Ok(());
+    }
+    let expire_at = match deadline(db.command_time(), unit, args.at(2), false) {
+        Ok((at, _)) => at,
+        Err(msg) => {
+            expiry_error(out, msg, args.at(0));
+            return Ok(());
+        }
+    };
     let key = args.at(1);
     let changed = if nx || xx || gt || lt {
         db.expire_if(key, Some(expire_at), |old| {
@@ -548,6 +629,16 @@ fn expire(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>, unit: &[u8]) -> i
     Ok(())
 }
 
+fn expiry_error(out: &mut Vec<u8>, message: &str, verb: &[u8]) {
+    if message == TIME {
+        out.extend_from_slice(b"-ERR invalid expire time in '");
+        out.extend(verb.iter().map(u8::to_ascii_lowercase));
+        out.extend_from_slice(b"' command\r\n");
+    } else {
+        error(out, message);
+    }
+}
+
 fn getex(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
     let at = match args.len() {
         2 => {
@@ -556,13 +647,18 @@ fn getex(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> 
             });
         }
         3 if is(args.at(2), b"PERSIST") => None,
-        4 if matches_time(args.at(2)) => match deadline(args.at(2), args.at(3), true) {
-            Ok((at, _)) => Some(at),
-            Err(msg) => {
-                error(out, msg);
-                return Ok(());
+        4 if matches_time(args.at(2)) => {
+            match deadline(db.command_time(), args.at(2), args.at(3), true) {
+                Ok((at, _)) => Some(at),
+                Err(msg) => {
+                    return db.get(args.at(1), |value| match value {
+                        None => out.extend_from_slice(NIL),
+                        Some(raw) if decode_string(raw).is_err() => error(out, WRONGTYPE),
+                        Some(_) => expiry_error(out, msg, args.at(0)),
+                    });
+                }
             }
-        },
+        }
         _ => {
             error(out, SYNTAX);
             return Ok(());
@@ -669,7 +765,7 @@ fn execute_inner<E: Engine>(
             return Ok(false);
         }
         if n > 3 {
-            match set_options(args) {
+            match set_options(db, args) {
                 Ok(opt) => store(db, out, unary(), args.at(2), opt)?,
                 Err(msg) => error(out, msg),
             }
@@ -681,7 +777,7 @@ fn execute_inner<E: Engine>(
             2 => {
                 bulk(out, Some(unary()));
             }
-            _ => error(out, ARITY),
+            _ => crate::resp::wrong_arity(out, verb),
         }
         return Ok(false);
     } else if is(verb, b"ECHO") {
@@ -711,6 +807,10 @@ fn execute_inner<E: Engine>(
             return Ok(false);
         }
         if n > 2 && is(verb, b"DEL") {
+            if n - 1 > nazo_state::MAX_WRITE_KEYS {
+                wide::remove(db, args, out)?;
+                return Ok(false);
+            }
             let count = db.remove_many(args.tail(1))?;
             int(out, count as i64);
             return Ok(false);
@@ -725,7 +825,45 @@ fn execute_inner<E: Engine>(
             return Ok(false);
         }
         if n >= 2 {
-            int(out, exists(db, args)?);
+            if n - 1 > nazo_state::MAX_READ_KEYS {
+                wide::read(db, args, out, false, emit)?;
+            } else {
+                int(out, exists(db, args)?);
+            }
+            return Ok(false);
+        }
+    } else if is(verb, b"TIME") {
+        if exact(1) {
+            let (wall, _) = clock()
+                .sample_at(db.command_time())
+                .ok_or_else(|| io::Error::other("invalid server time"))?;
+            let t = wall.duration_since(UNIX_EPOCH).map_err(io::Error::other)?;
+            out.extend_from_slice(b"*2\r\n");
+            bulk(out, Some(t.as_secs().to_string().as_bytes()));
+            bulk(out, Some(t.subsec_micros().to_string().as_bytes()));
+            return Ok(false);
+        }
+    } else if is(verb, b"EXPIRETIME") || is(verb, b"PEXPIRETIME") {
+        if exact(2) {
+            let stamp = db.update(unary(), |entry| (Change::Keep, entry.map(|e| e.expires_at)))?;
+            let value = match stamp {
+                None => -2,
+                Some(None) => -1,
+                Some(Some(at)) => {
+                    let ms = clock()
+                        .sample_at(at)
+                        .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
+                        .ok_or_else(|| io::Error::other("deadline outside epoch milliseconds"))?
+                        .as_millis();
+                    i64::try_from(if is(verb, b"EXPIRETIME") {
+                        (ms + 500) / 1000
+                    } else {
+                        ms
+                    })
+                    .map_err(io::Error::other)?
+                }
+            };
+            int(out, value);
             return Ok(false);
         }
     } else if is(verb, b"TTL") || is(verb, b"PTTL") {
@@ -794,7 +932,7 @@ fn execute_inner<E: Engine>(
         if exact(4) {
             let unit = if is(verb, b"SETEX") { b"EX" } else { b"PX" };
             let mut options = SetOptions::default();
-            match options.set_deadline(unit, args.at(2)) {
+            match options.set_deadline(db.command_time(), unit, args.at(2)) {
                 Ok(()) => store(db, out, unary(), args.at(3), options)?,
                 Err(msg) => error(out, msg),
             }
@@ -841,6 +979,10 @@ fn execute_inner<E: Engine>(
         return Ok(false);
     } else if is(verb, b"MGET") {
         if n >= 2 {
+            if n - 1 > nazo_state::MAX_READ_KEYS {
+                wide::read(db, args, out, true, emit)?;
+                return Ok(false);
+            }
             let mut keys = [&[][..]; nazo_state::MAX_READ_KEYS];
             let keys = &mut keys[..n - 1];
             for (slot, key) in keys.iter_mut().zip(args.tail(1)) {
@@ -852,6 +994,10 @@ fn execute_inner<E: Engine>(
         }
     } else if is(verb, b"MSET") {
         if n >= 3 && !n.is_multiple_of(2) {
+            if n / 2 > nazo_state::MAX_WRITE_KEYS / 2 {
+                wide::set(db, args, out)?;
+                return Ok(false);
+            }
             let mut pairs = [(&[][..], &[][..]); nazo_state::MAX_WRITE_KEYS / 2];
             let pairs = &mut pairs[..n / 2];
             for (i, pair) in pairs.iter_mut().enumerate() {
@@ -882,10 +1028,10 @@ fn execute_inner<E: Engine>(
         }
     } else {
         if !crate::commands::execute(db, args, out, version)? {
-            error(out, "-ERR unknown command");
+            crate::resp::unknown_command(out, args);
         }
         return Ok(false);
     }
-    error(out, ARITY);
+    crate::resp::wrong_arity(out, verb);
     Ok(false)
 }

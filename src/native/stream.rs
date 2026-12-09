@@ -9,10 +9,15 @@ use std::{
 };
 
 mod groups;
+mod idempotency;
+mod nodes;
+#[cfg(feature = "persistence")]
+pub(super) use groups::TAG as GROUP_TAG;
+pub use idempotency::{StreamProducer, StreamProducerInfo};
 mod info;
 pub use groups::{
     PendingEntry, PendingRange, PendingSummary, StreamAutoClaim, StreamClaim, StreamClaimOptions,
-    StreamClaimPage, StreamClaimTime, StreamDeletePolicy, StreamDelivery,
+    StreamClaimPage, StreamClaimTime, StreamDeletePolicy, StreamDelivery, StreamNackMode,
 };
 pub use info::{
     StreamConsumerInfo, StreamFullConsumer, StreamFullGroup, StreamFullGroups, StreamFullInfo,
@@ -295,14 +300,155 @@ fn owned_fields(fields: StreamFieldsRef<'_>) -> io::Result<StreamFields> {
         .map(|pair| pair.map(|(f, v)| (f.to_vec(), v.to_vec())))
         .collect()
 }
+#[derive(Clone, Copy)]
+pub enum StreamThreshold {
+    MaxLen(usize),
+    MinId(u64, u64),
+}
+impl StreamThreshold {
+    pub fn min_id(id: &[u8]) -> io::Result<Self> {
+        let (ms, seq) = parse(id, 0)?;
+        Ok(Self::MinId(ms, seq))
+    }
+}
+
+#[derive(Clone, Copy)]
+pub struct StreamTrim {
+    pub threshold: StreamThreshold,
+    /// None for exact trimming. Zero permits unlimited approximate work.
+    pub approximate_limit: Option<usize>,
+}
+
+#[derive(Default)]
+pub struct StreamAddOptions<'a> {
+    pub no_create: bool,
+    pub trim: Option<StreamTrim>,
+    pub policy: StreamDeletePolicy,
+    pub producer: Option<StreamProducer<'a>>,
+}
+
+fn trim(
+    value: Option<&[u8]>,
+    target: StreamTrim,
+    policy: StreamDeletePolicy,
+) -> io::Result<(Option<Vec<u8>>, usize)> {
+    let (meta, records) = open(value)?;
+    if records.count == 0
+        || matches!(target.threshold, StreamThreshold::MaxLen(max) if max >= records.count)
+    {
+        return Ok((None, 0));
+    }
+    let dir = groups::split(value)?.1;
+    let mut state = if matches!(policy, StreamDeletePolicy::KeepReferences) {
+        None
+    } else {
+        Some(groups::open_directory(dir)?)
+    };
+    let mut remaining = records.count;
+    let mut current = None;
+    let mut stopped = false;
+    let (mut output, removed) = remove_records(meta, records, false, |id, node| {
+        if current != Some(node.last) {
+            current = Some(node.last);
+            if let Some(limit) = target.approximate_limit {
+                let live = node.live as usize;
+                let trimmed = records.count - remaining;
+                stopped |= limit != 0 && trimmed + live > limit;
+                if matches!(policy, StreamDeletePolicy::KeepReferences) {
+                    stopped |= match target.threshold {
+                        StreamThreshold::MaxLen(len) => remaining.saturating_sub(live) < len,
+                        StreamThreshold::MinId(ms, seq) => node.last >= (ms, seq),
+                    };
+                }
+            }
+        }
+        if stopped
+            || match target.threshold {
+                StreamThreshold::MaxLen(len) => remaining <= len,
+                StreamThreshold::MinId(ms, seq) => id >= (ms, seq),
+            }
+        {
+            return false;
+        }
+        if let Some(all) = &mut state {
+            match policy {
+                StreamDeletePolicy::Acked
+                    if all
+                        .values()
+                        .any(|g| g.last < id || g.pending.contains_key(&id)) =>
+                {
+                    return false;
+                }
+                StreamDeletePolicy::DeleteReferences => {
+                    for g in all.values_mut() {
+                        g.pending.remove(&id);
+                    }
+                }
+                _ => {}
+            }
+        }
+        remaining -= 1;
+        true
+    })?;
+    if let Some(out) = &mut output {
+        if let Some(all) = state {
+            groups::suffix(out, &groups::encode_directory(&all)?);
+        } else {
+            groups::suffix(out, dir);
+        }
+    }
+    Ok((output, removed))
+}
+
 impl<B: NativeBackend> Native<B> {
     pub fn xadd(&self, key: &[u8], id: &[u8], fields: &[(&[u8], &[u8])]) -> io::Result<Vec<u8>> {
+        self.xadd_options(key, id, fields, StreamAddOptions::default())?
+            .ok_or_else(corrupt)
+    }
+    pub fn xtrim(
+        &self,
+        key: &[u8],
+        target: StreamTrim,
+        policy: StreamDeletePolicy,
+    ) -> io::Result<usize> {
+        self.edit(key, |v| {
+            let (out, removed) = trim(v, target, policy)?;
+            Ok((out.map_or(Change::Keep, Change::set), removed))
+        })
+    }
+    pub fn xadd_options(
+        &self,
+        key: &[u8],
+        id: &[u8],
+        fields: &[(&[u8], &[u8])],
+        options: StreamAddOptions<'_>,
+    ) -> io::Result<Option<Vec<u8>>> {
         if fields.is_empty() {
             return Err(invalid("XADD requires at least one field and value"));
         }
         // The read/modify/write closure decides the ID under the key's lock.
         self.edit(key, |v| {
             let (mut meta, pack) = open(v)?;
+            if options.no_create && v.is_none() {
+                return Ok((Change::Keep, None));
+            }
+            let (base, raw_registry) = nodes::split(pack.data)?;
+            let token = options.producer.map(|p| p.token(fields)).transpose()?;
+            let mut registry = None;
+            if let Some((producer, token)) = options.producer.zip(token.as_deref()) {
+                if id != b"*" {
+                    return Err(invalid(
+                        "ERR syntax error, IDMP/IDMPAUTO can be used only with auto-generated IDs",
+                    ));
+                }
+                let mut state = idempotency::Registry::decode(raw_registry)?;
+                if let Some(old) = state.lookup(producer.producer, token) {
+                    state.duplicates = state.duplicates.saturating_add(1);
+                    let out = idempotency::replace(meta, pack, groups::split(v)?.1, &state)?;
+                    return Ok((Change::set(out), Some(display(old))));
+                }
+                registry = Some((state, producer.producer, token));
+            }
             let next = generated(id, meta.last)?;
             meta.last = next;
             meta.added = meta
@@ -315,7 +461,8 @@ impl<B: NativeBackend> Native<B> {
                 .ok_or_else(|| invalid("stream too large"))?;
             let mut out = header(STREAM, count)?;
             meta.write(&mut out);
-            out.extend_from_slice(pack.data);
+            let (body, layout) = nodes::split(base)?;
+            out.extend_from_slice(body);
             push_id(&mut out, next);
             // A length prefix for the entire record permits range scans to skip
             // unrelated entries without traversing or decoding their fields.
@@ -331,8 +478,138 @@ impl<B: NativeBackend> Native<B> {
             let len = u32::try_from(out.len() - len_at - 4)
                 .map_err(|_| invalid("stream record too large"))?;
             out[len_at..len_at + 4].copy_from_slice(&len.to_le_bytes());
+            nodes::append_node(&mut out, layout, next, fields)?;
+            if let Some((mut state, producer, token)) = registry {
+                state.insert(producer, token, next);
+                state.encode(&mut out)?;
+            } else {
+                let start = out.len();
+                out.extend_from_slice(raw_registry);
+                nodes::finish(&mut out, start)?;
+            }
             groups::suffix(&mut out, groups::split(v)?.1);
-            Ok((Change::set(out), display(next)))
+            if let Some(target) = options.trim
+                && let (Some(trimmed), _) = trim(Some(&out), target, options.policy)?
+            {
+                out = trimmed;
+            }
+            Ok((Change::set(out), Some(display(next))))
+        })
+    }
+    pub fn xcfgset(
+        &self,
+        key: &[u8],
+        duration: Option<u64>,
+        max_size: Option<usize>,
+    ) -> io::Result<()> {
+        self.edit(key, |v| {
+            let (meta, pack) = open(Some(v.ok_or_else(|| invalid("ERR no such key"))?))?;
+            if duration.is_none() && max_size.is_none() {
+                return Err(invalid("ERR At least one parameter must be specified"));
+            }
+            if duration.is_some_and(|n| !(1..=86400).contains(&n)) {
+                return Err(invalid("ERR IDMP-DURATION must be between 1 and 86400"));
+            }
+            if max_size.is_some_and(|n| !(1..=10000).contains(&n)) {
+                return Err(invalid("ERR IDMP-MAXSIZE must be between 1 and 10000"));
+            }
+            let mut registry = idempotency::Registry::decode(nodes::split(pack.data)?.1)?;
+            let duration = duration.unwrap_or(registry.duration);
+            let size = max_size.unwrap_or(registry.max_size);
+            if duration == registry.duration && size == registry.max_size {
+                return Ok((Change::Keep, ()));
+            }
+            registry.duration = duration;
+            registry.max_size = size;
+            registry.producers.clear();
+            Ok((
+                Change::set(idempotency::replace(
+                    meta,
+                    pack,
+                    groups::split(v)?.1,
+                    &registry,
+                )?),
+                (),
+            ))
+        })
+    }
+    pub fn xidmprecord(
+        &self,
+        key: &[u8],
+        producer: &[u8],
+        token: &[u8],
+        id: &[u8],
+    ) -> io::Result<()> {
+        let id = parse(id, 0)?;
+        if producer.is_empty() {
+            return Err(invalid("ERR producer ID must be non-empty"));
+        }
+        if token.is_empty() {
+            return Err(invalid("ERR idempotent ID must be non-empty"));
+        }
+        self.edit(key, |v| {
+            let (meta, pack) = open(Some(v.ok_or_else(|| invalid("ERR no such key"))?))?;
+            let mut cursor = pack;
+            if groups::fields_at(&mut cursor, id)?.is_none() {
+                return Err(invalid("ERR No such message in stream"));
+            }
+            let mut registry = idempotency::Registry::decode(nodes::split(pack.data)?.1)?;
+            if let Some(old) = registry.lookup(producer, token) {
+                return if old == id {
+                    Ok((Change::Keep, ()))
+                } else {
+                    Err(invalid(
+                        "ERR IID already exists for this producer with a different stream ID",
+                    ))
+                };
+            }
+            registry.insert(producer, token, id);
+            Ok((
+                Change::set(idempotency::replace(
+                    meta,
+                    pack,
+                    groups::split(v)?.1,
+                    &registry,
+                )?),
+                (),
+            ))
+        })
+    }
+    pub fn xsetid(
+        &self,
+        key: &[u8],
+        last: &[u8],
+        entries_added: Option<u64>,
+        max_deleted: Option<&[u8]>,
+    ) -> io::Result<()> {
+        let last = parse(last, 0)?;
+        let deleted = max_deleted
+            .map(|id| parse(id, 0))
+            .transpose()?
+            .unwrap_or_default();
+        if deleted > last {
+            return Err(invalid(
+                "ERR The ID specified in XSETID is smaller than the provided max_deleted_entry_id",
+            ));
+        }
+        self.edit(key, |v| {
+            let (mut meta, records) = open(Some(v.ok_or_else(||invalid("ERR no such key"))?))?;
+            if last < meta.max_deleted { return Err(invalid("ERR The ID specified in XSETID is smaller than current max_deleted_entry_id")); }
+            if let Some((top,_)) = StreamRecords::last(records)?.next().transpose()? && last < parse(&top,0)? {
+                return Err(invalid("ERR The ID specified in XSETID is smaller than the target stream top item"));
+            }
+            if entries_added.is_some_and(|n| n < records.count as u64) { return Err(invalid("ERR The entries_added specified in XSETID is smaller than the target stream length")); }
+            let mut dir=groups::open_directory(groups::split(v)?.1)?;
+            if let Some(added)=entries_added {
+                meta.added=added;
+                for group in dir.values_mut() { group.entries_read=group.entries_read.map(|n| n.min(added)); }
+            }
+            meta.last=last;
+            if deleted!=(0,0) {meta.max_deleted=deleted;}
+            let mut out=stream_header(records.count, meta, records.data.len())?;
+            out.extend_from_slice(records.data);
+            groups::suffix(&mut out,&groups::encode_directory(&dir)?);
+            Ok((Change::set(out),()))
         })
     }
     pub fn xlen(&self, key: &[u8]) -> io::Result<usize> {
@@ -415,6 +692,28 @@ impl<B: NativeBackend> Native<B> {
             Ok(())
         })?;
         Ok(entries)
+    }
+    /// Freeze each '$' once at entry into a blocking XREAD.
+    pub fn xread_cursors(&self, keys: &[&[u8]], ids: &[&[u8]]) -> io::Result<Vec<Vec<u8>>> {
+        if keys.len() != ids.len() {
+            return Err(invalid("XREAD requires one ID per key"));
+        }
+        self.0.native_read_many(keys, |values| {
+            ids.iter()
+                .zip(values)
+                .map(|(&id, &value)| {
+                    let (meta, _) = open(value)?;
+                    if id == b"$" {
+                        Ok(display(meta.last))
+                    } else if id == b"+" {
+                        Ok(id.to_vec())
+                    } else {
+                        parse(id, 0)?;
+                        Ok(id.to_vec())
+                    }
+                })
+                .collect()
+        })?
     }
     /// Nonblocking XREAD over one multi-key snapshot. A stream with no new
     /// entries is omitted. The callback may stop reading a stream early.
@@ -501,7 +800,8 @@ impl<B: NativeBackend> Native<B> {
             .collect::<io::Result<BTreeSet<_>>>()?;
         self.edit(key, |v| {
             let (meta, pack) = open(v)?;
-            let (Some(mut out), removed) = remove_records(meta, pack, |id| ids.contains(&id))?
+            let (Some(mut out), removed) =
+                remove_records(meta, pack, true, |id, _node| ids.contains(&id))?
             else {
                 return Ok((Change::Keep, 0));
             };
@@ -515,8 +815,14 @@ impl<B: NativeBackend> Native<B> {
 fn remove_records(
     mut meta: StreamMeta,
     mut pack: Pack<'_>,
-    mut remove: impl FnMut(Id) -> bool,
+    mark_deleted: bool,
+    mut remove: impl FnMut(Id, &nodes::Node<'_>) -> bool,
 ) -> io::Result<(Option<Vec<u8>>, usize)> {
+    let (base, registry) = nodes::split(pack.data)?;
+    let (body, layout) = nodes::split(base)?;
+    pack.data = body;
+    let mut nodes = nodes::decode(layout)?;
+    let mut current = 0;
     let original_len = pack.data.len();
     let mut run = pack.data;
     let mut retained = smallvec::SmallVec::<[&[u8]; 4]>::new();
@@ -526,8 +832,15 @@ fn remove_records(
         let start = pack.data;
         let id = read_id(&mut pack.data)?;
         pack.one()?;
-        if remove(id) {
-            meta.max_deleted = meta.max_deleted.max(id);
+        while nodes.get(current).is_some_and(|n| n.last < id) {
+            current += 1;
+        }
+        let node = nodes.get_mut(current).ok_or_else(corrupt)?;
+        if remove(id, node) {
+            node.live = node.live.checked_sub(1).ok_or_else(corrupt)?;
+            if mark_deleted {
+                meta.max_deleted = meta.max_deleted.max(id);
+            }
             let keep = run.len() - start.len();
             if keep != 0 {
                 retained.push(&run[..keep]);
@@ -549,5 +862,9 @@ fn remove_records(
         out.extend_from_slice(span);
     }
     out.extend_from_slice(&run[..run.len() - pack.data.len()]);
+    nodes::write_live(&mut out, &nodes)?;
+    let start = out.len();
+    out.extend_from_slice(registry);
+    nodes::finish(&mut out, start)?;
     Ok((Some(out), removed))
 }

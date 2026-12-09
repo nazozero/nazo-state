@@ -693,7 +693,7 @@ impl Compact {
         }
     }
 
-    #[cfg(feature = "persistence")]
+    #[cfg(any(feature = "persistence", feature = "search"))]
     pub(super) fn visit_rows(
         &self,
         visit: &mut impl FnMut(super::super::transaction::SnapshotRow<'_>) -> std::io::Result<()>,

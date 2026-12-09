@@ -1,0 +1,298 @@
+//! Introspection of commands registered by the standalone service. Metadata is
+//! decoded once, on the first introspection request, outside normal dispatch.
+use super::{Args, RespVersion, count, int, item, resp};
+use serde_json::Value;
+use std::{collections::BTreeMap, sync::OnceLock};
+
+type Catalog = BTreeMap<String, Vec<Value>>;
+fn catalog() -> &'static Catalog {
+    static ENTRIES: OnceLock<Catalog> = OnceLock::new();
+    ENTRIES.get_or_init(|| {
+        serde_json::from_str(include_str!("catalog.json")).expect("command metadata")
+    })
+}
+fn keyspec_string(out: &mut Vec<u8>, s: &str) {
+    resp::bulk(out, Some(s.as_bytes()));
+}
+fn list(out: &mut Vec<u8>, vals: &Value, ver: RespVersion) {
+    let values = vals.as_array().unwrap();
+    count(
+        out,
+        if ver == RespVersion::Resp3 {
+            b'~'
+        } else {
+            b'*'
+        },
+        values.len(),
+    );
+    for v in values {
+        out.push(b'+');
+        resp::error(out, v.as_str().unwrap());
+    }
+}
+fn spec(out: &mut Vec<u8>, value: &Value, ver: RespVersion) {
+    match value {
+        Value::String(s) => keyspec_string(out, s),
+        Value::Number(n) => int(out, n.as_i64().unwrap()),
+        Value::Array(values) => {
+            count(
+                out,
+                if ver == RespVersion::Resp3 {
+                    b'~'
+                } else {
+                    b'*'
+                },
+                values.len(),
+            );
+            for v in values {
+                spec(out, v, ver);
+            }
+        }
+        Value::Object(map) => {
+            let resp3 = ver == RespVersion::Resp3;
+            count(
+                out,
+                if resp3 { b'%' } else { b'*' },
+                if resp3 { map.len() } else { map.len() * 2 },
+            );
+            for (k, v) in map {
+                keyspec_string(out, k);
+                if k == "flags" {
+                    list(out, v, ver);
+                } else {
+                    spec(out, v, ver);
+                }
+            }
+        }
+        _ => unreachable!("command specification"),
+    }
+}
+fn top() -> impl Iterator<Item = (&'static String, &'static Vec<Value>)> {
+    catalog().iter().filter(|(name, _)| !name.contains('|'))
+}
+fn emit_info(name: &str, row: &[Value], out: &mut Vec<u8>, v: RespVersion) {
+    count(out, b'*', 10);
+    keyspec_string(out, row[0].as_str().unwrap());
+    int(out, row[1].as_i64().unwrap());
+    list(out, &row[2], v);
+    for field in &row[3..6] {
+        int(out, field.as_i64().unwrap());
+    }
+    list(out, &row[6], v);
+    list(out, &row[7], v);
+    spec(out, &row[8], v);
+    let prefix = format!("{name}|");
+    let children = catalog()
+        .range(prefix.clone()..)
+        .take_while(|(k, _)| k.starts_with(&prefix));
+    count(
+        out,
+        if v == RespVersion::Resp3 { b'~' } else { b'*' },
+        children.clone().count(),
+    );
+    for (k, info) in children {
+        emit_info(k, info, out, v);
+    }
+}
+fn named(raw: &[u8]) -> Option<(&'static String, &'static Vec<Value>)> {
+    let name = std::str::from_utf8(raw).ok()?.to_ascii_lowercase();
+    catalog().get_key_value(&name)
+}
+
+pub(super) fn run(a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) {
+    let sub = a.get(1).unwrap_or(b"INFO");
+    if sub.eq_ignore_ascii_case(b"COUNT") {
+        if a.len() != 2 {
+            resp::wrong_arity(out, b"command|count");
+        } else {
+            int(out, top().count() as i64);
+        }
+    } else if sub.eq_ignore_ascii_case(b"INFO") {
+        if a.len() <= 2 {
+            count(out, b'*', top().count());
+            for (name, row) in top() {
+                emit_info(name, row, out, v);
+            }
+        } else {
+            count(out, b'*', a.len() - 2);
+            for arg in a.tail(2) {
+                if let Some((name, row)) = named(arg) {
+                    emit_info(name, row, out, v);
+                } else {
+                    out.extend_from_slice(resp::nil(v));
+                }
+            }
+        }
+    } else if sub.eq_ignore_ascii_case(b"LIST") {
+        let filtered = match a.len() {
+            2 => None,
+            5 if a.at(2).eq_ignore_ascii_case(b"FILTERBY") => Some((a.at(3), a.at(4))),
+            _ => {
+                resp::error(out, "-ERR syntax error");
+                return;
+            }
+        };
+        let mut names = Vec::new();
+        for (key, row) in catalog() {
+            let hit = match filtered {
+                None => true,
+                Some((k, p)) if k.eq_ignore_ascii_case(b"PATTERN") => {
+                    super::scan::config_pattern_matches(p, key.as_bytes())
+                }
+                Some((k, p)) if k.eq_ignore_ascii_case(b"ACLCAT") => row[6]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .any(|tag| tag.as_bytes()[1..].eq_ignore_ascii_case(p)),
+                Some((k, p)) if k.eq_ignore_ascii_case(b"MODULE") => {
+                    let family: &[u8] = if key.starts_with("json.") {
+                        b"ReJSON".as_slice()
+                    } else if key.starts_with("ts.") {
+                        b"timeseries"
+                    } else if key.starts_with("ft.") {
+                        b"search"
+                    } else if row[2].as_array().unwrap().iter().any(|x| x == "module")
+                        && key.starts_with('v')
+                    {
+                        b"vectorset"
+                    } else {
+                        b""
+                    };
+                    !family.is_empty() && family.eq_ignore_ascii_case(p)
+                }
+                _ => {
+                    resp::error(out, "-ERR syntax error");
+                    return;
+                }
+            };
+            if hit {
+                names.push(row[0].as_str().unwrap());
+            }
+        }
+        count(out, b'*', names.len());
+        for name in names {
+            keyspec_string(out, name);
+        }
+    } else if sub.eq_ignore_ascii_case(b"GETKEYS") || sub.eq_ignore_ascii_case(b"GETKEYSANDFLAGS") {
+        if a.len() < 3 {
+            resp::wrong_arity(
+                out,
+                if sub.eq_ignore_ascii_case(b"GETKEYS") {
+                    b"command|getkeys"
+                } else {
+                    b"command|getkeysandflags"
+                },
+            );
+            return;
+        }
+        if let Err(reason) = getkeys(a, out, v, sub.eq_ignore_ascii_case(b"GETKEYSANDFLAGS")) {
+            resp::error(out, reason);
+        }
+    } else {
+        resp::unknown_command(out, a);
+    }
+}
+fn getkeys(
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    v: RespVersion,
+    with_flags: bool,
+) -> Result<(), &'static str> {
+    let (mut name, mut row) = named(a.at(2)).ok_or("-ERR Invalid command specified")?;
+    if let Some(next) = a.get(3).and_then(|b| std::str::from_utf8(b).ok())
+        && let Some((sub, data)) =
+            catalog().get_key_value(&format!("{name}|{}", next.to_ascii_lowercase()))
+    {
+        name = sub;
+        row = data;
+    }
+    let specs = row[8].as_array().unwrap();
+    if specs.is_empty() {
+        return Err("-ERR The command has no key arguments");
+    }
+    let n = a.len() - 2;
+    let arity = row[1].as_i64().unwrap();
+    if n < arity.unsigned_abs() as usize || arity > 0 && n != arity as usize {
+        return Err("-ERR Invalid number of arguments specified for command");
+    }
+    let mut result = Vec::new();
+    for rule in specs {
+        let begin = &rule["begin_search"];
+        let find = &rule["find_keys"];
+        let from = &begin["spec"];
+        let which = &find["spec"];
+        let start = match begin["type"].as_str() {
+            Some("index") => from["index"].as_u64().unwrap() as usize,
+            Some("keyword") => {
+                let word = from["keyword"].as_str().unwrap().as_bytes();
+                let start = from["startfrom"].as_i64().unwrap_or(1);
+                let found = if start >= 0 {
+                    (start as usize..n).find(|i| a.at(2 + i).eq_ignore_ascii_case(word))
+                } else {
+                    (0..n.saturating_add_signed(start as isize) + 1)
+                        .rev()
+                        .find(|i| a.at(2 + i).eq_ignore_ascii_case(word))
+                };
+                let Some(i) = found else {
+                    continue;
+                };
+                i + 1
+            }
+            _ => return Err("-ERR Invalid arguments specified for command"),
+        };
+        if start >= n {
+            continue;
+        }
+        let step = which["keystep"].as_u64().unwrap_or(1) as usize;
+        let (first, count_keys) = match find["type"].as_str() {
+            Some("keynum") => {
+                let idx = start + which["keynumidx"].as_u64().unwrap() as usize;
+                let Some(amount) = a
+                    .get(idx + 2)
+                    .and_then(|raw| std::str::from_utf8(raw).ok())
+                    .and_then(|s| s.parse::<usize>().ok())
+                else {
+                    return Err("-ERR Invalid arguments specified for command");
+                };
+                (start + which["firstkey"].as_u64().unwrap() as usize, amount)
+            }
+            Some("range") => {
+                let end = which["lastkey"].as_i64().unwrap();
+                let limit = which["limit"].as_u64().unwrap_or(0) as usize;
+                let count = if let Some(count) = (n - start).checked_div(limit) {
+                    count
+                } else if end < 0 {
+                    n.saturating_add_signed((end + 1) as isize)
+                        .saturating_sub(start)
+                } else {
+                    1 + end as usize
+                };
+                (start, count.div_ceil(step))
+            }
+            _ => return Err("-ERR Invalid arguments specified for command"),
+        };
+        if count_keys > n
+            || count_keys > 0 && first.saturating_add((count_keys - 1).saturating_mul(step)) >= n
+        {
+            return Err("-ERR Invalid arguments specified for command");
+        }
+        for i in 0..count_keys {
+            result.push((a.at(2 + first + i * step), &rule["flags"]));
+        }
+    }
+    if result.is_empty() && matches!(name.as_str(), "xread" | "xreadgroup") {
+        return Err("-ERR Invalid arguments specified for command");
+    }
+    count(out, b'*', result.len());
+    for (key, flags) in result {
+        if with_flags {
+            count(out, b'*', 2);
+        }
+        item(out, Some(key), v);
+        if with_flags {
+            list(out, flags, v);
+        }
+    }
+    Ok(())
+}

@@ -75,6 +75,9 @@ pub(super) fn run<'a, B: BatchStore>(
 }
 
 pub(super) trait Rows {
+    fn command_time(&self) -> Instant {
+        Instant::now()
+    }
     fn list_pushed(&mut self, _index: usize) {}
     fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>>;
     fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()>;
@@ -93,6 +96,15 @@ impl Rows for OrderedBatch<'_> {
     }
 }
 
+#[derive(Debug)]
+pub(super) struct UndeclaredKey(pub(super) Vec<u8>);
+impl std::fmt::Display for UndeclaredKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("undeclared transaction key")
+    }
+}
+impl std::error::Error for UndeclaredKey {}
+
 pub(super) struct Staged<'a, B> {
     keys: &'a [&'a [u8]],
     batch: RefCell<&'a mut B>,
@@ -109,11 +121,65 @@ impl<'a, B> Staged<'a, B> {
     fn index(&self, key: &[u8]) -> io::Result<usize> {
         self.keys
             .binary_search(&key)
-            .map_err(|_| io::Error::other("undeclared ordered batch key"))
+            .map_err(|_| io::Error::other(UndeclaredKey(key.to_vec())))
     }
 }
 
 impl<B: Rows> Engine for Staged<'_, B> {
+    const STAGED: bool = true;
+    const ATOMIC_COMMANDS: bool = true;
+    fn commit_commands<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        let indexes = keys
+            .iter()
+            .map(|key| self.index(key))
+            .collect::<io::Result<Vec<_>>>()?;
+        let mut batch = self.batch.borrow_mut();
+        let originals: Vec<_> = indexes.iter().map(|&i| batch.entry(i)).collect();
+        let (edits, result) = run(&originals)?;
+        if indexes.len() != edits.len() {
+            return Err(io::Error::other("wrong number of staged edits"));
+        }
+        for (index, edit) in indexes.into_iter().zip(edits) {
+            match edit {
+                nazo_state::TransactionEdit::Value(change) => batch.set(index, change)?,
+                nazo_state::TransactionEdit::Expiration(at) => batch.expire(index, at)?,
+            }
+        }
+        Ok(result)
+    }
+
+    fn command_time(&self) -> Instant {
+        self.batch.borrow().command_time()
+    }
+
+    fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<std::time::Duration>>> {
+        let batch = self.batch.borrow();
+        let entry = batch.entry(self.index(key)?);
+        let Some(entry) = entry else {
+            return Ok(None);
+        };
+        let Some(deadline) = entry.expires_at else {
+            return Ok(Some(None));
+        };
+        // Redis subtracts two epoch-millisecond counters. Rounding the
+        // duration after subtraction would lose one millisecond inside EXEC.
+        let millis = |at| {
+            crate::engine::clock()
+                .sample_at(at)
+                .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
+                .and_then(|d| u64::try_from(d.as_millis()).ok())
+                .ok_or_else(|| io::Error::other("deadline outside epoch milliseconds"))
+        };
+        let remaining = millis(deadline)?.saturating_sub(millis(batch.command_time())?);
+        Ok(Some(Some(std::time::Duration::from_millis(remaining))))
+    }
+
     fn list_pushed(&self, key: &[u8]) {
         let index = self.index(key).expect("list push requires a declared key");
         self.batch.borrow_mut().list_pushed(index);

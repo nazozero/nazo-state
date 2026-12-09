@@ -2,6 +2,8 @@
 
 
 def commands_for(version):
+    from json_cases import json_cases
+    yield from json_cases(f"p{version}:json")
     prefix = f"p{version}:"
     def key(s):
         return prefix + s
@@ -77,3 +79,15 @@ def commands_for(version):
     ]:
         for request in requests:
             yield label, request
+
+    from vector_cases import cases
+    yield from cases(version)
+
+    from lua_cases import cases as lua_cases
+    yield from lua_cases(version)
+
+    from search_cases import cases as search_cases
+    yield from search_cases(version)
+
+    from timeseries_cases import cases as timeseries_cases
+    yield from timeseries_cases(version)

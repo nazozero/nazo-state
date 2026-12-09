@@ -1,235 +1,659 @@
-//! Exact cosine search over a bounded packed vector set.
-use super::{
-    Change, Native, NativeBackend, corrupt, invalid,
-    packed::{Pack, append, header, take_array},
+//! A vector set stores its search graph, quantized vectors and member directory
+//! in one value. Reads borrow that image; a mutation publishes it atomically.
+mod encoding;
+mod filter;
+mod graph;
+
+use super::{Change, Native, NativeBackend, corrupt, invalid};
+pub use encoding::Quantization;
+use encoding::{Embedding, Quantization as Encoding, project};
+pub use filter::VectorFilter;
+use graph::{Config, Node, Update, View, pack};
+use std::{
+    collections::BinaryHeap,
+    hash::{BuildHasher, RandomState},
+    io,
 };
-use std::cmp::Ordering;
-use std::collections::BinaryHeap;
-use std::io;
 
 const VECTOR: u8 = b'v';
-pub const MAX_VECTOR_DIMENSIONS: usize = 4096;
-pub const MAX_VECTOR_RESULTS: usize = 256;
-const MAX_COMPONENTS: usize = 1_048_576;
-const MAX_SET_BYTES: usize = 8 * 1024 * 1024;
+pub const MAX_VECTOR_DIMENSIONS: usize = 65536;
+const MAX_SET_BYTES: usize = 64 * 1024 * 1024;
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub(super) enum GraphMetric {
+    Cosine,
+    L2,
+    Ip,
+}
+const DEFAULT_M: usize = 16;
 
-fn norm(values: impl Iterator<Item = f32>) -> Option<f64> {
-    let mut sum = 0.0;
-    for value in values {
-        if !value.is_finite() {
-            return None;
+#[derive(Clone, Copy)]
+pub struct VectorAdd<'a> {
+    pub quantization: Quantization,
+    pub reduce: Option<usize>,
+    pub m: usize,
+    pub ef: usize,
+    pub attr: Option<&'a [u8]>,
+}
+impl Default for VectorAdd<'_> {
+    fn default() -> Self {
+        Self {
+            quantization: Quantization::Q8,
+            reduce: None,
+            m: DEFAULT_M,
+            ef: 200,
+            attr: None,
         }
-        sum += f64::from(value) * f64::from(value);
     }
-    (sum > 0.0).then(|| sum.sqrt())
 }
 
-fn vector_norm(vector: &[f32]) -> io::Result<f64> {
-    if !(1..=MAX_VECTOR_DIMENSIONS).contains(&vector.len()) {
-        return Err(invalid("unsupported vector dimensionality"));
-    }
-    norm(vector.iter().copied()).ok_or_else(|| invalid("vector must be finite and nonzero"))
+pub enum VectorQuery<'a> {
+    Values(&'a [f32]),
+    Element(&'a [u8]),
 }
 
-struct Vectors<'a> {
-    rows: Pack<'a>,
-    dim: usize,
+pub struct VectorSearch<'a> {
+    pub count: usize,
+    pub ef: usize,
+    pub truth: bool,
+    pub epsilon: f64,
+    pub filter: Option<&'a VectorFilter>,
+    pub filter_ef: Option<usize>,
+    pub attributes: bool,
 }
-impl<'a> Vectors<'a> {
-    fn open(value: Option<&'a [u8]>) -> io::Result<Self> {
-        let mut rows = Pack::open(value, VECTOR)?;
-        let dim = if value.is_some() {
-            u32::from_le_bytes(take_array(&mut rows.data)?) as usize
+impl Default for VectorSearch<'_> {
+    fn default() -> Self {
+        Self {
+            count: 10,
+            ef: 100,
+            truth: false,
+            epsilon: 2.0,
+            filter: None,
+            filter_ef: None,
+            attributes: false,
+        }
+    }
+}
+pub struct VectorHit {
+    pub member: Vec<u8>,
+    pub score: f64,
+    pub attr: Option<Vec<u8>>,
+}
+pub struct VectorInfo {
+    pub encoding: Quantization,
+    pub m: usize,
+    pub dim: usize,
+    pub input: usize,
+    pub count: usize,
+    pub level: usize,
+    pub attrs: usize,
+    pub uid: u64,
+    pub serial: u64,
+}
+pub struct VectorRaw {
+    pub encoding: Quantization,
+    pub data: Vec<u8>,
+    pub norm: f32,
+    pub range: f32,
+}
+pub type VectorNeighbors = Vec<Vec<(Vec<u8>, f64)>>;
+
+fn random() -> u64 {
+    RandomState::new().hash_one(0u64)
+}
+fn dimension_mismatch(got: usize, dim: usize) -> io::Error {
+    io::Error::new(
+        io::ErrorKind::InvalidInput,
+        format!("ERR Vector dimension mismatch - got {got} but set has {dim}"),
+    )
+}
+fn projection_mismatch(got: usize, want: usize) -> io::Error {
+    io::Error::new(
+        io::ErrorKind::InvalidInput,
+        format!(
+            "ERR Input dimension mismatch for projection - got {got} but projection expects {want}"
+        ),
+    )
+}
+fn check_dims(values: &[f32]) -> io::Result<()> {
+    if !(1..=MAX_VECTOR_DIMENSIONS).contains(&values.len()) {
+        Err(invalid("ERR invalid vector specification"))
+    } else {
+        Ok(())
+    }
+}
+fn new_config(vector: &[f32], opt: VectorAdd<'_>) -> Config {
+    Config {
+        dim: opt.reduce.unwrap_or(vector.len()),
+        input_dim: if opt.reduce.is_some() {
+            vector.len()
         } else {
             0
-        };
-        if value.is_some_and(|v| {
-            v.len() > MAX_SET_BYTES
-                || rows.count == 0
-                || !(1..=MAX_VECTOR_DIMENSIONS).contains(&dim)
-                || rows.count.saturating_mul(dim) > MAX_COMPONENTS
-        }) {
-            return Err(corrupt());
+        },
+        enc: opt.quantization,
+        metric: GraphMetric::Cosine,
+        m: opt.m,
+        uid: random() >> 1,
+        serial: 0,
+        entry: 0,
+        max_level: 0,
+        attrs: 0,
+    }
+}
+
+/// The adjacent insertion-order nodes form a protected bidirectional chain at
+/// level zero so pruning or deletion cannot disconnect the search graph.
+fn chain(nodes: &mut [Node<'_>], id: usize) {
+    for n in [
+        id.checked_sub(1),
+        id.checked_add(1).filter(|&v| v < nodes.len()),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        if !nodes[id].links[0].contains(&n) {
+            nodes[id].links[0].push(n);
         }
-        Ok(Self { rows, dim })
-    }
-
-    fn one(&mut self) -> io::Result<(&'a [u8], &'a [u8])> {
-        let member = self.rows.one()?;
-        let (coords, rest) = self
-            .rows
-            .data
-            .split_at_checked(self.dim * 4)
-            .ok_or_else(corrupt)?;
-        self.rows.data = rest;
-        Ok((member, coords))
+        if !nodes[n].links[0].contains(&id) {
+            nodes[n].links[0].push(id);
+        }
     }
 }
 
-struct Hit<'a> {
-    member: &'a [u8],
-    score: f64,
-}
-// The worst hit is at the top of the heap. Ties prefer ascending member bytes.
-impl Ord for Hit<'_> {
-    fn cmp(&self, other: &Self) -> Ordering {
-        other
-            .score
-            .total_cmp(&self.score)
-            .then_with(|| self.member.cmp(other.member))
+fn prune(c: Config, nodes: &mut [Node<'_>], id: usize, level: usize) {
+    let cap = c.m * if level == 0 { 2 } else { 1 };
+    if nodes[id].links[level].len() <= cap {
+        return;
     }
-}
-impl PartialOrd for Hit<'_> {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
+    let mut links = std::mem::take(&mut nodes[id].links[level]);
+    links.sort_unstable_by_key(|&n| {
+        std::cmp::Reverse((
+            level == 0 && n.abs_diff(id) == 1,
+            c.rank(&nodes[id].embedding, &nodes[n].embedding),
+        ))
+    });
+    for dropped in links.drain(cap..) {
+        nodes[dropped].links[level].retain(|&n| n != id);
     }
+    nodes[id].links[level] = links;
 }
-impl PartialEq for Hit<'_> {
-    fn eq(&self, other: &Self) -> bool {
-        self.cmp(other) == Ordering::Equal
-    }
-}
-impl Eq for Hit<'_> {}
 
 impl<B: NativeBackend> Native<B> {
-    /// Insert or replace one member. Returns true only for a new member.
+    fn with_vectors<R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<View<'_>>) -> io::Result<R>,
+    ) -> io::Result<R> {
+        self.0
+            .native_read(key, |bytes| f(bytes.map(View::open).transpose()?))?
+    }
+
     pub fn vadd(&self, key: &[u8], member: &[u8], vector: &[f32]) -> io::Result<bool> {
-        vector_norm(vector)?;
-        if member.len() > MAX_SET_BYTES - 14 - vector.len() * 4 {
-            return Err(invalid("vector member too large"));
+        self.vadd_with(key, member, vector, VectorAdd::default())
+    }
+
+    pub fn vadd_with(
+        &self,
+        key: &[u8],
+        member: &[u8],
+        vector: &[f32],
+        opt: VectorAdd<'_>,
+    ) -> io::Result<bool> {
+        self.vadd_metric(key, member, vector, opt, GraphMetric::Cosine)
+    }
+    pub(super) fn vadd_metric(
+        &self,
+        key: &[u8],
+        member: &[u8],
+        vector: &[f32],
+        opt: VectorAdd<'_>,
+        metric: GraphMetric,
+    ) -> io::Result<bool> {
+        check_dims(vector)?;
+        if !(4..=4096).contains(&opt.m) {
+            return Err(invalid("ERR invalid M"));
+        }
+        if !(1..=1000000).contains(&opt.ef) {
+            return Err(invalid("ERR invalid EF"));
+        }
+        if opt.reduce.is_some_and(|n| n == 0 || n > vector.len()) {
+            return Err(invalid("ERR invalid vector specification"));
+        }
+        if member.len() > MAX_SET_BYTES || opt.attr.is_some_and(|v| v.len() > MAX_SET_BYTES) {
+            return Err(invalid("ERR vector set limit exceeded"));
         }
         self.edit(key, |previous| {
-            let mut set = Vectors::open(previous)?;
-            if set.dim != 0 && set.dim != vector.len() {
-                return Err(invalid("vector dimensionality mismatch"));
+            let view = previous.map(View::open).transpose()?;
+            let mut c = view
+                .as_ref()
+                .map(|v| v.config)
+                .unwrap_or_else(|| new_config(vector, opt));
+            c.metric = metric;
+            if c.enc != opt.quantization {
+                return Err(invalid(
+                    "ERR asked quantization mismatch with existing vector set",
+                ));
             }
-            let row_size = 4 + member.len() + vector.len() * 4;
-            for _ in 0..set.rows.count {
-                let offset = set.rows.data.len();
-                let (name, old) = set.one()?;
-                if name != member {
-                    continue;
-                }
-                if old
-                    .as_chunks::<4>()
-                    .0
-                    .iter()
-                    .zip(vector)
-                    .all(|(a, b)| *a == b.to_le_bytes())
-                {
-                    return Ok((Change::Keep, false));
-                }
-                let previous = previous.ok_or_else(corrupt)?;
-                let mut out = previous.to_vec();
-                let start = previous.len() - offset + 4 + member.len();
-                for (slot, value) in out[start..start + old.len()]
-                    .as_chunks_mut::<4>()
-                    .0
-                    .iter_mut()
-                    .zip(vector)
-                {
-                    slot.copy_from_slice(&value.to_le_bytes());
-                }
-                return Ok((Change::set(out), false));
+            if c.m != opt.m {
+                return Err(invalid(
+                    "ERR asked M value mismatch with existing vector set",
+                ));
             }
-            set.rows.done()?;
-            let count = set.rows.count + 1;
-            if count * vector.len() > MAX_COMPONENTS
-                || previous.map_or(10, <[u8]>::len) + row_size > MAX_SET_BYTES
+            if c.input_dim == 0 && c.dim != vector.len()
+                || c.input_dim != 0 && opt.reduce != Some(c.dim)
             {
-                return Err(invalid("vector set limit exceeded"));
+                return Err(dimension_mismatch(vector.len(), c.dim));
             }
-            let mut out = header(VECTOR, count)?;
-            out.extend_from_slice(&(vector.len() as u32).to_le_bytes());
-            out.reserve(previous.map_or(0, |p| p.len() - 10) + row_size);
-            if let Some(previous) = previous {
-                out.extend_from_slice(&previous[10..]);
+            if c.input_dim == 0 && opt.reduce.is_some() {
+                return Err(invalid(
+                    "ERR cannot add projection to existing set without projection",
+                ));
             }
-            append(&mut out, member)?;
-            for value in vector {
-                out.extend_from_slice(&value.to_le_bytes());
+            if c.input_dim != 0 && vector.len() != c.input_dim {
+                return Err(projection_mismatch(vector.len(), c.input_dim));
             }
-            Ok((Change::set(out), true))
+            let projected;
+            let values = if c.input_dim != 0 {
+                projected = project(vector, c.dim);
+                &projected[..]
+            } else {
+                vector
+            };
+            let embedding = c.enc.encode(values)?;
+            let existing = view.as_ref().map(|v| v.find(member)).transpose()?.flatten();
+            let old = existing
+                .map(|id| view.as_ref().unwrap().row(id))
+                .transpose()?;
+            let id = existing.unwrap_or_else(|| view.as_ref().map_or(0, |v| v.count));
+            let level = old.as_ref().map_or_else(
+                || ((random().trailing_zeros() / 2) as usize).min(31),
+                |n| n.level,
+            );
+            let mut links = vec![Vec::new(); level + 1];
+            if let Some(view) = &view {
+                let mut entry = view.descend(&embedding, level)?;
+                for layer in (0..=level.min(c.max_level)).rev() {
+                    let found =
+                        view.search(&embedding, entry, layer, opt.ef.max(opt.m).min(view.count))?;
+                    entry = found[0].1;
+                    links[layer] = found
+                        .into_iter()
+                        .map(|(_, n)| n)
+                        .filter(|&n| n != id)
+                        .take(c.m)
+                        .collect();
+                }
+            }
+            let attr = match old {
+                None => opt.attr,
+                Some(n) => match opt.attr {
+                    None => n.attr,
+                    Some(v) => (!v.is_empty()).then_some(v),
+                },
+            };
+            let node = Node {
+                member,
+                attr,
+                embedding,
+                links,
+            };
+            let image = if let Some(v) = view {
+                Update::new(v).put(id, node)?
+            } else {
+                c.serial = 1;
+                pack(c, &[node])?
+            };
+            Ok((Change::set(image), existing.is_none()))
         })
-    }
-
-    pub fn vcard(&self, key: &[u8]) -> io::Result<usize> {
-        self.0
-            .native_read(key, |value| Ok(Vectors::open(value)?.rows.count))?
-    }
-
-    pub fn vdim(&self, key: &[u8]) -> io::Result<usize> {
-        self.0
-            .native_read(key, |value| Ok(Vectors::open(value)?.dim))?
     }
 
     pub fn vrem(&self, key: &[u8], member: &[u8]) -> io::Result<bool> {
         self.edit(key, |previous| {
-            let mut set = Vectors::open(previous)?;
-            for _ in 0..set.rows.count {
-                let offset = set.rows.data.len();
-                if set.one()?.0 == member {
-                    if set.rows.count == 1 {
-                        return Ok((Change::Delete, true));
+            let Some(bytes) = previous else {
+                return Ok((Change::Keep, false));
+            };
+            let v = View::open(bytes)?;
+            let Some(id) = v.find(member)? else {
+                return Ok((Change::Keep, false));
+            };
+            if v.count == 1 {
+                return Ok((Change::Delete, true));
+            }
+            let mut nodes = v.nodes()?;
+            nodes.remove(id);
+            for n in &mut nodes {
+                for layer in &mut n.links {
+                    layer.retain(|&i| i != id);
+                    for i in layer {
+                        if *i > id {
+                            *i -= 1;
+                        }
                     }
-                    let previous = previous.ok_or_else(corrupt)?;
-                    let mut out =
-                        Vec::with_capacity(previous.len() - 4 - member.len() - 4 * set.dim);
-                    out.extend_from_slice(&previous[..2]);
-                    out.extend_from_slice(&((set.rows.count - 1) as u32).to_le_bytes());
-                    out.extend_from_slice(&previous[6..previous.len() - offset]);
-                    out.extend_from_slice(set.rows.data);
-                    return Ok((Change::set(out), true));
                 }
             }
-            set.rows.done()?;
-            Ok((Change::Keep, false))
+            let near = id.min(nodes.len() - 1);
+            chain(&mut nodes, near);
+            for n in near.saturating_sub(1)..=(near + 1).min(nodes.len() - 1) {
+                prune(v.config, &mut nodes, n, 0);
+            }
+            Ok((Change::set(pack(v.config, &nodes)?), true))
+        })
+    }
+    pub fn vinfo(&self, key: &[u8]) -> io::Result<Option<VectorInfo>> {
+        self.with_vectors(key, |v| {
+            Ok(v.map(|v| {
+                let c = v.config;
+                VectorInfo {
+                    encoding: c.enc,
+                    m: c.m,
+                    dim: c.dim,
+                    input: c.input_dim,
+                    count: v.count,
+                    level: c.max_level,
+                    attrs: c.attrs,
+                    uid: c.uid,
+                    serial: c.serial,
+                }
+            }))
+        })
+    }
+    #[cfg(feature = "search")]
+    pub(super) fn nearest_documents(
+        &self,
+        key: &[u8],
+        vector: &[f32],
+        limit: usize,
+        ef: usize,
+    ) -> io::Result<Vec<Vec<u8>>> {
+        self.with_vectors(key, |v| {
+            let Some(v) = v else { return Ok(Vec::new()) };
+            if v.config.dim != vector.len() {
+                return Err(invalid("ERR vector dimension mismatch"));
+            }
+            let q = v.config.enc.encode(vector)?;
+            let entry = v.descend(&q, 0)?;
+            v.search(&q, entry, 0, ef.max(limit).min(v.count))?
+                .into_iter()
+                .take(limit)
+                .map(|(_, id)| Ok(v.row(id)?.member.to_vec()))
+                .collect()
         })
     }
 
-    /// Exact top-k cosine similarity, normalized to [0, 1].
+    pub fn vcard(&self, key: &[u8]) -> io::Result<usize> {
+        self.with_vectors(key, |v| Ok(v.map_or(0, |v| v.count)))
+    }
+    pub fn vdim(&self, key: &[u8]) -> io::Result<usize> {
+        self.with_vectors(key, |v| Ok(v.map_or(0, |v| v.config.dim)))
+    }
+    pub fn vismember(&self, key: &[u8], name: &[u8]) -> io::Result<bool> {
+        self.with_vectors(key, |v| {
+            Ok(v.map(|v| v.find(name)).transpose()?.flatten().is_some())
+        })
+    }
+    pub fn vsetattr(&self, key: &[u8], name: &[u8], attr: &[u8]) -> io::Result<bool> {
+        self.edit(key, |previous| {
+            let Some(bytes) = previous else {
+                return Ok((Change::Keep, false));
+            };
+            let v = View::open(bytes)?;
+            let Some(id) = v.find(name)? else {
+                return Ok((Change::Keep, false));
+            };
+            if attr.len() > MAX_SET_BYTES {
+                return Err(invalid("ERR vector set limit exceeded"));
+            }
+            let image = Update::new(v).set_attr(id, (!attr.is_empty()).then_some(attr))?;
+            Ok((Change::set(image), true))
+        })
+    }
+    pub fn vgetattr(&self, key: &[u8], name: &[u8]) -> io::Result<Option<Vec<u8>>> {
+        self.with_vectors(key, |v| {
+            let Some(v) = v else { return Ok(None) };
+            let Some(id) = v.find(name)? else {
+                return Ok(None);
+            };
+            Ok(v.row(id)?.attr.map(<[u8]>::to_vec))
+        })
+    }
+    pub fn vemb(&self, key: &[u8], name: &[u8]) -> io::Result<Option<Vec<f32>>> {
+        self.with_vectors(key, |v| {
+            let Some(v) = v else { return Ok(None) };
+            let Some(id) = v.find(name)? else {
+                return Ok(None);
+            };
+            Ok(Some(
+                v.config.enc.decode(v.config.dim, &v.row(id)?.embedding),
+            ))
+        })
+    }
+    pub fn vemb_raw(&self, key: &[u8], name: &[u8]) -> io::Result<Option<VectorRaw>> {
+        self.with_vectors(key, |v| {
+            let Some(v) = v else { return Ok(None) };
+            let Some(id) = v.find(name)? else {
+                return Ok(None);
+            };
+            let e = v.row(id)?.embedding;
+            Ok(Some(VectorRaw {
+                encoding: v.config.enc,
+                data: e.data.into_owned(),
+                norm: e.l2,
+                range: e.range,
+            }))
+        })
+    }
+    pub fn vlinks(&self, key: &[u8], name: &[u8]) -> io::Result<Option<VectorNeighbors>> {
+        self.with_vectors(key, |v| {
+            let Some(v) = v else { return Ok(None) };
+            let Some(id) = v.find(name)? else {
+                return Ok(None);
+            };
+            let row = v.row(id)?;
+            let c = v.config;
+            (0..=row.level)
+                .rev()
+                .map(|layer| {
+                    row.neighbors(layer)?
+                        .iter()
+                        .map(|&i| {
+                            let other = v.row(u32::from_le_bytes(i) as usize)?;
+                            Ok((
+                                other.member.to_vec(),
+                                f64::from(c.enc.similarity(
+                                    c.dim,
+                                    &row.embedding,
+                                    &other.embedding,
+                                )),
+                            ))
+                        })
+                        .collect()
+                })
+                .collect::<io::Result<_>>()
+                .map(Some)
+        })
+    }
+
+    pub fn vrange(
+        &self,
+        key: &[u8],
+        start: &[u8],
+        end: &[u8],
+        count: i64,
+    ) -> io::Result<Vec<Vec<u8>>> {
+        fn valid(v: &[u8]) -> bool {
+            v.len() > 1 && matches!(v[0], b'[' | b'(') || matches!(v, b"-" | b"+")
+        }
+        if !valid(start) {
+            return Err(invalid("ERR invalid start range format"));
+        }
+        if !valid(end) {
+            return Err(invalid("ERR invalid end range format"));
+        }
+        if start == b"+" || end == b"-" {
+            return Err(invalid(
+                "ERR '-' can only be used as first argument, '+' only as second",
+            ));
+        }
+        self.with_vectors(key, |v| {
+            let mut out = Vec::new();
+            let Some(v) = v else { return Ok(out) };
+            for i in 0..v.count {
+                if count >= 0 && out.len() == count as usize {
+                    break;
+                }
+                let name = v.row(v.sorted_id(i)?)?.member;
+                if end != b"+" && (name > &end[1..] || name == &end[1..] && end[0] == b'(') {
+                    break;
+                }
+                if start == b"-" || name > &start[1..] || name == &start[1..] && start[0] == b'[' {
+                    out.push(name.to_vec());
+                }
+            }
+            Ok(out)
+        })
+    }
+
+    pub fn vrandmember(&self, key: &[u8], count: i64) -> io::Result<Vec<Vec<u8>>> {
+        self.with_vectors(key, |v| {
+            let mut out = Vec::new();
+            let Some(v) = v else { return Ok(out) };
+            let amount = if count < 0 {
+                usize::try_from(count.unsigned_abs()).unwrap_or(usize::MAX)
+            } else {
+                (count as usize).min(v.count)
+            };
+            let mut charged = 0usize;
+            let mut state = RandomState::new().hash_one(0usize);
+            let start = state as usize % v.count;
+            for i in 0..amount {
+                state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+                let id = if count < 0 {
+                    ((u128::from(state) * v.count as u128) >> 64) as usize
+                } else {
+                    (start + i) % v.count
+                };
+                let member = v.row(id)?.member;
+                charged = charged.saturating_add(member.len() + std::mem::size_of::<Vec<u8>>());
+                if charged > MAX_SET_BYTES {
+                    return Err(invalid("ERR reply exceeds service limit"));
+                }
+                out.push(member.to_vec());
+            }
+            Ok(out)
+        })
+    }
+
     pub fn vsim(
         &self,
         key: &[u8],
         vector: &[f32],
         count: usize,
     ) -> io::Result<Vec<(Vec<u8>, f64)>> {
-        let query_norm = vector_norm(vector)?;
-        if !(1..=MAX_VECTOR_RESULTS).contains(&count) {
-            return Err(invalid("unsupported vector result count"));
-        }
-        self.0.native_read(key, |value| {
-            let mut set = Vectors::open(value)?;
-            if set.dim != 0 && set.dim != vector.len() {
-                return Err(invalid("vector dimensionality mismatch"));
+        self.vsearch(
+            key,
+            VectorQuery::Values(vector),
+            &VectorSearch {
+                count,
+                ..Default::default()
+            },
+        )
+        .map(|v| {
+            v.unwrap_or_default()
+                .into_iter()
+                .map(|h| (h.member, h.score))
+                .collect()
+        })
+    }
+    /// Missing keys are distinguished because RESP3 VSIM uses an empty array
+    /// for them even when metadata options would normally produce a map.
+    pub fn vsearch(
+        &self,
+        key: &[u8],
+        query: VectorQuery<'_>,
+        opt: &VectorSearch<'_>,
+    ) -> io::Result<Option<Vec<VectorHit>>> {
+        self.with_vectors(key, |v| {
+            let Some(v) = v else { return Ok(None) };
+            let c = v.config;
+            let q = match query {
+                VectorQuery::Values(vec) => {
+                    check_dims(vec)?;
+                    if vec.len() == c.dim {
+                        c.enc.encode(vec)?
+                    } else if vec.len() == c.input_dim {
+                        c.enc.encode(&project(vec, c.dim))?
+                    } else if c.input_dim != 0 {
+                        return Err(projection_mismatch(vec.len(), c.input_dim));
+                    } else {
+                        return Err(dimension_mismatch(vec.len(), c.dim));
+                    }
+                }
+                VectorQuery::Element(name) => {
+                    let id = v
+                        .find(name)?
+                        .ok_or_else(|| invalid("ERR element not found in set"))?;
+                    c.enc.encode(&c.enc.decode(c.dim, &v.row(id)?.embedding))?
+                }
+            };
+            if opt.count == 0 {
+                return Err(invalid("ERR invalid COUNT"));
             }
-            let mut best = BinaryHeap::with_capacity(count.min(set.rows.count));
-            for _ in 0..set.rows.count {
-                let (member, coords) = set.one()?;
-                let (mut dot, mut squared) = (0.0, 0.0);
-                for (&a, &b) in coords.as_chunks::<4>().0.iter().zip(vector) {
-                    let a = f64::from(f32::from_le_bytes(a));
-                    dot += a * f64::from(b);
-                    squared += a * a;
+            let mut best = BinaryHeap::new();
+            let mut collect = |id: usize, score: f32| -> io::Result<()> {
+                if 1.0 - f64::from(score) > opt.epsilon {
+                    return Ok(());
                 }
-                if squared == 0.0 || !squared.is_finite() {
-                    return Err(corrupt());
+                let row = v.row(id)?;
+                if let Some(filter) = opt.filter
+                    && !row.attr.is_some_and(|attr| filter.matches(attr))
+                {
+                    return Ok(());
                 }
-                let score = (0.5 + 0.5 * dot / (query_norm * squared.sqrt())).clamp(0.0, 1.0);
-                let hit = Hit { member, score };
-                if best.len() < count {
+                let hit = (std::cmp::Reverse(score.to_bits()), row.member, id);
+                if best.len() < opt.count {
                     best.push(hit);
-                } else if best.peek().is_some_and(|worst| hit < *worst) {
-                    *best.peek_mut().expect("nonzero top-k") = hit;
+                } else if hit < *best.peek().unwrap() {
+                    *best.peek_mut().unwrap() = hit;
+                }
+                Ok(())
+            };
+            if opt.truth {
+                for id in 0..v.count {
+                    collect(id, c.enc.similarity(c.dim, &q, &v.row(id)?.embedding))?;
+                }
+            } else {
+                let entry = v.descend(&q, 0)?;
+                let ef = opt.ef.max(opt.count).min(v.count);
+                let mut breadth = ef;
+                if opt.filter.is_some() {
+                    breadth = breadth
+                        .max(
+                            opt.filter_ef
+                                .unwrap_or_else(|| opt.count.saturating_mul(100)),
+                        )
+                        .min(v.count);
+                }
+                for (score, id) in v.search(&q, entry, 0, breadth)? {
+                    collect(id, f32::from_bits(score))?;
                 }
             }
-            set.rows.done()?;
-            Ok(best
+            let hits = best
                 .into_sorted_vec()
                 .into_iter()
-                .map(|h| (h.member.to_vec(), h.score))
-                .collect())
-        })?
+                .map(|(std::cmp::Reverse(score), name, id)| {
+                    Ok(VectorHit {
+                        member: name.to_vec(),
+                        score: f64::from(f32::from_bits(score)),
+                        attr: if opt.attributes {
+                            v.row(id)?.attr.map(<[u8]>::to_vec)
+                        } else {
+                            None
+                        },
+                    })
+                })
+                .collect::<io::Result<_>>()?;
+            Ok(Some(hits))
+        })
     }
 }
 
@@ -239,50 +663,118 @@ mod tests {
     use crate::ByteStore;
 
     #[test]
-    fn exact_search_update_delete_and_reject_invalid_vectors() -> io::Result<()> {
+    fn quantized_embeddings_attributes_and_updates() -> io::Result<()> {
         let db = Native::new(ByteStore::new(2));
         assert!(db.vsim(b"k", &[1.0], 1)?.is_empty());
-        for (id, vector) in [
-            (b"z", [1.0, 0.0]),
-            (b"a", [1.0, 0.0]),
-            (b"b", [0.0, 1.0]),
-            (b"c", [-1.0, 0.0]),
-        ] {
-            assert!(db.vadd(b"k", id, &vector)?);
+        for (i, encoding) in [Quantization::Float, Quantization::Q8, Quantization::Binary]
+            .into_iter()
+            .enumerate()
+        {
+            let key = [i as u8];
+            let opt = VectorAdd {
+                quantization: encoding,
+                attr: Some(br#"{"price":10}"#),
+                ..Default::default()
+            };
+            assert!(db.vadd_with(&key, b"a", &[3.0, -4.0], opt)?);
+            assert!(db.vadd_with(&key, b"b", &[-3.0, 4.0], VectorAdd { attr: None, ..opt })?);
+            assert_eq!(db.key_type(&key)?, "vectorset");
+            assert!(db.get(&key).is_err());
+            let raw = db.vemb_raw(&key, b"a")?.unwrap();
+            assert_eq!(raw.norm, 5.0);
+            assert_eq!(raw.data.len(), encoding.bytes(2));
+            let coordinates = db.vemb(&key, b"a")?.unwrap();
+            if encoding == Quantization::Binary {
+                assert_eq!(coordinates, [1.0, -1.0]);
+            } else {
+                assert!((coordinates[0] - 3.0).abs() < 0.03);
+            }
+            let filter = VectorFilter::parse(br#".price in [10, 20] and .price ** 2 == 100"#)?;
+            let hits = db
+                .vsearch(
+                    &key,
+                    VectorQuery::Element(b"a"),
+                    &VectorSearch {
+                        filter: Some(&filter),
+                        attributes: true,
+                        ..Default::default()
+                    },
+                )?
+                .unwrap();
+            assert_eq!(hits.len(), 1);
+            assert_eq!(hits[0].member, b"a");
+            assert!(hits[0].score > 0.99);
+            assert_eq!(hits[0].attr.as_deref(), opt.attr);
+            assert!(db.vadd_with(&key, b"a", &[f32::NAN, 1.0], opt).is_err());
+            assert!(db.vadd_with(&key, b"a", &[0.0], opt).is_err());
+            assert!(db.vsetattr(&key, b"a", b"")?);
+            assert_eq!(db.vgetattr(&key, b"a")?, None);
+            assert!(db.vsim(&key, &[1.0, 1.0], 0).is_err());
+            assert!(!db.vrem(&key, b"missing")?);
+            assert!(db.vrem(&key, b"a")?);
+            assert!(db.vrem(&key, b"b")?);
+            assert_eq!(db.key_type(&key)?, "none");
         }
-        assert_eq!(db.key_type(b"k")?, "vectorset");
-        assert!(db.get(b"k").is_err());
-        assert_eq!(db.vcard(b"k")?, 4);
-        assert_eq!(db.vdim(b"k")?, 2);
-        assert_eq!(
-            db.vsim(b"k", &[2.0, 0.0], 3)?,
-            vec![
-                (b"a".to_vec(), 1.0),
-                (b"z".to_vec(), 1.0),
-                (b"b".to_vec(), 0.5)
-            ]
-        );
-        assert!(!db.vadd(b"k", b"z", &[1.0, 0.0])?);
-        assert!(!db.vadd(b"k", b"b", &[-2.0, 0.0])?);
-        for invalid in [
-            &[][..],
-            &[0.0, 0.0],
-            &[f32::NAN, 1.0],
-            &[1.0],
-            &[1.0, f32::INFINITY],
-        ] {
-            assert!(db.vadd(b"k", b"bad", invalid).is_err());
-        }
-        assert_eq!(db.vcard(b"k")?, 4);
-        assert!(db.vsim(b"k", &[1.0, 0.0], 0).is_err());
-        assert!(db.vsim(b"k", &[1.0, 0.0], MAX_VECTOR_RESULTS + 1).is_err());
-        assert!(!db.vrem(b"k", b"missing")?);
-        for id in [b"a", b"c", b"z"] {
-            assert!(db.vrem(b"k", id)?);
-        }
-        assert_eq!(db.vsim(b"k", &[1.0, 0.0], 1)?, vec![(b"b".to_vec(), 0.0)]);
-        assert!(db.vrem(b"k", b"b")?);
-        assert_eq!(db.key_type(b"k")?, "none");
         Ok(())
+    }
+
+    #[test]
+    fn graph_survives_deletion_replacement_and_projection() -> io::Result<()> {
+        let db = Native::new(ByteStore::new(2));
+        let opt = VectorAdd {
+            m: 4,
+            ef: 8,
+            reduce: Some(3),
+            ..Default::default()
+        };
+        for i in 0..128u8 {
+            db.vadd_with(b"k", &[i], &[f32::from(i), 1.0, -1.0, 3.0], opt)?;
+        }
+        for i in (0..128u8).step_by(3) {
+            assert!(db.vrem(b"k", &[i])?);
+        }
+        for i in (1..128u8).step_by(3) {
+            assert!(!db.vadd_with(b"k", &[i], &[-1.0, f32::from(i), 2.0, -4.0], opt)?);
+        }
+        let query = [0.2, 0.5, -1.0, 3.0];
+        let search = |truth| {
+            db.vsearch(
+                b"k",
+                VectorQuery::Values(&query),
+                &VectorSearch {
+                    truth,
+                    count: 1000,
+                    ..Default::default()
+                },
+            )
+        };
+        let approximate = search(false)?.unwrap();
+        let exact = search(true)?.unwrap();
+        assert_eq!(approximate.len(), 85);
+        assert!(
+            approximate
+                .iter()
+                .zip(exact)
+                .all(|(a, b)| a.member == b.member && a.score == b.score)
+        );
+        assert_eq!(db.vinfo(b"k")?.unwrap().input, 4);
+        for hit in approximate {
+            for layer in db.vlinks(b"k", &hit.member)?.unwrap() {
+                for (neighbor, _) in layer {
+                    assert!(db.visim_neighbor(b"k", &neighbor, &hit.member)?);
+                }
+            }
+        }
+        Ok(())
+    }
+    impl<B: NativeBackend> Native<B> {
+        fn visim_neighbor(&self, key: &[u8], neighbor: &[u8], member: &[u8]) -> io::Result<bool> {
+            Ok(self
+                .vlinks(key, neighbor)?
+                .unwrap()
+                .iter()
+                .flatten()
+                .any(|(n, _)| n == member))
+        }
     }
 }

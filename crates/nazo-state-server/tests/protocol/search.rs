@@ -1,0 +1,95 @@
+use super::{Directory, Server, expect};
+use std::time::{Duration, Instant};
+
+#[test]
+fn sync_restores_schema_alias_and_sources_and_rebuilds_the_graph() {
+    let disk = Directory::new();
+    let server = Server::start_mode(Some(&disk.0), Some("sync-group"));
+    let mut s = server.connect();
+    let q = [0u8, 0, 128, 63, 0, 0, 0, 0];
+    let nearest = &[
+        b"FT.SEARCH".as_slice(),
+        b"alias",
+        b"*=>[KNN 1 @v $q]",
+        b"PARAMS",
+        b"2",
+        b"q",
+        &q,
+        b"NOCONTENT",
+        b"DIALECT",
+        b"2",
+    ];
+    expect(
+        &mut s,
+        &[
+            &[b"HSET", b"d:one", b"v", &q, b"color", b"red"],
+            &[
+                b"FT.CREATE",
+                b"idx",
+                b"PREFIX",
+                b"1",
+                b"d:",
+                b"SCHEMA",
+                b"v",
+                b"VECTOR",
+                b"HNSW",
+                b"6",
+                b"DIM",
+                b"2",
+                b"TYPE",
+                b"FLOAT32",
+                b"DISTANCE_METRIC",
+                b"L2",
+            ],
+            &[b"FT.ALIASADD", b"alias", b"idx"],
+            &[b"FT.ALTER", b"idx", b"SCHEMA", b"ADD", b"color", b"TAG"],
+            &[b"SET", b"\xffFT", b"visible"],
+            &[b"DEL", b"\xffFT"],
+            nearest,
+        ],
+        b":2\r\n+OK\r\n+OK\r\n+OK\r\n+OK\r\n:1\r\n*2\r\n:1\r\n$5\r\nd:one\r\n",
+    );
+    drop(s);
+    drop(server);
+    let server = Server::start_mode(Some(&disk.0), Some("sync-group"));
+    let mut s = server.connect();
+    expect(
+        &mut s,
+        &[
+            nearest,
+            &[b"FT.TAGVALS", b"idx", b"color"],
+            &[b"FT.DROPINDEX", b"alias"],
+            &[b"FT._LIST"],
+            &[b"HGET", b"d:one", b"color"],
+        ],
+        b"*2\r\n:1\r\n$5\r\nd:one\r\n*1\r\n$3\r\nred\r\n+OK\r\n*0\r\n$3\r\nred\r\n",
+    );
+}
+
+#[test]
+fn lazy_expiration_invalidates_projected_documents_without_a_source_write() {
+    let server = Server::start(None);
+    let mut s = server.connect();
+    let lookup = &[b"FT.SEARCH".as_slice(), b"i", b"@tag:{car}", b"NOCONTENT"];
+    expect(
+        &mut s,
+        &[
+            &[b"FT.CREATE", b"i", b"SCHEMA", b"tag", b"TAG"],
+            &[b"HSET", b"doc", b"tag", b"car"],
+            &[b"PEXPIRE", b"doc", b"200"],
+            lookup,
+        ],
+        b"+OK\r\n:1\r\n:1\r\n*2\r\n:1\r\n$3\r\ndoc\r\n",
+    );
+    let deadline = Instant::now() + Duration::from_secs(3);
+    loop {
+        use std::io::Write;
+        s.write_all(&super::frame(lookup)).unwrap();
+        let reply = super::message(&mut s, nazo_state_server::resp_codec::RespVersion::Resp2);
+        if reply == b"*1\r\n:0\r\n" {
+            break;
+        }
+        assert!(Instant::now() < deadline);
+        std::thread::sleep(Duration::from_millis(15));
+    }
+}

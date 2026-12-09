@@ -135,7 +135,7 @@ fn atomic_writes_keep_pipeline_order_and_the_last_duplicate_value() {
                 &[b"DEL", b"missing", b"k", b"k", b""],
                 &[b"MGET", b"k", b""],
             ],
-            b"+OK\r\n+OK\r\n-ERR wrong number of arguments\r\n*3\r\n$1\r\n\0\r\n$4\r\nlast\r\n$-1\r\n:-1\r\n:2\r\n*2\r\n$-1\r\n$-1\r\n",
+            b"+OK\r\n+OK\r\n-ERR wrong number of arguments for 'mset' command\r\n*3\r\n$1\r\n\0\r\n$4\r\nlast\r\n$-1\r\n:-1\r\n:2\r\n*2\r\n$-1\r\n$-1\r\n",
         );
         drop(client);
         drop(server);

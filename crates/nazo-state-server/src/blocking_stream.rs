@@ -38,6 +38,7 @@ struct State {
 type Pulse = dyn Fn() + Send + Sync;
 struct KeyWaiters {
     queues: GroupQueues,
+    readers: Vec<Waiter>,
     pulse: Arc<Pulse>,
 }
 
@@ -46,6 +47,7 @@ impl KeyWaiters {
         let weak = Arc::downgrade(broker);
         Self {
             queues: GroupQueues::new(),
+            readers: Vec::new(),
             pulse: Arc::new(move || {
                 if let Some(broker) = weak.upgrade() {
                     broker.changed(&physical);
@@ -71,7 +73,12 @@ impl Broker {
     fn changed(&self, physical: &[u8]) {
         let state = self.state.lock().unwrap();
         if let Some(key) = state.keys.get(physical) {
-            for w in key.queues.values().filter_map(|q| q.front()) {
+            for w in key
+                .queues
+                .values()
+                .filter_map(|q| q.front())
+                .chain(&key.readers)
+            {
                 w.ready();
             }
         }
@@ -86,9 +93,13 @@ pub(super) struct Block {
     // Ordered, including duplicates for Redis-compatible response order.
     keys: Vec<(Vec<u8>, Vec<u8>)>,
     group: Vec<u8>,
+    plain: Option<Vec<Vec<u8>>>,
     consumer: Vec<u8>,
     count: usize,
+    limits: commands::StreamLimits,
     no_ack: bool,
+    claim: Option<u64>,
+    claim_deadline: Option<Instant>,
     request_deadline: Option<Instant>,
     watches: Vec<KeyWatch>,
 }
@@ -102,6 +113,61 @@ impl Block {
         request: groups::Read<'_>,
         timeout_ms: u64,
     ) -> Result<Self, &'static str> {
+        Self::join(
+            broker,
+            db,
+            wake,
+            slot,
+            request.keys(),
+            request.delivery,
+            None,
+            timeout_ms,
+        )
+    }
+
+    pub(super) fn plain(
+        broker: &Arc<Broker>,
+        database: DatabaseId,
+        wake: Arc<Wake>,
+        slot: usize,
+        request: commands::PlainRead<'_>,
+        db: &impl Engine,
+    ) -> io::Result<Self> {
+        let store = Database::new(db, database.0);
+        let native = nazo_state::native::Native::new(commands::Adapter(&store));
+        let ids = native.xread_cursors(&request.keys, &request.ids)?;
+        let spec = groups::Delivery {
+            group: &[],
+            consumer: &[],
+            count: request.count.unwrap_or(0),
+            limits: request.limits,
+            no_ack: false,
+            claim: None,
+        };
+        Self::join(
+            broker,
+            database,
+            wake,
+            slot,
+            request.keys.into_iter(),
+            spec,
+            Some(ids),
+            request.block.expect("blocking request"),
+        )
+        .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, &e[1..]))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn join<'a>(
+        broker: &Arc<Broker>,
+        db: DatabaseId,
+        wake: Arc<Wake>,
+        slot: usize,
+        stream_keys: impl Iterator<Item = &'a [u8]>,
+        spec: groups::Delivery<'_>,
+        plain: Option<Vec<Vec<u8>>>,
+        timeout_ms: u64,
+    ) -> Result<Self, &'static str> {
         let deadline = if timeout_ms == 0 {
             None
         } else {
@@ -111,7 +177,7 @@ impl Block {
                     .ok_or("-ERR timeout exceeds service range")?,
             )
         };
-        let spec = request.delivery;
+
         if [spec.group, spec.consumer]
             .iter()
             .any(|name| name.len() > MAX_NAME)
@@ -119,8 +185,12 @@ impl Block {
             return Err("-ERR stream group or consumer name outside service range");
         }
         let mut keys = Vec::new();
-        let mut bytes = spec.group.len() + spec.consumer.len();
-        for key in request.keys() {
+        let mut bytes = spec.group.len()
+            + spec.consumer.len()
+            + plain.as_ref().map_or(0, |ids| {
+                ids.iter().map(|id| id.len() + size_of::<Vec<u8>>()).sum()
+            });
+        for key in stream_keys {
             if key.len() > MAX_KEY {
                 return Err("-ERR blocking stream key too large");
             }
@@ -140,18 +210,24 @@ impl Block {
             if keys[..i].iter().any(|(_, prev)| prev == key) {
                 continue;
             }
-            state
+            let lists = state
                 .keys
                 .entry(key.clone())
-                .or_insert_with(|| KeyWaiters::new(broker, key.clone()))
-                .queues
-                .entry(spec.group.to_vec())
-                .or_default()
-                .push_back(Waiter {
-                    id,
-                    slot,
-                    wake: wake.clone(),
-                });
+                .or_insert_with(|| KeyWaiters::new(broker, key.clone()));
+            let waiter = Waiter {
+                id,
+                slot,
+                wake: wake.clone(),
+            };
+            if plain.is_some() {
+                lists.readers.push(waiter);
+            } else {
+                lists
+                    .queues
+                    .entry(spec.group.to_vec())
+                    .or_default()
+                    .push_back(waiter);
+            }
         }
         Ok(Self {
             broker: broker.clone(),
@@ -160,9 +236,13 @@ impl Block {
             db,
             keys,
             group: spec.group.to_vec(),
+            plain,
             consumer: spec.consumer.to_vec(),
             count: spec.count,
+            limits: spec.limits,
             no_ack: spec.no_ack,
+            claim: spec.claim,
+            claim_deadline: None,
             request_deadline: deadline,
             watches: Vec::new(),
         })
@@ -171,6 +251,7 @@ impl Block {
     pub(super) fn deadline(&self) -> Option<Instant> {
         self.request_deadline
             .into_iter()
+            .chain(self.claim_deadline)
             .chain(self.watches.iter().filter_map(KeyWatch::deadline))
             .min()
     }
@@ -240,6 +321,34 @@ impl Block {
                 Err(e)
             };
         }
+        if let Some(ids) = &self.plain {
+            let store = Database::new(db, self.db.0);
+            let native = nazo_state::native::Native::new(commands::Adapter(&store));
+            let keys: Vec<_> = self.keys.iter().map(|(key, _)| key.as_slice()).collect();
+            let ids: Vec<_> = ids.iter().map(Vec::as_slice).collect();
+            let start = out.len();
+            return match commands::render_xread(
+                &native,
+                &keys,
+                &ids,
+                Some(self.count),
+                self.limits,
+                out,
+                version,
+            ) {
+                Ok(false) => {
+                    out.truncate(start);
+                    Ok(false)
+                }
+                Ok(true) => Ok(true),
+                Err(e) if e.kind() == io::ErrorKind::InvalidInput => {
+                    out.truncate(start);
+                    commands::native_error(out, &e);
+                    Ok(true)
+                }
+                Err(e) => Err(e),
+            };
+        }
         let mut eligible = [false; groups::MAX_READ_STREAMS];
         {
             let state = self.broker.state.lock().unwrap();
@@ -253,7 +362,9 @@ impl Block {
             group: &self.group,
             consumer: &self.consumer,
             count: self.count,
+            limits: self.limits,
             no_ack: self.no_ack,
+            claim: self.claim,
         };
         let start = out.len();
         let db = Database::new(db, self.db.0);
@@ -268,11 +379,13 @@ impl Block {
             version,
         );
         match result {
-            Ok(false) => {
+            Ok((false, delay)) => {
+                self.claim_deadline =
+                    delay.and_then(|ms| now.checked_add(Duration::from_millis(ms)));
                 out.truncate(start);
                 Ok(false)
             }
-            Ok(true) => Ok(true),
+            Ok((true, _)) => Ok(true),
             Err(e) => {
                 out.truncate(start);
                 if e.kind() == io::ErrorKind::InvalidInput {
@@ -292,7 +405,9 @@ impl Drop for Block {
         for (_, key) in &self.keys {
             if let Some(waiters) = state.keys.get_mut(key) {
                 let groups = &mut waiters.queues;
-                if let Some(queue) = groups.get_mut(self.group.as_slice()) {
+                if self.plain.is_some() {
+                    waiters.readers.retain(|w| w.id != self.id);
+                } else if let Some(queue) = groups.get_mut(self.group.as_slice()) {
                     let was_head = queue.front().is_some_and(|w| w.id == self.id);
                     queue.retain(|w| w.id != self.id);
                     if queue.is_empty() {
@@ -301,7 +416,7 @@ impl Drop for Block {
                         queue.front().unwrap().ready();
                     }
                 }
-                if groups.is_empty() {
+                if groups.is_empty() && waiters.readers.is_empty() {
                     state.keys.remove(key);
                 }
             }

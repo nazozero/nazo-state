@@ -1,0 +1,43 @@
+"""Query Engine documents, indexes and KNN over binary HASH and JSON coordinates."""
+import struct
+
+
+def cases(proto):
+    origin = struct.pack("<ff", 1, 0)
+    north = struct.pack("<ff", 0, 1)
+    for kind in ("HASH", "JSON"):
+        for algorithm, metric in (("FLAT", "L2"), ("HNSW", "COSINE"), ("HNSW", "IP")):
+            label = f"search {kind} {algorithm} {metric}"
+            prefix = f"p{proto}/ft/{kind}/{algorithm}/{metric}/"
+            index = prefix + "idx"
+            a, b = prefix + "a", prefix + "b"
+            fields = []
+            for name, field_type in (("v", "VECTOR"), ("t", "TEXT"), ("color", "TAG"), ("n", "NUMERIC")):
+                fields += (["$." + name, "AS", name] if kind == "JSON" else [name]) + [field_type]
+                if name == "v":
+                    fields += [algorithm, 6, "DIM", 2, "TYPE", "FLOAT32", "DISTANCE_METRIC", metric]
+            create = ["FT.CREATE", index, "ON", kind, "PREFIX", 1, prefix, "SCHEMA", *fields]
+            def change(key, v, color, n):
+                if kind == "HASH":
+                    return ["HSET", key, "v", v, "t", "car " + color, "color", color, "n", n]
+                coords = "[1,0]" if v == origin else "[0,1]"
+                return ["JSON.SET", key, "$", f'{{"v":{coords},"t":"car {color}","color":"{color}","n":{n}}}']
+            def knn(expr, extra):
+                return ["FT.SEARCH", index, f"{expr}=>[KNN 2 @v $blob AS d]", "PARAMS", 2, "blob", origin, "SORTBY", "d", *extra, "DIALECT", 2]
+            reqs = [
+                change(a, origin, "red", 7), create, create,
+                ["FT.ALIASADD",index+"alias",index],["FT.ALIASADD",index+"alias",index],
+                ["FT.ALIASUPDATE",index+"alias",index],["FT.TAGVALS",index+"alias","color"],
+                knn("*", ["RETURN", 1, "d"]), change(b, north, "blue", 10),
+                knn("*", ["RETURN", 2, "d", "color"]),
+                knn("(@color:{blue})", ["RETURN", 1, "d"]), knn("(@n:[8 11])", ["NOCONTENT"]),
+                ["FT.SEARCH", index, "@t:red", "RETURN", 1, "t"],
+                ["FT.SEARCH", index, "car", "SORTBY", "n", "ASC", "RETURN", 3, "color", "AS", "c", "LIMIT", 1, 1],
+                change(a, origin, "green", 11), knn("(@color:{red})", ["NOCONTENT"]),
+                ["DEL", a], knn("*", ["RETURN", 1, "d"]), ["PEXPIRE", b, 0], knn("*", ["NOCONTENT"]),
+                ["FT.ALTER",index,"SCHEMA","ADD","extra","TEXT"], ["FT.ALTER",index,"SCHEMA","ADD","extra","TEXT"],
+                ["FT.ALIASDEL",index+"alias"],["FT.ALIASDEL",index+"alias"],["FT.ALIASADD",index+"alias",index],
+                ["FT._LIST"], ["FT.DROPINDEX", index+"alias"], ["FT.DROPINDEX", index],
+            ]
+            for request in reqs:
+                yield label, request

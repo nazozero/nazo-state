@@ -1,3 +1,5 @@
+mod search;
+mod vector;
 use super::{Directory, Server, expect, frame};
 use nazo_state_server::resp_codec::{Decoder, Frame, Limits, RespVersion, decode};
 use std::io::{Read, Write};
@@ -335,6 +337,7 @@ fn exact_vector_search_in_both_protocols_and_after_reopening() {
                     b"FP32",
                     b"\x00\x00\x00\x00\x00\x00\x80\x3f",
                     b"b",
+                    b"NOQUANT",
                 ],
                 &[
                     b"VSIM",
@@ -354,7 +357,7 @@ fn exact_vector_search_in_both_protocols_and_after_reopening() {
         expect(
             &mut s,
             &[
-                &[b"VADD", b"k", b"VALUES", b"2", b"1", b"0", b"a"],
+                &[b"VADD", b"k", b"VALUES", b"2", b"1", b"0", b"a", b"NOQUANT"],
                 &[
                     b"VSIM",
                     b"k",
@@ -424,7 +427,7 @@ fn multi_queues_reads_own_writes_and_commits_once_in_memory_and_wal() {
             );
 
             // Queue failures abort all writes; DISCARD and disconnect do too.
-            expect(&mut tx, &[&[b"MULTI"], &[b"SET", b"a", b"x"], &[b"GET"], &[b"EXEC"]], b"+OK\r\n+QUEUED\r\n-ERR wrong number of arguments\r\n-EXECABORT Transaction discarded because of previous errors.\r\n");
+            expect(&mut tx, &[&[b"MULTI"], &[b"SET", b"a", b"x"], &[b"GET"], &[b"EXEC"]], b"+OK\r\n+QUEUED\r\n-ERR wrong number of arguments for 'get' command\r\n-EXECABORT Transaction discarded because of previous errors.\r\n");
             expect(
                 &mut tx,
                 &[&[b"MULTI"], &[b"SET", b"a", b"x"], &[b"DISCARD"]],
@@ -1927,6 +1930,79 @@ fn standalone_list_moves_share_atomic_exec_semantics() {
 }
 
 #[test]
+fn exec_deadlines_are_visible_watchable_and_durable() {
+    for mode in [None, Some("write-group"), Some("sync-group")] {
+        let dir = Directory::new();
+        let path = mode.map(|_| dir.0.as_path());
+        let server = Server::start_mode(path, mode);
+        for v in [RespVersion::Resp2, RespVersion::Resp3] {
+            let mut tx = server.connect();
+            let mut observer = server.connect();
+            hello(&mut tx, v);
+            hello(&mut observer, v);
+            expect(
+                &mut tx,
+                &[&[b"SET", b"a", b"old"], &[b"SET", b"b", b"old"]],
+                b"+OK\r\n+OK\r\n",
+            );
+            expect(&mut observer, &[&[b"WATCH", b"a"]], b"+OK\r\n");
+            for args in [
+                &[b"MULTI".as_slice()][..],
+                &[b"PEXPIRE", b"a", b"12345", b"NX"],
+                &[b"PTTL", b"a"],
+                &[b"PEXPIRE", b"a", b"12345", b"GT"],
+                &[b"GETEX", b"a", b"PERSIST"],
+                &[b"PERSIST", b"a"],
+                &[b"EXPIREAT", b"a", b"2000000000"],
+                &[b"PEXPIRETIME", b"a"],
+                &[b"GETEX", b"b", b"PXAT", b"1"],
+                &[b"EXISTS", b"b"],
+                &[b"SET", b"b", b"new"],
+                &[b"EXPIRE", b"b", b"0"],
+                &[b"EXISTS", b"b"],
+            ] {
+                expect(
+                    &mut tx,
+                    &[args],
+                    if args[0] == b"MULTI" {
+                        b"+OK\r\n"
+                    } else {
+                        b"+QUEUED\r\n"
+                    },
+                );
+            }
+            expect(&mut tx, &[&[b"EXEC"]], b"*12\r\n:1\r\n:12345\r\n:0\r\n$3\r\nold\r\n:0\r\n:1\r\n:2000000000000\r\n$3\r\nold\r\n:0\r\n+OK\r\n:1\r\n:0\r\n");
+            expect(
+                &mut observer,
+                &[&[b"MULTI"], &[b"PING"]],
+                b"+OK\r\n+QUEUED\r\n",
+            );
+            expect(
+                &mut observer,
+                &[&[b"EXEC"]],
+                if v == RespVersion::Resp2 {
+                    b"*-1\r\n"
+                } else {
+                    b"_\r\n"
+                },
+            );
+        }
+        if mode == Some("write-group") {
+            expect(&mut server.connect(), &[&[b"NZSYNC"]], b"+OK\r\n");
+        }
+        drop(server);
+        if mode.is_some() {
+            let reopened = Server::start_mode(path, mode);
+            expect(
+                &mut reopened.connect(),
+                &[&[b"PEXPIRETIME", b"a"], &[b"GET", b"a"], &[b"EXISTS", b"b"]],
+                b":2000000000000\r\n$3\r\nold\r\n:0\r\n",
+            );
+        }
+    }
+}
+
+#[test]
 fn selected_database_limits_and_cross_database_exec_are_connection_local_and_durable() {
     for count in [None, Some("23")] {
         let dir = Directory::new();
@@ -1992,4 +2068,103 @@ fn selected_database_limits_and_cross_database_exec_are_connection_local_and_dur
             b"$7\r\nchanged\r\n+OK\r\n$4\r\nlast\r\n",
         );
     }
+}
+
+#[test]
+fn lua_clients_share_cached_chunks_and_functions_reopen_independently_of_the_cache() {
+    let dir = Directory::new();
+    let path = Some(dir.0.as_path());
+    let code = b"#!lua name=mylib\nredis.register_function('readback',function(keys,args) return redis.call('GET',keys[1]) end)";
+    let server = Server::start_mode(path, Some("sync-group"));
+    let mut a = server.connect();
+    let mut b = server.connect();
+    a.write_all(&frame(&[b"SCRIPT", b"LOAD", b"return ARGV[1]"]))
+        .unwrap();
+    let hash = message(&mut a, RespVersion::Resp2);
+    let hash = &hash[5..hash.len() - 2];
+    assert_eq!(hash.len(), 40);
+    expect(
+        &mut b,
+        &[&[b"EVALSHA", hash, b"0", b"binary\0"]],
+        b"$7\r\nbinary\0\r\n",
+    );
+    expect(
+        &mut b,
+        &[&[b"FUNCTION", b"LOAD", code], &[b"SET", b"X", b"persisted"]],
+        b"$5\r\nmylib\r\n+OK\r\n",
+    );
+    expect(
+        &mut a,
+        &[&[b"FCALL", b"readback", b"1", b"X"]],
+        b"$9\r\npersisted\r\n",
+    );
+    for global in [
+        "io",
+        "os",
+        "package",
+        "debug",
+        "require",
+        "dofile",
+        "loadfile",
+        "load",
+        "loadstring",
+        "getfenv",
+        "setfenv",
+    ] {
+        let script = format!("return pcall(function() return {global} end)");
+        expect(&mut a, &[&[b"EVAL", script.as_bytes(), b"0"]], b"$-1\r\n");
+    }
+    drop(a);
+    drop(b);
+    drop(server);
+    let reopened = Server::start_mode(path, Some("sync-group"));
+    let mut client = reopened.connect();
+    expect(
+        &mut client,
+        &[
+            &[b"SCRIPT", b"EXISTS", hash],
+            &[b"FCALL", b"readback", b"1", b"X"],
+        ],
+        b"*1\r\n:0\r\n$9\r\npersisted\r\n",
+    );
+    expect(
+        &mut client,
+        &[&[b"FUNCTION", b"DELETE", b"mylib"]],
+        b"+OK\r\n",
+    );
+    drop(client);
+    drop(reopened);
+    let final_open = Server::start_mode(path, Some("sync-group"));
+    expect(
+        &mut final_open.connect(),
+        &[&[b"FCALL", b"readback", b"1", b"X"]],
+        b"-ERR Function not found\r\n",
+    );
+}
+
+#[test]
+fn lua_dynamic_keys_increment_once_under_concurrent_clients() {
+    let server = Server::start(None);
+    // Each script first writes on the declared key and then discovers a second
+    // key derived from ARGV. Retrying under additional locks must not publish
+    // the earlier increment or expose an intermediate state.
+    let script = b"local n=redis.call('INCR',KEYS[1]); redis.call('INCR',ARGV[1]); return n";
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            let mut client = server.connect();
+            scope.spawn(move || {
+                for _ in 0..25 {
+                    client
+                        .write_all(&frame(&[b"EVAL", script, b"1", b"left", b"right"]))
+                        .unwrap();
+                    assert_eq!(message(&mut client, RespVersion::Resp2)[0], b':');
+                }
+            });
+        }
+    });
+    expect(
+        &mut server.connect(),
+        &[&[b"MGET", b"left", b"right"]],
+        b"*2\r\n$3\r\n100\r\n$3\r\n100\r\n",
+    );
 }

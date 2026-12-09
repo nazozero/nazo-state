@@ -455,7 +455,7 @@ impl Table {
         }
     }
 
-    #[cfg(feature = "persistence")]
+    #[cfg(any(feature = "persistence", feature = "search"))]
     pub(crate) fn visit_rows(
         &self,
         mut visit: impl FnMut(super::transaction::SnapshotRow<'_>) -> std::io::Result<()>,

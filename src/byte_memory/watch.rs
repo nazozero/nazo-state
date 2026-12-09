@@ -93,12 +93,22 @@ impl Drop for KeyWatch {
 }
 
 #[derive(Default)]
-pub(super) struct Watches(Option<Arc<Registry>>);
+pub(super) struct Watches(Option<Box<Tracking>>);
+#[derive(Default)]
+struct Tracking {
+    watches: Option<Arc<Registry>>,
+    #[cfg(feature = "search")]
+    epoch: u64,
+}
 
 impl Watches {
     #[cold]
     fn register(&mut self, key: &[u8], deadline: Option<Instant>) -> io::Result<KeyWatch> {
-        let registry = self.0.get_or_insert_with(Arc::default);
+        let registry = self
+            .0
+            .get_or_insert_with(Default::default)
+            .watches
+            .get_or_insert_with(Arc::default);
         let mut tokens = registry.tokens.lock();
         let (key, changed) = if let Some((owned, changed)) = tokens.get_key_value(key)
             && let Some(changed) = changed.changed.upgrade()
@@ -131,9 +141,26 @@ impl Watches {
         })
     }
 
+    #[cfg(feature = "search")]
+    pub(super) fn index_epoch(&self) -> u64 {
+        self.0.as_ref().map_or(0, |x| x.epoch)
+    }
+    #[cfg(feature = "search")]
+    pub(super) fn track_index(&mut self) {
+        let t = self.0.get_or_insert_with(Default::default);
+        t.epoch = t.epoch.max(1);
+    }
+
     #[inline]
     pub(super) fn touch(&mut self, key: &[u8]) {
-        if let Some(registry) = &self.0
+        let Some(tracking) = self.0.as_mut() else {
+            return;
+        };
+        #[cfg(feature = "search")]
+        if tracking.epoch != 0 {
+            tracking.epoch = tracking.epoch.wrapping_add(1).max(1);
+        }
+        if let Some(registry) = &tracking.watches
             && registry.nonempty.load(Ordering::Relaxed)
         {
             Self::invalidate(registry, key);

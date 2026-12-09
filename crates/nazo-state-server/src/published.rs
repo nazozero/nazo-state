@@ -39,6 +39,17 @@ impl<const SYNC: bool> Published<SYNC> {
 }
 
 impl<const SYNC: bool> Engine for Published<SYNC> {
+    fn index_snapshot(
+        &self,
+        previous: &[nazo_state::native::search::ShardStamp],
+        visit: &mut nazo_state::native::search::ShardVisit<'_>,
+    ) -> io::Result<Vec<nazo_state::native::search::ShardStamp>> {
+        self.0.index_snapshot(previous, visit)
+    }
+
+    fn visit_live_rows(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
+        self.0.visit_live_rows(visit)
+    }
     fn scan_keys(
         &self,
         _id: u64,

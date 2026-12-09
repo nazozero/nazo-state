@@ -83,6 +83,13 @@ enum Operation<K, V, S = WireStamp> {
         value_len: usize,
         expires_at: Option<S>,
     },
+    Suffix {
+        key: K,
+        old_len: usize,
+        prefix: usize,
+        bytes: V,
+        expires_at: Option<S>,
+    },
 }
 
 impl Operation<&[u8], &[u8]> {
@@ -115,6 +122,25 @@ impl Operation<&[u8], &[u8]> {
             }
             Self::Field { key, offset, bytes } => {
                 table.restore_field(key, offset, bytes, None, mono)?
+            }
+            Self::Suffix {
+                key,
+                old_len,
+                prefix,
+                bytes,
+                expires_at,
+            } => {
+                let at = match expires_at {
+                    Some(stamp) => match recovered_deadline(stamp, wall, mono)? {
+                        Some(at) => Some(at),
+                        None => {
+                            table.restore(key, None, None);
+                            return Ok(());
+                        }
+                    },
+                    None => None,
+                };
+                table.restore_suffix(key, old_len, prefix, bytes, at, mono)?;
             }
             Self::Renew { .. } => return Err(invalid("renewal outside ordinary WAL recovery")),
             Self::TimedField {
@@ -467,6 +493,43 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         }
         Ok(())
     }
+    fn update_operation<'a>(
+        &self,
+        key: &'a [u8],
+        old: Option<EntryRef<'_, [u8]>>,
+        change: &'a Change<Vec<u8>>,
+        times: impl FnOnce() -> io::Result<(SystemTime, Instant)>,
+    ) -> io::Result<Option<WalOp<'a>>> {
+        let op = operation(key, change, times)?;
+        if let (
+            Some(row),
+            Some(Operation::Put {
+                key,
+                value,
+                expires_at,
+            }),
+            Change::Put {
+                expires_at: new_at, ..
+            },
+        ) = (old, &op, change)
+            && value.0.len() >= 1024
+            && row.expires_at == *new_at
+            && (new_at.is_none() || self.fixed_deadline_mapping())
+            && let Some(prefix) = crate::native::stream_directory_offset(value.0)
+            && prefix >= 512
+            && crate::native::stream_directory_offset(row.value) == Some(prefix)
+            && row.value[..prefix] == value.0[..prefix]
+        {
+            return Ok(Some(Operation::Suffix {
+                key: Bytes(key.0),
+                old_len: row.value.len(),
+                prefix,
+                bytes: Bytes(&value.0[prefix..]),
+                expires_at: *expires_at,
+            }));
+        }
+        Ok(op)
+    }
     pub(crate) fn edit_field<const N: usize>(
         &self,
         key: &[u8],
@@ -527,7 +590,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 return (Change::Keep, Err(e));
             }
             let (change, result) = pending.take().unwrap()(entry);
-            match self.append_change(key, &change) {
+            let append = self
+                .update_operation(key, entry, &change, || self.times())
+                .and_then(|op| op.map_or(Ok(()), |op| self.append(&[op])));
+            match append {
                 Ok(()) => (change, Ok(result)),
                 Err(e) => {
                     rejected = Some((change, result));
@@ -688,6 +754,23 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         })
     }
 
+    #[cfg(feature = "search")]
+    #[doc(hidden)]
+    pub fn index_snapshot(
+        &self,
+        previous: &[crate::native::search::ShardStamp],
+        visit: impl FnMut(usize, Option<(&[u8], &[u8])>) -> io::Result<bool>,
+    ) -> io::Result<Vec<crate::native::search::ShardStamp>> {
+        self.healthy()?;
+        self.inner.index_snapshot(previous, visit)
+    }
+    pub fn visit_live_rows(
+        &self,
+        visit: impl FnMut(&[u8], &[u8]) -> io::Result<()>,
+    ) -> io::Result<()> {
+        self.healthy()?;
+        self.inner.visit_live_rows(visit)
+    }
     #[doc(hidden)]
     pub fn scan_keys(
         &self,
@@ -723,6 +806,64 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             ));
         }
         self.commit_transaction(keys, edit)
+    }
+
+    /// Commit value and deadline edits in one recovery frame. A metadata-only edit
+    /// borrows its predecessor while constructing the WAL and publishing the change.
+    pub fn transaction_edits<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.healthy()?;
+        if keys.len() > crate::MAX_WRITE_KEYS {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                crate::TooManyWriteKeys,
+            ));
+        }
+        let result = self.inner.try_transaction(keys, |entries| {
+            self.healthy()?;
+            let (edits, result) = edit(entries)?;
+            crate::TransactionEdit::validate(&edits, entries)?;
+            let mut sample = None;
+            let mut times = || match sample {
+                Some(pair) => Ok(pair),
+                None => Ok(*sample.insert(self.times()?)),
+            };
+            let mut operations = smallvec::SmallVec::<[WalOp<'_>; 2]>::new();
+            for ((key, row), edit) in keys.iter().zip(entries).zip(&edits) {
+                let op = match edit {
+                    crate::TransactionEdit::Value(change) => {
+                        self.update_operation(key, *row, change, &mut times)?
+                    }
+                    crate::TransactionEdit::Expiration(at) => {
+                        let row = row.expect("validated live deadline predecessor");
+                        let op = put_operation(key, row.value, *at, &mut times)?;
+                        let shorten = can_shorten_deadline(
+                            row.expires_at,
+                            *at,
+                            self.fixed_deadline_mapping(),
+                        );
+                        Some(if shorten || self.ordinary_wal() {
+                            op.deadline_only(!shorten)
+                        } else {
+                            op
+                        })
+                    }
+                };
+                if let Some(op) = op {
+                    operations.push(op);
+                }
+            }
+            if !operations.is_empty() {
+                self.append(operations.as_slice())?;
+            }
+            drop(operations);
+            Ok((edits, result))
+        })?;
+        self.healthy()?;
+        Ok(result)
     }
 
     fn commit_transaction<R, C, W: crate::OwnedBytes>(

@@ -57,7 +57,8 @@ impl FixedClock {
         self.sample_at(Instant::now())
     }
 
-    fn sample_at(self, now: Instant) -> Option<(SystemTime, Instant)> {
+    /// Sample the fixed mapping at a transaction's fixed observation time.
+    pub fn sample_at(self, now: Instant) -> Option<(SystemTime, Instant)> {
         let wall = self.project_wall(now)?;
         // FILETIME has 100 ns ticks. Pair this wall time with its exact
         // monotonic representative, including on machines with a finer QPC.

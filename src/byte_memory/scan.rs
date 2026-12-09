@@ -43,6 +43,25 @@ pub(super) fn visit_home<T>(
 }
 
 impl ByteStore {
+    /// Borrow all live rows at a single instant without registering an index.
+    /// The callback runs under shard read guards and must not reenter the store.
+    #[cfg(any(feature = "persistence", feature = "search"))]
+    pub fn visit_live_rows(
+        &self,
+        mut visit: impl FnMut(&[u8], &[u8]) -> io::Result<()>,
+    ) -> io::Result<()> {
+        let guards: Vec<_> = self.shards.iter().map(|s| s.table.read()).collect();
+        let now = Instant::now();
+        for table in guards {
+            table.visit_rows(|(key, value, deadline)| {
+                if deadline.is_none_or(|t| t > now) {
+                    visit(key, value)?;
+                }
+                Ok(())
+            })?;
+        }
+        Ok(())
+    }
     /// Visit a bounded number of hash prefixes; cursor 0 starts a full iteration.
     /// Rows are borrowed under one shard's read guard. The callback must not
     /// re-enter the store. False stops after the current prefix, never within it.
@@ -89,6 +108,53 @@ impl ByteStore {
             rank = 0;
         }
         Ok(0)
+    }
+}
+
+#[cfg(feature = "search")]
+impl ByteStore {
+    /// Collect changes for secondary indexes at one read-consistent cut. The callback
+    /// receives None before the live rows of each invalidated shard. Returning true
+    /// tracks that document's expiry even when the shard receives no further writes.
+    pub fn index_snapshot(
+        &self,
+        previous: &[crate::native::search::ShardStamp],
+        mut visit: impl FnMut(usize, Option<(&[u8], &[u8])>) -> io::Result<bool>,
+    ) -> io::Result<Vec<crate::native::search::ShardStamp>> {
+        if previous.len() != self.shards.len() {
+            for shard in &self.shards {
+                if shard.table.read().watches.index_epoch() == 0 {
+                    shard.table.write().watches.track_index();
+                }
+            }
+        }
+        let tables: Vec<_> = self.shards.iter().map(|s| s.table.read()).collect();
+        let now = Instant::now();
+        let mut next = Vec::with_capacity(tables.len());
+        for (id, table) in tables.iter().enumerate() {
+            let epoch = table.watches.index_epoch();
+            if let Some(stamp) = previous.get(id)
+                && epoch != 0
+                && stamp.epoch == epoch
+                && stamp.deadline.is_none_or(|at| at > now)
+            {
+                next.push(*stamp);
+                continue;
+            }
+            visit(id, None)?;
+            let mut deadline = None;
+            table.visit_rows(|(key, value, until)| {
+                if until.is_none_or(|at| at > now)
+                    && visit(id, Some((key, value)))?
+                    && let Some(at) = until
+                {
+                    deadline = Some(deadline.map_or(at, |old: Instant| old.min(at)));
+                }
+                Ok(())
+            })?;
+            next.push(crate::native::search::ShardStamp { epoch, deadline });
+        }
+        Ok(next)
     }
 }
 

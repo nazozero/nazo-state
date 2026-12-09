@@ -14,6 +14,12 @@ pub(super) enum DatabaseLimit {
 
 pub(super) static DATABASES: std::sync::OnceLock<DatabaseLimit> = std::sync::OnceLock::new();
 
+impl Default for DatabaseLimit {
+    fn default() -> Self {
+        Self::current()
+    }
+}
+
 impl DatabaseLimit {
     pub(super) fn from_option(value: &std::ffi::OsStr) -> Result<Self, &'static str> {
         if value == "unlimited" {
@@ -87,6 +93,15 @@ impl<E: Engine> Engine for Database<'_, E> {
             waiters.lists.pushed(self.id, key);
         }
     }
+    fn visit_live_rows(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
+        self.engine.visit_live_rows(&mut |physical, value| {
+            if let Some(key) = self.id.logical_key(physical) {
+                visit(key, value)
+            } else {
+                Ok(())
+            }
+        })
+    }
     fn scan_keys(
         &self,
         _id: u64,
@@ -109,7 +124,9 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn commit_commands<R>(
         &self,
         keys: &[&[u8]],
-        run: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<Change<Vec<u8>>>, R)>,
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
         self.id
             .with_keys(keys, |keys| self.engine.commit_commands(keys, run))

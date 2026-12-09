@@ -7,7 +7,6 @@ use std::{io, time::Instant};
 
 pub(crate) enum RowChange<W> {
     Value(Change<W>),
-    #[cfg(feature = "persistence")]
     Expiration(Option<Instant>),
     // A logged DELETE on a miss remains a tombstone without invalidations.
     #[cfg(all(feature = "persistence", feature = "key-watch"))]
@@ -18,6 +17,15 @@ impl<W> From<Change<W>> for RowChange<W> {
     #[inline]
     fn from(change: Change<W>) -> Self {
         Self::Value(change)
+    }
+}
+
+impl From<crate::TransactionEdit> for RowChange<Vec<u8>> {
+    fn from(edit: crate::TransactionEdit) -> Self {
+        match edit {
+            crate::TransactionEdit::Value(change) => Self::Value(change),
+            crate::TransactionEdit::Expiration(at) => Self::Expiration(at),
+        }
     }
 }
 
@@ -35,7 +43,7 @@ impl BytePreparedRead<'_> {
     }
 }
 
-#[cfg(feature = "persistence")]
+#[cfg(any(feature = "persistence", feature = "search"))]
 pub(super) type SnapshotRow<'a> = (&'a [u8], &'a [u8], Option<Instant>);
 
 impl ByteStore {
@@ -94,6 +102,26 @@ impl ByteStore {
             ));
         }
         self.try_transaction(keys, edit)
+    }
+
+    /// Atomically apply value and deadline edits under the same shard locks.
+    /// A deadline edit must refer to a live original row.
+    pub fn transaction_edits<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        if keys.len() > crate::MAX_WRITE_KEYS {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                crate::TooManyWriteKeys,
+            ));
+        }
+        self.try_transaction(keys, |entries| {
+            let (edits, result) = edit(entries)?;
+            crate::TransactionEdit::validate(&edits, entries)?;
+            Ok((edits, result))
+        })
     }
 
     /// Two routes need at most two guards; caller order and lock order may differ.
@@ -183,7 +211,6 @@ impl ByteStore {
         change: RowChange<W>,
     ) -> Option<Vec<u8>> {
         match change {
-            #[cfg(feature = "persistence")]
             RowChange::Expiration(at) => {
                 table.touch(key);
                 table.set_deadline(

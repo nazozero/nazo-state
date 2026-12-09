@@ -388,7 +388,10 @@ impl Operation {
         match result {
             Ok(hit) => {
                 for ((_, index), change) in local.into_iter().zip(draft.changes) {
-                    rows.set(index, change)?;
+                    match change {
+                        nazo_state::TransactionEdit::Value(change) => rows.set(index, change)?,
+                        nazo_state::TransactionEdit::Expiration(at) => rows.expire(index, at)?,
+                    }
                 }
                 if let Some((key, values)) = hit {
                     self.action.reply(key, &values, out);
@@ -611,7 +614,9 @@ impl Action {
                 }
                 if dst.as_slice() == key {
                     let i = keys.binary_search(&key).unwrap();
-                    if let Change::Put { expires_at, .. } = &mut rows.changes[i] {
+                    if let nazo_state::TransactionEdit::Value(Change::Put { expires_at, .. }) =
+                        &mut rows.changes[i]
+                    {
                         *expires_at = original[i].and_then(|e| e.expires_at);
                     }
                 }
@@ -641,7 +646,11 @@ impl Action {
                         }
                         if dst.as_slice() == key {
                             let i = keys.binary_search(&key).unwrap();
-                            if let Change::Put { expires_at, .. } = &mut rows.changes[i] {
+                            if let nazo_state::TransactionEdit::Value(Change::Put {
+                                expires_at,
+                                ..
+                            }) = &mut rows.changes[i]
+                            {
                                 *expires_at = original[i].and_then(|e| e.expires_at);
                             }
                         }

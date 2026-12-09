@@ -10,8 +10,12 @@ use nazo_state::{
 };
 use std::io;
 use std::time::{Duration, Instant};
+mod catalog;
 pub(crate) mod groups;
+mod json;
+mod json_edit;
 pub(super) mod scan;
+mod timeseries;
 mod vector;
 
 pub(super) struct Adapter<'a, E>(pub(super) &'a E);
@@ -151,6 +155,13 @@ impl<'a> Aggregate<'a> {
         fields: nazo_state::native::StreamFieldsRef<'_>,
     ) -> io::Result<()> {
         self.header(2)?;
+        self.stream_body(id, fields)
+    }
+    fn stream_body(
+        &mut self,
+        id: &[u8],
+        fields: nazo_state::native::StreamFieldsRef<'_>,
+    ) -> io::Result<()> {
         self.bytes(id)?;
         self.header(fields.len() * 2)?;
         for field in fields {
@@ -205,7 +216,7 @@ pub(crate) fn native_error(out: &mut Vec<u8>, e: &io::Error) {
         error(out, crate::engine::WRONGTYPE);
     } else {
         out.extend_from_slice(
-            if ["ERR ", "NOGROUP ", "BUSYGROUP "]
+            if ["ERR ", "NOGROUP ", "BUSYGROUP ", "TSDB: "]
                 .iter()
                 .any(|prefix| msg.starts_with(prefix))
             {
@@ -216,6 +227,140 @@ pub(crate) fn native_error(out: &mut Vec<u8>, e: &io::Error) {
         );
         error(out, &msg);
     }
+}
+
+#[derive(Clone, Copy, Default)]
+pub(crate) struct StreamLimits {
+    max_count: usize,
+    max_size: usize,
+}
+impl StreamLimits {
+    fn set(&mut self, token: &[u8], raw: &[u8]) -> io::Result<bool> {
+        let (slot, error) = if token.eq_ignore_ascii_case(b"MAXCOUNT") {
+            (
+                &mut self.max_count,
+                "ERR MAXCOUNT must be a positive integer",
+            )
+        } else if token.eq_ignore_ascii_case(b"MAXSIZE") {
+            (&mut self.max_size, "ERR MAXSIZE must be a positive integer")
+        } else {
+            return Ok(false);
+        };
+        let n = integer::<i64>(raw)?;
+        if n <= 0 {
+            return Err(invalid(error));
+        }
+        *slot = usize::try_from(n).unwrap_or(usize::MAX);
+        Ok(true)
+    }
+    fn validate(self, count: usize) -> io::Result<()> {
+        if self.max_count != 0 && count > self.max_count {
+            return Err(invalid(
+                "ERR MAXCOUNT must be greater than or equal to COUNT",
+            ));
+        }
+        Ok(())
+    }
+    // An unfinished aggregate's placeholder is absent from Redis's running
+    // byte counter. Completed subarrays include their final length headers.
+    fn exhausted(self, reply: &Aggregate<'_>, emitted: usize, pending_headers: usize) -> bool {
+        emitted > 0
+            && (self.max_count != 0 && emitted >= self.max_count
+                || self.max_size != 0
+                    && reply.out.len() - reply.start - 4 * pending_headers >= self.max_size)
+    }
+}
+pub(super) struct PlainRead<'a> {
+    pub keys: Vec<&'a [u8]>,
+    pub ids: Vec<&'a [u8]>,
+    pub count: Option<usize>,
+    pub block: Option<u64>,
+    pub limits: StreamLimits,
+}
+impl<'a> PlainRead<'a> {
+    pub fn parse(a: Args<'a>) -> io::Result<Self> {
+        let mut i = 1;
+        let mut count = None;
+        let mut block = None;
+        let mut limits = StreamLimits::default();
+        let syntax = || invalid("ERR syntax error");
+        while let Some(token) = a.get(i) {
+            if token.eq_ignore_ascii_case(b"STREAMS") {
+                break;
+            }
+            let raw = a.get(i + 1).ok_or_else(syntax)?;
+            if token.eq_ignore_ascii_case(b"COUNT") {
+                count = Some(integer::<i64>(raw)?.max(0) as usize);
+            } else if token.eq_ignore_ascii_case(b"BLOCK") {
+                block = Some(integer(raw)?);
+            } else if !limits.set(token, raw)? {
+                return Err(syntax());
+            }
+            i += 2;
+        }
+        if a.len() < i + 3 || !(a.len() - i - 1).is_multiple_of(2) {
+            return Err(syntax());
+        }
+        let streams = (a.len() - i - 1) / 2;
+        if streams > nazo_state::MAX_READ_KEYS {
+            return Err(invalid("ERR too many streams"));
+        }
+        limits.validate(count.unwrap_or(0))?;
+        Ok(Self {
+            limits,
+            keys: a.tail(i + 1).take(streams).collect(),
+            ids: a.tail(i + 1 + streams).collect(),
+            count,
+            block,
+        })
+    }
+}
+
+pub(super) fn render_xread<B: NativeBackend>(
+    db: &Native<B>,
+    keys: &[&[u8]],
+    ids: &[&[u8]],
+    count: Option<usize>,
+    limits: StreamLimits,
+    out: &mut Vec<u8>,
+    v: RespVersion,
+) -> io::Result<bool> {
+    let resp3 = v == RespVersion::Resp3;
+    let mut reply = Aggregate::new(out, if resp3 { b'%' } else { b'*' });
+    let mut streams = 0;
+    let mut emitted = 0;
+    db.visit_xread(keys, ids, count, |key, records| {
+        if limits.exhausted(&reply, emitted, 1) {
+            return Ok(());
+        }
+        streams += 1;
+        if !resp3 {
+            reply.header(2)?;
+        }
+        reply.bytes(key)?;
+        let at = reply.out.len();
+        reply.header(0)?;
+        let mut entries = 0;
+        for record in records {
+            if limits.exhausted(&reply, emitted, 2) {
+                break;
+            }
+            let (id, fields) = record?;
+            emitted += 1;
+            reply.stream_entry(&id, fields)?;
+            entries += 1;
+        }
+        reply.finish_at(at, entries)
+    })?;
+    if streams == 0 {
+        reply.out.truncate(reply.start);
+        reply
+            .out
+            .extend_from_slice(if resp3 { b"_\r\n" } else { b"*-1\r\n" });
+    } else {
+        reply.finish(streams)?;
+    }
+    Ok(streams != 0)
 }
 
 fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) -> io::Result<bool> {
@@ -232,7 +377,40 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
     let key = || a.at(1);
     let tail = || a.tail(2).collect::<Vec<_>>();
     let resp3 = v == RespVersion::Resp3;
+    if name.starts_with(b"TS.") {
+        return timeseries::execute(adapter.0, name, a, out, v);
+    }
+    if name == b"COMMAND" {
+        catalog::run(a, out, v);
+        return Ok(true);
+    }
+    if name.starts_with(b"JSON.") {
+        return json::execute(&db, name, a, out, v);
+    }
     match &*name {
+        b"KEYS" if n == 2 => scan::all_keys(adapter.0, key(), out)?,
+        b"DBSIZE" if n == 1 => {
+            let mut keys = 0;
+            adapter.0.visit_live_rows(&mut |_, _| {
+                keys += 1;
+                Ok(())
+            })?;
+            int(out, keys);
+        }
+        b"RANDOMKEY" if n == 1 => {
+            use std::hash::BuildHasher;
+            let random = std::hash::RandomState::new();
+            let mut chosen = None::<(u64, Vec<u8>)>;
+            adapter.0.visit_live_rows(&mut |key, _| {
+                let rank = random.hash_one(key);
+                if chosen.as_ref().is_none_or(|(best, _)| rank < *best) {
+                    chosen = Some((rank, key.to_vec()));
+                }
+                Ok(())
+            })?;
+            item(out, chosen.as_ref().map(|(_, key)| key.as_slice()), v);
+        }
+        b"KEYS" | b"DBSIZE" | b"RANDOMKEY" => resp::wrong_arity(out, name),
         b"APPEND" if n == 3 => int(
             out,
             db.write_range_bounded(key(), None, a.at(2), resp::MAX_BULK)? as i64,
@@ -345,9 +523,179 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
             )?;
             reply.finish(if scores && !resp3 { 2 * count } else { count })?;
         }
-        b"XADD" if n >= 5 && !n.is_multiple_of(2) => {
-            let fields: Vec<_> = (3..n).step_by(2).map(|i| (a.at(i), a.at(i + 1))).collect();
-            item(out, Some(&db.xadd(key(), a.at(2), &fields)?), v);
+        b"XADD" | b"XTRIM" => {
+            use nazo_state::native::{StreamDeletePolicy, StreamThreshold, StreamTrim};
+            let adding = name == b"XADD";
+            let mut at = 2;
+            let mut target = None;
+            let mut policy = None;
+            let mut no_create = false;
+            let mut producer = None;
+            let mut approximate = false;
+            let mut limit = None;
+            while let Some(token) = a.get(at) {
+                if token.eq_ignore_ascii_case(b"MAXLEN") || token.eq_ignore_ascii_case(b"MINID") {
+                    if target.is_some() {
+                        return Err(invalid(
+                            "ERR syntax error, MAXLEN and MINID options at the same time are not compatible",
+                        ));
+                    }
+                    at += 1;
+                    approximate = a.get(at) == Some(b"~");
+                    if approximate || a.get(at) == Some(b"=") {
+                        at += 1;
+                    }
+                    let arg = a.get(at).ok_or_else(|| invalid("ERR syntax error"))?;
+                    target = Some(if token.eq_ignore_ascii_case(b"MAXLEN") {
+                        let max: i64 = integer(arg)?;
+                        StreamThreshold::MaxLen(
+                            usize::try_from(max)
+                                .map_err(|_| invalid("ERR The MAXLEN argument must be >= 0."))?,
+                        )
+                    } else {
+                        StreamThreshold::min_id(arg)?
+                    });
+                } else if policy.is_none() && token.eq_ignore_ascii_case(b"KEEPREF") {
+                    policy = Some(StreamDeletePolicy::KeepReferences);
+                } else if policy.is_none() && token.eq_ignore_ascii_case(b"ACKED") {
+                    policy = Some(StreamDeletePolicy::Acked);
+                } else if policy.is_none() && token.eq_ignore_ascii_case(b"DELREF") {
+                    policy = Some(StreamDeletePolicy::DeleteReferences);
+                } else if token.eq_ignore_ascii_case(b"NOMKSTREAM") && adding {
+                    no_create = true;
+                } else if token.eq_ignore_ascii_case(b"LIMIT") {
+                    at += 1;
+                    let n: i64 = integer(a.get(at).ok_or_else(|| invalid("ERR syntax error"))?)?;
+                    limit = Some(
+                        usize::try_from(n)
+                            .map_err(|_| invalid("ERR The LIMIT argument must be >= 0."))?,
+                    );
+                } else if adding
+                    && (token.eq_ignore_ascii_case(b"IDMP")
+                        || token.eq_ignore_ascii_case(b"IDMPAUTO"))
+                {
+                    if producer.is_some() {
+                        return Err(invalid(
+                            "ERR syntax error, IDMP/IDMPAUTO specified multiple times",
+                        ));
+                    }
+                    at += 1;
+                    let pid = a.get(at).ok_or_else(|| invalid("ERR syntax error"))?;
+                    let iid = if token.eq_ignore_ascii_case(b"IDMP") {
+                        at += 1;
+                        Some(a.get(at).ok_or_else(|| invalid("ERR syntax error"))?)
+                    } else {
+                        None
+                    };
+                    if pid.is_empty() {
+                        return Err(invalid(if iid.is_some() {
+                            "ERR syntax error, IDMP requires a non-empty producer ID"
+                        } else {
+                            "ERR syntax error, IDMPAUTO requires a non-empty producer ID"
+                        }));
+                    }
+                    if iid == Some(b"".as_slice()) {
+                        return Err(invalid(
+                            "ERR syntax error, IDMP requires a non-empty idempotent ID",
+                        ));
+                    }
+                    producer = Some(nazo_state::native::StreamProducer {
+                        producer: pid,
+                        id: iid,
+                    });
+                } else if adding {
+                    break;
+                } else {
+                    return Err(invalid("ERR syntax error"));
+                }
+                at += 1;
+            }
+            if limit.is_some() && !approximate {
+                return Err(invalid(
+                    "ERR syntax error, LIMIT cannot be used without the special ~ option",
+                ));
+            }
+            let target = target.map(|threshold| StreamTrim {
+                threshold,
+                approximate_limit: approximate.then_some(limit.unwrap_or(10000)),
+            });
+            let policy = policy.unwrap_or(StreamDeletePolicy::KeepReferences);
+            if adding {
+                if n < at + 3 || (n - at).is_multiple_of(2) {
+                    return Err(invalid("ERR wrong number of arguments for 'xadd' command"));
+                }
+                let fields: Vec<_> = (at + 1..n)
+                    .step_by(2)
+                    .map(|i| (a.at(i), a.at(i + 1)))
+                    .collect();
+                let result = db.xadd_options(
+                    key(),
+                    a.at(at),
+                    &fields,
+                    nazo_state::native::StreamAddOptions {
+                        no_create,
+                        trim: target,
+                        policy,
+                        producer,
+                    },
+                )?;
+                item(out, result.as_deref(), v);
+            } else {
+                let target = target.ok_or_else(|| {
+                    invalid("ERR syntax error, XTRIM must be called with a trimming strategy")
+                })?;
+                int(out, db.xtrim(key(), target, policy)? as i64);
+            }
+        }
+        b"XCFGSET" if n >= 2 => {
+            let mut duration = None;
+            let mut size = None;
+            let mut i = 2;
+            while i < n {
+                let arg = a.get(i + 1).ok_or_else(|| invalid("ERR syntax error"))?;
+                if a.at(i).eq_ignore_ascii_case(b"IDMP-DURATION") {
+                    if duration.is_some() {
+                        return Err(invalid("ERR IDMP-DURATION specified multiple times"));
+                    }
+                    duration = Some(integer::<i64>(arg)?.max(0) as u64);
+                } else if a.at(i).eq_ignore_ascii_case(b"IDMP-MAXSIZE") {
+                    if size.is_some() {
+                        return Err(invalid("ERR IDMP-MAXSIZE specified multiple times"));
+                    }
+                    size = Some(integer::<i64>(arg)?.max(0) as usize);
+                } else {
+                    return Err(invalid("ERR syntax error"));
+                }
+                i += 2;
+            }
+            db.xcfgset(key(), duration, size)?;
+            out.extend_from_slice(resp::OK);
+        }
+        b"XIDMPRECORD" if n == 5 => {
+            db.xidmprecord(key(), a.at(2), a.at(3), a.at(4))?;
+            out.extend_from_slice(resp::OK);
+        }
+        b"XSETID" if n >= 3 => {
+            let mut added = None;
+            let mut deleted = None;
+            let mut i = 3;
+            while i < n {
+                let arg = a.get(i + 1).ok_or_else(|| invalid("ERR syntax error"))?;
+                if a.at(i).eq_ignore_ascii_case(b"ENTRIESADDED") {
+                    let n: i64 = integer(arg)?;
+                    added = Some(
+                        u64::try_from(n)
+                            .map_err(|_| invalid("ERR entries_added must be positive"))?,
+                    );
+                } else if a.at(i).eq_ignore_ascii_case(b"MAXDELETEDID") {
+                    deleted = Some(arg);
+                } else {
+                    return Err(invalid("ERR syntax error"));
+                }
+                i += 2;
+            }
+            db.xsetid(key(), a.at(2), added, deleted)?;
+            out.extend_from_slice(resp::OK);
         }
         b"XLEN" if n == 2 => int(out, db.xlen(key())? as i64),
         b"XRANGE" | b"XREVRANGE" => {
@@ -389,50 +737,16 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
             }
         }
         b"XREAD" => {
-            let mut i = 1;
-            let mut count = None;
-            while a
-                .get(i)
-                .is_some_and(|arg| arg.eq_ignore_ascii_case(b"COUNT"))
-            {
-                let raw = a.get(i + 1).ok_or_else(|| invalid("ERR syntax error"))?;
-                count = Some(integer::<i64>(raw)?.max(0) as usize);
-                i += 2;
-            }
-            if !a
-                .get(i)
-                .is_some_and(|arg| arg.eq_ignore_ascii_case(b"STREAMS"))
-                || n < i + 3
-                || !(n - i - 1).is_multiple_of(2)
-            {
-                return Err(invalid("ERR syntax error"));
-            }
-            let arguments: Vec<_> = a.tail(i + 1).collect();
-            let (keys, ids) = arguments.split_at(arguments.len() / 2);
-            let mut reply = Aggregate::new(out, if resp3 { b'%' } else { b'*' });
-            let streams = db.visit_xread(keys, ids, count, |key, records| {
-                if !resp3 {
-                    reply.header(2)?;
-                }
-                reply.bytes(key)?;
-                let at = reply.out.len();
-                reply.header(0)?;
-                let mut entries = 0;
-                for record in records {
-                    let (id, fields) = record?;
-                    reply.stream_entry(&id, fields)?;
-                    entries += 1;
-                }
-                reply.finish_at(at, entries)
-            })?;
-            if streams == 0 {
-                reply.out.truncate(reply.start);
-                reply
-                    .out
-                    .extend_from_slice(if resp3 { b"_\r\n" } else { b"*-1\r\n" });
-            } else {
-                reply.finish(streams)?;
-            }
+            let request = PlainRead::parse(a)?;
+            render_xread(
+                &db,
+                &request.keys,
+                &request.ids,
+                request.count,
+                request.limits,
+                out,
+                v,
+            )?;
         }
         b"GETBIT" if n == 3 => int(out, i64::from(db.getbit(key(), integer(a.at(2))?)?)),
         b"SETBIT" if n == 4 => {
@@ -451,17 +765,18 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
             );
         }
         b"XREADGROUP" => groups::read(adapter.0, a, out, v)?,
-        b"XGROUP" | b"XACK" | b"XACKDEL" | b"XDELEX" | b"XPENDING" | b"XCLAIM" | b"XAUTOCLAIM"
-        | b"XINFO" => groups::execute(adapter.0, name, a, out, v)?,
-        b"VADD" | b"VREM" | b"VCARD" | b"VDIM" | b"VSIM" => vector::execute(&db, name, a, out, v)?,
+        b"XGROUP" | b"XACK" | b"XNACK" | b"XACKDEL" | b"XDELEX" | b"XPENDING" | b"XCLAIM"
+        | b"XAUTOCLAIM" | b"XINFO" => groups::execute(adapter.0, name, a, out, v)?,
+        b"VADD" | b"VREM" | b"VCARD" | b"VDIM" | b"VSIM" | b"VISMEMBER" | b"VGETATTR"
+        | b"VSETATTR" | b"VINFO" | b"VEMB" | b"VRANGE" | b"VRANDMEMBER" | b"VLINKS" => {
+            vector::execute(&db, name, a, out, v)?
+        }
         b"BITCOUNT" if n == 2 => int(out, db.bitcount(key())? as i64),
         b"APPEND" | b"SETRANGE" | b"GETRANGE" | b"SETNX" | b"XDEL" | b"TYPE" | b"HSET"
         | b"HMSET" | b"HGET" | b"HEXISTS" | b"HDEL" | b"HLEN" | b"HGETALL" | b"LPUSH"
         | b"RPUSH" | b"LPOP" | b"RPOP" | b"LLEN" | b"LINDEX" | b"LRANGE" | b"SADD" | b"SREM"
         | b"SCARD" | b"SISMEMBER" | b"SMEMBERS" | b"ZADD" | b"ZSCORE" | b"ZCARD" | b"ZREM"
-        | b"ZRANGE" | b"XADD" | b"XLEN" | b"GETBIT" | b"SETBIT" | b"BITCOUNT" => {
-            error(out, "-ERR invalid arguments for command")
-        }
+        | b"ZRANGE" | b"XLEN" | b"GETBIT" | b"SETBIT" | b"BITCOUNT" => resp::wrong_arity(out, name),
         _ => return Ok(false),
     }
     Ok(true)

@@ -323,3 +323,50 @@ fn recovery_checks_a_late_corrupt_frame_before_rebuilding_or_repairing() -> io::
     }
     Ok(())
 }
+
+#[test]
+fn renewal_reconstructs_resized_suffix_across_expired_images() -> io::Result<()> {
+    let dir = path("resized-suffix");
+    let mut journal = Journal::open(&dir, |_| Ok(()))?;
+    let key = Bytes(b"k");
+    let old = Some(SystemTime::UNIX_EPOCH);
+    let ops: [Operation<Bytes<'_>, Bytes<'_>, SystemTime>; 5] = [
+        Operation::Put {
+            key,
+            value: Bytes(b"prefix-original"),
+            expires_at: old,
+        },
+        Operation::Suffix {
+            key,
+            old_len: 15,
+            prefix: 7,
+            bytes: Bytes(b"new"),
+            expires_at: old,
+        },
+        Operation::Renew {
+            key,
+            value_len: 10,
+            expires_at: None,
+        },
+        Operation::Suffix {
+            key,
+            old_len: 10,
+            prefix: 7,
+            bytes: Bytes(b"later"),
+            expires_at: None,
+        },
+        Operation::Field {
+            key,
+            offset: 0,
+            bytes: Bytes(b"P"),
+        },
+    ];
+    for op in ops {
+        journal.append(&postcard::to_stdvec(&[op][..]).unwrap())?;
+    }
+    drop(journal);
+    let db = WriteStore::open(&dir)?;
+    db.read(b"k", |v| assert_eq!(v, Some(b"Prefix-later".as_slice())))?;
+    drop(db);
+    fs::remove_dir_all(dir)
+}

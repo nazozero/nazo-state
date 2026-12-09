@@ -13,25 +13,36 @@ use std::{
 
 mod bitmap;
 mod hash;
+#[cfg(feature = "json")]
+mod json;
+#[cfg(feature = "json")]
+pub use json::{DocumentPath, JsonEdit, JsonSetMode};
 mod list;
 mod ordered;
 mod packed;
 #[cfg(feature = "persistence")]
 mod published;
+#[cfg(feature = "search")]
+pub mod search;
 mod set;
 mod sorted_set;
 mod stream;
 mod string;
+pub mod timeseries;
 mod vector;
 pub use stream::{
-    PendingEntry, PendingRange, PendingSummary, StreamAutoClaim, StreamClaim, StreamClaimOptions,
-    StreamClaimPage, StreamClaimTime, StreamConsumerInfo, StreamDeletePolicy, StreamDelivery,
-    StreamEntry, StreamFields, StreamFieldsRef, StreamFullConsumer, StreamFullGroup,
-    StreamFullGroups, StreamFullInfo, StreamFullPending, StreamGroupInfo, StreamInfo, StreamRange,
-    StreamRead, StreamRecords,
+    PendingEntry, PendingRange, PendingSummary, StreamAddOptions, StreamAutoClaim, StreamClaim,
+    StreamClaimOptions, StreamClaimPage, StreamClaimTime, StreamConsumerInfo, StreamDeletePolicy,
+    StreamDelivery, StreamEntry, StreamFields, StreamFieldsRef, StreamFullConsumer,
+    StreamFullGroup, StreamFullGroups, StreamFullInfo, StreamFullPending, StreamGroupInfo,
+    StreamInfo, StreamNackMode, StreamProducer, StreamProducerInfo, StreamRange, StreamRead,
+    StreamRecords, StreamThreshold, StreamTrim,
 };
 pub use string::counter_value;
-pub use vector::{MAX_VECTOR_DIMENSIONS, MAX_VECTOR_RESULTS};
+pub use vector::{
+    MAX_VECTOR_DIMENSIONS, Quantization, VectorAdd, VectorFilter, VectorHit, VectorInfo,
+    VectorNeighbors, VectorQuery, VectorRaw, VectorSearch,
+};
 
 /// Physical reads, updates and atomic batches supplied by an engine or logical database.
 pub trait NativeBackend {
@@ -214,6 +225,18 @@ pub fn decode_string(value: &[u8]) -> io::Result<&[u8]> {
     }
 }
 
+/// A grouped stream stores its directory after an immutable record prefix.
+#[cfg(feature = "persistence")]
+pub(crate) fn stream_directory_offset(value: &[u8]) -> Option<usize> {
+    if !value.starts_with(&[ESC, stream::GROUP_TAG]) {
+        return None;
+    }
+    let (data, size) = value.split_last_chunk::<4>()?;
+    let directory_size = u32::from_le_bytes(*size) as usize;
+    let offset = data.len().checked_sub(directory_size)?;
+    (directory_size != 0 && offset >= 46).then_some(offset)
+}
+
 /// Logical Redis type of a live physical value.
 pub fn value_type(value: &[u8]) -> io::Result<&'static str> {
     match value {
@@ -223,6 +246,8 @@ pub fn value_type(value: &[u8]) -> io::Result<&'static str> {
         [ESC, b'z', ..] => Ok("zset"),
         [ESC, b'y' | b'Y', ..] => Ok("stream"),
         [ESC, b'v', ..] => Ok("vectorset"),
+        [ESC, b'j', ..] => Ok("ReJSON-RL"),
+        [ESC, timeseries::TAG, ..] => Ok("TSDB-TYPE"),
         _ => decode_string(value).map(|_| "string"),
     }
 }
