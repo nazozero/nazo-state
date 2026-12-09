@@ -615,7 +615,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let address: SocketAddr = args
         .next()
         .ok_or(
-            "usage: nazo-state-server LOOPBACK:PORT CONNECTION_LIMIT [DURABLE_DIRECTORY [MODE]]",
+            "usage: nazo-state-server LOOPBACK:PORT CONNECTION_LIMIT [DURABLE_DIRECTORY [MODE]] [--databases COUNT|unlimited]",
         )?
         .to_str()
         .ok_or("address encoding")?
@@ -629,9 +629,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if !address.ip().is_loopback() || !(1..=512).contains(&clients) {
         return Err("address must be loopback, connection limit 1..=512".into());
     }
-    let durable = args.next().map(PathBuf::from);
-    let policy = args.next();
-    if args.next().is_some() {
+    let mut options = args.collect::<Vec<_>>();
+    let limit = match options.as_slice() {
+        [.., flag, value] if flag == "--databases" => {
+            let limit = database::DatabaseLimit::from_option(value)?;
+            options.truncate(options.len() - 2);
+            limit
+        }
+        [.., flag] if flag == "--databases" => return Err("--databases requires a value".into()),
+        _ => database::DatabaseLimit::Redis(16),
+    };
+    database::DATABASES
+        .set(limit)
+        .map_err(|_| "databases already configured")?;
+    let mut positional = options.into_iter();
+    let durable = positional.next().map(PathBuf::from);
+    let policy = positional.next();
+    if positional.next().is_some() {
         return Err("too many arguments".into());
     }
     let policy = policy

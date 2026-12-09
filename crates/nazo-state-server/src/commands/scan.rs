@@ -64,6 +64,18 @@ fn pattern(mut input: &[u8]) -> Vec<Token> {
     tokens
 }
 
+pub(crate) fn config_pattern_matches(input: &[u8], key: &[u8]) -> bool {
+    if input.eq_ignore_ascii_case(key) {
+        return true;
+    }
+    if !input.iter().any(|b| b"*?[\\".contains(b)) {
+        return false;
+    }
+    let lower = input.to_ascii_lowercase();
+    let mut budget = usize::MAX;
+    matches(&pattern(&lower), key, &mut budget).unwrap_or(false)
+}
+
 fn matches(pattern: &[Token], key: &[u8], budget: &mut usize) -> io::Result<bool> {
     let (mut i, mut j) = (0, 0);
     let mut star = None;

@@ -55,6 +55,7 @@ struct Command {
 }
 
 enum Keys {
+    Select,
     None,
     One(usize),
     All,
@@ -78,6 +79,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
     let one = Keys::One(1);
     let (keys, valid) = match name {
         b"UNWATCH" => (Keys::None, n == 1),
+        b"SELECT" => (Keys::Select, n == 2),
         b"PING" => (Keys::None, n <= 2),
         b"MGET" | b"DEL" | b"EXISTS" => (Keys::All, n >= 2),
         b"BLPOP" | b"BRPOP" => (Keys::BlockingList, n >= 3),
@@ -179,7 +181,7 @@ impl Transaction {
     pub(super) fn execute(
         self,
         db: &impl Engine,
-        id: u64,
+        connection_db: &mut u64,
         ver: RespVersion,
         watches: Option<&Watches>,
         lists: &Broker,
@@ -192,39 +194,48 @@ impl Transaction {
             );
             return Ok(());
         }
-        let mut keys = Vec::new();
-        // Keep argument slices in the command itself. Validated blocking
-        // operation plans exist only when this EXEC actually contains one.
-        let mut blocking = Vec::<(usize, Result<Operation, &'static str>)>::new();
+        let mut qualified = Vec::new();
+        let mut selected = *connection_db;
+        let mut blocking = Vec::new();
+        // An invalid queued SELECT is an execution-time error. Later commands
+        // retain the previous DB. Compute the same route before taking locks.
         for (i, command) in self.commands.iter().enumerate() {
             let args = command.args();
             match command.keys {
+                Keys::Select => {
+                    if let Ok(id) = crate::database::DatabaseLimit::current().select(args.at(1)) {
+                        selected = id;
+                    }
+                }
                 Keys::None => {}
-                Keys::One(index) => keys.push(args.at(index)),
-                Keys::All => keys.extend(args.tail(1)),
-                Keys::Alternating => keys.extend(args.tail(1).step_by(2)),
-                Keys::BlockingList => blocking.push((i, Operation::parse(args))),
+                Keys::One(index) => qualified.push((selected, args.at(index))),
+                Keys::All => qualified.extend(args.tail(1).map(|key| (selected, key))),
+                Keys::Alternating => {
+                    qualified.extend(args.tail(1).step_by(2).map(|key| (selected, key)));
+                }
+                Keys::BlockingList => blocking.push((i, selected, Operation::parse(args))),
             }
         }
-        for (i, op) in &blocking {
+        for (i, db, op) in &blocking {
             if let Ok(op) = op {
-                keys.extend(op.declare(self.commands[*i].args()));
+                qualified.extend(op.declare(self.commands[*i].args()).map(|key| (*db, key)));
             }
         }
-        keys.sort_unstable();
-        keys.dedup();
-        if keys.len() > MAX_WRITE_KEYS {
+        qualified.sort_unstable();
+        qualified.dedup();
+        if qualified.len() > MAX_WRITE_KEYS {
             error(out, "-EXECABORT transaction key limit exceeded");
             return Ok(());
         }
+        let keys: Vec<_> = qualified.iter().map(|&(_, key)| key).collect();
         let mut reply = Vec::new();
         reply.extend_from_slice(resp::numeric_line(
             &mut [0; 24],
             b'*',
             self.commands.len() as i64,
         ));
-        let database = DatabaseId(id);
-        let (committed, mut list_pushes) = database.with_keys(&keys, |physical| {
+        let mut final_db = *connection_db;
+        let mut commit = |physical: &[&[u8]]| {
             let mut locked = Vec::new();
             let physical = if let Some(watches) = watches {
                 locked.extend_from_slice(physical);
@@ -253,36 +264,66 @@ impl Transaction {
                     ));
                 }
                 let mut rows = AtomicRows::new(original, at);
-                let mut blocking = blocking.iter().map(|(_, op)| op);
+                let mut blocking = blocking.iter().map(|(_, _, op)| op);
+                let mut current = *connection_db;
+                let mut range = db_range(&qualified, current);
+                rows.offset = range.start;
                 for command in &self.commands {
                     let args = command.args();
+                    if matches!(command.keys, Keys::Select) {
+                        match crate::database::DatabaseLimit::current().select(args.at(1)) {
+                            Ok(id) => {
+                                current = id;
+                                range = db_range(&qualified, current);
+                                rows.offset = range.start;
+                                reply.extend_from_slice(resp::OK);
+                            }
+                            Err(reason) => error(&mut reply, reason),
+                        }
+                        continue;
+                    }
+                    let keys = &keys[range.clone()];
                     if args.at(0).eq_ignore_ascii_case(b"UNWATCH") {
                         reply.extend_from_slice(resp::OK);
                         continue;
                     }
                     let close = if matches!(command.keys, Keys::BlockingList) {
                         match blocking.next().expect("planned blocking operation") {
-                            Ok(op) => op.immediate(args, &keys, &mut rows, at, ver, &mut reply)?,
+                            Ok(op) => op.immediate(args, keys, &mut rows, at, ver, &mut reply)?,
                             Err(reason) => error(&mut reply, reason),
                         }
                         false
                     } else {
-                        execute_version(&Staged::new(&keys, &mut rows), args, &mut reply, ver)?
+                        execute_version(&Staged::new(keys, &mut rows), args, &mut reply, ver)?
                     };
                     if close || reply.len() > resp::MAX_FRAME {
                         return Err(io::Error::other("transaction result exceeds service limit"));
                     }
                 }
+                final_db = current;
                 Ok((rows.changes, (true, rows.list_pushes)))
             })
-        })?;
+        };
+        let (committed, mut list_pushes) = match (qualified.first(), qualified.last()) {
+            (Some(&(first, _)), Some(&(last, _))) if first != last => {
+                let physical: Vec<_> = qualified
+                    .iter()
+                    .map(|&(db, key)| DatabaseId(db).with_key(key, |key| key.to_vec()))
+                    .collect();
+                let refs: Vec<_> = physical.iter().map(Vec::as_slice).collect();
+                commit(&refs)?
+            }
+            _ => DatabaseId(qualified.first().map_or(*connection_db, |p| p.0))
+                .with_keys(&keys, commit)?,
+        };
         if committed {
+            *connection_db = final_db;
             // Wake only after the one atomic store operation has returned.
             // A later staged pop/delete may have consumed the list already;
             // the broker always rechecks availability before serving.
             while list_pushes != 0 {
                 let index = list_pushes.trailing_zeros() as usize;
-                lists.pushed(database, keys[index]);
+                lists.pushed(DatabaseId(qualified[index].0), keys[index]);
                 list_pushes &= list_pushes - 1;
             }
             out.extend_from_slice(&reply);
@@ -296,6 +337,10 @@ impl Transaction {
     }
 }
 
+fn db_range(keys: &[(u64, &[u8])], db: u64) -> std::ops::Range<usize> {
+    keys.partition_point(|&(id, _)| id < db)..keys.partition_point(|&(id, _)| id <= db)
+}
+
 impl Command {
     fn args(&self) -> Args<'_> {
         Args::from_spans(&self.data, &self.spans)
@@ -307,6 +352,7 @@ pub(super) struct AtomicRows<'a> {
     pub(super) changes: Vec<Change<Vec<u8>>>,
     at: Instant,
     list_pushes: u64,
+    offset: usize,
 }
 
 impl<'a> AtomicRows<'a> {
@@ -315,6 +361,7 @@ impl<'a> AtomicRows<'a> {
             original,
             at,
             list_pushes: 0,
+            offset: 0,
             changes: (0..original.len()).map(|_| Change::Keep).collect(),
         }
     }
@@ -322,6 +369,7 @@ impl<'a> AtomicRows<'a> {
 
 impl Rows for AtomicRows<'_> {
     fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>> {
+        let index = self.offset + index;
         let value = match self.changes.get(index)? {
             Change::Keep => self.original[index]?,
             Change::Put { value, expires_at } => EntryRef {
@@ -341,14 +389,14 @@ impl Rows for AtomicRows<'_> {
         if !matches!(change, Change::Keep)
             && (!matches!(change, Change::Delete) || self.entry(index).is_some())
         {
-            self.changes[index] = change;
+            self.changes[self.offset + index] = change;
         }
         Ok(())
     }
 
     fn list_pushed(&mut self, index: usize) {
         const _: () = assert!(MAX_WRITE_KEYS <= u64::BITS as usize);
-        self.list_pushes |= 1u64 << index;
+        self.list_pushes |= 1u64 << (self.offset + index);
     }
 
     fn expire(&mut self, _index: usize, _at: Option<Instant>) -> io::Result<()> {

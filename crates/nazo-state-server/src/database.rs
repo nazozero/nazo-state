@@ -4,6 +4,61 @@ use nazo_state::{Change, DatabaseId, EntryRef, MAX_WRITE_KEYS};
 use std::io;
 use std::time::{Duration, Instant};
 
+/// The standalone server has one immutable database configuration. Only SELECT
+/// and configuration introspection consult it. The storage keyspace stays sparse.
+#[derive(Clone, Copy)]
+pub(super) enum DatabaseLimit {
+    Redis(i32),
+    Sparse,
+}
+
+pub(super) static DATABASES: std::sync::OnceLock<DatabaseLimit> = std::sync::OnceLock::new();
+
+impl DatabaseLimit {
+    pub(super) fn from_option(value: &std::ffi::OsStr) -> Result<Self, &'static str> {
+        if value == "unlimited" {
+            return Ok(Self::Sparse);
+        }
+        value
+            .to_str()
+            .and_then(|v| v.parse::<i32>().ok())
+            .filter(|n| *n > 0)
+            .map(Self::Redis)
+            .ok_or("--databases requires 1..=2147483647 or unlimited")
+    }
+
+    pub(super) fn select(self, raw: &[u8]) -> Result<u64, &'static str> {
+        use nazo_state::{Codec, DecimalI64};
+        match self {
+            Self::Redis(count) => {
+                let number = DecimalI64::decode(raw)
+                    .map_err(|_| "-ERR value is not an integer or out of range")?;
+                let id = i32::try_from(number).map_err(
+                    |_| "-ERR value is out of range, value must between -2147483648 and 2147483647",
+                )?;
+                if (0..count).contains(&id) {
+                    Ok(id as u64)
+                } else {
+                    Err("-ERR DB index is out of range")
+                }
+            }
+            Self::Sparse => {
+                if raw != b"0" && !matches!(raw.first(), Some(b'1'..=b'9')) {
+                    return Err("-ERR invalid DB index");
+                }
+                std::str::from_utf8(raw)
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+                    .ok_or("-ERR invalid DB index")
+            }
+        }
+    }
+
+    pub(super) fn current() -> Self {
+        DATABASES.get().copied().unwrap_or(Self::Redis(16))
+    }
+}
+
 pub(super) struct Database<'a, E> {
     engine: &'a E,
     id: DatabaseId,

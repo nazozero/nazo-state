@@ -99,7 +99,7 @@ fn idle_subscribers_receive_binary_cross_database_pushes_in_both_protocols() {
     for (version, header) in [(RespVersion::Resp2, b'*'), (RespVersion::Resp3, b'>')] {
         let mut sub = server.connect();
         hello(&mut sub, version);
-        expect(&mut sub, &[&[b"SELECT", b"173"]], b"+OK\r\n");
+        expect(&mut sub, &[&[b"SELECT", b"13"]], b"+OK\r\n");
         sub.write_all(&frame(&[b"SUBSCRIBE", b"a\0b"])).unwrap();
         let mut ack = b"*3\r\n$9\r\nsubscribe\r\n$3\r\na\0b\r\n:1\r\n".to_vec();
         ack[0] = header;
@@ -191,7 +191,7 @@ fn unsubscribing_from_all_channels_yields_and_preserves_pipeline_order() {
 
 #[test]
 fn invalid_select_preserves_database_for_later_commands_in_same_pipeline() {
-    let server = Server::start(None);
+    let server = Server::with_databases(None, None, Some("unlimited"));
     let mut socket = server.connect();
     expect(
         &mut socket,
@@ -397,7 +397,7 @@ fn multi_queues_reads_own_writes_and_commits_once_in_memory_and_wal() {
             expect(
                 &mut tx,
                 &[
-                    &[b"SELECT", b"17"],
+                    &[b"SELECT", b"7"],
                     &[b"MULTI"],
                     &[b"SET", b"a", b"not-number"],
                     &[b"INCR", b"a"],
@@ -408,7 +408,7 @@ fn multi_queues_reads_own_writes_and_commits_once_in_memory_and_wal() {
             );
             expect(
                 &mut outsider,
-                &[&[b"SELECT", b"17"], &[b"GET", b"a"], &[b"GET", b"b"]],
+                &[&[b"SELECT", b"7"], &[b"GET", b"a"], &[b"GET", b"b"]],
                 b"+OK\r\n$-1\r\n$-1\r\n",
             );
             expect(&mut tx, &[&[b"EXEC"]], b"*4\r\n+OK\r\n-ERR value is not an integer or out of range\r\n+OK\r\n$5\r\nvalue\r\n");
@@ -545,20 +545,20 @@ fn watch_is_precise_across_commands_expiry_and_logical_databases() {
             exec(&mut tx, false);
             expect(
                 &mut tx,
-                &[&[b"SELECT", b"71"], &[b"WATCH", b"c"], &[b"SELECT", b"0"]],
+                &[&[b"SELECT", b"11"], &[b"WATCH", b"c"], &[b"SELECT", b"0"]],
                 b"+OK\r\n+OK\r\n+OK\r\n",
             );
             expect(&mut other, &[&[b"SET", b"c", b"3"]], b"+OK\r\n");
             exec(&mut tx, false);
             expect(
                 &mut tx,
-                &[&[b"SELECT", b"71"], &[b"WATCH", b"c"], &[b"SELECT", b"0"]],
+                &[&[b"SELECT", b"11"], &[b"WATCH", b"c"], &[b"SELECT", b"0"]],
                 b"+OK\r\n+OK\r\n+OK\r\n",
             );
             expect(
                 &mut other,
                 &[
-                    &[b"SELECT", b"71"],
+                    &[b"SELECT", b"11"],
                     &[b"SET", b"c", b"3"],
                     &[b"SELECT", b"0"],
                 ],
@@ -632,7 +632,7 @@ fn scan_cursor_collects_only_live_matching_keys_in_selected_database() {
             &mut tx,
             &[
                 &[b"SET", b"demo:db0", b"hidden"],
-                &[b"SELECT", b"17"],
+                &[b"SELECT", b"7"],
                 &[b"SET", b"demo:\xff\0", b"stored"],
                 &[b"SET", b"demo:x", b"stored"],
                 &[b"SET", b"not-demo", b"hidden"],
@@ -768,9 +768,9 @@ fn blocking_list_wake_timeout_disconnect_and_durable_ack() {
             conn.read_exact(&mut actual).unwrap();
             assert_eq!(&actual, expected);
         };
-        expect(&mut one, &[&[b"SELECT", b"71"]], b"+OK\r\n");
-        expect(&mut two, &[&[b"SELECT", b"71"]], b"+OK\r\n");
-        expect(&mut producer, &[&[b"SELECT", b"71"]], b"+OK\r\n");
+        expect(&mut one, &[&[b"SELECT", b"11"]], b"+OK\r\n");
+        expect(&mut two, &[&[b"SELECT", b"11"]], b"+OK\r\n");
+        expect(&mut producer, &[&[b"SELECT", b"11"]], b"+OK\r\n");
         send(&mut one, &[&[b"PING"], &[b"BLPOP", b"k", b"2"], &[b"PING"]]);
         read(&mut one, b"+PONG\r\n");
         send(&mut two, &[&[b"PING"], &[b"BRPOP", b"k", b"2"]]);
@@ -820,7 +820,7 @@ fn blocking_list_wake_timeout_disconnect_and_durable_ack() {
             expect(
                 &mut reopened.connect(),
                 &[
-                    &[b"SELECT", b"71"],
+                    &[b"SELECT", b"11"],
                     &[b"LLEN", b"k"],
                     &[b"LLEN", b"second"],
                     &[b"LLEN", b"drop"],
@@ -958,7 +958,7 @@ fn stream_group_reads_multiple_keys_in_order_and_commits_all_or_none() {
             expect(
                 &mut c,
                 &[
-                    &[b"SELECT", b"981"],
+                    &[b"SELECT", b"8"],
                     &[b"XGROUP", b"CREATE", b"a", b"g", b"0", b"MKSTREAM"],
                     &[b"XGROUP", b"CREATE", b"b", b"g", b"0", b"MKSTREAM"],
                     &[b"XADD", b"a", b"1-0", b"f", b"a"],
@@ -1075,7 +1075,7 @@ fn stream_group_reads_multiple_keys_in_order_and_commits_all_or_none() {
                 expect(
                     &mut c,
                     &[
-                        &[b"SELECT", b"981"],
+                        &[b"SELECT", b"8"],
                         &[b"XACK", b"a", b"g", b"1-0"],
                         &[b"XACK", b"b", b"g", b"2-0"],
                         &[b"XACK", b"b", b"g", b"3-0"],
@@ -1099,7 +1099,7 @@ fn blocked_stream_groups_wake_independently_and_reopen() {
         let mut two = server.connect();
         let mut isolated = server.connect();
         for conn in [&mut prod, &mut one, &mut two] {
-            expect(conn, &[&[b"SELECT", b"52"]], b"+OK\r\n");
+            expect(conn, &[&[b"SELECT", b"5"]], b"+OK\r\n");
         }
         hello(&mut two, RespVersion::Resp3);
         expect(
@@ -1243,7 +1243,7 @@ fn blocked_stream_groups_wake_independently_and_reopen() {
             expect(
                 &mut server.connect(),
                 &[
-                    &[b"SELECT", b"52"],
+                    &[b"SELECT", b"5"],
                     &[b"XACK", b"s", b"g", b"1-0"],
                     &[b"XACK", b"s", b"h", b"1-0"],
                 ],
@@ -1449,7 +1449,7 @@ fn exec_collections_publish_atomically_and_wake_the_list_waiter() {
         let mut tx = server.connect();
         let mut view = server.connect();
         for c in [&mut waiter, &mut tx, &mut view] {
-            expect(c, &[&[b"SELECT", b"42"]], b"+OK\r\n");
+            expect(c, &[&[b"SELECT", b"4"]], b"+OK\r\n");
         }
         waiter
             .write_all(&[frame(&[b"PING"]), frame(&[b"BLPOP", b"ready", b"0"])].concat())
@@ -1521,7 +1521,7 @@ fn exec_collections_publish_atomically_and_wake_the_list_waiter() {
             expect(
                 &mut reopened.connect(),
                 &[
-                    &[b"SELECT", b"42"],
+                    &[b"SELECT", b"4"],
                     &[b"LLEN", b"ready"],
                     &[b"HGET", b"hash", b"f"],
                     &[b"SISMEMBER", b"set", b"s"],
@@ -1924,4 +1924,72 @@ fn standalone_list_moves_share_atomic_exec_semantics() {
         &[&[b"LLEN", b"src"], &[b"LRANGE", b"d", b"0", b"-1"]],
         b":0\r\n*3\r\n$1\r\nc\r\n$1\r\na\r\n$1\r\nb\r\n",
     );
+}
+
+#[test]
+fn selected_database_limits_and_cross_database_exec_are_connection_local_and_durable() {
+    for count in [None, Some("23")] {
+        let dir = Directory::new();
+        let upper = count.unwrap_or("16").parse::<usize>().unwrap();
+        let last = (upper - 1).to_string();
+        let invalid = upper.to_string();
+        let server = Server::with_databases(Some(&dir.0), Some("sync"), count);
+        for ver in [RespVersion::Resp2, RespVersion::Resp3] {
+            let mut c = server.connect();
+            hello(&mut c, ver);
+            let setting = format!(
+                "{}\r\n$9\r\ndatabases\r\n$2\r\n{upper}\r\n",
+                if ver == RespVersion::Resp3 {
+                    "%1"
+                } else {
+                    "*2"
+                }
+            );
+            expect(
+                &mut c,
+                &[&[b"CONFIG", b"GET", b"D?TABA*"]],
+                setting.as_bytes(),
+            );
+            expect(&mut c, &[
+                &[b"MULTI"], &[b"SET", b"a", b"zero"], &[b"SELECT", last.as_bytes()],
+                &[b"SET", b"a", b"last"], &[b"SELECT", invalid.as_bytes()], &[b"GET", b"a"],
+                &[b"EXEC"], &[b"GET", b"a"], &[b"SELECT", b"0"], &[b"GET", b"a"],
+            ], b"+OK\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n*5\r\n+OK\r\n+OK\r\n+OK\r\n-ERR DB index is out of range\r\n$4\r\nlast\r\n$4\r\nlast\r\n+OK\r\n$4\r\nzero\r\n");
+            expect(
+                &mut c,
+                &[
+                    &[b"WATCH", b"a"],
+                    &[b"MULTI"],
+                    &[b"SELECT", last.as_bytes()],
+                ],
+                b"+OK\r\n+OK\r\n+QUEUED\r\n",
+            );
+            expect(
+                &mut server.connect(),
+                &[&[b"SET", b"a", b"changed"]],
+                b"+OK\r\n",
+            );
+            expect(
+                &mut c,
+                &[&[b"EXEC"]],
+                if ver == RespVersion::Resp2 {
+                    b"*-1\r\n"
+                } else {
+                    b"_\r\n"
+                },
+            );
+            expect(&mut c, &[&[b"GET", b"a"]], b"$7\r\nchanged\r\n");
+        }
+        drop(server);
+        let server = Server::with_databases(Some(&dir.0), Some("sync"), count);
+        expect(
+            &mut server.connect(),
+            &[
+                &[b"GET", b"a"],
+                &[b"SELECT", last.as_bytes()],
+                &[b"GET", b"a"],
+            ],
+            b"$7\r\nchanged\r\n+OK\r\n$4\r\nlast\r\n",
+        );
+    }
 }

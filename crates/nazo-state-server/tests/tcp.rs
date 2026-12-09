@@ -47,6 +47,10 @@ impl Server {
     }
 
     fn start_mode(directory: Option<&Path>, mode: Option<&str>) -> Self {
+        Self::with_databases(directory, mode, None)
+    }
+
+    fn with_databases(directory: Option<&Path>, mode: Option<&str>, count: Option<&str>) -> Self {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_nazo-state-server"));
         cmd.args(["127.0.0.1:0", "8"]).stdout(Stdio::piped());
         if let Some(path) = directory {
@@ -54,6 +58,9 @@ impl Server {
             if let Some(mode) = mode {
                 cmd.arg(mode);
             }
+        }
+        if let Some(count) = count {
+            cmd.args(["--databases", count]);
         }
         let mut child = cmd.spawn().unwrap();
         let mut line = String::new();
@@ -455,7 +462,7 @@ fn selection_is_local_and_cannot_alias_even_through_binary_keys_and_recovery() {
     let dir = Directory::new();
     let id = b"18446744073709551615";
     let fake = [b"\xff".as_slice(), &u64::MAX.to_be_bytes(), b"x"].concat();
-    let server = Server::start(Some(&dir.0));
+    let server = Server::with_databases(Some(&dir.0), None, Some("unlimited"));
     let mut selected = server.connect();
     let mut default = server.connect();
     expect(
@@ -485,7 +492,7 @@ fn selection_is_local_and_cannot_alias_even_through_binary_keys_and_recovery() {
         b"+OK\r\n$4\r\nhigh\r\n:0\r\n:1\r\n",
     );
     drop((selected, default, server));
-    let server = Server::start(Some(&dir.0));
+    let server = Server::with_databases(Some(&dir.0), None, Some("unlimited"));
     expect(
         &mut server.connect(),
         &[
@@ -506,7 +513,7 @@ fn string_returning_mutations_reject_collections_without_changing_type_or_ttl() 
         let mut client = server.connect();
         expect(
             &mut client,
-            &[&[b"SELECT", b"9999"], &[b"HSET", b"k", b"f", b"v"]],
+            &[&[b"SELECT", b"9"], &[b"HSET", b"k", b"f", b"v"]],
             b"+OK\r\n:1\r\n",
         );
         let requests: &[&[&[u8]]] = &[
@@ -574,7 +581,7 @@ fn numeric_databases_share_native_and_tcp_checkpoint_contents() {
         store.checkpoint().unwrap();
     }
     {
-        let server = Server::start(Some(&directory.0));
+        let server = Server::with_databases(Some(&directory.0), None, Some("unlimited"));
         expect(
             &mut server.connect(),
             &[
@@ -612,7 +619,7 @@ fn inline_commands_share_selected_db_and_never_recover_malformed_frames_as_write
     let mut conn = server.connect();
     for chunk in [
         b"   \t\r\n\nSEL".as_slice(),
-        b"ECT 20\nSET 'my key' \"a\\x",
+        b"ECT 2\nSET 'my key' \"a\\x",
         b"00\\xff\"\r",
         b"\n",
     ] {

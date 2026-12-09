@@ -372,7 +372,7 @@ impl Session {
                 if is(b"EXEC") {
                     return Some(transaction.execute(
                         db,
-                        self.db,
+                        &mut self.db,
                         self.version,
                         watches.as_deref(),
                         lists,
@@ -564,23 +564,51 @@ impl Session {
             }
         }
         if is(b"SELECT") {
-            match a
-                .get(1)
-                .filter(|_| a.len() == 2)
-                .filter(|s| {
-                    !s.is_empty()
-                        && (s.len() == 1 || s[0] != b'0')
-                        && s.iter().all(u8::is_ascii_digit)
-                })
-                .and_then(|s| std::str::from_utf8(s).ok())
-                .and_then(|s| s.parse::<u64>().ok())
-            {
-                Some(index) => {
-                    self.db = index;
-                    out.extend_from_slice(resp::OK);
+            if a.len() != 2 {
+                error(out, "-ERR wrong number of arguments for 'select' command");
+            } else {
+                match crate::database::DatabaseLimit::current().select(a.at(1)) {
+                    Ok(index) => {
+                        self.db = index;
+                        out.extend_from_slice(resp::OK);
+                    }
+                    Err(message) => error(out, message),
                 }
-                None => error(out, "-ERR invalid DB index"),
             }
+        } else if is(b"CONFIG") && a.get(1).is_some_and(|v| v.eq_ignore_ascii_case(b"GET")) {
+            if a.len() < 3 {
+                error(
+                    out,
+                    "-ERR wrong number of arguments for 'config|get' command",
+                );
+            } else {
+                let hit = a.tail(2).any(|pattern| {
+                    crate::commands::scan::config_pattern_matches(pattern, b"databases")
+                });
+                let map = v == RespVersion::Resp3;
+                out.extend_from_slice(resp::numeric_line(
+                    &mut [0; 24],
+                    if map { b'%' } else { b'*' },
+                    if hit { if map { 1 } else { 2 } } else { 0 },
+                ));
+                if hit {
+                    bulk(out, Some(b"databases"));
+                    match crate::database::DatabaseLimit::current() {
+                        crate::database::DatabaseLimit::Redis(n) => {
+                            bulk(out, Some(n.to_string().as_bytes()))
+                        }
+                        crate::database::DatabaseLimit::Sparse => bulk(out, Some(b"unlimited")),
+                    };
+                }
+            }
+        } else if is(b"CONFIG")
+            && a.len() == 4
+            && a.at(1).eq_ignore_ascii_case(b"SET")
+            && a.at(2).eq_ignore_ascii_case(b"databases")
+        {
+            out.extend_from_slice(b"-ERR CONFIG SET failed (possibly related to argument '");
+            out.extend_from_slice(a.at(2));
+            out.extend_from_slice(b"') - can't set immutable config\r\n");
         } else if is(b"AUTH") {
             match a.len() {
                 3 if a.at(1) == b"default" => out.extend_from_slice(resp::OK),
