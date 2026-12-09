@@ -1809,3 +1809,92 @@ fn exec_vector_reads_see_staged_writes_and_reopen() {
         expect(&mut server.connect(), &[&[b"VCARD", b"v"]], b":1\r\n");
     }
 }
+
+#[test]
+fn stream_ackdel_and_delete_policies_survive_atomic_reopen() {
+    let dir = Directory::new();
+    let path = Some(dir.0.as_path());
+    {
+        let server = Server::start_mode(path, Some("sync-group"));
+        let mut c = server.connect();
+        expect(&mut c, &[
+            &[b"XGROUP", b"CREATE", b"s", b"g", b"0", b"MKSTREAM"],
+            &[b"XGROUP", b"CREATE", b"s", b"h", b"0"],
+            &[b"XADD", b"s", b"1-0", b"f", b"a"],
+            &[b"XADD", b"s", b"2-0", b"f", b"b"],
+            &[b"XCLAIM", b"s", b"g", b"c", b"0", b"1-0", b"2-0", b"FORCE", b"JUSTID"],
+            &[b"MULTI"],
+            &[b"XACKDEL", b"s", b"g", b"ACKED", b"IDS", b"1", b"1-0"],
+            &[b"XDELEX", b"s", b"DELREF", b"IDS", b"2", b"2-0", b"2-0"],
+            &[b"EXEC"],
+        ], b"+OK\r\n+OK\r\n$3\r\n1-0\r\n$3\r\n2-0\r\n*2\r\n$3\r\n1-0\r\n$3\r\n2-0\r\n+OK\r\n+QUEUED\r\n+QUEUED\r\n*2\r\n*1\r\n:2\r\n*2\r\n:1\r\n:-1\r\n");
+    }
+    let server = Server::start_mode(path, Some("sync-group"));
+    let mut c = server.connect();
+    expect(
+        &mut c,
+        &[
+            &[b"XLEN", b"s"],
+            &[b"XACK", b"s", b"g", b"1-0", b"2-0"],
+            &[b"XDELEX", b"s", b"ACKED", b"IDS", b"1", b"1-0"],
+            &[b"XGROUP", b"SETID", b"s", b"g", b"$"],
+            &[b"XGROUP", b"SETID", b"s", b"h", b"$"],
+            &[b"XDELEX", b"s", b"ACKED", b"IDS", b"1", b"1-0"],
+            &[b"XLEN", b"s"],
+        ],
+        b":1\r\n:0\r\n*1\r\n:2\r\n+OK\r\n+OK\r\n*1\r\n:1\r\n:0\r\n",
+    );
+}
+
+#[test]
+fn blmovem_exactly_preserves_fifo_among_eligible_waiters_and_reopens() {
+    use std::io::Write;
+    let dir = Directory::new();
+    let path = Some(dir.0.as_path());
+    {
+        let server = Server::start_mode(path, Some("sync-group"));
+        let mut exact = server.connect();
+        let mut single = server.connect();
+        let mut producer = server.connect();
+        let read = |c: &mut std::net::TcpStream, expected: &[u8]| {
+            let mut got = vec![0; expected.len()];
+            c.read_exact(&mut got).unwrap();
+            assert_eq!(got, expected);
+        };
+        expect(
+            &mut producer,
+            &[
+                &[b"RPUSH", b"src", b"first"],
+                &[b"MULTI"],
+                &[
+                    b"BLMOVEM", b"src", b"dest", b"LEFT", b"LEFT", b"0", b"EXACTLY", b"2", b"OBO",
+                ],
+                &[b"EXEC"],
+                &[b"LLEN", b"src"],
+                &[b"LLEN", b"dest"],
+            ],
+            b":1\r\n+OK\r\n+QUEUED\r\n*1\r\n*-1\r\n:1\r\n:0\r\n",
+        );
+        exact
+            .write_all(&super::frame(&[
+                b"BLMOVEM", b"src", b"dest", b"LEFT", b"LEFT", b"3", b"EXACTLY", b"2", b"OBO",
+            ]))
+            .unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        // A 2-element waiter must not prevent an eligible 1-element pop.
+        expect(
+            &mut single,
+            &[&[b"BLPOP", b"src", b"0.5"]],
+            b"*2\r\n$3\r\nsrc\r\n$5\r\nfirst\r\n",
+        );
+        expect(&mut producer, &[&[b"RPUSH", b"src", b"a", b"b"]], b":2\r\n");
+        read(&mut exact, b"*2\r\n$1\r\nb\r\n$1\r\na\r\n");
+    }
+    let server = Server::start_mode(path, Some("sync-group"));
+    expect(&mut server.connect(), &[
+        &[b"LLEN", b"src"],
+        &[b"LRANGE", b"dest", b"0", b"-1"],
+        &[b"BLMOVEM", b"dest", b"dest", b"RIGHT", b"LEFT", b"1", b"COUNT", b"9", b"BULK"],
+        &[b"LRANGE", b"dest", b"0", b"-1"],
+    ], b":0\r\n*2\r\n$1\r\nb\r\n$1\r\na\r\n*2\r\n$1\r\nb\r\n$1\r\na\r\n*2\r\n$1\r\nb\r\n$1\r\na\r\n");
+}

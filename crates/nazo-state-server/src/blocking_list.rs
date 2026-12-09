@@ -43,6 +43,7 @@ struct Waiter {
     id: u64,
     wake: Arc<Wake>,
     slot: usize,
+    minimum: usize,
 }
 
 impl Waiter {
@@ -81,7 +82,15 @@ enum Action {
         dst: Vec<u8>,
         from_left: bool,
         to_left: bool,
+        batch: Option<MoveBatch>,
     },
+}
+
+#[derive(Clone, Copy)]
+struct MoveBatch {
+    count: usize,
+    exact: bool,
+    bulk: bool,
 }
 
 enum Values {
@@ -103,6 +112,7 @@ pub(super) fn is_command(word: &[u8]) -> bool {
     match word.len() {
         5 => word.eq_ignore_ascii_case(b"BLPOP") || word.eq_ignore_ascii_case(b"BRPOP"),
         6 => word.eq_ignore_ascii_case(b"BLMOVE") || word.eq_ignore_ascii_case(b"BLMPOP"),
+        7 => word.eq_ignore_ascii_case(b"BLMOVEM"),
         10 => word.eq_ignore_ascii_case(b"BRPOPLPUSH"),
         _ => false,
     }
@@ -130,17 +140,26 @@ impl Broker {
     pub(super) fn pushed(&self, db: DatabaseId, key: &[u8]) {
         if self.active.load(Ordering::Acquire) {
             db.with_key(key, |k| {
-                if let Some(first) = self
-                    .state
-                    .lock()
-                    .unwrap()
-                    .queues
-                    .get(k)
-                    .and_then(|q| q.front())
-                {
-                    first.ready();
+                if let Some(queue) = self.state.lock().unwrap().queues.get(k) {
+                    wake_eligible(queue);
                 }
             });
+        }
+    }
+}
+
+// A later waiter is only eligible when it needs fewer items than all
+// preceding ones. Each awakened connection rechecks those thresholds under
+// the atomic store lock; wake order and worker scheduling cannot cause a steal.
+fn wake_eligible(queue: &VecDeque<Waiter>) {
+    let mut minimum = usize::MAX;
+    for waiter in queue {
+        if waiter.minimum < minimum {
+            waiter.ready();
+            minimum = waiter.minimum;
+            if minimum == 1 {
+                break;
+            }
         }
     }
 }
@@ -180,9 +199,13 @@ impl Operation {
                     count,
                 },
             )
-        } else if word.eq_ignore_ascii_case(b"BLMOVE") || word.eq_ignore_ascii_case(b"BRPOPLPUSH") {
+        } else if word.eq_ignore_ascii_case(b"BLMOVE")
+            || word.eq_ignore_ascii_case(b"BRPOPLPUSH")
+            || word.eq_ignore_ascii_case(b"BLMOVEM")
+        {
             let legacy = word.eq_ignore_ascii_case(b"BRPOPLPUSH");
-            if n != if legacy { 4 } else { 6 } {
+            let multiple = word.eq_ignore_ascii_case(b"BLMOVEM");
+            if !(legacy && n == 4 || !legacy && n == 6 || multiple && n == 9) {
                 return Err(arity);
             }
             let dst = args.at(2);
@@ -194,14 +217,35 @@ impl Operation {
             } else {
                 (side(args.at(3))?, side(args.at(4))?)
             };
+            let batch = if n == 9 {
+                let exact = args.at(6).eq_ignore_ascii_case(b"EXACTLY");
+                let bulk = args.at(8).eq_ignore_ascii_case(b"BULK");
+                if (!exact && !args.at(6).eq_ignore_ascii_case(b"COUNT"))
+                    || (!bulk && !args.at(8).eq_ignore_ascii_case(b"OBO"))
+                {
+                    return Err("-ERR syntax error");
+                }
+                Some(MoveBatch {
+                    count: positive(args.at(7), 256)?,
+                    exact,
+                    bulk,
+                })
+            } else {
+                multiple.then_some(MoveBatch {
+                    count: 1,
+                    exact: false,
+                    bulk: true,
+                })
+            };
             (
                 1,
                 1,
-                n - 1,
+                if legacy { 3 } else { 5 },
                 Action::Move {
                     dst: dst.to_vec(),
                     from_left,
                     to_left,
+                    batch,
                 },
             )
         } else {
@@ -275,9 +319,12 @@ impl Operation {
         let refs: Vec<_> = local.iter().map(|x| x.0).collect();
         let original: Vec<_> = local.iter().map(|x| rows.entry(x.1)).collect();
         let mut draft = AtomicRows::new(&original, at);
-        let result = self
-            .action
-            .apply(&refs, &original, &mut draft, self.sources(args));
+        let result = self.action.apply(
+            &refs,
+            &original,
+            &mut draft,
+            self.sources(args).map(|key| (key, usize::MAX)),
+        );
         match result {
             Ok(hit) => {
                 for ((_, index), change) in local.into_iter().zip(draft.changes) {
@@ -291,7 +338,7 @@ impl Operation {
                 } else {
                     let empty: &[u8] = match (v, &self.action) {
                         (RespVersion::Resp3, _) => b"_\r\n",
-                        (_, Action::Move { .. }) => b"$-1\r\n",
+                        (_, Action::Move { batch: None, .. }) => b"$-1\r\n",
                         _ => b"*-1\r\n",
                     };
                     out.extend_from_slice(empty);
@@ -361,6 +408,7 @@ impl Block {
                     id,
                     wake: wake.clone(),
                     slot,
+                    minimum: action.minimum(),
                 });
         }
         broker.active.store(true, Ordering::Release);
@@ -396,20 +444,26 @@ impl Block {
         {
             let state = self.broker.state.lock().unwrap();
             for (logical, key) in &self.keys {
-                if state.queues[key]
-                    .front()
-                    .is_some_and(|head| head.id == self.id)
-                {
-                    eligible.push(logical.as_slice());
+                let mut prior = usize::MAX;
+                for waiter in &state.queues[key] {
+                    if waiter.id == self.id {
+                        if self.action.minimum() < prior {
+                            eligible.push((logical.as_slice(), prior));
+                        }
+                        break;
+                    }
+                    prior = prior.min(waiter.minimum);
+                    if prior == 1 {
+                        break;
+                    }
                 }
             }
         }
         if eligible.is_empty() {
             return Ok(false);
         }
-        // A head cannot be overtaken while it owns its place. Keep sorted
-        // declarations separate from the caller's left-to-right priority.
-        let mut keys = eligible.clone();
+        // Keep sorted declarations separate from the caller's key order.
+        let mut keys: Vec<_> = eligible.iter().map(|&(key, _)| key).collect();
         if let Action::Move { dst, .. } = &self.action {
             keys.push(dst);
         }
@@ -440,6 +494,15 @@ impl Block {
 }
 
 impl Action {
+    fn minimum(&self) -> usize {
+        match self {
+            Self::Move {
+                batch: Some(batch), ..
+            } if batch.exact => batch.count,
+            _ => 1,
+        }
+    }
+
     fn destination(&self) -> Option<&[u8]> {
         match self {
             Self::Move { dst, .. } => Some(dst),
@@ -452,11 +515,53 @@ impl Action {
         keys: &[&[u8]],
         original: &[Option<nazo_state::EntryRef<'_, [u8]>>],
         rows: &mut AtomicRows<'_>,
-        eligible: impl IntoIterator<Item = &'a [u8]>,
+        eligible: impl IntoIterator<Item = (&'a [u8], usize)>,
     ) -> io::Result<Option<(&'a [u8], Values)>> {
         let staged = Staged::new(keys, rows);
         let api = Native::new(Adapter(&staged));
-        for key in eligible {
+        for (key, prior) in eligible {
+            if prior != usize::MAX && !api.llen(key).is_ok_and(|len| len < prior) {
+                continue;
+            }
+            if let Action::Move {
+                dst,
+                from_left,
+                to_left,
+                batch: Some(batch),
+            } = self
+            {
+                let n = api.llen(key)?;
+                if n == 0 || batch.exact && n < batch.count {
+                    continue;
+                }
+                // Check the target before staging the removal, including
+                // when both arguments designate the same key.
+                api.llen(dst)?;
+                let mut values = api.lmpop_bounded(
+                    key,
+                    *from_left,
+                    batch.count,
+                    resp::MAX_BULK,
+                    resp::MAX_FRAME - 32,
+                )?;
+                if if batch.bulk { !from_left } else { *to_left } {
+                    values.reverse();
+                }
+                let mut refs: Vec<_> = values.iter().map(Vec::as_slice).collect();
+                if *to_left {
+                    refs.reverse();
+                    api.lpush(dst, &refs)?;
+                } else {
+                    api.rpush(dst, &refs)?;
+                }
+                if dst.as_slice() == key {
+                    let i = keys.binary_search(&key).unwrap();
+                    if let Change::Put { expires_at, .. } = &mut rows.changes[i] {
+                        *expires_at = original[i].and_then(|e| e.expires_at);
+                    }
+                }
+                return Ok(Some((key, Values::Many(values))));
+            }
             let max = resp::MAX_BULK.min(resp::MAX_FRAME - key.len() - 64);
             if let Action::MultiPop { count, left } = *self {
                 let budget = resp::MAX_FRAME - key.len() - 64;
@@ -498,8 +603,10 @@ impl Action {
     fn reply(&self, key: &[u8], values: &Values, out: &mut Vec<u8>) {
         match values {
             Values::Many(values) => {
-                out.extend_from_slice(b"*2\r\n");
-                resp::bulk(out, Some(key));
+                if matches!(self, Action::MultiPop { .. }) {
+                    out.extend_from_slice(b"*2\r\n");
+                    resp::bulk(out, Some(key));
+                }
                 let mut header = [0; 24];
                 out.extend_from_slice(resp::numeric_line(&mut header, b'*', values.len() as i64));
                 for value in values {
@@ -536,12 +643,14 @@ impl Drop for Block {
         let mut state = self.broker.state.lock().unwrap();
         for (_, key) in &self.keys {
             if let Some(queue) = state.queues.get_mut(key) {
-                let head = queue.front().is_some_and(|head| head.id == self.id);
+                let advances = queue.front().is_some_and(|head| head.id == self.id)
+                    || self.action.minimum() > 1
+                    || queue.front().is_some_and(|head| head.minimum > 1);
                 queue.retain(|w| w.id != self.id);
                 if queue.is_empty() {
                     state.queues.remove(key);
-                } else if head {
-                    queue.front().unwrap().ready();
+                } else if advances {
+                    wake_eligible(queue);
                 }
             }
         }

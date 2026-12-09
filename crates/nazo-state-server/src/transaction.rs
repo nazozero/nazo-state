@@ -82,6 +82,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"MGET" | b"DEL" | b"EXISTS" => (Keys::All, n >= 2),
         b"BLPOP" | b"BRPOP" => (Keys::BlockingList, n >= 3),
         b"BLMOVE" => (Keys::BlockingList, n == 6),
+        b"BLMOVEM" => (Keys::BlockingList, n == 6 || n == 9),
         b"BRPOPLPUSH" => (Keys::BlockingList, n == 4),
         b"BLMPOP" => (Keys::BlockingList, n >= 5),
         b"MSET" => (Keys::Alternating, n >= 3 && !n.is_multiple_of(2)),
@@ -101,6 +102,8 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"VSIM" => (one, n >= 4),
         b"XADD" => (one, n >= 5 && !n.is_multiple_of(2)),
         b"XACK" => (one, n >= 4),
+        b"XACKDEL" => (one, n >= 6),
+        b"XDELEX" => (one, n >= 5),
         b"XPENDING" => (one, n == 3 || (6..=9).contains(&n)),
         b"XCLAIM" | b"XAUTOCLAIM" => (one, n >= 6),
         b"XINFO" => {

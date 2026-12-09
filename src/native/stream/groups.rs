@@ -199,7 +199,7 @@ pub(super) fn estimate_entries_with_first(
         .then(|| meta.added - len as u64 + u64::from(id == first))
 }
 
-fn encode(last: StreamMeta, records: Pack<'_>, groups: &Groups) -> io::Result<Vec<u8>> {
+fn encode_directory(groups: &Groups) -> io::Result<Vec<u8>> {
     let mut dir = Vec::new();
     if !groups.is_empty() {
         dir.extend((groups.len() as u32).to_le_bytes());
@@ -228,6 +228,11 @@ fn encode(last: StreamMeta, records: Pack<'_>, groups: &Groups) -> io::Result<Ve
             }
         }
     }
+    Ok(dir)
+}
+
+fn encode(last: StreamMeta, records: Pack<'_>, groups: &Groups) -> io::Result<Vec<u8>> {
+    let dir = encode_directory(groups)?;
     let mut out = stream_header(records.count, last, records.data.len() + dir.len() + 4)?;
     out.extend_from_slice(records.data);
     suffix(&mut out, &dir);
@@ -281,6 +286,13 @@ pub struct PendingRange<'a> {
     pub count: usize,
     pub consumer: Option<&'a [u8]>,
     pub min_idle_ms: u64,
+}
+
+#[derive(Clone, Copy)]
+pub enum StreamDeletePolicy {
+    KeepReferences,
+    DeleteReferences,
+    Acked,
 }
 
 pub struct StreamClaim<'a> {
@@ -479,6 +491,114 @@ impl<B: NativeBackend> Native<B> {
                 return Ok((Change::Keep, 0));
             }
             Ok((Change::set(encode(last, records, &groups)?), n))
+        })
+    }
+
+    /// ACK a group's pending entries, then apply the requested reference
+    /// policy and delete eligible bodies in the same native update.
+    pub fn xackdel(
+        &self,
+        key: &[u8],
+        group: &[u8],
+        ids: &[&[u8]],
+        policy: StreamDeletePolicy,
+    ) -> io::Result<Vec<i8>> {
+        self.delete_entries(key, Some(group), ids, policy)
+    }
+
+    pub fn xdelex(
+        &self,
+        key: &[u8],
+        ids: &[&[u8]],
+        policy: StreamDeletePolicy,
+    ) -> io::Result<Vec<i8>> {
+        self.delete_entries(key, None, ids, policy)
+    }
+
+    fn delete_entries(
+        &self,
+        key: &[u8],
+        group: Option<&[u8]>,
+        ids: &[&[u8]],
+        policy: StreamDeletePolicy,
+    ) -> io::Result<Vec<i8>> {
+        use std::collections::BTreeMap;
+
+        if ids.is_empty() || ids.len() > MAX_DELIVERY {
+            return Err(limit());
+        }
+        self.edit(key, |v| {
+            let (meta, records) = open(v)?;
+            let mut groups = open_directory(split(v)?.1)?;
+            let mut result = vec![-1; ids.len()];
+            if v.is_none() || group.is_some_and(|g| !groups.contains_key(g)) {
+                return Ok((Change::Keep, result));
+            }
+            // Validate the whole request before changing any group metadata.
+            let ids = ids
+                .iter()
+                .map(|id| parse(id, 0))
+                .collect::<io::Result<Vec<_>>>()?;
+            let mut changed = false;
+            let mut deletion = BTreeMap::new();
+            for (position, id) in ids.into_iter().enumerate() {
+                if let Some(group) = group {
+                    if groups
+                        .get_mut(group)
+                        .expect("checked group")
+                        .pending
+                        .remove(&id)
+                        .is_none()
+                    {
+                        continue;
+                    }
+                    changed = true;
+                }
+                match policy {
+                    StreamDeletePolicy::Acked
+                        if groups
+                            .values()
+                            .any(|g| g.last < id || g.pending.contains_key(&id)) =>
+                    {
+                        result[position] = 2;
+                        continue;
+                    }
+                    StreamDeletePolicy::DeleteReferences => {
+                        for g in groups.values_mut() {
+                            changed |= g.pending.remove(&id).is_some();
+                        }
+                    }
+                    _ => {}
+                }
+                // ACKDEL succeeds on a PEL record even when its body was
+                // already removed. DELEX succeeds only on an existing body,
+                // and only its first occurrence in the request can delete it.
+                if group.is_some() {
+                    result[position] = 1;
+                }
+                deletion.entry(id).or_insert(position);
+            }
+            let (removed, _) = if deletion.is_empty() {
+                (None, 0)
+            } else {
+                remove_records(meta, records, |id| {
+                    if let Some(&position) = deletion.get(&id) {
+                        result[position] = 1;
+                        true
+                    } else {
+                        false
+                    }
+                })?
+            };
+            let change = if let Some(mut out) = removed {
+                suffix(&mut out, &encode_directory(&groups)?);
+                Change::set(out)
+            } else if changed {
+                Change::set(encode(meta, records, &groups)?)
+            } else {
+                Change::Keep
+            };
+            Ok((change, result))
         })
     }
 

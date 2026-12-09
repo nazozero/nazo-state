@@ -12,7 +12,7 @@ mod groups;
 mod info;
 pub use groups::{
     PendingEntry, PendingRange, PendingSummary, StreamAutoClaim, StreamClaim, StreamClaimOptions,
-    StreamClaimPage, StreamClaimTime, StreamDelivery,
+    StreamClaimPage, StreamClaimTime, StreamDeletePolicy, StreamDelivery,
 };
 pub use info::{
     StreamConsumerInfo, StreamFullConsumer, StreamFullGroup, StreamFullGroups, StreamFullInfo,
@@ -443,41 +443,54 @@ impl<B: NativeBackend> Native<B> {
             .map(|s| parse(s, 0))
             .collect::<io::Result<BTreeSet<_>>>()?;
         self.edit(key, |v| {
-            let (mut meta, mut pack) = open(v)?;
-            let original_len = pack.data.len();
-            let mut run = pack.data;
-            let mut retained = smallvec::SmallVec::<[&[u8]; 4]>::new();
-            let mut removed = 0;
-            let mut removed_len = 0;
-            for _ in 0..pack.count {
-                let start = pack.data;
-                let id = read_id(&mut pack.data)?;
-                pack.one()?;
-                if ids.contains(&id) {
-                    meta.max_deleted = meta.max_deleted.max(id);
-                    let keep = run.len() - start.len();
-                    if keep != 0 {
-                        retained.push(&run[..keep]);
-                    }
-                    removed += 1;
-                    removed_len += start.len() - pack.data.len();
-                    run = pack.data;
-                }
-            }
-            if removed == 0 {
+            let (meta, pack) = open(v)?;
+            let (Some(mut out), removed) = remove_records(meta, pack, |id| ids.contains(&id))?
+            else {
                 return Ok((Change::Keep, 0));
-            }
-            let mut out = stream_header(
-                pack.count - removed,
-                meta,
-                original_len - pack.data.len() - removed_len,
-            )?;
-            for span in retained {
-                out.extend_from_slice(span);
-            }
-            out.extend_from_slice(&run[..run.len() - pack.data.len()]);
+            };
             groups::suffix(&mut out, groups::split(v)?.1);
             Ok((Change::set(out), removed))
         })
     }
+}
+
+// Copy only the retained contiguous spans; field payloads stay opaque.
+fn remove_records(
+    mut meta: StreamMeta,
+    mut pack: Pack<'_>,
+    mut remove: impl FnMut(Id) -> bool,
+) -> io::Result<(Option<Vec<u8>>, usize)> {
+    let original_len = pack.data.len();
+    let mut run = pack.data;
+    let mut retained = smallvec::SmallVec::<[&[u8]; 4]>::new();
+    let mut removed = 0;
+    let mut removed_len = 0;
+    for _ in 0..pack.count {
+        let start = pack.data;
+        let id = read_id(&mut pack.data)?;
+        pack.one()?;
+        if remove(id) {
+            meta.max_deleted = meta.max_deleted.max(id);
+            let keep = run.len() - start.len();
+            if keep != 0 {
+                retained.push(&run[..keep]);
+            }
+            removed += 1;
+            removed_len += start.len() - pack.data.len();
+            run = pack.data;
+        }
+    }
+    if removed == 0 {
+        return Ok((None, 0));
+    }
+    let mut out = stream_header(
+        pack.count - removed,
+        meta,
+        original_len - pack.data.len() - removed_len,
+    )?;
+    for span in retained {
+        out.extend_from_slice(span);
+    }
+    out.extend_from_slice(&run[..run.len() - pack.data.len()]);
+    Ok((Some(out), removed))
 }

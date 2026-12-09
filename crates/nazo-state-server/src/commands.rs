@@ -425,9 +425,8 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
             );
         }
         b"XREADGROUP" => groups::read(adapter.0, a, out, v)?,
-        b"XGROUP" | b"XACK" | b"XPENDING" | b"XCLAIM" | b"XAUTOCLAIM" | b"XINFO" => {
-            groups::execute(adapter.0, name, a, out, v)?
-        }
+        b"XGROUP" | b"XACK" | b"XACKDEL" | b"XDELEX" | b"XPENDING" | b"XCLAIM" | b"XAUTOCLAIM"
+        | b"XINFO" => groups::execute(adapter.0, name, a, out, v)?,
         b"VADD" | b"VREM" | b"VCARD" | b"VDIM" | b"VSIM" => vector::execute(&db, name, a, out, v)?,
         b"BITCOUNT" if n == 2 => int(out, db.bitcount(key())? as i64),
         b"APPEND" | b"SETRANGE" | b"GETRANGE" | b"SETNX" | b"XDEL" | b"TYPE" | b"HSET"

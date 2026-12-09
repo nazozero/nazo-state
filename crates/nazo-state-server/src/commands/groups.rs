@@ -8,7 +8,7 @@ use crate::{
 };
 use nazo_state::native::{
     Native, NativeBackend, PendingRange, StreamAutoClaim, StreamClaim, StreamClaimOptions,
-    StreamClaimTime, StreamDelivery,
+    StreamClaimTime, StreamDeletePolicy, StreamDelivery,
 };
 use std::{io, time::Instant};
 
@@ -173,6 +173,52 @@ pub(super) fn execute(
         b"XACK" if n >= 4 => {
             let ids: Vec<_> = a.tail(3).collect();
             int(out, db.xack(a.at(1), a.at(2), &ids)? as i64);
+        }
+        b"XACKDEL" | b"XDELEX" => {
+            let ack = verb == b"XACKDEL";
+            let mut i = if ack { 3 } else { 2 };
+            let mut policy = None;
+            let mut ids = None;
+            while i < n {
+                if option(i, b"IDS") {
+                    let count: usize = integer(a.get(i + 1).ok_or_else(syntax)?)?;
+                    if count == 0 || count > n.saturating_sub(i + 2) {
+                        return Err(syntax());
+                    }
+                    if count > 256 {
+                        return Err(invalid("ERR stream consumer-group limit exceeded"));
+                    }
+                    ids = Some(a.tail(i + 2).take(count).collect::<Vec<_>>());
+                    i += 2 + count;
+                    continue;
+                }
+                if policy.is_some() {
+                    return Err(syntax());
+                }
+                policy = Some(if option(i, b"KEEPREF") {
+                    StreamDeletePolicy::KeepReferences
+                } else if option(i, b"DELREF") {
+                    StreamDeletePolicy::DeleteReferences
+                } else if option(i, b"ACKED") {
+                    StreamDeletePolicy::Acked
+                } else {
+                    return Err(syntax());
+                });
+                i += 1;
+            }
+            let ids = ids.ok_or_else(syntax)?;
+            let policy = policy.unwrap_or(StreamDeletePolicy::KeepReferences);
+            let reply = Aggregate::new(out, b'*');
+            reply.room(16 + 5 * ids.len())?;
+            let status = if ack {
+                db.xackdel(a.at(1), a.at(2), &ids, policy)?
+            } else {
+                db.xdelex(a.at(1), &ids, policy)?
+            };
+            for &item in &status {
+                int(reply.out, i64::from(item));
+            }
+            reply.finish(status.len())?;
         }
         b"XPENDING" if n == 3 => {
             let pending = db.xpending(a.at(1), a.at(2))?;
