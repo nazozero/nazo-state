@@ -23,8 +23,31 @@ pub(super) fn execute(
     let option = |at, name: &[u8]| a.get(at).is_some_and(|arg| arg.eq_ignore_ascii_case(name));
     let syntax = || invalid("ERR syntax error");
     match verb {
-        b"XGROUP" if option(1, b"CREATE") && (n == 5 || n == 6 && option(5, b"MKSTREAM")) => {
-            db.xgroup_create(a.at(2), a.at(3), a.at(4), n == 6)?;
+        b"XGROUP" if n >= 5 && (option(1, b"CREATE") || option(1, b"SETID")) => {
+            let create = option(1, b"CREATE");
+            let mut mkstream = false;
+            let mut entries_read = None;
+            let mut i = 5;
+            while i < n {
+                if create && option(i, b"MKSTREAM") {
+                    mkstream = true;
+                    i += 1;
+                } else if option(i, b"ENTRIESREAD") {
+                    let value = integer::<i64>(a.get(i + 1).ok_or_else(syntax)?)?;
+                    if value < -1 {
+                        return Err(invalid("ERR value for ENTRIESREAD must be positive or -1"));
+                    }
+                    entries_read = u64::try_from(value).ok();
+                    i += 2;
+                } else {
+                    return Err(syntax());
+                }
+            }
+            if create {
+                db.xgroup_create_with_entries(a.at(2), a.at(3), a.at(4), mkstream, entries_read)?;
+            } else {
+                db.xgroup_setid(a.at(2), a.at(3), a.at(4), entries_read)?;
+            }
             out.extend_from_slice(OK);
         }
         b"XGROUP" if option(1, b"DESTROY") && n == 4 => {
@@ -36,6 +59,115 @@ pub(super) fn execute(
                 out,
                 db.xgroup_consumer(a.at(2), a.at(3), a.at(4), option(1, b"DELCONSUMER"))? as i64,
             );
+        }
+        b"XINFO" if option(1, b"GROUPS") && n == 3 => {
+            let mut reply = Aggregate::new(out, b'*');
+            let count = db.visit_xinfo_groups(a.at(2), |x| {
+                info_map(&mut reply, v, 6)?;
+                info_bytes(&mut reply, b"name", x.name)?;
+                info_int(&mut reply, v, b"consumers", Some(x.consumers as i128))?;
+                info_int(&mut reply, v, b"pending", Some(x.pending as i128))?;
+                info_bytes(&mut reply, b"last-delivered-id", &x.last_delivered)?;
+                info_int(
+                    &mut reply,
+                    v,
+                    b"entries-read",
+                    x.entries_read.map(i128::from),
+                )?;
+                info_int(&mut reply, v, b"lag", x.lag)
+            })?;
+            reply.finish(count)?;
+        }
+        b"XINFO" if option(1, b"CONSUMERS") && n == 4 => {
+            let mut reply = Aggregate::new(out, b'*');
+            let count = db.visit_xinfo_consumers(a.at(2), a.at(3), |x| {
+                info_map(&mut reply, v, 4)?;
+                info_bytes(&mut reply, b"name", x.name)?;
+                info_int(&mut reply, v, b"pending", Some(x.pending as i128))?;
+                info_int(&mut reply, v, b"idle", Some(i128::from(x.idle_ms)))?;
+                info_int(
+                    &mut reply,
+                    v,
+                    b"inactive",
+                    Some(x.inactive_ms.map_or(-1, i128::from)),
+                )
+            })?;
+            reply.finish(count)?;
+        }
+        b"XINFO" if option(1, b"STREAM") && option(3, b"FULL") => {
+            let count = if n == 4 {
+                10
+            } else if n == 6 && option(4, b"COUNT") {
+                let count = integer::<i64>(a.at(5))?.max(0);
+                if count == 0 {
+                    usize::MAX
+                } else {
+                    usize::try_from(count).unwrap_or(usize::MAX)
+                }
+            } else {
+                return Err(syntax());
+            };
+            let mut reply = Aggregate::new(out, if v == RespVersion::Resp3 { b'%' } else { b'*' });
+            db.visit_xinfo_stream_full(a.at(2), count, |x| info_full(&mut reply, v, x, count))?;
+            reply.finish(if v == RespVersion::Resp3 { 7 } else { 14 })?;
+        }
+        b"XINFO" if n == 2 && option(1, b"HELP") => {
+            info_help(
+                out,
+                &[
+                    b"CONSUMERS <key> <groupname>",
+                    b"GROUPS <key>",
+                    b"STREAM <key> [FULL [COUNT <count>]]",
+                    b"HELP",
+                ],
+            )?;
+        }
+        b"XGROUP" if n == 2 && option(1, b"HELP") => {
+            info_help(
+                out,
+                &[
+                    b"CREATE <key> <groupname> <id | $> [MKSTREAM] [ENTRIESREAD <count>]",
+                    b"SETID <key> <groupname> <id | $> [ENTRIESREAD <count>]",
+                    b"DESTROY <key> <groupname>",
+                    b"CREATECONSUMER <key> <groupname> <consumername>",
+                    b"DELCONSUMER <key> <groupname> <consumername>",
+                    b"HELP",
+                ],
+            )?;
+        }
+        b"XINFO" if option(1, b"STREAM") && n == 3 => {
+            let mut reply = Aggregate::new(out, if v == RespVersion::Resp3 { b'%' } else { b'*' });
+            db.visit_xinfo_stream(a.at(2), |x| {
+                info_int(&mut reply, v, b"length", Some(x.length as i128))?;
+                info_bytes(&mut reply, b"last-generated-id", &x.last_generated)?;
+                info_bytes(&mut reply, b"max-deleted-entry-id", &x.max_deleted)?;
+                info_int(
+                    &mut reply,
+                    v,
+                    b"entries-added",
+                    Some(i128::from(x.entries_added)),
+                )?;
+                info_bytes(
+                    &mut reply,
+                    b"recorded-first-entry-id",
+                    x.first.as_ref().map_or(b"0-0", |(id, _)| id.as_slice()),
+                )?;
+                info_int(&mut reply, v, b"groups", Some(x.groups as i128))?;
+                for (name, entry) in [
+                    (b"first-entry".as_slice(), x.first),
+                    (b"last-entry".as_slice(), x.last),
+                ] {
+                    reply.bytes(name)?;
+                    if let Some((id, fields)) = entry {
+                        reply.stream_entry(&id, fields)?;
+                    } else {
+                        reply.room(5)?;
+                        reply.out.extend_from_slice(resp::nil(v));
+                    }
+                }
+                Ok(())
+            })?;
+            reply.finish(if v == RespVersion::Resp3 { 8 } else { 16 })?;
         }
         b"XACK" if n >= 4 => {
             let ids: Vec<_> = a.tail(3).collect();
@@ -177,6 +309,136 @@ pub(super) fn execute(
     Ok(())
 }
 
+fn info_help(out: &mut Vec<u8>, lines: &[&[u8]]) -> io::Result<()> {
+    let reply = Aggregate::new(out, b'*');
+    for line in lines {
+        reply.room(line.len() + 3)?;
+        reply.out.push(b'+');
+        reply.out.extend_from_slice(line);
+        reply.out.extend_from_slice(b"\r\n");
+    }
+    reply.finish(lines.len())
+}
+
+fn info_full(
+    reply: &mut Aggregate<'_>,
+    v: RespVersion,
+    x: nazo_state::native::StreamFullInfo<'_, '_>,
+    count: usize,
+) -> io::Result<()> {
+    info_int(reply, v, b"length", Some(x.length as i128))?;
+    info_bytes(reply, b"last-generated-id", &x.last_generated)?;
+    info_bytes(reply, b"max-deleted-entry-id", &x.max_deleted)?;
+    info_int(
+        reply,
+        v,
+        b"entries-added",
+        Some(i128::from(x.entries_added)),
+    )?;
+    info_bytes(reply, b"recorded-first-entry-id", &x.first_id)?;
+    reply.bytes(b"entries")?;
+    reply.header(x.length.min(count))?;
+    for row in x.records {
+        let (id, fields) = row?;
+        reply.stream_entry(&id, fields)?;
+    }
+    reply.bytes(b"groups")?;
+    reply.header(x.groups.len())?;
+    for group in x.groups {
+        info_map(reply, v, 7)?;
+        info_bytes(reply, b"name", group.name)?;
+        info_bytes(reply, b"last-delivered-id", &group.last_delivered)?;
+        info_int(
+            reply,
+            v,
+            b"entries-read",
+            group.entries_read.map(i128::from),
+        )?;
+        info_int(reply, v, b"lag", group.lag)?;
+        let pending = group.pending();
+        info_int(reply, v, b"pel-count", Some(pending.len() as i128))?;
+        reply.bytes(b"pending")?;
+        reply.header(pending.len().min(count))?;
+        for row in pending.take(count) {
+            info_pending(reply, row, true)?;
+        }
+        let consumers = group.consumers();
+        reply.bytes(b"consumers")?;
+        reply.header(consumers.len())?;
+        for consumer in consumers {
+            info_map(reply, v, 5)?;
+            info_bytes(reply, b"name", consumer.name)?;
+            info_int(reply, v, b"seen-time", Some(i128::from(consumer.seen_ms)))?;
+            info_int(
+                reply,
+                v,
+                b"active-time",
+                Some(consumer.active_ms.map_or(-1, i128::from)),
+            )?;
+            let count_all = consumer.pending_count();
+            info_int(reply, v, b"pel-count", Some(count_all as i128))?;
+            reply.bytes(b"pending")?;
+            reply.header(count_all.min(count))?;
+            for row in consumer.pending().take(count) {
+                info_pending(reply, row, false)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+fn info_pending(
+    reply: &mut Aggregate<'_>,
+    row: nazo_state::native::StreamFullPending<'_>,
+    owner: bool,
+) -> io::Result<()> {
+    reply.header(3 + usize::from(owner))?;
+    reply.bytes(&row.id)?;
+    if owner {
+        reply.bytes(row.consumer)?;
+    }
+    reply.room(48)?;
+    int(reply.out, row.delivered_at_ms as i64);
+    int(reply.out, row.deliveries.min(i64::MAX as u64) as i64);
+    Ok(())
+}
+
+fn info_map(reply: &mut Aggregate<'_>, v: RespVersion, count: usize) -> io::Result<()> {
+    let mut buf = [0; 24];
+    let line = if v == RespVersion::Resp3 {
+        resp::numeric_line(&mut buf, b'%', count as i64)
+    } else {
+        resp::numeric_line(&mut buf, b'*', (count * 2) as i64)
+    };
+    reply.room(line.len())?;
+    reply.out.extend_from_slice(line);
+    Ok(())
+}
+
+fn info_bytes(reply: &mut Aggregate<'_>, field: &[u8], bytes: &[u8]) -> io::Result<()> {
+    reply.bytes(field)?;
+    reply.bytes(bytes)
+}
+
+fn info_int(
+    reply: &mut Aggregate<'_>,
+    v: RespVersion,
+    field: &[u8],
+    n: Option<i128>,
+) -> io::Result<()> {
+    reply.bytes(field)?;
+    reply.room(24)?;
+    if let Some(n) = n {
+        int(
+            reply.out,
+            n.clamp(i128::from(i64::MIN), i128::from(i64::MAX)) as i64,
+        );
+    } else {
+        reply.out.extend_from_slice(resp::nil(v));
+    }
+    Ok(())
+}
+
 pub(crate) const MAX_READ_STREAMS: usize = 16;
 
 pub(crate) struct Read<'a> {
@@ -266,6 +528,7 @@ impl<'a> Read<'a> {
                 .render(
                     &Native::new(Adapter(db)),
                     self.keys().zip(self.ids()).map(|(k, id)| (k, id, true)),
+                    true,
                     out,
                     v,
                 )
@@ -275,6 +538,7 @@ impl<'a> Read<'a> {
             .atomic(
                 db,
                 self.keys().zip(self.ids()).map(|(k, id)| (k, id, true)),
+                true,
                 out,
                 v,
             )
@@ -287,6 +551,7 @@ impl Delivery<'_> {
         self,
         db: &Native<B>,
         streams: impl Iterator<Item = (&'a [u8], &'a [u8], bool)>,
+        record_empty_attempt: bool,
         out: &mut Vec<u8>,
         v: RespVersion,
     ) -> io::Result<bool> {
@@ -305,7 +570,7 @@ impl Delivery<'_> {
             reply.bytes(key)?;
             let entries_at = reply.out.len();
             reply.header(0)?;
-            let delivered = db.visit_xreadgroup(
+            let delivered = db.visit_xreadgroup_attempt(
                 key,
                 StreamDelivery {
                     group: self.group,
@@ -314,6 +579,7 @@ impl Delivery<'_> {
                     count: self.count,
                     no_ack: self.no_ack,
                 },
+                record_empty_attempt,
                 |id, fields| {
                     if let Some(fields) = fields {
                         reply.stream_entry(id, fields)?;
@@ -355,6 +621,7 @@ impl Delivery<'_> {
         self,
         db: &E,
         streams: impl Iterator<Item = (&'a [u8], &'a [u8], bool)> + Clone,
+        record_empty_attempt: bool,
         out: &mut Vec<u8>,
         version: RespVersion,
     ) -> io::Result<bool> {
@@ -369,7 +636,13 @@ impl Delivery<'_> {
         db.commit_commands(&keys, |entries| {
             let mut rows = AtomicRows::new(entries, Instant::now());
             let store = Staged::new(&keys, &mut rows);
-            let delivered = self.render(&Native::new(Adapter(&store)), streams, out, version)?;
+            let delivered = self.render(
+                &Native::new(Adapter(&store)),
+                streams,
+                record_empty_attempt,
+                out,
+                version,
+            )?;
             Ok((rows.changes, delivered))
         })
     }

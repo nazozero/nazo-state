@@ -101,10 +101,25 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"XACK" => (one, n >= 4),
         b"XPENDING" => (one, n == 3 || (6..=9).contains(&n)),
         b"XCLAIM" | b"XAUTOCLAIM" => (one, n >= 6),
+        b"XINFO" => {
+            let subcommand = a.get(1).unwrap_or_default();
+            let valid = if subcommand.eq_ignore_ascii_case(b"GROUPS") {
+                n == 3
+            } else if subcommand.eq_ignore_ascii_case(b"CONSUMERS") {
+                n == 4
+            } else if subcommand.eq_ignore_ascii_case(b"STREAM") {
+                matches!(n, 3 | 4 | 6)
+            } else {
+                return Err("stream info subcommand not supported in MULTI");
+            };
+            (Keys::One(2), valid)
+        }
         b"XGROUP" => {
             let subcommand = a.get(1).unwrap_or_default();
             let n_valid = if subcommand.eq_ignore_ascii_case(b"CREATE") {
-                n == 5 || n == 6
+                (5..=8).contains(&n)
+            } else if subcommand.eq_ignore_ascii_case(b"SETID") {
+                n == 5 || n == 7
             } else if subcommand.eq_ignore_ascii_case(b"DESTROY") {
                 n == 4
             } else if subcommand.eq_ignore_ascii_case(b"CREATECONSUMER")

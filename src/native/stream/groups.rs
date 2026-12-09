@@ -2,27 +2,34 @@
 //! groups as one value. Ordinary stream operations do not decode this trailer.
 use super::*;
 
-const GROUPS: usize = 32;
+pub(super) const GROUPS: usize = 32;
 const CONSUMERS: usize = 256;
 const PENDING: usize = 4096;
 const NAME_BYTES: usize = 256;
 const DIRECTORY_BYTES: usize = 4 * 1024 * 1024;
-pub(super) const TAG: u8 = b'X';
+pub(super) const TAG: u8 = b'Y';
 
-type Groups = std::collections::BTreeMap<Vec<u8>, Group>;
-type Queue = std::collections::BTreeMap<Id, Pending>;
+pub(super) type Groups = std::collections::BTreeMap<Vec<u8>, Group>;
+pub(super) type Queue = std::collections::BTreeMap<Id, Pending>;
 
 #[derive(Default)]
-struct Group {
-    last: Id,
-    consumers: BTreeSet<Vec<u8>>,
-    pending: Queue,
+pub(super) struct Group {
+    pub(super) last: Id,
+    pub(super) entries_read: Option<u64>,
+    pub(super) consumers: std::collections::BTreeMap<Vec<u8>, Consumer>,
+    pub(super) pending: Queue,
 }
 
-struct Pending {
-    consumer: Vec<u8>,
-    deliveries: u64,
-    at_ms: u64,
+#[derive(Clone, Copy)]
+pub(super) struct Consumer {
+    pub(super) seen: u64,
+    pub(super) active: Option<u64>,
+}
+
+pub(super) struct Pending {
+    pub(super) consumer: Vec<u8>,
+    pub(super) deliveries: u64,
+    pub(super) at_ms: u64,
 }
 
 pub struct StreamDelivery<'a> {
@@ -38,7 +45,7 @@ const MAX_DELIVERY: usize = 256;
 fn limit() -> io::Error {
     invalid("ERR stream consumer-group limit exceeded")
 }
-fn missing() -> io::Error {
+pub(super) fn missing() -> io::Error {
     invalid("NOGROUP No such key or consumer group")
 }
 fn valid_name(name: &[u8]) -> io::Result<()> {
@@ -47,7 +54,7 @@ fn valid_name(name: &[u8]) -> io::Result<()> {
     }
     Ok(())
 }
-fn timestamp() -> u64 {
+pub(super) fn timestamp() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
@@ -64,7 +71,7 @@ pub(super) fn split(value: Option<&[u8]>) -> io::Result<(Option<&[u8]>, &[u8])> 
     }
     let (value, size) = bytes.split_last_chunk::<4>().ok_or_else(corrupt)?;
     let n = u32::from_le_bytes(*size) as usize;
-    if n == 0 || n > DIRECTORY_BYTES || value.len() < 22 + n {
+    if n == 0 || n > DIRECTORY_BYTES || value.len() < 46 + n {
         return Err(corrupt());
     }
     let (base, groups) = value.split_at(value.len() - n);
@@ -80,7 +87,7 @@ pub(super) fn suffix(out: &mut Vec<u8>, groups: &[u8]) {
     out.extend((groups.len() as u32).to_le_bytes());
 }
 
-fn decode_count(data: &mut &[u8], limit: usize) -> io::Result<usize> {
+pub(super) fn decode_count(data: &mut &[u8], limit: usize) -> io::Result<usize> {
     let n = u32::from_le_bytes(take_array(data)?) as usize;
     if n > limit {
         return Err(corrupt());
@@ -93,7 +100,12 @@ fn name(data: &mut &[u8]) -> io::Result<Vec<u8>> {
     *data = tail;
     Ok(head.to_vec())
 }
-fn open_directory(mut data: &[u8]) -> io::Result<Groups> {
+fn decode_optional(data: &mut &[u8]) -> io::Result<Option<u64>> {
+    let n = u64::from_le_bytes(take_array(data)?);
+    Ok((n != u64::MAX).then_some(n))
+}
+
+pub(super) fn open_directory(mut data: &[u8]) -> io::Result<Groups> {
     let mut groups = Groups::new();
     if data.is_empty() {
         return Ok(groups);
@@ -105,9 +117,13 @@ fn open_directory(mut data: &[u8]) -> io::Result<Groups> {
     for _ in 0..n {
         let group = name(&mut data)?;
         let last = read_id(&mut data)?;
-        let mut consumers = BTreeSet::new();
+        let entries_read = decode_optional(&mut data)?;
+        let mut consumers = std::collections::BTreeMap::new();
         for _ in 0..decode_count(&mut data, CONSUMERS)? {
-            if !consumers.insert(name(&mut data)?) {
+            let name = name(&mut data)?;
+            let seen = u64::from_le_bytes(take_array(&mut data)?);
+            let active = decode_optional(&mut data)?;
+            if consumers.insert(name, Consumer { seen, active }).is_some() {
                 return Err(corrupt());
             }
         }
@@ -117,7 +133,7 @@ fn open_directory(mut data: &[u8]) -> io::Result<Groups> {
             let consumer = name(&mut data)?;
             let at_ms = u64::from_le_bytes(take_array(&mut data)?);
             let deliveries = u64::from_le_bytes(take_array(&mut data)?);
-            if !consumers.contains(&consumer)
+            if !consumers.contains_key(&consumer)
                 || deliveries == 0
                 || pending
                     .insert(
@@ -138,6 +154,7 @@ fn open_directory(mut data: &[u8]) -> io::Result<Groups> {
                 group,
                 Group {
                     last,
+                    entries_read,
                     consumers,
                     pending,
                 },
@@ -153,16 +170,48 @@ fn open_directory(mut data: &[u8]) -> io::Result<Groups> {
     Ok(groups)
 }
 
-fn encode(last: Id, records: Pack<'_>, groups: &Groups) -> io::Result<Vec<u8>> {
+fn estimate_entries(meta: StreamMeta, records: Pack<'_>, id: Id) -> io::Result<Option<u64>> {
+    let mut data = records.data;
+    let first = if records.count == 0 {
+        (0, 0)
+    } else {
+        read_id(&mut data)?
+    };
+    Ok(estimate_entries_with_first(meta, records.count, first, id))
+}
+
+pub(super) fn estimate_entries_with_first(
+    meta: StreamMeta,
+    len: usize,
+    first: Id,
+    id: Id,
+) -> Option<u64> {
+    if meta.added == 0 {
+        return Some(0);
+    }
+    if (len == 0 && id <= meta.last) || id == meta.last {
+        return Some(meta.added);
+    }
+    if id > meta.last || len == 0 || (id != (0, 0) && id < meta.max_deleted) {
+        return None;
+    }
+    (meta.max_deleted < first && id <= first)
+        .then(|| meta.added - len as u64 + u64::from(id == first))
+}
+
+fn encode(last: StreamMeta, records: Pack<'_>, groups: &Groups) -> io::Result<Vec<u8>> {
     let mut dir = Vec::new();
     if !groups.is_empty() {
         dir.extend((groups.len() as u32).to_le_bytes());
         for (group, state) in groups {
             append(&mut dir, group)?;
             push_id(&mut dir, state.last);
+            dir.extend(state.entries_read.unwrap_or(u64::MAX).to_le_bytes());
             dir.extend((state.consumers.len() as u32).to_le_bytes());
-            for consumer in &state.consumers {
-                append(&mut dir, consumer)?;
+            for (name, consumer) in &state.consumers {
+                append(&mut dir, name)?;
+                dir.extend(consumer.seen.to_le_bytes());
+                dir.extend(consumer.active.unwrap_or(u64::MAX).to_le_bytes());
             }
             dir.extend((state.pending.len() as u32).to_le_bytes());
             for (id, pending) in &state.pending {
@@ -186,14 +235,30 @@ fn encode(last: Id, records: Pack<'_>, groups: &Groups) -> io::Result<Vec<u8>> {
 }
 
 fn admit(state: &mut Group, name: &[u8]) -> io::Result<bool> {
-    if state.consumers.contains(name) {
+    if state.consumers.contains_key(name) {
         return Ok(false);
     }
     if state.consumers.len() == CONSUMERS {
         return Err(limit());
     }
-    state.consumers.insert(name.to_vec());
+    state.consumers.insert(
+        name.to_vec(),
+        Consumer {
+            seen: timestamp(),
+            active: None,
+        },
+    );
     Ok(true)
+}
+
+fn record_activity(g: &mut Group, consumer: &[u8], now: u64, delivered: bool) -> bool {
+    let c = g.consumers.get_mut(consumer).expect("admitted consumer");
+    let changed = c.seen != now || delivered && c.active != Some(now);
+    c.seen = now;
+    if delivered {
+        c.active = Some(now);
+    }
+    changed
 }
 
 pub struct PendingSummary {
@@ -262,6 +327,17 @@ impl<B: NativeBackend> Native<B> {
         start: &[u8],
         mkstream: bool,
     ) -> io::Result<()> {
+        self.xgroup_create_with_entries(key, group, start, mkstream, None)
+    }
+
+    pub fn xgroup_create_with_entries(
+        &self,
+        key: &[u8],
+        group: &[u8],
+        start: &[u8],
+        mkstream: bool,
+        entries_read: Option<u64>,
+    ) -> io::Result<()> {
         valid_name(group)?;
         self.edit(key, |v| {
             if v.is_none() && !mkstream {
@@ -278,7 +354,7 @@ impl<B: NativeBackend> Native<B> {
                 return Err(limit());
             }
             let at = if start == b"$" {
-                last
+                last.last
             } else {
                 parse(start, 0)?
             };
@@ -286,10 +362,34 @@ impl<B: NativeBackend> Native<B> {
                 group.to_vec(),
                 Group {
                     last: at,
+                    entries_read: entries_read.map(|count| count.min(last.added)),
                     ..Default::default()
                 },
             );
             Ok((Change::set(encode(last, records, &groups)?), ()))
+        })
+    }
+
+    /// Move the delivery watermark without touching the pending-entry list.
+    pub fn xgroup_setid(
+        &self,
+        key: &[u8],
+        group: &[u8],
+        id: &[u8],
+        entries_read: Option<u64>,
+    ) -> io::Result<()> {
+        self.edit(key, |v| {
+            if v.is_none() {
+                return Err(invalid(
+                    "ERR The XGROUP subcommand requires the key to exist",
+                ));
+            }
+            let (meta, records) = open(v)?;
+            let mut groups = open_directory(split(v)?.1)?;
+            let state = groups.get_mut(group).ok_or_else(missing)?;
+            state.last = if id == b"$" { meta.last } else { parse(id, 0)? };
+            state.entries_read = entries_read.map(|count| count.min(meta.added));
+            Ok((Change::set(encode(meta, records, &groups)?), ()))
         })
     }
 
@@ -317,7 +417,7 @@ impl<B: NativeBackend> Native<B> {
             let mut groups = open_directory(split(v)?.1)?;
             let g = groups.get_mut(group).ok_or_else(missing)?;
             let result = if remove {
-                if !g.consumers.remove(consumer) {
+                if g.consumers.remove(consumer).is_none() {
                     return Ok((Change::Keep, 0));
                 }
                 let before = g.pending.len();
@@ -442,7 +542,7 @@ impl<B: NativeBackend> Native<B> {
             let now = timestamp();
             let mut raw = records;
             let mut found = Vec::new();
-            let mut changed = false;
+            let mut changed = admit(g, request.consumer)?;
             for (id, pos) in ids {
                 let Some(p) = g.pending.get(&id) else {
                     continue;
@@ -455,7 +555,6 @@ impl<B: NativeBackend> Native<B> {
                 if now.saturating_sub(p.at_ms) < request.min_idle_ms {
                     continue;
                 }
-                admit(g, request.consumer)?;
                 let p = g
                     .pending
                     .get_mut(&id)
@@ -469,6 +568,7 @@ impl<B: NativeBackend> Native<B> {
             for (_, id, fields) in found {
                 visit(&display(id), fields)?;
             }
+            changed |= record_activity(g, request.consumer, now, n != 0);
             if !changed {
                 return Ok((Change::Keep, 0));
             }
@@ -529,7 +629,8 @@ impl<B: NativeBackend> Native<B> {
             for id in &deleted {
                 g.pending.remove(id);
             }
-            let changed = created || !entries.is_empty() || !deleted.is_empty();
+            let activity = record_activity(g, request.consumer, now, !entries.is_empty());
+            let changed = created || activity || !entries.is_empty() || !deleted.is_empty();
             visit(StreamClaimPage {
                 next: display(next),
                 entries,
@@ -550,6 +651,18 @@ impl<B: NativeBackend> Native<B> {
         &self,
         key: &[u8],
         request: StreamDelivery<'_>,
+        visit: impl FnMut(&[u8], Option<StreamFieldsRef<'_>>) -> io::Result<()>,
+    ) -> io::Result<usize> {
+        self.visit_xreadgroup_attempt(key, request, true, visit)
+    }
+
+    /// A reactor retry isn't a new request. If it delivers nothing, it must
+    /// not rewrite the stream's seen time or wake its own readiness watch.
+    pub fn visit_xreadgroup_attempt(
+        &self,
+        key: &[u8],
+        request: StreamDelivery<'_>,
+        record_empty_attempt: bool,
         mut visit: impl FnMut(&[u8], Option<StreamFieldsRef<'_>>) -> io::Result<()>,
     ) -> io::Result<usize> {
         valid_name(request.consumer)?;
@@ -585,7 +698,7 @@ impl<B: NativeBackend> Native<B> {
                         break;
                     }
                 }
-            } else if g.last < last {
+            } else if g.last < last.last {
                 let mut raw = records;
                 while raw.count != 0 && n < count {
                     let (id, fields) = next_fields(&mut raw)?;
@@ -606,11 +719,17 @@ impl<B: NativeBackend> Native<B> {
                         );
                     }
                     visit(&display(id), Some(fields))?;
+                    g.entries_read = match g.entries_read {
+                        Some(read) if g.last >= last.max_deleted => read.checked_add(1),
+                        _ => estimate_entries(last, records, id)?,
+                    };
                     g.last = id;
                     n += 1;
                 }
             }
-            if n == 0 && !created {
+            let activity = (n != 0 || record_empty_attempt)
+                && record_activity(g, request.consumer, at, n != 0);
+            if n == 0 && !created && !activity {
                 return Ok((Change::Keep, 0));
             }
             Ok((Change::set(encode(last, records, &all)?), n))
@@ -652,6 +771,54 @@ fn fields_at<'a>(raw: &mut Pack<'a>, want: Id) -> io::Result<Option<StreamFields
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn empty_reactor_retry_does_not_publish_activity() {
+        let store = crate::ByteStore::new(1);
+        let db = Native::new(&store);
+        db.xgroup_create(b"s", b"g", b"0", true).unwrap();
+        db.xgroup_consumer(b"s", b"g", b"c", false).unwrap();
+        db.edit(b"s", |value| {
+            let (meta, records) = open(value)?;
+            let mut groups = open_directory(split(value)?.1)?;
+            groups
+                .get_mut(b"g".as_slice())
+                .unwrap()
+                .consumers
+                .get_mut(b"c".as_slice())
+                .unwrap()
+                .seen = 1;
+            Ok((Change::set(encode(meta, records, &groups)?), ()))
+        })
+        .unwrap();
+        let request = || StreamDelivery {
+            group: b"g",
+            consumer: b"c",
+            after: b">",
+            count: 1,
+            no_ack: false,
+        };
+        let seen = || {
+            db.0.native_read(b"s", |v| {
+                let directory = open_directory(split(v)?.1)?;
+                Ok::<_, io::Error>(directory[b"g".as_slice()].consumers[b"c".as_slice()].seen)
+            })
+            .unwrap()
+            .unwrap()
+        };
+        assert_eq!(
+            db.visit_xreadgroup_attempt(b"s", request(), false, |_, _| unreachable!())
+                .unwrap(),
+            0
+        );
+        assert_eq!(seen(), 1);
+        assert_eq!(
+            db.visit_xreadgroup(b"s", request(), |_, _| unreachable!())
+                .unwrap(),
+            0
+        );
+        assert!(seen() > 1);
+    }
 
     #[test]
     fn autoclaim_bounds_its_scan_and_rolls_back_reply_failure() {

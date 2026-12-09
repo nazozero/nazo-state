@@ -25,7 +25,9 @@ mod string;
 mod vector;
 pub use stream::{
     PendingEntry, PendingRange, PendingSummary, StreamAutoClaim, StreamClaim, StreamClaimPage,
-    StreamDelivery, StreamEntry, StreamFields, StreamFieldsRef, StreamRead, StreamRecords,
+    StreamConsumerInfo, StreamDelivery, StreamEntry, StreamFields, StreamFieldsRef,
+    StreamFullConsumer, StreamFullGroup, StreamFullGroups, StreamFullInfo, StreamFullPending,
+    StreamGroupInfo, StreamInfo, StreamRead, StreamRecords,
 };
 pub use string::counter_value;
 pub use vector::{MAX_VECTOR_DIMENSIONS, MAX_VECTOR_RESULTS};
@@ -218,7 +220,7 @@ pub fn value_type(value: &[u8]) -> io::Result<&'static str> {
         [ESC, b'l', ..] => Ok("list"),
         [ESC, b's' | b'S', ..] => Ok("set"),
         [ESC, b'z', ..] => Ok("zset"),
-        [ESC, b'x' | b'X', ..] => Ok("stream"),
+        [ESC, b'y' | b'Y', ..] => Ok("stream"),
         [ESC, b'v', ..] => Ok("vectorset"),
         _ => decode_string(value).map(|_| "string"),
     }

@@ -1627,3 +1627,111 @@ fn blocking_list_exec_never_parks_and_only_applies_successful_subcommands() {
         }
     }
 }
+
+#[test]
+fn stream_info_and_group_setid_share_the_durable_stream_state() {
+    fn field<'a, 'b>(map: &'b Frame<'a>, name: &[u8]) -> &'b Frame<'a> {
+        match map {
+            Frame::Map(pairs) => pairs
+                .iter()
+                .find_map(|(k, v)| (*k == Frame::Bulk(name)).then_some(v))
+                .unwrap(),
+            Frame::Array(items) => items
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .find_map(|[k, v]| (*k == Frame::Bulk(name)).then_some(v))
+                .unwrap(),
+            _ => panic!("expected field map, got {map:?}"),
+        }
+    }
+    for v in [RespVersion::Resp2, RespVersion::Resp3] {
+        let directory = Directory::new();
+        {
+            let server = Server::start_mode(Some(&directory.0), Some("sync-group"));
+            let mut c = server.connect();
+            hello(&mut c, v);
+            expect(
+                &mut c,
+                &[
+                    &[b"XADD", b"s", b"1-0", b"f", b"a"],
+                    &[b"XADD", b"s", b"2-0", b"f", b"b"],
+                    &[b"XADD", b"s", b"3-0", b"f", b"c"],
+                    &[b"XGROUP", b"CREATE", b"s", b"g", b"0"],
+                ],
+                b"$3\r\n1-0\r\n$3\r\n2-0\r\n$3\r\n3-0\r\n+OK\r\n",
+            );
+            c.write_all(&frame(&[
+                b"XREADGROUP",
+                b"GROUP",
+                b"g",
+                b"c",
+                b"COUNT",
+                b"1",
+                b"STREAMS",
+                b"s",
+                b">",
+            ]))
+            .unwrap();
+            message(&mut c, v);
+            expect(
+                &mut c,
+                &[
+                    &[
+                        b"XGROUP",
+                        b"SETID",
+                        b"s",
+                        b"g",
+                        b"2-0",
+                        b"ENTRIESREAD",
+                        b"2",
+                    ],
+                    &[b"XDEL", b"s", b"1-0"],
+                    &[b"XGROUP", b"CREATECONSUMER", b"s", b"g", b"never"],
+                ],
+                b"+OK\r\n:1\r\n:1\r\n",
+            );
+        }
+        let server = Server::start_mode(Some(&directory.0), Some("sync-group"));
+        let mut c = server.connect();
+        hello(&mut c, v);
+        c.write_all(&frame(&[b"XINFO", b"GROUPS", b"s"])).unwrap();
+        let wire = message(&mut c, v);
+        let (Frame::Array(groups), _) = decode(&wire, v, Limits::default()).unwrap().unwrap()
+        else {
+            panic!("missing groups");
+        };
+        assert_eq!(
+            field(&groups[0], b"last-delivered-id"),
+            &Frame::Bulk(b"2-0")
+        );
+        assert_eq!(field(&groups[0], b"pending"), &Frame::Integer(1));
+        assert_eq!(field(&groups[0], b"lag"), &Frame::Integer(1));
+        c.write_all(&frame(&[b"XINFO", b"CONSUMERS", b"s", b"g"]))
+            .unwrap();
+        let wire = message(&mut c, v);
+        let (Frame::Array(consumers), _) = decode(&wire, v, Limits::default()).unwrap().unwrap()
+        else {
+            panic!("missing consumers");
+        };
+        assert_eq!(field(&consumers[0], b"pending"), &Frame::Integer(1));
+        assert_eq!(field(&consumers[1], b"inactive"), &Frame::Integer(-1));
+        c.write_all(&frame(&[
+            b"XINFO", b"STREAM", b"s", b"FULL", b"COUNT", b"1",
+        ]))
+        .unwrap();
+        let wire = message(&mut c, v);
+        let (stream, _) = decode(&wire, v, Limits::default()).unwrap().unwrap();
+        assert_eq!(field(&stream, b"entries-added"), &Frame::Integer(3));
+        assert_eq!(
+            field(&stream, b"max-deleted-entry-id"),
+            &Frame::Bulk(b"1-0")
+        );
+        assert_eq!(
+            field(&stream, b"recorded-first-entry-id"),
+            &Frame::Bulk(b"2-0")
+        );
+        assert!(matches!(field(&stream, b"entries"), Frame::Array(entries) if entries.len() == 1));
+        assert!(matches!(field(&stream, b"groups"), Frame::Array(groups) if groups.len() == 1));
+    }
+}

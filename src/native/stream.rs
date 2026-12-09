@@ -9,9 +9,14 @@ use std::{
 };
 
 mod groups;
+mod info;
 pub use groups::{
     PendingEntry, PendingRange, PendingSummary, StreamAutoClaim, StreamClaim, StreamClaimPage,
     StreamDelivery,
+};
+pub use info::{
+    StreamConsumerInfo, StreamFullConsumer, StreamFullGroup, StreamFullGroups, StreamFullInfo,
+    StreamFullPending, StreamGroupInfo, StreamInfo,
 };
 
 pub type StreamFields = Vec<(Vec<u8>, Vec<u8>)>;
@@ -49,7 +54,8 @@ impl<'a> Iterator for StreamFieldsRef<'a> {
         Some(pair)
     }
 }
-const STREAM: u8 = b'x';
+// The pre-release x/X layout did not carry the XINFO metadata.
+const STREAM: u8 = b'y';
 
 // Lexicographic integer comparison orders (timestamp, sequence).
 type Id = (u64, u64);
@@ -129,15 +135,30 @@ fn push_id(out: &mut Vec<u8>, id: Id) {
     out.extend(id.0.to_le_bytes());
     out.extend(id.1.to_le_bytes());
 }
+#[derive(Clone, Copy, Default)]
+struct StreamMeta {
+    last: Id,
+    added: u64,
+    max_deleted: Id,
+}
+
+impl StreamMeta {
+    fn write(self, out: &mut Vec<u8>) {
+        push_id(out, self.last);
+        out.extend(self.added.to_le_bytes());
+        push_id(out, self.max_deleted);
+    }
+}
+
 // Reserve the final packed stream once, including the count and last ID.
-fn stream_header(count: usize, last: Id, records_len: usize) -> io::Result<Vec<u8>> {
+fn stream_header(count: usize, meta: StreamMeta, records_len: usize) -> io::Result<Vec<u8>> {
     let len = records_len
-        .checked_add(6 + 16)
+        .checked_add(6 + 40)
         .ok_or_else(|| invalid("stream too large"))?;
     let mut out = Vec::new();
     out.try_reserve_exact(len).map_err(io::Error::other)?;
     write_header(&mut out, STREAM, count)?;
-    push_id(&mut out, last);
+    meta.write(&mut out);
     Ok(out)
 }
 fn read_id(data: &mut &[u8]) -> io::Result<Id> {
@@ -146,7 +167,7 @@ fn read_id(data: &mut &[u8]) -> io::Result<Id> {
         u64::from_le_bytes(take_array(data)?),
     ))
 }
-fn open(v: Option<&[u8]>) -> io::Result<(Id, Pack<'_>)> {
+fn open(v: Option<&[u8]>) -> io::Result<(StreamMeta, Pack<'_>)> {
     let (v, trailer) = groups::split(v)?;
     let mut pack = Pack::open(
         v,
@@ -156,12 +177,19 @@ fn open(v: Option<&[u8]>) -> io::Result<(Id, Pack<'_>)> {
             groups::TAG
         },
     )?;
-    let last = if v.is_some() {
-        read_id(&mut pack.data)?
+    let meta = if v.is_some() {
+        StreamMeta {
+            last: read_id(&mut pack.data)?,
+            added: u64::from_le_bytes(take_array(&mut pack.data)?),
+            max_deleted: read_id(&mut pack.data)?,
+        }
     } else {
-        (0, 0)
+        StreamMeta::default()
     };
-    Ok((last, pack))
+    if meta.added < pack.count as u64 || meta.max_deleted > meta.last {
+        return Err(corrupt());
+    }
+    Ok((meta, pack))
 }
 /// A range of entries in a borrowed stream snapshot. Fields remain borrowed
 /// until the caller chooses to materialize them. IDs are rendered on demand.
@@ -252,14 +280,19 @@ impl<B: NativeBackend> Native<B> {
         }
         // The read/modify/write closure decides the ID under the key's lock.
         self.edit(key, |v| {
-            let (last, pack) = open(v)?;
-            let next = generated(id, last)?;
+            let (mut meta, pack) = open(v)?;
+            let next = generated(id, meta.last)?;
+            meta.last = next;
+            meta.added = meta
+                .added
+                .checked_add(1)
+                .ok_or_else(|| invalid("stream too large"))?;
             let count = pack
                 .count
                 .checked_add(1)
                 .ok_or_else(|| invalid("stream too large"))?;
             let mut out = header(STREAM, count)?;
-            push_id(&mut out, next);
+            meta.write(&mut out);
             out.extend_from_slice(pack.data);
             push_id(&mut out, next);
             // A length prefix for the entire record permits range scans to skip
@@ -351,7 +384,7 @@ impl<B: NativeBackend> Native<B> {
                     b">" => return Err(invalid("ERR The > ID is only valid with XREADGROUP")),
                     _ => Some(parse(requested, 0)?),
                 };
-                if pack.count != 0 && after.is_none_or(|id| id < last) {
+                if pack.count != 0 && after.is_none_or(|id| id < last.last) {
                     streams.push((key, pack, after));
                 }
             }
@@ -409,7 +442,7 @@ impl<B: NativeBackend> Native<B> {
             .map(|s| parse(s, 0))
             .collect::<io::Result<BTreeSet<_>>>()?;
         self.edit(key, |v| {
-            let (last, mut pack) = open(v)?;
+            let (mut meta, mut pack) = open(v)?;
             let original_len = pack.data.len();
             let mut run = pack.data;
             let mut retained = smallvec::SmallVec::<[&[u8]; 4]>::new();
@@ -420,6 +453,7 @@ impl<B: NativeBackend> Native<B> {
                 let id = read_id(&mut pack.data)?;
                 pack.one()?;
                 if ids.contains(&id) {
+                    meta.max_deleted = meta.max_deleted.max(id);
                     let keep = run.len() - start.len();
                     if keep != 0 {
                         retained.push(&run[..keep]);
@@ -434,7 +468,7 @@ impl<B: NativeBackend> Native<B> {
             }
             let mut out = stream_header(
                 pack.count - removed,
-                last,
+                meta,
                 original_len - pack.data.len() - removed_len,
             )?;
             for span in retained {

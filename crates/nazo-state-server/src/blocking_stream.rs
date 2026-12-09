@@ -263,6 +263,7 @@ impl Block {
                 .iter()
                 .zip(eligible)
                 .map(|((key, _), yes)| (key.as_slice(), b">".as_slice(), yes)),
+            !timed,
             out,
             version,
         );
