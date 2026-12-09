@@ -9,7 +9,10 @@ pub(super) fn separator(byte: u8) -> bool {
 }
 
 pub(super) fn unescape(raw: &[u8]) -> Cow<'_, [u8]> {
-    if !raw.iter().any(|byte| *byte == b'\\' || byte.is_ascii_control()) {
+    if !raw
+        .iter()
+        .any(|byte| *byte == b'\\' || byte.is_ascii_control())
+    {
         return Cow::Borrowed(raw);
     }
     let mut out = Vec::with_capacity(raw.len());
@@ -33,19 +36,29 @@ pub(super) fn tokens(raw: &[u8]) -> impl Iterator<Item = Cow<'_, [u8]>> {
         type Item = Cow<'a, [u8]>;
         fn next(&mut self) -> Option<Self::Item> {
             loop {
-                if self.0.is_empty() { return None; }
+                if self.0.is_empty() {
+                    return None;
+                }
                 let mut end = 0;
                 let mut escaped = false;
                 while end < self.0.len() {
                     let byte = self.0[end];
-                    if byte == 0 || separator(byte) && !escaped { break; }
+                    if byte == 0 || separator(byte) && !escaped {
+                        break;
+                    }
                     escaped = !escaped && byte == b'\\';
                     end += 1;
                 }
                 let token = &self.0[..end];
-                self.0 = if end == self.0.len() || self.0[end] == 0 { &[] } else { &self.0[end + 1..] };
+                self.0 = if end == self.0.len() || self.0[end] == 0 {
+                    &[]
+                } else {
+                    &self.0[end + 1..]
+                };
                 let token = unescape(token);
-                if !token.is_empty() { return Some(token); }
+                if !token.is_empty() {
+                    return Some(token);
+                }
             }
         }
     }

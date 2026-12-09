@@ -29,7 +29,11 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             |entry, edit| {
                 self.healthy()?;
                 match edit {
-                    ByteEdit::Value(change) => self.append_change_with_metadata(key, change, entry.is_some_and(|row| row.no_evict)),
+                    ByteEdit::Value(change) => self.append_change_with_metadata(
+                        key,
+                        change,
+                        entry.is_some_and(|row| row.no_evict),
+                    ),
                     ByteEdit::Patch(patch) if patch.is_empty() => Ok(()),
                     ByteEdit::Patch(patch) => {
                         let entry = entry.expect("validated byte patch predecessor");

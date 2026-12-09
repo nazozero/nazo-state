@@ -2,9 +2,29 @@
 //! The dense and sparse binary layouts are the public HYLL string format.
 use super::{Change, Native, NativeBackend, decode_string, encode_owned_string, invalid};
 use std::io;
+use std::sync::atomic::{AtomicBool, Ordering};
 const REGISTERS: usize = 16384;
 const WRONG: &str = "WRONGTYPE Key is not a valid HyperLogLog string value.";
 const CORRUPT: &str = "INVALIDOBJ Corrupted HLL object detected";
+static LANES: AtomicBool = AtomicBool::new(true);
+
+fn lane_mode() -> bool {
+    if !LANES.load(Ordering::Relaxed) {
+        return false;
+    }
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    {
+        std::is_x86_feature_detected!("avx2")
+    }
+    #[cfg(target_arch = "aarch64")]
+    {
+        std::arch::is_aarch64_feature_detected!("neon")
+    }
+    #[cfg(not(any(target_arch = "x86", target_arch = "x86_64", target_arch = "aarch64")))]
+    {
+        false
+    }
+}
 
 pub struct HyperLogLog {
     registers: Vec<u8>,
@@ -12,6 +32,53 @@ pub struct HyperLogLog {
     header: [u8; 16],
 }
 impl HyperLogLog {
+    pub fn configure_simd(enabled: bool) -> bool {
+        LANES.store(enabled, Ordering::Relaxed);
+        lane_mode()
+    }
+    pub fn simd_enabled() -> bool {
+        lane_mode()
+    }
+    pub fn registers(&self) -> &[u8] {
+        &self.registers
+    }
+    pub fn make_dense(&mut self) -> bool {
+        !std::mem::replace(&mut self.dense, true)
+    }
+    pub fn dense(raw: &[u8]) -> io::Result<bool> {
+        let raw = decode_string(raw).map_err(|_| invalid(WRONG))?;
+        if raw.len() < 16 || &raw[..4] != b"HYLL" || raw[4] > 1 || raw[4] == 0 && raw.len() != 12304
+        {
+            return Err(invalid(WRONG));
+        }
+        Ok(raw[4] == 0)
+    }
+    pub fn sparse_description(raw: &[u8]) -> io::Result<String> {
+        if Self::dense(raw)? {
+            return Err(invalid("ERR HLL encoding is not sparse"));
+        }
+        Self::decode(Some(raw))?;
+        let raw = decode_string(raw)?;
+        let mut at = 16;
+        let mut words = Vec::new();
+        while at < raw.len() {
+            let byte = raw[at];
+            at += 1;
+            words.push(if byte & 128 != 0 {
+                format!("v:{},{}", ((byte >> 2) & 31) + 1, (byte & 3) + 1)
+            } else if byte & 64 != 0 {
+                let next = raw[at];
+                at += 1;
+                format!(
+                    "Z:{}",
+                    ((usize::from(byte & 63) << 8) | usize::from(next)) + 1
+                )
+            } else {
+                format!("z:{}", (byte & 63) + 1)
+            });
+        }
+        Ok(words.join(" "))
+    }
     pub fn decode(raw: Option<&[u8]>) -> io::Result<Self> {
         let mut header = [0; 16];
         header[..4].copy_from_slice(b"HYLL");
@@ -81,8 +148,22 @@ impl HyperLogLog {
         true
     }
     pub fn merge(&mut self, other: &Self) {
-        for (a, b) in self.registers.iter_mut().zip(&other.registers) {
-            *a = (*a).max(*b)
+        if lane_mode() {
+            // Checked lane groups preserve the vector kernel's register layout
+            // while leaving instruction selection to the Rust compiler.
+            for (a, b) in self
+                .registers
+                .chunks_exact_mut(32)
+                .zip(other.registers.chunks_exact(32))
+            {
+                for lane in 0..32 {
+                    a[lane] = a[lane].max(b[lane]);
+                }
+            }
+        } else {
+            for (a, b) in self.registers.iter_mut().zip(&other.registers) {
+                *a = (*a).max(*b)
+            }
         }
         self.dense |= other.dense;
         self.header[15] |= 128;

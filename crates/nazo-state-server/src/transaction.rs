@@ -133,10 +133,43 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
     name.make_ascii_uppercase();
     let name: &[u8] = name;
     let n = a.len();
+    if matches!(
+        name,
+        b"OBJECT" | b"MEMORY" | b"SLOWLOG" | b"LATENCY" | b"HOTKEYS"
+    ) {
+        let Some((command, row)) = crate::commands::acl_metadata(a) else {
+            return Err("wrong number of arguments");
+        };
+        let arity = row[1].as_i64().unwrap();
+        if !command.contains('|')
+            || (arity > 0 && n != arity as usize)
+            || (arity < 0 && n < arity.unsigned_abs() as usize)
+        {
+            return Err("wrong number of arguments");
+        }
+        return Ok(
+            if (name == b"OBJECT" && !a.at(1).eq_ignore_ascii_case(b"HELP"))
+                || (name == b"MEMORY" && a.at(1).eq_ignore_ascii_case(b"USAGE"))
+            {
+                Keys::One(2)
+            } else {
+                Keys::None
+            },
+        );
+    }
     if name == b"BLESS" {
-        return if !crate::commands::bless::valid_arity(a) { Err("wrong number of arguments") }
-        else if a.get(1).is_some_and(|sub| sub.eq_ignore_ascii_case(b"SCAN")) { Ok(Keys::Scope) }
-        else if a.len() >= 3 { Ok(Keys::One(2)) } else { Ok(Keys::None) };
+        return if !crate::commands::bless::valid_arity(a) {
+            Err("wrong number of arguments")
+        } else if a
+            .get(1)
+            .is_some_and(|sub| sub.eq_ignore_ascii_case(b"SCAN"))
+        {
+            Ok(Keys::Scope)
+        } else if a.len() >= 3 {
+            Ok(Keys::One(2))
+        } else {
+            Ok(Keys::None)
+        };
     }
     if crate::search::is_command(name) {
         return crate::search::valid_queue_arity(a)
@@ -209,6 +242,9 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"GEORADIUS" | b"GEORADIUS_RO" => (Keys::Geo, n >= 6),
         b"GEORADIUSBYMEMBER" | b"GEORADIUSBYMEMBER_RO" => (Keys::Geo, n >= 5),
         b"PFADD" => (one, n >= 2),
+        b"PFDEBUG" => (Keys::One(2), n == 3),
+        b"MIGRATE" => (Keys::Scope, n >= 6),
+        b"TRIMSLOTS" => (Keys::Scope, n >= 5),
         b"PFCOUNT" | b"PFMERGE" => (Keys::All, n >= 2),
         b"ZINCRBY" | b"ZCOUNT" | b"ZLEXCOUNT" | b"ZREMRANGEBYSCORE" | b"ZREMRANGEBYLEX"
         | b"ZREMRANGEBYRANK" => (one, n == 4),
@@ -246,12 +282,19 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"DIGEST" => (one, n == 2),
         b"REPLICAOF" | b"SLAVEOF" => (Keys::Replica, n == 3),
         b"CONFIG" | b"CLIENT" => (Keys::None, n >= 2),
+        b"ECHO" => (Keys::None, n == 2),
+        b"COMMAND" => (Keys::None, n >= 1),
+        b"INFO" => (Keys::Scope, n >= 1),
+        b"ROLE" | b"DBSIZE" | b"RANDOMKEY" => (Keys::Scope, n == 1),
+        b"KEYS" => (Keys::Scope, n == 2),
+        b"RESTORE-ASKING" => (one, n >= 4),
         b"BGSAVE" | b"BGREWRITEAOF" | b"LASTSAVE" | b"BACKUP" | b"MODULE" => (Keys::Scope, true),
         b"UNWATCH" => (Keys::None, n == 1),
         b"RENAME" | b"RENAMENX" | b"MOVE" => (Keys::Transfer, n == 3),
         b"COPY" => (Keys::Transfer, n >= 3),
         b"SELECT" => (Keys::Select, n == 2),
         b"JSON.MSET" => (Keys::Triples, n >= 4 && (n - 1).is_multiple_of(3)),
+        b"JSON.DEBUG" => (if n >= 3 { Keys::One(2) } else { Keys::None }, n >= 2),
         b"JSON.MGET" => (Keys::AllButLast, n >= 3),
         b"JSON.MERGE" => (one, n >= 4),
         b"JSON.SET" => (one, n >= 4),
@@ -422,6 +465,11 @@ impl Transaction {
             .iter()
             .any(|command| crate::commands::replica_write(command.args()))
     }
+    pub(super) fn deny_oom(&self) -> bool {
+        self.commands
+            .iter()
+            .any(|command| crate::memory_controls::deny_oom(command.args()))
+    }
     pub(super) fn poison(&mut self) {
         self.poisoned = true;
     }
@@ -484,6 +532,35 @@ impl Transaction {
             self.poisoned = true;
             return;
         }
+        if [
+            b"OBJECT".as_slice(),
+            b"MEMORY",
+            b"SLOWLOG",
+            b"LATENCY",
+            b"HOTKEYS",
+        ]
+        .iter()
+        .any(|family| args.at(0).eq_ignore_ascii_case(family))
+            && !crate::diagnostics::admit(args, out)
+        {
+            self.poisoned = true;
+            return;
+        }
+        if args.at(0).eq_ignore_ascii_case(b"COMMAND") && args.len() > 1 {
+            let metadata = crate::commands::acl_metadata(args);
+            if metadata.as_ref().is_none_or(|(name, _)| !name.contains('|')) {
+                self.poisoned = true;
+                resp::unknown_command(out, args);
+                return;
+            }
+            let (name, row) = metadata.unwrap();
+            let arity = row[1].as_i64().unwrap();
+            if (arity > 0 && args.len() != arity as usize) || (arity < 0 && args.len() < arity.unsigned_abs() as usize) {
+                self.poisoned = true;
+                resp::wrong_arity(out, name.as_bytes());
+                return;
+            }
+        }
         if args.at(0).eq_ignore_ascii_case(b"FUNCTION")
             && !crate::commands::validate_family(args, out)
         {
@@ -541,6 +618,7 @@ impl Transaction {
         subscriptions: &mut crate::session::pubsub::Context<'_, '_>,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
+        let _capture=nazo_state::AccessSnapshot::enter();
         if self.poisoned {
             if connection_replies.enabled() {
                 error(
@@ -883,6 +961,7 @@ impl Transaction {
                                     .with_lazy_expiry(db.lazy_expiry_enabled())
                                     .with_array_config(db.array_config())
                                     .with_search_cache(db.search_cache())
+                                    .with_memory_view(db.memory_view())
                                     .with_stream_config(db.stream_config())
                                     .with_bitmap_roaring(db.bitmap_roaring())
                                     .with_bitmap_max_bytes(db.bitmap_max_bytes())
@@ -1054,6 +1133,7 @@ impl<'a> AtomicRows<'a> {
 }
 
 impl Rows for AtomicRows<'_> {
+    fn set_access(&mut self,index:usize,state:nazo_state::AccessMetadata)->io::Result<()> {match self.changes.get_mut(self.offset+index){Some(TransactionEdit::Put{access,..})=>{*access=state;Ok(())},_=>Err(io::Error::other("private access requires a staged value"))}}
     fn reclaim(&mut self, index: usize) -> io::Result<bool> {
         if self.replay {
             return Ok(false);
@@ -1086,19 +1166,46 @@ impl Rows for AtomicRows<'_> {
         let index = self.offset + index;
         let value = match self.changes.get(index)? {
             TransactionEdit::Value(Change::Keep) | TransactionEdit::Touch => self.original[index]?,
-            TransactionEdit::Expiration(at) => EntryRef {
+            TransactionEdit::Expiration(at) => EntryRef { access: self.original[index].and_then(|entry|entry.access),
+                access_word: self.original[index].map_or_else(
+                    || nazo_state::AccessConfig::modified_word(0),
+                    |row| nazo_state::AccessConfig::modified_word(row.access_word),
+                ),
                 no_evict: self.original[index]?.no_evict,
                 value: self.original[index]?.value,
                 expires_at: *at,
             },
             TransactionEdit::Value(Change::Put { value, expires_at })
-            | TransactionEdit::Representation { value, expires_at } => EntryRef {
+            | TransactionEdit::Representation { value, expires_at } => EntryRef { access: self.original[index].and_then(|entry|entry.access),
+                access_word: self.original[index].map_or_else(
+                    || nazo_state::AccessConfig::modified_word(0),
+                    |row| nazo_state::AccessConfig::modified_word(row.access_word),
+                ),
                 no_evict: self.original[index].is_some_and(|entry| entry.no_evict),
                 value: value.as_slice(),
                 expires_at: *expires_at,
             },
-            TransactionEdit::Metadata { expires_at, no_evict } => EntryRef { value: self.original[index]?.value, expires_at: *expires_at, no_evict: *no_evict },
-            TransactionEdit::Put { value, expires_at, no_evict } => EntryRef { value: value.as_slice(), expires_at: *expires_at, no_evict: *no_evict },
+            TransactionEdit::Metadata {
+                expires_at,
+                no_evict,
+            } => EntryRef { access: self.original[index].and_then(|entry|entry.access),
+                access_word: self.original[index].map_or_else(
+                    || nazo_state::AccessConfig::modified_word(0),
+                    |row| nazo_state::AccessConfig::modified_word(row.access_word),
+                ),
+                value: self.original[index]?.value,
+                expires_at: *expires_at,
+                no_evict: *no_evict,
+            },
+            TransactionEdit::Put {
+                value,
+                expires_at,
+                no_evict, access,} => EntryRef { access: match access { nazo_state::AccessMetadata::Preserve => self.original[index].and_then(|entry|entry.access), _ => access.reference() },
+                access_word: access.word().unwrap_or_else(||self.original[index].map_or_else(||nazo_state::AccessConfig::modified_word(0),|row|row.access_word)),
+                value: value.as_slice(),
+                expires_at: *expires_at,
+                no_evict: *no_evict,
+            },
             TransactionEdit::Value(Change::Delete) => return None,
         };
         if !self.replay && value.expires_at.is_some_and(|d| d <= self.at) {
@@ -1113,9 +1220,14 @@ impl Rows for AtomicRows<'_> {
             && (!matches!(change, Change::Delete) || self.entry(index).is_some())
         {
             let tracking = self.tracked_change(index);
+            let was_missing = self.entry(index).is_none();
             let no_evict = self.entry(index).is_some_and(|row| row.no_evict);
+            let access = if was_missing && matches!(change, Change::Put { .. }) { nazo_state::AccessMetadata::Word(nazo_state::AccessConfig::modified_word(0)) } else if matches!(change, Change::Put { .. }) { match &mut self.changes[self.offset + index] { TransactionEdit::Put { access, .. } => std::mem::take(access), _ => Default::default() } } else { Default::default() };
             self.changes[self.offset + index] = match change {
-                Change::Put { value, expires_at } => TransactionEdit::Put { value, expires_at, no_evict },
+                Change::Put { value, expires_at } => TransactionEdit::Put {
+                    value,
+                    expires_at,
+                    no_evict, access,},
                 other => other.into(),
             };
             tracking.commit();
@@ -1123,22 +1235,51 @@ impl Rows for AtomicRows<'_> {
         Ok(())
     }
 
-    fn put_object(&mut self, index: usize, value: Vec<u8>, expires_at: Option<Instant>, no_evict: bool) -> io::Result<()> {
-        let tracking = self.tracked_change(index);
-        self.changes[self.offset + index] = TransactionEdit::Put { value, expires_at, no_evict };
-        tracking.commit();
+    fn put_object(
+        &mut self,
+        index: usize,
+        value: Vec<u8>,
+        expires_at: Option<Instant>,
+        no_evict: bool,
+    ) -> io::Result<()> {
+        self.set(index, Change::Put { value, expires_at })?;
+        let TransactionEdit::Put { no_evict: flag, .. } = &mut self.changes[self.offset + index] else { unreachable!() };
+        *flag = no_evict;
         Ok(())
     }
-    fn metadata(&mut self, index: usize, expires_at: Option<Instant>, no_evict: bool) -> io::Result<()> {
-        if self.entry(index).is_none() { return Err(io::Error::other("metadata requires a live value")); }
+    fn metadata(
+        &mut self,
+        index: usize,
+        expires_at: Option<Instant>,
+        no_evict: bool,
+    ) -> io::Result<()> {
+        if self.entry(index).is_none() {
+            return Err(io::Error::other("metadata requires a live value"));
+        }
         let tracking = self.tracked_change(index);
         let current = &mut self.changes[self.offset + index];
         match current {
-            TransactionEdit::Put { expires_at: at, no_evict: flag, .. } => { *at = expires_at; *flag = no_evict; }
-            TransactionEdit::Value(Change::Put { value, .. }) | TransactionEdit::Representation { value, .. } => {
-                *current = TransactionEdit::Put { value: std::mem::take(value), expires_at, no_evict };
+            TransactionEdit::Put {
+                expires_at: at,
+                no_evict: flag,
+                ..
+            } => {
+                *at = expires_at;
+                *flag = no_evict;
             }
-            _ => *current = TransactionEdit::Metadata { expires_at, no_evict },
+            TransactionEdit::Value(Change::Put { value, .. })
+            | TransactionEdit::Representation { value, .. } => {
+                *current = TransactionEdit::Put {
+                    value: std::mem::take(value),
+                    expires_at,
+                    no_evict, access: Default::default(),};
+            }
+            _ => {
+                *current = TransactionEdit::Metadata {
+                    expires_at,
+                    no_evict,
+                }
+            }
         }
         tracking.commit();
         Ok(())
@@ -1157,19 +1298,24 @@ impl Rows for AtomicRows<'_> {
         let no_evict = entry.no_evict;
         let tracking = self.tracked_change(index);
         match &mut self.changes[self.offset + index] {
-            TransactionEdit::Value(Change::Put { value, .. }) | TransactionEdit::Put { value, .. } => patch.apply(value)?,
+            TransactionEdit::Value(Change::Put { value, .. })
+            | TransactionEdit::Put { value, .. } => patch.apply(value)?,
             TransactionEdit::Representation { value, expires_at } => {
                 patch.apply(value)?;
                 self.changes[self.offset + index] = TransactionEdit::Put {
                     value: std::mem::take(value),
                     expires_at: *expires_at,
-                    no_evict,
-                };
+                    no_evict, access: Default::default(),};
             }
             _ => {
                 let change = nazo_state::ByteEdit::Patch(patch).into_change(self.entry(index))?;
-                let Change::Put { value, expires_at } = change else { unreachable!() };
-                self.changes[self.offset + index] = TransactionEdit::Put { value, expires_at, no_evict };
+                let Change::Put { value, expires_at } = change else {
+                    unreachable!()
+                };
+                self.changes[self.offset + index] = TransactionEdit::Put {
+                    value,
+                    expires_at,
+                    no_evict, access: Default::default(),};
             }
         }
         tracking.commit();
@@ -1215,7 +1361,10 @@ impl Rows for AtomicRows<'_> {
         ) {
             TransactionEdit::Representation { value, expires_at }
         } else {
-            TransactionEdit::Put { value, expires_at, no_evict }
+            TransactionEdit::Put {
+                value,
+                expires_at,
+                no_evict, access: Default::default(),}
         };
         Ok(())
     }
@@ -1229,7 +1378,9 @@ impl Rows for AtomicRows<'_> {
         }
         let tracking = self.tracked_change(index);
         match &mut self.changes[self.offset + index] {
-            TransactionEdit::Value(Change::Put { expires_at, .. }) | TransactionEdit::Put { expires_at, .. } | TransactionEdit::Metadata { expires_at, .. } => *expires_at = at,
+            TransactionEdit::Value(Change::Put { expires_at, .. })
+            | TransactionEdit::Put { expires_at, .. }
+            | TransactionEdit::Metadata { expires_at, .. } => *expires_at = at,
             TransactionEdit::Representation { value, .. } => {
                 let value = std::mem::take(value);
                 self.changes[self.offset + index] = Change::Put {

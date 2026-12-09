@@ -24,11 +24,41 @@ struct Options<'a> {
     with_scores: bool,
     scorer: Option<&'a [u8]>,
     dialect: Option<u8>,
+    verbatim: bool,
+    no_stopwords: bool,
+    slop: Option<usize>,
+    in_order: bool,
+    in_fields: Option<Vec<&'a [u8]>>,
+    keys: Option<BTreeSet<&'a [u8]>>,
 }
 fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
     let mut opt = Options::default();
     while c.more() {
-        if c.eat(b"PARAMS") {
+        if c.eat(b"VERBATIM") {
+            opt.verbatim = true;
+        } else if c.eat(b"NOSTOPWORDS") {
+            opt.no_stopwords = true;
+        } else if c.eat(b"INORDER") {
+            opt.in_order = true;
+        } else if c.eat(b"SLOP") {
+            opt.slop = Some(c.number()?);
+        } else if c.eat(b"INFIELDS") {
+            let count = c.number()?;
+            let end = c.end(count)?;
+            let mut fields = Vec::new();
+            while c.i < end {
+                fields.push(c.get()?);
+            }
+            opt.in_fields = Some(fields);
+        } else if c.eat(b"INKEYS") {
+            let count = c.number()?;
+            let end = c.end(count)?;
+            let mut keys = BTreeSet::new();
+            while c.i < end {
+                keys.insert(c.get()?);
+            }
+            opt.keys = Some(keys);
+        } else if c.eat(b"PARAMS") {
             let n = c.number()?;
             let end = c.end(n)?;
             if n % 2 != 0 {
@@ -91,7 +121,11 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
         } else if c.eat(b"DIALECT") {
             opt.dialect = Some(dialect(c)?);
         } else {
-            return Err(invalid("ERR unsupported FT.SEARCH option"));
+            return Err(invalid(format!(
+                "SEARCH_ARG_UNRECOGNIZED Unknown argument `{}` at position {} for <main>",
+                String::from_utf8_lossy(c.a.at(c.i)),
+                c.i
+            )));
         }
     }
     Ok(opt)
@@ -108,7 +142,7 @@ pub(super) fn dialect(c: &mut Cursor<'_>) -> io::Result<u8> {
             invalid("SEARCH_PARSE_ARGS DIALECT requires a non negative integer >=1 and <= 4")
         })
 }
-type ParsedQuery<'a> = (&'a [u8], Option<Knn<'a>>, Vec<u8>);
+type ParsedQuery<'a> = (Cow<'a, [u8]>, Option<Knn<'a>>, Vec<u8>);
 pub(super) fn parse<'a>(
     expr: &'a [u8],
     params: &BTreeMap<&'a [u8], &'a [u8]>,
@@ -196,7 +230,7 @@ pub(super) fn parse<'a>(
             }
         }
         return Ok((
-            b"*",
+            Cow::Borrowed(b"*"),
             Some(Knn {
                 field,
                 blob,
@@ -208,7 +242,7 @@ pub(super) fn parse<'a>(
         ));
     }
     let Some(at) = expr.windows(2).position(|s| s == b"=>") else {
-        return Ok((expr, None, Vec::new()));
+        return Ok((parameters(expr, params)?, None, Vec::new()));
     };
     let filter = expr[..at].trim_ascii();
     let filter = filter
@@ -264,7 +298,7 @@ pub(super) fn parse<'a>(
         }
     }
     Ok((
-        filter,
+        parameters(filter, params)?,
         Some(Knn {
             field,
             blob,
@@ -274,6 +308,178 @@ pub(super) fn parse<'a>(
         }),
         label,
     ))
+}
+
+/// Bind a parameter as one literal token. Escaping keeps spaces and query
+/// operators in parameter values from becoming new parser structure.
+pub(super) fn parameters<'a>(
+    query: &'a [u8],
+    params: &BTreeMap<&[u8], &[u8]>,
+) -> io::Result<Cow<'a, [u8]>> {
+    if !query.contains(&b'$') {
+        return Ok(Cow::Borrowed(query));
+    }
+    let mut out = Vec::new();
+    let mut at = 0;
+    while at < query.len() {
+        if query[at] == b'\\' && at + 1 < query.len() {
+            out.extend_from_slice(&query[at..at + 2]);
+            at += 2;
+            continue;
+        }
+        if query[at] != b'$' {
+            out.push(query[at]);
+            at += 1;
+            continue;
+        }
+        let start = at + 1;
+        at = start;
+        while query
+            .get(at)
+            .is_some_and(|byte| byte.is_ascii_alphanumeric() || *byte == b'_')
+        {
+            at += 1;
+        }
+        let name = &query[start..at];
+        let value = params.get(name).ok_or_else(|| {
+            invalid(format!(
+                "SEARCH_PARAM_MISSING No such parameter `{}`",
+                String::from_utf8_lossy(name)
+            ))
+        })?;
+        for &byte in *value {
+            if byte.is_ascii_whitespace() || byte.is_ascii_punctuation() && byte != b'_' {
+                out.push(b'\\');
+            }
+            out.push(byte);
+        }
+    }
+    Ok(Cow::Owned(out))
+}
+
+fn scoped_filter<'a>(filter: Cow<'a, [u8]>, fields: Option<&[&[u8]]>) -> Cow<'a, [u8]> {
+    let Some(fields) = fields.filter(|fields| !fields.is_empty()) else {
+        return filter;
+    };
+    let mut out = vec![b'@'];
+    for (at, field) in fields.iter().enumerate() {
+        if at != 0 {
+            out.push(b'|');
+        }
+        for &byte in *field {
+            if byte.is_ascii_whitespace() || byte.is_ascii_punctuation() && byte != b'_' {
+                out.push(b'\\');
+            }
+            out.push(byte);
+        }
+    }
+    out.extend_from_slice(b":(");
+    out.extend_from_slice(&filter);
+    out.push(b')');
+    Cow::Owned(out)
+}
+
+fn native_options(
+    opt: &Options<'_>,
+    settings: &super::config::Settings,
+) -> nazo_state::native::search::QueryOptions {
+    let mut query = settings.query(opt.dialect);
+    query.verbatim = opt.verbatim;
+    query.no_stopwords = opt.no_stopwords;
+    query.slop = opt.slop;
+    query.in_order = opt.in_order;
+    query
+}
+
+pub(super) fn parameter_dialect(expression: &[u8], dialect: u8) -> io::Result<()> {
+    if dialect != 1 {
+        return Ok(());
+    }
+    let mut escaped = false;
+    for (offset, &byte) in expression.iter().enumerate() {
+        if byte == b'$' && !escaped {
+            let end = expression[offset + 1..]
+                .iter()
+                .position(|byte| !byte.is_ascii_alphanumeric() && *byte != b'_')
+                .map_or(expression.len(), |length| offset + 1 + length);
+            return Err(invalid(format!(
+                "SEARCH_SYNTAX Syntax error at offset {offset} near {}",
+                String::from_utf8_lossy(&expression[offset + 1..end])
+            )));
+        }
+        escaped = !escaped && byte == b'\\';
+    }
+    Ok(())
+}
+
+pub(super) fn explain(
+    index: &SearchIndex,
+    mut c: Cursor<'_>,
+    lines: bool,
+    out: &mut Vec<u8>,
+    settings: &super::config::Settings,
+) -> io::Result<()> {
+    use std::fmt::Write;
+    let expression = c.get()?;
+    let opt = options(&mut c)?;
+    parameter_dialect(expression, native_options(&opt, settings).dialect)?;
+    let (filter, vector, label) = parse(expression, &opt.params)?;
+    let text = index.explain(&filter, native_options(&opt, settings))?;
+    let text = if let Some(vector) = vector {
+        let field = index
+            .schema()
+            .fields
+            .iter()
+            .find(|field| field.name == vector.field)
+            .ok_or_else(|| invalid("ERR Unknown field"))?;
+        let FieldKind::Vector(config) = field.kind else {
+            return Err(invalid("ERR field is not a vector"));
+        };
+        if config.precision.decode(vector.blob, config.dim).is_none() {
+            return Err(invalid("ERR invalid query vector blob size"));
+        }
+        let mut plan = String::from("VECTOR {\n");
+        for line in text.lines() {
+            writeln!(plan, "  {line}").unwrap();
+        }
+        if let Some((radius, epsilon)) = vector.range {
+            writeln!(
+                plan,
+                "  RANGE @{} radius={} epsilon={}",
+                String::from_utf8_lossy(vector.field),
+                radius,
+                epsilon
+            )
+            .unwrap();
+        } else {
+            writeln!(
+                plan,
+                "  KNN {} @{} AS {}",
+                vector.count,
+                String::from_utf8_lossy(vector.field),
+                String::from_utf8_lossy(&label)
+            )
+            .unwrap();
+        }
+        plan.push_str("}\n");
+        plan
+    } else {
+        text
+    };
+    if lines {
+        header(out, b'*', text.split('\n').count());
+        for line in text.split('\n') {
+            out.push(b'+');
+            out.extend(
+                line.bytes()
+                    .map(|byte| if byte == b'\r' { b' ' } else { byte }),
+            );
+            out.extend_from_slice(b"\r\n");
+        }
+    } else {
+        bulk(out, Some(text.as_bytes()));
+    }
+    Ok(())
 }
 
 // RediSearch renders distances as twelve significant digits.
@@ -476,15 +682,30 @@ pub(super) fn execute(
     db: &impl Engine,
     id: nazo_state::DatabaseId,
     index: &mut SearchIndex,
-    mut c: Cursor<'_>,
+    c: Cursor<'_>,
     v: RespVersion,
     out: &mut Vec<u8>,
     settings: &super::config::Settings,
 ) -> io::Result<()> {
+    execute_profile(db, id, index, c, v, out, settings, None)
+}
+#[allow(clippy::too_many_arguments)]
+pub(super) fn execute_profile(
+    db: &impl Engine,
+    id: nazo_state::DatabaseId,
+    index: &mut SearchIndex,
+    mut c: Cursor<'_>,
+    v: RespVersion,
+    out: &mut Vec<u8>,
+    settings: &super::config::Settings,
+    mut profile: Option<&mut super::profile::Trace>,
+) -> io::Result<()> {
     let expression = c.get()?;
     let opt = options(&mut c)?;
     settings.limit(opt.skip, opt.limit.unwrap_or(0), false)?;
+    parameter_dialect(expression, native_options(&opt, settings).dialect)?;
     let (filter, knn, label) = parse(expression, &opt.params)?;
+    let filter = scoped_filter(filter, opt.in_fields.as_deref());
     let schema = index.schema();
     if let Some((by, _)) = opt.sort
         && by != label
@@ -496,10 +717,22 @@ pub(super) fn execute(
         )));
     }
     let vector_order = knn.is_some();
-    let report = index.query_with_report(filter, knn, settings.query(opt.dialect))?;
+    if let Some(trace) = profile.as_deref_mut() {
+        trace.mark("Parse arguments", 0);
+    }
+    let report = index.query_with_report(&filter, knn, native_options(&opt, settings))?;
+    if let Some(trace) = profile.as_deref_mut() {
+        trace.index(report.postings_read, report.prefix_expansions_limited);
+    }
     let prefix_expansions_limited = report.prefix_expansions_limited;
     let mut results = report.matches;
+    if let Some(keys) = &opt.keys {
+        results.retain(|hit| keys.contains(hit.name));
+    }
     apply_scorer(&mut results, opt.scorer.or(Some(settings.scorer)), settings)?;
+    if let Some(trace) = profile.as_deref_mut() {
+        trace.mark("Filter and score", results.len());
+    }
     if !vector_order && opt.sort.is_none() {
         results.sort_by(|a, b| b.score.total_cmp(&a.score));
     }
@@ -536,6 +769,9 @@ pub(super) fn execute(
             results = keyed.into_iter().map(|(_, doc)| doc).collect();
         }
     }
+    if let Some(trace) = profile.as_deref_mut() {
+        trace.mark("Sort", results.len());
+    }
     let mut loaded = Vec::with_capacity(results.len());
     for hit in results {
         let fields = if opt.no_content {
@@ -549,6 +785,9 @@ pub(super) fn execute(
         loaded.push((hit, fields));
     }
     let total = loaded.len();
+    if let Some(trace) = profile.as_deref_mut() {
+        trace.mark("Load", total);
+    }
     let hits = loaded
         .into_iter()
         .take(settings.max_search)
@@ -614,6 +853,9 @@ pub(super) fn execute(
         int(out, total as i64);
         out.extend_from_slice(b"+warning\r\n");
         emit_warnings(out, prefix_expansions_limited);
+    }
+    if let Some(trace) = profile {
+        trace.mark("Serialize", count);
     }
     Ok(())
 }

@@ -1,7 +1,7 @@
 //! Overlapping unconditional permanent puts can share a flush under one shard guard. Conditional callbacks, readers, TTL and multikey operations still
 //! serialize on the byte table guard. Each put keeps its own frame and result.
 use super::*;
-use parking_lot::{Condvar, Mutex, RwLockWriteGuard};
+use parking_lot::{Condvar, Mutex};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::{collections::VecDeque, sync::Arc};
 type Reply = Arc<Mutex<Option<io::Result<Option<Vec<u8>>>>>>;
@@ -171,7 +171,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         set_put_frame_metadata(&mut frame, protected);
         self.journal.append(frame)?;
         let old = self.inner.publish_borrowed(&mut table, hash, key, value);
-        if protected { table.overwrite_metadata(hash, key, true); }
+        if protected {
+            table.overwrite_metadata(hash, key, true);
+        }
         drop(table);
         drop(old);
         self.healthy()
@@ -229,7 +231,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let old = self
             .inner
             .publish_put(&mut table, hash, &key, value, bucket);
-        if protected { table.overwrite_metadata(hash, &key, true); }
+        if protected {
+            table.overwrite_metadata(hash, &key, true);
+        }
         drop(table);
         self.healthy()?;
         Ok(detached_value(key.len(), if live { old } else { None }))
@@ -326,7 +330,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     fn commit_overlapping(
         &self,
         lane: &Lane,
-        locked: (u64, RwLockWriteGuard<'_, crate::byte_memory::Table>),
+        locked: (u64, crate::byte_memory::TableWrite<'_>),
         mut first: Put,
         others: Vec<Waiting>,
     ) -> io::Result<Option<Vec<u8>>> {
@@ -380,7 +384,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     if let Some(old) = self.inner.publish_borrowed(&mut table, hash, key, value) {
                         retired.push(old);
                     }
-                    if protected { table.overwrite_metadata(hash, key, true); }
+                    if protected {
+                        table.overwrite_metadata(hash, key, true);
+                    }
                 };
                 for frame in frames.iter() {
                     let current = Put::frame_fields(frame)?;
@@ -446,7 +452,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let previous = self
             .inner
             .publish_put(&mut table, hash, &key, value, bucket);
-        if protected { table.overwrite_metadata(hash, &key, true); }
+        if protected {
+            table.overwrite_metadata(hash, &key, true);
+        }
         let mut prior = first.owned.as_mut().map(|(_, value)| std::mem::take(value));
         for waiter in others.iter_mut() {
             *waiter.reply.lock() = Some(Ok(prior));

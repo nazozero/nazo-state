@@ -17,14 +17,44 @@ use std::{
     time::{Duration, Instant},
 };
 pub(crate) static INITIAL: OnceLock<SocketAddr> = OnceLock::new();
+pub(crate) static INITIAL_SERVE_STALE: OnceLock<bool> = OnceLock::new();
+pub(crate) const STALE_ERROR: &str = "-MASTERDOWN Link with MASTER is down and replica-serve-stale-data is set to 'no'.";
+
+pub(crate) fn command_allows_stale(args: Args<'_>) -> bool {
+    let Some((_, row)) = crate::commands::acl_metadata(args) else {
+        return true;
+    };
+    let arity = row[1].as_i64().expect("command arity");
+    if args.len() < arity.unsigned_abs() as usize
+        || arity > 0 && args.len() != arity as usize
+    {
+        return true;
+    }
+    row[2]
+        .as_array()
+        .expect("command flags")
+        .iter()
+        .any(|flag| flag == "stale")
+}
 type Start = Box<dyn Fn(u64, SocketAddr) -> io::Result<()> + Send + Sync>;
 type SetRole = Box<dyn Fn(bool) + Send + Sync>;
-#[derive(Default)]
 pub(crate) struct Follower {
     active: AtomicBool,
+    serve_stale: AtomicBool,
     state: Mutex<State>,
     start: OnceLock<Start>,
     set_role: OnceLock<SetRole>,
+}
+impl Default for Follower {
+    fn default() -> Self {
+        Self {
+            active: AtomicBool::new(false),
+            serve_stale: AtomicBool::new(*INITIAL_SERVE_STALE.get().unwrap_or(&true)),
+            state: Mutex::default(),
+            start: OnceLock::new(),
+            set_role: OnceLock::new(),
+        }
+    }
 }
 #[derive(Default)]
 struct State {
@@ -37,6 +67,21 @@ struct State {
     db: u64,
 }
 impl Follower {
+    pub(crate) fn serve_stale(&self) -> bool {
+        self.serve_stale.load(Ordering::Acquire)
+    }
+    pub(crate) fn set_serve_stale(&self, enabled: bool) {
+        self.serve_stale.store(enabled, Ordering::Release);
+    }
+    pub(crate) fn stale(&self) -> bool {
+        !self.serve_stale() && self.active() && !self.connected()
+    }
+    pub(crate) fn permits(&self, args: Args<'_>) -> bool {
+        super::replaying()
+            || !self.stale()
+            || crate::script::entry(args.at(0))
+            || command_allows_stale(args)
+    }
     pub(crate) fn connected(&self) -> bool {
         self.state.lock().unwrap().connected
     }
@@ -208,6 +253,7 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
     let _ = waiters.server_info.set((super::primary::id(), port));
     waiters.acl.configure()?;
     waiters.config.initialize(&*db)?;
+    waiters.memory.initialize(&*db)?;
     crate::script::work::install(db.clone(), &waiters)?;
     crate::persistence::bind(&db, &waiters)?;
     if E::ATOMIC_COMMANDS {

@@ -54,6 +54,7 @@ impl ByteStore {
                 );
             }
             ByteEdit::Patch(patch) if !patch.is_empty() => {
+                table.modified(bucket.expect("validated live byte patch"));
                 patch.apply_validated(table.value_mut(bucket.expect("validated live byte patch")));
                 table.touch(key);
             }

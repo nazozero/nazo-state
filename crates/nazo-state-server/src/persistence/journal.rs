@@ -266,20 +266,28 @@ pub(super) fn recover(db: &impl Engine, shared: &Waiters, options: &Options) -> 
         let path = directory.join(format!("{}.manifest", options.appendfilename));
         if let Some((base, increments)) = read_manifest(&path)? {
             if let Some(base) = base {
-                let bytes = fs::read(base)?;
-                if bytes.starts_with(b"REDIS") {
-                    crate::replication::rdb::install(db, &bytes, shared.databases, || {
-                        shared.scripts.reload_functions()
-                    })?;
-                } else {
+                let bytes = fs::read(&base)?;
+                if !bytes.starts_with(b"REDIS") {
                     db.flush(None)?;
-                    replay(db, shared, &bytes)?;
                 }
+                replay_file(
+                    db,
+                    shared,
+                    &base,
+                    &bytes,
+                    options.load_truncated && increments.is_empty(),
+                )?;
             } else {
                 db.flush(None)?;
             }
-            for path in increments {
-                replay(db, shared, &fs::read(path)?)?;
+            for (index, path) in increments.iter().enumerate() {
+                replay_file(
+                    db,
+                    shared,
+                    path,
+                    &fs::read(path)?,
+                    options.load_truncated && index + 1 == increments.len(),
+                )?;
             }
             // Consolidate a foreign manifest containing several increments so
             // future appends and rewrites retain its complete accepted prefix.
@@ -290,7 +298,13 @@ pub(super) fn recover(db: &impl Engine, shared: &Waiters, options: &Options) -> 
             let legacy = options.directory.join(&options.appendfilename);
             if legacy.is_file() {
                 db.flush(None)?;
-                replay(db, shared, &fs::read(legacy)?)?;
+                replay_file(
+                    db,
+                    shared,
+                    &legacy,
+                    &fs::read(&legacy)?,
+                    options.load_truncated,
+                )?;
             }
             cleanup(Journal::create(options)?.install(&snapshot(db)?)?);
         }
@@ -306,19 +320,60 @@ pub(super) fn recover(db: &impl Engine, shared: &Waiters, options: &Options) -> 
     Ok(())
 }
 
-fn replay(db: &impl Engine, shared: &Waiters, bytes: &[u8]) -> io::Result<()> {
+fn replay_file(
+    db: &impl Engine,
+    shared: &Waiters,
+    path: &Path,
+    bytes: &[u8],
+    allow_truncated: bool,
+) -> io::Result<()> {
+    let preamble = if bytes.starts_with(b"REDIS") {
+        crate::replication::rdb::install_prefix(db, bytes, shared.databases, || {
+            shared.scripts.reload_functions()
+        })?
+    } else {
+        0
+    };
+    let accepted = preamble + replay(db, shared, &bytes[preamble..], allow_truncated)?;
+    if accepted != bytes.len() {
+        let file = OpenOptions::new().write(true).open(path)?;
+        file.set_len(accepted as u64)?;
+        file.sync_all()?;
+    }
+    Ok(())
+}
+
+fn replay(
+    db: &impl Engine,
+    shared: &Waiters,
+    bytes: &[u8],
+    allow_truncated: bool,
+) -> io::Result<usize> {
     let mut session = Session::default();
     let broker = nazo_state::pubsub::PubSub::default();
     let mut delivery = Delivery::new(&broker, shared);
     let mut decoder = resp::Decoder::default();
     let mut offset = 0;
-    let mut transaction = false;
+    let mut transaction = None;
     while offset < bytes.len() {
         let input = &bytes[offset..];
-        let frame = decoder
-            .parse(input)
-            .map_err(io::Error::other)?
-            .ok_or_else(|| io::Error::other("truncated AOF command"))?;
+        if input[0] == b'#' {
+            offset += input
+                .iter()
+                .position(|&b| b == b'\n')
+                .map_or(input.len(), |n| n + 1);
+            continue;
+        }
+        if input[0] != b'*' {
+            return Err(io::Error::other("invalid AOF frame"));
+        }
+        let Some(frame) = decoder.parse(input).map_err(io::Error::other)? else {
+            return if allow_truncated {
+                Ok(transaction.unwrap_or(offset))
+            } else {
+                Err(io::Error::other("truncated AOF command"))
+            };
+        };
         let Frame::Command(end) = frame else {
             return Err(io::Error::other("invalid AOF frame"));
         };
@@ -342,9 +397,11 @@ fn replay(db: &impl Engine, shared: &Waiters, bytes: &[u8]) -> io::Result<()> {
             session.replay_command(db, args, &mut out, &mut delivery)?;
         }
         if args.at(0).eq_ignore_ascii_case(b"MULTI") {
-            transaction = true;
-        } else if args.at(0).eq_ignore_ascii_case(b"EXEC") {
-            transaction = false;
+            transaction = Some(offset);
+        } else if args.at(0).eq_ignore_ascii_case(b"EXEC")
+            || args.at(0).eq_ignore_ascii_case(b"DISCARD")
+        {
+            transaction = None;
         }
         if !valid_reply(&out) {
             return Err(io::Error::other(format!(
@@ -355,10 +412,14 @@ fn replay(db: &impl Engine, shared: &Waiters, bytes: &[u8]) -> io::Result<()> {
         offset += end;
         decoder.consumed(0);
     }
-    if transaction {
-        return Err(io::Error::other("truncated AOF transaction"));
+    if let Some(start) = transaction {
+        return if allow_truncated {
+            Ok(start)
+        } else {
+            Err(io::Error::other("truncated AOF transaction"))
+        };
     }
-    Ok(())
+    Ok(offset)
 }
 fn valid_reply(bytes: &[u8]) -> bool {
     fn valid(frame: &crate::resp_codec::Frame<'_>, nested: bool) -> bool {

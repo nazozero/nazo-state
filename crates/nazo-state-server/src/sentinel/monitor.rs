@@ -75,6 +75,9 @@ pub(super) fn start(weak: Weak<Sentinel>) -> io::Result<()> {
                     if s.tilt_until.is_some_and(|at| Instant::now() >= at) {
                         s.tilt_until = None;
                     }
+                    if this.unsynced.load(std::sync::atomic::Ordering::Acquire) {
+                        let _ = this.save(&s);
+                    }
                     s.clone()
                 };
                 let mut keep = std::collections::BTreeSet::new();
@@ -256,11 +259,8 @@ fn poll_node(this: &Sentinel, s: &State, name: &str, m: &Master, node: &Instance
         n.announced = fields.get("replica_announced") != Some(&"0");
         if let Some(host) = fields.get("master_host")
             && let Some(port) = fields.get("master_port").and_then(|v| v.parse().ok())
+            && let Ok(next_master) = Address::new(host.to_string(), port)
         {
-            let next_master = Address {
-                host: host.to_string(),
-                port,
-            };
             if n.master.as_ref() != Some(&next_master) {
                 n.config_at = Instant::now();
             }
@@ -278,11 +278,9 @@ fn poll_node(this: &Sentinel, s: &State, name: &str, m: &Master, node: &Instance
                         .collect::<BTreeMap<_, _>>();
                     if let Some(host) = parts.get("ip")
                         && let Some(port) = parts.get("port").and_then(|v| v.parse().ok())
+                        && let Ok(address) = Address::new(host.to_string(), port)
                     {
-                        discovered.push(Address {
-                            host: host.to_string(),
-                            port,
-                        });
+                        discovered.push(address);
                     }
                 }
             }
@@ -329,6 +327,9 @@ fn parse_info(text: &str) -> BTreeMap<&str, &str> {
 }
 impl Sentinel {
     fn hello_message(&self, name: &str) -> Option<String> {
+        if self.unsynced.load(std::sync::atomic::Ordering::Acquire) {
+            return None;
+        }
         let s = self.state.lock().unwrap();
         let m = s.masters.get(name)?;
         let ip = if s.config["announce-ip"].is_empty() {
@@ -348,7 +349,11 @@ impl Sentinel {
             .map_or(&m.node.address, |f| &f.target);
         Some(format!(
             "{ip},{port},{},{},{name},{},{},{}",
-            s.id, s.epoch, target.host, target.port, m.config_epoch
+            s.id,
+            s.epoch,
+            target.announced(&s),
+            target.port,
+            m.config_epoch
         ))
     }
     pub(super) fn hello(&self, raw: &[u8]) {
@@ -370,6 +375,18 @@ impl Sentinel {
         if port == 0 || master_port == 0 {
             return;
         }
+        if self.state.lock().unwrap().config["resolve-hostnames"] != "yes"
+            && (p[0].parse::<std::net::IpAddr>().is_err()
+                || p[5].parse::<std::net::IpAddr>().is_err())
+        {
+            return;
+        }
+        let (Ok(address), Ok(target)) = (
+            Address::new(p[0].into(), port),
+            Address::new(p[5].into(), master_port),
+        ) else {
+            return;
+        };
         let mut s = self.state.lock().unwrap();
         if p[2] == s.id {
             return;
@@ -386,10 +403,6 @@ impl Sentinel {
         let mut changed = epoch > s.epoch;
         s.epoch = s.epoch.max(epoch);
         let m = s.masters.get_mut(p[4]).unwrap();
-        let address = Address {
-            host: p[0].into(),
-            port,
-        };
         m.sentinels
             .retain(|id, n| id == p[2] || n.address != address);
         if !m.sentinels.contains_key(p[2]) {
@@ -402,10 +415,6 @@ impl Sentinel {
         peer.address = address;
         peer.runid = p[2].into();
         peer.hello_at = Some(Instant::now());
-        let target = Address {
-            host: p[5].into(),
-            port: master_port,
-        };
         if config_epoch > m.config_epoch {
             m.config_epoch = config_epoch;
             changed = true;
@@ -523,7 +532,7 @@ fn check_quorum(
         replies.push((id.clone(), good, voted_for, vote_epoch));
     }
     let mut state = this.state.lock().unwrap();
-    if state.tilt_until.is_some() {
+    if state.tilt_until.is_some() || this.unsynced.load(std::sync::atomic::Ordering::Acquire) {
         return;
     }
     let Some(current) = state.masters.get_mut(name) else {
@@ -661,7 +670,7 @@ fn advance(this: &Sentinel, name: &str, peers: &mut BTreeMap<Address, Peer>) {
         };
         (state.clone(), m.clone())
     };
-    if s.tilt_until.is_some() {
+    if s.tilt_until.is_some() || this.unsynced.load(std::sync::atomic::Ordering::Acquire) {
         return;
     }
     let Some(f) = m.failover.clone() else {

@@ -740,7 +740,8 @@ impl Snapshot {
             image,
             now: Instant::now(),
         };
-        let changes = order::catalog_changes(&read, Some(&raw), Default::default()).map_err(|e| e.to_string())?;
+        let changes = order::catalog_changes(&read, Some(&raw), Default::default())
+            .map_err(|e| e.to_string())?;
         for (key, edit) in changes {
             if let TransactionEdit::Value(value) = edit {
                 image.insert(key, value);
@@ -761,7 +762,8 @@ impl TransactionRead for Loaded<'_> {
         if let Some(Change::Put { value, expires_at }) = self.image.get(key)
             && expires_at.is_none_or(|at| at > self.now)
         {
-            Some(EntryRef {
+            Some(EntryRef { access: None,
+                access_word: 0,
                 no_evict: false,
                 value,
                 expires_at: *expires_at,

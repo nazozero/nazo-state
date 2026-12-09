@@ -1,0 +1,555 @@
+//! Server memory policy over the store's committed allocation accounting.
+//! A disabled limit performs one atomic load; pressure uses bounded sampling
+//! and the normal atomic mutation / replication publication paths.
+use crate::{
+    engine::Engine,
+    resp::{self, Args},
+    resp_codec::RespVersion,
+    session::Waiters,
+};
+use nazo_state::{AccessConfig, AccessMode, MemoryUsage};
+use std::{
+    cell::Cell,
+    io,
+    sync::{
+        Mutex, OnceLock,
+        atomic::{AtomicU64, AtomicUsize, Ordering},
+    },
+    time::{Duration, Instant},
+};
+
+thread_local! { static PRE_COMMAND_OOM:Cell<bool>=const {Cell::new(false)}; }
+#[derive(Default)]
+pub(crate) struct Pressure {
+    previous: Option<bool>,
+    oom: bool,
+    thread: std::marker::PhantomData<std::rc::Rc<()>>,
+}
+impl Pressure {
+    pub(crate) fn enter(oom: bool) -> Self {
+        Self {
+            previous: Some(PRE_COMMAND_OOM.replace(oom)),
+            oom,
+            thread: Default::default(),
+        }
+    }
+    pub(crate) fn oom(&self) -> bool {
+        self.oom
+    }
+}
+impl Drop for Pressure {
+    fn drop(&mut self) {
+        if let Some(previous) = self.previous {
+            PRE_COMMAND_OOM.set(previous);
+        }
+    }
+}
+pub(crate) fn pre_command_oom() -> bool {
+    PRE_COMMAND_OOM.get()
+}
+
+const POLICIES: &[&str] = &[
+    "volatile-lru",
+    "volatile-lfu",
+    "volatile-random",
+    "volatile-ttl",
+    "volatile-lrm",
+    "allkeys-lru",
+    "allkeys-lfu",
+    "allkeys-random",
+    "allkeys-lrm",
+    "noeviction",
+];
+#[derive(Clone)]
+pub(crate) struct Options {
+    pub limit: usize,
+    pub policy: String,
+    pub samples: usize,
+    pub tenacity: u32,
+    pub lfu_log_factor: u32,
+    pub lfu_decay_minutes: u32,
+    pub replica_ignore: bool,
+}
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            limit: 0,
+            policy: "noeviction".into(),
+            samples: 5,
+            tenacity: 10,
+            lfu_log_factor: 10,
+            lfu_decay_minutes: 1,
+            replica_ignore: true,
+        }
+    }
+}
+pub(crate) static INITIAL: OnceLock<Options> = OnceLock::new();
+impl Options {
+    pub(crate) fn rows(&self) -> Vec<(&'static [u8], Vec<u8>)> {
+        [
+            ("maxmemory", self.limit.to_string()),
+            ("maxmemory-policy", self.policy.clone()),
+            ("maxmemory-samples", self.samples.to_string()),
+            ("maxmemory-eviction-tenacity", self.tenacity.to_string()),
+            ("lfu-log-factor", self.lfu_log_factor.to_string()),
+            ("lfu-decay-time", self.lfu_decay_minutes.to_string()),
+            (
+                "replica-ignore-maxmemory",
+                if self.replica_ignore { "yes" } else { "no" }.into(),
+            ),
+            (
+                "slave-ignore-maxmemory",
+                if self.replica_ignore { "yes" } else { "no" }.into(),
+            ),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.as_bytes(), v.into_bytes()))
+        .collect()
+    }
+    pub(crate) fn set(&mut self, name: &[u8], value: &[u8]) -> Option<Result<(), String>> {
+        Some(match name {
+            b"maxmemory" => crate::config::integer(value, 0, isize::MAX as u64, true)
+                .map_err(|_| "argument must be a memory value".to_owned())
+                .map(|v| self.limit = v as usize),
+            b"maxmemory-policy" => {
+                if let Some(policy) = POLICIES
+                    .iter()
+                    .find(|p| value.eq_ignore_ascii_case(p.as_bytes()))
+                {
+                    self.policy = policy.to_string();
+                    Ok(())
+                } else {
+                    Err(format!(
+                        "argument(s) must be one of the following: {}",
+                        POLICIES.join(", ")
+                    ))
+                }
+            }
+            b"maxmemory-samples" => {
+                crate::config::integer(value, 1, 64, false).map(|v| self.samples = v as usize)
+            }
+            b"maxmemory-eviction-tenacity" => {
+                crate::config::integer(value, 0, 100, false).map(|v| self.tenacity = v as u32)
+            }
+            b"lfu-log-factor" => crate::config::integer(value, 0, i32::MAX as u64, false)
+                .map(|v| self.lfu_log_factor = v as u32),
+            b"lfu-decay-time" => crate::config::integer(value, 0, i32::MAX as u64, false)
+                .map(|v| self.lfu_decay_minutes = v as u32),
+            b"replica-ignore-maxmemory" | b"slave-ignore-maxmemory" => {
+                if value.eq_ignore_ascii_case(b"yes") || value.eq_ignore_ascii_case(b"no") {
+                    self.replica_ignore = value.eq_ignore_ascii_case(b"yes");
+                    Ok(())
+                } else {
+                    Err("argument must be 'yes' or 'no'".into())
+                }
+            }
+            _ => return None,
+        })
+    }
+    fn access(&self) -> AccessConfig {
+        AccessConfig {
+            mode: if self.policy.ends_with("-lfu") {
+                AccessMode::Lfu
+            } else if self.policy.ends_with("-lrm") {
+                AccessMode::Lrm
+            } else {
+                AccessMode::Lru
+            },
+            lfu_log_factor: self.lfu_log_factor,
+            lfu_decay_minutes: self.lfu_decay_minutes,
+        }
+    }
+    fn budget(&self) -> Duration {
+        Duration::from_micros(if self.tenacity <= 10 {
+            50 * u64::from(self.tenacity)
+        } else if self.tenacity < 100 {
+            (500.0 * 1.15_f64.powi(self.tenacity as i32 - 10)) as u64
+        } else {
+            u64::MAX
+        })
+    }
+}
+pub(crate) struct Manager {
+    options: Mutex<Options>,
+    initialized: OnceLock<()>,
+    limit: AtomicUsize,
+    cursor: Mutex<u64>,
+    random: AtomicU64,
+    evicted: AtomicU64,
+}
+impl Default for Manager {
+    fn default() -> Self {
+        let options = INITIAL.get().cloned().unwrap_or_default();
+        Self {
+            limit: AtomicUsize::new(options.limit),
+            options: Mutex::new(options),
+            initialized: OnceLock::new(),
+            cursor: Mutex::new(0),
+            random: AtomicU64::new(0x9e3779b97f4a7c15),
+            evicted: AtomicU64::new(0),
+        }
+    }
+}
+impl Manager {
+    pub(crate) fn options(&self) -> Options {
+        self.options.lock().unwrap().clone()
+    }
+    pub(crate) fn initialize(&self, db: &impl Engine) -> io::Result<()> {
+        if self.initialized.get().is_none() {
+            db.configure_access(self.options().access())?;
+            let _ = self.initialized.set(());
+        }
+        Ok(())
+    }
+    pub(crate) fn configure(&self, next: Options, db: &impl Engine) -> io::Result<()> {
+        db.configure_access(next.access())?;
+        let limit = next.limit;
+        *self.options.lock().unwrap() = next;
+        self.limit.store(limit, Ordering::Release);
+        Ok(())
+    }
+    pub(crate) fn enabled(&self) -> bool {
+        self.limit.load(Ordering::Relaxed) != 0
+    }
+    pub(crate) fn over_limit(&self, db: &impl Engine, waiters: &Waiters) -> io::Result<bool> {
+        let limit = self.limit.load(Ordering::Acquire);
+        if limit == 0 || crate::replication::replaying() {
+            return Ok(false);
+        }
+        if waiters.follower.active() && self.options.lock().unwrap().replica_ignore {
+            return Ok(false);
+        }
+        Ok(db.memory_usage()?.allocated_bytes > limit)
+    }
+    pub(crate) fn preflight(&self, db: &impl Engine, waiters: &Waiters) -> io::Result<Pressure> {
+        if !self.enabled() || waiters.clients.script_active() || crate::replication::replaying() {
+            return Ok(Pressure::default());
+        }
+        if !self.over_limit(db, waiters)? {
+            return Ok(Pressure::enter(false));
+        }
+        // Eviction precedes the user command's replication scope. In particular
+        // evicting an INCR predecessor must publish DEL before replaying INCR.
+        let mut history = waiters.primary.lock_if_active();
+        if let Some(history) = history.as_mut() {
+            waiters.primary.preflight(history, db);
+        }
+        let allowed = self.admit(db, waiters, true);
+        if let Some(history) = history.as_mut() {
+            waiters.primary.capture(history, db);
+        }
+        Ok(Pressure::enter(!allowed?))
+    }
+    pub(crate) fn admit(
+        &self,
+        db: &impl Engine,
+        waiters: &Waiters,
+        deny: bool,
+    ) -> io::Result<bool> {
+        if !self.enabled() || crate::replication::replaying() {
+            return Ok(true);
+        }
+        let options = self.options();
+        if options.replica_ignore && waiters.follower.active() {
+            return Ok(true);
+        }
+        if db.memory_usage()?.allocated_bytes <= options.limit {
+            return Ok(true);
+        }
+        if waiters.clients.script_active() || waiters.clients.pause_active() {
+            return Ok(true);
+        }
+        if options.policy == "noeviction" {
+            return Ok(!deny);
+        }
+        // One pressure owner avoids over-eviction by concurrent client workers.
+        let mut cursor = self.cursor.lock().unwrap();
+        let start = Instant::now();
+        let volatile = options.policy.starts_with("volatile-");
+        let mut blessed = false;
+        let mut rounds = 0;
+        let mut removed = 0;
+        loop {
+            let usage = db.memory_usage()?;
+            if usage.allocated_bytes <= options.limit {
+                return Ok(true);
+            }
+            let (next, mut candidates) =
+                db.eviction_candidates(*cursor, options.samples.saturating_mul(8))?;
+            *cursor = next;
+            candidates.retain(|candidate| {
+                if candidate.key.first() == Some(&255) && candidate.key.len() < 9 {
+                    return false;
+                }
+                if volatile && candidate.metadata.expires_at.is_none() {
+                    return false;
+                }
+                if candidate.metadata.no_evict {
+                    blessed = true;
+                    return false;
+                }
+                true
+            });
+            if !candidates.is_empty() {
+                let index = if options.policy.ends_with("-random") {
+                    let mut seed = self.random.load(Ordering::Relaxed);
+                    seed ^= seed << 13;
+                    seed ^= seed >> 7;
+                    seed ^= seed << 17;
+                    self.random.store(seed, Ordering::Relaxed);
+                    seed as usize % candidates.len()
+                } else if options.policy.ends_with("-lfu") {
+                    candidates
+                        .iter()
+                        .enumerate()
+                        .min_by_key(|(_, c)| c.metadata.frequency)
+                        .unwrap()
+                        .0
+                } else if options.policy.ends_with("-ttl") {
+                    candidates
+                        .iter()
+                        .enumerate()
+                        .min_by_key(|(_, c)| c.metadata.expires_at)
+                        .unwrap()
+                        .0
+                } else {
+                    candidates
+                        .iter()
+                        .enumerate()
+                        .max_by_key(|(_, c)| c.metadata.idle_seconds)
+                        .unwrap()
+                        .0
+                };
+                let candidate = &candidates[index];
+                let (id, key) = crate::replication::primary::unpack(&candidate.key)?;
+                let database = crate::database::Database::new(db, id).with_waiters(waiters);
+                let mut command = Vec::with_capacity(3 + key.len());
+                command.extend_from_slice(b"DEL");
+                command.extend_from_slice(key);
+                let spans = [(0, 3), (3, command.len())];
+                let args = Args::from_spans(&command, &spans);
+                let effect = crate::replication::effects::Command::begin(&database, id, args);
+                let changed = db.evict_if_eligible(&candidate.key, volatile)?;
+                effect.finish(
+                    &database,
+                    id,
+                    args,
+                    if changed { b":1\r\n" } else { b":0\r\n" },
+                );
+                if changed {
+                    removed += 1;
+                    self.evicted.fetch_add(1, Ordering::Relaxed);
+                }
+            }
+            rounds += 1;
+            if start.elapsed() >= options.budget() && removed > 0 {
+                return Ok(true);
+            }
+            if next == 0 || rounds >= 8 {
+                let used = db.memory_usage()?.allocated_bytes;
+                let allowed = used <= options.limit
+                    || (blessed && used.saturating_sub(options.limit) <= options.limit / 4);
+                if allowed || !deny {
+                    return Ok(true);
+                }
+                if removed == 0 {
+                    return Ok(false);
+                }
+                // Enough candidates existed to keep an incremental cycle alive.
+                // Future commands / the bounded maintenance cycle continue it.
+                return Ok(true);
+            }
+        }
+    }
+    pub(crate) fn reset_stats(&self) {
+        self.evicted.store(0, Ordering::Relaxed);
+    }
+    pub(crate) fn info(&self, db: &impl Engine) -> io::Result<String> {
+        let m = db.memory_usage()?;
+        let o = self.options();
+        let overhead = m.allocated_bytes.saturating_sub(m.payload_bytes);
+        Ok(format!(
+            "# Memory\r\nused_memory:{}\r\nused_memory_human:{}B\r\nused_memory_peak:{}\r\nused_memory_overhead:{overhead}\r\nused_memory_dataset:{}\r\nmaxmemory:{}\r\nmaxmemory_policy:{}\r\nmem_allocator:rust-system\r\nnazo_tracked_store_bytes:{}\r\n",
+            m.allocated_bytes,
+            m.allocated_bytes,
+            m.peak_bytes,
+            m.payload_bytes,
+            o.limit,
+            o.policy,
+            m.allocated_bytes
+        ))
+    }
+    pub(crate) fn stats(&self) -> String {
+        format!("evicted_keys:{}\r\n", self.evicted.load(Ordering::Relaxed))
+    }
+}
+pub(crate) fn command(
+    db: &impl Engine,
+    a: Args<'_>,
+    version: RespVersion,
+    out: &mut Vec<u8>,
+) -> io::Result<bool> {
+    let object = a.at(0).eq_ignore_ascii_case(b"OBJECT");
+    let memory = a.at(0).eq_ignore_ascii_case(b"MEMORY");
+    if !object && !memory {
+        return Ok(false);
+    }
+    if !crate::diagnostics::admit(a, out) {
+        return Ok(true);
+    }
+    let sub = a.at(1);
+    if sub.eq_ignore_ascii_case(b"HELP") {
+        crate::diagnostics::help(if object { "object" } else { "memory" }, out);
+        return Ok(true);
+    }
+    if object {
+        let _peek = nazo_state::AccessNoTouch::enter();
+        let Some(meta) = db.key_memory(a.at(2))? else {
+            out.extend_from_slice(resp::nil(version));
+            return Ok(true);
+        };
+        if sub.eq_ignore_ascii_case(b"ENCODING") {
+            resp::bulk(out, Some(meta.encoding.as_bytes()));
+        } else if sub.eq_ignore_ascii_case(b"REFCOUNT") {
+            resp::int(out, 1);
+        } else if sub.eq_ignore_ascii_case(b"IDLETIME") {
+            if db.access_config().mode == AccessMode::Lfu {
+                resp::error(
+                    out,
+                    "-ERR An LFU maxmemory policy is selected, idle time not tracked. Please note that when switching between policies at runtime LRU and LFU data will take some time to adjust.",
+                );
+            } else {
+                number(out, meta.idle_seconds);
+            }
+        } else if sub.eq_ignore_ascii_case(b"FREQ") {
+            if db.access_config().mode != AccessMode::Lfu {
+                resp::error(
+                    out,
+                    "-ERR An LFU maxmemory policy is not selected, access frequency not tracked. Please note that when switching between policies at runtime LRU and LFU data will take some time to adjust.",
+                );
+            } else {
+                number(out, u64::from(meta.frequency));
+            }
+        }
+        return Ok(true);
+    }
+    if sub.eq_ignore_ascii_case(b"USAGE") {
+        let mut i = 3;
+        while i < a.len() {
+            if !a.at(i).eq_ignore_ascii_case(b"SAMPLES") || i + 1 == a.len() {
+                resp::error(out, "-ERR syntax error");
+                return Ok(true);
+            }
+            let Some(count) = std::str::from_utf8(a.at(i + 1))
+                .ok()
+                .and_then(|v| v.parse::<i64>().ok())
+            else {
+                resp::error(out, "-ERR value is not an integer or out of range");
+                return Ok(true);
+            };
+            if count < 0 {
+                resp::error(out, "-ERR syntax error");
+                return Ok(true);
+            }
+            i += 2;
+        }
+        let _peek = nazo_state::AccessNoTouch::enter();
+        if let Some(meta) = db.key_memory(a.at(2))? {
+            number(out, meta.allocated_bytes as u64);
+        } else {
+            out.extend_from_slice(resp::nil(version));
+        }
+    } else if sub.eq_ignore_ascii_case(b"PURGE") {
+        db.reclaim_memory()?;
+        out.extend_from_slice(resp::OK);
+    } else if sub.eq_ignore_ascii_case(b"MALLOC-STATS") {
+        resp::bulk(out, Some(b"Stats not supported for the current allocator"));
+    } else if sub.eq_ignore_ascii_case(b"DOCTOR") {
+        let m = db.memory_usage()?;
+        let text = format!(
+            "The state engine holds {} allocated bytes for {} keys, including {} payload bytes. MEMORY STATS reports store-owned capacity; allocator arena statistics are unavailable with the host allocator.\n",
+            m.allocated_bytes, m.keys, m.payload_bytes
+        );
+        crate::client::text_reply(out, text.as_bytes(), version);
+    } else if sub.eq_ignore_ascii_case(b"STATS") {
+        memory_stats(db.memory_usage()?, version, out);
+    }
+    Ok(true)
+}
+fn memory_stats(m: MemoryUsage, v: RespVersion, out: &mut Vec<u8>) {
+    // The exact store-owned allocator capacities are exposed. Rust's host
+    // allocator does not provide jemalloc arena/fragmentation statistics.
+    let fields = [
+        ("peak.allocated", m.peak_bytes),
+        ("total.allocated", m.allocated_bytes),
+        (
+            "overhead.total",
+            m.allocated_bytes.saturating_sub(m.payload_bytes),
+        ),
+        ("keys.count", m.keys),
+        (
+            "keys.bytes-per-key",
+            if m.keys == 0 {
+                0
+            } else {
+                m.allocated_bytes / m.keys
+            },
+        ),
+        ("dataset.bytes", m.payload_bytes),
+    ];
+    map(out, v, fields.len() + 2);
+    for (name, value) in fields {
+        label(out, name);
+        number(out, value as u64);
+    }
+    label(out, "dataset.percentage");
+    real(
+        out,
+        v,
+        if m.allocated_bytes == 0 {
+            0.0
+        } else {
+            100.0 * m.payload_bytes as f64 / m.allocated_bytes as f64
+        },
+    );
+    label(out, "peak.percentage");
+    real(
+        out,
+        v,
+        if m.peak_bytes == 0 {
+            0.0
+        } else {
+            100.0 * m.allocated_bytes as f64 / m.peak_bytes as f64
+        },
+    );
+}
+pub(crate) fn deny_oom(a: Args<'_>) -> bool {
+    crate::commands::acl_metadata(a).is_some_and(|(_, row)| {
+        row[2]
+            .as_array()
+            .is_some_and(|flags| flags.iter().any(|flag| flag == "denyoom"))
+    })
+}
+fn number(out: &mut Vec<u8>, v: u64) {
+    resp::int(out, v.min(i64::MAX as u64) as i64);
+}
+fn label(out: &mut Vec<u8>, name: &str) {
+    resp::bulk(out, Some(name.as_bytes()));
+}
+fn map(out: &mut Vec<u8>, v: RespVersion, n: usize) {
+    out.extend_from_slice(resp::numeric_line(
+        &mut [0; 24],
+        if v == RespVersion::Resp3 { b'%' } else { b'*' },
+        (n * if v == RespVersion::Resp3 { 1 } else { 2 }) as i64,
+    ));
+}
+fn real(out: &mut Vec<u8>, v: RespVersion, n: f64) {
+    let raw = n.to_string();
+    if v == RespVersion::Resp3 {
+        out.push(b',');
+        out.extend_from_slice(raw.as_bytes());
+        out.extend_from_slice(b"\r\n");
+    } else {
+        resp::bulk(out, Some(raw.as_bytes()));
+    }
+}

@@ -43,6 +43,7 @@ pub(crate) struct Classification {
 pub(crate) struct Pause {
     transition: AtomicBool,
     state: AtomicU64,
+    shutdown: AtomicU64,
     control: Mutex<()>,
     controller: Mutex<Option<std::thread::Thread>>,
     script: AtomicU8,
@@ -153,6 +154,12 @@ impl Pause {
         self.state_blocked(writes)
     }
     fn state_blocked(&self, writes: bool) -> bool {
+        if writes && self.shutdown.load(Ordering::SeqCst) != 0 {
+            return true;
+        }
+        self.client_blocked(writes)
+    }
+    fn client_blocked(&self, writes: bool) -> bool {
         let state = self.state.load(Ordering::Acquire);
         if state == 0 {
             return false;
@@ -180,6 +187,10 @@ impl Wait {
         wait
     }
     fn refresh_deadline(&mut self) {
+        if self.writes && self.pause.shutdown.load(Ordering::Acquire) != 0 {
+            self.deadline = None;
+            return;
+        }
         if matches!(self.kind, WaitKind::ScriptWork | WaitKind::Worker) {
             self.deadline = None;
             return;
@@ -262,6 +273,48 @@ impl Drop for Exclusive<'_> {
 }
 
 impl Registry {
+    pub(crate) fn script_busy_message(&self) -> Option<&'static str> {
+        match self.pause.script.load(Ordering::Acquire) {
+            EVAL_BUSY => Some(EVAL_BUSY_ERROR),
+            FUNCTION_BUSY => Some(FUNCTION_BUSY_ERROR),
+            _ => None,
+        }
+    }
+    pub(crate) fn shutdown_request(&self, generation: u64) {
+        self.pause.shutdown.store(generation, Ordering::SeqCst);
+    }
+    pub(crate) fn shutdown_quiesce(&self, db: &impl Engine, generation: u64, finishing: bool) {
+        let _control = self.pause.control.lock().unwrap();
+        if self.pause.shutdown.load(Ordering::SeqCst) != generation { return; }
+        *self.pause.controller.lock().unwrap() = Some(std::thread::current());
+        self.pause.transition.store(true, Ordering::SeqCst);
+        self.await_activities();
+        db.set_expiry_pause(DEADLINE);
+        if !finishing {
+            self.pause.transition.store(false, Ordering::SeqCst);
+            *self.pause.controller.lock().unwrap() = None;
+        }
+        self.wake_waiting();
+    }
+    pub(crate) fn shutdown_resume(&self, db: &impl Engine, generation: u64, quiesced: bool) {
+        // An aborted grace period must leave a busy Lua loop running. That
+        // loop owns control and no expiry deadline was changed on this path.
+        let _control = quiesced.then(|| self.pause.control.lock().unwrap());
+        if self.pause.shutdown.compare_exchange(generation, 0, Ordering::SeqCst, Ordering::SeqCst).is_ok() {
+            if quiesced { db.set_expiry_pause(self.pause.state.load(Ordering::Acquire) & DEADLINE); }
+            if quiesced {
+                self.pause.transition.store(false, Ordering::SeqCst);
+                *self.pause.controller.lock().unwrap() = None;
+            }
+            self.wake_waiting();
+        }
+    }
+    pub(crate) fn shutdown_close(&self) {
+        for client in self.live() {
+            client.closed.store(true, Ordering::Release);
+            client.wake();
+        }
+    }
     pub(crate) fn wake_waiting(&self) {
         for client in self.live() {
             if client.waiting.load(Ordering::Acquire) {
@@ -359,7 +412,7 @@ impl Registry {
     }
 
     pub(crate) fn replication_paused(&self) -> bool {
-        self.pause.blocked(true, false)
+        self.pause.transition.load(Ordering::SeqCst) || self.pause.client_blocked(true)
     }
     pub(crate) fn with_replication_active<T>(&self, run: impl FnOnce() -> T) -> Option<T> {
         // A cold control lock orders this background action with PAUSE/BUSY.
@@ -375,13 +428,14 @@ impl Registry {
         // independently suspends ordinary key/field expiry. Still order the
         // whole cycle with pause publication and every phase of a Lua scope.
         let _control = self.pause.control.try_lock().ok()?;
-        if self.pause.transition.load(Ordering::Acquire) || self.script_active() {
+        if self.pause.transition.load(Ordering::Acquire) || self.script_active() || self.pause.shutdown.load(Ordering::Acquire) != 0 {
             return None;
         }
         Some(run())
     }
     pub(crate) fn pause_active(&self) -> bool {
         self.pause.transition.load(Ordering::Acquire)
+            || self.pause.shutdown.load(Ordering::Acquire) != 0
             || self.pause.state.load(Ordering::Acquire) != 0
     }
     #[cfg(test)]
@@ -471,6 +525,7 @@ impl Registry {
             };
         }
         if (self.pause.transition.load(Ordering::SeqCst)
+            || self.pause.shutdown.load(Ordering::SeqCst) != 0
             || self.pause.state.load(Ordering::Acquire) != 0)
             && let Some(class) = classify()
         {
@@ -570,7 +625,7 @@ impl Registry {
     pub(crate) fn publish_pause(&self, db: &impl Engine, pending: Pending) {
         if pending.changed {
             debug_assert!(self.pause.transition.load(Ordering::Acquire));
-            db.set_expiry_pause(pending.state & DEADLINE);
+            db.set_expiry_pause(if self.pause.shutdown.load(Ordering::Acquire) != 0 { DEADLINE } else { pending.state & DEADLINE });
             self.pause.state.store(pending.state, Ordering::Release);
         }
     }

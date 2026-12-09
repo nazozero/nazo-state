@@ -1,6 +1,7 @@
 //! Cluster slots and interoperable Redis cluster-bus membership.
 mod bus;
 pub(crate) mod failover;
+mod trim;
 use crate::{
     engine::Engine,
     resp::{self, Args},

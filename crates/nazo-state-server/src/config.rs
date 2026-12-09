@@ -231,6 +231,10 @@ impl Config {
             ];
             rows.extend(waiters.persistence.config_rows());
             rows.extend(waiters.clients.diagnostics.options().rows());
+            rows.extend(waiters.memory.options().rows());
+            let serve_stale = if waiters.follower.serve_stale() { b"yes".as_slice() } else { b"no".as_slice() };
+            rows.push((b"replica-serve-stale-data", serve_stale.to_vec()));
+            rows.push((b"slave-serve-stale-data", serve_stale.to_vec()));
             rows.retain(|(name, _)| {
                 args.tail(2)
                     .any(|pattern| crate::commands::scan::config_pattern_matches(pattern, name))
@@ -262,11 +266,18 @@ impl Config {
             let mut persistence_changed = false;
             let mut diagnostics = waiters.clients.diagnostics.options();
             let mut diagnostics_changed = false;
+            let mut memory = waiters.memory.options();
+            let mut memory_changed = false;
+            let mut serve_stale = None;
             for index in (2..args.len()).step_by(2) {
                 let (name, value) = (args.at(index), args.at(index + 1));
                 let lower = name.to_ascii_lowercase();
                 let canonical = if lower == b"lua-time-limit" {
                     b"busy-reply-threshold".to_vec()
+                } else if lower == b"slave-ignore-maxmemory" {
+                    b"replica-ignore-maxmemory".to_vec()
+                } else if lower == b"slave-serve-stale-data" {
+                    b"replica-serve-stale-data".to_vec()
                 } else {
                     lower.clone()
                 };
@@ -275,6 +286,14 @@ impl Config {
                     return Ok(true);
                 }
                 let result = match lower.as_slice() {
+                    b"replica-serve-stale-data" | b"slave-serve-stale-data" => {
+                        if value.eq_ignore_ascii_case(b"yes") || value.eq_ignore_ascii_case(b"no") {
+                            serve_stale = Some(value.eq_ignore_ascii_case(b"yes"));
+                            Ok(())
+                        } else {
+                            Err("argument must be 'yes' or 'no'".to_owned())
+                        }
+                    }
                     b"maxclients" => integer(value, 1, u32::MAX as u64, false)
                         .map(|n| next.max_clients = n as usize),
                     b"proto-max-bulk-len" => integer(value, 1024 * 1024, i64::MAX as u64, true)
@@ -359,6 +378,10 @@ impl Config {
                         diagnostics_changed = true;
                         diagnostics.set(&lower, value).unwrap()
                     }
+                    _ if memory.set(&lower, value).is_some() => {
+                        memory_changed = true;
+                        memory.set(&lower, value).unwrap()
+                    }
                     _ if persistence.set(&lower, value, true).is_some() => {
                         persistence_changed = true;
                         persistence.set(&lower, value, true).unwrap()
@@ -387,8 +410,18 @@ impl Config {
                 );
                 return Ok(true);
             }
-            if persistence_changed { waiters.persistence.configure(persistence, db, waiters)?; }
-            if diagnostics_changed { waiters.clients.diagnostics.configure(diagnostics); }
+            if persistence_changed {
+                waiters.persistence.configure(persistence, db, waiters)?;
+            }
+            if diagnostics_changed {
+                waiters.clients.diagnostics.configure(diagnostics);
+            }
+            if memory_changed {
+                waiters.memory.configure(memory, db)?;
+            }
+            if let Some(enabled) = serve_stale {
+                waiters.follower.set_serve_stale(enabled);
+            }
             if last_array.is_some() {
                 db.set_array_config(next.array)?;
             }
@@ -413,8 +446,13 @@ impl Config {
             self.install(&next);
             out.extend_from_slice(resp::OK);
         } else if sub.eq_ignore_ascii_case(b"RESETSTAT") {
-            if args.len() != 2 { resp::wrong_arity(out, b"config|resetstat"); }
-            else { waiters.clients.diagnostics.reset(); out.extend_from_slice(resp::OK); }
+            if args.len() != 2 {
+                resp::wrong_arity(out, b"config|resetstat");
+            } else {
+                waiters.clients.diagnostics.reset();
+                waiters.memory.reset_stats();
+                out.extend_from_slice(resp::OK);
+            }
         } else if sub.eq_ignore_ascii_case(b"REWRITE") {
             if args.len() != 2 {
                 resp::wrong_arity(out, b"config|rewrite");

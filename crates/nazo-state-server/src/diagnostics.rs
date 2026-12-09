@@ -2,6 +2,7 @@
 //! one thread-selected counter stripe; slow-log arguments are copied only after
 //! the configured duration is reached. No process-global allocator is changed.
 mod hotkeys;
+mod cpu;
 
 use crate::{
     client::{Record, Registry},
@@ -24,16 +25,25 @@ static NEXT_STRIPE: AtomicUsize = AtomicUsize::new(0);
 thread_local! {
     static STRIPE: usize = NEXT_STRIPE.fetch_add(1, Relaxed) % STRIPES;
     static CONTEXT: RefCell<Option<Context>> = const { RefCell::new(None) };
-    static ACTIVE: Cell<Option<(usize,usize)>> = const { Cell::new(None) };
+    static ACTIVE: Cell<Option<Active>> = const { Cell::new(None) };
     static LOOKUP: RefCell<Lookup> = RefCell::new(Lookup::default());
 }
 struct Context {
     record: Arc<Record>,
     stats: Arc<Stats>,
+    cluster: Option<Arc<crate::cluster::Cluster>>,
+    cpu: Cell<Option<cpu::Sample>>,
+}
+#[derive(Clone, Copy)]
+struct Active {
+    key: (usize, usize),
+    transaction: bool,
+    rejected:bool,
 }
 pub(crate) struct Scope {
     previous: Option<Context>,
-    active: Option<(usize, usize)>,
+    active: Option<Active>,
+    thread: std::marker::PhantomData<std::rc::Rc<()>>,
 }
 impl Drop for Scope {
     fn drop(&mut self) {
@@ -41,14 +51,21 @@ impl Drop for Scope {
         ACTIVE.set(self.active);
     }
 }
-pub(crate) fn enter(registry: &Registry, record: &Arc<Record>) -> Scope {
+pub(crate) fn enter(
+    registry: &Registry,
+    record: &Arc<Record>,
+    cluster: &Option<Arc<crate::cluster::Cluster>>,
+) -> Scope {
     let next = Context {
         record: record.clone(),
         stats: registry.diagnostics.clone(),
+        cluster: cluster.clone(),
+        cpu: Cell::new(registry.diagnostics.cpu_tracking.load(Relaxed).then(cpu::sample).flatten()),
     };
     Scope {
         previous: CONTEXT.with(|s| s.borrow_mut().replace(next)),
         active: ACTIVE.replace(None),
+        thread: Default::default(),
     }
 }
 
@@ -56,32 +73,49 @@ pub(crate) fn enter(registry: &Registry, record: &Arc<Record>) -> Scope {
 /// measures that command; a Lua/EXEC child has a distinct argument vector.
 pub(crate) struct Probe {
     start: Option<Instant>,
-    previous: Option<(usize, usize)>,
+    previous: Option<Active>,
+    hot: bool,
+    cpu: Option<cpu::Sample>,
+    thread: std::marker::PhantomData<std::rc::Rc<()>>,
 }
 impl Probe {
     #[inline]
     pub(crate) fn start(args: Args<'_>) -> Self {
         let key = (args.at(0).as_ptr() as usize, args.len());
         let previous = ACTIVE.get();
-        let enabled = previous != Some(key) && CONTEXT.with(|s| s.borrow().is_some());
+        let enabled = previous.is_none_or(|active| active.key != key)
+            && CONTEXT.with(|s| s.borrow().is_some());
         if enabled {
-            ACTIVE.set(Some(key));
+            ACTIVE.set(Some(Active {
+                key,
+                transaction: args.at(0).eq_ignore_ascii_case(b"EXEC"),
+                rejected:false,
+            }));
         }
         Self {
             start: enabled.then(Instant::now),
             previous,
+            hot: previous.is_none_or(|active| active.transaction),
+            cpu: if enabled {CONTEXT.with_borrow(|context|context.as_ref().and_then(|context|context.cpu.get()))} else {None},
+            thread: Default::default(),
         }
     }
     pub(crate) fn finish(mut self, args: Args<'_>, reply: &[u8], extra_bytes: usize) {
         if let Some(start) = self.start.take() {
             let duration = start.elapsed();
-            CONTEXT.with(|context| {
+            let rejected=ACTIVE.get().is_some_and(|active|active.rejected&&active.key==(args.at(0).as_ptr() as usize,args.len()));
+            if !rejected {CONTEXT.with(|context| {
                 if let Some(context) = context.borrow().as_ref() {
-                    context
-                        .stats
-                        .record(&context.record, args, duration, reply, extra_bytes);
+                    context.stats.record(
+                        &context.record,
+                        args,
+                        duration,
+                        reply,
+                        extra_bytes,
+                        self.hot,self.cpu,
+                    );
                 }
-            });
+            });}
             ACTIVE.set(self.previous);
         }
     }
@@ -98,16 +132,85 @@ impl Drop for Probe {
         }
     }
 }
-pub(crate) struct Children(Option<(usize, usize)>);
+pub(crate) struct Children(Option<Active>, std::marker::PhantomData<std::rc::Rc<()>>);
 impl Children {
     pub(crate) fn enter() -> Self {
-        Self(ACTIVE.replace(None))
+        Self(ACTIVE.replace(None), Default::default())
     }
 }
 impl Drop for Children {
     fn drop(&mut self) {
         ACTIVE.set(self.0);
     }
+}
+pub(crate) fn command(args: Args<'_>, version: RespVersion, out: &mut Vec<u8>) -> bool {
+    if ![b"SLOWLOG".as_slice(), b"LATENCY", b"HOTKEYS"]
+        .iter()
+        .any(|name| args.at(0).eq_ignore_ascii_case(name))
+    {
+        return false;
+    }
+    CONTEXT.with_borrow(|context| {
+        context.as_ref().is_some_and(|context| {
+            context
+                .stats
+                .command(args, version, context.cluster.as_deref(), out)
+        })
+    })
+}
+pub(crate) fn rejected(args:Args<'_>,reply:&[u8]){
+    CONTEXT.with_borrow(|context|{if let Some(context)=context{context.stats.reject(args,reply);}});
+    if let Some(mut active)=ACTIVE.get() && active.key==(args.at(0).as_ptr() as usize,args.len()) {active.rejected=true;ACTIVE.set(Some(active));}
+}
+
+/// Shared by retained command diagnostics and MONITOR. Indices follow the
+/// validated command grammar, so a user's data named AUTH is not a credential.
+pub(crate) fn redacted(args: Args<'_>, i: usize) -> bool {
+    let verb = args.at(0);
+    if verb.eq_ignore_ascii_case(b"AUTH") {
+        return i > 0;
+    }
+    if verb.eq_ignore_ascii_case(b"HELLO") {
+        return args
+            .tail(1)
+            .enumerate()
+            .any(|(n, word)| word.eq_ignore_ascii_case(b"AUTH") && (i == n + 2 || i == n + 3));
+    }
+    if verb.eq_ignore_ascii_case(b"ACL")
+        && args
+            .get(1)
+            .is_some_and(|sub| sub.eq_ignore_ascii_case(b"SETUSER"))
+    {
+        return i >= 3;
+    }
+    if verb.eq_ignore_ascii_case(b"CONFIG")
+        && i > 2
+        && args.at(i - 1).eq_ignore_ascii_case(b"requirepass")
+    {
+        return true;
+    }
+    if verb.eq_ignore_ascii_case(b"MIGRATE") {
+        let mut at = 6;
+        while at < args.len() {
+            if args.at(at).eq_ignore_ascii_case(b"KEYS") {
+                break;
+            }
+            if args.at(at).eq_ignore_ascii_case(b"AUTH") {
+                if i == at + 1 {
+                    return true;
+                }
+                at += 2;
+            } else if args.at(at).eq_ignore_ascii_case(b"AUTH2") {
+                if i == at + 2 {
+                    return true;
+                }
+                at += 3;
+            } else {
+                at += 1;
+            }
+        }
+    }
+    false
 }
 
 #[derive(Default)]
@@ -170,6 +273,7 @@ struct Counter {
     calls: AtomicU64,
     nanos: AtomicU64,
     failures: AtomicU64,
+    rejected: AtomicU64,
     histogram: [AtomicU64; BUCKETS],
 }
 impl Default for Counter {
@@ -178,6 +282,7 @@ impl Default for Counter {
             calls: AtomicU64::new(0),
             nanos: AtomicU64::new(0),
             failures: AtomicU64::new(0),
+            rejected: AtomicU64::new(0),
             histogram: std::array::from_fn(|_| AtomicU64::new(0)),
         }
     }
@@ -187,6 +292,7 @@ struct Totals {
     calls: u64,
     nanos: u64,
     failures: u64,
+    rejected: u64,
     histogram: [u64; BUCKETS],
 }
 #[derive(Clone)]
@@ -198,6 +304,7 @@ pub(crate) struct Options {
     pub latency_ms: u64,
     pub tracking: bool,
     pub percentiles: Vec<f64>,
+    pub off_cpu: bool,
 }
 impl Default for Options {
     fn default() -> Self {
@@ -209,6 +316,7 @@ impl Default for Options {
             latency_ms: 0,
             tracking: true,
             percentiles: vec![50.0, 99.0, 99.9],
+            off_cpu:true,
         }
     }
 }
@@ -218,9 +326,10 @@ impl Options {
         [
             ("slowlog-log-slower-than", self.slow_us.to_string()),
             ("slowlog-max-len", self.slow_len.to_string()),
-            ("slowlog-max-argc", self.slow_argc.to_string()),
-            ("slowlog-max-string-len", self.slow_string.to_string()),
+            ("slowlog-entry-max-argc", self.slow_argc.to_string()),
+            ("slowlog-entry-max-string-len", self.slow_string.to_string()),
             ("latency-monitor-threshold", self.latency_ms.to_string()),
+            ("off-cpu-tracking", if self.off_cpu {"yes"} else {"no"}.to_owned()),
             (
                 "latency-tracking",
                 if self.tracking { "yes" } else { "no" }.into(),
@@ -250,11 +359,12 @@ impl Options {
                 .map(|v| self.slow_us = v),
             b"slowlog-max-len" => crate::config::integer(value, 0, isize::MAX as u64, false)
                 .map(|v| self.slow_len = v as usize),
-            b"slowlog-max-argc" => {
-                crate::config::integer(value, 1, 1024, false).map(|v| self.slow_argc = v as usize)
+            b"slowlog-entry-max-argc" => crate::config::integer(value, 2, i32::MAX as u64, false)
+                .map(|v| self.slow_argc = v as usize),
+            b"slowlog-entry-max-string-len" => {
+                crate::config::integer(value, 1, isize::MAX as u64, false)
+                    .map(|v| self.slow_string = v as usize)
             }
-            b"slowlog-max-string-len" => crate::config::integer(value, 1, 1024 * 1024, false)
-                .map(|v| self.slow_string = v as usize),
             b"latency-monitor-threshold" => {
                 crate::config::integer(value, 0, i64::MAX as u64, false)
                     .map(|v| self.latency_ms = v)
@@ -267,6 +377,10 @@ impl Options {
                     Err("argument must be 'yes' or 'no'".into())
                 }
             }
+            b"off-cpu-tracking" => {
+                if value.eq_ignore_ascii_case(b"yes")||value.eq_ignore_ascii_case(b"no") {self.off_cpu=value.eq_ignore_ascii_case(b"yes");Ok(())}
+                else {Err("argument must be 'yes' or 'no'".into())}
+            }
             b"latency-tracking-info-percentiles" => {
                 let values = std::str::from_utf8(value).ok().map(|s| {
                     s.split_whitespace()
@@ -274,12 +388,10 @@ impl Options {
                         .collect::<Result<Vec<_>, _>>()
                 });
                 match values {
-                    Some(Ok(values))
-                        if !values.is_empty()
-                            && values
-                                .iter()
-                                .all(|v| v.is_finite() && *v >= 0.0 && *v <= 100.0) =>
-                    {
+                    Some(Ok(values)) if values.iter().all(|v| v.is_finite()) => {
+                        if values.iter().any(|v| *v < 0.0 || *v > 100.0) {
+                            return Some(Err("latency-tracking-info-percentiles parameters should sit between [0.0,100.0]".into()));
+                        }
                         self.percentiles = values;
                         Ok(())
                     }
@@ -298,6 +410,7 @@ struct Slow {
     address: Vec<u8>,
     name: Vec<u8>,
     argc: usize,
+    cpu_micros:u64,
 }
 #[derive(Default)]
 struct Event {
@@ -316,10 +429,19 @@ pub(crate) struct Stats {
     events: Mutex<BTreeMap<String, Event>>,
     hot: Mutex<Option<hotkeys::Session>>,
     hot_active: AtomicBool,
+    cpu_tracking:AtomicBool,
+    errors:Mutex<BTreeMap<String,u64>>,
+    errors_enabled:AtomicBool,
+    error_count:AtomicU64,
+    slow_count:AtomicU64,
+    slow_sum:AtomicU64,
+    slow_max:AtomicU64,
+    off_cpu_events:AtomicU64,
 }
 impl Default for Stats {
     fn default() -> Self {
         let o = INITIAL.get().cloned().unwrap_or_default();
+        let off_cpu = o.off_cpu;
         Self {
             counters: OnceLock::new(),
             slow_us: AtomicI64::new(o.slow_us),
@@ -332,6 +454,9 @@ impl Default for Stats {
             events: Mutex::default(),
             hot: Mutex::default(),
             hot_active: AtomicBool::new(false),
+            cpu_tracking:AtomicBool::new(off_cpu),
+            errors:Mutex::default(),errors_enabled:AtomicBool::new(true),error_count:AtomicU64::new(0),
+            slow_count:AtomicU64::new(0),slow_sum:AtomicU64::new(0),slow_max:AtomicU64::new(0),off_cpu_events:AtomicU64::new(0),
         }
     }
 }
@@ -344,6 +469,7 @@ impl Stats {
         self.slow_len.store(options.slow_len, Relaxed);
         self.latency_ms.store(options.latency_ms, Relaxed);
         self.tracking.store(options.tracking, Relaxed);
+        self.cpu_tracking.store(options.off_cpu,Relaxed);
         self.slow.lock().unwrap().truncate(options.slow_len);
         *self.options.lock().unwrap() = options;
     }
@@ -354,7 +480,14 @@ impl Stats {
         duration: Duration,
         reply: &[u8],
         extra: usize,
+        hot: bool,
+        cpu_start:Option<cpu::Sample>,
     ) {
+        if reply.first()==Some(&b'-') && crate::commands::acl_metadata(args).is_some_and(|(_,row)|{
+            let arity=row[1].as_i64().unwrap_or(0);
+            arity>0&&args.len()!=arity as usize || arity<0&&args.len()<arity.unsigned_abs() as usize
+        }) {self.reject(args,reply);return;}
+        self.error(reply);
         let Some(index) = command_index(args) else {
             return;
         };
@@ -395,17 +528,7 @@ impl Stats {
                     }
                     let raw = args.at(i);
                     // Authentication material must never enter a retained command log.
-                    if (args.at(0).eq_ignore_ascii_case(b"AUTH") && i > 0)
-                        || (args.at(0).eq_ignore_ascii_case(b"HELLO")
-                            && i > 0
-                            && args.tail(1).any(|v| v.eq_ignore_ascii_case(b"AUTH")))
-                        || (args.at(0).eq_ignore_ascii_case(b"ACL")
-                            && args.at(1).eq_ignore_ascii_case(b"SETUSER")
-                            && i >= 3)
-                        || (args.at(0).eq_ignore_ascii_case(b"CONFIG")
-                            && i > 2
-                            && args.at(i - 1).eq_ignore_ascii_case(b"requirepass"))
-                    {
+                    if redacted(args, i) {
                         return b"(redacted)".to_vec();
                     }
                     let mut bytes = raw[..raw.len().min(options.slow_string)].to_vec();
@@ -427,7 +550,16 @@ impl Stats {
                 address,
                 name,
                 argc: args.len(),
+                cpu_micros:if micros>=10_000 && self.cpu_tracking.load(Relaxed) {
+                    cpu_start.and_then(|start|cpu::sample().map(|now|{
+                        let used=now.micros.saturating_sub(start.micros).min(micros);
+                        CONTEXT.with_borrow(|context|{if let Some(context)=context{context.cpu.set(Some(now));}});
+                        if micros.saturating_sub(used)>=10_000{self.off_cpu_events.fetch_add(1,Relaxed);}
+                        used
+                    })).unwrap_or(0)
+                } else {0},
             };
+            self.slow_count.fetch_add(1,Relaxed);self.slow_sum.fetch_add(micros,Relaxed);self.slow_max.fetch_max(micros,Relaxed);
             let mut slow = self.slow.lock().unwrap();
             slow.push_front(entry);
             slow.truncate(options.slow_len);
@@ -436,9 +568,32 @@ impl Stats {
         if threshold != 0 && micros / 1000 >= threshold {
             self.event("command", micros / 1000);
         }
-        if self.hot_active.load(Relaxed) {
+        if hot && self.hot_active.load(Relaxed) {
             self.note_hot(args, micros, reply.len().saturating_add(extra));
         }
+    }
+    fn reject(&self,args:Args<'_>,reply:&[u8]){
+        self.error(reply);
+        let Some(index)=command_index(args) else{return;};
+        let counters=self.counters.get_or_init(||(0..names().len()).map(|_|OnceLock::new()).collect());
+        let stripes=counters[index].get_or_init(||Box::new(std::array::from_fn(|_|Counter::default())));
+        STRIPE.with(|stripe|{stripes[*stripe].rejected.fetch_add(1,Relaxed);});
+    }
+    fn error(&self,reply:&[u8]){
+        if reply.first()!=Some(&b'-'){return;}
+        self.error_count.fetch_add(1,Relaxed);
+        if !self.errors_enabled.load(Relaxed){return;}
+        let prefix=reply.iter().take(32).position(|byte|*byte==b' ').and_then(|end|std::str::from_utf8(&reply[1..end]).ok()).unwrap_or("ERR");
+        let name=prefix.chars().map(|c|if c=='\r'||c=='\n'||c==':'{'_'}else{c}).collect::<String>();
+        let mut errors=self.errors.lock().unwrap();
+        if !errors.contains_key(&name)&&errors.len()>=128{self.errors_enabled.store(false,Relaxed);return;}
+        *errors.entry(name).or_default()+=1;
+    }
+    pub(crate) fn error_info(&self)->String{
+        use std::fmt::Write;
+        let mut out=String::from("# Errorstats\r\n");
+        for(name,count)in self.errors.lock().unwrap().iter(){let _=write!(out,"errorstat_{name}:count={count}\r\n");}
+        out
     }
     pub(crate) fn event(&self, name: &str, millis: u64) {
         let mut events = self.events.lock().unwrap();
@@ -468,11 +623,12 @@ impl Stats {
                 t.calls = t.calls.saturating_add(c.calls.load(Relaxed));
                 t.nanos = t.nanos.saturating_add(c.nanos.load(Relaxed));
                 t.failures = t.failures.saturating_add(c.failures.load(Relaxed));
+                t.rejected=t.rejected.saturating_add(c.rejected.load(Relaxed));
                 for (to, from) in t.histogram.iter_mut().zip(&c.histogram) {
                     *to = to.saturating_add(from.load(Relaxed));
                 }
             }
-            if t.calls != 0 {
+            if t.calls != 0 || t.rejected!=0 {
                 totals.push((names()[index].0, t));
             }
         }
@@ -486,6 +642,7 @@ impl Stats {
                         c.calls.store(0, Relaxed);
                         c.nanos.store(0, Relaxed);
                         c.failures.store(0, Relaxed);
+                        c.rejected.store(0, Relaxed);
                         for bucket in &c.histogram {
                             bucket.store(0, Relaxed);
                         }
@@ -494,6 +651,8 @@ impl Stats {
             }
         }
         self.events.lock().unwrap().clear();
+        self.errors.lock().unwrap().clear();self.errors_enabled.store(true,Relaxed);self.error_count.store(0,Relaxed);
+        self.slow_count.store(0,Relaxed);self.slow_sum.store(0,Relaxed);self.slow_max.store(0,Relaxed);self.off_cpu_events.store(0,Relaxed);
     }
     pub(crate) fn info(&self, commands: bool, latency: bool, stats: bool) -> String {
         use std::fmt::Write;
@@ -501,21 +660,23 @@ impl Stats {
         let mut text = String::new();
         if stats {
             let calls = totals.iter().map(|(_, t)| t.calls).sum::<u64>();
-            let failures = totals.iter().map(|(_, t)| t.failures).sum::<u64>();
+            let failures = self.error_count.load(Relaxed);
             let _ = write!(
                 text,
                 "# Stats\r\ntotal_commands_processed:{calls}\r\ntotal_error_replies:{failures}\r\n"
             );
+            let _=write!(text,"slowlog_commands_count:{}\r\nslowlog_commands_time_ms_max:{:.2}\r\nslowlog_commands_time_ms_sum:{:.2}\r\nslow_command_off_cpu_events:{}\r\n",self.slow_count.load(Relaxed),self.slow_max.load(Relaxed) as f64/1000.0,self.slow_sum.load(Relaxed) as f64/1000.0,self.off_cpu_events.load(Relaxed));
         }
         if commands {
             text.push_str("# Commandstats\r\n");
             for (name, t) in &totals {
                 let _ = write!(
                     text,
-                    "cmdstat_{name}:calls={},usec={},usec_per_call={:.2},rejected_calls=0,failed_calls={}\r\n",
+                    "cmdstat_{name}:calls={},usec={},usec_per_call={:.2},rejected_calls={},failed_calls={}\r\n",
                     t.calls,
                     t.nanos / 1000,
-                    t.nanos as f64 / 1000.0 / t.calls as f64,
+                    if t.calls==0{0.0}else{t.nanos as f64 / 1000.0 / t.calls as f64},
+                    t.rejected,
                     t.failures
                 );
             }
@@ -557,6 +718,13 @@ impl Stats {
         cluster: Option<&crate::cluster::Cluster>,
         out: &mut Vec<u8>,
     ) -> bool {
+        if [b"SLOWLOG".as_slice(), b"LATENCY", b"HOTKEYS"]
+            .iter()
+            .any(|name| args.at(0).eq_ignore_ascii_case(name))
+            && !admit(args, out)
+        {
+            return true;
+        }
         if args.at(0).eq_ignore_ascii_case(b"SLOWLOG") {
             self.slow_command(args, out);
             true
@@ -614,7 +782,7 @@ impl Stats {
                 resp::bulk(out, Some(&item.address));
                 resp::bulk(out, Some(&item.name));
                 number(out, item.argc as u64);
-                resp::int(out, 0);
+                number(out, item.cpu_micros);
             }
         } else {
             syntax(a, out);
@@ -788,7 +956,7 @@ fn map(out: &mut Vec<u8>, v: RespVersion, n: usize) {
 fn label(out: &mut Vec<u8>, text: &str) {
     resp::bulk(out, Some(text.as_bytes()));
 }
-fn help(name: &str, out: &mut Vec<u8>) {
+pub(crate) fn help(name: &str, out: &mut Vec<u8>) {
     let all: BTreeMap<String, Vec<String>> =
         serde_json::from_str(include_str!("diagnostics/help.json")).expect("diagnostic help");
     let lines = &all[name];
@@ -809,4 +977,32 @@ fn syntax(a: Args<'_>, out: &mut Vec<u8>) {
             String::from_utf8_lossy(a.at(0)).to_ascii_uppercase()
         ),
     );
+}
+pub(crate) fn admit(a: Args<'_>, out: &mut Vec<u8>) -> bool {
+    if a.len() < 2 {
+        resp::wrong_arity(out, a.at(0));
+        return false;
+    }
+    let Some((name, row)) = crate::commands::acl_metadata(a) else {
+        return true;
+    };
+    if !name.contains('|') {
+        resp::error(
+            out,
+            &format!(
+                "-ERR unknown subcommand '{}'. Try {} HELP.",
+                String::from_utf8_lossy(a.at(1)),
+                String::from_utf8_lossy(a.at(0)).to_ascii_uppercase()
+            ),
+        );
+        return false;
+    }
+    let arity = row[1].as_i64().unwrap();
+    if (arity > 0 && a.len() != arity as usize)
+        || (arity < 0 && a.len() < arity.unsigned_abs() as usize)
+    {
+        resp::wrong_arity(out, name.as_bytes());
+        return false;
+    }
+    true
 }

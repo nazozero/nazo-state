@@ -16,7 +16,10 @@ use std::{
     io::{self, Write},
     net::{IpAddr, SocketAddr, ToSocketAddrs},
     path::PathBuf,
-    sync::{Arc, Mutex, OnceLock},
+    sync::{
+        Arc, Mutex, OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
     time::{Duration, Instant},
 };
 
@@ -29,12 +32,59 @@ pub(crate) fn enabled() -> bool {
     CONFIG.get().is_some()
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 struct Address {
     host: String,
     port: u16,
+    #[serde(default)]
+    hostname: Option<String>,
+}
+impl PartialEq for Address {
+    fn eq(&self, other: &Self) -> bool {
+        self.host == other.host && self.port == other.port
+    }
+}
+impl Eq for Address {}
+impl PartialOrd for Address {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+impl Ord for Address {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        (&self.host, self.port).cmp(&(&other.host, other.port))
+    }
 }
 impl Address {
+    fn new(host: String, port: u16) -> io::Result<Self> {
+        let (ip, hostname) = if let Ok(ip) = host.parse::<IpAddr>() {
+            (ip, None)
+        } else {
+            let ip = (host.as_str(), port)
+                .to_socket_addrs()?
+                .next()
+                .ok_or_else(|| {
+                    io::Error::new(
+                        io::ErrorKind::AddrNotAvailable,
+                        "unresolved Sentinel endpoint",
+                    )
+                })?
+                .ip();
+            (ip, Some(host))
+        };
+        Ok(Self {
+            host: ip.to_string(),
+            port,
+            hostname,
+        })
+    }
+    fn announced<'a>(&'a self, state: &State) -> &'a str {
+        if state.config["announce-hostnames"] == "yes" {
+            self.hostname.as_deref().unwrap_or(&self.host)
+        } else {
+            &self.host
+        }
+    }
     fn socket(&self) -> io::Result<SocketAddr> {
         (self.host.as_str(), self.port)
             .to_socket_addrs()?
@@ -266,6 +316,8 @@ pub(crate) struct Sentinel {
     address: SocketAddr,
     channels: nazo_state::pubsub::PubSub,
     scripts: scripts::Queue,
+    unsynced: AtomicBool,
+    _file_lock: File,
 }
 fn elapsed(at: Instant) -> u64 {
     at.elapsed().as_millis().min(u128::from(u64::MAX)) as u64
@@ -311,6 +363,12 @@ impl Sentinel {
         let Some(options) = CONFIG.get() else {
             return Ok(None);
         };
+        let file_lock = fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(options.file.with_extension("lock"))?;
+        file_lock.try_lock().map_err(io::Error::other)?;
         let mut state = match fs::read(&options.file) {
             Ok(bytes) => serde_json::from_slice::<State>(&bytes).map_err(io::Error::other)?,
             Err(e) if e.kind() == io::ErrorKind::NotFound => State::default(),
@@ -338,12 +396,19 @@ impl Sentinel {
             address,
             channels,
             scripts: scripts::Queue::default(),
+            unsynced: AtomicBool::new(false),
+            _file_lock: file_lock,
         });
         this.save(&this.state.lock().unwrap())?;
         monitor::start(Arc::downgrade(&this))?;
         Ok(Some(this))
     }
     fn save(&self, state: &State) -> io::Result<()> {
+        let result = self.write_state(state);
+        self.unsynced.store(result.is_err(), Ordering::Release);
+        result
+    }
+    fn write_state(&self, state: &State) -> io::Result<()> {
         let path = &CONFIG.get().expect("Sentinel mode").file;
         let temp = path.with_extension("tmp");
         let mut file = File::create(&temp)?;
@@ -433,7 +498,7 @@ impl Sentinel {
         }
         let mut rows = vec![
             ("name".into(), name.into()),
-            ("ip".into(), n.address.host.clone()),
+            ("ip".into(), n.address.announced(s).into()),
             ("port".into(), n.address.port.to_string()),
             ("runid".into(), n.runid.clone()),
             ("flags".into(), flags.join(",")),
@@ -507,7 +572,7 @@ impl Sentinel {
                     "master-host".into(),
                     n.master
                         .as_ref()
-                        .map_or_else(|| "?".into(), |a| a.host.clone()),
+                        .map_or_else(|| "?".into(), |a| a.announced(s).into()),
                 ),
                 (
                     "master-port".into(),
@@ -634,7 +699,7 @@ impl Sentinel {
                         .filter(|f| f.promoted)
                         .map_or(&m.node.address, |f| &f.target);
                     array(out, 2);
-                    resp::bulk(out, Some(addr.host.as_bytes()));
+                    resp::bulk(out, Some(addr.announced(&s).as_bytes()));
                     resp::bulk(out, Some(addr.port.to_string().as_bytes()));
                 } else {
                     out.extend_from_slice(if version == RespVersion::Resp3 {
@@ -668,11 +733,12 @@ impl Sentinel {
                 } else if s.masters.contains_key(&name) {
                     resp::error(out, "-ERR Duplicate master name.");
                 } else {
+                    let Ok(address) = Address::new(host, port as u16) else {
+                        resp::error(out, "-ERR Invalid IP address or hostname specified");
+                        return true;
+                    };
                     let m = Master {
-                        node: Instance::new(Address {
-                            host,
-                            port: port as u16,
-                        }),
+                        node: Instance::new(address),
                         quorum: quorum as usize,
                         down_after: s.debug["DEFAULT-DOWN-AFTER"],
                         failover_timeout: s.debug["DEFAULT-FAILOVER-TIMEOUT"],
@@ -802,7 +868,9 @@ impl Sentinel {
                     }
                     let changed =
                         previous_epoch != s.epoch || previous_vote != s.masters[&name].vote_epoch;
-                    if changed && let Err(e) = self.save(&s) {
+                    if (changed || self.unsynced.load(Ordering::Acquire))
+                        && let Err(e) = self.save(&s)
+                    {
                         resp::error(out, &format!("-ERR Failed to persist Sentinel vote: {e}"));
                         return true;
                     }

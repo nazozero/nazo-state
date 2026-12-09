@@ -4,6 +4,7 @@ mod aggregate;
 mod catalog;
 pub(crate) mod config;
 mod cursor;
+mod debug;
 mod definition;
 mod expression;
 mod hybrid;
@@ -11,6 +12,7 @@ mod info;
 mod language;
 mod legacy;
 mod loader;
+mod profile;
 mod query;
 pub(crate) use catalog::new_identity;
 
@@ -196,6 +198,10 @@ fn execute(
 ) -> io::Result<()> {
     let original = a.at(0);
     let verb = legacy::canonical(original);
+    if verb.eq_ignore_ascii_case(b"_FT.DEBUG") {
+        debug::command(a, out);
+        return Ok(());
+    }
     if verb.eq_ignore_ascii_case(b"FT.CONFIG") || verb.eq_ignore_ascii_case(b"_FT.CONFIG") {
         return config::command(
             &mut settings.lock().unwrap_or_else(|p| p.into_inner()),
@@ -566,7 +572,19 @@ fn execute(
                 }
                 return Ok(());
             }
-            if verb.eq_ignore_ascii_case(b"FT.HYBRID") {
+            if verb.eq_ignore_ascii_case(b"FT.PROFILE") {
+                profile::execute(db, id, index, Cursor { a, i: 2 }, v, out, &settings)?;
+            } else if verb.eq_ignore_ascii_case(b"FT.EXPLAIN")
+                || verb.eq_ignore_ascii_case(b"FT.EXPLAINCLI")
+            {
+                query::explain(
+                    index,
+                    Cursor { a, i: 2 },
+                    verb.eq_ignore_ascii_case(b"FT.EXPLAINCLI"),
+                    out,
+                    &settings,
+                )?;
+            } else if verb.eq_ignore_ascii_case(b"FT.HYBRID") {
                 hybrid::execute(db, id, index, Cursor { a, i: 2 }, v, out, &settings)?;
             } else if verb.eq_ignore_ascii_case(b"FT.AGGREGATE") {
                 let result = aggregate::execute(db, id, index, Cursor { a, i: 2 }, &settings)?;
@@ -588,11 +606,12 @@ fn execute(
 }
 pub(super) fn is_command(verb: &[u8]) -> bool {
     (verb.first().is_some_and(|c| c.eq_ignore_ascii_case(&b'F'))
-        || verb.eq_ignore_ascii_case(b"_FT.CONFIG"))
+        || verb.eq_ignore_ascii_case(b"_FT.CONFIG") || verb.eq_ignore_ascii_case(b"_FT.DEBUG"))
         && [
             b"FT.CREATE".as_slice(),
             b"FT.CONFIG",
             b"_FT.CONFIG",
+            b"_FT.DEBUG",
             b"FT._CREATEIFNX",
             b"FT._ALTERIFNX",
             b"FT._DROPINDEXIFX",
@@ -603,6 +622,9 @@ pub(super) fn is_command(verb: &[u8]) -> bool {
             b"FT.DROPINDEX",
             b"FT._LIST",
             b"FT.SEARCH",
+            b"FT.EXPLAIN",
+            b"FT.EXPLAINCLI",
+            b"FT.PROFILE",
             b"FT.AGGREGATE",
             b"FT.HYBRID",
             b"FT.CURSOR",

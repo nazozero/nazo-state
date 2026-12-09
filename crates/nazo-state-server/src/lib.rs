@@ -18,9 +18,10 @@ mod himport;
 mod keyspace;
 mod limits;
 mod memory;
+mod memory_controls;
 mod native_io;
-mod pipeline;
 mod persistence;
+mod pipeline;
 mod published;
 mod pubsub;
 mod reactor;
@@ -32,6 +33,7 @@ mod script;
 mod search;
 mod sentinel;
 mod session;
+mod shutdown;
 mod sync_group;
 mod transaction;
 mod transfer;
@@ -368,7 +370,11 @@ impl Connection {
         }
         delivery.waiters.clients.observe(&self.session.record);
         let record = self.session.record.clone();
-        let _diagnostics = diagnostics::enter(&delivery.waiters.clients, &record);
+        let _diagnostics = diagnostics::enter(
+            &delivery.waiters.clients,
+            &record,
+            &delivery.waiters.cluster,
+        );
         if events & native_io::ERROR != 0 {
             return Ok(false);
         }
@@ -520,6 +526,7 @@ impl Connection {
                 let mut reply = self.tx.len();
                 let trailing = end == self.rx.len();
                 let mut direct = None;
+                let mut direct_reply_bytes = 0;
                 let mut borrowed_reply = false;
                 let args = match &alternate {
                     Some((decoder, wire)) => decoder.command(wire),
@@ -532,6 +539,7 @@ impl Connection {
                     .authorize(&delivery.waiters.acl, args, &mut self.tx)
                 {
                     self.session.poison();
+                    diagnostics::rejected(args, self.tx.get(response_start..).unwrap_or_default());
                     self.session.finish_command(&mut self.tx, response_start);
                     self.decoder.consumed(end);
                     self.buffered = end < self.rx.len();
@@ -611,6 +619,7 @@ impl Connection {
                     if self.tx.len() != before {
                         self.session
                             .reject_routing(args.at(0).eq_ignore_ascii_case(b"EXEC"));
+                        diagnostics::rejected(args, self.tx.get(response_start..).unwrap_or_default());
                         self.session.finish_command(&mut self.tx, response_start);
                         self.decoder.consumed(end);
                         self.buffered = end < self.rx.len();
@@ -619,13 +628,26 @@ impl Connection {
                 }
                 if let Some(message) = busy {
                     self.session.reject_busy(args, message, &mut self.tx);
+                    diagnostics::rejected(args, self.tx.get(response_start..).unwrap_or_default());
                     self.session.finish_command(&mut self.tx, response_start);
                     self.decoder.consumed(end);
                     self.buffered = end < self.rx.len();
                     continue;
                 }
-                if waiters.follower.active() && commands::replica_write(args) {
+                if waiters.follower.active() && commands::replica_write(args)
+                    && !script::entry(args.at(0))
+                {
                     self.session.reject_replica_write(&mut self.tx);
+                    diagnostics::rejected(args, self.tx.get(response_start..).unwrap_or_default());
+                    self.session.finish_command(&mut self.tx, response_start);
+                    self.decoder.consumed(end);
+                    self.buffered = end < self.rx.len();
+                    continue;
+                }
+                if !waiters.follower.permits(args) {
+                    self.session.poison();
+                    resp::error(&mut self.tx, replication::follower::STALE_ERROR);
+                    diagnostics::rejected(args, self.tx.get(response_start..).unwrap_or_default());
                     self.session.finish_command(&mut self.tx, response_start);
                     self.decoder.consumed(end);
                     self.buffered = end < self.rx.len();
@@ -642,6 +664,7 @@ impl Connection {
                     };
                     if args.len() != required {
                         resp::wrong_arity(&mut self.tx, args.at(0));
+                        diagnostics::rejected(args, self.tx.get(response_start..).unwrap_or_default());
                         self.session.finish_command(&mut self.tx, response_start);
                         self.decoder.consumed(end);
                         self.buffered = end < self.rx.len();
@@ -668,6 +691,20 @@ impl Connection {
                         }
                     }
                 }
+                let _script_routing = waiters.cluster.as_ref().map(|_| script::Routing::enter(asking, self.session.readonly));
+                let pressure = delivery.waiters.memory.preflight(db, delivery.waiters)?;
+                if pressure.oom() && self.session.deny_oom(args) {
+                    self.session.reject_oom(args, &mut self.tx);
+                    diagnostics::rejected(args, self.tx.get(response_start..).unwrap_or_default());
+                    self.session.finish_command(&mut self.tx, response_start);
+                    self.decoder.consumed(end);
+                    self.buffered = end < self.rx.len();
+                    continue;
+                }
+                let _access = record
+                    .no_touch
+                    .load(std::sync::atomic::Ordering::Relaxed)
+                    .then(nazo_state::AccessNoTouch::enter);
                 let replication = &delivery.waiters.primary;
                 let mut history = if _admission.during_script()
                     || crate::persistence::unlocked(args)
@@ -692,6 +729,7 @@ impl Connection {
                 let persistence_write = self.session.may_write(args);
                 if persistence_write && delivery.waiters.persistence.health().is_err() {
                     resp::error(&mut self.tx, "-MISCONF append only file operation failed");
+                    diagnostics::rejected(args, self.tx.get(response_start..).unwrap_or_default());
                     self.session.finish_command(&mut self.tx, response_start);
                     self.decoder.consumed(end);
                     self.buffered = end < self.rx.len();
@@ -744,6 +782,7 @@ impl Connection {
                     && self.session.replies.enabled()
                     && !record.tracking.load(std::sync::atomic::Ordering::Relaxed)
                     && !delivery.waiters.clients.pause_active()
+                    && !delivery.waiters.memory.enabled()
                     && !follower.active()
                     && self.session.authority_unrestricted()
                     && history.is_none()
@@ -793,6 +832,7 @@ impl Connection {
                                                 && out.is_empty()
                                                 && size >= DIRECT_BULK =>
                                         {
+                                            direct_reply_bytes = size;
                                             direct = Some(send_large_array(
                                                 &self.socket,
                                                 out,
@@ -820,6 +860,14 @@ impl Connection {
                                         && (bytes.len() >= DIRECT_BULK
                                             || (detached && out.len() + bytes.len() >= DIRECT_BULK))
                                     {
+                                        direct_reply_bytes = bytes.len()
+                                            + 2
+                                            + resp::numeric_line(
+                                                &mut [0; 24],
+                                                b'$',
+                                                bytes.len() as i64,
+                                            )
+                                            .len();
                                         direct = Some(send_large_bulk(&self.socket, out, bytes));
                                     } else {
                                         resp::bulk(out, value);
@@ -851,7 +899,9 @@ impl Connection {
                     }
                 }
                 let aof_after = delivery.waiters.persistence.sequence();
-                if aof_after != aof_before { self.session.aof_sequence = aof_after; }
+                if aof_after != aof_before {
+                    self.session.aof_sequence = aof_after;
+                }
                 if persistence_write && let Err(error) = delivery.waiters.persistence.health() {
                     self.tx.truncate(reply);
                     resp::error(&mut self.tx, "-MISCONF append only file operation failed");
@@ -863,7 +913,15 @@ impl Connection {
                 if grouped || self.tx.get(response_start..) == Some(b"+QUEUED\r\n") {
                     observation.cancel();
                 } else {
-                    observation.finish(args, self.tx.get(response_start..).unwrap_or_default(), 0);
+                    if direct_reply_bytes != 0 {
+                        observation.finish(args, &[], direct_reply_bytes);
+                    } else {
+                        observation.finish(
+                            args,
+                            self.tx.get(response_start..).unwrap_or_default(),
+                            0,
+                        );
+                    }
                 }
                 if self.session.wait.is_some() {
                     self.session.register_wait(args, delivery, slot)?;
@@ -947,16 +1005,28 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         .parse()?;
     let mut options = args.collect::<Vec<_>>();
     let persistence_options = persistence::arguments(&mut options)?;
-    persistence::INITIAL.set(persistence_options).map_err(|_| "persistence already configured")?;
+    persistence::INITIAL
+        .set(persistence_options)
+        .map_err(|_| "persistence already configured")?;
     if let Some(index) = options.iter().position(|arg| arg == "--sentinel") {
         options.remove(index);
         let mut file = PathBuf::from("sentinel-state.json");
         let mut deny_scripts = true;
-        if let Some(index) = options.iter().position(|arg| arg == "--sentinel-config-file") {
-            file = PathBuf::from(options.get(index + 1).ok_or("missing Sentinel state path")?);
+        if let Some(index) = options
+            .iter()
+            .position(|arg| arg == "--sentinel-config-file")
+        {
+            file = PathBuf::from(
+                options
+                    .get(index + 1)
+                    .ok_or("missing Sentinel state path")?,
+            );
             options.drain(index..index + 2);
         }
-        if let Some(index) = options.iter().position(|arg| arg == "--sentinel-deny-scripts-reconfig") {
+        if let Some(index) = options
+            .iter()
+            .position(|arg| arg == "--sentinel-deny-scripts-reconfig")
+        {
             deny_scripts = match options.get(index + 1).and_then(|arg| arg.to_str()) {
                 Some("yes") => true,
                 Some("no") => false,
@@ -964,21 +1034,69 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             };
             options.drain(index..index + 2);
         }
-        sentinel::CONFIG.set(sentinel::Options { file, deny_scripts })
+        sentinel::CONFIG
+            .set(sentinel::Options { file, deny_scripts })
             .map_err(|_| "Sentinel already configured")?;
     }
     let mut initial = config::Initial::default();
     let mut diagnostic_options = diagnostics::Options::default();
     let mut diagnostic_index = 0;
     while diagnostic_index < options.len() {
-        let Some(name) = options[diagnostic_index].to_str().and_then(|name| name.strip_prefix("--")) else { diagnostic_index += 1; continue; };
-        let Some(value) = options.get(diagnostic_index + 1) else { diagnostic_index += 1; continue; };
+        let Some(name) = options[diagnostic_index]
+            .to_str()
+            .and_then(|name| name.strip_prefix("--"))
+        else {
+            diagnostic_index += 1;
+            continue;
+        };
+        let Some(value) = options.get(diagnostic_index + 1) else {
+            diagnostic_index += 1;
+            continue;
+        };
         if let Some(result) = diagnostic_options.set(name.as_bytes(), value.as_encoded_bytes()) {
             result?;
             options.drain(diagnostic_index..diagnostic_index + 2);
-        } else { diagnostic_index += 1; }
+        } else {
+            diagnostic_index += 1;
+        }
     }
-    diagnostics::INITIAL.set(diagnostic_options).map_err(|_| "diagnostics already configured")?;
+    diagnostics::INITIAL
+        .set(diagnostic_options)
+        .map_err(|_| "diagnostics already configured")?;
+    let mut memory_options = memory_controls::Options::default();
+    let mut memory_index = 0;
+    while memory_index < options.len() {
+        let Some(name) = options[memory_index]
+            .to_str()
+            .and_then(|name| name.strip_prefix("--"))
+        else {
+            memory_index += 1;
+            continue;
+        };
+        let Some(value) = options.get(memory_index + 1) else {
+            memory_index += 1;
+            continue;
+        };
+        if let Some(result) = memory_options.set(name.as_bytes(), value.as_encoded_bytes()) {
+            result?;
+            options.drain(memory_index..memory_index + 2);
+        } else {
+            memory_index += 1;
+        }
+    }
+    memory_controls::INITIAL
+        .set(memory_options)
+        .map_err(|_| "memory policy already configured")?;
+    let mut serve_stale = true;
+    while let Some(index) = options.iter().position(|arg| arg == "--replica-serve-stale-data" || arg == "--slave-serve-stale-data") {
+        serve_stale = match options.get(index + 1).and_then(|arg| arg.to_str()) {
+            Some(value) if value.eq_ignore_ascii_case("yes") => true,
+            Some(value) if value.eq_ignore_ascii_case("no") => false,
+            _ => return Err("--replica-serve-stale-data requires yes|no".into()),
+        };
+        options.drain(index..index + 2);
+    }
+    replication::follower::INITIAL_SERVE_STALE.set(serve_stale).map_err(|_| "replica serving policy already configured")?;
     if options
         .first()
         .and_then(|value| value.to_str())
@@ -1205,7 +1323,9 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     {
         return Err("unknown server option".into());
     }
-    if sentinel::enabled() && (cluster::CONFIG.get().is_some() || replication::follower::INITIAL.get().is_some()) {
+    if sentinel::enabled()
+        && (cluster::CONFIG.get().is_some() || replication::follower::INITIAL.get().is_some())
+    {
         return Err("Sentinel mode cannot be combined with a data-node role".into());
     }
     let mut positional = options.into_iter();

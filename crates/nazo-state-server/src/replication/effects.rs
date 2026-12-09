@@ -18,6 +18,7 @@ struct Context {
 }
 enum Replacement {
     Command(Vec<u8>),
+    ForcedCommand(Vec<u8>),
     DropIndex(Vec<u8>),
 }
 type SavedCommand = (Option<BTreeSet<Vec<u8>>>, Option<Replacement>);
@@ -109,6 +110,16 @@ pub(crate) fn canonical(args: &[&[u8]]) {
         }
     });
 }
+/// Commands such as TRIMSLOTS propagate even when their range is empty.
+pub(crate) fn force(args: &[&[u8]]) {
+    CURRENT.with_borrow_mut(|current| {
+        if current.keys.is_some() {
+            let mut frame = Vec::new();
+            super::primary::wire(&mut frame, args);
+            current.replacement = Some(Replacement::ForcedCommand(frame));
+        }
+    });
+}
 
 pub(crate) fn drop_index(canonical: &[u8]) {
     CURRENT.with_borrow_mut(|current| {
@@ -193,7 +204,7 @@ impl Command {
         });
         // These commands publish their individual commands through Pending.
         // Their final physical commit must not replay a second afterimage.
-        if keys.is_empty()
+        if (keys.is_empty() && !matches!(&replacement, Some(Replacement::ForcedCommand(_))))
             || [
                 b"EXEC".as_slice(),
                 b"EVAL",
@@ -214,7 +225,9 @@ impl Command {
             Ok(Vec::new())
         } else {
             match replacement {
-                Some(Replacement::Command(replacement)) => {
+                Some(
+                    Replacement::Command(replacement) | Replacement::ForcedCommand(replacement),
+                ) => {
                     let mut frame = Vec::new();
                     select(&mut frame, id);
                     frame.extend(replacement);
@@ -494,9 +507,15 @@ fn afterimage(db: &impl Engine, physical: &[u8], out: &mut Vec<u8>) -> io::Resul
                     b"ABSTTL",
                 ],
             );
-            if entry.no_evict {
-                super::primary::wire(out, &[b"BLESS", b"SET", key, b"NO-EVICT"]);
-            }
+            super::primary::wire(
+                out,
+                &[
+                    b"BLESS",
+                    if entry.no_evict { b"SET" } else { b"CLEAR" },
+                    key,
+                    b"NO-EVICT",
+                ],
+            );
         } else {
             super::primary::wire(out, &[b"DEL", key]);
         }

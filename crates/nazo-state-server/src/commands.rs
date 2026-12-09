@@ -27,6 +27,7 @@ mod iterate;
 mod json;
 mod json_edit;
 mod json_get;
+pub(crate) mod migrate;
 mod multi_sorted;
 mod probabilistic;
 pub(super) mod scan;
@@ -42,6 +43,9 @@ mod vector;
 
 pub(super) struct Adapter<'a, E>(pub(super) &'a E);
 impl<E: Engine> NativeBackend for Adapter<'_, E> {
+    fn native_memory(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
+        self.0.memory_view()
+    }
     fn native_bitmap_roaring(&self) -> bool {
         self.0.bitmap_roaring() && !crate::replication::replaying()
     }
@@ -550,6 +554,14 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
     }
     if name == b"BLESS" {
         bless::run(adapter.0, a, out)?;
+        return Ok(true);
+    }
+    if name == b"MIGRATE" {
+        migrate::run(adapter.0, a, out)?;
+        return Ok(true);
+    }
+    if name == b"TRIMSLOTS" {
+        migrate::trim(adapter.0, a, out)?;
         return Ok(true);
     }
     if name == b"COMMAND" {

@@ -1,5 +1,6 @@
 //! Redis Lua command admission, transient script cache and atomic script execution.
 pub(crate) mod library;
+mod flags;
 pub(crate) mod route;
 mod vm;
 pub(crate) mod watch;
@@ -22,6 +23,39 @@ use std::{
 };
 
 use library::VmCatalog;
+use flags::Flags;
+thread_local! {
+    static ROUTING: std::cell::Cell<(bool, bool)> = const { std::cell::Cell::new((false, false)) };
+}
+pub(crate) struct Routing((bool, bool));
+impl Routing {
+    pub(crate) fn enter(asking: bool, readonly: bool) -> Self {
+        Self(ROUTING.replace((asking, readonly)))
+    }
+}
+impl Drop for Routing {
+    fn drop(&mut self) { ROUTING.set(self.0); }
+}
+#[derive(Clone, Copy, Default)]
+pub(super) struct Admission {
+    pub(super) oom: bool,
+    pub(super) replica: bool,
+    pub(super) stale: bool,
+    pub(super) asking: bool,
+    pub(super) cluster_readonly: bool,
+}
+impl Admission {
+    pub(super) fn capture(waiters: &Waiters) -> Self {
+        let (asking, cluster_readonly) = ROUTING.get();
+        Self {
+            oom: crate::memory_controls::pre_command_oom(),
+            replica: waiters.follower.active() && !crate::replication::replaying(),
+            stale: waiters.follower.stale() && !crate::replication::replaying(),
+            asking,
+            cluster_readonly,
+        }
+    }
+}
 #[derive(Clone, Copy)]
 pub(super) struct Context<'scope, 'catalog> {
     pub(super) database: DatabaseId,
@@ -30,6 +64,7 @@ pub(super) struct Context<'scope, 'catalog> {
     pub(super) search: &'scope crate::search::Scope<'catalog>,
     pub(super) waiters: &'scope Waiters,
     pub(super) routing: Option<&'scope watch::Scope>,
+    pub(super) admission: Admission,
 }
 #[derive(Default)]
 pub(super) struct Scripts {
@@ -74,6 +109,7 @@ impl Default for Running {
     }
 }
 impl Running {
+    fn wrote(&self) -> bool { self.0.load(std::sync::atomic::Ordering::Acquire) == 1 }
     fn check(&self) -> omnilua::Result<()> {
         if self.0.load(std::sync::atomic::Ordering::Acquire) == 2 {
             Err(vm::lua_error("Script killed by user with SCRIPT KILL..."))
@@ -114,6 +150,17 @@ impl Running {
     }
 }
 impl Scripts {
+    pub(crate) fn shutdown(&self) {
+        for (_, weak) in self.active.lock().unwrap().iter() {
+            if let Some(running) = weak.upgrade() {
+                let _ = running.0.try_update(
+                    std::sync::atomic::Ordering::AcqRel,
+                    std::sync::atomic::Ordering::Acquire,
+                    |phase| (phase < 2).then_some(2),
+                );
+            }
+        }
+    }
     pub(crate) fn watch_scope(&self) -> Option<Arc<watch::Scope>> {
         self.watches.lock().unwrap().clone()
     }
@@ -277,6 +324,11 @@ pub(super) fn invoked(verb: &[u8]) -> bool {
     .iter()
     .any(|s| verb.eq_ignore_ascii_case(s))
 }
+pub(crate) fn entry(verb: &[u8]) -> bool {
+    matches!(verb.first().map(u8::to_ascii_uppercase), Some(b'E' | b'F'))
+        && [b"EVAL".as_slice(), b"EVALSHA", b"EVAL_RO", b"EVALSHA_RO", b"FCALL", b"FCALL_RO"]
+            .iter().any(|name| verb.eq_ignore_ascii_case(name))
+}
 pub(super) fn barrier(args: Args<'_>) -> bool {
     [
         b"EVAL".as_slice(),
@@ -367,7 +419,11 @@ fn script_command(cache: &Scripts, a: Args<'_>, out: &mut Vec<u8>) {
     if sub.eq_ignore_ascii_case(b"LOAD") && a.len() == 3 {
         let source = a.at(2);
         let hash = digest(source);
-        match vm::Vm::new().and_then(|vm| vm.compile(strip_header(source).0)) {
+        let body = match Flags::header(source) {
+            Ok((body, _)) => body,
+            Err(message) => { err_text(out, "-ERR ", &message); return; }
+        };
+        match vm::Vm::new().and_then(|vm| vm.compile(body)) {
             Ok(_) => {
                 cache.remember(&hash, source, true);
                 bulk(out, Some(hash.as_bytes()));
@@ -422,18 +478,6 @@ fn script_command(cache: &Scripts, a: Args<'_>, out: &mut Vec<u8>) {
         );
     }
 }
-fn strip_header(source: &[u8]) -> (&[u8], bool) {
-    if source.starts_with(b"#!lua")
-        && let Some(i) = source.iter().position(|b| *b == b'\n')
-    {
-        let readonly = source[..i]
-            .split(|&b| b == b' ')
-            .filter_map(|s| s.strip_prefix(b"flags="))
-            .any(|flags| flags.split(|&b| b == b',').any(|f| f == b"no-writes"));
-        return (&source[i..], readonly);
-    }
-    (source, false)
-}
 enum Program {
     Eval(vm::Vm, vm::Function),
     Library(Arc<library::Library>, usize),
@@ -441,6 +485,8 @@ enum Program {
 pub(super) struct Prepared {
     program: Program,
     read_only: bool,
+    readonly_command: bool,
+    flags: Flags,
     name: String,
 }
 impl Prepared {
@@ -454,16 +500,11 @@ impl Prepared {
         let ro = verb.ends_with(b"_RO");
         if let Some(definition) = registry {
             let (index, flags) = definition.select(a.at(1))?;
-            if ro && !flags {
-                error(
-                    out,
-                    "-ERR Can not execute a script with write flag using *_ro command.",
-                );
-                return None;
-            }
             return Some(Self {
                 program: Program::Library(definition, index),
-                read_only: flags,
+                read_only: ro || flags.readonly(),
+                readonly_command: ro,
+                flags,
                 name: String::from_utf8_lossy(a.at(1)).into_owned(),
             });
         }
@@ -479,7 +520,10 @@ impl Prepared {
         } else {
             a.at(1)
         };
-        let (body, flags) = strip_header(code);
+        let (body, flags) = match Flags::header(code) {
+            Ok(value) => value,
+            Err(message) => { err_text(out, "-ERR ", &message); return None; }
+        };
         let result = vm::Vm::with_config(cache.lua_config.clone(), cache.functions.random())
             .and_then(|vm| {
                 let func = vm.compile(body)?;
@@ -493,7 +537,9 @@ impl Prepared {
                 }
                 Some(Self {
                     program: Program::Eval(vm, func),
-                    read_only: ro || flags,
+                    read_only: ro || flags.readonly(),
+                    readonly_command: ro,
+                    flags,
                     name,
                 })
             }
@@ -516,12 +562,19 @@ impl Prepared {
         ver: RespVersion,
         out: &mut Vec<u8>,
     ) -> Option<Vec<u8>> {
+        let admission = context.map_or_else(|| Admission::capture(waiters), |context| context.admission);
+        if let Err(message) = self.flags.admit(self.readonly_command, context.is_some_and(|context| context.cluster), admission.replica, admission.stale, admission.oom) {
+            let start = out.len();
+            error(out, message);
+            crate::diagnostics::rejected(a, &out[start..]);
+            return None;
+        }
         let keys = a.tail(3).take(n).collect::<Vec<_>>();
         let argv = a.tail(3 + n).collect::<Vec<_>>();
         let missing = std::cell::RefCell::new(None);
         let function = matches!(self.program, Program::Library(..));
         let invoke = |vm: &vm::Vm, func: &vm::Function| {
-            let (admission, running) = waiters.clients.begin_script(
+            let (handle, running) = waiters.clients.begin_script(
                 function,
                 waiters
                     .config
@@ -530,13 +583,15 @@ impl Prepared {
             );
             waiters
                 .scripts
-                .track(&vm.running, function, a, &self.name, admission);
+                .track(&vm.running, function, a, &self.name, handle);
             let result = vm.invoke(
                 func,
                 (&keys, &argv),
                 db,
                 vm::Mode {
                     readonly: self.read_only,
+                    flags: self.flags,
+                    admission,
                     client: ver,
                     function,
                     context,
@@ -568,7 +623,11 @@ impl Prepared {
         };
         match reply {
             Ok(response) => out.extend(response),
-            Err(e) => err_text(out, "-ERR ", &runtime_message(&e, &self.name)),
+            Err(e) => {
+                let message = runtime_message(&e, &self.name);
+                let coded = message.split_once(' ').is_some_and(|(code, _)| !code.is_empty() && code.bytes().all(|byte| byte.is_ascii_uppercase() || byte.is_ascii_digit() || byte == b'_'));
+                err_text(out, if coded { "-" } else { "-ERR " }, &message);
+            }
         }
         // Function upvalues are shared by calls to the same library. A
         // speculative rerun would advance those Lua-side effects twice.
@@ -639,11 +698,13 @@ pub(super) fn run<E: Engine>(
     let is_function = verb
         .get(..5)
         .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"FCALL"));
+    let admission = Admission::capture(waiters);
     let mut reply = Vec::new();
     let publications = crate::pubsub::Pending::new(waiters);
     let search = waiters.search.scope();
     let watched = watch::Guard::new(&waiters.scripts, db)?;
     let _tracking = crate::client::tracking::atomic();
+    let _capture=nazo_state::AccessSnapshot::enter();
     let scope_result = db.command_scope(|read| {
         let mut rows = ScopeRows::new(read).with_watches(watched.scope.clone());
         let staged = Staged::new(&[], &mut rows)
@@ -651,6 +712,7 @@ pub(super) fn run<E: Engine>(
             .with_lazy_expiry(db.lazy_expiry_enabled())
             .with_array_config(db.array_config())
             .with_search_cache(db.search_cache())
+            .with_memory_view(db.memory_view())
             .with_stream_config(db.stream_config())
             .with_bitmap_roaring(db.bitmap_roaring())
             .with_bitmap_max_bytes(db.bitmap_max_bytes())
@@ -677,6 +739,7 @@ pub(super) fn run<E: Engine>(
                 search: &search,
                 waiters,
                 routing: waiters.cluster.as_ref().map(|_| watched.scope.as_ref()),
+                admission,
             };
             program.run(waiters, &staged, (a, n), Some(context), ver, &mut reply);
         }

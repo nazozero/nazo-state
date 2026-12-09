@@ -77,6 +77,9 @@ pub(super) fn run<E: Engine>(
     let script_completions = std::sync::Arc::<script::work::Completions>::default();
     ready_to_accept()?;
     loop {
+        if waiters.shutdown.stopped() {
+            return Ok(());
+        }
         let now = Instant::now();
         for finished in script_completions.take() {
             let index = finished.slot;
@@ -115,7 +118,7 @@ pub(super) fn run<E: Engine>(
                 && !maintenance_failed
                 && let Some(Err(e)) = waiters
                     .clients
-                    .with_maintenance(|| waiters.primary.sweep(db))
+                    .with_maintenance(|| waiters.primary.sweep(db, waiters))
             {
                 eprintln!("maintenance: {e}");
                 maintenance_failed = true;

@@ -45,11 +45,14 @@ pub(crate) struct Options {
     pub(crate) directory: PathBuf,
     pub(crate) filename: String,
     pub(crate) appendonly: bool,
+    pub(crate) load_truncated: bool,
     pub(crate) appendfilename: String,
     pub(crate) appenddirname: String,
     pub(crate) backupdirname: String,
+    pub(crate) backup_sealed_ttl: u64,
     pub(crate) fsync: Fsync,
     pub(crate) module_command: bool,
+    pub(crate) shutdown_timeout: u64,
 }
 impl Default for Options {
     fn default() -> Self {
@@ -57,11 +60,14 @@ impl Default for Options {
             directory: std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")),
             filename: "dump.rdb".into(),
             appendonly: false,
+            load_truncated: true,
             appendfilename: "appendonly.aof".into(),
             appenddirname: "appendonlydir".into(),
             backupdirname: "backupdir".into(),
+            backup_sealed_ttl: 0,
             fsync: Fsync::EverySecond,
             module_command: false,
+            shutdown_timeout: 10,
         }
     }
 }
@@ -97,6 +103,9 @@ impl Options {
         };
         Some(match name {
             b"appendonly" => yes_no().map(|v| self.appendonly = v),
+            b"aof-load-truncated" => yes_no().map(|v| self.load_truncated = v),
+            b"shutdown-timeout" => crate::config::integer(value, 0, i32::MAX as u64, false)
+                .map(|v| self.shutdown_timeout = v),
             b"appendfsync" => match value.to_ascii_lowercase().as_slice() {
                 b"always" => {
                     self.fsync = Fsync::Always;
@@ -124,6 +133,12 @@ impl Options {
                     }
                 }),
             b"dbfilename" => filename(value).map(|v| self.filename = v),
+            b"backup-sealed-ttl" => std::str::from_utf8(value)
+                .ok()
+                .and_then(|v| v.parse::<u64>().ok())
+                .filter(|v| *v <= i64::MAX as u64)
+                .ok_or_else(|| "argument must be a non-negative integer".into())
+                .map(|v| self.backup_sealed_ttl = v),
             b"appendfilename" | b"appenddirname" | b"backupdirname" | b"enable-module-command"
                 if runtime =>
             {
@@ -150,9 +165,12 @@ pub(crate) fn arguments(args: &mut Vec<OsString>) -> Result<Options, String> {
         "--dir",
         "--dbfilename",
         "--appendonly",
+        "--aof-load-truncated",
+        "--shutdown-timeout",
         "--appendfilename",
         "--appenddirname",
         "--backupdirname",
+        "--backup-sealed-ttl",
         "--appendfsync",
         "--enable-module-command",
     ] {
@@ -189,6 +207,7 @@ struct Backup {
     manifest: Option<PathBuf>,
     writer: Option<File>,
     writer_path: Option<PathBuf>,
+    temporary: Option<PathBuf>,
 }
 impl Backup {
     fn active(&self) -> bool {
@@ -204,7 +223,10 @@ impl Backup {
 }
 struct State {
     job: Option<Job>,
+    job_started: bool,
+    background_epoch: u64,
     scheduled_save: bool,
+    scheduled_rewrite: bool,
     backup: Backup,
     aof: Option<journal::Journal>,
     rewrite: Option<journal::Journal>,
@@ -219,7 +241,10 @@ impl Default for State {
     fn default() -> Self {
         Self {
             job: None,
+            job_started: false,
+            background_epoch: 0,
             scheduled_save: false,
+            scheduled_rewrite: false,
             backup: Backup::default(),
             aof: None,
             rewrite: None,
@@ -264,6 +289,7 @@ impl Default for Persistence {
 pub(crate) fn unlocked(a: Args<'_>) -> bool {
     [
         b"SAVE".as_slice(),
+        b"SHUTDOWN",
         b"BGSAVE",
         b"BGREWRITEAOF",
         b"BACKUP",
@@ -305,12 +331,15 @@ pub(crate) fn deferred(a: Args<'_>) -> bool {
     }
     let names = [
         b"appendonly".as_slice(),
+        b"aof-load-truncated",
+        b"shutdown-timeout",
         b"appendfsync",
         b"dir",
         b"dbfilename",
         b"appendfilename",
         b"appenddirname",
         b"backupdirname",
+        b"backup-sealed-ttl",
         b"enable-module-command",
     ];
     if a.at(1).eq_ignore_ascii_case(b"SET") {
@@ -355,6 +384,45 @@ impl Persistence {
             state.aof.is_some() || state.rewrite.is_some() || state.backup.writer.is_some(),
             Ordering::Release,
         );
+    }
+    fn next_job(state: &mut State) -> Option<Job> {
+        if state.job.is_some() {
+            return None;
+        }
+        let job = if state.backup.phase == "pending" {
+            Job::Backup
+        } else if !state.backup.active() && std::mem::take(&mut state.scheduled_rewrite) {
+            Job::Rewrite
+        } else if std::mem::take(&mut state.scheduled_save) {
+            Job::Save
+        } else {
+            return None;
+        };
+        state.job = Some(job);
+        state.job_started = false;
+        Some(job)
+    }
+    fn start_pending(self: &Arc<Self>) -> io::Result<()> {
+        let next = Self::next_job(&mut self.state.lock().unwrap());
+        if let Some(job) = next {
+            self.spawn(job)?;
+        }
+        Ok(())
+    }
+    fn clear_backup_files(state: &mut State) {
+        state.backup.writer = None;
+        let paths = [
+            state.backup.base.take(),
+            state.backup.incr.take(),
+            state.backup.manifest.take(),
+            state.backup.writer_path.take(),
+            state.backup.temporary.take(),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        journal::cleanup(paths);
+        state.backup.ended = 0;
     }
     pub(crate) fn options(&self) -> Options {
         self.options.lock().unwrap().clone()
@@ -424,6 +492,10 @@ impl Persistence {
         let o = self.options();
         vec![
             (b"dir", o.directory.to_string_lossy().as_bytes().to_vec()),
+            (
+                b"shutdown-timeout",
+                o.shutdown_timeout.to_string().into_bytes(),
+            ),
             (b"dbfilename", o.filename.into_bytes()),
             (
                 b"appendonly",
@@ -434,8 +506,20 @@ impl Persistence {
                 },
             ),
             (b"appendfilename", o.appendfilename.into_bytes()),
+            (
+                b"aof-load-truncated",
+                if o.load_truncated {
+                    b"yes".to_vec()
+                } else {
+                    b"no".to_vec()
+                },
+            ),
             (b"appenddirname", o.appenddirname.into_bytes()),
             (b"backupdirname", o.backupdirname.into_bytes()),
+            (
+                b"backup-sealed-ttl",
+                o.backup_sealed_ttl.to_string().into_bytes(),
+            ),
             (b"appendfsync", o.fsync.name().as_bytes().to_vec()),
             (
                 b"enable-module-command",
@@ -489,7 +573,11 @@ impl Persistence {
             self.note_recording(&state);
             self.durable_offset.store(-1, Ordering::Release);
         }
+        let maintenance = next.appendonly || next.backup_sealed_ttl != 0;
         *self.options.lock().unwrap() = next;
+        if maintenance {
+            self.start_sync_worker()?;
+        }
         Ok(())
     }
 
@@ -589,6 +677,19 @@ impl Persistence {
                     if sync {
                         let _ = owner.fsync();
                     }
+                    let ttl = owner.options.lock().unwrap().backup_sealed_ttl;
+                    if ttl != 0 {
+                        let mut state = owner.state.lock().unwrap();
+                        if state.backup.phase == "sealed"
+                            && now().saturating_sub(state.backup.ended) >= ttl
+                        {
+                            Self::clear_backup_files(&mut state);
+                            state.backup = Backup {
+                                generation: state.backup.generation.wrapping_add(1),
+                                ..Default::default()
+                            };
+                        }
+                    }
                 }
             })
             .inspect_err(|error| {
@@ -618,6 +719,7 @@ impl Persistence {
             .ok_or_else(|| io::Error::other("background persistence unavailable"))?
             .clone();
         let owner = self.clone();
+        self.state.lock().unwrap().job_started = true;
         std::thread::Builder::new()
             .name("nazo-persistence".into())
             .spawn(move || {
@@ -625,6 +727,7 @@ impl Persistence {
                 let next = {
                     let mut state = owner.state.lock().unwrap();
                     state.job = None;
+                    state.job_started = false;
                     match job {
                         Job::Save => {
                             state.last_save_ok = result.is_ok();
@@ -637,7 +740,7 @@ impl Persistence {
                             if let Err(e) = &result {
                                 state.backup.phase = "failed";
                                 state.backup.error = e.to_string();
-                                state.backup.writer = None;
+                                Self::clear_backup_files(&mut state);
                             }
                         }
                         Job::Backup => {}
@@ -646,15 +749,7 @@ impl Persistence {
                         eprintln!("persistence {job:?}: {error}");
                     }
                     owner.note_recording(&state);
-                    if state.backup.phase == "pending" {
-                        state.job = Some(Job::Backup);
-                        Some(Job::Backup)
-                    } else if std::mem::take(&mut state.scheduled_save) {
-                        state.job = Some(Job::Save);
-                        Some(Job::Save)
-                    } else {
-                        None
-                    }
+                    Self::next_job(&mut state)
                 };
                 if let Some(next) = next {
                     let _ = owner.spawn(next);
@@ -726,7 +821,17 @@ impl Persistence {
             }
             let job = if save { Job::Save } else { Job::Rewrite };
             let mut state = self.state.lock().unwrap();
-            if state.job == Some(job) {
+            let in_exec = DEFERRED.with_borrow(Option::is_some);
+            if state.job == Some(job) && !state.job_started && in_exec {
+                out.extend_from_slice(if save {
+                    b"+Background saving scheduled\r\n"
+                } else {
+                    b"+Background append only file rewriting scheduled\r\n"
+                });
+            } else if !save && state.backup.active() {
+                state.scheduled_rewrite = true;
+                out.extend_from_slice(b"+Background append only file rewriting scheduled\r\n");
+            } else if state.job == Some(job) {
                 resp::error(
                     out,
                     if save {
@@ -735,10 +840,18 @@ impl Persistence {
                         "-ERR Background append only file rewriting already in progress"
                     },
                 );
-            } else if state.job.is_some() || state.backup.active() {
-                if save && a.len() == 2 {
-                    state.scheduled_save = true;
-                    out.extend_from_slice(b"+Background saving scheduled\r\n");
+            } else if state.job.is_some() {
+                if !save || a.len() == 2 || in_exec {
+                    if save {
+                        state.scheduled_save = true;
+                    } else {
+                        state.scheduled_rewrite = true;
+                    }
+                    out.extend_from_slice(if save {
+                        b"+Background saving scheduled\r\n"
+                    } else {
+                        b"+Background append only file rewriting scheduled\r\n"
+                    });
                 } else {
                     resp::error(
                         out,
@@ -751,12 +864,13 @@ impl Persistence {
                 }
             } else {
                 state.job = Some(job);
+                state.job_started = false;
                 drop(state);
                 if !save {
                     shared.primary.enable(db)?;
                 }
                 self.spawn(job)?;
-                out.extend_from_slice(if DEFERRED.with_borrow(Option::is_some) {
+                out.extend_from_slice(if in_exec {
                     if save {
                         b"+Background saving scheduled\r\n"
                     } else {
@@ -875,6 +989,7 @@ impl Persistence {
                 let start = state.job.is_none();
                 if start {
                     state.job = Some(Job::Backup);
+                    state.job_started = false;
                 }
                 drop(state);
                 shared.primary.enable(db)?;
@@ -904,6 +1019,8 @@ impl Persistence {
                 state.backup.phase = "sealed";
                 state.backup.ended = now();
                 out.extend_from_slice(resp::OK);
+                drop(state);
+                self.start_pending()?;
             }
         } else if sub.eq_ignore_ascii_case(b"ABORT") {
             if !state.backup.active() {
@@ -911,10 +1028,12 @@ impl Persistence {
             } else {
                 state.backup.phase = "failed";
                 state.backup.error = "aborted by user".into();
-                state.backup.writer = None;
-                self.note_recording(&state);
                 state.backup.generation += 1;
+                Self::clear_backup_files(&mut state);
+                self.note_recording(&state);
                 out.extend_from_slice(resp::OK);
+                drop(state);
+                self.start_pending()?;
             }
         } else if sub.eq_ignore_ascii_case(b"CLEANUP") {
             if state.backup.active() {
@@ -936,6 +1055,8 @@ impl Persistence {
                     ..Default::default()
                 };
                 out.extend_from_slice(resp::OK);
+                drop(state);
+                self.start_pending()?;
             }
         } else {
             resp::unknown_command(out, a);
@@ -947,17 +1068,73 @@ impl Persistence {
         let enabled = self.enabled();
         let state = self.state.lock().unwrap();
         format!(
-            "# Persistence\r\nloading:0\r\nrdb_bgsave_in_progress:{}\r\nrdb_last_save_time:{}\r\nrdb_last_bgsave_status:{}\r\nrdb_bgsave_scheduled:{}\r\naof_enabled:{}\r\naof_rewrite_in_progress:{}\r\naof_rewrite_scheduled:0\r\naof_last_bgrewrite_status:{}\r\naof_last_write_status:{}\r\naof_current_size:{}\r\n",
+            "# Persistence\r\nloading:0\r\nrdb_bgsave_in_progress:{}\r\nrdb_last_save_time:{}\r\nrdb_last_bgsave_status:{}\r\nrdb_bgsave_scheduled:{}\r\naof_enabled:{}\r\naof_rewrite_in_progress:{}\r\naof_rewrite_scheduled:{}\r\naof_last_bgrewrite_status:{}\r\naof_last_write_status:{}\r\naof_current_size:{}\r\n",
             u8::from(state.job == Some(Job::Save)),
             state.last_save,
             if state.last_save_ok { "ok" } else { "err" },
             u8::from(state.scheduled_save),
             u8::from(enabled),
             u8::from(matches!(state.job, Some(Job::Rewrite | Job::Backup))),
+            u8::from(state.scheduled_rewrite),
             if state.last_rewrite_ok { "ok" } else { "err" },
             if state.error.is_none() { "ok" } else { "err" },
             state.aof.as_ref().map_or(0, |a| a.size)
         )
+    }
+
+    pub(crate) fn shutdown(
+        &self,
+        db: &impl Engine,
+        shared: &Waiters,
+        save: bool,
+        force: bool,
+    ) -> io::Result<()> {
+        {
+            let mut state = self.state.lock().unwrap();
+            state.background_epoch = state.background_epoch.wrapping_add(1);
+            state.scheduled_save = false;
+            state.scheduled_rewrite = false;
+            if state.backup.active() {
+                state.backup.generation = state.backup.generation.wrapping_add(1);
+                state.backup.phase = "failed";
+                state.backup.error = "server shutdown".into();
+                Self::clear_backup_files(&mut state);
+            }
+            self.note_recording(&state);
+        }
+        let mut history = shared.primary.lock_if_active();
+        if let Some(history) = history.as_mut() {
+            shared.primary.capture(history, db);
+        }
+        let mut result = db.barrier().map(|_| ());
+        if let Err(error) = self.fsync() {
+            if result.is_ok() {
+                result = Err(error);
+            }
+        }
+        if save {
+            let options = self.options();
+            let saved = snapshot(db)
+                .and_then(|bytes| atomic_write(&options.directory.join(options.filename), &bytes));
+            let mut state = self.state.lock().unwrap();
+            state.last_save_ok = saved.is_ok();
+            if saved.is_ok() {
+                state.last_save = now();
+            }
+            if let Err(error) = saved {
+                if result.is_ok() {
+                    result = Err(error);
+                }
+            }
+        }
+        if force {
+            if let Err(error) = result {
+                eprintln!("forced shutdown: {error}");
+            }
+            Ok(())
+        } else {
+            result
+        }
     }
 }
 
@@ -976,6 +1153,8 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
         persistence.state.lock().unwrap().aof = Some(journal);
         persistence.recording.store(true, Ordering::Release);
         persistence.durable_offset.store(0, Ordering::Release);
+    }
+    if options.appendonly || options.backup_sealed_ttl != 0 {
         persistence.start_sync_worker()?;
     }
     let backend = Arc::downgrade(db);
@@ -988,11 +1167,13 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
             run_job(&*db, &shared, job, generation)
         }))
         .map_err(|_| io::Error::other("persistence already bound"))?;
+    crate::shutdown::bind(db, shared)?;
     Ok(())
 }
 fn run_job(db: &impl Engine, shared: &Waiters, job: Job, generation: u64) -> io::Result<()> {
     let owner = &shared.persistence;
     let options = owner.options();
+    let background_epoch = owner.state.lock().unwrap().background_epoch;
     let mut history = shared.primary.lock_if_active();
     if let Some(h) = history.as_mut() {
         shared.primary.preflight(h, db);
@@ -1005,6 +1186,7 @@ fn run_job(db: &impl Engine, shared: &Waiters, job: Job, generation: u64) -> io:
     }
     let bytes = snapshot(db)?;
     let mut destination = None;
+    let mut backup_file = None;
     let aof_generation;
     {
         let mut state = owner.state.lock().unwrap();
@@ -1033,16 +1215,27 @@ fn run_job(db: &impl Engine, shared: &Waiters, job: Job, generation: u64) -> io:
                 state.backup.writer_path = Some(incr);
                 state.backup.phase = "snapshotting";
                 state.backup.started = now();
-                destination = Some(
-                    directory.join(format!("{}.{generation}.base.rdb", options.appendfilename)),
-                );
+                let base =
+                    directory.join(format!("{}.{generation}.base.rdb", options.appendfilename));
+                let file = AtomicFile::new(&base)?;
+                state.backup.temporary = Some(file.temporary.clone());
+                backup_file = Some(file);
+                destination = Some(base);
             }
         }
         owner.note_recording(&state);
     }
     drop(history);
     match job {
-        Job::Save => atomic_write(&options.directory.join(options.filename), &bytes),
+        Job::Save => {
+            let mut file = AtomicFile::new(&options.directory.join(options.filename))?;
+            file.write(&bytes)?;
+            let state = owner.state.lock().unwrap();
+            if state.background_epoch != background_epoch {
+                return Ok(());
+            }
+            file.publish()
+        }
         Job::Rewrite => {
             // Appends continue into both the current journal and rewrite suffix
             // while this large base is written. Only the final manifest switch
@@ -1070,7 +1263,8 @@ fn run_job(db: &impl Engine, shared: &Waiters, job: Job, generation: u64) -> io:
                 .rewrite
                 .take()
                 .ok_or_else(|| io::Error::other("rewrite cancelled"))?;
-            if state.aof_generation != aof_generation {
+            if state.aof_generation != aof_generation || state.background_epoch != background_epoch
+            {
                 let abandoned = vec![journal.base.clone(), journal.incr.clone()];
                 owner.note_recording(&state);
                 drop(state);
@@ -1113,19 +1307,15 @@ fn run_job(db: &impl Engine, shared: &Waiters, job: Job, generation: u64) -> io:
         }
         Job::Backup => {
             let base = destination.unwrap();
-            let result = atomic_write(&base, &bytes);
+            let mut file = backup_file.unwrap();
+            let result = file.write(&bytes);
             let mut state = owner.state.lock().unwrap();
             if state.backup.generation == generation && state.backup.phase == "snapshotting" {
                 result?;
                 state.backup.base = Some(base);
+                file.publish()?;
+                state.backup.temporary = None;
                 state.backup.phase = "incrementing";
-            } else {
-                drop(state);
-                let incr = base
-                    .parent()
-                    .unwrap()
-                    .join(format!("{}.{generation}.incr.aof", options.appendfilename));
-                journal::cleanup(vec![base, incr]);
             }
             Ok(())
         }
@@ -1164,27 +1354,50 @@ fn sync_directory(path: &Path) -> io::Result<()> {
     options.open(path)?.sync_all()
 }
 fn atomic_write(path: &Path, contents: &[u8]) -> io::Result<()> {
-    let parent = path
-        .parent()
-        .ok_or_else(|| io::Error::other("missing persistence directory"))?;
-    fs::create_dir_all(parent)?;
-    let temporary = parent.join(format!(
-        ".nazo-{}-{}.tmp",
-        std::process::id(),
-        crate::replication::primary::id()
-    ));
-    let mut file = OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .open(&temporary)?;
-    let result = (|| {
-        file.write_all(contents)?;
-        file.sync_all()?;
-        fs::rename(&temporary, path)?;
-        sync_directory(parent)
-    })();
-    if result.is_err() {
-        let _ = fs::remove_file(&temporary);
+    let mut file = AtomicFile::new(path)?;
+    file.write(contents)?;
+    file.publish()
+}
+struct AtomicFile {
+    temporary: PathBuf,
+    target: PathBuf,
+    file: Option<File>,
+}
+impl AtomicFile {
+    fn new(path: &Path) -> io::Result<Self> {
+        let parent = path
+            .parent()
+            .ok_or_else(|| io::Error::other("missing persistence directory"))?;
+        fs::create_dir_all(parent)?;
+        let temporary = parent.join(format!(
+            ".nazo-{}-{}.tmp",
+            std::process::id(),
+            crate::replication::primary::id()
+        ));
+        let file = OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(&temporary)?;
+        Ok(Self {
+            temporary,
+            target: path.to_owned(),
+            file: Some(file),
+        })
     }
-    result
+    fn write(&mut self, contents: &[u8]) -> io::Result<()> {
+        let file = self.file.as_mut().unwrap();
+        file.write_all(contents)?;
+        file.sync_all()
+    }
+    fn publish(mut self) -> io::Result<()> {
+        self.file.take();
+        fs::rename(&self.temporary, &self.target)?;
+        sync_directory(self.target.parent().unwrap())
+    }
+}
+impl Drop for AtomicFile {
+    fn drop(&mut self) {
+        self.file.take();
+        let _ = fs::remove_file(&self.temporary);
+    }
 }

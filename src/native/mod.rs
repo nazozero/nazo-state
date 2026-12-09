@@ -103,6 +103,9 @@ pub enum WriteIntent<'a> {
 
 /// Physical reads, updates and atomic batches supplied by an engine or logical database.
 pub trait NativeBackend {
+    fn native_memory(&self) -> Option<&dyn crate::MemoryIntrospection> {
+        None
+    }
     fn native_bitmap_roaring(&self) -> bool {
         false
     }
@@ -359,6 +362,7 @@ pub trait NativeBackend {
 macro_rules! forward_backend {
     ($ty:ty) => {
         impl<B: NativeBackend + ?Sized> NativeBackend for $ty {
+            fn native_memory(&self)->Option<&dyn crate::MemoryIntrospection>{(**self).native_memory()}
             fn native_bitmap_roaring(&self) -> bool {
                 (**self).native_bitmap_roaring()
             }
@@ -617,6 +621,9 @@ fn observed_transaction_scope<B: NativeBackend + ?Sized, R>(
 }
 
 impl NativeBackend for ByteStore {
+    fn native_memory(&self) -> Option<&dyn crate::MemoryIntrospection> {
+        Some(self)
+    }
     fn native_bitmap_roaring(&self) -> bool {
         self.bitmap_roaring()
     }
@@ -855,6 +862,9 @@ impl NativeBackend for ByteStore {
 
 #[cfg(feature = "persistence")]
 impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
+    fn native_memory(&self) -> Option<&dyn crate::MemoryIntrospection> {
+        Some(self)
+    }
     fn native_bitmap_roaring(&self) -> bool {
         self.bitmap_roaring()
     }

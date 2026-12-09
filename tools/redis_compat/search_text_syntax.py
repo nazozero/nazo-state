@@ -67,6 +67,28 @@ def cases():
     for query in ('hello', 'hello world', '"hello world"', '@t:"hello world"'):
         yield ['FT.SEARCH', 'j', query, 'NOCONTENT', 'DIALECT', 2]
 
+    # Global term frequencies, integer field weights, branch admission and
+    # refreshes must agree even when more than one TEXT field holds a word.
+    yield ['FT.CREATE', 'weighted', 'PREFIX', 1, 'w:', 'SCHEMA',
+           't', 'TEXT', 'WEIGHT', 2, 'u', 'TEXT', 'WEIGHT', 7, 'plain', 'TEXT', 'NOSTEM']
+    for key, text, other in [('a', 'hello world', 'hello hello'),
+                              ('b', 'hello', 'running worlds'),
+                              ('c', 'world', 'hello'), ('d', 'running', 'world world'),
+                              ('e', 'other', 'other')]:
+        yield ['HSET', 'w:' + key, 't', text, 'u', other, 'plain', text]
+    weighted_queries = ['hello', '@t:hello', '@u:hello', 'hello hello', 'hello|world',
+                        '~(hello world)', '(hello world)|running', '"hello world"|running',
+                        'hello ~(world running)', '-(hello world)|running', 'hel*', '%hello%']
+    for query in weighted_queries:
+        yield ['FT.SEARCH', 'weighted', query, 'WITHSCORES', 'NOCONTENT', 'DIALECT', 2]
+    yield ['DEL', 'w:c']
+    yield ['HSET', 'w:a', 't', 'absent', 'u', 'running']
+    for query in weighted_queries[:5]:
+        # BM25's reference DF changes when its background collector removes
+        # old versions. search_gc_scoring.py separately records that transition.
+        yield ['FT.SEARCH', 'weighted', query, 'SCORER', 'DOCSCORE',
+               'WITHSCORES', 'NOCONTENT', 'DIALECT', 2]
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

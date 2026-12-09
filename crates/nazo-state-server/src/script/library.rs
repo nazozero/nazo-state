@@ -22,12 +22,12 @@ struct Function {
     flags: Vec<String>,
 }
 impl Library {
-    pub(super) fn select(&self, name: &[u8]) -> Option<(usize, bool)> {
+    pub(super) fn select(&self, name: &[u8]) -> Option<(usize, super::Flags)> {
         self.entries
             .iter()
             .enumerate()
             .find(|(_, f)| f.name.eq_ignore_ascii_case(name))
-            .map(|(index, f)| (index, f.flags.iter().any(|v| v == "no-writes")))
+            .map(|(index, f)| (index, super::Flags::function(&f.flags).expect("validated function flags")))
     }
     pub(super) fn with_function<R>(
         &self,

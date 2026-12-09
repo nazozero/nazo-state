@@ -71,7 +71,7 @@ fn invalid_final_renewal_leaves_a_torn_tail_and_releases_the_directory_lock() ->
         let key = Bytes(b"orphan");
         if with_partial_base {
             let op = Operation::Put {
-            no_evict: false,
+                no_evict: false,
                 key,
                 value: Bytes(b"x"),
                 expires_at: Some(SystemTime::UNIX_EPOCH),
@@ -118,7 +118,7 @@ fn extent_root_rejects_fully_checksummed_ordinary_only_renewal() -> io::Result<(
     let db = DurableStore::open_parallel_with_shards(&dir, 2)?;
     db.put(b"k", b"value", None)?;
     let op: WalOp = Operation::Renew {
-            no_evict: false,
+        no_evict: false,
         key: Bytes(b"k"),
         value_len: 5,
         expires_at: None,
@@ -250,14 +250,14 @@ fn renewal_writer_compares_the_saved_value_bytes_with_the_owned_recovery_entry()
                 }
                 let expected: WalOp = if size <= limit {
                     Operation::Put {
-            no_evict: false,
+                        no_evict: false,
                         key: Bytes(&key),
                         value: Bytes(&value),
                         expires_at: None,
                     }
                 } else {
                     Operation::Renew {
-            no_evict: false,
+                        no_evict: false,
                         key: Bytes(&key),
                         value_len: size,
                         expires_at: None,
@@ -293,7 +293,7 @@ fn recovery_checks_a_late_corrupt_frame_before_rebuilding_or_repairing() -> io::
             let key = Bytes(b"pending");
             if !orphan {
                 let base = Operation::Put {
-            no_evict: false,
+                    no_evict: false,
                     key,
                     value: Bytes(&[7; 128]),
                     expires_at: Some(SystemTime::UNIX_EPOCH),
@@ -301,7 +301,7 @@ fn recovery_checks_a_late_corrupt_frame_before_rebuilding_or_repairing() -> io::
                 journal.append(&postcard::to_stdvec(&[base][..]).unwrap())?;
             }
             let renew: WalOp = Operation::Renew {
-            no_evict: false,
+                no_evict: false,
                 key,
                 value_len: 128,
                 expires_at: None,

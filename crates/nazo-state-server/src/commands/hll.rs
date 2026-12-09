@@ -7,6 +7,88 @@ pub(super) fn run<E: Engine>(
     out: &mut Vec<u8>,
 ) -> io::Result<bool> {
     let n = a.len();
+    if name == b"PFDEBUG" {
+        if n != 3 {
+            resp::wrong_arity(out, name);
+            return Ok(true);
+        }
+        if a.at(1).eq_ignore_ascii_case(b"SIMD") {
+            let enabled = if a.at(2).eq_ignore_ascii_case(b"ON") {
+                HyperLogLog::configure_simd(true)
+            } else if a.at(2).eq_ignore_ascii_case(b"OFF") {
+                HyperLogLog::configure_simd(false)
+            } else {
+                resp::error(out, "-ERR Argument must be ON or OFF");
+                HyperLogLog::simd_enabled()
+            };
+            out.extend_from_slice(if enabled {
+                b"+enabled\r\n"
+            } else {
+                b"+disabled\r\n"
+            });
+            return Ok(true);
+        }
+        let mut failure = None;
+        engine.update(a.at(2), |entry| {
+            let Some(entry) = entry else {
+                resp::error(out, "-ERR The specified key does not exist");
+                return (Change::Keep, ());
+            };
+            let result = (|| -> io::Result<Change<Vec<u8>>> {
+                nazo_state::native::decode_string(entry.value)?;
+                let dense = HyperLogLog::dense(entry.value)?;
+                if a.at(1).eq_ignore_ascii_case(b"ENCODING") {
+                    out.extend_from_slice(if dense { b"+dense\r\n" } else { b"+sparse\r\n" });
+                } else if a.at(1).eq_ignore_ascii_case(b"DECODE") {
+                    let text = HyperLogLog::sparse_description(entry.value)?;
+                    resp::bulk(out, Some(text.as_bytes()));
+                } else if a.at(1).eq_ignore_ascii_case(b"GETREG")
+                    || a.at(1).eq_ignore_ascii_case(b"TODENSE")
+                {
+                    let mut sketch = HyperLogLog::decode(Some(entry.value))?;
+                    let changed = sketch.make_dense();
+                    if a.at(1).eq_ignore_ascii_case(b"GETREG") {
+                        out.extend_from_slice(resp::numeric_line(
+                            &mut [0; 24],
+                            b'*',
+                            sketch.registers().len() as i64,
+                        ));
+                        for &value in sketch.registers() {
+                            resp::int(out, i64::from(value));
+                        }
+                    } else {
+                        resp::int(out, i64::from(changed));
+                    }
+                    if changed {
+                        return Ok(Change::Put {
+                            value: encode_owned_string(sketch.encoded()),
+                            expires_at: entry.expires_at,
+                        });
+                    }
+                } else {
+                    resp::error(
+                        out,
+                        &format!(
+                            "-ERR Unknown PFDEBUG subcommand '{}'",
+                            String::from_utf8_lossy(a.at(1))
+                        ),
+                    );
+                }
+                Ok(Change::Keep)
+            })();
+            match result {
+                Ok(change) => (change, ()),
+                Err(error) => {
+                    failure = Some(error);
+                    (Change::Keep, ())
+                }
+            }
+        })?;
+        if let Some(error) = failure {
+            return Err(error);
+        }
+        return Ok(true);
+    }
     if !matches!(name, b"PFADD" | b"PFCOUNT" | b"PFMERGE") {
         return Ok(false);
     }

@@ -43,18 +43,45 @@ impl OrderedBatch<'_> {
     pub fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>> {
         let entry = match self.changes.get(index)? {
             RowChange::Value(Change::Keep) | RowChange::Touch => self.original[index]?,
-            RowChange::Expiration(at) => EntryRef {
+            RowChange::Expiration(at) => EntryRef { access: self.original[index].and_then(|entry|entry.access),
+                access_word: self.original[index].map_or_else(
+                    || crate::AccessConfig::modified_word(0),
+                    |row| crate::AccessConfig::modified_word(row.access_word),
+                ),
                 no_evict: self.original[index]?.no_evict,
                 value: self.original[index]?.value,
                 expires_at: *at,
             },
-            RowChange::Metadata { expires_at, no_evict } => EntryRef { value: self.original[index]?.value, expires_at: *expires_at, no_evict: *no_evict },
-            RowChange::Put { value, expires_at, no_evict } => EntryRef { value: value.as_slice(), expires_at: *expires_at, no_evict: *no_evict },
+            RowChange::Metadata {
+                expires_at,
+                no_evict,
+            } => EntryRef { access: self.original[index].and_then(|entry|entry.access),
+                access_word: self.original[index].map_or_else(
+                    || crate::AccessConfig::modified_word(0),
+                    |row| crate::AccessConfig::modified_word(row.access_word),
+                ),
+                value: self.original[index]?.value,
+                expires_at: *expires_at,
+                no_evict: *no_evict,
+            },
+            RowChange::Put {
+                value,
+                expires_at,
+                no_evict, access,} => EntryRef { access: match access { crate::AccessMetadata::Preserve => self.original[index].and_then(|entry|entry.access), _ => access.reference() },
+                access_word: access.word().unwrap_or_else(||self.original[index].map_or_else(||crate::AccessConfig::modified_word(0),|row|row.access_word)),
+                value: value.as_slice(),
+                expires_at: *expires_at,
+                no_evict: *no_evict,
+            },
             RowChange::Value(Change::Delete) => return None,
             #[cfg(feature = "key-watch")]
             RowChange::MissingDelete => return None,
             RowChange::Value(Change::Put { value, expires_at })
-            | RowChange::Representation { value, expires_at } => EntryRef {
+            | RowChange::Representation { value, expires_at } => EntryRef { access: self.original[index].and_then(|entry|entry.access),
+                access_word: self.original[index].map_or_else(
+                    || crate::AccessConfig::modified_word(0),
+                    |row| crate::AccessConfig::modified_word(row.access_word),
+                ),
                 no_evict: self.original[index].is_some_and(|entry| entry.no_evict),
                 value: value.as_slice(),
                 expires_at: *expires_at,
@@ -119,8 +146,11 @@ impl OrderedBatch<'_> {
         Ok(false)
     }
 
+    pub fn set_access(&mut self,index:usize,state:crate::AccessMetadata)->io::Result<()> {match self.changes.get_mut(index){Some(RowChange::Put{access,..})=>{*access=state;Ok(())},_=>Err(io::Error::other("private access requires a staged value"))}}
+
     /// Stage one change. Keep preserves previous writes to this position.
     pub fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()> {
+        let was_missing = self.entry(index).is_none();
         let no_evict = self.entry(index).is_some_and(|row| row.no_evict);
         #[cfg(feature = "key-watch")]
         let miss = matches!(change, Change::Delete)
@@ -152,8 +182,12 @@ impl OrderedBatch<'_> {
             if let Change::Put { value, .. } = &change {
                 self.owned_bytes = self.owned_bytes.saturating_add(value.capacity());
             }
+            let access = if was_missing && matches!(change, Change::Put { .. }) { crate::AccessMetadata::Word(crate::AccessConfig::modified_word(0)) } else if matches!(change, Change::Put { .. }) { match current { RowChange::Put { access, .. } => std::mem::take(access), _ => Default::default() } } else { Default::default() };
             *current = match change {
-                Change::Put { value, expires_at } => RowChange::Put { value, expires_at, no_evict },
+                Change::Put { value, expires_at } => RowChange::Put {
+                    value,
+                    expires_at,
+                    no_evict, access,},
                 other => RowChange::Value(other),
             };
             #[cfg(feature = "key-watch")]
@@ -166,22 +200,53 @@ impl OrderedBatch<'_> {
         }
         Ok(())
     }
-    pub fn put_object(&mut self, index: usize, value: Vec<u8>, expires_at: Option<Instant>, no_evict: bool) -> io::Result<()> {
+    pub fn put_object(
+        &mut self,
+        index: usize,
+        value: Vec<u8>,
+        expires_at: Option<Instant>,
+        no_evict: bool,
+    ) -> io::Result<()> {
         self.set(index, Change::Put { value, expires_at })?;
-        let RowChange::Put { no_evict: flag, .. } = &mut self.changes[index] else { unreachable!() };
+        let RowChange::Put { no_evict: flag, .. } = &mut self.changes[index] else {
+            unreachable!()
+        };
         *flag = no_evict;
         Ok(())
     }
-    pub fn metadata(&mut self, index: usize, expires_at: Option<Instant>, no_evict: bool) -> io::Result<()> {
-        let entry = self.entry(index).ok_or_else(|| invalid("metadata requires a live value"))?;
+    pub fn metadata(
+        &mut self,
+        index: usize,
+        expires_at: Option<Instant>,
+        no_evict: bool,
+    ) -> io::Result<()> {
+        let entry = self
+            .entry(index)
+            .ok_or_else(|| invalid("metadata requires a live value"))?;
         let relative = self.dirty & (1u64 << index) == 0;
         let prior_expiry = entry.expires_at;
         match &mut self.changes[index] {
-            RowChange::Put { expires_at: at, no_evict: flag, .. } => { *at = expires_at; *flag = no_evict; }
-            RowChange::Value(Change::Put { value, .. }) | RowChange::Representation { value, .. } => {
-                self.changes[index] = RowChange::Put { value: std::mem::take(value), expires_at, no_evict };
+            RowChange::Put {
+                expires_at: at,
+                no_evict: flag,
+                ..
+            } => {
+                *at = expires_at;
+                *flag = no_evict;
             }
-            change => *change = RowChange::Metadata { expires_at, no_evict },
+            RowChange::Value(Change::Put { value, .. })
+            | RowChange::Representation { value, .. } => {
+                self.changes[index] = RowChange::Put {
+                    value: std::mem::take(value),
+                    expires_at,
+                    no_evict, access: Default::default(),};
+            }
+            change => {
+                *change = RowChange::Metadata {
+                    expires_at,
+                    no_evict,
+                }
+            }
         }
         self.patches[index] = None;
         self.dirty |= 1u64 << index;
@@ -216,14 +281,15 @@ impl OrderedBatch<'_> {
         let no_evict = entry.no_evict;
         let relative = self.dirty & bit == 0 && (entry.expires_at.is_none() || self.fixed_clock);
         match &mut self.changes[index] {
-            RowChange::Value(Change::Put { value, .. }) | RowChange::Put { value, .. } => patch.apply(value)?,
+            RowChange::Value(Change::Put { value, .. }) | RowChange::Put { value, .. } => {
+                patch.apply(value)?
+            }
             RowChange::Representation { value, expires_at } => {
                 patch.apply(value)?;
                 self.changes[index] = RowChange::Put {
                     value: std::mem::take(value),
                     expires_at: *expires_at,
-                    no_evict,
-                };
+                    no_evict, access: Default::default(),};
             }
             _ => {
                 let entry = self.entry(index).unwrap();
@@ -231,7 +297,10 @@ impl OrderedBatch<'_> {
                 let mut value = entry.value.to_vec();
                 patch.apply(&mut value)?;
                 self.owned_bytes = self.owned_bytes.saturating_add(value.capacity());
-                self.changes[index] = RowChange::Put { value, expires_at, no_evict };
+                self.changes[index] = RowChange::Put {
+                    value,
+                    expires_at,
+                    no_evict, access: Default::default(),};
             }
         }
         self.patches[index] = relative.then_some(patch);
@@ -279,8 +348,9 @@ impl OrderedBatch<'_> {
         );
         self.set(index, Change::Put { value, expires_at })?;
         if untouched
-            && let RowChange::Put { value, expires_at, .. } =
-                std::mem::replace(&mut self.changes[index], RowChange::Value(Change::Keep))
+            && let RowChange::Put {
+                value, expires_at, ..
+            } = std::mem::replace(&mut self.changes[index], RowChange::Value(Change::Keep))
         {
             self.changes[index] = RowChange::Representation { value, expires_at };
         }
@@ -326,7 +396,9 @@ impl OrderedBatch<'_> {
                     expires_at: at,
                 });
             }
-            RowChange::Value(Change::Put { expires_at, .. }) | RowChange::Put { expires_at, .. } | RowChange::Metadata { expires_at, .. } => *expires_at = at,
+            RowChange::Value(Change::Put { expires_at, .. })
+            | RowChange::Put { expires_at, .. }
+            | RowChange::Metadata { expires_at, .. } => *expires_at = at,
             RowChange::Representation { value, .. } => {
                 let value = std::mem::take(value);
                 self.changes[index] = RowChange::Value(Change::Put {
@@ -370,26 +442,48 @@ impl OrderedBatch<'_> {
                     Some(pair) => Ok(pair),
                     None => Ok(*sample.insert((self.times)()?)),
                 };
-                let op =
-                    match &self.changes[i] {
-                        RowChange::Touch => None,
-                        RowChange::Put { value, expires_at, no_evict } => Some(super::put_operation(self.keys[i], value, *expires_at, times)?.with_no_evict(*no_evict)),
-                        RowChange::Metadata { expires_at, no_evict } => Some(super::put_operation(self.keys[i], self.original[i].unwrap().value, *expires_at, times)?.with_no_evict(*no_evict)),
-                        RowChange::Value(change) => operation(self.keys[i], change, times)?.map(|op| op.with_no_evict(self.original[i].is_some_and(|row| row.no_evict))),
-                        RowChange::Representation { value, expires_at } => Some(
-                            super::put_operation(self.keys[i], value, *expires_at, times)?.with_no_evict(self.original[i].is_some_and(|row| row.no_evict)),
-                        ),
-                        #[cfg(feature = "key-watch")]
-                        RowChange::MissingDelete => Some(Operation::Delete {
-                            key: super::Bytes(self.keys[i]),
-                        }),
-                        RowChange::Expiration(at) => Some(super::put_operation(
+                let op = match &self.changes[i] {
+                    RowChange::Touch => None,
+                    RowChange::Put {
+                        value,
+                        expires_at,
+                        no_evict, ..} => Some(
+                        super::put_operation(self.keys[i], value, *expires_at, times)?
+                            .with_no_evict(*no_evict),
+                    ),
+                    RowChange::Metadata {
+                        expires_at,
+                        no_evict,
+                    } => Some(
+                        super::put_operation(
+                            self.keys[i],
+                            self.original[i].unwrap().value,
+                            *expires_at,
+                            times,
+                        )?
+                        .with_no_evict(*no_evict),
+                    ),
+                    RowChange::Value(change) => operation(self.keys[i], change, times)?.map(|op| {
+                        op.with_no_evict(self.original[i].is_some_and(|row| row.no_evict))
+                    }),
+                    RowChange::Representation { value, expires_at } => Some(
+                        super::put_operation(self.keys[i], value, *expires_at, times)?
+                            .with_no_evict(self.original[i].is_some_and(|row| row.no_evict)),
+                    ),
+                    #[cfg(feature = "key-watch")]
+                    RowChange::MissingDelete => Some(Operation::Delete {
+                        key: super::Bytes(self.keys[i]),
+                    }),
+                    RowChange::Expiration(at) => Some(
+                        super::put_operation(
                             self.keys[i],
                             self.original[i].unwrap().value,
                             *at,
                             times,
-                        )?.with_no_evict(self.original[i].unwrap().no_evict)),
-                    };
+                        )?
+                        .with_no_evict(self.original[i].unwrap().no_evict),
+                    ),
+                };
                 if let Some(op) = op {
                     if let (
                         Some(patch),

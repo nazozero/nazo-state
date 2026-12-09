@@ -12,8 +12,8 @@
 #[cfg(all(feature = "persistence", not(target_pointer_width = "64")))]
 compile_error!("nazo-state persistence requires a 64-bit target");
 
-mod byte_memory;
 mod byte_edit;
+mod byte_memory;
 pub use byte_edit::{ByteEdit, BytePatch};
 mod codec;
 #[cfg(feature = "postcard-codec")]
@@ -26,7 +26,9 @@ mod engine;
 pub mod native;
 pub mod pubsub;
 pub use byte_memory::{
-    BytePreparedRead, ByteStore, SnapshotEntry, TransactionRead, TransactionVisitor,
+    AccessConfig, AccessMode, AccessNoTouch, AccessRef, AccessSnapshot, AccessMetadata, AccessState, BytePreparedRead, ByteStore, EvictionCandidate,
+    KeyMemory, MemoryIntrospection, MemoryUsage, SnapshotEntry, TransactionRead,
+    TransactionVisitor,
 };
 #[cfg(feature = "key-watch")]
 #[doc(hidden)]

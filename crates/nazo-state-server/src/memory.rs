@@ -7,6 +7,9 @@ use std::io;
 use std::time::Instant;
 
 impl Engine for Memory {
+    fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
+        Some(self)
+    }
     fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache> {
         Some(Memory::search_cache(self))
     }

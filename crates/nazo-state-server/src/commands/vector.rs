@@ -1,5 +1,5 @@
 use super::{bulk, count, float, int, integer, invalid, item, score};
-use crate::{resp::Args, resp_codec::RespVersion};
+use crate::{resp::{self, Args}, resp_codec::RespVersion};
 use nazo_state::native::{
     MAX_VECTOR_DIMENSIONS, Native, NativeBackend, Quantization, VectorAdd, VectorFilter,
     VectorQuery, VectorSearch,
@@ -73,9 +73,10 @@ fn add(
         2
     };
     let (values, mut i) = input(a, pos)?;
-    let member = a
-        .get(i)
-        .ok_or_else(|| invalid("ERR wrong number of arguments for 'vadd' command"))?;
+    let Some(member) = a.get(i) else {
+        resp::wrong_arity(out, b"VADD");
+        return Ok(());
+    };
     i += 1;
     while i < a.len() {
         let opt = a.at(i);
@@ -337,13 +338,7 @@ pub(super) fn execute(
             }
         }
         _ => {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                format!(
-                    "ERR wrong number of arguments for '{}' command",
-                    String::from_utf8_lossy(verb).to_ascii_lowercase()
-                ),
-            ));
+            resp::wrong_arity(out, verb);
         }
     }
     Ok(())

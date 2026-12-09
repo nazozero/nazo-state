@@ -12,7 +12,8 @@ fn catalog() -> &'static Catalog {
             include_str!("../sentinel/catalog.json")
         } else {
             include_str!("catalog.json")
-        }).expect("command metadata")
+        })
+        .expect("command metadata")
     })
 }
 fn documentation() -> &'static BTreeMap<String, Value> {
@@ -24,7 +25,8 @@ fn documentation() -> &'static BTreeMap<String, Value> {
             include_str!("../sentinel/documentation.json")
         } else {
             include_str!("documentation.json")
-        }).expect("command documentation")
+        })
+        .expect("command documentation")
     })
 }
 
@@ -383,6 +385,14 @@ pub(crate) fn key_arguments(
     if n < arity.unsigned_abs() as usize || arity > 0 && n != arity as usize {
         return Err("-ERR Invalid number of arguments specified for command");
     }
+    if name == "migrate" {
+        static FLAGS: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+        let flags = FLAGS.get_or_init(|| serde_json::json!(["RW", "access", "delete"]));
+        return Ok(super::migrate::keys(a, base)
+            .into_iter()
+            .map(|key| (key, flags))
+            .collect());
+    }
     let mut result = Vec::new();
     for rule in specs {
         let begin = &rule["begin_search"];
@@ -456,17 +466,19 @@ pub(crate) fn key_arguments(
 
 pub(crate) fn replica_write(a: Args<'_>) -> bool {
     let verb = a.at(0);
-    let metadata =
-        if verb.eq_ignore_ascii_case(b"FUNCTION") || verb.eq_ignore_ascii_case(b"HIMPORT") || verb.eq_ignore_ascii_case(b"BLESS") {
-            a.get(1).and_then(|sub| {
-                let mut name = verb.to_vec();
-                name.push(b'|');
-                name.extend_from_slice(sub);
-                named(&name)
-            })
-        } else {
-            named(verb)
-        };
+    let metadata = if verb.eq_ignore_ascii_case(b"FUNCTION")
+        || verb.eq_ignore_ascii_case(b"HIMPORT")
+        || verb.eq_ignore_ascii_case(b"BLESS")
+    {
+        a.get(1).and_then(|sub| {
+            let mut name = verb.to_vec();
+            name.push(b'|');
+            name.extend_from_slice(sub);
+            named(&name)
+        })
+    } else {
+        named(verb)
+    };
     verb.eq_ignore_ascii_case(b"RESTORE")
         || verb.eq_ignore_ascii_case(b"EVAL")
         || verb.eq_ignore_ascii_case(b"EVALSHA")

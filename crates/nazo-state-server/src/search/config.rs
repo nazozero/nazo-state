@@ -248,12 +248,17 @@ pub(super) fn command(
         return Ok(());
     };
     if sub.eq_ignore_ascii_case(b"SET") {
-        if a.len() != 4 {
-            resp::wrong_arity(out, b"FT.CONFIG|SET");
+        if a.len() < 3 {
+            let mut name = a.at(0).to_vec(); name.extend_from_slice(b"|SET");
+            resp::wrong_arity(out, &name);
             return Ok(());
         }
+        if !OPTIONS.iter().any(|(name, _)| name.eq_ignore_ascii_case(a.at(2))) {
+            return Err(invalid("SEARCH_OPTION_INVALID Invalid option"));
+        }
+        let value = a.get(3).ok_or_else(|| invalid("SEARCH_PARSE_ARGS Expected an argument, but none provided"))?;
         let mut next = *settings;
-        next.set(a.at(2), a.at(3))?;
+        next.set(a.at(2), value)?;
         if a.at(2).eq_ignore_ascii_case(b"MINSTEMLEN") {
             cache
                 .ok_or_else(|| invalid("ERR search indexing configuration is unavailable"))?
@@ -262,17 +267,11 @@ pub(super) fn command(
                 })?;
         }
         *settings = next;
-        out.extend_from_slice(resp::OK);
+        out.extend_from_slice(if a.len() > 4 { b"+EXCESSARGS\r\n" } else { resp::OK });
     } else if sub.eq_ignore_ascii_case(b"GET") || sub.eq_ignore_ascii_case(b"HELP") {
-        if a.len() != 3 {
-            resp::wrong_arity(
-                out,
-                if sub.eq_ignore_ascii_case(b"GET") {
-                    b"FT.CONFIG|GET"
-                } else {
-                    b"FT.CONFIG|HELP"
-                },
-            );
+        if a.len() < 3 {
+            let mut name = a.at(0).to_vec(); name.push(b'|'); name.extend_from_slice(sub);
+            resp::wrong_arity(out, &name);
             return Ok(());
         }
         let wanted = a.at(2);
@@ -300,8 +299,8 @@ pub(super) fn command(
         }
     } else {
         return Err(invalid(format!(
-            "ERR unknown subcommand '{}'. Try FT.CONFIG HELP.",
-            String::from_utf8_lossy(sub)
+            "ERR unknown subcommand '{}'. Try {} HELP.",
+            String::from_utf8_lossy(sub), String::from_utf8_lossy(a.at(0)).to_ascii_uppercase()
         )));
     }
     Ok(())

@@ -30,12 +30,14 @@ impl<const SYNC: bool> Published<SYNC> {
         keys: &[&[u8]],
         edit: impl FnOnce(&Staged<'_, OrderedBatch<'_>>) -> io::Result<R>,
     ) -> io::Result<R> {
+        let _capture=nazo_state::AccessSnapshot::enter();
         self.0.ordered_batch(keys, |batch| {
             let result = edit(
                 &Staged::new(keys, batch)
                     .with_lazy_expiry(self.0.native_lazy_expiry_enabled())
                     .with_array_config(self.0.array_config())
                     .with_search_cache(self.0.native_search_cache())
+                    .with_memory_view(self.0.native_memory())
                     .with_stream_config(self.0.stream_config())
                     .with_bitmap_roaring(self.0.bitmap_roaring())
                     .with_bitmap_max_bytes(self.bitmap_max_bytes()),
@@ -55,10 +57,15 @@ impl<const SYNC: bool> Published<SYNC> {
 }
 
 impl<const SYNC: bool> Engine for Published<SYNC> {
+    fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
+        Some(&self.0)
+    }
     fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache> {
         self.0.native_search_cache()
     }
-    fn native_durable(&self) -> bool { true }
+    fn native_durable(&self) -> bool {
+        true
+    }
     fn bitmap_default_roaring(&self) -> bool {
         self.0.bitmap_default_roaring()
     }

@@ -314,6 +314,41 @@ impl<const SYNC: bool> PersistentPreparedRead<'_, SYNC> {
     }
 }
 
+impl<const SYNC: bool> crate::MemoryIntrospection for PersistentStore<SYNC> {
+    fn track_access(&self,word:u32)->Option<Box<crate::AccessState>>{crate::MemoryIntrospection::track_access(&self.inner,word)}
+    fn access_config(&self) -> crate::AccessConfig {
+        self.inner.access_config()
+    }
+    fn configure_access(&self, config: crate::AccessConfig) -> io::Result<()> {
+        self.healthy()?;
+        self.inner.configure_access(config)
+    }
+    fn memory_usage(&self) -> io::Result<crate::MemoryUsage> {
+        self.healthy()?;
+        Ok(self.inner.memory_usage())
+    }
+    fn key_memory(&self, key: &[u8]) -> io::Result<Option<crate::KeyMemory>> {
+        self.healthy()?;
+        Ok(self.inner.key_memory(key))
+    }
+    fn eviction_candidates(
+        &self,
+        cursor: u64,
+        count: usize,
+    ) -> io::Result<(u64, Vec<crate::EvictionCandidate>)> {
+        self.healthy()?;
+        self.inner.eviction_candidates(cursor, count)
+    }
+    fn reclaim_memory(&self) -> io::Result<()> {
+        self.healthy()?;
+        crate::MemoryIntrospection::reclaim_memory(&self.inner)
+    }
+    fn defer_reclaim(&self) -> io::Result<()> {
+        self.healthy()?;
+        crate::MemoryIntrospection::defer_reclaim(&self.inner)
+    }
+}
+
 impl PersistentStore<true> {
     #[cfg(target_os = "linux")]
     pub fn open_parallel_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
@@ -613,14 +648,21 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.healthy()?;
         let old = self
             .inner
-            .exchange_committed(key, change, |change, no_evict| self.append_change_with_metadata(key, change, no_evict))?;
+            .exchange_committed(key, change, |change, no_evict| {
+                self.append_change_with_metadata(key, change, no_evict)
+            })?;
         self.healthy()?;
         Ok(detached_value(key.len(), old))
     }
     fn append_change<V: AsRef<[u8]>>(&self, key: &[u8], change: &Change<V>) -> io::Result<()> {
         self.append_change_with_metadata(key, change, false)
     }
-    fn append_change_with_metadata<V: AsRef<[u8]>>(&self, key: &[u8], change: &Change<V>, no_evict: bool) -> io::Result<()> {
+    fn append_change_with_metadata<V: AsRef<[u8]>>(
+        &self,
+        key: &[u8],
+        change: &Change<V>,
+        no_evict: bool,
+    ) -> io::Result<()> {
         self.healthy()?;
         if let Some(op) = operation(key, change, || self.times())? {
             self.append(&[op.with_no_evict(no_evict)])?;
@@ -634,7 +676,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         change: &'a Change<Vec<u8>>,
         times: impl FnOnce() -> io::Result<(SystemTime, Instant)>,
     ) -> io::Result<Option<WalOp<'a>>> {
-        let op = operation(key, change, times)?.map(|op| op.with_no_evict(old.is_some_and(|row| row.no_evict)));
+        let op = operation(key, change, times)?
+            .map(|op| op.with_no_evict(old.is_some_and(|row| row.no_evict)));
         if let (
             Some(row),
             Some(Operation::Put {
@@ -827,7 +870,11 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     return (Change::Keep, Err(e));
                 }
                 let (change, result) = pending.take().unwrap()(entry, expired);
-                match self.append_change_with_metadata(key, &change, entry.is_some_and(|row| row.no_evict)) {
+                match self.append_change_with_metadata(
+                    key,
+                    &change,
+                    entry.is_some_and(|row| row.no_evict),
+                ) {
                     Ok(()) => (change, Ok(result)),
                     Err(e) => {
                         rejected = Some((change, result));
@@ -896,10 +943,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             if shorten || self.ordinary_wal() {
                 let op = operation(key, &change, || self.times())
                     .map_err(Some)?
-                    .expect("an expiration changes a live key").with_no_evict(e.no_evict);
+                    .expect("an expiration changes a live key")
+                    .with_no_evict(e.no_evict);
                 self.append(&[op.deadline_only(!shorten)]).map_err(Some)?;
             } else {
-                self.append_change_with_metadata(key, &change, e.no_evict).map_err(Some)?;
+                self.append_change_with_metadata(key, &change, e.no_evict)
+                    .map_err(Some)?;
             }
             Ok((at, ()))
         });
@@ -1031,12 +1080,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     operations.push(WalOp::Delete { key: Bytes(key) });
                 }
                 for row in entries {
-                    operations.push(put_operation(
-                        &row.key,
-                        &row.value,
-                        row.expires_at,
-                        &mut times,
-                    )?.with_no_evict(row.no_evict));
+                    operations.push(
+                        put_operation(&row.key, &row.value, row.expires_at, &mut times)?
+                            .with_no_evict(row.no_evict),
+                    );
                 }
                 if !operations.is_empty() {
                     self.append(&operations)?;
@@ -1220,21 +1267,36 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         for ((key, row), edit) in edits {
             let op = match edit {
                 crate::TransactionEdit::Touch => None,
-                crate::TransactionEdit::Put { value, expires_at, no_evict } => Some(put_operation(key, value, *expires_at, &mut times)?.with_no_evict(*no_evict)),
-                crate::TransactionEdit::Metadata { expires_at, no_evict } => {
+                crate::TransactionEdit::Put {
+                    value,
+                    expires_at,
+                    no_evict, ..} => Some(
+                    put_operation(key, value, *expires_at, &mut times)?.with_no_evict(*no_evict),
+                ),
+                crate::TransactionEdit::Metadata {
+                    expires_at,
+                    no_evict,
+                } => {
                     let row = row.expect("validated metadata predecessor");
-                    let op = put_operation(key, row.value, *expires_at, &mut times)?.with_no_evict(*no_evict);
-                    Some(if self.ordinary_wal() { op.deadline_only(true) } else { op })
-                },
+                    let op = put_operation(key, row.value, *expires_at, &mut times)?
+                        .with_no_evict(*no_evict);
+                    Some(if self.ordinary_wal() {
+                        op.deadline_only(true)
+                    } else {
+                        op
+                    })
+                }
                 crate::TransactionEdit::Value(change) => {
                     self.update_operation(key, row, change, &mut times)?
                 }
-                crate::TransactionEdit::Representation { value, expires_at } => {
-                    Some(put_operation(key, value, *expires_at, &mut times)?.with_no_evict(row.is_some_and(|row| row.no_evict)))
-                }
+                crate::TransactionEdit::Representation { value, expires_at } => Some(
+                    put_operation(key, value, *expires_at, &mut times)?
+                        .with_no_evict(row.is_some_and(|row| row.no_evict)),
+                ),
                 crate::TransactionEdit::Expiration(at) => {
                     let row = row.expect("validated live deadline predecessor");
-                    let op = put_operation(key, row.value, *at, &mut times)?.with_no_evict(row.no_evict);
+                    let op =
+                        put_operation(key, row.value, *at, &mut times)?.with_no_evict(row.no_evict);
                     let shorten =
                         can_shorten_deadline(row.expires_at, *at, self.fixed_deadline_mapping());
                     Some(if shorten || self.ordinary_wal() {
@@ -1305,8 +1367,13 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         };
         let operations = keys
             .iter()
-            .zip(changes).zip(entries)
-            .filter_map(|((k, c), row)| operation(k, c, &mut times).map(|op| op.map(|op| op.with_no_evict(row.is_some_and(|row| row.no_evict)))).transpose())
+            .zip(changes)
+            .zip(entries)
+            .filter_map(|((k, c), row)| {
+                operation(k, c, &mut times)
+                    .map(|op| op.map(|op| op.with_no_evict(row.is_some_and(|row| row.no_evict))))
+                    .transpose()
+            })
             .collect::<io::Result<Vec<_>>>()?;
         self.append(&operations)
     }
@@ -1349,14 +1416,16 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                         &self,
                         serializer: S,
                     ) -> Result<S::Ok, S::Error> {
-                        serializer.collect_seq(self.keys.iter().zip(self.values).zip(self.rows).map(
-                            |((key, value), row)| WalOp::Put {
-                                key: Bytes(key),
-                                value: Bytes(value),
-                                expires_at: None,
-                                no_evict: row.is_some_and(|row| row.no_evict),
-                            },
-                        ))
+                        serializer.collect_seq(
+                            self.keys.iter().zip(self.values).zip(self.rows).map(
+                                |((key, value), row)| WalOp::Put {
+                                    key: Bytes(key),
+                                    value: Bytes(value),
+                                    expires_at: None,
+                                    no_evict: row.is_some_and(|row| row.no_evict),
+                                },
+                            ),
+                        )
                     }
                 }
                 self.append_operations(&Puts {
@@ -1647,7 +1716,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             if self.search_cache().matches(&key) {
                 return (Change::Keep, Ok(false));
             }
-            for frame in frames.as_mut().unwrap() { set_put_frame_metadata(frame, entry.is_some_and(|row| row.no_evict)); }
+            for frame in frames.as_mut().unwrap() {
+                set_put_frame_metadata(frame, entry.is_some_and(|row| row.no_evict));
+            }
             match self.journal.append_frames(frames.take().unwrap()) {
                 Ok(()) => (Change::set(last), Ok(true)),
                 Err(e) => (Change::Keep, Err(e)),

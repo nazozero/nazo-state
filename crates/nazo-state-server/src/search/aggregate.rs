@@ -354,16 +354,37 @@ pub(super) fn execute(
     db: &impl crate::engine::Engine,
     id: nazo_state::DatabaseId,
     index: &mut SearchIndex,
+    c: Cursor<'_>,
+    settings: &super::config::Settings,
+) -> io::Result<Results> {
+    execute_profile(db, id, index, c, settings, None)
+}
+pub(super) fn execute_profile(
+    db: &impl crate::engine::Engine,
+    id: nazo_state::DatabaseId,
+    index: &mut SearchIndex,
     mut c: Cursor<'_>,
     settings: &super::config::Settings,
+    mut profile: Option<&mut super::profile::Trace>,
 ) -> io::Result<Results> {
     let expression = c.get()?;
     let (steps, params, page, dialect) = parse(&mut c, settings)?;
+    if profile.is_some() && page.is_some() {
+        return Err(invalid("FT.PROFILE does not support cursor"));
+    }
+    query::parameter_dialect(expression, dialect)?;
     let (filter, knn, label) = query::parse(expression, &params)?;
     if page.is_some() {
         index.enable_document_lookup()?;
     }
-    let report = index.query_with_report(filter, knn, settings.query(Some(dialect)))?;
+    if let Some(trace) = profile.as_deref_mut() {
+        trace.mark("Parse arguments", 0);
+    }
+    let report = index.query_with_report(&filter, knn, settings.query(Some(dialect)))?;
+    if let Some(trace) = profile.as_deref_mut() {
+        trace.index(report.postings_read, report.prefix_expansions_limited);
+        trace.mark("Filter and score", report.matches.len());
+    }
     let hits = report.matches;
     let seeds = hits
         .iter()
@@ -380,7 +401,7 @@ pub(super) fn execute(
         .then_some(label.as_slice())
         .into_iter()
         .collect();
-    evaluate(
+    let result = evaluate(
         db,
         id,
         index,
@@ -394,7 +415,11 @@ pub(super) fn execute(
             prefix_expansions_limited: report.prefix_expansions_limited,
             settings,
         },
-    )
+    )?;
+    if let Some(trace) = profile {
+        trace.mark("Aggregate", result.rows.len());
+    }
+    Ok(result)
 }
 /// Apply the shared aggregation pipeline to a borrowed document snapshot.
 /// Initial values may include fused scores or other query-produced fields.

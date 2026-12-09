@@ -146,6 +146,38 @@ impl nazo_state::TransactionRead for DatabaseRead<'_> {
 }
 
 impl<E: Engine> Engine for Database<'_, E> {
+    fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
+        self.engine.memory_view()
+    }
+    fn configure_access(&self,config:nazo_state::AccessConfig)->io::Result<()>{self.engine.configure_access(config)}
+    fn reclaim_memory(&self)->io::Result<()>{self.engine.reclaim_memory()}
+    fn access_config(&self) -> nazo_state::AccessConfig {
+        self.engine.access_config()
+    }
+    fn memory_usage(&self) -> io::Result<nazo_state::MemoryUsage> {
+        self.engine.memory_usage()
+    }
+    fn key_memory(&self, key: &[u8]) -> io::Result<Option<nazo_state::KeyMemory>> {
+        self.id
+            .with_key(key, |physical| self.engine.key_memory(physical))
+    }
+    fn eviction_candidates(
+        &self,
+        cursor: u64,
+        count: usize,
+    ) -> io::Result<(u64, Vec<nazo_state::EvictionCandidate>)> {
+        let (next, rows) = self.engine.eviction_candidates(cursor, count)?;
+        Ok((
+            next,
+            rows.into_iter()
+                .filter_map(|mut row| {
+                    row.key = self.id.logical_key(&row.key)?.to_vec();
+                    Some(row)
+                })
+                .collect(),
+        ))
+    }
+
     fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache> {
         self.engine.search_cache()
     }
@@ -207,11 +239,21 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn cluster_mode(&self) -> bool {
         self.waiters.is_some_and(|w| w.cluster.is_some()) || self.engine.cluster_mode()
     }
+    fn trim_slots(&self, ranges: &[(u16, u16)]) -> io::Result<()> {
+        match self.waiters.and_then(|w| w.cluster.as_ref()) {
+            Some(cluster) => cluster.trim(self.engine, ranges),
+            None => self.engine.trim_slots(ranges),
+        }
+    }
     fn bitmap_max_bytes(&self) -> usize {
+        
         self.waiters.map_or_else(
             || self.engine.bitmap_max_bytes(),
             |w| w.config.protocol_limits().0,
         )
+    }
+    fn migration_cache(&self) -> Option<&crate::commands::migrate::Cache> {
+        self.waiters.map(|w| &w.migrations).or_else(|| self.engine.migration_cache())
     }
     fn bitmap_default_roaring(&self) -> bool {
         self.engine.bitmap_default_roaring()
@@ -407,7 +449,9 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn barrier(&self) -> io::Result<bool> {
         self.engine.barrier()
     }
-    fn native_durable(&self) -> bool { self.engine.native_durable() }
+    fn native_durable(&self) -> bool {
+        self.engine.native_durable()
+    }
     fn checkpoint(&self) -> io::Result<bool> {
         self.engine.checkpoint()
     }
@@ -456,7 +500,8 @@ impl<E: Engine> Engine for Database<'_, E> {
         key: &[u8],
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
     ) -> io::Result<R> {
-        self.id.with_key(key, |key| self.engine.byte_edit(key, prepare))
+        self.id
+            .with_key(key, |key| self.engine.byte_edit(key, prepare))
     }
     fn update<R>(
         &self,

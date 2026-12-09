@@ -5,7 +5,6 @@
 use crate::{Change, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS};
 use ahash::RandomState;
 use hashbrown::HashTable;
-use parking_lot::RwLock;
 
 use std::io;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -31,8 +30,15 @@ impl HashBytes for RandomState {
 
 const NEVER: u64 = u64::MAX;
 
-mod read;
+mod access;
+pub use access::{
+    AccessConfig, AccessMode, AccessNoTouch, AccessRef, AccessSnapshot, AccessMetadata, AccessState, EvictionCandidate, KeyMemory, MemoryIntrospection,
+};
+mod usage;
+pub use usage::MemoryUsage;
+pub(crate) use usage::{TableLock, TableWrite};
 mod edit;
+mod read;
 mod scan;
 mod scope;
 pub(crate) mod signals;
@@ -54,7 +60,7 @@ pub(crate) use table::Table;
 
 // The protected table provides cache-line alignment for each shard.
 struct Shard {
-    table: RwLock<Table>,
+    table: TableLock,
     // Short and long keys occupy disjoint physical tables. A wakeup in one
     // must not require a scan of permanent rows in the other.
     short_deadline: AtomicU64,
@@ -86,6 +92,9 @@ pub(crate) fn detached_value(key_len: usize, value: Option<Vec<u8>>) -> Option<V
 
 /// Embedded binary state. Key length selects a representation within the same locked shard.
 pub struct ByteStore {
+    totals: std::sync::Arc<usage::Totals>,
+    access: std::sync::Arc<access::Settings>,
+    reclaim_pending: AtomicBool,
     pub(crate) bitmap_roaring: AtomicBool,
     pub(crate) array_settings: crate::native::ArraySettings,
     pub(crate) stream_settings: crate::native::StreamSettings,
@@ -124,12 +133,23 @@ impl ByteStore {
     /// Create a store with an explicit power-of-two shard count, from 1 through 65,536.
     pub fn new(n: usize) -> Self {
         assert!(n.is_power_of_two() && n <= 65536);
+        let totals = std::sync::Arc::new(usage::Totals::default());
+        totals.add_base(
+            std::mem::size_of::<Self>()
+                + n * std::mem::size_of::<Shard>()
+                + std::mem::size_of::<usage::Totals>()
+                + std::mem::size_of::<access::Settings>()
+                + 4 * std::mem::size_of::<usize>(),
+        );
         Self {
+            totals: totals.clone(),
+            access: Default::default(),
+            reclaim_pending: AtomicBool::new(false),
             #[cfg(feature = "search")]
             search: Default::default(),
             shards: (0..n)
                 .map(|_| Shard {
-                    table: RwLock::default(),
+                    table: TableLock::new(totals.clone()),
                     short_deadline: AtomicU64::new(NEVER),
                     long_deadline: AtomicU64::new(NEVER),
                 })
@@ -144,6 +164,65 @@ impl ByteStore {
             native_expiry: Default::default(),
             native_expiry_rebuild: AtomicBool::new(false),
         }
+    }
+    pub fn memory_usage(&self) -> MemoryUsage {
+        self.totals.read()
+    }
+    pub fn access_config(&self) -> AccessConfig {
+        self.access.config()
+    }
+    pub fn configure_access(&self, config: AccessConfig) -> io::Result<()> {
+        let _transition = self.access.transition.lock();
+        if self.access.config().mode != AccessMode::Disabled && config.mode != AccessMode::Disabled
+        {
+            self.access.set(config);
+            return Ok(());
+        }
+        let mut guards: Vec<_> = self
+            .shards
+            .iter()
+            .map(|shard| shard.table.write())
+            .collect();
+        self.access.set(config);
+        for table in &mut guards {
+            table.configure_access(
+                (config.mode != AccessMode::Disabled).then(|| self.access.clone()),
+            );
+        }
+        Ok(())
+    }
+    pub fn key_memory(&self, key: &[u8]) -> Option<KeyMemory> {
+        let (hash, shard) = self.write_route(key);
+        let table = self.shards[shard].table.read();
+        let bucket = table.find(hash, key)?;
+        let row = table.physical_entry(bucket);
+        if row.expires_at.is_some_and(|at| at <= Instant::now()) {
+            return None;
+        }
+        Some(table.key_memory(bucket))
+    }
+    pub fn eviction_candidates(
+        &self,
+        cursor: u64,
+        count: usize,
+    ) -> io::Result<(u64, Vec<EvictionCandidate>)> {
+        let _peek = AccessNoTouch::enter();
+        let mut keys = Vec::new();
+        let bound = count.clamp(1, 1024);
+        let next = self.scan_keys(cursor, bound, |key, _| {
+            if keys.len() < bound {
+                keys.push(key.to_vec());
+            }
+            Ok(keys.len() < bound)
+        })?;
+        let candidates = keys
+            .into_iter()
+            .filter_map(|key| {
+                self.key_memory(&key)
+                    .map(|metadata| EvictionCandidate { key, metadata })
+            })
+            .collect();
+        Ok((next, candidates))
     }
     fn shard_id(&self, h: u64) -> usize {
         (h >> 32) as usize & (self.shards.len() - 1)
@@ -316,6 +395,7 @@ impl ByteStore {
         at: Instant,
         read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
     ) -> R {
+        let _peek = AccessNoTouch::enter();
         let hash = self.hash.hash_bytes(key);
         let table = self.shards[self.shard_id(hash)].table.read();
         read(table.locate(hash, key, || at).and_then(|(_, entry)| entry))
@@ -394,7 +474,7 @@ impl ByteStore {
         self.note_search_catalog(key, value);
         let (hash, shard) = self.write_route(key);
         self.note(&self.shards[shard], key, at);
-        let table = self.shards[shard].table.get_mut();
+        let mut table = self.shards[shard].table.get_mut();
         match value {
             Some(bytes) => {
                 table.upsert(&self.hash, hash, key, bytes, at);
@@ -409,8 +489,10 @@ impl ByteStore {
     #[cfg(feature = "persistence")]
     pub(crate) fn restore_no_evict(&mut self, key: &[u8], enabled: bool) -> io::Result<()> {
         let (hash, shard) = self.write_route(key);
-        let table = self.shards[shard].table.get_mut();
-        let bucket = table.find(hash, key).ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "metadata lacks a predecessor"))?;
+        let mut table = self.shards[shard].table.get_mut();
+        let bucket = table.find(hash, key).ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidData, "metadata lacks a predecessor")
+        })?;
         table.set_no_evict(bucket, enabled);
         Ok(())
     }
@@ -423,7 +505,7 @@ impl ByteStore {
     ) -> io::Result<()> {
         let (hash, shard) = self.write_route(key);
         self.note(&self.shards[shard], key, Some(at));
-        let table = self.shards[shard].table.get_mut();
+        let mut table = self.shards[shard].table.get_mut();
         let bucket = match table.locate(hash, key, || mono) {
             Some((bucket, Some(entry))) if entry.expires_at.is_none_or(|old| at <= old) => bucket,
             _ => {
@@ -446,7 +528,7 @@ impl ByteStore {
         mono: Instant,
     ) -> io::Result<bool> {
         let (hash, shard) = self.write_route(key);
-        let table = self.shards[shard].table.get_mut();
+        let mut table = self.shards[shard].table.get_mut();
         let Some((bucket, Some(entry))) = table.locate(hash, key, || mono) else {
             return Ok(false);
         };
@@ -458,6 +540,7 @@ impl ByteStore {
         }
         if let Some(at) = deadline {
             table.set_deadline(bucket, at);
+            drop(table);
             self.note(&self.shards[shard], key, at);
         } else {
             table.remove(bucket);
@@ -476,7 +559,7 @@ impl ByteStore {
         mono: Instant,
     ) -> io::Result<()> {
         let (hash, shard) = self.write_route(key);
-        let table = self.shards[shard].table.get_mut();
+        let mut table = self.shards[shard].table.get_mut();
         let (bucket, Some(entry)) = table.locate(hash, key, || mono).ok_or_else(|| {
             io::Error::new(
                 io::ErrorKind::InvalidData,
@@ -516,7 +599,7 @@ impl ByteStore {
         mono: Instant,
     ) -> io::Result<()> {
         let (hash, shard) = self.write_route(key);
-        let table = self.shards[shard].table.get_mut();
+        let mut table = self.shards[shard].table.get_mut();
         let bucket = match table.locate(hash, key, || mono) {
             Some((bucket, Some(entry))) if entry.expires_at == expires_at => bucket,
             _ => {
@@ -707,6 +790,7 @@ impl ByteStore {
         commit(staged.value, expires_at, no_evict)?;
         staged.previous = None;
         drop(staged);
+        table.modified(bucket);
         table.touch(key);
         Ok(true)
     }
@@ -883,7 +967,10 @@ impl ByteStore {
             #[cfg(feature = "search")]
             crate::native::search::order::admit_unindexed(&self.search, refs.iter().copied())?;
             commit(values, rows)?;
-            let changes: Vec<_> = values.iter_mut().map(|value| Change::set(std::mem::take(value))).collect();
+            let changes: Vec<_> = values
+                .iter_mut()
+                .map(|value| Change::set(std::mem::take(value)))
+                .collect();
             Ok((changes, ()))
         })
     }

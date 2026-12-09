@@ -175,7 +175,12 @@ fn dispatch<E: Engine>(
     delivery: &mut Delivery<'_>,
     closed: &mut bool,
 ) -> io::Result<Vec<u8>> {
-    let _diagnostics = crate::diagnostics::enter(&delivery.waiters.clients, &session.record);
+    let _diagnostics = crate::diagnostics::enter(
+        &delivery.waiters.clients,
+        &session.record,
+        &delivery.waiters.cluster,
+    );
+    delivery.waiters.memory.initialize(db)?;
     let result = dispatch_inner(db, args, session, delivery, closed);
     match result {
         Ok(mut out) => {
@@ -199,6 +204,7 @@ fn dispatch_inner<E: Engine>(
     delivery.waiters.clients.observe(&session.record);
     if !session.authorize(&delivery.waiters.acl, args, &mut out) {
         session.poison();
+        crate::diagnostics::rejected(args,&out);
         return Ok(out);
     }
     let waiters = delivery.waiters;
@@ -223,6 +229,7 @@ fn dispatch_inner<E: Engine>(
             }
             crate::client::pause::Admission::Busy { message, .. } => {
                 session.reject_busy(args, message, &mut out);
+                crate::diagnostics::rejected(args,&out);
                 return Ok(out);
             }
             admitted => break admitted,
@@ -248,10 +255,34 @@ fn dispatch_inner<E: Engine>(
                 )
                 .is_ok()
         {
-            db.sweep()?;
+            waiters.primary.sweep(db, waiters)?;
         }
     }
     let _clock = crate::command_clock::CommandClock::enter();
+    if waiters.follower.active() && crate::commands::replica_write(args)
+        && !crate::script::entry(args.at(0))
+    {
+        session.reject_replica_write(&mut out);
+        crate::diagnostics::rejected(args,&out);
+        return Ok(out);
+    }
+    if !waiters.follower.permits(args) {
+        session.poison();
+        crate::resp::error(&mut out, crate::replication::follower::STALE_ERROR);
+        crate::diagnostics::rejected(args,&out);
+        return Ok(out);
+    }
+    let _script_routing = waiters.cluster.as_ref().map(|_| crate::script::Routing::enter(session.asking, session.readonly));
+    let pressure = waiters.memory.preflight(db, waiters)?;
+    if pressure.oom() && session.deny_oom(args) {
+        session.reject_oom(args, &mut out);
+        crate::diagnostics::rejected(args,&out);
+        return Ok(out);
+    }
+    let _access = record
+        .no_touch
+        .load(std::sync::atomic::Ordering::Relaxed)
+        .then(nazo_state::AccessNoTouch::enter);
     let observation = crate::diagnostics::Probe::start(args);
     let _authority = session.authority_scope();
     let _tracking = waiters
@@ -260,7 +291,11 @@ fn dispatch_inner<E: Engine>(
     if !session.plain_command(args.at(0)) {
         if let Some(done) = session.transaction(db, args, &mut out, delivery, 0) {
             done?;
-            if out.as_slice() == b"+QUEUED\r\n" { observation.cancel(); } else { observation.finish(args, &out, 0); }
+            if out.as_slice() == b"+QUEUED\r\n" {
+                observation.cancel();
+            } else {
+                observation.finish(args, &out, 0);
+            }
             return Ok(out);
         }
         if session.control(db, args, &mut out, delivery, 0)? {
@@ -285,3 +320,6 @@ fn dispatch_inner<E: Engine>(
     observation.finish(args, &out, 0);
     Ok(out)
 }
+
+#[cfg(test)]
+mod memory_tests;

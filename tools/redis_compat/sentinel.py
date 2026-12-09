@@ -140,6 +140,12 @@ def commands(port, protocol):
             ('SENTINEL', 'IS-MASTER-DOWN-BY-ADDR', '127.0.0.1', 9, 11, 'b' * 40),
             ('PUBLISH', 'other', 'message'), ('SET', 'forbidden', 'data'),
             ('SENTINEL', 'REMOVE', 'm'), ('SENTINEL', 'MASTERS'),
+            ('SENTINEL', 'CONFIG', 'SET', 'resolve-hostnames', 'yes'),
+            ('SENTINEL', 'MONITOR', 'hostname', 'localhost', 9, 1),
+            ('SENTINEL', 'GET-MASTER-ADDR-BY-NAME', 'hostname'),
+            ('SENTINEL', 'CONFIG', 'SET', 'announce-hostnames', 'yes'),
+            ('SENTINEL', 'GET-MASTER-ADDR-BY-NAME', 'hostname'),
+            ('SENTINEL', 'REMOVE', 'hostname'),
         ]
         for request in cases:
             reply = c.request(*request)
@@ -307,6 +313,38 @@ def partition_quorum(args, root):
         return {'minority_refused_promotion': True, 'majority_recovery': True}
 
 
+def failed_vote_write(args, root):
+    with Node(args, root, 'candidate', True) as node:
+        with closing(Connection(node.port)) as c:
+            assert c.request('SENTINEL', 'MONITOR', 'io', '127.0.0.1', 9, 1) == ['+', 'OK']
+            identity = c.request('SENTINEL', 'MYID')
+            temporary = root / 'sentinel-state.tmp'
+            temporary.mkdir()
+            try:
+                first = c.request('SENTINEL', 'IS-MASTER-DOWN-BY-ADDR', '127.0.0.1', 9, 37, 'a' * 40)
+                repeated = c.request('SENTINEL', 'IS-MASTER-DOWN-BY-ADDR', '127.0.0.1', 9, 37, 'b' * 40)
+                assert first[0] == repeated[0] == '-', (first, repeated)
+            finally:
+                temporary.rmdir()
+            vote = c.request('SENTINEL', 'IS-MASTER-DOWN-BY-ADDR', '127.0.0.1', 9, 37, 'b' * 40)
+            assert value(vote)[1:] == ['a' * 40, 37], vote
+        node.stop(); node.start()
+        with closing(Connection(node.port)) as c:
+            assert c.request('SENTINEL', 'MYID') == identity
+            assert c.request('SENTINEL', 'IS-MASTER-DOWN-BY-ADDR', '127.0.0.1', 9, 37, 'b' * 40) == vote
+        competing = Node(args, root, 'candidate', True)
+        try:
+            try:
+                competing.start()
+            except RuntimeError:
+                pass
+            else:
+                raise AssertionError('Sentinel identity file must have one active owner')
+        finally:
+            competing.stop()
+        return {'failed_write_rejected_repeated_vote': True, 'vote_recovered': True, 'exclusive_identity': True}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--redis-server', required=True)
@@ -347,6 +385,7 @@ def main():
             out.write(json.dumps(durable_vote(args, root / 'durable-vote')) + '\n')
             out.write(json.dumps(crash_after_promotion(args, root / 'crash-promotion')) + '\n')
             out.write(json.dumps(partition_quorum(args, root / 'quorum-partition')) + '\n')
+            out.write(json.dumps(failed_vote_write(args, root / 'failed-vote-write')) + '\n')
     print(json.dumps({'observations': observations, 'differences': differences}), flush=True)
     assert differences == 0
 

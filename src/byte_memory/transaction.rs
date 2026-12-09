@@ -1,8 +1,6 @@
 //! Publication and snapshot primitives shared by volatile and journaled byte operations.
 use super::{ByteStore, HashBytes, Table, table::Bucket};
 use crate::{Change, DuplicateKey, EntryRef, OwnedBytes};
-#[cfg(all(feature = "persistence", target_os = "linux"))]
-use parking_lot::RwLock;
 use smallvec::SmallVec;
 use std::{io, time::Instant};
 
@@ -12,8 +10,16 @@ type TransactionCallback<'a, C> =
 
 pub(crate) enum RowChange<W> {
     Value(Change<W>),
-    Put { value: W, expires_at: Option<Instant>, no_evict: bool },
-    Metadata { expires_at: Option<Instant>, no_evict: bool },
+    Put {
+        value: W,
+        expires_at: Option<Instant>,
+        no_evict: bool,
+        access: crate::AccessMetadata,
+    },
+    Metadata {
+        expires_at: Option<Instant>,
+        no_evict: bool,
+    },
     Touch,
     Expiration(Option<Instant>),
     Representation {
@@ -290,7 +296,12 @@ mod publication_tests {
 impl<W> RowChange<W> {
     pub(super) fn inherit(self, no_evict: bool) -> Self {
         match self {
-            Self::Value(Change::Put { value, expires_at }) if no_evict => Self::Put { value, expires_at, no_evict },
+            Self::Value(Change::Put { value, expires_at }) if no_evict => Self::Put {
+                value,
+                expires_at,
+                no_evict,
+                access:Default::default(),
+            },
             other => other,
         }
     }
@@ -307,8 +318,22 @@ impl From<crate::TransactionEdit> for RowChange<Vec<u8>> {
     fn from(edit: crate::TransactionEdit) -> Self {
         match edit {
             crate::TransactionEdit::Value(change) => Self::Value(change),
-            crate::TransactionEdit::Put { value, expires_at, no_evict } => Self::Put { value, expires_at, no_evict },
-            crate::TransactionEdit::Metadata { expires_at, no_evict } => Self::Metadata { expires_at, no_evict },
+            crate::TransactionEdit::Put {
+                value,
+                expires_at,
+                no_evict, access,} => Self::Put {
+                value,
+                expires_at,
+                no_evict,
+                access,
+            },
+            crate::TransactionEdit::Metadata {
+                expires_at,
+                no_evict,
+            } => Self::Metadata {
+                expires_at,
+                no_evict,
+            },
             crate::TransactionEdit::Touch => Self::Touch,
             crate::TransactionEdit::Expiration(at) => Self::Expiration(at),
             crate::TransactionEdit::Representation { value, expires_at } => {
@@ -410,8 +435,7 @@ impl ByteStore {
                 RowChange::Put {
                     value: row.value,
                     expires_at: row.expires_at,
-                    no_evict: row.no_evict,
-                },
+                    no_evict: row.no_evict, access: Default::default(),},
             ) {
                 retired.push(value);
             }
@@ -437,7 +461,7 @@ impl ByteStore {
     }
 
     #[cfg(all(feature = "persistence", target_os = "linux"))]
-    pub(crate) fn write_table(&self, id: usize) -> &RwLock<Table> {
+    pub(crate) fn write_table(&self, id: usize) -> &super::TableLock {
         &self.shards[id].table
     }
 
@@ -578,7 +602,10 @@ impl ByteStore {
             table.locate(hash, keys[i], || *now.get_or_insert_with(Instant::now))
         });
         let buckets = rows.map(|row| row.map(|(bucket, _)| bucket));
-        let protection = rows.map(|row| row.and_then(|(_, entry)| entry).is_some_and(|entry| entry.no_evict));
+        let protection = rows.map(|row| {
+            row.and_then(|(_, entry)| entry)
+                .is_some_and(|entry| entry.no_evict)
+        });
         let extents =
             rows.map(|row| row.and_then(|(_, e)| e.map(|e| (e.value.len(), e.expires_at))));
         let expired = rows.iter().enumerate().fold(0, |bits, (i, row)| {
@@ -624,6 +651,7 @@ impl ByteStore {
                 && extents[i] == Some((value.as_ref().len(), *expires_at))
             {
                 table.touch(keys[i]);
+                table.modified(bucket);
                 table.value_mut(bucket).copy_from_slice(value.as_ref());
                 continue;
             }
@@ -657,7 +685,10 @@ impl ByteStore {
             _ => {}
         }
         match change {
-            RowChange::Metadata { expires_at, no_evict } => {
+            RowChange::Metadata {
+                expires_at,
+                no_evict,
+            } => {
                 let bucket = bucket.expect("metadata edit has a live predecessor");
                 table.touch(key);
                 if table.physical_entry(bucket).expires_at != expires_at {
@@ -667,13 +698,18 @@ impl ByteStore {
                 table.set_no_evict(bucket, no_evict);
                 None
             }
-            RowChange::Put { value, expires_at, no_evict } => {
+            RowChange::Put {
+                value,
+                expires_at,
+                no_evict, access,} => {
                 let old = if W::OWNS_BUFFER {
                     table.put_owned(&self.hash, hash, bucket, key, value.into(), expires_at)
                 } else {
                     table.put(&self.hash, hash, bucket, key, value.as_ref(), expires_at)
                 };
-                table.set_no_evict(table.find(hash, key).unwrap(), no_evict);
+                let destination=table.find(hash,key).unwrap();
+                table.set_no_evict(destination, no_evict);
+                if let Some(word)=access.word(){table.set_access_word(destination,word);}
                 self.note(&self.shards[shard], key, expires_at);
                 old
             }
@@ -750,6 +786,7 @@ impl ByteStore {
     where
         C: AsRef<[T]> + IntoIterator<Item = T>,
     {
+        let _reclaim = super::access::ReclaimOnExit(self);
         #[cfg(not(debug_assertions))]
         return self.try_transaction_observed_core(keys, f, published);
         #[cfg(debug_assertions)]
@@ -801,7 +838,13 @@ impl ByteStore {
                 ));
             }
             let change = changes.into_iter().next().unwrap();
-            let retired = self.apply_change(&mut table, route, key, bucket, change.into().inherit(protected));
+            let retired = self.apply_change(
+                &mut table,
+                route,
+                key,
+                bucket,
+                change.into().inherit(protected),
+            );
             published();
             drop(table);
             drop(retired);
@@ -841,7 +884,10 @@ impl ByteStore {
                 row.and_then(|(_, entry)| entry)
             })
             .collect();
-        let protection: SmallVec<[bool; 4]> = entries.iter().map(|row| row.is_some_and(|row| row.no_evict)).collect();
+        let protection: SmallVec<[bool; 4]> = entries
+            .iter()
+            .map(|row| row.is_some_and(|row| row.no_evict))
+            .collect();
         let (changes, out) = f(&entries, expired)?;
         let _ = pending.insert(out);
         drop(entries);

@@ -521,30 +521,71 @@ fn loaded_index(backend: &impl NativeBackend) -> crate::native::search::SearchIn
 fn protected_object_transfers_keep_both_postings_and_explicit_metadata() {
     let store = crate::ByteStore::new(4);
     schema(&store);
-    Native::new(&store).hset(b"d:source", b"a", b"before").unwrap();
+    Native::new(&store)
+        .hset(b"d:source", b"a", b"before")
+        .unwrap();
     let id = sequence(&store, b"d:source");
-    transaction(&store, &[b"d:source"], |rows| Ok((vec![TransactionEdit::Metadata {
-        expires_at: rows[0].unwrap().expires_at, no_evict: true,
-    }], ()))).unwrap();
+    transaction(&store, &[b"d:source"], |rows| {
+        Ok((
+            vec![TransactionEdit::Metadata {
+                expires_at: rows[0].unwrap().expires_at,
+                no_evict: true,
+            }],
+            (),
+        ))
+    })
+    .unwrap();
     assert_eq!(sequence(&store, b"d:source"), id);
     rename(&store, &[b"d:source", b"d:destination"], |rows| {
         let source = rows[0].unwrap();
-        Ok((vec![Change::Delete.into(), TransactionEdit::Put {
-            value: source.value.to_vec(), expires_at: source.expires_at,
-            no_evict: source.no_evict,
-        }], ()))
-    }).unwrap();
+        Ok((
+            vec![
+                Change::Delete.into(),
+                TransactionEdit::Put {
+                    value: source.value.to_vec(),
+                    expires_at: source.expires_at,
+                    no_evict: source.no_evict, access: Default::default(),},
+            ],
+            (),
+        ))
+    })
+    .unwrap();
     assert_eq!(sequence(&store, b"d:destination"), id);
     assert_eq!(sequence(&store, b"d:source"), None);
-    assert!(store.native_entry(b"d:destination", |row| row.unwrap().no_evict).unwrap());
-    transaction(&store, &[b"d:destination"], |rows| Ok((vec![TransactionEdit::Put {
-        value: rows[0].unwrap().value.to_vec(), expires_at: None, no_evict: false,
-    }], ()))).unwrap();
-    assert!(!store.native_entry(b"d:destination", |row| row.unwrap().no_evict).unwrap());
+    assert!(
+        store
+            .native_entry(b"d:destination", |row| row.unwrap().no_evict)
+            .unwrap()
+    );
+    transaction(&store, &[b"d:destination"], |rows| {
+        Ok((
+            vec![TransactionEdit::Put {
+                value: rows[0].unwrap().value.to_vec(),
+                expires_at: None,
+                no_evict: false, access: Default::default(),}],
+            (),
+        ))
+    })
+    .unwrap();
+    assert!(
+        !store
+            .native_entry(b"d:destination", |row| row.unwrap().no_evict)
+            .unwrap()
+    );
     assert_ne!(sequence(&store, b"d:destination"), id);
     let mut index = loaded_index(&store);
-    index.refresh(|stamps, visit| store.index_snapshot(stamps, visit)).unwrap();
-    assert_eq!(index.query(b"before", None).unwrap().iter().map(|hit| hit.name).collect::<Vec<_>>(), [b"d:destination".as_slice()]);
+    index
+        .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+        .unwrap();
+    assert_eq!(
+        index
+            .query(b"before", None)
+            .unwrap()
+            .iter()
+            .map(|hit| hit.name)
+            .collect::<Vec<_>>(),
+        [b"d:destination".as_slice()]
+    );
 }
 
 #[test]

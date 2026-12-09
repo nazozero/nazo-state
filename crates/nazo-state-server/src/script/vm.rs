@@ -79,6 +79,8 @@ pub(super) struct Vm {
 }
 pub(super) struct Mode<'scope, 'catalog> {
     pub(super) readonly: bool,
+    pub(super) flags: super::Flags,
+    pub(super) admission: super::Admission,
     pub(super) client: RespVersion,
     pub(super) function: bool,
     pub(super) context: Option<super::Context<'scope, 'catalog>>,
@@ -304,6 +306,8 @@ impl Vm {
         let function = self.functions.borrow()[*function].clone();
         let Mode {
             readonly,
+            flags,
+            admission,
             client,
             function: is_function,
             context,
@@ -326,6 +330,7 @@ impl Vm {
         let inner = Cell::new(RespVersion::Resp2);
         let propagation = Cell::new(3u8);
         let selected = Cell::new(context.map_or(0, |context| context.database.0));
+        let script_slot = Cell::new(source_keys.first().map(|key| crate::cluster::slot(key)));
         let fieldsets = std::cell::RefCell::new(crate::himport::Fieldsets::default());
         lua.scope(|scope| {
             if let Some(routing) = context.and_then(|context| context.routing) {
@@ -358,6 +363,7 @@ impl Vm {
             let inner = &inner;
             let selected = &selected;
             let fieldsets = &fieldsets;
+            let script_slot = &script_slot;
             for protected in [false, true] {
                 self.calls.raw_set(
                     if protected { "pcall" } else { "call" },
@@ -368,11 +374,30 @@ impl Vm {
                         let args = Args::from_spans(&data, &spans);
                         self.running.check()?;
                         let access = crate::commands::script_access(args, readonly);
+                        let valid_arity = crate::commands::acl_metadata(args).is_none_or(|(_, row)| {
+                            let arity = row[1].as_i64().expect("command arity");
+                            args.len() >= arity.unsigned_abs() as usize && (arity < 0 || args.len() == arity as usize)
+                        });
                         let mut reply = Vec::new();
-                        if let Err(error) = access {
+                        let mut rejected = true;
+                        if !valid_arity {
+                            resp::error(&mut reply, "-ERR Wrong number of args calling Redis command from script");
+                        } else if admission.stale && !crate::replication::follower::command_allows_stale(args) {
+                            resp::error(&mut reply, "-ERR Can not execute the command on a stale replica");
+                        } else if let Err(error) = access {
                             resp::error(&mut reply, error);
                         } else if !crate::acl::current_check(args, &mut reply) {
+                        } else if admission.replica && access == Ok(true) {
+                            resp::error(&mut reply, "-READONLY You can't write against a read only replica.");
+                        } else if admission.oom && !flags.allow_oom() && !self.running.wrote()
+                            && crate::memory_controls::deny_oom(args)
+                        {
+                            resp::error(&mut reply, "-OOM command not allowed when used memory > 'maxmemory'.");
+                        } else if !flags.route(args, context, admission, script_slot, db, &mut reply)
+                            .map_err(|error| lua_error(error.to_string()))?
+                        {
                         } else {
+                            rejected = false;
                             if access == Ok(true) {
                                 self.running.write()?;
                             }
@@ -447,6 +472,7 @@ impl Vm {
                                 return Err(lua_error(e.to_string()));
                             }
                         }
+                        if rejected { crate::diagnostics::rejected(args, &reply); }
                         if reply.starts_with(b"-ERR unknown command '") {
                             reply = b"-ERR Unknown Redis command called from script\r\n".to_vec();
                         }
@@ -505,7 +531,7 @@ impl Vm {
                 if name.is_empty() || !name.iter().all(|b| b.is_ascii_alphanumeric() || *b == b'_') {
                     return Err(lua_error("Library names and function names can only contain letters, numbers, or underscores(_)."));
                 }
-                if flags.iter().any(|v| !matches!(v.as_str(), "no-writes" | "allow-oom" | "allow-stale" | "no-cluster" | "allow-cross-slot-keys")) {
+                if super::Flags::function(&flags).is_none() {
                     return Err(lua_error("unknown function flag"));
                 }
                 let mut functions = self.functions.borrow_mut();

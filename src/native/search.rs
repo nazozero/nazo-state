@@ -19,12 +19,20 @@ pub struct QueryOptions {
     pub verbatim: bool,
     pub no_stopwords: bool,
     pub slop: Option<usize>,
+    pub in_order: bool,
 }
 
 impl Default for QueryOptions {
     fn default() -> Self {
-        Self { dialect: 2, min_prefix: 2, max_expansions: 200,
-            verbatim: false, no_stopwords: false, slop: None }
+        Self {
+            dialect: 2,
+            min_prefix: 2,
+            max_expansions: 200,
+            verbatim: false,
+            no_stopwords: false,
+            slop: None,
+            in_order: false,
+        }
     }
 }
 
@@ -43,6 +51,9 @@ impl Default for IndexingOptions {
 pub struct QueryResults<'a> {
     pub matches: Vec<SearchMatch<'a>>,
     pub prefix_expansions_limited: bool,
+    /// Posting entries visited while evaluating TEXT, TAG and NUMERIC filters.
+    /// Vector graph work is deliberately not included in this counter.
+    pub postings_read: usize,
 }
 
 #[derive(Clone, Copy)]
@@ -280,7 +291,7 @@ fn charge(used: &mut usize, amount: usize) -> io::Result<()> {
 }
 struct Document {
     length: usize,
-    frequencies: BTreeMap<(usize, Vec<u8>), usize>,
+    frequencies: BTreeMap<Vec<u8>, usize>,
     bytes: usize,
     shard: usize,
     source_shard: usize,
@@ -306,6 +317,9 @@ struct Data {
     sequences: Option<BTreeMap<u64, Vec<u8>>>,
     numbers: BTreeMap<(usize, u64), BTreeSet<Vec<u8>>>,
     terms: BTreeMap<(usize, Vec<u8>), BTreeSet<Vec<u8>>>,
+    // One count per global TEXT term avoids rebuilding cross-field unions for
+    // every BM25 leaf. Per-document frequencies already deduplicate fields.
+    term_documents: BTreeMap<Vec<u8>, usize>,
     mutable_graphs: BTreeMap<usize, graph::Graph>,
     stamps: Vec<ShardStamp>,
     bytes: usize,
@@ -819,11 +833,14 @@ impl SearchIndex {
         }
         for term in &doc.terms {
             if matches!(self.schema.fields[term.0].kind, FieldKind::Text) {
-                if !term.1.starts_with(b"+") {
-                    doc.length += 1;
+                let raw = !term.1.starts_with(b"+");
+                let weight = self.schema.fields[term.0].options.weight as f32;
+                let frequency = ((weight * if raw { 1. } else { 0.2 }) as u32).max(1) as usize;
+                if raw {
+                    doc.length += frequency;
                 }
                 charge(&mut doc.bytes, 64 + term.1.len())?;
-                *doc.frequencies.entry(term.clone()).or_default() += 1;
+                *doc.frequencies.entry(term.1.clone()).or_default() += frequency;
             }
         }
         doc.terms.sort_unstable();
@@ -1062,6 +1079,16 @@ impl SearchIndex {
                             .or_default()
                             .insert(change.source.clone());
                     }
+                    for word in doc.frequencies.keys() {
+                        use std::collections::btree_map::Entry;
+                        match self.data.term_documents.entry(word.clone()) {
+                            Entry::Vacant(entry) => {
+                                charge(&mut self.data.bytes, 64 + word.len())?;
+                                entry.insert(1);
+                            }
+                            Entry::Occupied(mut entry) => *entry.get_mut() += 1,
+                        }
+                    }
                     self.data.length += doc.length;
                     if let Some(sequences) = &mut self.data.sequences {
                         charge(&mut self.data.bytes, 64 + change.source.len())?;
@@ -1106,6 +1133,17 @@ impl SearchIndex {
                 self.data.bytes -= 64 + source.len();
             }
             self.data.length -= doc.length;
+            for word in doc.frequencies.keys() {
+                if let std::collections::btree_map::Entry::Occupied(mut entry) =
+                    self.data.term_documents.entry(word.clone())
+                {
+                    *entry.get_mut() -= 1;
+                    if *entry.get() == 0 {
+                        self.data.bytes -= 64 + word.len();
+                        entry.remove();
+                    }
+                }
+            }
             for (i, n) in doc.numbers {
                 if let std::collections::btree_map::Entry::Occupied(mut entry) =
                     self.data.numbers.entry((i, selection::numeric_key(n)))
@@ -1171,23 +1209,51 @@ impl SearchIndex {
         let avg = self.data.length as f64 / self.data.docs.len().max(1) as f64;
         let penalty = f64::from(1.2f32)
             * (f64::from(1.0f32 - 0.75f32) + f64::from(0.75f32 * doc.length as f32) / avg);
+        fn score(doc: &Document, term: &selection::ScorePart, penalty: f64) -> Option<f64> {
+            use selection::ScorePart;
+            let (frequency, idf) = match term {
+                ScorePart::Term(term) => {
+                    let count = *doc.frequencies.get(&term.word).unwrap_or(&0) as f64;
+                    if count == 0.
+                        || !term.fields.iter().any(|&field| {
+                            doc.terms
+                                .binary_search_by(|(index, word)| {
+                                    index.cmp(&field).then_with(|| word.cmp(&term.word))
+                                })
+                                .is_ok()
+                        })
+                    {
+                        return None;
+                    }
+                    (count, term.idf)
+                }
+                ScorePart::Virtual => (1., 1.),
+                ScorePart::Group {
+                    parts,
+                    first,
+                    eligible,
+                } => {
+                    if eligible
+                        .as_ref()
+                        .is_some_and(|ids| !ids.contains(&doc.order))
+                    {
+                        return None;
+                    }
+                    let mut values = parts.iter().filter_map(|part| score(doc, part, penalty));
+                    let value = values.next()?;
+                    return Some(if *first {
+                        value
+                    } else {
+                        values.fold(value, |sum, value| sum + value)
+                    });
+                }
+            };
+            Some(idf * frequency * f64::from(1.2f32 + 1.) / (frequency + penalty))
+        }
         terms
             .iter()
-            .map(|term| {
-                let (frequency, idf, weight) = if let Some(term) = term {
-                    let count = *doc.frequencies.get(term).unwrap_or(&0) as f64;
-                    if count == 0. {
-                        return 0.;
-                    }
-                    let df = self.data.terms.get(term).map_or(0, BTreeSet::len) as f64;
-                    let idf = (1. + (self.data.docs.len() as f64 - df + 0.5) / (df + 0.5)).ln();
-                    (count, idf, self.schema.fields[term.0].options.weight)
-                } else {
-                    (1., 1., 1.)
-                };
-                weight * idf * frequency * f64::from(1.2f32 + 1.) / (frequency + penalty)
-            })
-            .sum()
+            .filter_map(|term| score(doc, term, penalty))
+            .fold(0., |sum, value| sum + value)
     }
 
     /// Stable document identifier committed with the indexed source mutation.
@@ -1370,12 +1436,14 @@ impl SearchIndex {
                     }),
             );
         } else {
-            let mut docs = self
-                .data
-                .docs
-                .iter()
-                .filter(|(key, _)| include(key))
-                .collect::<Vec<_>>();
+            let mut docs = if let Some(names) = &plan.hits {
+                names
+                    .iter()
+                    .filter_map(|name| self.data.docs.get_key_value(*name))
+                    .collect::<Vec<_>>()
+            } else {
+                self.data.docs.iter().collect::<Vec<_>>()
+            };
             docs.sort_unstable_by(|(ka, a), (kb, b)| a.order.cmp(&b.order).then(ka.cmp(kb)));
             matches.extend(docs.into_iter().map(|(name, doc)| SearchMatch {
                 score: rank(doc),
@@ -1391,6 +1459,7 @@ impl SearchIndex {
         Ok(QueryResults {
             matches,
             prefix_expansions_limited: plan.prefix_expansions_limited,
+            postings_read: plan.postings_read,
         })
     }
 }

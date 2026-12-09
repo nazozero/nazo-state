@@ -510,8 +510,14 @@ impl Operation {
                     match change {
                         nazo_state::TransactionEdit::Value(change) => rows.set(index, change)?,
                         nazo_state::TransactionEdit::Touch => rows.touch(index)?,
-                        nazo_state::TransactionEdit::Put { value, expires_at, no_evict } => rows.put_object(index, value, expires_at, no_evict)?,
-                        nazo_state::TransactionEdit::Metadata { expires_at, no_evict } => rows.metadata(index, expires_at, no_evict)?,
+                        nazo_state::TransactionEdit::Put {
+                            value,
+                            expires_at,
+                            no_evict, ..} => rows.put_object(index, value, expires_at, no_evict)?,
+                        nazo_state::TransactionEdit::Metadata {
+                            expires_at,
+                            no_evict,
+                        } => rows.metadata(index, expires_at, no_evict)?,
                         nazo_state::TransactionEdit::Expiration(at) => rows.expire(index, at)?,
                         nazo_state::TransactionEdit::Representation { value, expires_at } => {
                             rows.representation(index, value, expires_at)?;

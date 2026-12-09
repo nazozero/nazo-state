@@ -9,7 +9,7 @@ use std::{
     net::{SocketAddr, TcpStream},
     sync::{
         Arc, Mutex, MutexGuard, OnceLock, TryLockError,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicI64, Ordering},
     },
     thread,
     time::{Duration, UNIX_EPOCH},
@@ -66,6 +66,10 @@ pub(crate) struct Primary {
     active: AtomicBool,
     persistence: OnceLock<Arc<crate::persistence::Persistence>>,
     pending_ack: AtomicBool,
+    published_offset: AtomicI64,
+    published_first: AtomicI64,
+    published_bytes: AtomicI64,
+    identity: Mutex<String>,
     publications: Mutex<Publications>,
     dirty: Mutex<BTreeMap<Vec<u8>, Ownership>>,
     observer: OnceLock<Arc<nazo_state::KeyObserver>>,
@@ -187,7 +191,7 @@ pub(crate) fn wire(out: &mut Vec<u8>, args: &[&[u8]]) {
         resp::bulk(out, Some(s));
     }
 }
-pub(super) fn unpack(k: &[u8]) -> io::Result<(u64, &[u8])> {
+pub(crate) fn unpack(k: &[u8]) -> io::Result<(u64, &[u8])> {
     if k.first() != Some(&255) {
         return Ok((0, k));
     }
@@ -299,9 +303,15 @@ impl State {
                         b"ABSTTL",
                     ],
                 );
-                if row.no_evict {
-                    wire(&mut fallback, &[b"BLESS", b"SET", key, b"NO-EVICT"]);
-                }
+                wire(
+                    &mut fallback,
+                    &[
+                        b"BLESS",
+                        if row.no_evict { b"SET" } else { b"CLEAR" },
+                        key,
+                        b"NO-EVICT",
+                    ],
+                );
             } else {
                 wire(&mut fallback, &[b"DEL", key]);
             }
@@ -370,10 +380,18 @@ impl State {
             if row.no_evict {
                 out.push(241);
             }
-            let data = super::rdb::object_at(row.value, key, true)?;
-            out.push(data[0]);
-            super::rdb::string_out(&mut out, key);
-            out.extend_from_slice(&data[1..]);
+            if nazo_state::native::value_type(row.value)? == "string" {
+                // Large strings already have their final RDB representation.
+                // Avoid allocating and copying a second complete object body.
+                out.push(0);
+                super::rdb::string_out(&mut out, key);
+                super::rdb::string_out(&mut out, nazo_state::native::decode_string(row.value)?);
+            } else {
+                let data = super::rdb::object_at(row.value, key, true)?;
+                out.push(data[0]);
+                super::rdb::string_out(&mut out, key);
+                out.extend_from_slice(&data[1..]);
+            }
             Ok(())
         })?;
         if let Some(row) = catalog {
@@ -385,6 +403,16 @@ impl State {
     }
 }
 impl Primary {
+    fn identity(&self) -> String {
+        let mut current = self.identity.lock().unwrap();
+        if current.is_empty() { *current = id(); }
+        current.clone()
+    }
+    fn published(&self, state: &State) {
+        self.published_first.store(state.backlog.front().map_or(0, |row| row.0 + 1), Ordering::Relaxed);
+        self.published_bytes.store(state.backlog.front().map_or(0, |row| state.offset - row.0), Ordering::Relaxed);
+        self.published_offset.store(state.offset, Ordering::Release);
+    }
     pub(crate) fn persistence(&self, persistence: Arc<crate::persistence::Persistence>) {
         let _ = self.persistence.set(persistence.clone());
         self.state.lock().unwrap().persistence = Some(persistence);
@@ -464,7 +492,8 @@ impl Primary {
         }
     }
     pub(crate) fn capture(&self, state: &mut State, db: &impl Engine) -> i64 {
-        match self.refresh(state, db) {
+        if state.id.is_empty() { state.id = self.identity(); }
+        let offset = match self.refresh(state, db) {
             Ok(position) => position,
             Err(e) => {
                 eprintln!("replication history invalidated: {e}");
@@ -473,10 +502,13 @@ impl Primary {
                 }
                 *self.publications.lock().unwrap() = Publications::default();
                 state.reset();
+                self.identity.lock().unwrap().clone_from(&state.id);
                 self.replicas.lock().unwrap().clear();
                 0
             }
-        }
+        };
+        self.published(state);
+        offset
     }
     /// Called at the store's snapshot publication boundary. The persisted RDB
     /// is the new baseline; downstream replicas must request that baseline too.
@@ -484,6 +516,8 @@ impl Primary {
         self.dirty.lock().unwrap().clear();
         *self.publications.lock().unwrap() = Publications::default();
         state.reset();
+        self.identity.lock().unwrap().clone_from(&state.id);
+        self.published(state);
         self.replicas.lock().unwrap().clear();
     }
     pub(crate) fn acked(&self, target: i64) -> usize {
@@ -493,6 +527,10 @@ impl Primary {
             .values()
             .filter(|p| p.feedback.lock().unwrap().ack.is_some_and(|n| n >= target))
             .count()
+    }
+    pub(crate) fn shutdown_ready(&self) -> bool {
+        let target = self.published_offset.load(Ordering::Acquire);
+        self.replicas.lock().unwrap().values().all(|peer| peer.feedback.lock().unwrap().ack.unwrap_or(0) >= target)
     }
     pub(crate) fn fsynced(&self, target: i64) -> usize {
         self.replicas
@@ -520,6 +558,7 @@ impl Primary {
                 let mut bytes = Vec::new();
                 wire(&mut bytes, &[b"REPLCONF", b"GETACK", b"*"]);
                 state.append(bytes);
+                self.published(&state);
             }
         });
     }
@@ -565,9 +604,15 @@ impl Primary {
             self.publications.lock().unwrap().extend(batch);
         }
     }
-    pub(crate) fn sweep(&self, db: &impl Engine) -> io::Result<()> {
+    pub(crate) fn sweep(
+        &self,
+        db: &impl Engine,
+        waiters: &crate::session::Waiters,
+    ) -> io::Result<()> {
         if !self.active() {
-            return db.sweep();
+            db.sweep()?;
+            waiters.memory.admit(db, waiters, false)?;
+            return Ok(());
         }
         // A busy command already owns the capture boundary. Maintenance must
         // never park its reactor behind that command merely to perform a sweep.
@@ -575,25 +620,23 @@ impl Primary {
             return Ok(());
         };
         db.sweep()?;
+        waiters.memory.admit(db, waiters, false)?;
         self.capture(&mut history, db);
         Ok(())
     }
     pub(crate) fn info(&self) -> String {
-        let mut s = self.state.lock().unwrap();
-        if s.id.is_empty() {
-            s.id = id();
-        }
+        let id = self.identity();
         let replicas = self.replicas.lock().unwrap();
         let mut text = format!(
             "# Replication\r\nrole:master\r\nconnected_slaves:{}\r\nmaster_failover_state:no-failover\r\nmaster_replid:{}\r\nmaster_replid2:{}\r\nmaster_repl_offset:{}\r\nsecond_repl_offset:-1\r\nrepl_backlog_active:{}\r\nrepl_backlog_size:{}\r\nrepl_backlog_first_byte_offset:{}\r\nrepl_backlog_histlen:{}\r\n",
             replicas.len(),
-            s.id,
+            id,
             "0".repeat(40),
-            s.offset,
+            self.published_offset.load(Ordering::Acquire),
             usize::from(self.active()),
             BACKLOG,
-            s.backlog.front().map_or(0, |p| p.0 + 1),
-            s.backlog.front().map_or(0, |p| s.offset - p.0)
+            self.published_first.load(Ordering::Relaxed),
+            self.published_bytes.load(Ordering::Relaxed)
         );
         for (i, p) in replicas.values().enumerate() {
             let feedback = p.feedback.lock().unwrap();
@@ -613,11 +656,10 @@ impl Primary {
         text
     }
     pub(crate) fn role(&self, out: &mut Vec<u8>) {
-        let s = self.state.lock().unwrap();
         let replicas = self.replicas.lock().unwrap();
         out.extend_from_slice(b"*3\r\n");
         resp::bulk(out, Some(b"master"));
-        resp::int(out, s.offset);
+        resp::int(out, self.published_offset.load(Ordering::Acquire));
         out.extend_from_slice(resp::numeric_line(
             &mut [0; 24],
             b'*',
@@ -654,7 +696,7 @@ impl Primary {
             return Err(io::Error::other("replica connection limit exceeded"));
         }
         if s.id.is_empty() {
-            s.id = id();
+            s.id = self.identity();
         }
         self.capture(&mut s, db);
         self.active.store(true, Ordering::Release);

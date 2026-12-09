@@ -381,10 +381,23 @@ pub(super) fn execute(
     db: &impl crate::engine::Engine,
     id: nazo_state::DatabaseId,
     index: &SearchIndex,
+    c: Cursor<'_>,
+    version: RespVersion,
+    out: &mut Vec<u8>,
+    settings: &super::config::Settings,
+) -> io::Result<()> {
+    execute_profile(db, id, index, c, version, out, settings, None)
+}
+#[allow(clippy::too_many_arguments)]
+pub(super) fn execute_profile(
+    db: &impl crate::engine::Engine,
+    id: nazo_state::DatabaseId,
+    index: &SearchIndex,
     mut c: Cursor<'_>,
     version: RespVersion,
     out: &mut Vec<u8>,
     settings: &super::config::Settings,
+    mut profile: Option<&mut super::profile::Trace>,
 ) -> io::Result<()> {
     let started = Instant::now();
     let mut opt = parse_prefix(&mut c)?;
@@ -519,13 +532,27 @@ pub(super) fn execute(
         ));
     }
     let query_options = settings.query(Some(settings.dialect.max(2)));
-    let text_report = index.query_with_report(opt.text, None, query_options)?;
+    let text_filter = query::parameters(opt.text, &params)?;
+    let vector_filter = query::parameters(opt.filter, &params)?;
+    if let Some(trace) = profile.as_deref_mut() {
+        trace.mark("Parse arguments", 0);
+    }
+    let text_report = index.query_with_report(&text_filter, None, query_options)?;
+    if let Some(trace) = profile.as_deref_mut() {
+        trace.index(
+            text_report.postings_read,
+            text_report.prefix_expansions_limited,
+        );
+    }
     let mut text = text_report.matches;
     query::apply_scorer(&mut text, opt.scorer.or(Some(settings.scorer)), settings)?;
     text.sort_by(|a, b| b.score.total_cmp(&a.score));
     text.truncate(opt.window);
+    if let Some(trace) = profile.as_deref_mut() {
+        trace.mark("Text query", text.len());
+    }
     let vector_report = index.query_with_report(
-        opt.filter,
+        &vector_filter,
         Some(Knn {
             field: opt.field,
             blob,
@@ -541,6 +568,13 @@ pub(super) fn execute(
         }),
         query_options,
     )?;
+    if let Some(trace) = profile.as_deref_mut() {
+        trace.index(
+            vector_report.postings_read,
+            vector_report.prefix_expansions_limited,
+        );
+        trace.mark("Vector query", vector_report.matches.len());
+    }
     let vectors = vector_report.matches;
     let mut fused = BTreeMap::<&[u8], Ranked<'_>>::new();
     for (rank, hit) in text.into_iter().enumerate() {
@@ -597,6 +631,9 @@ pub(super) fn execute(
                 })
                 .then(a.hit.name.cmp(b.hit.name))
         });
+    }
+    if let Some(trace) = profile.as_deref_mut() {
+        trace.mark("Fusion", fused.len());
     }
     let explicit_load = steps
         .iter()
@@ -656,13 +693,21 @@ pub(super) fn execute(
             settings,
         },
     )?;
+    let count = result.rows.len();
+    if let Some(trace) = profile.as_deref_mut() {
+        trace.mark("Aggregate", count);
+    }
     if opt
         .timeout
         .is_some_and(|timeout| timeout > 0 && started.elapsed().as_millis() > timeout as u128)
     {
         return Err(invalid("SEARCH_TIMEDOUT Timeout limit was reached"));
     }
-    emit(result, opt.expand, version, started, out)
+    emit(result, opt.expand, version, started, out)?;
+    if let Some(trace) = profile {
+        trace.mark("Serialize", count);
+    }
+    Ok(())
 }
 fn emit(
     result: aggregate::Results,

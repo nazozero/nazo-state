@@ -1,12 +1,14 @@
 """Real persistence files, selective AOF recovery, immutable backups and fsync ACKs."""
 import argparse
 from contextlib import closing, contextmanager
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import shutil
 import socket
 from tempfile import TemporaryDirectory
 import time
+from threading import Event
 
 from matrix import running, PROFILE_MODULES
 from replication_offsets import eventually, info
@@ -15,7 +17,7 @@ from wire import Connection
 
 
 @contextmanager
-def redis_server(args, directory, appendonly=False):
+def redis_server(args, directory, appendonly=False, extra_args=()):
     with socket.socket() as temporary:
         temporary.bind(('127.0.0.1', 0))
         port = temporary.getsockname()[1]
@@ -24,6 +26,7 @@ def redis_server(args, directory, appendonly=False):
                '--appendfsync', 'always', '--repl-diskless-sync-delay', '0']
     for name in PROFILE_MODULES:
         command.extend(['--loadmodule', args.modules / f'{name}.so'])
+    command.extend(extra_args)
     with running(command, directory, port) as port:
         yield port
 
@@ -171,7 +174,7 @@ def scenario(args, output):
                 query(primary, 'Nazo replica durable FACK', ['*', [[':', '1'], [':', '1']]], 'WAITAOF', 1, 1, 3000)
                 check('replica rejects WAITAOF', True, replica.request('WAITAOF', 0, 0, 1)[1].startswith('ERR WAITAOF cannot be used with replica instances.'))
 
-    if args.scope in ('all', 'admin', 'transactions'):
+    if args.scope in ('all', 'admin', 'transactions', 'scheduling'):
         for protocol in (2, 3):
             with TemporaryDirectory() as temporary:
                 directory = Path(temporary)
@@ -256,11 +259,168 @@ def scenario(args, output):
                         pair('AOF enabled transaction final', 'GET', 'dynamic')
                         execute('CONFIG disable before following writes', [('CONFIG', 'SET', 'appendonly', 'no'),
                                                                            ('SET', 'dynamic', 99), ('CONFIG', 'GET', 'appendonly')])
+                    if args.scope in ('all', 'scheduling'):
+                        def settled(connection):
+                            status = persistence_info(connection)
+                            return all(status.get(name, '0') == '0' for name in ('aof_rewrite_in_progress',
+                                       'rdb_bgsave_in_progress', 'aof_rewrite_scheduled', 'rdb_bgsave_scheduled'))
+                        pair('backup scheduled rewrite/start', 'BACKUP', 'START')
+                        for connection in (oracle, actual):
+                            assert eventually(lambda: backup_info(connection)['state'] == 'incrementing', 10)
+                        pair('rewrite waits for open backup', 'BGREWRITEAOF')
+                        check(f'RESP{protocol}/scheduled rewrite visible', '1', persistence_info(actual)['aof_rewrite_scheduled'])
+                        pair('BGSAVE while backup incrementing', 'BGSAVE')
+                        pair('ABORT removes artifacts', 'BACKUP', 'ABORT')
+                        pair('ABORT clears LIST', 'BACKUP', 'LIST')
+                        for connection in (oracle, actual):
+                            status = backup_info(connection)
+                            check(f'RESP{protocol}/ABORT terminal state', dict(state='failed', error='aborted by user', end_time=0),
+                                  {name: status[name] for name in ('state', 'error', 'end_time')})
+                        pair('aborted cleanup', 'BACKUP', 'CLEANUP')
+                        for connection in (oracle, actual): assert eventually(lambda: settled(connection), 10)
+                        for command in ('BGSAVE', 'BGREWRITEAOF'):
+                            pair(command + '/duplicate/MULTI', 'MULTI')
+                            pair(command + '/duplicate/first', command)
+                            pair(command + '/duplicate/second', command)
+                            pair(command + '/duplicate/EXEC', 'EXEC')
+                            for connection in (oracle, actual): assert eventually(lambda: settled(connection), 10)
+                        pair('backup TTL default', 'CONFIG', 'GET', 'backup-sealed-ttl')
+                        pair('backup TTL enabled', 'CONFIG', 'SET', 'backup-sealed-ttl', 1)
+                        pair('expiring backup/start', 'BACKUP', 'START')
+                        for connection in (oracle, actual):
+                            assert eventually(lambda: backup_info(connection)['state'] == 'incrementing', 10)
+                        pair('expiring backup/seal', 'BACKUP', 'SEAL')
+                        for connection in (oracle, actual):
+                            assert eventually(lambda: backup_info(connection)['state'] == 'idle', 4)
+                        pair('expired backup/LIST', 'BACKUP', 'LIST')
                 if args.scope in ('all', 'transactions'):
                     for implementation, path in (('redis', reference), ('nazo', candidate)):
                         process = redis_server(args, path, True) if implementation == 'redis' else server(args.nazo_server, path, extra_args=('--appendonly', 'yes'))
                         with process as port, closing(Connection(port, protocol)) as connection:
                             query(connection, f'RESP{protocol}/{implementation}/dynamic AOF recovery', ['$', b'3'.hex()], 'GET', 'dynamic')
+
+    if args.scope in ('all', 'bless'):
+        for primary_kind in ('nazo', 'redis'):
+            with TemporaryDirectory() as temporary:
+                directory = Path(temporary)
+                native = directory / 'native'; native.mkdir()
+                foreign = directory / 'foreign'; foreign.mkdir()
+                with server(args.nazo_server, native, extra_args=('--appendonly', 'yes', '--appendfsync', 'always')) as n, \
+                        redis_server(args, foreign, True) as r, closing(Connection(n, 3)) as nc, closing(Connection(r, 3)) as rc:
+                    primary, replica = (nc, rc) if primary_kind == 'nazo' else (rc, nc)
+                    primary_port = n if primary_kind == 'nazo' else r
+                    for command in [('FT.CREATE', 'idx', 'ON', 'HASH', 'PREFIX', 1, 'doc:', 'SCHEMA', 'title', 'TEXT'),
+                                    ('HSET', 'doc:1', 'title', 'hello'), ('TS.CREATE', 'ts'), ('TS.ADD', 'ts', 1, 2),
+                                    ('BF.ADD', 'b', 'member'), ('SET', 'plain', 'value')]:
+                        result = primary.request(*command)
+                        assert result[0] != '-', (command, result)
+                    keys = ('doc:1', 'ts', 'b', 'plain')
+                    for key in keys: assert primary.request('BLESS', 'SET', key, 'NO-EVICT')[0] != '-'
+                    replica.request('REPLICAOF', '127.0.0.1', primary_port)
+                    assert eventually(lambda: info(replica).get('master_link_status') == 'up', 10)
+                    reads = [('BLESS', 'GET', key) for key in keys] + [('FT.SEARCH', 'idx', 'hello'),
+                            ('TS.RANGE', 'ts', '-', '+'), ('BF.EXISTS', 'b', 'member'), ('GET', 'plain')]
+                    for command in reads:
+                        check(f'{primary_kind}/full sync/' + ' '.join(command), primary.request(*command), replica.request(*command))
+                    primary.request('BLESS', 'CLEAR', 'plain', 'NO-EVICT')
+                    primary.request('HSET', 'doc:1', 'title', 'hello world')
+                    query(primary, primary_kind + '/incremental ACK', [':', '1'], 'WAIT', 1, 3000)
+                    for command in reads:
+                        check(f'{primary_kind}/incremental/' + ' '.join(command), primary.request(*command), replica.request(*command))
+                    expected = [nc.request(*command) for command in reads]
+                    if primary_kind == 'redis': nc.request('REPLICAOF', 'NO', 'ONE')
+                    query(nc, primary_kind + '/blessed rewrite', ['+', 'Background append only file rewriting started'], 'BGREWRITEAOF')
+                    assert eventually(lambda: persistence_info(nc).get('aof_rewrite_in_progress') == '0', 10)
+                with server(args.nazo_server, native, extra_args=('--appendonly', 'yes')) as port, closing(Connection(port, 3)) as c:
+                    for command, value in zip(reads, expected, strict=True):
+                        check(f'{primary_kind}/AOF rewrite recovery/' + ' '.join(command), value, c.request(*command))
+
+    if args.scope in ('all', 'lifecycle'):
+        with TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            appendname = '档 案"\t.aof'
+            extra = ('--appendonly', 'yes', '--appendfilename', appendname, '--appendfsync', 'everysec')
+            with server(args.nazo_server, directory, extra_args=extra) as port, closing(Connection(port, 3)) as c:
+                c.request('SET', 'payload', b'x' * (8 * 1024 * 1024))
+                c.request('SET', 'sequence', 0)
+                finished = Event()
+                latencies = []
+                def writer():
+                    with closing(Connection(port, 3)) as connection:
+                        while not finished.is_set():
+                            started = time.monotonic()
+                            response = connection.request('INCR', 'sequence')
+                            assert response[0] == ':', response
+                            latencies.append(time.monotonic() - started)
+                with ThreadPoolExecutor(max_workers=1) as pool:
+                    future = pool.submit(writer)
+                    try:
+                        for iteration in range(3):
+                            query(c, f'concurrent rewrite {iteration}', ['+', 'Background append only file rewriting started'], 'BGREWRITEAOF')
+                            assert eventually(lambda: persistence_info(c).get('aof_rewrite_in_progress') == '0', 20)
+                            check(f'rewrite {iteration}/reclaims old generations', 3, len(list((directory / 'appendonlydir').iterdir())))
+                    finally: finished.set()
+                    future.result()
+                accepted = c.request('GET', 'sequence')
+                query(c, 'concurrent rewrite prefix durable', ['*', [[':', '1'], [':', '0']]], 'WAITAOF', 1, 0, 3000)
+                output.write(json.dumps(dict(metric='concurrent rewrite latency seconds', samples=len(latencies),
+                                             p99=sorted(latencies)[int((len(latencies) - 1) * .99)], maximum=max(latencies))) + '\n')
+                for iteration in range(12):
+                    query(c, f'abort race {iteration}/start', ['+', 'OK'], 'BACKUP', 'START')
+                    query(c, f'abort race {iteration}/abort', ['+', 'OK'], 'BACKUP', 'ABORT')
+                    query(c, f'abort race {iteration}/cleanup', ['+', 'OK'], 'BACKUP', 'CLEANUP')
+                query(c, 'backup after cancellation races', ['+', 'OK'], 'BACKUP', 'START')
+                assert eventually(lambda: backup_info(c)['state'] == 'incrementing', 20), backup_info(c)
+                query(c, 'backup after cancellation seals', ['+', 'OK'], 'BACKUP', 'SEAL')
+                check('cancelled workers leave no orphan backup files', 3, len(list((directory / 'backupdir').iterdir())))
+            with server(args.nazo_server, directory, extra_args=extra) as port, closing(Connection(port, 3)) as c:
+                query(c, 'concurrent rewrite retains every acknowledged increment', accepted, 'GET', 'sequence')
+            foreign = directory / 'foreign'; foreign.mkdir()
+            shutil.copytree(directory / 'appendonlydir', foreign / 'appendonlydir')
+            with redis_server(args, foreign, True, ('--appendfilename', appendname)) as port, closing(Connection(port, 3)) as c:
+                query(c, 'Redis loads quoted Unicode manifest and accepted prefix', accepted, 'GET', 'sequence')
+
+    if args.scope in ('all', 'recovery'):
+        def frame(*arguments):
+            encoded = [str(value).encode() for value in arguments]
+            return b'*%d\r\n' % len(encoded) + b''.join(b'$%d\r\n' % len(value) + value + b'\r\n' for value in encoded)
+        prefix = frame('SET', 'accepted', 'one')
+        transaction = frame('MULTI') + frame('SET', 'uncommitted', 'value')
+        cases = [('complete legacy', prefix, True, False),
+                 ('partial bulk', prefix + frame('SET', 'tail', 'unfinished')[:-4], True, False),
+                 ('unfinished transaction', prefix + transaction, True, False),
+                 ('partial EXEC', prefix + transaction + frame('EXEC')[:-3], True, False),
+                 ('annotation', prefix + b'#TS:123456789\n#unfinished annotation', True, False),
+                 ('strict incomplete tail', prefix + frame('SET', 'tail', 'unfinished')[:-4], False, False),
+                 ('malformed tail', prefix + b'invalid\r\n', True, False),
+                 ('unknown command', prefix + frame('UNSUPPORTED'), True, False),
+                 ('nonfinal incomplete increment', prefix + transaction, True, True)]
+        with TemporaryDirectory() as temporary:
+            fixture = Path(temporary)
+            with redis_server(args, fixture) as port, closing(Connection(port, 3)) as c:
+                c.request('SET', 'root', 'rdb'); c.request('SAVE')
+            preamble = (fixture / 'dump.rdb').read_bytes()
+        cases += [('RDB preamble and command tail', preamble + prefix, True, False),
+                  ('RDB preamble and partial transaction', preamble + prefix + transaction, True, False)]
+        for label, contents, allow_truncated, nonfinal in cases:
+            results = []
+            for implementation in ('redis', 'nazo'):
+                with TemporaryDirectory() as temporary:
+                    directory = Path(temporary)
+                    if nonfinal:
+                        files = directory / 'appendonlydir'; files.mkdir()
+                        (files / 'one.aof').write_bytes(contents)
+                        (files / 'two.aof').write_bytes(frame('SET', 'later', 'valid'))
+                        (files / 'appendonly.aof.manifest').write_text('file one.aof seq 1 type i\nfile two.aof seq 2 type i\n')
+                    else: (directory / 'appendonly.aof').write_bytes(contents)
+                    extra = ('--aof-load-truncated', 'yes' if allow_truncated else 'no')
+                    process = redis_server(args, directory, True, extra) if implementation == 'redis' else server(args.nazo_server, directory, extra_args=('--appendonly', 'yes', *extra))
+                    try:
+                        with process as port, closing(Connection(port, 3)) as c:
+                            results.append(dict(started=True, values=[c.request('GET', key) for key in ('root', 'accepted', 'tail', 'uncommitted', 'later')]))
+                    except (RuntimeError, OSError, EOFError):
+                        results.append(dict(started=False))
+            check(label, results[0], results[1])
     return observations
 
 
@@ -270,7 +430,7 @@ def main():
     parser.add_argument('--modules', type=Path, required=True)
     parser.add_argument('--nazo-server', required=True)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--scope', choices=('all', 'snapshots', 'aof', 'backup', 'waits', 'admin', 'transactions'), default='all')
+    parser.add_argument('--scope', choices=('all', 'snapshots', 'aof', 'backup', 'waits', 'admin', 'transactions', 'scheduling', 'bless', 'lifecycle', 'recovery'), default='all')
     args = parser.parse_args()
     with args.output.open('w') as output:
         observations = scenario(args, output)

@@ -180,7 +180,19 @@ impl TransactionRead for Locked<'_> {
         for table in self.tables {
             table.visit_rows(|(key, value, expires_at, no_evict)| {
                 if self.physical || expires_at.is_none_or(|at| at > self.at) {
-                    visitor(key, EntryRef { value, expires_at, no_evict })?;
+                    let hash = self.store.write_route(key).0;
+                    let access_word = table
+                        .find(hash, key)
+                        .map_or(0, |bucket| table.physical_entry(bucket).access_word);
+                    visitor(
+                        key,
+                        EntryRef { access: table.find(hash,key).and_then(|bucket|table.physical_entry(bucket).access),
+                            access_word,
+                            value,
+                            expires_at,
+                            no_evict,
+                        },
+                    )?;
                 }
                 Ok(())
             })?;
@@ -244,6 +256,7 @@ impl ByteStore {
         commit: impl FnOnce(&dyn TransactionRead, &[(Vec<u8>, TransactionEdit)]) -> io::Result<()>,
         published: impl FnOnce(),
     ) -> io::Result<R> {
+        let _reclaim = super::access::ReclaimOnExit(self);
         #[cfg(not(debug_assertions))]
         return self.transaction_scope_core(physical, run, commit, published);
         #[cfg(debug_assertions)]
@@ -310,7 +323,13 @@ impl ByteStore {
             let route = self.write_route(&key);
             let table = &mut tables[route.1];
             let bucket = table.find(route.0, &key);
-            if let Some(value) = self.apply_change(table, route, &key, bucket, super::transaction::RowChange::from(edit).inherit(no_evict)) {
+            if let Some(value) = self.apply_change(
+                table,
+                route,
+                &key,
+                bucket,
+                super::transaction::RowChange::from(edit).inherit(no_evict),
+            ) {
                 retired.push(value);
             }
         }

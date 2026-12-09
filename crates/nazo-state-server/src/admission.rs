@@ -326,6 +326,7 @@ fn dispatch<E: Engine>(
     loop {
         let stream = match next_socket() {
             Ok(s) => s,
+            Err(_) if waiters.shutdown.stopped() => return Ok(()),
             Err(e) if native_io::accept_retry(&e) => continue,
             Err(e) if native_io::resource_pressure(&e) => {
                 thread::sleep(MAINTENANCE);

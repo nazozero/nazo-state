@@ -33,6 +33,35 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     }
 }
 
+impl<const SYNC: bool> crate::MemoryIntrospection for PublishFirstStore<SYNC> {
+    fn track_access(&self,word:u32)->Option<Box<crate::AccessState>>{crate::MemoryIntrospection::track_access(&self.0,word)}
+    fn access_config(&self) -> crate::AccessConfig {
+        crate::MemoryIntrospection::access_config(&self.0)
+    }
+    fn configure_access(&self, config: crate::AccessConfig) -> io::Result<()> {
+        crate::MemoryIntrospection::configure_access(&self.0, config)
+    }
+    fn memory_usage(&self) -> io::Result<crate::MemoryUsage> {
+        crate::MemoryIntrospection::memory_usage(&self.0)
+    }
+    fn key_memory(&self, key: &[u8]) -> io::Result<Option<crate::KeyMemory>> {
+        crate::MemoryIntrospection::key_memory(&self.0, key)
+    }
+    fn eviction_candidates(
+        &self,
+        cursor: u64,
+        count: usize,
+    ) -> io::Result<(u64, Vec<crate::EvictionCandidate>)> {
+        crate::MemoryIntrospection::eviction_candidates(&self.0, cursor, count)
+    }
+    fn reclaim_memory(&self) -> io::Result<()> {
+        crate::MemoryIntrospection::reclaim_memory(&self.0)
+    }
+    fn defer_reclaim(&self) -> io::Result<()> {
+        crate::MemoryIntrospection::defer_reclaim(&self.0)
+    }
+}
+
 impl<const SYNC: bool> PublishFirstStore<SYNC> {
     #[cfg(feature = "search")]
     pub fn search_cache(&self) -> &crate::native::search::order::Cache {

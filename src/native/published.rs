@@ -9,6 +9,9 @@ use std::{
 };
 
 impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
+    fn native_memory(&self) -> Option<&dyn crate::MemoryIntrospection> {
+        Some(self)
+    }
     fn native_bitmap_roaring(&self) -> bool {
         self.bitmap_roaring()
     }
@@ -53,8 +56,17 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
                 super::note_subexpiry_edit(self, keys[i], &change);
                 match change {
                     crate::TransactionEdit::Touch => batch.touch(i)?,
-                    crate::TransactionEdit::Put { value, expires_at, no_evict } => batch.put_object(i, value, expires_at, no_evict)?,
-                    crate::TransactionEdit::Metadata { expires_at, no_evict } => batch.metadata(i, expires_at, no_evict)?,
+                    crate::TransactionEdit::Put {
+                        value,
+                        expires_at,
+                        no_evict, access } => {
+                        batch.put_object(i, value, expires_at, no_evict)?;
+                        if !matches!(access, crate::AccessMetadata::Preserve) { batch.set_access(i, access)?; }
+                    },
+                    crate::TransactionEdit::Metadata {
+                        expires_at,
+                        no_evict,
+                    } => batch.metadata(i, expires_at, no_evict)?,
                     crate::TransactionEdit::Value(change) => batch.set(i, change)?,
                     crate::TransactionEdit::Expiration(at) => batch.expire(i, at)?,
                     crate::TransactionEdit::Representation { value, expires_at } => {
@@ -98,8 +110,17 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
                 super::note_subexpiry_edit(self, keys[i], &change);
                 match change {
                     crate::TransactionEdit::Touch => batch.touch(i)?,
-                    crate::TransactionEdit::Put { value, expires_at, no_evict } => batch.put_object(i, value, expires_at, no_evict)?,
-                    crate::TransactionEdit::Metadata { expires_at, no_evict } => batch.metadata(i, expires_at, no_evict)?,
+                    crate::TransactionEdit::Put {
+                        value,
+                        expires_at,
+                        no_evict, access } => {
+                        batch.put_object(i, value, expires_at, no_evict)?;
+                        if !matches!(access, crate::AccessMetadata::Preserve) { batch.set_access(i, access)?; }
+                    },
+                    crate::TransactionEdit::Metadata {
+                        expires_at,
+                        no_evict,
+                    } => batch.metadata(i, expires_at, no_evict)?,
                     crate::TransactionEdit::Value(change) => {
                         let reclaimed =
                             i == observed_index && expired && matches!(change, Change::Delete);

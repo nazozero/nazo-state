@@ -327,6 +327,7 @@ pub(super) fn wrong_arity(out: &mut Vec<u8>, name: &[u8]) {
     let module = name
         .get(..3)
         .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"FT."))
+        || name.get(..4).is_some_and(|prefix|prefix.eq_ignore_ascii_case(b"_FT."))
         || [
             b"VADD".as_slice(),
             b"VCARD",

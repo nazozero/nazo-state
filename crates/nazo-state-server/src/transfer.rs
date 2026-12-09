@@ -47,8 +47,11 @@ impl<'a> Transfer<'a> {
         } else {
             use nazo_state::native::search::order::{BatchPlan, CATALOG};
             db.command_scope(|read| {
-                let plan =
-                    BatchPlan::from_catalog(read.entry(CATALOG).map(|entry| entry.value), keys, db.search_indexing_options())?;
+                let plan = BatchPlan::from_catalog(
+                    read.entry(CATALOG).map(|entry| entry.value),
+                    keys,
+                    db.search_indexing_options(),
+                )?;
                 if let Some(plan) = plan {
                     let plan = plan.copying();
                     let keys = plan.keys();
@@ -174,7 +177,9 @@ impl<'a> Transfer<'a> {
             if self.kind != Kind::Copy {
                 rows.set(src, Change::Delete)?
             }
-            let Change::Put { value, expires_at } = put else { unreachable!() };
+            let Change::Put { value, expires_at } = put else {
+                unreachable!()
+            };
             rows.put_object(dst, value, expires_at, no_evict)?;
             if list {
                 rows.list_pushed(dst)

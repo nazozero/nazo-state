@@ -1,4 +1,5 @@
 pub(crate) mod pubsub;
+pub(crate) mod info;
 use crate::{
     admission::{WakeStream, wake_pair},
     native_io::{RawSocket, raw_socket},
@@ -40,6 +41,9 @@ impl Wake {
 pub(super) struct Waiters {
     pub(super) embedded_sweep: std::sync::atomic::AtomicU64,
     pub(super) config: crate::config::Config,
+    pub(super) memory: crate::memory_controls::Manager,
+    pub(super) migrations: crate::commands::migrate::Cache,
+    pub(super) shutdown: Arc<crate::shutdown::Shutdown>,
     pub(super) persistence: Arc<crate::persistence::Persistence>,
     pub(super) clients: crate::client::Registry,
     pub(super) tracking: Arc<crate::client::tracking::Hub>,
@@ -65,6 +69,7 @@ pub(super) enum Blocked {
     ClientPause(crate::client::pause::Wait),
     ScriptRoute(crate::script::route::Pending),
     Replicas(crate::replication::Wait),
+    Shutdown(crate::shutdown::Wait),
     List(crate::blocking_list::Block),
     Stream(crate::blocking_stream::Block),
 }
@@ -91,7 +96,7 @@ impl Blocked {
         match self {
             Self::Pause(pause) => Some(pause.deadline()),
             Self::ClientPause(pause) => pause.deadline(),
-            Self::ScriptRoute(_) => None,
+            Self::ScriptRoute(_) | Self::Shutdown(_) => None,
             Self::Replicas(w) => w.deadline(),
             Self::List(w) => w.deadline,
             Self::Stream(w) => w.deadline(),
@@ -109,6 +114,7 @@ impl Blocked {
             Self::ClientPause(pause) => Ok(pause.poll()),
             Self::ScriptRoute(_) => unreachable!("script routing is completed by Session"),
             Self::Replicas(w) => Ok(w.poll(out)),
+            Self::Shutdown(w) => w.poll(out),
             Self::List(w) => w.poll(db, v, out),
             Self::Stream(w) => w.poll(db, v, out),
         }
@@ -484,7 +490,9 @@ impl Session {
             true
         } else if wait.key_wait().is_some() {
             let mut history = primary.lock_if_active();
-            if let Some(aof) = primary.aof() { aof.health()?; }
+            if let Some(aof) = primary.aof() {
+                aof.health()?;
+            }
             let before = history.as_ref().map(|state| state.offset());
             let result = wait.poll(db, self.version, out);
             if let Some(state) = history.as_mut() {
@@ -652,7 +660,15 @@ impl Session {
         }
         self.version = version;
         let fields = if waiters.sentinel.is_some() { 6 } else { 7 };
-        out.extend_from_slice(resp::numeric_line(&mut [0;24], if version == RespVersion::Resp3 { b'%' } else { b'*' }, fields * if version == RespVersion::Resp3 { 1 } else { 2 }));
+        out.extend_from_slice(resp::numeric_line(
+            &mut [0; 24],
+            if version == RespVersion::Resp3 {
+                b'%'
+            } else {
+                b'*'
+            },
+            fields * if version == RespVersion::Resp3 { 1 } else { 2 },
+        ));
         bulk(out, Some(b"server"));
         bulk(out, Some(b"nazo-state"));
         bulk(out, Some(b"version"));
@@ -674,7 +690,14 @@ impl Session {
         );
         if waiters.sentinel.is_none() {
             bulk(out, Some(b"role"));
-            bulk(out, Some(if waiters.follower.active() { b"slave" } else { b"master" }));
+            bulk(
+                out,
+                Some(if waiters.follower.active() {
+                    b"slave"
+                } else {
+                    b"master"
+                }),
+            );
         }
         bulk(out, Some(b"modules"));
         out.extend_from_slice(b"*0\r\n");
@@ -746,6 +769,29 @@ impl Session {
             args.at(0).eq_ignore_ascii_case(b"EXEC") && transaction.writes()
         } else {
             crate::commands::replica_write(args)
+        }
+    }
+    pub(super) fn deny_oom(&self, args: Args<'_>) -> bool {
+        if args.at(0).eq_ignore_ascii_case(b"EXEC") && args.len() == 1 {
+            self.transaction.as_ref().is_some_and(|tx| tx.deny_oom())
+        } else {
+            crate::memory_controls::deny_oom(args)
+        }
+    }
+    pub(super) fn reject_oom(&mut self, args: Args<'_>, out: &mut Vec<u8>) {
+        if args.at(0).eq_ignore_ascii_case(b"EXEC") && self.transaction.is_some() {
+            self.transaction = None;
+            self.watches = None;
+            resp::error(
+                out,
+                "-EXECABORT Transaction discarded because of: OOM command not allowed when used memory > 'maxmemory'.",
+            );
+        } else {
+            self.poison();
+            resp::error(
+                out,
+                "-OOM command not allowed when used memory > 'maxmemory'.",
+            );
         }
     }
     pub(super) fn pause_barrier(&self, args: Args<'_>) -> crate::client::pause::Barrier {
@@ -1022,8 +1068,29 @@ impl Session {
         delivery: &mut Delivery<'_>,
         slot: usize,
     ) -> io::Result<bool> {
-        if delivery.waiters.clients.diagnostics.command(a, self.version, delivery.waiters.cluster.as_deref(), out) { return Ok(true); }
-        if delivery.waiters.persistence.command(db, delivery.waiters, a, self.version, out)? { return Ok(true); }
+        if a.at(0).eq_ignore_ascii_case(b"SHUTDOWN") {
+            if let Some(wait) = delivery.waiters.shutdown.command(delivery.waiters, a, out)? {
+                self.wait = Some(Box::new(Blocked::Shutdown(wait)));
+                self.register_wait(a, delivery, slot)?;
+                self.record.wake();
+            }
+            return Ok(true);
+        }
+        if delivery.waiters.clients.diagnostics.command(
+            a,
+            self.version,
+            delivery.waiters.cluster.as_deref(),
+            out,
+        ) {
+            return Ok(true);
+        }
+        if delivery
+            .waiters
+            .persistence
+            .command(db, delivery.waiters, a, self.version, out)?
+        {
+            return Ok(true);
+        }
         if let Some(sentinel) = &delivery.waiters.sentinel
             && sentinel.command(a, self.version, out)
         {
@@ -1117,62 +1184,7 @@ impl Session {
             return Ok(true);
         }
         if a.at(0).eq_ignore_ascii_case(b"INFO") {
-            let mut text = String::new();
-            let section = |name: &[u8]| {
-                a.len() == 1
-                    || a.tail(1).any(|s| {
-                        s.eq_ignore_ascii_case(name)
-                            || s.eq_ignore_ascii_case(b"ALL")
-                            || s.eq_ignore_ascii_case(b"DEFAULT")
-                    })
-            };
-            text.push_str(&delivery.waiters.clients.diagnostics.info(section(b"COMMANDSTATS"), section(b"LATENCYSTATS"), section(b"STATS")));
-            if section(b"SERVER") {
-                let (id, port) = delivery
-                    .waiters
-                    .server_info
-                    .get_or_init(|| (crate::replication::primary::id(), 0));
-                text.push_str(&format!("# Server\r\nnazo_version:{}\r\nredis_mode:{}\r\nprocess_id:{}\r\nrun_id:{}\r\ntcp_port:{}\r\n",env!("CARGO_PKG_VERSION"),if delivery.waiters.sentinel.is_some(){"sentinel"}else if delivery.waiters.cluster.is_some(){"cluster"}else{"standalone"},std::process::id(),id,port));
-            }
-            if section(b"SENTINEL") && let Some(sentinel) = &delivery.waiters.sentinel {
-                text.push_str(&sentinel.info());
-            }
-            if section(b"CLUSTER") {
-                text.push_str(&format!(
-                    "# Cluster\r\ncluster_enabled:{}\r\n",
-                    u8::from(delivery.waiters.cluster.is_some())
-                ));
-            }
-            if section(b"KEYSPACE") && delivery.waiters.sentinel.is_none() {
-                let mut counts = std::collections::BTreeMap::<u64, usize>::new();
-                db.visit_live_rows(&mut |key, _| {
-                    let id = if key.first() == Some(&255) {
-                        let Some(prefix) = key.get(1..9) else {
-                            return Ok(());
-                        };
-                        u64::from_be_bytes(prefix.try_into().unwrap())
-                    } else {
-                        0
-                    };
-                    *counts.entry(id).or_default() += 1;
-                    Ok(())
-                })?;
-                text.push_str("# Keyspace\r\n");
-                for (id, count) in counts {
-                    text.push_str(&format!("db{id}:keys={count}\r\n"));
-                }
-            }
-            if section(b"REPLICATION") && delivery.waiters.sentinel.is_none() {
-                text.push_str(
-                    &delivery
-                        .waiters
-                        .follower
-                        .info()
-                        .unwrap_or_else(|| delivery.waiters.primary.info()),
-                );
-            }
-            if section(b"PERSISTENCE") && delivery.waiters.sentinel.is_none() { text.push_str(&delivery.waiters.persistence.info()); }
-            crate::client::text_reply(out, text.as_bytes(), self.version);
+            info::run(db, delivery.waiters, a, self.version, out)?;
             return Ok(true);
         }
         if a.at(0).eq_ignore_ascii_case(b"REPLCONF") {

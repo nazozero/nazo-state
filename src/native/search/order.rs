@@ -1202,13 +1202,12 @@ impl BatchPlan {
         let mut changes: Vec<TransactionEdit> =
             (0..entries.len()).map(|_| Change::Keep.into()).collect();
         for (source_index, (source, edit)) in self.sources.iter().zip(edits).enumerate() {
-            let (change, protection) = match edit {
-                TransactionEdit::Value(change) => (change, None),
+            let (change, protection, mut access) = match edit {
+                TransactionEdit::Value(change) => (change, None,Default::default()),
                 TransactionEdit::Put {
                     value,
                     expires_at,
-                    no_evict,
-                } => (Change::Put { value, expires_at }, Some(no_evict)),
+                    no_evict, access,} => (Change::Put { value, expires_at }, Some(no_evict),access),
                 metadata => {
                     // Deadline/protection/representation edits retain the
                     // existing posting identity and captured projection.
@@ -1220,7 +1219,7 @@ impl BatchPlan {
                 continue;
             }
             if !self.registry.accepts(source) {
-                changes[position(source)] = transferred_protection(change.into(), protection);
+                changes[position(source)] = transferred_protection(change.into(), protection,access);
                 continue;
             }
             let plan = Plan::new(self.registry.clone(), source, self.indexing);
@@ -1233,7 +1232,8 @@ impl BatchPlan {
                         TransactionEdit::Value(Change::Keep) | TransactionEdit::Touch => entries[i],
                         TransactionEdit::Value(Change::Delete) => None,
                         TransactionEdit::Value(Change::Put { value, expires_at })
-                        | TransactionEdit::Representation { value, expires_at } => Some(EntryRef {
+                        | TransactionEdit::Representation { value, expires_at } => Some(EntryRef { access: entries[i].and_then(|entry|entry.access),
+                            access_word: entries[i].map_or(0, |entry| entry.access_word),
                             no_evict: entries[i].is_some_and(|entry| entry.no_evict),
                             value: value.as_slice(),
                             expires_at: *expires_at,
@@ -1241,8 +1241,8 @@ impl BatchPlan {
                         TransactionEdit::Put {
                             value,
                             expires_at,
-                            no_evict,
-                        } => Some(EntryRef {
+                            no_evict, access,} => Some(EntryRef { access: match access { crate::AccessMetadata::Preserve => entries[i].and_then(|entry|entry.access), _ => access.reference() },
+                            access_word: access.word().unwrap_or_else(||entries[i].map_or(0,|entry|entry.access_word)),
                             no_evict: *no_evict,
                             value: value.as_slice(),
                             expires_at: *expires_at,
@@ -1250,13 +1250,15 @@ impl BatchPlan {
                         TransactionEdit::Metadata {
                             expires_at,
                             no_evict,
-                        } => entries[i].map(|entry| EntryRef {
+                        } => entries[i].map(|entry| EntryRef { access: entries[i].and_then(|entry|entry.access),
+                            access_word: entries[i].map_or(0, |entry| entry.access_word),
                             no_evict: *no_evict,
                             value: entry.value,
                             expires_at: *expires_at,
                         }),
                         TransactionEdit::Expiration(expires_at) => {
-                            entries[i].map(|entry| EntryRef {
+                            entries[i].map(|entry| EntryRef { access: entries[i].and_then(|entry|entry.access),
+                                access_word: entries[i].map_or(0, |entry| entry.access_word),
                                 no_evict: entry.no_evict,
                                 value: entry.value,
                                 expires_at: *expires_at,
@@ -1290,7 +1292,7 @@ impl BatchPlan {
             for (key, edit) in plan.keys.iter().zip(updated) {
                 if !matches!(edit, TransactionEdit::Value(Change::Keep)) {
                     changes[position(key)] = if key == source {
-                        transferred_protection(edit, protection)
+                        transferred_protection(edit, protection,std::mem::take(&mut access))
                     } else {
                         edit
                     };
@@ -1301,14 +1303,13 @@ impl BatchPlan {
     }
 }
 
-fn transferred_protection(edit: TransactionEdit, protection: Option<bool>) -> TransactionEdit {
+fn transferred_protection(edit: TransactionEdit, protection: Option<bool>,access:crate::AccessMetadata) -> TransactionEdit {
     match (edit, protection) {
         (TransactionEdit::Value(Change::Put { value, expires_at }), Some(no_evict)) => {
             TransactionEdit::Put {
                 value,
                 expires_at,
-                no_evict,
-            }
+                no_evict, access,}
         }
         (edit, _) => edit,
     }

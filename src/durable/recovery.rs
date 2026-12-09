@@ -166,7 +166,9 @@ fn first(
             None => Some(None),
         };
         if table.restore_renewal(key, value_len, deadline, mono)? {
-            if deadline.is_some() { table.restore_no_evict(key, no_evict)?; }
+            if deadline.is_some() {
+                table.restore_no_evict(key, no_evict)?;
+            }
             return Ok(());
         }
         if let Some(row) = waiting.get_mut(key) {
@@ -303,7 +305,9 @@ fn rebuild(
                 return Err(invalid("renewal length mismatch"));
             }
             *old = expires_at;
-            if row.materialized { table.restore_no_evict(key, no_evict)?; }
+            if row.materialized {
+                table.restore_no_evict(key, no_evict)?;
+            }
         }
         Operation::Suffix {
             key,

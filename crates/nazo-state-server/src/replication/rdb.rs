@@ -14,19 +14,86 @@ mod timeseries;
 mod topk;
 mod vector;
 pub(crate) fn crc64(bytes: &[u8]) -> u64 {
-    let mut crc = 0_u64;
-    for &b in bytes {
-        crc ^= u64::from(b);
-        for _ in 0..8 {
-            crc = (crc >> 1)
-                ^ if crc & 1 == 0 {
-                    0
-                } else {
-                    0x95AC_9329_AC4B_C9B5
-                };
+    static TABLE: [[u64; 256]; 8] = {
+        let mut table = [[0_u64; 256]; 8];
+        let mut index = 0;
+        while index < 256 {
+            let mut crc = index as u64;
+            let mut bit = 0;
+            while bit < 8 {
+                crc = (crc >> 1)
+                    ^ if crc & 1 == 0 {
+                        0
+                    } else {
+                        0x95AC_9329_AC4B_C9B5
+                    };
+                bit += 1;
+            }
+            table[0][index] = crc;
+            index += 1;
         }
+        index = 0;
+        while index < 256 {
+            let mut crc = table[0][index];
+            let mut slice = 1;
+            while slice < 8 {
+                crc = (crc >> 8) ^ table[0][(crc & 255) as usize];
+                table[slice][index] = crc;
+                slice += 1;
+            }
+            index += 1;
+        }
+        table
+    };
+    let mut crc = 0_u64;
+    let mut chunks = bytes.chunks_exact(8);
+    for chunk in &mut chunks {
+        let word = crc ^ u64::from_le_bytes(chunk.try_into().unwrap());
+        crc = TABLE[7][(word & 255) as usize]
+            ^ TABLE[6][((word >> 8) & 255) as usize]
+            ^ TABLE[5][((word >> 16) & 255) as usize]
+            ^ TABLE[4][((word >> 24) & 255) as usize]
+            ^ TABLE[3][((word >> 32) & 255) as usize]
+            ^ TABLE[2][((word >> 40) & 255) as usize]
+            ^ TABLE[1][((word >> 48) & 255) as usize]
+            ^ TABLE[0][(word >> 56) as usize];
+    }
+    for &byte in chunks.remainder() {
+        crc = (crc >> 8) ^ TABLE[0][((crc ^ u64::from(byte)) & 255) as usize];
     }
     crc
+}
+
+#[cfg(test)]
+mod checksum_tests {
+    use super::crc64;
+
+    #[test]
+    fn redis_crc_matches_bitwise_definition_at_every_chunk_boundary() {
+        fn scalar(bytes: &[u8]) -> u64 {
+            let mut crc = 0;
+            for &byte in bytes {
+                crc ^= u64::from(byte);
+                for _ in 0..8 {
+                    crc = (crc >> 1)
+                        ^ if crc & 1 == 0 {
+                            0
+                        } else {
+                            0x95AC_9329_AC4B_C9B5
+                        };
+                }
+            }
+            crc
+        }
+        assert_eq!(crc64(b"123456789"), 0xe9c6_d914_c4b8_d9ca);
+        let bytes: Vec<_> = (0..65_544).map(|i| ((i * 17) ^ (i >> 3)) as u8).collect();
+        for offset in 0..8 {
+            for size in (0..80).chain([127, 128, 255, 256, 4095, 4096, 65_536]) {
+                let input = &bytes[offset..offset + size];
+                assert_eq!(crc64(input), scalar(input), "offset={offset} size={size}");
+            }
+        }
+    }
 }
 pub(crate) fn take<'a>(s: &mut &'a [u8], n: usize) -> Result<&'a [u8], String> {
     let (first, rest) = s.split_at_checked(n).ok_or("Unexpected end of payload")?;
@@ -130,13 +197,20 @@ fn decode(
     stream_config: nazo_state::native::StreamConfig,
     array_config: nazo_state::native::ArrayConfig,
 ) -> Result<(Image, BTreeSet<Vec<u8>>, u64), String> {
-    let (mut body, footer) = bytes
-        .split_last_chunk::<8>()
-        .ok_or("truncated RDB checksum")?;
-    let expected = u64::from_le_bytes(*footer);
-    if expected != 0 && crc64(body) != expected {
-        return Err("invalid Redis RDB checksum".into());
+    let (image, protected, database, consumed) =
+        decode_prefix(bytes, databases, stream_config, array_config)?;
+    if consumed != bytes.len() {
+        return Err("trailing bytes after Redis RDB".into());
     }
+    Ok((image, protected, database))
+}
+fn decode_prefix(
+    bytes: &[u8],
+    databases: crate::database::DatabaseLimit,
+    stream_config: nazo_state::native::StreamConfig,
+    array_config: nazo_state::native::ArrayConfig,
+) -> Result<(Image, BTreeSet<Vec<u8>>, u64, usize), String> {
+    let mut body = bytes;
     if take(&mut body, 5)? != b"REDIS" {
         return Err("invalid RDB signature".into());
     }
@@ -241,12 +315,17 @@ fn decode(
                     return Err("duplicate RDB key".into());
                 }
             }
-            255 if body.is_empty() => {
+            255 => {
+                let end = bytes.len() - body.len();
+                let expected = u64::from_le_bytes(take(&mut body, 8)?.try_into().unwrap());
+                if expected != 0 && crc64(&bytes[..end]) != expected {
+                    return Err("invalid Redis RDB checksum".into());
+                }
                 if let Some(value) = functions.finish()? {
                     entries.insert(crate::script::library::CATALOG.to_vec(), Change::set(value));
                 }
                 search.finish(&mut entries)?;
-                return Ok((entries, protected, stream_db));
+                return Ok((entries, protected, stream_db, bytes.len() - body.len()));
             }
             op => return Err(format!("unsupported Redis RDB object or opcode {op}")),
         }
@@ -260,6 +339,28 @@ pub(crate) fn install(
 ) -> io::Result<u64> {
     let (image, protected, stream_db) =
         decode(raw, databases, db.stream_config(), db.array_config()).map_err(io::Error::other)?;
+    replace_image(db, image, protected, published)?;
+    Ok(stream_db)
+}
+/// Load an RDB preamble followed by a legacy command AOF tail.
+pub(crate) fn install_prefix(
+    db: &impl crate::engine::Engine,
+    raw: &[u8],
+    databases: crate::database::DatabaseLimit,
+    published: impl FnOnce(),
+) -> io::Result<usize> {
+    let (image, protected, _, consumed) =
+        decode_prefix(raw, databases, db.stream_config(), db.array_config())
+            .map_err(io::Error::other)?;
+    replace_image(db, image, protected, published)?;
+    Ok(consumed)
+}
+fn replace_image(
+    db: &impl crate::engine::Engine,
+    image: Image,
+    protected: BTreeSet<Vec<u8>>,
+    published: impl FnOnce(),
+) -> io::Result<()> {
     let entries = image
         .into_iter()
         .filter_map(|(key, change)| {
@@ -275,8 +376,7 @@ pub(crate) fn install(
             }
         })
         .collect();
-    db.replace_snapshot_with_publish(entries, published)?;
-    Ok(stream_db)
+    db.replace_snapshot_with_publish(entries, published)
 }
 
 pub(crate) fn len(out: &mut Vec<u8>, n: u64) {
@@ -860,8 +960,7 @@ pub(crate) fn command(
             Change::Put { value, expires_at } => nazo_state::TransactionEdit::Put {
                 value,
                 expires_at,
-                no_evict: false,
-            },
+                no_evict: rows[0].is_some_and(|row| row.no_evict), access: Default::default(),},
             change => change.into(),
         };
         Ok((vec![edit], ()))

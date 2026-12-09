@@ -45,6 +45,7 @@ pub(super) fn run<'a, B: BatchStore>(
     version: crate::resp_codec::RespVersion,
     record: &crate::client::Record,
 ) -> io::Result<usize> {
+    let _capture=nazo_state::AccessSnapshot::enter();
     let _children = crate::diagnostics::Children::enter();
     let mut confirmed = out.len();
     let result = db.batch(physical, |batch| {
@@ -60,6 +61,7 @@ pub(super) fn run<'a, B: BatchStore>(
             .with_lazy_expiry(db.native_lazy_expiry_enabled())
             .with_array_config(db.native_array_config())
             .with_search_cache(db.native_search_cache())
+            .with_memory_view(db.native_memory())
             .with_stream_config(db.native_stream_config())
             .with_bitmap_roaring(db.native_bitmap_roaring());
         let mut count = 0;
@@ -103,6 +105,7 @@ pub(super) fn run<'a, B: BatchStore>(
 }
 
 pub(super) trait Rows {
+    fn set_access(&mut self,index:usize,state:nazo_state::AccessMetadata)->io::Result<()>;
     fn dynamic_keys(&self) -> bool {
         false
     }
@@ -131,8 +134,19 @@ pub(super) trait Rows {
         let change = edit.into_change(self.entry(index))?;
         self.set(index, change)
     }
-    fn put_object(&mut self, index: usize, value: Vec<u8>, expires_at: Option<Instant>, no_evict: bool) -> io::Result<()>;
-    fn metadata(&mut self, index: usize, expires_at: Option<Instant>, no_evict: bool) -> io::Result<()>;
+    fn put_object(
+        &mut self,
+        index: usize,
+        value: Vec<u8>,
+        expires_at: Option<Instant>,
+        no_evict: bool,
+    ) -> io::Result<()>;
+    fn metadata(
+        &mut self,
+        index: usize,
+        expires_at: Option<Instant>,
+        no_evict: bool,
+    ) -> io::Result<()>;
     fn touch(&mut self, index: usize) -> io::Result<()>;
     fn expire(&mut self, index: usize, at: Option<Instant>) -> io::Result<()>;
     fn representation(
@@ -144,6 +158,7 @@ pub(super) trait Rows {
 }
 
 impl Rows for OrderedBatch<'_> {
+    fn set_access(&mut self,index:usize,state:nazo_state::AccessMetadata)->io::Result<()> {self.set_access(index,state)}
     fn reclaim(&mut self, index: usize) -> io::Result<bool> {
         self.reclaim_expired(index)
     }
@@ -156,10 +171,21 @@ impl Rows for OrderedBatch<'_> {
     fn byte_edit(&mut self, index: usize, edit: nazo_state::ByteEdit) -> io::Result<()> {
         self.edit_bytes(index, edit)
     }
-    fn put_object(&mut self, index: usize, value: Vec<u8>, expires_at: Option<Instant>, no_evict: bool) -> io::Result<()> {
+    fn put_object(
+        &mut self,
+        index: usize,
+        value: Vec<u8>,
+        expires_at: Option<Instant>,
+        no_evict: bool,
+    ) -> io::Result<()> {
         self.put_object(index, value, expires_at, no_evict)
     }
-    fn metadata(&mut self, index: usize, expires_at: Option<Instant>, no_evict: bool) -> io::Result<()> {
+    fn metadata(
+        &mut self,
+        index: usize,
+        expires_at: Option<Instant>,
+        no_evict: bool,
+    ) -> io::Result<()> {
         self.metadata(index, expires_at, no_evict)
     }
     fn touch(&mut self, index: usize) -> io::Result<()> {
@@ -188,6 +214,7 @@ impl std::fmt::Display for UndeclaredKey {
 impl std::error::Error for UndeclaredKey {}
 
 pub(super) struct Staged<'a, B> {
+    memory: Option<&'a dyn nazo_state::MemoryIntrospection>,
     search_cache: Option<&'a nazo_state::native::search::order::Cache>,
     publications: Option<&'a dyn crate::pubsub::Source>,
     keys: &'a [&'a [u8]],
@@ -205,6 +232,7 @@ pub(super) struct Staged<'a, B> {
 impl<'a, B: Rows> Staged<'a, B> {
     pub(super) fn new(keys: &'a [&'a [u8]], batch: &'a mut B) -> Self {
         Self {
+            memory: None,
             search_cache: None,
             publications: None,
             keys,
@@ -224,7 +252,17 @@ impl<'a, B: Rows> Staged<'a, B> {
         self.cluster_mode = enabled;
         self
     }
-    pub(super) fn with_search_cache(mut self, cache: Option<&'a nazo_state::native::search::order::Cache>) -> Self {
+    pub(super) fn with_memory_view(
+        mut self,
+        memory: Option<&'a dyn nazo_state::MemoryIntrospection>,
+    ) -> Self {
+        self.memory = memory;
+        self
+    }
+    pub(super) fn with_search_cache(
+        mut self,
+        cache: Option<&'a nazo_state::native::search::order::Cache>,
+    ) -> Self {
         self.search_cache = cache;
         self
     }
@@ -267,18 +305,49 @@ impl<'a, B: Rows> Staged<'a, B> {
         }
         Ok(index)
     }
+    fn access_index(&self, key: &[u8]) -> io::Result<usize> {
+        let index = self.index(key)?;
+        let word = self.batch.borrow().entry(index)
+            .filter(|row| row.access.is_none())
+            .map(|row| row.access_word);
+        if let Some(state) = word.and_then(|word| self.memory.and_then(|memory| memory.track_access(word))) {
+            self.batch.borrow_mut().set_access(index, nazo_state::AccessMetadata::Tracked(state))?;
+        }
+        Ok(index)
+    }
+
+    fn observe<'b>(&self, entry: Option<EntryRef<'b, [u8]>>) -> Option<EntryRef<'b, [u8]>> {
+        entry.map(|mut row| {
+            if let Some(access) = row.access { row.access_word = access.observe(); }
+            row
+        })
+    }
+
+    fn access_changed(&self, rows: &mut B, index: usize) -> io::Result<()> {
+        let word = if let Some(row) = rows.entry(index) {
+            if let Some(access) = row.access {
+                access.modified();
+                None
+            } else if self.access_config().mode != nazo_state::AccessMode::Disabled {
+                Some(nazo_state::AccessConfig::modified_word(row.access_word))
+            } else { None }
+        } else { None };
+        if let Some(word) = word { rows.set_access(index, nazo_state::AccessMetadata::Word(word))?; }
+        Ok(())
+    }
     fn update_raw<R>(
         &self,
         key: &[u8],
         update: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        let index = self.index(key)?;
+        let index = self.access_index(key)?;
         let mut batch = self.batch.borrow_mut();
-        let (change, result) = update(batch.entry(index));
+        let (change, result) = update(self.observe(batch.entry(index)));
         let changed = !matches!(change, Change::Keep)
             && (!matches!(change, Change::Delete) || batch.entry(index).is_some());
         batch.set(index, change)?;
         if changed {
+            self.access_changed(&mut **batch,index)?;
             self.record(key);
         }
         Ok(result)
@@ -305,8 +374,14 @@ impl<'a, B: Rows> Staged<'a, B> {
         };
         match edit {
             TransactionEdit::Value(change) => rows.set(index, change)?,
-            TransactionEdit::Put { value, expires_at, no_evict } => rows.put_object(index, value, expires_at, no_evict)?,
-            TransactionEdit::Metadata { expires_at, no_evict } => rows.metadata(index, expires_at, no_evict)?,
+            TransactionEdit::Put {
+                value,
+                expires_at,
+                no_evict, access,} => {rows.put_object(index,value,expires_at,no_evict)?;if !matches!(access,nazo_state::AccessMetadata::Preserve){rows.set_access(index,access)?;}},
+            TransactionEdit::Metadata {
+                expires_at,
+                no_evict,
+            } => rows.metadata(index, expires_at, no_evict)?,
             TransactionEdit::Touch => rows.touch(index)?,
             TransactionEdit::Expiration(at) => rows.expire(index, at)?,
             TransactionEdit::Representation { value, expires_at } => {
@@ -314,6 +389,7 @@ impl<'a, B: Rows> Staged<'a, B> {
             }
         }
         if changed {
+            self.access_changed(rows,index)?;
             self.record(key);
         }
         Ok(())
@@ -350,6 +426,58 @@ impl<B: Rows> nazo_state::TransactionRead for StagedRead<'_, B> {
 }
 
 impl<B: Rows> Engine for Staged<'_, B> {
+    fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
+        self.memory
+    }
+    fn configure_access(&self, _: nazo_state::AccessConfig) -> io::Result<()> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "access configuration during an atomic command",
+        ))
+    }
+    fn reclaim_memory(&self) -> io::Result<()> {
+        self.memory
+            .ok_or_else(|| io::Error::new(io::ErrorKind::Unsupported, "memory reclamation"))?
+            .defer_reclaim()
+    }
+    fn key_memory(&self, key: &[u8]) -> io::Result<Option<nazo_state::KeyMemory>> {
+        let _peek = nazo_state::AccessNoTouch::enter();
+        let index = self.index(key)?;
+        Ok(self
+            .batch
+            .borrow()
+            .entry(index)
+            .map(|row| nazo_state::KeyMemory::from_entry(key, row, self.access_config())))
+    }
+    fn eviction_candidates(
+        &self,
+        cursor: u64,
+        count: usize,
+    ) -> io::Result<(u64, Vec<nazo_state::EvictionCandidate>)> {
+        let _peek = nazo_state::AccessNoTouch::enter();
+        let start = (cursor as usize).min(self.keys.len());
+        let end = start
+            .saturating_add(count.clamp(1, 1024))
+            .min(self.keys.len());
+        let mut candidates = Vec::new();
+        for key in &self.keys[start..end] {
+            if let Some(metadata) = self.key_memory(key)? {
+                candidates.push(nazo_state::EvictionCandidate {
+                    key: key.to_vec(),
+                    metadata,
+                });
+            }
+        }
+        Ok((
+            if end == self.keys.len() {
+                0
+            } else {
+                end as u64
+            },
+            candidates,
+        ))
+    }
+
     fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache> {
         self.search_cache
     }
@@ -407,7 +535,9 @@ impl<B: Rows> Engine for Staged<'_, B> {
             return self.commit_commands(keys, run);
         }
         use nazo_state::native::search::order::{BatchPlan, CATALOG};
-        let plan = self.get(CATALOG, |raw| BatchPlan::from_catalog(raw, keys, self.search_indexing_options()))??;
+        let plan = self.get(CATALOG, |raw| {
+            BatchPlan::from_catalog(raw, keys, self.search_indexing_options())
+        })??;
         let Some(plan) = plan else {
             return self.commit_commands(keys, run);
         };
@@ -431,7 +561,9 @@ impl<B: Rows> Engine for Staged<'_, B> {
             return self.commit_commands(keys, run);
         }
         use nazo_state::native::search::order::{BatchPlan, CATALOG};
-        let plan = self.get(CATALOG, |raw| BatchPlan::from_catalog(raw, keys, self.search_indexing_options()))??;
+        let plan = self.get(CATALOG, |raw| {
+            BatchPlan::from_catalog(raw, keys, self.search_indexing_options())
+        })??;
         let Some(plan) = plan else {
             return self.commit_commands(keys, run);
         };
@@ -490,7 +622,9 @@ impl<B: Rows> Engine for Staged<'_, B> {
             return self.commit_commands(keys, run);
         }
         use nazo_state::native::search::order::{BatchPlan, CATALOG};
-        let plan = self.get(CATALOG, |raw| BatchPlan::from_catalog(raw, keys, self.search_indexing_options()))??;
+        let plan = self.get(CATALOG, |raw| {
+            BatchPlan::from_catalog(raw, keys, self.search_indexing_options())
+        })??;
         let Some(plan) = plan else {
             return self.commit_commands(keys, run);
         };
@@ -515,7 +649,9 @@ impl<B: Rows> Engine for Staged<'_, B> {
             return self.update_raw(key, edit);
         }
         use nazo_state::native::search::order::{CATALOG, Plan};
-        let plan = self.get(CATALOG, |raw| Plan::from_catalog(raw, key, self.search_indexing_options()))??;
+        let plan = self.get(CATALOG, |raw| {
+            Plan::from_catalog(raw, key, self.search_indexing_options())
+        })??;
         let Some(plan) = plan else {
             return self.update_raw(key, edit);
         };
@@ -601,11 +737,11 @@ impl<B: Rows> Engine for Staged<'_, B> {
     ) -> io::Result<R> {
         let indexes = keys
             .iter()
-            .map(|key| self.index(key))
+            .map(|key| self.access_index(key))
             .collect::<io::Result<Vec<_>>>()?;
         let (edits, result) = {
             let batch = self.batch.borrow();
-            let originals: Vec<_> = indexes.iter().map(|&i| batch.entry(i)).collect();
+            let originals: Vec<_> = indexes.iter().map(|&i| self.observe(batch.entry(i))).collect();
             run(&originals)?
         };
         if indexes.len() != edits.len() {
@@ -651,16 +787,16 @@ impl<B: Rows> Engine for Staged<'_, B> {
     }
 
     fn get<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
-        let index = self.index(key)?;
-        Ok(read(self.batch.borrow().entry(index).map(|e| e.value)))
+        let index = self.access_index(key)?;
+        Ok(read(self.observe(self.batch.borrow().entry(index)).map(|e| e.value)))
     }
     fn entry<R>(
         &self,
         key: &[u8],
         read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
     ) -> io::Result<R> {
-        let index = self.index(key)?;
-        Ok(read(self.batch.borrow().entry(index)))
+        let index = self.access_index(key)?;
+        Ok(read(self.observe(self.batch.borrow().entry(index))))
     }
     fn routing_entry<R>(
         &self,
@@ -690,12 +826,12 @@ impl<B: Rows> Engine for Staged<'_, B> {
     ) -> io::Result<R> {
         let indexes: smallvec::SmallVec<[_; 8]> = keys
             .iter()
-            .map(|key| self.index(key))
+            .map(|key| self.access_index(key))
             .collect::<io::Result<_>>()?;
         let batch = self.batch.borrow();
         let values: smallvec::SmallVec<[_; 8]> = indexes
             .iter()
-            .map(|&index| batch.entry(index).map(|entry| entry.value))
+            .map(|&index| self.observe(batch.entry(index)).map(|entry| entry.value))
             .collect();
         Ok(read(&values))
     }
@@ -707,18 +843,27 @@ impl<B: Rows> Engine for Staged<'_, B> {
     ) -> io::Result<R> {
         if self.batch.borrow().dynamic_keys() {
             use nazo_state::native::search::order::{CATALOG, Plan};
-            if self.get(CATALOG, |raw| Plan::from_catalog(raw, key, self.search_indexing_options()))??.is_some() {
-                return self.indexed_update(key, nazo_state::native::WriteIntent::All, |entry| {
-                    match prepare(entry).and_then(|(edit, result)| Ok((edit.into_change(entry)?, result))) {
+            if self
+                .get(CATALOG, |raw| {
+                    Plan::from_catalog(raw, key, self.search_indexing_options())
+                })??
+                .is_some()
+            {
+                return self.indexed_update(
+                    key,
+                    nazo_state::native::WriteIntent::All,
+                    |entry| match prepare(entry)
+                        .and_then(|(edit, result)| Ok((edit.into_change(entry)?, result)))
+                    {
                         Ok((change, result)) => (change, Ok(result)),
                         Err(error) => (Change::Keep, Err(error)),
-                    }
-                })?;
+                    },
+                )?;
             }
         }
-        let index = self.index(key)?;
+        let index = self.access_index(key)?;
         let mut rows = self.batch.borrow_mut();
-        let (edit, result) = prepare(rows.entry(index))?;
+        let (edit, result) = prepare(self.observe(rows.entry(index)))?;
         let changed = match &edit {
             nazo_state::ByteEdit::Value(Change::Keep) => false,
             nazo_state::ByteEdit::Value(Change::Delete) => rows.entry(index).is_some(),
@@ -726,7 +871,10 @@ impl<B: Rows> Engine for Staged<'_, B> {
             nazo_state::ByteEdit::Patch(patch) => !patch.is_empty(),
         };
         rows.byte_edit(index, edit)?;
-        if changed { self.record(key); }
+        if changed {
+            self.access_changed(&mut **rows,index)?;
+            self.record(key);
+        }
         Ok(result)
     }
     fn update<R>(

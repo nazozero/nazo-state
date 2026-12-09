@@ -4,6 +4,13 @@ use std::{fmt, time::Instant};
 pub struct EntryRef<'a, V: ?Sized> {
     /// Protection from eviction; ordinary value replacement preserves this key metadata.
     pub no_evict: bool,
+    /// Volatile access metadata. Zero means that access tracking is disabled.
+    /// This shares the padding of the borrowed view and never enlarges stored rows.
+    pub access_word: u32,
+    /// A borrowed access counter, valid under the same row guard as the value.
+    /// Transaction runtimes use this to record each logical read without
+    /// acquiring a storage lock again.
+    pub access: Option<crate::AccessRef<'a>>,
     pub value: &'a V,
     pub expires_at: Option<Instant>,
 }
@@ -46,9 +53,18 @@ impl<V> Change<V> {
 pub enum TransactionEdit {
     Value(Change<Vec<u8>>),
     /// Replace a complete object, explicitly transferring its key metadata.
-    Put { value: Vec<u8>, expires_at: Option<Instant>, no_evict: bool },
+    Put {
+        value: Vec<u8>,
+        expires_at: Option<Instant>,
+        no_evict: bool,
+        /// Volatile access state of a private command image; never journaled.
+        access: crate::AccessMetadata,
+    },
     /// Change eviction protection of an existing key without copying its value.
-    Metadata { expires_at: Option<Instant>, no_evict: bool },
+    Metadata {
+        expires_at: Option<Instant>,
+        no_evict: bool,
+    },
     /// Invalidate observers without changing the value, deadline or WAL. This
     /// models a write-open operation even when its subsequent edit is a no-op.
     Touch,

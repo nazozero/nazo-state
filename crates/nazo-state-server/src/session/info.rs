@@ -1,0 +1,85 @@
+use super::Waiters;
+use crate::{engine::Engine, resp::Args, resp_codec::RespVersion};
+use std::io;
+
+pub(crate) fn run(
+    db: &impl Engine,
+    shared: &Waiters,
+    a: Args<'_>,
+    version: RespVersion,
+    out: &mut Vec<u8>,
+) -> io::Result<()> {
+    let mut text = String::new();
+    let section = |name: &[u8]| {
+        a.len() == 1
+            || a.tail(1).any(|s| {
+                s.eq_ignore_ascii_case(name)
+                    || s.eq_ignore_ascii_case(b"ALL")
+                    || s.eq_ignore_ascii_case(b"DEFAULT")
+            })
+    };
+    text.push_str(&shared.clients.diagnostics.info(
+        section(b"COMMANDSTATS"),
+        section(b"LATENCYSTATS"),
+        section(b"STATS"),
+    ));
+    if section(b"STATS") {
+        text.push_str(&shared.memory.stats());
+    }
+    if section(b"ERRORSTATS") {
+        text.push_str(&shared.clients.diagnostics.error_info());
+    }
+    if section(b"MEMORY") {
+        text.push_str(&shared.memory.info(db)?);
+    }
+    if section(b"SERVER") {
+        text.push_str(&shared.shutdown.info());
+        let (id, port) = shared
+            .server_info
+            .get_or_init(|| (crate::replication::primary::id(), 0));
+        text.push_str(&format!("# Server\r\nnazo_version:{}\r\nredis_mode:{}\r\nprocess_id:{}\r\nrun_id:{}\r\ntcp_port:{}\r\n",env!("CARGO_PKG_VERSION"),if shared.sentinel.is_some(){"sentinel"}else if shared.cluster.is_some(){"cluster"}else{"standalone"},std::process::id(),id,port));
+    }
+    if section(b"SENTINEL")
+        && let Some(sentinel) = &shared.sentinel
+    {
+        text.push_str(&sentinel.info());
+    }
+    if section(b"CLUSTER") {
+        text.push_str(&format!(
+            "# Cluster\r\ncluster_enabled:{}\r\n",
+            u8::from(shared.cluster.is_some())
+        ));
+    }
+    if section(b"KEYSPACE") && shared.sentinel.is_none() {
+        let mut counts = std::collections::BTreeMap::<u64, usize>::new();
+        db.visit_live_rows(&mut |key, _| {
+            let id = if key.first() == Some(&255) {
+                let Some(prefix) = key.get(1..9) else {
+                    return Ok(());
+                };
+                u64::from_be_bytes(prefix.try_into().unwrap())
+            } else {
+                0
+            };
+            *counts.entry(id).or_default() += 1;
+            Ok(())
+        })?;
+        text.push_str("# Keyspace\r\n");
+        for (id, count) in counts {
+            text.push_str(&format!("db{id}:keys={count}\r\n"));
+        }
+    }
+    if section(b"REPLICATION") && shared.sentinel.is_none() {
+        text.push_str(
+            &shared
+                .follower
+                .info()
+                .unwrap_or_else(|| shared.primary.info()),
+        );
+    }
+    if section(b"PERSISTENCE") && shared.sentinel.is_none() {
+        text.push_str(&shared.persistence.info());
+    }
+    crate::client::text_reply(out, text.as_bytes(), version);
+    Ok(())
+}

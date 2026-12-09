@@ -116,6 +116,7 @@ impl Drop for ScopeRows<'_> {
 }
 
 impl Rows for ScopeRows<'_> {
+    fn set_access(&mut self,index:usize,state:nazo_state::AccessMetadata)->io::Result<()> {self.rows.set_access(index,state)}
     fn lookup(&self, key: &[u8]) -> Option<EntryRef<'_, [u8]>> {
         match self.indexes.get(key) {
             Some(index) => self.rows.entry(*index),
@@ -293,11 +294,13 @@ impl Transaction {
         subscriptions: &mut crate::session::pubsub::Context<'_, '_>,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
+        let _capture=nazo_state::AccessSnapshot::enter();
         let mut reply = Vec::new();
         let mut replies = *connection_replies;
         let mut pause = waiters.clients.pause_snapshot();
         let mut delayed = Vec::new();
         let mut selected = *connection_db;
+        let script_admission = self.runs_script().then(|| crate::script::Admission::capture(waiters));
         let publications = crate::pubsub::Pending::new(waiters);
         let search = self
             .commands
@@ -408,6 +411,7 @@ impl Transaction {
                                                 .with_lazy_expiry(db.lazy_expiry_enabled())
                                                 .with_array_config(db.array_config())
                                                 .with_search_cache(db.search_cache())
+                                                .with_memory_view(db.memory_view())
                                                 .with_stream_config(db.stream_config())
                                                 .with_bitmap_roaring(db.bitmap_roaring())
                                                 .with_bitmap_max_bytes(db.bitmap_max_bytes())
@@ -483,13 +487,18 @@ impl Transaction {
                     .with_lazy_expiry(db.lazy_expiry_enabled())
                     .with_array_config(db.array_config())
                     .with_search_cache(db.search_cache())
+                    .with_memory_view(db.memory_view())
                     .with_stream_config(db.stream_config())
                     .with_bitmap_roaring(db.bitmap_roaring())
                     .with_bitmap_max_bytes(db.bitmap_max_bytes())
                     .with_cluster_mode(waiters.cluster.is_some())
                     .with_script_mode(matches!(command.keys, Keys::Script));
                 let database = Database::new(&staged, selected).with_waiters(waiters);
-                if matches!(command.keys, Keys::HashImport) {
+                if args.at(0).eq_ignore_ascii_case(b"INFO") {
+                    crate::session::info::run(&staged, waiters, args, version, &mut reply)?;
+                } else if args.at(0).eq_ignore_ascii_case(b"ROLE") {
+                    if !waiters.follower.command(args, &mut reply) { waiters.primary.role(&mut reply); }
+                } else if matches!(command.keys, Keys::HashImport) {
                     imported
                         .as_mut()
                         .unwrap()
@@ -526,6 +535,7 @@ impl Transaction {
                                 .cluster
                                 .as_ref()
                                 .and_then(|_| watched.as_ref().map(|guard| guard.scope.as_ref())),
+                            admission: script_admission.expect("script acquired admission snapshot"),
                         }),
                         &mut reply,
                     );
@@ -557,7 +567,11 @@ impl Transaction {
             }
             replies.filter(&mut reply, reply_start);
             if let Some(search) = &search {
-                search.finish(&Staged::new(&[], &mut rows).with_search_cache(db.search_cache()))?;
+                search.finish(
+                    &Staged::new(&[], &mut rows)
+                        .with_search_cache(db.search_cache())
+                        .with_memory_view(db.memory_view()),
+                )?;
             }
             let (edits, wakes) = rows.finish();
             Ok((edits, (true, wakes)))

@@ -32,6 +32,50 @@ pub fn clock() -> FixedClock {
 pub type LiveRowVisitor<'a> = dyn FnMut(&[u8], &[u8]) -> io::Result<()> + 'a;
 
 pub trait Engine {
+    fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
+        None
+    }
+    fn access_config(&self) -> nazo_state::AccessConfig {
+        self.memory_view()
+            .map_or_else(Default::default, |store| store.access_config())
+    }
+    fn configure_access(&self, config: nazo_state::AccessConfig) -> io::Result<()> {
+        self.memory_view()
+            .ok_or_else(|| io::Error::new(io::ErrorKind::Unsupported, "access configuration"))?
+            .configure_access(config)
+    }
+    fn memory_usage(&self) -> io::Result<nazo_state::MemoryUsage> {
+        self.memory_view()
+            .ok_or_else(|| io::Error::new(io::ErrorKind::Unsupported, "memory accounting"))?
+            .memory_usage()
+    }
+    fn key_memory(&self, key: &[u8]) -> io::Result<Option<nazo_state::KeyMemory>> {
+        self.memory_view()
+            .ok_or_else(|| io::Error::new(io::ErrorKind::Unsupported, "key memory accounting"))?
+            .key_memory(key)
+    }
+    fn eviction_candidates(
+        &self,
+        cursor: u64,
+        count: usize,
+    ) -> io::Result<(u64, Vec<nazo_state::EvictionCandidate>)> {
+        self.memory_view()
+            .ok_or_else(|| io::Error::new(io::ErrorKind::Unsupported, "eviction sampling"))?
+            .eviction_candidates(cursor, count)
+    }
+    fn evict_if_eligible(&self, key: &[u8], volatile: bool) -> io::Result<bool>
+    where
+        Self: Sized,
+    {
+        nazo_state::native::Native::new(crate::commands::Adapter(self))
+            .evict_if_eligible(key, volatile)
+    }
+    fn reclaim_memory(&self) -> io::Result<()> {
+        self.memory_view()
+            .ok_or_else(|| io::Error::new(io::ErrorKind::Unsupported, "memory reclamation"))?
+            .reclaim_memory()
+    }
+
     fn pubsub(&self, _shard: bool) -> Option<&nazo_state::pubsub::PubSub> {
         None
     }
@@ -66,6 +110,12 @@ pub trait Engine {
     }
     fn cluster_mode(&self) -> bool {
         false
+    }
+    fn trim_slots(&self, _ranges: &[(u16, u16)]) -> io::Result<()> {
+        Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "ERR This instance has cluster support disabled",
+        ))
     }
     fn bitmap_max_bytes(&self) -> usize {
         512 * 1024 * 1024
@@ -135,7 +185,9 @@ pub trait Engine {
         None
     }
     fn search_indexing_options(&self) -> nazo_state::native::search::IndexingOptions {
-        self.search_cache().map(|cache| cache.indexing_options()).unwrap_or_default()
+        self.search_cache()
+            .map(|cache| cache.indexing_options())
+            .unwrap_or_default()
     }
     fn indexed_update<R>(
         &self,
@@ -191,7 +243,10 @@ pub trait Engine {
     fn barrier(&self) -> io::Result<bool> {
         Ok(false)
     }
-    fn native_durable(&self) -> bool { false }
+    fn migration_cache(&self) -> Option<&crate::commands::migrate::Cache> { None }
+    fn native_durable(&self) -> bool {
+        false
+    }
     fn checkpoint(&self) -> io::Result<bool> {
         Ok(false)
     }
@@ -334,9 +389,11 @@ pub trait Engine {
         key: &[u8],
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
     ) -> io::Result<R> {
-        self.update(key, |entry| match prepare(entry).and_then(|(edit, result)| Ok((edit.into_change(entry)?, result))) {
-            Ok((change, result)) => (change, Ok(result)),
-            Err(error) => (Change::Keep, Err(error)),
+        self.update(key, |entry| {
+            match prepare(entry).and_then(|(edit, result)| Ok((edit.into_change(entry)?, result))) {
+                Ok((change, result)) => (change, Ok(result)),
+                Err(error) => (Change::Keep, Err(error)),
+            }
         })?
     }
     fn update_borrowed<'a, R>(
@@ -476,6 +533,9 @@ impl<'a, const SYNC: bool> Persisted<SYNC, &'a PersistentStore<SYNC>> {
 impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
     for Persisted<SYNC, S>
 {
+    fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
+        Some(self.store.borrow())
+    }
     fn indexed_move<R>(
         &self,
         keys: &[&[u8]],
@@ -656,7 +716,9 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
         self.store.borrow().durability_barrier()?;
         Ok(true)
     }
-    fn native_durable(&self) -> bool { true }
+    fn native_durable(&self) -> bool {
+        true
+    }
     fn checkpoint(&self) -> io::Result<bool> {
         PersistentStore::checkpoint(self.store.borrow())?;
         Ok(true)
@@ -1524,6 +1586,8 @@ fn execute_inner<E: Engine>(
         }
     } else {
         if !crate::replication::rdb::command(db, args, out)?
+            && !crate::diagnostics::command(args, version, out)
+            && !crate::memory_controls::command(db, args, version, out)?
             && !crate::commands::execute(db, args, out, version)?
         {
             crate::resp::unknown_command(out, args);
