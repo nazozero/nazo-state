@@ -110,12 +110,27 @@ impl Action {
 
 pub(super) fn is_command(word: &[u8]) -> bool {
     match word.len() {
-        5 => word.eq_ignore_ascii_case(b"BLPOP") || word.eq_ignore_ascii_case(b"BRPOP"),
-        6 => word.eq_ignore_ascii_case(b"BLMOVE") || word.eq_ignore_ascii_case(b"BLMPOP"),
+        5 => {
+            word.eq_ignore_ascii_case(b"BLPOP")
+                || word.eq_ignore_ascii_case(b"BRPOP")
+                || word.eq_ignore_ascii_case(b"LMOVE")
+        }
+        6 => {
+            word.eq_ignore_ascii_case(b"BLMOVE")
+                || word.eq_ignore_ascii_case(b"BLMPOP")
+                || word.eq_ignore_ascii_case(b"LMOVEM")
+        }
         7 => word.eq_ignore_ascii_case(b"BLMOVEM"),
+        9 => word.eq_ignore_ascii_case(b"RPOPLPUSH"),
         10 => word.eq_ignore_ascii_case(b"BRPOPLPUSH"),
         _ => false,
     }
+}
+
+pub(super) fn is_immediate_move(word: &[u8]) -> bool {
+    word.eq_ignore_ascii_case(b"LMOVE")
+        || word.eq_ignore_ascii_case(b"LMOVEM")
+        || word.eq_ignore_ascii_case(b"RPOPLPUSH")
 }
 
 fn side(word: &[u8]) -> Result<bool, &'static str> {
@@ -193,7 +208,7 @@ impl Operation {
             (
                 3,
                 keys,
-                1,
+                Some(1),
                 Action::MultiPop {
                     left: side(args.at(3 + keys))?,
                     count,
@@ -202,10 +217,15 @@ impl Operation {
         } else if word.eq_ignore_ascii_case(b"BLMOVE")
             || word.eq_ignore_ascii_case(b"BRPOPLPUSH")
             || word.eq_ignore_ascii_case(b"BLMOVEM")
+            || is_immediate_move(word)
         {
-            let legacy = word.eq_ignore_ascii_case(b"BRPOPLPUSH");
-            let multiple = word.eq_ignore_ascii_case(b"BLMOVEM");
-            if !(legacy && n == 4 || !legacy && n == 6 || multiple && n == 9) {
+            let legacy =
+                word.eq_ignore_ascii_case(b"BRPOPLPUSH") || word.eq_ignore_ascii_case(b"RPOPLPUSH");
+            let multiple =
+                word.eq_ignore_ascii_case(b"BLMOVEM") || word.eq_ignore_ascii_case(b"LMOVEM");
+            let blocking = !is_immediate_move(word);
+            let base = if legacy { 3 } else { 5 } + usize::from(blocking);
+            if !(n == base || multiple && n == base + 3) {
                 return Err(arity);
             }
             let dst = args.at(2);
@@ -217,16 +237,16 @@ impl Operation {
             } else {
                 (side(args.at(3))?, side(args.at(4))?)
             };
-            let batch = if n == 9 {
-                let exact = args.at(6).eq_ignore_ascii_case(b"EXACTLY");
-                let bulk = args.at(8).eq_ignore_ascii_case(b"BULK");
-                if (!exact && !args.at(6).eq_ignore_ascii_case(b"COUNT"))
-                    || (!bulk && !args.at(8).eq_ignore_ascii_case(b"OBO"))
+            let batch = if n == base + 3 {
+                let exact = args.at(base).eq_ignore_ascii_case(b"EXACTLY");
+                let bulk = args.at(base + 2).eq_ignore_ascii_case(b"BULK");
+                if (!exact && !args.at(base).eq_ignore_ascii_case(b"COUNT"))
+                    || (!bulk && !args.at(base + 2).eq_ignore_ascii_case(b"OBO"))
                 {
                     return Err("-ERR syntax error");
                 }
                 Some(MoveBatch {
-                    count: positive(args.at(7), 256)?,
+                    count: positive(args.at(base + 1), 256)?,
                     exact,
                     bulk,
                 })
@@ -240,7 +260,7 @@ impl Operation {
             (
                 1,
                 1,
-                if legacy { 3 } else { 5 },
+                blocking.then_some(base - 1),
                 Action::Move {
                     dst: dst.to_vec(),
                     from_left,
@@ -255,13 +275,13 @@ impl Operation {
             (
                 1,
                 n - 2,
-                n - 1,
+                Some(n - 1),
                 Action::Pop {
                     left: word.eq_ignore_ascii_case(b"BLPOP"),
                 },
             )
         };
-        let seconds = std::str::from_utf8(args.at(timeout_at))
+        let seconds = std::str::from_utf8(timeout_at.map_or(b"0", |i| args.at(i)))
             .ok()
             .and_then(|s| s.parse::<f64>().ok())
             .ok_or("-ERR timeout is not a finite nonnegative number")?;
@@ -293,6 +313,46 @@ impl Operation {
 
     pub(super) fn declare<'a>(&'a self, args: Args<'a>) -> impl Iterator<Item = &'a [u8]> {
         self.sources(args).chain(self.action.destination())
+    }
+
+    /// Run a nonblocking move using the same declared-key operation as
+    /// EXEC and the blocked path, without allocating a wait registration.
+    pub(super) fn move_now(
+        &self,
+        db: &impl Engine,
+        database: DatabaseId,
+        args: Args<'_>,
+        broker: &Broker,
+        v: RespVersion,
+        out: &mut Vec<u8>,
+    ) -> io::Result<()> {
+        let Some(dst) = self.action.destination() else {
+            unreachable!("validated standalone list move");
+        };
+        let source = args.at(1);
+        let mut keys = [source, dst];
+        keys.sort_unstable();
+        let keys = &keys[..if source == dst { 1 } else { 2 }];
+        let result = database.with_keys(keys, |physical| {
+            db.commit_commands(physical, |original| {
+                let mut rows = AtomicRows::new(original, Instant::now());
+                let hit = self
+                    .action
+                    .apply(keys, original, &mut rows, [(source, usize::MAX)])?;
+                Ok((rows.changes, hit))
+            })
+        });
+        match result {
+            Ok(Some((key, values))) => {
+                self.action.reply(key, &values, out);
+                if dst != key {
+                    broker.pushed(database, dst);
+                }
+            }
+            Ok(None) => self.action.immediate_empty(v, out),
+            Err(e) => list_error(e, out)?,
+        }
+        Ok(())
     }
 
     pub(super) fn immediate(
@@ -336,12 +396,7 @@ impl Operation {
                         rows.list_pushed(keys.binary_search(&dst).expect("declared move target"));
                     }
                 } else {
-                    let empty: &[u8] = match (v, &self.action) {
-                        (RespVersion::Resp3, _) => b"_\r\n",
-                        (_, Action::Move { batch: None, .. }) => b"$-1\r\n",
-                        _ => b"*-1\r\n",
-                    };
-                    out.extend_from_slice(empty);
+                    self.action.immediate_empty(v, out);
                 }
             }
             Err(e) => list_error(e, out)?,
@@ -598,6 +653,14 @@ impl Action {
             }
         }
         Ok(None)
+    }
+
+    fn immediate_empty(&self, v: RespVersion, out: &mut Vec<u8>) {
+        out.extend_from_slice(match (v, self) {
+            (RespVersion::Resp3, _) => b"_\r\n",
+            (_, Action::Move { batch: None, .. }) => b"$-1\r\n",
+            _ => b"*-1\r\n",
+        });
     }
 
     fn reply(&self, key: &[u8], values: &Values, out: &mut Vec<u8>) {

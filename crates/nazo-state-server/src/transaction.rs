@@ -82,8 +82,11 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"MGET" | b"DEL" | b"EXISTS" => (Keys::All, n >= 2),
         b"BLPOP" | b"BRPOP" => (Keys::BlockingList, n >= 3),
         b"BLMOVE" => (Keys::BlockingList, n == 6),
+        b"LMOVE" => (Keys::BlockingList, n == 5),
+        b"LMOVEM" => (Keys::BlockingList, n == 5 || n == 8),
         b"BLMOVEM" => (Keys::BlockingList, n == 6 || n == 9),
         b"BRPOPLPUSH" => (Keys::BlockingList, n == 4),
+        b"RPOPLPUSH" => (Keys::BlockingList, n == 3),
         b"BLMPOP" => (Keys::BlockingList, n >= 5),
         b"MSET" => (Keys::Alternating, n >= 3 && !n.is_multiple_of(2)),
         b"GET" | b"TTL" | b"PTTL" | b"STRLEN" | b"INCR" | b"DECR" | b"GETDEL" | b"TYPE"

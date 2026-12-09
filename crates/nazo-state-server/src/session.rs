@@ -414,10 +414,22 @@ impl Session {
             return Ok(false);
         }
         if !E::ATOMIC_COMMANDS {
-            error(out, "-ERR blocking lists are not supported in this mode");
+            error(
+                out,
+                "-ERR atomic list operations are not supported in this mode",
+            );
             return Ok(true);
         }
         let database = nazo_state::DatabaseId(self.db);
+        if crate::blocking_list::is_immediate_move(word) {
+            match crate::blocking_list::Operation::parse(a) {
+                Ok(op) => {
+                    op.move_now(db, database, a, &delivery.waiters.lists, self.version, out)?
+                }
+                Err(e) => error(out, e),
+            }
+            return Ok(true);
+        }
         let request = match crate::blocking_list::Request::parse(database, a) {
             Ok(value) => value,
             Err(e) => {

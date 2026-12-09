@@ -1898,3 +1898,30 @@ fn blmovem_exactly_preserves_fifo_among_eligible_waiters_and_reopens() {
         &[b"LRANGE", b"dest", b"0", b"-1"],
     ], b":0\r\n*2\r\n$1\r\nb\r\n$1\r\na\r\n*2\r\n$1\r\nb\r\n$1\r\na\r\n*2\r\n$1\r\nb\r\n$1\r\na\r\n");
 }
+
+#[test]
+fn standalone_list_moves_share_atomic_exec_semantics() {
+    let dir = Directory::new();
+    let path = Some(dir.0.as_path());
+    {
+        let server = Server::start_mode(path, Some("sync-group"));
+        let mut c = server.connect();
+        expect(&mut c, &[
+            &[b"LMOVE", b"src", b"d", b"LEFT", b"LEFT"],
+            &[b"LMOVEM", b"src", b"d", b"LEFT", b"LEFT"],
+            &[b"RPUSH", b"src", b"a", b"b", b"c"],
+            &[b"LMOVEM", b"src", b"d", b"RIGHT", b"LEFT", b"EXACTLY", b"4", b"BULK"],
+            &[b"LMOVEM", b"src", b"d", b"RIGHT", b"LEFT", b"EXACTLY", b"2", b"BULK"],
+            &[b"MULTI"],
+            &[b"RPOPLPUSH", b"src", b"d"],
+            &[b"LMOVE", b"d", b"d", b"RIGHT", b"LEFT"],
+            &[b"EXEC"],
+        ], b"$-1\r\n*-1\r\n:3\r\n*-1\r\n*2\r\n$1\r\nb\r\n$1\r\nc\r\n+OK\r\n+QUEUED\r\n+QUEUED\r\n*2\r\n$1\r\na\r\n$1\r\nc\r\n");
+    }
+    let server = Server::start_mode(path, Some("sync-group"));
+    expect(
+        &mut server.connect(),
+        &[&[b"LLEN", b"src"], &[b"LRANGE", b"d", b"0", b"-1"]],
+        b":0\r\n*3\r\n$1\r\nc\r\n$1\r\na\r\n$1\r\nb\r\n",
+    );
+}
