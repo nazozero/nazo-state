@@ -5677,6 +5677,10 @@
       "bytes": 1673,
       "sha256": "a476fcd7342d54e5df67b62ccedd665d8b6b1810f72a1cacf4850b810f1d8fd2"
     },
+    "research/redis-capabilities/redis-8.12/inventory.jsonl": {
+      "bytes": 413743,
+      "sha256": "ac749c0804a0fb943be07708bd6e22c7eedd83d46e11aa763a0cc193b870d29d"
+    },
     "research/regression-154/README.md": {
       "bytes": 11923,
       "sha256": "fbe492a33cb3e4875d36fb1a4b5839137d9212c6bff190ca40eb0797d9582f55"
@@ -6832,6 +6836,22 @@
     "tools/acceptance/write_contract_probe.c": {
       "bytes": 4886,
       "sha256": "d9e6a41b5e9b93df93a6d927f97968ee80f050c23e54c39faee64f47b3348f43"
+    },
+    "tools/redis_compat/README.md": {
+      "bytes": 2521,
+      "sha256": "e526ef96812a845dc3ac004c38a9d83d84df77ed0057fd9d298520f0410d1236"
+    },
+    "tools/redis_compat/matrix.py": {
+      "bytes": 8813,
+      "sha256": "969ce5ff276c5b3337bb68e47714d822aa31c1f70044a483438770d335d54f0c"
+    },
+    "tools/redis_compat/scenarios.py": {
+      "bytes": 5468,
+      "sha256": "29408453a139e446836eebd96224cbcb33aa9dde210967ff8e33ff4efd2829f7"
+    },
+    "tools/redis_compat/wire.py": {
+      "bytes": 2057,
+      "sha256": "b692c9878ad2b600c319709a067732778133c632d972a9ba937404e546e326cd"
     },
     "tools/source_manifest.py": {
       "bytes": 2577,
