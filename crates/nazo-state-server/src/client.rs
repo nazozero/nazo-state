@@ -1,4 +1,5 @@
 //! Live connection records. Registration and management use cold locks.
+pub(crate) mod monitor;
 pub(crate) mod pause;
 mod replies;
 pub(crate) mod tracking;
@@ -36,6 +37,8 @@ pub(crate) struct Record {
     pub closed: AtomicBool,
     pub tracking: AtomicBool,
     pub no_touch: AtomicBool,
+    pub monitor: AtomicBool,
+    replication_role: AtomicU8,
     last_command: AtomicU64,
     tracker: OnceLock<Weak<tracking::Hub>>,
     pushes: OnceLock<Mutex<tracking::Queue>>,
@@ -96,6 +99,8 @@ impl Record {
             closed: AtomicBool::new(false),
             tracking: AtomicBool::new(false),
             no_touch: AtomicBool::new(false),
+            monitor: AtomicBool::new(false),
+            replication_role: AtomicU8::new(0),
             last_command: AtomicU64::new(0),
             tracker: OnceLock::new(),
             pushes: OnceLock::new(),
@@ -121,6 +126,12 @@ impl Record {
                 command: "NULL",
             }),
         })
+    }
+    pub(crate) fn set_master(&self) {
+        self.replication_role.store(1, Ordering::Release);
+    }
+    pub(crate) fn set_replica(&self) {
+        self.replication_role.store(2, Ordering::Release);
     }
     pub(crate) fn socket(&self, socket: &TcpStream) -> io::Result<()> {
         self.socket
@@ -156,6 +167,23 @@ impl Record {
     }
     pub(crate) fn bind_notification(&self, wake: &Arc<Wake>, slot: usize) {
         *self.notification.lock().unwrap() = Some((Arc::downgrade(wake), slot));
+    }
+    pub(crate) fn connection_state(
+        &self,
+        name: &[u8],
+        user: &[u8],
+        db: u64,
+        protocol: RespVersion,
+    ) {
+        let mut fields = self.fields.lock().unwrap();
+        if fields.name != name {
+            fields.name = name.to_vec();
+        }
+        if fields.user != user {
+            fields.user = user.to_vec();
+        }
+        fields.db = db;
+        fields.protocol = protocol;
     }
     pub(crate) fn wait(&self, wake: &Arc<Wake>, slot: usize) {
         self.bind_notification(wake, slot);
@@ -261,6 +289,14 @@ impl Record {
         let subscribed =
             fields.subscriptions + fields.pattern_subscriptions + fields.shard_subscriptions > 0;
         let mut flags = String::new();
+        match self.replication_role.load(Ordering::Acquire) {
+            1 => flags.push('M'),
+            2 => flags.push('S'),
+            _ => {}
+        }
+        if self.monitor.load(Ordering::Acquire) {
+            flags.push('O');
+        }
         if subscribed {
             flags.push('P');
         }
@@ -339,7 +375,11 @@ impl Registry {
             .store(self.tick.load(Ordering::Relaxed), Ordering::Relaxed);
     }
     pub(crate) fn idle_expired(&self, record: &Record, seconds: u64) -> bool {
-        if seconds == 0 || record.waiting.load(Ordering::Acquire) {
+        if seconds == 0
+            || record.waiting.load(Ordering::Acquire)
+            || record.monitor.load(Ordering::Acquire)
+            || record.replication_role.load(Ordering::Acquire) != 0
+        {
             return false;
         }
         if self
@@ -656,6 +696,11 @@ fn integer(raw: &[u8]) -> Option<i64> {
     nazo_state::DecimalI64::decode(raw).ok()
 }
 fn has_type(client: &Record, kind: &[u8]) -> bool {
+    match client.replication_role.load(Ordering::Acquire) {
+        1 => return kind.eq_ignore_ascii_case(b"master"),
+        2 => return kind.eq_ignore_ascii_case(b"slave") || kind.eq_ignore_ascii_case(b"replica"),
+        _ => {}
+    }
     let fields = client.fields.lock().unwrap();
     let subscribed =
         fields.subscriptions + fields.pattern_subscriptions + fields.shard_subscriptions > 0;

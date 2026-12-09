@@ -4,8 +4,8 @@ use super::{Image, len, length, string, string_out, take};
 use nazo_state::{
     Change, EntryRef, TransactionEdit, TransactionRead, TransactionVisitor,
     native::search::{
-        Algorithm, DocumentKind, Field, FieldKind, FieldOptions, Metric, Precision, Schema,
-        SearchIndex, VectorField, default_stopwords, order,
+        Algorithm, DocumentKind, Field, FieldKind, FieldOptions, Filter, IndexOptions, Metric,
+        Precision, Schema, SearchIndex, VectorField, default_stopwords, order,
     },
 };
 use std::{
@@ -107,13 +107,16 @@ fn unsigned(input: &mut &[u8]) -> Result<u64, String> {
     Ok(length(input)? as u64)
 }
 fn number(input: &mut &[u8]) -> Result<f64, String> {
-    opcode(input, 4)?;
-    let value = f64::from_le_bytes(take(input, 8)?.try_into().unwrap());
+    let value = raw_number(input)?;
     if value.is_finite() {
         Ok(value)
     } else {
         Err("Non-finite Search RDB option".into())
     }
+}
+fn raw_number(input: &mut &[u8]) -> Result<f64, String> {
+    opcode(input, 4)?;
+    Ok(f64::from_le_bytes(take(input, 8)?.try_into().unwrap()))
 }
 fn bytes(input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
     opcode(input, 5)?;
@@ -332,9 +335,21 @@ fn schema(input: &mut &[u8], budget: &mut usize) -> Result<(Schema, Vec<Vec<u8>>
     let flags = unsigned(input)?;
     // Storage/cache flags do not serialize document data. Unsupported semantic
     // options fail the whole import before any existing keyspace is replaced.
-    const FLAGS: u64 =
-        0x53 | 0x08 | 0x20 | 0x80 | 0x100 | 0x800 | 0x1000 | 0x4000 | 0x8000 | 0x80000;
-    if flags & 0x53 != 0x53 || flags & !FLAGS != 0 {
+    const FLAGS: u64 = 0x53
+        | 0x04
+        | 0x08
+        | 0x20
+        | 0x80
+        | 0x100
+        | 0x200
+        | 0x400
+        | 0x800
+        | 0x1000
+        | 0x4000
+        | 0x8000
+        | 0x20000
+        | 0x80000;
+    if flags & !FLAGS != 0 {
         return Err("Unsupported Search index RDB options".into());
     }
     let field_count = count(input, 1024)?;
@@ -350,7 +365,7 @@ fn schema(input: &mut &[u8], budget: &mut usize) -> Result<(Schema, Vec<Vec<u8>>
         };
         let kind = unsigned(input)?;
         let bits = unsigned(input)?;
-        if bits & !0x27 != 0 {
+        if bits & !0x3af != 0 {
             return Err("Unsupported Search field RDB options".into());
         }
         let sort = unsigned(input)?;
@@ -359,6 +374,11 @@ fn schema(input: &mut &[u8], budget: &mut usize) -> Result<(Schema, Vec<Vec<u8>>
             nostem: bits & 2 != 0,
             noindex: bits & 4 != 0,
             unnormalized: bits & 0x20 != 0,
+            index_empty: bits & 0x100 != 0,
+            index_missing: bits & 0x200 != 0,
+            // Redis persists only the Double Metaphone enable bit, not the
+            // accepted language spelling used by FT.CREATE.
+            phonetic: bits & 8 != 0,
             ..Default::default()
         };
         if options.sortable {
@@ -379,6 +399,7 @@ fn schema(input: &mut &[u8], budget: &mut usize) -> Result<(Schema, Vec<Vec<u8>>
                 FieldKind::Text
             }
             2 => FieldKind::Numeric,
+            4 => FieldKind::Geo,
             8 => {
                 let tag_flags = unsigned(input)?;
                 if tag_flags & !7 != 0 || tag_flags & 6 != 6 {
@@ -420,14 +441,17 @@ fn schema(input: &mut &[u8], budget: &mut usize) -> Result<(Schema, Vec<Vec<u8>>
     let prefixes = (0..prefix_count)
         .map(|_| text(input, budget))
         .collect::<Result<_, _>>()?;
-    for _ in 0..4 {
-        if flag(input)? {
-            return Err("Unsupported Search filter/language/score/payload field".into());
-        }
-    }
-    if number(input)? != 1. {
-        return Err("Unsupported Search default score".into());
-    }
+    let mut optional_text = || -> Result<Option<Vec<u8>>, String> {
+        flag(input)?.then(|| text(input, budget)).transpose()
+    };
+    let filter = optional_text()?
+        .map(Filter::new)
+        .transpose()
+        .map_err(|e| e.to_string())?;
+    let language_field = optional_text()?;
+    let score_field = optional_text()?;
+    let payload_field = optional_text()?;
+    let default_score = raw_number(input)?.to_bits();
     let language = LANGUAGES
         .get(unsigned(input)? as usize)
         .ok_or("Invalid Search language")?
@@ -465,14 +489,28 @@ fn schema(input: &mut &[u8], budget: &mut usize) -> Result<(Schema, Vec<Vec<u8>>
         }
     }
     let timeout = unsigned(input)? as i64;
-    if timeout >= 0 {
-        return Err("Unsupported temporary Search index".into());
+    if flags & 0x200 != 0 && timeout % 1000 != 0 {
+        return Err("Non-integral temporary Search index timeout".into());
     }
     let aliases = count(input, 65536)?;
     let aliases = (0..aliases)
         .map(|_| text(input, budget))
         .collect::<Result<_, _>>()?;
     let schema = Schema {
+        options: IndexOptions {
+            default_score,
+            filter,
+            language_field,
+            score_field,
+            payload_field,
+            temporary_seconds: (flags & 0x200 != 0).then_some(timeout / 1000),
+            no_offsets: flags & 0x41 == 0,
+            no_fields: flags & 2 == 0,
+            no_frequencies: flags & 0x10 == 0,
+            no_highlight: flags & 0x40 == 0,
+            max_text_fields: flags & 0x80 != 0,
+            skip_initial_scan: flags & 0x1000 != 0,
+        },
         identity,
         incarnation: 0,
         language,
@@ -496,6 +534,31 @@ fn save_schema(
     put_text(out, name)?;
     let custom = schema.stopwords != default_stopwords();
     let mut flags = 0x53;
+    let options = &schema.options;
+    if options.no_offsets {
+        flags &= !0x41;
+    }
+    if options.no_fields {
+        flags &= !2;
+    }
+    if options.no_frequencies {
+        flags &= !0x10;
+    }
+    if options.no_highlight {
+        flags &= !0x40;
+    }
+    if options.max_text_fields {
+        flags |= 0x80;
+    }
+    if options.temporary_seconds.is_some() {
+        flags |= 0x200;
+    }
+    if options.skip_initial_scan {
+        flags |= 0x1000;
+    }
+    if schema.fields.iter().any(|field| field.options.phonetic) {
+        flags |= 0x400;
+    }
     if custom {
         flags |= 8;
     }
@@ -512,11 +575,9 @@ fn save_schema(
     {
         flags |= 0x8000;
     }
-    if schema
-        .fields
-        .iter()
-        .any(|field| !matches!(field.kind, FieldKind::Vector(_)))
-    {
+    if schema.fields.iter().any(|field| {
+        matches!(field.kind, FieldKind::Text | FieldKind::Tag(_)) && !field.options.index_empty
+    }) {
         flags |= 0x80000;
     }
     if schema
@@ -543,6 +604,7 @@ fn save_schema(
             match field.kind {
                 FieldKind::Text => 1,
                 FieldKind::Numeric => 2,
+                FieldKind::Geo => 4,
                 FieldKind::Tag(_) => 8,
                 FieldKind::Vector(_) => 16,
             },
@@ -553,7 +615,10 @@ fn save_schema(
             u64::from(options.sortable)
                 | u64::from(options.nostem) << 1
                 | u64::from(options.noindex) << 2
-                | u64::from(options.unnormalized) << 5,
+                | u64::from(options.phonetic) << 3
+                | u64::from(options.unnormalized) << 5
+                | u64::from(options.index_empty) << 8
+                | u64::from(options.index_missing) << 9,
         );
         if options.sortable {
             put_unsigned(out, sort);
@@ -574,7 +639,7 @@ fn save_schema(
             FieldKind::Vector(field) => {
                 save_vector(out, field, schema.source == DocumentKind::Json)?
             }
-            FieldKind::Numeric => {}
+            FieldKind::Numeric | FieldKind::Geo => {}
         }
     }
     put_text(
@@ -589,10 +654,18 @@ fn save_schema(
     for prefix in &schema.prefixes {
         put_text(out, prefix)?;
     }
-    for _ in 0..4 {
-        put_unsigned(out, 0);
+    for value in [
+        options.filter.as_ref().map(Filter::source),
+        options.language_field.as_deref(),
+        options.score_field.as_deref(),
+        options.payload_field.as_deref(),
+    ] {
+        put_unsigned(out, u64::from(value.is_some()));
+        if let Some(value) = value {
+            put_text(out, value)?;
+        }
     }
-    put_number(out, 1.);
+    put_number(out, f64::from_bits(options.default_score));
     put_unsigned(
         out,
         LANGUAGES
@@ -623,7 +696,11 @@ fn save_schema(
             }
         }
     }
-    put_unsigned(out, -1000_i64 as u64);
+    let timeout = options
+        .temporary_seconds
+        .map_or(Some(-1000), |seconds| seconds.checked_mul(1000))
+        .ok_or_else(|| io::Error::other("temporary Search index timeout overflow"))?;
+    put_unsigned(out, timeout as u64);
     put_unsigned(
         out,
         aliases.iter().filter(|(_, target)| target == name).count() as u64,
@@ -762,7 +839,9 @@ impl TransactionRead for Loaded<'_> {
         if let Some(Change::Put { value, expires_at }) = self.image.get(key)
             && expires_at.is_none_or(|at| at > self.now)
         {
-            Some(EntryRef { access: None,
+            Some(EntryRef {
+                allocated_bytes: 0,
+                access: None,
                 access_word: 0,
                 no_evict: false,
                 value,

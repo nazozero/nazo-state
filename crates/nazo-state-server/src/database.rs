@@ -149,13 +149,20 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
         self.engine.memory_view()
     }
-    fn configure_access(&self,config:nazo_state::AccessConfig)->io::Result<()>{self.engine.configure_access(config)}
-    fn reclaim_memory(&self)->io::Result<()>{self.engine.reclaim_memory()}
+    fn configure_access(&self, config: nazo_state::AccessConfig) -> io::Result<()> {
+        self.engine.configure_access(config)
+    }
+    fn reclaim_memory(&self) -> io::Result<()> {
+        self.engine.reclaim_memory()
+    }
     fn access_config(&self) -> nazo_state::AccessConfig {
         self.engine.access_config()
     }
     fn memory_usage(&self) -> io::Result<nazo_state::MemoryUsage> {
         self.engine.memory_usage()
+    }
+    fn logical_key_count(&self) -> io::Result<usize> {
+        self.engine.logical_key_count()
     }
     fn key_memory(&self, key: &[u8]) -> io::Result<Option<nazo_state::KeyMemory>> {
         self.id
@@ -246,14 +253,15 @@ impl<E: Engine> Engine for Database<'_, E> {
         }
     }
     fn bitmap_max_bytes(&self) -> usize {
-        
         self.waiters.map_or_else(
             || self.engine.bitmap_max_bytes(),
             |w| w.config.protocol_limits().0,
         )
     }
     fn migration_cache(&self) -> Option<&crate::commands::migrate::Cache> {
-        self.waiters.map(|w| &w.migrations).or_else(|| self.engine.migration_cache())
+        self.waiters
+            .map(|w| &w.migrations)
+            .or_else(|| self.engine.migration_cache())
     }
     fn bitmap_default_roaring(&self) -> bool {
         self.engine.bitmap_default_roaring()

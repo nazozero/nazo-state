@@ -1,8 +1,7 @@
 //! Positional checks touch only posting candidates. They reuse committed field
 //! projections and add no permanent per-token allocation to ordinary indexes.
 use super::{SearchIndex, Term, TermKind, allows, pattern, text};
-use crate::native::search::{Document, DocumentKind, FieldKind, projection};
-use serde_json::Value;
+use crate::native::search::{Document, positions};
 use std::{borrow::Cow, io};
 
 fn work(used: &mut usize, amount: usize) -> io::Result<()> {
@@ -17,11 +16,13 @@ fn work(used: &mut usize, amount: usize) -> io::Result<()> {
 struct Target {
     word: Vec<u8>,
     stem: Option<Vec<u8>>,
+    phonetic: Option<Vec<u8>>,
     kind: TermKind,
 }
 struct Token {
     word: Vec<u8>,
     stem: Option<Vec<u8>>,
+    phonetic: Option<Vec<u8>>,
     position: usize,
 }
 pub(super) fn matches(
@@ -54,81 +55,35 @@ pub(super) fn matches(
                 .then(|| text::stem(&index.stemmer, &word))
                 .flatten();
             Target {
+                phonetic: (!exact
+                    && !options.verbatim
+                    && options.phonetic != Some(false)
+                    && term.kind == TermKind::Word)
+                    .then(|| text::phonetic(&word))
+                    .flatten(),
                 word,
                 stem,
                 kind: term.kind,
             }
         })
         .collect();
-    let indexing = projection::indexing_options(&doc.raw)?;
     let mut tokens = Vec::new();
-    let mut position = 0usize;
-    for column in projection::columns(&doc.raw)? {
-        // The decoder retained only deadlines at or after this minimum. Older
-        // columns remain in the durable projection but contributed no postings.
-        if column
-            .expires
-            .is_some_and(|deadline| doc.field_deadline.is_none_or(|live| deadline < live))
-        {
-            continue;
-        }
-        let field_id = column.index;
-        let Some(field) = index.schema.fields.get(field_id) else {
-            continue;
-        };
-        if field.options.noindex || !matches!(field.kind, FieldKind::Text) {
-            continue;
-        }
-        let values: Vec<Cow<'_, [u8]>> = if index.schema.source == DocumentKind::Hash {
-            vec![Cow::Borrowed(column.value)]
-        } else {
-            let mut result = Vec::new();
-            for value in
-                serde_json::from_slice::<Vec<Value>>(column.value).map_err(io::Error::other)?
-            {
-                match value {
-                    Value::String(value) => result.push(Cow::Owned(value.into_bytes())),
-                    Value::Number(value) => result.push(Cow::Owned(value.to_string().into_bytes())),
-                    Value::Array(values) => {
-                        for value in values {
-                            if let Value::String(value) = value {
-                                result.push(Cow::Owned(value.into_bytes()));
-                            }
-                        }
-                    }
-                    _ => {}
-                }
-            }
-            result
-        };
-        for (value_index, value) in values.into_iter().enumerate() {
-            if value_index != 0 {
-                position = position.saturating_add(100);
-            }
-            for raw in text::tokens(&value) {
-                work(used, raw.len().saturating_add(1))?;
-                let word = text::lowercase(&raw);
-                if index.stopwords.contains(&word) {
-                    continue;
-                }
-                let stem =
-                    (!exact && !field.options.nostem && word.len() >= indexing.min_stem as usize)
-                        .then(|| text::stem(&index.stemmer, &word))
-                        .flatten();
-                tokens.push(Token {
-                    word,
-                    stem,
-                    position,
-                });
-                position = position.saturating_add(1);
-            }
-        }
-    }
+    positions::visit(index, doc, !exact, |word, stem, phonetic, position| {
+        work(used, word.len().saturating_add(1))?;
+        tokens.push(Token {
+            word,
+            stem,
+            phonetic,
+            position,
+        });
+        Ok(())
+    })?;
     let accepts = |target: &Target, token: &Token| {
         if target.kind != TermKind::Word {
             return pattern::matches(target.kind, &target.word, &token.word);
         }
         target.word == token.word
+            || !exact && target.phonetic.is_some() && target.phonetic == token.phonetic
             || !exact
                 && target.stem.as_ref().is_some_and(|stem| {
                     token.word == stem[1..] || token.stem.as_ref() == Some(stem)

@@ -5,7 +5,7 @@ mod continuation;
 mod reducer;
 use super::{
     Cursor,
-    expression::{Expr, Value},
+    expression::{Emit, Expr, Value},
     header, invalid, query,
 };
 use crate::{
@@ -13,7 +13,7 @@ use crate::{
     resp_codec::RespVersion,
 };
 pub(super) use continuation::Continuation;
-use nazo_state::native::search::{FieldKind, Schema, SearchIndex, SearchMatch, SearchValue};
+use nazo_state::native::search::{Schema, SearchIndex, SearchMatch};
 pub(super) use reducer::Reducer;
 use std::{
     borrow::Cow,
@@ -238,27 +238,27 @@ fn projected<'a>(
     hit: &'a SearchMatch<'a>,
     schema: &Schema,
     name: &[u8],
+    dialect: u8,
+    retained: bool,
 ) -> io::Result<Option<Value<'a>>> {
-    let Some(value) = hit.project_value(schema, name)? else {
-        return Ok(None);
-    };
-    let raw = match value {
-        SearchValue::Number(value) => return Ok(Some(Value::Number(value))),
-        SearchValue::Bytes(value) => value,
-    };
-    if schema
-        .fields
-        .iter()
-        .any(|f| f.name == name && matches!(f.kind, FieldKind::Numeric))
-    {
-        return std::str::from_utf8(&raw)
-            .ok()
-            .and_then(|s| s.parse::<f64>().ok())
-            .map(|v| Some(Value::Number(v)))
-            .ok_or_else(|| invalid("SEARCH_NUMERIC_VALUE_INVALID Invalid numeric value"));
+    if name == b"__key" {
+        return Ok(Some(Value::Bytes(Cow::Borrowed(hit.name))));
     }
-    Ok(Some(Value::Bytes(raw)))
+    hit.project_expression(schema, name, dialect, retained)
 }
+fn loaded(value: Value<'_>) -> Value<'_> {
+    match value {
+        Value::Dual(value) if value.render_first => {
+            if matches!(value.value, Value::Null) && value.rendered == b"null".as_slice() {
+                Value::Null
+            } else {
+                Value::Bytes(value.rendered)
+            }
+        }
+        value => value,
+    }
+}
+
 fn charge(used: &mut usize, bytes: usize) -> io::Result<()> {
     *used = used.saturating_add(bytes);
     if *used > 256 * 1024 * 1024 {
@@ -267,12 +267,16 @@ fn charge(used: &mut usize, bytes: usize) -> io::Result<()> {
     Ok(())
 }
 fn group_identity(value: &Value<'_>) -> (u8, Vec<u8>) {
+    if let Value::Dual(value) = value {
+        return group_identity(&value.value);
+    }
     let kind = match value {
         Value::Null | Value::Missing => 0,
         Value::Number(_) => 1,
         Value::Bytes(_) => 2,
         Value::Array(_) => 3,
         Value::Map(_) => 4,
+        Value::Dual(_) => unreachable!(),
     };
     let bytes = if kind < 3 {
         value.borrowed().output().unwrap_or_default()
@@ -349,6 +353,7 @@ pub(super) struct Evaluation<'a> {
     pub materialized: bool,
     pub prefix_expansions_limited: bool,
     pub settings: &'a super::config::Settings,
+    pub dialect: u8,
 }
 pub(super) fn execute(
     db: &impl crate::engine::Engine,
@@ -414,6 +419,7 @@ pub(super) fn execute_profile(
             materialized: false,
             prefix_expansions_limited: report.prefix_expansions_limited,
             settings,
+            dialect,
         },
     )?;
     if let Some(trace) = profile {
@@ -438,6 +444,7 @@ pub(super) fn evaluate(
         mut materialized,
         prefix_expansions_limited,
         settings,
+        dialect,
     } = options;
     let schema = index.schema();
     let mut grouped = false;
@@ -474,7 +481,7 @@ pub(super) fn evaluate(
                 source: Some(hit),
             };
             for field in &schema.fields {
-                if let Some(value) = projected(hit, schema, &field.name)? {
+                if let Some(value) = projected(hit, schema, &field.name, dialect, true)? {
                     charge(&mut charged, field.name.len() + value.size() + 64)?;
                     row.insert(&field.name, value, false);
                 }
@@ -496,13 +503,13 @@ pub(super) fn evaluate(
         .map(|f| f.name.clone())
         .collect::<BTreeSet<_>>();
     available.extend(names.iter().map(|name| name.to_vec()));
-    let mut loaded = schema
+    let mut loaded_names = schema
         .fields
         .iter()
         .filter(|field| query::sortable_value(schema, &field.name))
         .map(|field| field.name.clone())
         .collect::<BTreeSet<_>>();
-    loaded.extend(names.iter().map(|name| name.to_vec()));
+    loaded_names.extend(names.iter().map(|name| name.to_vec()));
     for step in steps {
         match step {
             Step::LoadAll => {
@@ -515,13 +522,13 @@ pub(super) fn evaluate(
                         };
                         let current = source.with_fields(&fields);
                         for (name, raw) in fields.iter()? {
-                            let value = projected(&current, schema, name)?
+                            let value = projected(&current, schema, name, dialect, false)?
                                 .map(Value::into_owned)
                                 .unwrap_or_else(|| Value::Bytes(Cow::Owned(raw.to_vec())));
                             charge(&mut charged, name.len() * 2 + value.size() + 96)?;
                             row.insert(name, value, true);
                             available.insert(name.to_vec());
-                            loaded.insert(name.to_vec());
+                            loaded_names.insert(name.to_vec());
                         }
                     }
                     selected.push(row);
@@ -537,7 +544,7 @@ pub(super) fn evaluate(
                     Vec::new()
                 };
                 available.insert(name.to_vec());
-                loaded.insert(name.to_vec());
+                loaded_names.insert(name.to_vec());
                 for row in &mut rows {
                     for property in &properties {
                         if !row.visible.contains(property) {
@@ -580,7 +587,7 @@ pub(super) fn evaluate(
                 let plan: Vec<_> = fields
                     .iter()
                     .map(|&(source, alias)| {
-                        let existing = if loaded.contains(alias) {
+                        let existing = if loaded_names.contains(alias) {
                             Some(alias)
                         } else if query::sortable_value(schema, source) {
                             Some(source)
@@ -590,7 +597,7 @@ pub(super) fn evaluate(
                         (source, alias, existing)
                     })
                     .collect();
-                loaded.extend(fields.iter().map(|(_, alias)| alias.to_vec()));
+                loaded_names.extend(fields.iter().map(|(_, alias)| alias.to_vec()));
                 let needs_document = plan.iter().any(|(_, _, existing)| existing.is_none());
                 let mut selected = Vec::with_capacity(rows.len());
                 for mut row in rows {
@@ -605,14 +612,16 @@ pub(super) fn evaluate(
                     };
                     for &(source, alias, existing) in &plan {
                         let value = if let Some(source) = existing {
-                            row.get(source).map(|value| value.borrowed().into_owned())
+                            row.get(source)
+                                .map(|value| loaded(value.borrowed()).into_owned())
                         } else if let (Some(hit), Some(content)) =
                             (row.source, current_fields.as_ref())
                         {
-                            projected(&hit.with_fields(content), schema, source)?
+                            projected(&hit.with_fields(content), schema, source, dialect, false)?
                                 .map(Value::into_owned)
                         } else {
-                            row.get(source).map(|value| value.borrowed().into_owned())
+                            row.get(source)
+                                .map(|value| loaded(value.borrowed()).into_owned())
                         };
                         if let Some(value) = value {
                             charge(&mut charged, alias.len() * 2 + value.size() + 96)?;
@@ -639,7 +648,7 @@ pub(super) fn evaluate(
                     .map(|n| n.to_vec())
                     .chain(reducers.iter().map(|r| r.alias.clone()))
                     .collect();
-                loaded = available.clone();
+                loaded_names = available.clone();
                 rows = group(rows, &keys, &reducers, &mut charged, settings.max_groups)?;
                 total = rows.len();
                 materialized = true;
@@ -660,7 +669,7 @@ pub(super) fn evaluate(
                             return Err(property_missing(name));
                         }
                         available.insert(name.to_vec());
-                        loaded.insert(name.to_vec());
+                        loaded_names.insert(name.to_vec());
                     }
                     if expose_implicit {
                         for row in &mut rows {
@@ -671,6 +680,7 @@ pub(super) fn evaluate(
                         }
                     }
                 }
+                let mut sort_error = None;
                 rows.sort_by(|a, b| {
                     keys.iter()
                         .map(|(key, descending)| {
@@ -678,15 +688,18 @@ pub(super) fn evaluate(
                             if a.is_none() || b.is_none() {
                                 return a.is_none().cmp(&b.is_none());
                             }
-                            let cmp = a
-                                .unwrap()
-                                .compare(b.unwrap())
-                                .unwrap_or(std::cmp::Ordering::Equal);
+                            let cmp = a.unwrap().sort_compare(b.unwrap()).unwrap_or_else(|error| {
+                                sort_error.get_or_insert(error);
+                                std::cmp::Ordering::Equal
+                            });
                             if *descending { cmp.reverse() } else { cmp }
                         })
                         .find(|r| !r.is_eq())
                         .unwrap_or(std::cmp::Ordering::Equal)
                 });
+                if let Some(error) = sort_error {
+                    return Err(error);
+                }
                 if let Some(n) = max {
                     rows.truncate(n);
                 }
@@ -700,8 +713,9 @@ pub(super) fn evaluate(
             schema,
             steps,
             available,
-            loaded,
+            loaded_names,
             boundary.map(|_| total),
+            dialect,
         )?;
         return Ok(Results {
             rows: Vec::new(),

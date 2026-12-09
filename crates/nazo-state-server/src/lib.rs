@@ -17,6 +17,7 @@ mod engine;
 mod himport;
 mod keyspace;
 mod limits;
+mod lolwut;
 mod memory;
 mod memory_controls;
 mod native_io;
@@ -619,7 +620,10 @@ impl Connection {
                     if self.tx.len() != before {
                         self.session
                             .reject_routing(args.at(0).eq_ignore_ascii_case(b"EXEC"));
-                        diagnostics::rejected(args, self.tx.get(response_start..).unwrap_or_default());
+                        diagnostics::rejected(
+                            args,
+                            self.tx.get(response_start..).unwrap_or_default(),
+                        );
                         self.session.finish_command(&mut self.tx, response_start);
                         self.decoder.consumed(end);
                         self.buffered = end < self.rx.len();
@@ -634,7 +638,8 @@ impl Connection {
                     self.buffered = end < self.rx.len();
                     continue;
                 }
-                if waiters.follower.active() && commands::replica_write(args)
+                if waiters.follower.active()
+                    && commands::replica_write(args)
                     && !script::entry(args.at(0))
                 {
                     self.session.reject_replica_write(&mut self.tx);
@@ -662,9 +667,15 @@ impl Connection {
                     } else {
                         3
                     };
-                    if args.len() != required {
+                    let handoff = args.at(0).eq_ignore_ascii_case(b"PSYNC")
+                        && args.len() == 4
+                        && args.at(3).eq_ignore_ascii_case(b"FAILOVER");
+                    if args.len() != required && !handoff {
                         resp::wrong_arity(&mut self.tx, args.at(0));
-                        diagnostics::rejected(args, self.tx.get(response_start..).unwrap_or_default());
+                        diagnostics::rejected(
+                            args,
+                            self.tx.get(response_start..).unwrap_or_default(),
+                        );
                         self.session.finish_command(&mut self.tx, response_start);
                         self.decoder.consumed(end);
                         self.buffered = end < self.rx.len();
@@ -674,13 +685,37 @@ impl Connection {
                         self.buffered = true;
                         break;
                     }
+                    let failure = if waiters.failover.active() {
+                        Some("-NOMASTERLINK Can't SYNC while failing over".to_owned())
+                    } else if handoff {
+                        waiters
+                            .follower
+                            .promote_failover(args.at(1))
+                            .err()
+                            .map(|e| format!("-ERR {e}"))
+                    } else {
+                        None
+                    };
+                    if let Some(error) = failure {
+                        resp::error(&mut self.tx, &error);
+                        self.session.finish_command(&mut self.tx, response_start);
+                        self.decoder.consumed(end);
+                        self.buffered = end < self.rx.len();
+                        continue;
+                    }
                     match delivery.waiters.primary.attach(
                         db,
                         &self.socket,
                         self.session.replica_port,
                         args,
+                        self.session.replica_options,
+                        self.session.replica_ip.clone(),
+                        self.session.record.clone(),
                     ) {
-                        Ok(()) => return Ok(false),
+                        Ok(()) => {
+                            self.session.detach_replica(waiters);
+                            return Ok(false);
+                        }
                         Err(e) => {
                             self.tx.extend_from_slice(b"-ERR ");
                             resp::error(&mut self.tx, &e.to_string());
@@ -691,8 +726,15 @@ impl Connection {
                         }
                     }
                 }
-                let _script_routing = waiters.cluster.as_ref().map(|_| script::Routing::enter(asking, self.session.readonly));
-                let pressure = delivery.waiters.memory.preflight(db, delivery.waiters)?;
+                let _script_routing = waiters
+                    .cluster
+                    .as_ref()
+                    .map(|_| script::Routing::enter(asking, self.session.readonly));
+                let pressure = delivery.waiters.memory.preflight(
+                    db,
+                    delivery.waiters,
+                    _admission.script_owner(),
+                )?;
                 if pressure.oom() && self.session.deny_oom(args) {
                     self.session.reject_oom(args, &mut self.tx);
                     diagnostics::rejected(args, self.tx.get(response_start..).unwrap_or_default());
@@ -701,10 +743,9 @@ impl Connection {
                     self.buffered = end < self.rx.len();
                     continue;
                 }
-                let _access = record
-                    .no_touch
-                    .load(std::sync::atomic::Ordering::Relaxed)
-                    .then(nazo_state::AccessNoTouch::enter);
+                let _access = nazo_state::AccessNoTouch::client(
+                    record.no_touch.load(std::sync::atomic::Ordering::Relaxed),
+                );
                 let replication = &delivery.waiters.primary;
                 let mut history = if _admission.during_script()
                     || crate::persistence::unlocked(args)
@@ -928,6 +969,13 @@ impl Connection {
                 } else {
                     self.session.finish_command(&mut self.tx, response_start);
                 }
+                // A script interrupted by SHUTDOWN has no command reply. Its
+                // committed effects have already reached both ordered logs;
+                // dropping admission lets the lifecycle owner flush and exit.
+                if _admission.script_owner() && waiters.shutdown.finishing() {
+                    self.tx.clear();
+                    return Ok(false);
+                }
                 self.decoder.consumed(end);
                 if self.rx.capacity() > RETAIN_BUFFER && end == self.rx.len() {
                     self.rx = Vec::new();
@@ -1088,7 +1136,10 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         .set(memory_options)
         .map_err(|_| "memory policy already configured")?;
     let mut serve_stale = true;
-    while let Some(index) = options.iter().position(|arg| arg == "--replica-serve-stale-data" || arg == "--slave-serve-stale-data") {
+    while let Some(index) = options
+        .iter()
+        .position(|arg| arg == "--replica-serve-stale-data" || arg == "--slave-serve-stale-data")
+    {
         serve_stale = match options.get(index + 1).and_then(|arg| arg.to_str()) {
             Some(value) if value.eq_ignore_ascii_case("yes") => true,
             Some(value) if value.eq_ignore_ascii_case("no") => false,
@@ -1096,7 +1147,9 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         };
         options.drain(index..index + 2);
     }
-    replication::follower::INITIAL_SERVE_STALE.set(serve_stale).map_err(|_| "replica serving policy already configured")?;
+    replication::follower::INITIAL_SERVE_STALE
+        .set(serve_stale)
+        .map_err(|_| "replica serving policy already configured")?;
     if options
         .first()
         .and_then(|value| value.to_str())

@@ -11,7 +11,7 @@ use std::{
     io,
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
 };
 
@@ -152,7 +152,7 @@ impl Registry {
 /// the immutable schema list without acquiring a store lock.
 #[derive(Default)]
 pub struct Cache {
-    min_stem: AtomicU32,
+    indexing: AtomicU64,
     generation: AtomicU64,
     registry: ArcSwapOption<Registry>,
     invalid: AtomicBool,
@@ -162,19 +162,25 @@ pub struct Cache {
 
 impl Cache {
     pub fn indexing_options(&self) -> IndexingOptions {
-        let value = self.min_stem.load(Ordering::Acquire);
+        let value = self.indexing.load(Ordering::Acquire);
         if value == 0 {
             IndexingOptions::default()
         } else {
-            IndexingOptions { min_stem: value }
+            IndexingOptions {
+                min_stem: value as u32,
+                min_phonetic: (value >> 32) as u32,
+            }
         }
     }
 
     pub fn set_indexing_options(&self, options: IndexingOptions) -> io::Result<()> {
-        if options.min_stem < 2 {
+        if options.min_stem < 2 || options.min_phonetic == 0 {
             return Err(super::invalid("ERR invalid minimum stem length"));
         }
-        self.min_stem.store(options.min_stem, Ordering::Release);
+        self.indexing.store(
+            u64::from(options.min_stem) | (u64::from(options.min_phonetic) << 32),
+            Ordering::Release,
+        );
         Ok(())
     }
 
@@ -327,10 +333,11 @@ fn matches_live_type(schema: &Schema, raw: Option<&[u8]>, now_ms: u64) -> io::Re
 
 fn touches(schema: &Schema, intent: Intent<'_>) -> bool {
     let indexed = |name: &[u8]| {
-        schema
-            .fields
-            .iter()
-            .any(|f| (!f.options.noindex || f.options.sortable) && f.source == name)
+        schema.options.references(name)
+            || schema
+                .fields
+                .iter()
+                .any(|f| (!f.options.noindex || f.options.sortable) && f.source == name)
     };
     match intent {
         Intent::All => true,
@@ -691,7 +698,13 @@ impl Plan {
                     index: name.clone(),
                     document: self.source.clone(),
                     display: logical.to_vec(),
-                    projection: projection::capture(schema, new.unwrap(), now_ms, self.indexing)?,
+                    projection: projection::capture(
+                        schema,
+                        logical,
+                        new.unwrap(),
+                        now_ms,
+                        self.indexing,
+                    )?,
                     sequence,
                 };
                 if let Some(i) = existing {
@@ -842,6 +855,7 @@ fn catalog_changes_inner(
                 let shape = |schema: &Schema| {
                     serde_json::to_vec(&(
                         &schema.source,
+                        &schema.options,
                         &schema.language,
                         &schema.stopwords,
                         &schema.prefixes,
@@ -878,7 +892,13 @@ fn catalog_changes_inner(
                     index: name.clone(),
                     document: physical.to_vec(),
                     display: key.to_vec(),
-                    projection: projection::capture(schema, entry.value, wall_millis(), indexing)?,
+                    projection: projection::capture(
+                        schema,
+                        key,
+                        entry.value,
+                        wall_millis(),
+                        indexing,
+                    )?,
                     sequence,
                 };
                 if let Some(old) = docs
@@ -911,11 +931,41 @@ pub fn drop_index_changes(
     index: &[u8],
     database: DatabaseId,
 ) -> io::Result<Vec<(Vec<u8>, TransactionEdit)>> {
+    let stored: Stored = serde_json::from_slice(
+        read.entry(CATALOG)
+            .ok_or_else(|| super::invalid("ERR missing search catalog"))?
+            .value,
+    )
+    .map_err(io::Error::other)?;
+    let schema = stored
+        .0
+        .into_iter()
+        .find_map(|(name, schema)| (name == index).then_some(schema))
+        .ok_or_else(|| super::invalid("ERR missing search index"))?;
+    let validate = schema.source == DocumentKind::Json
+        || schema.fields.iter().any(|field| {
+            !field.options.noindex
+                && !matches!(
+                    field.kind,
+                    super::FieldKind::Text | super::FieldKind::Tag(_)
+                )
+        });
+    let evaluator = validate
+        .then(|| super::SearchIndex::new(schema))
+        .transpose()?;
     let mut sources = BTreeSet::new();
     read.visit(&mut |key, entry| {
         if key.len() == 8 && key.starts_with(DOCUMENT) {
             decode(entry.value, |name, record| {
-                if name == index {
+                if name == index
+                    && projection::admitted(record.projection)?
+                    && match &evaluator {
+                        Some(index) => index
+                            .parse_document(0, record.display, Arc::from(record.projection))?
+                            .is_some(),
+                        None => true,
+                    }
+                {
                     sources.insert(database.with_key(record.display, <[u8]>::to_vec));
                 }
                 Ok(())
@@ -1190,8 +1240,13 @@ impl BatchPlan {
                             }
                         }
                         if record.projection.is_empty() {
-                            record.projection =
-                                projection::capture(schema, value, now_ms, self.indexing)?;
+                            record.projection = projection::capture(
+                                schema,
+                                &record.display,
+                                value,
+                                now_ms,
+                                self.indexing,
+                            )?;
                         }
                         record.document = destination.clone();
                         renamed.push(record);
@@ -1203,11 +1258,13 @@ impl BatchPlan {
             (0..entries.len()).map(|_| Change::Keep.into()).collect();
         for (source_index, (source, edit)) in self.sources.iter().zip(edits).enumerate() {
             let (change, protection, mut access) = match edit {
-                TransactionEdit::Value(change) => (change, None,Default::default()),
+                TransactionEdit::Value(change) => (change, None, Default::default()),
                 TransactionEdit::Put {
                     value,
                     expires_at,
-                    no_evict, access,} => (Change::Put { value, expires_at }, Some(no_evict),access),
+                    no_evict,
+                    access,
+                } => (Change::Put { value, expires_at }, Some(no_evict), access),
                 metadata => {
                     // Deadline/protection/representation edits retain the
                     // existing posting identity and captured projection.
@@ -1219,7 +1276,8 @@ impl BatchPlan {
                 continue;
             }
             if !self.registry.accepts(source) {
-                changes[position(source)] = transferred_protection(change.into(), protection,access);
+                changes[position(source)] =
+                    transferred_protection(change.into(), protection, access);
                 continue;
             }
             let plan = Plan::new(self.registry.clone(), source, self.indexing);
@@ -1232,7 +1290,10 @@ impl BatchPlan {
                         TransactionEdit::Value(Change::Keep) | TransactionEdit::Touch => entries[i],
                         TransactionEdit::Value(Change::Delete) => None,
                         TransactionEdit::Value(Change::Put { value, expires_at })
-                        | TransactionEdit::Representation { value, expires_at } => Some(EntryRef { access: entries[i].and_then(|entry|entry.access),
+                        | TransactionEdit::Representation { value, expires_at } => Some(EntryRef {
+                            allocated_bytes: value.capacity()
+                                + std::mem::size_of::<TransactionEdit>(),
+                            access: entries[i].and_then(|entry| entry.access),
                             access_word: entries[i].map_or(0, |entry| entry.access_word),
                             no_evict: entries[i].is_some_and(|entry| entry.no_evict),
                             value: value.as_slice(),
@@ -1241,8 +1302,21 @@ impl BatchPlan {
                         TransactionEdit::Put {
                             value,
                             expires_at,
-                            no_evict, access,} => Some(EntryRef { access: match access { crate::AccessMetadata::Preserve => entries[i].and_then(|entry|entry.access), _ => access.reference() },
-                            access_word: access.word().unwrap_or_else(||entries[i].map_or(0,|entry|entry.access_word)),
+                            no_evict,
+                            access,
+                        } => Some(EntryRef {
+                            allocated_bytes: value.capacity()
+                                + std::mem::size_of::<TransactionEdit>()
+                                + access.allocated_bytes(),
+                            access: match access {
+                                crate::AccessMetadata::Preserve => {
+                                    entries[i].and_then(|entry| entry.access)
+                                }
+                                _ => access.reference(),
+                            },
+                            access_word: access
+                                .word()
+                                .unwrap_or_else(|| entries[i].map_or(0, |entry| entry.access_word)),
                             no_evict: *no_evict,
                             value: value.as_slice(),
                             expires_at: *expires_at,
@@ -1250,14 +1324,18 @@ impl BatchPlan {
                         TransactionEdit::Metadata {
                             expires_at,
                             no_evict,
-                        } => entries[i].map(|entry| EntryRef { access: entries[i].and_then(|entry|entry.access),
+                        } => entries[i].map(|entry| EntryRef {
+                            allocated_bytes: entry.allocated_bytes,
+                            access: entries[i].and_then(|entry| entry.access),
                             access_word: entries[i].map_or(0, |entry| entry.access_word),
                             no_evict: *no_evict,
                             value: entry.value,
                             expires_at: *expires_at,
                         }),
                         TransactionEdit::Expiration(expires_at) => {
-                            entries[i].map(|entry| EntryRef { access: entries[i].and_then(|entry|entry.access),
+                            entries[i].map(|entry| EntryRef {
+                                allocated_bytes: entry.allocated_bytes,
+                                access: entries[i].and_then(|entry| entry.access),
                                 access_word: entries[i].map_or(0, |entry| entry.access_word),
                                 no_evict: entry.no_evict,
                                 value: entry.value,
@@ -1292,7 +1370,7 @@ impl BatchPlan {
             for (key, edit) in plan.keys.iter().zip(updated) {
                 if !matches!(edit, TransactionEdit::Value(Change::Keep)) {
                     changes[position(key)] = if key == source {
-                        transferred_protection(edit, protection,std::mem::take(&mut access))
+                        transferred_protection(edit, protection, std::mem::take(&mut access))
                     } else {
                         edit
                     };
@@ -1303,13 +1381,19 @@ impl BatchPlan {
     }
 }
 
-fn transferred_protection(edit: TransactionEdit, protection: Option<bool>,access:crate::AccessMetadata) -> TransactionEdit {
+fn transferred_protection(
+    edit: TransactionEdit,
+    protection: Option<bool>,
+    access: crate::AccessMetadata,
+) -> TransactionEdit {
     match (edit, protection) {
         (TransactionEdit::Value(Change::Put { value, expires_at }), Some(no_evict)) => {
             TransactionEdit::Put {
                 value,
                 expires_at,
-                no_evict, access,}
+                no_evict,
+                access,
+            }
         }
         (edit, _) => edit,
     }
@@ -1403,6 +1487,7 @@ pub fn swap_changes(
                 {
                     record.projection = projection::capture(
                         schema,
+                        &record.display,
                         source.value,
                         now_ms,
                         IndexingOptions::default(),

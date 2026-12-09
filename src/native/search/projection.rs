@@ -5,8 +5,9 @@ use super::{DocumentKind, DocumentPath, FieldKind, IndexingOptions, Schema, inva
 use serde_json::Value;
 use std::{collections::BTreeMap, io};
 
-const MAGIC: &[u8] = b"FP\x02";
+const MAGIC: &[u8] = b"FP\x03";
 pub(super) const SYNONYMS: usize = u32::MAX as usize;
+pub(super) const METADATA: usize = SYNONYMS - 1;
 const MAX: usize = 8 * 1024 * 1024;
 
 pub(super) fn is_projection(raw: &[u8]) -> bool {
@@ -19,9 +20,67 @@ pub(super) struct Column<'a> {
     pub expires: Option<u64>,
 }
 
+pub(super) struct Metadata<'a> {
+    pub admitted: bool,
+    pub score: f64,
+    pub language: Option<&'a str>,
+    pub payload: Option<&'a [u8]>,
+}
+impl Metadata<'_> {
+    fn append(&self, out: &mut Vec<u8>) -> io::Result<()> {
+        let language = self.language.unwrap_or_default().as_bytes();
+        let payload = self.payload.unwrap_or_default();
+        let mut value = Vec::with_capacity(13 + language.len() + payload.len());
+        value.push(u8::from(self.admitted) | (u8::from(self.payload.is_some()) << 1));
+        value.extend_from_slice(&(self.score as f32).to_bits().to_le_bytes());
+        value.extend_from_slice(&(language.len() as u32).to_le_bytes());
+        value.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+        value.extend_from_slice(language);
+        value.extend_from_slice(payload);
+        append(out, METADATA, &value, None)
+    }
+}
+pub(super) fn metadata(value: &[u8]) -> io::Result<Metadata<'_>> {
+    let (header, tail) = value.split_first_chunk::<13>().ok_or_else(corrupt)?;
+    if header[0] & !3 != 0 {
+        return Err(corrupt());
+    }
+    let language_len = u32::from_le_bytes(header[5..9].try_into().unwrap()) as usize;
+    let payload_len = u32::from_le_bytes(header[9..13].try_into().unwrap()) as usize;
+    if language_len.checked_add(payload_len) != Some(tail.len()) {
+        return Err(corrupt());
+    }
+    let (language, payload) = tail.split_at(language_len);
+    let language = if language.is_empty() {
+        None
+    } else {
+        Some(std::str::from_utf8(language).map_err(|_| corrupt())?)
+    };
+    Ok(Metadata {
+        admitted: header[0] & 1 != 0,
+        score: f64::from(f32::from_bits(u32::from_le_bytes(
+            header[1..5].try_into().unwrap(),
+        ))),
+        language,
+        payload: (header[0] & 2 != 0).then_some(payload),
+    })
+}
+
+pub(super) fn admitted(raw: &[u8]) -> io::Result<bool> {
+    if !is_projection(raw) {
+        return Ok(true);
+    }
+    for column in columns(raw)? {
+        if column.index == METADATA {
+            return Ok(metadata(column.value)?.admitted);
+        }
+    }
+    Ok(true)
+}
+
 pub(super) fn columns(mut raw: &[u8]) -> io::Result<Vec<Column<'_>>> {
     indexing_options(raw)?;
-    raw = &raw[MAGIC.len() + 4..];
+    raw = &raw[MAGIC.len() + 8..];
     let mut columns = Vec::new();
     while !raw.is_empty() {
         let (header, tail) = raw.split_first_chunk::<16>().ok_or_else(corrupt)?;
@@ -48,13 +107,17 @@ pub(super) fn columns(mut raw: &[u8]) -> io::Result<Vec<Column<'_>>> {
 pub(super) fn indexing_options(raw: &[u8]) -> io::Result<IndexingOptions> {
     let header = raw
         .strip_prefix(MAGIC)
-        .and_then(|raw| raw.get(..4))
+        .and_then(|raw| raw.get(..8))
         .ok_or_else(corrupt)?;
-    let min_stem = u32::from_le_bytes(header.try_into().unwrap());
-    if min_stem < 2 {
+    let min_stem = u32::from_le_bytes(header[..4].try_into().unwrap());
+    let min_phonetic = u32::from_le_bytes(header[4..].try_into().unwrap());
+    if min_stem < 2 || min_phonetic == 0 {
         return Err(corrupt());
     }
-    Ok(IndexingOptions { min_stem })
+    Ok(IndexingOptions {
+        min_stem,
+        min_phonetic,
+    })
 }
 
 fn corrupt() -> io::Error {
@@ -76,29 +139,85 @@ fn append(out: &mut Vec<u8>, index: usize, value: &[u8], expires: Option<u64>) -
 /// their matched values, so unrelated subtrees are never mirrored in the index.
 pub(super) fn capture(
     schema: &Schema,
+    key: &[u8],
     raw: &[u8],
     now: u64,
     options: IndexingOptions,
 ) -> io::Result<Vec<u8>> {
     let mut out = MAGIC.to_vec();
-    if options.min_stem < 2 {
+    if options.min_stem < 2 || options.min_phonetic == 0 {
         return Err(invalid("ERR invalid minimum stem length"));
     }
     out.extend_from_slice(&options.min_stem.to_le_bytes());
+    out.extend_from_slice(&options.min_phonetic.to_le_bytes());
     let mut groups = BTreeMap::<(usize, Vec<u8>), usize>::new();
+    let mut metadata = Metadata {
+        admitted: true,
+        score: schema.options.score(),
+        language: None,
+        payload: None,
+    };
+    let mut metadata_owned = Vec::new();
     match schema.source {
         DocumentKind::Hash => {
             let mut fields = BTreeMap::new();
             super::super::visit_hash_fields(raw, now, |field, value, expires| {
-                if schema
-                    .fields
-                    .iter()
-                    .any(|f| f.source == field && (!f.options.noindex || f.options.sortable))
+                if schema.options.references(field)
+                    || schema
+                        .fields
+                        .iter()
+                        .any(|f| f.source == field && (!f.options.noindex || f.options.sortable))
                 {
                     fields.insert(field.to_vec(), (value.to_vec(), expires));
                 }
                 Ok(())
             })?;
+            metadata.admitted = schema.options.filter.as_ref().is_none_or(|filter| {
+                filter.evaluate(&|name| {
+                    if name == b"__key" {
+                        Some(super::expression::Value::Bytes(std::borrow::Cow::Borrowed(
+                            key,
+                        )))
+                    } else {
+                        fields.get(name).map(|(value, _)| {
+                            super::expression::Value::Bytes(std::borrow::Cow::Borrowed(value))
+                        })
+                    }
+                })
+            });
+            if !metadata.admitted {
+                metadata.append(&mut out)?;
+                return Ok(out);
+            }
+            if let Some((value, _)) = schema
+                .options
+                .score_field
+                .as_ref()
+                .and_then(|name| fields.get(name))
+                && let Some(score) = std::str::from_utf8(value)
+                    .ok()
+                    .and_then(|value| value.parse::<f64>().ok())
+                    .filter(|value| !value.is_nan())
+            {
+                metadata.score = f64::from(score as f32);
+            }
+            if let Some((value, _)) = schema
+                .options
+                .language_field
+                .as_ref()
+                .and_then(|name| fields.get(name))
+                && let Ok(language) = std::str::from_utf8(value)
+                && language != schema.language
+                && text::stemmer(language).is_ok()
+            {
+                metadata.language = Some(language);
+            }
+            metadata.payload = schema
+                .options
+                .payload_field
+                .as_ref()
+                .and_then(|name| fields.get(name))
+                .map(|(value, _)| value.as_slice());
             for (index, field) in schema.fields.iter().enumerate() {
                 if (field.options.noindex && !field.options.sortable)
                     || !fields.contains_key(field.source.as_slice())
@@ -109,9 +228,64 @@ pub(super) fn capture(
                 append(&mut out, index, value, *expires)?;
                 synonyms(schema, index, value, &mut groups);
             }
+            if (metadata.score as f32).to_bits() != 1f32.to_bits()
+                || metadata.language.is_some()
+                || metadata.payload.is_some()
+            {
+                metadata.append(&mut metadata_owned)?;
+            }
         }
         DocumentKind::Json => {
             let value = json::document(raw)?;
+            metadata.admitted = schema.options.filter.as_ref().is_none_or(|filter| {
+                filter.evaluate(&|name| {
+                    if name == b"__key" {
+                        Some(super::expression::Value::Bytes(std::borrow::Cow::Borrowed(
+                            key,
+                        )))
+                    } else {
+                        DocumentPath::parse(name)
+                            .ok()?
+                            .matches(&value)
+                            .ok()?
+                            .first()
+                            .copied()
+                            .map(super::schema::json_value)
+                    }
+                })
+            });
+            if !metadata.admitted {
+                metadata.append(&mut out)?;
+                return Ok(out);
+            }
+            let lookup = |path: &[u8]| -> Option<&Value> {
+                DocumentPath::parse(path)
+                    .ok()?
+                    .matches(&value)
+                    .ok()?
+                    .first()
+                    .copied()
+            };
+            if let Some(score) = schema
+                .options
+                .score_field
+                .as_deref()
+                .and_then(lookup)
+                .and_then(Value::as_f64)
+            {
+                metadata.score = f64::from(score as f32);
+            }
+            if let Some(language) = schema
+                .options
+                .language_field
+                .as_deref()
+                .and_then(lookup)
+                .and_then(Value::as_str)
+                && language != schema.language
+                && text::stemmer(language).is_ok()
+            {
+                metadata.language = Some(language);
+            }
             for (index, field) in schema.fields.iter().enumerate() {
                 if field.options.noindex && !field.options.sortable {
                     continue;
@@ -143,8 +317,18 @@ pub(super) fn capture(
                     }
                 }
             }
+            if (metadata.score as f32).to_bits() != 1f32.to_bits()
+                || metadata.language.is_some()
+                || metadata.payload.is_some()
+            {
+                metadata.append(&mut metadata_owned)?;
+            }
         }
     }
+    if out.len().saturating_add(metadata_owned.len()) > MAX {
+        return Err(invalid("ERR document exceeds search index limit"));
+    }
+    out.extend_from_slice(&metadata_owned);
     if !groups.is_empty() {
         let groups: Vec<_> = groups
             .into_iter()

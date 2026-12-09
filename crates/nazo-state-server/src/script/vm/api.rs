@@ -41,11 +41,7 @@ pub(super) fn arguments(lua: &Lua, args: MultiValue) -> Result<CommandBytes> {
     Ok((data, spans))
 }
 
-pub(super) fn install(lua: &Lua, api: &Table, calls: &Table) -> Result<()> {
-    let forward: LuaFunction = lua
-        .load("return function(current) return function(...) return current.set_repl(...) end end")
-        .eval()?;
-    api.raw_set("set_repl", forward.call::<_, LuaFunction>(calls.clone())?)?;
+pub(super) fn install(lua: &Lua, api: &Table) -> Result<()> {
     for (name, flags) in [
         ("REPL_NONE", 0),
         ("REPL_AOF", 1),

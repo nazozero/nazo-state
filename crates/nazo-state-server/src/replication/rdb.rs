@@ -770,6 +770,15 @@ fn verified_dump(raw: &[u8]) -> io::Result<(&[u8], u16)> {
     Ok((object, version))
 }
 
+pub(crate) fn timeseries_dump(raw: &[u8]) -> io::Result<Vec<u8>> {
+    let (object, version) = verified_dump(raw)?;
+    let value = restored_object(object, version, Default::default(), Default::default())?;
+    if !value.starts_with(&[0xff, nazo_state::native::timeseries::TAG]) {
+        return Err(io::Error::other("shard returned a non-time-series value"));
+    }
+    Ok(value)
+}
+
 fn restored_object(
     object: &[u8],
     version: u16,
@@ -960,7 +969,9 @@ pub(crate) fn command(
             Change::Put { value, expires_at } => nazo_state::TransactionEdit::Put {
                 value,
                 expires_at,
-                no_evict: rows[0].is_some_and(|row| row.no_evict), access: Default::default(),},
+                no_evict: rows[0].is_some_and(|row| row.no_evict),
+                access: Default::default(),
+            },
             change => change.into(),
         };
         Ok((vec![edit], ()))

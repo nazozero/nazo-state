@@ -1,4 +1,4 @@
-use super::{Node, Term, TermKind, field_error};
+use super::{Attributes, Node, Term, TermKind, field_error};
 use crate::native::search::{FieldKind, QueryOptions, SearchIndex, text};
 use std::io;
 
@@ -26,6 +26,57 @@ pub(super) fn parse<'q>(
     if parser.at != q.len() {
         return Err(parser.syntax(parser.at, &q[parser.at..parser.at + 1]));
     }
+    fn validate_phonetic(
+        node: &Node<'_>,
+        idx: &SearchIndex,
+        scope: Option<&[usize]>,
+        phonetic: bool,
+    ) -> io::Result<()> {
+        match node {
+            Node::Scope(fields, child) => {
+                if phonetic
+                    && fields
+                        .iter()
+                        .any(|field| !idx.schema.fields[*field].options.phonetic)
+                {
+                    return Err(super::invalid(
+                        "SEARCH_QUERY_BAD field does not support phonetics",
+                    ));
+                }
+                validate_phonetic(child, idx, Some(fields), phonetic)
+            }
+            Node::Attributes(attributes, child) => {
+                fn term_node(node: &Node<'_>) -> bool {
+                    match node {
+                        Node::Term(_) | Node::Exact(_) => true,
+                        Node::Scope(_, child) => term_node(child),
+                        _ => false,
+                    }
+                }
+                let explicit = attributes.phonetic.is_some() && term_node(child);
+                if explicit
+                    && scope.is_some_and(|fields| {
+                        fields
+                            .iter()
+                            .any(|field| !idx.schema.fields[*field].options.phonetic)
+                    })
+                {
+                    return Err(super::invalid(
+                        "SEARCH_QUERY_BAD field does not support phonetics",
+                    ));
+                }
+                validate_phonetic(child, idx, scope, phonetic || explicit)
+            }
+            Node::And(children) | Node::Or(children) => children
+                .iter()
+                .try_for_each(|node| validate_phonetic(node, idx, scope, phonetic)),
+            Node::Not(child) | Node::Optional(child) => {
+                validate_phonetic(child, idx, scope, phonetic)
+            }
+            _ => Ok(()),
+        }
+    }
+    validate_phonetic(&root, idx, None, false)?;
     Ok(root)
 }
 
@@ -86,6 +137,137 @@ impl<'q> Parser<'_, 'q> {
         })
     }
     fn item(&mut self, depth: usize) -> io::Result<Node<'q>> {
+        let mut node = self.atom(depth)?;
+        self.space();
+        while self.q.get(self.at..self.at + 2) == Some(b"=>") {
+            self.at += 2;
+            self.space();
+            let attributes = self.attributes()?;
+            node = match node {
+                Node::Attributes(mut previous, child) => {
+                    if attributes.weight.is_some() {
+                        previous.weight = attributes.weight;
+                    }
+                    if attributes.slop.is_some() {
+                        previous.slop = attributes.slop;
+                    }
+                    if attributes.in_order.is_some() {
+                        previous.in_order = attributes.in_order;
+                    }
+                    if attributes.phonetic.is_some() {
+                        previous.phonetic = attributes.phonetic;
+                    }
+                    Node::Attributes(previous, child)
+                }
+                node => Node::Attributes(attributes, Box::new(node)),
+            };
+            self.space();
+        }
+        Ok(node)
+    }
+    fn attributes(&mut self) -> io::Result<Attributes> {
+        if self.q.get(self.at) != Some(&b'{') {
+            return Err(self.syntax(self.at, b""));
+        }
+        self.at += 1;
+        let mut attributes = Attributes::default();
+        loop {
+            self.space();
+            if self.q.get(self.at) == Some(&b'}') {
+                self.at += 1;
+                return Ok(attributes);
+            }
+            if self.q.get(self.at) != Some(&b'$') {
+                return Err(self.syntax(self.at, b""));
+            }
+            self.at += 1;
+            let start = self.at;
+            while self
+                .q
+                .get(self.at)
+                .is_some_and(|byte| byte.is_ascii_alphanumeric() || *byte == b'_')
+            {
+                self.at += 1;
+            }
+            let name = &self.q[start..self.at];
+            self.space();
+            if self.q.get(self.at) != Some(&b':') {
+                return Err(self.syntax(self.at, name));
+            }
+            self.at += 1;
+            self.space();
+            let start = self.at;
+            while self
+                .q
+                .get(self.at)
+                .is_some_and(|byte| *byte != b';' && *byte != b'}' && !byte.is_ascii_whitespace())
+            {
+                if self.q[self.at] == b'\\' {
+                    self.at += 1;
+                }
+                self.at = (self.at + 1).min(self.q.len());
+            }
+            let value = text::unescape(&self.q[start..self.at]);
+            let invalid = || {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    format!(
+                        "SEARCH_SYNTAX Invalid value ({}) for `{}`",
+                        String::from_utf8_lossy(&value),
+                        String::from_utf8_lossy(name)
+                    ),
+                )
+            };
+            let boolean = || -> io::Result<bool> {
+                if value.eq_ignore_ascii_case(b"true") || value == b"1".as_slice() {
+                    Ok(true)
+                } else if value.eq_ignore_ascii_case(b"false") || value == b"0".as_slice() {
+                    Ok(false)
+                } else {
+                    Err(invalid())
+                }
+            };
+            if name.eq_ignore_ascii_case(b"weight") {
+                attributes.weight = Some(
+                    std::str::from_utf8(&value)
+                        .ok()
+                        .and_then(|value| value.parse::<f64>().ok())
+                        .filter(|value| !(*value < 0.))
+                        .ok_or_else(invalid)?,
+                );
+            } else if name.eq_ignore_ascii_case(b"slop") {
+                let value = std::str::from_utf8(&value)
+                    .ok()
+                    .and_then(|value| value.parse::<i64>().ok())
+                    .filter(|value| *value >= -1)
+                    .ok_or_else(invalid)?;
+                attributes.slop = Some((value >= 0).then_some(value as usize));
+            } else if name.eq_ignore_ascii_case(b"inorder") {
+                attributes.in_order = Some(boolean()?);
+            } else if name.eq_ignore_ascii_case(b"phonetic") {
+                attributes.phonetic = Some(boolean()?);
+            } else {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    format!(
+                        "SEARCH_OPTION_INVALID Invalid attribute {}",
+                        String::from_utf8_lossy(name)
+                    ),
+                ));
+            }
+            self.operations += 1;
+            if self.operations > 4096 {
+                return Err(super::invalid("ERR search expression exceeds limit"));
+            }
+            self.space();
+            if self.q.get(self.at) == Some(&b';') {
+                self.at += 1;
+            } else if self.q.get(self.at) != Some(&b'}') {
+                return Err(self.syntax(self.at, b""));
+            }
+        }
+    }
+    fn atom(&mut self, depth: usize) -> io::Result<Node<'q>> {
         self.space();
         self.operations += 1;
         if depth > 64 || self.operations > 4096 {
@@ -118,6 +300,19 @@ impl<'q> Parser<'_, 'q> {
         if let Some(node) = self.comparison()? {
             return Ok(node);
         }
+        if self
+            .q
+            .get(self.at..self.at + 9)
+            .is_some_and(|word| word.eq_ignore_ascii_case(b"ismissing"))
+        {
+            let saved = self.at;
+            self.at += 9;
+            self.space();
+            if self.q.get(self.at) == Some(&b'(') {
+                return self.missing();
+            }
+            self.at = saved;
+        }
         if self.q.get(self.at) == Some(&b'@') {
             return self.field(depth);
         }
@@ -139,6 +334,51 @@ impl<'q> Parser<'_, 'q> {
             Node::Term(term)
         })
     }
+    fn missing(&mut self) -> io::Result<Node<'q>> {
+        self.at += 1;
+        self.space();
+        if self.q.get(self.at) != Some(&b'@') {
+            let end = self.q[self.at..]
+                .iter()
+                .position(|byte| *byte == b')')
+                .map_or(self.q.len(), |end| self.at + end);
+            return Err(self.syntax(self.at, &self.q[self.at..end]));
+        }
+        self.at += 1;
+        let start = self.at;
+        while self
+            .q
+            .get(self.at)
+            .is_some_and(|byte| *byte != b')' && !byte.is_ascii_whitespace())
+        {
+            if self.q[self.at] == b'\\' {
+                self.at += 1;
+            }
+            self.at = (self.at + 1).min(self.q.len());
+        }
+        let raw = &self.q[start..self.at];
+        self.space();
+        if self.q.get(self.at) != Some(&b')') || raw.is_empty() || self.options.dialect == 1 {
+            return Err(self.syntax(self.at, raw));
+        }
+        self.at += 1;
+        let name = text::unescape(raw);
+        let field = self
+            .idx
+            .schema
+            .fields
+            .iter()
+            .position(|field| field.name == *name)
+            .ok_or_else(|| field_error("Unknown field", start - 1, &name))?;
+        if !self.idx.schema.fields[field].options.index_missing {
+            return Err(field_error(
+                "'ismissing' requires defining the field with 'INDEXMISSING'",
+                start - 1,
+                &name,
+            ));
+        }
+        Ok(Node::Missing(field))
+    }
     fn word(&mut self) -> io::Result<&'q [u8]> {
         let start = self.at;
         if self.q.get(start..start + 2) == Some(b"w'") {
@@ -158,7 +398,10 @@ impl<'q> Parser<'_, 'q> {
                 self.at = (self.at + 2).min(self.q.len());
                 continue;
             }
-            if byte.is_ascii_whitespace() || b"|()\"".contains(&byte) {
+            if byte.is_ascii_whitespace()
+                || b"|()\"".contains(&byte)
+                || self.q.get(self.at..self.at + 2) == Some(b"=>")
+            {
                 break;
             }
             self.at += 1;
@@ -222,21 +465,39 @@ impl<'q> Parser<'_, 'q> {
             }
             let raw = &self.q[raw_start..self.at];
             self.at += 1;
+            if tag
+                && (raw.trim_ascii().is_empty()
+                    || self.options.dialect == 1 && raw.trim_ascii() == b"\"\"")
+            {
+                return Err(self.syntax(raw_start, raw_names));
+            }
             let Some(&field) = fields.first() else {
                 return Ok(Node::Empty);
             };
             if fields.len() != 1 {
                 return Err(self.syntax(start, raw_names));
             }
+            let geo = numeric
+                && raw
+                    .split(u8::is_ascii_whitespace)
+                    .filter(|word| !word.is_empty())
+                    .count()
+                    == 4;
             if self.options.dialect >= 2
                 && !(if numeric {
-                    matches!(self.idx.schema.fields[field].kind, FieldKind::Numeric)
+                    if geo {
+                        matches!(self.idx.schema.fields[field].kind, FieldKind::Geo)
+                    } else {
+                        matches!(self.idx.schema.fields[field].kind, FieldKind::Numeric)
+                    }
                 } else {
                     matches!(self.idx.schema.fields[field].kind, FieldKind::Tag(_))
                 })
             {
                 return Err(field_error(
-                    if numeric {
+                    if geo {
+                        "Expected a GEO field"
+                    } else if numeric {
                         "Expected a NUMERIC field"
                     } else {
                         "Expected a TAG field"
@@ -244,6 +505,61 @@ impl<'q> Parser<'_, 'q> {
                     start,
                     raw_names,
                 ));
+            }
+            if geo {
+                let words: Vec<_> = raw
+                    .split(u8::is_ascii_whitespace)
+                    .filter(|word| !word.is_empty())
+                    .collect();
+                let number = |raw: &[u8]| {
+                    std::str::from_utf8(&text::unescape(raw))
+                        .ok()
+                        .and_then(|value| value.parse::<f64>().ok())
+                };
+                let invalid_coordinate = |word: &[u8]| {
+                    if self.options.dialect >= 2 {
+                        self.syntax(words[2].as_ptr().addr() - self.q.as_ptr().addr(), words[2])
+                    } else {
+                        self.syntax(word.as_ptr().addr() - self.q.as_ptr().addr(), word)
+                    }
+                };
+                let longitude = number(words[0]).ok_or_else(|| invalid_coordinate(words[0]))?;
+                let latitude = number(words[1]).ok_or_else(|| invalid_coordinate(words[1]))?;
+                if !(-180. ..=180.).contains(&longitude) || !(-90. ..=90.).contains(&latitude) {
+                    return Err(super::invalid("SEARCH_SYNTAX Invalid GeoFilter lat/lon"));
+                }
+                let radius = number(words[2])
+                    .filter(|radius| *radius > 0.)
+                    .ok_or_else(|| super::invalid("SEARCH_SYNTAX Invalid GeoFilter radius"))?;
+                let unit = if words[3].eq_ignore_ascii_case(b"m") {
+                    "m"
+                } else if words[3].eq_ignore_ascii_case(b"km") {
+                    "km"
+                } else if words[3].eq_ignore_ascii_case(b"ft") {
+                    "ft"
+                } else if words[3].eq_ignore_ascii_case(b"mi") {
+                    "mi"
+                } else {
+                    return Err(super::invalid("SEARCH_SYNTAX Invalid GeoFilter unit"));
+                };
+                return Ok(
+                    if matches!(self.idx.schema.fields[field].kind, FieldKind::Geo) {
+                        Node::Geo {
+                            field,
+                            center: crate::native::GeoPoint {
+                                longitude,
+                                latitude,
+                            },
+                            radius,
+                            unit,
+                        }
+                    } else {
+                        Node::Empty
+                    },
+                );
+            }
+            if numeric && !matches!(self.idx.schema.fields[field].kind, FieldKind::Numeric) {
+                return Ok(Node::Empty);
             }
             return if numeric {
                 let mut words = raw
@@ -257,7 +573,14 @@ impl<'q> Parser<'_, 'q> {
                 Ok(Node::Numeric { field, lo, hi })
             } else {
                 let terms = split(raw, b'|')
-                    .map(|raw| term(raw.trim_ascii(), raw_start, self.options.dialect))
+                    .map(|raw| {
+                        let raw = raw.trim_ascii();
+                        term(
+                            if raw == b"\"\"" { b"" } else { raw },
+                            raw_start,
+                            self.options.dialect,
+                        )
+                    })
                     .collect::<io::Result<Vec<_>>>()?;
                 Ok(Node::Tag { field, terms })
             };
@@ -268,6 +591,19 @@ impl<'q> Parser<'_, 'q> {
                 .any(|&i| !matches!(self.idx.schema.fields[i].kind, FieldKind::Text))
         {
             return Err(field_error("Expected a TEXT field", start, raw_names));
+        }
+        if self.q.get(self.at..self.at + 2) == Some(b"\"\"") {
+            if self.options.dialect == 1 {
+                return Err(self.syntax(self.at + 1, raw_names));
+            }
+            if fields
+                .iter()
+                .any(|&field| !self.idx.schema.fields[field].options.index_empty)
+            {
+                return Err(super::invalid(
+                    "SEARCH_SYNTAX Use `INDEXEMPTY` in field creation in order to index and query for empty strings",
+                ));
+            }
         }
         let grouped = matches!(self.q.get(self.at), Some(b'(' | b'"'));
         let node = if self.options.dialect == 1 && !grouped {
@@ -320,7 +656,8 @@ impl<'q> Parser<'_, 'q> {
             });
         }
         Ok(match words.len() {
-            0 => Node::Empty,
+            0 if self.options.dialect >= 2 => Node::EmptyText,
+            0 => return Err(self.syntax(start + 1, b"")),
             1 => Node::Exact(words.pop().unwrap()),
             _ => Node::Phrase(words),
         })

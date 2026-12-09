@@ -300,7 +300,7 @@ impl<W> RowChange<W> {
                 value,
                 expires_at,
                 no_evict,
-                access:Default::default(),
+                access: Default::default(),
             },
             other => other,
         }
@@ -321,7 +321,9 @@ impl From<crate::TransactionEdit> for RowChange<Vec<u8>> {
             crate::TransactionEdit::Put {
                 value,
                 expires_at,
-                no_evict, access,} => Self::Put {
+                no_evict,
+                access,
+            } => Self::Put {
                 value,
                 expires_at,
                 no_evict,
@@ -435,7 +437,9 @@ impl ByteStore {
                 RowChange::Put {
                     value: row.value,
                     expires_at: row.expires_at,
-                    no_evict: row.no_evict, access: Default::default(),},
+                    no_evict: row.no_evict,
+                    access: Default::default(),
+                },
             ) {
                 retired.push(value);
             }
@@ -701,15 +705,19 @@ impl ByteStore {
             RowChange::Put {
                 value,
                 expires_at,
-                no_evict, access,} => {
+                no_evict,
+                access,
+            } => {
                 let old = if W::OWNS_BUFFER {
                     table.put_owned(&self.hash, hash, bucket, key, value.into(), expires_at)
                 } else {
                     table.put(&self.hash, hash, bucket, key, value.as_ref(), expires_at)
                 };
-                let destination=table.find(hash,key).unwrap();
+                let destination = table.find(hash, key).unwrap();
                 table.set_no_evict(destination, no_evict);
-                if let Some(word)=access.word(){table.set_access_word(destination,word);}
+                if let Some(word) = access.word() {
+                    table.set_access_word(destination, word);
+                }
                 self.note(&self.shards[shard], key, expires_at);
                 old
             }

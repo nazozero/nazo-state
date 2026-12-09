@@ -70,10 +70,21 @@ pub trait MemoryIntrospection {
     fn reclaim_memory(&self) -> std::io::Result<()>;
     /// Defer local compaction until the current row transaction releases its guards.
     fn defer_reclaim(&self) -> std::io::Result<()>;
-    fn track_access(&self,word:u32)->Option<Box<AccessState>>;
+    fn track_access(&self, word: u32) -> Option<Box<AccessState>>;
 }
 impl MemoryIntrospection for super::ByteStore {
-    fn track_access(&self,word:u32)->Option<Box<AccessState>>{(self.access_config().mode!=AccessMode::Disabled).then(||Box::new(AccessState{word:AtomicU32::new(if word==0{self.access.initial()}else{word}),settings:self.access.clone()}))}
+    fn track_access(&self, word: u32) -> Option<Box<AccessState>> {
+        (self.access_config().mode != AccessMode::Disabled).then(|| {
+            Box::new(AccessState {
+                word: AtomicU32::new(if word == 0 {
+                    self.access.initial()
+                } else {
+                    word
+                }),
+                settings: self.access.clone(),
+            })
+        })
+    }
     fn access_config(&self) -> AccessConfig {
         self.access_config()
     }
@@ -120,12 +131,10 @@ fn frequency(word: u32, decay: u32) -> u8 {
 }
 impl KeyMemory {
     /// Inspect an uncommitted transaction image without acquiring another row lock.
-    pub fn from_entry(key: &[u8], row: crate::EntryRef<'_, [u8]>, config: AccessConfig) -> Self {
-        let word=row.access.map_or(row.access_word,|access|access.word());
+    pub fn from_entry(_key: &[u8], row: crate::EntryRef<'_, [u8]>, config: AccessConfig) -> Self {
+        let word = row.access.map_or(row.access_word, |access| access.word());
         Self {
-            allocated_bytes: key.len()
-                + row.value.len()
-                + std::mem::size_of::<crate::EntryRef<'_, [u8]>>(),
+            allocated_bytes: row.allocated_bytes,
             idle_seconds: if config.mode == AccessMode::Disabled {
                 0
             } else {
@@ -143,34 +152,115 @@ impl KeyMemory {
         }
     }
 }
-thread_local! {static CAPTURE:Cell<u32>=const{Cell::new(0)};static NO_TOUCH:Cell<u32>=const{Cell::new(0)};static RANDOM:Cell<u64>=const{Cell::new(0x9e3779b97f4a7c15)};}
+thread_local! {static CAPTURE:Cell<u32>=const{Cell::new(0)};static NO_TOUCH:Cell<u32>=const{Cell::new(0)};static CLIENT_NO_TOUCH:Cell<bool>=const{Cell::new(false)};static RANDOM:Cell<u64>=const{Cell::new(0x9e3779b97f4a7c15)};}
 /// Keep physical transaction capture from counting as a user read. Borrowed
 /// access handles still record each command against its guarded live counter.
 pub struct AccessSnapshot(PhantomData<Rc<()>>);
-impl AccessSnapshot{pub fn enter()->Self{CAPTURE.set(CAPTURE.get().checked_add(1).expect("access snapshot nesting"));Self(PhantomData)}}
-impl Drop for AccessSnapshot{fn drop(&mut self){CAPTURE.set(CAPTURE.get()-1);}}
-#[derive(Clone,Copy)]
-pub struct AccessRef<'a>{word:&'a AtomicU32,settings:&'a Settings}
-impl AccessRef<'_>{
-    pub fn word(self)->u32{self.word.load(Ordering::Relaxed)}
-    pub fn observe(self)->u32{self.settings.touch(self.word,false);self.word()}
-    pub fn modified(self){if self.settings.config().mode!=AccessMode::Lfu{self.settings.touch(self.word,true);}}
+impl AccessSnapshot {
+    pub fn enter() -> Self {
+        CAPTURE.set(
+            CAPTURE
+                .get()
+                .checked_add(1)
+                .expect("access snapshot nesting"),
+        );
+        Self(PhantomData)
+    }
+}
+impl Drop for AccessSnapshot {
+    fn drop(&mut self) {
+        CAPTURE.set(CAPTURE.get() - 1);
+    }
+}
+#[derive(Clone, Copy)]
+pub struct AccessRef<'a> {
+    word: &'a AtomicU32,
+    settings: &'a Settings,
+}
+impl AccessRef<'_> {
+    pub fn word(self) -> u32 {
+        self.word.load(Ordering::Relaxed)
+    }
+    pub fn observe(self) -> u32 {
+        self.settings.touch(self.word, false);
+        self.word()
+    }
+    pub fn modified(self) {
+        if self.settings.config().mode != AccessMode::Lfu {
+            self.settings.touch(self.word, true);
+        }
+    }
 }
 /// A new private transaction image only needs an owned counter if it is read
 /// again before publication. Ordinary new writes carry the inline Word variant.
-pub struct AccessState {word:AtomicU32,settings:Arc<Settings>}
-impl AccessState {pub fn reference(&self)->AccessRef<'_>{AccessRef{word:&self.word,settings:&self.settings}}pub fn word(&self)->u32{self.word.load(Ordering::Relaxed)}}
-impl std::fmt::Debug for AccessState{fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result{f.debug_tuple("AccessState").field(&self.word()).finish()}}
-#[derive(Debug,Default)]
-pub enum AccessMetadata {#[default] Preserve,Word(u32),Tracked(Box<AccessState>)}
+pub struct AccessState {
+    word: AtomicU32,
+    settings: Arc<Settings>,
+}
+impl AccessState {
+    pub fn reference(&self) -> AccessRef<'_> {
+        AccessRef {
+            word: &self.word,
+            settings: &self.settings,
+        }
+    }
+    pub fn word(&self) -> u32 {
+        self.word.load(Ordering::Relaxed)
+    }
+}
+impl std::fmt::Debug for AccessState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("AccessState").field(&self.word()).finish()
+    }
+}
+#[derive(Debug, Default)]
+pub enum AccessMetadata {
+    #[default]
+    Preserve,
+    Word(u32),
+    Tracked(Box<AccessState>),
+}
 impl AccessMetadata {
-    pub fn word(&self)->Option<u32>{match self{Self::Preserve=>None,Self::Word(word)=>Some(*word),Self::Tracked(state)=>Some(state.word())}}
-    pub fn reference(&self)->Option<AccessRef<'_>>{match self{Self::Tracked(state)=>Some(state.reference()),_=>None}}
+    pub fn allocated_bytes(&self) -> usize {
+        if matches!(self, Self::Tracked(_)) {
+            std::mem::size_of::<AccessState>()
+        } else {
+            0
+        }
+    }
+    pub fn word(&self) -> Option<u32> {
+        match self {
+            Self::Preserve => None,
+            Self::Word(word) => Some(*word),
+            Self::Tracked(state) => Some(state.word()),
+        }
+    }
+    pub fn reference(&self) -> Option<AccessRef<'_>> {
+        match self {
+            Self::Tracked(state) => Some(state.reference()),
+            _ => None,
+        }
+    }
 }
 
 /// Suppress access updates while inspecting or replaying entries on this thread.
 pub struct AccessNoTouch(PhantomData<Rc<()>>);
 impl AccessNoTouch {
+    #[doc(hidden)]
+    pub fn is_active() -> bool {
+        NO_TOUCH.get() != 0 || CLIENT_NO_TOUCH.get()
+    }
+    /// Replace the connection preference without overriding internal metadata
+    /// peeks. EXEC may change CLIENT NO-TOUCH between two child commands.
+    pub fn client(enabled: bool) -> impl Drop {
+        struct Client(bool, PhantomData<Rc<()>>);
+        impl Drop for Client {
+            fn drop(&mut self) {
+                CLIENT_NO_TOUCH.set(self.0);
+            }
+        }
+        Client(CLIENT_NO_TOUCH.replace(enabled), PhantomData)
+    }
     pub fn enter() -> Self {
         NO_TOUCH.set(NO_TOUCH.get().checked_add(1).expect("access scope nesting"));
         Self(PhantomData)
@@ -277,12 +367,21 @@ impl Access {
             self.touch(index, true);
         }
     }
-    pub(super) fn reference(&self,index:usize)->AccessRef<'_>{AccessRef{word:&self.words[index],settings:&self.settings}}
+    pub(super) fn reference(&self, index: usize) -> AccessRef<'_> {
+        AccessRef {
+            word: &self.words[index],
+            settings: &self.settings,
+        }
+    }
     pub(super) fn observe(&self, index: usize) {
-        if CAPTURE.get()!=0{return;}
+        if CAPTURE.get() != 0 {
+            return;
+        }
         self.touch(index, false);
     }
-    fn touch(&self,index:usize,write:bool){self.settings.touch(&self.words[index],write);}
+    fn touch(&self, index: usize, write: bool) {
+        self.settings.touch(&self.words[index], write);
+    }
     pub(super) fn summary(&self, index: usize) -> (u64, u8) {
         let word = self.word(index);
         (
@@ -359,7 +458,7 @@ impl Drop for ReclaimOnExit<'_> {
 
 impl Settings {
     fn touch(&self, slot: &AtomicU32, write: bool) {
-        if !write && NO_TOUCH.get() != 0 {
+        if !write && AccessNoTouch::is_active() {
             return;
         }
         let mode = self.mode.load(Ordering::Acquire);

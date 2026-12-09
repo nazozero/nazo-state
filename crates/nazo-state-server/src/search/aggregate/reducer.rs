@@ -479,6 +479,7 @@ fn collect_options<'a>(args: &[&'a [u8]]) -> io::Result<Operation<'a>> {
 pub(super) fn identity(value: &Value<'_>) -> Vec<u8> {
     fn add(value: &Value<'_>, out: &mut Vec<u8>) {
         match value {
+            Value::Dual(value) => add(&value.value, out),
             Value::Null | Value::Missing => out.push(0),
             Value::Number(n) => {
                 out.push(1);
@@ -621,6 +622,7 @@ fn scalar(
 fn stable_hash(value: &Value<'_>) -> u64 {
     fn feed(value: &Value<'_>, hash: &mut DefaultHasher) {
         match value {
+            Value::Dual(value) => feed(&value.value, hash),
             Value::Null | Value::Missing => 1usize.hash(hash),
             Value::Number(n) => {
                 2usize.hash(hash);

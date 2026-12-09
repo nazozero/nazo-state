@@ -18,16 +18,15 @@ use std::{
 };
 pub(crate) static INITIAL: OnceLock<SocketAddr> = OnceLock::new();
 pub(crate) static INITIAL_SERVE_STALE: OnceLock<bool> = OnceLock::new();
-pub(crate) const STALE_ERROR: &str = "-MASTERDOWN Link with MASTER is down and replica-serve-stale-data is set to 'no'.";
+pub(crate) const STALE_ERROR: &str =
+    "-MASTERDOWN Link with MASTER is down and replica-serve-stale-data is set to 'no'.";
 
 pub(crate) fn command_allows_stale(args: Args<'_>) -> bool {
     let Some((_, row)) = crate::commands::acl_metadata(args) else {
         return true;
     };
     let arity = row[1].as_i64().expect("command arity");
-    if args.len() < arity.unsigned_abs() as usize
-        || arity > 0 && args.len() != arity as usize
-    {
+    if args.len() < arity.unsigned_abs() as usize || arity > 0 && args.len() != arity as usize {
         return true;
     }
     row[2]
@@ -41,6 +40,8 @@ type SetRole = Box<dyn Fn(bool) + Send + Sync>;
 pub(crate) struct Follower {
     active: AtomicBool,
     serve_stale: AtomicBool,
+    coordinating: AtomicBool,
+    requested_ack: AtomicBool,
     state: Mutex<State>,
     start: OnceLock<Start>,
     set_role: OnceLock<SetRole>,
@@ -50,6 +51,8 @@ impl Default for Follower {
         Self {
             active: AtomicBool::new(false),
             serve_stale: AtomicBool::new(*INITIAL_SERVE_STALE.get().unwrap_or(&true)),
+            coordinating: AtomicBool::new(false),
+            requested_ack: AtomicBool::new(false),
             state: Mutex::default(),
             start: OnceLock::new(),
             set_role: OnceLock::new(),
@@ -61,12 +64,18 @@ struct State {
     epoch: u64,
     upstream: Option<SocketAddr>,
     socket: Option<TcpStream>,
+    client: std::sync::Weak<crate::client::Record>,
     connected: bool,
     replid: String,
     offset: i64,
     db: u64,
+    failover: bool,
+    failover_refused: bool,
 }
 impl Follower {
+    pub(crate) fn request_ack(&self) {
+        self.requested_ack.store(true, Ordering::Release);
+    }
     pub(crate) fn serve_stale(&self) -> bool {
         self.serve_stale.load(Ordering::Acquire)
     }
@@ -91,14 +100,56 @@ impl Follower {
     pub(crate) fn active(&self) -> bool {
         self.active.load(Ordering::Acquire)
     }
+    pub(crate) fn coordinating(&self, value: bool) {
+        self.coordinating.store(value, Ordering::Release);
+    }
+    pub(crate) fn failover_refused(&self) -> bool {
+        self.state.lock().unwrap().failover_refused
+    }
     pub(crate) fn configure(&self, target: Option<SocketAddr>) -> io::Result<()> {
+        self.configure_inner(target, None, None)
+    }
+    pub(crate) fn configure_failover(
+        &self,
+        target: SocketAddr,
+        id: String,
+        offset: i64,
+    ) -> io::Result<()> {
+        self.configure_inner(Some(target), Some((id, offset)), None)
+    }
+    pub(crate) fn promote_failover(&self, id: &[u8]) -> io::Result<()> {
+        self.configure_inner(None, None, Some(id))
+    }
+    fn configure_inner(
+        &self,
+        target: Option<SocketAddr>,
+        resume: Option<(String, i64)>,
+        expected: Option<&[u8]>,
+    ) -> io::Result<()> {
         let mut state = self.state.lock().unwrap();
+        if let Some(expected) = expected {
+            if state.upstream.is_none() {
+                return Err(io::Error::other(
+                    "PSYNC FAILOVER can't be sent to a master.",
+                ));
+            }
+            if state.replid.as_bytes() != expected {
+                return Err(io::Error::other(
+                    "PSYNC FAILOVER replid must match my replid.",
+                ));
+            }
+        }
         if state.upstream == target {
             return Ok(());
         }
         if target.is_some() && self.start.get().is_none() {
             return Err(io::Error::other("replication transport unavailable"));
         }
+        if let Some(client) = state.client.upgrade() {
+            client.closed.store(true, Ordering::Release);
+            client.wake();
+        }
+        state.client = std::sync::Weak::new();
         if let Some(s) = state.socket.take() {
             let _ = s.shutdown(Shutdown::Both);
         }
@@ -106,6 +157,12 @@ impl Follower {
         state.upstream = target;
         state.connected = false;
         state.replid.clear();
+        state.failover = resume.is_some();
+        state.failover_refused = false;
+        if let Some((id, offset)) = resume {
+            state.replid = id;
+            state.offset = offset;
+        }
         if let Some(set_role) = self.set_role.get() {
             set_role(target.is_some());
         }
@@ -168,7 +225,9 @@ impl Follower {
             }
             true
         } else if verb.eq_ignore_ascii_case(b"REPLICAOF") || verb.eq_ignore_ascii_case(b"SLAVEOF") {
-            if args.len() != 3 {
+            if self.coordinating.load(Ordering::Acquire) {
+                resp::error(out, "-ERR REPLICAOF not allowed while failing over.");
+            } else if args.len() != 3 {
                 resp::wrong_arity(out, verb);
             } else if args.at(1).eq_ignore_ascii_case(b"NO")
                 && args.at(2).eq_ignore_ascii_case(b"ONE")
@@ -297,6 +356,7 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
             }))
             .map_err(|_| io::Error::other("replication already configured"))?;
     }
+    super::failover::bind(&db, &waiters)?;
     if let Some(cluster) = waiters.cluster.as_ref() {
         cluster.resume()?;
     }
@@ -341,13 +401,13 @@ fn receive(
     sock.set_write_timeout(Some(Duration::from_secs(3)))?;
     let mut r = BufReader::new(sock);
     let mut tx = r.get_ref().try_clone()?;
-    let (id, mut offset, mut selected) = {
+    let (id, mut offset, mut selected, failover) = {
         let mut s = shared.follower.state.lock().unwrap();
         if s.epoch != epoch {
             return Ok(());
         }
         s.socket = Some(tx.try_clone()?);
-        (s.replid.clone(), s.offset, s.db)
+        (s.replid.clone(), s.offset, s.db, s.failover)
     };
     for words in [
         &[b"PING".as_slice()][..],
@@ -360,7 +420,17 @@ fn receive(
             return Err(io::Error::other(reply));
         }
     }
-    if id.is_empty() {
+    if failover {
+        write_command(
+            &mut tx,
+            &[
+                b"PSYNC",
+                id.as_bytes(),
+                (offset + 1).to_string().as_bytes(),
+                b"FAILOVER",
+            ],
+        )?;
+    } else if id.is_empty() {
         write_command(&mut tx, &[b"PSYNC", b"?", b"-1"])?;
     } else {
         write_command(
@@ -417,6 +487,7 @@ fn receive(
         s.offset = offset;
         s.db = selected;
         s.connected = true;
+        s.failover = false;
     } else if header == "+CONTINUE"
         || header
             .strip_prefix("+CONTINUE ")
@@ -433,11 +504,31 @@ fn receive(
             s.replid = new.to_owned();
         }
         s.connected = true;
+        s.failover = false;
     } else {
+        if failover {
+            let mut state = shared.follower.state.lock().unwrap();
+            if state.epoch == epoch {
+                state.failover_refused = true;
+            }
+        }
         return Err(io::Error::other(header));
     }
     let mut session = Session::default();
     session.db = selected;
+    let record = session.record.clone();
+    record.socket(&tx)?;
+    record.set_master();
+    record.connection_state(b"", b"default", selected, RespVersion::Resp2);
+    shared.clients.register(&record);
+    {
+        let mut state = shared.follower.state.lock().unwrap();
+        if state.epoch != epoch {
+            return Ok(());
+        }
+        state.client = Arc::downgrade(&record);
+    }
+    let mut diagnostic_scope = None;
     let broker = nazo_state::pubsub::PubSub::default();
     let mut delivery = Delivery::new(&broker, shared);
     let mut buf = Vec::new();
@@ -467,6 +558,38 @@ fn receive(
                 original
             };
             let verb = a.at(0);
+            let getack = verb.eq_ignore_ascii_case(b"REPLCONF")
+                && a.get(1).is_some_and(|v| v.eq_ignore_ascii_case(b"GETACK"));
+            let _admission = if getack {
+                None
+            } else {
+                Some(loop {
+                    match shared.clients.admit_replication(&record) {
+                        crate::client::pause::Admission::Blocked(pause) => {
+                            session.wait =
+                                Some(Box::new(crate::session::Blocked::ClientPause(pause)));
+                            session.register_wait(a, &mut delivery, 0)?;
+                            let mut ignored = Vec::new();
+                            while !session.poll_wait(
+                                db,
+                                &shared.clients,
+                                &shared.primary,
+                                &mut ignored,
+                            )? {
+                                delivery.wait_in_process(session.wait_deadline())?;
+                            }
+                            session.wait = None;
+                        }
+                        admitted => break admitted,
+                    }
+                })
+            };
+            shared.clients.observe(&record);
+            record.note_command(a);
+            let observation = [b"MULTI".as_slice(), b"EXEC", b"DISCARD", b"SELECT", b"PING"]
+                .iter()
+                .any(|word| verb.eq_ignore_ascii_case(word))
+                .then(|| crate::diagnostics::Probe::start(a));
             let mut s = shared.follower.state.lock().unwrap();
             if s.epoch != epoch {
                 return Ok(());
@@ -487,6 +610,13 @@ fn receive(
                 } else if !session.control(db, a, &mut out, &mut delivery, 0)? {
                     let named = Database::new(db, session.db).with_waiters(shared);
                     execute_version(&named, a, &mut out, RespVersion::Resp2)?;
+                }
+                if let Some(observation) = observation {
+                    if out == b"+QUEUED\r\n" {
+                        observation.cancel();
+                    } else {
+                        observation.finish(a, &out, 0);
+                    }
                 }
                 let valid = crate::resp_codec::decode(&out, RespVersion::Resp2, Default::default())
                     .ok()
@@ -544,6 +674,13 @@ fn receive(
             match r.read(&mut chunk) {
                 Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),
                 Ok(n) => {
+                    // One CPU checkpoint per received batch, like the TCP reactor.
+                    drop(diagnostic_scope.take());
+                    diagnostic_scope = Some(crate::diagnostics::enter(
+                        &shared.clients,
+                        &record,
+                        &shared.cluster,
+                    ));
                     if buf.len() + n > resp::MAX_FRAME {
                         return Err(io::Error::other("replication frame exceeds limit"));
                     }
@@ -557,7 +694,10 @@ fn receive(
                 Err(e) => return Err(e),
             }
         }
-        if acknowledge || last_ack.elapsed() >= Duration::from_secs(1) {
+        if acknowledge
+            || shared.follower.requested_ack.swap(false, Ordering::AcqRel)
+            || last_ack.elapsed() >= Duration::from_secs(1)
+        {
             let s = shared.follower.state.lock().unwrap();
             if s.epoch != epoch {
                 return Ok(());

@@ -59,6 +59,11 @@ impl Shutdown {
     pub(crate) fn stopped(&self) -> bool {
         self.stopped.load(Ordering::Acquire)
     }
+    pub(crate) fn finishing(&self) -> bool {
+        self.active.lock().unwrap().as_ref().is_some_and(|attempt| {
+            matches!(attempt.phase.load(Ordering::Acquire), FINISHING | STOPPED)
+        })
+    }
     pub(crate) fn info(&self) -> String {
         self.active
             .lock()
@@ -234,6 +239,7 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
                 if busy {
                     shared.scripts.shutdown();
                 }
+                shared.failover.abort(&shared);
                 shared
                     .clients
                     .shutdown_quiesce(&*db, attempt.generation, true);

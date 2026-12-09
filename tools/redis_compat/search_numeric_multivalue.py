@@ -50,7 +50,7 @@ def cases():
         yield ['FT.SEARCH', 'i', query, 'SORTBY', 'n', 'ASC', 'WITHSORTKEYS', 'NOCONTENT']
 
 
-def main():
+def main(cases_factory=cases):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--redis-server', required=True)
     parser.add_argument('--modules', required=True, type=Path)
@@ -64,7 +64,7 @@ def main():
                 with TemporaryDirectory() as directory, ExitStack() as stack:
                     oracle = stack.enter_context(closing(Connection(stack.enter_context(reference(args, 'distribution')), protocol)))
                     candidate = stack.enter_context(closing(Connection(stack.enter_context(server(args.candidate, Path(directory), mode)), protocol))) if args.candidate else None
-                    for command in cases():
+                    for command in cases_factory():
                         expected = oracle.request(*command)
                         settle_reference_index(oracle, command, expected)
                         actual = candidate.request(*command) if candidate else expected

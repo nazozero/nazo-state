@@ -102,10 +102,15 @@ pub(crate) fn owner() -> u64 {
 /// writes (for example a random algorithm's actual seed and accepted prefix).
 /// SELECT, physical-key coverage, durability and ordering remain owned here.
 pub(crate) fn canonical(args: &[&[u8]]) {
+    canonical_sequence(&[args]);
+}
+pub(crate) fn canonical_sequence(commands: &[&[&[u8]]]) {
     CURRENT.with_borrow_mut(|current| {
         if current.keys.is_some() {
             let mut frame = Vec::new();
-            super::primary::wire(&mut frame, args);
+            for args in commands {
+                super::primary::wire(&mut frame, args);
+            }
             current.replacement = Some(Replacement::Command(frame));
         }
     });

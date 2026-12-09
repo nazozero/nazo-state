@@ -9,6 +9,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     io,
     sync::atomic::{AtomicU64, Ordering},
+    time::{Duration, Instant},
 };
 
 pub(super) type Aliases = BTreeMap<Vec<u8>, Vec<u8>>;
@@ -57,6 +58,19 @@ pub(super) struct State {
     pub aliases: Aliases,
     pub dictionaries: Dictionaries,
     pub pending_scans: BTreeSet<Vec<u8>>,
+    idle: BTreeMap<Vec<u8>, Idle>,
+}
+struct Idle {
+    instance: (u64, u64),
+    seconds: i64,
+    deadline: Option<Instant>,
+}
+impl Idle {
+    fn reset(&mut self) {
+        self.deadline = Instant::now().checked_add(Duration::from_millis(
+            self.seconds.wrapping_mul(1000).max(0) as u64,
+        ));
+    }
 }
 
 impl State {
@@ -101,7 +115,7 @@ impl State {
                 }
             }
             let mut previous = std::mem::take(&mut self.indices);
-            let indices = prepared
+            let indices: Indices = prepared
                 .into_iter()
                 .map(|(name, replacement)| {
                     let old = previous.remove(&name);
@@ -119,6 +133,26 @@ impl State {
                     (name, index)
                 })
                 .collect();
+            let mut idle = std::mem::take(&mut self.idle);
+            idle.retain(|name, timer| {
+                indices.get(name).is_some_and(|index| {
+                    timer.instance == (index.schema().incarnation, epoch)
+                        && index.schema().options.temporary_seconds == Some(timer.seconds)
+                })
+            });
+            for (name, index) in &indices {
+                if let Some(seconds) = index.schema().options.temporary_seconds {
+                    idle.entry(name.clone()).or_insert_with(|| {
+                        let mut timer = Idle {
+                            instance: (index.schema().incarnation, epoch),
+                            seconds,
+                            deadline: None,
+                        };
+                        timer.reset();
+                        timer
+                    });
+                }
+            }
             *self = Self {
                 image,
                 epoch,
@@ -126,6 +160,7 @@ impl State {
                 aliases: aliases.into_iter().collect(),
                 dictionaries: dictionaries.into_iter().collect(),
                 pending_scans: BTreeSet::new(),
+                idle,
             };
         }
         Ok(())
@@ -203,6 +238,20 @@ impl State {
         }
         self.image = image;
         self.epoch = epoch;
+        if let Some(name) = drop {
+            self.idle.remove(name);
+        }
+        if let Some((name, schema)) = add
+            && let Some(seconds) = schema.options.temporary_seconds
+        {
+            let mut timer = Idle {
+                instance: (schema.incarnation, epoch),
+                seconds,
+                deadline: None,
+            };
+            timer.reset();
+            self.idle.insert(name.to_vec(), timer);
+        }
         if let Some(name) = drop
             && add.is_none_or(|(replacement, _)| replacement != name)
         {
@@ -221,6 +270,68 @@ impl State {
             return key;
         }
         self.aliases.get(key).map_or(key, Vec::as_slice)
+    }
+
+    pub fn touch(&mut self, name: &[u8]) {
+        if let Some(timer) = self.idle.get_mut(name) {
+            timer.reset();
+        }
+    }
+
+    pub fn expire(
+        &mut self,
+        db: &impl Engine,
+        primary: Option<&crate::replication::primary::Primary>,
+    ) -> io::Result<()> {
+        if self.idle.is_empty() {
+            return Ok(());
+        }
+        let now = Instant::now();
+        let expired: Vec<_> = self
+            .idle
+            .iter()
+            .filter_map(|(name, timer)| {
+                timer
+                    .deadline
+                    .is_some_and(|deadline| deadline <= now)
+                    .then(|| name.clone())
+            })
+            .collect();
+        for name in expired {
+            let mut bytes = b"FT.DROPINDEX".to_vec();
+            let offset = bytes.len();
+            bytes.extend_from_slice(&name);
+            bytes.extend_from_slice(b"DD");
+            let spans = [
+                (0, offset),
+                (offset, offset + name.len()),
+                (offset + name.len(), bytes.len()),
+            ];
+            let args = crate::resp::Args::from_spans(&bytes, &spans);
+            let effect = crate::replication::effects::Command::begin_enabled(
+                db,
+                0,
+                args,
+                db.replication_active() || primary.is_some_and(|primary| primary.active()),
+            );
+            let mut aliases = self.aliases.clone();
+            aliases.retain(|_, target| *target != name);
+            self.save(
+                db,
+                None,
+                Some(&name),
+                &aliases,
+                SaveOptions {
+                    delete_documents: Some(DatabaseId(0)),
+                    ..Default::default()
+                },
+            )?;
+            self.indices.remove(&name);
+            self.aliases = aliases;
+            crate::replication::effects::drop_index(&name);
+            effect.finish_to(db, 0, args, crate::resp::OK, primary);
+        }
+        Ok(())
     }
 
     pub fn instance(&self, name: &[u8]) -> Option<(u64, u64)> {

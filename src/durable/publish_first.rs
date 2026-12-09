@@ -34,7 +34,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
 }
 
 impl<const SYNC: bool> crate::MemoryIntrospection for PublishFirstStore<SYNC> {
-    fn track_access(&self,word:u32)->Option<Box<crate::AccessState>>{crate::MemoryIntrospection::track_access(&self.0,word)}
+    fn track_access(&self, word: u32) -> Option<Box<crate::AccessState>> {
+        crate::MemoryIntrospection::track_access(&self.0, word)
+    }
     fn access_config(&self) -> crate::AccessConfig {
         crate::MemoryIntrospection::access_config(&self.0)
     }

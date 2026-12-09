@@ -36,7 +36,9 @@ pub(super) fn swap<E: Engine + ?Sized>(
                     Some(row) => nazo_state::TransactionEdit::Put {
                         value: row.value.to_vec(),
                         expires_at: row.expires_at,
-                        no_evict: row.no_evict, access: Default::default(),},
+                        no_evict: row.no_evict,
+                        access: Default::default(),
+                    },
                     None => Change::Delete.into(),
                 };
                 if E::STAGED {

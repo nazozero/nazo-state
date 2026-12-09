@@ -1,5 +1,6 @@
 """Administrative commands inside EXEC read the same staged keyspace."""
 import argparse
+from copy import deepcopy
 from contextlib import closing
 import json
 from pathlib import Path
@@ -12,6 +13,20 @@ from wire import Connection
 
 def normalize(command, reply):
     name = command[0].upper()
+    if name == 'COMMAND' and command[1].upper() == 'INFO' and reply[0] == '*':
+        # RESP2 represents these named records as alternating key/value arrays.
+        # Field order is not significant; command, flag and key-spec lists are.
+        def fields(frame):
+            if frame[0] != '*':
+                return frame
+            values = frame[1]
+            return {plain(key): fields(value) if plain(key) in ('begin_search', 'find_keys', 'spec') else value
+                    for key, value in zip(values[::2], values[1::2], strict=True)}
+        reply = deepcopy(reply)
+        for row in reply[1]:
+            if row[0] == '*' and row[1] is not None:
+                row[1][8][1] = [fields(spec) for spec in row[1][8][1]]
+        return reply
     if name == 'INFO' and reply[0] in ('$', '='):
         # Key counts are deterministic; expiration averages and live counters
         # legitimately depend on elapsed time and each process's workload.

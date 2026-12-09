@@ -1,6 +1,6 @@
 //! Redis Lua command admission, transient script cache and atomic script execution.
-pub(crate) mod library;
 mod flags;
+pub(crate) mod library;
 pub(crate) mod route;
 mod vm;
 pub(crate) mod watch;
@@ -22,8 +22,8 @@ use std::{
     time::Instant,
 };
 
-use library::VmCatalog;
 use flags::Flags;
+use library::VmCatalog;
 thread_local! {
     static ROUTING: std::cell::Cell<(bool, bool)> = const { std::cell::Cell::new((false, false)) };
 }
@@ -34,7 +34,9 @@ impl Routing {
     }
 }
 impl Drop for Routing {
-    fn drop(&mut self) { ROUTING.set(self.0); }
+    fn drop(&mut self) {
+        ROUTING.set(self.0);
+    }
 }
 #[derive(Clone, Copy, Default)]
 pub(super) struct Admission {
@@ -109,7 +111,9 @@ impl Default for Running {
     }
 }
 impl Running {
-    fn wrote(&self) -> bool { self.0.load(std::sync::atomic::Ordering::Acquire) == 1 }
+    fn wrote(&self) -> bool {
+        self.0.load(std::sync::atomic::Ordering::Acquire) == 1
+    }
     fn check(&self) -> omnilua::Result<()> {
         if self.0.load(std::sync::atomic::Ordering::Acquire) == 2 {
             Err(vm::lua_error("Script killed by user with SCRIPT KILL..."))
@@ -326,8 +330,16 @@ pub(super) fn invoked(verb: &[u8]) -> bool {
 }
 pub(crate) fn entry(verb: &[u8]) -> bool {
     matches!(verb.first().map(u8::to_ascii_uppercase), Some(b'E' | b'F'))
-        && [b"EVAL".as_slice(), b"EVALSHA", b"EVAL_RO", b"EVALSHA_RO", b"FCALL", b"FCALL_RO"]
-            .iter().any(|name| verb.eq_ignore_ascii_case(name))
+        && [
+            b"EVAL".as_slice(),
+            b"EVALSHA",
+            b"EVAL_RO",
+            b"EVALSHA_RO",
+            b"FCALL",
+            b"FCALL_RO",
+        ]
+        .iter()
+        .any(|name| verb.eq_ignore_ascii_case(name))
 }
 pub(super) fn barrier(args: Args<'_>) -> bool {
     [
@@ -421,7 +433,10 @@ fn script_command(cache: &Scripts, a: Args<'_>, out: &mut Vec<u8>) {
         let hash = digest(source);
         let body = match Flags::header(source) {
             Ok((body, _)) => body,
-            Err(message) => { err_text(out, "-ERR ", &message); return; }
+            Err(message) => {
+                err_text(out, "-ERR ", &message);
+                return;
+            }
         };
         match vm::Vm::new().and_then(|vm| vm.compile(body)) {
             Ok(_) => {
@@ -522,7 +537,10 @@ impl Prepared {
         };
         let (body, flags) = match Flags::header(code) {
             Ok(value) => value,
-            Err(message) => { err_text(out, "-ERR ", &message); return None; }
+            Err(message) => {
+                err_text(out, "-ERR ", &message);
+                return None;
+            }
         };
         let result = vm::Vm::with_config(cache.lua_config.clone(), cache.functions.random())
             .and_then(|vm| {
@@ -562,8 +580,15 @@ impl Prepared {
         ver: RespVersion,
         out: &mut Vec<u8>,
     ) -> Option<Vec<u8>> {
-        let admission = context.map_or_else(|| Admission::capture(waiters), |context| context.admission);
-        if let Err(message) = self.flags.admit(self.readonly_command, context.is_some_and(|context| context.cluster), admission.replica, admission.stale, admission.oom) {
+        let admission =
+            context.map_or_else(|| Admission::capture(waiters), |context| context.admission);
+        if let Err(message) = self.flags.admit(
+            self.readonly_command,
+            context.is_some_and(|context| context.cluster),
+            admission.replica,
+            admission.stale,
+            admission.oom,
+        ) {
             let start = out.len();
             error(out, message);
             crate::diagnostics::rejected(a, &out[start..]);
@@ -625,7 +650,12 @@ impl Prepared {
             Ok(response) => out.extend(response),
             Err(e) => {
                 let message = runtime_message(&e, &self.name);
-                let coded = message.split_once(' ').is_some_and(|(code, _)| !code.is_empty() && code.bytes().all(|byte| byte.is_ascii_uppercase() || byte.is_ascii_digit() || byte == b'_'));
+                let coded = message.split_once(' ').is_some_and(|(code, _)| {
+                    !code.is_empty()
+                        && code.bytes().all(|byte| {
+                            byte.is_ascii_uppercase() || byte.is_ascii_digit() || byte == b'_'
+                        })
+                });
                 err_text(out, if coded { "-" } else { "-ERR " }, &message);
             }
         }
@@ -684,6 +714,7 @@ pub(super) fn run<E: Engine>(
         );
         return Ok(true);
     }
+    crate::diagnostics::monitor_event(a, Some(id.0), false, true);
     let n = match numkeys(a) {
         Ok(n) => n,
         Err(e) => {
@@ -704,7 +735,7 @@ pub(super) fn run<E: Engine>(
     let search = waiters.search.scope();
     let watched = watch::Guard::new(&waiters.scripts, db)?;
     let _tracking = crate::client::tracking::atomic();
-    let _capture=nazo_state::AccessSnapshot::enter();
+    let _capture = nazo_state::AccessSnapshot::enter();
     let scope_result = db.command_scope(|read| {
         let mut rows = ScopeRows::new(read).with_watches(watched.scope.clone());
         let staged = Staged::new(&[], &mut rows)

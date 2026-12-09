@@ -152,6 +152,11 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
                 || (name == b"MEMORY" && a.at(1).eq_ignore_ascii_case(b"USAGE"))
             {
                 Keys::One(2)
+            } else if name == b"MEMORY"
+                && (a.at(1).eq_ignore_ascii_case(b"STATS")
+                    || a.at(1).eq_ignore_ascii_case(b"DOCTOR"))
+            {
+                Keys::Scope
             } else {
                 Keys::None
             },
@@ -281,13 +286,19 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"DELEX" => (one, n >= 2),
         b"DIGEST" => (one, n == 2),
         b"REPLICAOF" | b"SLAVEOF" => (Keys::Replica, n == 3),
-        b"CONFIG" | b"CLIENT" => (Keys::None, n >= 2),
+        b"CONFIG" => (Keys::None, n >= 2),
+        b"CLIENT" | b"ACL" | b"CLUSTER" => (Keys::Scope, n >= 2),
+        b"AUTH" => (Keys::Scope, n == 2 || n == 3),
+        b"HELLO" | b"REPLCONF" => (Keys::Scope, n >= 1),
+        b"ASKING" | b"READONLY" | b"READWRITE" => (Keys::Scope, n == 1),
         b"ECHO" => (Keys::None, n == 2),
+        b"MONITOR" => (Keys::None, n == 1),
+        b"LOLWUT" => (Keys::None, n >= 1),
         b"COMMAND" => (Keys::None, n >= 1),
-        b"INFO" => (Keys::Scope, n >= 1),
+        b"INFO" | b"FAILOVER" => (Keys::Scope, n >= 1),
+        b"PFSELFTEST" => (Keys::None, n == 1),
         b"ROLE" | b"DBSIZE" | b"RANDOMKEY" => (Keys::Scope, n == 1),
         b"KEYS" => (Keys::Scope, n == 2),
-        b"RESTORE-ASKING" => (one, n >= 4),
         b"BGSAVE" | b"BGREWRITEAOF" | b"LASTSAVE" | b"BACKUP" | b"MODULE" => (Keys::Scope, true),
         b"UNWATCH" => (Keys::None, n == 1),
         b"RENAME" | b"RENAMENX" | b"MOVE" => (Keys::Transfer, n == 3),
@@ -548,20 +559,27 @@ impl Transaction {
         }
         if args.at(0).eq_ignore_ascii_case(b"COMMAND") && args.len() > 1 {
             let metadata = crate::commands::acl_metadata(args);
-            if metadata.as_ref().is_none_or(|(name, _)| !name.contains('|')) {
+            if metadata
+                .as_ref()
+                .is_none_or(|(name, _)| !name.contains('|'))
+            {
                 self.poisoned = true;
                 resp::unknown_command(out, args);
                 return;
             }
             let (name, row) = metadata.unwrap();
             let arity = row[1].as_i64().unwrap();
-            if (arity > 0 && args.len() != arity as usize) || (arity < 0 && args.len() < arity.unsigned_abs() as usize) {
+            if (arity > 0 && args.len() != arity as usize)
+                || (arity < 0 && args.len() < arity.unsigned_abs() as usize)
+            {
                 self.poisoned = true;
                 resp::wrong_arity(out, name.as_bytes());
                 return;
             }
         }
-        if args.at(0).eq_ignore_ascii_case(b"FUNCTION")
+        if [b"FUNCTION".as_slice(), b"ACL", b"CLIENT", b"CLUSTER"]
+            .iter()
+            .any(|family| args.at(0).eq_ignore_ascii_case(family))
             && !crate::commands::validate_family(args, out)
         {
             self.poisoned = true;
@@ -612,13 +630,14 @@ impl Transaction {
         connection_db: &mut u64,
         fieldsets: &mut crate::himport::Fieldsets,
         connection_replies: &mut crate::client::ReplyState,
-        ver: RespVersion,
+        connection: &mut crate::session::controls::Controls<'_>,
         watches: Option<&Watches>,
         waiters: &crate::session::Waiters,
         subscriptions: &mut crate::session::pubsub::Context<'_, '_>,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
-        let _capture=nazo_state::AccessSnapshot::enter();
+        let _capture = nazo_state::AccessSnapshot::enter();
+        let ver = connection.version();
         if self.poisoned {
             if connection_replies.enabled() {
                 error(
@@ -640,7 +659,7 @@ impl Transaction {
                 connection_db,
                 fieldsets,
                 connection_replies,
-                ver,
+                connection,
                 watches,
                 waiters,
                 subscriptions,
@@ -780,7 +799,7 @@ impl Transaction {
                     connection_db,
                     fieldsets,
                     connection_replies,
-                    ver,
+                    connection,
                     watches,
                     waiters,
                     subscriptions,
@@ -870,6 +889,7 @@ impl Transaction {
                         if !crate::acl::current_multi(args, &mut reply) {
                             continue;
                         }
+                        let monitor = crate::client::monitor::Command::enter(args, current);
                         if replies.command(args, &mut reply) {
                             continue;
                         }
@@ -900,6 +920,7 @@ impl Transaction {
                             match selected_id {
                                 Ok(id) => {
                                     current = id;
+                                    monitor.database(current);
                                     range = db_range(&qualified, current);
                                     rows.offset = range.start;
                                     reply.extend_from_slice(resp::OK);
@@ -1001,7 +1022,7 @@ impl Transaction {
                     connection_db,
                     fieldsets,
                     connection_replies,
-                    ver,
+                    connection,
                     watches,
                     waiters,
                     subscriptions,
@@ -1133,7 +1154,15 @@ impl<'a> AtomicRows<'a> {
 }
 
 impl Rows for AtomicRows<'_> {
-    fn set_access(&mut self,index:usize,state:nazo_state::AccessMetadata)->io::Result<()> {match self.changes.get_mut(self.offset+index){Some(TransactionEdit::Put{access,..})=>{*access=state;Ok(())},_=>Err(io::Error::other("private access requires a staged value"))}}
+    fn set_access(&mut self, index: usize, state: nazo_state::AccessMetadata) -> io::Result<()> {
+        match self.changes.get_mut(self.offset + index) {
+            Some(TransactionEdit::Put { access, .. }) => {
+                *access = state;
+                Ok(())
+            }
+            _ => Err(io::Error::other("private access requires a staged value")),
+        }
+    }
     fn reclaim(&mut self, index: usize) -> io::Result<bool> {
         if self.replay {
             return Ok(false);
@@ -1166,7 +1195,9 @@ impl Rows for AtomicRows<'_> {
         let index = self.offset + index;
         let value = match self.changes.get(index)? {
             TransactionEdit::Value(Change::Keep) | TransactionEdit::Touch => self.original[index]?,
-            TransactionEdit::Expiration(at) => EntryRef { access: self.original[index].and_then(|entry|entry.access),
+            TransactionEdit::Expiration(at) => EntryRef {
+                allocated_bytes: self.original[index]?.allocated_bytes,
+                access: self.original[index].and_then(|entry| entry.access),
                 access_word: self.original[index].map_or_else(
                     || nazo_state::AccessConfig::modified_word(0),
                     |row| nazo_state::AccessConfig::modified_word(row.access_word),
@@ -1176,7 +1207,9 @@ impl Rows for AtomicRows<'_> {
                 expires_at: *at,
             },
             TransactionEdit::Value(Change::Put { value, expires_at })
-            | TransactionEdit::Representation { value, expires_at } => EntryRef { access: self.original[index].and_then(|entry|entry.access),
+            | TransactionEdit::Representation { value, expires_at } => EntryRef {
+                allocated_bytes: value.capacity() + std::mem::size_of::<TransactionEdit>(),
+                access: self.original[index].and_then(|entry| entry.access),
                 access_word: self.original[index].map_or_else(
                     || nazo_state::AccessConfig::modified_word(0),
                     |row| nazo_state::AccessConfig::modified_word(row.access_word),
@@ -1188,7 +1221,9 @@ impl Rows for AtomicRows<'_> {
             TransactionEdit::Metadata {
                 expires_at,
                 no_evict,
-            } => EntryRef { access: self.original[index].and_then(|entry|entry.access),
+            } => EntryRef {
+                allocated_bytes: self.original[index]?.allocated_bytes,
+                access: self.original[index].and_then(|entry| entry.access),
                 access_word: self.original[index].map_or_else(
                     || nazo_state::AccessConfig::modified_word(0),
                     |row| nazo_state::AccessConfig::modified_word(row.access_word),
@@ -1200,8 +1235,24 @@ impl Rows for AtomicRows<'_> {
             TransactionEdit::Put {
                 value,
                 expires_at,
-                no_evict, access,} => EntryRef { access: match access { nazo_state::AccessMetadata::Preserve => self.original[index].and_then(|entry|entry.access), _ => access.reference() },
-                access_word: access.word().unwrap_or_else(||self.original[index].map_or_else(||nazo_state::AccessConfig::modified_word(0),|row|row.access_word)),
+                no_evict,
+                access,
+            } => EntryRef {
+                allocated_bytes: value.capacity()
+                    + std::mem::size_of::<TransactionEdit>()
+                    + access.allocated_bytes(),
+                access: match access {
+                    nazo_state::AccessMetadata::Preserve => {
+                        self.original[index].and_then(|entry| entry.access)
+                    }
+                    _ => access.reference(),
+                },
+                access_word: access.word().unwrap_or_else(|| {
+                    self.original[index].map_or_else(
+                        || nazo_state::AccessConfig::modified_word(0),
+                        |row| row.access_word,
+                    )
+                }),
                 value: value.as_slice(),
                 expires_at: *expires_at,
                 no_evict: *no_evict,
@@ -1222,12 +1273,23 @@ impl Rows for AtomicRows<'_> {
             let tracking = self.tracked_change(index);
             let was_missing = self.entry(index).is_none();
             let no_evict = self.entry(index).is_some_and(|row| row.no_evict);
-            let access = if was_missing && matches!(change, Change::Put { .. }) { nazo_state::AccessMetadata::Word(nazo_state::AccessConfig::modified_word(0)) } else if matches!(change, Change::Put { .. }) { match &mut self.changes[self.offset + index] { TransactionEdit::Put { access, .. } => std::mem::take(access), _ => Default::default() } } else { Default::default() };
+            let access = if was_missing && matches!(change, Change::Put { .. }) {
+                nazo_state::AccessMetadata::Word(nazo_state::AccessConfig::modified_word(0))
+            } else if matches!(change, Change::Put { .. }) {
+                match &mut self.changes[self.offset + index] {
+                    TransactionEdit::Put { access, .. } => std::mem::take(access),
+                    _ => Default::default(),
+                }
+            } else {
+                Default::default()
+            };
             self.changes[self.offset + index] = match change {
                 Change::Put { value, expires_at } => TransactionEdit::Put {
                     value,
                     expires_at,
-                    no_evict, access,},
+                    no_evict,
+                    access,
+                },
                 other => other.into(),
             };
             tracking.commit();
@@ -1243,7 +1305,10 @@ impl Rows for AtomicRows<'_> {
         no_evict: bool,
     ) -> io::Result<()> {
         self.set(index, Change::Put { value, expires_at })?;
-        let TransactionEdit::Put { no_evict: flag, .. } = &mut self.changes[self.offset + index] else { unreachable!() };
+        let TransactionEdit::Put { no_evict: flag, .. } = &mut self.changes[self.offset + index]
+        else {
+            unreachable!()
+        };
         *flag = no_evict;
         Ok(())
     }
@@ -1272,7 +1337,9 @@ impl Rows for AtomicRows<'_> {
                 *current = TransactionEdit::Put {
                     value: std::mem::take(value),
                     expires_at,
-                    no_evict, access: Default::default(),};
+                    no_evict,
+                    access: Default::default(),
+                };
             }
             _ => {
                 *current = TransactionEdit::Metadata {
@@ -1305,7 +1372,9 @@ impl Rows for AtomicRows<'_> {
                 self.changes[self.offset + index] = TransactionEdit::Put {
                     value: std::mem::take(value),
                     expires_at: *expires_at,
-                    no_evict, access: Default::default(),};
+                    no_evict,
+                    access: Default::default(),
+                };
             }
             _ => {
                 let change = nazo_state::ByteEdit::Patch(patch).into_change(self.entry(index))?;
@@ -1315,7 +1384,9 @@ impl Rows for AtomicRows<'_> {
                 self.changes[self.offset + index] = TransactionEdit::Put {
                     value,
                     expires_at,
-                    no_evict, access: Default::default(),};
+                    no_evict,
+                    access: Default::default(),
+                };
             }
         }
         tracking.commit();
@@ -1364,7 +1435,9 @@ impl Rows for AtomicRows<'_> {
             TransactionEdit::Put {
                 value,
                 expires_at,
-                no_evict, access: Default::default(),}
+                no_evict,
+                access: Default::default(),
+            }
         };
         Ok(())
     }

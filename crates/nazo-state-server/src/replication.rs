@@ -1,5 +1,6 @@
 //! Replica synchronization and client acknowledgement waits.
 pub(crate) mod effects;
+pub(crate) mod failover;
 pub(crate) mod follower;
 pub(crate) mod primary;
 pub(crate) mod rdb;

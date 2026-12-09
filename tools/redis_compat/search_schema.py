@@ -75,6 +75,21 @@ def cases():
                 yield ['HSET', 'd:00', 'keep', 1]
                 yield ['HDEL', 'd:00', 'v']
             yield ['FT.SEARCH', 'idx', 'ismissing(@v)', 'NOCONTENT', 'DIALECT', 2]
+    for flags in [[], ['NOOFFSETS'], ['NOFREQS'], ['NOFIELDS']]:
+        yield ['FLUSHALL']
+        yield ['FT.CREATE', 'idx', *flags, 'SCORE_FIELD', 'score', 'SCHEMA', 't', 'TEXT', 'other', 'TEXT', 'WEIGHT', 2]
+        for name, text, other, score in [
+                ('a', 'alpha beta', '', 1), ('b', 'alpha filler beta', '', 1),
+                ('c', 'alpha filler filler filler beta', '', '.7'),
+                ('d', 'alpha alpha filler filler beta beta gamma', '', '.5'),
+                ('e', 'alpha', 'beta gamma', 1), ('f', 'alpha gamma', '', 0)]:
+            yield ['HSET', name, 't', text, 'other', other, 'score', score]
+        for scorer in ['BM25STD', 'BM25STD.NORM', 'BM25STD.TANH', 'BM25', 'TFIDF', 'TFIDF.DOCNORM', 'DISMAX', 'DOCSCORE']:
+            for query in ['*', 'alpha', 'alpha beta', '(alpha|beta)', 'alpha beta gamma', '(alpha beta)|gamma',
+                          '(alpha beta)=>{$weight:2}']:
+                yield ['FT.SEARCH', 'idx', query, 'NOCONTENT', 'WITHSCORES', 'SCORER', scorer, 'DIALECT', 2]
+            for query in ['alpha', 'alpha beta']:
+                yield ['FT.SEARCH', 'idx', query, 'NOCONTENT', 'WITHSCORES', 'EXPLAINSCORE', 'SCORER', scorer, 'DIALECT', 2]
 
 
 def main():

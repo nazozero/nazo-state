@@ -32,7 +32,8 @@ const NEVER: u64 = u64::MAX;
 
 mod access;
 pub use access::{
-    AccessConfig, AccessMode, AccessNoTouch, AccessRef, AccessSnapshot, AccessMetadata, AccessState, EvictionCandidate, KeyMemory, MemoryIntrospection,
+    AccessConfig, AccessMetadata, AccessMode, AccessNoTouch, AccessRef, AccessSnapshot,
+    AccessState, EvictionCandidate, KeyMemory, MemoryIntrospection,
 };
 mod usage;
 pub use usage::MemoryUsage;

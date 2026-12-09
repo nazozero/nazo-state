@@ -666,6 +666,7 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
         b"SETNX" if n == 3 => int(out, i64::from(db.set_nx(key(), a.at(2))?)),
         b"XDEL" if n >= 3 => int(out, db.xdel(key(), &tail())? as i64),
         b"TYPE" if n == 2 => {
+            let _peek = nazo_state::AccessNoTouch::enter();
             out.push(b'+');
             error(out, db.key_type(key())?);
         }

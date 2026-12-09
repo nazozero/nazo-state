@@ -10,20 +10,41 @@ pub(super) fn parse(name: &[u8], mut c: Cursor<'_>) -> io::Result<Schema> {
     let mut prefixes = vec![Vec::new()];
     let mut language = "english".to_owned();
     let mut stopwords = default_stopwords();
+    let mut options = nazo_state::native::search::IndexOptions::default();
     while !c.eat(b"SCHEMA") {
-        if c.eat(b"ON") {
+        let argument = c.get()?;
+        if argument.eq_ignore_ascii_case(b"ON") {
             source = if c.eat(b"HASH") {
                 DocumentKind::Hash
             } else if c.eat(b"JSON") {
                 DocumentKind::Json
             } else {
-                return Err(invalid("ERR invalid index type"));
+                return Err(invalid("SEARCH_ADD_ARGS Invalid index type"));
             };
-        } else if c.eat(b"LANGUAGE") {
+        } else if argument.eq_ignore_ascii_case(b"LANGUAGE") {
             language = std::str::from_utf8(c.get()?)
-                .map_err(|_| invalid("ERR invalid language"))?
+                .map_err(|_| invalid("SEARCH_ADD_ARGS Invalid language"))?
                 .to_owned();
-        } else if c.eat(b"STOPWORDS") {
+        } else if argument.eq_ignore_ascii_case(b"LANGUAGE_FIELD") {
+            options.language_field = Some(c.get()?.to_vec());
+        } else if argument.eq_ignore_ascii_case(b"SCORE_FIELD") {
+            options.score_field = Some(c.get()?.to_vec());
+        } else if argument.eq_ignore_ascii_case(b"PAYLOAD_FIELD") {
+            options.payload_field = Some(c.get()?.to_vec());
+        } else if argument.eq_ignore_ascii_case(b"SCORE") {
+            let score = std::str::from_utf8(c.get()?)
+                .ok()
+                .and_then(|s| s.parse::<f64>().ok())
+                .filter(|score| !(*score < 0. || *score > 1.))
+                .ok_or_else(|| invalid("SEARCH_ADD_ARGS Invalid score"))?;
+            options.default_score = score.to_bits();
+        } else if argument.eq_ignore_ascii_case(b"FILTER") {
+            options.filter = Some(nazo_state::native::search::Filter::new(c.get()?.to_vec())?);
+        } else if argument.eq_ignore_ascii_case(b"TEMPORARY") {
+            let seconds = std::str::from_utf8(c.get()?).ok().and_then(|s|s.parse::<i64>().ok())
+                .ok_or_else(||invalid("SEARCH_PARSE_ARGS Bad arguments for TEMPORARY: Could not convert argument to expected type"))?;
+            options.temporary_seconds = (seconds != -1).then_some(seconds);
+        } else if argument.eq_ignore_ascii_case(b"STOPWORDS") {
             let n = c.number()?;
             c.end(n)?;
             if n > 65536 {
@@ -32,19 +53,43 @@ pub(super) fn parse(name: &[u8], mut c: Cursor<'_>) -> io::Result<Schema> {
             stopwords = (0..n)
                 .map(|_| c.get().map(<[u8]>::to_vec))
                 .collect::<io::Result<_>>()?;
-        } else if c.eat(b"PREFIX") {
+        } else if argument.eq_ignore_ascii_case(b"PREFIX") {
             let n = c.number()?;
             c.end(n)?;
             prefixes = (0..n)
                 .map(|_| c.get().map(<[u8]>::to_vec))
                 .collect::<io::Result<_>>()?;
+        } else if argument.eq_ignore_ascii_case(b"NOOFFSETS") {
+            options.no_offsets = true;
+            options.no_highlight = true;
+        } else if argument.eq_ignore_ascii_case(b"NOHL") {
+            options.no_highlight = true;
+        } else if argument.eq_ignore_ascii_case(b"NOFIELDS") {
+            options.no_fields = true;
+        } else if argument.eq_ignore_ascii_case(b"NOFREQS") {
+            options.no_frequencies = true;
+        } else if argument.eq_ignore_ascii_case(b"MAXTEXTFIELDS") {
+            options.max_text_fields = true;
+        } else if argument.eq_ignore_ascii_case(b"SKIPINITIALSCAN") {
+            options.skip_initial_scan = true;
+        } else if argument.eq_ignore_ascii_case(b"NOSCOREIDX")
+            || argument.eq_ignore_ascii_case(b"ASYNC")
+        {
+            // The reference accepts these historical indexing execution hints.
         } else {
-            return Err(invalid(
-                "ERR unsupported FT.CREATE option or missing SCHEMA",
-            ));
+            return Err(invalid(format!(
+                "SEARCH_ARG_UNRECOGNIZED Unknown argument `{}`",
+                String::from_utf8_lossy(argument)
+            )));
         }
     }
+    if options.no_fields && options.max_text_fields {
+        return Err(invalid(
+            "SEARCH_QUERY_BAD MAXTEXTFIELDS cannot be used with NOFIELDS",
+        ));
+    }
     let mut schema = Schema {
+        options,
         identity: name.to_vec(),
         incarnation: super::catalog::new_identity()?,
         language,
@@ -70,6 +115,8 @@ pub(super) fn fields(name: &[u8], c: &mut Cursor<'_>, schema: &mut Schema) -> io
             FieldKind::Text
         } else if c.eat(b"NUMERIC") {
             FieldKind::Numeric
+        } else if c.eat(b"GEO") {
+            FieldKind::Geo
         } else if c.eat(b"TAG") {
             let sep = if c.eat(b"SEPARATOR") {
                 let s = c.get()?;
@@ -116,10 +163,22 @@ pub(super) fn fields(name: &[u8], c: &mut Cursor<'_>, schema: &mut Schema) -> io
                     return Err(invalid("ERR invalid TAG separator"));
                 }
                 kind = FieldKind::Tag(sep[0]);
+            } else if c.eat(b"INDEXMISSING") {
+                options.index_missing = true;
+            } else if matches!(kind, FieldKind::Text | FieldKind::Tag(_)) && c.eat(b"INDEXEMPTY") {
+                options.index_empty = true;
             } else if c.eat(b"NOINDEX") {
                 options.noindex = true;
             } else if matches!(kind, FieldKind::Text) && c.eat(b"NOSTEM") {
                 options.nostem = true;
+            } else if matches!(kind, FieldKind::Text) && c.eat(b"PHONETIC") {
+                let matcher = c.get()?;
+                if ![b"dm:en".as_slice(), b"dm:fr", b"dm:pt", b"dm:es"].contains(&matcher) {
+                    return Err(invalid(
+                        "SEARCH_QUERY_BAD Matcher Format: <2 chars algorithm>:<2 chars language>. Support algorithms: double metaphone (dm). Supported languages: English (en), French (fr), Portuguese (pt) and Spanish (es)",
+                    ));
+                }
+                options.phonetic = true;
             } else if matches!(kind, FieldKind::Tag(_)) && c.eat(b"CASESENSITIVE") {
                 options.case_sensitive = true;
             } else if matches!(kind, FieldKind::Text) && c.eat(b"WEIGHT") {
@@ -131,6 +190,12 @@ pub(super) fn fields(name: &[u8], c: &mut Cursor<'_>, schema: &mut Schema) -> io
             } else {
                 break;
             }
+        }
+        if options.noindex && options.index_missing {
+            return Err(invalid(format!(
+                "SEARCH_PARSE_ARGS 'Field cannot be defined with both `NOINDEX` and `INDEXMISSING` `{}` '",
+                String::from_utf8_lossy(alias)
+            )));
         }
         schema.fields.push(Field {
             options,

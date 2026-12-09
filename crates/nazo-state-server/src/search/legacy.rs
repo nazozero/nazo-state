@@ -30,6 +30,12 @@ pub(super) fn canonical(verb: &[u8]) -> &[u8] {
 
 pub(super) fn valid_arity(a: Args<'_>, out: &mut Vec<u8>) -> bool {
     let verb = canonical(a.at(0));
+    if (verb.eq_ignore_ascii_case(b"FT.ADD") || verb.eq_ignore_ascii_case(b"FT.SAFEADD"))
+        && a.len() < 4
+    {
+        resp::wrong_arity(out, verb);
+        return false;
+    }
     if (verb.eq_ignore_ascii_case(b"FT.DROP") || verb.eq_ignore_ascii_case(b"FT.DROPINDEX"))
         && a.len() < 2
     {

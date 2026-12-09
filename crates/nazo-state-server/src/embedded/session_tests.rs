@@ -1,0 +1,167 @@
+use super::*;
+
+fn ask(c: &mut EmbeddedConnection<'_, '_>, args: &[&[u8]], expected: &[u8]) {
+    assert_eq!(c.command(args).unwrap(), expected, "{args:?}");
+}
+fn transaction(c: &mut EmbeddedConnection<'_, '_>, commands: &[&[&[u8]]]) -> Vec<u8> {
+    ask(c, &[b"MULTI"], b"+OK\r\n");
+    for command in commands {
+        ask(c, command, b"+QUEUED\r\n");
+    }
+    c.command(&[b"EXEC"]).unwrap()
+}
+fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
+    let mut c = runtime.connect(version);
+    assert_eq!(transaction(&mut c, &[&[b"AUTH",b"bad"],&[b"ACL",b"WHOAMI"]]),
+        b"*2\r\n-ERR AUTH <password> called without any password configured for the default user. Are you sure your configuration is correct?\r\n$7\r\ndefault\r\n");
+    let reply = transaction(
+        &mut c,
+        &[
+            &[b"HELLO", b"3", b"SETNAME", b"three"],
+            &[b"GET", b"absent"],
+            &[b"CLIENT", b"GETNAME"],
+            &[b"HELLO", b"2"],
+            &[b"GET", b"absent"],
+        ],
+    );
+    assert!(reply.starts_with(b"*5\r\n%7\r\n"));
+    assert!(
+        reply
+            .windows(b"_\r\n$5\r\nthree\r\n*14\r\n".len())
+            .any(|part| part == b"_\r\n$5\r\nthree\r\n*14\r\n")
+    );
+    assert!(reply.ends_with(b"$-1\r\n"));
+    ask(&mut c, &[b"GET", b"absent"], b"$-1\r\n");
+    assert_eq!(
+        transaction(
+            &mut c,
+            &[
+                &[b"CLIENT", b"SETNAME", b"new"],
+                &[b"CLIENT", b"GETNAME"],
+                &[b"CLIENT", b"SETNAME", b""],
+                &[b"CLIENT", b"GETNAME"]
+            ]
+        ),
+        b"*4\r\n+OK\r\n$3\r\nnew\r\n+OK\r\n$-1\r\n"
+    );
+    assert_eq!(transaction(&mut c,&[&[b"ASKING"],&[b"READONLY"],&[b"READWRITE"],&[b"CLUSTER",b"INFO"],&[b"REPLCONF",b"listening-port",b"0"]]),b"*5\r\n-ERR This instance has cluster support disabled\r\n-ERR This instance has cluster support disabled\r\n-ERR This instance has cluster support disabled\r\n-ERR This instance has cluster support disabled\r\n+OK\r\n");
+    ask(
+        &mut c,
+        &[
+            b"CONFIG",
+            b"SET",
+            b"maxmemory-policy",
+            b"allkeys-lfu",
+            b"lfu-log-factor",
+            b"0",
+            b"lfu-decay-time",
+            b"0",
+        ],
+        b"+OK\r\n",
+    );
+    ask(&mut c, &[b"SET", b"frequency", b"1"], b"+OK\r\n");
+    assert_eq!(
+        transaction(
+            &mut c,
+            &[
+                &[b"CLIENT", b"NO-TOUCH", b"ON"],
+                &[b"GET", b"frequency"],
+                &[b"OBJECT", b"FREQ", b"frequency"],
+                &[b"CLIENT", b"NO-TOUCH", b"OFF"],
+                &[b"GET", b"frequency"],
+                &[b"OBJECT", b"FREQ", b"frequency"]
+            ]
+        ),
+        b"*6\r\n+OK\r\n$1\r\n1\r\n:5\r\n+OK\r\n$1\r\n1\r\n:6\r\n"
+    );
+    ask(&mut c, &[b"CLIENT", b"NO-TOUCH", b"ON"], b"+OK\r\n");
+    assert_eq!(
+        transaction(
+            &mut c,
+            &[
+                &[b"GET", b"frequency"],
+                &[b"CLIENT", b"NO-TOUCH", b"OFF"],
+                &[b"GET", b"frequency"],
+                &[b"OBJECT", b"FREQ", b"frequency"]
+            ]
+        ),
+        b"*4\r\n$1\r\n1\r\n+OK\r\n$1\r\n1\r\n:7\r\n"
+    );
+    ask(
+        &mut c,
+        &[
+            b"ACL",
+            b"SETUSER",
+            b"limited",
+            b"reset",
+            b"on",
+            b">secret",
+            b"+@all",
+            b"-set",
+            b"~allowed*",
+            b"&*",
+        ],
+        b"+OK\r\n",
+    );
+    assert_eq!(transaction(&mut c,&[&[b"AUTH",b"limited",b"secret"],&[b"ACL",b"WHOAMI"],&[b"SET",b"allowed-key",b"blocked"],&[b"AUTH",b"default",b"unused"],&[b"SET",b"allowed-key",b"written"],&[b"ACL",b"WHOAMI"]]),b"*6\r\n+OK\r\n$7\r\nlimited\r\n-NOPERM ACLs rules changed between the moment the transaction was accumulated and the EXEC call. This command is no longer allowed for the following reason: no permission to execute the command or subcommand\r\n+OK\r\n+OK\r\n$7\r\ndefault\r\n");
+    ask(&mut c, &[b"GET", b"allowed-key"], b"$7\r\nwritten\r\n");
+    ask(&mut c, &[b"AUTH", b"limited", b"secret"], b"+OK\r\n");
+    assert_eq!(
+        transaction(
+            &mut c,
+            &[
+                &[b"AUTH", b"default", b"unused"],
+                &[
+                    b"EVAL",
+                    b"return redis.call('SET','outside-prefix','v')",
+                    b"0"
+                ],
+                &[b"ACL", b"WHOAMI"]
+            ]
+        ),
+        b"*3\r\n+OK\r\n+OK\r\n$7\r\ndefault\r\n"
+    );
+    ask(&mut c, &[b"MULTI"], b"+OK\r\n");
+    ask(
+        &mut c,
+        &[b"SET", b"discarded-by-quit", b"v"],
+        b"+QUEUED\r\n",
+    );
+    ask(&mut c, &[b"QUIT"], b"+OK\r\n");
+    assert_eq!(
+        c.command(&[b"PING"]).unwrap_err().kind(),
+        std::io::ErrorKind::NotConnected
+    );
+    ask(
+        &mut runtime.connect(RespVersion::Resp2),
+        &[b"GET", b"discarded-by-quit"],
+        b"$-1\r\n",
+    );
+}
+
+#[test]
+fn exec_controls_change_connection_state_before_the_next_child() {
+    let (send, receive) = std::sync::mpsc::sync_channel(1);
+    let worker = std::thread::spawn(move || {
+        for version in [RespVersion::Resp2, RespVersion::Resp3] {
+            let store = ByteStore::new(4);
+            check(&EmbeddedCommands::memory(&store), version);
+            let root = std::env::temp_dir().join(format!(
+                "nazo-session-controls-{}-{version:?}",
+                std::process::id()
+            ));
+            let _ = std::fs::remove_dir_all(&root);
+            let write = WriteStore::open(root.join("write")).unwrap();
+            check(&EmbeddedCommands::write(&write), version);
+            let sync = DurableStore::open(root.join("sync")).unwrap();
+            check(&EmbeddedCommands::sync(&sync), version);
+            drop((write, sync));
+            std::fs::remove_dir_all(root).unwrap();
+        }
+        send.send(()).unwrap();
+    });
+    receive
+        .recv_timeout(std::time::Duration::from_secs(5))
+        .expect("EXEC connection controls re-entered held storage locks");
+    worker.join().unwrap();
+}

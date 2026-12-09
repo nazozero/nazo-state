@@ -22,27 +22,57 @@ pub(super) fn sample() -> Option<Sample> {
             .saturating_mul(1_000_000)
             .saturating_add(time.tv_usec.max(0) as u64)
     };
-    Some(Sample { micros: micros(usage.ru_utime).saturating_add(micros(usage.ru_stime)) })
+    Some(Sample {
+        micros: micros(usage.ru_utime).saturating_add(micros(usage.ru_stime)),
+    })
 }
 
 #[cfg(windows)]
 pub(super) fn sample() -> Option<Sample> {
     #[repr(C)]
     #[derive(Default)]
-    struct FileTime { low: u32, high: u32 }
+    struct FileTime {
+        low: u32,
+        high: u32,
+    }
     #[link(name = "kernel32")]
     unsafe extern "system" {
         fn GetCurrentThread() -> *mut std::ffi::c_void;
-        fn GetThreadTimes(thread: *mut std::ffi::c_void, created: *mut FileTime,
-                          exited: *mut FileTime, kernel: *mut FileTime, user: *mut FileTime) -> i32;
+        fn GetThreadTimes(
+            thread: *mut std::ffi::c_void,
+            created: *mut FileTime,
+            exited: *mut FileTime,
+            kernel: *mut FileTime,
+            user: *mut FileTime,
+        ) -> i32;
     }
-    let (mut created,mut exited,mut kernel,mut user)=(FileTime::default(),FileTime::default(),FileTime::default(),FileTime::default());
+    let (mut created, mut exited, mut kernel, mut user) = (
+        FileTime::default(),
+        FileTime::default(),
+        FileTime::default(),
+        FileTime::default(),
+    );
     // SAFETY: the pseudo-handle represents the current thread, and every output
     // pointer addresses a writable FILETIME with the documented Windows ABI.
-    if unsafe {GetThreadTimes(GetCurrentThread(),&mut created,&mut exited,&mut kernel,&mut user)}==0 {return None;}
-    let micros=|time:FileTime|((u64::from(time.high)<<32)|u64::from(time.low))/10;
-    Some(Sample{micros:micros(user).saturating_add(micros(kernel))})
+    if unsafe {
+        GetThreadTimes(
+            GetCurrentThread(),
+            &mut created,
+            &mut exited,
+            &mut kernel,
+            &mut user,
+        )
+    } == 0
+    {
+        return None;
+    }
+    let micros = |time: FileTime| ((u64::from(time.high) << 32) | u64::from(time.low)) / 10;
+    Some(Sample {
+        micros: micros(user).saturating_add(micros(kernel)),
+    })
 }
 
-#[cfg(not(any(unix,windows)))]
-pub(super) fn sample()->Option<Sample>{None}
+#[cfg(not(any(unix, windows)))]
+pub(super) fn sample() -> Option<Sample> {
+    None
+}

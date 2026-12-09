@@ -2,6 +2,37 @@ use super::invalid;
 use rust_stemmers::{Algorithm, Stemmer};
 use std::{borrow::Cow, io};
 
+pub(super) fn phonetic(raw: &[u8]) -> Option<Vec<u8>> {
+    // Double Metaphone is an ASCII algorithm. Preserve every input byte's
+    // position while mapping non-ASCII bytes to an ignored ASCII character;
+    // this also keeps its fixed-offset string slices on UTF-8 boundaries.
+    let word = if raw.is_ascii() {
+        Cow::Borrowed(std::str::from_utf8(raw).ok()?)
+    } else {
+        Cow::Owned(
+            raw.iter()
+                .map(|&byte| {
+                    if byte.is_ascii() {
+                        char::from(byte)
+                    } else {
+                        '?'
+                    }
+                })
+                .collect::<String>(),
+        )
+    };
+    let code = rphonetic::DoubleMetaphone::default()
+        .double_metaphone(&word)
+        .primary();
+    if code.is_empty() {
+        return None;
+    }
+    let mut term = Vec::with_capacity(code.len() + 1);
+    term.push(b'<');
+    term.extend_from_slice(code.as_bytes());
+    Some(term)
+}
+
 /// Query and document tokenization share escaping and separator rules. In
 /// particular, underscore belongs to a token and an escaped separator does too.
 pub(super) fn separator(byte: u8) -> bool {
@@ -85,7 +116,7 @@ pub(super) fn stemmer(language: &str) -> io::Result<Stemmer> {
         "swedish" => Algorithm::Swedish,
         "tamil" => Algorithm::Tamil,
         "turkish" => Algorithm::Turkish,
-        _ => return Err(invalid("ERR unsupported search language")),
+        _ => return Err(invalid("SEARCH_ADD_ARGS Invalid language")),
     };
     Ok(Stemmer::create(algorithm))
 }

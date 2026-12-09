@@ -1,5 +1,6 @@
-pub(crate) mod pubsub;
+pub(crate) mod controls;
 pub(crate) mod info;
+pub(crate) mod pubsub;
 use crate::{
     admission::{WakeStream, wake_pair},
     native_io::{RawSocket, raw_socket},
@@ -44,6 +45,7 @@ pub(super) struct Waiters {
     pub(super) memory: crate::memory_controls::Manager,
     pub(super) migrations: crate::commands::migrate::Cache,
     pub(super) shutdown: Arc<crate::shutdown::Shutdown>,
+    pub(super) failover: Arc<crate::replication::failover::Failover>,
     pub(super) persistence: Arc<crate::persistence::Persistence>,
     pub(super) clients: crate::client::Registry,
     pub(super) tracking: Arc<crate::client::tracking::Hub>,
@@ -255,7 +257,10 @@ pub(super) struct Session {
     himports: crate::himport::Fieldsets,
     pub(super) asking: bool,
     pub(super) readonly: bool,
-    pub(super) replica_port: u16,
+    pub(super) replica_port: i64,
+    pub(super) replica_options: crate::replication::primary::Options,
+    pub(super) replica_ip: Option<Vec<u8>>,
+    detached: bool,
     pub(super) write_offset: i64,
     pub(super) aof_sequence: u64,
     name: Vec<u8>,
@@ -286,6 +291,9 @@ impl Default for Session {
             himports: Default::default(),
             name: Vec::new(),
             replica_port: 0,
+            replica_options: Default::default(),
+            replica_ip: None,
+            detached: false,
             asking: false,
             readonly: false,
             write_offset: 0,
@@ -297,7 +305,9 @@ impl Default for Session {
 
 impl Drop for Session {
     fn drop(&mut self) {
-        self.record.closed.store(true, Ordering::Release);
+        if !self.detached {
+            self.record.closed.store(true, Ordering::Release);
+        }
         self.record.forget_tracking();
     }
 }
@@ -549,6 +559,26 @@ impl Session {
             ),
         );
     }
+    fn controls(&mut self) -> controls::Controls<'_> {
+        controls::Controls {
+            auth: &mut self.auth,
+            name: &mut self.name,
+            version: &mut self.version,
+            asking: &mut self.asking,
+            readonly: &mut self.readonly,
+            replica_port: &mut self.replica_port,
+            replica_options: &mut self.replica_options,
+            replica_ip: &mut self.replica_ip,
+            record: &self.record,
+        }
+    }
+    pub(super) fn detach_replica(&mut self, waiters: &Waiters) {
+        self.detached = true;
+        self.record.forget_tracking();
+        waiters.clients.diagnostics.monitors.disable(&self.record);
+        self.sub = None;
+        self.shard_sub = None;
+    }
     pub(super) fn bind_authority(&mut self, acl: &crate::acl::Acl) {
         self.auth.set_client_id(self.id);
         self.auth.initialize(acl);
@@ -580,6 +610,7 @@ impl Session {
     }
     fn reset(&mut self, _waiters: &Waiters) {
         self.record.forget_tracking();
+        _waiters.clients.diagnostics.monitors.disable(&self.record);
         self.record.reset_options();
         self.auth.reset(&_waiters.acl);
         self.replies.reset();
@@ -614,93 +645,6 @@ impl Session {
         let shards = drain_subscription(&mut self.shard_sub, self.version, out, true)?;
         let tracking = self.record.drain_pushes(out);
         Ok(normal || shards || tracking)
-    }
-    fn hello(&mut self, a: Args<'_>, out: &mut Vec<u8>, waiters: &Waiters) {
-        let version = match a.get(1) {
-            None => self.version,
-            Some(b"2") => RespVersion::Resp2,
-            Some(b"3") => RespVersion::Resp3,
-            _ => {
-                error(out, "-NOPROTO unsupported protocol version");
-                return;
-            }
-        };
-        let mut i = 2;
-        let mut client_name = None;
-        while i < a.len() {
-            if a.at(i).eq_ignore_ascii_case(b"SETNAME") && i + 1 < a.len() && name_ok(a.at(i + 1)) {
-                client_name = Some(a.at(i + 1));
-                i += 2;
-            } else if a.at(i).eq_ignore_ascii_case(b"AUTH") && i + 2 < a.len() {
-                if !self
-                    .auth
-                    .authenticate(&waiters.acl, a.at(i + 1), a.at(i + 2))
-                {
-                    error(
-                        out,
-                        "-WRONGPASS invalid username-password pair or user is disabled.",
-                    );
-                    return;
-                }
-                i += 3;
-            } else {
-                error(out, "-ERR syntax error");
-                return;
-            }
-        }
-        if !self.auth.authenticated() {
-            error(
-                out,
-                "-NOAUTH HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time",
-            );
-            return;
-        }
-        if let Some(name) = client_name {
-            self.name = name.to_vec();
-        }
-        self.version = version;
-        let fields = if waiters.sentinel.is_some() { 6 } else { 7 };
-        out.extend_from_slice(resp::numeric_line(
-            &mut [0; 24],
-            if version == RespVersion::Resp3 {
-                b'%'
-            } else {
-                b'*'
-            },
-            fields * if version == RespVersion::Resp3 { 1 } else { 2 },
-        ));
-        bulk(out, Some(b"server"));
-        bulk(out, Some(b"nazo-state"));
-        bulk(out, Some(b"version"));
-        bulk(out, Some(env!("CARGO_PKG_VERSION").as_bytes()));
-        bulk(out, Some(b"proto"));
-        int(out, if version == RespVersion::Resp3 { 3 } else { 2 });
-        bulk(out, Some(b"id"));
-        int(out, self.id);
-        bulk(out, Some(b"mode"));
-        bulk(
-            out,
-            Some(if waiters.sentinel.is_some() {
-                b"sentinel"
-            } else if waiters.cluster.is_some() {
-                b"cluster"
-            } else {
-                b"standalone"
-            }),
-        );
-        if waiters.sentinel.is_none() {
-            bulk(out, Some(b"role"));
-            bulk(
-                out,
-                Some(if waiters.follower.active() {
-                    b"slave"
-                } else {
-                    b"master"
-                }),
-            );
-        }
-        bulk(out, Some(b"modules"));
-        out.extend_from_slice(b"*0\r\n");
     }
 
     /// Canonical hot commands can bypass connection control only when no
@@ -809,7 +753,9 @@ impl Session {
             }
         } else if crate::script::barrier(args) {
             Barrier::Script
-        } else if crate::client::pause::control(args) {
+        } else if crate::client::pause::control(args)
+            || args.len() == 1 && args.at(0).eq_ignore_ascii_case(b"MONITOR")
+        {
             Barrier::Pause
         } else {
             Barrier::None
@@ -902,7 +848,17 @@ impl Session {
             &mut self.db,
             &mut self.himports,
             &mut self.replies,
-            self.version,
+            &mut controls::Controls {
+                auth: &mut self.auth,
+                name: &mut self.name,
+                version: &mut self.version,
+                asking: &mut self.asking,
+                readonly: &mut self.readonly,
+                replica_port: &mut self.replica_port,
+                replica_options: &mut self.replica_options,
+                replica_ip: &mut self.replica_ip,
+                record: &self.record,
+            },
             None,
             waiters,
             &mut subscriptions,
@@ -924,6 +880,11 @@ impl Session {
         }
         let verb = args.at(0);
         let buffered = self.transaction.is_some();
+        if verb.eq_ignore_ascii_case(b"QUIT") {
+            self.transaction = None;
+            self.watches = None;
+            return None;
+        }
         if !buffered
             && !matches!(
                 (verb.len(), verb.first().map(u8::to_ascii_uppercase)),
@@ -993,7 +954,17 @@ impl Session {
                         &mut self.db,
                         &mut self.himports,
                         &mut self.replies,
-                        self.version,
+                        &mut controls::Controls {
+                            auth: &mut self.auth,
+                            name: &mut self.name,
+                            version: &mut self.version,
+                            asking: &mut self.asking,
+                            readonly: &mut self.readonly,
+                            replica_port: &mut self.replica_port,
+                            replica_options: &mut self.replica_options,
+                            replica_ip: &mut self.replica_ip,
+                            record: &self.record,
+                        },
                         watches.as_deref(),
                         waiters,
                         &mut subscriptions,
@@ -1069,11 +1040,22 @@ impl Session {
         slot: usize,
     ) -> io::Result<bool> {
         if a.at(0).eq_ignore_ascii_case(b"SHUTDOWN") {
-            if let Some(wait) = delivery.waiters.shutdown.command(delivery.waiters, a, out)? {
+            if let Some(wait) = delivery
+                .waiters
+                .shutdown
+                .command(delivery.waiters, a, out)?
+            {
                 self.wait = Some(Box::new(Blocked::Shutdown(wait)));
                 self.register_wait(a, delivery, slot)?;
                 self.record.wake();
             }
+            return Ok(true);
+        }
+        if a.at(0).eq_ignore_ascii_case(b"FAILOVER") {
+            delivery
+                .waiters
+                .failover
+                .command(delivery.waiters, a, out)?;
             return Ok(true);
         }
         if delivery.waiters.clients.diagnostics.command(
@@ -1145,62 +1127,18 @@ impl Session {
             }
             return Ok(handled);
         }
-        if delivery
-            .waiters
-            .acl
-            .command(&self.auth, a, self.version, out)
+        let database = self.db;
+        if self
+            .controls()
+            .command(db, database, delivery.waiters, a, out)?
         {
             return Ok(true);
         }
         if crate::debug::command(db, self.local, a, delivery.waiters, out) {
             return Ok(true);
         }
-        if [b"ASKING".as_slice(), b"READONLY", b"READWRITE"]
-            .iter()
-            .any(|word| word.eq_ignore_ascii_case(a.at(0)))
-        {
-            if a.len() != 1 {
-                crate::resp::wrong_arity(out, a.at(0));
-            } else if delivery.waiters.cluster.is_none() {
-                crate::resp::error(out, "-ERR This instance has cluster support disabled");
-            } else {
-                if a.at(0).eq_ignore_ascii_case(b"ASKING") {
-                    self.asking = true;
-                } else {
-                    self.readonly = a.at(0).eq_ignore_ascii_case(b"READONLY");
-                }
-                out.extend_from_slice(crate::resp::OK);
-            }
-            return Ok(true);
-        }
-        if a.at(0).eq_ignore_ascii_case(b"CLUSTER") {
-            if !crate::commands::validate_family(a, out) {
-                return Ok(true);
-            }
-            if let Some(cluster) = delivery.waiters.cluster.as_ref() {
-                return cluster.command(db, a, self.version, out);
-            }
-            crate::resp::error(out, "-ERR This instance has cluster support disabled");
-            return Ok(true);
-        }
         if a.at(0).eq_ignore_ascii_case(b"INFO") {
             info::run(db, delivery.waiters, a, self.version, out)?;
-            return Ok(true);
-        }
-        if a.at(0).eq_ignore_ascii_case(b"REPLCONF") {
-            if a.len() < 3 || a.len().is_multiple_of(2) {
-                crate::resp::wrong_arity(out, b"replconf");
-            } else {
-                for i in (1..a.len()).step_by(2) {
-                    if a.at(i).eq_ignore_ascii_case(b"listening-port") {
-                        self.replica_port = std::str::from_utf8(a.at(i + 1))
-                            .ok()
-                            .and_then(|p| p.parse().ok())
-                            .unwrap_or(0);
-                    }
-                }
-                out.extend_from_slice(crate::resp::OK);
-            }
             return Ok(true);
         }
         if a.at(0).eq_ignore_ascii_case(b"ROLE") && !delivery.waiters.follower.active() {
@@ -1470,10 +1408,32 @@ impl Session {
             && (matches!(verb, b"GET" | b"SET" | b"MSET" | b"MGET")
                 || !matches!(
                     verb.first().map(u8::to_ascii_uppercase),
-                    Some(b'H' | b'C' | b'P' | b'S' | b'U' | b'A' | b'R')
+                    Some(b'H' | b'C' | b'P' | b'S' | b'U' | b'A' | b'R' | b'M')
                 ))
         {
             return Ok(false);
+        }
+        if is(b"MONITOR") {
+            if a.len() != 1 {
+                resp::wrong_arity(out, b"monitor");
+            } else if !self
+                .record
+                .monitor
+                .load(std::sync::atomic::Ordering::Acquire)
+            {
+                let wake = delivery.notifier()?;
+                self.record.bind_notification(&wake, slot);
+                if delivery
+                    .waiters
+                    .clients
+                    .diagnostics
+                    .monitors
+                    .enable(&self.record)
+                {
+                    out.extend_from_slice(resp::OK);
+                }
+            }
+            return Ok(true);
         }
         if is(b"RESET") {
             if a.len() != 1 {
@@ -1513,57 +1473,6 @@ impl Session {
                     }
                     Err(message) => error(out, message),
                 }
-            }
-        } else if is(b"AUTH") {
-            if a.len() == 2 && delivery.waiters.acl.default_nopass() {
-                error(
-                    out,
-                    "-ERR AUTH <password> called without any password configured for the default user. Are you sure your configuration is correct?",
-                );
-            } else if a.len() == 2 || a.len() == 3 {
-                let (username, password) = if a.len() == 2 {
-                    (b"default".as_slice(), a.at(1))
-                } else {
-                    (a.at(1), a.at(2))
-                };
-                if self
-                    .auth
-                    .authenticate(&delivery.waiters.acl, username, password)
-                {
-                    out.extend_from_slice(resp::OK);
-                } else {
-                    error(
-                        out,
-                        "-WRONGPASS invalid username-password pair or user is disabled.",
-                    );
-                }
-            } else {
-                resp::wrong_arity(out, verb);
-            }
-        } else if is(b"HELLO") {
-            self.hello(a, out, delivery.waiters);
-        } else if is(b"CLIENT")
-            && a.get(1).is_some_and(|v| v.eq_ignore_ascii_case(b"GETNAME"))
-            && a.len() == 2
-        {
-            if self.name.is_empty() {
-                out.extend_from_slice(resp::nil(v));
-            } else {
-                bulk(out, Some(&self.name));
-            }
-        } else if is(b"CLIENT")
-            && a.get(1).is_some_and(|v| v.eq_ignore_ascii_case(b"ID"))
-            && a.len() == 2
-        {
-            int(out, self.id);
-        } else if is(b"CLIENT") && a.get(1).is_some_and(|v| v.eq_ignore_ascii_case(b"SETNAME")) {
-            if a.len() != 3 {
-                resp::wrong_arity(out, b"client|setname");
-            } else if name_ok(a.at(2)) {
-                self.name = a.at(2).to_vec();
-                out.extend_from_slice(resp::OK);
-            } else {
-                error(out, "-ERR invalid client name");
             }
         } else {
             return self.pubsub(a, out, delivery, slot);

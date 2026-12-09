@@ -1196,14 +1196,14 @@ fn emit(client: &mut Client, keys: Option<&[&[u8]]>, output: &mut Vec<Delivery>)
 }
 fn deliver(deliveries: Vec<Delivery>) {
     for delivery in deliveries {
-        delivery.record.push(delivery.bytes);
+        delivery.record.push(delivery.bytes.into());
     }
 }
 
 #[derive(Default)]
 pub(super) struct Queue {
     bytes: usize,
-    frames: VecDeque<Vec<u8>>,
+    frames: VecDeque<Arc<[u8]>>,
 }
 impl Record {
     pub(crate) fn tracking_description(&self) -> Option<(bool, bool, i64)> {
@@ -1236,7 +1236,7 @@ impl Record {
             hub.complete(self.id, client_command, in_multi);
         }
     }
-    fn push(&self, frame: Vec<u8>) {
+    pub(super) fn push(&self, frame: Arc<[u8]>) {
         let mut queue = self.pushes.get_or_init(Mutex::default).lock().unwrap();
         if frame.len() > resp::MAX_FRAME.saturating_sub(queue.bytes) {
             queue.frames.clear();

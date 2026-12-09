@@ -45,7 +45,7 @@ pub(super) fn run<'a, B: BatchStore>(
     version: crate::resp_codec::RespVersion,
     record: &crate::client::Record,
 ) -> io::Result<usize> {
-    let _capture=nazo_state::AccessSnapshot::enter();
+    let _capture = nazo_state::AccessSnapshot::enter();
     let _children = crate::diagnostics::Children::enter();
     let mut confirmed = out.len();
     let result = db.batch(physical, |batch| {
@@ -105,7 +105,7 @@ pub(super) fn run<'a, B: BatchStore>(
 }
 
 pub(super) trait Rows {
-    fn set_access(&mut self,index:usize,state:nazo_state::AccessMetadata)->io::Result<()>;
+    fn set_access(&mut self, index: usize, state: nazo_state::AccessMetadata) -> io::Result<()>;
     fn dynamic_keys(&self) -> bool {
         false
     }
@@ -158,7 +158,9 @@ pub(super) trait Rows {
 }
 
 impl Rows for OrderedBatch<'_> {
-    fn set_access(&mut self,index:usize,state:nazo_state::AccessMetadata)->io::Result<()> {self.set_access(index,state)}
+    fn set_access(&mut self, index: usize, state: nazo_state::AccessMetadata) -> io::Result<()> {
+        self.set_access(index, state)
+    }
     fn reclaim(&mut self, index: usize) -> io::Result<bool> {
         self.reclaim_expired(index)
     }
@@ -305,20 +307,37 @@ impl<'a, B: Rows> Staged<'a, B> {
         }
         Ok(index)
     }
-    fn access_index(&self, key: &[u8]) -> io::Result<usize> {
-        let index = self.index(key)?;
-        let word = self.batch.borrow().entry(index)
+    fn track_access(&self, rows: &mut B, index: usize) -> io::Result<()> {
+        if nazo_state::AccessNoTouch::is_active()
+            || matches!(
+                self.access_config().mode,
+                nazo_state::AccessMode::Disabled | nazo_state::AccessMode::Lrm
+            )
+        {
+            return Ok(());
+        }
+        let word = rows
+            .entry(index)
             .filter(|row| row.access.is_none())
             .map(|row| row.access_word);
-        if let Some(state) = word.and_then(|word| self.memory.and_then(|memory| memory.track_access(word))) {
-            self.batch.borrow_mut().set_access(index, nazo_state::AccessMetadata::Tracked(state))?;
+        if let Some(state) =
+            word.and_then(|word| self.memory.and_then(|memory| memory.track_access(word)))
+        {
+            rows.set_access(index, nazo_state::AccessMetadata::Tracked(state))?;
         }
+        Ok(())
+    }
+    fn access_index(&self, key: &[u8]) -> io::Result<usize> {
+        let index = self.index(key)?;
+        self.track_access(&mut **self.batch.borrow_mut(), index)?;
         Ok(index)
     }
 
     fn observe<'b>(&self, entry: Option<EntryRef<'b, [u8]>>) -> Option<EntryRef<'b, [u8]>> {
         entry.map(|mut row| {
-            if let Some(access) = row.access { row.access_word = access.observe(); }
+            if let Some(access) = row.access {
+                row.access_word = access.observe();
+            }
             row
         })
     }
@@ -330,9 +349,15 @@ impl<'a, B: Rows> Staged<'a, B> {
                 None
             } else if self.access_config().mode != nazo_state::AccessMode::Disabled {
                 Some(nazo_state::AccessConfig::modified_word(row.access_word))
-            } else { None }
-        } else { None };
-        if let Some(word) = word { rows.set_access(index, nazo_state::AccessMetadata::Word(word))?; }
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        if let Some(word) = word {
+            rows.set_access(index, nazo_state::AccessMetadata::Word(word))?;
+        }
         Ok(())
     }
     fn update_raw<R>(
@@ -347,7 +372,7 @@ impl<'a, B: Rows> Staged<'a, B> {
             && (!matches!(change, Change::Delete) || batch.entry(index).is_some());
         batch.set(index, change)?;
         if changed {
-            self.access_changed(&mut **batch,index)?;
+            self.access_changed(&mut **batch, index)?;
             self.record(key);
         }
         Ok(result)
@@ -377,7 +402,14 @@ impl<'a, B: Rows> Staged<'a, B> {
             TransactionEdit::Put {
                 value,
                 expires_at,
-                no_evict, access,} => {rows.put_object(index,value,expires_at,no_evict)?;if !matches!(access,nazo_state::AccessMetadata::Preserve){rows.set_access(index,access)?;}},
+                no_evict,
+                access,
+            } => {
+                rows.put_object(index, value, expires_at, no_evict)?;
+                if !matches!(access, nazo_state::AccessMetadata::Preserve) {
+                    rows.set_access(index, access)?;
+                }
+            }
             TransactionEdit::Metadata {
                 expires_at,
                 no_evict,
@@ -389,7 +421,7 @@ impl<'a, B: Rows> Staged<'a, B> {
             }
         }
         if changed {
-            self.access_changed(rows,index)?;
+            self.access_changed(rows, index)?;
             self.record(key);
         }
         Ok(())
@@ -741,7 +773,10 @@ impl<B: Rows> Engine for Staged<'_, B> {
             .collect::<io::Result<Vec<_>>>()?;
         let (edits, result) = {
             let batch = self.batch.borrow();
-            let originals: Vec<_> = indexes.iter().map(|&i| self.observe(batch.entry(i))).collect();
+            let originals: Vec<_> = indexes
+                .iter()
+                .map(|&i| self.observe(batch.entry(i)))
+                .collect();
             run(&originals)?
         };
         if indexes.len() != edits.len() {
@@ -788,7 +823,10 @@ impl<B: Rows> Engine for Staged<'_, B> {
 
     fn get<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         let index = self.access_index(key)?;
-        Ok(read(self.observe(self.batch.borrow().entry(index)).map(|e| e.value)))
+        Ok(read(
+            self.observe(self.batch.borrow().entry(index))
+                .map(|e| e.value),
+        ))
     }
     fn entry<R>(
         &self,
@@ -872,7 +910,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         };
         rows.byte_edit(index, edit)?;
         if changed {
-            self.access_changed(&mut **rows,index)?;
+            self.access_changed(&mut **rows, index)?;
             self.record(key);
         }
         Ok(result)
@@ -918,7 +956,10 @@ impl<B: Rows> Engine for Staged<'_, B> {
             .collect::<io::Result<_>>()?;
         let mut batch = self.batch.borrow_mut();
         for (index, (key, value)) in indexes.into_iter().zip(entries) {
+            self.track_access(&mut **batch, index)?;
+            self.observe(batch.entry(index));
             batch.set(index, Change::set(value.to_vec()))?;
+            self.access_changed(&mut **batch, index)?;
             self.record(key);
         }
         Ok(())
@@ -953,10 +994,14 @@ impl<B: Rows> Engine for Staged<'_, B> {
         at: Option<Instant>,
         accept: impl FnOnce(Option<Instant>) -> bool,
     ) -> io::Result<bool> {
-        let index = self.index(key)?;
+        let index = self.access_index(key)?;
         let mut batch = self.batch.borrow_mut();
-        if batch.entry(index).is_some_and(|e| accept(e.expires_at)) {
+        if self
+            .observe(batch.entry(index))
+            .is_some_and(|e| accept(e.expires_at))
+        {
             batch.expire(index, at)?;
+            self.access_changed(&mut **batch, index)?;
             self.record(key);
             return Ok(true);
         }
@@ -964,13 +1009,14 @@ impl<B: Rows> Engine for Staged<'_, B> {
     }
 
     fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
-        let index = self.index(key)?;
+        let index = self.access_index(key)?;
         let mut batch = self.batch.borrow_mut();
-        let entry = batch.entry(index);
+        let entry = self.observe(batch.entry(index));
         if string_bulk(out, entry.map(|e| e.value))
             && entry.is_some_and(|e| at.is_some() || e.expires_at.is_some())
         {
             batch.expire(index, at)?;
+            self.access_changed(&mut **batch, index)?;
             self.record(key);
         }
         Ok(())

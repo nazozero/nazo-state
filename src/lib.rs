@@ -26,9 +26,9 @@ mod engine;
 pub mod native;
 pub mod pubsub;
 pub use byte_memory::{
-    AccessConfig, AccessMode, AccessNoTouch, AccessRef, AccessSnapshot, AccessMetadata, AccessState, BytePreparedRead, ByteStore, EvictionCandidate,
-    KeyMemory, MemoryIntrospection, MemoryUsage, SnapshotEntry, TransactionRead,
-    TransactionVisitor,
+    AccessConfig, AccessMetadata, AccessMode, AccessNoTouch, AccessRef, AccessSnapshot,
+    AccessState, BytePreparedRead, ByteStore, EvictionCandidate, KeyMemory, MemoryIntrospection,
+    MemoryUsage, SnapshotEntry, TransactionRead, TransactionVisitor,
 };
 #[cfg(feature = "key-watch")]
 #[doc(hidden)]

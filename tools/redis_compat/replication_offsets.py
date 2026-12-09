@@ -50,10 +50,10 @@ class Counted:
 
 
 class Replica:
-    def __init__(self, port):
+    def __init__(self, port, advertised_port=54321):
         self.connection = Connection(port)
         self.connection.sock.settimeout(8)
-        for args in [('REPLCONF', 'listening-port', 54321), ('REPLCONF', 'capa', 'psync2')]:
+        for args in [('REPLCONF', 'listening-port', advertised_port), ('REPLCONF', 'capa', 'psync2')]:
             assert self.connection.request(*args) == ['+', 'OK']
         self.connection.sock.sendall(frame(('PSYNC', '?', -1)))
         reader = self.connection.reader

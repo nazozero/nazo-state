@@ -239,7 +239,9 @@ mod tests {
         let guard = Guard::new(&scripts, &store).unwrap();
         let token = guard.scope.register(&[b"key".to_vec()]).remove(0);
         let value = |_: &[u8]| {
-            Some(EntryRef { access: None,
+            Some(EntryRef {
+                allocated_bytes: 0,
+                access: None,
                 access_word: 0,
                 no_evict: false,
                 value: b"old".as_slice(),
@@ -268,7 +270,9 @@ mod tests {
         let guard = Guard::new(&scripts, &store).unwrap();
         let token = guard.scope.register(&[b"key".to_vec()]).remove(0);
         let value = |_: &[u8]| {
-            Some(EntryRef { access: None,
+            Some(EntryRef {
+                allocated_bytes: 0,
+                access: None,
                 access_word: 0,
                 no_evict: false,
                 value: b"old".as_slice(),

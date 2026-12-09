@@ -165,6 +165,7 @@ pub fn json_to_cbor(raw: &[u8]) -> io::Result<Vec<u8>> {
 
 #[cfg(feature = "search")]
 pub(super) enum ProjectedField {
+    Null,
     Number(serde_json::Number),
     Bytes(Vec<u8>),
 }
@@ -176,6 +177,9 @@ pub(super) fn project_field(raw: &[u8], path: &DocumentPath) -> io::Result<Optio
     let Some((_, value)) = selected.first() else {
         return Ok(None);
     };
+    if value.is_null() {
+        return Ok(Some(ProjectedField::Null));
+    }
     if let Value::String(value) = value {
         return Ok(Some(ProjectedField::Bytes(value.as_bytes().to_vec())));
     }
@@ -188,6 +192,24 @@ pub(super) fn project_field(raw: &[u8], path: &DocumentPath) -> io::Result<Optio
         types: &types,
     })
     .map(|bytes| Some(ProjectedField::Bytes(bytes)))
+}
+
+#[cfg(feature = "search")]
+pub(super) fn project_fields(raw: &[u8], path: &DocumentPath) -> io::Result<Option<Vec<u8>>> {
+    let doc = typed::Document::stored(contents(raw)?)?;
+    let selected = path.select_typed(&doc.value, path.steps.len(), &path.types_for(&doc))?;
+    if selected.is_empty() {
+        return Ok(None);
+    }
+    let types = doc.types();
+    let values: Vec<_> = selected
+        .iter()
+        .map(|(_, value)| typed::Rendered {
+            value,
+            types: &types,
+        })
+        .collect();
+    to_bytes(&values).map(Some)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

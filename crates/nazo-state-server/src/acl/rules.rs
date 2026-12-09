@@ -133,6 +133,16 @@ impl Settings {
                     && selector.check(args).is_ok()
             })
     }
+    pub fn key_allowed(&self, args: Args<'_>, key: &[u8], access: u8) -> bool {
+        std::iter::once(&self.root)
+            .chain(&self.selectors)
+            .any(|selector| {
+                selector.check(args).is_ok()
+                    && selector.keys.iter().any(|(granted, pattern)| {
+                        granted & access == access && commands::scan::binary_matches(pattern, key)
+                    })
+            })
+    }
     pub fn check(&self, args: Args<'_>) -> Result<(), Denied> {
         let mut first = self.root.check(args);
         if first.is_ok() {

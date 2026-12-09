@@ -155,6 +155,35 @@ def run(args, output):
                 result.append(('NOSAVE did not create snapshot', (root/'dump.rdb').exists()))
         return result
 
+    def background(kind, root, version):
+        result = []
+        for job, flags, extra in [('BGSAVE', ('SAVE', 'NOW'), ()),
+                                  ('BGREWRITEAOF', ('NOSAVE', 'NOW'), ('--appendonly', 'yes', '--appendfsync', 'no'))]:
+            directory = root/job.lower()
+            with process(args, kind, directory, extra) as (port, child), closing(Connection(port, version)) as c:
+                payload = bytes(range(256)) * 65536
+                assert c.request('SET', 'large', payload) == ['+', 'OK']
+                # Read the two accepted replies before shutting down: Redis
+                # discards unsent replies when SHUTDOWN shares their pipeline.
+                c.sock.sendall(frame((job,)) + frame(('SET', 'tail', 'acknowledged')))
+                result.append((job+'/accepted', c.read()[0] == '+'))
+                result.append((job+'/tail acknowledged', c.read()))
+                c.sock.sendall(frame(('SHUTDOWN', *flags)))
+                try:
+                    closed = c.read()
+                except (EOFError, ConnectionResetError):
+                    closed = 'EOF'
+                result.append((job+'/shutdown disconnect', closed))
+                result.append((job+'/exit', child.wait(10)))
+                result.append((job+'/temporary files cleaned', not any(
+                    path.is_file() and (path.name.endswith('.tmp') or path.name.startswith('temp-'))
+                    for path in directory.rglob('*'))))
+            with process(args, kind, directory, extra) as (port, child), closing(Connection(port, version)) as c:
+                result.append((job+'/recovered complete large value', c.request('GET', 'large') == ['$', payload.hex()]))
+                result.append((job+'/recovered acknowledged tail', c.request('GET', 'tail')))
+                exchange(c, 'SHUTDOWN', 'NOSAVE', 'NOW'); child.wait(5)
+        return result
+
     if args.scope in ('all', 'native'):
         for mode in ('sync', 'write', 'sync-published', 'write-published'):
             with TemporaryDirectory() as temporary:
@@ -167,7 +196,7 @@ def run(args, output):
                     check(mode+'/native durability survives NOSAVE', ['$', b'acknowledged'.hex()], c.request('GET', 'native'))
                     exchange(c, 'SHUTDOWN', 'NOSAVE', 'NOW'); child.wait(5)
 
-    scopes = [('basic', basic), ('wait', waits), ('busy', busy)]
+    scopes = [('basic', basic), ('wait', waits), ('busy', busy), ('background', background)]
     for scope, scenario in scopes:
         if args.scope not in ('all', scope):
             continue
@@ -188,7 +217,7 @@ if __name__ == '__main__':
     parser.add_argument('--nazo-server', type=Path, required=True)
     parser.add_argument('--redis-server', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--scope', choices=('all', 'basic', 'wait', 'busy', 'native'), default='all')
+    parser.add_argument('--scope', choices=('all', 'basic', 'wait', 'busy', 'native', 'background'), default='all')
     args = parser.parse_args()
     with args.output.open('w') as output:
         result = run(args, output)

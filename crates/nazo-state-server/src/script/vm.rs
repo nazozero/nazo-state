@@ -15,6 +15,17 @@ use omnilua::{
 pub(super) use random::Random;
 use std::{io::Write, sync::Arc};
 type MultiValue = Variadic<Value>;
+const CALLBACKS: &str = "nazo.redis.callbacks";
+fn forward(lua: &Lua, name: &'static str) -> Result<LuaFunction> {
+    // The registry roots the table without a Rust callback retaining a strong
+    // Lua/Table handle back to its own state. A native trampoline also keeps
+    // Lua 5.1's caller frame when user code tail-calls redis.call.
+    lua.create_function(move |lua, args: MultiValue| {
+        lua.named_registry_value::<Table>(CALLBACKS)?
+            .raw_get::<_, LuaFunction>(name)?
+            .call::<_, MultiValue>(args)
+    })
+}
 pub(super) type Function = usize;
 use std::cell::Cell;
 
@@ -172,17 +183,15 @@ impl Vm {
                 })?,
             )?;
         }
-        // Stable Lua forwarding closures let function upvalues keep redis.call
+        // Stable native forwarding functions let upvalues keep redis.call
         // across invocations. Only the private current callbacks are scoped to
         // the borrowed engine; the public functions never become stale.
         let calls = lua.create_table()?;
-        let bridge: LuaFunction = lua.load("return function(current) return function(...) return current.call(...) end, function(...) return current.pcall(...) end, function(...) return current.setresp(...) end end").eval()?;
-        let (call, pcall, setresp): (LuaFunction, LuaFunction, LuaFunction) =
-            bridge.call(calls.clone())?;
-        api.raw_set("call", call)?;
-        api.raw_set("pcall", pcall)?;
-        api.raw_set("setresp", setresp)?;
-        api::install(&lua, &api, &calls)?;
+        lua.set_named_registry_value(CALLBACKS, calls.clone())?;
+        for name in ["call", "pcall", "setresp", "set_repl"] {
+            api.raw_set(name, forward(&lua, name)?)?;
+        }
+        api::install(&lua, &api)?;
         base.raw_set("redis", api.clone())?;
         for (name, library) in nazo_lua_libraries::load(&lua, config)? {
             base.raw_set(name, library)?;
@@ -374,26 +383,45 @@ impl Vm {
                         let args = Args::from_spans(&data, &spans);
                         self.running.check()?;
                         let access = crate::commands::script_access(args, readonly);
-                        let valid_arity = crate::commands::acl_metadata(args).is_none_or(|(_, row)| {
-                            let arity = row[1].as_i64().expect("command arity");
-                            args.len() >= arity.unsigned_abs() as usize && (arity < 0 || args.len() == arity as usize)
-                        });
+                        let valid_arity =
+                            crate::commands::acl_metadata(args).is_none_or(|(_, row)| {
+                                let arity = row[1].as_i64().expect("command arity");
+                                args.len() >= arity.unsigned_abs() as usize
+                                    && (arity < 0 || args.len() == arity as usize)
+                            });
                         let mut reply = Vec::new();
                         let mut rejected = true;
                         if !valid_arity {
-                            resp::error(&mut reply, "-ERR Wrong number of args calling Redis command from script");
-                        } else if admission.stale && !crate::replication::follower::command_allows_stale(args) {
-                            resp::error(&mut reply, "-ERR Can not execute the command on a stale replica");
+                            resp::error(
+                                &mut reply,
+                                "-ERR Wrong number of args calling Redis command from script",
+                            );
+                        } else if admission.stale
+                            && !crate::replication::follower::command_allows_stale(args)
+                        {
+                            resp::error(
+                                &mut reply,
+                                "-ERR Can not execute the command on a stale replica",
+                            );
                         } else if let Err(error) = access {
                             resp::error(&mut reply, error);
                         } else if !crate::acl::current_check(args, &mut reply) {
                         } else if admission.replica && access == Ok(true) {
-                            resp::error(&mut reply, "-READONLY You can't write against a read only replica.");
-                        } else if admission.oom && !flags.allow_oom() && !self.running.wrote()
+                            resp::error(
+                                &mut reply,
+                                "-READONLY You can't write against a read only replica.",
+                            );
+                        } else if admission.oom
+                            && !flags.allow_oom()
+                            && !self.running.wrote()
                             && crate::memory_controls::deny_oom(args)
                         {
-                            resp::error(&mut reply, "-OOM command not allowed when used memory > 'maxmemory'.");
-                        } else if !flags.route(args, context, admission, script_slot, db, &mut reply)
+                            resp::error(
+                                &mut reply,
+                                "-OOM command not allowed when used memory > 'maxmemory'.",
+                            );
+                        } else if !flags
+                            .route(args, context, admission, script_slot, db, &mut reply)
                             .map_err(|error| lua_error(error.to_string()))?
                         {
                         } else {
@@ -472,7 +500,9 @@ impl Vm {
                                 return Err(lua_error(e.to_string()));
                             }
                         }
-                        if rejected { crate::diagnostics::rejected(args, &reply); }
+                        if rejected {
+                            crate::diagnostics::rejected(args, &reply);
+                        }
                         if reply.starts_with(b"-ERR unknown command '") {
                             reply = b"-ERR Unknown Redis command called from script\r\n".to_vec();
                         }

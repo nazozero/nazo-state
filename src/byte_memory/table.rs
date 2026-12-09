@@ -308,7 +308,9 @@ impl<B: Storage, D: StoredDeadline> Row<B, D> {
     }
     fn entry(&self, now: impl FnOnce() -> Instant) -> Option<EntryRef<'_, [u8]>> {
         let expires_at = self.expires_at.get();
-        expires_at.is_none_or(|d| now() < d).then(|| EntryRef { access: None,
+        expires_at.is_none_or(|d| now() < d).then(|| EntryRef {
+            allocated_bytes: std::mem::size_of_val(self) + self.body.allocated_bytes() + 1,
+            access: None,
             access_word: 0,
             no_evict: self.body.no_evict(),
             value: self.body.value(),
@@ -370,8 +372,9 @@ impl<B: Storage, D: StoredDeadline> Rows<B, D> {
             && let Some(access) = &self.access
         {
             access.observe(bucket);
+            row.allocated_bytes += std::mem::size_of::<u32>();
             row.access_word = access.word(bucket);
-            row.access=Some(access.reference(bucket));
+            row.access = Some(access.reference(bucket));
         }
         row
     }
@@ -605,23 +608,15 @@ impl Table {
     }
     pub(super) fn key_memory(&self, bucket: Bucket) -> super::KeyMemory {
         let row = self.physical_entry(bucket);
-        let (allocated_bytes, stamp, encoding) = match bucket {
-            Bucket::Short(i) => self.short.key_memory(i),
-            Bucket::Heap(i) => (
-                std::mem::size_of::<Row<Heap>>()
-                    + self.heap.rows.get_bucket(i).unwrap().body.allocated_bytes()
-                    + 1,
-                self.heap.access.as_ref().map(|a| a.summary(i)),
-                "heap",
-            ),
-            Bucket::Long(i) => (
-                std::mem::size_of::<Row<Packed>>()
-                    + self.long.rows.get_bucket(i).unwrap().body.allocated_bytes()
-                    + 1,
-                self.long.access.as_ref().map(|a| a.summary(i)),
-                "packed",
-            ),
+        let (stamp, encoding) = match bucket {
+            Bucket::Short(i) => {
+                let (_, stamp, encoding) = self.short.key_memory(i);
+                (stamp, encoding)
+            }
+            Bucket::Heap(i) => (self.heap.access.as_ref().map(|a| a.summary(i)), "heap"),
+            Bucket::Long(i) => (self.long.access.as_ref().map(|a| a.summary(i)), "packed"),
         };
+        let allocated_bytes = row.allocated_bytes;
         let (idle_seconds, frequency) = stamp.unwrap_or((0, 0));
         super::KeyMemory {
             allocated_bytes,
@@ -807,7 +802,7 @@ impl Table {
                 {
                     access.observe(entry.bucket_index());
                     prev.access_word = access.word(entry.bucket_index());
-                    prev.access=Some(access.reference(entry.bucket_index()));
+                    prev.access = Some(access.reference(entry.bucket_index()));
                 }
                 let protected = prev.is_some_and(|row| row.no_evict);
                 let (change, out) = f(prev, prev.is_none());
@@ -908,7 +903,12 @@ impl Table {
             Bucket::Short(i) => self.short.physical_entry(i),
             Bucket::Heap(i) => {
                 let row = self.heap.rows.get_bucket(i).unwrap();
-                EntryRef { access: self.heap.access.as_ref().map(|a|a.reference(i)),
+                EntryRef {
+                    allocated_bytes: std::mem::size_of_val(row)
+                        + row.body.allocated_bytes()
+                        + 1
+                        + usize::from(self.heap.access.is_some()) * std::mem::size_of::<u32>(),
+                    access: self.heap.access.as_ref().map(|a| a.reference(i)),
                     access_word: self.heap.access.as_ref().map_or(0, |a| a.word(i)),
                     no_evict: row.body.no_evict(),
                     value: row.body.value(),
@@ -917,7 +917,12 @@ impl Table {
             }
             Bucket::Long(i) => {
                 let row = self.long.rows.get_bucket(i).unwrap();
-                EntryRef { access: self.long.access.as_ref().map(|a|a.reference(i)),
+                EntryRef {
+                    allocated_bytes: std::mem::size_of_val(row)
+                        + row.body.allocated_bytes()
+                        + 1
+                        + usize::from(self.long.access.is_some()) * std::mem::size_of::<u32>(),
+                    access: self.long.access.as_ref().map(|a| a.reference(i)),
                     access_word: self.long.access.as_ref().map_or(0, |a| a.word(i)),
                     no_evict: row.body.no_evict(),
                     value: row.body.value(),

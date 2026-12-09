@@ -2,7 +2,7 @@
 use super::{
     Cursor, aggregate,
     aggregate::{Seed, Step},
-    expression::Value,
+    expression::{Emit, Value},
     header, invalid, query,
 };
 use crate::{resp, resp_codec::RespVersion};
@@ -531,7 +531,10 @@ pub(super) fn execute_profile(
             "SEARCH_OPTION_INVALID Invalid option (EPSILON is only valid for HNSW or SVS indexes)",
         ));
     }
-    let query_options = settings.query(Some(settings.dialect.max(2)));
+    let mut query_options = settings.query(Some(settings.dialect.max(2)));
+    query_options.scorer =
+        nazo_state::native::search::Scorer::parse(opt.scorer.unwrap_or(settings.scorer))
+            .unwrap_or_default();
     let text_filter = query::parameters(opt.text, &params)?;
     let vector_filter = query::parameters(opt.filter, &params)?;
     if let Some(trace) = profile.as_deref_mut() {
@@ -688,6 +691,7 @@ pub(super) fn execute_profile(
             query_fields: &names,
             expose_implicit: false,
             materialized: true,
+            dialect: settings.dialect,
             prefix_expansions_limited: text_report.prefix_expansions_limited
                 || vector_report.prefix_expansions_limited,
             settings,

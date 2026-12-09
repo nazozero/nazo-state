@@ -32,11 +32,18 @@ fn map(out: &mut Vec<u8>, modern: bool, pairs: usize) {
         if modern { pairs } else { pairs * 2 },
     );
 }
-fn one(out: &mut Vec<u8>, modern: bool) {
-    if modern {
-        out.extend_from_slice(b",1\r\n");
+fn floating(out: &mut Vec<u8>, modern: bool, value: f64) {
+    let value = if value.is_nan() {
+        "nan".to_owned()
     } else {
-        bulk(out, Some(b"1"));
+        super::query::score(value)
+    };
+    if modern {
+        out.push(b',');
+        out.extend_from_slice(value.as_bytes());
+        out.extend_from_slice(b"\r\n");
+    } else {
+        bulk(out, Some(value.as_bytes()));
     }
 }
 
@@ -46,9 +53,31 @@ pub(super) fn write(index: &SearchIndex, name: &[u8], v: RespVersion, out: &mut 
     map(out, modern, 7);
     pair(out, b"index_name", name);
     simple(out, b"index_options");
-    header(out, b'*', 0);
+    let options = &schema.options;
+    let flags: Vec<_> = [
+        (options.no_frequencies, b"NOFREQS".as_slice()),
+        (options.no_fields, b"NOFIELDS"),
+        (options.no_offsets, b"NOOFFSETS"),
+        (options.no_highlight, b"NOHL"),
+        (options.max_text_fields, b"MAXTEXTFIELDS"),
+    ]
+    .into_iter()
+    .filter_map(|(enabled, name)| enabled.then_some(name))
+    .collect();
+    header(out, b'*', flags.len());
+    for flag in flags {
+        simple(out, flag);
+    }
     simple(out, b"index_definition");
-    map(out, modern, 4);
+    map(
+        out,
+        modern,
+        4 + usize::from(options.filter.is_some())
+            + usize::from(schema.language != "english")
+            + usize::from(options.language_field.is_some())
+            + usize::from(options.score_field.is_some())
+            + usize::from(options.payload_field.is_some()),
+    );
     pair(
         out,
         b"key_type",
@@ -63,15 +92,30 @@ pub(super) fn write(index: &SearchIndex, name: &[u8], v: RespVersion, out: &mut 
     for p in &schema.prefixes {
         simple(out, p);
     }
+    if let Some(filter) = &options.filter {
+        pair(out, b"filter", filter.source());
+    }
+    if schema.language != "english" {
+        pair(out, b"default_language", schema.language.as_bytes());
+    }
+    if let Some(field) = &options.language_field {
+        pair(out, b"language_field", field);
+    }
     simple(out, b"default_score");
-    one(out, modern);
+    floating(out, modern, options.score());
+    if let Some(field) = &options.score_field {
+        pair(out, b"score_field", field);
+    }
+    if let Some(field) = &options.payload_field {
+        pair(out, b"payload_field", field);
+    }
     pair(out, b"indexes_all", b"false");
     simple(out, b"attributes");
     header(out, b'*', schema.fields.len());
     for f in &schema.fields {
         let extra = match &f.kind {
             FieldKind::Text | FieldKind::Tag(_) => 1,
-            FieldKind::Numeric => 0,
+            FieldKind::Numeric | FieldKind::Geo => 0,
             FieldKind::Vector(v) => {
                 4 + match v.algorithm {
                     Algorithm::Flat => 0,
@@ -86,6 +130,8 @@ pub(super) fn write(index: &SearchIndex, name: &[u8], v: RespVersion, out: &mut 
             (f.options.nostem, b"NOSTEM"),
             (f.options.noindex, b"NOINDEX"),
             (f.options.case_sensitive, b"CASESENSITIVE"),
+            (f.options.index_empty, b"INDEXEMPTY"),
+            (f.options.index_missing, b"INDEXMISSING"),
         ]
         .into_iter()
         .filter_map(|(flag, name)| flag.then_some(name))
@@ -123,6 +169,7 @@ pub(super) fn write(index: &SearchIndex, name: &[u8], v: RespVersion, out: &mut 
                 );
             }
             FieldKind::Numeric => pair(out, b"type", b"NUMERIC"),
+            FieldKind::Geo => pair(out, b"type", b"GEO"),
             FieldKind::Vector(v) => {
                 pair(out, b"type", b"VECTOR");
                 pair(
@@ -196,5 +243,5 @@ pub(super) fn write(index: &SearchIndex, name: &[u8], v: RespVersion, out: &mut 
     number(out, b"num_docs", index.documents());
     number(out, b"indexing", 0);
     simple(out, b"percent_indexed");
-    one(out, modern);
+    floating(out, modern, 1.);
 }

@@ -2,6 +2,10 @@ use std::{fmt, time::Instant};
 
 /// An immutable entry observed by an update or transaction.
 pub struct EntryRef<'a, V: ?Sized> {
+    /// Storage bytes backing this view: its occupied row/slot and owned buffer
+    /// capacities. Shared table slack is accounted for by MemoryUsage instead.
+    /// Zero is reserved for externally supplied views without allocation data.
+    pub allocated_bytes: usize,
     /// Protection from eviction; ordinary value replacement preserves this key metadata.
     pub no_evict: bool,
     /// Volatile access metadata. Zero means that access tracking is disabled.

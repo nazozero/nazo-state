@@ -67,7 +67,7 @@ impl Default for Acl {
         }
     }
 }
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) struct Auth {
     user: Option<Arc<User>>,
     authenticated: bool,
@@ -357,7 +357,11 @@ impl Auth {
     }
     pub(crate) fn enter(&self) -> Option<Current> {
         if self.unrestricted() {
-            return None;
+            // AUTH/HELLO may switch user between EXEC children. An unrestricted
+            // child must not inherit the previous user's enclosing TLS scope.
+            return CURRENT
+                .with(|slot| slot.borrow().is_some())
+                .then(|| Current(CURRENT.with(|slot| slot.replace(None))));
         }
         Some(Current(
             CURRENT.with(|slot| slot.replace(self.user.clone())),
@@ -396,6 +400,14 @@ pub(crate) fn unrestricted_keys(args: Args<'_>, access: u8) -> bool {
                 .read()
                 .unwrap()
                 .unrestricted_keys(args, access)
+        })
+    })
+}
+pub(crate) fn current_key_allowed(args: Args<'_>, key: &[u8], access: u8) -> bool {
+    CURRENT.with(|current| {
+        current.borrow().as_ref().is_none_or(|user| {
+            !user.deleted.load(Ordering::Acquire)
+                && user.settings.read().unwrap().key_allowed(args, key, access)
         })
     })
 }

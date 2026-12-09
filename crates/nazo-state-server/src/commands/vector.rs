@@ -1,5 +1,8 @@
 use super::{bulk, count, float, int, integer, invalid, item, score};
-use crate::{resp::{self, Args}, resp_codec::RespVersion};
+use crate::{
+    resp::{self, Args},
+    resp_codec::RespVersion,
+};
 use nazo_state::native::{
     MAX_VECTOR_DIMENSIONS, Native, NativeBackend, Quantization, VectorAdd, VectorFilter,
     VectorQuery, VectorSearch,

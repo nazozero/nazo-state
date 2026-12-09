@@ -513,7 +513,9 @@ impl Operation {
                         nazo_state::TransactionEdit::Put {
                             value,
                             expires_at,
-                            no_evict, ..} => rows.put_object(index, value, expires_at, no_evict)?,
+                            no_evict,
+                            ..
+                        } => rows.put_object(index, value, expires_at, no_evict)?,
                         nazo_state::TransactionEdit::Metadata {
                             expires_at,
                             no_evict,

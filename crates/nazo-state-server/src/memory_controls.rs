@@ -221,8 +221,16 @@ impl Manager {
         }
         Ok(db.memory_usage()?.allocated_bytes > limit)
     }
-    pub(crate) fn preflight(&self, db: &impl Engine, waiters: &Waiters) -> io::Result<Pressure> {
-        if !self.enabled() || waiters.clients.script_active() || crate::replication::replaying() {
+    pub(crate) fn preflight(
+        &self,
+        db: &impl Engine,
+        waiters: &Waiters,
+        script_owner: bool,
+    ) -> io::Result<Pressure> {
+        if !self.enabled()
+            || (waiters.clients.script_active() && !script_owner)
+            || crate::replication::replaying()
+        {
             return Ok(Pressure::default());
         }
         if !self.over_limit(db, waiters)? {
@@ -234,7 +242,7 @@ impl Manager {
         if let Some(history) = history.as_mut() {
             waiters.primary.preflight(history, db);
         }
-        let allowed = self.admit(db, waiters, true);
+        let allowed = self.admit_inner(db, waiters, true, script_owner);
         if let Some(history) = history.as_mut() {
             waiters.primary.capture(history, db);
         }
@@ -246,6 +254,15 @@ impl Manager {
         waiters: &Waiters,
         deny: bool,
     ) -> io::Result<bool> {
+        self.admit_inner(db, waiters, deny, false)
+    }
+    fn admit_inner(
+        &self,
+        db: &impl Engine,
+        waiters: &Waiters,
+        deny: bool,
+        script_owner: bool,
+    ) -> io::Result<bool> {
         if !self.enabled() || crate::replication::replaying() {
             return Ok(true);
         }
@@ -256,7 +273,7 @@ impl Manager {
         if db.memory_usage()?.allocated_bytes <= options.limit {
             return Ok(true);
         }
-        if waiters.clients.script_active() || waiters.clients.pause_active() {
+        if waiters.clients.memory_paused(script_owner) {
             return Ok(true);
         }
         if options.policy == "noeviction" {
@@ -465,14 +482,17 @@ pub(crate) fn command(
     } else if sub.eq_ignore_ascii_case(b"MALLOC-STATS") {
         resp::bulk(out, Some(b"Stats not supported for the current allocator"));
     } else if sub.eq_ignore_ascii_case(b"DOCTOR") {
-        let m = db.memory_usage()?;
+        let mut m = db.memory_usage()?;
+        m.keys = db.logical_key_count()?;
         let text = format!(
             "The state engine holds {} allocated bytes for {} keys, including {} payload bytes. MEMORY STATS reports store-owned capacity; allocator arena statistics are unavailable with the host allocator.\n",
             m.allocated_bytes, m.keys, m.payload_bytes
         );
         crate::client::text_reply(out, text.as_bytes(), version);
     } else if sub.eq_ignore_ascii_case(b"STATS") {
-        memory_stats(db.memory_usage()?, version, out);
+        let mut usage = db.memory_usage()?;
+        usage.keys = db.logical_key_count()?;
+        memory_stats(usage, version, out);
     }
     Ok(true)
 }

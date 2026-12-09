@@ -59,10 +59,14 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
                     crate::TransactionEdit::Put {
                         value,
                         expires_at,
-                        no_evict, access } => {
+                        no_evict,
+                        access,
+                    } => {
                         batch.put_object(i, value, expires_at, no_evict)?;
-                        if !matches!(access, crate::AccessMetadata::Preserve) { batch.set_access(i, access)?; }
-                    },
+                        if !matches!(access, crate::AccessMetadata::Preserve) {
+                            batch.set_access(i, access)?;
+                        }
+                    }
                     crate::TransactionEdit::Metadata {
                         expires_at,
                         no_evict,
@@ -113,10 +117,14 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
                     crate::TransactionEdit::Put {
                         value,
                         expires_at,
-                        no_evict, access } => {
+                        no_evict,
+                        access,
+                    } => {
                         batch.put_object(i, value, expires_at, no_evict)?;
-                        if !matches!(access, crate::AccessMetadata::Preserve) { batch.set_access(i, access)?; }
-                    },
+                        if !matches!(access, crate::AccessMetadata::Preserve) {
+                            batch.set_access(i, access)?;
+                        }
+                    }
                     crate::TransactionEdit::Metadata {
                         expires_at,
                         no_evict,

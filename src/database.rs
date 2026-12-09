@@ -138,7 +138,9 @@ impl<B: NativeBackend + Clone> Keyspace<B> {
 }
 
 impl<B: NativeBackend> NativeBackend for Keyspace<B> {
-    fn native_memory(&self)->Option<&dyn crate::MemoryIntrospection>{self.backend.native_memory()}
+    fn native_memory(&self) -> Option<&dyn crate::MemoryIntrospection> {
+        self.backend.native_memory()
+    }
     fn native_bitmap_roaring(&self) -> bool {
         self.backend.native_bitmap_roaring()
     }

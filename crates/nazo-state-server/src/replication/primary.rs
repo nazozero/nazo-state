@@ -6,7 +6,7 @@ use crate::{
 use std::{
     collections::{BTreeMap, VecDeque},
     io::{self, Read, Write},
-    net::{SocketAddr, TcpStream},
+    net::{Shutdown, SocketAddr, TcpStream},
     sync::{
         Arc, Mutex, MutexGuard, OnceLock, TryLockError,
         atomic::{AtomicBool, AtomicI64, Ordering},
@@ -176,9 +176,28 @@ pub(crate) struct State {
     persistence: Option<Arc<crate::persistence::Persistence>>,
 }
 struct Peer {
-    addr: SocketAddr,
-    port: u16,
+    ip: Vec<u8>,
+    port: i64,
+    client: Arc<crate::client::Record>,
+    online: AtomicBool,
     feedback: Mutex<Feedback>,
+}
+impl Drop for Peer {
+    fn drop(&mut self) {
+        self.client.closed.store(true, Ordering::Release);
+        self.client.forget_tracking();
+        self.client.wake();
+    }
+}
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Options {
+    pub(crate) rdb_only: bool,
+    pub(crate) exclude_data: bool,
+    pub(crate) exclude_functions: bool,
+    pub(crate) no_checksum: bool,
+    pub(crate) no_compress: bool,
+    pub(crate) eof: bool,
+    pub(crate) psync2: bool,
 }
 struct Feedback {
     ack: Option<i64>,
@@ -345,8 +364,16 @@ impl State {
         self.offset = 0;
     }
     pub(crate) fn snapshot(read: &dyn nazo_state::TransactionRead) -> io::Result<Vec<u8>> {
+        Self::snapshot_with(read, Options::default())
+    }
+    fn snapshot_with(
+        read: &dyn nazo_state::TransactionRead,
+        options: Options,
+    ) -> io::Result<Vec<u8>> {
         let mut out = b"REDIS0017".to_vec();
-        if let Some(row) = read.entry(crate::script::library::CATALOG) {
+        if !options.exclude_functions
+            && let Some(row) = read.entry(crate::script::library::CATALOG)
+        {
             if row.expires_at.is_some() {
                 return Err(io::Error::other("function catalog has an expiration"));
             }
@@ -354,7 +381,11 @@ impl State {
                 crate::script::library::rdb_body(row.value).map_err(io::Error::other)?,
             );
         }
-        let catalog = read.entry(nazo_state::native::search::order::CATALOG);
+        let catalog = if options.exclude_data {
+            None
+        } else {
+            read.entry(nazo_state::native::search::order::CATALOG)
+        };
         if let Some(row) = catalog {
             if row.expires_at.is_some() {
                 return Err(io::Error::other("Search metadata has an expiration"));
@@ -362,55 +393,98 @@ impl State {
             super::rdb::search::before(row.value, &mut out)?;
         }
         let mut selected = None;
-        read.visit(&mut |physical, row| {
-            if physical == crate::script::library::CATALOG || super::rdb::search::metadata(physical)
-            {
-                return Ok(());
-            }
-            let (database, key) = unpack(physical)?;
-            if selected != Some(database) {
-                out.push(254);
-                super::rdb::len(&mut out, database);
-                selected = Some(database);
-            }
-            if let Some(at) = deadline(row.expires_at)? {
-                out.push(252);
-                out.extend_from_slice(&at.to_le_bytes());
-            }
-            if row.no_evict {
-                out.push(241);
-            }
-            if nazo_state::native::value_type(row.value)? == "string" {
-                // Large strings already have their final RDB representation.
-                // Avoid allocating and copying a second complete object body.
-                out.push(0);
-                super::rdb::string_out(&mut out, key);
-                super::rdb::string_out(&mut out, nazo_state::native::decode_string(row.value)?);
-            } else {
-                let data = super::rdb::object_at(row.value, key, true)?;
-                out.push(data[0]);
-                super::rdb::string_out(&mut out, key);
-                out.extend_from_slice(&data[1..]);
-            }
-            Ok(())
-        })?;
+        if !options.exclude_data {
+            read.visit(&mut |physical, row| {
+                if physical == crate::script::library::CATALOG
+                    || super::rdb::search::metadata(physical)
+                {
+                    return Ok(());
+                }
+                let (database, key) = unpack(physical)?;
+                if selected != Some(database) {
+                    out.push(254);
+                    super::rdb::len(&mut out, database);
+                    selected = Some(database);
+                }
+                if let Some(at) = deadline(row.expires_at)? {
+                    out.push(252);
+                    out.extend_from_slice(&at.to_le_bytes());
+                }
+                if row.no_evict {
+                    out.push(241);
+                }
+                if nazo_state::native::value_type(row.value)? == "string" {
+                    // Large strings already have their final RDB representation.
+                    // Avoid allocating and copying a second complete object body.
+                    out.push(0);
+                    super::rdb::string_out(&mut out, key);
+                    super::rdb::string_out(&mut out, nazo_state::native::decode_string(row.value)?);
+                } else {
+                    let data = super::rdb::object_at(row.value, key, true)?;
+                    out.push(data[0]);
+                    super::rdb::string_out(&mut out, key);
+                    out.extend_from_slice(&data[1..]);
+                }
+                Ok(())
+            })?;
+        }
         if let Some(row) = catalog {
             super::rdb::search::after(row.value, &mut out)?;
         }
         out.push(255);
-        out.extend_from_slice(&super::rdb::crc64(&out).to_le_bytes());
+        // Values are emitted without compression, also satisfying an explicit
+        // rdb-no-compress request without an alternate snapshot encoder.
+        let checksum = if options.no_checksum {
+            0
+        } else {
+            super::rdb::crc64(&out)
+        };
+        out.extend_from_slice(&checksum.to_le_bytes());
         Ok(out)
     }
 }
 impl Primary {
+    pub(crate) fn failover_replicas(&self) -> Vec<(SocketAddr, Option<i64>)> {
+        self.replicas
+            .lock()
+            .unwrap()
+            .values()
+            .filter_map(|peer| {
+                let ip = std::str::from_utf8(&peer.ip).ok()?.parse().ok()?;
+                let port = u16::try_from(peer.port).ok()?;
+                Some((
+                    SocketAddr::new(ip, port),
+                    peer.online
+                        .load(Ordering::Acquire)
+                        .then(|| peer.feedback.lock().unwrap().ack.unwrap_or(0)),
+                ))
+            })
+            .collect()
+    }
+    pub(crate) fn failover_cursor(&self, db: &impl Engine) -> (String, i64) {
+        let mut state = self.state.lock().unwrap();
+        self.capture(&mut state, db);
+        (state.id.clone(), state.offset)
+    }
+    pub(crate) fn disconnect_replicas(&self) {
+        self.replicas.lock().unwrap().clear();
+    }
     fn identity(&self) -> String {
         let mut current = self.identity.lock().unwrap();
-        if current.is_empty() { *current = id(); }
+        if current.is_empty() {
+            *current = id();
+        }
         current.clone()
     }
     fn published(&self, state: &State) {
-        self.published_first.store(state.backlog.front().map_or(0, |row| row.0 + 1), Ordering::Relaxed);
-        self.published_bytes.store(state.backlog.front().map_or(0, |row| state.offset - row.0), Ordering::Relaxed);
+        self.published_first.store(
+            state.backlog.front().map_or(0, |row| row.0 + 1),
+            Ordering::Relaxed,
+        );
+        self.published_bytes.store(
+            state.backlog.front().map_or(0, |row| state.offset - row.0),
+            Ordering::Relaxed,
+        );
         self.published_offset.store(state.offset, Ordering::Release);
     }
     pub(crate) fn persistence(&self, persistence: Arc<crate::persistence::Persistence>) {
@@ -492,7 +566,9 @@ impl Primary {
         }
     }
     pub(crate) fn capture(&self, state: &mut State, db: &impl Engine) -> i64 {
-        if state.id.is_empty() { state.id = self.identity(); }
+        if state.id.is_empty() {
+            state.id = self.identity();
+        }
         let offset = match self.refresh(state, db) {
             Ok(position) => position,
             Err(e) => {
@@ -525,19 +601,29 @@ impl Primary {
             .lock()
             .unwrap()
             .values()
-            .filter(|p| p.feedback.lock().unwrap().ack.is_some_and(|n| n >= target))
+            .filter(|p| {
+                p.online.load(Ordering::Acquire)
+                    && p.feedback.lock().unwrap().ack.unwrap_or(0) >= target
+            })
             .count()
     }
     pub(crate) fn shutdown_ready(&self) -> bool {
         let target = self.published_offset.load(Ordering::Acquire);
-        self.replicas.lock().unwrap().values().all(|peer| peer.feedback.lock().unwrap().ack.unwrap_or(0) >= target)
+        self.replicas
+            .lock()
+            .unwrap()
+            .values()
+            .all(|peer| peer.feedback.lock().unwrap().ack.unwrap_or(0) >= target)
     }
     pub(crate) fn fsynced(&self, target: i64) -> usize {
         self.replicas
             .lock()
             .unwrap()
             .values()
-            .filter(|p| p.feedback.lock().unwrap().fack.is_some_and(|n| n >= target))
+            .filter(|p| {
+                p.online.load(Ordering::Acquire)
+                    && p.feedback.lock().unwrap().fack.is_some_and(|n| n >= target)
+            })
             .count()
     }
     pub(crate) fn getack(&self) {
@@ -612,6 +698,7 @@ impl Primary {
         if !self.active() {
             db.sweep()?;
             waiters.memory.admit(db, waiters, false)?;
+            waiters.search.sweep(db, self)?;
             return Ok(());
         }
         // A busy command already owns the capture boundary. Maintenance must
@@ -621,6 +708,7 @@ impl Primary {
         };
         db.sweep()?;
         waiters.memory.admit(db, waiters, false)?;
+        waiters.search.sweep(db, self)?;
         self.capture(&mut history, db);
         Ok(())
     }
@@ -642,9 +730,9 @@ impl Primary {
             let feedback = p.feedback.lock().unwrap();
             text.push_str(&format!(
                 "slave{i}:ip={},port={},state={},offset={},lag={}\r\n",
-                p.addr.ip(),
+                String::from_utf8_lossy(&p.ip),
                 p.port,
-                if feedback.ack.is_some() {
+                if p.online.load(Ordering::Acquire) {
                     "online"
                 } else {
                     "wait_bgsave"
@@ -657,39 +745,64 @@ impl Primary {
     }
     pub(crate) fn role(&self, out: &mut Vec<u8>) {
         let replicas = self.replicas.lock().unwrap();
+        let online = replicas
+            .values()
+            .filter(|peer| peer.online.load(Ordering::Acquire))
+            .collect::<Vec<_>>();
         out.extend_from_slice(b"*3\r\n");
         resp::bulk(out, Some(b"master"));
         resp::int(out, self.published_offset.load(Ordering::Acquire));
-        out.extend_from_slice(resp::numeric_line(
-            &mut [0; 24],
-            b'*',
-            replicas.len() as i64,
-        ));
-        for p in replicas.values() {
+        out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', online.len() as i64));
+        for p in online {
             out.extend_from_slice(b"*3\r\n");
-            for field in [
-                p.addr.ip().to_string(),
-                p.port.to_string(),
-                p.feedback.lock().unwrap().ack.unwrap_or(0).to_string(),
-            ] {
-                resp::bulk(out, Some(field.as_bytes()));
-            }
+            resp::bulk(out, Some(&p.ip));
+            resp::bulk(out, Some(p.port.to_string().as_bytes()));
+            resp::bulk(
+                out,
+                Some(
+                    p.feedback
+                        .lock()
+                        .unwrap()
+                        .ack
+                        .unwrap_or(0)
+                        .to_string()
+                        .as_bytes(),
+                ),
+            );
         }
     }
     pub(crate) fn attach(
         self: &Arc<Self>,
         db: &impl Engine,
         sock: &TcpStream,
-        port: u16,
+        port: i64,
         a: Args<'_>,
+        options: Options,
+        advertised_ip: Option<Vec<u8>>,
+        client: Arc<crate::client::Record>,
     ) -> io::Result<()> {
         let legacy = a.at(0).eq_ignore_ascii_case(b"SYNC");
-        if a.len() != if legacy { 1 } else { 3 } {
+        if a.len() != if legacy { 1 } else { 3 }
+            && !(a.len() == 4 && !legacy && a.at(3).eq_ignore_ascii_case(b"FAILOVER"))
+        {
             return Err(io::Error::other("invalid SYNC/PSYNC arguments"));
         }
         if !atomic(db) {
             return Err(io::Error::other("replication requires atomic storage"));
         }
+        if (options.exclude_data || options.exclude_functions) && !options.eof {
+            return Err(io::Error::other("Filtered replica requires EOF capability"));
+        }
+        let requested = if legacy {
+            None
+        } else {
+            Some(
+                std::str::from_utf8(a.at(2))
+                    .ok()
+                    .and_then(|text| text.parse::<i64>().ok())
+                    .ok_or_else(|| io::Error::other("value is not an integer or out of range"))?,
+            )
+        };
         self.ensure_observer(db)?;
         let mut s = self.state.lock().unwrap();
         if self.replicas.lock().unwrap().len() >= 64 {
@@ -700,31 +813,43 @@ impl Primary {
         }
         self.capture(&mut s, db);
         self.active.store(true, Ordering::Release);
-        let offset = if !legacy && a.at(1) == s.id.as_bytes() {
-            std::str::from_utf8(a.at(2))
-                .ok()
-                .and_then(|t| t.parse::<i64>().ok())
+        let offset = if !legacy && a.at(1).eq_ignore_ascii_case(s.id.as_bytes()) {
+            requested
                 .and_then(|v| v.checked_sub(1))
                 .filter(|o| *o <= s.offset && *o >= s.backlog.front().map_or(s.offset, |r| r.0))
         } else {
             None
         };
         let (start, initial) = if let Some(at) = offset {
-            (at, b"+CONTINUE\r\n".to_vec())
+            (
+                at,
+                if options.psync2 {
+                    format!("+CONTINUE {}\r\n", s.id).into_bytes()
+                } else {
+                    b"+CONTINUE\r\n".to_vec()
+                },
+            )
         } else {
             let raw = db.command_scope(|read| {
                 let dirty = std::mem::take(&mut *self.dirty.lock().unwrap());
                 let publications = std::mem::take(&mut *self.publications.lock().unwrap());
                 s.refresh(Some(read), &dirty, publications)?;
-                Ok((Vec::new(), State::snapshot(read)?))
+                Ok((Vec::new(), State::snapshot_with(read, options)?))
             })?;
             let mut buf = if legacy {
                 Vec::new()
             } else {
                 format!("+FULLRESYNC {} {}\r\n", s.id, s.offset).into_bytes()
             };
-            buf.extend_from_slice(format!("${}\r\n", raw.len()).as_bytes());
-            buf.extend(raw);
+            if options.eof {
+                let marker = id();
+                buf.extend_from_slice(format!("$EOF:{marker}\r\n").as_bytes());
+                buf.extend(raw);
+                buf.extend_from_slice(marker.as_bytes());
+            } else {
+                buf.extend_from_slice(format!("${}\r\n", raw.len()).as_bytes());
+                buf.extend(raw);
+            }
             (s.offset, buf)
         };
         let mut peer = sock.try_clone()?;
@@ -732,18 +857,24 @@ impl Primary {
         let token = s.next;
         s.next = s.next.wrapping_add(1);
         let feedback = Arc::new(Peer {
-            addr,
+            ip: advertised_ip.unwrap_or_else(|| addr.ip().to_string().into_bytes()),
             port,
+            client: client.clone(),
+            online: AtomicBool::new(false),
             feedback: Mutex::new(Feedback {
                 ack: None,
                 fack: None,
                 last_ack: std::time::Instant::now(),
             }),
         });
-        self.replicas
-            .lock()
-            .unwrap()
-            .insert(token, feedback.clone());
+        let one_shot = options.rdb_only && offset.is_none();
+        if !one_shot {
+            self.replicas
+                .lock()
+                .unwrap()
+                .insert(token, feedback.clone());
+        }
+        let stop_after = (options.rdb_only && offset.is_some()).then_some(s.offset);
         let primary = self.clone();
         let launch = thread::Builder::new()
             .name("nazo-primary-replica".into())
@@ -753,7 +884,11 @@ impl Primary {
                     peer.set_read_timeout(Some(Duration::from_millis(20)))?;
                     peer.set_write_timeout(Some(Duration::from_secs(5)))?;
                     peer.write_all(&initial)?;
-                    primary.send(&mut peer, token, &feedback, start)
+                    if one_shot {
+                        return peer.shutdown(Shutdown::Both);
+                    }
+                    feedback.online.store(true, Ordering::Release);
+                    primary.send(&mut peer, token, &feedback, start, stop_after)
                 })();
                 primary.replicas.lock().unwrap().remove(&token);
                 if let Err(e) = result {
@@ -764,6 +899,7 @@ impl Primary {
             self.replicas.lock().unwrap().remove(&token);
             return Err(e);
         }
+        client.set_replica();
         Ok(())
     }
     fn send(
@@ -772,11 +908,14 @@ impl Primary {
         token: u64,
         feedback: &Peer,
         mut offset: i64,
+        stop_after: Option<i64>,
     ) -> io::Result<()> {
         let mut decoder = resp::Decoder::default();
         let mut input = Vec::new();
         loop {
-            if !self.replicas.lock().unwrap().contains_key(&token) {
+            if feedback.client.closed.load(Ordering::Acquire)
+                || !self.replicas.lock().unwrap().contains_key(&token)
+            {
                 return Ok(());
             }
             let chunks = match self.state.try_lock() {
@@ -787,6 +926,7 @@ impl Primary {
                     s.backlog
                         .iter()
                         .filter(|(start, b)| *start + b.len() as i64 > offset)
+                        .filter(|(start, _)| stop_after.is_none_or(|end| *start < end))
                         .cloned()
                         .collect::<Vec<_>>()
                 }
@@ -797,8 +937,11 @@ impl Primary {
             };
             for (at, bytes) in chunks {
                 let skip = (offset - at).max(0) as usize;
-                peer.write_all(&bytes[skip..])?;
-                offset = at + bytes.len() as i64;
+                let end = stop_after.map_or(bytes.len(), |end| {
+                    bytes.len().min(end.saturating_sub(at) as usize)
+                });
+                peer.write_all(&bytes[skip..end])?;
+                offset = at + end as i64;
             }
             let mut part = [0; 1024];
             match peer.read(&mut part) {

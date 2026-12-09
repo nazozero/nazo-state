@@ -232,7 +232,11 @@ impl Config {
             rows.extend(waiters.persistence.config_rows());
             rows.extend(waiters.clients.diagnostics.options().rows());
             rows.extend(waiters.memory.options().rows());
-            let serve_stale = if waiters.follower.serve_stale() { b"yes".as_slice() } else { b"no".as_slice() };
+            let serve_stale = if waiters.follower.serve_stale() {
+                b"yes".as_slice()
+            } else {
+                b"no".as_slice()
+            };
             rows.push((b"replica-serve-stale-data", serve_stale.to_vec()));
             rows.push((b"slave-serve-stale-data", serve_stale.to_vec()));
             rows.retain(|(name, _)| {

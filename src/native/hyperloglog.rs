@@ -32,6 +32,58 @@ pub struct HyperLogLog {
     header: [u8; 16],
 }
 impl HyperLogLog {
+    /// Exercise the public packed/sparse layouts and the cardinality estimator.
+    /// A deterministic generator makes a reported failure reproducible without
+    /// depending on process-global randomness or modifying stored keys.
+    pub fn self_test() -> io::Result<()> {
+        let mut random = 0x8f64_83d5_b217_09eau64;
+        let mut dense = Self::decode(None)?;
+        dense.make_dense();
+        for _ in 0..1000 {
+            for register in &mut dense.registers {
+                random ^= random << 13;
+                random ^= random >> 7;
+                random ^= random << 17;
+                *register = (random & 63) as u8;
+            }
+            let encoded = encode_owned_string(dense.encoded());
+            let restored = Self::decode(Some(&encoded))?;
+            if restored.registers != dense.registers {
+                return Err(invalid("TESTFAILED Register read/write test failed"));
+            }
+        }
+        let mut dense = Self::decode(None)?;
+        dense.make_dense();
+        let mut sparse = Self::decode(None)?;
+        let mut checkpoint = 1u64;
+        for count in 1u64..=10_000_000 {
+            let element = random.wrapping_add(count).to_le_bytes();
+            dense.add(&element);
+            sparse.add(&element);
+            if count != checkpoint {
+                continue;
+            }
+            let encoded = encode_owned_string(sparse.encoded());
+            sparse = Self::decode(Some(&encoded))?;
+            if sparse.registers != dense.registers || sparse.estimate() != dense.estimate() {
+                return Err(invalid("TESTFAILED Dense/sparse estimation mismatch"));
+            }
+            if count < 1500 && sparse.dense {
+                return Err(invalid(
+                    "TESTFAILED Sparse representation converted too early",
+                ));
+            }
+            let error = dense.estimate().abs_diff(count);
+            let limit = (6.0 * 1.04 / (REGISTERS as f64).sqrt() * count as f64).ceil() as u64;
+            if error > limit.max(1) {
+                return Err(invalid(
+                    "TESTFAILED Cardinality estimation error exceeds limit",
+                ));
+            }
+            checkpoint *= 10;
+        }
+        Ok(())
+    }
     pub fn configure_simd(enabled: bool) -> bool {
         LANES.store(enabled, Ordering::Relaxed);
         lane_mode()

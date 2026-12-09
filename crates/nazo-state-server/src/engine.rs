@@ -49,6 +49,19 @@ pub trait Engine {
             .ok_or_else(|| io::Error::new(io::ErrorKind::Unsupported, "memory accounting"))?
             .memory_usage()
     }
+    /// Cold introspection walks the visible keyspace, without adding a logical
+    /// key counter or allocation to every write. Internal FF keys are shorter
+    /// than the nine-byte database namespace prefix and cannot be user keys.
+    fn logical_key_count(&self) -> io::Result<usize> {
+        let mut count = 0;
+        self.visit_live_rows(&mut |key, _| {
+            if key.first() != Some(&0xff) || key.len() >= 9 {
+                count += 1;
+            }
+            Ok(())
+        })?;
+        Ok(count)
+    }
     fn key_memory(&self, key: &[u8]) -> io::Result<Option<nazo_state::KeyMemory>> {
         self.memory_view()
             .ok_or_else(|| io::Error::new(io::ErrorKind::Unsupported, "key memory accounting"))?
@@ -243,7 +256,9 @@ pub trait Engine {
     fn barrier(&self) -> io::Result<bool> {
         Ok(false)
     }
-    fn migration_cache(&self) -> Option<&crate::commands::migrate::Cache> { None }
+    fn migration_cache(&self) -> Option<&crate::commands::migrate::Cache> {
+        None
+    }
     fn native_durable(&self) -> bool {
         false
     }
@@ -419,9 +434,11 @@ pub trait Engine {
     fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()>;
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize>;
     fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
+        let _peek = nazo_state::AccessNoTouch::enter();
         self.entry(key, |old| old.map(|entry| entry.expires_at))
     }
     fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
+        let _peek = nazo_state::AccessNoTouch::enter();
         let deadline = self.entry(key, |old| old.map(|entry| entry.expires_at))?;
         Ok(deadline.map(|d| d.map(|at| at.saturating_duration_since(Instant::now()))))
     }
@@ -835,9 +852,11 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
         })
     }
     fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
+        let _peek = nazo_state::AccessNoTouch::enter();
         self.entry(key, |row| row.map(|entry| entry.expires_at))
     }
     fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
+        let _peek = nazo_state::AccessNoTouch::enter();
         self.store.borrow().ttl(key)
     }
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool> {
@@ -1226,7 +1245,8 @@ pub fn execute_with_reply<E: Engine>(
     version: RespVersion,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
-    let observation = crate::diagnostics::Probe::start(args);
+    let observation = crate::diagnostics::Probe::start(args)
+        .location(db.replication_database(), db.script_mode());
     let effects = crate::replication::effects::Command::begin(db, db.replication_database(), args);
     let read = crate::client::tracking::read(args, E::STAGED);
     let start = out.len();
@@ -1259,6 +1279,18 @@ fn execute_inner<E: Engine>(
     let n = args.len();
     let exact = |size| n == size;
     let unary = || args.at(1);
+    if is(verb, b"LOLWUT") {
+        crate::lolwut::run(args, version, out);
+        return Ok(false);
+    }
+    if is(verb, b"MONITOR") {
+        if !exact(1) {
+            crate::resp::wrong_arity(out, b"monitor");
+        } else {
+            error(out, "-ERR MONITOR isn't allowed for DENY BLOCKING client");
+        }
+        return Ok(false);
+    }
     if is(verb, b"DBSIZE") {
         if !exact(1) {
             crate::resp::wrong_arity(out, verb);
@@ -1363,6 +1395,7 @@ fn execute_inner<E: Engine>(
             return Ok(false);
         }
     } else if is(verb, b"EXISTS") || is(verb, b"TOUCH") {
+        let _peek = is(verb, b"EXISTS").then(nazo_state::AccessNoTouch::enter);
         if exact(2) {
             out.extend_from_slice(if db.contains_key(unary())? {
                 b":1\r\n"
@@ -1566,10 +1599,8 @@ fn execute_inner<E: Engine>(
             return Ok(false);
         }
     } else if is(verb, b"QUIT") {
-        if exact(1) {
-            out.extend_from_slice(OK);
-            return Ok(true);
-        }
+        out.extend_from_slice(OK);
+        return Ok(true);
     } else if is(verb, b"NZSYNC") || is(verb, b"NZCHECKPOINT") {
         if exact(1) {
             let enabled = if is(verb, b"NZSYNC") {

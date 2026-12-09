@@ -11,6 +11,7 @@ mod hybrid;
 mod info;
 mod language;
 mod legacy;
+mod legacy_add;
 mod loader;
 mod profile;
 mod query;
@@ -39,6 +40,24 @@ pub(super) struct Catalog {
     pub(crate) settings: Mutex<config::Settings>,
 }
 impl Catalog {
+    pub(super) fn sweep(
+        &self,
+        db: &impl Engine,
+        primary: &crate::replication::primary::Primary,
+    ) -> io::Result<()> {
+        if !db.lazy_expiry_enabled()
+            || db
+                .search_cache()
+                .is_none_or(|cache| cache.generation() == 0)
+        {
+            return Ok(());
+        }
+        let Ok(mut state) = self.state.try_lock() else {
+            return Ok(());
+        };
+        state.reload(db)?;
+        state.expire(db, Some(primary))
+    }
     /// Acquire before the storage scope. Ordinary FT commands take these locks
     /// in the same order, so Lua/EXEC never wait for a catalog while holding a
     /// keyspace lock that an ordinary query needs.
@@ -186,8 +205,8 @@ fn missing(name: &[u8]) -> io::Error {
         String::from_utf8_lossy(name)
     ))
 }
-fn execute(
-    db: &impl Engine,
+fn execute<E: Engine>(
+    db: &E,
     id: DatabaseId,
     a: Args<'_>,
     v: RespVersion,
@@ -195,6 +214,7 @@ fn execute(
     cursors: &Mutex<cursor::Cursors>,
     out: &mut Vec<u8>,
     settings: &Mutex<config::Settings>,
+    primary: Option<&crate::replication::primary::Primary>,
 ) -> io::Result<()> {
     let original = a.at(0);
     let verb = legacy::canonical(original);
@@ -224,6 +244,9 @@ fn execute(
         return Ok(());
     }
     state.reload(db)?;
+    if !E::STAGED && db.lazy_expiry_enabled() {
+        state.expire(db, primary)?;
+    }
     if verb.eq_ignore_ascii_case(b"FT.CURSOR") {
         return cursor::command(db, id, state, cursors, a, v, out);
     }
@@ -273,7 +296,14 @@ fn execute(
                 Some((name, index.schema())),
                 None,
                 &aliases,
-                Default::default(),
+                catalog::SaveOptions {
+                    scan: if index.schema().options.skip_initial_scan {
+                        catalog::Scan::Skip
+                    } else {
+                        catalog::Scan::Auto
+                    },
+                    ..Default::default()
+                },
             )?;
             index.refresh(|s, visit| db.index_snapshot(s, visit))?;
             state.indices.insert(name.to_vec(), index);
@@ -384,6 +414,13 @@ fn execute(
             out.extend_from_slice(resp::OK);
         } else {
             let canonical = state.resolve(name).to_vec();
+            state.touch(&canonical);
+            if verb.eq_ignore_ascii_case(b"FT.ADD") || verb.eq_ignore_ascii_case(b"FT.SAFEADD") {
+                if !state.indices.contains_key(&canonical) {
+                    return Err(missing(name));
+                }
+                return legacy_add::execute(db, id, state, &canonical, a, out);
+            }
             if verb.eq_ignore_ascii_case(b"FT.ALIASLIST") {
                 if !state.indices.contains_key(name) {
                     return Err(missing(name));
@@ -606,7 +643,8 @@ fn execute(
 }
 pub(super) fn is_command(verb: &[u8]) -> bool {
     (verb.first().is_some_and(|c| c.eq_ignore_ascii_case(&b'F'))
-        || verb.eq_ignore_ascii_case(b"_FT.CONFIG") || verb.eq_ignore_ascii_case(b"_FT.DEBUG"))
+        || verb.eq_ignore_ascii_case(b"_FT.CONFIG")
+        || verb.eq_ignore_ascii_case(b"_FT.DEBUG"))
         && [
             b"FT.CREATE".as_slice(),
             b"FT.CONFIG",
@@ -634,6 +672,8 @@ pub(super) fn is_command(verb: &[u8]) -> bool {
             b"FT.SYNUPDATE",
             b"FT.SYNADD",
             b"FT.GET",
+            b"FT.ADD",
+            b"FT.SAFEADD",
             b"FT.MGET",
             b"FT.DEL",
             b"FT.SYNDUMP",
@@ -721,7 +761,7 @@ fn run_in<E: Engine>(
     let result = (|| {
         let start = out.len();
         let mut retries = 0;
-        while let Err(e) = execute(db, id, a, version, state, cursors, out, settings) {
+        while let Err(e) = execute(db, id, a, version, state, cursors, out, settings, primary) {
             out.truncate(start);
             if e.kind() == io::ErrorKind::WouldBlock {
                 if retries == 8 {

@@ -204,6 +204,16 @@ struct Item<B> {
     body: B,
 }
 impl<B: Body> Item<B> {
+    fn allocated_bytes(&self) -> usize {
+        std::mem::size_of_val(self)
+            + self.body.allocated_bytes()
+            + 1
+            + match self.body.stored_deadline() {
+                PERMANENT => 0,
+                BY_KEY => std::mem::size_of::<(Box<[u8]>, Instant)>() + self.body.key().len() + 1,
+                _ => std::mem::size_of::<DeadlineSlot>(),
+            }
+    }
     fn expiry(&self, time: &Deadlines) -> Option<Instant> {
         let id = self.body.stored_deadline();
         if id == PERMANENT {
@@ -225,7 +235,9 @@ impl<B: Body> Item<B> {
         if expires_at.is_some_and(|at| now() >= at) {
             return None;
         }
-        Some(EntryRef { access: None,
+        Some(EntryRef {
+            allocated_bytes: self.allocated_bytes(),
+            access: None,
             access_word: 0,
             no_evict: self.body.no_evict(),
             value: self.body.value(),
@@ -441,8 +453,9 @@ impl<B: Body> Bank<B> {
             && let Some(access) = &self.access
         {
             access.observe(i);
+            row.allocated_bytes += std::mem::size_of::<u32>();
             row.access_word = access.word(i);
-            row.access=Some(access.reference(i));
+            row.access = Some(access.reference(i));
         }
         row
     }
@@ -837,7 +850,7 @@ impl Compact {
     pub(super) fn key_memory(&self, index: usize) -> (usize, Option<(u64, u8)>, &'static str) {
         visit!(&self.width,bank=> {
             let row=bank.rows.get_bucket(index).unwrap();
-            (std::mem::size_of_val(row)+row.body.allocated_bytes()+1,bank.access.as_ref().map(|a|a.summary(index)),"compact")
+            (row.allocated_bytes()+usize::from(bank.access.is_some())*std::mem::size_of::<u32>(),bank.access.as_ref().map(|a|a.summary(index)),"compact")
         })
     }
     pub(super) fn memory_usage(&self) -> super::super::MemoryUsage {
@@ -938,7 +951,7 @@ impl Compact {
     pub(super) fn physical_entry(&self, i: usize) -> EntryRef<'_, [u8]> {
         visit!(&self.width, bank => {
             let row = bank.rows.get_bucket(i).unwrap();
-            EntryRef { access: bank.access.as_ref().map(|a|a.reference(i)), access_word: bank.access.as_ref().map_or(0,|a|a.word(i)), value: row.body.value(), expires_at: row.expiry(&self.time), no_evict: row.body.no_evict() }
+            EntryRef { allocated_bytes: row.allocated_bytes()+usize::from(bank.access.is_some())*std::mem::size_of::<u32>(), access: bank.access.as_ref().map(|a|a.reference(i)), access_word: bank.access.as_ref().map_or(0,|a|a.word(i)), value: row.body.value(), expires_at: row.expiry(&self.time), no_evict: row.body.no_evict() }
         })
     }
     pub(super) fn fits(&self, k: &[u8], v: &[u8]) -> bool {

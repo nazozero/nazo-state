@@ -1,8 +1,8 @@
 //! Command observations belong to the server instance. The usual path writes
 //! one thread-selected counter stripe; slow-log arguments are copied only after
 //! the configured duration is reached. No process-global allocator is changed.
-mod hotkeys;
 mod cpu;
+mod hotkeys;
 
 use crate::{
     client::{Record, Registry},
@@ -38,7 +38,9 @@ struct Context {
 struct Active {
     key: (usize, usize),
     transaction: bool,
-    rejected:bool,
+    rejected: bool,
+    database: Option<u64>,
+    script: bool,
 }
 pub(crate) struct Scope {
     previous: Option<Context>,
@@ -60,7 +62,14 @@ pub(crate) fn enter(
         record: record.clone(),
         stats: registry.diagnostics.clone(),
         cluster: cluster.clone(),
-        cpu: Cell::new(registry.diagnostics.cpu_tracking.load(Relaxed).then(cpu::sample).flatten()),
+        cpu: Cell::new(
+            registry
+                .diagnostics
+                .cpu_tracking
+                .load(Relaxed)
+                .then(cpu::sample)
+                .flatten(),
+        ),
     };
     Scope {
         previous: CONTEXT.with(|s| s.borrow_mut().replace(next)),
@@ -89,33 +98,65 @@ impl Probe {
             ACTIVE.set(Some(Active {
                 key,
                 transaction: args.at(0).eq_ignore_ascii_case(b"EXEC"),
-                rejected:false,
+                rejected: false,
+                database: None,
+                script: false,
             }));
         }
         Self {
             start: enabled.then(Instant::now),
             previous,
             hot: previous.is_none_or(|active| active.transaction),
-            cpu: if enabled {CONTEXT.with_borrow(|context|context.as_ref().and_then(|context|context.cpu.get()))} else {None},
+            cpu: if enabled {
+                CONTEXT
+                    .with_borrow(|context| context.as_ref().and_then(|context| context.cpu.get()))
+            } else {
+                None
+            },
             thread: Default::default(),
         }
+    }
+    pub(crate) fn location(self, database: u64, script: bool) -> Self {
+        ACTIVE.update(|active| {
+            active.map(|mut active| {
+                active.database = Some(database);
+                active.script = script;
+                active
+            })
+        });
+        self
     }
     pub(crate) fn finish(mut self, args: Args<'_>, reply: &[u8], extra_bytes: usize) {
         if let Some(start) = self.start.take() {
             let duration = start.elapsed();
-            let rejected=ACTIVE.get().is_some_and(|active|active.rejected&&active.key==(args.at(0).as_ptr() as usize,args.len()));
-            if !rejected {CONTEXT.with(|context| {
-                if let Some(context) = context.borrow().as_ref() {
-                    context.stats.record(
-                        &context.record,
-                        args,
-                        duration,
-                        reply,
-                        extra_bytes,
-                        self.hot,self.cpu,
-                    );
-                }
-            });}
+            let rejected = ACTIVE.get().is_some_and(|active| {
+                active.rejected && active.key == (args.at(0).as_ptr() as usize, args.len())
+            });
+            if !rejected {
+                CONTEXT.with(|context| {
+                    if let Some(context) = context.borrow().as_ref() {
+                        if !crate::client::monitor::owned(args) {
+                            let active = ACTIVE.get();
+                            context.stats.monitors.feed(
+                                &context.record,
+                                args,
+                                active.and_then(|active| active.database),
+                                active.is_some_and(|active| active.script),
+                                false,
+                            );
+                        }
+                        context.stats.record(
+                            &context.record,
+                            args,
+                            duration,
+                            reply,
+                            extra_bytes,
+                            self.hot,
+                            self.cpu,
+                        );
+                    }
+                });
+            }
             ACTIVE.set(self.previous);
         }
     }
@@ -158,9 +199,18 @@ pub(crate) fn command(args: Args<'_>, version: RespVersion, out: &mut Vec<u8>) -
         })
     })
 }
-pub(crate) fn rejected(args:Args<'_>,reply:&[u8]){
-    CONTEXT.with_borrow(|context|{if let Some(context)=context{context.stats.reject(args,reply);}});
-    if let Some(mut active)=ACTIVE.get() && active.key==(args.at(0).as_ptr() as usize,args.len()) {active.rejected=true;ACTIVE.set(Some(active));}
+pub(crate) fn rejected(args: Args<'_>, reply: &[u8]) {
+    CONTEXT.with_borrow(|context| {
+        if let Some(context) = context {
+            context.stats.reject(args, reply);
+        }
+    });
+    if let Some(mut active) = ACTIVE.get()
+        && active.key == (args.at(0).as_ptr() as usize, args.len())
+    {
+        active.rejected = true;
+        ACTIVE.set(Some(active));
+    }
 }
 
 /// Shared by retained command diagnostics and MONITOR. Indices follow the
@@ -201,7 +251,7 @@ pub(crate) fn redacted(args: Args<'_>, i: usize) -> bool {
                 }
                 at += 2;
             } else if args.at(at).eq_ignore_ascii_case(b"AUTH2") {
-                if i == at + 2 {
+                if i == at + 1 || i == at + 2 {
                     return true;
                 }
                 at += 3;
@@ -316,7 +366,7 @@ impl Default for Options {
             latency_ms: 0,
             tracking: true,
             percentiles: vec![50.0, 99.0, 99.9],
-            off_cpu:true,
+            off_cpu: true,
         }
     }
 }
@@ -329,7 +379,10 @@ impl Options {
             ("slowlog-entry-max-argc", self.slow_argc.to_string()),
             ("slowlog-entry-max-string-len", self.slow_string.to_string()),
             ("latency-monitor-threshold", self.latency_ms.to_string()),
-            ("off-cpu-tracking", if self.off_cpu {"yes"} else {"no"}.to_owned()),
+            (
+                "off-cpu-tracking",
+                if self.off_cpu { "yes" } else { "no" }.to_owned(),
+            ),
             (
                 "latency-tracking",
                 if self.tracking { "yes" } else { "no" }.into(),
@@ -378,8 +431,12 @@ impl Options {
                 }
             }
             b"off-cpu-tracking" => {
-                if value.eq_ignore_ascii_case(b"yes")||value.eq_ignore_ascii_case(b"no") {self.off_cpu=value.eq_ignore_ascii_case(b"yes");Ok(())}
-                else {Err("argument must be 'yes' or 'no'".into())}
+                if value.eq_ignore_ascii_case(b"yes") || value.eq_ignore_ascii_case(b"no") {
+                    self.off_cpu = value.eq_ignore_ascii_case(b"yes");
+                    Ok(())
+                } else {
+                    Err("argument must be 'yes' or 'no'".into())
+                }
             }
             b"latency-tracking-info-percentiles" => {
                 let values = std::str::from_utf8(value).ok().map(|s| {
@@ -410,7 +467,7 @@ struct Slow {
     address: Vec<u8>,
     name: Vec<u8>,
     argc: usize,
-    cpu_micros:u64,
+    cpu_micros: u64,
 }
 #[derive(Default)]
 struct Event {
@@ -418,6 +475,7 @@ struct Event {
     maximum: u64,
 }
 pub(crate) struct Stats {
+    pub(crate) monitors: crate::client::monitor::Hub,
     counters: OnceLock<Vec<OnceLock<Box<[Counter; STRIPES]>>>>,
     options: Mutex<Options>,
     slow_us: AtomicI64,
@@ -429,20 +487,21 @@ pub(crate) struct Stats {
     events: Mutex<BTreeMap<String, Event>>,
     hot: Mutex<Option<hotkeys::Session>>,
     hot_active: AtomicBool,
-    cpu_tracking:AtomicBool,
-    errors:Mutex<BTreeMap<String,u64>>,
-    errors_enabled:AtomicBool,
-    error_count:AtomicU64,
-    slow_count:AtomicU64,
-    slow_sum:AtomicU64,
-    slow_max:AtomicU64,
-    off_cpu_events:AtomicU64,
+    cpu_tracking: AtomicBool,
+    errors: Mutex<BTreeMap<String, u64>>,
+    errors_enabled: AtomicBool,
+    error_count: AtomicU64,
+    slow_count: AtomicU64,
+    slow_sum: AtomicU64,
+    slow_max: AtomicU64,
+    off_cpu_events: AtomicU64,
 }
 impl Default for Stats {
     fn default() -> Self {
         let o = INITIAL.get().cloned().unwrap_or_default();
         let off_cpu = o.off_cpu;
         Self {
+            monitors: Default::default(),
             counters: OnceLock::new(),
             slow_us: AtomicI64::new(o.slow_us),
             slow_len: AtomicUsize::new(o.slow_len),
@@ -454,9 +513,14 @@ impl Default for Stats {
             events: Mutex::default(),
             hot: Mutex::default(),
             hot_active: AtomicBool::new(false),
-            cpu_tracking:AtomicBool::new(off_cpu),
-            errors:Mutex::default(),errors_enabled:AtomicBool::new(true),error_count:AtomicU64::new(0),
-            slow_count:AtomicU64::new(0),slow_sum:AtomicU64::new(0),slow_max:AtomicU64::new(0),off_cpu_events:AtomicU64::new(0),
+            cpu_tracking: AtomicBool::new(off_cpu),
+            errors: Mutex::default(),
+            errors_enabled: AtomicBool::new(true),
+            error_count: AtomicU64::new(0),
+            slow_count: AtomicU64::new(0),
+            slow_sum: AtomicU64::new(0),
+            slow_max: AtomicU64::new(0),
+            off_cpu_events: AtomicU64::new(0),
         }
     }
 }
@@ -469,7 +533,7 @@ impl Stats {
         self.slow_len.store(options.slow_len, Relaxed);
         self.latency_ms.store(options.latency_ms, Relaxed);
         self.tracking.store(options.tracking, Relaxed);
-        self.cpu_tracking.store(options.off_cpu,Relaxed);
+        self.cpu_tracking.store(options.off_cpu, Relaxed);
         self.slow.lock().unwrap().truncate(options.slow_len);
         *self.options.lock().unwrap() = options;
     }
@@ -481,12 +545,18 @@ impl Stats {
         reply: &[u8],
         extra: usize,
         hot: bool,
-        cpu_start:Option<cpu::Sample>,
+        cpu_start: Option<cpu::Sample>,
     ) {
-        if reply.first()==Some(&b'-') && crate::commands::acl_metadata(args).is_some_and(|(_,row)|{
-            let arity=row[1].as_i64().unwrap_or(0);
-            arity>0&&args.len()!=arity as usize || arity<0&&args.len()<arity.unsigned_abs() as usize
-        }) {self.reject(args,reply);return;}
+        if reply.first() == Some(&b'-')
+            && crate::commands::acl_metadata(args).is_some_and(|(_, row)| {
+                let arity = row[1].as_i64().unwrap_or(0);
+                arity > 0 && args.len() != arity as usize
+                    || arity < 0 && args.len() < arity.unsigned_abs() as usize
+            })
+        {
+            self.reject(args, reply);
+            return;
+        }
         self.error(reply);
         let Some(index) = command_index(args) else {
             return;
@@ -550,16 +620,30 @@ impl Stats {
                 address,
                 name,
                 argc: args.len(),
-                cpu_micros:if micros>=10_000 && self.cpu_tracking.load(Relaxed) {
-                    cpu_start.and_then(|start|cpu::sample().map(|now|{
-                        let used=now.micros.saturating_sub(start.micros).min(micros);
-                        CONTEXT.with_borrow(|context|{if let Some(context)=context{context.cpu.set(Some(now));}});
-                        if micros.saturating_sub(used)>=10_000{self.off_cpu_events.fetch_add(1,Relaxed);}
-                        used
-                    })).unwrap_or(0)
-                } else {0},
+                cpu_micros: if micros >= 10_000 && self.cpu_tracking.load(Relaxed) {
+                    cpu_start
+                        .and_then(|start| {
+                            cpu::sample().map(|now| {
+                                let used = now.micros.saturating_sub(start.micros).min(micros);
+                                CONTEXT.with_borrow(|context| {
+                                    if let Some(context) = context {
+                                        context.cpu.set(Some(now));
+                                    }
+                                });
+                                if micros.saturating_sub(used) >= 10_000 {
+                                    self.off_cpu_events.fetch_add(1, Relaxed);
+                                }
+                                used
+                            })
+                        })
+                        .unwrap_or(0)
+                } else {
+                    0
+                },
             };
-            self.slow_count.fetch_add(1,Relaxed);self.slow_sum.fetch_add(micros,Relaxed);self.slow_max.fetch_max(micros,Relaxed);
+            self.slow_count.fetch_add(1, Relaxed);
+            self.slow_sum.fetch_add(micros, Relaxed);
+            self.slow_max.fetch_max(micros, Relaxed);
             let mut slow = self.slow.lock().unwrap();
             slow.push_front(entry);
             slow.truncate(options.slow_len);
@@ -572,27 +656,57 @@ impl Stats {
             self.note_hot(args, micros, reply.len().saturating_add(extra));
         }
     }
-    fn reject(&self,args:Args<'_>,reply:&[u8]){
+    fn reject(&self, args: Args<'_>, reply: &[u8]) {
         self.error(reply);
-        let Some(index)=command_index(args) else{return;};
-        let counters=self.counters.get_or_init(||(0..names().len()).map(|_|OnceLock::new()).collect());
-        let stripes=counters[index].get_or_init(||Box::new(std::array::from_fn(|_|Counter::default())));
-        STRIPE.with(|stripe|{stripes[*stripe].rejected.fetch_add(1,Relaxed);});
+        let Some(index) = command_index(args) else {
+            return;
+        };
+        let counters = self
+            .counters
+            .get_or_init(|| (0..names().len()).map(|_| OnceLock::new()).collect());
+        let stripes =
+            counters[index].get_or_init(|| Box::new(std::array::from_fn(|_| Counter::default())));
+        STRIPE.with(|stripe| {
+            stripes[*stripe].rejected.fetch_add(1, Relaxed);
+        });
     }
-    fn error(&self,reply:&[u8]){
-        if reply.first()!=Some(&b'-'){return;}
-        self.error_count.fetch_add(1,Relaxed);
-        if !self.errors_enabled.load(Relaxed){return;}
-        let prefix=reply.iter().take(32).position(|byte|*byte==b' ').and_then(|end|std::str::from_utf8(&reply[1..end]).ok()).unwrap_or("ERR");
-        let name=prefix.chars().map(|c|if c=='\r'||c=='\n'||c==':'{'_'}else{c}).collect::<String>();
-        let mut errors=self.errors.lock().unwrap();
-        if !errors.contains_key(&name)&&errors.len()>=128{self.errors_enabled.store(false,Relaxed);return;}
-        *errors.entry(name).or_default()+=1;
+    fn error(&self, reply: &[u8]) {
+        if reply.first() != Some(&b'-') {
+            return;
+        }
+        self.error_count.fetch_add(1, Relaxed);
+        if !self.errors_enabled.load(Relaxed) {
+            return;
+        }
+        let prefix = reply
+            .iter()
+            .take(32)
+            .position(|byte| *byte == b' ')
+            .and_then(|end| std::str::from_utf8(&reply[1..end]).ok())
+            .unwrap_or("ERR");
+        let name = prefix
+            .chars()
+            .map(|c| {
+                if c == '\r' || c == '\n' || c == ':' {
+                    '_'
+                } else {
+                    c
+                }
+            })
+            .collect::<String>();
+        let mut errors = self.errors.lock().unwrap();
+        if !errors.contains_key(&name) && errors.len() >= 128 {
+            self.errors_enabled.store(false, Relaxed);
+            return;
+        }
+        *errors.entry(name).or_default() += 1;
     }
-    pub(crate) fn error_info(&self)->String{
+    pub(crate) fn error_info(&self) -> String {
         use std::fmt::Write;
-        let mut out=String::from("# Errorstats\r\n");
-        for(name,count)in self.errors.lock().unwrap().iter(){let _=write!(out,"errorstat_{name}:count={count}\r\n");}
+        let mut out = String::from("# Errorstats\r\n");
+        for (name, count) in self.errors.lock().unwrap().iter() {
+            let _ = write!(out, "errorstat_{name}:count={count}\r\n");
+        }
         out
     }
     pub(crate) fn event(&self, name: &str, millis: u64) {
@@ -623,12 +737,12 @@ impl Stats {
                 t.calls = t.calls.saturating_add(c.calls.load(Relaxed));
                 t.nanos = t.nanos.saturating_add(c.nanos.load(Relaxed));
                 t.failures = t.failures.saturating_add(c.failures.load(Relaxed));
-                t.rejected=t.rejected.saturating_add(c.rejected.load(Relaxed));
+                t.rejected = t.rejected.saturating_add(c.rejected.load(Relaxed));
                 for (to, from) in t.histogram.iter_mut().zip(&c.histogram) {
                     *to = to.saturating_add(from.load(Relaxed));
                 }
             }
-            if t.calls != 0 || t.rejected!=0 {
+            if t.calls != 0 || t.rejected != 0 {
                 totals.push((names()[index].0, t));
             }
         }
@@ -651,8 +765,13 @@ impl Stats {
             }
         }
         self.events.lock().unwrap().clear();
-        self.errors.lock().unwrap().clear();self.errors_enabled.store(true,Relaxed);self.error_count.store(0,Relaxed);
-        self.slow_count.store(0,Relaxed);self.slow_sum.store(0,Relaxed);self.slow_max.store(0,Relaxed);self.off_cpu_events.store(0,Relaxed);
+        self.errors.lock().unwrap().clear();
+        self.errors_enabled.store(true, Relaxed);
+        self.error_count.store(0, Relaxed);
+        self.slow_count.store(0, Relaxed);
+        self.slow_sum.store(0, Relaxed);
+        self.slow_max.store(0, Relaxed);
+        self.off_cpu_events.store(0, Relaxed);
     }
     pub(crate) fn info(&self, commands: bool, latency: bool, stats: bool) -> String {
         use std::fmt::Write;
@@ -665,7 +784,14 @@ impl Stats {
                 text,
                 "# Stats\r\ntotal_commands_processed:{calls}\r\ntotal_error_replies:{failures}\r\n"
             );
-            let _=write!(text,"slowlog_commands_count:{}\r\nslowlog_commands_time_ms_max:{:.2}\r\nslowlog_commands_time_ms_sum:{:.2}\r\nslow_command_off_cpu_events:{}\r\n",self.slow_count.load(Relaxed),self.slow_max.load(Relaxed) as f64/1000.0,self.slow_sum.load(Relaxed) as f64/1000.0,self.off_cpu_events.load(Relaxed));
+            let _ = write!(
+                text,
+                "slowlog_commands_count:{}\r\nslowlog_commands_time_ms_max:{:.2}\r\nslowlog_commands_time_ms_sum:{:.2}\r\nslow_command_off_cpu_events:{}\r\n",
+                self.slow_count.load(Relaxed),
+                self.slow_max.load(Relaxed) as f64 / 1000.0,
+                self.slow_sum.load(Relaxed) as f64 / 1000.0,
+                self.off_cpu_events.load(Relaxed)
+            );
         }
         if commands {
             text.push_str("# Commandstats\r\n");
@@ -675,7 +801,11 @@ impl Stats {
                     "cmdstat_{name}:calls={},usec={},usec_per_call={:.2},rejected_calls={},failed_calls={}\r\n",
                     t.calls,
                     t.nanos / 1000,
-                    if t.calls==0{0.0}else{t.nanos as f64 / 1000.0 / t.calls as f64},
+                    if t.calls == 0 {
+                        0.0
+                    } else {
+                        t.nanos as f64 / 1000.0 / t.calls as f64
+                    },
                     t.rejected,
                     t.failures
                 );
@@ -1005,4 +1135,22 @@ pub(crate) fn admit(a: Args<'_>, out: &mut Vec<u8>) -> bool {
         return false;
     }
     true
+}
+
+pub(crate) fn monitored() -> bool {
+    CONTEXT.with_borrow(|context| {
+        context
+            .as_ref()
+            .is_some_and(|context| context.stats.monitors.active())
+    })
+}
+pub(crate) fn monitor_event(args: Args<'_>, database: Option<u64>, script: bool, early: bool) {
+    CONTEXT.with_borrow(|context| {
+        if let Some(context) = context {
+            context
+                .stats
+                .monitors
+                .feed(&context.record, args, database, script, early);
+        }
+    });
 }

@@ -1,6 +1,6 @@
 //! The query parser is shared by execution and diagnostics. Single terms borrow
 //! the request; boolean nodes allocate only when they have multiple children.
-use super::{FieldKind, QueryOptions, SearchIndex, invalid, text};
+use super::{FieldKind, QueryFilter, QueryOptions, SearchIndex, text};
 use std::{
     collections::{BTreeMap, BTreeSet},
     io,
@@ -10,6 +10,10 @@ mod explain;
 mod parser;
 mod pattern;
 mod positional;
+
+fn invalid(message: impl Into<String>) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidInput, message.into())
+}
 
 type Names<'a> = BTreeSet<&'a [u8]>;
 pub(super) struct ScoreTerm {
@@ -23,7 +27,12 @@ pub(super) enum ScorePart {
     Group {
         parts: Vec<ScorePart>,
         first: bool,
+        union: bool,
         eligible: Option<BTreeSet<u64>>,
+    },
+    Weighted {
+        factor: f64,
+        parts: Vec<ScorePart>,
     },
 }
 pub(super) type ScoreTerms = Vec<ScorePart>;
@@ -46,9 +55,18 @@ struct Term<'q> {
     raw: &'q [u8],
     kind: TermKind,
 }
+#[derive(Clone, Copy, Default)]
+struct Attributes {
+    weight: Option<f64>,
+    slop: Option<Option<usize>>,
+    in_order: Option<bool>,
+    phonetic: Option<bool>,
+}
 enum Node<'q> {
     Ignore,
     Empty,
+    EmptyText,
+    Missing(usize),
     All,
     Term(Term<'q>),
     Exact(Term<'q>),
@@ -59,6 +77,12 @@ enum Node<'q> {
         lo: (f64, bool),
         hi: (f64, bool),
     },
+    Geo {
+        field: usize,
+        center: crate::native::GeoPoint,
+        radius: f64,
+        unit: &'static str,
+    },
     Tag {
         field: usize,
         terms: Vec<Term<'q>>,
@@ -67,6 +91,7 @@ enum Node<'q> {
     Or(Vec<Node<'q>>),
     Not(Box<Node<'q>>),
     Optional(Box<Node<'q>>),
+    Attributes(Attributes, Box<Node<'q>>),
 }
 
 enum Selection<'a> {
@@ -106,8 +131,13 @@ pub(super) fn numeric_key(value: f64) -> u64 {
     }
 }
 impl SearchIndex {
-    pub(super) fn filter(&self, query: &[u8], options: QueryOptions) -> io::Result<QueryPlan<'_>> {
-        let root = parser::parse(self, query, options)?;
+    pub(super) fn filter(
+        &self,
+        query: &[u8],
+        options: QueryOptions,
+        filters: &[QueryFilter<'_>],
+    ) -> io::Result<QueryPlan<'_>> {
+        let root = self.query_root(query, options, filters)?;
         let mut evaluate = Evaluation {
             index: self,
             options,
@@ -130,8 +160,116 @@ impl SearchIndex {
     }
     /// Explain the actual parsed predicates without enumerating posting sets.
     pub fn explain(&self, query: &[u8], options: QueryOptions) -> io::Result<String> {
-        let root = parser::parse(self, query, options)?;
+        self.explain_with_filters(query, options, &[])
+    }
+    pub fn explain_with_filters(
+        &self,
+        query: &[u8],
+        options: QueryOptions,
+        filters: &[QueryFilter<'_>],
+    ) -> io::Result<String> {
+        let root = self.query_root(query, options, filters)?;
         Ok(explain::render(self, &root, options))
+    }
+    fn query_root<'q>(
+        &self,
+        query: &'q [u8],
+        options: QueryOptions,
+        filters: &[QueryFilter<'_>],
+    ) -> io::Result<Node<'q>> {
+        let root = parser::parse(self, query, options)?;
+        if filters.is_empty() {
+            return Ok(root);
+        }
+        let mut children = Vec::with_capacity(filters.len() + 1);
+        if !matches!(root, Node::All) {
+            children.push(root);
+        }
+        for filter in filters {
+            let (name, geo) = match filter {
+                QueryFilter::Numeric { field, .. } => (*field, false),
+                QueryFilter::Geo { field, .. } => (*field, true),
+            };
+            let field = self
+                .schema
+                .fields
+                .iter()
+                .position(|field| field.name == name);
+            let Some(field) = field else {
+                if options.dialect == 1 {
+                    children.push(Node::Empty);
+                    continue;
+                }
+                let name = String::from_utf8_lossy(name);
+                return Err(invalid(if geo {
+                    format!("SEARCH_QUERY_BAD Unknown Field, field: {name}")
+                } else {
+                    format!("SEARCH_QUERY_BAD Unknown Field '{name}'")
+                }));
+            };
+            let compatible = matches!(
+                (geo, &self.schema.fields[field].kind),
+                (true, FieldKind::Geo) | (false, FieldKind::Numeric)
+            );
+            if !compatible {
+                if options.dialect == 1 {
+                    children.push(Node::Empty);
+                    continue;
+                }
+                return Err(invalid(format!(
+                    "SEARCH_QUERY_BAD Field is not a {} field, field: {}",
+                    if geo { "geo" } else { "numeric" },
+                    String::from_utf8_lossy(name)
+                )));
+            }
+            children.push(match *filter {
+                QueryFilter::Numeric { lower, upper, .. } => {
+                    if lower.0 > upper.0 {
+                        return Err(invalid(format!(
+                            "SEARCH_SYNTAX Invalid numeric range (min > max): @{}:[{:.6} {:.6}]",
+                            String::from_utf8_lossy(name),
+                            lower.0,
+                            upper.0
+                        )));
+                    }
+                    if lower.0.is_nan() || upper.0.is_nan() {
+                        Node::Empty
+                    } else {
+                        Node::Numeric {
+                            field,
+                            lo: lower,
+                            hi: upper,
+                        }
+                    }
+                }
+                QueryFilter::Geo {
+                    center,
+                    radius,
+                    unit,
+                    ..
+                } => {
+                    if !(-180. ..=180.).contains(&center.longitude)
+                        || !(-90. ..=90.).contains(&center.latitude)
+                    {
+                        return Err(invalid("SEARCH_SYNTAX Invalid GeoFilter lat/lon"));
+                    }
+                    if radius <= 0. {
+                        return Err(invalid("SEARCH_SYNTAX Invalid GeoFilter radius"));
+                    }
+                    Node::Geo {
+                        field,
+                        center,
+                        radius,
+                        unit,
+                    }
+                }
+            });
+        }
+        Ok(if children.len() == 1 {
+            children.pop().unwrap()
+        } else {
+            Node::And(children)
+        })
     }
     fn numeric_range(&self, field: usize, lo: (f64, bool), hi: (f64, bool)) -> Names<'_> {
         let (lo, inclo) = (numeric_key(lo.0), lo.1);
@@ -193,6 +331,7 @@ impl<'i> Evaluation<'i> {
             self.scoring.push(ScorePart::Group {
                 parts,
                 first: false,
+                union: matches!(node, Node::Or(_)),
                 eligible,
             });
         }
@@ -207,6 +346,22 @@ impl<'i> Evaluation<'i> {
         Ok(match node {
             Node::Ignore => Selection::Ignore,
             Node::Empty => Selection::Rows(Names::new()),
+            Node::EmptyText => Selection::Rows(self.term(
+                Term {
+                    raw: b"",
+                    kind: TermKind::Word,
+                },
+                scope,
+                true,
+                None,
+            )),
+            Node::Missing(field) => {
+                let rows = self.index.data.missing.get(field);
+                self.postings_read = self
+                    .postings_read
+                    .saturating_add(rows.map_or(0, BTreeSet::len));
+                Selection::Rows(rows.into_iter().flatten().map(Vec::as_slice).collect())
+            }
             Node::All => {
                 self.scoring.push(ScorePart::Virtual);
                 Selection::All
@@ -227,7 +382,56 @@ impl<'i> Evaluation<'i> {
                 self.postings_read = self.postings_read.saturating_add(rows.len());
                 Selection::Rows(rows)
             }
+            Node::Geo {
+                field,
+                center,
+                radius,
+                unit,
+            } => {
+                let meters = radius
+                    * match *unit {
+                        "km" => 1000.,
+                        "ft" => 0.3048,
+                        "mi" => 1609.34,
+                        _ => 1.,
+                    };
+                let mut candidates = Names::new();
+                if !meters.is_finite() || center.latitude.abs() > 85.05112878 {
+                    candidates = self.index.numeric_range(
+                        *field,
+                        (f64::NEG_INFINITY, true),
+                        (f64::INFINITY, true),
+                    );
+                } else {
+                    for (lo, hi) in center.query_ranges(meters, None).into_iter().flatten() {
+                        candidates.extend(self.index.numeric_range(
+                            *field,
+                            (lo, true),
+                            (hi, false),
+                        ));
+                    }
+                }
+                self.postings_read = self.postings_read.saturating_add(candidates.len());
+                candidates.retain(|name| {
+                    self.index.data.docs[*name]
+                        .numbers
+                        .get(field)
+                        .is_some_and(|values| {
+                            values.iter().any(|score| {
+                                center.distance(crate::native::GeoPoint::decode(*score)) <= meters
+                            })
+                        })
+                });
+                Selection::Rows(candidates)
+            }
             Node::Tag { field, terms } => {
+                if terms.iter().any(|term| term.raw.is_empty())
+                    && !self.index.schema.fields[*field].options.index_empty
+                {
+                    return Err(invalid(
+                        "SEARCH_SYNTAX Use `INDEXEMPTY` in field creation in order to index and query for empty strings",
+                    ));
+                }
                 let mut names = Names::new();
                 for term in terms {
                     names.extend(self.term(*term, None, true, Some(*field)));
@@ -270,6 +474,67 @@ impl<'i> Evaluation<'i> {
             Node::Optional(child) => {
                 self.node(child, scope, true)?;
                 Selection::All
+            }
+            Node::Attributes(attributes, child) => {
+                let saved = self.options;
+                if let Some(slop) = attributes.slop {
+                    self.options.slop = slop;
+                }
+                if let Some(in_order) = attributes.in_order {
+                    self.options.in_order = in_order;
+                }
+                fn term_node(node: &Node<'_>) -> bool {
+                    match node {
+                        Node::Term(_) | Node::Exact(_) => true,
+                        Node::Scope(_, child) => term_node(child),
+                        _ => false,
+                    }
+                }
+                if let Some(phonetic) = attributes.phonetic
+                    && term_node(child)
+                {
+                    self.options.phonetic = Some(phonetic);
+                }
+                let first = self.scoring.len();
+                let result = self.node(child, scope, gated);
+                self.options = saved;
+                if let Some(factor) = attributes.weight {
+                    fn literal<'a>(node: &'a Node<'_>) -> Option<&'a [u8]> {
+                        match node {
+                            Node::Term(term) | Node::Exact(term) if term.kind == TermKind::Word => {
+                                Some(term.raw)
+                            }
+                            Node::Scope(_, child) => literal(child),
+                            _ => None,
+                        }
+                    }
+                    fn weight(parts: &mut [ScorePart], word: &[u8], factor: f64) {
+                        for part in parts {
+                            match part {
+                                ScorePart::Term(term) if term.word == word => {
+                                    let old = std::mem::replace(part, ScorePart::Virtual);
+                                    *part = ScorePart::Weighted {
+                                        factor,
+                                        parts: vec![old],
+                                    };
+                                }
+                                ScorePart::Group { parts, .. } => weight(parts, word, factor),
+                                _ => {}
+                            }
+                        }
+                    }
+                    if let Some(word) = literal(child) {
+                        weight(
+                            &mut self.scoring[first..],
+                            &text::lowercase(&text::unescape(word)),
+                            factor,
+                        );
+                    } else if self.scoring.len() > first {
+                        let parts = self.scoring.split_off(first);
+                        self.scoring.push(ScorePart::Weighted { factor, parts });
+                    }
+                }
+                result?
             }
             Node::Not(child) => {
                 let before = self.scoring.len();
@@ -340,7 +605,10 @@ impl<'i> Evaluation<'i> {
                     if *field != i || !word.starts_with(prefix) {
                         break;
                     }
-                    if word.starts_with(b"+") || !pattern::matches(term.kind, needle, word) {
+                    if word.starts_with(b"+")
+                        || word.starts_with(b"<")
+                        || !pattern::matches(term.kind, needle, word)
+                    {
                         continue;
                     }
                     expansions.insert(word);
@@ -373,6 +641,7 @@ impl<'i> Evaluation<'i> {
                 self.scoring.push(ScorePart::Group {
                     parts,
                     first: true,
+                    union: true,
                     eligible: None,
                 });
             }
@@ -391,6 +660,12 @@ impl<'i> Evaluation<'i> {
             };
             let mut words = BTreeSet::from([normalized.clone()]);
             if tag.is_none() && !exact && !self.options.verbatim {
+                if field.options.phonetic
+                    && self.options.phonetic != Some(false)
+                    && let Some(phonetic) = text::phonetic(&normalized)
+                {
+                    words.insert(phonetic);
+                }
                 if let Some(groups) = index.synonym_groups.get(&normalized) {
                     for &group in groups {
                         words.insert([b"+@".as_slice(), &index.schema.synonyms[group].0].concat());

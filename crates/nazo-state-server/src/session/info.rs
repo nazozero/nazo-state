@@ -33,11 +33,11 @@ pub(crate) fn run(
         text.push_str(&shared.memory.info(db)?);
     }
     if section(b"SERVER") {
-        text.push_str(&shared.shutdown.info());
         let (id, port) = shared
             .server_info
             .get_or_init(|| (crate::replication::primary::id(), 0));
         text.push_str(&format!("# Server\r\nnazo_version:{}\r\nredis_mode:{}\r\nprocess_id:{}\r\nrun_id:{}\r\ntcp_port:{}\r\n",env!("CARGO_PKG_VERSION"),if shared.sentinel.is_some(){"sentinel"}else if shared.cluster.is_some(){"cluster"}else{"standalone"},std::process::id(),id,port));
+        text.push_str(&shared.shutdown.info());
     }
     if section(b"SENTINEL")
         && let Some(sentinel) = &shared.sentinel
@@ -70,12 +70,22 @@ pub(crate) fn run(
         }
     }
     if section(b"REPLICATION") && shared.sentinel.is_none() {
-        text.push_str(
-            &shared
-                .follower
-                .info()
-                .unwrap_or_else(|| shared.primary.info()),
-        );
+        let mut replication = shared
+            .follower
+            .info()
+            .unwrap_or_else(|| shared.primary.info());
+        if replication.contains("master_failover_state:") {
+            replication = replication.replace(
+                "master_failover_state:no-failover",
+                &format!("master_failover_state:{}", shared.failover.state()),
+            );
+        } else {
+            replication.push_str(&format!(
+                "master_failover_state:{}\r\n",
+                shared.failover.state()
+            ));
+        }
+        text.push_str(&replication);
     }
     if section(b"PERSISTENCE") && shared.sentinel.is_none() {
         text.push_str(&shared.persistence.info());

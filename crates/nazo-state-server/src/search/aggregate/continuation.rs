@@ -71,6 +71,7 @@ pub(in crate::search) struct Continuation {
     schema: Schema,
     root: bool,
     total: usize,
+    dialect: u8,
     bytes: usize,
 }
 impl Continuation {
@@ -81,6 +82,7 @@ impl Continuation {
         mut available: BTreeSet<Vec<u8>>,
         mut loaded: BTreeSet<Vec<u8>>,
         total: Option<usize>,
+        dialect: u8,
     ) -> io::Result<Self> {
         let mut operations = Vec::with_capacity(steps.len());
         let mut program_bytes = 0usize;
@@ -154,6 +156,7 @@ impl Continuation {
         // Projection needs only source kind and field definitions; do not copy
         // vector training models, synonym tables or unrelated catalog state.
         let schema = Schema {
+            options: Default::default(),
             identity: Vec::new(),
             incarnation: 0,
             language: String::new(),
@@ -182,6 +185,7 @@ impl Continuation {
             schema,
             root: total.is_none(),
             total: total.unwrap_or(0),
+            dialect,
             bytes,
         })
     }
@@ -280,15 +284,23 @@ impl Continuation {
                         };
                         for field in fields {
                             let value = match &field.source {
-                                FieldSource::Existing(name) => row.get(name).cloned(),
+                                FieldSource::Existing(name) => {
+                                    row.get(name).cloned().map(super::loaded)
+                                }
                                 FieldSource::Document(name) => {
                                     if let (Some(hit), Some(content)) =
                                         (hit.as_ref(), content.as_ref())
                                     {
-                                        projected(&hit.with_fields(content), &self.schema, name)?
-                                            .map(Value::into_owned)
+                                        projected(
+                                            &hit.with_fields(content),
+                                            &self.schema,
+                                            name,
+                                            self.dialect,
+                                            false,
+                                        )?
+                                        .map(Value::into_owned)
                                     } else {
-                                        row.get(name).cloned()
+                                        row.get(name).cloned().map(super::loaded)
                                     }
                                 }
                             };
@@ -312,11 +324,12 @@ impl Continuation {
                             };
                             let current = hit.with_fields(&content);
                             for (name, raw) in content.iter()? {
-                                let value = projected(&current, &self.schema, name)?
-                                    .map(Value::into_owned)
-                                    .unwrap_or_else(|| {
-                                        Value::Bytes(std::borrow::Cow::Owned(raw.to_vec()))
-                                    });
+                                let value =
+                                    projected(&current, &self.schema, name, self.dialect, false)?
+                                        .map(Value::into_owned)
+                                        .unwrap_or_else(|| {
+                                            Value::Bytes(std::borrow::Cow::Owned(raw.to_vec()))
+                                        });
                                 charge(&mut charged, name.len() * 2 + value.size() + 96)?;
                                 row.insert(name, value);
                             }

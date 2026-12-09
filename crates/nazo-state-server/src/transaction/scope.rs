@@ -116,7 +116,9 @@ impl Drop for ScopeRows<'_> {
 }
 
 impl Rows for ScopeRows<'_> {
-    fn set_access(&mut self,index:usize,state:nazo_state::AccessMetadata)->io::Result<()> {self.rows.set_access(index,state)}
+    fn set_access(&mut self, index: usize, state: nazo_state::AccessMetadata) -> io::Result<()> {
+        self.rows.set_access(index, state)
+    }
     fn lookup(&self, key: &[u8]) -> Option<EntryRef<'_, [u8]>> {
         match self.indexes.get(key) {
             Some(index) => self.rows.entry(*index),
@@ -288,19 +290,22 @@ impl Transaction {
         connection_db: &mut u64,
         fieldsets: &mut crate::himport::Fieldsets,
         connection_replies: &mut crate::client::ReplyState,
-        version: RespVersion,
+        connection: &mut crate::session::controls::Controls<'_>,
         watches: Option<&Watches>,
         waiters: &Waiters,
         subscriptions: &mut crate::session::pubsub::Context<'_, '_>,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
-        let _capture=nazo_state::AccessSnapshot::enter();
+        let _capture = nazo_state::AccessSnapshot::enter();
+        let version = connection.version();
         let mut reply = Vec::new();
         let mut replies = *connection_replies;
         let mut pause = waiters.clients.pause_snapshot();
         let mut delayed = Vec::new();
         let mut selected = *connection_db;
-        let script_admission = self.runs_script().then(|| crate::script::Admission::capture(waiters));
+        let script_admission = self
+            .runs_script()
+            .then(|| crate::script::Admission::capture(waiters));
         let publications = crate::pubsub::Pending::new(waiters);
         let search = self
             .commands
@@ -343,9 +348,14 @@ impl Transaction {
                 replies.filter(&mut reply, reply_start);
                 reply_start = reply.len();
                 let args = command.args();
+                let _authority = connection.authority();
+                let _access = nazo_state::AccessNoTouch::client(connection.no_touch());
+                let version = connection.version();
+                subscriptions.version(version);
                 if !crate::acl::current_multi(args, &mut reply) {
                     continue;
                 }
+                let monitor = crate::client::monitor::Command::enter(args, selected);
                 if replies.command(args, &mut reply) {
                     continue;
                 }
@@ -368,7 +378,7 @@ impl Transaction {
                     || client_control(args)
                     || crate::persistence::deferred(args)
                 {
-                    delayed.push((reply.len(), args, replies.enabled()));
+                    delayed.push((reply.len(), args, replies.enabled(), version));
                     continue;
                 }
                 if matches!(command.keys, Keys::Select) {
@@ -380,6 +390,7 @@ impl Transaction {
                     match selected_id {
                         Ok(id) => {
                             selected = id;
+                            monitor.database(selected);
                             reply.extend_from_slice(resp::OK);
                         }
                         Err(error) => resp::error(&mut reply, error),
@@ -474,6 +485,10 @@ impl Transaction {
                     reply.extend_from_slice(resp::OK);
                     continue;
                 }
+                if args.at(0).eq_ignore_ascii_case(b"FAILOVER") {
+                    waiters.failover.command(waiters, args, &mut reply)?;
+                    continue;
+                }
                 if args.at(0).eq_ignore_ascii_case(b"CONFIG")
                     && waiters
                         .config
@@ -494,10 +509,16 @@ impl Transaction {
                     .with_cluster_mode(waiters.cluster.is_some())
                     .with_script_mode(matches!(command.keys, Keys::Script));
                 let database = Database::new(&staged, selected).with_waiters(waiters);
-                if args.at(0).eq_ignore_ascii_case(b"INFO") {
+                if connection.command(&staged, selected, waiters, args, &mut reply)? {
+                    // Connection changes take effect before the following child.
+                } else if args.at(0).eq_ignore_ascii_case(b"INFO") {
                     crate::session::info::run(&staged, waiters, args, version, &mut reply)?;
                 } else if args.at(0).eq_ignore_ascii_case(b"ROLE") {
-                    if !waiters.follower.command(args, &mut reply) { waiters.primary.role(&mut reply); }
+                    if waiters.follower.active() {
+                        waiters.follower.command(args, &mut reply);
+                    } else {
+                        waiters.primary.role(&mut reply);
+                    }
                 } else if matches!(command.keys, Keys::HashImport) {
                     imported
                         .as_mut()
@@ -535,7 +556,8 @@ impl Transaction {
                                 .cluster
                                 .as_ref()
                                 .and_then(|_| watched.as_ref().map(|guard| guard.scope.as_ref())),
-                            admission: script_admission.expect("script acquired admission snapshot"),
+                            admission: script_admission
+                                .expect("script acquired admission snapshot"),
                         }),
                         &mut reply,
                     );
@@ -595,7 +617,7 @@ impl Transaction {
             }
             let mut controls = Vec::with_capacity(delayed.len());
             let deferred_jobs = crate::persistence::Batch::enter();
-            for (at, args, emit) in delayed {
+            for (at, args, emit, version) in delayed {
                 let mut control = Vec::new();
                 if client_control(args) {
                     let current = self

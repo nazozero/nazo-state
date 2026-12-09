@@ -315,7 +315,9 @@ impl<const SYNC: bool> PersistentPreparedRead<'_, SYNC> {
 }
 
 impl<const SYNC: bool> crate::MemoryIntrospection for PersistentStore<SYNC> {
-    fn track_access(&self,word:u32)->Option<Box<crate::AccessState>>{crate::MemoryIntrospection::track_access(&self.inner,word)}
+    fn track_access(&self, word: u32) -> Option<Box<crate::AccessState>> {
+        crate::MemoryIntrospection::track_access(&self.inner, word)
+    }
     fn access_config(&self) -> crate::AccessConfig {
         self.inner.access_config()
     }
@@ -1270,7 +1272,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 crate::TransactionEdit::Put {
                     value,
                     expires_at,
-                    no_evict, ..} => Some(
+                    no_evict,
+                    ..
+                } => Some(
                     put_operation(key, value, *expires_at, &mut times)?.with_no_evict(*no_evict),
                 ),
                 crate::TransactionEdit::Metadata {

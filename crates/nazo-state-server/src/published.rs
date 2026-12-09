@@ -30,7 +30,7 @@ impl<const SYNC: bool> Published<SYNC> {
         keys: &[&[u8]],
         edit: impl FnOnce(&Staged<'_, OrderedBatch<'_>>) -> io::Result<R>,
     ) -> io::Result<R> {
-        let _capture=nazo_state::AccessSnapshot::enter();
+        let _capture = nazo_state::AccessSnapshot::enter();
         self.0.ordered_batch(keys, |batch| {
             let result = edit(
                 &Staged::new(keys, batch)

@@ -7,6 +7,15 @@ pub(super) fn run<E: Engine>(
     out: &mut Vec<u8>,
 ) -> io::Result<bool> {
     let n = a.len();
+    if name == b"PFSELFTEST" {
+        if n != 1 {
+            resp::wrong_arity(out, name);
+        } else {
+            HyperLogLog::self_test()?;
+            out.extend_from_slice(resp::OK);
+        }
+        return Ok(true);
+    }
     if name == b"PFDEBUG" {
         if n != 3 {
             resp::wrong_arity(out, name);

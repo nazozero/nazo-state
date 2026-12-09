@@ -43,7 +43,9 @@ impl OrderedBatch<'_> {
     pub fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>> {
         let entry = match self.changes.get(index)? {
             RowChange::Value(Change::Keep) | RowChange::Touch => self.original[index]?,
-            RowChange::Expiration(at) => EntryRef { access: self.original[index].and_then(|entry|entry.access),
+            RowChange::Expiration(at) => EntryRef {
+                allocated_bytes: self.original[index]?.allocated_bytes,
+                access: self.original[index].and_then(|entry| entry.access),
                 access_word: self.original[index].map_or_else(
                     || crate::AccessConfig::modified_word(0),
                     |row| crate::AccessConfig::modified_word(row.access_word),
@@ -55,7 +57,9 @@ impl OrderedBatch<'_> {
             RowChange::Metadata {
                 expires_at,
                 no_evict,
-            } => EntryRef { access: self.original[index].and_then(|entry|entry.access),
+            } => EntryRef {
+                allocated_bytes: self.original[index]?.allocated_bytes,
+                access: self.original[index].and_then(|entry| entry.access),
                 access_word: self.original[index].map_or_else(
                     || crate::AccessConfig::modified_word(0),
                     |row| crate::AccessConfig::modified_word(row.access_word),
@@ -67,8 +71,24 @@ impl OrderedBatch<'_> {
             RowChange::Put {
                 value,
                 expires_at,
-                no_evict, access,} => EntryRef { access: match access { crate::AccessMetadata::Preserve => self.original[index].and_then(|entry|entry.access), _ => access.reference() },
-                access_word: access.word().unwrap_or_else(||self.original[index].map_or_else(||crate::AccessConfig::modified_word(0),|row|row.access_word)),
+                no_evict,
+                access,
+            } => EntryRef {
+                allocated_bytes: value.capacity()
+                    + std::mem::size_of::<RowChange<Vec<u8>>>()
+                    + access.allocated_bytes(),
+                access: match access {
+                    crate::AccessMetadata::Preserve => {
+                        self.original[index].and_then(|entry| entry.access)
+                    }
+                    _ => access.reference(),
+                },
+                access_word: access.word().unwrap_or_else(|| {
+                    self.original[index].map_or_else(
+                        || crate::AccessConfig::modified_word(0),
+                        |row| row.access_word,
+                    )
+                }),
                 value: value.as_slice(),
                 expires_at: *expires_at,
                 no_evict: *no_evict,
@@ -77,7 +97,9 @@ impl OrderedBatch<'_> {
             #[cfg(feature = "key-watch")]
             RowChange::MissingDelete => return None,
             RowChange::Value(Change::Put { value, expires_at })
-            | RowChange::Representation { value, expires_at } => EntryRef { access: self.original[index].and_then(|entry|entry.access),
+            | RowChange::Representation { value, expires_at } => EntryRef {
+                allocated_bytes: value.capacity() + std::mem::size_of::<RowChange<Vec<u8>>>(),
+                access: self.original[index].and_then(|entry| entry.access),
                 access_word: self.original[index].map_or_else(
                     || crate::AccessConfig::modified_word(0),
                     |row| crate::AccessConfig::modified_word(row.access_word),
@@ -146,7 +168,15 @@ impl OrderedBatch<'_> {
         Ok(false)
     }
 
-    pub fn set_access(&mut self,index:usize,state:crate::AccessMetadata)->io::Result<()> {match self.changes.get_mut(index){Some(RowChange::Put{access,..})=>{*access=state;Ok(())},_=>Err(io::Error::other("private access requires a staged value"))}}
+    pub fn set_access(&mut self, index: usize, state: crate::AccessMetadata) -> io::Result<()> {
+        match self.changes.get_mut(index) {
+            Some(RowChange::Put { access, .. }) => {
+                *access = state;
+                Ok(())
+            }
+            _ => Err(io::Error::other("private access requires a staged value")),
+        }
+    }
 
     /// Stage one change. Keep preserves previous writes to this position.
     pub fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()> {
@@ -182,12 +212,23 @@ impl OrderedBatch<'_> {
             if let Change::Put { value, .. } = &change {
                 self.owned_bytes = self.owned_bytes.saturating_add(value.capacity());
             }
-            let access = if was_missing && matches!(change, Change::Put { .. }) { crate::AccessMetadata::Word(crate::AccessConfig::modified_word(0)) } else if matches!(change, Change::Put { .. }) { match current { RowChange::Put { access, .. } => std::mem::take(access), _ => Default::default() } } else { Default::default() };
+            let access = if was_missing && matches!(change, Change::Put { .. }) {
+                crate::AccessMetadata::Word(crate::AccessConfig::modified_word(0))
+            } else if matches!(change, Change::Put { .. }) {
+                match current {
+                    RowChange::Put { access, .. } => std::mem::take(access),
+                    _ => Default::default(),
+                }
+            } else {
+                Default::default()
+            };
             *current = match change {
                 Change::Put { value, expires_at } => RowChange::Put {
                     value,
                     expires_at,
-                    no_evict, access,},
+                    no_evict,
+                    access,
+                },
                 other => RowChange::Value(other),
             };
             #[cfg(feature = "key-watch")]
@@ -239,7 +280,9 @@ impl OrderedBatch<'_> {
                 self.changes[index] = RowChange::Put {
                     value: std::mem::take(value),
                     expires_at,
-                    no_evict, access: Default::default(),};
+                    no_evict,
+                    access: Default::default(),
+                };
             }
             change => {
                 *change = RowChange::Metadata {
@@ -289,7 +332,9 @@ impl OrderedBatch<'_> {
                 self.changes[index] = RowChange::Put {
                     value: std::mem::take(value),
                     expires_at: *expires_at,
-                    no_evict, access: Default::default(),};
+                    no_evict,
+                    access: Default::default(),
+                };
             }
             _ => {
                 let entry = self.entry(index).unwrap();
@@ -300,7 +345,9 @@ impl OrderedBatch<'_> {
                 self.changes[index] = RowChange::Put {
                     value,
                     expires_at,
-                    no_evict, access: Default::default(),};
+                    no_evict,
+                    access: Default::default(),
+                };
             }
         }
         self.patches[index] = relative.then_some(patch);
@@ -447,7 +494,9 @@ impl OrderedBatch<'_> {
                     RowChange::Put {
                         value,
                         expires_at,
-                        no_evict, ..} => Some(
+                        no_evict,
+                        ..
+                    } => Some(
                         super::put_operation(self.keys[i], value, *expires_at, times)?
                             .with_no_evict(*no_evict),
                     ),

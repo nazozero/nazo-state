@@ -22,6 +22,7 @@ pub(crate) struct Settings {
     pub min_prefix: usize,
     pub max_expansions: usize,
     pub min_stem: usize,
+    pub min_phonetic: usize,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -37,10 +38,15 @@ impl Default for Settings {
             min_prefix: 2,
             max_expansions: 200,
             min_stem: 4,
+            min_phonetic: 3,
         }
     }
 }
 const OPTIONS: &[(&[u8], &str)] = &[
+    (
+        b"MIN_PHONETIC_TERM_LEN",
+        "Minimum word length to index as a phonetic token",
+    ),
     (b"MINPREFIX", "Set the minimum prefix for expansions (`*`)"),
     (
         b"MINSTEMLEN",
@@ -106,6 +112,7 @@ fn integer(raw: &[u8], minimum: i64) -> io::Result<i64> {
 impl Settings {
     pub(super) fn query(self, dialect: Option<u8>) -> QueryOptions {
         QueryOptions {
+            scorer: nazo_state::native::search::Scorer::parse(self.scorer).unwrap_or_default(),
             dialect: dialect.unwrap_or(self.dialect),
             min_prefix: self.min_prefix,
             max_expansions: self.max_expansions,
@@ -187,6 +194,11 @@ impl Settings {
                 self.tanh_factor = value;
             }
             b"MINPREFIX" => self.min_prefix = (integer(raw, 1)? as usize).min(u32::MAX as usize),
+            b"MIN_PHONETIC_TERM_LEN" => {
+                self.min_phonetic = u32::try_from(integer(raw, 1)?).map_err(|_| {
+                    invalid("SEARCH_PARSE_ARGS Could not convert argument to expected type")
+                })? as usize
+            }
             b"MAXEXPANSIONS" | b"MAXPREFIXEXPANSIONS" => {
                 self.max_expansions = (integer(raw, 1)? as usize).min(u32::MAX as usize)
             }
@@ -226,6 +238,7 @@ impl Settings {
             b"MINPREFIX" => self.min_prefix,
             b"MAXEXPANSIONS" | b"MAXPREFIXEXPANSIONS" => self.max_expansions,
             b"MINSTEMLEN" => self.min_stem,
+            b"MIN_PHONETIC_TERM_LEN" => self.min_phonetic,
             b"WORKERS" => 0,
             _ => unreachable!(),
         };
@@ -249,28 +262,43 @@ pub(super) fn command(
     };
     if sub.eq_ignore_ascii_case(b"SET") {
         if a.len() < 3 {
-            let mut name = a.at(0).to_vec(); name.extend_from_slice(b"|SET");
+            let mut name = a.at(0).to_vec();
+            name.extend_from_slice(b"|SET");
             resp::wrong_arity(out, &name);
             return Ok(());
         }
-        if !OPTIONS.iter().any(|(name, _)| name.eq_ignore_ascii_case(a.at(2))) {
+        if !OPTIONS
+            .iter()
+            .any(|(name, _)| name.eq_ignore_ascii_case(a.at(2)))
+        {
             return Err(invalid("SEARCH_OPTION_INVALID Invalid option"));
         }
-        let value = a.get(3).ok_or_else(|| invalid("SEARCH_PARSE_ARGS Expected an argument, but none provided"))?;
+        let value = a
+            .get(3)
+            .ok_or_else(|| invalid("SEARCH_PARSE_ARGS Expected an argument, but none provided"))?;
         let mut next = *settings;
         next.set(a.at(2), value)?;
-        if a.at(2).eq_ignore_ascii_case(b"MINSTEMLEN") {
+        if a.at(2).eq_ignore_ascii_case(b"MINSTEMLEN")
+            || a.at(2).eq_ignore_ascii_case(b"MIN_PHONETIC_TERM_LEN")
+        {
             cache
                 .ok_or_else(|| invalid("ERR search indexing configuration is unavailable"))?
                 .set_indexing_options(nazo_state::native::search::IndexingOptions {
                     min_stem: next.min_stem as u32,
+                    min_phonetic: next.min_phonetic as u32,
                 })?;
         }
         *settings = next;
-        out.extend_from_slice(if a.len() > 4 { b"+EXCESSARGS\r\n" } else { resp::OK });
+        out.extend_from_slice(if a.len() > 4 {
+            b"+EXCESSARGS\r\n"
+        } else {
+            resp::OK
+        });
     } else if sub.eq_ignore_ascii_case(b"GET") || sub.eq_ignore_ascii_case(b"HELP") {
         if a.len() < 3 {
-            let mut name = a.at(0).to_vec(); name.push(b'|'); name.extend_from_slice(sub);
+            let mut name = a.at(0).to_vec();
+            name.push(b'|');
+            name.extend_from_slice(sub);
             resp::wrong_arity(out, &name);
             return Ok(());
         }
@@ -300,7 +328,8 @@ pub(super) fn command(
     } else {
         return Err(invalid(format!(
             "ERR unknown subcommand '{}'. Try {} HELP.",
-            String::from_utf8_lossy(sub), String::from_utf8_lossy(a.at(0)).to_ascii_uppercase()
+            String::from_utf8_lossy(sub),
+            String::from_utf8_lossy(a.at(0)).to_ascii_uppercase()
         )));
     }
     Ok(())

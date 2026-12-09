@@ -18,7 +18,7 @@ use std::{
     io::{self, Write},
     path::{Path, PathBuf},
     sync::{
-        Arc, Mutex, OnceLock,
+        Arc, Condvar, Mutex, OnceLock,
         atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering},
     },
     time::{Duration, SystemTime, UNIX_EPOCH},
@@ -193,7 +193,7 @@ pub(crate) enum Job {
     Rewrite,
     Backup,
 }
-type Execute = dyn Fn(Job, u64) -> io::Result<()> + Send + Sync;
+type Execute = dyn Fn(Job, u64, u64) -> io::Result<()> + Send + Sync;
 
 #[derive(Default)]
 struct Backup {
@@ -268,6 +268,8 @@ pub(crate) struct Persistence {
     recording: AtomicBool,
     failed: AtomicBool,
     sync_worker: AtomicBool,
+    background: Mutex<usize>,
+    background_done: Condvar,
 }
 impl Default for Persistence {
     fn default() -> Self {
@@ -282,6 +284,8 @@ impl Default for Persistence {
             recording: AtomicBool::new(false),
             failed: AtomicBool::new(false),
             sync_worker: AtomicBool::new(false),
+            background: Mutex::new(0),
+            background_done: Condvar::new(),
         }
     }
 }
@@ -719,16 +723,24 @@ impl Persistence {
             .ok_or_else(|| io::Error::other("background persistence unavailable"))?
             .clone();
         let owner = self.clone();
-        self.state.lock().unwrap().job_started = true;
+        let epoch = {
+            let mut state = self.state.lock().unwrap();
+            state.job_started = true;
+            state.background_epoch
+        };
+        *self.background.lock().unwrap() += 1;
+        let running = Background(self.clone());
         std::thread::Builder::new()
             .name("nazo-persistence".into())
             .spawn(move || {
-                let result = execute(job, generation);
+                let _running = running;
+                let result = execute(job, generation, epoch);
                 let next = {
                     let mut state = owner.state.lock().unwrap();
                     state.job = None;
                     state.job_started = false;
                     match job {
+                        _ if state.background_epoch != epoch => {}
                         Job::Save => {
                             state.last_save_ok = result.is_ok();
                             if result.is_ok() {
@@ -753,6 +765,13 @@ impl Persistence {
                 };
                 if let Some(next) = next {
                     let _ = owner.spawn(next);
+                }
+            })
+            .inspect_err(|_| {
+                let mut state = self.state.lock().unwrap();
+                if state.background_epoch == epoch {
+                    state.job = None;
+                    state.job_started = false;
                 }
             })?;
         Ok(())
@@ -1102,6 +1121,14 @@ impl Persistence {
             }
             self.note_recording(&state);
         }
+        // Cancelled owners must drop their temporary files before the server
+        // exits. Never wait with history/state held: a rewrite may be finishing
+        // its manifest switch under those same locks.
+        let mut background = self.background.lock().unwrap();
+        while *background != 0 {
+            background = self.background_done.wait(background).unwrap();
+        }
+        drop(background);
         let mut history = shared.primary.lock_if_active();
         if let Some(history) = history.as_mut() {
             shared.primary.capture(history, db);
@@ -1138,6 +1165,15 @@ impl Persistence {
     }
 }
 
+struct Background(Arc<Persistence>);
+impl Drop for Background {
+    fn drop(&mut self) {
+        let mut active = self.0.background.lock().unwrap();
+        *active -= 1;
+        self.0.background_done.notify_all();
+    }
+}
+
 pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
     db: &Arc<E>,
     shared: &Arc<Waiters>,
@@ -1161,19 +1197,27 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
     let waiters = Arc::downgrade(shared);
     persistence
         .execute
-        .set(Arc::new(move |job, generation| {
+        .set(Arc::new(move |job, generation, epoch| {
             let db = backend.upgrade().ok_or(io::ErrorKind::NotConnected)?;
             let shared = waiters.upgrade().ok_or(io::ErrorKind::NotConnected)?;
-            run_job(&*db, &shared, job, generation)
+            run_job(&*db, &shared, job, generation, epoch)
         }))
         .map_err(|_| io::Error::other("persistence already bound"))?;
     crate::shutdown::bind(db, shared)?;
     Ok(())
 }
-fn run_job(db: &impl Engine, shared: &Waiters, job: Job, generation: u64) -> io::Result<()> {
+fn run_job(
+    db: &impl Engine,
+    shared: &Waiters,
+    job: Job,
+    generation: u64,
+    background_epoch: u64,
+) -> io::Result<()> {
     let owner = &shared.persistence;
     let options = owner.options();
-    let background_epoch = owner.state.lock().unwrap().background_epoch;
+    if owner.state.lock().unwrap().background_epoch != background_epoch {
+        return Ok(());
+    }
     let mut history = shared.primary.lock_if_active();
     if let Some(h) = history.as_mut() {
         shared.primary.preflight(h, db);

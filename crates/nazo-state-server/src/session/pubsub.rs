@@ -11,6 +11,9 @@ pub(crate) struct Context<'a, 'b> {
     original: Option<(Memberships, Memberships)>,
 }
 impl<'a, 'b> Context<'a, 'b> {
+    pub(crate) fn version(&mut self, version: RespVersion) {
+        self.version = version;
+    }
     pub(super) fn new(
         normal: &'a mut Option<Box<Subscriber>>,
         shards: &'a mut Option<Box<Subscriber>>,

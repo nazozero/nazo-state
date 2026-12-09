@@ -5,7 +5,7 @@ use crate::{
     resp_codec::RespVersion,
 };
 use nazo_state::native::search::{
-    DocumentKind, FieldKind, Knn, Schema, SearchIndex, SearchMatch, SearchValue,
+    DocumentKind, FieldKind, Knn, QueryFilter, Schema, SearchIndex, SearchMatch, SearchValue,
 };
 use std::{
     borrow::Cow,
@@ -22,6 +22,10 @@ struct Options<'a> {
     sort: Option<(&'a [u8], bool)>,
     no_content: bool,
     with_scores: bool,
+    with_payloads: bool,
+    with_sortkeys: bool,
+    explain_scores: bool,
+    payload: Option<&'a [u8]>,
     scorer: Option<&'a [u8]>,
     dialect: Option<u8>,
     verbatim: bool,
@@ -30,6 +34,8 @@ struct Options<'a> {
     in_order: bool,
     in_fields: Option<Vec<&'a [u8]>>,
     keys: Option<BTreeSet<&'a [u8]>>,
+    filters: Vec<QueryFilter<'a>>,
+    empty_filter_value: bool,
 }
 fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
     let mut opt = Options::default();
@@ -41,7 +47,60 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
         } else if c.eat(b"INORDER") {
             opt.in_order = true;
         } else if c.eat(b"SLOP") {
-            opt.slop = Some(c.number()?);
+            let raw = c.get().map_err(|_| invalid(
+                "SEARCH_PARSE_ARGS Bad arguments for SLOP: Expected an argument, but none provided"
+            ))?;
+            let value = std::str::from_utf8(raw).ok().and_then(|raw| raw.parse::<i32>().ok())
+                .ok_or_else(|| invalid("SEARCH_PARSE_ARGS Bad arguments for SLOP: Could not convert argument to expected type"))?;
+            opt.slop = usize::try_from(value).ok();
+        } else if c.eat(b"FILTER") {
+            c.end(3)
+                .map_err(|_| invalid("SEARCH_PARSE_ARGS FILTER requires 3 arguments"))?;
+            let field = c.get()?;
+            let lower = c.get()?;
+            let upper = c.get()?;
+            opt.empty_filter_value |= lower.is_empty() || upper.is_empty();
+            opt.filters.push(QueryFilter::Numeric {
+                field,
+                lower: numeric_bound(lower, true)?,
+                upper: numeric_bound(upper, false)?,
+            });
+        } else if c.eat(b"GEOFILTER") {
+            c.end(5)
+                .map_err(|_| invalid("SEARCH_PARSE_ARGS GEOFILTER requires 5 arguments"))?;
+            let field = c.get()?;
+            let mut number = |label: &str| -> io::Result<f64> {
+                let raw = c.get()?;
+                if raw.is_empty() {
+                    opt.empty_filter_value = true;
+                    return Ok(0.);
+                }
+                std::str::from_utf8(raw).ok().and_then(|raw| raw.trim_start().parse::<f64>().ok())
+                    .filter(|n| !n.is_nan())
+                    .ok_or_else(|| invalid(format!("SEARCH_PARSE_ARGS Bad arguments for <{label}>: Could not convert argument to expected type")))
+            };
+            let longitude = number("lon")?;
+            let latitude = number("lat")?;
+            let radius = number("radius")?;
+            let raw = c.get()?;
+            let unit = ["m", "km", "ft", "mi"]
+                .into_iter()
+                .find(|unit| raw.eq_ignore_ascii_case(unit.as_bytes()))
+                .ok_or_else(|| {
+                    invalid(format!(
+                        "SEARCH_PARSE_ARGS Unknown distance unit {}",
+                        String::from_utf8_lossy(raw)
+                    ))
+                })?;
+            opt.filters.push(QueryFilter::Geo {
+                field,
+                center: nazo_state::native::GeoPoint {
+                    longitude,
+                    latitude,
+                },
+                radius,
+                unit,
+            });
         } else if c.eat(b"INFIELDS") {
             let count = c.number()?;
             let end = c.end(count)?;
@@ -93,20 +152,20 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
         } else if c.eat(b"LIMIT") {
             opt.skip = c.number()?;
             opt.limit = Some(c.number()?);
+        } else if c.eat(b"WITHPAYLOADS") {
+            opt.with_payloads = true;
+        } else if c.eat(b"WITHSORTKEYS") {
+            opt.with_sortkeys = true;
+        } else if c.eat(b"EXPLAINSCORE") {
+            opt.explain_scores = true;
+        } else if c.eat(b"PAYLOAD") {
+            opt.payload = Some(c.get()?);
         } else if c.eat(b"WITHSCORES") {
             opt.with_scores = true;
         } else if c.eat(b"SCORER") {
             let scorer = c.get()?;
-            if ![
-                b"BM25STD".as_slice(),
-                b"DOCSCORE",
-                b"BM25STD.NORM",
-                b"BM25STD.TANH",
-            ]
-            .iter()
-            .any(|s| scorer.eq_ignore_ascii_case(s))
-            {
-                return Err(invalid("ERR unsupported text scorer"));
+            if nazo_state::native::search::Scorer::parse(scorer).is_none() {
+                return Err(invalid("SEARCH_SCORER_UNRECOGNIZED Unknown scorer type"));
             }
             opt.scorer = Some(scorer);
         } else if c.eat(b"NOCONTENT") {
@@ -128,7 +187,55 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
             )));
         }
     }
+    if opt.explain_scores && !opt.with_scores {
+        return Err(invalid(
+            "SEARCH_PARSE_ARGS EXPLAINSCORE must be accompanied with WITHSCORES",
+        ));
+    }
     Ok(opt)
+}
+
+fn numeric_bound(raw: &[u8], lower: bool) -> io::Result<(f64, bool)> {
+    let (raw, inclusive) = raw
+        .strip_prefix(b"(")
+        .map_or((raw, true), |raw| (raw, false));
+    let infinity = if lower {
+        raw.eq_ignore_ascii_case(b"-inf")
+    } else {
+        raw.strip_prefix(b"+")
+            .unwrap_or(raw)
+            .eq_ignore_ascii_case(b"inf")
+    };
+    let value = if infinity {
+        Some(if lower {
+            f64::NEG_INFINITY
+        } else {
+            f64::INFINITY
+        })
+    } else if raw.is_empty() {
+        Some(0.)
+    } else {
+        std::str::from_utf8(raw)
+            .ok()
+            .and_then(|raw| raw.trim_start().parse::<f64>().ok())
+            .filter(|n| !n.is_infinite())
+    };
+    value.map(|value| (value, inclusive)).ok_or_else(|| {
+        invalid(format!(
+            "SEARCH_PARSE_ARGS Bad {} range: {}",
+            if lower { "lower" } else { "upper" },
+            String::from_utf8_lossy(raw)
+        ))
+    })
+}
+
+fn validate_filters(opt: &Options<'_>, dialect: u8) -> io::Result<()> {
+    if dialect >= 2 && opt.empty_filter_value {
+        return Err(invalid(
+            "SEARCH_PARSE_ARGS Numeric/Geo filter value/s cannot be empty",
+        ));
+    }
+    Ok(())
 }
 pub(super) fn dialect(c: &mut Cursor<'_>) -> io::Result<u8> {
     let raw = c
@@ -241,7 +348,9 @@ pub(super) fn parse<'a>(
             label,
         ));
     }
-    let Some(at) = expr.windows(2).position(|s| s == b"=>") else {
+    let Some(at) = expr.windows(2).enumerate().find_map(|(at, s)| {
+        (s == b"=>" && expr[at + 2..].trim_ascii_start().starts_with(b"[")).then_some(at)
+    }) else {
         return Ok((parameters(expr, params)?, None, Vec::new()));
     };
     let filter = expr[..at].trim_ascii();
@@ -341,6 +450,10 @@ pub(super) fn parameters<'a>(
             at += 1;
         }
         let name = &query[start..at];
+        if query[at..].trim_ascii_start().starts_with(b":") {
+            out.extend_from_slice(&query[start - 1..at]);
+            continue;
+        }
         let value = params.get(name).ok_or_else(|| {
             invalid(format!(
                 "SEARCH_PARAM_MISSING No such parameter `{}`",
@@ -388,6 +501,9 @@ fn native_options(
     query.no_stopwords = opt.no_stopwords;
     query.slop = opt.slop;
     query.in_order = opt.in_order;
+    query.scorer = nazo_state::native::search::Scorer::parse(opt.scorer.unwrap_or(settings.scorer))
+        .unwrap_or_default();
+    query.explain_scores = opt.explain_scores;
     query
 }
 
@@ -402,6 +518,9 @@ pub(super) fn parameter_dialect(expression: &[u8], dialect: u8) -> io::Result<()
                 .iter()
                 .position(|byte| !byte.is_ascii_alphanumeric() && *byte != b'_')
                 .map_or(expression.len(), |length| offset + 1 + length);
+            if expression[end..].trim_ascii_start().starts_with(b":") {
+                continue;
+            }
             return Err(invalid(format!(
                 "SEARCH_SYNTAX Syntax error at offset {offset} near {}",
                 String::from_utf8_lossy(&expression[offset + 1..end])
@@ -422,9 +541,10 @@ pub(super) fn explain(
     use std::fmt::Write;
     let expression = c.get()?;
     let opt = options(&mut c)?;
+    validate_filters(&opt, native_options(&opt, settings).dialect)?;
     parameter_dialect(expression, native_options(&opt, settings).dialect)?;
     let (filter, vector, label) = parse(expression, &opt.params)?;
-    let text = index.explain(&filter, native_options(&opt, settings))?;
+    let text = index.explain_with_filters(&filter, native_options(&opt, settings), &opt.filters)?;
     let text = if let Some(vector) = vector {
         let field = index
             .schema()
@@ -482,59 +602,58 @@ pub(super) fn explain(
     Ok(())
 }
 
-// RediSearch renders distances as twelve significant digits.
-pub(super) fn score(value: f64) -> String {
-    if value == 0.0 {
-        return "0".to_owned();
-    }
-    if !value.is_finite() {
-        return value.to_string();
-    }
-    if value.fract() == 0.0 && value >= i64::MIN as f64 && value < -(i64::MIN as f64) {
-        return (value as i64).to_string();
-    }
-    let scientific = format!("{value:.11e}");
-    let (mantissa, exp) = scientific.split_once('e').unwrap();
-    let exponent: i32 = exp.parse().unwrap();
-    if !(-4..12).contains(&exponent) {
-        return format!(
-            "{}e{exponent:+03}",
-            mantissa.trim_end_matches('0').trim_end_matches('.')
-        );
-    }
-    let digits = (11 - exponent).max(0) as usize;
-    let fixed = format!("{value:.digits$}");
-    if fixed.contains('.') {
-        fixed.trim_end_matches('0').trim_end_matches('.').to_owned()
-    } else {
-        fixed
+pub(super) use nazo_state::native::search::expression::format_number as score;
+
+#[derive(Clone)]
+pub(super) enum ReturnedValue<'a> {
+    Bytes(Cow<'a, [u8]>),
+    Null,
+}
+impl ReturnedValue<'_> {
+    pub(super) fn as_bytes(&self) -> Option<&[u8]> {
+        match self {
+            Self::Bytes(value) => Some(value),
+            Self::Null => None,
+        }
     }
 }
-fn field_value<'a>(
+pub(super) fn sorting_value<'a>(
     doc: &'a SearchMatch<'_>,
     schema: &Schema,
     name: &[u8],
-) -> io::Result<Option<Cow<'a, [u8]>>> {
+) -> io::Result<Option<ReturnedValue<'a>>> {
+    doc.project_expression(schema, name, 3, true).map(|value| {
+        value.map(|value| match value.into_logical().output() {
+            Some(value) => ReturnedValue::Bytes(Cow::Owned(value)),
+            None => ReturnedValue::Null,
+        })
+    })
+}
+pub(super) fn field_value<'a>(
+    doc: &'a SearchMatch<'_>,
+    schema: &Schema,
+    name: &[u8],
+) -> io::Result<Option<ReturnedValue<'a>>> {
     let Some(value) = doc.project_value(schema, name)? else {
         return Ok(None);
     };
     let value = match value {
+        SearchValue::Null => return Ok(Some(ReturnedValue::Null)),
         SearchValue::Number(value) => Cow::Owned(score(value).into_bytes()),
         SearchValue::Bytes(value)
             if schema
                 .fields
                 .iter()
-                .any(|f| f.name == name && matches!(f.kind, FieldKind::Numeric)) =>
+                .any(|f| f.name == name && matches!(f.kind, FieldKind::Numeric))
+                && !(schema.source == DocumentKind::Json && value.starts_with(b"[")) =>
         {
-            let number = std::str::from_utf8(&value)
-                .ok()
-                .and_then(|s| s.parse::<f64>().ok())
-                .ok_or_else(|| invalid("SEARCH_NUMERIC_VALUE_INVALID Invalid numeric value"))?;
+            let number = nazo_state::native::parse_float(&value)
+                .map_err(|_| invalid("SEARCH_NUMERIC_VALUE_INVALID Invalid numeric value"))?;
             Cow::Owned(score(number).into_bytes())
         }
         SearchValue::Bytes(value) => value,
     };
-    Ok(Some(value))
+    Ok(Some(ReturnedValue::Bytes(value)))
 }
 
 pub(super) fn sortable_value(schema: &Schema, name: &[u8]) -> bool {
@@ -552,16 +671,38 @@ fn returned_value<'a>(
     current: &'a SearchMatch<'_>,
     schema: &Schema,
     source: &[u8],
-) -> io::Result<Option<Cow<'a, [u8]>>> {
-    field_value(
-        if sortable_value(schema, source) {
-            indexed
-        } else {
-            current
-        },
-        schema,
-        source,
-    )
+    multiple: bool,
+    sorting: bool,
+) -> io::Result<Option<ReturnedValue<'a>>> {
+    let retained = sortable_value(schema, source);
+    let doc = if retained { indexed } else { current };
+    if schema.source == DocumentKind::Json {
+        let dialect = if multiple { 3 } else { 1 };
+        let mut value =
+            doc.project_expression(schema, source, dialect, retained && (multiple || sorting))?;
+        if value.is_none() && !sorting {
+            value = current.project_expression(schema, source, dialect, false)?;
+        }
+        return Ok(value.map(|value| {
+            if sorting && !multiple {
+                return match value.into_logical().output() {
+                    Some(value) => ReturnedValue::Bytes(Cow::Owned(value)),
+                    None => ReturnedValue::Null,
+                };
+            }
+            match value {
+                super::expression::Value::Dual(value) => ReturnedValue::Bytes(value.rendered),
+                value => match value.output() {
+                    Some(value) => ReturnedValue::Bytes(Cow::Owned(value)),
+                    None => ReturnedValue::Null,
+                },
+            }
+        }));
+    } else if sorting {
+        sorting_value(doc, schema, source)
+    } else {
+        field_value(doc, schema, source)
+    }
 }
 
 fn emit_fields(
@@ -574,6 +715,7 @@ fn emit_fields(
     opt: &Options<'_>,
 ) -> io::Result<()> {
     let mut values = Vec::new();
+    let multiple = opt.dialect.is_some_and(|dialect| dialect >= 3);
     if let Some(fields) = &opt.fields {
         // The vector pipeline registers its computed result before document
         // loaders. RETURN selects that existing output name; AS creates a
@@ -581,7 +723,10 @@ fn emit_fields(
         if fields.iter().any(|(_, alias)| *alias == label)
             && let Some(distance) = doc.distance
         {
-            values.push((label, Cow::Owned(score(distance).into_bytes())));
+            values.push((
+                label,
+                ReturnedValue::Bytes(Cow::Owned(score(distance).into_bytes())),
+            ));
         }
         // SORTBY registers its lookup column before RETURN. Available sorting
         // values keep that column's source; a normalized text value still has
@@ -595,9 +740,14 @@ fn emit_fields(
                     .fields
                     .iter()
                     .any(|f| f.name == by && !f.options.sortable);
-            if let Some(value) =
-                returned_value(indexed, doc, schema, if retained { by } else { source })?
-            {
+            if let Some(value) = returned_value(
+                indexed,
+                doc,
+                schema,
+                if retained { by } else { source },
+                multiple,
+                true,
+            )? {
                 values.push((by, value));
             }
         }
@@ -607,7 +757,7 @@ fn emit_fields(
             {
                 continue;
             }
-            if let Some(value) = returned_value(indexed, doc, schema, source)? {
+            if let Some(value) = returned_value(indexed, doc, schema, source, multiple, false)? {
                 values.push((alias, value));
             }
         }
@@ -615,21 +765,45 @@ fn emit_fields(
         if !label.is_empty()
             && let Some(n) = doc.distance
         {
-            values.push((label, Cow::Owned(score(n).into_bytes())));
+            values.push((
+                label,
+                ReturnedValue::Bytes(Cow::Owned(score(n).into_bytes())),
+            ));
         }
         if let Some((by, _)) = opt.sort
             && by != label
-            && let Some(value) = returned_value(indexed, doc, schema, by)?
+            && let Some(value) = returned_value(indexed, doc, schema, by, multiple, true)?
         {
             values.push((by, value));
         }
         for (key, value) in doc.content_fields()? {
+            if schema.source == DocumentKind::Hash
+                && [
+                    schema.options.language_field.as_deref(),
+                    schema.options.score_field.as_deref(),
+                    schema.options.payload_field.as_deref(),
+                ]
+                .into_iter()
+                .flatten()
+                .any(|metadata| metadata == key)
+            {
+                continue;
+            }
+            let value = if multiple && schema.source == DocumentKind::Json {
+                let mut values = Vec::with_capacity(value.len() + 2);
+                values.push(b'[');
+                values.extend_from_slice(value);
+                values.push(b']');
+                Cow::Owned(values)
+            } else {
+                Cow::Borrowed(value)
+            };
             // LOAD * retains the lookup slot's position but returns the raw
             // hash value, including its original numeric spelling.
             if let Some((_, prior)) = values.iter_mut().find(|(name, _)| *name == key) {
-                *prior = Cow::Borrowed(value);
+                *prior = ReturnedValue::Bytes(value);
             } else {
-                values.push((key, Cow::Borrowed(value)));
+                values.push((key, ReturnedValue::Bytes(value)));
             }
         }
     }
@@ -640,11 +814,20 @@ fn emit_fields(
         header(out, b'*', values.len() * 2);
     }
     for (k, data) in values {
-        if out.len().saturating_add(k.len()).saturating_add(data.len()) > crate::limits::MAX_FRAME {
+        if out
+            .len()
+            .saturating_add(k.len())
+            .saturating_add(data.as_bytes().map_or(0, <[u8]>::len))
+            > crate::limits::MAX_FRAME
+        {
             return Err(invalid("ERR search reply exceeds service limit"));
         }
         bulk(out, Some(k));
-        bulk(out, Some(&data));
+        if let Some(data) = data.as_bytes() {
+            bulk(out, Some(data));
+        } else {
+            out.extend_from_slice(crate::resp::nil(v));
+        }
     }
     Ok(())
 }
@@ -655,25 +838,36 @@ pub(super) fn apply_scorer(
     settings: &super::config::Settings,
 ) -> io::Result<()> {
     let Some(scorer) = scorer else { return Ok(()) };
-    if ![
-        b"BM25STD".as_slice(),
-        b"DOCSCORE",
-        b"BM25STD.NORM",
-        b"BM25STD.TANH",
-    ]
-    .iter()
-    .any(|s| scorer.eq_ignore_ascii_case(s))
-    {
-        return Err(invalid("ERR unsupported text scorer"));
+    if nazo_state::native::search::Scorer::parse(scorer).is_none() {
+        return Err(invalid("SEARCH_SCORER_UNRECOGNIZED Unknown scorer type"));
     }
     let max = results.iter().map(|h| h.score).fold(0., f64::max);
     for hit in results {
         if scorer.eq_ignore_ascii_case(b"DOCSCORE") {
-            hit.score = 1.;
+            hit.score = hit.docscore;
+        } else if scorer.eq_ignore_ascii_case(b"HAMMING") {
+            hit.score = 0.;
         } else if scorer.eq_ignore_ascii_case(b"BM25STD.NORM") {
+            let original = hit.score;
             hit.score = if max == 0. { 0. } else { hit.score / max };
+            if let Some(explanation) = &mut hit.explanation {
+                explanation.description = format!(
+                    "Final BM25STD.NORM: {:.2} = Original Score: {original:.2} / Max Score: {max:.2}",
+                    hit.score
+                );
+            }
         } else if scorer.eq_ignore_ascii_case(b"BM25STD.TANH") {
+            let original = hit.score;
             hit.score = (hit.score / settings.tanh_factor as f64).tanh();
+            if let Some(explanation) = hit.explanation.take() {
+                hit.explanation = Some(nazo_state::native::search::ScoreExplanation {
+                    description: format!(
+                        "Final Normalized BM25 : tanh(stretch factor 1/{} * Final BM25 {original:.2})",
+                        settings.tanh_factor
+                    ),
+                    children: vec![explanation],
+                });
+            }
         }
     }
     Ok(())
@@ -701,7 +895,9 @@ pub(super) fn execute_profile(
     mut profile: Option<&mut super::profile::Trace>,
 ) -> io::Result<()> {
     let expression = c.get()?;
-    let opt = options(&mut c)?;
+    let mut opt = options(&mut c)?;
+    opt.dialect.get_or_insert(settings.dialect);
+    validate_filters(&opt, opt.dialect.unwrap())?;
     settings.limit(opt.skip, opt.limit.unwrap_or(0), false)?;
     parameter_dialect(expression, native_options(&opt, settings).dialect)?;
     let (filter, knn, label) = parse(expression, &opt.params)?;
@@ -720,7 +916,8 @@ pub(super) fn execute_profile(
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Parse arguments", 0);
     }
-    let report = index.query_with_report(&filter, knn, native_options(&opt, settings))?;
+    let report =
+        index.query_with_filters(&filter, knn, native_options(&opt, settings), &opt.filters)?;
     if let Some(trace) = profile.as_deref_mut() {
         trace.index(report.postings_read, report.prefix_expansions_limited);
     }
@@ -730,6 +927,36 @@ pub(super) fn execute_profile(
         results.retain(|hit| keys.contains(hit.name));
     }
     apply_scorer(&mut results, opt.scorer.or(Some(settings.scorer)), settings)?;
+    if opt
+        .scorer
+        .is_some_and(|scorer| scorer.eq_ignore_ascii_case(b"HAMMING"))
+    {
+        for hit in &mut results {
+            let matching = hit
+                .payload
+                .zip(opt.payload)
+                .filter(|(document, query)| !document.is_empty() && document.len() == query.len());
+            let description;
+            if let Some((document, query)) = matching {
+                let bits: usize = document
+                    .iter()
+                    .zip(query)
+                    .map(|(a, b)| (a ^ b).count_ones() as usize)
+                    .sum();
+                hit.score = 1. / (bits as f64 + 1.);
+                description = opt.explain_scores.then(||format!("String length is {}. Bit count is {bits}. Result is (1 / count + 1) = {:.2}", document.len(), hit.score));
+            } else {
+                description = opt
+                    .explain_scores
+                    .then(|| "Payloads provided to scorer vary in length".to_owned());
+            }
+            hit.explanation =
+                description.map(|description| nazo_state::native::search::ScoreExplanation {
+                    description,
+                    children: Vec::new(),
+                });
+        }
+    }
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Filter and score", results.len());
     }
@@ -742,30 +969,42 @@ pub(super) fn execute_profile(
                 results.reverse();
             }
         } else {
-            let numeric = schema.fields.iter().any(|f| {
-                f.name == by && matches!(f.kind, nazo_state::native::search::FieldKind::Numeric)
-            });
             let mut keyed = results
                 .into_iter()
                 .map(|doc| {
-                    let field = doc.project(schema, by)?.map(Cow::into_owned);
+                    let field = doc
+                        .project_expression(
+                            schema,
+                            by,
+                            opt.dialect.unwrap_or(settings.dialect),
+                            true,
+                        )?
+                        .map(super::expression::Value::into_owned);
                     Ok((field, doc))
                 })
                 .collect::<io::Result<Vec<_>>>()?;
-            keyed.sort_by(|(a, _), (b, _)| {
-                let cmp = if numeric {
-                    let num = |v: &Option<Vec<u8>>| {
-                        v.as_deref()
-                            .and_then(|x| std::str::from_utf8(x).ok())
-                            .and_then(|x| x.parse::<f64>().ok())
-                            .unwrap_or(f64::INFINITY)
+            let mut sort_error = None;
+            keyed.sort_by(|(a, left), (b, right)| {
+                if a.is_none() != b.is_none() {
+                    return a.is_none().cmp(&b.is_none());
+                }
+                let (Some(a), Some(b)) = (a, b) else {
+                    return if desc {
+                        right.sequence.cmp(&left.sequence)
+                    } else {
+                        left.sequence.cmp(&right.sequence)
                     };
-                    num(a).total_cmp(&num(b))
-                } else {
-                    a.cmp(b)
                 };
+                let cmp = a.sort_compare(b).unwrap_or_else(|error| {
+                    sort_error.get_or_insert(error);
+                    std::cmp::Ordering::Equal
+                });
+                let cmp = cmp.then_with(|| left.sequence.cmp(&right.sequence));
                 if desc { cmp.reverse() } else { cmp }
             });
+            if let Some(error) = sort_error {
+                return Err(error);
+            }
             results = keyed.into_iter().map(|(_, doc)| doc).collect();
         }
     }
@@ -802,7 +1041,11 @@ pub(super) fn execute_profile(
         header(
             out,
             b'*',
-            1 + count * ((if opt.no_content { 1 } else { 2 }) + usize::from(opt.with_scores)),
+            1 + count
+                * ((if opt.no_content { 1 } else { 2 })
+                    + usize::from(opt.with_scores)
+                    + usize::from(opt.with_payloads)
+                    + usize::from(opt.with_sortkeys)),
         );
         int(out, total as i64);
     }
@@ -811,7 +1054,10 @@ pub(super) fn execute_profile(
             header(
                 out,
                 b'%',
-                (if opt.no_content { 2 } else { 3 }) + usize::from(opt.with_scores),
+                (if opt.no_content { 2 } else { 3 })
+                    + usize::from(opt.with_scores)
+                    + usize::from(opt.with_payloads)
+                    + usize::from(opt.with_sortkeys),
             );
             out.extend_from_slice(b"+id\r\n");
         }
@@ -826,11 +1072,63 @@ pub(super) fn execute_profile(
                 hit.score.to_string()
             };
             if modern {
-                out.extend_from_slice(b"+score\r\n,");
+                out.extend_from_slice(b"+score\r\n");
+            }
+            if opt.explain_scores {
+                header(out, b'*', 2);
+            }
+            if modern {
+                out.push(b',');
                 out.extend_from_slice(score.as_bytes());
                 out.extend_from_slice(b"\r\n");
             } else {
                 bulk(out, Some(score.as_bytes()));
+            }
+            if opt.explain_scores {
+                if let Some(explanation) = &hit.explanation {
+                    emit_score_explanation(out, explanation)?;
+                } else {
+                    out.extend_from_slice(b"+Irrelevant token -> score is 0\r\n");
+                }
+            }
+        }
+        if opt.with_payloads {
+            if modern {
+                out.extend_from_slice(b"+payload\r\n");
+            }
+            if hit.payload.is_none() {
+                out.extend_from_slice(crate::resp::nil(v));
+            } else {
+                bulk(out, hit.payload);
+            }
+        }
+        if opt.with_sortkeys {
+            if modern {
+                out.extend_from_slice(b"+sortkey\r\n");
+            }
+            let mut rendered = None;
+            if let Some((by, _)) = opt.sort {
+                if by == label && !label.is_empty() {
+                    rendered = hit
+                        .distance
+                        .map(|value| format!("#{}", score(value)).into_bytes());
+                } else if let Some(value) = sorting_value(&hit, schema, by)?
+                    && let Some(value) = value.as_bytes()
+                {
+                    let numeric = schema
+                        .fields
+                        .iter()
+                        .any(|field| field.name == by && matches!(field.kind, FieldKind::Numeric));
+                    let mut key = Vec::with_capacity(value.len() + 1);
+                    key.push(if numeric { b'#' } else { b'$' });
+                    key.extend_from_slice(value);
+                    rendered = Some(key);
+                }
+            }
+            if let Some(rendered) = &rendered {
+                bulk(out, Some(rendered));
+            } else {
+                out.extend_from_slice(crate::resp::nil(v));
             }
         }
         if !opt.no_content {
@@ -866,4 +1164,37 @@ pub(super) fn emit_warnings(out: &mut Vec<u8>, prefix_expansions_limited: bool) 
     } else {
         out.extend_from_slice(b"*0\r\n");
     }
+}
+
+fn emit_score_explanation(
+    out: &mut Vec<u8>,
+    explanation: &nazo_state::native::search::ScoreExplanation,
+) -> io::Result<()> {
+    if out
+        .len()
+        .saturating_add(explanation.description.len())
+        .saturating_add(32)
+        > crate::limits::MAX_FRAME
+    {
+        return Err(invalid("ERR search reply exceeds service limit"));
+    }
+    if !explanation.children.is_empty() {
+        header(out, b'*', 2);
+    }
+    out.push(b'+');
+    out.extend(explanation.description.bytes().map(|byte| {
+        if matches!(byte, b'\r' | b'\n') {
+            b' '
+        } else {
+            byte
+        }
+    }));
+    out.extend_from_slice(b"\r\n");
+    if !explanation.children.is_empty() {
+        header(out, b'*', explanation.children.len());
+        for child in &explanation.children {
+            emit_score_explanation(out, child)?;
+        }
+    }
+    Ok(())
 }

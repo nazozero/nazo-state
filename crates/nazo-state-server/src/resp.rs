@@ -1,4 +1,8 @@
 mod inline;
+mod quoted;
+pub(crate) fn quoted_args(line: &[u8]) -> std::io::Result<Vec<Vec<u8>>> {
+    quoted::fields(line)
+}
 use crate::limits::MAX_COMMAND_ARGS as ARGS;
 pub use crate::limits::{MAX_BULK, MAX_FRAME};
 
@@ -327,7 +331,9 @@ pub(super) fn wrong_arity(out: &mut Vec<u8>, name: &[u8]) {
     let module = name
         .get(..3)
         .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"FT."))
-        || name.get(..4).is_some_and(|prefix|prefix.eq_ignore_ascii_case(b"_FT."))
+        || name
+            .get(..4)
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"_FT."))
         || [
             b"VADD".as_slice(),
             b"VCARD",

@@ -72,19 +72,39 @@ const COMMANDS: &[&[u8]] = &[
     b"PAUSE_TOPOLOGY_UPDATER",
     b"RESUME_TOPOLOGY_UPDATER",
     b"CLEAR_PENDING_TOPOLOGY",
- ];
+];
 pub(super) fn command(a: Args<'_>, out: &mut Vec<u8>) {
-    let Some(sub) = a.get(1) else { resp::wrong_arity(out, b"_FT.DEBUG"); return; };
+    let Some(sub) = a.get(1) else {
+        resp::wrong_arity(out, b"_FT.DEBUG");
+        return;
+    };
     if sub.eq_ignore_ascii_case(b"HELP") {
         super::header(out, b'*', COMMANDS.len());
-        for name in COMMANDS { resp::bulk(out, Some(name)); }
+        for name in COMMANDS {
+            resp::bulk(out, Some(name));
+        }
     } else if !COMMANDS.iter().any(|name| sub.eq_ignore_ascii_case(name)) {
-        resp::error(out, &format!("-ERR unknown subcommand '{}'. Try _FT.DEBUG HELP.", String::from_utf8_lossy(sub)));
-    } else if matches!(crate::debug::MODE.get().copied().unwrap_or_default(), crate::debug::Mode::No) {
-        resp::error(out, "-Debug commands are disabled, please follow the redis configuration guide to enable them");
+        resp::error(
+            out,
+            &format!(
+                "-ERR unknown subcommand '{}'. Try _FT.DEBUG HELP.",
+                String::from_utf8_lossy(sub)
+            ),
+        );
+    } else if matches!(
+        crate::debug::MODE.get().copied().unwrap_or_default(),
+        crate::debug::Mode::No
+    ) {
+        resp::error(
+            out,
+            "-Debug commands are disabled, please follow the redis configuration guide to enable them",
+        );
     } else {
         // This branch deliberately does not promise the layout or test-only
         // scheduling hooks of Redis's C module. Native diagnostics are explicit.
-        resp::error(out, "-ERR This internal debug operation is not available in the native Search engine");
+        resp::error(
+            out,
+            "-ERR This internal debug operation is not available in the native Search engine",
+        );
     }
 }

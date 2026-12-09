@@ -178,21 +178,14 @@ impl TransactionRead for Locked<'_> {
 
     fn visit(&self, visitor: &mut TransactionVisitor<'_>) -> io::Result<()> {
         for table in self.tables {
-            table.visit_rows(|(key, value, expires_at, no_evict)| {
+            table.visit_rows(|(key, _value, expires_at, _no_evict)| {
                 if self.physical || expires_at.is_none_or(|at| at > self.at) {
                     let hash = self.store.write_route(key).0;
-                    let access_word = table
+                    let row = table
                         .find(hash, key)
-                        .map_or(0, |bucket| table.physical_entry(bucket).access_word);
-                    visitor(
-                        key,
-                        EntryRef { access: table.find(hash,key).and_then(|bucket|table.physical_entry(bucket).access),
-                            access_word,
-                            value,
-                            expires_at,
-                            no_evict,
-                        },
-                    )?;
+                        .map(|bucket| table.physical_entry(bucket))
+                        .expect("visited row remains guarded");
+                    visitor(key, row)?;
                 }
                 Ok(())
             })?;

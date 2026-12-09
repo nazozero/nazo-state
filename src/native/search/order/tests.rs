@@ -20,6 +20,7 @@ impl Drop for Directory {
 }
 fn schema(backend: &impl NativeBackend) {
     let schema = Schema {
+        options: Default::default(),
         identity: b"index".to_vec(),
         incarnation: 0,
         language: "english".into(),
@@ -544,7 +545,9 @@ fn protected_object_transfers_keep_both_postings_and_explicit_metadata() {
                 TransactionEdit::Put {
                     value: source.value.to_vec(),
                     expires_at: source.expires_at,
-                    no_evict: source.no_evict, access: Default::default(),},
+                    no_evict: source.no_evict,
+                    access: Default::default(),
+                },
             ],
             (),
         ))
@@ -562,7 +565,9 @@ fn protected_object_transfers_keep_both_postings_and_explicit_metadata() {
             vec![TransactionEdit::Put {
                 value: rows[0].unwrap().value.to_vec(),
                 expires_at: None,
-                no_evict: false, access: Default::default(),}],
+                no_evict: false,
+                access: Default::default(),
+            }],
             (),
         ))
     })
@@ -600,7 +605,10 @@ fn tokenization_settings_are_instance_local_and_survive_in_document_projections(
         store
             .native_search_cache()
             .unwrap()
-            .set_indexing_options(IndexingOptions { min_stem: 10 })
+            .set_indexing_options(IndexingOptions {
+                min_stem: 10,
+                ..Default::default()
+            })
             .unwrap();
         Native::new(&store).hset(b"d:after", b"a", b"cats").unwrap();
         let mut index = loaded_index(&store);
@@ -1113,4 +1121,86 @@ fn catalog_publication_order_cannot_hide_a_moved_binding() {
             .unwrap();
         assert!(index.query(b"*", None).unwrap().is_empty());
     }
+}
+
+#[test]
+fn phonetic_threshold_is_committed_with_each_projection_across_reopen() {
+    let path = Directory::new();
+    {
+        let store = DurableStore::open_with_shards(&path.0, 4).unwrap();
+        schema(&store);
+        let mut definition = loaded_index(&store).schema().clone();
+        definition.fields[0].options.phonetic = true;
+        let image = serde_json::to_vec(&(
+            vec![(b"index".to_vec(), definition)],
+            Vec::<(Vec<u8>, Vec<u8>)>::new(),
+            Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
+        ))
+        .unwrap();
+        store
+            .native_search_scope(|read| {
+                Ok((catalog_changes(read, Some(&image), Default::default())?, ()))
+            })
+            .unwrap();
+        Native::new(&store)
+            .hset(b"d:before", b"a", b"john")
+            .unwrap();
+        store
+            .native_search_cache()
+            .unwrap()
+            .set_indexing_options(IndexingOptions {
+                min_phonetic: 10,
+                ..Default::default()
+            })
+            .unwrap();
+        Native::new(&store).hset(b"d:after", b"a", b"john").unwrap();
+        let mut index = loaded_index(&store);
+        index
+            .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+            .unwrap();
+        assert_eq!(
+            index
+                .query(b"jon", None)
+                .unwrap()
+                .iter()
+                .map(|hit| hit.name)
+                .collect::<Vec<_>>(),
+            [b"d:before".as_slice()]
+        );
+        assert_eq!(index.query(b"john", None).unwrap().len(), 2);
+        assert_eq!(
+            crate::ByteStore::new(4)
+                .native_search_cache()
+                .unwrap()
+                .indexing_options()
+                .min_phonetic,
+            3
+        );
+    }
+    let store = DurableStore::open_with_shards(&path.0, 8).unwrap();
+    assert_eq!(
+        store
+            .native_search_cache()
+            .unwrap()
+            .indexing_options()
+            .min_phonetic,
+        3
+    );
+    Native::new(&store)
+        .hset(b"d:reopened", b"a", b"john")
+        .unwrap();
+    let mut index = loaded_index(&store);
+    index
+        .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+        .unwrap();
+    assert_eq!(
+        index
+            .query(b"jon", None)
+            .unwrap()
+            .iter()
+            .map(|hit| hit.name)
+            .collect::<Vec<_>>(),
+        [b"d:before".as_slice(), b"d:reopened".as_slice()]
+    );
+    assert_eq!(index.query(b"john", None).unwrap().len(), 3);
 }
