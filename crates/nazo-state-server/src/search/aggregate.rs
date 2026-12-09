@@ -36,12 +36,12 @@ impl<'a> Row<'a> {
         }
     }
 }
-struct Reducer<'a> {
+pub(super) struct Reducer<'a> {
     op: &'a [u8],
     argument: Option<&'a [u8]>,
     alias: Vec<u8>,
 }
-enum Step<'a> {
+pub(super) enum Step<'a> {
     Apply(Expr, &'a [u8]),
     Filter(Expr),
     LoadAll,
@@ -58,14 +58,22 @@ pub(super) struct PageOptions {
     pub count: usize,
     pub idle: std::time::Duration,
 }
-type Parameters<'a> = BTreeMap<&'a [u8], &'a [u8]>;
-type Pipeline<'a> = (Vec<Step<'a>>, Parameters<'a>, Option<PageOptions>);
+pub(super) type Parameters<'a> = BTreeMap<&'a [u8], &'a [u8]>;
+pub(super) type Pipeline<'a> = (Vec<Step<'a>>, Parameters<'a>, Option<PageOptions>);
 fn parse<'a>(c: &mut Cursor<'a>) -> io::Result<Pipeline<'a>> {
+    parse_with(c, |_| Ok(false))
+}
+pub(super) fn parse_with<'a>(
+    c: &mut Cursor<'a>,
+    mut extension: impl FnMut(&mut Cursor<'a>) -> io::Result<bool>,
+) -> io::Result<Pipeline<'a>> {
     let mut steps = Vec::new();
     let mut params = BTreeMap::new();
     let mut page = None;
     while c.more() {
-        if c.eat(b"LOAD") {
+        if extension(c)? {
+            continue;
+        } else if c.eat(b"LOAD") {
             if c.eat(b"*") {
                 steps.push(Step::LoadAll);
             } else {
@@ -324,16 +332,50 @@ pub(super) struct Results {
     pub total: usize,
     pub page: Option<PageOptions>,
 }
-pub(super) fn execute(index: &SearchIndex, mut c: Cursor<'_>) -> io::Result<Results> {
+pub(super) struct Seed<'a> {
+    pub hit: &'a SearchMatch<'a>,
+    pub values: Vec<(Vec<u8>, Value<'a>)>,
+    pub visible: Vec<Vec<u8>>,
+}
+pub(super) fn execute(db: &impl crate::engine::Engine, id: nazo_state::DatabaseId, index: &SearchIndex, mut c: Cursor<'_>) -> io::Result<Results> {
     let expression = c.get()?;
     let (steps, params, page) = parse(&mut c)?;
     let (filter, knn, label) = query::parse(expression, &params)?;
     let hits = index.query(filter, knn)?;
+    let seeds = hits
+        .iter()
+        .map(|hit| Seed {
+            hit,
+            values: hit
+                .distance
+                .map(|distance| vec![(label.clone(), Value::Number(distance))])
+                .unwrap_or_default(),
+            visible: Vec::new(),
+        })
+        .collect();
+    let names: Vec<_> = (!label.is_empty())
+        .then_some(label.as_slice())
+        .into_iter()
+        .collect();
+    evaluate(db, id, index, seeds, steps, page, &names)
+}
+/// Apply the shared aggregation pipeline to a borrowed document snapshot.
+/// Initial values may include fused scores or other query-produced fields.
+pub(super) fn evaluate(
+    db: &impl crate::engine::Engine,
+    id: nazo_state::DatabaseId,
+    index: &SearchIndex,
+    seeds: Vec<Seed<'_>>,
+    steps: Vec<Step<'_>>,
+    page: Option<PageOptions>,
+    names: &[&[u8]],
+) -> io::Result<Results> {
     let schema = index.schema();
     let mut charged = 0usize;
-    let mut rows = hits
-        .iter()
-        .map(|hit| {
+    let mut rows = seeds
+        .into_iter()
+        .map(|seed| {
+            let hit = seed.hit;
             charge(&mut charged, 128)?;
             let mut row = Row {
                 values: Vec::new(),
@@ -346,9 +388,11 @@ pub(super) fn execute(index: &SearchIndex, mut c: Cursor<'_>) -> io::Result<Resu
                     row.insert(&field.name, value, false);
                 }
             }
-            if let Some(distance) = hit.distance {
-                row.insert(&label, Value::Number(distance), false);
+            for (name, value) in seed.values {
+                charge(&mut charged, name.len() + value.size() + 64)?;
+                row.insert(&name, value, false);
             }
+            row.visible = seed.visible;
             Ok(row)
         })
         .collect::<io::Result<Vec<_>>>()?;
@@ -359,26 +403,27 @@ pub(super) fn execute(index: &SearchIndex, mut c: Cursor<'_>) -> io::Result<Resu
         .filter(|f| f.options.sortable)
         .map(|f| f.name.clone())
         .collect::<BTreeSet<_>>();
-    if !label.is_empty() {
-        available.insert(label.clone());
-    }
+    available.extend(names.iter().map(|name| name.to_vec()));
     for step in steps {
         match step {
             Step::LoadAll => {
-                for row in &mut rows {
+                let mut loaded = Vec::with_capacity(rows.len());
+                for mut row in rows {
                     if let Some(source) = row.source {
-                        for (name, raw) in source.fields {
-                            let value = if let Some(value) = row.get(name) {
-                                value.borrowed().into_owned()
-                            } else {
-                                Value::Bytes(Cow::Borrowed(raw))
-                            };
+                        let Some(fields) = super::loader::read(db, id, schema.source, source.name)? else { continue; };
+                        let current = source.with_fields(&fields);
+                        for (name, raw) in &fields {
+                            let value = projected(&current, schema, name)?.map(Value::into_owned)
+                                .unwrap_or_else(|| Value::Bytes(Cow::Owned(raw.clone())));
                             charge(&mut charged, name.len() * 2 + value.size() + 96)?;
                             row.insert(name, value, true);
                             available.insert(name.clone());
                         }
                     }
+                    loaded.push(row);
                 }
+                rows = loaded;
+                total = rows.len();
             }
             Step::Apply(expr, name) => {
                 expr.validate(&available)?;
@@ -407,21 +452,25 @@ pub(super) fn execute(index: &SearchIndex, mut c: Cursor<'_>) -> io::Result<Resu
             }
             Step::Load(fields) => {
                 available.extend(fields.iter().map(|(_, alias)| alias.to_vec()));
-                for row in &mut rows {
+                let mut loaded = Vec::with_capacity(rows.len());
+                for mut row in rows {
+                    let current_fields = if let Some(source) = row.source {
+                        let Some(content) = super::loader::read(db, id, schema.source, source.name)? else { continue; };
+                        Some(content)
+                    } else { None };
                     for &(source, alias) in &fields {
-                        let value = if let Some(v) = row.get(source) {
-                            Some(v.borrowed().into_owned())
-                        } else if let Some(doc) = row.source {
-                            projected(doc, schema, source)?
-                        } else {
-                            None
-                        };
+                        let value = if let (Some(hit), Some(content)) = (row.source, current_fields.as_ref()) {
+                            projected(&hit.with_fields(content), schema, source)?.map(Value::into_owned)
+                        } else { row.get(source).map(|value| value.borrowed().into_owned()) };
                         if let Some(value) = value {
                             charge(&mut charged, alias.len() * 2 + value.size() + 96)?;
                             row.insert(alias, value, true);
                         }
                     }
+                    loaded.push(row);
                 }
+                rows = loaded;
+                total = rows.len();
             }
             Step::Group(keys, reducers) => {
                 for name in keys

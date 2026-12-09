@@ -2,6 +2,70 @@ use crate::engine::Engine;
 use nazo_state::{Change, DatabaseId};
 use std::io;
 
+/// Replace both logical namespaces in one commit. Reserved module rows are
+/// outside every database and are handled separately from user keys.
+pub(super) fn swap<E: Engine + ?Sized>(
+    engine: &E,
+    first: DatabaseId,
+    second: DatabaseId,
+) -> io::Result<()> {
+    if first == second {
+        return Ok(());
+    }
+    let changed = engine.command_scope(|read| {
+        let mut logical = std::collections::BTreeSet::new();
+        read.visit(&mut |physical, _| {
+            if let Some(key) = first
+                .logical_key(physical)
+                .or_else(|| second.logical_key(physical))
+            {
+                logical.insert(key.to_vec());
+            }
+            Ok(())
+        })?;
+        let mut edits = Vec::with_capacity(logical.len().saturating_mul(2));
+        let mut changed = Vec::new();
+        for logical in logical {
+            let first = first.with_key(&logical, <[u8]>::to_vec);
+            let second = second.with_key(&logical, <[u8]>::to_vec);
+            let row_first = read.entry(&first);
+            let row_second = read.entry(&second);
+            for (key, row) in [(first, row_second), (second, row_first)] {
+                let change = match row {
+                    Some(row) => Change::Put {
+                        value: row.value.to_vec(),
+                        expires_at: row.expires_at,
+                    },
+                    None => Change::Delete,
+                };
+                if E::STAGED {
+                    changed.push(key.clone());
+                }
+                edits.push((key, change.into()));
+            }
+        }
+        let edits = if first == DatabaseId(0) || second == DatabaseId(0) {
+            let now_ms = crate::engine::clock()
+                .sample_at(read.command_time())
+                .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
+                .and_then(|elapsed| u64::try_from(elapsed.as_millis()).ok())
+                .ok_or_else(|| {
+                    io::Error::other("database swap clock outside epoch milliseconds")
+                })?;
+            nazo_state::native::search::order::swap_changes(read, edits, now_ms)?
+        } else {
+            edits
+        };
+        Ok((edits, changed))
+    })?;
+    // Ordinary backends notify key watches as part of publication. Staged
+    // transactions retain these notifications until the outer atomic commit.
+    for key in changed {
+        engine.list_pushed(&key);
+    }
+    Ok(())
+}
+
 /// Flush visible rows and the search module's global flush state in one commit.
 pub(super) fn flush(
     engine: &(impl Engine + ?Sized),

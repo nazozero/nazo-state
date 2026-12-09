@@ -374,6 +374,7 @@ pub(super) fn unknown_command(out: &mut Vec<u8>, args: Args<'_>) {
         b"XGROUP",
         b"XINFO",
         b"COMMAND",
+        b"PUBSUB",
     ];
     if let Some(name) = container
         .iter()

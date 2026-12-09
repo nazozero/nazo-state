@@ -293,7 +293,7 @@ impl Selector {
             let pattern_subscription = verb.eq_ignore_ascii_case(b"PSUBSCRIBE");
             if !self.channels.iter().any(|pattern| {
                 if pattern_subscription {
-                    pattern == channel
+                    pattern == b"*" || pattern == channel
                 } else {
                     commands::scan::binary_matches(pattern, channel)
                 }

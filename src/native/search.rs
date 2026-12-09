@@ -1,5 +1,6 @@
 //! A secondary index over Redis hash or JSON documents.
 mod graph;
+mod projection;
 pub mod order;
 mod quantized;
 pub use quantized::Calibration;
@@ -14,8 +15,8 @@ pub struct ShardStamp {
     pub(crate) deadline: Option<Instant>,
 }
 
-use super::{DocumentPath, Native, Quantization, VectorAdd, invalid, json, vector::GraphMetric};
-use crate::{ByteStore, DatabaseId};
+use super::{DocumentPath, invalid, json};
+use crate::DatabaseId;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
@@ -192,13 +193,6 @@ impl Metric {
             }
         }
     }
-    fn graph(self) -> GraphMetric {
-        match self {
-            Self::Cosine => GraphMetric::Cosine,
-            Self::Ip => GraphMetric::Ip,
-            Self::L2 => GraphMetric::L2,
-        }
-    }
 }
 
 const INDEX_BUDGET: usize = 256 * 1024 * 1024;
@@ -215,6 +209,8 @@ struct Document {
     frequencies: BTreeMap<(usize, Vec<u8>), usize>,
     bytes: usize,
     shard: usize,
+    source_shard: usize,
+    name: Vec<u8>,
     raw: Arc<[u8]>,
     fields: Vec<(Vec<u8>, Vec<u8>)>,
     terms: Vec<(usize, Vec<u8>)>,
@@ -223,6 +219,7 @@ struct Document {
     order: u64,
     deadline: Option<Instant>,
     field_deadline: Option<u64>,
+    legacy: bool,
 }
 
 #[derive(Default)]
@@ -231,7 +228,6 @@ struct Data {
     docs: BTreeMap<Vec<u8>, Document>,
     numbers: BTreeMap<(usize, u64), BTreeSet<Vec<u8>>>,
     terms: BTreeMap<(usize, Vec<u8>), BTreeSet<Vec<u8>>>,
-    graphs: BTreeMap<usize, Native<ByteStore>>,
     mutable_graphs: BTreeMap<usize, graph::Graph>,
     stamps: Vec<ShardStamp>,
     bytes: usize,
@@ -239,7 +235,6 @@ struct Data {
 
 pub struct SearchIndex {
     schema: Schema,
-    paths: Vec<DocumentPath>,
     data: Data,
     calibration_dirty: bool,
     garbage: Vec<Vec<u8>>,
@@ -256,13 +251,40 @@ pub struct Knn<'a> {
     pub range: Option<(f64, f64)>,
 }
 pub struct SearchMatch<'a> {
+    /// Physical source identity; multiple postings may share a display name.
+    pub identity: &'a [u8],
+    pub sequence: u64,
     pub score: f64,
     pub name: &'a [u8],
     pub distance: Option<f64>,
     pub fields: &'a [(Vec<u8>, Vec<u8>)],
 }
 
+/// Decode current document content for RETURN/LOAD, independently of index facts.
+pub fn document_fields(kind: DocumentKind, raw: &[u8], now: u64) -> io::Result<Option<Vec<(Vec<u8>, Vec<u8>)>>> {
+    match kind {
+        DocumentKind::Json => {
+            if !raw.starts_with(&[super::ESC, b'j']) { return Ok(None); }
+            Ok(Some(vec![(b"$".to_vec(), json::body(raw)?.to_vec())]))
+        }
+        DocumentKind::Hash => {
+            if raw.first() != Some(&super::ESC) || !raw.get(1).is_some_and(|t| matches!(t, b'h' | b'H' | b'e' | b'E')) {
+                return Ok(None);
+            }
+            let mut fields = Vec::new();
+            super::visit_hash_fields(raw, now, |name, value, _| {
+                fields.push((name.to_vec(), value.to_vec())); Ok(())
+            })?;
+            Ok((!fields.is_empty()).then_some(fields))
+        }
+    }
+}
+
 impl SearchMatch<'_> {
+    pub fn with_fields<'a>(&'a self, fields: &'a [(Vec<u8>, Vec<u8>)]) -> SearchMatch<'a> {
+        SearchMatch { identity: self.identity, sequence: self.sequence, name: self.name,
+            score: self.score, distance: self.distance, fields }
+    }
     pub fn project(
         &self,
         schema: &Schema,
@@ -308,13 +330,12 @@ impl SearchIndex {
             return Err(invalid("ERR invalid search schema"));
         }
         let mut names = BTreeSet::new();
-        let mut paths = Vec::new();
         for field in &schema.fields {
             if !names.insert(&field.name) {
                 return Err(invalid("ERR duplicate field"));
             }
             if schema.source == DocumentKind::Json {
-                paths.push(DocumentPath::parse(&field.source)?);
+                DocumentPath::parse(&field.source)?;
             }
             if let FieldKind::Vector(v) = field.kind
                 && (!(1..=super::MAX_VECTOR_DIMENSIONS).contains(&v.dim)
@@ -374,7 +395,6 @@ impl SearchIndex {
             stopwords,
             synonym_groups,
             schema,
-            paths,
             data: Data::default(),
             calibration_dirty: false,
             garbage: Vec::new(),
@@ -405,11 +425,19 @@ impl SearchIndex {
         if raw.len() > 8 * 1024 * 1024 {
             return Err(invalid("ERR document exceeds search index limit"));
         }
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH).unwrap_or_default()
+            .as_millis().min(u64::MAX as u128) as u64;
+        let raw = if projection::is_projection(&raw) { raw } else {
+            Arc::<[u8]>::from(projection::capture(&self.schema, &raw, now)?)
+        };
         let mut doc = Document {
             length: 0,
             frequencies: BTreeMap::new(),
             bytes: 256 + raw.len() * 2 + name.len(),
             shard,
+            source_shard: shard,
+            name: name.to_vec(),
             raw: Arc::clone(&raw),
             fields: Vec::new(),
             terms: Vec::new(),
@@ -418,78 +446,55 @@ impl SearchIndex {
             order: 0,
             deadline: None,
             field_deadline: None,
+            legacy: false,
         };
-        let json = if self.schema.source == DocumentKind::Json {
-            let text = json::body(&raw)?;
-            doc.fields.push((b"$".to_vec(), text.to_vec()));
-            Some(serde_json::from_slice::<Value>(text).map_err(io::Error::other)?)
-        } else {
-            let now = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_millis()
-                .min(u64::MAX as u128) as u64;
-            let count = super::visit_hash_fields(&raw, now, |field, value, _| {
-                charge(&mut doc.bytes, 64)?;
-                doc.fields.push((field.to_vec(), value.to_vec()));
-                Ok(())
-            })?;
-            if count == 0 {
-                return Ok(None);
-            }
-            None
-        };
-
-        for (i, field) in self.schema.fields.iter().enumerate() {
-            if field.options.noindex {
-                continue;
-            }
+        for column in projection::columns(&raw)? {
+            let i = column.index;
+            let Some(field) = self.schema.fields.get(i) else {
+                return Err(invalid("ERR projection field is absent from its schema"));
+            };
+            if column.expires.is_some_and(|at| at < now) { continue; }
+            doc.field_deadline = doc.field_deadline.into_iter().chain(column.expires).min();
             let mut strings = Vec::new();
-            if let Some(obj) = json.as_ref() {
-                let matches = self.paths[i].matches(obj)?;
-                if matches.is_empty() {
-                    continue;
-                }
+            if self.schema.source == DocumentKind::Json {
+                let values: Vec<Value> = serde_json::from_slice(column.value).map_err(io::Error::other)?;
+                let Some(first) = values.first() else { continue; };
+                let display = match first {
+                    Value::String(s) => s.as_bytes().to_vec(),
+                    value => value.to_string().into_bytes(),
+                };
+                doc.fields.push((field.source.clone(), display));
+                if field.options.noindex { continue; }
                 if let FieldKind::Vector(v) = field.kind {
-                    let Some(array) = matches[0].as_array() else {
-                        return Ok(None);
-                    };
-                    if array.len() != v.dim {
-                        return Ok(None);
-                    }
+                    let Some(array) = first.as_array() else { return Ok(None); };
+                    if array.len() != v.dim { return Ok(None); }
                     charge(&mut doc.bytes, 128 + v.dim * 12 + v.m * 16)?;
-                    let Some(vec) = array.iter().map(Value::as_f64).collect::<Option<Vec<_>>>()
-                    else {
+                    let Some(vector) = array.iter().map(Value::as_f64).collect::<Option<Vec<_>>>() else {
                         return Ok(None);
                     };
-                    doc.vectors.insert(i, vec.into());
+                    doc.vectors.insert(i, vector.into());
                     continue;
                 }
-                for value in matches {
+                for value in values {
                     match value {
-                        Value::String(s) => strings.push(s.as_bytes().to_vec()),
+                        Value::String(s) => strings.push(s.into_bytes()),
                         Value::Number(n) => strings.push(n.to_string().into_bytes()),
-                        Value::Array(a) => strings.extend(
-                            a.iter()
-                                .filter_map(Value::as_str)
-                                .map(|s| s.as_bytes().to_vec()),
-                        ),
+                        Value::Array(a) => strings.extend(a.iter().filter_map(Value::as_str).map(|s| s.as_bytes().to_vec())),
                         _ => {}
                     }
                 }
             } else {
-                let Some((_, bytes)) = doc.fields.iter().find(|(n, _)| *n == field.source) else {
-                    continue;
-                };
+                if !doc.fields.iter().any(|(name, _)| *name == field.source) {
+                    doc.fields.push((field.source.clone(), column.value.to_vec()));
+                }
+                if field.options.noindex { continue; }
                 if let FieldKind::Vector(v) = field.kind {
                     charge(&mut doc.bytes, 128 + v.dim * 12 + v.m * 16)?;
-                    let Some(vec) = v.precision.decode(bytes, v.dim) else {
-                        return Ok(None);
-                    };
-                    doc.vectors.insert(i, vec.into());
+                    let Some(vector) = v.precision.decode(column.value, v.dim) else { return Ok(None); };
+                    doc.vectors.insert(i, vector.into());
                     continue;
                 }
-                strings.push(bytes.clone());
+                strings.push(column.value.to_vec());
             }
             for value in strings {
                 match field.kind {
@@ -565,164 +570,148 @@ impl SearchIndex {
         &mut self,
         snapshot: impl FnOnce(&[ShardStamp], &mut ShardVisit<'_>) -> io::Result<Vec<ShardStamp>>,
     ) -> io::Result<()> {
-        let mut changes = Vec::new();
+        struct Pending {
+            shard: usize,
+            source: Vec<u8>,
+            display: Vec<u8>,
+            projection: Arc<[u8]>,
+            sequence: u64,
+            legacy: bool,
+        }
+        struct Source {
+            shard: usize,
+            deadline: Option<Instant>,
+            field_deadline: Option<u64>,
+            legacy_raw: Option<Arc<[u8]>>,
+        }
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default().as_millis().min(u64::MAX as u128) as u64;
+        let legacy = self.data.stamps.is_empty() || self.data.docs.values().any(|doc| doc.legacy);
+        let mut changes = BTreeMap::<Vec<u8>, Pending>::new();
+        let mut sources = BTreeMap::<Vec<u8>, Source>::new();
         let mut seen = BTreeSet::new();
         let mut shards = BTreeSet::new();
         let mut charged = 0usize;
-        let mut orders = BTreeMap::new();
         let stamps = snapshot(&self.data.stamps, &mut |id, row| {
-            let Some(row) = row else {
-                shards.insert(id);
-                return Ok(false);
+            let Some(row) = row else { shards.insert(id); return Ok(false); };
+            if order::visit(row.key, row.value, &self.schema.identity, |record| {
+                let source = record.source.into_owned();
+                seen.insert(source.clone());
+                changes.insert(source.clone(), Pending {
+                    shard: id, source, display: record.display.to_vec(),
+                    projection: Arc::from(record.projection), sequence: record.sequence,
+                    legacy: record.projection.is_empty(),
+                });
+            })? { return Ok(false); }
+            if order::logical_key(row.key).is_none() { return Ok(false); }
+            let kind = match self.schema.source {
+                DocumentKind::Hash => row.value.first() == Some(&super::ESC)
+                    && row.value.get(1).is_some_and(|t| matches!(t, b'h' | b'H' | b'e' | b'E'))
+                    && super::hash_value_alive(row.value, now)?,
+                DocumentKind::Json => row.value.starts_with(&[super::ESC, b'j']),
             };
-            if order::visit(
-                row.key,
-                row.value,
-                &self.schema.identity,
-                |document, sequence| {
-                    orders.insert(document.to_vec(), sequence);
-                },
-            )? {
-                return Ok(false);
-            }
-            let raw = row.value;
-            let Some(key) = DatabaseId(0).logical_key(row.key) else {
-                return Ok(false);
-            };
-            let matches_type = match self.schema.source {
-                DocumentKind::Hash => {
-                    raw.first() == Some(&super::ESC)
-                        && raw
-                            .get(1)
-                            .is_some_and(|t| matches!(t, b'h' | b'H' | b'e' | b'E'))
-                }
-                DocumentKind::Json => raw.starts_with(&[super::ESC, b'j']),
-            };
-            if !matches_type
-                || !self
-                    .schema
-                    .prefixes
-                    .iter()
-                    .any(|prefix| key.starts_with(prefix))
-            {
-                return Ok(false);
-            }
-            charge(&mut charged, 64 + key.len())?;
-            seen.insert(key.to_vec());
-            if self.data.docs.get(key).is_none_or(|d| {
-                d.raw.as_ref() != raw
-                    || d.deadline != row.deadline
-                    || d.field_deadline != row.field_deadline
-            }) {
-                charge(&mut charged, raw.len() + key.len() + 64)?;
-                changes.push((
-                    id,
-                    key.to_vec(),
-                    Arc::<[u8]>::from(raw),
-                    row.deadline,
-                    row.field_deadline,
-                ));
-            }
+            if !kind { return Ok(false); }
+            charge(&mut charged, row.key.len() + 64)?;
+            let legacy_raw = if legacy && DatabaseId(0).logical_key(row.key)
+                .is_some_and(|key| self.schema.prefixes.iter().any(|prefix| key.starts_with(prefix))) {
+                charge(&mut charged, row.value.len())?;
+                Some(Arc::from(row.value))
+            } else { None };
+            sources.insert(row.key.to_vec(), Source { shard: id, deadline: row.deadline,
+                field_deadline: row.field_deadline, legacy_raw });
             Ok(true)
         })?;
-        if shards.is_empty() {
-            return Ok(());
+        if shards.is_empty() { return Ok(()); }
+        let deletes: Vec<_> = self.data.docs.iter().filter(|(source, doc)| {
+            (shards.contains(&doc.shard) && !seen.contains(*source))
+                || (shards.contains(&doc.source_shard) && !sources.contains_key(*source))
+        }).map(|(source, _)| source.clone()).collect();
+        // Source expirations can invalidate columns without changing the metadata
+        // shard. Decode the same committed projection at the new command time.
+        for (source, doc) in &self.data.docs {
+            if sources.contains_key(source) && (doc.legacy || doc.field_deadline.is_some_and(|at| at < now)) {
+                changes.entry(source.clone()).or_insert_with(|| Pending {
+                    shard: doc.shard, source: source.clone(), display: doc.name.clone(),
+                    projection: Arc::clone(&doc.raw), sequence: doc.order, legacy: doc.legacy,
+                });
+            }
         }
-        let deletes = self
-            .data
-            .docs
-            .iter()
-            .filter(|(k, d)| shards.contains(&d.shard) && !seen.contains(*k))
-            .map(|(k, _)| k.clone())
-            .collect::<Vec<_>>();
         let result = (|| {
-            for (document, sequence) in &orders {
-                if let Some(doc) = self.data.docs.get_mut(document) {
-                    doc.order = *sequence;
+            for source in deletes {
+                self.remove(&source)?;
+                self.garbage.push(source);
+            }
+            let mut changes: Vec<_> = changes.into_values().collect();
+            changes.sort_by(|a, b| a.sequence.cmp(&b.sequence).then(a.source.cmp(&b.source)));
+            for change in changes {
+                let old = self.data.docs.get(&change.source);
+                let live = sources.get(&change.source).map(|source| (source.shard, source.deadline, source.field_deadline))
+                    .or_else(|| old.filter(|doc| !shards.contains(&doc.source_shard))
+                        .map(|doc| (doc.source_shard, doc.deadline, doc.field_deadline)));
+                let Some((source_shard, deadline, _field_deadline)) = live else {
+                    self.remove(&change.source)?;
+                    self.garbage.push(change.source);
+                    continue;
+                };
+                let raw = if change.legacy {
+                    match sources.get(&change.source).and_then(|source| source.legacy_raw.as_ref()) {
+                        Some(raw) => Arc::from(projection::capture(&self.schema, raw, now)?),
+                        None => Arc::clone(&change.projection),
+                    }
+                } else { Arc::clone(&change.projection) };
+                if let Some(doc) = self.data.docs.get_mut(&change.source)
+                    && doc.raw == raw && doc.field_deadline.is_none_or(|at| at >= now)
+                {
+                    doc.shard = change.shard;
+                    doc.source_shard = source_shard;
+                    doc.deadline = deadline;
+                    doc.name = change.display;
+                    doc.order = change.sequence;
+                    for graph in self.data.mutable_graphs.values_mut() {
+                        graph.set_sequence(&change.source, change.sequence);
+                    }
+                    continue;
                 }
-            }
-            changes.sort_by(|a, b| orders.get(&a.1).cmp(&orders.get(&b.1)).then(a.1.cmp(&b.1)));
-            for name in deletes {
-                self.remove(&name)?;
-                self.garbage.push(name);
-            }
-            for (id, name, raw, deadline, field_deadline) in changes {
-                let parsed = self.parse_document(id, &name, raw)?;
-                let previous_order = self.data.docs.get(&name).map(|doc| doc.order);
-                self.remove(&name)?;
+                let parsed = self.parse_document(change.shard, &change.display, raw)?;
+                self.remove(&change.source)?;
                 if let Some(mut doc) = parsed {
                     charge(&mut self.data.bytes, doc.bytes)?;
-                    doc.order = orders.get(&name).copied().or(previous_order).unwrap_or(0);
+                    doc.order = change.sequence;
+                    doc.source_shard = source_shard;
                     doc.deadline = deadline;
-                    doc.field_deadline = field_deadline;
+                    doc.legacy = change.legacy;
                     for (idx, vector) in &mut doc.vectors {
-                        let FieldKind::Vector(v) = self.schema.fields[*idx].kind else {
-                            unreachable!()
-                        };
-                        if v.algorithm == Algorithm::Vamana || v.training.is_some() {
-                            self.data
-                                .mutable_graphs
-                                .entry(*idx)
-                                .or_insert_with(|| {
-                                    graph::Graph::new(v, self.schema.models.get(idx).cloned())
-                                })
-                                .add(&name, std::mem::take(vector));
-                        } else if v.algorithm == Algorithm::Hnsw {
-                            let graph = self
-                                .data
-                                .graphs
-                                .entry(*idx)
-                                .or_insert_with(|| Native::new(ByteStore::new(1)));
-                            let coords: Vec<_> = vector.iter().map(|v| *v as f32).collect();
-                            graph.vadd_metric(
-                                b"g",
-                                &name,
-                                &coords,
-                                VectorAdd {
-                                    quantization: Quantization::Float,
-                                    m: v.m,
-                                    ef: v.ef_build,
-                                    ..Default::default()
-                                },
-                                v.metric.graph(),
-                            )?;
+                        let FieldKind::Vector(v) = self.schema.fields[*idx].kind else { unreachable!() };
+                        if v.algorithm != Algorithm::Flat {
+                            self.data.mutable_graphs.entry(*idx)
+                                .or_insert_with(|| graph::Graph::new(v, self.schema.models.get(idx).cloned()))
+                                .add(&change.source, std::mem::take(vector), doc.order);
                         }
                     }
                     for (&i, &n) in &doc.numbers {
-                        self.data
-                            .numbers
-                            .entry((i, selection::numeric_key(n)))
-                            .or_default()
-                            .insert(name.clone());
+                        self.data.numbers.entry((i, selection::numeric_key(n))).or_default().insert(change.source.clone());
                     }
                     for term in &doc.terms {
-                        self.data
-                            .terms
-                            .entry(term.clone())
-                            .or_default()
-                            .insert(name.clone());
+                        self.data.terms.entry(term.clone()).or_default().insert(change.source.clone());
                     }
                     self.data.length += doc.length;
-                    self.data.docs.insert(name, doc);
+                    self.data.docs.insert(change.source, doc);
                 }
             }
-            self.garbage.extend(
-                orders
-                    .into_keys()
-                    .filter(|key| !self.data.docs.contains_key(key)),
-            );
+            // Keep expiry observations fresh even when indexed values did not change.
+            for (source, live) in sources {
+                if let Some(doc) = self.data.docs.get_mut(&source) {
+                    doc.source_shard = live.shard;
+                    doc.deadline = live.deadline;
+                }
+            }
             self.garbage.sort_unstable();
             self.garbage.dedup();
             Ok(())
         })();
-        if result.is_err() {
-            self.data = Data::default();
-            return result;
-        }
+        if result.is_err() { self.data = Data::default(); return result; }
         for (&id, graph) in &self.data.mutable_graphs {
-            if let Some(model) = graph.calibration()
-                && self.schema.models.get(&id) != Some(model)
-            {
+            if let Some(model) = graph.calibration() && self.schema.models.get(&id) != Some(model) {
                 self.schema.models.insert(id, model.clone());
                 self.calibration_dirty = true;
             }
@@ -758,9 +747,6 @@ impl SearchIndex {
             for id in doc.vectors.keys() {
                 if let Some(graph) = self.data.mutable_graphs.get_mut(id) {
                     graph.remove(name);
-                }
-                if let Some(graph) = self.data.graphs.get(id) {
-                    graph.vrem(b"g", name)?;
                 }
             }
         }
@@ -822,6 +808,11 @@ impl SearchIndex {
             .sum()
     }
 
+    /// Stable document identifier committed with the indexed source mutation.
+    pub fn document_sequence(&self, name: &[u8]) -> Option<u64> {
+        self.data.docs.get(name).map(|doc| doc.order)
+    }
+
     pub fn query<'a>(
         &'a self,
         filter: &[u8],
@@ -859,15 +850,8 @@ impl SearchIndex {
                     .map(|coords| v.metric.distance(v.precision, &q, coords))
             };
             let mut candidates = Vec::new();
-            let mutable = self.data.mutable_graphs.get(&i);
-            let packed = self.data.graphs.get(&i);
-            if mutable.is_some() || packed.is_some() {
-                let coords = packed.map(|_| q.iter().map(|x| *x as f32).collect::<Vec<_>>());
-                let size = if let Some(g) = mutable {
-                    g.len()
-                } else {
-                    packed.unwrap().vcard(b"g")?
-                };
+            if let Some(graph) = self.data.mutable_graphs.get(&i) {
+                let size = graph.len();
                 let mut limit = if knn.range.is_some() {
                     v.ef_search
                 } else {
@@ -876,16 +860,7 @@ impl SearchIndex {
                 .min(size);
                 while limit > 0 {
                     let window = knn.ef.unwrap_or(v.ef_search);
-                    candidates = if let Some(g) = mutable {
-                        g.nearest(&q, limit, window)
-                    } else {
-                        packed
-                            .unwrap()
-                            .nearest_documents(b"g", coords.as_deref().unwrap(), limit, window)?
-                            .into_iter()
-                            .filter_map(|name| Some((name.clone(), exact(&name)?)))
-                            .collect()
-                    };
+                    candidates = graph.nearest(&q, limit, window);
                     let outside = knn.range.is_some_and(|(radius, epsilon)| {
                         candidates
                             .last()
@@ -918,14 +893,20 @@ impl SearchIndex {
                         .then_some((name, d, distance))
                 })
                 .collect::<Vec<_>>();
-            scored.sort_unstable_by(|a, b| a.2.total_cmp(&b.2).then(a.0.cmp(b.0)));
+            scored.sort_unstable_by(|a, b| {
+                a.2.total_cmp(&b.2)
+                    .then(a.1.order.cmp(&b.1.order))
+                    .then(a.0.cmp(b.0))
+            });
             matches.extend(
                 scored
                     .into_iter()
                     .take(knn.count)
                     .map(|(name, doc, distance)| SearchMatch {
                         score: rank(doc),
-                        name,
+                        identity: name,
+                        sequence: doc.order,
+                        name: &doc.name,
                         fields: &doc.fields,
                         distance: Some(distance),
                     }),
@@ -940,7 +921,9 @@ impl SearchIndex {
             docs.sort_unstable_by(|(ka, a), (kb, b)| a.order.cmp(&b.order).then(ka.cmp(kb)));
             matches.extend(docs.into_iter().map(|(name, doc)| SearchMatch {
                 score: rank(doc),
-                name,
+                identity: name,
+                sequence: doc.order,
+                name: &doc.name,
                 fields: &doc.fields,
                 distance: None,
             }));

@@ -25,14 +25,18 @@ pub(super) fn condition_allows(old: u64, new: u64, condition: HashExpireConditio
     }
 }
 fn next_expiration(value: &[u8]) -> io::Result<Option<u64>> {
-    if super::set::expiry::timed(Some(value)) {
+    if matches!(value, [super::ESC, b'y' | b'Y', ..]) {
+        super::stream::idempotency::next_expiration(value)
+    } else if super::set::expiry::timed(Some(value)) {
         super::set_next_expiration(value)
     } else {
         hash_next_expiration(value)
     }
 }
 fn expire_subkeys(value: &[u8], now: u64) -> io::Result<Change<Vec<u8>>> {
-    if super::set::expiry::timed(Some(value)) {
+    if matches!(value, [super::ESC, b'y' | b'Y', ..]) {
+        super::stream::idempotency::expire(value, now)
+    } else if super::set::expiry::timed(Some(value)) {
         super::expire_set_members(value, now)
     } else {
         expire_hash_fields(value, now)
@@ -47,8 +51,10 @@ pub(crate) struct Scheduler {
     state: parking_lot::Mutex<State>,
     running: parking_lot::Mutex<()>,
     next: AtomicU64,
+    next_idmp: AtomicU64,
     enabled: AtomicBool,
     replica: AtomicBool,
+    pause_until: AtomicU64,
 }
 impl Default for Scheduler {
     fn default() -> Self {
@@ -56,12 +62,40 @@ impl Default for Scheduler {
             state: Default::default(),
             running: Default::default(),
             next: AtomicU64::new(u64::MAX),
+            next_idmp: AtomicU64::new(0),
             enabled: AtomicBool::new(true),
             replica: AtomicBool::new(false),
+            pause_until: AtomicU64::new(0),
         }
     }
 }
 impl Scheduler {
+    fn paused(&self, now: u64) -> bool {
+        let until = self.pause_until.load(Ordering::Acquire);
+        if until > now {
+            return true;
+        }
+        if until != 0 {
+            let _ =
+                self.pause_until
+                    .compare_exchange(until, 0, Ordering::AcqRel, Ordering::Acquire);
+        }
+        false
+    }
+    fn resume_ordinary(&self) {
+        let mut state = self.state.lock();
+        // Re-enabling ordinary expiry or ending a pause early must make its
+        // alarms eligible immediately, without polling them while disabled.
+        for (_, key) in std::mem::take(&mut state.order) {
+            state.alarms.get_mut(&key).unwrap().at = 0;
+            state.order.insert((0, key));
+        }
+        self.next.store(
+            state.order.first().map_or(u64::MAX, |(at, _)| *at),
+            Ordering::Release,
+        );
+    }
+
     fn note(&self, key: &[u8]) {
         let mut state = self.state.lock();
         if let Some((key, alarm)) = state.alarms.get_key_value(key) {
@@ -134,17 +168,38 @@ impl Scheduler {
         raw: &ByteStore,
         backend: &impl NativeBackend,
         budget: usize,
+        ordinary: bool,
+        ordinary_resume: u64,
     ) -> io::Result<usize> {
         let now = backend.native_time_millis();
+        // Stream producer expiry runs independently of key/hash/set active
+        // expiry (including on replicas), at the one-second maintenance rate.
+        let idmp_at = self.next_idmp.load(Ordering::Relaxed);
+        let idmp_due = now >= idmp_at;
+        let idmp_next = if idmp_due {
+            now.saturating_add(1000)
+        } else {
+            idmp_at
+        };
+        if idmp_due {
+            self.next_idmp.store(idmp_next, Ordering::Relaxed);
+        }
         let keys = self.ready(now, budget);
-        let count = keys.len();
+        let mut count = 0;
         for (index, key) in keys.iter().enumerate() {
             let signal = raw.change_signal(key.clone());
             let next = backend.native_update(key, |entry| {
                 let result = (|| {
                     let Some(entry) = entry else {
-                        return Ok((Change::Keep, None));
+                        return Ok((Change::Keep, (None, true)));
                     };
+                    let stream = matches!(entry.value, [super::ESC, b'y' | b'Y', ..]);
+                    if stream && !idmp_due {
+                        return Ok((Change::Keep, (Some(idmp_next), false)));
+                    }
+                    if !stream && !ordinary {
+                        return Ok((Change::Keep, (Some(ordinary_resume), false)));
+                    }
                     let mut change = expire_subkeys(entry.value, now)?;
                     let next = match &change {
                         Change::Keep => next_expiration(entry.value)?,
@@ -165,7 +220,7 @@ impl Scheduler {
                         ),
                         None => at,
                     });
-                    Ok((change, next))
+                    Ok((change, (next, true)))
                 })();
                 match result {
                     Ok((change, next)) => (change, Ok(next)),
@@ -173,8 +228,14 @@ impl Scheduler {
                 }
             });
             match next.and_then(|next| next) {
-                Ok(Some(at)) => self.schedule(key.clone(), at, signal),
-                Ok(None) => raw.forget_signal(key, &signal),
+                Ok((next, visited)) => {
+                    count += usize::from(visited);
+                    if let Some(at) = next {
+                        self.schedule(key.clone(), at, signal);
+                    } else {
+                        raw.forget_signal(key, &signal);
+                    }
+                }
                 Err(error) => {
                     raw.forget_signal(key, &signal);
                     for pending in &keys[index..] {
@@ -192,6 +253,7 @@ impl Scheduler {
 #[doc(hidden)]
 pub fn has_subexpiry(value: &[u8]) -> bool {
     matches!(value, [super::ESC, b'e' | b'E' | b'u' | b'U', ..])
+        || super::stream::idempotency::tracked(value)
 }
 
 #[doc(hidden)]
@@ -217,22 +279,39 @@ impl ByteStore {
     pub(crate) fn set_active_expiry(&self, enabled: bool) {
         let queue = self.native_expiry.get_or_init(Default::default);
         let _running = queue.running.lock();
-        queue.enabled.store(enabled, Ordering::Release);
+        if !queue.enabled.swap(enabled, Ordering::AcqRel) && enabled {
+            queue.resume_ordinary();
+        }
     }
     pub(crate) fn active_expiry_enabled(&self) -> bool {
         self.native_expiry.get().is_none_or(|queue| {
-            queue.enabled.load(Ordering::Acquire) && !queue.replica.load(Ordering::Acquire)
+            queue.enabled.load(Ordering::Acquire)
+                && !queue.replica.load(Ordering::Acquire)
+                && (queue.pause_until.load(Ordering::Acquire) == 0
+                    || !queue.paused(self.native_time_millis()))
         })
     }
     pub(crate) fn set_replica_mode(&self, replica: bool) {
         let queue = self.native_expiry.get_or_init(Default::default);
         let _running = queue.running.lock();
-        queue.replica.store(replica, Ordering::Release);
+        if queue.replica.swap(replica, Ordering::AcqRel) && !replica {
+            queue.resume_ordinary();
+        }
     }
     pub(crate) fn lazy_expiry_enabled(&self) -> bool {
-        self.native_expiry
-            .get()
-            .is_none_or(|queue| !queue.replica.load(Ordering::Acquire))
+        self.native_expiry.get().is_none_or(|queue| {
+            !queue.replica.load(Ordering::Acquire)
+                && (queue.pause_until.load(Ordering::Acquire) == 0
+                    || !queue.paused(self.native_time_millis()))
+        })
+    }
+    pub(crate) fn set_expiry_pause(&self, until: u64) {
+        let queue = self.native_expiry.get_or_init(Default::default);
+        let _running = queue.running.lock();
+        queue.pause_until.store(until, Ordering::Release);
+        if until == 0 || until <= self.native_time_millis() {
+            queue.resume_ordinary();
+        }
     }
     pub(crate) fn mark_native_expiry_rebuild(&self) {
         self.native_expiry_rebuild.store(true, Ordering::Release);
@@ -254,9 +333,14 @@ impl ByteStore {
         let Some(_running) = queue.running.try_lock() else {
             return Ok(0);
         };
-        if !queue.enabled.load(Ordering::Acquire) || queue.replica.load(Ordering::Acquire) {
-            return Ok(0);
-        }
+        let ordinary_enabled =
+            queue.enabled.load(Ordering::Acquire) && !queue.replica.load(Ordering::Acquire);
+        let ordinary = ordinary_enabled && !queue.paused(backend.native_time_millis());
+        let ordinary_resume = if ordinary_enabled {
+            queue.pause_until.load(Ordering::Acquire)
+        } else {
+            u64::MAX
+        };
         if self.native_expiry_rebuild.swap(false, Ordering::AcqRel) {
             let scanned = self.visit_live_rows(|key, value| {
                 if has_subexpiry(value) {
@@ -269,8 +353,10 @@ impl ByteStore {
                 return Err(error);
             }
         }
-        let visited = queue.sweep_ready(self, backend, budget)?;
-        sweep_keys()?;
+        let visited = queue.sweep_ready(self, backend, budget, ordinary, ordinary_resume)?;
+        if ordinary {
+            sweep_keys()?;
+        }
         Ok(visited)
     }
 }

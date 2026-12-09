@@ -1,0 +1,10 @@
+# lua-stdlib 0.7.6 compatibility patch
+
+Source: https://github.com/ianm199/omnilua, published crates.io `lua-stdlib` 0.7.6.
+MIT license; see LICENSE. `upstream.patch` is the exact diff against that
+published crate's Rust sources and manifest. Only required source files and
+license material are vendored; this crate is pinned by the workspace patch.
+
+Checks script-controlled output growth in string construction/format/substitution/concatenation and table concatenation; native repetition/pattern loops poll the fallible observer. Coroutine temporary storage uses the same checked buffers. Removes a duplicate parser input copy.
+
+Published crate SHA-256: `cd273427d7a5b8a38fc05de74c63fed5a8892085e6a7a8cc8881139fd9204402`.

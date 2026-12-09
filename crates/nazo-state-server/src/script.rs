@@ -18,7 +18,6 @@ use std::{
     time::Instant,
 };
 
-pub(super) use library::CATALOG;
 use library::VmCatalog;
 #[derive(Clone, Copy)]
 pub(super) struct Context {
@@ -31,6 +30,7 @@ pub(super) struct Scripts {
     // All cached chunks are source text. An EVAL entry is eligible for Redis's
     // 500-entry LRU; an explicitly SCRIPT LOADed entry survives eviction.
     cache: Mutex<Cache>,
+    lua_config: Arc<nazo_lua_libraries::Config>,
     functions: VmCatalog,
     active: Mutex<Vec<(bool, std::sync::Weak<Running>)>>,
 }
@@ -54,16 +54,14 @@ impl Running {
     fn timed_out(&self) -> bool {
         self.1.lock().unwrap().elapsed() >= std::time::Duration::from_secs(5)
     }
-    fn check(&self) -> mlua::Result<()> {
+    fn check(&self) -> omnilua::Result<()> {
         if self.0.load(std::sync::atomic::Ordering::Acquire) == 2 {
-            Err(mlua::Error::runtime(
-                "Script killed by user with SCRIPT KILL...",
-            ))
+            Err(vm::lua_error("Script killed by user with SCRIPT KILL..."))
         } else {
             Ok(())
         }
     }
-    fn write(&self) -> mlua::Result<()> {
+    fn write(&self) -> omnilua::Result<()> {
         match self.0.compare_exchange(
             0,
             1,
@@ -203,40 +201,34 @@ fn err_text(out: &mut Vec<u8>, prefix: &str, detail: &str) {
     );
     out.extend_from_slice(b"\r\n");
 }
-fn compile_message(e: &mlua::Error) -> String {
-    if let mlua::Error::SyntaxError { message, .. } = e {
-        message.to_owned()
-    } else {
-        e.to_string()
-    }
+fn compile_message(e: &vm::Error) -> String {
+    e.message.clone()
 }
-fn runtime_message(e: &mlua::Error, name: &str) -> String {
-    let trace = e.to_string();
+fn runtime_message(e: &vm::Error, name: &str) -> String {
+    let source = if e.message.contains("user_function:") || e.trace.contains("user_function:") {
+        "user_function"
+    } else {
+        "user_script"
+    };
+    let marker = format!("{source}:");
+    let trace = format!("{}\n{}", e.message, e.trace);
     let line = trace
-        .match_indices("user_script:")
+        .match_indices(&marker)
         .find_map(|(pos, _)| {
-            let start = pos + "user_script:".len();
+            let start = pos + marker.len();
             let digits = trace[start..]
                 .bytes()
-                .take_while(|b| b.is_ascii_digit())
+                .take_while(u8::is_ascii_digit)
                 .count();
             (digits > 0).then(|| &trace[start..start + digits])
         })
         .unwrap_or("1");
-    let mut inner = e;
-    while let Some(cause) = inner.parent() {
-        inner = cause;
-    }
-    let msg = match inner {
-        mlua::Error::RuntimeError(s) => s.to_owned(),
-        other => other.to_string(),
-    };
-    let first = msg.lines().next().unwrap_or(&msg);
+    let first = e.message.lines().next().unwrap_or(&e.message);
     let body = first.strip_prefix("ERR ").unwrap_or(first);
     if body.starts_with("Script attempted to access nonexistent global variable") {
-        format!("user_script:{line}: {body} script: {name}, on @user_script:{line}.")
+        format!("{source}:{line}: {body} script: {name}, on @{source}:{line}.")
     } else {
-        format!("{body} script: {name}, on @user_script:{line}.")
+        format!("{body} script: {name}, on @{source}:{line}.")
     }
 }
 fn arity(out: &mut Vec<u8>, family: &str, sub: Option<&[u8]>) {
@@ -252,6 +244,9 @@ fn arity(out: &mut Vec<u8>, family: &str, sub: Option<&[u8]>) {
     );
 }
 fn script_command(cache: &Scripts, a: Args<'_>, out: &mut Vec<u8>) {
+    if crate::commands::builtin_help(a, out) {
+        return;
+    }
     let sub = a.get(1).unwrap_or_default();
     if sub.eq_ignore_ascii_case(b"LOAD") && a.len() == 3 {
         let source = a.at(2);
@@ -282,6 +277,7 @@ fn script_command(cache: &Scripts, a: Args<'_>, out: &mut Vec<u8>) {
                     .any(|v| v.eq_ignore_ascii_case(a.at(2)))))
     {
         *cache.cache.lock().unwrap() = Cache::default();
+        cache.lua_config.reset();
         out.extend_from_slice(resp::OK);
     } else if sub.eq_ignore_ascii_case(b"KILL") && a.len() == 2 {
         cache.kill(false, out);
@@ -323,7 +319,7 @@ fn strip_header(source: &[u8]) -> (&[u8], bool) {
     (source, false)
 }
 enum Program {
-    Eval(vm::Vm, mlua::Function),
+    Eval(vm::Vm, vm::Function),
     Library(Arc<library::Library>, usize),
 }
 pub(super) struct Prepared {
@@ -368,7 +364,7 @@ impl Prepared {
             a.at(1)
         };
         let (body, flags) = strip_header(code);
-        let result = vm::Vm::new().and_then(|vm| {
+        let result = vm::Vm::with_config(cache.lua_config.clone()).and_then(|vm| {
             let func = vm.compile(body)?;
             Ok((vm, func))
         });
@@ -407,7 +403,7 @@ impl Prepared {
         let argv = a.tail(3 + n).collect::<Vec<_>>();
         let missing = std::cell::RefCell::new(None);
         let function = matches!(self.program, Program::Library(..));
-        let invoke = |vm: &vm::Vm, func: &mlua::Function| {
+        let invoke = |vm: &vm::Vm, func: &vm::Function| {
             cache.track(&vm.running, function);
             let result = vm.invoke(
                 func,
@@ -423,7 +419,7 @@ impl Prepared {
             );
             let stopped = vm.running.0.swap(3, std::sync::atomic::Ordering::AcqRel);
             if stopped == 2 {
-                Err(mlua::Error::runtime(
+                Err(vm::Error::runtime(
                     "Script killed by user with SCRIPT KILL...",
                 ))
             } else {
@@ -457,7 +453,20 @@ pub(super) fn run<E: Engine>(
         return Ok(false);
     }
     if verb.eq_ignore_ascii_case(b"SCRIPT") {
-        script_command(&waiters.scripts, a, out);
+        if E::ATOMIC_COMMANDS
+            && a.get(1)
+                .is_some_and(|sub| sub.eq_ignore_ascii_case(b"FLUSH"))
+        {
+            // Settings belong to the EVAL engine. Reset them at the same
+            // publication boundary as complete scripts, including those that
+            // run inside EXEC. KILL stays outside this scope so it can interrupt.
+            db.command_scope(|_| {
+                script_command(&waiters.scripts, a, out);
+                Ok((Vec::new(), ()))
+            })?;
+        } else {
+            script_command(&waiters.scripts, a, out);
+        }
         return Ok(true);
     }
     if verb.eq_ignore_ascii_case(b"FUNCTION") {
@@ -491,11 +500,14 @@ pub(super) fn run<E: Engine>(
         .get(..5)
         .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"FCALL"));
     let mut reply = Vec::new();
+    let publications = crate::pubsub::Pending::new(waiters);
     let wakes = db.command_scope(|read| {
         let mut rows = ScopeRows::new(read);
         let staged = Staged::new(&[], &mut rows)
+            .with_publications(&publications)
             .with_lazy_expiry(db.lazy_expiry_enabled())
             .with_array_config(db.array_config())
+            .with_stream_config(db.stream_config())
             .with_cluster_mode(waiters.cluster.is_some())
             .with_script_mode(true);
         // Resolve the function catalog while the same keyspace scope is held.
@@ -528,6 +540,7 @@ pub(super) fn run<E: Engine>(
         }
         Ok(rows.finish())
     })?;
+    publications.commit()?;
     for key in wakes {
         waiters.lists.pushed_physical(&key);
     }

@@ -43,6 +43,9 @@ impl<V> Change<V> {
 #[derive(Debug)]
 pub enum TransactionEdit {
     Value(Change<Vec<u8>>),
+    /// Invalidate observers without changing the value, deadline or WAL. This
+    /// models a write-open operation even when its subsequent edit is a no-op.
+    Touch,
     Expiration(Option<Instant>),
     /// Persist a different representation of the same logical value. The key
     /// must exist and its deadline must be preserved. WATCH remains valid.
@@ -69,7 +72,7 @@ impl TransactionEdit {
                 Self::Representation { expires_at, .. } => {
                     row.is_none_or(|entry| entry.expires_at != *expires_at)
                 }
-                Self::Value(_) => false,
+                Self::Value(_) | Self::Touch => false,
             })
         {
             return Err(std::io::Error::new(

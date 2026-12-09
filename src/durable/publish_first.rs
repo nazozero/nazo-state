@@ -53,8 +53,14 @@ impl<const SYNC: bool> PublishFirstStore<SYNC> {
     pub fn array_config(&self) -> crate::native::ArrayConfig {
         self.0.array_config()
     }
+    pub fn stream_config(&self) -> crate::native::StreamConfig {
+        self.0.stream_config()
+    }
     pub fn set_array_config(&self, config: crate::native::ArrayConfig) -> io::Result<()> {
         self.0.set_array_config(config)
+    }
+    pub fn set_stream_config(&self, config: crate::native::StreamConfig) -> io::Result<()> {
+        self.0.set_stream_config(config)
     }
     pub(crate) fn native_expiry_enable(&self, enabled: bool) {
         self.0.native_expiry_enable(enabled);
@@ -64,6 +70,9 @@ impl<const SYNC: bool> PublishFirstStore<SYNC> {
     }
     pub(crate) fn native_expiry_replica(&self, replica: bool) {
         self.0.native_expiry_replica(replica);
+    }
+    pub(crate) fn native_expiry_pause(&self, until: u64) {
+        self.0.native_expiry_pause(until);
     }
     pub(crate) fn native_expiry_lazy_enabled(&self) -> bool {
         self.0.native_expiry_lazy_enabled()

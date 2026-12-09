@@ -1,6 +1,8 @@
 //! Redis length, LZF and checksum primitives shared by snapshot and FUNCTION payloads.
 use crate::resp;
+mod stream;
 mod subkeys;
+mod suggestion;
 pub(crate) fn crc64(bytes: &[u8]) -> u64 {
     let mut crc = 0_u64;
     for &b in bytes {
@@ -33,10 +35,14 @@ pub(crate) fn length(s: &mut &[u8]) -> Result<usize, String> {
     }
 }
 pub(crate) fn lzf(mut input: &[u8], size: usize) -> Result<Vec<u8>, String> {
-    if size > resp::MAX_BULK {
-        return Err("Invalid RDB string size".into());
+    // Each LZF match emits at most 264 bytes and consumes at least two
+    // encoded bytes. Reject impossible lengths before reserving memory.
+    if size > input.len().saturating_mul(132) {
+        return Err("Invalid LZF output size".into());
     }
     let mut raw = Vec::new();
+    raw.try_reserve_exact(size)
+        .map_err(|error| error.to_string())?;
     while !input.is_empty() {
         let c = take(&mut input, 1)?[0];
         if c < 32 {
@@ -108,7 +114,11 @@ fn string(s: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
         .ok_or("RDB string budget exceeded")?;
     Ok(result)
 }
-fn decode(bytes: &[u8], databases: crate::database::DatabaseLimit) -> Result<(Image, u64), String> {
+fn decode(
+    bytes: &[u8],
+    databases: crate::database::DatabaseLimit,
+    stream_config: nazo_state::native::StreamConfig,
+) -> Result<(Image, u64), String> {
     let (mut body, footer) = bytes
         .split_last_chunk::<8>()
         .ok_or("truncated RDB checksum")?;
@@ -128,7 +138,7 @@ fn decode(bytes: &[u8], databases: crate::database::DatabaseLimit) -> Result<(Im
     }
     let mut entries = BTreeMap::new();
     let mut templates = subkeys::Templates::new();
-    let mut budget = resp::MAX_BULK;
+    let mut budget = bytes.len().saturating_mul(132);
     let mut effective_db = 0;
     let mut stream_db = 0;
     let mut expires_at = None;
@@ -177,10 +187,17 @@ fn decode(bytes: &[u8], databases: crate::database::DatabaseLimit) -> Result<(Im
             249 => {
                 take(&mut body, 1)?;
             }
-            op @ (0 | 1 | 2 | 4 | 5 | 11 | 16 | 17 | 18 | 20 | 22 | 23 | 24 | 25 | 29 | 30 | 31
-            | 32 | 34 | 35) => {
+            op @ (0 | 1 | 2 | 4 | 5 | 7 | 11 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24
+            | 25 | 26 | 27 | 29 | 30 | 31 | 32 | 34 | 35) => {
                 let key = string(&mut body, &mut budget)?;
-                let value = value(op, &mut body, &mut budget, Some(&templates))?;
+                let value = value(
+                    op,
+                    &mut body,
+                    &mut budget,
+                    Some(&templates),
+                    version,
+                    stream_config,
+                )?;
                 let at = expires_at.take();
                 if at.is_none_or(|d| d > Instant::now()) {
                     let physical = DatabaseId(effective_db).with_key(&key, |k| k.to_vec());
@@ -208,7 +225,8 @@ pub(super) fn install(
     raw: &[u8],
     databases: crate::database::DatabaseLimit,
 ) -> io::Result<u64> {
-    let (image, stream_db) = decode(raw, databases).map_err(io::Error::other)?;
+    let (image, stream_db) =
+        decode(raw, databases, db.stream_config()).map_err(io::Error::other)?;
     let entries = image
         .into_iter()
         .filter_map(|(key, change)| {
@@ -297,6 +315,8 @@ pub(crate) fn object(value: &[u8]) -> io::Result<Vec<u8>> {
                 Ok(())
             })?;
         }
+        "stream" => stream::encode(value, &mut out)?,
+        "trietype0" => suggestion::save(value, native.suggestion_len(b"")?, &mut out)?,
         "set" => subkeys::set(value, native.scard(b"")?, &mut out)?,
         "hash" => subkeys::hash(value, native.hlen(b"")?, &mut out)?,
         "zset" => {
@@ -316,14 +336,21 @@ pub(crate) fn object(value: &[u8]) -> io::Result<Vec<u8>> {
     }
     Ok(out)
 }
-fn listpack(pack: &[u8]) -> Result<Vec<Vec<u8>>, String> {
-    Ok(listpack_typed(pack)?
+struct DecodedListpack {
+    entries: Vec<(Vec<u8>, bool)>,
+    canonical_bytes: usize,
+}
+
+fn listpack(pack: &[u8], version: u16) -> Result<Vec<Vec<u8>>, String> {
+    Ok(listpack_typed(pack, version)?
+        .entries
         .into_iter()
         .map(|(value, _)| value)
         .collect())
 }
-fn listpack_typed(mut pack: &[u8]) -> Result<Vec<(Vec<u8>, bool)>, String> {
+fn listpack_typed(mut pack: &[u8], version: u16) -> Result<DecodedListpack, String> {
     let size = pack.len();
+    let mut canonical_bytes = size;
     if u32::from_le_bytes(take(&mut pack, 4)?.try_into().unwrap()) as usize != size {
         return Err("invalid listpack length".into());
     }
@@ -367,14 +394,26 @@ fn listpack_typed(mut pack: &[u8]) -> Result<Vec<(Vec<u8>, bool)>, String> {
             _ => return Err("unsupported listpack entry".into()),
         };
         let consumed = before - pack.len();
-        let n = match consumed {
+        let mut n = match consumed {
             0..=127 => 1,
             128..=16382 => 2,
             16383..=2097150 => 3,
             2097151..=268435454 => 4,
             _ => 5,
         };
+        // RDB 14 and 15 may contain the compact boundary encoding emitted
+        // by Redis 8.8–8.10. Account for its canonical width in Stream nodes.
+        if matches!(version, 14 | 15)
+            && matches!(consumed, 16383 | 2097151 | 268435455)
+            && pack.get(..n - 1) == Some(&[0x7f, 0xff, 0xff, 0xff][..n - 1])
+        {
+            n -= 1;
+            canonical_bytes += 1;
+        }
         let back = take(&mut pack, n)?;
+        if back[0] & 128 != 0 || back[1..].iter().any(|byte| byte & 128 == 0) {
+            return Err("invalid listpack back length".into());
+        }
         let decoded = back
             .iter()
             .try_fold(0_usize, |n, b| {
@@ -385,9 +424,6 @@ fn listpack_typed(mut pack: &[u8]) -> Result<Vec<(Vec<u8>, bool)>, String> {
             return Err("invalid listpack back length".into());
         }
         values.push((val, matches!(tag, 0..=127 | 192..=223 | 241..=244)));
-        if values.len() > resp::MAX_BULK / size_of::<Vec<u8>>() {
-            return Err("listpack item limit".into());
-        }
     }
     if take(&mut pack, 1)? != [255]
         || !pack.is_empty()
@@ -395,16 +431,31 @@ fn listpack_typed(mut pack: &[u8]) -> Result<Vec<(Vec<u8>, bool)>, String> {
     {
         return Err("invalid listpack element count".into());
     }
-    Ok(values)
+    Ok(DecodedListpack {
+        entries: values,
+        canonical_bytes,
+    })
 }
 fn value(
     op: u8,
     s: &mut &[u8],
     budget: &mut usize,
     templates: Option<&subkeys::Templates>,
+    version: u16,
+    stream_config: nazo_state::native::StreamConfig,
 ) -> Result<Vec<u8>, String> {
+    if op == 7 {
+        let id = length(s)? as u64;
+        if suggestion::matches(id) {
+            return suggestion::load(id, s, budget);
+        }
+        return Err("Unsupported Redis module data type".into());
+    }
+    if matches!(op, 15 | 19 | 21 | 26 | 27) {
+        return stream::decode(op, s, budget, version, stream_config);
+    }
     if matches!(op, 22 | 23 | 24 | 25 | 29 | 30 | 31 | 32 | 34 | 35) {
-        return subkeys::decode(op, s, budget, templates);
+        return subkeys::decode(op, s, budget, templates, version);
     }
     if op == 0 {
         return string(s, budget).map(nazo_state::native::encode_owned_string);
@@ -414,9 +465,6 @@ fn value(
     match op {
         1 | 2 | 4 | 5 => {
             let n = length(s)?;
-            if n > *budget / 2 {
-                return Err("RDB aggregate item limit".into());
-            }
             for _ in 0..n {
                 let k = string(s, budget)?;
                 if op == 4 {
@@ -454,7 +502,7 @@ fn value(
         }
         16 | 17 | 20 => {
             let bytes = string(s, budget)?;
-            let mut items = listpack(&bytes)?.into_iter();
+            let mut items = listpack(&bytes, version)?.into_iter();
             if op == 20 {
                 values.extend(items);
             } else {
@@ -465,15 +513,12 @@ fn value(
         }
         18 => {
             let n = length(s)?;
-            if n > *budget / 2 {
-                return Err("RDB quicklist node limit".into());
-            }
             for _ in 0..n {
                 let container = length(s)?;
                 let bytes = string(s, budget)?;
                 match container {
                     1 => values.push(bytes),
-                    2 => values.extend(listpack(&bytes)?),
+                    2 => values.extend(listpack(&bytes, version)?),
                     _ => return Err("invalid quicklist container".into()),
                 }
             }
@@ -519,27 +564,36 @@ fn value(
     apply.map_err(|e| e.to_string())?;
     store.get_owned(b"r").ok_or("empty RDB collection".into())
 }
-pub(crate) fn restore(raw: &[u8]) -> io::Result<Vec<u8>> {
+fn verified_dump(raw: &[u8]) -> io::Result<(&[u8], u16)> {
     let (object, tail) = raw
         .split_last_chunk::<10>()
         .ok_or_else(|| io::Error::other("DUMP payload version or checksum are wrong"))?;
-    if u16::from_le_bytes(tail[..2].try_into().unwrap()) > 17
-        || crc64(&raw[..raw.len() - 8]) != u64::from_le_bytes(tail[2..].try_into().unwrap())
-    {
+    let version = u16::from_le_bytes(tail[..2].try_into().unwrap());
+    let checksum = u64::from_le_bytes(tail[2..].try_into().unwrap());
+    if version > 17 || checksum != 0 && crc64(&raw[..raw.len() - 8]) != checksum {
         return Err(io::Error::other(
             "DUMP payload version or checksum are wrong",
         ));
     }
+    Ok((object, version))
+}
+
+fn restored_object(
+    object: &[u8],
+    version: u16,
+    stream_config: nazo_state::native::StreamConfig,
+) -> io::Result<Vec<u8>> {
     let mut s = object;
     let tag = take(&mut s, 1).map_err(|_| io::Error::other("Bad data format"))?[0];
-    let mut budget = resp::MAX_BULK;
-    let result =
-        value(tag, &mut s, &mut budget, None).map_err(|_| io::Error::other("Bad data format"))?;
+    let mut budget = object.len().saturating_add(10).saturating_mul(132);
+    let result = value(tag, &mut s, &mut budget, None, version, stream_config)
+        .map_err(|_| io::Error::other("Bad data format"))?;
     if !s.is_empty() {
         return Err(io::Error::other("Bad data format"));
     }
     Ok(result)
 }
+
 pub(crate) fn command(
     db: &impl crate::engine::Engine,
     a: crate::resp::Args<'_>,
@@ -566,38 +620,48 @@ pub(crate) fn command(
         })?;
         return Ok(true);
     }
-    if !a.at(0).eq_ignore_ascii_case(b"RESTORE") {
+    if !a.at(0).eq_ignore_ascii_case(b"RESTORE") && !a.at(0).eq_ignore_ascii_case(b"RESTORE-ASKING")
+    {
         return Ok(false);
     }
     if a.len() < 4 {
-        resp::wrong_arity(out, b"restore");
+        resp::wrong_arity(out, a.at(0));
         return Ok(true);
     }
     use nazo_state::{Codec, DecimalI64};
-    let Ok(ttl) = DecimalI64::decode(a.at(2)) else {
-        resp::error(out, "-ERR value is not an integer or out of range");
-        return Ok(true);
-    };
-    if ttl < 0 {
-        resp::error(out, "-ERR Invalid TTL value, must be >= 0");
-        return Ok(true);
-    }
     let mut replace = false;
     let mut absolute = false;
+    let mut idle = false;
+    let mut frequency = false;
     let mut words = a.tail(4);
     while let Some(word) = words.next() {
         if word.eq_ignore_ascii_case(b"REPLACE") {
             replace = true;
         } else if word.eq_ignore_ascii_case(b"ABSTTL") {
             absolute = true;
-        } else if word.eq_ignore_ascii_case(b"IDLETIME") || word.eq_ignore_ascii_case(b"FREQ") {
+        } else if word.eq_ignore_ascii_case(b"IDLETIME") && !frequency
+            || word.eq_ignore_ascii_case(b"FREQ") && !idle
+        {
             let Some(arg) = words.next() else {
                 resp::error(out, "-ERR syntax error");
                 return Ok(true);
             };
-            if DecimalI64::decode(arg).is_err() {
+            let Ok(number) = DecimalI64::decode(arg) else {
                 resp::error(out, "-ERR value is not an integer or out of range");
                 return Ok(true);
+            };
+            if word.eq_ignore_ascii_case(b"IDLETIME") {
+                if number < 0 {
+                    resp::error(out, "-ERR Invalid IDLETIME value, must be >= 0");
+                    return Ok(true);
+                }
+                idle = true;
+            } else {
+                if !(0..=255).contains(&number) {
+                    resp::error(out, "-ERR Invalid FREQ value, must be >= 0 and <= 255");
+                    return Ok(true);
+                }
+                frequency = true;
             }
         } else {
             resp::error(out, "-ERR syntax error");
@@ -611,11 +675,43 @@ pub(crate) fn command(
             resp::error(out, "-BUSYKEY Target key name already exists.");
             return (Change::Keep, ());
         }
-        let value = match restore(a.at(3)) {
-            Ok(v) => v,
+        let Ok(ttl) = DecimalI64::decode(a.at(2)) else {
+            resp::error(out, "-ERR value is not an integer or out of range");
+            return (Change::Keep, ());
+        };
+        if ttl < 0 {
+            resp::error(out, "-ERR Invalid TTL value, must be >= 0");
+            return (Change::Keep, ());
+        }
+        let (object, version) = match verified_dump(a.at(3)) {
+            Ok(payload) => payload,
             Err(e) => {
                 out.extend_from_slice(b"-ERR ");
                 resp::error(out, &e.to_string());
+                return (Change::Keep, ());
+            }
+        };
+        if ttl != 0 && !absolute {
+            let now_ms = crate::engine::clock()
+                .sample_at(now)
+                .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
+                .and_then(|duration| i64::try_from(duration.as_millis()).ok());
+            if now_ms.is_none_or(|now| now.checked_add(ttl).is_none()) {
+                resp::error(
+                    out,
+                    &format!(
+                        "-ERR invalid expire time in '{}' command",
+                        String::from_utf8_lossy(a.at(0)).to_ascii_lowercase(),
+                    ),
+                );
+                return (Change::Keep, ());
+            }
+        }
+        let value = match restored_object(object, version, db.stream_config()) {
+            Ok(value) => value,
+            Err(error) => {
+                out.extend_from_slice(b"-ERR ");
+                resp::error(out, &error.to_string());
                 return (Change::Keep, ());
             }
         };
@@ -638,7 +734,11 @@ pub(crate) fn command(
         };
         out.extend_from_slice(resp::OK);
         let change = if at.is_some_and(|t| t <= now) {
-            Change::Delete
+            if old.is_some() {
+                Change::Delete
+            } else {
+                Change::Keep
+            }
         } else {
             Change::Put {
                 value,

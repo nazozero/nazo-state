@@ -1,6 +1,6 @@
 //! Portable scalar quantizers used by graph fields. HNSW calibrates its
 //! coordinate means; open-source SVS uses a global uniform scalar range.
-use super::{Algorithm, Metric, VectorField};
+use super::{Algorithm, Metric, Precision, VectorField};
 use std::sync::Arc;
 
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -20,6 +20,14 @@ impl Point {
     pub fn new(field: VectorField, coordinates: Arc<[f64]>) -> Self {
         if field.metric != Metric::Cosine {
             return Self::Raw(coordinates);
+        }
+        if field.precision == Precision::Float64 {
+            let norm = coordinates.iter().map(|&x| x * x).sum::<f64>().sqrt();
+            return if norm == 0. {
+                Self::Raw(coordinates)
+            } else {
+                Self::Raw(coordinates.iter().map(|x| x / norm).collect())
+            };
         }
         let norm = coordinates
             .iter()
@@ -59,7 +67,23 @@ impl Point {
             }
         }
     }
-    pub fn distance(&self, rhs: &Point, metric: Metric, model: Option<&Calibration>) -> f64 {
+    pub fn distance(
+        &self,
+        rhs: &Point,
+        metric: Metric,
+        precision: Precision,
+        model: Option<&Calibration>,
+    ) -> f64 {
+        if precision == Precision::Float64
+            && model.is_none()
+            && let (Self::Raw(a), Self::Raw(b)) = (self, rhs)
+        {
+            let pairs = a.iter().zip(b.iter());
+            return match metric {
+                Metric::L2 => pairs.map(|(a, b)| (a - b) * (a - b)).sum(),
+                Metric::Ip | Metric::Cosine => 1. - pairs.map(|(a, b)| a * b).sum::<f64>(),
+            };
+        }
         let pairs = (0..self.len()).map(|i| (self.coordinate(i, model), rhs.coordinate(i, model)));
         f64::from(match metric {
             Metric::L2 => pairs.map(|(a, b)| (a - b) * (a - b)).sum(),

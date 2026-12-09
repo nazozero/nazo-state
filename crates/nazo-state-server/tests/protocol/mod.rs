@@ -2118,7 +2118,6 @@ fn lua_clients_share_cached_chunks_and_functions_reopen_independently_of_the_cac
     );
     for global in [
         "io",
-        "os",
         "package",
         "debug",
         "require",

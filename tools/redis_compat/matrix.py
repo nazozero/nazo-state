@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Regenerate the inventory and scoped wire comparisons using disposable local servers."""
 import argparse
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager, ExitStack
+import hashlib
 import json
 from pathlib import Path
 import socket
@@ -124,9 +125,77 @@ def put_jsonl(path, rows):
             f.write(json.dumps(row, ensure_ascii=True, sort_keys=True, separators=(",", ":")) + "\n")
 
 
+def settle_reference_index(connection, request, reply):
+    """Wait for Redis's documented asynchronous initial/rebuild scan.
+
+    FT.CREATE and FT.SYNUPDATE acknowledge before that scan finishes. Compare
+    later data observations after FT.INFO says indexing=0, without changing
+    either reply or imposing a delay on ordinary writes.
+    """
+    if str(request[0]).upper() not in ("FT.CREATE", "FT.SYNUPDATE") or reply != ["+", "OK"]:
+        return None
+    started = time.monotonic()
+    last = None
+    while time.monotonic() - started < 30:
+        last = connection.request("FT.INFO", request[1])
+        if last[0] == "%":
+            fields = last[1]
+        elif last[0] == "*":
+            fields = list(zip(last[1][::2], last[1][1::2]))
+        else:
+            raise AssertionError(("FT.INFO after acknowledged index update", last))
+        indexing = next((value for key, value in fields
+                         if key in (["$", b"indexing".hex()], ["+", "indexing"])), None)
+        if indexing == [":", "0"]:
+            return {"condition": "reference FT.INFO indexing == 0",
+                    "index": str(request[1]), "wait_seconds": time.monotonic() - started}
+        time.sleep(.01)
+    raise TimeoutError(("reference index scan did not complete", request[1], last))
+
+
+def coverage_rows(inventory, observations, flows):
+    """Keep exact wire comparisons, error probes and integration evidence apart."""
+    rows = []
+    for name, item in sorted(inventory.items()):
+        cases = [x for x in observations if x["command"] == name]
+        arity = [x for x in cases if x["case"] == "insufficient arguments"]
+        behavior = [x for x in cases if x["case"] != "insufficient arguments"]
+        diagnostics = [x for x in behavior if x.get("scope") == "diagnostic schema"]
+        passed_flows = [flow for flow in flows if flow["passed"] and name in flow["successful_commands"]]
+        error_flows = [flow for flow in flows if flow["passed"] and name in flow["commands"]
+                       and name not in flow["successful_commands"]]
+        differences = sum(not x["equal"] for x in cases)
+        successful = [x for x in behavior if x.get("scope") != "diagnostic schema" and x["equal"] and x["reference"][0] not in
+                      ("-", "transport-error", "mode-unavailable") and x["reference"] != ["+", "QUEUED"]]
+        status = ("observed difference" if differences else
+                  "matched exercised scenarios" if successful else
+                  "passed scoped integration flow" if passed_flows else
+                  "passed scoped error flow only" if error_flows else
+                  "matched diagnostic schemas only" if diagnostics else
+                  "matched error scenarios only" if behavior else
+                  "arity observation only" if arity else "unverified")
+        rows.append({"command": name, "family": item["family"], "profiles": item["profiles"],
+                     "arity_observations": len(arity), "behavior_observations": len(behavior),
+                     "matched_behavior_observations": sum(x["equal"] for x in behavior),
+                     "successful_behavior_observations": len(successful),
+                     "diagnostic_schema_observations": len(diagnostics),
+                     "differences": differences, "observation_status": status,
+                     "integration_flows": [flow["name"] for flow in passed_flows],
+                     "integration_error_flows": [flow["name"] for flow in error_flows],
+                     "integration_scope": "flow assertions; raw replies retained separately" if passed_flows else None,
+                     "unavailable_candidate_modes": sorted({x["profile"] for x in cases
+                         if x["candidate"][0] == "mode-unavailable"}),
+                     "full_command_semantics": "unverified"})
+    return rows
+
+
 def collect(args):
-    inventory, observations, module_versions = {}, [], {}
+    inventory, observations, module_versions, mode_results = {}, [], {}, {}
     args.output.mkdir(parents=True, exist_ok=True)
+    def digest(path):
+        with Path(path).open("rb") as file:
+            return hashlib.file_digest(file, "sha256").hexdigest()
+    candidate_digest = digest(args.nazo)
     candidate_dir = args.output / "candidate"
     candidate_dir.mkdir(exist_ok=True)
     reply_schemas = schemas(args.redis_source)
@@ -134,8 +203,8 @@ def collect(args):
              "cluster": "cluster enabled, unassigned slots", "sentinel": "sentinel mode"}
     with running([args.nazo, "127.0.0.1:0", "16"], candidate_dir) as nazo:
         for profile in setup:
-            candidate_profile = "cluster" if profile == "cluster" else "standalone"
-            cluster_directory = args.output / "candidate-cluster"
+            candidate_profile = profile if profile in ("cluster", "sentinel") else "standalone"
+            cluster_directory = args.output / ("candidate-" + candidate_profile)
             cluster_directory.mkdir(exist_ok=True)
             command = [args.nazo, "127.0.0.1:0", "16"]
             if profile == "cluster":
@@ -145,8 +214,17 @@ def collect(args):
                 command += ["--cluster-enabled", "yes", "--cluster-port", str(bus_port),
                             "--cluster-bus-port-protected-mode", "no",
                             "--cluster-config-file", str(cluster_directory / "nodes.conf")]
-            candidate = running(command, cluster_directory) if profile == "cluster" else nullcontext(nazo)
-            with reference(args, profile) as redis, candidate as candidate_port:
+            elif profile == "sentinel":
+                command += ["--sentinel"]
+            with reference(args, profile) as redis, ExitStack() as stack:
+                candidate_port = nazo
+                if profile in ("cluster", "sentinel"):
+                    try:
+                        candidate_port = stack.enter_context(running(command, cluster_directory))
+                        mode_results[profile] = {"started": True}
+                    except RuntimeError as error:
+                        candidate_port = None
+                        mode_results[profile] = {"started": False, "error": str(error)}
                 info = subprocess.check_output([args.redis_cli, "--raw", "-p", str(redis), "INFO", "SERVER"]).decode()
                 if f"redis_version:{VERSION}\r\n" not in info:
                     raise ValueError("reference version mismatch")
@@ -161,30 +239,67 @@ def collect(args):
                     elif "reference_reply_schema" not in row:
                         row["reference_reply_schema"] = None
                 for version in (2, 3):
-                    a, b = Connection(redis, version), Connection(candidate_port, version)
+                    a = Connection(redis, version)
+                    b = Connection(candidate_port, version) if candidate_port is not None else None
+                    queued = []
                     try:
                         def probe(label, request):
-                            nonlocal a,b
-                            values=[];reset=False
+                            nonlocal a,b,queued
+                            values=[];bounds=[];reset=False
                             for endpoint in (a,b):
+                                if endpoint is None:
+                                    values.append(["mode-unavailable", candidate_profile])
+                                    bounds.append((0, 0))
+                                    continue
+                                started = time.time_ns()
                                 try:
                                     values.append(endpoint.request(*request))
                                 except (OSError, EOFError, ValueError) as error:
                                     values.append(["transport-error",type(error).__name__,str(error)])
                                     reset=True
+                                bounds.append((started, time.time_ns()))
                             left,right=values
                             cmd=str(request[0]).lower()
                             sub=(cmd+"|"+str(request[1]).lower()) if len(request)>1 else cmd
-                            observations.append({"profile": profile, "candidate_profile":candidate_profile, "connection_reset":reset, "command": sub if sub in commands else cmd, "resp": version, "case": label,
+                            row = {"profile": profile, "candidate_profile":candidate_profile, "connection_reset":reset, "command": sub if sub in commands else cmd, "resp": version, "case": label,
                                 "request": [x.hex() if isinstance(x, bytes) else str(x) for x in request],
                                 "reference": left, "candidate": right, "wire_equal": left == right,
-                                "equal": equivalent(label, left, right)})
+                                "equal": equivalent(label, left, right),
+                                "comparison": "unordered multiset" if label in
+                                    ("collection sort unordered set output", "set member expiry unordered output", "administration unordered names")
+                                    else "exact RESP type and value"}
+                            from server_cases import compare as compare_diagnostic
+                            diagnostic = compare_diagnostic(label, left, right, bounds)
+                            if diagnostic is not None:
+                                row["equal"], row["comparison"] = diagnostic
+                                row["scope"] = ("clock bounds" if label == "server clock bounds" else
+                                                "command metadata" if label in ("command key specification maps", "command documentation maps") else
+                                                "diagnostic schema")
+                                if label == "server clock bounds":
+                                    row["request_wall_clock_ns"] = bounds
+                            observations.append(row)
+                            barrier = settle_reference_index(a, request, left)
+                            if barrier is not None:
+                                row["following_read_barrier"] = barrier
+                            if left == ["+", "QUEUED"]:
+                                queued.append(request)
+                            elif cmd == "exec":
+                                if left[0] == "*" and isinstance(left[1], list):
+                                    for queued_request, result in zip(queued, left[1]):
+                                        settle_reference_index(a, queued_request, result)
+                                queued = []
+                            elif cmd in ("discard", "reset"):
+                                queued = []
                             if reset:
                                 put_jsonl(args.output / "observations.jsonl", observations)
                                 put_jsonl(args.output / "inventory.jsonl", [inventory[n] for n in sorted(inventory)])
-                                a.close();b.close()
+                                a.close()
+                                if b is not None:
+                                    b.close()
                                 try:
-                                    a,b=Connection(redis,version),Connection(candidate_port,version)
+                                    a = Connection(redis,version)
+                                    b = Connection(candidate_port,version) if candidate_port is not None else None
+                                    queued = []
                                 except Exception as error:
                                     (args.output / "incomplete.json").write_text(json.dumps({
                                         "request": observations[-1]["request"], "resp": version,
@@ -208,38 +323,40 @@ def collect(args):
                             probe("no monitored masters", ["SENTINEL", "MASTERS"])
                     finally:
                         a.close()
-                        b.close()
+                        if b is not None:
+                            b.close()
     args.output.mkdir(parents=True, exist_ok=True)
     put_jsonl(args.output / "inventory.jsonl", [inventory[name] for name in sorted(inventory)])
     put_jsonl(args.output / "observations.jsonl", observations)
-    coverage = {}
-    for name, item in inventory.items():
-        cases = [x for x in observations if x["command"] == name]
-        arity = [x for x in cases if x["case"] == "insufficient arguments"]
-        behavior = [x for x in cases if x["case"] != "insufficient arguments"]
-        mismatches = sum(not x["equal"] for x in cases)
-        status = ("observed difference" if mismatches else "matched exercised scenarios" if behavior
-                  else "arity observation only" if arity else "unverified")
-        coverage[name] = {"command":name, "family":item["family"], "profiles":item["profiles"],
-                          "arity_observations":len(arity), "behavior_observations":len(behavior),
-                          "matched_behavior_observations":sum(x["equal"] for x in behavior),
-                          "differences":mismatches, "observation_status":status,
-                          "full_command_semantics":"unverified"}
-    put_jsonl(args.output / "coverage.jsonl", [coverage[name] for name in sorted(coverage)])
+    flows = []
+    if not args.skip_flows:
+        from matrix_flows import collect_flows
+        flows = collect_flows(args, inventory)
+    coverage = coverage_rows(inventory, observations, flows)
+    put_jsonl(args.output / "coverage.jsonl", coverage)
+    (args.output / "failures.json").write_text(json.dumps(
+        [x for x in observations if not x["equal"]], indent=2) + "\n")
     from collections import Counter
-    meta = {"command_observation_status":dict(Counter(x["observation_status"] for x in coverage.values())),
+    meta = {"command_observation_status":dict(Counter(x["observation_status"] for x in coverage)),
             "reference_version": VERSION, "profiles": setup, "module_versions": module_versions,
             "profiles_counts": {p: sum(p in row["profiles"] for row in inventory.values()) for p in setup},
             "unique_commands_and_subcommands": len(inventory), "observations": len(observations),
-            "identical_observations": sum(x["equal"] for x in observations)}
+            "identical_observations": sum(x["equal"] for x in observations),
+            "candidate_modes": mode_results,
+            "candidate_binary_sha256": candidate_digest,
+            "reference_binary_sha256": digest(args.redis_server),
+            "candidate_binary_unchanged": digest(args.nazo) == candidate_digest,
+            "integration_flows": len(flows), "passed_integration_flows": sum(x["passed"] for x in flows)}
     (args.output / "summary.json").write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n")
     print(json.dumps(meta, sort_keys=True))
-    return all(x["equal"] for x in observations)
+    return (meta["candidate_binary_unchanged"] and all(x["equal"] for x in observations)
+            and all(x["passed"] for x in flows))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for flag in ("redis-server", "redis-cli", "modules", "redis-source", "nazo", "output"):
         parser.add_argument("--" + flag, type=lambda s: Path(s).resolve(), required=True)
+    parser.add_argument("--skip-flows", action="store_true", help="Only run the direct command matrix")
     args = parser.parse_args()
     raise SystemExit(0 if collect(args) else 1)

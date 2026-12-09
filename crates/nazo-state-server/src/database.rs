@@ -63,6 +63,39 @@ impl DatabaseLimit {
     pub(super) fn current() -> Self {
         DATABASES.get().copied().unwrap_or(Self::Redis(16))
     }
+
+    pub(super) fn swap(
+        self,
+        first: &[u8],
+        second: &[u8],
+    ) -> Result<(DatabaseId, DatabaseId), &'static str> {
+        use nazo_state::{Codec, DecimalI64};
+        match self {
+            Self::Redis(count) => {
+                let parse = |raw: &[u8]| {
+                    DecimalI64::decode(raw)
+                        .ok()
+                        .and_then(|id| i32::try_from(id).ok())
+                };
+                let first = parse(first).ok_or("ERR invalid first DB index")?;
+                let second = parse(second).ok_or("ERR invalid second DB index")?;
+                if !(0..count).contains(&first) || !(0..count).contains(&second) {
+                    return Err("ERR DB index is out of range");
+                }
+                Ok((DatabaseId(first as u64), DatabaseId(second as u64)))
+            }
+            Self::Sparse => Ok((
+                DatabaseId(
+                    self.select(first)
+                        .map_err(|_| "ERR invalid first DB index")?,
+                ),
+                DatabaseId(
+                    self.select(second)
+                        .map_err(|_| "ERR invalid second DB index")?,
+                ),
+            )),
+        }
+    }
 }
 
 pub(super) struct Database<'a, E> {
@@ -109,14 +142,35 @@ impl nazo_state::TransactionRead for DatabaseRead<'_> {
 }
 
 impl<E: Engine> Engine for Database<'_, E> {
+    fn pubsub(&self, shard: bool) -> Option<&nazo_state::pubsub::PubSub> {
+        self.engine.pubsub(shard).or_else(|| {
+            self.waiters
+                .map(|w| if shard { &w.shards } else { &w.channels })
+        })
+    }
+    fn publish(&self, channel: &[u8], payload: &[u8], shard: bool) -> io::Result<usize> {
+        if self.engine.pubsub(shard).is_some() {
+            self.engine.publish(channel, payload, shard)
+        } else if let Some(waiters) = self.waiters {
+            crate::pubsub::publish(waiters, channel, payload, shard)
+        } else {
+            self.engine.publish(channel, payload, shard)
+        }
+    }
     fn cluster_mode(&self) -> bool {
         self.waiters.is_some_and(|w| w.cluster.is_some()) || self.engine.cluster_mode()
     }
     fn array_config(&self) -> nazo_state::native::ArrayConfig {
         self.engine.array_config()
     }
+    fn stream_config(&self) -> nazo_state::native::StreamConfig {
+        self.engine.stream_config()
+    }
     fn set_array_config(&self, config: nazo_state::native::ArrayConfig) -> io::Result<()> {
         self.engine.set_array_config(config)
+    }
+    fn set_stream_config(&self, config: nazo_state::native::StreamConfig) -> io::Result<()> {
+        self.engine.set_stream_config(config)
     }
     fn indexed_rename<R>(
         &self,
@@ -130,6 +184,21 @@ impl<E: Engine> Engine for Database<'_, E> {
     }
     fn flush(&self, selected: Option<DatabaseId>) -> io::Result<()> {
         self.engine.flush(selected.map(|_| self.id))
+    }
+    fn swap_databases(&self, first: DatabaseId, second: DatabaseId) -> io::Result<()> {
+        // The arguments are absolute database identifiers, including when this
+        // command is executed after SELECT inside a global transaction scope.
+        self.engine.swap_databases(first, second)
+    }
+    fn parse_swap_databases(
+        &self,
+        first: &[u8],
+        second: &[u8],
+    ) -> Result<(DatabaseId, DatabaseId), &'static str> {
+        match self.waiters {
+            Some(waiters) => waiters.databases.swap(first, second),
+            None => self.engine.parse_swap_databases(first, second),
+        }
     }
     fn command_scope<R>(
         &self,
@@ -266,11 +335,11 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn set_active_expiry(&self, enabled: bool) {
         self.engine.set_active_expiry(enabled);
     }
-    fn active_expiry_enabled(&self) -> bool {
-        self.engine.active_expiry_enabled()
-    }
     fn set_replica_mode(&self, replica: bool) {
         self.engine.set_replica_mode(replica);
+    }
+    fn set_expiry_pause(&self, until: u64) {
+        self.engine.set_expiry_pause(until);
     }
     fn lazy_expiry_enabled(&self) -> bool {
         self.engine.lazy_expiry_enabled()

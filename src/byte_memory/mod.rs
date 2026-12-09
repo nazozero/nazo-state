@@ -85,6 +85,7 @@ pub(crate) fn detached_value(key_len: usize, value: Option<Vec<u8>>) -> Option<V
 /// Embedded binary state. Key length selects a representation within the same locked shard.
 pub struct ByteStore {
     pub(crate) array_settings: crate::native::ArraySettings,
+    pub(crate) stream_settings: crate::native::StreamSettings,
     #[cfg(feature = "search")]
     search: crate::native::search::order::Cache,
     shards: Box<[Shard]>,
@@ -135,6 +136,7 @@ impl ByteStore {
             cursor: AtomicUsize::new(0),
             ever_had_deadline: AtomicBool::new(false),
             array_settings: Default::default(),
+            stream_settings: Default::default(),
             native_expiry: Default::default(),
             native_expiry_rebuild: AtomicBool::new(false),
         }

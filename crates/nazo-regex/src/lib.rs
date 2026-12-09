@@ -1,87 +1,74 @@
-//! The reference distribution's byte-oriented POSIX expression semantics.
-//! C allocations remain exclusively owned by one Rust value and are released on drop.
-#![deny(unsafe_op_in_unsafe_fn)]
-use std::{
-    ffi::{CStr, c_char, c_int, c_void},
-    io,
-    ptr::NonNull,
-};
+//! Pure Rust byte expressions for Redis-compatible array predicates.
+//!
+//! The front end parses the observable expression language. Boolean membership
+//! needs neither captures nor POSIX longest-match bookkeeping. Rust automata
+//! handle matching, with a bounded Thompson simulation for byte/NUL assertions.
+#![forbid(unsafe_code)]
+mod assertions;
+mod syntax;
 
-unsafe extern "C" {
-    fn nazo_regex_compile(
-        pattern: *const u8,
-        length: usize,
-        nocase: c_int,
-        error: *mut c_int,
-    ) -> *mut c_void;
-    fn nazo_regex_matches(expression: *const c_void, value: *const u8, length: usize) -> c_int;
-    fn nazo_regex_free(expression: *mut c_void);
-    fn nazo_regex_error(error: c_int, buffer: *mut c_char, length: usize) -> usize;
-}
+use regex_automata::{meta::Regex, nfa::thompson};
+use std::{cell::RefCell, io};
 
 #[derive(Debug)]
-pub struct Expression(NonNull<c_void>);
+pub struct Expression(Engine);
+
+#[derive(Debug)]
+enum Engine {
+    Fast(Regex),
+    Assertions {
+        nfa: thompson::NFA,
+        cache: RefCell<assertions::Cache>,
+    },
+}
 
 impl Expression {
     pub fn compile(pattern: &[u8], nocase: bool) -> io::Result<Self> {
         if pattern.is_empty() {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "ERR regular expression is empty",
-            ));
+            return Err(error("ERR regular expression is empty"));
         }
-        let mut error = 0;
-        // The compiler reads exactly the live slice and writes only the error slot.
-        // On success it returns a uniquely owned allocation. On failure it frees it.
-        let expression = unsafe {
-            nazo_regex_compile(
-                pattern.as_ptr(),
-                pattern.len(),
-                c_int::from(nocase),
-                &mut error,
+        let parsed = syntax::parse(pattern, nocase)?;
+        let engine = if parsed.assertions {
+            let nfa = thompson::NFA::compiler()
+                .configure(
+                    thompson::Config::new()
+                        .utf8(false)
+                        .which_captures(thompson::WhichCaptures::None)
+                        .nfa_size_limit(Some(32 << 20)),
+                )
+                .build_from_hir(&parsed.hir)
+                .map_err(|_| invalid("Out of memory"))?;
+            let cache = RefCell::new(assertions::Cache::new(nfa.states().len()));
+            Engine::Assertions { nfa, cache }
+        } else {
+            Engine::Fast(
+                Regex::builder()
+                    .configure(
+                        Regex::config()
+                            .utf8_empty(false)
+                            .nfa_size_limit(Some(32 << 20)),
+                    )
+                    .build_from_hir(&parsed.hir)
+                    .map_err(|_| invalid("Out of memory"))?,
             )
         };
-        NonNull::new(expression).map(Self).ok_or_else(|| {
-            if error == -1 {
-                io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "ERR regular expression backreferences are not supported",
-                )
-            } else {
-                error_message(error, "ERR invalid regular expression: ")
-            }
-        })
+        Ok(Self(engine))
     }
 
     pub fn is_match(&self, value: &[u8]) -> io::Result<bool> {
-        // The expression remains owned and immutable for the duration of the call.
-        // TRE reads the provided byte length, including embedded zero bytes.
-        let status = unsafe { nazo_regex_matches(self.0.as_ptr(), value.as_ptr(), value.len()) };
-        match status {
-            0 => Ok(true),
-            1 => Ok(false),
-            _ => Err(error_message(
-                status,
-                "ERR regular expression match failed: ",
-            )),
-        }
+        Ok(match &self.0 {
+            Engine::Fast(regex) => regex.is_match(value),
+            Engine::Assertions { nfa, cache } => cache.borrow_mut().is_match(nfa, value),
+        })
     }
 }
 
-impl Drop for Expression {
-    fn drop(&mut self) {
-        // The only pointer owner releases the compiled expression exactly once.
-        unsafe { nazo_regex_free(self.0.as_ptr()) };
-    }
+fn error(text: impl Into<String>) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidInput, text.into())
 }
 
-fn error_message(error: c_int, prefix: &str) -> io::Error {
-    let mut buffer = [0 as c_char; 256];
-    // TRE writes at most this buffer length and always includes a terminating zero.
-    unsafe { nazo_regex_error(error, buffer.as_mut_ptr(), buffer.len()) };
-    // The initialized buffer and TRE's terminating zero bound the C string.
-    let text = unsafe { CStr::from_ptr(buffer.as_ptr()) }.to_string_lossy();
-    io::Error::new(io::ErrorKind::InvalidInput, format!("{prefix}{text}"))
+fn invalid(text: &str) -> io::Error {
+    error(format!("ERR invalid regular expression: {text}"))
 }
 
 #[cfg(test)]
@@ -90,30 +77,52 @@ mod tests {
 
     #[test]
     fn byte_patterns_and_reference_repetition() {
+        for (pattern, text) in [
+            (b"*".as_slice(), b"anything".as_slice()),
+            (b"\x00.", b"a\x00\xff"),
+            (b"[[:alpha:]]+", b"HELLO"),
+            (br"\Q[.*\E", b"x[.*x"),
+        ] {
+            assert!(
+                Expression::compile(pattern, true)
+                    .unwrap()
+                    .is_match(text)
+                    .unwrap()
+            );
+        }
         assert!(
-            Expression::compile(b"*", false)
-                .unwrap()
-                .is_match(b"anything")
-                .unwrap()
+            Expression::compile(br"(a)\1", false)
+                .unwrap_err()
+                .to_string()
+                .ends_with("backreferences are not supported")
         );
-        assert!(
-            Expression::compile(b"\x00.", false)
-                .unwrap()
-                .is_match(b"a\x00\xff")
-                .unwrap()
-        );
-        assert!(
-            Expression::compile(b"[[:alpha:]]+", true)
-                .unwrap()
-                .is_match(b"HELLO")
-                .unwrap()
-        );
-        assert!(Expression::compile(br"(a)\1", false).is_err());
         assert!(
             Expression::compile(br"\1", false)
                 .unwrap_err()
                 .to_string()
                 .contains("Invalid back reference")
         );
+    }
+
+    #[test]
+    fn binary_assertions_and_ascii_classes() {
+        for (pattern, text, expected) in [
+            (br"a$".as_slice(), b"a\0tail".as_slice(), false),
+            (br"a+$", b"a\0tail", true),
+            (br"\b!", b"!", true),
+            (br"\B!", b"!", false),
+            (br"\<!", b"!", false),
+            (br"[[:alpha:]]", b"\xff", false),
+            (br"(?n)^b$", b"a\nb\nc", false),
+        ] {
+            assert_eq!(
+                Expression::compile(pattern, false)
+                    .unwrap()
+                    .is_match(text)
+                    .unwrap(),
+                expected,
+                "{pattern:?}"
+            );
+        }
     }
 }

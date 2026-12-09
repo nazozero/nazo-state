@@ -1,5 +1,7 @@
 use super::*;
-use nazo_state::native::{BitAction, BitField, BitOverflow, decode_string, encode_owned_string};
+use nazo_state::native::{
+    BitAction, BitField, BitOverflow, BitRange, decode_string, encode_owned_string,
+};
 fn bounds(len: usize, start: i64, end: i64) -> std::ops::Range<usize> {
     let n = len as i128;
     let rel = |i: i64| {
@@ -10,7 +12,7 @@ fn bounds(len: usize, start: i64, end: i64) -> std::ops::Range<usize> {
         }
     };
     let first = rel(start).clamp(0, n) as usize;
-    let last = (rel(end) + 1).clamp(0, n) as usize;
+    let last = (rel(end).max(0) + 1).min(n) as usize;
     first..last.max(first)
 }
 fn bit_mode(raw: &[u8]) -> io::Result<bool> {
@@ -68,7 +70,45 @@ pub(super) fn run<E: Engine>(
     ver: RespVersion,
 ) -> io::Result<bool> {
     let n = a.len();
-    if name == b"BITFIELD" || name == b"BITFIELD_RO" {
+    if name == b"BITRANGEINTARRAY" {
+        if n < 4 {
+            resp::wrong_arity(out, name);
+            return Ok(true);
+        }
+        let mut options = BitRange {
+            start: integer(a.at(2))?,
+            end: integer(a.at(3))?,
+            ..Default::default()
+        };
+        let mut at = 4;
+        while at < n {
+            let word = a.at(at);
+            if word.eq_ignore_ascii_case(b"BIT") || word.eq_ignore_ascii_case(b"BYTE") {
+                options.bit_units = bit_mode(word)?;
+            } else if word.eq_ignore_ascii_case(b"ZEROS") {
+                options.zeros = true;
+            } else if word.eq_ignore_ascii_case(b"LIMIT") && at + 1 < n {
+                at += 1;
+                let limit: i64 = integer(a.at(at))?;
+                if limit < 0 {
+                    return Err(invalid("ERR LIMIT can't be negative"));
+                }
+                options.limit = limit as u64;
+            } else {
+                return Err(invalid("ERR syntax error"));
+            }
+            at += 1;
+        }
+        let reply = Aggregate::new(out, b'*');
+        let length = db.visit_bitrangeintarray(a.at(1), options, |offset| {
+            let mut buffer = [0; 24];
+            let line = resp::numeric_line(&mut buffer, b':', offset as i64);
+            reply.room(line.len())?;
+            reply.out.extend_from_slice(line);
+            Ok(())
+        })?;
+        reply.finish(length)?;
+    } else if name == b"BITFIELD" || name == b"BITFIELD_RO" {
         if n < 2 {
             resp::wrong_arity(out, name);
             return Ok(true);
@@ -134,6 +174,9 @@ pub(super) fn run<E: Engine>(
         };
         let result = db.read(a.at(1), |v| {
             let bytes = v.unwrap_or_default();
+            if start < 0 && end < 0 && start > end {
+                return 0;
+            }
             if bit {
                 let range = bounds(bytes.len() * 8, start, end);
                 range
@@ -160,6 +203,9 @@ pub(super) fn run<E: Engine>(
         let start = a.get(3).map(integer::<i64>).transpose()?.unwrap_or(0);
         let end = a.get(4).map(integer::<i64>).transpose()?.unwrap_or(-1);
         let result = db.read(a.at(1), |v| {
+            if v.is_none() {
+                return if target == 0 { 0 } else { -1 };
+            }
             let bytes = v.unwrap_or_default();
             let multiplier = if bit { 1 } else { 8 };
             let range = bounds(bytes.len() * 8 / multiplier, start, end);
@@ -168,7 +214,7 @@ pub(super) fn run<E: Engine>(
                 bits.find(|&i| i64::from(bytes[i / 8] & (0x80 >> (i % 8)) != 0) == target)
             {
                 i as i64
-            } else if target == 0 && n < 5 {
+            } else if target == 0 && n < 5 && !range.is_empty() {
                 (bytes.len() * 8) as i64
             } else {
                 -1

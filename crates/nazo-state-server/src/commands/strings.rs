@@ -16,6 +16,7 @@ pub(super) fn run(
         b"SUBSTR" => a.len() == 4,
         b"LCS" => a.len() >= 3,
         b"FLUSHALL" | b"FLUSHDB" => a.len() >= 1,
+        b"SWAPDB" => a.len() == 3,
         _ => return Ok(false),
     };
     if !valid {
@@ -55,6 +56,16 @@ pub(super) fn run(
             db.read_range(a.at(1), start, stop, |bytes| bulk(out, Some(bytes)))?;
         }
         b"LCS" => lcs(engine, a, out, ver)?,
+        b"SWAPDB" => {
+            if engine.cluster_mode() {
+                return Err(invalid("ERR SWAPDB is not allowed in cluster mode"));
+            }
+            let (first, second) = engine
+                .parse_swap_databases(a.at(1), a.at(2))
+                .map_err(invalid)?;
+            engine.swap_databases(first, second)?;
+            out.extend_from_slice(resp::OK);
+        }
         b"FLUSHALL" | b"FLUSHDB" => {
             if a.len() > 2
                 || a.len() == 2

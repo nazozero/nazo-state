@@ -338,8 +338,37 @@ fn emit_fields(
     Ok(())
 }
 
+pub(super) fn apply_scorer(
+    results: &mut [SearchMatch<'_>],
+    scorer: Option<&[u8]>,
+) -> io::Result<()> {
+    let Some(scorer) = scorer else { return Ok(()) };
+    if ![
+        b"BM25STD".as_slice(),
+        b"DOCSCORE",
+        b"BM25STD.NORM",
+        b"BM25STD.TANH",
+    ]
+    .iter()
+    .any(|s| scorer.eq_ignore_ascii_case(s))
+    {
+        return Err(invalid("ERR unsupported text scorer"));
+    }
+    let max = results.iter().map(|h| h.score).fold(0., f64::max);
+    for hit in results {
+        if scorer.eq_ignore_ascii_case(b"DOCSCORE") {
+            hit.score = 1.;
+        } else if scorer.eq_ignore_ascii_case(b"BM25STD.NORM") {
+            hit.score = if max == 0. { 0. } else { hit.score / max };
+        } else if scorer.eq_ignore_ascii_case(b"BM25STD.TANH") {
+            hit.score = (hit.score / 4.).tanh();
+        }
+    }
+    Ok(())
+}
 pub(super) fn execute(
-    _db: &impl Engine,
+    db: &impl Engine,
+    id: nazo_state::DatabaseId,
     index: &mut SearchIndex,
     mut c: Cursor<'_>,
     v: RespVersion,
@@ -351,18 +380,7 @@ pub(super) fn execute(
     let schema = index.schema();
     let vector_order = knn.is_some();
     let mut results = index.query(filter, knn)?;
-    if let Some(scorer) = opt.scorer {
-        let max = results.iter().map(|h| h.score).fold(0., f64::max);
-        for hit in &mut results {
-            if scorer.eq_ignore_ascii_case(b"DOCSCORE") {
-                hit.score = 1.;
-            } else if scorer.eq_ignore_ascii_case(b"BM25STD.NORM") {
-                hit.score = if max == 0. { 0. } else { hit.score / max };
-            } else if scorer.eq_ignore_ascii_case(b"BM25STD.TANH") {
-                hit.score = (hit.score / 4.).tanh();
-            }
-        }
-    }
+    apply_scorer(&mut results, opt.scorer)?;
     if !vector_order && opt.sort.is_none() {
         results.sort_by(|a, b| b.score.total_cmp(&a.score));
     }
@@ -399,8 +417,16 @@ pub(super) fn execute(
             results = keyed.into_iter().map(|(_, doc)| doc).collect();
         }
     }
-    let total = results.len();
-    let hits = results
+    let mut loaded = Vec::with_capacity(results.len());
+    for hit in results {
+        let fields = if opt.no_content { None } else {
+            let Some(fields) = super::loader::read(db, id, schema.source, hit.name)? else { continue; };
+            Some(fields)
+        };
+        loaded.push((hit, fields));
+    }
+    let total = loaded.len();
+    let hits = loaded
         .into_iter()
         .skip(opt.skip)
         .take(opt.limit.unwrap_or(10));
@@ -417,7 +443,7 @@ pub(super) fn execute(
         );
         int(out, total as i64);
     }
-    for hit in hits {
+    for (hit, fields) in hits {
         if modern {
             header(
                 out,
@@ -445,7 +471,7 @@ pub(super) fn execute(
             }
         }
         if !opt.no_content {
-            emit_fields(out, v, &hit, schema, &label, &opt)?;
+            emit_fields(out, v, &hit.with_fields(fields.as_ref().unwrap()), schema, &label, &opt)?;
         }
         if modern {
             out.extend_from_slice(b"+values\r\n*0\r\n");

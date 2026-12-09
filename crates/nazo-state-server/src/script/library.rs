@@ -13,7 +13,7 @@ pub(super) struct Library {
     name: Vec<u8>,
     source: Arc<[u8]>,
     entries: Vec<Function>,
-    live: std::sync::Mutex<(Vm, Vec<mlua::Function>)>,
+    live: std::sync::Mutex<(Vm, Vec<super::vm::Function>)>,
 }
 #[derive(Clone)]
 struct Function {
@@ -32,7 +32,7 @@ impl Library {
     pub(super) fn with_function<R>(
         &self,
         index: usize,
-        run: impl FnOnce(&Vm, &mlua::Function) -> R,
+        run: impl FnOnce(&Vm, &super::vm::Function) -> R,
     ) -> R {
         let vm = self.live.lock().unwrap();
         run(&vm.0, &vm.1[index])
@@ -40,10 +40,14 @@ impl Library {
 }
 pub(super) type Catalog = BTreeMap<Vec<u8>, Arc<Library>>;
 #[derive(Default)]
-pub(super) struct VmCatalog(std::sync::Mutex<Option<(Vec<u8>, Arc<Catalog>)>>);
+pub(super) struct VmCatalog(
+    std::sync::Mutex<Option<(Vec<u8>, Arc<Catalog>)>>,
+    Arc<nazo_lua_libraries::Config>,
+);
 impl VmCatalog {
     pub(super) fn reset(&self) {
         *self.0.lock().unwrap() = None;
+        self.1.reset();
     }
     fn read(&self, raw: Option<&[u8]>) -> io::Result<Arc<Catalog>> {
         let Some(raw) = raw else {
@@ -55,13 +59,13 @@ impl VmCatalog {
         {
             return Ok(defs.clone());
         }
-        let defs = Arc::new(deserialize(raw).map_err(io::Error::other)?);
+        let defs = Arc::new(deserialize(raw, self.1.clone()).map_err(io::Error::other)?);
         *cache = Some((raw.to_vec(), defs.clone()));
         Ok(defs)
     }
 }
 
-fn parse(source: &[u8]) -> Result<Arc<Library>, String> {
+fn parse(source: &[u8], config: Arc<nazo_lua_libraries::Config>) -> Result<Arc<Library>, String> {
     let i = source
         .iter()
         .position(|&b| b == b'\n')
@@ -82,10 +86,26 @@ fn parse(source: &[u8]) -> Result<Arc<Library>, String> {
     {
         return Err("Library names and function names can only contain letters, numbers, or underscores(_).".into());
     }
-    let vm = Vm::new().map_err(|e| e.to_string())?;
+    let vm = Vm::with_config(config).map_err(|e| e.to_string())?;
     let mut entries = Vec::new();
     let mut funcs = Vec::new();
-    for r in vm.library(&source[i..]).map_err(|e| e.to_string())? {
+    for r in vm.library(&source[i..]).map_err(|e| {
+        let line = e
+            .trace
+            .match_indices("user_function:")
+            .find_map(|(pos, _)| {
+                let tail = &e.trace[pos + "user_function:".len()..];
+                let digits = tail.bytes().take_while(u8::is_ascii_digit).count();
+                (digits > 0).then(|| &tail[..digits])
+            })
+            .unwrap_or("1");
+        let message = if e.message.contains("user_function:") {
+            e.message.clone()
+        } else {
+            format!("user_function:{line}: {}", e.message)
+        };
+        format!("Error registering functions: ERR {message}")
+    })? {
         entries.push(Function {
             name: r.name,
             description: r.description,
@@ -146,6 +166,9 @@ pub(super) fn command(
     v: RespVersion,
     out: &mut Vec<u8>,
 ) -> io::Result<()> {
+    if crate::commands::builtin_help(a, out) {
+        return Ok(());
+    }
     if !crate::commands::validate_family(a, out) {
         return Ok(());
     }
@@ -193,7 +216,7 @@ pub(super) fn command(
             if sub.eq_ignore_ascii_case(b"LOAD")
                 && (a.len() == 3 || (a.len() == 4 && a.at(2).eq_ignore_ascii_case(b"REPLACE")))
             {
-                let lib = parse(a.at(a.len() - 1))?;
+                let lib = parse(a.at(a.len() - 1), cache.1.clone())?;
                 let name = lib.name.clone();
                 add(&mut next, lib, a.len() == 4)?;
                 Ok(Some(name))
@@ -220,7 +243,7 @@ pub(super) fn command(
                         .into(),
                 );
                 }
-                let incoming = deserialize(a.at(2))?;
+                let incoming = deserialize(a.at(2), cache.1.clone())?;
                 if policy.eq_ignore_ascii_case(b"FLUSH") {
                     next.clear();
                 }
@@ -248,6 +271,9 @@ pub(super) fn command(
                 (Change::Keep, Ok(()))
             }
             Ok(name) => {
+                if sub.eq_ignore_ascii_case(b"FLUSH") {
+                    cache.1.reset();
+                }
                 let change = if next.is_empty() {
                     *cache.0.lock().unwrap() = None;
                     if original.is_some() {
@@ -366,7 +392,7 @@ fn serialize(c: &Catalog) -> Vec<u8> {
     out.extend_from_slice(&sum.to_le_bytes());
     out
 }
-fn deserialize(bytes: &[u8]) -> Result<Catalog, String> {
+fn deserialize(bytes: &[u8], config: Arc<nazo_lua_libraries::Config>) -> Result<Catalog, String> {
     let Some((body, tail)) = bytes.split_last_chunk::<10>() else {
         return Err("DUMP payload version or checksum are wrong".into());
     };
@@ -400,7 +426,7 @@ fn deserialize(bytes: &[u8]) -> Result<Catalog, String> {
         if total > resp::MAX_BULK {
             return Err("Invalid library size".into());
         }
-        add(&mut out, parse(source)?, false)?;
+        add(&mut out, parse(source, config.clone())?, false)?;
     }
     Ok(out)
 }

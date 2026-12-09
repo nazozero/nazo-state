@@ -19,6 +19,7 @@ mod limits;
 mod memory;
 mod native_io;
 mod pipeline;
+mod pubsub;
 mod published;
 mod reactor;
 mod replication;
@@ -210,7 +211,7 @@ impl Connection {
     }
 
     fn unregister_wait_deadline(&self, delivery: &mut session::Delivery<'_>, slot: usize) {
-        if let Some(at) = self.session.wait.as_ref().and_then(|w| w.deadline()) {
+        if let Some(at) = self.session.wait_deadline() {
             delivery.deadlines.remove(&(at, slot));
         }
     }
@@ -359,6 +360,7 @@ impl Connection {
             }
         }
         delivery.waiters.clients.observe(&self.session.record);
+        let record = self.session.record.clone();
         if events & native_io::ERROR != 0 {
             return Ok(false);
         }
@@ -380,11 +382,23 @@ impl Connection {
                 }
             }
             self.unregister_wait_deadline(delivery, slot);
-            if !self.session.poll_wait(db, &mut self.tx)? {
-                if let Some(at) = self.session.wait.as_ref().and_then(|wait| wait.deadline()) {
+            let reply_start = self.tx.len();
+            let paused = self
+                .session
+                .wait
+                .as_deref()
+                .is_some_and(session::Blocked::postponed);
+            if !self
+                .session
+                .poll_wait(db, &delivery.waiters.clients, &mut self.tx)?
+            {
+                if let Some(at) = self.session.wait_deadline() {
                     delivery.deadlines.insert((at, slot));
                 }
                 return Ok(true);
+            }
+            if !paused {
+                self.session.finish_command(&mut self.tx, reply_start);
             }
             self.session.wait = None;
             self.buffered = self.decoder.start < self.rx.len();
@@ -488,6 +502,7 @@ impl Connection {
                     }
                 };
                 self.partial = None;
+                let response_start = self.tx.len();
                 let mut reply = self.tx.len();
                 let trailing = end == self.rx.len();
                 let mut direct = None;
@@ -503,11 +518,13 @@ impl Connection {
                     .authorize(&delivery.waiters.acl, args, &mut self.tx)
                 {
                     self.session.poison();
+                    self.session.finish_command(&mut self.tx, response_start);
                     self.decoder.consumed(end);
                     self.buffered = end < self.rx.len();
                     continue;
                 }
                 let _authority = self.session.authority_scope();
+                let asking = self.session.asking;
                 if let Some(cluster) = delivery.waiters.cluster.as_ref() {
                     let before = self.tx.len();
                     let slot = cluster.route(
@@ -523,11 +540,38 @@ impl Connection {
                     }
                     if self.tx.len() != before {
                         self.session.poison();
+                        self.session.finish_command(&mut self.tx, response_start);
                         self.decoder.consumed(end);
                         self.buffered = end < self.rx.len();
                         continue;
                     }
                 }
+                let waiters = delivery.waiters;
+                if waiters.follower.active() && commands::replica_write(args) {
+                    self.session.reject_replica_write(&mut self.tx);
+                    self.session.finish_command(&mut self.tx, response_start);
+                    self.decoder.consumed(end);
+                    self.buffered = end < self.rx.len();
+                    continue;
+                }
+                let _admission = match waiters.clients.admit(
+                    &record,
+                    self.session.pause_barrier(args),
+                    client::pause::interrupt(args),
+                    || self.session.pause_classification(args),
+                ) {
+                    client::pause::Admission::Blocked(pause) => {
+                        self.session.asking = asking;
+                        if let Some(at) = pause.deadline() {
+                            delivery.deadlines.insert((at, slot));
+                        }
+                        self.session.wait = Some(Box::new(session::Blocked::ClientPause(pause)));
+                        self.session.register_wait(args, delivery, slot)?;
+                        self.buffered = false;
+                        break;
+                    }
+                    admitted => admitted,
+                };
                 if (args.at(0).eq_ignore_ascii_case(b"PSYNC")
                     || args.at(0).eq_ignore_ascii_case(b"SYNC"))
                     && self.session.can_sync()
@@ -539,6 +583,7 @@ impl Connection {
                     };
                     if args.len() != required {
                         resp::wrong_arity(&mut self.tx, args.at(0));
+                        self.session.finish_command(&mut self.tx, response_start);
                         self.decoder.consumed(end);
                         self.buffered = end < self.rx.len();
                         continue;
@@ -557,6 +602,7 @@ impl Connection {
                         Err(e) => {
                             self.tx.extend_from_slice(b"-ERR ");
                             resp::error(&mut self.tx, &e.to_string());
+                            self.session.finish_command(&mut self.tx, response_start);
                             self.decoder.consumed(end);
                             self.buffered = end < self.rx.len();
                             continue;
@@ -586,34 +632,34 @@ impl Connection {
                     let pause = cluster.wait();
                     delivery.deadlines.insert((pause.deadline(), slot));
                     self.session.wait = Some(Box::new(session::Blocked::Pause(pause)));
+                    self.session.asking = asking;
+                    self.session.register_wait(args, delivery, slot)?;
                     self.buffered = false;
                     break;
                 }
                 let follower = &delivery.waiters.follower;
-                let (control, transaction_error) =
-                    if follower.active() && commands::replica_write(args) {
-                        self.session.reject_replica_write(&mut self.tx);
-                        (true, None)
-                    } else if self.session.plain_command(args.at(0)) {
-                        (false, None)
-                    } else {
-                        match self
-                            .session
-                            .transaction(db, args, &mut self.tx, delivery.waiters)
-                        {
-                            None => (
-                                self.session
-                                    .control(db, args, &mut self.tx, delivery, slot)?,
-                                None,
-                            ),
-                            Some(result) => (true, result.err()),
-                        }
-                    };
+                let (control, transaction_error) = if self.session.plain_command(args.at(0)) {
+                    (false, None)
+                } else {
+                    match self
+                        .session
+                        .transaction(db, args, &mut self.tx, delivery, slot)
+                    {
+                        None => (
+                            self.session
+                                .control(db, args, &mut self.tx, delivery, slot)?,
+                            None,
+                        ),
+                        Some(result) => (true, result.err()),
+                    }
+                };
                 let version = self.session.version;
                 let group = if let Some(error) = transaction_error {
                     Err(error)
                 } else if !control
                     && E::MAY_BLOCK
+                    && self.session.replies.enabled()
+                    && !delivery.waiters.clients.pause_active()
                     && !follower.active()
                     && self.session.authority_unrestricted()
                     && history.is_none()
@@ -647,7 +693,11 @@ impl Connection {
                     Ok(None) => {
                         let database = database::Database::new(db, self.session.db)
                             .with_waiters(delivery.waiters);
+                        let emit = self.session.replies.enabled();
                         execute_with_reply(&database, args, &mut self.tx, version, |out, reply| {
+                            if !emit {
+                                return;
+                            }
                             match reply {
                                 ReadReply::Array(values) => {
                                     match resp::array_size_version(values, version) {
@@ -708,6 +758,8 @@ impl Connection {
                 drop(history);
                 if self.session.wait.is_some() {
                     self.session.register_wait(args, delivery, slot)?;
+                } else {
+                    self.session.finish_command(&mut self.tx, response_start);
                 }
                 self.decoder.consumed(end);
                 if self.rx.capacity() > RETAIN_BUFFER && end == self.rx.len() {
@@ -809,6 +861,10 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         "--client-query-buffer-limit",
         "--lua-time-limit",
         "--timeout",
+        "--stream-node-max-bytes",
+        "--stream-node-max-entries",
+        "--stream-idmp-duration",
+        "--stream-idmp-maxsize",
         "--array-slice-size",
         "--array-sparse-kmax",
         "--array-sparse-kmin",
@@ -843,6 +899,20 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                     initial.lua_time_limit = config::integer(value, 0, i64::MAX as u64, false)?
                 }
                 "--timeout" => initial.timeout = config::integer(value, 0, i64::MAX as u64, false)?,
+                "--stream-node-max-bytes" => {
+                    initial.stream.node_max_bytes =
+                        config::integer(value, 0, i64::MAX as u64, true)?
+                }
+                "--stream-node-max-entries" => {
+                    initial.stream.node_max_entries =
+                        config::integer(value, 0, i64::MAX as u64, false)?
+                }
+                "--stream-idmp-duration" => {
+                    initial.stream.idmp_duration = config::integer(value, 1, 86400, false)?
+                }
+                "--stream-idmp-maxsize" => {
+                    initial.stream.idmp_max_size = config::integer(value, 1, 10000, false)? as usize
+                }
                 "--array-slice-size" => {
                     initial.array.slice_size = config::integer(value, 256, 65536, false)? as u32
                 }
@@ -858,6 +928,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     initial.array.validate()?;
+    initial.stream.validate()?;
     let clients = initial.max_clients;
     config::INITIAL
         .set(initial)

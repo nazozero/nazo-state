@@ -27,6 +27,8 @@ jobs:
             acceptance
       - name: Check frozen source identity
         run: python3 tools/source_manifest.py check
+      - name: Audit pure Rust product dependencies
+        run: python3 tools/check_rust_dependencies.py --output target/rust-dependencies.json
       - run: cargo +1.100.0 fmt --all -- --check
       - run: cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings
       - run: cargo +1.100.0 test -p nazo-state --no-default-features --locked
@@ -61,6 +63,7 @@ jobs:
         with:
           name: directory-sync-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            target/rust-dependencies.json
             target/directory-sync.json
             target/bounded-write-faults.json
             target/write-faults.json
@@ -77,6 +80,11 @@ jobs:
     timeout-minutes: 15
     env:
       RUSTUP_TOOLCHAIN: '1.100.0'
+      # Retain source backtraces without enormous local-variable/type records
+      # in the monomorphized service archive. Debug assertions remain enabled.
+      CARGO_PROFILE_DEV_DEBUG: '1'
+      CARGO_PROFILE_TEST_DEBUG: '1'
+      CARGO_INCREMENTAL: '0'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -86,3 +94,7 @@ jobs:
           toolchain: '1.100.0'
       - run: cargo test -p nazo-state-server --locked
       - run: cargo test -p nazo-state --features fixed-clock --lib --tests --locked
+      - name: Diagnose rejected Windows archives
+        if: ${{ failure() && runner.os == 'Windows' }}
+        shell: pwsh
+        run: Get-ChildItem target -Recurse -Filter '*.rlib' | Sort-Object Length -Descending | Select-Object -First 8 FullName, Length

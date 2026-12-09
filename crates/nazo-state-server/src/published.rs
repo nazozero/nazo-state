@@ -31,7 +31,11 @@ impl<const SYNC: bool> Published<SYNC> {
         edit: impl FnOnce(&Staged<'_, OrderedBatch<'_>>) -> io::Result<R>,
     ) -> io::Result<R> {
         self.0.ordered_batch(keys, |batch| {
-            let result = edit(&Staged::new(keys, batch).with_array_config(self.0.array_config()))?;
+            let result = edit(
+                &Staged::new(keys, batch)
+                    .with_array_config(self.0.array_config())
+                    .with_stream_config(self.0.stream_config()),
+            )?;
             for (index, key) in keys.iter().enumerate() {
                 if batch
                     .entry(index)
@@ -50,8 +54,14 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
     fn array_config(&self) -> nazo_state::native::ArrayConfig {
         self.0.native_array_config()
     }
+    fn stream_config(&self) -> nazo_state::native::StreamConfig {
+        self.0.native_stream_config()
+    }
     fn set_array_config(&self, config: nazo_state::native::ArrayConfig) -> io::Result<()> {
         self.0.set_array_config(config)
+    }
+    fn set_stream_config(&self, config: nazo_state::native::StreamConfig) -> io::Result<()> {
+        self.0.set_stream_config(config)
     }
 
     fn indexed_rename<R>(
@@ -92,16 +102,22 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
             &dyn nazo_state::TransactionRead,
         ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
     ) -> io::Result<R> {
-        self.0.search_transaction_scope(run)
+        self.0.search_transaction_scope(|read| {
+            let (edits, result) = run(read)?;
+            for (key, edit) in &edits {
+                nazo_state::native::note_subexpiry_edit(&self.0, key, edit);
+            }
+            Ok((edits, result))
+        })
     }
     fn set_active_expiry(&self, enabled: bool) {
         self.0.native_set_active_expiry(enabled);
     }
-    fn active_expiry_enabled(&self) -> bool {
-        self.0.native_active_expiry_enabled()
-    }
     fn set_replica_mode(&self, replica: bool) {
         self.0.native_set_replica_mode(replica);
+    }
+    fn set_expiry_pause(&self, until: u64) {
+        self.0.native_set_expiry_pause(until);
     }
     fn lazy_expiry_enabled(&self) -> bool {
         self.0.native_lazy_expiry_enabled()
@@ -227,9 +243,6 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
         )
     }
     fn sweep(&self) -> io::Result<()> {
-        if !self.active_expiry_enabled() {
-            return Ok(());
-        }
         self.0.native_sweep_expired(128)
     }
     fn barrier(&self) -> io::Result<bool> {

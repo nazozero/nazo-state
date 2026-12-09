@@ -13,7 +13,7 @@ pub(super) struct Group {
     pub(super) entries_read: Option<u64>,
     pub(super) consumers: std::collections::BTreeMap<Vec<u8>, Consumer>,
     pub(super) pending: Queue,
-    next_order: u64,
+    pub(super) next_order: u64,
 }
 
 #[derive(Clone, Copy)]
@@ -24,7 +24,7 @@ pub(super) struct Consumer {
 
 pub(super) struct Pending {
     pub(super) consumer: Option<Vec<u8>>,
-    order: u64,
+    pub(super) order: u64,
     pub(super) deliveries: u64,
     pub(super) at_ms: u64,
 }
@@ -178,12 +178,7 @@ pub(super) fn open_directory(mut data: &[u8]) -> io::Result<Groups> {
 }
 
 fn estimate_entries(meta: StreamMeta, records: Pack<'_>, id: Id) -> io::Result<Option<u64>> {
-    let mut data = records.data;
-    let first = if records.count == 0 {
-        (0, 0)
-    } else {
-        read_id(&mut data)?
-    };
+    let first = first_id(records)?;
     Ok(estimate_entries_with_first(meta, records.count, first, id))
 }
 
@@ -388,11 +383,13 @@ impl<B: NativeBackend> Native<B> {
         mkstream: bool,
         entries_read: Option<u64>,
     ) -> io::Result<()> {
+        let config = self.0.native_stream_config();
         self.edit(key, |v| {
             if v.is_none() && !mkstream {
                 return Err(group_key());
             }
-            let (last, records) = open(v)?;
+            let initial = v.is_none().then(|| empty_stream(config)).transpose()?;
+            let (last, records) = open(v.or(initial.as_deref()))?;
             let mut groups = open_directory(split(v)?.1)?;
             if groups.contains_key(group) {
                 return Err(invalid("BUSYGROUP Consumer Group name already exists"));
@@ -1049,6 +1046,7 @@ impl<B: NativeBackend> Native<B> {
                     }
                 }
             } else if !stopped && g.last < last.last {
+                let first = first_id(records)?;
                 let mut raw = records;
                 while raw.count != 0 && n < count {
                     let (id, fields) = next_fields(&mut raw)?;
@@ -1071,7 +1069,7 @@ impl<B: NativeBackend> Native<B> {
                     }
                     g.next_order += 1;
                     g.entries_read = match g.entries_read {
-                        Some(read) if g.last >= last.max_deleted => read.checked_add(1),
+                        Some(read) if g.last >= first && g.last >= last.max_deleted => read.checked_add(1),
                         _ => estimate_entries(last, records, id)?,
                     };
                     g.last = id;
@@ -1089,7 +1087,7 @@ impl<B: NativeBackend> Native<B> {
 }
 
 // Advance one borrowed length-prefixed record without copying any field.
-fn next_fields<'a>(raw: &mut Pack<'a>) -> io::Result<(Id, StreamFieldsRef<'a>)> {
+pub(super) fn next_fields<'a>(raw: &mut Pack<'a>) -> io::Result<(Id, StreamFieldsRef<'a>)> {
     let id = read_id(&mut raw.data)?;
     let mut data = raw.one()?;
     raw.count -= 1;

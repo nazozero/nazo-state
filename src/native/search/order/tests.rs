@@ -217,3 +217,35 @@ fn scope_source_edits_extend_the_same_atomic_write_set() {
         .unwrap();
     assert_eq!(sequence(&store, b"d:second"), None);
 }
+
+#[test]
+fn database_exchange_preserves_document_ids_without_reindexing() {
+    let path = Directory::new();
+    {
+        let store = DurableStore::open_with_shards(&path.0, 4).unwrap();
+        schema(&store);
+        let raw = hash();
+        store.put(b"d:left", &raw, None).unwrap();
+        assert_eq!(sequence(&store, b"d:left"), Some(1));
+        store
+            .native_search_scope(|read| {
+                let changes = swap_changes(
+                    read,
+                    vec![
+                        (b"d:left".to_vec(), Change::Delete.into()),
+                        (b"d:right".to_vec(), Change::set(raw.clone()).into()),
+                    ],
+                    store.native_time_millis(),
+                )?;
+                Ok((changes, ()))
+            })
+            .unwrap();
+        assert_eq!(sequence(&store, b"d:left"), Some(1));
+        assert_eq!(sequence(&store, b"d:right"), None);
+    }
+    let store = DurableStore::open_with_shards(&path.0, 8).unwrap();
+    assert_eq!(sequence(&store, b"d:left"), Some(1));
+    assert_eq!(sequence(&store, b"d:right"), None);
+    assert!(store.read(b"d:left", |raw| raw.is_none()).unwrap());
+    assert!(store.read(b"d:right", |raw| raw.is_some()).unwrap());
+}

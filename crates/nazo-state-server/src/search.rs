@@ -5,8 +5,10 @@ mod catalog;
 mod cursor;
 mod definition;
 mod expression;
+mod hybrid;
 mod info;
 mod language;
+mod loader;
 mod query;
 
 use crate::{
@@ -98,6 +100,14 @@ fn execute(
     out: &mut Vec<u8>,
 ) -> io::Result<()> {
     let verb = a.at(0);
+    if verb.eq_ignore_ascii_case(b"FT.HYBRID") && a.len() < 7 {
+        resp::wrong_arity(out, verb);
+        return Ok(());
+    }
+    if verb.eq_ignore_ascii_case(b"FT.ALIASLIST") && a.len() != 2 {
+        resp::wrong_arity(out, verb);
+        return Ok(());
+    }
     let mut state = catalog.state.lock().unwrap_or_else(|p| p.into_inner());
     state.reload(db)?;
     if verb.eq_ignore_ascii_case(b"FT.CURSOR") {
@@ -142,9 +152,9 @@ fn execute(
                 return Err(invalid("SEARCH_INDEX_EXISTS Index already exists"));
             }
             let mut index = SearchIndex::new(definition::parse(name, Cursor { a, i: 2 })?)?;
-            index.refresh(|s, visit| db.index_snapshot(s, visit))?;
             let aliases = state.aliases.clone();
             state.save(db, Some((name, index.schema())), None, &aliases, None)?;
+            index.refresh(|s, visit| db.index_snapshot(s, visit))?;
             state.indices.insert(name.to_vec(), index);
             out.extend_from_slice(resp::OK);
         } else if verb.eq_ignore_ascii_case(b"FT.DROPINDEX") {
@@ -213,6 +223,26 @@ fn execute(
             out.extend_from_slice(resp::OK);
         } else {
             let canonical = state.resolve(name).to_vec();
+            if verb.eq_ignore_ascii_case(b"FT.ALIASLIST") {
+                if !state.indices.contains_key(name) {
+                    return Err(missing(name));
+                }
+                let aliases: Vec<_> = state
+                    .aliases
+                    .iter()
+                    .filter(|(_, target)| target.as_slice() == name)
+                    .map(|(alias, _)| alias)
+                    .collect();
+                header(
+                    out,
+                    if v == RespVersion::Resp3 { b'~' } else { b'*' },
+                    aliases.len(),
+                );
+                for alias in aliases {
+                    resp::bulk(out, Some(alias));
+                }
+                return Ok(());
+            }
             let index = state
                 .indices
                 .get_mut(&canonical)
@@ -338,15 +368,14 @@ fn execute(
                 }
                 return Ok(());
             }
-            if id.0 != 0 {
-                return Err(invalid("ERR search queries require database 0"));
-            }
-            if verb.eq_ignore_ascii_case(b"FT.AGGREGATE") {
-                let result = aggregate::execute(index, Cursor { a, i: 2 })?;
+            if verb.eq_ignore_ascii_case(b"FT.HYBRID") {
+                hybrid::execute(db, id, index, Cursor { a, i: 2 }, v, out)?;
+            } else if verb.eq_ignore_ascii_case(b"FT.AGGREGATE") {
+                let result = aggregate::execute(db, id, index, Cursor { a, i: 2 })?;
                 let instance = db.search_instance(&canonical).unwrap_or_default();
                 cursor::start(&catalog.cursors, &canonical, instance, result, v, out)?;
             } else {
-                query::execute(db, index, Cursor { a, i: 2 }, v, out)?;
+                query::execute(db, id, index, Cursor { a, i: 2 }, v, out)?;
             }
         }
     }
@@ -368,6 +397,7 @@ pub(super) fn run(
             b"FT._LIST",
             b"FT.SEARCH",
             b"FT.AGGREGATE",
+            b"FT.HYBRID",
             b"FT.CURSOR",
             b"FT.DICTADD",
             b"FT.DICTDEL",
@@ -378,6 +408,7 @@ pub(super) fn run(
             b"FT.ALIASADD",
             b"FT.ALIASDEL",
             b"FT.ALIASUPDATE",
+            b"FT.ALIASLIST",
             b"FT.TAGVALS",
             b"FT.INFO",
             b"FT.ALTER",

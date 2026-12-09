@@ -5,20 +5,66 @@ use crate::{
     resp::{self, Args},
     resp_codec::{self, Frame, Limits, RespVersion},
 };
-use mlua::{
-    ChunkMode, Error, Function, HookTriggers, Lua, LuaOptions, LuaSerdeExt, MultiValue, Result,
-    StdLib, Table, Value, VmState,
+mod protected;
+use omnilua::{
+    Error as LuaError, Function as LuaFunction, Lua, LuaString, Result, Table, Value, Variadic,
 };
+use std::sync::Arc;
+type MultiValue = Variadic<Value>;
+pub(super) type Function = usize;
 use std::cell::Cell;
 
-fn lua_error(s: impl Into<String>) -> Error {
-    Error::RuntimeError(s.into())
+fn memory_boundary<T>(run: impl FnOnce() -> Result<T>) -> Result<T> {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(run)) {
+        Ok(result) => result,
+        Err(payload) if payload.is::<omnilua::MemoryLimit>() => {
+            Err(omnilua::LuaError::Memory.into())
+        }
+        Err(payload) => std::panic::resume_unwind(payload),
+    }
 }
+
+pub(super) fn lua_error(s: impl Into<String>) -> LuaError {
+    omnilua::LuaError::runtime(format_args!("{}", s.into())).into()
+}
+#[derive(Debug)]
+pub(super) struct Error {
+    pub(super) message: String,
+    pub(super) trace: String,
+}
+impl Error {
+    pub(super) fn runtime(s: impl Into<String>) -> Self {
+        Self {
+            message: s.into(),
+            trace: String::new(),
+        }
+    }
+}
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+impl From<LuaError> for Error {
+    fn from(value: LuaError) -> Self {
+        Self {
+            message: value.message_lossy(),
+            trace: value.traceback_lossy().unwrap_or_default(),
+        }
+    }
+}
+impl std::error::Error for Error {}
+type VmResult<T> = std::result::Result<T, Error>;
 
 pub(super) struct Vm {
     lua: Lua,
+    sandbox: omnilua::Sandbox,
     env: Table,
+    base: Table,
     api: Table,
+    calls: Table,
+    loading: LuaFunction,
+    functions: std::cell::RefCell<Vec<LuaFunction>>,
     pub(super) running: std::sync::Arc<super::Running>,
 }
 pub(super) struct Mode {
@@ -29,27 +75,37 @@ pub(super) struct Mode {
 }
 
 impl Vm {
-    pub(super) fn new() -> Result<Self> {
-        let lua = Lua::new_with(
-            StdLib::TABLE | StdLib::STRING | StdLib::MATH,
-            LuaOptions::default(),
-        )?;
-        lua.set_memory_limit(64 * 1024 * 1024)?;
-
-        let running = std::sync::Arc::<super::Running>::default();
+    pub(super) fn new() -> VmResult<Self> {
+        Self::with_config(Arc::default())
+    }
+    pub(super) fn with_config(config: Arc<nazo_lua_libraries::Config>) -> VmResult<Self> {
+        memory_boundary(|| Self::create(config)).map_err(Into::into)
+    }
+    fn create(config: Arc<nazo_lua_libraries::Config>) -> Result<Self> {
+        let running = Arc::<super::Running>::default();
         let stop = running.clone();
-        lua.set_hook(
-            HookTriggers::new().every_nth_instruction(10_000),
-            move |_, _| {
-                stop.check()?;
-                if stop.timed_out() {
-                    Err(lua_error("script exceeded the execution limit"))
-                } else {
-                    Ok(VmState::Continue)
-                }
-            },
+        let mut runtime = omnilua::LuaRuntime::with_hooks_versioned(
+            omnilua::HostHooks::default(),
+            omnilua::LuaVersion::V51,
         )?;
-        let env = lua.create_table()?;
+        runtime.state_mut().global_mut().execution_observer = Some(Arc::new(move || {
+            stop.check().map_err(omnilua::LuaError::from)?;
+            if stop.timed_out() {
+                Err(omnilua::LuaError::runtime(format_args!(
+                    "script exceeded the execution limit"
+                )))
+            } else {
+                Ok(())
+            }
+        }));
+        let lua = runtime.into_lua();
+        lua.set_capture_tracebacks(true);
+        let sandbox = lua.install_sandbox(omnilua::SandboxConfig {
+            instruction_limit: None,
+            memory_limit_bytes: Some(64 * 1024 * 1024),
+            check_interval: 10_000,
+            remove_globals: Vec::new(),
+        })?;
         let base = lua.create_table()?;
         let globals = lua.globals();
         for name in [
@@ -66,6 +122,10 @@ impl Vm {
             "unpack",
             "xpcall",
             "rawget",
+            "rawset",
+            "collectgarbage",
+            "gcinfo",
+            "coroutine",
             "rawequal",
             "getmetatable",
             "setmetatable",
@@ -74,30 +134,11 @@ impl Vm {
             "table",
             "_VERSION",
         ] {
-            base.raw_set(name, globals.raw_get::<Value>(name)?)?;
-        }
-        // pcall must not suppress the execution limit and immediately restart the
-        // protected operation. The environment has no other protected-call entry.
-        for name in ["pcall", "xpcall"] {
-            let protected = globals.raw_get::<Function>(name)?;
-            let stop = running.clone();
-            base.raw_set(
-                name,
-                lua.create_function(move |_, args: MultiValue| {
-                    stop.check()?;
-                    let result = protected.call::<MultiValue>(args)?;
-                    stop.check()?;
-                    if stop.timed_out() {
-                        Err(lua_error("script exceeded the execution limit"))
-                    } else {
-                        Ok(result)
-                    }
-                })?,
-            )?;
+            base.raw_set(name, globals.raw_get::<_, Value>(name)?)?;
         }
         // Redis uses a fixed 48-bit generator. Never seed or advance the
         // embedding application's process-global C random-number generator.
-        let math = base.raw_get::<Table>("math")?;
+        let math = base.raw_get::<_, Table>("math")?;
         let seed = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0x330e));
         let state = seed.clone();
         math.raw_set(
@@ -112,7 +153,7 @@ impl Vm {
         )?;
         math.raw_set(
             "random",
-            lua.create_function(move |_, args: mlua::Variadic<i32>| {
+            lua.create_function(move |_, args: Variadic<i32>| {
                 let x = seed
                     .load(std::sync::atomic::Ordering::Relaxed)
                     .wrapping_mul(0x5deece66d)
@@ -133,16 +174,16 @@ impl Vm {
         let api = lua.create_table()?;
         api.raw_set(
             "sha1hex",
-            lua.create_function(|_, text: mlua::String| Ok(super::digest(&text.as_bytes())))?,
+            lua.create_function(|_, text: LuaString| Ok(super::digest(&text.as_bytes()?)))?,
         )?;
         for (name, key) in [("status_reply", "ok"), ("error_reply", "err")] {
             api.raw_set(
                 name,
-                lua.create_function(move |lua, text: mlua::String| {
+                lua.create_function(move |lua, text: LuaString| {
                     let t = lua.create_table()?;
-                    if key == "err" && !text.as_bytes().contains(&b' ') {
+                    if key == "err" && !text.as_bytes()?.contains(&b' ') {
                         let mut message = b"ERR ".to_vec();
-                        message.extend_from_slice(&text.as_bytes());
+                        message.extend_from_slice(&text.as_bytes()?);
                         t.raw_set(key, lua.create_string(message)?)?;
                     } else {
                         t.raw_set(key, text)?;
@@ -151,63 +192,104 @@ impl Vm {
                 })?,
             )?;
         }
+        // Stable Lua forwarding closures let function upvalues keep redis.call
+        // across invocations. Only the private current callbacks are scoped to
+        // the borrowed engine; the public functions never become stale.
+        let calls = lua.create_table()?;
+        let bridge: LuaFunction = lua.load("return function(current) return function(...) return current.call(...) end, function(...) return current.pcall(...) end, function(...) return current.setresp(...) end end").eval()?;
+        let (call, pcall, setresp): (LuaFunction, LuaFunction, LuaFunction) =
+            bridge.call(calls.clone())?;
+        api.raw_set("call", call)?;
+        api.raw_set("pcall", pcall)?;
+        api.raw_set("setresp", setresp)?;
         base.raw_set("redis", api.clone())?;
-        let json = lua.create_table()?;
-        json.raw_set(
-            "decode",
-            lua.create_function(|lua, bytes: mlua::String| {
-                let value: serde_json::Value =
-                    serde_json::from_slice(&bytes.as_bytes()).map_err(Error::external)?;
-                lua.to_value(&value)
-            })?,
+        for (name, library) in nazo_lua_libraries::load(&lua, config)? {
+            base.raw_set(name, library)?;
+        }
+        let os = lua.create_table()?;
+        os.raw_set(
+            "clock",
+            lua.create_function(|_, _: MultiValue| cpu_clock())?,
         )?;
-        json.raw_set(
-            "encode",
-            lua.create_function(|lua, value: Value| {
-                serde_json::to_string(&lua.from_value::<serde_json::Value>(value)?)
-                    .map_err(Error::external)
-            })?,
-        )?;
-        json.raw_set("null", lua.null())?;
-        base.raw_set("cjson", json)?;
-        base.raw_set("_G", env.clone())?;
-        let meta = lua.create_table()?;
-        meta.raw_set(
-            "__index",
-            lua.create_function(move |_, (_, name): (Table, mlua::String)| {
-                let v = base.raw_get::<Value>(name.clone())?;
-                if v.is_nil() {
-                    return Err(lua_error(format!(
-                        "Script attempted to access nonexistent global variable '{}'",
-                        name.to_string_lossy()
-                    )));
+        base.raw_set("os", os)?;
+        api.raw_set("REDIS_VERSION", "8.12.0")?;
+        api.raw_set("REDIS_VERSION_NUM", 0x080c00_i64)?;
+        for (name, value) in [
+            ("LOG_DEBUG", 0),
+            ("LOG_VERBOSE", 1),
+            ("LOG_NOTICE", 2),
+            ("LOG_WARNING", 3),
+        ] {
+            api.raw_set(name, value)?;
+        }
+        api.raw_set(
+            "log",
+            lua.create_function(|lua, args: MultiValue| {
+                let Some(level) = args.first() else {
+                    return Err(lua_error("redis.log() requires two arguments or more."));
+                };
+                let level = match level {
+                    Value::Integer(n) => *n,
+                    Value::Number(n) => *n as i64,
+                    _ => return Err(lua_error("First argument must be a number (log level).")),
+                };
+                if args.len() < 2 {
+                    return Err(lua_error("redis.log() requires two arguments or more."));
                 }
-                Ok(v)
+                if !(0..=3).contains(&level) {
+                    return Err(lua_error("Invalid debug level."));
+                }
+                let mut message = Vec::new();
+                for value in args.into_iter().skip(1) {
+                    let bytes = match value {
+                        Value::String(text) => text.as_bytes()?,
+                        value @ (Value::Integer(_) | Value::Number(_)) => lua
+                            .globals()
+                            .get::<_, LuaFunction>("tostring")?
+                            .call::<_, LuaString>(value)?
+                            .as_bytes()?,
+                        _ => continue,
+                    };
+                    if !message.is_empty() {
+                        message.push(b' ');
+                    }
+                    message.extend_from_slice(&bytes);
+                }
+                eprintln!("[lua:{level}] {}", String::from_utf8_lossy(&message));
+                Ok(())
             })?,
         )?;
-        meta.raw_set(
-            "__newindex",
-            lua.create_function(|_, _: MultiValue| -> Result<()> {
-                Err(lua_error("Attempt to modify a readonly table"))
-            })?,
-        )?;
-        meta.raw_set("__metatable", false)?;
-        env.set_metatable(Some(meta))?;
+        let (env, loading) = protected::install(&lua, &base, &api)?;
         Ok(Self {
             lua,
+            sandbox,
             env,
+            base,
             api,
+            calls,
+            loading,
+            functions: Default::default(),
             running,
         })
     }
 
-    pub(super) fn compile(&self, source: &[u8]) -> Result<Function> {
+    fn compiled(&self, source: &[u8], name: &str) -> Result<LuaFunction> {
+        if source.first() == Some(&0x1b) {
+            return Err(lua_error("attempt to load a binary chunk (mode is 't')"));
+        }
         self.lua
             .load(source)
-            .set_mode(ChunkMode::Text)
-            .set_name("@user_script")
+            .set_name(name)
             .set_environment(self.env.clone())
             .into_function()
+    }
+    pub(super) fn compile(&self, source: &[u8]) -> VmResult<Function> {
+        let function =
+            memory_boundary(|| self.compiled(source, "@user_script")).map_err(Error::from)?;
+        let mut functions = self.functions.borrow_mut();
+        let index = functions.len();
+        functions.push(function);
+        Ok(index)
     }
 
     pub(super) fn invoke(
@@ -217,7 +299,20 @@ impl Vm {
         db: &impl Engine,
         mode: Mode,
         missing: &std::cell::RefCell<Option<Vec<u8>>>,
+    ) -> VmResult<Vec<u8>> {
+        self.sandbox.reset();
+        memory_boundary(|| self.invoke_inner(function, (source_keys, argv), db, mode, missing))
+            .map_err(Into::into)
+    }
+    fn invoke_inner(
+        &self,
+        function: &Function,
+        (source_keys, argv): (&[&[u8]], &[&[u8]]),
+        db: &impl Engine,
+        mode: Mode,
+        missing: &std::cell::RefCell<Option<Vec<u8>>>,
     ) -> Result<Vec<u8>> {
+        let function = self.functions.borrow()[*function].clone();
         let Mode {
             readonly,
             client,
@@ -225,28 +320,26 @@ impl Vm {
             context,
         } = mode;
         let lua = &self.lua;
-        let keys = lua.create_sequence_from(
-            source_keys
-                .iter()
-                .map(|s| lua.create_string(s))
-                .collect::<Result<Vec<_>>>()?,
-        )?;
-        let args = lua.create_sequence_from(
-            argv.iter()
-                .map(|s| lua.create_string(s))
-                .collect::<Result<Vec<_>>>()?,
-        )?;
+        let sequence = |values: &[&[u8]]| -> Result<Table> {
+            let table = lua.create_table()?;
+            for (index, value) in values.iter().enumerate() {
+                table.raw_set(index + 1, lua.create_string(value)?)?;
+            }
+            Ok(table)
+        };
+        let keys = sequence(source_keys)?;
+        let args = sequence(argv)?;
         if !is_function {
-            self.env.raw_set("KEYS", keys.clone())?;
-            self.env.raw_set("ARGV", args.clone())?;
+            self.base.raw_set("KEYS", keys.clone())?;
+            self.base.raw_set("ARGV", args.clone())?;
         }
         let inner = Cell::new(RespVersion::Resp2);
         let selected = Cell::new(context.map_or(0, |context| context.database.0));
         let fieldsets = std::cell::RefCell::new(crate::himport::Fieldsets::default());
         lua.scope(|scope| {
-            self.api.raw_set(
+            self.calls.raw_set(
                 "setresp",
-                scope.create_function(|_, version: i64| {
+                scope.create_function(lua, |_, version: i64| {
                     inner.set(match version {
                         2 => RespVersion::Resp2,
                         3 => RespVersion::Resp3,
@@ -259,24 +352,27 @@ impl Vm {
             let selected = &selected;
             let fieldsets = &fieldsets;
             for protected in [false, true] {
-                self.api.raw_set(
+                self.calls.raw_set(
                     if protected { "pcall" } else { "call" },
-                    scope.create_function(move |lua, args: MultiValue| {
+                    scope.create_function(lua, move |lua, args: MultiValue| {
                         let (mut data, mut spans) = (Vec::new(), Vec::new());
                         if args.is_empty() || args.len() > crate::limits::MAX_COMMAND_ARGS {
                             return Err(lua_error("invalid number of arguments to redis.call"));
                         }
                         for arg in args {
                             let start = data.len();
-                            let bytes = lua.coerce_string(arg)?.ok_or_else(|| {
-                                lua_error(
-                                    "Lua redis lib command arguments must be strings or integers",
-                                )
-                            })?;
-                            if start.saturating_add(bytes.as_bytes().len()) > resp::MAX_FRAME {
+                            let bytes = match arg {
+                                Value::String(value) => value.as_bytes()?,
+                                value @ (Value::Integer(_) | Value::Number(_)) => {
+                                    let tostring: LuaFunction = lua.globals().get("tostring")?;
+                                    tostring.call::<_, LuaString>(value)?.as_bytes()?
+                                }
+                                _ => return Err(lua_error("Lua redis lib command arguments must be strings or integers")),
+                            };
+                            if start.saturating_add(bytes.len()) > resp::MAX_FRAME {
                                 return Err(lua_error("script command too large"));
                             }
-                            data.extend_from_slice(&bytes.as_bytes());
+                            data.extend_from_slice(&bytes);
                             spans.push((start, data.len()));
                         }
                         let args = Args::from_spans(&data, &spans);
@@ -315,7 +411,7 @@ impl Vm {
                                     if fieldsets
                                         .borrow_mut()
                                         .execute(&database, args, &mut reply)
-                                        .map_err(Error::external)?
+                                        .map_err(|error| lua_error(error.to_string()))?
                                     {
                                         Ok(false)
                                     } else {
@@ -326,7 +422,7 @@ impl Vm {
                                 if fieldsets
                                     .borrow_mut()
                                     .execute(db, args, &mut reply)
-                                    .map_err(Error::external)?
+                                    .map_err(|error| lua_error(error.to_string()))?
                                 {
                                     Ok(false)
                                 } else {
@@ -339,7 +435,7 @@ impl Vm {
                                 }) {
                                     missing.borrow_mut().get_or_insert_with(|| key.0.clone());
                                 }
-                                return Err(Error::external(e));
+                                return Err(lua_error(e.to_string()));
                             }
                         }
                         if reply.starts_with(b"-ERR unknown command '") {
@@ -351,7 +447,7 @@ impl Vm {
                                     .to_vec();
                         }
                         let (frame, _) = resp_codec::decode(&reply, inner.get(), Limits::default())
-                            .map_err(Error::external)?
+                            .map_err(|error| lua_error(error.to_string()))?
                             .ok_or_else(|| lua_error("incomplete command reply"))?;
                         if !protected
                             && let Frame::Error(message) | Frame::BulkError(message) = frame
@@ -363,9 +459,9 @@ impl Vm {
                 )?;
             }
             let value = if is_function {
-                function.call::<Value>((keys, args))?
+                function.call::<_, Value>((keys, args))?
             } else {
-                function.call::<Value>(())?
+                function.call::<_, Value>(())?
             };
             self.running.check()?;
             let mut out = Vec::new();
@@ -374,22 +470,37 @@ impl Vm {
         })
     }
 
-    pub(super) fn library(&self, source: &[u8]) -> Result<Vec<Registration>> {
+    pub(super) fn library(&self, source: &[u8]) -> VmResult<Vec<Registration>> {
+        memory_boundary(|| self.library_inner(source)).map_err(Into::into)
+    }
+    fn library_inner(&self, source: &[u8]) -> Result<Vec<Registration>> {
         let mut result = Vec::new();
-        self.lua.scope(|scope|{
-            self.api.raw_set("register_function",scope.create_function_mut(|_, args: MultiValue|{
-                let (name, callback, description,flags)=match args.as_slices() {
-                    ([Value::String(s),Value::Function(f)],[]) => (s.clone(),f.clone(),None,Vec::new()),
-                    ([Value::Table(t)],[]) => (t.get("function_name")?,t.get("callback")?,t.get("description")?,t.get::<Option<Vec<String>>>("flags")?.unwrap_or_default()),
-                    _=>return Err(lua_error("Invalid arguments to redis.register_function")),
+        self.lua.scope(|scope| {
+            self.api.raw_set("register_function", scope.create_function_mut(&self.lua, |_, args: MultiValue| {
+                let (name, callback, description, flags) = match args.as_slice() {
+                    [Value::String(s), Value::Function(f)] => (s.clone(), f.clone(), None, Vec::new()),
+                    [Value::Table(t)] => (
+                        t.get::<_, LuaString>("function_name")?, t.get::<_, LuaFunction>("callback")?,
+                        t.get::<_, Option<String>>("description")?, t.get::<_, Option<Vec<String>>>("flags")?.unwrap_or_default(),
+                    ),
+                    _ => return Err(lua_error("Invalid arguments to redis.register_function")),
                 };
-                let name=name.as_bytes().to_vec();
-                if name.is_empty() || !name.iter().all(|b|b.is_ascii_alphanumeric()||*b==b'_') {return Err(lua_error("Library names and function names can only contain letters, numbers, or underscores(_)."));}
-                if result.iter().any(|r:&Registration|r.name==name) {return Err(lua_error("Function already exists in the library"));}
-                if flags.iter().any(|v|!matches!(v.as_str(),"no-writes"|"allow-oom"|"allow-stale"|"no-cluster"|"allow-cross-slot-keys")) {return Err(lua_error("unknown function flag"));}
-                result.push(Registration{name,callback,description,flags}); Ok(())
+                let name = name.as_bytes()?;
+                if name.is_empty() || !name.iter().all(|b| b.is_ascii_alphanumeric() || *b == b'_') {
+                    return Err(lua_error("Library names and function names can only contain letters, numbers, or underscores(_)."));
+                }
+                if result.iter().any(|r: &Registration| r.name == name) { return Err(lua_error("Function already exists in the library")); }
+                if flags.iter().any(|v| !matches!(v.as_str(), "no-writes" | "allow-oom" | "allow-stale" | "no-cluster" | "allow-cross-slot-keys")) {
+                    return Err(lua_error("unknown function flag"));
+                }
+                let mut functions = self.functions.borrow_mut();
+                let index = functions.len(); functions.push(callback);
+                result.push(Registration { name, callback: index, description, flags }); Ok(())
             })?)?;
-            self.compile(source)?.call::<()>(())
+            self.loading.call::<_, ()>(true)?;
+            let execution = self.compiled(source, "@user_function").and_then(|chunk| chunk.call::<_, ()>(()));
+            self.loading.call::<_, ()>(false)?;
+            execution
         })?;
         if result.is_empty() {
             return Err(lua_error("No functions registered"));
@@ -405,7 +516,7 @@ pub(super) struct Registration {
     pub flags: Vec<String>,
 }
 
-fn tag(lua: &Lua, key: &str, value: impl mlua::IntoLua) -> Result<Value> {
+fn tag(lua: &Lua, key: &str, value: impl omnilua::IntoLua) -> Result<Value> {
     let t = lua.create_table()?;
     t.raw_set(key, value)?;
     Ok(Value::Table(t))
@@ -477,10 +588,17 @@ fn to_reply(
     }
     match value {
         Value::String(s) => {
-            resp::bulk(out, Some(&s.as_bytes()));
+            resp::bulk(out, Some(&s.as_bytes()?));
         }
         Value::Integer(n) => resp::int(out, n),
-        Value::Number(n) => resp::int(out, n as i64),
+        Value::Number(n) => resp::int(
+            out,
+            if n.is_finite() && n >= i64::MIN as f64 && n < -(i64::MIN as f64) {
+                n as i64
+            } else {
+                i64::MIN
+            },
+        ),
         Value::Boolean(b) if inner == RespVersion::Resp3 && client == RespVersion::Resp3 => {
             out.extend_from_slice(if b { b"#t\r\n" } else { b"#f\r\n" })
         }
@@ -490,34 +608,34 @@ fn to_reply(
         Value::Boolean(b) => resp::int(out, i64::from(b)),
         Value::Table(t) => {
             if let Value::String(s) = t.raw_get("err")? {
-                line(out, b'-', &s.as_bytes());
+                line(out, b'-', &s.as_bytes()?);
             } else if let Value::String(s) = t.raw_get("ok")? {
-                line(out, b'+', &s.as_bytes());
+                line(out, b'+', &s.as_bytes()?);
             } else if let Value::String(s) = t.raw_get("big_number")? {
                 if client == RespVersion::Resp3 {
-                    line(out, b'(', &s.as_bytes());
+                    line(out, b'(', &s.as_bytes()?);
                 } else {
-                    resp::bulk(out, Some(&s.as_bytes()));
+                    resp::bulk(out, Some(&s.as_bytes()?));
                 }
             } else if let Value::Table(s) = t.raw_get("verbatim_string")? {
-                let format = s.raw_get::<mlua::String>("format")?;
-                let data = s.raw_get::<mlua::String>("string")?;
+                let format = s.raw_get::<_, LuaString>("format")?;
+                let data = s.raw_get::<_, LuaString>("string")?;
                 if client == RespVersion::Resp3 {
-                    let format = format.as_bytes();
+                    let format = format.as_bytes()?;
                     if format.len() != 3 {
                         return Err(lua_error("verbatim reply requires a three-byte format"));
                     }
                     out.extend_from_slice(resp::numeric_line(
                         &mut [0; 24],
                         b'=',
-                        (data.as_bytes().len() + 4) as i64,
+                        (data.as_bytes()?.len() + 4) as i64,
                     ));
                     out.extend_from_slice(&format);
                     out.push(b':');
-                    out.extend_from_slice(&data.as_bytes());
+                    out.extend_from_slice(&data.as_bytes()?);
                     out.extend_from_slice(b"\r\n");
                 } else {
-                    resp::bulk(out, Some(&data.as_bytes()));
+                    resp::bulk(out, Some(&data.as_bytes()?));
                 }
             } else if let v @ (Value::Integer(_) | Value::Number(_)) = t.raw_get("double")? {
                 let n = match v {
@@ -534,7 +652,7 @@ fn to_reply(
             } else if let Value::Table(map) = t.raw_get("map")? {
                 let start = out.len();
                 let mut n = 0;
-                for pair in map.pairs::<Value, Value>() {
+                for pair in map.raw_pairs_iter()? {
                     let (k, x) = pair?;
                     to_reply(k, client, inner, depth + 1, out)?;
                     to_reply(x, client, inner, depth + 1, out)?;
@@ -553,7 +671,7 @@ fn to_reply(
             } else if let Value::Table(set) = t.raw_get("set")? {
                 let start = out.len();
                 let mut n = 0;
-                for pair in set.pairs::<Value, Value>() {
+                for pair in set.raw_pairs_iter()? {
                     to_reply(pair?.0, client, inner, depth + 1, out)?;
                     n += 1;
                 }
@@ -575,8 +693,12 @@ fn to_reply(
             } else {
                 let header = out.len();
                 let mut count = 0_i64;
-                for item in t.sequence_values::<Value>() {
-                    to_reply(item?, client, inner, depth + 1, out)?;
+                loop {
+                    let value: Value = t.raw_get(count + 1)?;
+                    if matches!(value, Value::Nil) {
+                        break;
+                    }
+                    to_reply(value, client, inner, depth + 1, out)?;
                     count += 1;
                 }
                 let mut temp = [0; 24];
@@ -589,4 +711,74 @@ fn to_reply(
         _ => out.extend_from_slice(resp::nil(client)),
     }
     Ok(())
+}
+
+// SAFETY: this module is the sole constructor and owner of the complete VM
+// graph. No Lua, Table, Function, Value, Error or GC handle leaves it: callers
+// get integer function slots, owned registration metadata and encoded replies.
+// The only cross-VM native captures are Send+Sync Arc<Running/Config> values.
+// Borrowing engine callbacks exist only in a synchronous Lua::scope; that scope
+// invalidates them before returning. Internal references are exclusively local
+// to the same graph. omnilua's HeapGuard and coroutine unwind TLS guards are
+// call-scoped and have finished before any Vm method returns. A function
+// library's existing Mutex moves and accesses this whole graph exclusively;
+// Vm is deliberately not Sync or Clone. Moving/dropping an idle graph therefore
+// cannot race an Rc count or retain a guard on the originating OS thread.
+unsafe impl Send for Vm {}
+
+#[cfg(unix)]
+fn cpu_clock() -> Result<f64> {
+    let mut usage = std::mem::MaybeUninit::<libc::rusage>::uninit();
+    // The OS initializes this structure in full on success.
+    if unsafe { libc::getrusage(libc::RUSAGE_SELF, usage.as_mut_ptr()) } != 0 {
+        return Err(lua_error(std::io::Error::last_os_error().to_string()));
+    }
+    let usage = unsafe { usage.assume_init() };
+    Ok(usage.ru_utime.tv_sec as f64
+        + usage.ru_stime.tv_sec as f64
+        + (usage.ru_utime.tv_usec as f64 + usage.ru_stime.tv_usec as f64) * 1e-6)
+}
+#[cfg(windows)]
+fn cpu_clock() -> Result<f64> {
+    #[repr(C)]
+    #[derive(Default)]
+    struct FileTime {
+        low: u32,
+        high: u32,
+    }
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetCurrentProcess() -> *mut std::ffi::c_void;
+        fn GetProcessTimes(
+            process: *mut std::ffi::c_void,
+            creation: *mut FileTime,
+            exit: *mut FileTime,
+            kernel: *mut FileTime,
+            user: *mut FileTime,
+        ) -> i32;
+    }
+    let (mut creation, mut exit, mut kernel, mut user) = (
+        FileTime::default(),
+        FileTime::default(),
+        FileTime::default(),
+        FileTime::default(),
+    );
+    if unsafe {
+        GetProcessTimes(
+            GetCurrentProcess(),
+            &mut creation,
+            &mut exit,
+            &mut kernel,
+            &mut user,
+        )
+    } == 0
+    {
+        return Err(lua_error(std::io::Error::last_os_error().to_string()));
+    }
+    let ticks = |t: FileTime| (u64::from(t.high) << 32) | u64::from(t.low);
+    Ok((ticks(kernel) as f64 + ticks(user) as f64) * 1e-7)
+}
+#[cfg(not(any(unix, windows)))]
+fn cpu_clock() -> Result<f64> {
+    Err(lua_error("process CPU time is unavailable on this target"))
 }

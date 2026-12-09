@@ -262,6 +262,44 @@ fn hash_active_expiration_rebuilds_and_reopens_sync_cleanup() -> io::Result<()> 
 }
 
 #[test]
+fn client_pause_preserves_expired_fields_until_resume_without_changing_controls() -> io::Result<()>
+{
+    let raw = ByteStore::new(2);
+    let db = Native::new(&raw);
+    let expired = 1u64.to_le_bytes();
+    let permanent = 0u64.to_le_bytes();
+    let value = ordered::write(
+        b'e',
+        2,
+        [
+            [b"a".as_slice(), b"expired", &expired],
+            [b"b".as_slice(), b"retained", &permanent],
+        ],
+    )?;
+    raw.native_update(b"h", |_| (value, ()))?;
+    raw.native_set_expiry_pause(raw.native_time_millis() + 60_000);
+    assert!(!raw.native_active_expiry_enabled());
+    assert!(!raw.native_lazy_expiry_enabled());
+    assert_eq!(db.hget(b"h", b"a")?, None);
+    assert_eq!(db.hlen(b"h")?, 2);
+    assert_eq!(db.sweep_expired_fields(8)?, 0);
+    raw.native_set_expiry_pause(0);
+    assert!(raw.native_active_expiry_enabled());
+    assert!(raw.native_lazy_expiry_enabled());
+    assert_eq!(db.sweep_expired_fields(8)?, 1);
+    assert_eq!(db.hlen(b"h")?, 1);
+    raw.native_set_active_expiry(false);
+    raw.native_set_expiry_pause(raw.native_time_millis() + 60_000);
+    raw.native_set_expiry_pause(0);
+    assert!(!raw.native_active_expiry_enabled());
+    raw.native_set_replica_mode(true);
+    raw.native_set_expiry_pause(raw.native_time_millis() + 60_000);
+    raw.native_set_expiry_pause(0);
+    assert!(!raw.native_lazy_expiry_enabled());
+    Ok(())
+}
+
+#[test]
 fn byte_strings_are_disjoint_from_every_collection_tag() -> io::Result<()> {
     let db = Native::new(ByteStore::new(2));
     for second in 0..=255u8 {

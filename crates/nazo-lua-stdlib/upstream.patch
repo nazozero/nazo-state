@@ -1,0 +1,331 @@
+--- a/src/auxlib.rs
++++ b/src/auxlib.rs
+@@ -80,7 +80,7 @@
+ /// a Lua-stack userdata box. The Rust port collapses this to a plain `Vec<u8>`.
+ /// All buffer mutating functions take `&mut LuaState` as a separate parameter.
+ pub struct LuaBuffer {
+-    pub data: Vec<u8>,
++    pub data: lua_vm::budget::Buffer<u8>,
+ }
+ 
+ /// File-stream handle used by the IO library.
+@@ -802,7 +802,7 @@
+     ///
+     /// Rust uses `Vec::new()` which starts at zero capacity; capacity is managed by Vec.
+     pub fn new() -> Self {
+-        LuaBuffer { data: Vec::new() }
++        LuaBuffer { data: lua_vm::budget::Buffer::new() }
+     }
+ 
+     /// Returns the number of bytes currently in the buffer.
+@@ -1055,10 +1055,7 @@
+ 
+ /// Internal chunk reader that returns a single buffer slice then signals EOF.
+ ///
+-fn make_string_reader(data: Vec<u8>) -> impl FnMut() -> Option<Vec<u8>> {
+-    let mut remaining = Some(data);
+-    move || remaining.take()
+-}
++
+ 
+ /// Strip an optional UTF-8 BOM (EF BB BF) and any `#`-prefixed first line.
+ ///
+@@ -1150,7 +1147,6 @@
+     name: &[u8],
+     mode: Option<&[u8]>,
+ ) -> Result<i32, LuaError> {
+-    let _reader = make_string_reader(buff.to_vec());
+     let ok = state.load(buff, name, mode)?;
+     Ok(if ok { 0 } else { 1 })
+ }
+--- a/src/coro_lib.rs
++++ b/src/coro_lib.rs
+@@ -22,6 +22,8 @@
+ //! cross-thread snapshot/rooting (`RootedThreadBorrow`, the resume-pool
+ //! buffers, the GC stack snapshots), the `LuaThreadClose` panic-unwind path
+ //! that implements 5.5 self-close, and every version gate.
++
++use lua_vm::budget::Buffer as Vec;
+ 
+ use std::cell::Cell;
+ use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
+@@ -549,7 +551,7 @@
+     pub(crate) fn resnapshot(&mut self) {
+         let top = (self.inner.top_idx().0 as usize).min(self.inner.stack.len());
+         let stack_copy: Vec<LuaValue> = self.inner.stack[..top].iter().map(|sv| sv.val).collect();
+-        let upval_copy: Vec<GcRef<lua_types::UpVal>> = self.inner.openupval.to_vec();
++        let upval_copy: Vec<GcRef<lua_types::UpVal>> = Vec::from_slice(&self.inner.openupval);
+         let mut g = self.inner.global_mut();
+         if let Some(slot) = g.suspended_parent_stacks.last_mut() {
+             slot.clear();
+--- a/src/state_stub.rs
++++ b/src/state_stub.rs
+@@ -824,6 +824,7 @@
+     }
+ 
+     fn load(&mut self, chunk: &[u8], name: &[u8], mode: Option<&[u8]>) -> Result<bool, LuaError> {
++        let _source_budget = lua_vm::budget::Reservation::for_current(chunk.len());
+         let mut remaining = Some(chunk.to_vec());
+         let reader: lua_vm::zio::ChunkReader = Box::new(move |_state| Ok(remaining.take()));
+         let status = lua_vm::api::load(self, reader, Some(name), mode)?;
+--- a/src/string_lib.rs
++++ b/src/string_lib.rs
+@@ -15,6 +15,8 @@
+ //!   3. String format (`string.format`)
+ //!   4. Pack / unpack (`string.pack`, `string.packsize`, `string.unpack`)
+ //!   5. Module registration (`luaopen_string`)
++
++use lua_vm::budget::Buffer;
+ 
+ use std::any::Any;
+ use std::cell::RefCell;
+@@ -118,6 +120,7 @@
+     /// Set when `step_limit` is reached; the matcher then unwinds to the caller,
+     /// which charges the budget and raises the uncatchable sandbox abort.
+     aborted: bool,
++    global: Option<std::rc::Rc<std::cell::RefCell<lua_vm::state::GlobalState>>>,
+ }
+ 
+ impl<'a> MatchState<'a> {
+@@ -141,6 +144,7 @@
+             steps: 0,
+             step_limit,
+             aborted: false,
++            global: None,
+         }
+     }
+ 
+@@ -340,7 +344,7 @@
+         }
+     };
+     let s: &[u8] = s_ref.as_bytes();
+-    let buf: Vec<u8> = s.iter().copied().rev().collect();
++    let buf: Buffer<u8> = s.iter().copied().rev().collect();
+     state.push_bytes(&buf)?;
+     Ok(1)
+ }
+@@ -359,7 +363,7 @@
+         }
+     };
+     let s: &[u8] = s_ref.as_bytes();
+-    let buf: Vec<u8> = s.iter().map(|&c| c.to_ascii_lowercase()).collect();
++    let buf: Buffer<u8> = s.iter().map(|&c| c.to_ascii_lowercase()).collect();
+     state.push_bytes(&buf)?;
+     Ok(1)
+ }
+@@ -379,7 +383,7 @@
+         }
+     };
+     let s: &[u8] = s_ref.as_bytes();
+-    let buf: Vec<u8> = s.iter().map(|&c| c.to_ascii_uppercase()).collect();
++    let buf: Buffer<u8> = s.iter().map(|&c| c.to_ascii_uppercase()).collect();
+     state.push_bytes(&buf)?;
+     Ok(1)
+ }
+@@ -429,8 +433,9 @@
+             return Err(err);
+         }
+ 
+-        let mut buf: Vec<u8> = Vec::with_capacity(total);
++        let mut buf: Buffer<u8> = Buffer::with_capacity(total);
+         for i in 0..(n as usize) {
++            if i & 4095 == 0 { state.global().poll_execution()?; }
+             buf.extend_from_slice(s);
+             if i < (n as usize - 1) && lsep > 0 {
+                 buf.extend_from_slice(sep);
+@@ -484,7 +489,7 @@
+ ///
+ pub fn str_char(state: &mut LuaState) -> Result<usize, LuaError> {
+     let n = state.get_top();
+-    let mut buf = Vec::with_capacity(n as usize);
++    let mut buf = Buffer::with_capacity(n as usize);
+     for i in 1..=n {
+         let c = state.check_arg_integer(i)? as u64;
+         if c > u8::MAX as u64 {
+@@ -908,6 +913,9 @@
+         return Ok(None);
+     }
+     ms.steps += 1;
++    if ms.steps & 1023 == 0 {
++        if let Some(global) = &ms.global { global.borrow().poll_execution()?; }
++    }
+     if ms.step_limit != 0 && ms.steps > ms.step_limit {
+         ms.aborted = true;
+         return Ok(None);
+@@ -1237,6 +1245,7 @@
+         let step_limit = state.sandbox_match_step_limit();
+         let bound_depth = matcher_bounds_depth(state.global().lua_version);
+         let mut ms = MatchState::new(s, p, step_limit, bound_depth);
++        ms.global = Some(state.global_rc());
+         let anchor = p.first() == Some(&b'^');
+         let p_slice = if anchor { &p[1..] } else { p };
+         ms.pat = p_slice;
+@@ -1354,6 +1363,7 @@
+ 
+     let step_limit = state.sandbox_match_step_limit();
+     let mut ms = MatchState::new(s, p, step_limit, bound_depth);
++        ms.global = Some(state.global_rc());
+     let start_byte = required_start_byte(p);
+ 
+     let mut src = start_pos;
+@@ -1452,7 +1462,7 @@
+ fn add_s(
+     state: &mut LuaState,
+     ms: &MatchState,
+-    buf: &mut Vec<u8>,
++    buf: &mut Buffer<u8>,
+     s: usize,
+     e: usize,
+ ) -> Result<(), LuaError> {
+@@ -1505,7 +1515,7 @@
+ fn add_value(
+     state: &mut LuaState,
+     ms: &MatchState,
+-    buf: &mut Vec<u8>,
++    buf: &mut Buffer<u8>,
+     s: usize,
+     e: usize,
+     tr: LuaType,
+@@ -1592,12 +1602,13 @@
+ 
+     let step_limit = state.sandbox_match_step_limit();
+     let mut ms = MatchState::new(src, pat_slice, step_limit, matcher_bounds_depth(version));
++        ms.global = Some(state.global_rc());
+     let start_byte = if anchor {
+         None
+     } else {
+         required_start_byte(ms.pat)
+     };
+-    let mut buf: Vec<u8> = Vec::with_capacity(src_len);
++    let mut buf: Buffer<u8> = Buffer::with_capacity(src_len);
+     let mut src_pos = 0usize;
+     let mut last_match: Option<usize> = None;
+     let mut n: i64 = 0;
+@@ -1690,7 +1701,7 @@
+ 
+ /// Add a hex-float digit to buffer and return the fractional remainder.
+ ///
+-fn adddigit(buf: &mut Vec<u8>, x: f64) -> f64 {
++fn adddigit(buf: &mut Buffer<u8>, x: f64) -> f64 {
+     let dd = x.floor();
+     let d = dd as i32;
+     let c = if d < 10 {
+@@ -1741,7 +1752,7 @@
+     }
+ 
+     let (m_raw, exp) = frexp(x);
+-    let mut buf: Vec<u8> = Vec::new();
++    let mut buf: Buffer<u8> = Buffer::new();
+     let mut m = m_raw;
+     if m < 0.0 {
+         buf.push(b'-');
+@@ -1777,7 +1788,7 @@
+ 
+     let exp_str = format!("p{:+}", e);
+     buf.extend_from_slice(exp_str.as_bytes());
+-    buf
++    buf.into_vec()
+ }
+ 
+ /// Decompose `x` into mantissa in `[-1.0, -0.5] ∪ [0.5, 1.0)` and exponent.
+@@ -1835,7 +1846,7 @@
+ /// decimal escape (`\d`, or `\ddd` when followed by a digit), and other bytes
+ /// pass through.
+ ///
+-fn addquoted(buf: &mut Vec<u8>, s: &[u8]) {
++fn addquoted(buf: &mut Buffer<u8>, s: &[u8]) {
+     buf.push(b'"');
+     for (idx, &c) in s.iter().enumerate() {
+         if c == b'"' || c == b'\\' || c == b'\n' {
+@@ -1862,7 +1873,7 @@
+ /// backslash-escaped, NUL becomes the 3-digit decimal escape `\000`, carriage
+ /// return becomes the named escape `\r`, and every other byte (including other
+ /// control characters) is emitted literally.
+-fn addquoted_51(buf: &mut Vec<u8>, s: &[u8]) {
++fn addquoted_51(buf: &mut Buffer<u8>, s: &[u8]) {
+     buf.push(b'"');
+     for &c in s.iter() {
+         match c {
+@@ -1880,7 +1891,7 @@
+ 
+ /// Add a Lua literal representation of arg `n` to `buf`.
+ ///
+-fn addliteral(state: &mut LuaState, buf: &mut Vec<u8>, arg: i32) -> Result<(), LuaError> {
++fn addliteral(state: &mut LuaState, buf: &mut Buffer<u8>, arg: i32) -> Result<(), LuaError> {
+     match state.type_at(arg) {
+         LuaType::String => {
+             let s = state.check_arg_string(arg)?.to_vec();
+@@ -2030,7 +2041,7 @@
+     s
+ }
+ 
+-fn pad_str(buf: &mut Vec<u8>, body: &[u8], spec: &FmtSpec) {
++fn pad_str(buf: &mut Buffer<u8>, body: &[u8], spec: &FmtSpec) {
+     let body = match spec.precision {
+         Some(p) if body.len() > p => &body[..p],
+         _ => body,
+@@ -2053,7 +2064,7 @@
+     }
+ }
+ 
+-fn pad_int(buf: &mut Vec<u8>, sign_prefix: &[u8], digits: &[u8], spec: &FmtSpec) {
++fn pad_int(buf: &mut Buffer<u8>, sign_prefix: &[u8], digits: &[u8], spec: &FmtSpec) {
+     let min_digits = spec.precision.unwrap_or(0);
+     let zeroes_for_prec = if digits.len() < min_digits {
+         min_digits - digits.len()
+@@ -2395,7 +2406,7 @@
+     let top = state.get_top();
+     let mut arg = 1i32;
+     let fmt_bytes = state.check_arg_string(1)?.to_vec();
+-    let mut buf: Vec<u8> = Vec::new();
++    let mut buf: Buffer<u8> = Buffer::new();
+     let mut i = 0usize;
+ 
+     while i < fmt_bytes.len() {
+@@ -2858,7 +2869,7 @@
+ 
+ /// Pack integer `n` with `size` bytes into `buf` with given endianness.
+ ///
+-fn packint(buf: &mut Vec<u8>, mut n: u64, is_little: bool, size: usize, neg: bool) {
++fn packint(buf: &mut Buffer<u8>, mut n: u64, is_little: bool, size: usize, neg: bool) {
+     let start = buf.len();
+     buf.resize(start + size, 0);
+     let slice = &mut buf[start..start + size];
+@@ -2937,7 +2948,7 @@
+     let mut h = Header::new(state.global().lua_version == lua_types::LuaVersion::V55);
+     let mut arg = 1i32;
+     let mut total_size = 0usize;
+-    let mut buf: Vec<u8> = Vec::new();
++    let mut buf: Buffer<u8> = Buffer::new();
+     let mut pos = 0usize;
+ 
+     while pos < fmt.len() {
+--- a/src/table_lib.rs
++++ b/src/table_lib.rs
+@@ -4,6 +4,8 @@
+ //! `table.remove`, `table.sort`, `table.unpack`.
+ //!
+ //! C source: `reference/lua-5.4.7/src/ltablib.c`.
++
++use lua_vm::budget::Buffer;
+ 
+ use crate::state_stub::{CompareOp, LuaState, LuaStateStubExt as _};
+ use lua_types::{GcRef, LuaError, LuaTable, LuaType, LuaValue};
+@@ -291,7 +293,7 @@
+ /// (<type>) at index <idx> in table for 'concat'" message (pinned by
+ /// `v_table_concat_invalid_value_type_name`). The accumulator is a borrowed
+ /// `Vec<u8>` rather than C's stack-backed `luaL_Buffer`.
+-fn add_field(state: &mut LuaState, buf: &mut Vec<u8>, idx: i64) -> Result<(), LuaError> {
++fn add_field(state: &mut LuaState, buf: &mut Buffer<u8>, idx: i64) -> Result<(), LuaError> {
+     state.table_get_i(1, idx)?;
+     if !matches!(state.type_at(-1), LuaType::String | LuaType::Number) {
+         let type_name = state.type_name_str_at(-1);
+@@ -322,7 +324,7 @@
+ 
+     // A borrowed Vec<u8> accumulates the result, pushed once at the end —
+     // rather than C's luaL_Buffer, which can back-patch the live Lua stack.
+-    let mut buf: Vec<u8> = Vec::new();
++    let mut buf: Buffer<u8> = Buffer::new();
+     while i < last {
+         add_field(state, &mut buf, i)?;
+         if let Some(err) = state.sandbox_reserve(buf.len() + sep.len()) {

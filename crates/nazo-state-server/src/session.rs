@@ -1,3 +1,4 @@
+pub(crate) mod pubsub;
 use crate::{
     admission::{WakeStream, wake_pair},
     native_io::{RawSocket, raw_socket},
@@ -37,6 +38,7 @@ impl Wake {
 
 #[derive(Default)]
 pub(super) struct Waiters {
+    pub(super) embedded_sweep: std::sync::atomic::AtomicU64,
     pub(super) config: crate::config::Config,
     pub(super) clients: crate::client::Registry,
     pub(super) acl: crate::acl::Acl,
@@ -44,6 +46,7 @@ pub(super) struct Waiters {
     pub(super) vector_single_threaded: std::sync::atomic::AtomicBool,
     pub(super) cluster: Option<Arc<crate::cluster::Cluster>>,
     pub(super) shards: PubSub,
+    pub(super) channels: PubSub,
     pub(super) server_info: std::sync::OnceLock<(String, u16)>,
     pub(super) primary: Arc<crate::replication::primary::Primary>,
     pub(super) follower: Arc<crate::replication::follower::Follower>,
@@ -56,15 +59,34 @@ pub(super) struct Waiters {
 
 pub(super) enum Blocked {
     Pause(crate::cluster::failover::Pause),
+    ClientPause(crate::client::pause::Wait),
     Replicas(crate::replication::Wait),
     List(crate::blocking_list::Block),
     Stream(crate::blocking_stream::Block),
 }
 
 impl Blocked {
+    fn key_wait(&self) -> Option<bool> {
+        match self {
+            Self::List(_) => Some(true),
+            Self::Stream(wait) => Some(wait.writes()),
+            _ => None,
+        }
+    }
+    fn timeout_deadline(&self) -> Option<std::time::Instant> {
+        match self {
+            Self::List(wait) => wait.deadline,
+            Self::Stream(wait) => wait.timeout_deadline(),
+            _ => None,
+        }
+    }
+    pub(super) fn postponed(&self) -> bool {
+        matches!(self, Self::Pause(_) | Self::ClientPause(_))
+    }
     pub(super) fn deadline(&self) -> Option<std::time::Instant> {
         match self {
             Self::Pause(pause) => Some(pause.deadline()),
+            Self::ClientPause(pause) => pause.deadline(),
             Self::Replicas(w) => w.deadline(),
             Self::List(w) => w.deadline,
             Self::Stream(w) => w.deadline(),
@@ -79,6 +101,7 @@ impl Blocked {
     ) -> io::Result<bool> {
         match self {
             Self::Pause(pause) => Ok(pause.poll()),
+            Self::ClientPause(pause) => Ok(pause.poll()),
             Self::Replicas(w) => Ok(w.poll(out)),
             Self::List(w) => w.poll(db, v, out),
             Self::Stream(w) => w.poll(db, v, out),
@@ -95,9 +118,9 @@ pub(super) struct Delivery<'a> {
 }
 
 impl<'a> Delivery<'a> {
-    pub(super) fn new(broker: &'a PubSub, waiters: &'a Waiters) -> Self {
+    pub(super) fn new(_broker: &'a PubSub, waiters: &'a Waiters) -> Self {
         Self {
-            broker,
+            broker: &waiters.channels,
             waiters,
             deadlines: BTreeSet::new(),
             pipe: None,
@@ -182,13 +205,10 @@ impl<'a> Delivery<'a> {
     }
 }
 
-enum Acknowledgements {
-    All(Vec<Arc<[u8]>>),
-    Named(std::vec::IntoIter<(Vec<u8>, usize)>),
-}
 struct Unsubscribing {
     earlier_messages: usize,
-    acks: Acknowledgements,
+    kind: &'static [u8],
+    acks: std::vec::IntoIter<(Option<Arc<[u8]>>, usize)>,
 }
 struct Subscriber {
     inbox: Subscription,
@@ -196,7 +216,10 @@ struct Subscriber {
 }
 pub(super) struct Session {
     pub(super) record: Arc<crate::client::Record>,
+    pub(super) replies: crate::client::ReplyState,
+    reply_handled: bool,
     wait_timeout: Vec<u8>,
+    wait_pause: Option<crate::client::pause::Wait>,
     auth: crate::acl::Auth,
     local: bool,
     pub(super) db: u64,
@@ -224,7 +247,10 @@ impl Default for Session {
         Self {
             auth: crate::acl::Auth::new(&record),
             record,
+            replies: Default::default(),
+            reply_handled: false,
             wait_timeout: Vec::new(),
+            wait_pause: None,
             local: true,
             db: 0,
             version: RespVersion::Resp2,
@@ -276,33 +302,18 @@ fn drain_subscription(
     out: &mut Vec<u8>,
     shard: bool,
 ) -> io::Result<bool> {
-    let unsubscribe = if shard {
-        b"sunsubscribe".as_slice()
-    } else {
-        b"unsubscribe"
-    };
     let Some(sub) = slot else {
         return Ok(false);
     };
     while out.len() < crate::REPLY_BATCH {
         if let Some(change) = &mut sub.unsubscribing {
             if change.earlier_messages == 0 {
-                match &mut change.acks {
-                    Acknowledgements::All(names) => {
-                        if let Some(name) = names.pop() {
-                            ack(out, version, unsubscribe, Some(&name), names.len());
-                            continue;
-                        }
-                    }
-                    Acknowledgements::Named(names) => {
-                        if let Some((name, remaining)) = names.next() {
-                            ack(out, version, unsubscribe, Some(&name), remaining);
-                            continue;
-                        }
-                    }
+                if let Some((name, remaining)) = change.acks.next() {
+                    ack(out, version, change.kind, name.as_deref(), remaining);
+                    continue;
                 }
                 sub.unsubscribing = None;
-                if sub.inbox.channels().is_empty() {
+                if sub.inbox.is_empty() {
                     *slot = None;
                     return Ok(false);
                 }
@@ -311,37 +322,48 @@ fn drain_subscription(
             }
         }
         let Some(msg) = sub.inbox.try_recv()? else {
+            if sub.inbox.is_empty() {
+                *slot = None;
+            }
             return Ok(false);
         };
-        let parts = [
-            Some(if shard {
-                b"smessage".as_slice()
-            } else {
-                b"message"
-            }),
-            Some(&*msg.channel),
-            Some(&*msg.payload),
-        ];
-        let size = resp::array_size_version(&parts, version).map_err(io::Error::other)?;
-        let start = out.len();
-        resp::append_array(out, &parts, size, version);
-        if version == RespVersion::Resp3 {
-            out[start] = b'>';
+        push_header(out, version, if msg.pattern.is_some() { 4 } else { 3 });
+        if let Some(pattern) = &msg.pattern {
+            bulk(out, Some(b"pmessage"));
+            bulk(out, Some(pattern));
+        } else {
+            bulk(out, Some(if shard { b"smessage" } else { b"message" }));
         }
+        bulk(out, Some(&msg.channel));
+        bulk(out, Some(&msg.payload));
     }
     Ok(true)
 }
 
 impl Session {
+    pub(super) fn finish_command(&mut self, out: &mut Vec<u8>, start: usize) {
+        if !std::mem::take(&mut self.reply_handled) {
+            self.replies.filter(out, start);
+        }
+        self.replies.complete();
+    }
+
     pub(super) fn register_wait(
         &mut self,
         _args: Args<'_>,
         delivery: &mut Delivery<'_>,
         slot: usize,
     ) -> io::Result<()> {
-        if matches!(self.wait.as_deref(), Some(Blocked::Pause(_))) {
+        self.wait_pause = None;
+        if self.wait.as_deref().is_some_and(Blocked::postponed) {
+            self.record.postponed.store(true, Ordering::Release);
+            self.record.wait(&delivery.notifier()?, slot);
+            // Recheck once after registration, covering a transition that
+            // finished just before the notification destination was installed.
+            self.record.wake();
             return Ok(());
         }
+        self.record.postponed.store(false, Ordering::Release);
         self.record.wait(&delivery.notifier()?, slot);
         self.wait_timeout.clear();
         if self.version == RespVersion::Resp3 {
@@ -354,8 +376,12 @@ impl Session {
     pub(super) fn poll_wait(
         &mut self,
         db: &impl crate::engine::Engine,
+        clients: &crate::client::Registry,
         out: &mut Vec<u8>,
     ) -> io::Result<bool> {
+        if self.record.closed.load(Ordering::Acquire) {
+            return Err(io::ErrorKind::NotConnected.into());
+        }
         let action = self.record.unblock.swap(0, Ordering::AcqRel);
         let wait = self.wait.as_mut().unwrap();
         let ready = if action == 2 {
@@ -368,13 +394,46 @@ impl Session {
                 out.extend_from_slice(&self.wait_timeout);
             }
             true
+        } else if let Some(writes) = wait.key_wait() {
+            let admission = clients.admit(&self.record, false, false, || Some(writes));
+            match admission {
+                crate::client::pause::Admission::Blocked(pause) => {
+                    if wait
+                        .timeout_deadline()
+                        .is_some_and(|at| at <= std::time::Instant::now())
+                    {
+                        out.extend_from_slice(&self.wait_timeout);
+                        true
+                    } else {
+                        self.wait_pause = Some(pause);
+                        false
+                    }
+                }
+                _guard => {
+                    self.wait_pause = None;
+                    wait.poll(db, self.version, out)?
+                }
+            }
         } else {
             wait.poll(db, self.version, out)?
         };
         if ready {
+            self.wait_pause = None;
             self.record.waiting.store(false, Ordering::Release);
+            self.record.postponed.store(false, Ordering::Release);
         }
         Ok(ready)
+    }
+    pub(super) fn wait_deadline(&self) -> Option<std::time::Instant> {
+        let wait = self.wait.as_ref()?;
+        if let Some(pause) = &self.wait_pause {
+            match (pause.deadline(), wait.timeout_deadline()) {
+                (Some(left), Some(right)) => Some(left.min(right)),
+                (left, right) => left.or(right),
+            }
+        } else {
+            wait.deadline()
+        }
     }
     fn sync_record(&self) {
         self.record.state(
@@ -386,7 +445,9 @@ impl Session {
                 self.sub
                     .as_ref()
                     .map_or(0, |sub| sub.inbox.channels().len()),
-                0,
+                self.sub
+                    .as_ref()
+                    .map_or(0, |sub| sub.inbox.patterns().len()),
                 self.shard_sub
                     .as_ref()
                     .map_or(0, |sub| sub.inbox.channels().len()),
@@ -404,7 +465,7 @@ impl Session {
         out: &mut Vec<u8>,
     ) -> bool {
         self.auth.set_client_id(self.id);
-        self.auth.authorize(acl, args, out)
+        self.auth.authorize(acl, args, out) && self.subscribed_admission(args, out)
     }
     pub(super) fn authority_scope(&self) -> Option<crate::acl::Current> {
         self.auth.enter()
@@ -418,6 +479,7 @@ impl Session {
     }
     fn reset(&mut self, _waiters: &Waiters) {
         self.auth.reset(&_waiters.acl);
+        self.replies.reset();
         self.db = 0;
         self.version = RespVersion::Resp2;
         self.sub = None;
@@ -436,7 +498,7 @@ impl Session {
             .as_ref()
             .into_iter()
             .chain(self.shard_sub.as_ref())
-            .any(|s| !s.inbox.channels().is_empty())
+            .any(|s| !s.inbox.is_empty())
     }
     pub(super) fn ack_pending(&self) -> bool {
         self.sub
@@ -559,6 +621,39 @@ impl Session {
             crate::commands::replica_write(args)
         }
     }
+    pub(super) fn pause_barrier(&self, args: Args<'_>) -> bool {
+        if let Some(transaction) = &self.transaction {
+            args.at(0).eq_ignore_ascii_case(b"EXEC") && transaction.controls_pause()
+        } else {
+            crate::client::pause::control(args)
+        }
+    }
+    pub(super) fn pause_classification(&self, args: Args<'_>) -> Option<bool> {
+        let (name, row) = crate::commands::acl_metadata(args)?;
+        let arity = row[1].as_i64()?;
+        if args.len() < arity.unsigned_abs() as usize || arity > 0 && args.len() != arity as usize {
+            return None;
+        }
+        if !name.contains('|') {
+            let prefix = format!("{name}|");
+            if crate::commands::acl_commands()
+                .range(prefix.clone()..)
+                .next()
+                .is_some_and(|(key, _)| key.starts_with(&prefix))
+            {
+                return None;
+            }
+        }
+        if args.at(0).eq_ignore_ascii_case(b"EXEC") {
+            return Some(self.transaction.as_ref().is_some_and(|tx| tx.writes()));
+        }
+        Some(
+            row[2]
+                .as_array()?
+                .iter()
+                .any(|flag| flag == "write" || flag == "may_replicate"),
+        )
+    }
     pub(super) fn plain_command(&self, verb: &[u8]) -> bool {
         matches!(verb, b"GET" | b"SET" | b"MGET" | b"MSET")
             && self.transaction.is_none()
@@ -570,8 +665,10 @@ impl Session {
         db: &E,
         args: Args<'_>,
         out: &mut Vec<u8>,
-        waiters: &Waiters,
+        delivery: &mut Delivery<'_>,
+        slot: usize,
     ) -> Option<io::Result<()>> {
+        let waiters = delivery.waiters;
         if !E::ATOMIC_COMMANDS {
             return None;
         }
@@ -634,15 +731,28 @@ impl Session {
             } else if let Some(transaction) = self.transaction.take() {
                 let watches = self.watches.take();
                 if is(b"EXEC") {
-                    return Some(transaction.execute(
+                    let mut subscriptions = pubsub::Context::new(
+                        &mut self.sub,
+                        &mut self.shard_sub,
+                        self.version,
+                        delivery,
+                        slot,
+                    );
+                    let result = transaction.execute(
                         db,
                         &mut self.db,
                         &mut self.himports,
+                        &mut self.replies,
                         self.version,
                         watches.as_deref(),
                         waiters,
+                        &mut subscriptions,
                         out,
-                    ));
+                    );
+                    drop(subscriptions);
+                    self.sync_record();
+                    self.reply_handled = result.is_ok();
+                    return Some(result);
                 }
                 out.extend_from_slice(resp::OK);
             } else {
@@ -688,6 +798,9 @@ impl Session {
             return Ok(true);
         }
         if a.at(0).eq_ignore_ascii_case(b"CLIENT") {
+            if delivery.waiters.clients.pause_command(db, a, out) {
+                return Ok(true);
+            }
             self.sync_record();
             if delivery.waiters.clients.command(&self.record, a, out) {
                 return Ok(true);
@@ -806,7 +919,7 @@ impl Session {
                         .unwrap_or_else(|| delivery.waiters.primary.info()),
                 );
             }
-            crate::resp::bulk(out, Some(text.as_bytes()));
+            crate::client::text_reply(out, text.as_bytes(), self.version);
             return Ok(true);
         }
         if a.at(0).eq_ignore_ascii_case(b"REPLCONF") {
@@ -1116,15 +1229,9 @@ impl Session {
                 }
                 return Ok(true);
             }
-            if !(is(b"SUBSCRIBE")
-                || is(b"UNSUBSCRIBE")
-                || is(b"SSUBSCRIBE")
-                || is(b"SUNSUBSCRIBE")
-                || is(b"QUIT"))
-            {
-                error(out, "-ERR command is not allowed in subscribed mode");
-                return Ok(true);
-            }
+        }
+        if self.replies.command(a, out) {
+            return Ok(true);
         }
         if is(b"SELECT") {
             if a.len() != 2 {
@@ -1190,89 +1297,8 @@ impl Session {
             } else {
                 error(out, "-ERR invalid client name");
             }
-        } else if (is(b"SUBSCRIBE") || is(b"SSUBSCRIBE")) && a.len() > 1 {
-            let shard = is(b"SSUBSCRIBE");
-            let target = if shard {
-                &mut self.shard_sub
-            } else {
-                &mut self.sub
-            };
-            if target.is_none() {
-                let inbox = if shard {
-                    let wake = delivery.notifier()?;
-                    delivery
-                        .waiters
-                        .shards
-                        .subscriber(resp::MAX_FRAME, move || wake.ready(slot))
-                } else {
-                    delivery.subscriber(slot)?
-                };
-                *target = Some(Box::new(Subscriber {
-                    inbox,
-                    unsubscribing: None,
-                }));
-            }
-            let sub = target.as_mut().unwrap();
-            for name in a.tail(1) {
-                let n = sub.inbox.subscribe(name);
-                ack(
-                    out,
-                    v,
-                    if shard { b"ssubscribe" } else { b"subscribe" },
-                    Some(name),
-                    n,
-                );
-            }
-        } else if is(b"UNSUBSCRIBE") || is(b"SUNSUBSCRIBE") {
-            let shard = is(b"SUNSUBSCRIBE");
-            let kind = if shard {
-                b"sunsubscribe".as_slice()
-            } else {
-                b"unsubscribe"
-            };
-            let target = if shard {
-                &mut self.shard_sub
-            } else {
-                &mut self.sub
-            };
-            if let Some(sub) = target.as_mut() {
-                let acks = if a.len() == 1 {
-                    Acknowledgements::All(sub.inbox.unsubscribe_all())
-                } else {
-                    let names: Vec<_> = a
-                        .tail(1)
-                        .map(|name| (name.to_vec(), sub.inbox.unsubscribe(name)))
-                        .collect();
-                    Acknowledgements::Named(names.into_iter())
-                };
-                // After membership removal, no later publish on those channels
-                // can enter the inbox. Emit the accepted prefix before the ACKs.
-                sub.unsubscribing = Some(Unsubscribing {
-                    earlier_messages: sub.inbox.pending_messages(),
-                    acks,
-                });
-            } else if a.len() == 1 {
-                ack(out, v, kind, None, 0);
-            } else {
-                for name in a.tail(1) {
-                    ack(out, v, kind, Some(name), 0);
-                }
-            }
-        } else if (is(b"PUBLISH") || is(b"SPUBLISH")) && a.len() == 3 {
-            let shard = is(b"SPUBLISH");
-            let broker = if shard {
-                &delivery.waiters.shards
-            } else {
-                delivery.broker
-            };
-            int(out, broker.publish(a.at(1), a.at(2)) as i64);
-            if let Some(cluster) = delivery.waiters.cluster.as_ref() {
-                cluster.publish(a.at(1), a.at(2), shard)?;
-            }
-        } else if is(b"PUBLISH") || is(b"SUBSCRIBE") || is(b"SPUBLISH") || is(b"SSUBSCRIBE") {
-            resp::wrong_arity(out, verb);
         } else {
-            return Ok(false);
+            return self.pubsub(a, out, delivery, slot);
         }
         self.sync_record();
         Ok(true)

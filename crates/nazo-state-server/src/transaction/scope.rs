@@ -106,6 +106,9 @@ impl Rows for ScopeRows<'_> {
     fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()> {
         self.rows.set(index, change)
     }
+    fn touch(&mut self, index: usize) -> io::Result<()> {
+        self.rows.touch(index)
+    }
     fn expire(&mut self, index: usize, at: Option<Instant>) -> io::Result<()> {
         self.rows.expire(index, at)
     }
@@ -129,39 +132,63 @@ impl Transaction {
         db: &impl Engine,
         connection_db: &mut u64,
         fieldsets: &mut crate::himport::Fieldsets,
+        connection_replies: &mut crate::client::ReplyState,
         version: RespVersion,
         watches: Option<&Watches>,
         waiters: &Waiters,
+        subscriptions: &mut crate::session::pubsub::Context<'_, '_>,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
         let mut reply = Vec::new();
+        let mut replies = *connection_replies;
+        let mut pause = waiters.clients.pause_snapshot();
         let mut delayed = Vec::new();
         let mut selected = *connection_db;
+        let publications = crate::pubsub::Pending::new(waiters);
         let mut imported = self
             .commands
             .iter()
             .any(|command| matches!(command.keys, Keys::HashImport))
             .then(|| fieldsets.clone());
-        let (committed, wakes) = db.command_scope(|read| {
+        let result = db.command_scope(|read| {
             if watches.is_some_and(|w| {
                 w.0.iter()
                     .any(|(_, token)| !token.unchanged_at(read.command_time()))
             }) {
                 return Ok((Vec::new(), (false, Vec::new())));
             }
-            reply.extend_from_slice(resp::numeric_line(
-                &mut [0; 24],
-                b'*',
-                self.commands.len() as i64,
-            ));
+            if replies.enabled() {
+                reply.extend_from_slice(resp::numeric_line(
+                    &mut [0; 24],
+                    b'*',
+                    self.commands.len() as i64,
+                ));
+            }
+            let mut reply_start = reply.len();
             let mut rows = ScopeRows::new(read);
             for command in &self.commands {
+                replies.filter(&mut reply, reply_start);
+                reply_start = reply.len();
                 let args = command.args();
                 if !crate::acl::current_multi(args, &mut reply) {
                     continue;
                 }
+                if replies.command(args, &mut reply) {
+                    continue;
+                }
+                if let Some(push) = subscriptions.command(args, &mut reply, &publications)? {
+                    if push {
+                        reply_start = reply.len();
+                    }
+                    continue;
+                }
+                if crate::client::pause::control(args)
+                    && pause.command(args, db.command_time(), &mut reply)
+                {
+                    continue;
+                }
                 if matches!(command.keys, Keys::Replica) {
-                    delayed.push((reply.len(), args));
+                    delayed.push((reply.len(), args, replies.enabled()));
                     continue;
                 }
                 if matches!(command.keys, Keys::Select) {
@@ -192,6 +219,7 @@ impl Transaction {
                                             let staged = Staged::new(&[], &mut rows)
                                                 .with_lazy_expiry(db.lazy_expiry_enabled())
                                                 .with_array_config(db.array_config())
+                                                .with_stream_config(db.stream_config())
                                                 .with_cluster_mode(waiters.cluster.is_some());
                                             let pushed =
                                                 operation.commit(&staged, keys, |entries| {
@@ -242,11 +270,13 @@ impl Transaction {
                     continue;
                 }
                 let staged = Staged::new(&[], &mut rows)
+                    .with_publications(&publications)
                     .with_lazy_expiry(db.lazy_expiry_enabled())
                     .with_array_config(db.array_config())
+                    .with_stream_config(db.stream_config())
                     .with_cluster_mode(waiters.cluster.is_some())
                     .with_script_mode(matches!(command.keys, Keys::Script));
-                let database = Database::new(&staged, selected);
+                let database = Database::new(&staged, selected).with_waiters(waiters);
                 if matches!(command.keys, Keys::HashImport) {
                     imported
                         .as_mut()
@@ -291,28 +321,43 @@ impl Transaction {
                 } else if execute_version(&database, args, &mut reply, version)? {
                     return Err(io::Error::other("connection control in transaction"));
                 }
+                replies.filter(&mut reply, reply_start);
                 if reply.len() > resp::MAX_FRAME {
                     return Err(io::Error::other("transaction result exceeds service limit"));
                 }
             }
+            replies.filter(&mut reply, reply_start);
             let (edits, wakes) = rows.finish();
             Ok((edits, (true, wakes)))
-        })?;
+        });
+        let (committed, wakes) = match result {
+            Ok(result) => result,
+            Err(error) => {
+                subscriptions.rollback();
+                return Err(error);
+            }
+        };
         if committed {
+            subscriptions.commit();
+            publications.commit()?;
+            waiters.clients.publish_pause(db, pause);
             if let Some(imported) = imported {
                 *fieldsets = imported;
             }
-            for (at, args) in delayed.into_iter().rev() {
+            for (at, args, emit) in delayed.into_iter().rev() {
                 let mut control = Vec::new();
                 waiters.follower.command(args, &mut control);
-                reply.splice(at..at, control);
+                if emit {
+                    reply.splice(at..at, control);
+                }
             }
             for key in wakes {
                 waiters.lists.pushed_physical(&key);
             }
             *connection_db = selected;
+            *connection_replies = replies;
             out.extend(reply);
-        } else {
+        } else if connection_replies.enabled() {
             out.extend_from_slice(match version {
                 RespVersion::Resp2 => b"*-1\r\n",
                 RespVersion::Resp3 => b"_\r\n",

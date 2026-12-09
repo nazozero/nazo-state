@@ -16,7 +16,7 @@ mod bitmap;
 pub(crate) use array::ArraySettings;
 pub use array::{ArrayConfig, ArrayEntries, ArraySliceStatistics, ArrayView};
 mod number;
-pub use bitmap::{BitAction, BitField, BitOverflow};
+pub use bitmap::{BitAction, BitField, BitOverflow, BitRange};
 pub use number::{FloatText, LongDouble, format_float, parse_float};
 pub(crate) mod field_expiry;
 mod geo;
@@ -50,6 +50,8 @@ pub use set::expiry::{
     set_next_expiration, visit_set_members,
 };
 pub use set::{encode_set, set_members};
+mod suggest;
+pub use suggest::{Suggestion, SuggestionQuery, encode_suggestions, visit_suggestions};
 mod sort;
 mod sorted_set;
 pub use sort::{SortOptions, SortResult, sort_changes};
@@ -59,6 +61,9 @@ pub use sorted_set::{
 };
 mod increment;
 mod stream;
+pub(crate) use stream::config::StreamSettings;
+pub use stream::persistence as stream_snapshot;
+pub use stream::StreamConfig;
 mod string;
 pub use increment::{Increment, IncrementExpiry, IncrementOptions, IncrementReply};
 mod lcs;
@@ -92,6 +97,9 @@ pub enum WriteIntent<'a> {
 pub trait NativeBackend {
     fn native_array_config(&self) -> ArrayConfig {
         ArrayConfig::default()
+    }
+    fn native_stream_config(&self) -> StreamConfig {
+        StreamConfig::default()
     }
     fn native_indexed_rename<R>(
         &self,
@@ -176,6 +184,7 @@ pub trait NativeBackend {
         true
     }
     fn native_set_replica_mode(&self, _replica: bool) {}
+    fn native_set_expiry_pause(&self, _until: u64) {}
     fn native_lazy_expiry_enabled(&self) -> bool {
         true
     }
@@ -250,6 +259,9 @@ macro_rules! forward_backend {
             fn native_array_config(&self) -> ArrayConfig {
                 (**self).native_array_config()
             }
+            fn native_stream_config(&self) -> StreamConfig {
+                (**self).native_stream_config()
+            }
             fn native_indexed_rename<R>(
                 &self,
                 keys: &[&[u8]],
@@ -314,6 +326,9 @@ macro_rules! forward_backend {
             }
             fn native_set_replica_mode(&self, replica: bool) {
                 (**self).native_set_replica_mode(replica);
+            }
+            fn native_set_expiry_pause(&self, until: u64) {
+                (**self).native_set_expiry_pause(until);
             }
             fn native_lazy_expiry_enabled(&self) -> bool {
                 (**self).native_lazy_expiry_enabled()
@@ -391,6 +406,9 @@ impl NativeBackend for ByteStore {
     fn native_array_config(&self) -> ArrayConfig {
         self.array_config()
     }
+    fn native_stream_config(&self) -> StreamConfig {
+        self.stream_config()
+    }
     #[cfg(feature = "search")]
     fn native_update_borrowed<'a, R>(
         &self,
@@ -438,6 +456,9 @@ impl NativeBackend for ByteStore {
     }
     fn native_set_replica_mode(&self, replica: bool) {
         self.set_replica_mode(replica);
+    }
+    fn native_set_expiry_pause(&self, until: u64) {
+        self.set_expiry_pause(until);
     }
     fn native_lazy_expiry_enabled(&self) -> bool {
         self.lazy_expiry_enabled()
@@ -531,6 +552,9 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
     fn native_array_config(&self) -> ArrayConfig {
         self.array_config()
     }
+    fn native_stream_config(&self) -> StreamConfig {
+        self.stream_config()
+    }
     #[cfg(feature = "search")]
     fn native_update_borrowed<'a, R>(
         &self,
@@ -578,6 +602,9 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
     }
     fn native_set_replica_mode(&self, replica: bool) {
         self.native_expiry_replica(replica);
+    }
+    fn native_set_expiry_pause(&self, until: u64) {
+        self.native_expiry_pause(until);
     }
     fn native_lazy_expiry_enabled(&self) -> bool {
         self.native_expiry_lazy_enabled()
@@ -750,6 +777,7 @@ pub(crate) fn stream_directory_offset(value: &[u8]) -> Option<usize> {
 pub fn value_type(value: &[u8]) -> io::Result<&'static str> {
     match value {
         [ESC, b'a', ..] => Ok("array"),
+        [ESC, suggest::TAG, ..] => Ok("trietype0"),
         [ESC, b'h' | b'H' | b'e' | b'E', ..] => Ok("hash"),
         [ESC, b'l', ..] => Ok("list"),
         [ESC, b's' | b'S' | b'u' | b'U', ..] => Ok("set"),
@@ -768,6 +796,12 @@ pub fn value_type(value: &[u8]) -> io::Result<&'static str> {
 }
 
 impl<B: NativeBackend> Native<B> {
+    /// Publish an observer invalidation without copying or rewriting a value.
+    /// A staged backend retains this event until its outer transaction commits.
+    #[doc(hidden)]
+    pub fn invalidate_observers(&self, key: &[u8]) -> io::Result<()> {
+        self.0.native_transaction(&[key], |_| Ok((vec![crate::TransactionEdit::Touch], ())))
+    }
     /// Borrow a string under its shard guard without decoding or copying its bytes.
     pub fn read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.0

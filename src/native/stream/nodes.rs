@@ -1,20 +1,18 @@
-//! Logical node boundaries used by approximate stream trimming. Stream fields
-//! stay in the native packed records. Only the metadata needed to reproduce
-//! Redis's default listpack split decisions is stored here.
+//! Stream node boundaries and deleted records preserve approximate trimming and
+//! RDB append geometry. Live fields stay in the native packed record sequence.
 use super::*;
+use std::borrow::Cow;
 
-const NODE_ENTRIES: u8 = 100;
-const NODE_BYTES: usize = 4096;
-
-#[derive(Clone, Copy)]
 pub(super) struct Node<'a> {
-    first: Id,
-    leaf: u8,
+    pub first: Id,
+    pub leaf: u8,
     pub last: Id,
-    total: u8,
-    pub live: u8,
-    bytes: u32,
-    names: &'a [u8],
+    pub total: usize,
+    pub live: usize,
+    pub bytes: usize,
+    pub names: &'a [u8],
+    pub tombstones: Cow<'a, [u8]>,
+    pub removed: smallvec::SmallVec<[&'a [u8]; 2]>,
 }
 
 fn int_width(value: i64) -> usize {
@@ -77,8 +75,21 @@ impl<'a> Node<'a> {
         }
         let first = read_id(&mut body)?;
         let last = read_id(&mut body)?;
-        let [total, live, leaf] = take_array(&mut body)?;
-        if leaf > 15 || live == 0 || live > total || total > NODE_ENTRIES || first > last {
+        let total =
+            usize::try_from(u64::from_le_bytes(take_array(&mut body)?)).map_err(|_| corrupt())?;
+        let live =
+            usize::try_from(u64::from_le_bytes(take_array(&mut body)?)).map_err(|_| corrupt())?;
+        let [leaf] = take_array(&mut body)?;
+        let bytes =
+            usize::try_from(u64::from_le_bytes(take_array(&mut body)?)).map_err(|_| corrupt())?;
+        let name_bytes = u32::from_le_bytes(take_array(&mut body)?) as usize;
+        let (names, tombstones) = body.split_at_checked(name_bytes).ok_or_else(corrupt)?;
+        if leaf > 15
+            || live == 0
+            || live > total
+            || first > last
+            || total - live > tombstones.len() / 24
+        {
             return Err(corrupt());
         }
         Ok(Self {
@@ -87,20 +98,49 @@ impl<'a> Node<'a> {
             total,
             live,
             leaf,
-            bytes: u32::from_le_bytes(take_array(&mut body)?),
-            names: body,
+            bytes,
+            names,
+            tombstones: Cow::Borrowed(tombstones),
+            removed: Default::default(),
         })
     }
-    fn write(self, out: &mut Vec<u8>) -> io::Result<()> {
-        let size =
-            u32::try_from(39 + self.names.len()).map_err(|_| invalid("stream node too large"))?;
+    pub(super) fn write(&self, out: &mut Vec<u8>) -> io::Result<()> {
+        let removed_bytes = self
+            .removed
+            .iter()
+            .map(|record| record.len())
+            .sum::<usize>();
+        let size = u32::try_from(61 + self.names.len() + self.tombstones.len() + removed_bytes)
+            .map_err(|_| invalid("stream node too large"))?;
+        let name_bytes =
+            u32::try_from(self.names.len()).map_err(|_| invalid("stream node too large"))?;
         out.extend(size.to_le_bytes());
         push_id(out, self.first);
         push_id(out, self.last);
-        out.extend([self.total, self.live, self.leaf]);
-        out.extend(self.bytes.to_le_bytes());
+        out.extend((self.total as u64).to_le_bytes());
+        out.extend((self.live as u64).to_le_bytes());
+        out.push(self.leaf);
+        out.extend((self.bytes as u64).to_le_bytes());
+        out.extend(name_bytes.to_le_bytes());
         out.extend_from_slice(self.names);
+        out.extend_from_slice(&self.tombstones);
+        for record in &self.removed {
+            out.extend_from_slice(record);
+        }
         out.extend(size.to_le_bytes());
+        Ok(())
+    }
+
+    pub(super) fn remove(&mut self, record: &'a [u8]) -> io::Result<()> {
+        let before = int_width(self.live as i64) + int_width((self.total - self.live) as i64);
+        self.live = self.live.checked_sub(1).ok_or_else(corrupt)?;
+        let after = int_width(self.live as i64) + int_width((self.total - self.live) as i64);
+        self.bytes = self
+            .bytes
+            .checked_sub(before)
+            .and_then(|n| n.checked_add(after))
+            .ok_or_else(corrupt)?;
+        self.removed.push(record);
         Ok(())
     }
 }
@@ -125,9 +165,15 @@ pub(super) fn append_node(
     directory: &[u8],
     id: Id,
     fields: &[(&[u8], &[u8])],
+    config: StreamConfig,
+    payload: usize,
 ) -> io::Result<()> {
     let start = out.len();
-    let payload: usize = fields.iter().map(|(k, v)| k.len() + v.len()).sum();
+    let max_bytes = match config.node_max_bytes {
+        0 => 1 << 30,
+        bytes => bytes.min(1 << 30) as usize,
+    };
+    let mut names = Vec::new();
     let mut prior = directory;
     let mut node = None;
     let mut prior_tail = None;
@@ -143,7 +189,9 @@ pub(super) fn append_node(
         if !encoded.is_empty() {
             return Err(corrupt());
         }
-        if tail.total < NODE_ENTRIES && tail.bytes as usize + payload < NODE_BYTES {
+        if (config.node_max_entries == 0 || (tail.total as u64) < config.node_max_entries)
+            && tail.bytes.saturating_add(payload) < max_bytes
+        {
             node = Some(tail);
             prior = &directory[..offset];
         } else {
@@ -166,7 +214,6 @@ pub(super) fn append_node(
     if let Some(t) = prior_tail {
         t.write(out)?;
     }
-    let mut names = Vec::new();
     let (mut node, same) = if let Some(node) = node {
         let mut packed = Pack {
             count: fields.len(),
@@ -194,8 +241,10 @@ pub(super) fn append_node(
                 total: 0,
                 live: 0,
                 leaf,
-                bytes: u32::try_from(header).map_err(|_| invalid("stream node too large"))?,
+                bytes: header,
                 names: &names,
+                tombstones: Cow::Borrowed(&[]),
+                removed: Default::default(),
             },
             true,
         )
@@ -213,8 +262,12 @@ pub(super) fn append_node(
         width += packed_width(v);
     }
     width += int_width((3 + fields.len() + if same { 0 } else { fields.len() + 1 }) as i64);
-    node.bytes =
-        u32::try_from(node.bytes as usize + width).map_err(|_| invalid("stream node too large"))?;
+    node.bytes = node
+        .bytes
+        .checked_add(width)
+        .and_then(|n| n.checked_add(int_width((node.live + 1) as i64)))
+        .and_then(|n| n.checked_sub(int_width(node.live as i64)))
+        .ok_or_else(|| invalid("stream node too large"))?;
     node.total += 1;
     node.live += 1;
     node.last = id;

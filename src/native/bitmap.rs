@@ -1,6 +1,34 @@
 use super::{Change, ESC, Native, NativeBackend, decode_string, invalid};
 use std::io;
 
+/// An inclusive bitmap interval. Byte units finish the last matching byte when
+/// `limit` is reached, so the next page can resume at the following byte.
+#[derive(Clone, Copy, Debug)]
+pub struct BitRange {
+    pub start: i64,
+    pub end: i64,
+    pub bit_units: bool,
+    pub limit: u64,
+    pub zeros: bool,
+}
+
+impl Default for BitRange {
+    fn default() -> Self {
+        Self { start: 0, end: -1, bit_units: false, limit: u64::MAX, zeros: false }
+    }
+}
+
+fn bounds(length: usize, start: i64, end: i64) -> std::ops::Range<usize> {
+    if length == 0 || start < 0 && end < 0 && start > end {
+        return 0..0;
+    }
+    let n = length as i128;
+    let relative = |value: i64| if value < 0 { n + i128::from(value) } else { i128::from(value) };
+    let first = relative(start).clamp(0, n) as usize;
+    let last = (relative(end).max(0) + 1).min(n) as usize;
+    first..last.max(first)
+}
+
 // Redis bitmap offsets address the 512 MiB string space, most-significant bit first.
 fn position(offset: u64) -> io::Result<(usize, u8)> {
     if offset > u64::from(u32::MAX) {
@@ -9,6 +37,59 @@ fn position(offset: u64) -> io::Result<(usize, u8)> {
     Ok(((offset / 8) as usize, 0x80 >> (offset % 8)))
 }
 impl<B: NativeBackend> Native<B> {
+    /// Visit matching bit offsets without copying the string or materializing
+    /// an intermediate integer array. A visitor error stops the scan.
+    pub fn visit_bitrangeintarray(
+        &self,
+        key: &[u8],
+        options: BitRange,
+        mut visit: impl FnMut(u64) -> io::Result<()>,
+    ) -> io::Result<usize> {
+        self.read(key, |value| {
+            let bytes = value.unwrap_or_default();
+            let multiplier = if options.bit_units { 1 } else { 8 };
+            let selected = bounds(bytes.len() * 8 / multiplier, options.start, options.end);
+            let start = selected.start * multiplier;
+            let end = selected.end * multiplier;
+            let mut emitted = 0;
+            if options.limit == 0 || start == end {
+                return Ok(0);
+            }
+            for (index, &byte) in bytes.iter().enumerate().take(end.div_ceil(8)).skip(start / 8) {
+                let base = index * 8;
+                let mut matches = if options.zeros { !byte } else { byte };
+                if start > base {
+                    matches &= u8::MAX >> (start - base);
+                }
+                if end < base + 8 {
+                    matches &= u8::MAX << (base + 8 - end);
+                }
+                while matches != 0 {
+                    let offset = matches.leading_zeros();
+                    visit((base + offset as usize) as u64)?;
+                    emitted += 1;
+                    matches &= !(0x80 >> offset);
+                    if options.bit_units && emitted as u64 >= options.limit {
+                        return Ok(emitted);
+                    }
+                }
+                if emitted as u64 >= options.limit {
+                    break;
+                }
+            }
+            Ok(emitted)
+        })?
+    }
+
+    pub fn bitrangeintarray(&self, key: &[u8], options: BitRange) -> io::Result<Vec<u64>> {
+        let mut offsets = Vec::new();
+        self.visit_bitrangeintarray(key, options, |offset| {
+            offsets.push(offset);
+            Ok(())
+        })?;
+        Ok(offsets)
+    }
+
     pub fn getbit(&self, key: &[u8], offset: u64) -> io::Result<bool> {
         let (index, mask) = position(offset)?;
         self.read(key, |v| {

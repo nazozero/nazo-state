@@ -68,6 +68,7 @@ enum Keys {
     Bitmap,
     Triples,
     Pair,
+    Geo,
     Numbered,
     SketchMerge,
     AllButLast,
@@ -90,7 +91,15 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
     let n = a.len();
     let one = Keys::One(1);
     let (keys, valid) = match name {
+        b"PUBLISH" | b"SPUBLISH" => (Keys::Scope, n == 3),
+        b"SUBSCRIBE" | b"PSUBSCRIBE" | b"SSUBSCRIBE" | b"PUBSUB" => (Keys::Scope, n >= 2),
+        b"UNSUBSCRIBE" | b"PUNSUBSCRIBE" | b"SUNSUBSCRIBE" => (Keys::Scope, true),
+        b"FT.SUGADD" => (one, (4..=7).contains(&n)),
+        b"FT.SUGGET" => (one, (3..=10).contains(&n)),
+        b"FT.SUGDEL" => (one, n == 3),
+        b"FT.SUGLEN" => (one, n == 2),
         b"FLUSHDB" | b"FLUSHALL" => (Keys::Scope, true),
+        b"SWAPDB" => (Keys::Scope, n == 3),
         b"SORT" | b"SORT_RO" => (Keys::Scope, n >= 2),
         b"INCRBYFLOAT" => (one, n == 3),
         b"INCREX" => (one, n >= 2),
@@ -110,11 +119,15 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"BITOP" => (Keys::Bitmap, n >= 4),
         b"BITFIELD" | b"BITFIELD_RO" => (one, n >= 2),
         b"BITCOUNT" => (one, matches!(n, 2 | 4 | 5)),
+        b"BITRANGEINTARRAY" => (one, n >= 4),
         b"BITPOS" => (one, (3..=6).contains(&n)),
         b"GEOADD" => (one, n >= 5),
         b"GEOPOS" | b"GEOHASH" => (one, n >= 2),
         b"GEODIST" => (one, n == 4 || n == 5),
         b"GEOSEARCH" => (one, n >= 7),
+        b"GEOSEARCHSTORE" => (Keys::Pair, n >= 8),
+        b"GEORADIUS" | b"GEORADIUS_RO" => (Keys::Geo, n >= 6),
+        b"GEORADIUSBYMEMBER" | b"GEORADIUSBYMEMBER_RO" => (Keys::Geo, n >= 5),
         b"PFADD" => (one, n >= 2),
         b"PFCOUNT" | b"PFMERGE" => (Keys::All, n >= 2),
         b"ZINCRBY" | b"ZCOUNT" | b"ZLEXCOUNT" | b"ZREMRANGEBYSCORE" | b"ZREMRANGEBYLEX"
@@ -173,7 +186,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"WAIT" => (Keys::None, n == 3),
         b"WAITAOF" => (Keys::None, n == 4),
         b"TIME" => (Keys::None, n == 1),
-        b"PING" => (Keys::None, n <= 2),
+        b"PING" => (Keys::None, true),
         b"MGET" | b"DEL" | b"UNLINK" | b"TOUCH" | b"EXISTS" => (Keys::All, n >= 2),
         b"BZPOPMIN" | b"BZPOPMAX" => (Keys::BlockingList, n >= 3),
         b"BZMOVE" => (Keys::BlockingList, n >= 5),
@@ -207,7 +220,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"SCRIPT" | b"FUNCTION" => (Keys::Script, n >= 2),
         b"DUMP" | b"PERSIST" | b"EXPIRETIME" | b"PEXPIRETIME" => (one, n == 2),
         b"GETEX" => (one, n >= 2),
-        b"RESTORE" => (one, n >= 4),
+        b"RESTORE" | b"RESTORE-ASKING" => (one, n >= 4),
         b"EXPIRE" | b"PEXPIRE" | b"EXPIREAT" | b"PEXPIREAT" => (one, n >= 3),
         b"VADD" => (one, n >= 5),
         b"VSIM" => (one, n >= 4),
@@ -298,6 +311,11 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
 }
 
 impl Transaction {
+    pub(super) fn controls_pause(&self) -> bool {
+        self.commands
+            .iter()
+            .any(|command| crate::client::pause::control(command.args()))
+    }
     pub(super) fn writes(&self) -> bool {
         self.commands
             .iter()
@@ -307,6 +325,37 @@ impl Transaction {
         self.poisoned = true;
     }
     pub(super) fn queue(&mut self, args: Args<'_>, out: &mut Vec<u8>) {
+        if args.at(0).eq_ignore_ascii_case(b"PUBSUB")
+            && !crate::session::pubsub::validate_introspection(args, out)
+        {
+            self.poisoned = true;
+            return;
+        }
+        if crate::client::pause::control(args)
+            && ((args.at(1).eq_ignore_ascii_case(b"PAUSE") && args.len() < 3)
+                || (args.at(1).eq_ignore_ascii_case(b"UNPAUSE") && args.len() != 2))
+        {
+            self.poisoned = true;
+            resp::wrong_arity(
+                out,
+                if args.at(1).eq_ignore_ascii_case(b"PAUSE") {
+                    b"client|pause"
+                } else {
+                    b"client|unpause"
+                },
+            );
+            return;
+        }
+        if args.at(0).eq_ignore_ascii_case(b"CLIENT")
+            && args
+                .get(1)
+                .is_some_and(|sub| sub.eq_ignore_ascii_case(b"REPLY"))
+            && args.len() != 3
+        {
+            self.poisoned = true;
+            resp::wrong_arity(out, b"client|reply");
+            return;
+        }
         if args.at(0).eq_ignore_ascii_case(b"HIMPORT") && !crate::himport::validate(args, out) {
             self.poisoned = true;
             return;
@@ -314,6 +363,10 @@ impl Transaction {
         if let Err(error) = crate::commands::check_stream_arity(args) {
             self.poisoned = true;
             crate::commands::native_error(out, &error);
+            return;
+        }
+        if !crate::commands::validate_builtin_help(args, out) {
+            self.poisoned = true;
             return;
         }
         if args.at(0).eq_ignore_ascii_case(b"FUNCTION")
@@ -362,16 +415,20 @@ impl Transaction {
         db: &impl Engine,
         connection_db: &mut u64,
         fieldsets: &mut crate::himport::Fieldsets,
+        connection_replies: &mut crate::client::ReplyState,
         ver: RespVersion,
         watches: Option<&Watches>,
         waiters: &crate::session::Waiters,
+        subscriptions: &mut crate::session::pubsub::Context<'_, '_>,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
         if self.poisoned {
-            error(
-                out,
-                "-EXECABORT Transaction discarded because of previous errors.",
-            );
+            if connection_replies.enabled() {
+                error(
+                    out,
+                    "-EXECABORT Transaction discarded because of previous errors.",
+                );
+            }
             return Ok(());
         }
         if self
@@ -379,7 +436,17 @@ impl Transaction {
             .iter()
             .any(|command| matches!(command.keys, Keys::Script | Keys::HashImport | Keys::Scope))
         {
-            return self.execute_scoped(db, connection_db, fieldsets, ver, watches, waiters, out);
+            return self.execute_scoped(
+                db,
+                connection_db,
+                fieldsets,
+                connection_replies,
+                ver,
+                watches,
+                waiters,
+                subscriptions,
+                out,
+            );
         }
         let mut discovered = Vec::<(u64, Vec<u8>)>::new();
         let has_series = self.commands.iter().any(|cmd| {
@@ -389,9 +456,6 @@ impl Transaction {
                 .is_some_and(|p| p.eq_ignore_ascii_case(b"TS."))
         });
 
-        let use_catalog = self.commands.iter().any(|c| {
-            matches!(c.keys, Keys::Script) && crate::script::uses_functions(c.args().at(0))
-        });
         loop {
             let mut missing = None;
             let mut delayed = Vec::new();
@@ -436,6 +500,12 @@ impl Transaction {
                         }
                     }
                     Keys::Pair => qualified.extend(args.tail(1).take(2).map(|key| (selected, key))),
+                    Keys::Geo => {
+                        qualified.push((selected, args.at(1)));
+                        if let Some(target) = crate::commands::geo::destination(args.at(0), args) {
+                            qualified.push((selected, target));
+                        }
+                    }
                     Keys::One(index) => qualified.push((selected, args.at(index))),
                     Keys::All => qualified.extend(args.tail(1).map(|key| (selected, key))),
                     Keys::AllButLast => qualified
@@ -462,13 +532,7 @@ impl Transaction {
                     Keys::Alternating => {
                         qualified.extend(args.tail(1).step_by(2).map(|key| (selected, key)));
                     }
-                    Keys::Script => {
-                        if !args.at(0).eq_ignore_ascii_case(b"SCRIPT")
-                            && let Ok(n) = crate::script::numkeys(args)
-                        {
-                            qualified.extend(args.tail(3).take(n).map(|key| (selected, key)));
-                        }
-                    }
+                    Keys::Script => unreachable!("scripts execute through the scoped transaction"),
                     Keys::Streams => {
                         if args.at(0).eq_ignore_ascii_case(b"XREAD") {
                             if let Ok(req) = crate::commands::PlainRead::parse(args) {
@@ -490,20 +554,22 @@ impl Transaction {
             qualified.dedup();
             let keys: Vec<_> = qualified.iter().map(|&(_, key)| key).collect();
             let mut reply = Vec::new();
-            reply.extend_from_slice(resp::numeric_line(
-                &mut [0; 24],
-                b'*',
-                self.commands.len() as i64,
-            ));
+            let mut replies = *connection_replies;
+            let mut pause = waiters.clients.pause_snapshot();
+            if replies.enabled() {
+                reply.extend_from_slice(resp::numeric_line(
+                    &mut [0; 24],
+                    b'*',
+                    self.commands.len() as i64,
+                ));
+            }
+            let mut reply_start = reply.len();
             let mut final_db = *connection_db;
             let mut search_scope = false;
             let mut commit = |physical: &[&[u8]]| {
                 let mut locked = Vec::new();
-                let physical = if use_catalog || watches.is_some() {
+                let physical = if watches.is_some() {
                     locked.extend_from_slice(physical);
-                    if use_catalog {
-                        locked.push(crate::script::CATALOG);
-                    }
                     if let Some(watches) = watches {
                         for (key, _) in &watches.0 {
                             if !locked.contains(&key.as_slice()) {
@@ -556,17 +622,26 @@ impl Transaction {
                     }
                     let mut rows = AtomicRows::new(original, at);
                     let mut blocking = blocking.iter().map(|(_, _, op)| op);
-                    let mut replayable = true;
                     let mut current = *connection_db;
                     let mut range = db_range(&qualified, current);
                     rows.offset = range.start;
                     for command in &self.commands {
+                        replies.filter(&mut reply, reply_start);
+                        reply_start = reply.len();
                         let args = command.args();
                         if !crate::acl::current_multi(args, &mut reply) {
                             continue;
                         }
+                        if replies.command(args, &mut reply) {
+                            continue;
+                        }
+                        if crate::client::pause::control(args)
+                            && pause.command(args, db.command_time(), &mut reply)
+                        {
+                            continue;
+                        }
                         if matches!(command.keys, Keys::Replica) {
-                            delayed.push((reply.len(), args));
+                            delayed.push((reply.len(), args, replies.enabled()));
                             continue;
                         }
                         if args.at(0).eq_ignore_ascii_case(b"CONFIG")
@@ -617,53 +692,7 @@ impl Transaction {
                             reply.extend_from_slice(resp::OK);
                             continue;
                         }
-                        let close = if matches!(command.keys, Keys::Script) {
-                            let prepared = if crate::script::uses_functions(args.at(0)) {
-                                rows.offset = qualified.len();
-                                // Catalog mutations and captured Lua upvalues are process state.
-                                // Replaying one after a later computed-key miss would run it twice.
-                                replayable = false;
-                                let program = crate::script::staged_library(
-                                    &Staged::new(&[crate::script::CATALOG], &mut rows)
-                                        .with_lazy_expiry(db.lazy_expiry_enabled())
-                                        .with_array_config(db.array_config())
-                                        .with_cluster_mode(waiters.cluster.is_some())
-                                        .with_script_mode(true),
-                                    args,
-                                    &waiters.scripts,
-                                    ver,
-                                    &mut reply,
-                                )?;
-                                rows.offset = range.start;
-                                if program.is_none() {
-                                    continue;
-                                }
-                                program
-                            } else {
-                                None
-                            };
-                            if let Some(key) = crate::script::eval_staged(
-                                &Staged::new(keys, &mut rows)
-                                    .with_lazy_expiry(db.lazy_expiry_enabled())
-                                    .with_array_config(db.array_config())
-                                    .with_cluster_mode(waiters.cluster.is_some())
-                                    .with_script_mode(true),
-                                args,
-                                &waiters.scripts,
-                                ver,
-                                prepared,
-                                None,
-                                &mut reply,
-                            ) && replayable
-                            {
-                                missing = Some((current, key));
-                                return Ok((
-                                    (0..original.len()).map(|_| Change::Keep.into()).collect(),
-                                    (false, Vec::new()),
-                                ));
-                            }
-                            false
-                        } else if matches!(command.keys, Keys::BlockingList) {
+                        let close = if matches!(command.keys, Keys::BlockingList) {
                             match blocking.next().expect("planned blocking operation") {
                                 Ok(op) => {
                                     op.immediate(args, keys, &mut rows, at, ver, &mut reply)?
@@ -676,18 +705,21 @@ impl Transaction {
                                 &Staged::new(keys, &mut rows)
                                     .with_lazy_expiry(db.lazy_expiry_enabled())
                                     .with_array_config(db.array_config())
+                                    .with_stream_config(db.stream_config())
                                     .with_cluster_mode(waiters.cluster.is_some()),
                                 args,
                                 &mut reply,
                                 ver,
                             )?
                         };
+                        replies.filter(&mut reply, reply_start);
                         if close || reply.len() > resp::MAX_FRAME {
                             return Err(io::Error::other(
                                 "transaction result exceeds service limit",
                             ));
                         }
                     }
+                    replies.filter(&mut reply, reply_start);
                     final_db = current;
                     Ok((rows.changes, (true, rows.list_pushes)))
                 })
@@ -709,9 +741,11 @@ impl Transaction {
                     db,
                     connection_db,
                     fieldsets,
+                    connection_replies,
                     ver,
                     watches,
                     waiters,
+                    subscriptions,
                     out,
                 );
             }
@@ -720,12 +754,16 @@ impl Transaction {
                 continue;
             }
             if committed {
-                for (at, args) in delayed.into_iter().rev() {
+                waiters.clients.publish_pause(db, pause);
+                for (at, args, emit) in delayed.into_iter().rev() {
                     let mut control_reply = Vec::new();
                     waiters.follower.command(args, &mut control_reply);
-                    reply.splice(at..at, control_reply);
+                    if emit {
+                        reply.splice(at..at, control_reply);
+                    }
                 }
                 *connection_db = final_db;
+                *connection_replies = replies;
                 // Wake only after the one atomic store operation has returned.
                 // A later staged pop/delete may have consumed the list already;
                 // the broker always rechecks availability before serving.
@@ -737,7 +775,7 @@ impl Transaction {
                         .pushed(DatabaseId(qualified[index].0), keys[index]);
                 }
                 out.extend_from_slice(&reply);
-            } else {
+            } else if connection_replies.enabled() {
                 out.extend_from_slice(match ver {
                     RespVersion::Resp2 => b"*-1\r\n",
                     RespVersion::Resp3 => b"_\r\n",
@@ -785,7 +823,7 @@ impl Rows for AtomicRows<'_> {
     fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>> {
         let index = self.offset + index;
         let value = match self.changes.get(index)? {
-            TransactionEdit::Value(Change::Keep) => self.original[index]?,
+            TransactionEdit::Value(Change::Keep) | TransactionEdit::Touch => self.original[index]?,
             TransactionEdit::Expiration(at) => EntryRef {
                 value: self.original[index]?.value,
                 expires_at: *at,
@@ -809,6 +847,17 @@ impl Rows for AtomicRows<'_> {
             && (!matches!(change, Change::Delete) || self.entry(index).is_some())
         {
             self.changes[self.offset + index] = change.into();
+        }
+        Ok(())
+    }
+
+    fn touch(&mut self, index: usize) -> io::Result<()> {
+        let current = &mut self.changes[self.offset + index];
+        if matches!(current, TransactionEdit::Value(Change::Keep)) {
+            *current = TransactionEdit::Touch;
+        } else if let TransactionEdit::Representation { value, expires_at } = current {
+            let (value, expires_at) = (std::mem::take(value), *expires_at);
+            *current = Change::Put { value, expires_at }.into();
         }
         Ok(())
     }

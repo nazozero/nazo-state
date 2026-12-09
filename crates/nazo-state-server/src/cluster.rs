@@ -400,6 +400,9 @@ impl Cluster {
         readonly: bool,
         out: &mut Vec<u8>,
     ) -> io::Result<Option<u16>> {
+        // MIGRATE's restore variant grants ASKING to this command alone. It
+        // must not change the connection's one-shot ASKING state.
+        let asking = asking || a.at(0).eq_ignore_ascii_case(b"RESTORE-ASKING");
         if a.at(0).eq_ignore_ascii_case(b"SELECT") && a.len() == 2 {
             if let Err(error) = select_database(a.at(1)) {
                 resp::error(out, error);

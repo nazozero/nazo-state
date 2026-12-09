@@ -1,7 +1,7 @@
 //! Document identifiers belong to an index and commit with the source mutation.
 //! Small reserved keys keep the metadata outside every logical database. Hash
 //! collisions share a bucket whose records retain their complete identities.
-use super::{DocumentKind, Schema};
+use super::{DocumentKind, Schema, projection};
 use crate::native::{NativeBackend, WriteIntent as Intent};
 use crate::{Change, DatabaseId, EntryRef, TransactionEdit, TransactionRead};
 use arc_swap::ArcSwapOption;
@@ -18,7 +18,8 @@ use std::{
 pub const CATALOG: &[u8] = b"\xffFT";
 const DOCUMENT: &[u8] = b"\xffFD";
 const COUNTER: &[u8] = b"\xffFC";
-const FORMAT: &[u8] = b"FO\x01";
+const FORMAT: &[u8] = b"FO\x02";
+const LEGACY_FORMAT: &[u8] = b"FO\x01";
 
 #[derive(Debug)]
 pub(crate) struct IndexedMutation;
@@ -135,12 +136,10 @@ impl Registry {
     }
 
     fn matches(&self, key: &[u8]) -> bool {
-        let Some(key) = DatabaseId(0).logical_key(key) else {
-            return false;
-        };
-        self.indices
-            .iter()
-            .any(|(_, schema)| matches_prefix(schema, key))
+        // A binding may have moved outside its original schema prefix without a
+        // notification that removes the posting. Inspect its small metadata on
+        // subsequent writes so that overwrites and deletion still retire it.
+        !self.indices.is_empty() && logical_key(key).is_some()
     }
 }
 
@@ -239,6 +238,11 @@ fn matches_prefix(schema: &Schema, key: &[u8]) -> bool {
     schema.prefixes.iter().any(|prefix| key.starts_with(prefix))
 }
 
+fn wall_millis() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default().as_millis().min(u64::MAX as u128) as u64
+}
+
 fn matches_type(schema: &Schema, raw: Option<&[u8]>) -> bool {
     matches!(
         (schema.source, raw),
@@ -284,31 +288,64 @@ fn bucket(prefix: &[u8], index: &[u8], document: &[u8]) -> [u8; 8] {
     key
 }
 
+/// Decode the user namespace without admitting reserved metadata keys.
+pub(super) fn logical_key(physical: &[u8]) -> Option<&[u8]> {
+    if physical.first() == Some(&0xff) { physical.get(9..) } else { Some(physical) }
+}
+
 #[derive(Clone)]
 struct Record {
     index: Vec<u8>,
+    /// The physical key that owns this posting, independent of its display name.
     document: Vec<u8>,
+    display: Vec<u8>,
+    projection: Vec<u8>,
     sequence: u64,
 }
 
-fn records(raw: Option<&[u8]>) -> io::Result<Vec<Record>> {
-    let Some(raw) = raw else {
-        return Ok(Vec::new());
-    };
-    let mut raw = raw.strip_prefix(FORMAT).ok_or_else(corrupt)?;
-    let mut result = Vec::new();
+pub(super) struct RecordView<'a> {
+    pub source: std::borrow::Cow<'a, [u8]>,
+    pub display: &'a [u8],
+    pub projection: &'a [u8],
+    pub sequence: u64,
+}
+
+fn decode(raw: &[u8], mut emit: impl FnMut(&[u8], RecordView<'_>) -> io::Result<()>) -> io::Result<()> {
+    let (mut raw, legacy) = if let Some(raw) = raw.strip_prefix(FORMAT) { (raw, false) }
+        else if let Some(raw) = raw.strip_prefix(LEGACY_FORMAT) { (raw, true) }
+        else { return Err(corrupt()); };
     while !raw.is_empty() {
-        let (head, rest) = raw.split_first_chunk::<16>().ok_or_else(corrupt)?;
+        let header_size = if legacy { 16 } else { 24 };
+        let head = raw.get(..header_size).ok_or_else(corrupt)?;
         let index_len = u32::from_le_bytes(head[..4].try_into().unwrap()) as usize;
-        let document_len = u32::from_le_bytes(head[4..8].try_into().unwrap()) as usize;
-        let total = index_len.checked_add(document_len).ok_or_else(corrupt)?;
-        let identity = rest.get(..total).ok_or_else(corrupt)?;
-        result.push(Record {
-            index: identity[..index_len].to_vec(),
-            document: identity[index_len..].to_vec(),
-            sequence: u64::from_le_bytes(head[8..].try_into().unwrap()),
-        });
-        raw = &rest[total..];
+        let source_len = u32::from_le_bytes(head[4..8].try_into().unwrap()) as usize;
+        let display_len = if legacy { 0 } else { u32::from_le_bytes(head[8..12].try_into().unwrap()) as usize };
+        let projection_len = if legacy { 0 } else { u32::from_le_bytes(head[12..16].try_into().unwrap()) as usize };
+        let sequence = u64::from_le_bytes(head[header_size - 8..].try_into().unwrap());
+        let total = index_len.checked_add(source_len).and_then(|n| n.checked_add(display_len))
+            .and_then(|n| n.checked_add(projection_len)).ok_or_else(corrupt)?;
+        let identity = raw.get(header_size..header_size.checked_add(total).ok_or_else(corrupt)?).ok_or_else(corrupt)?;
+        let index = &identity[..index_len];
+        let source = &identity[index_len..index_len + source_len];
+        let display = if legacy { source } else { &identity[index_len + source_len..index_len + source_len + display_len] };
+        let projection = &identity[index_len + source_len + display_len..];
+        let source = if legacy && source.first() == Some(&0xff) {
+            std::borrow::Cow::Owned(DatabaseId(0).with_key(source, <[u8]>::to_vec))
+        } else { std::borrow::Cow::Borrowed(source) };
+        emit(index, RecordView { source, display, projection, sequence })?;
+        raw = &raw[header_size + total..];
+    }
+    Ok(())
+}
+
+fn records(raw: Option<&[u8]>) -> io::Result<Vec<Record>> {
+    let mut result = Vec::new();
+    if let Some(raw) = raw {
+        decode(raw, |index, view| {
+            result.push(Record { index: index.to_vec(), document: view.source.into_owned(),
+                display: view.display.to_vec(), projection: view.projection.to_vec(), sequence: view.sequence });
+            Ok(())
+        })?;
     }
     Ok(result)
 }
@@ -318,53 +355,27 @@ fn corrupt() -> io::Error {
 }
 
 fn encode(records: &[Record]) -> io::Result<Change<Vec<u8>>> {
-    if records.is_empty() {
-        return Ok(Change::Delete);
-    }
+    if records.is_empty() { return Ok(Change::Delete); }
     let mut out = FORMAT.to_vec();
     for record in records {
-        out.extend_from_slice(
-            &u32::try_from(record.index.len())
-                .map_err(|_| corrupt())?
-                .to_le_bytes(),
-        );
-        out.extend_from_slice(
-            &u32::try_from(record.document.len())
-                .map_err(|_| corrupt())?
-                .to_le_bytes(),
-        );
+        for size in [record.index.len(), record.document.len(), record.display.len(), record.projection.len()] {
+            out.extend_from_slice(&u32::try_from(size).map_err(|_| corrupt())?.to_le_bytes());
+        }
         out.extend_from_slice(&record.sequence.to_le_bytes());
         out.extend_from_slice(&record.index);
         out.extend_from_slice(&record.document);
+        out.extend_from_slice(&record.display);
+        out.extend_from_slice(&record.projection);
     }
     Ok(Change::set(out))
 }
 
-/// Visit orders without owning their names while an index snapshot is borrowed.
+/// Borrow committed posting facts while the index snapshot is held.
 pub(super) fn visit(
-    key: &[u8],
-    mut raw: &[u8],
-    index: &[u8],
-    mut emit: impl FnMut(&[u8], u64),
+    key: &[u8], raw: &[u8], index: &[u8], mut emit: impl FnMut(RecordView<'_>),
 ) -> io::Result<bool> {
-    if key.len() != 8 || !key.starts_with(DOCUMENT) {
-        return Ok(false);
-    }
-    raw = raw.strip_prefix(FORMAT).ok_or_else(corrupt)?;
-    while !raw.is_empty() {
-        let (head, rest) = raw.split_first_chunk::<16>().ok_or_else(corrupt)?;
-        let index_len = u32::from_le_bytes(head[..4].try_into().unwrap()) as usize;
-        let doc_len = u32::from_le_bytes(head[4..8].try_into().unwrap()) as usize;
-        let len = index_len.checked_add(doc_len).ok_or_else(corrupt)?;
-        let identity = rest.get(..len).ok_or_else(corrupt)?;
-        if &identity[..index_len] == index {
-            emit(
-                &identity[index_len..],
-                u64::from_le_bytes(head[8..].try_into().unwrap()),
-            );
-        }
-        raw = &rest[len..];
-    }
+    if key.len() != 8 || !key.starts_with(DOCUMENT) { return Ok(false); }
+    decode(raw, |name, view| { if name == index { emit(view); } Ok(()) })?;
     Ok(true)
 }
 
@@ -382,11 +393,11 @@ impl Plan {
     }
 
     fn new(registry: Arc<Registry>, source: &[u8]) -> Self {
-        let logical = DatabaseId(0).logical_key(source).unwrap();
+        let logical = logical_key(source).unwrap();
         let mut keys = vec![CATALOG.to_vec(), source.to_vec()];
         for (name, schema) in &registry.indices {
+            keys.push(bucket(DOCUMENT, name, source).to_vec());
             if matches_prefix(schema, logical) {
-                keys.push(bucket(DOCUMENT, name, logical).to_vec());
                 keys.push(bucket(COUNTER, name, b"").to_vec());
             }
         }
@@ -430,7 +441,7 @@ impl Plan {
         intent: Intent<'_>,
         now_ms: u64,
         change: Change<Vec<u8>>,
-        preserved: &[(&[u8], u64)],
+        preserved: &[Record],
     ) -> io::Result<Vec<TransactionEdit>> {
         let position = |key: &[u8]| {
             self.keys
@@ -441,20 +452,17 @@ impl Plan {
         let old = entries[source];
         let mut changes: Vec<_> = (0..entries.len()).map(|_| Change::Keep).collect();
         if !matches!(change, Change::Keep) {
-            let logical = DatabaseId(0).logical_key(&self.source).unwrap();
+            let logical = logical_key(&self.source).unwrap();
             let new = match &change {
                 Change::Put { value, .. } => Some(value.as_slice()),
                 _ => None,
             };
             for (name, schema) in &self.registry.indices {
-                if !matches_prefix(schema, logical) {
-                    continue;
-                }
-                let doc_position = position(&bucket(DOCUMENT, name, logical));
+                let doc_position = position(&bucket(DOCUMENT, name, &self.source));
                 let mut docs = records(current(entries, &changes, doc_position))?;
                 let existing = docs
                     .iter()
-                    .position(|r| r.index == *name && r.document == logical);
+                    .position(|r| r.index == *name && r.document == self.source);
                 if !matches_live_type(schema, new, now_ms)? {
                     if let Some(i) = existing {
                         docs.remove(i);
@@ -462,26 +470,29 @@ impl Plan {
                     }
                     continue;
                 }
+                if let Some(record) = preserved.iter().find(|record| record.index == *name) {
+                    let mut record = record.clone();
+                    record.document = self.source.clone();
+                    if let Some(i) = existing { docs[i] = record; } else { docs.push(record); }
+                    changes[doc_position] = encode(&docs)?;
+                    continue;
+                }
+                if !matches_prefix(schema, logical) { continue; }
                 if existing.is_some()
                     && matches_live_type(schema, old.map(|e| e.value), now_ms)?
                     && !touches(schema, intent)
                 {
                     continue;
                 }
-                let sequence = if let Some((_, sequence)) =
-                    preserved.iter().find(|(index, _)| *index == name)
-                {
-                    *sequence
-                } else {
-                    let counter_position = position(&bucket(COUNTER, name, b""));
-                    let mut counters = records(current(entries, &changes, counter_position))?;
-                    let sequence = increment(&mut counters, name)?;
-                    changes[counter_position] = encode(&counters)?;
-                    sequence
-                };
+                let counter_position = position(&bucket(COUNTER, name, b""));
+                let mut counters = records(current(entries, &changes, counter_position))?;
+                let sequence = increment(&mut counters, name)?;
+                changes[counter_position] = encode(&counters)?;
                 let record = Record {
                     index: name.clone(),
-                    document: logical.to_vec(),
+                    document: self.source.clone(),
+                    display: logical.to_vec(),
+                    projection: projection::capture(schema, new.unwrap(), now_ms)?,
                     sequence,
                 };
                 if let Some(i) = existing {
@@ -520,6 +531,8 @@ fn increment(counters: &mut Vec<Record>, index: &[u8]) -> io::Result<u64> {
     counters.push(Record {
         index: index.to_vec(),
         document: Vec::new(),
+        display: Vec::new(),
+        projection: Vec::new(),
         sequence: 1,
     });
     Ok(1)
@@ -574,11 +587,13 @@ pub fn catalog_changes(
                     return Ok(());
                 }
                 let sequence = increment(&mut counter, name)?;
-                let doc_key = bucket(DOCUMENT, name, key);
+                let doc_key = bucket(DOCUMENT, name, physical);
                 let mut docs = pending_records(read, &pending, &doc_key)?;
                 docs.push(Record {
                     index: name.clone(),
-                    document: key.to_vec(),
+                    document: physical.to_vec(),
+                    display: key.to_vec(),
+                    projection: projection::capture(schema, entry.value, wall_millis())?,
                     sequence,
                 });
                 pending.insert(doc_key.to_vec(), encode(&docs)?);
@@ -620,22 +635,15 @@ pub fn collect_garbage(
     let registry = Registry::parse(raw.value, 0)?;
     let mut pending = BTreeMap::new();
     for source in sources {
-        DatabaseId(0).with_key(source, |physical| -> io::Result<()> {
-            let value = read.entry(physical).map(|e| e.value);
-            for (name, schema) in &registry.indices {
-                if !matches_prefix(schema, source) || matches_live_type(schema, value, now_ms)? {
-                    continue;
-                }
-                let key = bucket(DOCUMENT, name, source);
-                let mut docs = pending_records(read, &pending, &key)?;
-                let before = docs.len();
-                docs.retain(|r| r.index != *name || r.document != *source);
-                if docs.len() != before {
-                    pending.insert(key.to_vec(), encode(&docs)?);
-                }
-            }
-            Ok(())
-        })?;
+        let value = read.entry(source).map(|e| e.value);
+        for (name, schema) in &registry.indices {
+            if matches_live_type(schema, value, now_ms)? { continue; }
+            let key = bucket(DOCUMENT, name, source);
+            let mut docs = pending_records(read, &pending, &key)?;
+            let before = docs.len();
+            docs.retain(|r| r.index != *name || r.document != *source);
+            if docs.len() != before { pending.insert(key.to_vec(), encode(&docs)?); }
+        }
     }
     Ok(pending
         .into_iter()
@@ -737,27 +745,23 @@ impl BatchPlan {
         let mut renamed = Vec::new();
         if self.rename
             && let [source, destination] = self.sources.as_slice()
-            && let [
-                TransactionEdit::Value(Change::Delete),
-                TransactionEdit::Value(Change::Put { value, .. }),
-            ] = edits.as_slice()
+            && let [TransactionEdit::Value(Change::Delete), TransactionEdit::Value(Change::Put { value, .. })] = edits.as_slice()
             && entries[position(source)].is_some_and(|old| old.value == value)
-            && let (Some(source), Some(destination)) = (
-                DatabaseId(0).logical_key(source),
-                DatabaseId(0).logical_key(destination),
-            )
+            && let (Some(old_name), Some(new_name)) = (logical_key(source), logical_key(destination))
         {
             for (index, schema) in &self.registry.indices {
-                if !matches_prefix(schema, source) || !matches_prefix(schema, destination) {
-                    continue;
-                }
                 let key = bucket(DOCUMENT, index, source);
                 let existing = records(entries[position(&key)].map(|row| row.value))?;
-                if let Some(record) = existing
-                    .iter()
-                    .find(|r| r.index == *index && r.document == source)
-                {
-                    renamed.push((index.as_slice(), record.sequence));
+                if let Some(record) = existing.iter().find(|r| r.index == *index && r.document == *source) {
+                    let mut record = record.clone();
+                    if DatabaseId(0).logical_key(destination).is_some() {
+                        if !matches_prefix(schema, new_name) { continue; }
+                        record.display = new_name.to_vec();
+                    }
+                    record.document = destination.clone();
+                    renamed.push(record);
+                } else if !matches_prefix(schema, old_name) {
+                    // The ordinary destination update admits a newly matching key.
                 }
             }
         }
@@ -782,7 +786,7 @@ impl BatchPlan {
                 .map(|key| {
                     let i = position(key);
                     match &changes[i] {
-                        TransactionEdit::Value(Change::Keep) => entries[i],
+                        TransactionEdit::Value(Change::Keep) | TransactionEdit::Touch => entries[i],
                         TransactionEdit::Value(Change::Delete) => None,
                         TransactionEdit::Value(Change::Put { value, expires_at })
                         | TransactionEdit::Representation { value, expires_at } => Some(EntryRef {
@@ -854,6 +858,18 @@ pub fn scope_changes(
         .zip(changes)
         .filter(|(_, edit)| !matches!(edit, TransactionEdit::Value(Change::Keep)))
         .collect())
+}
+
+/// Preserve Search metadata when the physical database contents are exchanged.
+/// Search observes source-key notifications globally; SWAPDB itself neither
+/// removes outgoing document identifiers nor reindexes incoming documents.
+/// The source value edits still commit in the caller's original scope.
+pub fn swap_changes(
+    _read: &dyn TransactionRead,
+    changes: Vec<(Vec<u8>, TransactionEdit)>,
+    _now_ms: u64,
+) -> io::Result<Vec<(Vec<u8>, TransactionEdit)>> {
+    Ok(changes)
 }
 
 pub fn rename<B: NativeBackend + ?Sized, R>(

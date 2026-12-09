@@ -12,6 +12,9 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
     fn native_array_config(&self) -> super::ArrayConfig {
         self.array_config()
     }
+    fn native_stream_config(&self) -> super::StreamConfig {
+        self.stream_config()
+    }
     fn native_transaction<R>(
         &self,
         keys: &[&[u8]],
@@ -43,6 +46,7 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
             for (i, change) in changes.into_iter().enumerate() {
                 super::note_subexpiry_edit(self, keys[i], &change);
                 match change {
+                    crate::TransactionEdit::Touch => batch.touch(i)?,
                     crate::TransactionEdit::Value(change) => batch.set(i, change)?,
                     crate::TransactionEdit::Expiration(at) => batch.expire(i, at)?,
                     crate::TransactionEdit::Representation { value, expires_at } => {
@@ -84,6 +88,9 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
     }
     fn native_set_replica_mode(&self, replica: bool) {
         self.native_expiry_replica(replica);
+    }
+    fn native_set_expiry_pause(&self, until: u64) {
+        self.native_expiry_pause(until);
     }
     fn native_lazy_expiry_enabled(&self) -> bool {
         self.native_expiry_lazy_enabled()

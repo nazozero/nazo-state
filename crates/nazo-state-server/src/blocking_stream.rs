@@ -98,6 +98,12 @@ pub(super) struct Block {
 }
 
 impl Block {
+    pub(super) fn writes(&self) -> bool {
+        self.plain.is_none() && self.series.is_none()
+    }
+    pub(super) fn timeout_deadline(&self) -> Option<Instant> {
+        self.request_deadline
+    }
     pub(super) fn register(
         broker: &Arc<Broker>,
         db: DatabaseId,

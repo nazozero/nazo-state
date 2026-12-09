@@ -1,0 +1,1238 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -31,6 +31,7 @@
+ path = "src/lib.rs"
+ 
+ [dependencies]
++hashbrown = { version = "=0.17.2", default-features = false, features = ["inline-more"] }
+ 
+ [lints.rust]
+ unsafe_code = "allow"
+--- /dev/null
++++ b/src/budget.rs
+@@ -0,0 +1,565 @@
++//! Preallocation accounting for buffers outside collected Lua objects.
++//!
++//! A budget rejection unwinds only ordinary Rust frames, never an allocator
++//! callback. The VM protected-call boundary translates this private signal to
++//! Lua's preallocated memory error. No allocation is attempted after rejection.
++use crate::{with_current_heap, Heap};
++use std::{
++    cell::Cell,
++    ops::{Deref, DerefMut},
++    rc::{Rc, Weak},
++};
++
++#[derive(Debug)]
++pub struct MemoryLimit;
++
++impl MemoryLimit {
++    pub fn raise() -> ! {
++        with_current_heap(|heap| {
++            if let Some(heap) = heap {
++                heap.memory_tripped.set(true);
++            }
++        });
++        // Unlike panic_any this control-flow unwind does not invoke the
++        // process panic hook. A zero-sized payload itself allocates no memory.
++        std::panic::resume_unwind(Box::new(Self))
++    }
++}
++
++/// Charge a temporary allocation to the currently active Lua heap. This guard
++/// never leaves the VM's owning thread and refunds its exact charge on Drop.
++#[derive(Default)]
++pub struct Reservation {
++    heap: Option<Weak<Heap>>,
++    bytes: Cell<usize>,
++    collection: bool,
++}
++
++impl Reservation {
++    pub fn for_current(bytes: usize) -> Self {
++        let heap = with_current_heap(|heap| heap.map(Rc::downgrade));
++        let collection = heap.as_ref().and_then(Weak::upgrade)
++            .is_some_and(|heap| heap.in_collection_budget());
++        let out = Self {
++            heap,
++            bytes: Cell::new(0),
++            collection,
++        };
++        out.resize(bytes);
++        out
++    }
++    pub fn for_heap(heap: &Rc<Heap>, bytes: usize) -> Self {
++        let out = Self {
++            heap: Some(Rc::downgrade(heap)),
++            bytes: Cell::new(0),
++            collection: false,
++        };
++        out.resize(bytes);
++        out
++    }
++    pub fn bytes(&self) -> usize {
++        self.bytes.get()
++    }
++    pub fn resize(&self, bytes: usize) {
++        if let Some(heap) = self.heap.as_ref().and_then(Weak::upgrade) {
++            if bytes > self.bytes.get() {
++                if self.collection {
++                    heap.check_collection_memory(bytes - self.bytes.get());
++                } else {
++                    heap.check_memory(bytes - self.bytes.get());
++                }
++                heap.reserved
++                    .set(heap.reserved.get() + bytes - self.bytes.get());
++            } else {
++                heap.reserved
++                    .set(heap.reserved.get() - (self.bytes.get() - bytes));
++            }
++            if self.collection {
++                heap.collection_bytes.set(heap.collection_bytes.get()
++                    .saturating_add(bytes).saturating_sub(self.bytes.get()));
++            }
++        }
++        self.bytes.set(bytes);
++    }
++    /// Check the peak while a replacement allocation and the old buffer
++    /// coexist. Unlike resize, this does not transfer the retained charge.
++    pub fn check_replacement(&self, bytes: usize) {
++        if let Some(heap) = self.heap.as_ref().and_then(Weak::upgrade) {
++            if self.collection {
++                heap.check_collection_memory(bytes);
++            } else {
++                heap.check_memory(bytes);
++            }
++        }
++    }
++}
++impl std::fmt::Debug for Reservation {
++    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        f.debug_struct("Reservation")
++            .field("bytes", &self.bytes.get())
++            .finish()
++    }
++}
++impl Drop for Reservation {
++    fn drop(&mut self) {
++        if let Some(heap) = self.heap.as_ref().and_then(Weak::upgrade) {
++            heap.reserved
++                .set(heap.reserved.get().saturating_sub(self.bytes.get()));
++            if self.collection {
++                heap.collection_bytes.set(heap.collection_bytes.get().saturating_sub(self.bytes.get()));
++            }
++        }
++    }
++}
++
++pub fn check(bytes: usize) {
++    with_current_heap(|heap| {
++        if let Some(heap) = heap {
++            heap.check_memory(bytes);
++        }
++    });
++}
++pub fn can_reserve(bytes: usize) -> bool {
++    with_current_heap(|heap| heap.is_none_or(|heap| heap.can_reserve_memory(bytes)))
++}
++
++/// A temporary Vec whose every capacity increase is checked before allocation.
++/// It intentionally dereferences to a slice, so callers cannot accidentally
++/// reach an unchecked Vec::push or Vec::reserve through DerefMut.
++pub struct Buffer<T> {
++    inner: Vec<T>,
++    reservation: Reservation,
++}
++impl<T> Buffer<T> {
++    pub fn new_persistent() -> Self {
++        let mut reservation = Reservation::for_current(0);
++        reservation.collection = false;
++        Self { inner: Vec::new(), reservation }
++    }
++    pub fn with_capacity_persistent(capacity: usize) -> Self {
++        let mut out = Self::new_persistent(); out.reserve_exact(capacity); out
++    }
++    pub fn new_in(heap: &Rc<Heap>) -> Self {
++        Self { inner: Vec::new(), reservation: Reservation::for_heap(heap, 0) }
++    }
++    pub fn new() -> Self {
++        Self {
++            inner: Vec::new(),
++            reservation: Reservation::for_current(0),
++        }
++    }
++    pub fn with_capacity(capacity: usize) -> Self {
++        let mut out = Self::new();
++        out.reserve_exact(capacity);
++        out
++    }
++    pub fn reuse_or_new(inner: Vec<T>) -> Self {
++        let bytes = inner.capacity().checked_mul(std::mem::size_of::<T>());
++        let fits = bytes.is_some_and(|bytes| {
++            with_current_heap(|heap| heap.is_none_or(|heap| heap.can_reserve_memory(bytes)))
++        });
++        if fits {
++            Self::from_vec(inner)
++        } else {
++            drop(inner);
++            Self::new()
++        }
++    }
++    pub fn from_slice(values: &[T]) -> Self
++    where
++        T: Clone,
++    {
++        let mut out = Self::with_capacity(values.len());
++        out.extend_from_slice(values);
++        out
++    }
++    pub fn from_vec(inner: Vec<T>) -> Self {
++        let bytes = inner
++            .capacity()
++            .checked_mul(std::mem::size_of::<T>())
++            .unwrap_or_else(|| MemoryLimit::raise());
++        Self {
++            reservation: Reservation::for_current(bytes),
++            inner,
++        }
++    }
++    pub fn into_vec(mut self) -> Vec<T> {
++        std::mem::take(&mut self.inner)
++    }
++    pub fn release_budget(&self) {
++        self.reservation.resize(0);
++    }
++    pub fn capacity(&self) -> usize {
++        self.inner.capacity()
++    }
++    pub fn as_slice(&self) -> &[T] {
++        &self.inner
++    }
++    pub fn as_mut_slice(&mut self) -> &mut [T] {
++        &mut self.inner
++    }
++    pub fn shrink_to_fit(&mut self) {
++        self.inner.shrink_to_fit();
++        self.reservation.resize(
++            self.inner
++                .capacity()
++                .saturating_mul(std::mem::size_of::<T>()),
++        );
++    }
++    pub fn clear(&mut self) {
++        self.inner.clear();
++    }
++    pub fn dedup(&mut self) where T: PartialEq {
++        self.inner.dedup();
++    }
++    pub fn truncate(&mut self, len: usize) {
++        self.inner.truncate(len);
++    }
++    pub fn drain<R: std::ops::RangeBounds<usize>>(&mut self, range: R) -> std::vec::Drain<'_, T> {
++        self.inner.drain(range)
++    }
++    pub fn into_boxed_slice(self) -> Box<[T]> {
++        self.reservation
++            .check_replacement(self.inner.len().saturating_mul(std::mem::size_of::<T>()));
++        let Self {
++            inner,
++            reservation: _reservation,
++        } = self;
++        inner.into_boxed_slice()
++    }
++    pub fn pop(&mut self) -> Option<T> {
++        self.inner.pop()
++    }
++    pub fn remove(&mut self, index: usize) -> T {
++        self.inner.remove(index)
++    }
++    pub fn swap_remove(&mut self, index: usize) -> T {
++        self.inner.swap_remove(index)
++    }
++    pub fn reserve_exact(&mut self, additional: usize) {
++        let required = self
++            .inner
++            .len()
++            .checked_add(additional)
++            .unwrap_or_else(|| MemoryLimit::raise());
++        if required <= self.inner.capacity() {
++            return;
++        }
++        let bytes = required
++            .checked_mul(std::mem::size_of::<T>())
++            .unwrap_or_else(|| MemoryLimit::raise());
++        self.reservation.check_replacement(bytes);
++        let previous = self.reservation.bytes();
++        self.reservation.resize(bytes);
++        if self.inner.try_reserve_exact(additional).is_err() {
++            self.reservation.resize(previous);
++            MemoryLimit::raise();
++        }
++        debug_assert!(self.inner.capacity() >= required);
++        let actual = self
++            .inner
++            .capacity()
++            .checked_mul(std::mem::size_of::<T>())
++            .unwrap_or_else(|| MemoryLimit::raise());
++        self.reservation.resize(actual);
++    }
++    pub fn reserve(&mut self, additional: usize) {
++        let required = self
++            .inner
++            .len()
++            .checked_add(additional)
++            .unwrap_or_else(|| MemoryLimit::raise());
++        if required <= self.inner.capacity() {
++            return;
++        }
++        let desired = required.max(self.inner.capacity().saturating_mul(2)).max(4);
++        self.reserve_exact(desired - self.inner.len());
++    }
++    pub fn try_reserve(
++        &mut self,
++        additional: usize,
++    ) -> Result<(), std::collections::TryReserveError> {
++        self.reserve(additional);
++        Ok(())
++    }
++    pub fn push(&mut self, value: T) {
++        self.reserve(1);
++        self.inner.push(value);
++    }
++    pub fn insert(&mut self, index: usize, value: T) {
++        self.reserve(1);
++        self.inner.insert(index, value);
++    }
++    pub fn resize_with(&mut self, len: usize, f: impl FnMut() -> T) {
++        self.reserve(len.saturating_sub(self.inner.len()));
++        self.inner.resize_with(len, f);
++    }
++    pub fn retain(&mut self, f: impl FnMut(&T) -> bool) {
++        self.inner.retain(f);
++    }
++}
++impl<T: Clone> Buffer<T> {
++    pub fn extend_from_slice(&mut self, values: &[T]) {
++        self.reserve(values.len());
++        self.inner.extend_from_slice(values);
++    }
++    pub fn resize(&mut self, len: usize, value: T) {
++        self.reserve(len.saturating_sub(self.inner.len()));
++        self.inner.resize(len, value);
++    }
++}
++impl<T> Default for Buffer<T> {
++    fn default() -> Self {
++        Self::new()
++    }
++}
++impl<T: Clone> Clone for Buffer<T> {
++    fn clone(&self) -> Self {
++        let mut out = Self::with_capacity(self.len());
++        out.extend_from_slice(self);
++        out
++    }
++}
++impl<T> Deref for Buffer<T> {
++    type Target = [T];
++    fn deref(&self) -> &[T] {
++        &self.inner
++    }
++}
++impl<T> DerefMut for Buffer<T> {
++    fn deref_mut(&mut self) -> &mut [T] {
++        &mut self.inner
++    }
++}
++impl<T> AsRef<[T]> for Buffer<T> {
++    fn as_ref(&self) -> &[T] {
++        &self.inner
++    }
++}
++impl<T> Extend<T> for Buffer<T> {
++    fn extend<I: IntoIterator<Item = T>>(&mut self, values: I) {
++        let values = values.into_iter();
++        self.reserve(values.size_hint().0);
++        for value in values {
++            self.push(value);
++        }
++    }
++}
++impl<T> FromIterator<T> for Buffer<T> {
++    fn from_iter<I: IntoIterator<Item = T>>(values: I) -> Self {
++        let mut out = Self::new();
++        out.extend(values);
++        out
++    }
++}
++impl<'a, T> IntoIterator for &'a Buffer<T> {
++    type Item = &'a T;
++    type IntoIter = std::slice::Iter<'a, T>;
++    fn into_iter(self) -> Self::IntoIter {
++        self.iter()
++    }
++}
++impl<'a, T> IntoIterator for &'a mut Buffer<T> {
++    type Item = &'a mut T;
++    type IntoIter = std::slice::IterMut<'a, T>;
++    fn into_iter(self) -> Self::IntoIter {
++        self.iter_mut()
++    }
++}
++impl<T: std::fmt::Debug> std::fmt::Debug for Buffer<T> {
++    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        self.inner.fmt(f)
++    }
++}
++impl std::io::Write for Buffer<u8> {
++    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
++        self.extend_from_slice(bytes);
++        Ok(bytes.len())
++    }
++    fn flush(&mut self) -> std::io::Result<()> {
++        Ok(())
++    }
++}
++
++pub struct IntoIter<T> {
++    inner: std::vec::IntoIter<T>,
++    _reservation: Reservation,
++}
++impl<T> Iterator for IntoIter<T> {
++    type Item = T;
++    fn next(&mut self) -> Option<T> {
++        self.inner.next()
++    }
++    fn size_hint(&self) -> (usize, Option<usize>) {
++        self.inner.size_hint()
++    }
++}
++impl<T> DoubleEndedIterator for IntoIter<T> {
++    fn next_back(&mut self) -> Option<T> {
++        self.inner.next_back()
++    }
++}
++impl<T> ExactSizeIterator for IntoIter<T> {}
++impl<T> std::iter::FusedIterator for IntoIter<T> {}
++impl<T> IntoIterator for Buffer<T> {
++    type Item = T;
++    type IntoIter = IntoIter<T>;
++    fn into_iter(self) -> Self::IntoIter {
++        let Self { inner, reservation } = self;
++        IntoIter {
++            inner: inner.into_iter(),
++            _reservation: reservation,
++        }
++    }
++}
++
++impl<T: PartialEq> PartialEq for Buffer<T> {
++    fn eq(&self, other: &Self) -> bool {
++        self.inner == other.inner
++    }
++}
++impl<T: Eq> Eq for Buffer<T> {}
++
++/// Checked storage for VM metadata maps. The pinned hashbrown 0.17.2 layout
++/// uses control groups of at most 16 bytes. The preflight includes complete
++/// replacement buckets, control bytes and alignment padding; after allocation
++/// its public allocation_size() reports the exact retained charge. Reserve replacement capacity before mutating entries.
++pub struct Map<K, V, S = std::collections::hash_map::RandomState> {
++    inner: hashbrown::HashMap<K, V, S>,
++    reservation: Reservation,
++}
++impl<K, V, S: std::hash::BuildHasher + Default> Default for Map<K, V, S> {
++    fn default() -> Self {
++        Self {
++            inner: hashbrown::HashMap::with_hasher(S::default()),
++            reservation: Reservation::for_current(0),
++        }
++    }
++}
++impl<K, V, S: std::hash::BuildHasher + Default> Map<K, V, S> {
++    pub fn new() -> Self {
++        Self::default()
++    }
++    pub fn new_in(heap: &Rc<Heap>) -> Self {
++        Self { inner: hashbrown::HashMap::with_hasher(S::default()), reservation: Reservation::for_heap(heap, 0) }
++    }
++}
++impl<K: Eq + std::hash::Hash, V, S: std::hash::BuildHasher> Map<K, V, S> {
++    pub fn bytes_for_entries(entries: usize) -> usize {
++        if entries == 0 {
++            return 0;
++        }
++        let slots = if entries < 4 {
++            4
++        } else if entries < 8 {
++            8
++        } else {
++            entries
++                .checked_mul(8)
++                .and_then(|n| n.checked_add(6))
++                .map(|n| n / 7)
++                .and_then(usize::checked_next_power_of_two)
++                .unwrap_or_else(|| MemoryLimit::raise())
++        };
++        slots
++            .checked_mul(std::mem::size_of::<(K, V)>().saturating_add(1))
++            .and_then(|n| n.checked_add(16 + std::mem::align_of::<(K, V)>()))
++            .unwrap_or_else(|| MemoryLimit::raise())
++    }
++    pub fn reserve(&mut self, additional: usize) {
++        let needed = self
++            .inner
++            .len()
++            .checked_add(additional)
++            .unwrap_or_else(|| MemoryLimit::raise());
++        if needed <= self.inner.capacity() {
++            return;
++        }
++        let target = needed.max(self.inner.capacity().saturating_mul(2));
++        let bytes = Self::bytes_for_entries(target);
++        self.reservation.check_replacement(bytes);
++        let previous = self.reservation.bytes();
++        self.reservation.resize(bytes);
++        if self.inner.try_reserve(target - self.inner.len()).is_err() {
++            self.reservation.resize(previous);
++            MemoryLimit::raise();
++        }
++        let actual = self.inner.allocation_size();
++        debug_assert!(actual <= bytes);
++        self.reservation.resize(actual);
++    }
++    pub fn insert(&mut self, key: K, value: V) -> Option<V> {
++        if !self.inner.contains_key(&key) {
++            self.reserve(1);
++        }
++        self.inner.insert(key, value)
++    }
++    pub fn get_mut<Q: ?Sized>(&mut self, key: &Q) -> Option<&mut V>
++    where
++        K: std::borrow::Borrow<Q>,
++        Q: std::hash::Hash + Eq,
++    {
++        self.inner.get_mut(key)
++    }
++    pub fn remove<Q: ?Sized>(&mut self, key: &Q) -> Option<V>
++    where
++        K: std::borrow::Borrow<Q>,
++        Q: std::hash::Hash + Eq,
++    {
++        self.inner.remove(key)
++    }
++    pub fn retain(&mut self, f: impl FnMut(&K, &mut V) -> bool) {
++        self.inner.retain(f);
++    }
++    pub fn clear(&mut self) {
++        self.inner.clear();
++    }
++}
++
++/// Set with the same checked, precisely charged hashbrown allocation as Map.
++pub struct Set<K, S = std::collections::hash_map::RandomState>(Map<K, (), S>);
++impl<K, S: std::hash::BuildHasher + Default> Default for Set<K, S> {
++    fn default() -> Self { Self(Map::default()) }
++}
++impl<K: Eq + std::hash::Hash, S: std::hash::BuildHasher + Default> Set<K, S> {
++    pub fn new() -> Self { Self::default() }
++    pub fn new_in(heap: &Rc<Heap>) -> Self { Self(Map::new_in(heap)) }
++    pub fn with_capacity(capacity: usize) -> Self {
++        let mut out = Self::new(); out.reserve(capacity); out
++    }
++    pub fn with_capacity_and_hasher(capacity: usize, _: S) -> Self { Self::with_capacity(capacity) }
++    pub fn bytes_for_entries(entries: usize) -> usize { Map::<K, (), S>::bytes_for_entries(entries) }
++    pub fn insert(&mut self, key: K) -> bool { self.0.insert(key, ()).is_none() }
++    pub fn contains<Q: ?Sized + std::hash::Hash + Eq>(&self, key: &Q) -> bool where K: std::borrow::Borrow<Q> { self.0.contains_key(key) }
++    pub fn reserve(&mut self, additional: usize) { self.0.reserve(additional); }
++    pub fn capacity(&self) -> usize { self.0.capacity() }
++    pub fn clear(&mut self) { self.0.clear(); }
++    pub fn len(&self) -> usize { self.0.len() }
++    pub fn is_empty(&self) -> bool { self.0.is_empty() }
++}
++impl<K: Eq + std::hash::Hash, S: std::hash::BuildHasher + Default> Extend<K> for Set<K, S> {
++    fn extend<I: IntoIterator<Item=K>>(&mut self, values: I) {
++        let values = values.into_iter(); self.reserve(values.size_hint().0);
++        for value in values { self.insert(value); }
++    }
++}
++impl<K: Eq + std::hash::Hash, S: std::hash::BuildHasher + Default> FromIterator<K> for Set<K, S> {
++    fn from_iter<I: IntoIterator<Item=K>>(values: I) -> Self { let mut out = Self::new(); out.extend(values); out }
++}
++impl<K, V, S> Deref for Map<K, V, S> {
++    type Target = hashbrown::HashMap<K, V, S>;
++    fn deref(&self) -> &Self::Target {
++        &self.inner
++    }
++}
++
++impl<T: std::hash::Hash> std::hash::Hash for Buffer<T> {
++    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
++        self.inner.hash(state);
++    }
++}
++impl<T> std::borrow::Borrow<[T]> for Buffer<T> {
++    fn borrow(&self) -> &[T] {
++        &self.inner
++    }
++}
+--- a/src/heap.rs
++++ b/src/heap.rs
+@@ -41,7 +41,7 @@
+ //! case — it allocates a `GcBox` but does not register it in any heap.
+ 
+ use std::cell::{Cell, RefCell};
+-use std::collections::{HashMap, HashSet};
++use crate::budget::{Buffer as Vec, Map as HashMap, Set as HashSet};
+ use std::hash::{BuildHasherDefault, Hasher};
+ use std::marker::PhantomData;
+ use std::ptr::NonNull;
+@@ -100,7 +100,7 @@
+ // ──────────────────────────────────────────────────────────────────────────
+ 
+ thread_local! {
+-    static CURRENT_HEAP_STACK: RefCell<Vec<std::rc::Rc<Heap>>> = const { RefCell::new(Vec::new()) };
++    static CURRENT_HEAP_STACK: RefCell<std::vec::Vec<std::rc::Rc<Heap>>> = const { RefCell::new(std::vec::Vec::new()) };
+ }
+ 
+ /// A scoped guard for the currently-active heap. Pushed at entry to
+@@ -430,6 +430,7 @@
+     }
+ 
+     pub fn push_unique(&mut self, entry: T) {
++        self.reserve_kind(entry.list_kind());
+         let id = entry.identity();
+         self.remove_identity(id);
+         self.list_mut(entry.list_kind()).push(entry);
+@@ -438,12 +439,23 @@
+         self.update_cohort_stats();
+     }
+ 
++    pub fn reserve_kind(&mut self, kind: WeakListKind) {
++        self.list_mut(kind).reserve(1);
++    }
++
+     pub fn live_snapshot_by_kind(&mut self) -> WeakRegistrySnapshot<T::Strong> {
+         let tracked_before = self.len();
+-        let weak_values_capacity = self.weak_values.len();
+-        let ephemeron_capacity = self.ephemeron.len();
+-        let all_weak_capacity = self.all_weak.len();
+-        let mut seen = std::collections::HashSet::<usize>::with_capacity(tracked_before);
++        let mut weak_values_capacity = 0;
++        let mut ephemeron_capacity = 0;
++        let mut all_weak_capacity = 0;
++        for entry in self.weak_values.iter().chain(self.ephemeron.iter()).chain(self.all_weak.iter()) {
++            match entry.list_kind() {
++                WeakListKind::WeakValues => weak_values_capacity += 1,
++                WeakListKind::Ephemeron => ephemeron_capacity += 1,
++                WeakListKind::AllWeak => all_weak_capacity += 1,
++            }
++        }
++        let mut seen = crate::budget::Set::<usize>::with_capacity(tracked_before);
+         let mut live = WeakRegistrySnapshot {
+             weak_values: Vec::with_capacity(weak_values_capacity),
+             ephemeron: Vec::with_capacity(ephemeron_capacity),
+@@ -451,25 +463,24 @@
+         };
+         let mut dead = 0usize;
+ 
+-        let entries = std::mem::take(&mut self.weak_values)
+-            .into_iter()
+-            .chain(std::mem::take(&mut self.ephemeron))
+-            .chain(std::mem::take(&mut self.all_weak));
+-        for entry in entries {
+-            if !seen.insert(entry.identity()) {
+-                continue;
+-            }
+-            match entry.upgrade() {
+-                Some(strong) => {
+-                    match entry.list_kind() {
+-                        WeakListKind::WeakValues => live.weak_values.push(strong),
+-                        WeakListKind::Ephemeron => live.ephemeron.push(strong),
+-                        WeakListKind::AllWeak => live.all_weak.push(strong),
++        // Entries are kept in their existing storage. A failed snapshot must
++        // not lose the remaining registry or adopt scratch storage as a
++        // persistent buffer. push_unique guarantees one entry per identity.
++        for list in [&mut self.weak_values, &mut self.ephemeron, &mut self.all_weak] {
++            list.retain(|entry| {
++                if !seen.insert(entry.identity()) { return false; }
++                match entry.upgrade() {
++                    Some(strong) => {
++                        match entry.list_kind() {
++                            WeakListKind::WeakValues => live.weak_values.push(strong),
++                            WeakListKind::Ephemeron => live.ephemeron.push(strong),
++                            WeakListKind::AllWeak => live.all_weak.push(strong),
++                        }
++                        true
+                     }
+-                    self.list_mut(entry.list_kind()).push(entry);
++                    None => { dead += 1; false }
+                 }
+-                None => dead += 1,
+-            }
++            });
+         }
+ 
+         self.last_stats = WeakRegistryStats {
+@@ -488,7 +499,7 @@
+         self.live_snapshot_by_kind().into_flat()
+     }
+ 
+-    pub fn retain_identities(&mut self, ids: &std::collections::HashSet<usize>) {
++    pub fn retain_identities(&mut self, ids: &crate::budget::Set<usize>) {
+         self.weak_values
+             .retain(|entry| ids.contains(&entry.identity()));
+         self.ephemeron
+@@ -566,7 +577,7 @@
+     }
+ 
+     pub fn pending_minor_snapshot(&self) -> Vec<T> {
+-        self.pending[self.minor_scan_start().min(self.pending.len())..].to_vec()
++        Vec::from_slice(&self.pending[self.minor_scan_start().min(self.pending.len())..])
+     }
+ 
+     pub fn to_be_finalized(&self) -> &[T] {
+@@ -618,6 +629,10 @@
+         }
+         let id = object.identity();
+         if !self.pending.iter().any(|o| o.identity() == id) {
++            // Promotion runs after sweep: reserve its destination before
++            // publishing the pending entry, so that move cannot fail.
++            self.to_be_finalized.reserve(self.pending.len() + 1);
++            self.pending.reserve(1);
+             object.set_finalized(true);
+             self.pending.push(object);
+             self.debug_assert_pending_cohorts();
+@@ -634,7 +649,7 @@
+         std::mem::take(&mut self.pending)
+     }
+ 
+-    fn retain_pending_not_in(&mut self, ids: &std::collections::HashSet<usize>) {
++    fn retain_pending_not_in(&mut self, ids: &crate::budget::Set<usize>) {
+         if ids.is_empty() {
+             return;
+         }
+@@ -644,21 +659,17 @@
+         let mut retained_reallyold = original_reallyold;
+         let mut retained_old1 = original_old1;
+         let mut retained_survival = original_survival;
+-        let mut retained = Vec::with_capacity(self.pending.len());
+-        for (index, object) in std::mem::take(&mut self.pending).into_iter().enumerate() {
+-            if ids.contains(&object.identity()) {
+-                if index < original_reallyold {
+-                    retained_reallyold -= 1;
+-                } else if index < original_reallyold + original_old1 {
+-                    retained_old1 -= 1;
+-                } else if index < original_reallyold + original_old1 + original_survival {
+-                    retained_survival -= 1;
+-                }
+-            } else {
+-                retained.push(object);
++        let mut index = 0;
++        self.pending.retain(|object| {
++            let removed = ids.contains(&object.identity());
++            if removed {
++                if index < original_reallyold { retained_reallyold -= 1; }
++                else if index < original_reallyold + original_old1 { retained_old1 -= 1; }
++                else if index < original_reallyold + original_old1 + original_survival { retained_survival -= 1; }
+             }
+-        }
+-        self.pending = retained;
++            index += 1;
++            !removed
++        });
+         self.pending_reallyold = retained_reallyold;
+         self.pending_old1 = retained_old1;
+         self.pending_survival = retained_survival;
+@@ -666,12 +677,14 @@
+     }
+ 
+     pub fn push_to_be_finalized(&mut self, object: T) {
++        self.to_be_finalized.reserve(1);
+         object.set_finalized(true);
+         self.to_be_finalized.push(object);
+     }
+ 
+-    fn extend_to_be_finalized(&mut self, objects: Vec<T>) -> Vec<T> {
+-        let drain_order: Vec<T> = objects.into_iter().rev().collect();
++    fn extend_to_be_finalized(&mut self, mut objects: Vec<T>) -> Vec<T> {
++        objects.reverse();
++        let drain_order = objects;
+         for object in drain_order.iter().cloned() {
+             self.push_to_be_finalized(object);
+         }
+@@ -682,8 +695,8 @@
+         if objects.is_empty() {
+             return Vec::new();
+         }
+-        let mut ids: std::collections::HashSet<usize> =
+-            std::collections::HashSet::with_capacity(objects.len());
++        let mut ids: crate::budget::Set<usize> =
++            crate::budget::Set::with_capacity(objects.len());
+         ids.extend(objects.iter().map(|object| object.identity()));
+         self.retain_pending_not_in(&ids);
+         self.extend_to_be_finalized(objects)
+@@ -1017,6 +1030,13 @@
+         }
+         let header = self.header();
+         if !header.collected() {
++            if header.flag(HDR_HEAP_OWNED) {
++                if delta >= 0 {
++                    heap.bootstrap_bytes.set(heap.bootstrap_bytes.get().saturating_add(delta as usize));
++                } else {
++                    heap.bootstrap_bytes.set(heap.bootstrap_bytes.get().saturating_sub((-delta) as usize));
++                }
++            }
+             return;
+         }
+         if delta >= 0 {
+@@ -1071,13 +1091,19 @@
+ }
+ 
+ // Common blanket impls so most container types Just Work.
+-impl<T: Trace> Trace for Vec<T> {
++impl<T: Trace> Trace for std::vec::Vec<T> {
+     fn trace(&self, m: &mut Marker) {
+         for item in self.iter() {
+             item.trace(m);
+         }
+     }
+ }
++impl<T: Trace> Trace for crate::budget::Buffer<T> {
++    fn trace(&self, marker: &mut Marker) {
++        for value in self { value.trace(marker); }
++    }
++}
++
+ 
+ impl<T: Trace> Trace for Option<T> {
+     fn trace(&self, m: &mut Marker) {
+@@ -1197,7 +1223,7 @@
+         old_revisit_ids.dedup();
+         Some(Self {
+             old_revisit_ids,
+-            processed_ids: Vec::new(),
++            processed_ids: Vec::with_capacity(old_revisit.len()),
+         })
+     }
+ 
+@@ -1245,7 +1271,7 @@
+ impl Marker {
+     fn new_with_capacity(mode: MarkerMode, capacity: usize) -> Self {
+         Self {
+-            gray_queue: Vec::with_capacity(256),
++            gray_queue: Vec::with_capacity(capacity),
+             visited: IdentityHashSet::with_capacity_and_hasher(
+                 capacity,
+                 IdentityBuildHasher::default(),
+@@ -1458,6 +1484,15 @@
+ const GC_MIN_THRESHOLD: usize = 1024 * 1024;
+ 
+ pub struct Heap {
++    bootstrap_bytes: Cell<usize>,
++    bootstrap_objects: Cell<usize>,
++    collection_depth: Cell<usize>,
++    collection_objects: Cell<usize>,
++    pub(crate) collection_bytes: Cell<usize>,
++    collection_extra: Cell<fn(usize) -> usize>,
++    pub(crate) memory_limit: Cell<Option<usize>>,
++    pub(crate) reserved: Cell<usize>,
++    pub(crate) memory_tripped: Cell<bool>,
+     /// Head of the singly-linked allgc list (heap-owned objects not currently
+     /// registered for finalization).
+     head: Cell<Option<NonNull<GcBox<dyn Trace>>>>,
+@@ -1642,7 +1677,16 @@
+     }
+ 
+     fn build(stress: bool, quarantine: bool) -> std::rc::Rc<Self> {
+-        std::rc::Rc::new(Self {
++        let heap = std::rc::Rc::new(Self {
++            bootstrap_bytes: Cell::new(0),
++            bootstrap_objects: Cell::new(0),
++            collection_depth: Cell::new(0),
++            collection_objects: Cell::new(0),
++            collection_bytes: Cell::new(0),
++            collection_extra: Cell::new(|_| 0),
++            memory_limit: Cell::new(None),
++            reserved: Cell::new(0),
++            memory_tripped: Cell::new(false),
+             head: Cell::new(None),
+             finobj: Cell::new(None),
+             tobefnz: Cell::new(None),
+@@ -1680,7 +1724,13 @@
+             marker_pool: RefCell::new(None),
+             sweep_prev_next: Cell::new(None),
+             v51_udata_roster: RefCell::new(Vec::new()),
+-        })
++        });
++        *heap.allocation_tokens.borrow_mut() = IdentityHashMap::new_in(&heap);
++        *heap.grayagain.borrow_mut() = Vec::new_in(&heap);
++        *heap.grayagain_scratch.borrow_mut() = Vec::new_in(&heap);
++        *heap.v51_udata_roster.borrow_mut() = Vec::new_in(&heap);
++        *heap.marker_pool.borrow_mut() = Some((Vec::new_in(&heap), IdentityHashSet::new_in(&heap)));
++        heap
+     }
+ 
+     /// Enable collection. Until this is called, `step` is a no-op (so the
+@@ -1766,6 +1816,7 @@
+             return self.allocate_uncollected(value);
+         }
+         let size = std::mem::size_of::<GcBox<T>>();
++        self.prepare_allocation(size);
+         let boxed = Box::new(GcBox {
+             header: GcHeader::new_white(
+                 size,
+@@ -1800,6 +1851,7 @@
+     pub fn allocate_uncollected<T: Trace + 'static>(&self, value: T) -> Gc<T> {
+         self.assert_open();
+         let size = std::mem::size_of::<GcBox<T>>();
++        self.prepare_allocation(size);
+         let boxed = Box::new(GcBox {
+             header: GcHeader::new_white(size, self.current_white.get(), HDR_HEAP_OWNED),
+             value,
+@@ -1809,10 +1861,89 @@
+         let ptr: NonNull<GcBox<T>> = NonNull::new(raw).expect("Box::into_raw is non-null");
+         let dyn_ptr: NonNull<GcBox<dyn Trace>> = ptr;
+         self.uncollected.set(Some(dyn_ptr));
++        self.bootstrap_bytes.set(self.bootstrap_bytes.get().saturating_add(size));
++        self.bootstrap_objects.set(self.bootstrap_objects.get() + 1);
+         Gc {
+             ptr,
+             _marker: PhantomData,
+         }
++    }
++
++    /// Set the embedding allocation ceiling. Existing retained objects count
++    /// against it; transient reservations are included until their guards drop.
++    pub fn set_memory_limit(&self, limit: Option<usize>) {
++        self.memory_limit.set(limit);
++        self.memory_tripped.set(false);
++    }
++    fn object_bound(&self) -> usize {
++        self.objects.get().saturating_add(self.bootstrap_objects.get())
++    }
++    fn collection_goal(&self, objects: usize) -> usize {
++        // Young sweep: two usize vectors, one identity set. The roster
++        // snapshot holds one Rc<dyn Probe> per userdata. Each temporary is
++        // reserved to its known upper bound before any sweep begins.
++        let n = objects.saturating_add(1);
++        n.saturating_mul(2 * std::mem::size_of::<usize>() + std::mem::size_of::<std::rc::Rc<dyn Udata51Probe>>())
++            .saturating_add(IdentityHashSet::bytes_for_entries(n))
++            .saturating_add((self.collection_extra.get())(n))
++    }
++    fn reserved_collection_goal(&self) -> usize {
++        self.collection_goal(self.object_bound().max(self.collection_objects.get()))
++    }
++    pub fn set_collection_scratch(&self, estimate: fn(usize) -> usize) {
++        self.collection_extra.set(estimate);
++    }
++    pub fn memory_used(&self) -> usize {
++        self.bytes.get().saturating_add(self.bootstrap_bytes.get())
++            .saturating_add(self.reserved.get())
++            .saturating_add(self.reserved_collection_goal().saturating_sub(self.collection_bytes.get()))
++    }
++    pub fn memory_tripped(&self) -> bool { self.memory_tripped.get() }
++    pub fn reset_memory_trip(&self) { self.memory_tripped.set(false); }
++    pub fn can_reserve_memory(&self, additional: usize) -> bool {
++        self.memory_limit.get().is_none_or(|limit| self.memory_used().checked_add(additional).is_some_and(|total| total <= limit))
++    }
++    pub fn check_memory(&self, additional: usize) {
++        if !self.can_reserve_memory(additional) {
++            self.memory_tripped.set(true);
++            crate::budget::MemoryLimit::raise();
++        }
++    }
++    pub(crate) fn in_collection_budget(&self) -> bool { self.collection_depth.get() != 0 }
++    pub(crate) fn check_collection_memory(&self, additional: usize) {
++        let prepaid = self.reserved_collection_goal().saturating_sub(self.collection_bytes.get());
++        self.check_memory(additional.saturating_sub(prepaid));
++    }
++    pub fn collection_budget(&self) -> CollectionBudget<'_> {
++        self.collection_depth.set(self.collection_depth.get() + 1);
++        self.collection_objects.set(self.collection_objects.get().max(self.object_bound()));
++        CollectionBudget(self)
++    }
++    fn prepare_allocation(&self, size: usize) {
++        let next = self.object_bound().checked_add(1).unwrap_or_else(|| crate::budget::MemoryLimit::raise());
++        let extra = self.collection_goal(next).saturating_sub(self.reserved_collection_goal());
++        self.check_memory(size.saturating_add(extra));
++        // Allocate collector buffers before publishing a new object. Marking
++        // and barriers can then enqueue every object without allocating, even
++        // when the program has exhausted its own allocation allowance.
++        if let Some(marker) = self.marker.borrow_mut().as_mut() {
++            marker.gray_queue.reserve(next.saturating_sub(marker.gray_queue.len()));
++            marker.visited.reserve(next.saturating_sub(marker.visited.len()));
++        } else {
++            let mut pool = self.marker_pool.borrow_mut();
++            if pool.is_none() {
++                *pool = Some((Vec::new(), IdentityHashSet::default()));
++            }
++            let (queue, visited) = pool.as_mut().unwrap();
++            queue.reserve(next.saturating_sub(queue.len()));
++            visited.reserve(next.saturating_sub(visited.len()));
++        }
++        for buffer in [&self.grayagain, &self.grayagain_scratch] {
++            let mut buffer = buffer.borrow_mut();
++            let additional = next.saturating_sub(buffer.len());
++            buffer.reserve(additional);
++        }
++        self.check_memory(size.saturating_add(extra));
+     }
+ 
+     /// Bytes currently retained by GC-tracked objects (rough estimate).
+@@ -2471,13 +2602,14 @@
+         if self.collection_inert() {
+             return;
+         }
+-        let mut marker = self.marker_from_pool(MarkerMode::Full);
++        let _collection = self.collection_budget();
++        let mut marker = MarkerLease { heap: self, marker: Some(self.marker_from_pool(MarkerMode::Full)) };
+         roots.trace(&mut marker);
+         marker.drain_gray_queue();
+         post_mark(&mut marker);
+         marker.drain_gray_queue();
+         self.last_mark_stats.set(marker.stats());
+-        self.recycle_marker(marker);
++        drop(marker);
+     }
+ 
+     /// Metadata transition used when entering generational mode after a full
+@@ -2519,8 +2651,9 @@
+             self.abort_cycle();
+         }
+ 
++        let _collection = self.collection_budget();
+         self.state.set(GcState::Propagate);
+-        let mut marker = self.marker_from_pool(MarkerMode::Minor);
++        let mut marker = MarkerLease { heap: self, marker: Some(self.marker_from_pool(MarkerMode::Minor)) };
+         self.last_sweep_stats.set(SweepStats::default());
+         self.mark_minor_revisit_objects(&mut marker);
+         roots.trace(&mut marker);
+@@ -2531,7 +2664,7 @@
+         post_mark(&mut marker);
+         marker.drain_gray_queue();
+         self.last_mark_stats.set(marker.stats());
+-        self.recycle_marker(marker);
++        drop(marker);
+ 
+         self.state.set(GcState::SweepAllGc);
+         self.sweep_young();
+@@ -2619,6 +2752,7 @@
+         post_mark: &mut dyn FnMut(&mut Marker),
+         stop_at: Option<GcState>,
+     ) -> bool {
++        let _collection = self.collection_budget();
+         let mut did_work = false;
+         loop {
+             if stop_at == Some(self.state.get()) {
+@@ -2796,9 +2930,9 @@
+         self.for_each_header(|header| {
+             header.color.set(dead_white);
+         });
+-        let mut marker = self.marker_from_pool(MarkerMode::Full);
+-        roots.trace(&mut marker);
+-        *self.marker.borrow_mut() = Some(marker);
++        let _collection = self.collection_budget();
++        *self.marker.borrow_mut() = Some(self.marker_from_pool(MarkerMode::Full));
++        roots.trace(self.marker.borrow_mut().as_mut().unwrap());
+         self.sweep_prev_next.set(None);
+     }
+ 
+@@ -2983,11 +3117,11 @@
+         let mut freed_bytes = 0usize;
+         let mut next_revisit = std::mem::take(&mut *self.grayagain_scratch.borrow_mut());
+         debug_assert!(next_revisit.is_empty(), "grayagain scratch must be parked empty");
+-        let mut next_revisit_seen = IdentityHashSet::default();
++        let mut next_revisit_seen = IdentityHashSet::with_capacity(self.object_bound());
+         let mut firstold1 = None;
+         let mut stats = SweepStats::default();
++        let mut processed = OldRevisitTracker::new(&self.grayagain.borrow());
+         let old_revisit = self.take_grayagain();
+-        let mut processed = OldRevisitTracker::new(&old_revisit);
+         let survival = self.survival.get();
+         let old1 = self.old1.get();
+ 
+@@ -3119,7 +3253,7 @@
+     }
+ 
+     fn abort_cycle(&self) {
+-        if !self.state.get().is_pause() {
++        {
+             self.recycle_marker_cell();
+             self.sweep_prev_next.set(None);
+             let current_white = self.current_white();
+@@ -3269,6 +3403,8 @@
+         self.allocation_tokens.borrow_mut().clear();
+         self.bytes.set(0);
+         self.objects.set(0);
++        self.bootstrap_objects.set(0);
++        self.bootstrap_bytes.set(0);
+     }
+ 
+     /// Free every box on one owner list, returning whether any box was freed.
+@@ -3304,6 +3440,32 @@
+ /// heap. The supported deterministic-teardown path for VM heaps is
+ /// state-level close (`close_state` → `free_all_objects`), which pushes the
+ /// guard around the drain so such destructors work.
++/// Releases the collection-only allowance and repairs the collector after an
++/// unwind. A partial mark is never allowed to become a sweep.
++struct MarkerLease<'a> { heap: &'a Heap, marker: Option<Marker> }
++impl std::ops::Deref for MarkerLease<'_> {
++    type Target = Marker;
++    fn deref(&self) -> &Marker { self.marker.as_ref().unwrap() }
++}
++impl std::ops::DerefMut for MarkerLease<'_> {
++    fn deref_mut(&mut self) -> &mut Marker { self.marker.as_mut().unwrap() }
++}
++impl Drop for MarkerLease<'_> {
++    fn drop(&mut self) { if let Some(marker) = self.marker.take() { self.heap.recycle_marker(marker); } }
++}
++
++pub struct CollectionBudget<'a>(&'a Heap);
++impl Drop for CollectionBudget<'_> {
++    fn drop(&mut self) {
++        let depth = self.0.collection_depth.get() - 1;
++        self.0.collection_depth.set(depth);
++        if depth == 0 {
++            self.0.collection_objects.set(0);
++            if std::thread::panicking() { self.0.abort_cycle(); }
++        }
++    }
++}
++
+ impl Drop for Heap {
+     fn drop(&mut self) {
+         self.drop_all();
+@@ -3394,7 +3556,7 @@
+         }
+     }
+ 
+-    fn finalizer_ids(objects: &[FinalizerCell]) -> Vec<usize> {
++    fn finalizer_ids(objects: &[FinalizerCell]) -> std::vec::Vec<usize> {
+         objects.iter().map(|object| object.id).collect()
+     }
+ 
+@@ -3451,7 +3613,7 @@
+         assert_eq!(stats.all_weak, 1);
+ 
+         let snapshot = registry.live_snapshot();
+-        assert_eq!(snapshot, vec![3, 1]);
++        assert_eq!(snapshot.as_slice(), &[3, 1]);
+         assert_eq!(
+             registry.stats(),
+             WeakRegistryStats {
+@@ -3465,7 +3627,7 @@
+             }
+         );
+ 
+-        let keep: std::collections::HashSet<usize> = [3usize].into_iter().collect();
++        let keep: crate::budget::Set<usize> = [3usize].into_iter().collect();
+         registry.retain_identities(&keep);
+         assert_eq!(registry.len(), 1);
+         assert_eq!(registry.stats().retained, 1);
+@@ -3535,7 +3697,7 @@
+             FinalizerCell::new(1),
+             FinalizerCell::new(2),
+             FinalizerCell::new(4),
+-        ]);
++        ].into_iter().collect());
+ 
+         let stats = registry.stats();
+         assert_eq!(stats.finobj_old1, 1);
+@@ -3561,7 +3723,7 @@
+         registry.push_pending_unique(object.clone());
+         assert_eq!(registry.pending_len(), 1);
+ 
+-        registry.promote_pending_to_finalized(vec![object.clone()]);
++        registry.promote_pending_to_finalized(std::iter::once(object.clone()).collect());
+         assert!(object.is_finalized());
+         assert_eq!(registry.pending_len(), 0);
+         assert_eq!(registry.to_be_finalized_len(), 1);
+@@ -3573,6 +3735,77 @@
+         registry.push_pending_unique(object.clone());
+         assert!(object.is_finalized());
+         assert_eq!(registry.pending_len(), 1);
++    }
++
++    #[test]
++    fn quota_rejection_during_mark_discards_the_partial_cycle() {
++        struct FailingRoot(Gc<Cell0>);
++        impl Trace for FailingRoot {
++            fn trace(&self, marker: &mut Marker) {
++                marker.mark(self.0);
++                let _too_large = crate::budget::Buffer::<u8>::with_capacity(1_000_000);
++            }
++        }
++        let heap = Heap::new();
++        let _guard = HeapGuard::push(&heap);
++        heap.unpause();
++        let child = heap.allocate(Cell0 { next: Cell::new(None), marker_calls: Cell::new(0) });
++        let parent = heap.allocate(Cell0 { next: Cell::new(Some(child)), marker_calls: Cell::new(0) });
++        heap.set_memory_limit(Some(heap.memory_used() + 1024));
++        let failure = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
++            heap.full_collect(&FailingRoot(parent));
++        })).unwrap_err();
++        assert!(failure.is::<crate::budget::MemoryLimit>());
++        assert_eq!(heap.gc_state(), GcState::Pause);
++        assert_eq!(heap.allgc_count(), 2);
++        heap.reset_memory_trip();
++        heap.full_collect(&OneRoot(Some(parent)));
++        assert_eq!(heap.allgc_count(), 2);
++        assert!(child.marker_calls.get() > 0);
++    }
++
++    #[test]
++    fn quota_rejection_during_atomic_preserves_reachable_objects() {
++        let heap = Heap::new();
++        let _guard = HeapGuard::push(&heap);
++        heap.unpause();
++        let child = heap.allocate(Cell0 { next: Cell::new(None), marker_calls: Cell::new(0) });
++        let parent = heap.allocate(Cell0 { next: Cell::new(Some(child)), marker_calls: Cell::new(0) });
++        heap.set_memory_limit(Some(heap.memory_used() + 1024));
++        let failure = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
++            heap.full_collect_with_post_mark(&OneRoot(Some(parent)), |_| {
++                let _too_large = crate::budget::Buffer::<u8>::with_capacity(1_000_000);
++            });
++        })).unwrap_err();
++        assert!(failure.is::<crate::budget::MemoryLimit>());
++        assert_eq!(heap.gc_state(), GcState::Pause);
++        assert_eq!(heap.allgc_count(), 2);
++        heap.reset_memory_trip();
++        heap.full_collect(&OneRoot(Some(parent)));
++        assert_eq!(heap.allgc_count(), 2);
++        assert!(child.marker_calls.get() > 0);
++    }
++
++    #[test]
++    fn prepaid_collection_scratch_reclaims_garbage_at_the_quota() {
++        let heap = Heap::new();
++        let _guard = HeapGuard::push(&heap);
++        heap.unpause();
++        let parent = heap.allocate(Cell0 { next: Cell::new(None), marker_calls: Cell::new(0) });
++        for _ in 0..127 { heap.allocate(Cell0 { next: Cell::new(None), marker_calls: Cell::new(0) }); }
++        let ceiling = heap.memory_used();
++        heap.set_memory_limit(Some(ceiling));
++        heap.full_collect_with_post_mark(&OneRoot(Some(parent)), |_| {
++            let mut scratch = IdentityHashSet::with_capacity(128);
++            for i in 0..128 { scratch.insert(i); }
++            assert!(heap.memory_used() <= ceiling);
++        });
++        assert_eq!(heap.allgc_count(), 1);
++        assert!(heap.memory_used() < ceiling);
++        heap.allocate(Cell0 { next: Cell::new(None), marker_calls: Cell::new(0) });
++        heap.full_collect(&OneRoot(Some(parent)));
++        assert_eq!(heap.allgc_count(), 1);
++        assert_eq!(heap.collection_bytes.get(), 0);
+     }
+ 
+     #[test]
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -8,6 +8,7 @@
+ //! tree limited to compiled modules so unsafe audits reflect the active build.
+ 
+ pub mod heap;
++pub mod budget;
+ 
+ pub use heap::{
+     detached_allocations, with_current_heap, BootstrapScope, Color,

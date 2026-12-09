@@ -11,6 +11,127 @@ fn catalog() -> &'static Catalog {
         serde_json::from_str(include_str!("catalog.json")).expect("command metadata")
     })
 }
+fn documentation() -> &'static BTreeMap<String, Value> {
+    static ENTRIES: OnceLock<BTreeMap<String, Value>> = OnceLock::new();
+    // Public protocol documentation captured from the pinned Redis 8.12.0
+    // distribution. Only registered commands are exposed below.
+    ENTRIES.get_or_init(|| {
+        serde_json::from_str(include_str!("documentation.json")).expect("command documentation")
+    })
+}
+
+fn document(out: &mut Vec<u8>, value: &Value, ver: RespVersion) {
+    match value {
+        Value::String(s) => keyspec_string(out, s),
+        Value::Number(n) => int(out, n.as_i64().expect("documentation integer")),
+        Value::Array(values) => {
+            count(out, b'*', values.len());
+            for value in values {
+                document(out, value, ver);
+            }
+        }
+        Value::Object(fields) => {
+            let resp3 = ver == RespVersion::Resp3;
+            count(
+                out,
+                if resp3 { b'%' } else { b'*' },
+                fields.len() * if resp3 { 1 } else { 2 },
+            );
+            for (key, value) in fields {
+                keyspec_string(out, key);
+                if matches!(key.as_str(), "flags" | "doc_flags") {
+                    list(out, value, ver);
+                } else if key == "history" {
+                    let values = value.as_array().expect("documentation history");
+                    count(out, if resp3 { b'~' } else { b'*' }, values.len());
+                    for value in values {
+                        document(out, value, ver);
+                    }
+                } else if key == "subcommands" {
+                    let children = value.as_array().expect("documentation children");
+                    let children = children.iter().filter_map(|name| {
+                        let (name, row) = named(name.as_str()?.as_bytes())?;
+                        Some((row[0].as_str()?, documentation().get(name)?))
+                    });
+                    count(
+                        out,
+                        if resp3 { b'%' } else { b'*' },
+                        children.clone().count() * if resp3 { 1 } else { 2 },
+                    );
+                    for (name, value) in children {
+                        keyspec_string(out, name);
+                        document(out, value, ver);
+                    }
+                } else {
+                    document(out, value, ver);
+                }
+            }
+        }
+        _ => unreachable!("command documentation value"),
+    }
+}
+
+fn documents(a: Args<'_>, out: &mut Vec<u8>, ver: RespVersion) {
+    let names = if a.len() == 2 {
+        top().collect::<Vec<_>>()
+    } else {
+        a.tail(2).filter_map(named).collect::<Vec<_>>()
+    };
+    let entries = names
+        .into_iter()
+        .filter_map(|(name, row)| Some((row[0].as_str()?, documentation().get(name)?)));
+    let resp3 = ver == RespVersion::Resp3;
+    let start = out.len();
+    count(
+        out,
+        if resp3 { b'%' } else { b'*' },
+        entries.clone().count() * if resp3 { 1 } else { 2 },
+    );
+    for (name, value) in entries {
+        keyspec_string(out, name);
+        document(out, value, ver);
+        if out.len() - start > resp::MAX_FRAME {
+            out.truncate(start);
+            resp::error(out, "-ERR array reply exceeds service limit");
+            return;
+        }
+    }
+}
+
+fn help(a: Args<'_>, out: &mut Vec<u8>) {
+    if a.len() != 2 {
+        resp::wrong_arity(out, b"command|help");
+        return;
+    }
+    let lines = [
+        "COMMAND <subcommand> [<arg> [value] [opt] ...]. Subcommands are:",
+        "(no subcommand)",
+        "    Return details about all Redis commands.",
+        "COUNT",
+        "    Return the total number of commands in this Redis server.",
+        "LIST",
+        "    Return a list of all commands in this Redis server.",
+        "INFO [<command-name> ...]",
+        "    Return details about multiple Redis commands.",
+        "    If no command names are given, documentation details for all",
+        "    commands are returned.",
+        "DOCS [<command-name> ...]",
+        "    Return documentation details about multiple Redis commands.",
+        "    If no command names are given, documentation details for all",
+        "    commands are returned.",
+        "GETKEYS <full-command>",
+        "    Return the keys from a full Redis command.",
+        "GETKEYSANDFLAGS <full-command>",
+        "    Return the keys and the access flags from a full Redis command.",
+        "HELP",
+        "    Print this help.",
+    ];
+    count(out, b'*', lines.len());
+    for line in lines {
+        out.push(b'+');
+        resp::error(out, line);
+    }
+}
 fn keyspec_string(out: &mut Vec<u8>, s: &str) {
     resp::bulk(out, Some(s.as_bytes()));
 }
@@ -28,6 +149,21 @@ fn list(out: &mut Vec<u8>, vals: &Value, ver: RespVersion) {
     for v in values {
         out.push(b'+');
         resp::error(out, v.as_str().unwrap());
+    }
+}
+fn tips(out: &mut Vec<u8>, vals: &Value, ver: RespVersion) {
+    let values = vals.as_array().expect("command tips");
+    count(
+        out,
+        if ver == RespVersion::Resp3 {
+            b'~'
+        } else {
+            b'*'
+        },
+        values.len(),
+    );
+    for value in values {
+        keyspec_string(out, value.as_str().expect("command tip"));
     }
 }
 fn spec(out: &mut Vec<u8>, value: &Value, ver: RespVersion) {
@@ -79,7 +215,7 @@ fn emit_info(name: &str, row: &[Value], out: &mut Vec<u8>, v: RespVersion) {
         int(out, field.as_i64().unwrap());
     }
     list(out, &row[6], v);
-    list(out, &row[7], v);
+    tips(out, &row[7], v);
     spec(out, &row[8], v);
     let prefix = format!("{name}|");
     let children = catalog()
@@ -113,7 +249,11 @@ pub(crate) fn acl_commands() -> &'static BTreeMap<String, Vec<Value>> {
 
 pub(super) fn run(a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) {
     let sub = a.get(1).unwrap_or(b"INFO");
-    if sub.eq_ignore_ascii_case(b"COUNT") {
+    if sub.eq_ignore_ascii_case(b"DOCS") {
+        documents(a, out, v);
+    } else if sub.eq_ignore_ascii_case(b"HELP") {
+        help(a, out);
+    } else if sub.eq_ignore_ascii_case(b"COUNT") {
         if a.len() != 2 {
             resp::wrong_arity(out, b"command|count");
         } else {
@@ -157,22 +297,11 @@ pub(super) fn run(a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) {
                     .iter()
                     .filter_map(Value::as_str)
                     .any(|tag| tag.as_bytes()[1..].eq_ignore_ascii_case(p)),
-                Some((k, p)) if k.eq_ignore_ascii_case(b"MODULE") => {
-                    let family: &[u8] = if key.starts_with("json.") {
-                        b"ReJSON".as_slice()
-                    } else if key.starts_with("ts.") {
-                        b"timeseries"
-                    } else if key.starts_with("ft.") {
-                        b"search"
-                    } else if row[2].as_array().unwrap().iter().any(|x| x == "module")
-                        && key.starts_with('v')
-                    {
-                        b"vectorset"
-                    } else {
-                        b""
-                    };
-                    !family.is_empty() && family.eq_ignore_ascii_case(p)
-                }
+                Some((k, p)) if k.eq_ignore_ascii_case(b"MODULE") => documentation()
+                    .get(key)
+                    .and_then(|doc| doc.get("module"))
+                    .and_then(Value::as_str)
+                    .is_some_and(|module| module.as_bytes().eq_ignore_ascii_case(p)),
                 _ => {
                     resp::error(out, "-ERR syntax error");
                     return;

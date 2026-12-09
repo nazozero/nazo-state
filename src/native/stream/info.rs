@@ -53,8 +53,7 @@ impl<B: NativeBackend> Native<B> {
             };
             let (base, registry) = nodes::split(records.data)?;
             let node_info = nodes::stats(nodes::split(base)?.1)?;
-            let producer =
-                idempotency::Registry::decode(registry, self.0.native_time_millis())?.info();
+            let producer = idempotency::Registry::decode(registry)?.info();
             render(StreamInfo {
                 nodes: node_info,
                 producer,
@@ -185,15 +184,6 @@ fn lag(
     ))
 }
 
-fn first_id(records: Pack<'_>) -> io::Result<Id> {
-    let mut data = records.data;
-    if records.count == 0 {
-        Ok((0, 0))
-    } else {
-        read_id(&mut data)
-    }
-}
-
 fn lag_with_first(
     meta: StreamMeta,
     len: usize,
@@ -306,8 +296,7 @@ impl<B: NativeBackend> Native<B> {
             )?;
             let (base, registry) = nodes::split(records.data)?;
             let node_info = nodes::stats(nodes::split(base)?.1)?;
-            let producer =
-                idempotency::Registry::decode(registry, self.0.native_time_millis())?.info();
+            let producer = idempotency::Registry::decode(registry)?.info();
             render(StreamFullInfo {
                 nodes: node_info,
                 producer,

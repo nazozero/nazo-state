@@ -68,14 +68,17 @@ fn take<'a>(input: &mut &'a [u8]) -> io::Result<&'a [u8]> {
 }
 
 impl<'a> Registry<'a> {
-    pub fn decode(mut raw: &'a [u8], now: u64) -> io::Result<Self> {
-        let mut state = Self {
-            duration: 100,
-            max_size: 100,
+    pub fn configured(config: StreamConfig) -> Self {
+        Self {
+            duration: config.idmp_duration,
+            max_size: config.idmp_max_size,
             added: 0,
             duplicates: 0,
             producers: BTreeMap::new(),
-        };
+        }
+    }
+    pub fn decode(mut raw: &'a [u8]) -> io::Result<Self> {
+        let mut state = Self::configured(StreamConfig::default());
         if raw.is_empty() {
             return Ok(state);
         }
@@ -86,7 +89,6 @@ impl<'a> Registry<'a> {
         if !(1..=86400).contains(&state.duration) || !(1..=10000).contains(&state.max_size) {
             return Err(corrupt());
         }
-        let expire = now.saturating_sub(state.duration * 1000);
         while !raw.is_empty() {
             let producer = take(&mut raw)?;
             let n = u32::from_le_bytes(take_array(&mut raw)?) as usize;
@@ -102,14 +104,34 @@ impl<'a> Registry<'a> {
                 }
                 entries.push_back((iid, id));
             }
-            while entries.front().is_some_and(|(_, id)| id.0 <= expire) {
-                entries.pop_front();
-            }
             if !entries.is_empty() && state.producers.insert(producer, entries).is_some() {
                 return Err(corrupt());
             }
         }
         Ok(state)
+    }
+    // IDMP expiry is an active maintenance operation, not a read-side lookup
+    // filter. A newly recorded old stream ID remains visible until that cycle.
+    pub fn expire(&mut self, now: u64) -> bool {
+        let Some(before) = now.checked_sub(self.duration * 1000) else {
+            return false;
+        };
+        let mut removed = false;
+        self.producers.retain(|_, entries| {
+            while entries.front().is_some_and(|(_, id)| id.0 <= before) {
+                entries.pop_front();
+                removed = true;
+            }
+            !entries.is_empty()
+        });
+        removed
+    }
+
+    pub fn next_expiration(&self) -> Option<u64> {
+        self.producers
+            .values()
+            .filter_map(|entries| entries.front()?.1.0.checked_add(self.duration * 1000))
+            .min()
     }
     pub fn info(&self) -> StreamProducerInfo {
         StreamProducerInfo {
@@ -169,4 +191,33 @@ pub(super) fn replace(
     registry.encode(&mut out)?;
     groups::suffix(&mut out, groups);
     Ok(out)
+}
+
+pub(in crate::native) fn tracked(value: &[u8]) -> bool {
+    if !matches!(value, [super::super::ESC, b'y' | b'Y', ..]) {
+        return false;
+    }
+    open(Some(value))
+        .and_then(|(_, pack)| nodes::split(pack.data))
+        .is_ok_and(|(_, registry)| registry.len() > 24)
+}
+
+pub(in crate::native) fn next_expiration(value: &[u8]) -> io::Result<Option<u64>> {
+    let (_, pack) = open(Some(value))?;
+    Ok(Registry::decode(nodes::split(pack.data)?.1)?.next_expiration())
+}
+
+pub(in crate::native) fn expire(value: &[u8], now: u64) -> io::Result<Change<Vec<u8>>> {
+    let (meta, pack) = open(Some(value))?;
+    let mut registry = Registry::decode(nodes::split(pack.data)?.1)?;
+    if registry.expire(now) {
+        Ok(Change::set(replace(
+            meta,
+            pack,
+            groups::split(Some(value))?.1,
+            &registry,
+        )?))
+    } else {
+        Ok(Change::Keep)
+    }
 }

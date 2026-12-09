@@ -1,9 +1,12 @@
 //! Live connection records. Registration and management use cold locks.
+pub(crate) mod pause;
+mod replies;
 use crate::{
     resp::{self, Args},
     resp_codec::RespVersion,
     session::Wake,
 };
+pub(crate) use replies::ReplyState;
 use std::{
     collections::BTreeMap,
     io,
@@ -21,6 +24,7 @@ pub(crate) struct Registry {
     clients: Mutex<BTreeMap<i64, Weak<Record>>>,
     origin: OnceLock<Instant>,
     tick: AtomicU64,
+    pause: Arc<pause::Pause>,
 }
 pub(crate) struct Record {
     pub id: i64,
@@ -30,6 +34,8 @@ pub(crate) struct Record {
     pub closed: AtomicBool,
     pub unblock: AtomicU8,
     pub waiting: AtomicBool,
+    pub postponed: AtomicBool,
+    executing: AtomicBool,
     socket: OnceLock<TcpStream>,
     notification: Mutex<Option<(Weak<Wake>, usize)>>,
     fields: Mutex<Fields>,
@@ -48,7 +54,7 @@ struct Fields {
     shard_subscriptions: usize,
     no_evict: bool,
 }
-fn text_reply(out: &mut Vec<u8>, text: &[u8], version: RespVersion) {
+pub(crate) fn text_reply(out: &mut Vec<u8>, text: &[u8], version: RespVersion) {
     if version == RespVersion::Resp2 {
         resp::bulk(out, Some(text));
     } else {
@@ -72,6 +78,8 @@ impl Record {
             closed: AtomicBool::new(false),
             unblock: AtomicU8::new(0),
             waiting: AtomicBool::new(false),
+            postponed: AtomicBool::new(false),
+            executing: AtomicBool::new(false),
             socket: OnceLock::new(),
             notification: Mutex::new(None),
             fields: Mutex::new(Fields {
@@ -126,7 +134,7 @@ impl Record {
         *self.notification.lock().unwrap() = Some((Arc::downgrade(wake), slot));
         self.waiting.store(true, Ordering::Release);
     }
-    fn wake(&self) {
+    pub(crate) fn wake(&self) {
         if let Some((wake, slot)) = self.notification.lock().unwrap().as_ref()
             && let Some(wake) = wake.upgrade()
         {
@@ -198,12 +206,11 @@ impl Registry {
             .insert(record.id, Arc::downgrade(record));
         self.observe(record);
     }
-    pub(crate) fn tick(&self, at: Instant) {
+    pub(crate) fn tick(&self, at: Instant) -> u64 {
         let origin = self.origin.get_or_init(|| at);
-        self.tick.fetch_max(
-            at.saturating_duration_since(*origin).as_millis() as u64,
-            Ordering::Relaxed,
-        );
+        let millis = at.saturating_duration_since(*origin).as_millis() as u64;
+        self.tick.fetch_max(millis, Ordering::Relaxed);
+        millis
     }
     pub(crate) fn observe(&self, record: &Record) {
         record
@@ -229,14 +236,17 @@ impl Registry {
         let mut records = self.clients.lock().unwrap();
         let mut live = Vec::new();
         records.retain(|_, record| {
-            if let Some(record) = record.upgrade()
-                && !record.closed.load(Ordering::Acquire)
-            {
-                live.push(record);
-                true
-            } else {
-                false
+            if let Some(record) = record.upgrade() {
+                if !record.closed.load(Ordering::Acquire) {
+                    live.push(record);
+                    return true;
+                }
+                // KILL closes the transport before its running storage
+                // command necessarily finishes. Admission barriers must still
+                // be able to find that in-flight activity.
+                return record.executing.load(Ordering::SeqCst);
             }
+            false
         });
         live
     }
@@ -450,7 +460,9 @@ impl Registry {
                 .get(&id)
                 .and_then(Weak::upgrade);
             let blocked = record.is_some_and(|record| {
-                if record.waiting.load(Ordering::Acquire) {
+                if record.waiting.load(Ordering::Acquire)
+                    && !record.postponed.load(Ordering::Acquire)
+                {
                     record.unblock.store(mode, Ordering::Release);
                     record.wake();
                     true

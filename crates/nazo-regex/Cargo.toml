@@ -3,9 +3,10 @@ name = "nazo-regex"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.100"
-description = "Byte-oriented TRE expressions for Redis-compatible array predicates"
+description = "Pure Rust byte expressions for Redis-compatible array predicates"
 license = "BSD-2-Clause"
 publish = false
 
-[build-dependencies]
-cc = "1"
+[dependencies]
+regex-automata = { version = "0.4.19", default-features = false, features = ["std", "syntax", "meta", "nfa-pikevm", "hybrid", "perf"] }
+regex-syntax = { version = "0.8.12", default-features = false, features = ["std"] }

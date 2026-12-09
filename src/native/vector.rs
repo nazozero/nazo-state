@@ -357,29 +357,6 @@ impl<B: NativeBackend> Native<B> {
             }))
         })
     }
-    #[cfg(feature = "search")]
-    pub(super) fn nearest_documents(
-        &self,
-        key: &[u8],
-        vector: &[f32],
-        limit: usize,
-        ef: usize,
-    ) -> io::Result<Vec<Vec<u8>>> {
-        self.with_vectors(key, |v| {
-            let Some(v) = v else { return Ok(Vec::new()) };
-            if v.config.dim != vector.len() {
-                return Err(invalid("ERR vector dimension mismatch"));
-            }
-            let q = v.config.enc.encode(vector)?;
-            let entry = v.descend(&q, 0)?;
-            v.search(&q, entry, 0, ef.max(limit).min(v.count))?
-                .into_iter()
-                .take(limit)
-                .map(|(_, id)| Ok(v.row(id)?.member.to_vec()))
-                .collect()
-        })
-    }
-
     pub fn vcard(&self, key: &[u8]) -> io::Result<usize> {
         self.with_vectors(key, |v| Ok(v.map_or(0, |v| v.count)))
     }

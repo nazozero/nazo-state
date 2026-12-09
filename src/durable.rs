@@ -392,8 +392,14 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     pub fn array_config(&self) -> crate::native::ArrayConfig {
         self.inner.array_config()
     }
+    pub fn stream_config(&self) -> crate::native::StreamConfig {
+        self.inner.stream_config()
+    }
     pub fn set_array_config(&self, config: crate::native::ArrayConfig) -> io::Result<()> {
         self.inner.set_array_config(config)
+    }
+    pub fn set_stream_config(&self, config: crate::native::StreamConfig) -> io::Result<()> {
+        self.inner.set_stream_config(config)
     }
     pub(crate) fn native_expiry_enable(&self, enabled: bool) {
         self.inner.set_active_expiry(enabled);
@@ -403,6 +409,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     }
     pub(crate) fn native_expiry_replica(&self, replica: bool) {
         self.inner.set_replica_mode(replica);
+    }
+    pub(crate) fn native_expiry_pause(&self, until: u64) {
+        self.inner.set_expiry_pause(until);
     }
     pub(crate) fn native_expiry_lazy_enabled(&self) -> bool {
         self.inner.lazy_expiry_enabled()
@@ -1023,6 +1032,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let mut operations = smallvec::SmallVec::<[WalOp<'_>; 2]>::new();
         for ((key, row), edit) in edits {
             let op = match edit {
+                crate::TransactionEdit::Touch => None,
                 crate::TransactionEdit::Value(change) => {
                     self.update_operation(key, row, change, &mut times)?
                 }

@@ -121,12 +121,17 @@ fn encode_members<'a>(
     materialize(encode_set_expirations(&unique))
 }
 
-fn expiring_listpack(op: u8, s: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
+fn expiring_listpack(
+    op: u8,
+    s: &mut &[u8],
+    budget: &mut usize,
+    version: u16,
+) -> Result<Vec<u8>, String> {
     if op != 23 {
         minimum(s)?;
     }
     let encoded = string(s, budget)?;
-    let entries = listpack_typed(&encoded)?;
+    let entries = listpack_typed(&encoded, version)?.entries;
     if op == 34 {
         let (pairs, remainder) = entries.as_chunks::<2>();
         if !remainder.is_empty() {
@@ -205,9 +210,13 @@ pub(super) fn template(
     Ok(())
 }
 
-fn template_fields(s: &mut &[u8], budget: &mut usize) -> Result<Vec<Vec<u8>>, String> {
+fn template_fields(
+    s: &mut &[u8],
+    budget: &mut usize,
+    version: u16,
+) -> Result<Vec<Vec<u8>>, String> {
     let fields = match length(s)? {
-        0 => listpack(&string(s, budget)?)?,
+        0 => listpack(&string(s, budget)?, version)?,
         1 => {
             let count = length(s)?;
             strings(s, budget, count)?
@@ -218,9 +227,13 @@ fn template_fields(s: &mut &[u8], budget: &mut usize) -> Result<Vec<Vec<u8>>, St
     Ok(fields)
 }
 
-fn template_values(s: &mut &[u8], budget: &mut usize) -> Result<(i64, Vec<Vec<u8>>), String> {
+fn template_values(
+    s: &mut &[u8],
+    budget: &mut usize,
+    version: u16,
+) -> Result<(i64, Vec<Vec<u8>>), String> {
     let raw = string(s, budget)?;
-    let mut entries = listpack_typed(&raw)?.into_iter();
+    let mut entries = listpack_typed(&raw, version)?.entries.into_iter();
     let (identifier, is_integer) = entries.next().ok_or("missing RDB template identifier")?;
     if !is_integer {
         return Err("invalid RDB template identifier encoding".into());
@@ -249,14 +262,15 @@ pub(super) fn decode(
     s: &mut &[u8],
     budget: &mut usize,
     templates: Option<&Templates>,
+    version: u16,
 ) -> Result<Vec<u8>, String> {
     match op {
         22 | 24 | 35 => metadata(op, s, budget),
-        23 | 25 | 34 => expiring_listpack(op, s, budget),
+        23 | 25 | 34 => expiring_listpack(op, s, budget, version),
         29 | 31 => {
-            let fields = template_fields(s, budget)?;
+            let fields = template_fields(s, budget, version)?;
             let values = if op == 29 {
-                template_values(s, budget)?.1
+                template_values(s, budget, version)?.1
             } else {
                 strings(s, budget, fields.len())?
             };
@@ -265,7 +279,7 @@ pub(super) fn decode(
         30 | 32 => {
             let templates = templates.ok_or("template references require an RDB snapshot")?;
             let (id, packed_values) = if op == 30 {
-                let (id, values) = template_values(s, budget)?;
+                let (id, values) = template_values(s, budget, version)?;
                 (
                     usize::try_from(id).map_err(|_| "negative RDB template identifier")?,
                     Some(values),

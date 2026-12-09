@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Cursor flow in RESP2/3, including page exhaustion and source mutation."""
 import argparse
+from copy import deepcopy
 import json
 import pathlib
 import tempfile
@@ -11,10 +12,13 @@ from wire import Connection
 
 def flow(a, b, version):
     cursor = [None, None]
+    failed = False
     name = f"i{version}"
     prefix = f"cursor{version}/"
     def command(left, right=None, page=False):
+        nonlocal failed
         actual = [a.request(*left), b.request(*(right or left))]
+        raw = deepcopy(actual)
         if page:
             for i, response in enumerate(actual):
                 assert response[0] == "*" and response[1][1][0] == ":", response
@@ -23,7 +27,11 @@ def flow(a, b, version):
         if left[:2] == ["FT.CURSOR", "READ"] and actual[0][0] == "-":
             for i in range(2):
                 actual[i][1] = actual[i][1].replace(str(cursor[i]), "<cursor>")
-        print(json.dumps({"protocol":version,"request":left[:3],"candidate":actual[0],"reference":actual[1],"equal":actual[0]==actual[1]}),flush=True)
+        equal = actual[0] == actual[1]
+        failed |= not equal
+        print(json.dumps({"protocol":version,"request":left,"reference_request":right or left,
+                          "candidate":raw[0],"reference":raw[1],"equal":equal,
+                          "comparison":"cursor IDs mapped by returned page; other fields exact"}),flush=True)
     command(["FT.CREATE",name,"PREFIX",1,prefix,"SCHEMA","n","NUMERIC"])
     for i in range(4):
         command(["HSET",prefix+str(i),"n",i])
@@ -39,6 +47,7 @@ def flow(a, b, version):
     command(["FT.CURSOR","GC",name,0])
     command(["FT.AGGREGATE",name,"*","LOAD",1,"@n","SORTBY",2,"@n","ASC","WITHCURSOR","COUNT",100],page=True)
     command(["FT.DROPINDEX",name])
+    return not failed
 
 
 def main():
@@ -51,9 +60,11 @@ def main():
         tmp=pathlib.Path(stack.enter_context(tempfile.TemporaryDirectory()))
         rp=stack.enter_context(reference(args,"distribution"))
         np=stack.enter_context(running([args.candidate,"127.0.0.1:0","16"],tmp))
+        passed = []
         for version in (2,3):
             a,b=Connection(np,version),Connection(rp,version)
-            stack.callback(a.close);stack.callback(b.close);flow(a,b,version)
+            stack.callback(a.close);stack.callback(b.close);passed.append(flow(a,b,version))
+    raise SystemExit(not all(passed))
 
 if __name__=="__main__":
     main()

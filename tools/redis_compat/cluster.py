@@ -66,6 +66,8 @@ def run(candidate, cli, reference=None):
             assert request(owner,"MGET","{a}:a","{b}:b",protocol=protocol)[1].startswith("CROSSSLOT ")
             assert request(owner,"SELECT",0,protocol=protocol)==["+","OK"]
             assert request(owner,"SELECT",1,protocol=protocol)==["-","ERR SELECT is not allowed in cluster mode"]
+            assert request(owner,"SWAPDB",0,0,protocol=protocol)==["-","ERR SWAPDB is not allowed in cluster mode"]
+            assert request(owner,"SWAPDB","bad","bad",protocol=protocol)==["-","ERR SWAPDB is not allowed in cluster mode"]
             moved.append({"protocol":protocol,"slot":int(slot),"owner":owner})
         sub=Connection(ports[0],3)
         stack.callback(sub.close)
@@ -99,6 +101,21 @@ def run(candidate, cli, reference=None):
         assert ask.request("ASKING")==["+","OK"]
         assert ask.request("SET","{cluster}:migrated","imported")==["+","OK"]
         assert ask.request("GET","{cluster}:migrated")==["-",f"MOVED {slot} 127.0.0.1:{owner}"]
+        payload = bytes.fromhex(request(owner, "DUMP", "{cluster}:key")[1])
+        for protocol in (2, 3):
+            importing = Connection(other, protocol)
+            stack.callback(importing.close)
+            restored = f"{{cluster}}:restore-asking:{protocol}"
+            # The alias has an implicit, command-local ASKING flag. Ordinary
+            # RESTORE remains routed to the owner, and the next GET must not
+            # inherit the alias's permission to serve an importing slot.
+            assert importing.request("RESTORE", restored, 0, payload) == ["-", f"MOVED {slot} 127.0.0.1:{owner}"]
+            assert importing.request("RESTORE-ASKING", restored, 0, payload) == ["+", "OK"]
+            assert importing.request("RESTORE-ASKING", restored, "bad", b"bad") == ["-", "BUSYKEY Target key name already exists."]
+            assert importing.request("GET", restored) == ["-", f"MOVED {slot} 127.0.0.1:{owner}"]
+            assert importing.request("ASKING") == ["+", "OK"]
+            assert importing.request("GET", restored) == ["$", b"value".hex()]
+            assert importing.request("GET", restored) == ["-", f"MOVED {slot} 127.0.0.1:{owner}"]
         assert request(other,"CLUSTER","SETSLOT",slot,"STABLE")==["+","OK"]
         assert request(owner,"CLUSTER","SETSLOT",slot,"STABLE")==["+","OK"]
         i=ports.index(owner)
@@ -111,6 +128,8 @@ def run(candidate, cli, reference=None):
         return {"official_cli_create":True,"official_cli_check":True,"cluster_bus":"Redis RCmb protocol v1",
                 "nodes":3,"reference_nodes":int(reference is not None),"slots":16384,"moved":moved,"crossslot_rejected":True,
                 "global_publish_cross_node":True,"sharded_pubsub":True,"ask_import":True,
+                "restore_asking_implicit_import_and_no_session_flag_leak":True,
+                "swapdb_rejected_in_cluster_before_index_parsing":True,
                 "node_id_slots_and_data_after_restart":True}
 
 

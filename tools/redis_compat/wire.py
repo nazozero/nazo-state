@@ -1,12 +1,39 @@
 """Binary-safe RESP observations. Preserve distinct nulls, errors and aggregate types."""
+from contextlib import contextmanager
+from contextvars import ContextVar
+from copy import deepcopy
 import socket
 
 
+_observations = ContextVar("redis_compat_observations", default=None)
+
+
+@contextmanager
+def recording():
+    """Capture actual requests without changing a scenario's comparison rules.
+
+    A connection retains the recorder when created, including requests later
+    made by a blocking-read thread. Replies are copied before a scenario maps
+    nondeterministic IDs or validates elapsed times.
+    """
+    rows = []
+    token = _observations.set(rows)
+    try:
+        yield rows
+    finally:
+        _observations.reset(token)
+
+
 def equivalent(case, expected, actual):
-    if case == 'collection sort unordered set output':
+    from hybrid_cases import equivalent as hybrid_equivalent
+    hybrid = hybrid_equivalent(case, expected, actual)
+    if hybrid is not None:
+        return hybrid
+    if case in ('collection sort unordered set output', 'set member expiry unordered output',
+                'administration unordered names'):
         # SORT BY a constant preserves the set's unspecified iteration order.
         # Keep both raw replies in the evidence and compare the complete multiset.
-        return (expected[0] == actual[0] == '*' and isinstance(expected[1], list)
+        return (expected[0] == actual[0] and expected[0] in ('*', '~') and isinstance(expected[1], list)
                 and isinstance(actual[1], list)
                 and sorted(expected[1], key=repr) == sorted(actual[1], key=repr))
     return expected == actual
@@ -14,6 +41,8 @@ def equivalent(case, expected, actual):
 
 class Connection:
     def __init__(self, port, protocol=2):
+        self.observations = _observations.get()
+        self.port = port
         self.sock = socket.create_connection(("127.0.0.1", port), timeout=4)
         self.reader = self.sock.makefile("rb")
         if protocol == 3:
@@ -32,7 +61,17 @@ class Connection:
         for arg in args:
             body.extend((b"$%d\r\n" % len(arg), arg, b"\r\n"))
         self.sock.sendall(b"".join(body))
-        return self.read()
+        try:
+            reply = self.read()
+        except (OSError, EOFError, ValueError) as error:
+            if self.observations is not None:
+                self.observations.append({"port": self.port, "request_hex": [v.hex() for v in args],
+                                          "transport_error": type(error).__name__})
+            raise
+        if self.observations is not None:
+            self.observations.append({"port": self.port, "request_hex": [v.hex() for v in args],
+                                      "response": deepcopy(reply)})
+        return reply
 
     def read(self):
         line = self.reader.readline()

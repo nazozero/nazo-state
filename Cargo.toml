@@ -45,9 +45,21 @@ codegen-units = 1
 
 [workspace]
 resolver = "3"
-members = [".", "crates/nazo-regex", "crates/nazo-linux-io", "crates/nazo-state-server", "crates/nazo-shard-persistence", "crates/nazo-shard-journal"]
+members = [".", "crates/nazo-lua-libraries", "crates/nazo-regex", "crates/nazo-linux-io", "crates/nazo-state-server", "crates/nazo-shard-persistence", "crates/nazo-shard-journal"]
 default-members = ["."]
+exclude = ["crates/nazo-lua-parser", "crates/nazo-lua-gc", "crates/nazo-lua-types", "crates/nazo-lua-vm", "crates/nazo-lua-stdlib", "crates/nazo-lua-runtime", "crates/nazo-lua-lexer"]
 
 [[example]]
 name = "consume_once"
 required-features = ["persistence"]
+
+
+[patch.crates-io]
+lua-parse = { path = "crates/nazo-lua-parser" }
+
+lua-gc = { path = "crates/nazo-lua-gc" }
+lua-types = { path = "crates/nazo-lua-types" }
+lua-vm = { path = "crates/nazo-lua-vm" }
+lua-stdlib = { path = "crates/nazo-lua-stdlib" }
+omnilua = { path = "crates/nazo-lua-runtime" }
+lua-lex = { path = "crates/nazo-lua-lexer" }

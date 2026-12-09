@@ -141,6 +141,9 @@ impl<B: NativeBackend> NativeBackend for Keyspace<B> {
     fn native_array_config(&self) -> crate::native::ArrayConfig {
         self.backend.native_array_config()
     }
+    fn native_stream_config(&self) -> crate::native::StreamConfig {
+        self.backend.native_stream_config()
+    }
     fn native_indexed_rename<R>(
         &self,
         keys: &[&[u8]],
@@ -195,6 +198,9 @@ impl<B: NativeBackend> NativeBackend for Keyspace<B> {
     }
     fn native_set_replica_mode(&self, replica: bool) {
         self.backend.native_set_replica_mode(replica);
+    }
+    fn native_set_expiry_pause(&self, until: u64) {
+        self.backend.native_set_expiry_pause(until);
     }
     fn native_lazy_expiry_enabled(&self) -> bool {
         self.backend.native_lazy_expiry_enabled()

@@ -5,7 +5,7 @@ use crate::{
     resp_codec::RespVersion,
     session::Waiters,
 };
-use nazo_state::native::ArrayConfig;
+use nazo_state::native::{ArrayConfig, StreamConfig};
 use std::{
     collections::BTreeSet,
     io,
@@ -23,6 +23,7 @@ pub(crate) struct Initial {
     pub lua_time_limit: u64,
     pub timeout: u64,
     pub array: ArrayConfig,
+    pub stream: StreamConfig,
 }
 impl Default for Initial {
     fn default() -> Self {
@@ -33,6 +34,7 @@ impl Default for Initial {
             lua_time_limit: 5000,
             timeout: 0,
             array: ArrayConfig::default(),
+            stream: StreamConfig::default(),
         }
     }
 }
@@ -68,6 +70,7 @@ impl Config {
     pub(crate) fn initialize(&self, db: &impl Engine) -> io::Result<()> {
         if let Some(initial) = INITIAL.get() {
             db.set_array_config(initial.array)?;
+            db.set_stream_config(initial.stream)?;
             self.install(initial);
         }
         if let Some(password) = crate::acl::OPTIONS
@@ -121,6 +124,7 @@ impl Config {
             lua_time_limit: self.lua_time_limit.load(Ordering::Relaxed),
             timeout: self.timeout(),
             array: db.array_config(),
+            stream: db.stream_config(),
         }
     }
     pub(crate) fn command(
@@ -133,6 +137,9 @@ impl Config {
     ) -> io::Result<bool> {
         if !args.at(0).eq_ignore_ascii_case(b"CONFIG") {
             return Ok(false);
+        }
+        if crate::commands::builtin_help(args, out) {
+            return Ok(true);
         }
         let Some(sub) = args.get(1) else {
             resp::wrong_arity(out, b"CONFIG");
@@ -163,6 +170,22 @@ impl Config {
                 (
                     b"array-sparse-kmin",
                     number(current.array.sparse_min as u64),
+                ),
+                (
+                    b"stream-node-max-bytes",
+                    number(current.stream.node_max_bytes),
+                ),
+                (
+                    b"stream-node-max-entries",
+                    number(current.stream.node_max_entries),
+                ),
+                (
+                    b"stream-idmp-duration",
+                    number(current.stream.idmp_duration),
+                ),
+                (
+                    b"stream-idmp-maxsize",
+                    number(current.stream.idmp_max_size as u64),
                 ),
                 (b"requirepass", values.password.clone()),
                 (
@@ -214,6 +237,7 @@ impl Config {
             let mut vector = None;
             let mut seen = BTreeSet::new();
             let mut last_array = None;
+            let mut stream_changed = false;
             for index in (2..args.len()).step_by(2) {
                 let (name, value) = (args.at(index), args.at(index + 1));
                 let lower = name.to_ascii_lowercase();
@@ -242,7 +266,7 @@ impl Config {
                         integer(value, 0, i64::MAX as u64, false).map(|n| next.lua_time_limit = n)
                     }
                     b"timeout" => {
-                        integer(value, 0, i64::MAX as u64, false).map(|n| next.timeout = n)
+                        integer(value, 0, i32::MAX as u64, false).map(|n| next.timeout = n)
                     }
                     b"array-slice-size" => {
                         last_array = Some(name);
@@ -255,6 +279,25 @@ impl Config {
                     b"array-sparse-kmin" => {
                         last_array = Some(name);
                         integer(value, 0, 256, false).map(|n| next.array.sparse_min = n as u32)
+                    }
+                    b"stream-node-max-bytes" => {
+                        stream_changed = true;
+                        integer(value, 0, i64::MAX as u64, true)
+                            .map(|n| next.stream.node_max_bytes = n)
+                    }
+                    b"stream-node-max-entries" => {
+                        stream_changed = true;
+                        integer(value, 0, i64::MAX as u64, false)
+                            .map(|n| next.stream.node_max_entries = n)
+                    }
+                    b"stream-idmp-duration" => {
+                        stream_changed = true;
+                        integer(value, 1, 86400, false).map(|n| next.stream.idmp_duration = n)
+                    }
+                    b"stream-idmp-maxsize" => {
+                        stream_changed = true;
+                        integer(value, 1, 10000, false)
+                            .map(|n| next.stream.idmp_max_size = n as usize)
                     }
                     b"requirepass" => {
                         password = Some(value.to_vec());
@@ -299,6 +342,9 @@ impl Config {
             }
             if last_array.is_some() {
                 db.set_array_config(next.array)?;
+            }
+            if stream_changed {
+                db.set_stream_config(next.stream)?;
             }
             if let Some(password) = password {
                 waiters.acl.set_password(&password);

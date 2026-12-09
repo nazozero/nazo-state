@@ -7,6 +7,7 @@ use std::{io, time::Instant};
 
 pub(crate) enum RowChange<W> {
     Value(Change<W>),
+    Touch,
     Expiration(Option<Instant>),
     Representation {
         value: W,
@@ -28,6 +29,7 @@ impl From<crate::TransactionEdit> for RowChange<Vec<u8>> {
     fn from(edit: crate::TransactionEdit) -> Self {
         match edit {
             crate::TransactionEdit::Value(change) => Self::Value(change),
+            crate::TransactionEdit::Touch => Self::Touch,
             crate::TransactionEdit::Expiration(at) => Self::Expiration(at),
             crate::TransactionEdit::Representation { value, expires_at } => {
                 Self::Representation { value, expires_at }
@@ -293,6 +295,10 @@ impl ByteStore {
             _ => {}
         }
         match change {
+            RowChange::Touch => {
+                table.touch(key);
+                None
+            }
             RowChange::Representation { value, expires_at } => {
                 table.put_representation(&self.hash, hash, bucket, key, value.into(), expires_at)
             }

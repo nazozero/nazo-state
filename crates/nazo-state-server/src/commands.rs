@@ -16,9 +16,11 @@ mod catalog;
 mod collections;
 pub(crate) use catalog::{acl_commands, acl_metadata};
 pub(super) use catalog::{key_arguments, replica_write, script_access, validate_family};
-mod geo;
+pub(crate) mod geo;
 pub(crate) mod groups;
 mod hfield;
+mod help;
+pub(crate) use help::{run as builtin_help, validate as validate_builtin_help};
 mod hll;
 mod iterate;
 mod json;
@@ -33,6 +35,7 @@ mod sort;
 mod sorted;
 mod sorted_transfer;
 mod strings;
+mod suggest;
 pub(crate) mod timeseries;
 mod vector;
 
@@ -40,6 +43,9 @@ pub(super) struct Adapter<'a, E>(pub(super) &'a E);
 impl<E: Engine> NativeBackend for Adapter<'_, E> {
     fn native_array_config(&self) -> nazo_state::native::ArrayConfig {
         self.0.array_config()
+    }
+    fn native_stream_config(&self) -> nazo_state::native::StreamConfig {
+        self.0.stream_config()
     }
     fn native_indexed_rename<R>(
         &self,
@@ -522,6 +528,9 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
     {
         return probabilistic::execute(adapter.0, name, a, out, v);
     }
+    if name.starts_with(b"FT.SUG") {
+        return suggest::run(&db, name, a, out, v);
+    }
     if name.starts_with(b"TS.") {
         return timeseries::execute(adapter.0, name, a, out, v);
     }
@@ -556,7 +565,7 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
     if bitmap::run(&db, adapter.0, name, a, out, v)? {
         return Ok(true);
     }
-    if geo::run(&db, name, a, out, v)? {
+    if geo::run(adapter.0, name, a, out, v)? {
         if name == b"GEOADD"
             && let Some(key) = a.get(1)
         {
@@ -817,7 +826,9 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
             }
             let target = target.map(|threshold| StreamTrim {
                 threshold,
-                approximate_limit: approximate.then_some(limit.unwrap_or(10000)),
+                approximate_limit: approximate.then(|| {
+                    limit.unwrap_or_else(|| adapter.0.stream_config().approximate_trim_limit())
+                }),
             });
             let policy = policy.unwrap_or(StreamDeletePolicy::KeepReferences);
             if adding {

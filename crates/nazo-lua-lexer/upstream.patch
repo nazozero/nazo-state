@@ -1,0 +1,76 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -13,6 +13,8 @@
+ //!
+ //! [`LuaVersion`]: lua_types::LuaVersion
+ 
++use lua_vm::budget::{Buffer, Map};
++
+ use std::io::Write as IoWrite;
+ 
+ use lua_types::gc::GcRef;
+@@ -27,12 +29,12 @@
+ ///
+ /// TODO: ZIO/LexBuffer will move to lua_vm::zio (separate refactor).
+ pub struct LexBuffer {
+-    buffer: Vec<u8>,
++    buffer: Buffer<u8>,
+ }
+ 
+ impl LexBuffer {
+     pub fn new() -> Self {
+-        LexBuffer { buffer: Vec::new() }
++        LexBuffer { buffer: Buffer::new() }
+     }
+ 
+     pub fn len(&self) -> usize {
+@@ -88,10 +90,10 @@
+     /// The copy is an ownership requirement, not a leftover C idiom: the caller
+     /// next passes these bytes to `new_string`, which needs `&mut LexState`, so
+     /// the borrow of the buffer must end first.
+-    fn trim_ends(&self, n: usize) -> Vec<u8> {
++    fn trim_ends(&self, n: usize) -> Buffer<u8> {
+         match self.buffer.len().checked_sub(2 * n) {
+-            Some(_) => self.buffer[n..self.buffer.len() - n].to_vec(),
+-            None => Vec::new(),
++            Some(_) => Buffer::from_slice(&self.buffer[n..self.buffer.len() - n]),
++            None => Buffer::new(),
+         }
+     }
+ 
+@@ -100,7 +102,7 @@
+     /// Used for identifiers/keywords, where the entire buffer is the token. As
+     /// with [`trim_ends`](Self::trim_ends) the copy releases the buffer borrow
+     /// before `new_string` takes `&mut LexState`.
+-    fn to_owned_text(&self) -> Vec<u8> {
++    fn to_owned_text(&self) -> Buffer<u8> {
+         self.buffer.clone()
+     }
+ 
+@@ -346,7 +348,7 @@
+     /// already share identity via the global `interned_lt` pool, but long
+     /// strings (>40 bytes) are not globally interned and need this session-level
+     /// map. Keyed by the string bytes; populated lazily by `new_string`.
+-    pub long_str_anchor: std::collections::HashMap<Vec<u8>, GcRef<LuaString>>,
++    pub long_str_anchor: Map<Buffer<u8>, GcRef<LuaString>>,
+     pub dyd: Option<()>,
+     pub source: GcRef<LuaString>,
+     pub envn: GcRef<LuaString>,
+@@ -665,7 +667,7 @@
+         return Ok(existing.clone());
+     }
+     let ts = intern_str_stub(state, bytes)?;
+-    ls.long_str_anchor.insert(bytes.to_vec(), ts.clone());
++    ls.long_str_anchor.insert(Buffer::from_slice(bytes), ts.clone());
+     Ok(ts)
+ }
+ 
+@@ -1604,7 +1606,7 @@
+             z: ZIO::from_bytes(Vec::new()),
+             buff: LexBuffer::new(),
+             h: None,
+-            long_str_anchor: std::collections::HashMap::new(),
++            long_str_anchor: Map::new(),
+             dyd: None,
+             source: source.clone(),
+             envn: source,

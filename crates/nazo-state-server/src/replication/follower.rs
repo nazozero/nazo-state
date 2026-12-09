@@ -191,12 +191,13 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
     let follower = Arc::<Follower>::default();
     let cluster = crate::cluster::Cluster::open(
         address,
-        broker,
+        broker.clone(),
         shards.clone(),
         primary.clone(),
         follower.clone(),
     )?;
     let waiters = Arc::new(Waiters {
+        channels: broker,
         cluster,
         shards,
         primary,
@@ -413,7 +414,7 @@ fn receive(
             } else {
                 let mut out = Vec::new();
                 let mut history = shared.primary.lock_if_active();
-                if let Some(done) = session.transaction(db, a, &mut out, shared) {
+                if let Some(done) = session.transaction(db, a, &mut out, &mut delivery, 0) {
                     done?;
                 } else if !session.control(db, a, &mut out, &mut delivery, 0)? {
                     let named = Database::new(db, session.db).with_waiters(shared);

@@ -9,6 +9,45 @@ static NEXT: AtomicU64 = AtomicU64::new(0);
 
 #[cfg(feature = "key-watch")]
 #[test]
+fn observer_invalidation_has_no_storage_effect_and_waits_for_commit() -> std::io::Result<()> {
+    use nazo_state::{TransactionEdit, native::Native};
+    use std::time::{Duration, Instant};
+    let directory = Directory::new();
+    let db = WriteStore::open_with_shards(&directory.0, 4)?;
+    let deadline = Instant::now() + Duration::from_secs(3600);
+    db.put(b"present", b"payload", Some(deadline))?;
+    db.durability_barrier()?;
+    let wal = directory.0.join("state.wal");
+    let before = fs::read(&wal)?;
+    let watched = db.watch_keys(&[b"present", b"missing"])?;
+    let rejected = db.transaction_edits::<()>(&[b"present"], |_| Err(std::io::Error::other("rejected")));
+    assert!(rejected.is_err());
+    assert!(watched[0].unchanged_at(Instant::now()));
+    db.ordered_batch(&[b"present", b"missing"], |batch| {
+        batch.touch(0)?;
+        batch.touch(1)?;
+        assert!(watched.iter().all(|w| w.unchanged_at(Instant::now())));
+        assert_eq!(batch.entry(0).unwrap().value, b"payload");
+        assert!(batch.entry(1).is_none());
+        batch.finish_command()?;
+        assert_eq!(batch.staged_bytes(), 0);
+        Ok(())
+    })?;
+    assert!(watched.iter().all(|w| !w.unchanged_at(Instant::now())));
+    assert_eq!(fs::read(&wal)?, before);
+    assert_eq!(db.expiration(b"present")?, Some(Some(deadline)));
+    let watch = db.watch_keys(&[b"present"])?;
+    db.transaction_edits(&[b"present"], |_| Ok((vec![TransactionEdit::Touch], ())))?;
+    assert!(!watch[0].unchanged_at(Instant::now()));
+    let watch = db.watch_keys(&[b"missing"])?;
+    Native::new(&db).invalidate_observers(b"missing")?;
+    assert!(!watch[0].unchanged_at(Instant::now()));
+    assert_eq!(fs::read(&wal)?, before);
+    Ok(())
+}
+
+#[cfg(feature = "key-watch")]
+#[test]
 fn representation_changes_preserve_watch_and_deadline_but_recover_atomically() -> std::io::Result<()>
 {
     use nazo_state::TransactionEdit;

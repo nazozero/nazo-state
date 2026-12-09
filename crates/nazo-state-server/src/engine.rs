@@ -34,6 +34,12 @@ pub type LiveRowVisitor<'a> = dyn FnMut(&[u8], &[u8]) -> io::Result<()> + 'a;
 pub(crate) type EntryVisitor<'a> =
     dyn FnMut(usize, Option<(&[u8], &[u8], Option<Instant>)>) -> io::Result<bool> + 'a;
 pub trait Engine {
+    fn pubsub(&self, _shard: bool) -> Option<&nazo_state::pubsub::PubSub> {
+        None
+    }
+    fn publish(&self, channel: &[u8], payload: &[u8], shard: bool) -> io::Result<usize> {
+        Ok(self.pubsub(shard).map_or(0, |broker| broker.publish(channel, payload)))
+    }
     fn script_mode(&self) -> bool {
         false
     }
@@ -43,10 +49,19 @@ pub trait Engine {
     fn array_config(&self) -> nazo_state::native::ArrayConfig {
         Default::default()
     }
+    fn stream_config(&self) -> nazo_state::native::StreamConfig {
+        Default::default()
+    }
     fn set_array_config(&self, _config: nazo_state::native::ArrayConfig) -> io::Result<()> {
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
             "array configuration",
+        ))
+    }
+    fn set_stream_config(&self, _config: nazo_state::native::StreamConfig) -> io::Result<()> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "stream configuration",
         ))
     }
 
@@ -116,10 +131,8 @@ pub trait Engine {
         crate::command_clock::now()
     }
     fn set_active_expiry(&self, _enabled: bool) {}
-    fn active_expiry_enabled(&self) -> bool {
-        true
-    }
     fn set_replica_mode(&self, _replica: bool) {}
+    fn set_expiry_pause(&self, _until: u64) {}
     fn lazy_expiry_enabled(&self) -> bool {
         true
     }
@@ -163,6 +176,20 @@ pub trait Engine {
     const STAGED: bool = false;
     fn flush(&self, selected: Option<nazo_state::DatabaseId>) -> io::Result<()> {
         crate::keyspace::flush(self, selected)
+    }
+    fn swap_databases(
+        &self,
+        first: nazo_state::DatabaseId,
+        second: nazo_state::DatabaseId,
+    ) -> io::Result<()> {
+        crate::keyspace::swap(self, first, second)
+    }
+    fn parse_swap_databases(
+        &self,
+        first: &[u8],
+        second: &[u8],
+    ) -> Result<(nazo_state::DatabaseId, nazo_state::DatabaseId), &'static str> {
+        crate::database::DatabaseLimit::current().swap(first, second)
     }
     fn command_scope<R>(
         &self,
@@ -396,17 +423,23 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
     fn array_config(&self) -> nazo_state::native::ArrayConfig {
         self.store.borrow().array_config()
     }
+    fn stream_config(&self) -> nazo_state::native::StreamConfig {
+        self.store.borrow().stream_config()
+    }
     fn set_array_config(&self, config: nazo_state::native::ArrayConfig) -> io::Result<()> {
         self.store.borrow().set_array_config(config)
+    }
+    fn set_stream_config(&self, config: nazo_state::native::StreamConfig) -> io::Result<()> {
+        self.store.borrow().set_stream_config(config)
     }
     fn set_active_expiry(&self, enabled: bool) {
         self.store.borrow().native_set_active_expiry(enabled);
     }
-    fn active_expiry_enabled(&self) -> bool {
-        self.store.borrow().native_active_expiry_enabled()
-    }
     fn set_replica_mode(&self, replica: bool) {
         self.store.borrow().native_set_replica_mode(replica);
+    }
+    fn set_expiry_pause(&self, until: u64) {
+        self.store.borrow().native_set_expiry_pause(until);
     }
     fn lazy_expiry_enabled(&self) -> bool {
         self.store.borrow().native_lazy_expiry_enabled()
@@ -602,9 +635,6 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
         Ok(())
     }
     fn sweep(&self) -> io::Result<()> {
-        if !self.active_expiry_enabled() {
-            return Ok(());
-        }
         self.store.borrow().native_sweep_expired(128)
     }
 }
@@ -1032,6 +1062,9 @@ fn execute_inner<E: Engine>(
             }
             return Ok(false);
         }
+    } else if is(verb, b"PUBLISH") || is(verb, b"SPUBLISH") || is(verb, b"PUBSUB") {
+        crate::pubsub::command(db, args, out)?;
+        return Ok(false);
     } else if is(verb, b"PING") {
         match n {
             1 => out.extend_from_slice(b"+PONG\r\n"),

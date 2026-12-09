@@ -56,7 +56,8 @@ pub(super) fn run<'a, B: BatchStore>(
         }
         let mut engine = Staged::new(keys, batch)
             .with_lazy_expiry(db.native_lazy_expiry_enabled())
-            .with_array_config(db.native_array_config());
+            .with_array_config(db.native_array_config())
+            .with_stream_config(db.native_stream_config());
         let mut count = 0;
         for command in commands {
             engine.at = engine.batch.get_mut().command_time();
@@ -118,6 +119,7 @@ pub(super) trait Rows {
     fn list_pushed(&mut self, _index: usize) {}
     fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>>;
     fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()>;
+    fn touch(&mut self, index: usize) -> io::Result<()>;
     fn expire(&mut self, index: usize, at: Option<Instant>) -> io::Result<()>;
     fn representation(
         &mut self,
@@ -133,6 +135,9 @@ impl Rows for OrderedBatch<'_> {
     }
     fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()> {
         self.set(index, change)
+    }
+    fn touch(&mut self, index: usize) -> io::Result<()> {
+        self.touch(index)
     }
     fn expire(&mut self, index: usize, at: Option<Instant>) -> io::Result<()> {
         self.expire(index, at)
@@ -157,24 +162,28 @@ impl std::fmt::Display for UndeclaredKey {
 impl std::error::Error for UndeclaredKey {}
 
 pub(super) struct Staged<'a, B> {
+    publications: Option<&'a dyn crate::pubsub::Source>,
     keys: &'a [&'a [u8]],
     batch: RefCell<&'a mut B>,
     at: Instant,
     lazy_expiry: bool,
     cluster_mode: bool,
     array_config: nazo_state::native::ArrayConfig,
+    stream_config: nazo_state::native::StreamConfig,
     script_mode: bool,
 }
 
 impl<'a, B: Rows> Staged<'a, B> {
     pub(super) fn new(keys: &'a [&'a [u8]], batch: &'a mut B) -> Self {
         Self {
+            publications: None,
             keys,
             at: batch.command_time(),
             batch: RefCell::new(batch),
             lazy_expiry: true,
             cluster_mode: false,
             array_config: Default::default(),
+            stream_config: Default::default(),
             script_mode: false,
         }
     }
@@ -187,8 +196,16 @@ impl<'a, B: Rows> Staged<'a, B> {
         self.script_mode = enabled;
         self
     }
+    pub(super) fn with_publications(mut self, pending: &'a dyn crate::pubsub::Source) -> Self {
+        self.publications = Some(pending);
+        self
+    }
     pub(super) fn with_array_config(mut self, config: nazo_state::native::ArrayConfig) -> Self {
         self.array_config = config;
+        self
+    }
+    pub(super) fn with_stream_config(mut self, config: nazo_state::native::StreamConfig) -> Self {
+        self.stream_config = config;
         self
     }
     pub(super) fn with_lazy_expiry(mut self, enabled: bool) -> Self {
@@ -244,6 +261,13 @@ impl<B: Rows> nazo_state::TransactionRead for StagedRead<'_, B> {
 }
 
 impl<B: Rows> Engine for Staged<'_, B> {
+    fn pubsub(&self, shard: bool) -> Option<&nazo_state::pubsub::PubSub> {
+        self.publications.map(|pending| pending.broker(shard))
+    }
+    fn publish(&self, channel: &[u8], payload: &[u8], shard: bool) -> io::Result<usize> {
+        self.publications
+            .map_or(Ok(0), |pending| pending.publish(channel, payload, shard))
+    }
     fn script_mode(&self) -> bool {
         self.script_mode
     }
@@ -252,6 +276,9 @@ impl<B: Rows> Engine for Staged<'_, B> {
     }
     fn array_config(&self) -> nazo_state::native::ArrayConfig {
         self.array_config
+    }
+    fn stream_config(&self) -> nazo_state::native::StreamConfig {
+        self.stream_config
     }
     fn indexed_rename<R>(
         &self,
@@ -309,6 +336,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         for (index, (_, edit)) in indexes.into_iter().zip(edits) {
             match edit {
                 nazo_state::TransactionEdit::Value(change) => rows.set(index, change)?,
+                nazo_state::TransactionEdit::Touch => rows.touch(index)?,
                 nazo_state::TransactionEdit::Expiration(at) => rows.expire(index, at)?,
                 nazo_state::TransactionEdit::Representation { value, expires_at } => {
                     rows.representation(index, value, expires_at)?
@@ -417,6 +445,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         for (index, edit) in indexes.into_iter().zip(edits) {
             match edit {
                 nazo_state::TransactionEdit::Value(change) => batch.set(index, change)?,
+                nazo_state::TransactionEdit::Touch => batch.touch(index)?,
                 nazo_state::TransactionEdit::Expiration(at) => batch.expire(index, at)?,
                 nazo_state::TransactionEdit::Representation { value, expires_at } => {
                     batch.representation(index, value, expires_at)?;

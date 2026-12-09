@@ -2,6 +2,31 @@
 
 
 def commands_for(version):
+    from bitmap_cases import cases as bitmap_cases
+    yield from bitmap_cases(version)
+    from server_cases import cases as server_cases
+    yield from server_cases(version)
+    from catalog_cases import cases as catalog_cases
+    yield from catalog_cases(version)
+    from database_cases import cases as database_cases
+    yield from database_cases(version)
+    from hybrid_cases import cases as hybrid_cases
+    yield from hybrid_cases(version)
+    from suggestion_cases import cases as suggestion_cases
+    yield from suggestion_cases(version)
+    from lua_libraries import cases as lua_library_cases
+    yield from lua_library_cases(version, extended=False)
+    from hash_expiry import cases as hash_expiry_cases
+    for request in hash_expiry_cases(version):
+        yield "hash field expiry and fixed command clocks", request
+    from set_expiry import cases as set_expiry_cases
+    for request in set_expiry_cases(version):
+        unordered = request[0] in ("SMEMBERS", "SUNION", "SINTER", "SDIFF")
+        yield ("set member expiry unordered output" if unordered
+               else "set member expiry and fixed command clocks"), request
+    from probabilistic_cases import cases as probabilistic_cases
+    for request in probabilistic_cases(version):
+        yield "probabilistic native values and options", request
     from string_cases import cases as string_cases
     yield from string_cases(version)
     from array_cases import cases as array_cases

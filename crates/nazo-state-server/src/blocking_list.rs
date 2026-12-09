@@ -509,6 +509,7 @@ impl Operation {
                 for ((_, index), change) in local.into_iter().zip(draft.changes) {
                     match change {
                         nazo_state::TransactionEdit::Value(change) => rows.set(index, change)?,
+                        nazo_state::TransactionEdit::Touch => rows.touch(index)?,
                         nazo_state::TransactionEdit::Expiration(at) => rows.expire(index, at)?,
                         nazo_state::TransactionEdit::Representation { value, expires_at } => {
                             rows.representation(index, value, expires_at)?;

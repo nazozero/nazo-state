@@ -7,9 +7,12 @@ use std::{
     io,
 };
 
+pub(super) mod config;
 mod groups;
-mod idempotency;
+pub(super) mod idempotency;
 mod nodes;
+pub use config::StreamConfig;
+pub mod persistence;
 #[cfg(feature = "persistence")]
 pub(super) use groups::TAG as GROUP_TAG;
 pub use idempotency::{StreamProducer, StreamProducerInfo};
@@ -81,43 +84,74 @@ fn number(value: &[u8]) -> io::Result<u64> {
         .map_err(|_| bad_id())
 }
 fn parse(value: &[u8], missing: u64) -> io::Result<Id> {
+    if value.len() > 127 {
+        return Err(bad_id());
+    }
     match value.iter().position(|&b| b == b'-') {
         Some(pos) => Ok((number(&value[..pos])?, number(&value[pos + 1..])?)),
         None => Ok((number(value)?, missing)),
     }
 }
-fn generated(request: &[u8], last: Id, now: u64) -> io::Result<Id> {
-    let id = if request == b"*" {
-        if now > last.0 {
-            (now, 0)
-        } else if let Some(seq) = last.1.checked_add(1) {
-            (last.0, seq)
-        } else {
-            (last.0.checked_add(1).ok_or_else(stale)?, 0)
-        }
-    } else if let Some(ms) = request.strip_suffix(b"-*") {
-        let ms = number(ms)?;
-        (
-            ms,
-            if ms == last.0 {
-                last.1.checked_add(1).ok_or_else(stale)?
-            } else {
-                0
-            },
-        )
-    } else {
-        parse(request, 0)?
-    };
-    if id == (0, 0) {
-        return Err(invalid(
-            "ERR The ID specified in XADD must be greater than 0-0",
-        ));
-    }
-    if id <= last {
-        return Err(stale());
-    }
-    Ok(id)
+#[derive(Clone, Copy)]
+enum AppendId {
+    Automatic,
+    Milliseconds(u64),
+    Exact(Id),
 }
+
+impl AppendId {
+    fn parse(raw: &[u8]) -> io::Result<Self> {
+        if raw.len() > 127 {
+            return Err(bad_id());
+        }
+        if raw == b"*" {
+            return Ok(Self::Automatic);
+        }
+        if let Some(milliseconds) = raw.strip_suffix(b"-*") {
+            return number(milliseconds).map(Self::Milliseconds);
+        }
+        let id = parse(raw, 0)?;
+        if id == (0, 0) {
+            return Err(invalid(
+                "ERR The ID specified in XADD must be greater than 0-0",
+            ));
+        }
+        Ok(Self::Exact(id))
+    }
+
+    fn generate(self, last: Id, now: u64) -> io::Result<Id> {
+        if last == (u64::MAX, u64::MAX) {
+            return Err(invalid(
+                "ERR The stream has exhausted the last possible ID, unable to add more items",
+            ));
+        }
+        let id = match self {
+            Self::Automatic => {
+                if now > last.0 {
+                    (now, 0)
+                } else if let Some(sequence) = last.1.checked_add(1) {
+                    (last.0, sequence)
+                } else {
+                    (last.0 + 1, 0)
+                }
+            }
+            Self::Milliseconds(milliseconds) => (
+                milliseconds,
+                if milliseconds == last.0 {
+                    last.1.checked_add(1).ok_or_else(stale)?
+                } else {
+                    0
+                },
+            ),
+            Self::Exact(id) => id,
+        };
+        if id <= last {
+            return Err(stale());
+        }
+        Ok(id)
+    }
+}
+
 fn bound(value: &[u8], missing: u64) -> io::Result<(Id, bool)> {
     match value {
         b"-" => Ok(((0, 0), false)),
@@ -195,6 +229,23 @@ fn stream_header(count: usize, meta: StreamMeta, records_len: usize) -> io::Resu
     meta.write(&mut out);
     Ok(out)
 }
+fn first_id(records: Pack<'_>) -> io::Result<Id> {
+    let mut data = records.data;
+    if records.count == 0 {
+        Ok((0, 0))
+    } else {
+        read_id(&mut data)
+    }
+}
+
+fn empty_stream(config: StreamConfig) -> io::Result<Vec<u8>> {
+    let mut out = stream_header(0, StreamMeta::default(), 0)?;
+    let start = out.len();
+    nodes::finish(&mut out, start)?;
+    idempotency::Registry::configured(config).encode(&mut out)?;
+    Ok(out)
+}
+
 fn read_id(data: &mut &[u8]) -> io::Result<Id> {
     Ok((
         u64::from_le_bytes(take_array(data)?),
@@ -345,7 +396,7 @@ fn trim(
         if current != Some(node.last) {
             current = Some(node.last);
             if let Some(limit) = target.approximate_limit {
-                let live = node.live as usize;
+                let live = node.live;
                 let trimmed = records.count - remaining;
                 stopped |= limit != 0 && trimmed + live > limit;
                 if matches!(policy, StreamDeletePolicy::KeepReferences) {
@@ -420,11 +471,18 @@ impl<B: NativeBackend> Native<B> {
         if fields.is_empty() {
             return Err(invalid("XADD requires at least one field and value"));
         }
-        let now = if id == b"*" || options.producer.is_some() {
+        let request = AppendId::parse(id)?;
+        if options.producer.is_some() && !matches!(request, AppendId::Automatic) {
+            return Err(invalid(
+                "ERR syntax error, IDMP/IDMPAUTO can be used only with auto-generated IDs",
+            ));
+        }
+        let now = if matches!(request, AppendId::Automatic) || options.producer.is_some() {
             self.0.native_time_millis()
         } else {
             0
         };
+        let config = self.0.native_stream_config();
         // The read/modify/write closure decides the ID under the key's lock.
         self.edit(key, |v| {
             let (mut meta, pack) = open(v)?;
@@ -435,12 +493,11 @@ impl<B: NativeBackend> Native<B> {
             let token = options.producer.map(|p| p.token(fields)).transpose()?;
             let mut registry = None;
             if let Some((producer, token)) = options.producer.zip(token.as_deref()) {
-                if id != b"*" {
-                    return Err(invalid(
-                        "ERR syntax error, IDMP/IDMPAUTO can be used only with auto-generated IDs",
-                    ));
-                }
-                let mut state = idempotency::Registry::decode(raw_registry, now)?;
+                let mut state = if v.is_none() {
+                    idempotency::Registry::configured(config)
+                } else {
+                    idempotency::Registry::decode(raw_registry)?
+                };
                 if let Some(old) = state.lookup(producer.producer, token) {
                     state.duplicates = state.duplicates.saturating_add(1);
                     let out = idempotency::replace(meta, pack, groups::split(v)?.1, &state)?;
@@ -448,12 +505,16 @@ impl<B: NativeBackend> Native<B> {
                 }
                 registry = Some((state, producer.producer, token));
             }
-            let next = generated(id, meta.last, now)?;
+            let next = request.generate(meta.last, now)?;
+            let payload = fields
+                .iter()
+                .try_fold(0_usize, |length, (field, value)| {
+                    length.checked_add(field.len())?.checked_add(value.len())
+                })
+                .filter(|length| *length <= 1 << 30)
+                .ok_or_else(|| invalid("ERR Elements are too large to be stored"))?;
             meta.last = next;
-            meta.added = meta
-                .added
-                .checked_add(1)
-                .ok_or_else(|| invalid("stream too large"))?;
+            meta.added = meta.added.saturating_add(1).min(i64::MAX as u64);
             let count = pack
                 .count
                 .checked_add(1)
@@ -477,10 +538,12 @@ impl<B: NativeBackend> Native<B> {
             let len = u32::try_from(out.len() - len_at - 4)
                 .map_err(|_| invalid("stream record too large"))?;
             out[len_at..len_at + 4].copy_from_slice(&len.to_le_bytes());
-            nodes::append_node(&mut out, layout, next, fields)?;
+            nodes::append_node(&mut out, layout, next, fields, config, payload)?;
             if let Some((mut state, producer, token)) = registry {
                 state.insert(producer, token, next);
                 state.encode(&mut out)?;
+            } else if v.is_none() && (config.idmp_duration != 100 || config.idmp_max_size != 100) {
+                idempotency::Registry::configured(config).encode(&mut out)?;
             } else {
                 let start = out.len();
                 out.extend_from_slice(raw_registry);
@@ -512,10 +575,7 @@ impl<B: NativeBackend> Native<B> {
             if max_size.is_some_and(|n| !(1..=10000).contains(&n)) {
                 return Err(invalid("ERR IDMP-MAXSIZE must be between 1 and 10000"));
             }
-            let mut registry = idempotency::Registry::decode(
-                nodes::split(pack.data)?.1,
-                self.0.native_time_millis(),
-            )?;
+            let mut registry = idempotency::Registry::decode(nodes::split(pack.data)?.1)?;
             let duration = duration.unwrap_or(registry.duration);
             let size = max_size.unwrap_or(registry.max_size);
             if duration == registry.duration && size == registry.max_size {
@@ -555,10 +615,7 @@ impl<B: NativeBackend> Native<B> {
             if groups::fields_at(&mut cursor, id)?.is_none() {
                 return Err(invalid("ERR No such message in stream"));
             }
-            let mut registry = idempotency::Registry::decode(
-                nodes::split(pack.data)?.1,
-                self.0.native_time_millis(),
-            )?;
+            let mut registry = idempotency::Registry::decode(nodes::split(pack.data)?.1)?;
             if let Some(old) = registry.lookup(producer, token) {
                 return if old == id {
                     Ok((Change::Keep, ()))
@@ -839,7 +896,7 @@ fn remove_records(
         }
         let node = nodes.get_mut(current).ok_or_else(corrupt)?;
         if remove(id, node) {
-            node.live = node.live.checked_sub(1).ok_or_else(corrupt)?;
+            node.remove(&start[..start.len() - pack.data.len()])?;
             if mark_deleted {
                 meta.max_deleted = meta.max_deleted.max(id);
             }

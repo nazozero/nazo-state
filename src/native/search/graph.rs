@@ -14,12 +14,14 @@ use std::{
 
 struct Node {
     name: Vec<u8>,
+    sequence: u64,
     coordinates: Point,
     links: Vec<Vec<usize>>,
 }
 #[derive(Copy, Clone)]
 struct Candidate {
     distance: f64,
+    sequence: u64,
     id: usize,
 }
 impl PartialEq for Candidate {
@@ -37,6 +39,7 @@ impl Ord for Candidate {
     fn cmp(&self, rhs: &Self) -> Ordering {
         self.distance
             .total_cmp(&rhs.distance)
+            .then(self.sequence.cmp(&rhs.sequence))
             .then(self.id.cmp(&rhs.id))
     }
 }
@@ -72,11 +75,17 @@ impl Graph {
         self.nodes[id].as_ref().expect("live graph node")
     }
     fn dist(&self, a: &Point, b: &Point) -> f64 {
-        a.distance(b, self.field.metric, self.calibration.as_ref())
+        a.distance(
+            b,
+            self.field.metric,
+            self.field.precision,
+            self.calibration.as_ref(),
+        )
     }
     fn closest(&self, q: &Point, entry: usize, level: usize, window: usize) -> Vec<Candidate> {
         let first = Candidate {
             distance: self.dist(q, &self.node(entry).coordinates),
+            sequence: self.node(entry).sequence,
             id: entry,
         };
         let mut seen = HashSet::from([entry]);
@@ -106,6 +115,7 @@ impl Graph {
                 }
                 let n = Candidate {
                     distance: self.dist(q, &self.node(id).coordinates),
+                    sequence: self.node(id).sequence,
                     id,
                 };
                 if best.len() < window || n < *best.peek().unwrap() {
@@ -137,6 +147,7 @@ impl Graph {
                 .iter()
                 .map(|&id| Candidate {
                     id,
+                    sequence: self.node(id).sequence,
                     distance: self.dist(&q, &self.node(id).coordinates),
                 })
                 .collect::<Vec<_>>();
@@ -165,6 +176,7 @@ impl Graph {
             .filter(|&v| v != id && seen.insert(v))
             .map(|v| Candidate {
                 id: v,
+                sequence: self.node(v).sequence,
                 distance: self.dist(&node.coordinates, &self.node(v).coordinates),
             })
             .collect::<Vec<_>>();
@@ -202,7 +214,12 @@ impl Graph {
         name.hash(&mut h);
         ((h.finish().trailing_zeros() / self.field.m.ilog2().max(1)) as usize).min(24)
     }
-    pub fn add(&mut self, name: &[u8], coordinates: Arc<[f64]>) {
+    pub fn set_sequence(&mut self, name: &[u8], sequence: u64) {
+        if let Some(&id) = self.names.get(name) {
+            self.nodes[id].as_mut().unwrap().sequence = sequence;
+        }
+    }
+    pub fn add(&mut self, name: &[u8], coordinates: Arc<[f64]>, sequence: u64) {
         let mut point = Point::new(self.field, coordinates);
         if let Some(c) = &self.calibration {
             point.compress(c);
@@ -221,6 +238,7 @@ impl Graph {
         let id = self.vacant.pop().unwrap_or(self.nodes.len());
         let node = Some(Node {
             name: name.to_vec(),
+            sequence,
             coordinates: point,
             links: vec![Vec::new(); level + 1],
         });
@@ -299,6 +317,38 @@ mod tests {
     use crate::native::search::{Metric, Precision};
 
     #[test]
+    fn hnsw_preserves_float64_distances_and_logical_tie_order() {
+        let field = VectorField {
+            algorithm: Algorithm::Hnsw,
+            metric: Metric::L2,
+            precision: Precision::Float64,
+            dim: 2,
+            m: 8,
+            ef_build: 32,
+            ef_search: 10,
+            training: None,
+        };
+        let mut precise = Graph::new(field, None);
+        let close = 1. + 2f64.powi(-40);
+        precise.add(b"earlier", Arc::from([1., 0.]), 1);
+        precise.add(b"nearest", Arc::from([close, 0.]), 2);
+        assert_eq!(
+            precise.nearest(&[close, 0.], 1, 10),
+            vec![(b"nearest".to_vec(), 0.)]
+        );
+
+        let mut tied = Graph::new(field, None);
+        tied.add(b"z", Arc::from([1., 0.]), 1);
+        tied.add(b"a", Arc::from([1., 0.]), 2);
+        assert_eq!(tied.nearest(&[1., 0.], 1, 10)[0].0, b"z");
+        tied.set_sequence(b"z", 3);
+        assert_eq!(tied.nearest(&[1., 0.], 1, 10)[0].0, b"a");
+        tied.remove(b"a");
+        tied.add(b"b", Arc::from([1., 0.]), 4);
+        assert_eq!(tied.nearest(&[1., 0.], 1, 10)[0].0, b"z");
+    }
+
+    #[test]
     fn both_graphs_train_replace_vectors_and_repair_deleted_nodes() {
         for algorithm in [Algorithm::Vamana, Algorithm::Hnsw] {
             let f = VectorField {
@@ -316,6 +366,7 @@ mod tests {
                 g.add(
                     &n.to_be_bytes(),
                     Arc::from([f64::from(n), f64::from(n % 7), f64::from(n % 9)]),
+                    u64::from(n),
                 );
             }
             assert!(g.calibration.is_some());
@@ -341,7 +392,7 @@ mod tests {
                     .all(|(k, _)| u32::from_be_bytes(k.as_slice().try_into().unwrap()) % 4 == 3)
             );
             g.remove(&23u32.to_be_bytes());
-            g.add(b"replacement", Arc::from([23., 2., 5.]));
+            g.add(b"replacement", Arc::from([23., 2., 5.]), 160);
             assert_eq!(g.nearest(&[23., 2., 5.], 1, 36)[0].0, b"replacement");
             if algorithm == Algorithm::Hnsw {
                 assert!(g.nodes.iter().flatten().any(|n| n.links.len() > 1));

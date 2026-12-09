@@ -110,6 +110,10 @@ impl<'a> Transfer<'a> {
             resp::int(out, 0);
             return Ok(());
         }
+        if self.kind == Kind::Copy && nazo_state::native::value_type(entry.value)? == "trietype0" {
+            resp::error(out, "-ERR not supported for this module key");
+            return Ok(());
+        }
         if src != dst {
             let list = matches!(
                 nazo_state::native::value_type(entry.value).ok(),

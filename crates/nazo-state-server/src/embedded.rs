@@ -35,13 +35,15 @@ impl<'a> EmbeddedCommands<'a> {
         Self::new(Storage::Sync(Persisted::borrowed(store)))
     }
     fn new(store: Storage<'a>) -> Self {
+        let broker = PubSub::default();
         Self {
             store,
             waiters: Waiters {
                 databases: DatabaseLimit::Sparse,
+                channels: broker.clone(),
                 ..Default::default()
             },
-            broker: PubSub::default(),
+            broker,
         }
     }
     pub fn connect(&self, version: RespVersion) -> EmbeddedConnection<'_, 'a> {
@@ -172,27 +174,89 @@ fn dispatch<E: Engine>(
     delivery: &mut Delivery<'_>,
     closed: &mut bool,
 ) -> io::Result<Vec<u8>> {
+    let result = dispatch_inner(db, args, session, delivery, closed);
+    match result {
+        Ok(mut out) => {
+            session.finish_command(&mut out, 0);
+            Ok(out)
+        }
+        Err(error) => {
+            session.finish_command(&mut Vec::new(), 0);
+            Err(error)
+        }
+    }
+}
+fn dispatch_inner<E: Engine>(
+    db: &E,
+    args: Args<'_>,
+    session: &mut Session,
+    delivery: &mut Delivery<'_>,
+    closed: &mut bool,
+) -> io::Result<Vec<u8>> {
     let mut out = Vec::new();
-    let _clock = crate::command_clock::CommandClock::enter();
-    delivery.waiters.clients.tick(std::time::Instant::now());
+    let elapsed = delivery.waiters.clients.tick(std::time::Instant::now());
+    // The embedded adapter owns no background thread. One connection performs
+    // a bounded maintenance cycle on behalf of this runtime each second.
+    let next = delivery
+        .waiters
+        .embedded_sweep
+        .load(std::sync::atomic::Ordering::Relaxed);
+    if elapsed >= next
+        && delivery
+            .waiters
+            .embedded_sweep
+            .compare_exchange(
+                next,
+                elapsed.saturating_add(1000),
+                std::sync::atomic::Ordering::Relaxed,
+                std::sync::atomic::Ordering::Relaxed,
+            )
+            .is_ok()
+    {
+        db.sweep()?;
+    }
     delivery.waiters.clients.observe(&session.record);
     if !session.authorize(&delivery.waiters.acl, args, &mut out) {
         session.poison();
         return Ok(out);
     }
+    let waiters = delivery.waiters;
+    let record = session.record.clone();
+    let mut admission = Some(loop {
+        match waiters.clients.admit(
+            &record,
+            session.pause_barrier(args),
+            crate::client::pause::interrupt(args),
+            || session.pause_classification(args),
+        ) {
+            crate::client::pause::Admission::Blocked(pause) => {
+                session.wait = Some(Box::new(crate::session::Blocked::ClientPause(pause)));
+                session.register_wait(args, delivery, 0)?;
+                while !session.poll_wait(db, &waiters.clients, &mut out)? {
+                    delivery.wait_in_process(session.wait_deadline())?;
+                    if record.closed.load(std::sync::atomic::Ordering::Acquire) {
+                        return Err(io::ErrorKind::NotConnected.into());
+                    }
+                }
+                session.wait = None;
+            }
+            admitted => break admitted,
+        }
+    });
+    let _clock = crate::command_clock::CommandClock::enter();
     let _authority = session.authority_scope();
     if !session.plain_command(args.at(0)) {
-        if let Some(done) = session.transaction(db, args, &mut out, delivery.waiters) {
+        if let Some(done) = session.transaction(db, args, &mut out, delivery, 0) {
             done?;
             return Ok(out);
         }
         if session.control(db, args, &mut out, delivery, 0)? {
             if session.wait.is_some() {
+                drop(admission.take());
                 session.register_wait(args, delivery, 0)?;
-                let registered = session.wait.as_ref().and_then(|wait| wait.deadline());
-                while !session.poll_wait(db, &mut out)? {
-                    delivery
-                        .wait_in_process(session.wait.as_ref().and_then(|wait| wait.deadline()))?;
+                let registered = session.wait_deadline();
+                while !session.poll_wait(db, &waiters.clients, &mut out)? {
+                    delivery.wait_in_process(session.wait_deadline())?;
                 }
                 session.wait = None;
                 if let Some(deadline) = registered {

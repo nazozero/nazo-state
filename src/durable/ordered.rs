@@ -39,7 +39,7 @@ impl OrderedBatch<'_> {
     /// Out-of-range indices return None. Each logical command observes one snapshot time.
     pub fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>> {
         let entry = match self.changes.get(index)? {
-            RowChange::Value(Change::Keep) => self.original[index]?,
+            RowChange::Value(Change::Keep) | RowChange::Touch => self.original[index]?,
             RowChange::Expiration(at) => EntryRef {
                 value: self.original[index]?.value,
                 expires_at: *at,
@@ -72,7 +72,7 @@ impl OrderedBatch<'_> {
         let miss = matches!(change, Change::Delete)
             && !matches!(
                 self.changes.get(index),
-                Some(RowChange::Value(Change::Delete))
+                Some(RowChange::Value(Change::Delete) | RowChange::Touch)
             )
             && self.entry(index).is_none();
         let current = self.changes.get_mut(index).ok_or_else(|| {
@@ -103,6 +103,22 @@ impl OrderedBatch<'_> {
             }
             self.dirty |= 1u64 << index;
             self.deadline_only &= !(1u64 << index);
+        }
+        Ok(())
+    }
+
+    /// Invalidate the key at publication without emitting a WAL operation.
+    pub fn touch(&mut self, index: usize) -> io::Result<()> {
+        let current = self.changes.get_mut(index).ok_or_else(|| invalid("ordered batch key index out of bounds"))?;
+        if matches!(current, RowChange::Value(Change::Keep)) {
+            *current = RowChange::Touch;
+        } else if let RowChange::Representation { value, expires_at } = current {
+            let (value, expires_at) = (std::mem::take(value), *expires_at);
+            *current = RowChange::Value(Change::Put { value, expires_at });
+        }
+        #[cfg(feature = "key-watch")]
+        if matches!(current, RowChange::MissingDelete) {
+            *current = RowChange::Value(Change::Delete);
         }
         Ok(())
     }
@@ -158,10 +174,10 @@ impl OrderedBatch<'_> {
             return self.set(index, Change::Delete);
         }
         match &mut self.changes[index] {
-            row @ (RowChange::Value(Change::Keep) | RowChange::Expiration(_)) if compact => {
+            row @ (RowChange::Value(Change::Keep) | RowChange::Touch | RowChange::Expiration(_)) if compact => {
                 *row = RowChange::Expiration(at);
             }
-            RowChange::Value(Change::Keep) | RowChange::Expiration(_) => {
+            RowChange::Value(Change::Keep) | RowChange::Touch | RowChange::Expiration(_) => {
                 let value = self.original[index].unwrap().value.to_vec();
                 self.owned_bytes = self.owned_bytes.saturating_add(value.capacity());
                 self.changes[index] = RowChange::Value(Change::Put {
@@ -215,6 +231,7 @@ impl OrderedBatch<'_> {
                 };
                 let op =
                     match &self.changes[i] {
+                        RowChange::Touch => None,
                         RowChange::Value(change) => operation(self.keys[i], change, times)?,
                         RowChange::Representation { value, expires_at } => Some(
                             super::put_operation(self.keys[i], value, *expires_at, times)?,

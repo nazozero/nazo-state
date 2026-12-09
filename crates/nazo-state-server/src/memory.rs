@@ -10,8 +10,14 @@ impl Engine for Memory {
     fn array_config(&self) -> nazo_state::native::ArrayConfig {
         self.native_array_config()
     }
+    fn stream_config(&self) -> nazo_state::native::StreamConfig {
+        self.native_stream_config()
+    }
     fn set_array_config(&self, config: nazo_state::native::ArrayConfig) -> io::Result<()> {
         Memory::set_array_config(self, config)
+    }
+    fn set_stream_config(&self, config: nazo_state::native::StreamConfig) -> io::Result<()> {
+        Memory::set_stream_config(self, config)
     }
     fn indexed_rename<R>(
         &self,
@@ -48,11 +54,11 @@ impl Engine for Memory {
     fn set_active_expiry(&self, enabled: bool) {
         self.native_set_active_expiry(enabled);
     }
-    fn active_expiry_enabled(&self) -> bool {
-        self.native_active_expiry_enabled()
-    }
     fn set_replica_mode(&self, replica: bool) {
         self.native_set_replica_mode(replica);
+    }
+    fn set_expiry_pause(&self, until: u64) {
+        self.native_set_expiry_pause(until);
     }
     fn lazy_expiry_enabled(&self) -> bool {
         self.native_lazy_expiry_enabled()
@@ -264,9 +270,6 @@ impl Engine for Memory {
         Memory::read_many_all(self, keys, read)
     }
     fn sweep(&self) -> io::Result<()> {
-        if !self.active_expiry_enabled() {
-            return Ok(());
-        }
         self.native_sweep_expired(128)
     }
 }

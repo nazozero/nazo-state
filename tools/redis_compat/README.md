@@ -22,3 +22,29 @@ python3 -B tools/redis_compat/matrix.py \
 The command launches disposable processes and returns a failing exit status when an observation differs. The output includes each request and both replies. Binary bulk replies use hexadecimal, and the first field distinguishes RESP types including null bulk, null array, and RESP3 null. RESP3 maps and sets are ordered for comparison. Request strings are literal apart from binary arguments which use hexadecimal. `insufficient arguments` exercises only the arity error. An equal error cannot qualify the operation's behavior.
 
 The Cluster and Sentinel rows include explicit modes which need separate multi-process verification for replication, slot ownership and migration, promotion, reconnection and failover. Successful command registration or an empty-topology observation cannot qualify those behaviors. Vector Set and the Search query engine have independent command, index and persistence contracts.
+
+The candidate must start in each requested mode. An unsupported Sentinel startup
+is retained as `mode-unavailable`, never measured using a standalone process.
+Successful reference `FT.CREATE` and `FT.SYNUPDATE` operations are followed by an
+`FT.INFO indexing=0` barrier before dependent observations; the wait and its
+condition are recorded. The candidate has no artificial sleep.
+
+`flow-observations.jsonl` retains calls made by the existing ACL, client-control,
+debug, stream and prepared-hash integration fixtures. `flows.json` binds each
+flow to its source hash, assertions and successful command calls. Coverage
+distinguishes these scoped flows, directly exercised scenarios, error-only
+observations, diagnostics, arity and unverified entries. Every entry retains
+`full_command_semantics: unverified`; matching selected cases is not proof of
+every option or persistence behavior. `--skip-flows` is available for focused
+matrix iteration and is recorded in the summary.
+
+Live clocks are checked against each request's time interval. INFO framing and
+mode, finite numeric diagnostic values and histogram consistency have separate
+scoped checks. Backend allocator layouts and dynamic measurements are not
+required to match Redis internals. All original responses and byte differences
+remain in the evidence; these schema checks do not establish accounting accuracy.
+Native Redis module loading is not a product implementation requirement: the
+runtime and data libraries are Rust, with OS interfaces allowed. The CI dependency
+audit records the locked normal/build dependency graph, build-script hashes and
+native implementation paths; the independent Redis reference and fault-injection
+test programs are outside that product graph.
