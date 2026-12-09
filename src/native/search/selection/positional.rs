@@ -52,7 +52,7 @@ pub(super) fn matches(
                     .enumerate()
                     .any(|(i, field)| allows(scope, i) && !field.options.nostem)
                 && term.kind == TermKind::Word)
-                .then(|| text::stem(&index.stemmer, &word))
+                .then(|| text::stem(&options.language.unwrap_or(index.stemmer), &word))
                 .flatten();
             Target {
                 phonetic: (!exact

@@ -215,9 +215,10 @@ impl Engine for Memory {
     fn byte_edit<R>(
         &self,
         key: &[u8],
+        intent: nazo_state::native::WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
     ) -> io::Result<R> {
-        self.native_indexed_byte_edit(key, prepare)
+        self.native_indexed_byte_edit(key, intent, prepare)
     }
     fn update<R>(
         &self,

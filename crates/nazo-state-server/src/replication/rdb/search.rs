@@ -510,6 +510,7 @@ fn schema(input: &mut &[u8], budget: &mut usize) -> Result<(Schema, Vec<Vec<u8>>
             no_highlight: flags & 0x40 == 0,
             max_text_fields: flags & 0x80 != 0,
             skip_initial_scan: flags & 0x1000 != 0,
+            custom_stopwords: flags & 8 != 0,
         },
         identity,
         incarnation: 0,
@@ -532,7 +533,7 @@ fn save_schema(
     aliases: &Aliases,
 ) -> io::Result<()> {
     put_text(out, name)?;
-    let custom = schema.stopwords != default_stopwords();
+    let custom = schema.options.custom_stopwords || schema.stopwords != default_stopwords();
     let mut flags = 0x53;
     let options = &schema.options;
     if options.no_offsets {

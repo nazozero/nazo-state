@@ -20,10 +20,15 @@ pub(super) struct ScoreTerm {
     pub word: Vec<u8>,
     pub fields: Vec<usize>,
     pub idf: f64,
+    pub documents: usize,
+    pub tag: bool,
 }
 pub(super) enum ScorePart {
     Term(ScoreTerm),
     Virtual,
+    Predicate {
+        estimated: usize,
+    },
     Group {
         parts: Vec<ScorePart>,
         first: bool,
@@ -41,6 +46,7 @@ pub(super) struct QueryPlan<'a> {
     pub scoring: ScoreTerms,
     pub prefix_expansions_limited: bool,
     pub postings_read: usize,
+    pub rank_by_score: bool,
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum TermKind {
@@ -92,6 +98,66 @@ enum Node<'q> {
     Not(Box<Node<'q>>),
     Optional(Box<Node<'q>>),
     Attributes(Attributes, Box<Node<'q>>),
+}
+
+impl Node<'_> {
+    fn requires_score(&self) -> bool {
+        match self {
+            Self::EmptyText | Self::Term(_) | Self::Exact(_) | Self::Phrase(_) => true,
+            Self::And(children) | Self::Or(children) => children.iter().any(Self::requires_score),
+            Self::Scope(_, child) | Self::Not(child) | Self::Optional(child) => {
+                child.requires_score()
+            }
+            Self::Attributes(attributes, child) => {
+                // A weighted intersection exposes scores while dialect 4
+                // preserves the document sequence as its default order.
+                if attributes.weight.is_some_and(|weight| weight != 1.)
+                    && matches!(child.as_ref(), Self::And(_) | Self::Phrase(_))
+                {
+                    false
+                } else {
+                    child.requires_score()
+                }
+            }
+            _ => false,
+        }
+    }
+}
+
+impl ScorePart {
+    fn estimated_documents(&self, index: &SearchIndex) -> usize {
+        match self {
+            Self::Term(term) => term.documents,
+            Self::Virtual => index.data.docs.len(),
+            Self::Predicate { estimated } => *estimated,
+            Self::Group {
+                parts, union: true, ..
+            } => parts
+                .iter()
+                .map(|part| part.estimated_documents(index))
+                .sum(),
+            Self::Group { parts, .. } | Self::Weighted { parts, .. } => parts
+                .iter()
+                .map(|part| part.estimated_documents(index))
+                .min()
+                .unwrap_or(0),
+        }
+    }
+    fn intersection_cost(&self, index: &SearchIndex) -> f64 {
+        let count = self.estimated_documents(index) as f64;
+        match self {
+            Self::Group {
+                parts,
+                union: false,
+                ..
+            } => count / parts.len().max(1) as f64,
+            Self::Weighted { parts, .. } => match parts.as_slice() {
+                [part] => part.intersection_cost(index),
+                _ => count / parts.len().max(1) as f64,
+            },
+            _ => count,
+        }
+    }
 }
 
 enum Selection<'a> {
@@ -156,6 +222,7 @@ impl SearchIndex {
             scoring: evaluate.scoring,
             prefix_expansions_limited: evaluate.prefix_expansions_limited,
             postings_read: evaluate.postings_read,
+            rank_by_score: options.dialect < 4 || root.requires_score(),
         })
     }
     /// Explain the actual parsed predicates without enumerating posting sets.
@@ -312,7 +379,11 @@ impl<'i> Evaluation<'i> {
     ) -> io::Result<Selection<'i>> {
         let before = self.scoring.len();
         let result = self.node_inner(node, scope, gated)?;
-        let gate = gated && matches!(node, Node::And(_) | Node::Phrase(_));
+        let gate = gated
+            && matches!(
+                node,
+                Node::And(_) | Node::Phrase(_) | Node::Numeric { .. } | Node::Geo { .. }
+            );
         if self.scoring.len() > before + 1 || gate && self.scoring.len() > before {
             let parts = self.scoring.split_off(before);
             let eligible = if gate {
@@ -331,7 +402,14 @@ impl<'i> Evaluation<'i> {
             self.scoring.push(ScorePart::Group {
                 parts,
                 first: false,
-                union: matches!(node, Node::Or(_)),
+                union: matches!(
+                    node,
+                    Node::Or(_)
+                        | Node::Term(_)
+                        | Node::Exact(_)
+                        | Node::EmptyText
+                        | Node::Tag { .. }
+                ),
                 eligible,
             });
         }
@@ -380,6 +458,9 @@ impl<'i> Evaluation<'i> {
             Node::Numeric { field, lo, hi } => {
                 let rows = self.index.numeric_range(*field, *lo, *hi);
                 self.postings_read = self.postings_read.saturating_add(rows.len());
+                self.scoring.push(ScorePart::Predicate {
+                    estimated: rows.len(),
+                });
                 Selection::Rows(rows)
             }
             Node::Geo {
@@ -422,6 +503,9 @@ impl<'i> Evaluation<'i> {
                             })
                         })
                 });
+                self.scoring.push(ScorePart::Predicate {
+                    estimated: candidates.len(),
+                });
                 Selection::Rows(candidates)
             }
             Node::Tag { field, terms } => {
@@ -458,9 +542,17 @@ impl<'i> Evaluation<'i> {
                         return self.phrase(&terms, scope, false, slop);
                     }
                 }
+                let first = self.scoring.len();
                 let mut result = Selection::Ignore;
                 for child in children {
                     result = result.and(self.node(child, scope, false)?);
+                }
+                if !self.options.in_order {
+                    let index = self.index;
+                    self.scoring[first..].sort_by(|a, b| {
+                        a.intersection_cost(index)
+                            .total_cmp(&b.intersection_cost(index))
+                    });
                 }
                 result
             }
@@ -626,14 +718,12 @@ impl<'i> Evaluation<'i> {
                     }
                     if let Some(rows) = index.data.terms.get(&(i, word.to_vec())) {
                         self.postings_read = self.postings_read.saturating_add(rows.len());
-                        if tag.is_none() {
-                            fields.push(i);
-                        }
+                        fields.push(i);
                         names.extend(rows.iter().map(Vec::as_slice));
                     }
                 }
                 if !fields.is_empty() {
-                    self.score(word.to_vec(), fields);
+                    self.score(word.to_vec(), fields, tag.is_some());
                 }
             }
             if self.scoring.len() > score_start + 1 {
@@ -672,7 +762,8 @@ impl<'i> Evaluation<'i> {
                     }
                 }
                 if !field.options.nostem
-                    && let Some(stem) = text::stem(&index.stemmer, &normalized)
+                    && let Some(stem) =
+                        text::stem(&self.options.language.unwrap_or(index.stemmer), &normalized)
                 {
                     words.insert(stem[1..].to_vec());
                     words.insert(stem);
@@ -683,23 +774,45 @@ impl<'i> Evaluation<'i> {
                     self.postings_read = self.postings_read.saturating_add(rows.len());
                     names.extend(rows.iter().map(Vec::as_slice));
                 }
-                if tag.is_none() {
-                    scoring.entry(word).or_default().push(i);
-                }
+                scoring.entry(word).or_default().push(i);
             }
         }
         for (word, fields) in scoring {
-            self.score(word, fields);
+            self.score(word, fields, tag.is_some());
         }
         names
     }
-    fn score(&mut self, word: Vec<u8>, fields: Vec<usize>) {
+    fn score(&mut self, word: Vec<u8>, fields: Vec<usize>, tag: bool) {
         // The term's posting frequency and document frequency span every TEXT
         // field. A query's field mask only controls admission, not BM25's TF/IDF.
-        let df = *self.index.data.term_documents.get(&word).unwrap_or(&0) as f64;
+        let documents = if tag {
+            fields
+                .iter()
+                .map(|&field| {
+                    self.index
+                        .data
+                        .terms
+                        .get(&(field, word.clone()))
+                        .map_or(0, BTreeSet::len)
+                })
+                .sum()
+        } else {
+            self.index
+                .data
+                .term_documents
+                .get(&word)
+                .copied()
+                .unwrap_or(0)
+        };
+        let df = documents as f64;
         let idf = (1. + (self.index.data.docs.len() as f64 - df + 0.5) / (df + 0.5)).ln();
-        self.scoring
-            .push(ScorePart::Term(ScoreTerm { word, fields, idf }));
+        self.scoring.push(ScorePart::Term(ScoreTerm {
+            word,
+            fields,
+            idf,
+            documents,
+            tag,
+        }));
     }
     fn phrase(
         &mut self,

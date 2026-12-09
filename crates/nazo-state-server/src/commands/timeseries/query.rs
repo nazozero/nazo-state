@@ -1,4 +1,5 @@
 use super::*;
+use crate::timeseries_cluster::{Coordinator, Request, Topology};
 use std::collections::BTreeMap;
 
 struct Matcher<'a> {
@@ -108,8 +109,54 @@ fn reduce(name: &[u8], values: &[f64]) -> f64 {
     }
 }
 
-pub(super) fn execute(
-    engine: &impl Engine,
+fn topology<E: Engine>(engine: &E) -> io::Result<Option<(&Coordinator, Topology)>> {
+    let Some(coordinator) = engine.time_series_cluster() else {
+        return Ok(None);
+    };
+    let topology = coordinator.topology();
+    if !topology.distributed() {
+        return Ok(None);
+    }
+    if E::STAGED || engine.script_mode() {
+        return Err(crate::timeseries_cluster::denied_context());
+    }
+    Ok(Some((coordinator, topology)))
+}
+fn filters(matchers: &[Matcher<'_>]) -> Vec<(Vec<u8>, bool, Vec<Vec<u8>>)> {
+    matchers
+        .iter()
+        .map(|matcher| {
+            (
+                matcher.label.to_vec(),
+                matcher.negative,
+                matcher.values.iter().map(|value| value.to_vec()).collect(),
+            )
+        })
+        .collect()
+}
+fn finish(result: io::Result<()>, out: &mut Vec<u8>, start: usize) -> io::Result<()> {
+    match result {
+        Err(error) if crate::timeseries_cluster::is_reply(&error) => {
+            out.truncate(start);
+            resp::error(out, &format!("-{error}"));
+            Ok(())
+        }
+        result => result,
+    }
+}
+pub(super) fn execute<E: Engine>(
+    engine: &E,
+    verb: &[u8],
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    v: RespVersion,
+) -> io::Result<()> {
+    let start = out.len();
+    let result = execute_inner(engine, verb, a, out, v);
+    finish(result, out, start)
+}
+fn execute_inner<E: Engine>(
+    engine: &E,
     verb: &[u8],
     a: Args<'_>,
     out: &mut Vec<u8>,
@@ -219,53 +266,66 @@ pub(super) fn execute(
     if !matchers.iter().any(|m| !m.negative && !m.values.is_empty()) {
         return Err(invalid("ERR TSDB: please provide at least one matcher"));
     }
+    let remote = topology(engine)?;
+    crate::timeseries_cluster::check_deadline()?;
     let mut hits = Vec::new();
     let mut sources = BTreeMap::<Vec<u8>, (Vec<u8>, Option<Sample>)>::new();
     let mut previews = Vec::new();
-    engine.visit_live_rows(&mut |key, value| {
-        if !value.starts_with(&[0xff, nazo_state::native::timeseries::TAG]) {
-            return Ok(());
-        }
-        let view = TimeSeries::open(value)?;
-        if selection.latest {
-            for rule in &view.meta.rules {
-                sources.insert(rule.dest.to_vec(), (key.to_vec(), rule.latest()));
+    let mut visited = 0usize;
+    if remote.as_ref().is_none_or(|(_, topology)| topology.local()) {
+        engine.visit_live_rows(&mut |key, value| {
+            visited += 1;
+            if remote.is_some() && visited.is_multiple_of(1024) {
+                crate::timeseries_cluster::check_deadline()?;
             }
-        }
-        if matchers.iter().all(|q| q.matches(&view.meta.labels)) {
-            let mut columns = None;
-            let samples = if only {
-                Vec::new()
-            } else if selection.latest && view.meta.source.is_some() {
-                // Resolve both endpoints against this same logical-database snapshot.
-                previews.push((hits.len(), value.to_vec()));
-                Vec::new()
-            } else if get {
-                view.last.into_iter().collect()
-            } else if multi {
-                columns = Some(selection.columns(&view, lo, hi)?);
-                Vec::new()
-            } else {
-                selection.rows(&view, lo, hi, rev)?
-            };
-            let labels = if only || !selector.all && selector.keys.is_empty() && groupby.is_none() {
-                Vec::new()
-            } else {
-                view.meta
-                    .labels
-                    .iter()
-                    .map(|&(k, v)| (k.to_vec(), v.to_vec()))
-                    .collect()
-            };
-            hits.push(Hit {
-                key: key.to_vec(),
-                labels,
-                samples,
-                columns,
-            });
-        }
-        Ok(())
-    })?;
+            if !value.starts_with(&[0xff, nazo_state::native::timeseries::TAG]) {
+                return Ok(());
+            }
+            let view = TimeSeries::open(value)?;
+            if selection.latest {
+                for rule in &view.meta.rules {
+                    sources.insert(rule.dest.to_vec(), (key.to_vec(), rule.latest()));
+                }
+            }
+            if matchers.iter().all(|q| q.matches(&view.meta.labels)) {
+                if !only && !crate::acl::current_key_allowed(a, key, 1) {
+                    return Err(crate::timeseries_cluster::permission(remote.is_some()));
+                }
+                let mut columns = None;
+                let samples = if only {
+                    Vec::new()
+                } else if selection.latest && view.meta.source.is_some() {
+                    // Resolve both endpoints against this same logical-database snapshot.
+                    previews.push((hits.len(), value.to_vec()));
+                    Vec::new()
+                } else if get {
+                    view.last.into_iter().collect()
+                } else if multi {
+                    columns = Some(selection.columns(&view, lo, hi)?);
+                    Vec::new()
+                } else {
+                    selection.rows(&view, lo, hi, rev)?
+                };
+                let labels =
+                    if only || !selector.all && selector.keys.is_empty() && groupby.is_none() {
+                        Vec::new()
+                    } else {
+                        view.meta
+                            .labels
+                            .iter()
+                            .map(|&(k, v)| (k.to_vec(), v.to_vec()))
+                            .collect()
+                    };
+                hits.push(Hit {
+                    key: key.to_vec(),
+                    labels,
+                    samples,
+                    columns,
+                });
+            }
+            Ok(())
+        })?;
+    }
     for (i, raw) in previews {
         let hit = &mut hits[i];
         let mut view = TimeSeries::open(&raw)?;
@@ -281,6 +341,70 @@ pub(super) fn execute(
         } else {
             selection.rows(&view, lo, hi, rev)?
         };
+    }
+    if let Some((coordinator, topology)) = &remote {
+        let mut command = if only {
+            Vec::new()
+        } else if get {
+            vec![b"TS.GET".to_vec()]
+        } else {
+            vec![
+                if rev {
+                    b"TS.REVRANGE".to_vec()
+                } else {
+                    b"TS.RANGE".to_vec()
+                },
+                a.at(1).to_vec(),
+                a.at(2).to_vec(),
+            ]
+        };
+        command.extend(opts.iter().map(|option| option.to_vec()));
+        let request = Request {
+            mode: if only {
+                0
+            } else if get {
+                1
+            } else {
+                2
+            },
+            multi,
+            labels: !only && (selector.all || !selector.keys.is_empty() || groupby.is_some()),
+            skip_denied: false,
+            filters: filters(&matchers),
+            command,
+        };
+        for row in coordinator.collect(topology, &request)? {
+            let mut hit = Hit {
+                key: row.key,
+                labels: row.labels,
+                samples: row.samples,
+                columns: row.columns,
+            };
+            if let Some(raw) = row.encoded {
+                let mut view = TimeSeries::open(&raw)?;
+                if selection.latest {
+                    view.meta.latest = if let Some(source) = row.source {
+                        TimeSeries::open(&source)?
+                            .meta
+                            .rules
+                            .iter()
+                            .find(|rule| rule.dest == hit.key)
+                            .and_then(|rule| rule.latest())
+                    } else {
+                        None
+                    };
+                }
+                hit.samples = if get {
+                    view.meta.latest.or(view.last).into_iter().collect()
+                } else if multi {
+                    hit.columns = Some(selection.columns(&view, lo, hi)?);
+                    Vec::new()
+                } else {
+                    selection.rows(&view, lo, hi, rev)?
+                };
+            }
+            hits.push(hit);
+        }
     }
     hits.sort_unstable_by(|l, r| l.key.cmp(&r.key));
     if only {
@@ -383,8 +507,18 @@ pub(super) fn execute(
     Ok(())
 }
 
-pub(super) fn label_values(
-    engine: &impl Engine,
+pub(super) fn label_values<E: Engine>(
+    engine: &E,
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    v: RespVersion,
+) -> io::Result<()> {
+    let start = out.len();
+    let result = label_values_inner(engine, a, out, v);
+    finish(result, out, start)
+}
+fn label_values_inner<E: Engine>(
+    engine: &E,
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
@@ -415,23 +549,54 @@ pub(super) fn label_values(
             return Err(invalid("ERR TSDB: please provide at least one matcher"));
         }
     }
+    let remote = topology(engine)?;
+    crate::timeseries_cluster::check_deadline()?;
     let mut words = std::collections::BTreeSet::new();
-    engine.visit_live_rows(&mut |_, value| {
-        if !value.starts_with(&[0xff, nazo_state::native::timeseries::TAG]) {
-            return Ok(());
-        }
-        let view = TimeSeries::open(value)?;
-        if matchers.iter().all(|m| m.matches(&view.meta.labels)) {
-            for (label, val) in view.meta.labels {
+    let mut visited = 0usize;
+    if remote.as_ref().is_none_or(|(_, topology)| topology.local()) {
+        engine.visit_live_rows(&mut |key, value| {
+            visited += 1;
+            if remote.is_some() && visited.is_multiple_of(1024) {
+                crate::timeseries_cluster::check_deadline()?;
+            }
+            if !value.starts_with(&[0xff, nazo_state::native::timeseries::TAG]) {
+                return Ok(());
+            }
+            if !crate::acl::current_key_allowed(a, key, 1) {
+                return Ok(());
+            }
+            let view = TimeSeries::open(value)?;
+            if matchers.iter().all(|m| m.matches(&view.meta.labels)) {
+                for (label, val) in view.meta.labels {
+                    if all {
+                        words.insert(label.to_vec());
+                    } else if label == a.at(2) {
+                        words.insert(val.to_vec());
+                    }
+                }
+            }
+            Ok(())
+        })?;
+    }
+    if let Some((coordinator, topology)) = &remote {
+        let request = Request {
+            mode: 0,
+            multi: false,
+            labels: true,
+            skip_denied: true,
+            filters: filters(&matchers),
+            command: Vec::new(),
+        };
+        for row in coordinator.collect(topology, &request)? {
+            for (label, value) in row.labels {
                 if all {
-                    words.insert(label.to_vec());
+                    words.insert(label);
                 } else if label == a.at(2) {
-                    words.insert(val.to_vec());
+                    words.insert(value);
                 }
             }
         }
-        Ok(())
-    })?;
+    }
     count(
         out,
         if v == RespVersion::Resp3 { b'~' } else { b'*' },

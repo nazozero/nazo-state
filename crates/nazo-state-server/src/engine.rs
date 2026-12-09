@@ -124,6 +124,10 @@ pub trait Engine {
     fn cluster_mode(&self) -> bool {
         false
     }
+    #[doc(hidden)]
+    fn time_series_cluster(&self) -> Option<&crate::timeseries_cluster::Coordinator> {
+        None
+    }
     fn trim_slots(&self, _ranges: &[(u16, u16)]) -> io::Result<()> {
         Err(io::Error::new(
             io::ErrorKind::InvalidInput,
@@ -402,6 +406,7 @@ pub trait Engine {
     fn byte_edit<R>(
         &self,
         key: &[u8],
+        _intent: nazo_state::native::WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
     ) -> io::Result<R> {
         self.update(key, |entry| {
@@ -812,9 +817,12 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
     fn byte_edit<R>(
         &self,
         key: &[u8],
+        intent: nazo_state::native::WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
     ) -> io::Result<R> {
-        self.store.borrow().native_indexed_byte_edit(key, prepare)
+        self.store
+            .borrow()
+            .native_indexed_byte_edit(key, intent, prepare)
     }
     fn update_borrowed<'a, R>(
         &self,

@@ -97,8 +97,22 @@ pub use vector::{
 #[derive(Clone, Copy)]
 pub enum WriteIntent<'a> {
     All,
+    /// The callback keeps an existing value's logical type, or deletes it.
+    /// A missing value may be created, but must still use index admission so
+    /// an expired former document's postings are removed atomically.
+    PreserveType,
     HashFields(&'a [&'a [u8]]),
     HashPairs(&'a [(&'a [u8], &'a [u8])]),
+}
+
+impl WriteIntent<'_> {
+    #[doc(hidden)]
+    pub fn non_document(self, entry: Option<EntryRef<'_, [u8]>>) -> bool {
+        matches!(self, Self::PreserveType)
+            && entry.is_some_and(|row| {
+                value_type(row.value).is_ok_and(|kind| !matches!(kind, "hash" | "ReJSON-RL"))
+            })
+    }
 }
 
 /// Physical reads, updates and atomic batches supplied by an engine or logical database.
@@ -306,18 +320,22 @@ pub trait NativeBackend {
     fn native_indexed_byte_edit<R>(
         &self,
         key: &[u8],
+        intent: WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
     ) -> io::Result<R> {
         #[cfg(feature = "search")]
         {
             let Some(cache) = self.native_search_cache() else {
-                return self.native_byte_edit(key, prepare);
+                return self.native_byte_edit(key, intent, prepare);
             };
             let generation = cache.generation();
             let mut prepare = Some(prepare);
-            if !cache.matches(key) {
-                let attempt = self.native_byte_edit(key, |entry| {
-                    if cache.generation() != generation || (generation != 0 && cache.matches(key)) {
+            if !cache.matches(key) || matches!(intent, WriteIntent::PreserveType) {
+                let attempt = self.native_byte_edit(key, intent, |entry| {
+                    if !intent.non_document(entry)
+                        && (cache.generation() != generation
+                            || (generation != 0 && cache.matches(key)))
+                    {
                         return Err(io::ErrorKind::WouldBlock.into());
                     }
                     prepare.take().unwrap()(entry)
@@ -328,7 +346,7 @@ pub trait NativeBackend {
                     result => return result,
                 }
             }
-            self.native_indexed_update(key, WriteIntent::All, |entry| {
+            self.native_indexed_update(key, intent, |entry| {
                 match prepare.take().unwrap()(entry)
                     .and_then(|(edit, result)| Ok((edit.into_change(entry)?, result)))
                 {
@@ -338,13 +356,14 @@ pub trait NativeBackend {
             })?
         }
         #[cfg(not(feature = "search"))]
-        self.native_byte_edit(key, prepare)
+        self.native_byte_edit(key, intent, prepare)
     }
     /// Prepared byte edits for types without document secondary indexes.
     /// Backends may safely stage a full private value as their fallback.
     fn native_byte_edit<R>(
         &self,
         key: &[u8],
+        _intent: WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
     ) -> io::Result<R> {
         self.native_update(key, |entry| {
@@ -532,14 +551,16 @@ macro_rules! forward_backend {
             fn native_indexed_byte_edit<R>(
                 &self,
                 key: &[u8],
+                intent: WriteIntent<'_>,
                 prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
-            ) -> io::Result<R> { (**self).native_indexed_byte_edit(key, prepare) }
+            ) -> io::Result<R> { (**self).native_indexed_byte_edit(key, intent, prepare) }
             fn native_byte_edit<R>(
                 &self,
                 key: &[u8],
+                intent: WriteIntent<'_>,
                 prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
             ) -> io::Result<R> {
-                (**self).native_byte_edit(key, prepare)
+                (**self).native_byte_edit(key, intent, prepare)
             }
             fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
                 (**self).native_put(key, value)
@@ -830,6 +851,7 @@ impl NativeBackend for ByteStore {
     fn native_byte_edit<R>(
         &self,
         key: &[u8],
+        _intent: WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
     ) -> io::Result<R> {
         self.edit_bytes_after(
@@ -1081,6 +1103,7 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
     fn native_byte_edit<R>(
         &self,
         key: &[u8],
+        _intent: WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
     ) -> io::Result<R> {
         self.edit_bytes_observed(key, |entry, expired| {

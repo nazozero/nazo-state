@@ -62,12 +62,45 @@ pub(super) struct PageOptions {
 }
 pub(super) type Parameters<'a> = BTreeMap<&'a [u8], &'a [u8]>;
 pub(super) type Pipeline<'a> = (Vec<Step<'a>>, Parameters<'a>, Option<PageOptions>, u8);
-fn parse<'a>(c: &mut Cursor<'a>, settings: &super::config::Settings) -> io::Result<Pipeline<'a>> {
-    let (mut steps, params, page, dialect) = parse_with(c, |_| Ok(false), settings)?;
+fn parse<'a>(
+    c: &mut Cursor<'a>,
+    settings: &super::config::Settings,
+) -> io::Result<(Pipeline<'a>, nazo_state::native::search::QueryOptions)> {
+    let mut language = None;
+    let mut query_phase = true;
+    let mut options = settings.query(None);
+    let (mut steps, params, page, dialect) = parse_with(
+        c,
+        |c| {
+            if [
+                b"LOAD".as_slice(),
+                b"APPLY",
+                b"FILTER",
+                b"GROUPBY",
+                b"SORTBY",
+                b"LIMIT",
+                b"WITHCURSOR",
+            ]
+            .iter()
+            .any(|word| c.a.at(c.i).eq_ignore_ascii_case(word))
+            {
+                query_phase = false;
+            }
+            if query_phase && c.eat(b"LANGUAGE") {
+                language = Some(query::language_argument(c)?);
+                Ok(true)
+            } else {
+                Ok(false)
+            }
+        },
+        settings,
+    )?;
+    options.language = language.map(query::parse_language).transpose()?;
+    options.dialect = dialect;
     if !steps.iter().any(|step| matches!(step, Step::Limit(..))) {
         steps.push(Step::Limit(0, settings.max_aggregate));
     }
-    Ok((steps, params, page, dialect))
+    Ok(((steps, params, page, dialect), options))
 }
 pub(super) fn parse_with<'a>(
     c: &mut Cursor<'a>,
@@ -226,7 +259,11 @@ pub(super) fn parse_with<'a>(
         } else if c.eat(b"DIALECT") {
             dialect = query::dialect(c)?;
         } else {
-            return Err(invalid("ERR unsupported FT.AGGREGATE option"));
+            return Err(invalid(format!(
+                "SEARCH_ARG_UNRECOGNIZED Unknown argument `{}` at position {} for <main>",
+                String::from_utf8_lossy(c.a.at(c.i)),
+                c.i
+            )));
         }
         if steps.len() > 256 {
             return Err(invalid("ERR aggregation pipeline exceeds limit"));
@@ -373,7 +410,7 @@ pub(super) fn execute_profile(
     mut profile: Option<&mut super::profile::Trace>,
 ) -> io::Result<Results> {
     let expression = c.get()?;
-    let (steps, params, page, dialect) = parse(&mut c, settings)?;
+    let ((steps, params, page, dialect), options) = parse(&mut c, settings)?;
     if profile.is_some() && page.is_some() {
         return Err(invalid("FT.PROFILE does not support cursor"));
     }
@@ -385,7 +422,7 @@ pub(super) fn execute_profile(
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Parse arguments", 0);
     }
-    let report = index.query_with_report(&filter, knn, settings.query(Some(dialect)))?;
+    let report = index.query_with_report(&filter, knn, options)?;
     if let Some(trace) = profile.as_deref_mut() {
         trace.index(report.postings_read, report.prefix_expansions_limited);
         trace.mark("Filter and score", report.matches.len());

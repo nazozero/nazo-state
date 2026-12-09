@@ -13,7 +13,7 @@ mod selection;
 pub use scoring::{ScoreExplanation, Scorer};
 mod text;
 use std::time::Instant;
-pub use text::default_stopwords;
+pub use text::{Language, default_stopwords};
 pub fn validate_language(language: &str) -> io::Result<()> {
     text::stemmer(language).map(|_| ())
 }
@@ -22,8 +22,11 @@ pub fn validate_language(language: &str) -> io::Result<()> {
 /// configuration snapshot per query; embedded callers may choose their own.
 #[derive(Clone, Copy)]
 pub struct QueryOptions {
+    pub language: Option<Language>,
     pub scorer: Scorer,
     pub explain_scores: bool,
+    /// Preserve scores even when the dialect allows an unranked result stream.
+    pub scores_requested: bool,
     pub dialect: u8,
     pub min_prefix: usize,
     pub max_expansions: usize,
@@ -55,8 +58,10 @@ pub enum QueryFilter<'a> {
 impl Default for QueryOptions {
     fn default() -> Self {
         Self {
+            language: None,
             scorer: Scorer::default(),
             explain_scores: false,
+            scores_requested: true,
             dialect: 2,
             min_prefix: 2,
             max_expansions: 200,
@@ -91,6 +96,8 @@ pub struct QueryResults<'a> {
     /// Posting entries visited while evaluating TEXT, TAG and NUMERIC filters.
     /// Vector graph work is deliberately not included in this counter.
     pub postings_read: usize,
+    /// Whether default result order uses score rather than document sequence.
+    pub rank_by_score: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -401,7 +408,7 @@ pub struct SearchIndex {
     data: Data,
     calibration_dirty: bool,
     garbage: Vec<Vec<u8>>,
-    stemmer: rust_stemmers::Stemmer,
+    stemmer: Language,
     stopwords: BTreeSet<Vec<u8>>,
     synonym_groups: BTreeMap<Vec<u8>, Vec<usize>>,
 }
@@ -941,6 +948,9 @@ impl SearchIndex {
     }
     pub fn schema(&self) -> &Schema {
         &self.schema
+    }
+    pub fn stopwords(&self) -> impl ExactSizeIterator<Item = &[u8]> {
+        self.stopwords.iter().map(Vec::as_slice)
     }
     pub fn take_stale_sources(&mut self) -> Vec<Vec<u8>> {
         std::mem::take(&mut self.garbage)
@@ -1727,8 +1737,13 @@ impl SearchIndex {
     ) -> io::Result<QueryResults<'a>> {
         let plan = self.filter(filter, options, filters)?;
         let include = |key: &[u8]| plan.hits.as_ref().is_none_or(|s| s.contains(key));
-        let rank =
-            |doc: &Document| self.score(doc, &plan.scoring, options.scorer, options.explain_scores);
+        let rank = |doc: &Document| {
+            if !plan.rank_by_score && !options.scores_requested && !options.explain_scores {
+                Ok((0., None))
+            } else {
+                self.score(doc, &plan.scoring, options.scorer, options.explain_scores)
+            }
+        };
         let mut matches = Vec::new();
         if let Some(knn) = knn {
             let i = self.field(knn.field)?;
@@ -1855,6 +1870,7 @@ impl SearchIndex {
             matches,
             prefix_expansions_limited: plan.prefix_expansions_limited,
             postings_read: plan.postings_read,
+            rank_by_score: plan.rank_by_score,
         })
     }
 }

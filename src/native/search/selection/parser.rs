@@ -399,7 +399,7 @@ impl<'q> Parser<'_, 'q> {
                 continue;
             }
             if byte.is_ascii_whitespace()
-                || b"|()\"".contains(&byte)
+                || b"|()\"-".contains(&byte)
                 || self.q.get(self.at..self.at + 2) == Some(b"=>")
             {
                 break;

@@ -2,7 +2,7 @@
 //! Explanations are constructed only when requested by the caller.
 use super::{
     Document, SearchIndex, positions,
-    selection::{ScorePart, ScoreTerms},
+    selection::{ScorePart, ScoreTerm, ScoreTerms},
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -62,24 +62,37 @@ struct Evaluation<'a> {
     explain: bool,
 }
 impl Evaluation<'_> {
+    fn term_frequency(&self, term: &ScoreTerm) -> Option<f64> {
+        let indexed = (self.index.schema.options.no_fields && !term.tag)
+            || term.fields.iter().any(|&field| {
+                self.doc
+                    .terms
+                    .binary_search_by(|(i, word)| i.cmp(&field).then_with(|| word.cmp(&term.word)))
+                    .is_ok()
+            });
+        if !indexed {
+            return None;
+        }
+        if term.tag {
+            return Some(1.);
+        }
+        self.doc
+            .frequencies
+            .get(&term.word)
+            .copied()
+            .filter(|&n| n != 0)
+            .map(|n| {
+                if self.index.schema.options.no_frequencies {
+                    1.
+                } else {
+                    n as f64
+                }
+            })
+    }
     fn present(&self, part: &ScorePart) -> bool {
         match part {
-            ScorePart::Virtual => true,
-            ScorePart::Term(term) => {
-                self.doc
-                    .frequencies
-                    .get(&term.word)
-                    .is_some_and(|frequency| *frequency != 0)
-                    && (self.index.schema.options.no_fields
-                        || term.fields.iter().any(|&field| {
-                            self.doc
-                                .terms
-                                .binary_search_by(|(i, word)| {
-                                    i.cmp(&field).then_with(|| word.cmp(&term.word))
-                                })
-                                .is_ok()
-                        }))
-            }
+            ScorePart::Virtual | ScorePart::Predicate { .. } => true,
+            ScorePart::Term(term) => self.term_frequency(term).is_some(),
             ScorePart::Group {
                 parts, eligible, ..
             } => {
@@ -129,7 +142,7 @@ impl Evaluation<'_> {
                         terms(part, words);
                     }
                 }
-                ScorePart::Virtual => {}
+                ScorePart::Virtual | ScorePart::Predicate { .. } => {}
             }
         }
         let mut wanted = BTreeSet::new();
@@ -188,7 +201,7 @@ impl Evaluation<'_> {
                         collect(evaluation, part, offsets, out);
                     }
                 }
-                ScorePart::Virtual => {}
+                ScorePart::Virtual | ScorePart::Predicate { .. } => {}
             }
         }
         let mut last = Vec::<usize>::new();
@@ -276,7 +289,16 @@ impl Evaluation<'_> {
         self.weighted(part, 1.)
     }
     fn weighted(&self, part: &ScorePart, factor: f64) -> Option<Part> {
-        let virtual_token = matches!(part, ScorePart::Virtual);
+        if matches!(part, ScorePart::Predicate { .. }) && self.scorer == Scorer::Bm25Std {
+            return Some(Part {
+                score: 0.,
+                explanation: self.explain.then(|| ScoreExplanation {
+                    description: "Irrelevant token -> score is 0".into(),
+                    children: Vec::new(),
+                }),
+            });
+        }
+        let virtual_token = matches!(part, ScorePart::Virtual | ScorePart::Predicate { .. });
         let (frequency, bm25_idf, idf, word) = match part {
             ScorePart::Group {
                 parts,
@@ -301,37 +323,14 @@ impl Evaluation<'_> {
                     _ => self.aggregate(parts, false, false, factor * weight),
                 };
             }
-            ScorePart::Virtual => (1., 1., 1., b"*".as_slice()),
+            ScorePart::Virtual | ScorePart::Predicate { .. } => (1., 1., 1., b"*".as_slice()),
             ScorePart::Term(term) => {
-                let mut frequency = *self.doc.frequencies.get(&term.word).unwrap_or(&0) as f64;
-                if frequency == 0.
-                    || !self.index.schema.options.no_fields
-                        && !term.fields.iter().any(|&field| {
-                            self.doc
-                                .terms
-                                .binary_search_by(|(i, word)| {
-                                    i.cmp(&field).then_with(|| word.cmp(&term.word))
-                                })
-                                .is_ok()
-                        })
-                {
-                    return None;
-                }
-                if self.index.schema.options.no_frequencies {
-                    frequency = 1.;
-                }
+                let frequency = self.term_frequency(term)?;
                 let idf = if matches!(
                     self.scorer,
                     Scorer::Bm25 | Scorer::TfIdf | Scorer::TfIdfDocNorm
                 ) {
-                    let count = self
-                        .index
-                        .data
-                        .term_documents
-                        .get(&term.word)
-                        .copied()
-                        .unwrap_or(0)
-                        .max(1);
+                    let count = term.documents.max(1);
                     let ratio = 1. + (self.index.data.docs.len() as f64 + 1.) / count as f64;
                     (((ratio.to_bits() >> 52) & 0x7ff) as i32 - 1023) as f64
                 } else {

@@ -877,9 +877,14 @@ impl<B: Rows> Engine for Staged<'_, B> {
     fn byte_edit<R>(
         &self,
         key: &[u8],
+        intent: nazo_state::native::WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
     ) -> io::Result<R> {
-        if self.batch.borrow().dynamic_keys() {
+        let needs_index = {
+            let rows = self.batch.borrow();
+            rows.dynamic_keys() && !intent.non_document(rows.lookup(key))
+        };
+        if needs_index {
             use nazo_state::native::search::order::{CATALOG, Plan};
             if self
                 .get(CATALOG, |raw| {
@@ -887,16 +892,14 @@ impl<B: Rows> Engine for Staged<'_, B> {
                 })??
                 .is_some()
             {
-                return self.indexed_update(
-                    key,
-                    nazo_state::native::WriteIntent::All,
-                    |entry| match prepare(entry)
+                return self.indexed_update(key, intent, |entry| {
+                    match prepare(entry)
                         .and_then(|(edit, result)| Ok((edit.into_change(entry)?, result)))
                     {
                         Ok((change, result)) => (change, Ok(result)),
                         Err(error) => (Change::Keep, Err(error)),
-                    },
-                )?;
+                    }
+                })?;
             }
         }
         let index = self.access_index(key)?;

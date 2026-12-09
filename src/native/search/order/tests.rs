@@ -519,6 +519,101 @@ fn loaded_index(backend: &impl NativeBackend) -> crate::native::search::SearchIn
 }
 
 #[test]
+fn non_document_deques_keep_delta_publication_under_matching_document_prefixes() {
+    use std::time::Instant;
+    fn exercise(backend: &impl NativeBackend, wal: Option<&std::path::Path>) -> Vec<Vec<u8>> {
+        schema(backend);
+        let native = Native::new(backend);
+        native.hset(b"d:document", b"a", b"visible").unwrap();
+        let sequence_before = sequence(backend, b"d:document");
+        let value = [7; 32];
+        native
+            .rpush(b"d:list", &vec![value.as_slice(); 4096])
+            .unwrap();
+        // Include the actual capacity growth, then check the steady delta path.
+        native.lpush(b"d:list", &[&value]).unwrap();
+        native.rpop(b"d:list").unwrap();
+        native.set_no_evict(b"d:list", true).unwrap();
+        let deadline = Instant::now() + std::time::Duration::from_secs(600);
+        backend.native_expire(b"d:list", Some(deadline)).unwrap();
+        let pointer = backend
+            .native_entry(b"d:list", |row| row.unwrap().value.as_ptr())
+            .unwrap();
+        let before = wal.map(|path| std::fs::metadata(path).unwrap().len());
+        for i in 0..64u8 {
+            native.lpush(b"d:list", &[&[i]]).unwrap();
+            native.rpop(b"d:list").unwrap();
+            backend
+                .native_entry(b"d:list", |row| {
+                    let row = row.unwrap();
+                    assert_eq!(
+                        row.value.as_ptr(),
+                        pointer,
+                        "unrelated index copied the live list"
+                    );
+                    assert_eq!(row.expires_at, Some(deadline));
+                    assert!(row.no_evict);
+                })
+                .unwrap();
+        }
+        if let Some(path) = wal {
+            assert!(std::fs::metadata(path).unwrap().len() - before.unwrap() < 40_000);
+        }
+        assert_eq!(sequence(backend, b"d:document"), sequence_before);
+        assert_eq!(sequence(backend, b"d:list"), None);
+        // A logical miss must not skip the former hash's index cleanup.
+        for create in [false, true] {
+            native.hset(b"d:expired", b"a", b"retired").unwrap();
+            assert!(sequence(backend, b"d:expired").is_some());
+            backend
+                .native_update(b"d:expired", |row| {
+                    (
+                        Change::until(
+                            row.unwrap().value.to_vec(),
+                            Instant::now() - std::time::Duration::from_secs(1),
+                        ),
+                        (),
+                    )
+                })
+                .unwrap();
+            if create {
+                assert_eq!(native.lpush(b"d:expired", &[b"new"]).unwrap(), 1);
+                assert_eq!(native.lpop(b"d:expired").unwrap(), Some(b"new".to_vec()));
+            } else {
+                assert_eq!(
+                    native
+                        .lpush_exists(b"d:expired", &[b"unused"], true)
+                        .unwrap(),
+                    0
+                );
+            }
+            assert_eq!(sequence(backend, b"d:expired"), None);
+        }
+        native.lrange(b"d:list", 0, -1).unwrap()
+    }
+    exercise(&crate::ByteStore::new(4), None);
+    fn persistent<const SYNC: bool>() {
+        let directory = Directory::new();
+        let store = crate::PersistentStore::<SYNC>::open_with_shards(&directory.0, 4).unwrap();
+        let state = exercise(&store, Some(&directory.0.join("state.wal")));
+        drop(store);
+        let reopened = crate::PersistentStore::<SYNC>::open_with_shards(&directory.0, 4).unwrap();
+        assert_eq!(
+            Native::new(&reopened).lrange(b"d:list", 0, -1).unwrap(),
+            state
+        );
+        assert_eq!(
+            Native::new(&reopened).no_evict(b"d:list").unwrap(),
+            Some(true)
+        );
+        assert!(sequence(&reopened, b"d:document").is_some());
+        assert_eq!(sequence(&reopened, b"d:expired"), None);
+    }
+    persistent::<false>();
+    persistent::<true>();
+}
+
+#[test]
 fn protected_object_transfers_keep_both_postings_and_explicit_metadata() {
     let store = crate::ByteStore::new(4);
     schema(&store);
@@ -1088,8 +1183,14 @@ fn catalog_publication_order_cannot_hide_a_moved_binding() {
             index: b"index".to_vec(),
             document: source.clone(),
             display: display.to_vec(),
-            projection: projection::capture(&definition, &raw, wall_millis(), Default::default())
-                .unwrap(),
+            projection: projection::capture(
+                &definition,
+                &source,
+                &raw,
+                wall_millis(),
+                Default::default(),
+            )
+            .unwrap(),
             sequence: 1,
         };
         // A transaction may create/replace a schema and rename its new document

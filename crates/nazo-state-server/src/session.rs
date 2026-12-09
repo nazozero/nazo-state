@@ -46,6 +46,7 @@ pub(super) struct Waiters {
     pub(super) migrations: crate::commands::migrate::Cache,
     pub(super) shutdown: Arc<crate::shutdown::Shutdown>,
     pub(super) failover: Arc<crate::replication::failover::Failover>,
+    pub(super) timeseries: Arc<crate::timeseries_cluster::Coordinator>,
     pub(super) persistence: Arc<crate::persistence::Persistence>,
     pub(super) clients: crate::client::Registry,
     pub(super) tracking: Arc<crate::client::tracking::Hub>,
@@ -72,6 +73,7 @@ pub(super) enum Blocked {
     ScriptRoute(crate::script::route::Pending),
     Replicas(crate::replication::Wait),
     Shutdown(crate::shutdown::Wait),
+    Timeseries(crate::timeseries_cluster::Pending),
     List(crate::blocking_list::Block),
     Stream(crate::blocking_stream::Block),
 }
@@ -99,6 +101,7 @@ impl Blocked {
             Self::Pause(pause) => Some(pause.deadline()),
             Self::ClientPause(pause) => pause.deadline(),
             Self::ScriptRoute(_) | Self::Shutdown(_) => None,
+            Self::Timeseries(wait) => Some(wait.deadline()),
             Self::Replicas(w) => w.deadline(),
             Self::List(w) => w.deadline,
             Self::Stream(w) => w.deadline(),
@@ -117,6 +120,7 @@ impl Blocked {
             Self::ScriptRoute(_) => unreachable!("script routing is completed by Session"),
             Self::Replicas(w) => Ok(w.poll(out)),
             Self::Shutdown(w) => w.poll(out),
+            Self::Timeseries(w) => Ok(w.poll(out)),
             Self::List(w) => w.poll(db, v, out),
             Self::Stream(w) => w.poll(db, v, out),
         }
@@ -306,7 +310,7 @@ impl Default for Session {
 impl Drop for Session {
     fn drop(&mut self) {
         if !self.detached {
-            self.record.closed.store(true, Ordering::Release);
+            self.record.disconnect();
         }
         self.record.forget_tracking();
     }
@@ -382,6 +386,12 @@ fn drain_subscription(
 }
 
 impl Session {
+    pub(super) fn with_record(mut self, record: Arc<crate::client::Record>) -> Self {
+        self.id = record.id;
+        self.auth = crate::acl::Auth::new(&record);
+        self.record = record;
+        self
+    }
     pub(super) fn finish_command(&mut self, out: &mut Vec<u8>, start: usize) {
         if !std::mem::take(&mut self.reply_handled) {
             self.replies.filter(out, start);
@@ -1057,6 +1067,29 @@ impl Session {
                 .failover
                 .command(delivery.waiters, a, out)?;
             return Ok(true);
+        }
+        if delivery.waiters.timeseries.command(a, out, None) {
+            return Ok(true);
+        }
+        if crate::timeseries_cluster::query(a.at(0)) {
+            match delivery.waiters.timeseries.dispatch(
+                self.db,
+                self.version,
+                a,
+                self.auth.clone(),
+                &self.record,
+            ) {
+                Ok(Some(wait)) => {
+                    self.wait = Some(Box::new(Blocked::Timeseries(wait)));
+                    self.register_wait(a, delivery, slot)?;
+                    return Ok(true);
+                }
+                Ok(None) => {}
+                Err(error) => {
+                    resp::error(out, &format!("-{error}"));
+                    return Ok(true);
+                }
+            }
         }
         if delivery.waiters.clients.diagnostics.command(
             a,

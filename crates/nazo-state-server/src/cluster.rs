@@ -299,6 +299,22 @@ impl State {
     }
 }
 impl Cluster {
+    pub(crate) fn timeseries_topology(&self) -> crate::timeseries_cluster::Topology {
+        let state = self.state.lock().unwrap();
+        let shards = std::iter::once(&state.own)
+            .chain(state.nodes.values())
+            .filter(|node| node.master.is_none() && node.slots.iter().any(|&bits| bits != 0))
+            .map(|node| crate::timeseries_cluster::Shard {
+                id: node.id.clone(),
+                address: node.address,
+                password: Vec::new(),
+            })
+            .collect();
+        crate::timeseries_cluster::Topology {
+            own: state.own.id.clone(),
+            shards,
+        }
+    }
     pub(crate) fn local_slots(&self) -> Vec<u16> {
         let state = self.state.lock().unwrap();
         (0..16384).filter(|slot| owns(&state.own, *slot)).collect()

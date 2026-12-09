@@ -307,19 +307,22 @@ impl<B: NativeBackend> NativeBackend for Keyspace<B> {
     fn native_indexed_byte_edit<R>(
         &self,
         key: &[u8],
+        intent: crate::native::WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
     ) -> io::Result<R> {
         self.id.with_key(key, |key| {
-            self.backend.native_indexed_byte_edit(key, prepare)
+            self.backend.native_indexed_byte_edit(key, intent, prepare)
         })
     }
     fn native_byte_edit<R>(
         &self,
         key: &[u8],
+        intent: crate::native::WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
     ) -> io::Result<R> {
-        self.id
-            .with_key(key, |key| self.backend.native_byte_edit(key, prepare))
+        self.id.with_key(key, |key| {
+            self.backend.native_byte_edit(key, intent, prepare)
+        })
     }
     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
         self.id

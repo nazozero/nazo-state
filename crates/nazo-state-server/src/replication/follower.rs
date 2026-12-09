@@ -64,7 +64,7 @@ struct State {
     epoch: u64,
     upstream: Option<SocketAddr>,
     socket: Option<TcpStream>,
-    client: std::sync::Weak<crate::client::Record>,
+    client: Option<Arc<crate::client::Record>>,
     connected: bool,
     replid: String,
     offset: i64,
@@ -145,11 +145,11 @@ impl Follower {
         if target.is_some() && self.start.get().is_none() {
             return Err(io::Error::other("replication transport unavailable"));
         }
-        if let Some(client) = state.client.upgrade() {
+        if let Some(client) = state.client.take() {
             client.closed.store(true, Ordering::Release);
             client.wake();
         }
-        state.client = std::sync::Weak::new();
+        state.client = None;
         if let Some(s) = state.socket.take() {
             let _ = s.shutdown(Shutdown::Both);
         }
@@ -357,6 +357,7 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
             .map_err(|_| io::Error::other("replication already configured"))?;
     }
     super::failover::bind(&db, &waiters)?;
+    crate::timeseries_cluster::bind(&db, &waiters)?;
     if let Some(cluster) = waiters.cluster.as_ref() {
         cluster.resume()?;
     }
@@ -516,6 +517,15 @@ fn receive(
     }
     let mut session = Session::default();
     session.db = selected;
+    if header.starts_with("+CONTINUE") {
+        let state = shared.follower.state.lock().unwrap();
+        if state.epoch != epoch {
+            return Ok(());
+        }
+        if let Some(cached) = &state.client {
+            session = session.with_record(cached.clone());
+        }
+    }
     let record = session.record.clone();
     record.socket(&tx)?;
     record.set_master();
@@ -526,7 +536,7 @@ fn receive(
         if state.epoch != epoch {
             return Ok(());
         }
-        state.client = Arc::downgrade(&record);
+        state.client = Some(record.clone());
     }
     let mut diagnostic_scope = None;
     let broker = nazo_state::pubsub::PubSub::default();
@@ -558,31 +568,28 @@ fn receive(
                 original
             };
             let verb = a.at(0);
-            let getack = verb.eq_ignore_ascii_case(b"REPLCONF")
-                && a.get(1).is_some_and(|v| v.eq_ignore_ascii_case(b"GETACK"));
-            let _admission = if getack {
-                None
-            } else {
-                Some(loop {
-                    match shared.clients.admit_replication(&record) {
-                        crate::client::pause::Admission::Blocked(pause) => {
-                            session.wait =
-                                Some(Box::new(crate::session::Blocked::ClientPause(pause)));
-                            session.register_wait(a, &mut delivery, 0)?;
-                            let mut ignored = Vec::new();
-                            while !session.poll_wait(
-                                db,
-                                &shared.clients,
-                                &shared.primary,
-                                &mut ignored,
-                            )? {
-                                delivery.wait_in_process(session.wait_deadline())?;
-                            }
-                            session.wait = None;
+            let _admission = loop {
+                match shared.clients.admit_replication(&record, || {
+                    session
+                        .pause_classification(a)
+                        .is_some_and(|class| class.writes)
+                }) {
+                    crate::client::pause::Admission::Blocked(pause) => {
+                        session.wait = Some(Box::new(crate::session::Blocked::ClientPause(pause)));
+                        session.register_wait(a, &mut delivery, 0)?;
+                        let mut ignored = Vec::new();
+                        while !session.poll_wait(
+                            db,
+                            &shared.clients,
+                            &shared.primary,
+                            &mut ignored,
+                        )? {
+                            delivery.wait_in_process(session.wait_deadline())?;
                         }
-                        admitted => break admitted,
+                        session.wait = None;
                     }
-                })
+                    admitted => break admitted,
+                }
             };
             shared.clients.observe(&record);
             record.note_command(a);

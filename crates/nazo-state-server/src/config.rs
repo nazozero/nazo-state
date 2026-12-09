@@ -69,6 +69,9 @@ impl Default for Config {
     }
 }
 impl Config {
+    pub(crate) fn password(&self) -> Vec<u8> {
+        self.values.lock().unwrap().password.clone()
+    }
     pub(crate) fn initialize(&self, db: &impl Engine) -> io::Result<()> {
         if let Some(initial) = INITIAL.get() {
             db.set_array_config(initial.array)?;

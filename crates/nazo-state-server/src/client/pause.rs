@@ -217,6 +217,21 @@ impl Wait {
         wait
     }
     fn refresh_deadline(&mut self) {
+        if matches!(self.kind, WaitKind::Replication) {
+            self.deadline = if self.pause.script.load(Ordering::SeqCst) == 0
+                && !self.pause.transition.load(Ordering::SeqCst)
+                && self.pause.monitor.load(Ordering::Acquire) & 1 == 0
+            {
+                UNIX_EPOCH
+                    .checked_add(Duration::from_millis(
+                        self.pause.state.load(Ordering::Acquire) & DEADLINE,
+                    ))
+                    .and_then(|wall| crate::engine::clock().to_instant(wall))
+            } else {
+                None
+            };
+            return;
+        }
         if self.writes && self.pause.lifecycle_pending() {
             self.deadline = None;
             return;
@@ -227,10 +242,7 @@ impl Wait {
             self.deadline = None;
             return;
         }
-        if matches!(
-            self.kind,
-            WaitKind::ScriptWork | WaitKind::Worker | WaitKind::Replication
-        ) {
+        if matches!(self.kind, WaitKind::ScriptWork | WaitKind::Worker) {
             self.deadline = None;
             return;
         }
@@ -272,6 +284,7 @@ impl Wait {
                 phase == 0
                     && !self.pause.transition.load(Ordering::SeqCst)
                     && self.pause.monitor.fetch_or(2, Ordering::AcqRel) & 1 == 0
+                    && !self.pause.client_blocked(self.writes)
             }
             WaitKind::Worker => {
                 phase != 0 || !self.worker.as_ref().unwrap().load(Ordering::Acquire)
@@ -442,27 +455,38 @@ impl Registry {
     /// Previously blocked clients are resumed by the normal event-loop turn,
     /// never by the restricted BUSY loop. Keep their timeout/ACK work outside
     /// a script scope as well, with the same per-record transition handshake.
-    /// Upstream effects must keep making progress during CLIENT PAUSE and
-    /// coordinated failover, but obey script snapshots and MONITOR ordering.
-    pub(crate) fn admit_replication<'a>(&'a self, record: &'a Record) -> Admission<'a> {
+    /// An upstream MASTER obeys local CLIENT PAUSE, script snapshots and
+    /// MONITOR ordering. Independent failover/shutdown write admission must
+    /// still allow replication to catch up before the role changes.
+    pub(crate) fn admit_replication<'a>(
+        &'a self,
+        record: &'a Record,
+        writes: impl FnOnce() -> bool,
+    ) -> Admission<'a> {
         record.executing.store(true, Ordering::SeqCst);
         let mut activity = Activity {
             record,
             pause: &self.pause,
             monitor: None,
         };
+        let writes = self.pause.state.load(Ordering::Acquire) != 0 && writes();
         if self.pause.script.load(Ordering::SeqCst) != 0
             || self.pause.transition.load(Ordering::SeqCst)
+            || self.pause.client_blocked(writes)
         {
             drop(activity);
-            return Admission::Blocked(Wait::new(self.pause.clone(), false, WaitKind::Replication));
+            return Admission::Blocked(Wait::new(
+                self.pause.clone(),
+                writes,
+                WaitKind::Replication,
+            ));
         }
         if self.diagnostics.monitors.active() {
             if !self.pause.acquire_monitor() {
                 drop(activity);
                 return Admission::Blocked(Wait::new(
                     self.pause.clone(),
-                    false,
+                    writes,
                     WaitKind::Replication,
                 ));
             }

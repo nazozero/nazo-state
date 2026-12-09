@@ -13,6 +13,10 @@ from streams import server
 from wire import Connection
 
 
+def index_names(geo=False):
+    return ['rules', 'temporary', 'skip', 'nan', 'explicit-stops', 'phonetic'] + (['geo'] if geo else [])
+
+
 def setup(geo=False):
     yield ('FT.CREATE', 'rules', 'PREFIX', 1, 'doc:', 'FILTER', '@n >= 0',
            'SCORE', '.4', 'SCORE_FIELD', 'quality', 'LANGUAGE_FIELD', 'locale',
@@ -24,25 +28,32 @@ def setup(geo=False):
     yield ('FT.CREATE', 'skip', 'PREFIX', 1, 'skip:', 'SKIPINITIALSCAN', 'NOHL', 'MAXTEXTFIELDS',
            'SCHEMA', 't', 'TEXT')
     yield ('FT.CREATE', 'nan', 'PREFIX', 1, 'nan:', 'SCORE', 'nan', 'SCHEMA', 't', 'TEXT')
+    stops = 'a is the an and are as at be but by for if in into it no not of on or such that their then there these they this to was will with'.split()
+    yield ('FT.CREATE', 'explicit-stops', 'PREFIX', 1, 'explicit:', 'STOPWORDS', len(stops), *stops, 'SCHEMA', 't', 'TEXT')
+    yield ('FT.CREATE', 'phonetic', 'PREFIX', 1, 'phonetic:', 'SCHEMA', 't', 'TEXT', 'PHONETIC', 'dm:en')
     yield ('HSET', 'doc:normal', 't', 'hello', 'n', 1, 'quality', '.75', 'locale', 'english', 'body', 'payload', 'tag', 'alpha')
     yield ('HSET', 'doc:empty', 't', '', 'n', 2, 'tag', '')
     yield ('HSET', 'doc:missing', 'n', 3)
     yield ('HSET', 'doc:excluded', 't', 'excluded', 'n', -1)
     yield ('HSET', 'temp:one', 't', 'temporary')
     yield ('HSET', 'skip:one', 't', 'late')
+    yield ('HSET', 'explicit:one', 't', 'the searchable')
+    yield ('HSET', 'phonetic:one', 't', 'Jon')
     if geo:
         yield ('FT.CREATE', 'geo', 'PREFIX', 1, 'geo:', 'SCHEMA', 'point', 'GEO', 'SORTABLE')
         yield ('HSET', 'geo:one', 'point', '13.4,52.5')
 
 
 def queries(geo=False):
-    for name in ['rules', 'temporary', 'skip', 'nan'] + (['geo'] if geo else []):
+    for name in index_names(geo):
         yield ('FT.INFO', name)
     yield ('FT.SEARCH', 'rules', '*', 'NOCONTENT', 'WITHSCORES', 'SCORER', 'DOCSCORE', 'SORTBY', 'n')
     for query in ['ismissing(@t)', '@t:""', 'ismissing(@tag)', '@tag:{""}']:
         yield ('FT.SEARCH', 'rules', query, 'NOCONTENT', 'SORTBY', 'n', 'DIALECT', 2)
     yield ('FT.SEARCH', 'temporary', '*', 'NOCONTENT')
     yield ('FT.SEARCH', 'skip', '*', 'NOCONTENT')
+    yield ('FT.SEARCH', 'explicit-stops', '*', 'NOCONTENT')
+    yield ('FT.SEARCH', 'phonetic', '@t:John', 'NOCONTENT')
     if geo:
         yield ('FT.SEARCH', 'geo', '@point:[13.4 52.5 1 km]', 'NOCONTENT', 'DIALECT', 2)
 
@@ -54,7 +65,10 @@ def normalized(command, reply):
     if isinstance(fields, list):
         fields = dict(zip(fields[::2], fields[1::2]))
     # These are persisted schema facts, not runtime counters or TTL countdowns.
-    return {key: fields[key] for key in ['index_options', 'index_definition', 'attributes']}
+    keys = ['index_options', 'index_definition', 'attributes']
+    if 'stopwords_list' in fields:
+        keys.append('stopwords_list')
+    return {key: fields[key] for key in keys}
 
 
 def run(args, output):
@@ -81,7 +95,7 @@ def run(args, output):
         return rows
     def loaded(kind, directory, version, mutate=False):
         with instance(kind, directory) as port, closing(Connection(port, version)) as c:
-            for name in ['rules', 'temporary', 'skip', 'nan'] + (['geo'] if args.geo else []):
+            for name in index_names(args.geo):
                 settle_reference_index(c, ('FT.CREATE', name), ['+', 'OK'])
             rows = [(command, c.request(*command)) for command in queries(args.geo)]
             if mutate:
@@ -117,7 +131,7 @@ def run(args, output):
                                 settle_reference_index(s, command, reply)
                             assert t.request('REPLICAOF', '127.0.0.1', sp) == ['+', 'OK']
                             assert eventually(lambda: info(t).get('master_link_status') == 'up', 10), info(t)
-                            for name in ['rules', 'temporary', 'skip', 'nan'] + (['geo'] if args.geo else []):
+                            for name in index_names(args.geo):
                                 settle_reference_index(t, ('FT.CREATE', name), ['+', 'OK'])
                             for command in queries(args.geo):
                                 check(f'RESP{version}/{source}-{target}/fullsync', command, s.request(*command), t.request(*command))

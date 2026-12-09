@@ -56,17 +56,17 @@ impl Table<SharedSlot> {
         if key.len() <= SHORT_KEY {
             self.put(hasher, hash, None, key, &position, None);
         } else {
-            self.long.rows.insert_unique(
-                hash,
-                Row {
-                    body: SharedSlot {
-                        key: Arc::clone(key),
-                        position,
-                    },
-                    expires_at: (),
+            let row = Row {
+                body: SharedSlot {
+                    key: Arc::clone(key),
+                    position,
                 },
-                |row| hasher.hash_bytes(row.body.key()),
-            );
+                expires_at: (),
+            };
+            self.long.allocated += row.body.footprint();
+            self.long
+                .rows
+                .insert_unique(hash, row, |row| hasher.hash_bytes(row.body.key()));
         }
     }
 }

@@ -91,6 +91,7 @@ pub struct IndexOptions {
     pub no_highlight: bool,
     pub max_text_fields: bool,
     pub skip_initial_scan: bool,
+    pub custom_stopwords: bool,
 }
 impl Default for IndexOptions {
     fn default() -> Self {
@@ -107,6 +108,7 @@ impl Default for IndexOptions {
             no_highlight: false,
             max_text_fields: false,
             skip_initial_scan: false,
+            custom_stopwords: false,
         }
     }
 }

@@ -45,6 +45,7 @@ pub(super) fn parse(name: &[u8], mut c: Cursor<'_>) -> io::Result<Schema> {
                 .ok_or_else(||invalid("SEARCH_PARSE_ARGS Bad arguments for TEMPORARY: Could not convert argument to expected type"))?;
             options.temporary_seconds = (seconds != -1).then_some(seconds);
         } else if argument.eq_ignore_ascii_case(b"STOPWORDS") {
+            options.custom_stopwords = true;
             let n = c.number()?;
             c.end(n)?;
             if n > 65536 {

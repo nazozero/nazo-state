@@ -36,6 +36,7 @@ mod sentinel;
 mod session;
 mod shutdown;
 mod sync_group;
+mod timeseries_cluster;
 mod transaction;
 mod transfer;
 

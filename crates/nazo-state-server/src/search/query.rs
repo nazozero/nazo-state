@@ -15,6 +15,7 @@ use std::{
 
 #[derive(Default)]
 struct Options<'a> {
+    language: Option<nazo_state::native::search::Language>,
     params: BTreeMap<&'a [u8], &'a [u8]>,
     fields: Option<Vec<(&'a [u8], &'a [u8])>>,
     skip: usize,
@@ -39,11 +40,14 @@ struct Options<'a> {
 }
 fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
     let mut opt = Options::default();
+    let mut language = None;
     while c.more() {
         if c.eat(b"VERBATIM") {
             opt.verbatim = true;
         } else if c.eat(b"NOSTOPWORDS") {
             opt.no_stopwords = true;
+        } else if c.eat(b"LANGUAGE") {
+            language = Some(language_argument(c)?);
         } else if c.eat(b"INORDER") {
             opt.in_order = true;
         } else if c.eat(b"SLOP") {
@@ -187,12 +191,25 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
             )));
         }
     }
+    opt.language = language.map(parse_language).transpose()?;
     if opt.explain_scores && !opt.with_scores {
         return Err(invalid(
             "SEARCH_PARSE_ARGS EXPLAINSCORE must be accompanied with WITHSCORES",
         ));
     }
     Ok(opt)
+}
+
+pub(super) fn language_argument<'a>(c: &mut Cursor<'a>) -> io::Result<&'a [u8]> {
+    c.get().map_err(|_| {
+        invalid(
+            "SEARCH_PARSE_ARGS Bad arguments for LANGUAGE: Expected an argument, but none provided",
+        )
+    })
+}
+pub(super) fn parse_language(raw: &[u8]) -> io::Result<nazo_state::native::search::Language> {
+    nazo_state::native::search::Language::parse(raw)
+        .ok_or_else(|| invalid("SEARCH_QUERY_BAD No such language"))
 }
 
 fn numeric_bound(raw: &[u8], lower: bool) -> io::Result<(f64, bool)> {
@@ -497,6 +514,7 @@ fn native_options(
     settings: &super::config::Settings,
 ) -> nazo_state::native::search::QueryOptions {
     let mut query = settings.query(opt.dialect);
+    query.language = opt.language;
     query.verbatim = opt.verbatim;
     query.no_stopwords = opt.no_stopwords;
     query.slop = opt.slop;
@@ -504,6 +522,7 @@ fn native_options(
     query.scorer = nazo_state::native::search::Scorer::parse(opt.scorer.unwrap_or(settings.scorer))
         .unwrap_or_default();
     query.explain_scores = opt.explain_scores;
+    query.scores_requested = opt.with_scores;
     query
 }
 
@@ -922,6 +941,7 @@ pub(super) fn execute_profile(
         trace.index(report.postings_read, report.prefix_expansions_limited);
     }
     let prefix_expansions_limited = report.prefix_expansions_limited;
+    let rank_by_score = report.rank_by_score;
     let mut results = report.matches;
     if let Some(keys) = &opt.keys {
         results.retain(|hit| keys.contains(hit.name));
@@ -960,7 +980,7 @@ pub(super) fn execute_profile(
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Filter and score", results.len());
     }
-    if !vector_order && opt.sort.is_none() {
+    if !vector_order && opt.sort.is_none() && rank_by_score {
         results.sort_by(|a, b| b.score.total_cmp(&a.score));
     }
     if let Some((by, desc)) = opt.sort {

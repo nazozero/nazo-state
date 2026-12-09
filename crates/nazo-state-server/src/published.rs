@@ -233,9 +233,10 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
     fn byte_edit<R>(
         &self,
         key: &[u8],
+        intent: nazo_state::native::WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
     ) -> io::Result<R> {
-        self.0.native_indexed_byte_edit(key, prepare)
+        self.0.native_indexed_byte_edit(key, intent, prepare)
     }
     fn update<R>(
         &self,

@@ -12,13 +12,14 @@ impl<B: NativeBackend> Native<B> {
         key: &[u8],
         prepare: impl FnOnce(Option<&[u8]>) -> io::Result<(ByteEdit, R)>,
     ) -> io::Result<R> {
-        self.0.native_indexed_byte_edit(key, |entry| {
-            let (mut edit, result) = prepare(entry.map(|entry| entry.value))?;
-            if let ByteEdit::Value(Change::Put { expires_at, .. }) = &mut edit {
-                *expires_at = entry.and_then(|entry| entry.expires_at);
-            }
-            Ok((edit, result))
-        })
+        self.0
+            .native_indexed_byte_edit(key, super::WriteIntent::PreserveType, |entry| {
+                let (mut edit, result) = prepare(entry.map(|entry| entry.value))?;
+                if let ByteEdit::Value(Change::Put { expires_at, .. }) = &mut edit {
+                    *expires_at = entry.and_then(|entry| entry.expires_at);
+                }
+                Ok((edit, result))
+            })
     }
     pub fn llen(&self, key: &[u8]) -> io::Result<usize> {
         self.0

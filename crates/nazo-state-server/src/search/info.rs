@@ -50,7 +50,9 @@ fn floating(out: &mut Vec<u8>, modern: bool, value: f64) {
 pub(super) fn write(index: &SearchIndex, name: &[u8], v: RespVersion, out: &mut Vec<u8>) {
     let modern = v == RespVersion::Resp3;
     let schema = index.schema();
-    map(out, modern, 7);
+    let custom_stopwords = schema.options.custom_stopwords
+        || schema.stopwords != nazo_state::native::search::default_stopwords();
+    map(out, modern, 7 + usize::from(custom_stopwords));
     pair(out, b"index_name", name);
     simple(out, b"index_options");
     let options = &schema.options;
@@ -244,4 +246,12 @@ pub(super) fn write(index: &SearchIndex, name: &[u8], v: RespVersion, out: &mut 
     number(out, b"indexing", 0);
     simple(out, b"percent_indexed");
     floating(out, modern, 1.);
+    if custom_stopwords {
+        simple(out, b"stopwords_list");
+        let words = index.stopwords();
+        header(out, b'*', words.len());
+        for word in words {
+            bulk(out, Some(word));
+        }
+    }
 }

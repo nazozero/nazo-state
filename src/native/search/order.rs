@@ -340,7 +340,7 @@ fn touches(schema: &Schema, intent: Intent<'_>) -> bool {
                 .any(|f| (!f.options.noindex || f.options.sortable) && f.source == name)
     };
     match intent {
-        Intent::All => true,
+        Intent::All | Intent::PreserveType => true,
         Intent::HashFields(fields) => fields.iter().any(|name| indexed(name)),
         Intent::HashPairs(fields) => fields.iter().any(|(name, _)| indexed(name)),
     }

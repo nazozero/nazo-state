@@ -1,0 +1,34 @@
+// Generated algorithm modules use the Snowball 2.1.0 Rust runtime.
+#![allow(clippy::all, dead_code)]
+mod among;
+mod snowball_env;
+pub(super) use among::Among;
+pub(super) use snowball_env::SnowballEnv;
+pub(super) mod arabic;
+pub(super) mod armenian;
+pub(super) mod basque;
+pub(super) mod catalan;
+pub(super) mod danish;
+pub(super) mod dutch;
+pub(super) mod english;
+pub(super) mod finnish;
+pub(super) mod french;
+pub(super) mod german;
+pub(super) mod greek;
+pub(super) mod hindi;
+pub(super) mod hungarian;
+pub(super) mod indonesian;
+pub(super) mod irish;
+pub(super) mod italian;
+pub(super) mod lithuanian;
+pub(super) mod nepali;
+pub(super) mod norwegian;
+pub(super) mod portuguese;
+pub(super) mod romanian;
+pub(super) mod russian;
+pub(super) mod serbian;
+pub(super) mod spanish;
+pub(super) mod swedish;
+pub(super) mod tamil;
+pub(super) mod turkish;
+pub(super) mod yiddish;

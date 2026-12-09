@@ -46,7 +46,9 @@ pub(crate) struct Record {
     pub waiting: AtomicBool,
     pub postponed: AtomicBool,
     executing: AtomicBool,
-    socket: OnceLock<TcpStream>,
+    // A cached upstream identity survives partial resynchronization. Transport
+    // replacement and CLIENT KILL share this cold-path lock.
+    socket: Mutex<Option<TcpStream>>,
     notification: Mutex<Option<(Weak<Wake>, usize)>>,
     fields: Mutex<Fields>,
 }
@@ -108,7 +110,7 @@ impl Record {
             waiting: AtomicBool::new(false),
             postponed: AtomicBool::new(false),
             executing: AtomicBool::new(false),
-            socket: OnceLock::new(),
+            socket: Mutex::new(None),
             notification: Mutex::new(None),
             fields: Mutex::new(Fields {
                 name: Vec::new(),
@@ -134,13 +136,25 @@ impl Record {
         self.replication_role.store(2, Ordering::Release);
     }
     pub(crate) fn socket(&self, socket: &TcpStream) -> io::Result<()> {
-        self.socket
-            .set(socket.try_clone()?)
-            .map_err(|_| io::Error::other("client socket already registered"))?;
+        let transport = socket.try_clone()?;
+        let mut current = self.socket.lock().unwrap();
+        if current.is_some() && !self.closed.load(Ordering::Acquire) {
+            return Err(io::Error::other("client socket already registered"));
+        }
+        *current = Some(transport);
+        self.closed.store(false, Ordering::Release);
         let mut fields = self.fields.lock().unwrap();
         fields.remote = Some(socket.peer_addr()?);
         fields.local = Some(socket.local_addr()?);
         Ok(())
+    }
+    pub(crate) fn disconnect(&self) {
+        let mut socket = self.socket.lock().unwrap();
+        self.closed.store(true, Ordering::Release);
+        // Cached master metadata must not retain the disconnected descriptor.
+        let previous = socket.take();
+        drop(socket);
+        drop(previous);
     }
     pub(crate) fn state(
         &self,
@@ -151,6 +165,11 @@ impl Record {
         counts: (usize, usize, usize),
     ) {
         let mut fields = self.fields.lock().unwrap();
+        let user = if self.replication_role.load(Ordering::Relaxed) == 1 {
+            b"(superuser)".as_slice()
+        } else {
+            user
+        };
         if fields.name != name {
             fields.name = name.to_vec();
         }
@@ -176,6 +195,11 @@ impl Record {
         protocol: RespVersion,
     ) {
         let mut fields = self.fields.lock().unwrap();
+        let user = if self.replication_role.load(Ordering::Relaxed) == 1 {
+            b"(superuser)".as_slice()
+        } else {
+            user
+        };
         if fields.name != name {
             fields.name = name.to_vec();
         }
@@ -197,12 +221,14 @@ impl Record {
         }
     }
     fn kill(&self, current: i64) {
+        let socket = self.socket.lock().unwrap();
         self.closed.store(true, Ordering::Release);
         if self.id != current
-            && let Some(socket) = self.socket.get()
+            && let Some(socket) = socket.as_ref()
         {
             let _ = socket.shutdown(Shutdown::Both);
         }
+        drop(socket);
         self.wake();
     }
     pub(crate) fn note_command(&self, args: Args<'_>) {

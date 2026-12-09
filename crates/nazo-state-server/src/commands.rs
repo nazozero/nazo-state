@@ -148,9 +148,10 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
     fn native_byte_edit<R>(
         &self,
         key: &[u8],
+        intent: nazo_state::native::WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
     ) -> io::Result<R> {
-        self.0.byte_edit(key, prepare)
+        self.0.byte_edit(key, intent, prepare)
     }
     fn native_update<R>(
         &self,
@@ -523,7 +524,7 @@ pub(super) fn render_xread<B: NativeBackend>(
     Ok(streams != 0)
 }
 
-fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) -> io::Result<bool> {
+fn dispatch<E: Engine>(db: &E, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) -> io::Result<bool> {
     let raw = a.at(0);
     let mut name = [0; 32];
     let Some(name) = name.get_mut(..raw.len()) else {
@@ -551,6 +552,20 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
     }
     if name.starts_with(b"TS.") {
         return timeseries::execute(adapter.0, name, a, out, v);
+    }
+    if name.starts_with(b"TIMESERIES.")
+        && let Some(coordinator) = adapter.0.time_series_cluster()
+    {
+        let blocked = if adapter.0.script_mode() {
+            Some("-ERR Blocking module command called from Lua script")
+        } else if E::STAGED {
+            Some("-ERR Blocking module command called from transaction")
+        } else {
+            None
+        };
+        if coordinator.command(a, out, blocked) {
+            return Ok(true);
+        }
     }
     if name == b"BLESS" {
         bless::run(adapter.0, a, out)?;

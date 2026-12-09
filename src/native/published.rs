@@ -233,6 +233,7 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
     fn native_byte_edit<R>(
         &self,
         key: &[u8],
+        _intent: super::WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
     ) -> io::Result<R> {
         self.ordered_batch(&[key], |batch| {

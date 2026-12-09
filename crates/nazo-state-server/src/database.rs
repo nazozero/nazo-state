@@ -246,6 +246,11 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn cluster_mode(&self) -> bool {
         self.waiters.is_some_and(|w| w.cluster.is_some()) || self.engine.cluster_mode()
     }
+    fn time_series_cluster(&self) -> Option<&crate::timeseries_cluster::Coordinator> {
+        self.waiters
+            .map(|w| w.timeseries.as_ref())
+            .or_else(|| self.engine.time_series_cluster())
+    }
     fn trim_slots(&self, ranges: &[(u16, u16)]) -> io::Result<()> {
         match self.waiters.and_then(|w| w.cluster.as_ref()) {
             Some(cluster) => cluster.trim(self.engine, ranges),
@@ -506,10 +511,11 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn byte_edit<R>(
         &self,
         key: &[u8],
+        intent: nazo_state::native::WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
     ) -> io::Result<R> {
         self.id
-            .with_key(key, |key| self.engine.byte_edit(key, prepare))
+            .with_key(key, |key| self.engine.byte_edit(key, intent, prepare))
     }
     fn update<R>(
         &self,

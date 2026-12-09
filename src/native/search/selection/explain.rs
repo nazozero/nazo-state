@@ -108,7 +108,7 @@ fn term(
             allows(scope, i)
                 && !field.options.nostem
                 && matches!(field.kind, super::FieldKind::Text)
-        }) && let Some(stem) = text::stem(&index.stemmer, &word)
+        }) && let Some(stem) = text::stem(&options.language.unwrap_or(index.stemmer), &word)
         {
             if stem[1..] != word {
                 expansions.insert(stem[1..].to_vec());

@@ -489,6 +489,14 @@ impl Transaction {
                     waiters.failover.command(waiters, args, &mut reply)?;
                     continue;
                 }
+                if waiters.timeseries.command(
+                    args,
+                    &mut reply,
+                    Some("-ERR Blocking module command called from transaction"),
+                ) {
+                    replies.filter(&mut reply, reply_start);
+                    continue;
+                }
                 if args.at(0).eq_ignore_ascii_case(b"CONFIG")
                     && waiters
                         .config
