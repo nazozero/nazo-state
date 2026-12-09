@@ -60,6 +60,7 @@ pub(super) fn run<E: Engine>(
     // Probe the whole readiness set so accepts and unrelated peers remain eligible.
     let poll_after_io = !E::MAY_BLOCK && matches!(source, admission::Source::Listener(_));
     let mut had_io = false;
+    let mut resume_replies = false;
     let mut previous_turn = Instant::now();
     let mut input = Vec::new();
     ready_to_accept()?;
@@ -105,7 +106,12 @@ pub(super) fn run<E: Engine>(
                 .div_ceil(1_000_000)
                 .max(1) as i32
         };
-        let count = if poll_after_io && had_io && timeout > 0 {
+        // When multiple peers already own a reply quantum, give each its
+        // scheduled continuation before polling again. Never skip two polls.
+        let resumed = std::mem::take(&mut resume_replies);
+        let count = if resumed {
+            Ok(0)
+        } else if poll_after_io && had_io && timeout > 0 {
             // Bound the cost of predicting another request. After a miss the
             // ordinary timed wait handles idle connections and maintenance.
             // Keep the short probe after an idle gap. An active client may
@@ -172,6 +178,7 @@ pub(super) fn run<E: Engine>(
             accept_resume = Some(Instant::now() + MAINTENANCE);
         }
         std::mem::swap(&mut running, &mut ready);
+        let mut owned_replies = 0;
         for index in running.drain(..) {
             queued[index] = false;
             let mask = std::mem::take(&mut pending[index]);
@@ -207,9 +214,11 @@ pub(super) fn run<E: Engine>(
                 continue;
             }
             if peer.ready_work() {
+                owned_replies += usize::from(peer.coalescing);
                 schedule(index, 0, &mut pending, &mut queued, &mut ready);
             }
         }
+        resume_replies = !resumed && owned_replies > 1 && owned_replies == ready.len();
         if !registered
             && let Some(fd) = pubsub.fd()
             && retry_wake_at.is_none_or(|at| at <= now)

@@ -41,6 +41,7 @@ struct Connection {
     sent: usize,
     closing: bool,
     buffered: bool,
+    coalescing: bool,
     release_tx: bool,
     blocked: Option<Instant>,
     partial: Option<Instant>,
@@ -168,6 +169,7 @@ impl Connection {
             sent: 0,
             closing: false,
             buffered: false,
+            coalescing: false,
             release_tx: false,
             blocked: None,
             partial: None,
@@ -175,11 +177,11 @@ impl Connection {
     }
 
     fn ready_work(&self) -> bool {
-        (self.buffered || self.pushes) && self.tx.is_empty()
+        self.coalescing || ((self.buffered || self.pushes) && self.tx.is_empty())
     }
 
     fn interests(&self) -> i16 {
-        if self.tx.is_empty() {
+        if self.tx.is_empty() || self.coalescing {
             native_io::READ
         } else {
             native_io::WRITE
@@ -318,7 +320,8 @@ impl Connection {
         if events & native_io::ERROR != 0 {
             return Ok(false);
         }
-        if !self.tx.is_empty() {
+        let continuation = std::mem::take(&mut self.coalescing);
+        if !self.tx.is_empty() && !continuation {
             self.flush()?;
             if !self.tx.is_empty() || self.closing {
                 return Ok(!self.tx.is_empty());
@@ -347,6 +350,14 @@ impl Connection {
         // Yield only between complete commands. Memory mode skips the clock read.
         let turn_start = E::MAY_BLOCK.then(Instant::now);
         if !eof || self.decoder.start < self.rx.len() {
+            let request_start = self.decoder.start;
+            let reply_budget = if E::MAY_BLOCK {
+                DIRECT_BULK
+            } else if continuation {
+                2 * REPLY_BATCH
+            } else {
+                REPLY_BATCH
+            };
             let mut remaining = COMMAND_BUDGET;
             while remaining > 0 {
                 remaining -= 1;
@@ -418,6 +429,7 @@ impl Connection {
                 let mut reply = self.tx.len();
                 let trailing = end == self.rx.len();
                 let mut direct = None;
+                let mut borrowed_reply = false;
                 let args = match &alternate {
                     Some((decoder, wire)) => decoder.command(wire),
                     None if inline => self.decoder.inline_command(),
@@ -480,12 +492,17 @@ impl Connection {
                                         Err(msg) => error(out, msg),
                                     }
                                 }
-                                ReadReply::Value(value) => {
+                                ReadReply::Value {
+                                    bytes: value,
+                                    detached,
+                                } => {
+                                    borrowed_reply = !detached;
                                     if !E::MAY_BLOCK
                                         && trailing
                                         && let Some(bytes) = value
                                         && bytes.len() <= resp::MAX_BULK
-                                        && out.len() + bytes.len() >= DIRECT_BULK
+                                        && (bytes.len() >= DIRECT_BULK
+                                            || (detached && out.len() + bytes.len() >= DIRECT_BULK))
                                     {
                                         direct = Some(send_large_bulk(&self.socket, out, bytes));
                                     } else {
@@ -529,16 +546,25 @@ impl Connection {
                         break;
                     }
                 }
-                // A Memory turn may coalesce up to 64 KiB of queued replies.
-                // Blocking engines retain their original turn and output budgets.
-                let reply_budget = if E::MAY_BLOCK {
-                    DIRECT_BULK
-                } else {
-                    REPLY_BATCH
-                };
-                if self.tx.len() >= reply_budget
-                    || turn_start.is_some_and(|start| start.elapsed() >= SYNC_TURN)
-                {
+                if self.tx.len() >= reply_budget {
+                    // A reply-heavy turn can amortize one more output quantum. The
+                    // command cap is unchanged, including when more input is ready.
+                    if borrowed_reply
+                        && !E::MAY_BLOCK
+                        && !continuation
+                        && !self.closing
+                        && self.buffered
+                        && self.tx.len() < 2 * REPLY_BATCH
+                        && end.saturating_sub(request_start) <= REPLY_BATCH / 16
+                    {
+                        // The first quantum is completely owned. Schedule one
+                        // more ready turn without waiting for input or writability.
+                        self.coalescing = true;
+                        return Ok(true);
+                    }
+                    break;
+                }
+                if turn_start.is_some_and(|start| start.elapsed() >= SYNC_TURN) {
                     break;
                 }
             }
@@ -608,6 +634,40 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn owned_prefix_yields_once_and_flushes_before_waiting_for_input() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut reader = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        reader
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+        let mut connection = Connection::new(listener.accept().unwrap().0).unwrap();
+        let db = Memory::new(8);
+        let old = vec![b'x'; 4096];
+        db.put(b"k", &old, None).unwrap();
+        let get = b"*2\r\n$3\r\nGET\r\n$1\r\nk\r\n";
+        connection.rx = get.repeat(17);
+        connection.rx.extend_from_slice(b"*1\r\n$4\r\nPI");
+        connection.buffered = true;
+
+        assert!(connection.step(&db, 0, false).unwrap());
+        assert_eq!(connection.decoder.start, 16 * get.len());
+        assert!(connection.coalescing && connection.ready_work());
+        db.put(b"k", b"new", None).unwrap();
+        assert!(connection.step(&db, 0, false).unwrap());
+        assert!(!connection.coalescing && !connection.ready_work());
+        assert!(connection.partial.is_some());
+
+        let mut expected = Vec::new();
+        for _ in 0..16 {
+            resp::bulk(&mut expected, Some(&old));
+        }
+        resp::bulk(&mut expected, Some(b"new"));
+        let mut bytes = vec![0; expected.len()];
+        reader.read_exact(&mut bytes).unwrap();
+        assert_eq!(bytes, expected);
+    }
 
     #[test]
     fn grouped_receive_uses_queued_bytes_and_respects_unconsumed_input_limit() {

@@ -563,7 +563,7 @@ pub fn execute_version(
     version: RespVersion,
 ) -> io::Result<bool> {
     execute_with_reply(db, args, out, version, |out, reply| match reply {
-        ReadReply::Value(value) => {
+        ReadReply::Value { bytes: value, .. } => {
             bulk(out, value);
         }
         ReadReply::Array(values) => crate::resp::bulk_array_version(out, values, version),
@@ -571,7 +571,10 @@ pub fn execute_version(
 }
 
 pub enum ReadReply<'a> {
-    Value(Option<&'a [u8]>),
+    Value {
+        bytes: Option<&'a [u8]>,
+        detached: bool,
+    },
     Array(&'a [Option<&'a [u8]>]),
 }
 
@@ -606,7 +609,13 @@ fn execute_inner<E: Engine>(
         if exact(2) {
             return db.get(unary(), |value| {
                 match value.map(decode_string).transpose() {
-                    Ok(v) => emit(out, ReadReply::Value(v)),
+                    Ok(v) => emit(
+                        out,
+                        ReadReply::Value {
+                            bytes: v,
+                            detached: false,
+                        },
+                    ),
                     Err(_) => error(out, WRONGTYPE),
                 }
                 false
@@ -655,7 +664,13 @@ fn execute_inner<E: Engine>(
                 int(out, i64::from(db.delete(unary())?));
             } else {
                 db.getdel(unary(), out, |out, value| {
-                    emit(out, ReadReply::Value(value))
+                    emit(
+                        out,
+                        ReadReply::Value {
+                            bytes: value,
+                            detached: true,
+                        },
+                    )
                 })?;
             }
             return Ok(false);
