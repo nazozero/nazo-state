@@ -288,7 +288,34 @@ pub struct StreamClaim<'a> {
     pub consumer: &'a [u8],
     pub min_idle_ms: u64,
     pub ids: &'a [&'a [u8]],
+    pub options: StreamClaimOptions<'a>,
+}
+
+#[derive(Default)]
+pub struct StreamClaimOptions<'a> {
     pub just_id: bool,
+    pub force: bool,
+    pub time: Option<StreamClaimTime>,
+    pub retry_count: Option<i64>,
+    pub last_id: Option<&'a [u8]>,
+}
+
+pub enum StreamClaimTime {
+    Idle(i64),
+    UnixMillis(i64),
+}
+
+impl StreamClaimTime {
+    fn delivery_at(&self, now: u64) -> u64 {
+        let at = match self {
+            Self::Idle(ms) => i128::from(now) - i128::from(*ms),
+            Self::UnixMillis(ms) => i128::from(*ms),
+        };
+        u64::try_from(at)
+            .ok()
+            .filter(|at| *at <= now)
+            .unwrap_or(now)
+    }
 }
 
 pub struct StreamAutoClaim<'a> {
@@ -314,7 +341,7 @@ impl Pending {
             self.consumer.extend_from_slice(consumer);
         }
         if !just_id {
-            self.deliveries = self.deliveries.saturating_add(1);
+            self.deliveries = self.deliveries.saturating_add(1).min(i64::MAX as u64);
         }
     }
 }
@@ -515,7 +542,7 @@ impl<B: NativeBackend> Native<B> {
         })?
     }
 
-    /// Transfer eligible existing pending entries; deleted messages retire
+    /// Transfer eligible pending entries (or create them with FORCE); deleted messages retire
     /// their pending records. Reply validation is part of the same edit.
     pub fn visit_xclaim(
         &self,
@@ -524,9 +551,11 @@ impl<B: NativeBackend> Native<B> {
         mut visit: impl FnMut(&[u8], StreamFieldsRef<'_>) -> io::Result<()>,
     ) -> io::Result<usize> {
         valid_name(request.consumer)?;
-        if request.ids.is_empty() || request.ids.len() > MAX_DELIVERY {
+        if request.ids.len() > MAX_DELIVERY {
             return Err(limit());
         }
+        let options = request.options;
+        let last_id = options.last_id.map(|id| parse(id, 0)).transpose()?;
         let mut ids = request
             .ids
             .iter()
@@ -534,39 +563,68 @@ impl<B: NativeBackend> Native<B> {
             .map(|(i, s)| parse(s, 0).map(|id| (id, i)))
             .collect::<io::Result<Vec<_>>>()?;
         ids.sort_unstable();
-        ids.dedup_by_key(|(id, _)| *id);
         self.edit(key, |v| {
             let (last, records) = open(v)?;
             let mut all = open_directory(split(v)?.1)?;
             let g = all.get_mut(request.group).ok_or_else(missing)?;
             let now = timestamp();
-            let mut raw = records;
-            let mut found = Vec::new();
+            let delivery = options.time.as_ref().map_or(now, |t| t.delivery_at(now));
+            let count = options.retry_count.and_then(|v| u64::try_from(v).ok());
             let mut changed = admit(g, request.consumer)?;
-            for (id, pos) in ids {
-                let Some(p) = g.pending.get(&id) else {
-                    continue;
-                };
-                let Some(fields) = fields_at(&mut raw, id)? else {
-                    g.pending.remove(&id);
-                    changed = true;
-                    continue;
-                };
-                if now.saturating_sub(p.at_ms) < request.min_idle_ms {
-                    continue;
-                }
-                let p = g
-                    .pending
-                    .get_mut(&id)
-                    .expect("claim requires pending entry");
-                p.claim(request.consumer, now, request.just_id);
+            if let Some(id) = last_id.filter(|id| *id > g.last) {
+                g.last = id;
                 changed = true;
-                found.push((pos, id, fields));
             }
-            found.sort_unstable_by_key(|(pos, _, _)| *pos);
-            let n = found.len();
-            for (_, id, fields) in found {
+            // Look up bodies in storage order, but apply claims in request
+            // order. Repeated IDs may change eligibility and delivery count.
+            let mut raw = records;
+            let mut previous = None;
+            let mut ordered = vec![(Id::default(), None); ids.len()];
+            for (id, pos) in ids {
+                let fields = match previous {
+                    Some((prev, fields)) if prev == id => fields,
+                    _ if options.force || g.pending.contains_key(&id) => fields_at(&mut raw, id)?,
+                    _ => None,
+                };
+                previous = Some((id, fields));
+                ordered[pos] = (id, fields);
+            }
+            let mut n = 0;
+            for (id, fields) in ordered {
+                let Some(fields) = fields else {
+                    changed |= g.pending.remove(&id).is_some();
+                    continue;
+                };
+                let at_capacity = g.pending.len() == PENDING;
+                let p = match g.pending.entry(id) {
+                    std::collections::btree_map::Entry::Occupied(e)
+                        if now.saturating_sub(e.get().at_ms) >= request.min_idle_ms =>
+                    {
+                        e.into_mut()
+                    }
+                    std::collections::btree_map::Entry::Vacant(e) if options.force => {
+                        if at_capacity {
+                            return Err(limit());
+                        }
+                        e.insert(Pending {
+                            consumer: Vec::new(),
+                            at_ms: delivery,
+                            deliveries: 1,
+                        })
+                    }
+                    _ => continue,
+                };
+                p.claim(
+                    request.consumer,
+                    delivery,
+                    options.just_id || count.is_some(),
+                );
+                if let Some(count) = count {
+                    p.deliveries = count;
+                }
                 visit(&display(id), fields)?;
+                changed = true;
+                n += 1;
             }
             changed |= record_activity(g, request.consumer, now, n != 0);
             if !changed {
@@ -931,7 +989,7 @@ mod tests {
             consumer: b"two",
             min_idle_ms: 0,
             ids: &[b"2-0", b"1-0"],
-            just_id: false,
+            options: StreamClaimOptions::default(),
         };
         let mut claimed = Vec::new();
         assert_eq!(

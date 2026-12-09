@@ -11,8 +11,8 @@ use std::{
 mod groups;
 mod info;
 pub use groups::{
-    PendingEntry, PendingRange, PendingSummary, StreamAutoClaim, StreamClaim, StreamClaimPage,
-    StreamDelivery,
+    PendingEntry, PendingRange, PendingSummary, StreamAutoClaim, StreamClaim, StreamClaimOptions,
+    StreamClaimPage, StreamClaimTime, StreamDelivery,
 };
 pub use info::{
     StreamConsumerInfo, StreamFullConsumer, StreamFullGroup, StreamFullGroups, StreamFullInfo,
@@ -22,6 +22,7 @@ pub use info::{
 pub type StreamFields = Vec<(Vec<u8>, Vec<u8>)>;
 pub type StreamEntry = (Vec<u8>, StreamFields);
 /// Borrowed field pairs in insertion order, including repeated field names.
+#[derive(Clone, Copy)]
 pub struct StreamFieldsRef<'a> {
     record: Pack<'a>,
 }

@@ -7,7 +7,8 @@ use crate::{
     transaction::AtomicRows,
 };
 use nazo_state::native::{
-    Native, NativeBackend, PendingRange, StreamAutoClaim, StreamClaim, StreamDelivery,
+    Native, NativeBackend, PendingRange, StreamAutoClaim, StreamClaim, StreamClaimOptions,
+    StreamClaimTime, StreamDelivery,
 };
 use std::{io, time::Instant};
 
@@ -236,8 +237,49 @@ pub(super) fn execute(
             reply.finish(n)?;
         }
         b"XCLAIM" if n >= 6 => {
-            let just_id = option(n - 1, b"JUSTID");
-            let ids: Vec<_> = a.tail(5).take(n - 5 - usize::from(just_id)).collect();
+            let mut options = StreamClaimOptions::default();
+            let mut i = 5;
+            let mut ids = Vec::new();
+            while i < n
+                && ![
+                    b"FORCE".as_slice(),
+                    b"JUSTID",
+                    b"IDLE",
+                    b"TIME",
+                    b"RETRYCOUNT",
+                    b"LASTID",
+                ]
+                .iter()
+                .any(|name| option(i, name))
+            {
+                ids.push(a.at(i));
+                i += 1;
+            }
+            while i < n {
+                if option(i, b"FORCE") {
+                    options.force = true;
+                } else if option(i, b"JUSTID") {
+                    options.just_id = true;
+                } else if option(i, b"IDLE") || option(i, b"TIME") {
+                    let ms = integer(a.get(i + 1).ok_or_else(syntax)?)?;
+                    options.time = Some(if option(i, b"IDLE") {
+                        StreamClaimTime::Idle(ms)
+                    } else {
+                        StreamClaimTime::UnixMillis(ms)
+                    });
+                    i += 1;
+                } else if option(i, b"RETRYCOUNT") {
+                    options.retry_count = Some(integer(a.get(i + 1).ok_or_else(syntax)?)?);
+                    i += 1;
+                } else if option(i, b"LASTID") {
+                    options.last_id = Some(a.get(i + 1).ok_or_else(syntax)?);
+                    i += 1;
+                } else {
+                    return Err(syntax());
+                }
+                i += 1;
+            }
+            let just_id = options.just_id;
             let mut reply = Aggregate::new(out, b'*');
             let n = db.visit_xclaim(
                 a.at(1),
@@ -246,7 +288,7 @@ pub(super) fn execute(
                     consumer: a.at(3),
                     min_idle_ms: integer::<i64>(a.at(4))?.max(0) as u64,
                     ids: &ids,
-                    just_id,
+                    options,
                 },
                 |id, fields| {
                     if just_id {

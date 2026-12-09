@@ -1735,3 +1735,77 @@ fn stream_info_and_group_setid_share_the_durable_stream_state() {
         assert!(matches!(field(&stream, b"groups"), Frame::Array(groups) if groups.len() == 1));
     }
 }
+
+#[test]
+fn claim_options_commit_owner_time_count_and_cursor_together() {
+    let dir = Directory::new();
+    let path = Some(dir.0.as_path());
+    {
+        let server = Server::start_mode(path, Some("sync-group"));
+        let mut conn = server.connect();
+        expect(
+            &mut conn,
+            &[
+                &[b"XGROUP", b"CREATE", b"s", b"g", b"0", b"MKSTREAM"],
+                &[b"XADD", b"s", b"1-0", b"f", b"a"],
+                &[
+                    b"XCLAIM",
+                    b"s",
+                    b"g",
+                    b"bob",
+                    b"99999999",
+                    b"1-0",
+                    b"FORCE",
+                    b"TIME",
+                    b"0",
+                    b"RETRYCOUNT",
+                    b"7",
+                    b"LASTID",
+                    b"1-0",
+                    b"JUSTID",
+                ],
+                &[
+                    b"XCLAIM", b"s", b"g", b"bob", b"0", b"1-0", b"IDLE", b"5000", b"JUSTID",
+                ],
+                &[
+                    b"XCLAIM", b"s", b"g", b"bob", b"0", b"1-0", b"TIME", b"0", b"JUSTID",
+                ],
+            ],
+            b"+OK\r\n$3\r\n1-0\r\n*1\r\n$3\r\n1-0\r\n*1\r\n$3\r\n1-0\r\n*1\r\n$3\r\n1-0\r\n",
+        );
+    }
+    let server = Server::start_mode(path, Some("sync-group"));
+    let mut conn = server.connect();
+    expect(&mut conn, &[
+        &[b"XCLAIM", b"s", b"g", b"bob", b"100000", b"1-0", b"JUSTID"],
+        &[b"XCLAIM", b"s", b"g", b"eve", b"0", b"1-0", b"RETRYCOUNT", b"999", b"BOGUS"],
+        &[b"XPENDING", b"s", b"g"],
+        &[b"XREADGROUP", b"GROUP", b"g", b"bob", b"STREAMS", b"s", b">"],
+    ], b"*1\r\n$3\r\n1-0\r\n-ERR syntax error\r\n*4\r\n:1\r\n$3\r\n1-0\r\n$3\r\n1-0\r\n*1\r\n*2\r\n$3\r\nbob\r\n$1\r\n1\r\n*-1\r\n");
+}
+
+#[test]
+fn exec_vector_reads_see_staged_writes_and_reopen() {
+    let dir = Directory::new();
+    let path = Some(dir.0.as_path());
+    for (ver, inserted) in [
+        (RespVersion::Resp2, ":1\r\n"),
+        (RespVersion::Resp3, "#t\r\n"),
+    ] {
+        {
+            let server = Server::start_mode(path, Some("sync-group"));
+            let mut conn = server.connect();
+            hello(&mut conn, ver);
+            expect(&mut conn, &[
+                &[b"DEL", b"v"],
+                &[b"MULTI"],
+                &[b"VADD", b"v", b"VALUES", b"2", b"1", b"0", b"m"],
+                &[b"VDIM", b"v"],
+                &[b"VSIM", b"v", b"VALUES", b"2", b"1", b"0"],
+                &[b"EXEC"],
+            ], format!(":{}\r\n+OK\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n*3\r\n{inserted}:2\r\n*1\r\n$1\r\nm\r\n", i64::from(ver == RespVersion::Resp3)).as_bytes());
+        }
+        let server = Server::start_mode(path, Some("sync-group"));
+        expect(&mut server.connect(), &[&[b"VCARD", b"v"]], b":1\r\n");
+    }
+}

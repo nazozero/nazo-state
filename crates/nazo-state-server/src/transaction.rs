@@ -87,9 +87,9 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"MSET" => (Keys::Alternating, n >= 3 && !n.is_multiple_of(2)),
         b"GET" | b"TTL" | b"PTTL" | b"STRLEN" | b"INCR" | b"DECR" | b"GETDEL" | b"TYPE"
         | b"HLEN" | b"HGETALL" | b"LPOP" | b"RPOP" | b"LLEN" | b"SCARD" | b"SMEMBERS"
-        | b"ZCARD" | b"XLEN" | b"BITCOUNT" => (one, n == 2),
+        | b"ZCARD" | b"XLEN" | b"BITCOUNT" | b"VCARD" | b"VDIM" => (one, n == 2),
         b"INCRBY" | b"DECRBY" | b"GETSET" | b"SETNX" | b"APPEND" | b"HGET" | b"HEXISTS"
-        | b"LINDEX" | b"SISMEMBER" | b"ZSCORE" | b"GETBIT" => (one, n == 3),
+        | b"LINDEX" | b"SISMEMBER" | b"ZSCORE" | b"GETBIT" | b"VREM" => (one, n == 3),
         b"SETEX" | b"PSETEX" | b"SETRANGE" | b"GETRANGE" | b"LRANGE" | b"SETBIT" => (one, n == 4),
         b"SET" | b"LPUSH" | b"RPUSH" | b"SADD" | b"SREM" | b"ZREM" | b"HDEL" | b"XDEL" => {
             (one, n >= 3)
@@ -97,6 +97,8 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"HSET" | b"HMSET" | b"ZADD" => (one, n >= 4 && n.is_multiple_of(2)),
         b"ZRANGE" => (one, n == 4 || n == 5),
         b"XRANGE" => (one, n == 4 || n == 6),
+        b"VADD" => (one, n >= 5),
+        b"VSIM" => (one, n >= 4),
         b"XADD" => (one, n >= 5 && !n.is_multiple_of(2)),
         b"XACK" => (one, n >= 4),
         b"XPENDING" => (one, n == 3 || (6..=9).contains(&n)),
