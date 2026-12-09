@@ -40,6 +40,7 @@ impl<'a> ScopeRows<'a> {
             rows: AtomicRows {
                 original: Cow::Owned(Vec::new()),
                 changes: Vec::new(),
+                patches: BTreeMap::new(),
                 at: read.command_time(),
                 list_pushes: Vec::new(),
                 offset: 0,
@@ -98,7 +99,7 @@ impl<'a> ScopeRows<'a> {
             if self.rows.list_pushes.binary_search(&index).is_ok() {
                 wakes.push(key.clone());
             }
-            let change = std::mem::replace(&mut self.rows.changes[index], Change::Keep.into());
+            let change = self.rows.take_edit(index);
             if !matches!(change, TransactionEdit::Value(Change::Keep)) {
                 edits.push((key, change));
             }
@@ -168,6 +169,7 @@ impl Rows for ScopeRows<'_> {
     fn reclaim(&mut self, index: usize) -> io::Result<bool> {
         if self.expired.contains(&index) {
             let tracking = self.tracked_change(index);
+            self.rows.patches.remove(&index);
             self.rows.changes[index] = Change::Delete.into();
             self.expired.remove(&index);
             tracking.commit();

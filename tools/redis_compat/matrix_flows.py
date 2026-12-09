@@ -31,6 +31,15 @@ def collect_flows(args, inventory):
     import hash_import
     import streams
     import pubsub
+    import access_transactions
+    import client_tracking
+    import function_registration
+    import lolwut
+    import memory_metadata
+    import monitor
+    import replconf
+    import session_controls
+    import sentinel
     from matrix import reference
 
     flows = []
@@ -59,6 +68,7 @@ def collect_flows(args, inventory):
             item = {"name": f"{name}/RESP{protocol}", "protocol": protocol,
                     "source": str(Path(module.__file__).relative_to(Path(__file__).parents[2])),
                     "source_sha256": hashlib.sha256(Path(module.__file__).read_bytes()).hexdigest(),
+                    "runner_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                     "passed": passed, "commands": commands,
                     "command_observations": counts, "successful_observations": successful,
                     "successful_commands": sorted(successful["reference"].keys() & successful["candidate"].keys()),
@@ -87,19 +97,53 @@ def collect_flows(args, inventory):
             return debug_cases.launch(stack, args.redis_server if role == "reference" else args.nazo,
                                       role == "candidate", "yes")
 
+        def acl_file_launch(stack, role):
+            return acl_cases.launch(stack, args.redis_server if role == "reference" else args.nazo,
+                                    role == "candidate", aclfile="user default on nopass ~* &* +@all\n")
+
         def native_launch(stack, role):
             if role == "reference":
                 return stack.enter_context(reference(args, "distribution"))
             directory = Path(stack.enter_context(tempfile.TemporaryDirectory()))
             return stack.enter_context(streams.server(args.nazo, directory, "sync-group"))
 
+        def sentinel_launch(stack, role):
+            if role == "reference":
+                return stack.enter_context(reference(args, "sentinel"))
+            from matrix import running
+            directory = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+            return stack.enter_context(running([args.nazo, "127.0.0.1:0", "16", "--sentinel"], directory))
+
+        def sentinel_protocol(port, protocol):
+            from contextlib import closing
+            from wire import Connection
+            with closing(Connection(port, protocol)) as connection:
+                identity = connection.request("SENTINEL", "MYID")
+                assert identity[0] == "$" and identity[1] is not None
+                raw = bytes.fromhex(identity[1])
+                assert len(raw) == 40 and all(c in b"0123456789abcdef" for c in raw)
+                assert connection.request("SENTINEL", "MYID") == identity
+            return [(request, comparable) for request, _, comparable in sentinel.commands(port, protocol)]
+
         for protocol in (2, 3):
             compare("ACL live permissions", protocol, acl_cases, standard_launch, acl_cases.exercise)
+            compare("ACL file reload and denial log", protocol, acl_cases, acl_file_launch,
+                    acl_cases.persisted_permissions)
             compare("client lifecycle", protocol, client_cases, standard_launch, client_cases.run_at)
             compare("DEBUG reload", protocol, debug_cases, debug_launch, debug_cases.exercise)
             compare("Stream delivery and clocks", protocol, streams, native_launch, streams.exchange)
             compare("prepared hash sessions", protocol, hash_import, native_launch, hash_import.exchange)
             compare("database exchange watches and blocking", protocol, database_swap, native_launch, database_swap.exchange)
             compare("pubsub memberships, delivery, EXEC and Lua", protocol, pubsub, native_launch, pubsub.matrix_flow)
+            compare("tracking redirects and causal invalidation", protocol, client_tracking, standard_launch, client_tracking.suite)
+            compare("connection controls inside EXEC", protocol, session_controls, standard_launch, session_controls.exercise)
+            compare("MONITOR command stream and redaction", protocol, monitor, standard_launch, monitor.exercise)
+            compare("replication handshake options", protocol, replconf, standard_launch, replconf.exercise)
+            compare("LOLWUT version and protocol", protocol, lolwut, standard_launch, lolwut.exercise)
+            compare("Lua and EXEC logical access", protocol, access_transactions, standard_launch, access_transactions.exercise)
+            compare("logical memory metadata", protocol, memory_metadata, standard_launch, memory_metadata.exercise)
+            compare("function registration and binary restore", protocol, function_registration, standard_launch,
+                    lambda port, version: function_registration.flow(port, version)[0])
+            compare("Sentinel control protocol and identity", protocol, sentinel, sentinel_launch, sentinel_protocol)
     (args.output / "flows.json").write_text(json.dumps(flows, indent=2, sort_keys=True) + "\n")
     return flows

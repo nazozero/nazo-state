@@ -961,7 +961,14 @@ pub fn drop_index_changes(
                     && projection::admitted(record.projection)?
                     && match &evaluator {
                         Some(index) => index
-                            .parse_document(0, record.display, Arc::from(record.projection))?
+                            .parse_document(0, record.display, Arc::from(record.projection))
+                            .or_else(|error| {
+                                if super::statistics::rejection(&error) {
+                                    Ok(None)
+                                } else {
+                                    Err(error)
+                                }
+                            })?
                             .is_some(),
                         None => true,
                     }
@@ -1257,6 +1264,32 @@ impl BatchPlan {
         let mut changes: Vec<TransactionEdit> =
             (0..entries.len()).map(|_| Change::Keep.into()).collect();
         for (source_index, (source, edit)) in self.sources.iter().zip(edits).enumerate() {
+            let edit = match edit {
+                TransactionEdit::Patch { patch, access } => {
+                    let row = entries[position(source)].expect("validated patch predecessor");
+                    // Indexes admit only HASH/JSON. Unchanged type prefixes of
+                    // other live values need neither a full image nor a new
+                    // projection. Arbitrary document/type edits take the same
+                    // indexing path as a complete value replacement.
+                    if !self.registry.accepts(source)
+                        || (patch.preserves_prefix(2)
+                            && crate::native::value_type(row.value)
+                                .is_ok_and(|kind| !matches!(kind, "hash" | "ReJSON-RL")))
+                    {
+                        changes[position(source)] = TransactionEdit::Patch { patch, access };
+                        continue;
+                    }
+                    let mut value = row.value.to_vec();
+                    patch.apply(&mut value)?;
+                    TransactionEdit::Put {
+                        value,
+                        expires_at: row.expires_at,
+                        no_evict: row.no_evict,
+                        access,
+                    }
+                }
+                other => other,
+            };
             let (change, protection, mut access) = match edit {
                 TransactionEdit::Value(change) => (change, None, Default::default()),
                 TransactionEdit::Put {
@@ -1281,6 +1314,20 @@ impl BatchPlan {
                 continue;
             }
             let plan = Plan::new(self.registry.clone(), source, self.indexing);
+            // A plan may refer to an earlier source (including reserved
+            // metadata). Materialize only those dependencies actually read.
+            let mut patched = BTreeMap::new();
+            for key in &plan.keys {
+                let i = position(key);
+                if let TransactionEdit::Patch { patch, .. } = &changes[i] {
+                    let mut value = entries[i]
+                        .expect("validated patch predecessor")
+                        .value
+                        .to_vec();
+                    patch.apply(&mut value)?;
+                    patched.insert(i, value);
+                }
+            }
             let rows: Vec<_> = plan
                 .keys
                 .iter()
@@ -1289,6 +1336,19 @@ impl BatchPlan {
                     match &changes[i] {
                         TransactionEdit::Value(Change::Keep) | TransactionEdit::Touch => entries[i],
                         TransactionEdit::Value(Change::Delete) => None,
+                        TransactionEdit::Patch { access, .. } => entries[i].map(|entry| EntryRef {
+                            allocated_bytes: patched[&i].capacity()
+                                + std::mem::size_of::<TransactionEdit>()
+                                + access.allocated_bytes(),
+                            access: match access {
+                                crate::AccessMetadata::Preserve => entry.access,
+                                _ => access.reference(),
+                            },
+                            access_word: access.word().unwrap_or(entry.access_word),
+                            value: patched[&i].as_slice(),
+                            expires_at: entry.expires_at,
+                            no_evict: entry.no_evict,
+                        }),
                         TransactionEdit::Value(Change::Put { value, expires_at })
                         | TransactionEdit::Representation { value, expires_at } => Some(EntryRef {
                             allocated_bytes: value.capacity()

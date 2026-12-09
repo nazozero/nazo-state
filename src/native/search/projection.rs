@@ -226,7 +226,7 @@ pub(super) fn capture(
                 }
                 let (value, expires) = &fields[field.source.as_slice()];
                 append(&mut out, index, value, *expires)?;
-                synonyms(schema, index, value, &mut groups);
+                synonyms(schema, index, value, metadata.language, &mut groups);
             }
             if (metadata.score as f32).to_bits() != 1f32.to_bits()
                 || metadata.language.is_some()
@@ -301,15 +301,29 @@ pub(super) fn capture(
                     )?;
                     for value in values {
                         match value {
-                            Value::String(value) => {
-                                synonyms(schema, index, value.as_bytes(), &mut groups)
-                            }
-                            Value::Number(value) => {
-                                synonyms(schema, index, value.to_string().as_bytes(), &mut groups)
-                            }
+                            Value::String(value) => synonyms(
+                                schema,
+                                index,
+                                value.as_bytes(),
+                                metadata.language,
+                                &mut groups,
+                            ),
+                            Value::Number(value) => synonyms(
+                                schema,
+                                index,
+                                value.to_string().as_bytes(),
+                                metadata.language,
+                                &mut groups,
+                            ),
                             Value::Array(values) => {
                                 for value in values.iter().filter_map(Value::as_str) {
-                                    synonyms(schema, index, value.as_bytes(), &mut groups);
+                                    synonyms(
+                                        schema,
+                                        index,
+                                        value.as_bytes(),
+                                        metadata.language,
+                                        &mut groups,
+                                    );
                                 }
                             }
                             _ => {}
@@ -348,12 +362,16 @@ fn synonyms(
     schema: &Schema,
     column: usize,
     value: &[u8],
+    language: Option<&str>,
     groups: &mut BTreeMap<(usize, Vec<u8>), usize>,
 ) {
     if schema.synonyms.is_empty() || !matches!(schema.fields[column].kind, FieldKind::Text) {
         return;
     }
-    for token in text::tokens(value) {
+    let Ok(language) = text::stemmer(language.unwrap_or(&schema.language)) else {
+        return;
+    };
+    for token in text::tokens_for(language, value) {
         let word = text::lowercase(&token);
         for (group, words) in &schema.synonyms {
             if words.contains(&word) {

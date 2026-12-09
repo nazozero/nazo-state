@@ -1389,11 +1389,13 @@ fn now() -> u64 {
 }
 fn sync_directory(path: &Path) -> io::Result<()> {
     let mut options = OpenOptions::new();
+    #[cfg(not(windows))]
     options.read(true);
     #[cfg(windows)]
     {
         use std::os::windows::fs::OpenOptionsExt;
-        options.custom_flags(0x0200_0000); // FILE_FLAG_BACKUP_SEMANTICS
+        // FlushFileBuffers requires a handle opened with write access.
+        options.write(true).custom_flags(0x0200_0000); // FILE_FLAG_BACKUP_SEMANTICS
     }
     options.open(path)?.sync_all()
 }

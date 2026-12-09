@@ -59,9 +59,9 @@ pub(super) fn visit(
             if value_index != 0 {
                 position = position.saturating_add(100);
             }
-            for raw in text::tokens(&value) {
+            for raw in text::tokens_for(*stemmer, &value) {
                 let word = text::lowercase(&raw);
-                if index.stopwords.contains(&word) {
+                if *stemmer != text::Language::Chinese && index.stopwords.contains(&word) {
                     continue;
                 }
                 let stem =

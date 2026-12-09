@@ -231,6 +231,16 @@ impl Record {
         drop(socket);
         self.wake();
     }
+    pub(crate) fn observe_at(&self, at: Instant) {
+        if let Some(origin) = self.origin.get() {
+            self.seen.store(
+                at.saturating_duration_since(*origin)
+                    .as_millis()
+                    .min(u128::from(u64::MAX)) as u64,
+                Ordering::Relaxed,
+            );
+        }
+    }
     pub(crate) fn note_command(&self, args: Args<'_>) {
         let verb = args.at(0);
         if verb.len() <= 8 {

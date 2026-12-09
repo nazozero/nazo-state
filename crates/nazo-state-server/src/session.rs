@@ -1084,6 +1084,19 @@ impl Session {
                     self.register_wait(a, delivery, slot)?;
                     return Ok(true);
                 }
+                Ok(None) if delivery.waiters.timeseries.distributed() => {
+                    // Embedded sessions have no background executor. Their
+                    // synchronous shard reads need the same caller identity
+                    // and whole-request deadline as a dispatched task.
+                    let _user = crate::timeseries_cluster::User::enter(
+                        self.auth.name(),
+                        std::time::Instant::now() + std::time::Duration::from_secs(5),
+                    );
+                    let store =
+                        crate::database::Database::new(db, self.db).with_waiters(delivery.waiters);
+                    crate::commands::timeseries::multi_query(&store, a, out, self.version)?;
+                    return Ok(true);
+                }
                 Ok(None) => {}
                 Err(error) => {
                     resp::error(out, &format!("-{error}"));

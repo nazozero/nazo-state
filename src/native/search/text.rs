@@ -1,5 +1,6 @@
 use super::invalid;
 use std::{borrow::Cow, io};
+pub(super) mod chinese;
 mod language;
 #[rustfmt::skip]
 mod snowball;
@@ -98,6 +99,15 @@ pub(super) fn tokens(raw: &[u8]) -> impl Iterator<Item = Cow<'_, [u8]>> {
         }
     }
     Tokens(raw)
+}
+
+pub(super) fn tokens_for(language: Language, raw: &[u8]) -> impl Iterator<Item = Cow<'_, [u8]>> {
+    let mut ordinary = tokens(raw);
+    let mut chinese = (language == Language::Chinese).then(|| chinese::tokens(raw));
+    std::iter::from_fn(move || match &mut chinese {
+        Some(chinese) => chinese.next().map(Cow::Owned),
+        None => ordinary.next(),
+    })
 }
 
 pub(super) fn stemmer(language: &str) -> io::Result<Language> {

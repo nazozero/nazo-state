@@ -17,7 +17,9 @@ impl From<Change<Vec<u8>>> for ByteEdit {
     }
 }
 
-/// Non-overlapping replacements, held in one owned buffer. Both validation and
+/// Prepared replacements, held in one owned buffer. One preparation has
+/// non-overlapping spans; `append` composes preparations in execution order.
+/// Both validation and
 /// any allocation happen before the journal accepts the edit. Publication only
 /// copies already prepared bytes while the original write guard remains held.
 #[derive(Debug)]
@@ -75,6 +77,56 @@ impl BytePatch {
         Ok(())
     }
 
+    /// Compose a later edit against the same extent. Overlapping spans from
+    /// different preparations are applied in order, without rescanning or
+    /// copying the predecessor. Return false before changing either image if
+    /// retaining this redo would exceed the caller's byte budget.
+    pub fn append(&mut self, next: &Self, budget: usize) -> io::Result<bool> {
+        if self.value_len != next.value_len {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "byte patch predecessor length changed",
+            ));
+        }
+        let Some(cost) = self.prepared_bytes().checked_add(next.prepared_bytes()) else {
+            return Ok(false);
+        };
+        if cost > budget {
+            return Ok(false);
+        }
+        self.bytes
+            .try_reserve(next.bytes.len())
+            .map_err(|_| io::ErrorKind::OutOfMemory)?;
+        self.spans
+            .try_reserve(next.spans.len())
+            .map_err(|_| io::ErrorKind::OutOfMemory)?;
+        let base = self.bytes.len();
+        self.bytes.extend_from_slice(&next.bytes);
+        self.spans.extend(
+            next.spans
+                .iter()
+                .copied()
+                .map(|(offset, first, last)| (offset, base + first, base + last)),
+        );
+        Ok(true)
+    }
+
+    /// Prepared payload and span bookkeeping, excluding spare capacity.
+    pub fn prepared_bytes(&self) -> usize {
+        self.bytes
+            .len()
+            .saturating_add(self.spans.len().saturating_mul(std::mem::size_of::<(
+                usize,
+                usize,
+                usize,
+            )>()))
+    }
+
+    /// True when these replacements leave every byte in a prefix untouched.
+    pub fn preserves_prefix(&self, length: usize) -> bool {
+        self.spans.iter().all(|&(offset, _, _)| offset >= length)
+    }
+
     pub fn segments(&self) -> impl ExactSizeIterator<Item = (usize, &[u8])> {
         self.spans
             .iter()
@@ -126,5 +178,28 @@ impl ByteEdit {
                 })
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn composed_patches_preserve_order_and_reject_extent_or_budget_changes() {
+        let mut first = BytePatch::new(12);
+        first.replace(2, b"abcd").unwrap();
+        let mut next = BytePatch::new(12);
+        next.replace(4, b"XYZ").unwrap();
+        assert!(!first.append(&next, first.prepared_bytes()).unwrap());
+        let mut value = *b"012345678901";
+        first.apply(&mut value).unwrap();
+        assert_eq!(&value, b"01abcd678901");
+        assert!(first.append(&next, 1024).unwrap());
+        first.apply(&mut value).unwrap();
+        assert_eq!(&value, b"01abXYZ78901");
+        assert!(first.preserves_prefix(2));
+        assert!(!first.preserves_prefix(3));
+        assert!(first.append(&BytePatch::new(13), 1024).is_err());
+        assert!(first.apply(&mut [0; 11]).is_err());
     }
 }

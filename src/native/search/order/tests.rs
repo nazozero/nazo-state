@@ -1305,3 +1305,70 @@ fn phonetic_threshold_is_committed_with_each_projection_across_reopen() {
     );
     assert_eq!(index.query(b"john", None).unwrap().len(), 3);
 }
+
+#[test]
+fn transaction_patch_updates_document_projections_and_type_transitions() {
+    for scoped in [false, true] {
+        let store = crate::ByteStore::new(4);
+        schema(&store);
+        let native = Native::new(&store);
+        native.hset(b"d:patched", b"a", b"value").unwrap();
+        native.set_no_evict(b"d:patched", true).unwrap();
+        let apply = |offset: usize, bytes: &[u8]| {
+            let prepare = |row: EntryRef<'_, [u8]>| {
+                let mut patch = crate::BytePatch::new(row.value.len());
+                patch.replace(offset, bytes).unwrap();
+                TransactionEdit::Patch {
+                    patch,
+                    access: Default::default(),
+                }
+            };
+            if scoped {
+                store
+                    .native_search_scope(|read| {
+                        let changes = scope_changes(
+                            read,
+                            vec![(
+                                b"d:patched".to_vec(),
+                                prepare(read.entry(b"d:patched").unwrap()),
+                            )],
+                            store.native_time_millis(),
+                            &[b"d:patched"],
+                            Default::default(),
+                        )?;
+                        Ok((changes, ()))
+                    })
+                    .unwrap();
+            } else {
+                transaction(&store, &[b"d:patched"], |rows| {
+                    Ok((vec![prepare(rows[0].unwrap())], ()))
+                })
+                .unwrap();
+            }
+        };
+        let offset = store.read(b"d:patched", |row| {
+            row.unwrap()
+                .windows(5)
+                .position(|value| value == b"value")
+                .unwrap()
+        });
+        apply(offset, b"other");
+        let mut index = loaded_index(&store);
+        index
+            .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+            .unwrap();
+        assert!(index.query(b"value", None).unwrap().is_empty());
+        assert_eq!(index.query(b"other", None).unwrap().len(), 1);
+        // A type prefix edit must remove and subsequently recreate projection
+        // rows, even though the physical extent never changes.
+        apply(0, b"P");
+        assert_eq!(sequence(&store, b"d:patched"), None);
+        apply(0, &[0xff]);
+        assert!(sequence(&store, b"d:patched").is_some());
+        assert_eq!(
+            native.hget(b"d:patched", b"a").unwrap(),
+            Some(b"other".to_vec())
+        );
+        assert_eq!(native.no_evict(b"d:patched").unwrap(), Some(true));
+    }
+}

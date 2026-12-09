@@ -424,6 +424,12 @@ impl DocumentPath {
         self.projection.is_some()
     }
 
+    /// A singular path keeps text-array positions in a defined order.
+    /// Wildcards, recursive descent, filters and unions do not.
+    pub fn has_defined_order(&self) -> bool {
+        self.static_path && self.projection.is_none()
+    }
+
     fn addressable(&self) -> io::Result<()> {
         if self.computed() {
             Err(invalid(projection::READ_ONLY))

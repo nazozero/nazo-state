@@ -5,7 +5,7 @@ use crate::{
     resp_codec::RespVersion,
 };
 use nazo_state::native::search::{
-    Algorithm, DocumentKind, FieldKind, Metric, Precision, SearchIndex,
+    Algorithm, DocumentKind, FieldKind, IndexErrors, Metric, Precision, SearchIndex,
 };
 
 fn simple(out: &mut Vec<u8>, value: &[u8]) {
@@ -23,7 +23,11 @@ fn pair(out: &mut Vec<u8>, key: &[u8], value: &[u8]) {
 }
 fn number(out: &mut Vec<u8>, key: &[u8], value: usize) {
     simple(out, key);
-    int(out, value as i64);
+    int(out, value.min(i64::MAX as usize) as i64);
+}
+fn counter(out: &mut Vec<u8>, key: &[u8], value: u64) {
+    simple(out, key);
+    int(out, value.min(i64::MAX as u64) as i64);
 }
 fn map(out: &mut Vec<u8>, modern: bool, pairs: usize) {
     header(
@@ -47,12 +51,44 @@ fn floating(out: &mut Vec<u8>, modern: bool, value: f64) {
     }
 }
 
-pub(super) fn write(index: &SearchIndex, name: &[u8], v: RespVersion, out: &mut Vec<u8>) {
+fn errors(out: &mut Vec<u8>, modern: bool, errors: Option<&IndexErrors>, background: bool) {
+    map(out, modern, 3 + usize::from(background));
+    counter(
+        out,
+        b"indexing failures",
+        errors.map_or(0, |errors| errors.count),
+    );
+    let last = errors.and_then(|errors| errors.last.as_deref());
+    pair(
+        out,
+        b"last indexing error",
+        last.map_or(b"N/A", |last| last.message.as_bytes()),
+    );
+    simple(out, b"last indexing error key");
+    bulk(out, Some(last.map_or(b"N/A", |last| last.key.as_slice())));
+    if background {
+        pair(out, b"background indexing status", b"OK");
+    }
+}
+
+pub(super) struct Context {
+    pub global_cursors: usize,
+    pub index_cursors: usize,
+    pub cursor_limit: usize,
+}
+
+pub(super) fn write(
+    index: &SearchIndex,
+    name: &[u8],
+    context: Context,
+    v: RespVersion,
+    out: &mut Vec<u8>,
+) {
     let modern = v == RespVersion::Resp3;
     let schema = index.schema();
     let custom_stopwords = schema.options.custom_stopwords
         || schema.stopwords != nazo_state::native::search::default_stopwords();
-    map(out, modern, 7 + usize::from(custom_stopwords));
+    map(out, modern, 35 + usize::from(custom_stopwords));
     pair(out, b"index_name", name);
     simple(out, b"index_options");
     let options = &schema.options;
@@ -128,7 +164,11 @@ pub(super) fn write(index: &SearchIndex, name: &[u8], v: RespVersion, out: &mut 
         };
         let flags = [
             (f.options.sortable, b"SORTABLE".as_slice()),
-            (f.options.unnormalized, b"UNF"),
+            (
+                f.options.unnormalized
+                    || (schema.source == DocumentKind::Json && f.options.sortable),
+                b"UNF",
+            ),
             (f.options.nostem, b"NOSTEM"),
             (f.options.noindex, b"NOINDEX"),
             (f.options.case_sensitive, b"CASESENSITIVE"),
@@ -242,10 +282,111 @@ pub(super) fn write(index: &SearchIndex, name: &[u8], v: RespVersion, out: &mut 
             simple(out, flag);
         }
     }
-    number(out, b"num_docs", index.documents());
+    let stats = index.statistics();
+    number(out, b"num_docs", stats.documents);
+    counter(out, b"max_doc_id", stats.max_document_id);
+    number(out, b"num_terms", stats.terms);
+    number(out, b"num_records", stats.records);
+    number(
+        out,
+        b"total_inverted_index_blocks",
+        stats.posting_containers,
+    );
+    for (name, bytes) in [
+        (b"inverted_sz_mb".as_slice(), stats.inverted_bytes),
+        (b"vector_index_sz_mb", stats.vector_bytes),
+        (b"doc_table_size_mb", stats.document_bytes),
+        (b"sortable_values_size_mb", 0),
+        (b"key_table_size_mb", stats.key_bytes),
+        (b"tag_overhead_sz_mb", stats.tag_bytes),
+        (b"text_overhead_sz_mb", stats.text_bytes),
+        (b"total_index_memory_sz_mb", stats.memory_bytes()),
+        (b"geoshapes_sz_mb", 0),
+        (b"offset_vectors_sz_mb", 0),
+    ] {
+        simple(out, name);
+        floating(out, modern, bytes as f64 / (1024. * 1024.));
+    }
+    for (name, value) in [
+        (
+            b"bytes_per_record_avg".as_slice(),
+            stats.inverted_bytes as f64 / stats.records as f64,
+        ),
+        (
+            b"records_per_doc_avg",
+            stats.records as f64 / stats.documents as f64,
+        ),
+        // Positions are reconstructed from the committed projection on demand;
+        // no persistent offset vectors or separate sort-value allocation exists.
+        (b"offsets_per_term_avg", 0. / stats.terms as f64),
+        (b"offset_bits_per_record_avg", 0. / stats.records as f64),
+        (
+            b"total_indexing_time",
+            stats.indexing_time.as_secs_f64() * 1000.,
+        ),
+    ] {
+        simple(out, name);
+        floating(out, modern, value);
+    }
+    counter(out, b"hash_indexing_failures", index.index_errors().count);
     number(out, b"indexing", 0);
     simple(out, b"percent_indexed");
     floating(out, modern, 1.);
+    counter(out, b"number_of_uses", stats.queries);
+    counter(out, b"number_of_admin_ops", stats.admin);
+    number(out, b"cleaning", 0);
+    simple(out, b"gc_stats");
+    map(out, modern, 7);
+    for (name, value) in [
+        (b"bytes_collected".as_slice(), 0.),
+        (b"total_ms_run", 0.),
+        (b"total_cycles", 0.),
+        (b"average_cycle_time_ms", f64::NAN),
+        (b"last_run_time_ms", 0.),
+        (b"gc_numeric_trees_missed", 0.),
+        (b"gc_blocks_denied", 0.),
+    ] {
+        simple(out, name);
+        floating(out, modern, value);
+    }
+    simple(out, b"cursor_stats");
+    map(out, modern, 5);
+    number(out, b"global_idle", context.global_cursors);
+    number(out, b"global_total", context.global_cursors);
+    number(out, b"index_capacity", context.cursor_limit);
+    number(out, b"index_total", context.index_cursors);
+    number(out, b"index_total_internal", 0);
+    simple(out, b"dialect_stats");
+    map(out, modern, 4);
+    for (i, name) in [b"dialect_1", b"dialect_2", b"dialect_3", b"dialect_4"]
+        .iter()
+        .enumerate()
+    {
+        number(out, *name, usize::from(stats.dialects & (1 << i) != 0));
+    }
+    simple(out, b"Index Errors");
+    errors(out, modern, Some(index.index_errors()), true);
+    simple(out, b"field statistics");
+    header(out, b'*', schema.fields.len());
+    for (i, field) in schema.fields.iter().enumerate() {
+        let vector = matches!(field.kind, FieldKind::Vector(_));
+        map(out, modern, 3 + usize::from(vector) * 4);
+        pair(out, b"identifier", &field.source);
+        pair(out, b"attribute", &field.name);
+        simple(out, b"Index Errors");
+        errors(out, modern, index.field_errors(i), false);
+        if vector {
+            let vector = stats.vectors.get(&i);
+            number(out, b"memory", vector.map_or(0, |vector| vector.bytes));
+            number(out, b"marked_deleted", 0);
+            counter(
+                out,
+                b"direct_hnsw_insertions",
+                vector.map_or(0, |vector| vector.insertions),
+            );
+            number(out, b"flat_buffer_size", 0);
+        }
+    }
     if custom_stopwords {
         simple(out, b"stopwords_list");
         let words = index.stopwords();

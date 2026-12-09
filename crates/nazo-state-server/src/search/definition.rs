@@ -109,9 +109,12 @@ pub(super) fn fields(name: &[u8], c: &mut Cursor<'_>, schema: &mut Schema) -> io
     if !c.more() {
         return Err(invalid("ERR missing schema fields"));
     }
+    let mut aliases = schema.fields.iter().any(|field| field.options.has_alias);
     while c.more() {
         let src = c.get()?;
-        let alias = if c.eat(b"AS") { c.get()? } else { src };
+        let has_alias = c.eat(b"AS");
+        aliases |= has_alias;
+        let alias = if has_alias { c.get()? } else { src };
         let mut kind = if c.eat(b"TEXT") {
             FieldKind::Text
         } else if c.eat(b"NUMERIC") {
@@ -136,23 +139,31 @@ pub(super) fn fields(name: &[u8], c: &mut Cursor<'_>, schema: &mut Schema) -> io
         } else {
             return Err(invalid("ERR unsupported search field type"));
         };
-        if source == DocumentKind::Json
-            && (!src.starts_with(b"$") || nazo_state::native::DocumentPath::parse(src).is_err())
-        {
-            return Err(invalid(format!(
-                "SEARCH_PATH_BAD Invalid JSONPath '{}' in attribute '{}' in index '{}'",
-                String::from_utf8_lossy(src),
-                String::from_utf8_lossy(alias),
-                String::from_utf8_lossy(name)
-            )));
-        }
+        let path = if source == DocumentKind::Json {
+            match nazo_state::native::DocumentPath::parse(src) {
+                Ok(path) if src.starts_with(b"$") && !path.computed() => Some(path),
+                _ => {
+                    return Err(invalid(format!(
+                        "SEARCH_PATH_BAD Invalid JSONPath '{}' in attribute '{}' in index '{}'",
+                        String::from_utf8_lossy(src),
+                        String::from_utf8_lossy(alias),
+                        String::from_utf8_lossy(name)
+                    )));
+                }
+            }
+        } else {
+            None
+        };
         if schema.fields.iter().any(|f| f.name == alias) {
             return Err(invalid(format!(
                 "SEARCH_QUERY_BAD Duplicate field in schema - {}",
                 String::from_utf8_lossy(alias)
             )));
         }
-        let mut options = FieldOptions::default();
+        let mut options = FieldOptions {
+            has_alias,
+            ..Default::default()
+        };
         loop {
             if c.eat(b"SORTABLE") {
                 options.sortable = true;
@@ -198,6 +209,11 @@ pub(super) fn fields(name: &[u8], c: &mut Cursor<'_>, schema: &mut Schema) -> io
                 String::from_utf8_lossy(alias)
             )));
         }
+        options.undefined_order = aliases
+            && matches!(kind, FieldKind::Text)
+            && !options.noindex
+            && !schema.options.no_offsets
+            && path.as_ref().is_some_and(|path| !path.has_defined_order());
         schema.fields.push(Field {
             options,
             source: src.to_vec(),

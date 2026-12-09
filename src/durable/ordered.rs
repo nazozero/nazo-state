@@ -42,6 +42,9 @@ impl OrderedBatch<'_> {
     /// Out-of-range indices return None. Each logical command observes one snapshot time.
     pub fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>> {
         let entry = match self.changes.get(index)? {
+            // OrderedBatch retains materialized private rows and keeps redo
+            // separately per command. Final transaction patches never enter it.
+            RowChange::Patch { .. } => unreachable!("unmaterialized ordered row"),
             RowChange::Value(Change::Keep) | RowChange::Touch => self.original[index]?,
             RowChange::Expiration(at) => EntryRef {
                 allocated_bytes: self.original[index]?.allocated_bytes,
@@ -453,7 +456,7 @@ impl OrderedBatch<'_> {
                     expires_at: at,
                 });
             }
-            RowChange::Value(Change::Delete) => unreachable!(),
+            RowChange::Value(Change::Delete) | RowChange::Patch { .. } => unreachable!(),
             #[cfg(feature = "key-watch")]
             RowChange::MissingDelete => unreachable!(),
         }
@@ -490,6 +493,7 @@ impl OrderedBatch<'_> {
                     None => Ok(*sample.insert((self.times)()?)),
                 };
                 let op = match &self.changes[i] {
+                    RowChange::Patch { .. } => unreachable!("unmaterialized ordered row"),
                     RowChange::Touch => None,
                     RowChange::Put {
                         value,

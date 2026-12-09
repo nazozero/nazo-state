@@ -47,6 +47,7 @@ pub(super) struct Error {
     pub(super) message: String,
     pub(super) trace: String,
     pub(super) syntax: bool,
+    pub(super) reply: bool,
 }
 impl Error {
     pub(super) fn runtime(s: impl Into<String>) -> Self {
@@ -54,6 +55,7 @@ impl Error {
             message: s.into(),
             trace: String::new(),
             syntax: false,
+            reply: false,
         }
     }
 }
@@ -64,12 +66,27 @@ impl std::fmt::Display for Error {
 }
 impl From<LuaError> for Error {
     fn from(value: LuaError) -> Self {
+        // Redis command failures are Lua tables, so the outer error handler
+        // and xpcall retain their arbitrary reply code when rethrowing them.
+        // The public Error roots this payload while its fields are inspected.
+        let reply = if let omnilua::LuaError::Runtime(payload) = value.kind() {
+            payload.as_table().map(|table| {
+                table
+                    .get_str_bytes(b"err")
+                    .as_string()
+                    .map(|text| String::from_utf8_lossy(text.as_bytes()).into_owned())
+                    .unwrap_or_else(|| "ERR unknown error".to_owned())
+            })
+        } else {
+            None
+        };
         Self {
             syntax: matches!(
                 value.kind(),
                 omnilua::LuaError::Syntax(_) | omnilua::LuaError::SyntaxMsg(_)
             ),
-            message: value.message_lossy(),
+            reply: reply.is_some(),
+            message: reply.unwrap_or_else(|| value.message_lossy()),
             trace: value.traceback_lossy().unwrap_or_default(),
         }
     }
@@ -188,6 +205,34 @@ impl Vm {
         // the borrowed engine; the public functions never become stale.
         let calls = lua.create_table()?;
         lua.set_named_registry_value(CALLBACKS, calls.clone())?;
+        calls.raw_set("base_pcall", base.raw_get::<_, LuaFunction>("pcall")?)?;
+        calls.raw_set("base_tostring", base.raw_get::<_, LuaFunction>("tostring")?)?;
+        // Redis keeps its older string-shaped pcall failure while xpcall
+        // receives the actual table. A native forwarding function preserves
+        // caller frames and avoids a callback retaining its own VM strongly.
+        base.raw_set(
+            "pcall",
+            lua.create_function(|lua, args: MultiValue| {
+                let callbacks = lua.named_registry_value::<Table>(CALLBACKS)?;
+                let mut result = callbacks
+                    .raw_get::<_, LuaFunction>("base_pcall")?
+                    .call::<_, MultiValue>(args)?;
+                if matches!(result.first(), Some(Value::Boolean(false)))
+                    && let Some(Value::Table(error)) = result.get(1)
+                {
+                    let message = error.get::<_, Value>("err")?;
+                    if matches!(
+                        message,
+                        Value::String(_) | Value::Integer(_) | Value::Number(_)
+                    ) {
+                        result[1] = message;
+                    } else {
+                        result.push(message);
+                    }
+                }
+                Ok(result)
+            })?,
+        )?;
         for name in ["call", "pcall", "setresp", "set_repl"] {
             api.raw_set(name, forward(&lua, name)?)?;
         }
@@ -302,7 +347,36 @@ impl Vm {
             .with_memory_budget(|| {
                 self.invoke_inner(function, (source_keys, argv), db, mode, missing)
             })
-            .map_err(Into::into)
+            .map_err(|error| self.runtime_error(error))
+    }
+    fn runtime_error(&self, error: LuaError) -> Error {
+        // Lua 5.1 treats numbers as strings when extracting a thrown error,
+        // using its own numeric formatting. Keep the public error rooted until
+        // that conversion is complete, including any collection it performs.
+        let number = if let omnilua::LuaError::Runtime(payload) = error.kind() {
+            let field = payload
+                .as_table()
+                .map_or(*payload, |table| table.get_str_bytes(b"err"));
+            field
+                .as_int()
+                .map(Value::Integer)
+                .or_else(|| field.as_float().map(Value::Number))
+        } else {
+            None
+        };
+        let message = number.and_then(|value| {
+            self.calls
+                .raw_get::<_, LuaFunction>("base_tostring")
+                .and_then(|format| format.call::<_, LuaString>(value))
+                .and_then(|value| value.as_bytes())
+                .ok()
+                .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+        });
+        let mut converted = Error::from(error);
+        if let Some(message) = message {
+            converted.message = message;
+        }
+        converted
     }
     fn invoke_inner(
         &self,
@@ -514,10 +588,15 @@ impl Vm {
                         let (frame, _) = resp_codec::decode(&reply, inner.get(), Limits::default())
                             .map_err(|error| lua_error(error.to_string()))?
                             .ok_or_else(|| lua_error("incomplete command reply"))?;
-                        if !protected
-                            && let Frame::Error(message) | Frame::BulkError(message) = frame
-                        {
-                            return Err(lua_error(omnilua::LossyBytes(message)));
+                        if let Frame::Error(message) | Frame::BulkError(message) = frame {
+                            let failure = command_error(lua, message, !rejected)?;
+                            if protected {
+                                return Ok(failure);
+                            }
+                            return self
+                                .base
+                                .raw_get::<_, LuaFunction>("error")?
+                                .call::<_, Value>((failure, 0));
                         }
                         from_reply(lua, frame, inner.get())
                     })?,
@@ -600,10 +679,18 @@ fn tag(lua: &Lua, key: &str, value: impl omnilua::IntoLua) -> Result<Value> {
     t.raw_set(key, value)?;
     Ok(Value::Table(t))
 }
+fn command_error(lua: &Lua, message: &[u8], recorded: bool) -> Result<Value> {
+    let table = lua.create_table()?;
+    table.raw_set("err", lua.create_string(message)?)?;
+    if recorded {
+        table.raw_set("ignore_error_stats_update", true)?;
+    }
+    Ok(Value::Table(table))
+}
 fn from_reply(lua: &Lua, frame: Frame<'_>, v: RespVersion) -> Result<Value> {
     Ok(match frame {
         Frame::Simple(s) => tag(lua, "ok", lua.create_string(s)?)?,
-        Frame::Error(s) | Frame::BulkError(s) => tag(lua, "err", lua.create_string(s)?)?,
+        Frame::Error(s) | Frame::BulkError(s) => command_error(lua, s, true)?,
         Frame::Integer(n) => Value::Integer(n),
         Frame::Bulk(s) => Value::String(lua.create_string(s)?),
         Frame::Null | Frame::NullArray | Frame::NullBulk => {

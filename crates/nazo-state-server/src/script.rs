@@ -404,7 +404,7 @@ fn runtime_message(e: &vm::Error, name: &str) -> String {
         })
         .unwrap_or("1");
     let first = e.message.lines().next().unwrap_or(&e.message);
-    let body = first.strip_prefix("ERR ").unwrap_or(first);
+    let body = first;
     if body.starts_with("Script attempted to access nonexistent global variable") {
         format!("{source}:{line}: {body} script: {name}, on @{source}:{line}.")
     } else {
@@ -650,13 +650,7 @@ impl Prepared {
             Ok(response) => out.extend(response),
             Err(e) => {
                 let message = runtime_message(&e, &self.name);
-                let coded = message.split_once(' ').is_some_and(|(code, _)| {
-                    !code.is_empty()
-                        && code.bytes().all(|byte| {
-                            byte.is_ascii_uppercase() || byte.is_ascii_digit() || byte == b'_'
-                        })
-                });
-                err_text(out, if coded { "-" } else { "-ERR " }, &message);
+                err_text(out, if e.reply { "-" } else { "-ERR " }, &message);
             }
         }
         // Function upvalues are shared by calls to the same library. A

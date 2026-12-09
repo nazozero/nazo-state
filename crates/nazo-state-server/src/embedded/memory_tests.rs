@@ -1,9 +1,27 @@
 use super::*;
 use std::{sync::mpsc, time::Duration};
 
-fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
+fn check(
+    runtime: &EmbeddedCommands<'_>,
+    version: RespVersion,
+    mode: &str,
+    progress: &mpsc::Sender<Option<String>>,
+) {
+    let context = format!("{mode}/{version:?}");
+    progress.send(Some(format!("{context} connect"))).unwrap();
     let mut c = runtime.connect(version);
+    let mut ordinal = 0;
     let mut ask = |args: &[&[u8]], expected: &[u8]| {
+        ordinal += 1;
+        let command = args
+            .iter()
+            .take(2)
+            .map(|arg| String::from_utf8_lossy(arg))
+            .collect::<Vec<_>>()
+            .join(" ");
+        progress
+            .send(Some(format!("{context} command {ordinal}: {command}")))
+            .unwrap();
         let actual = c.command(args).unwrap();
         assert_eq!(actual, expected, "{args:?}");
     };
@@ -66,25 +84,44 @@ fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
 
 #[test]
 fn logical_access_and_reclamation_are_safe_inside_scripts_and_exec() {
-    let (send, receive) = mpsc::sync_channel(1);
+    let (send, receive) = mpsc::channel();
     let worker = std::thread::spawn(move || {
         for version in [RespVersion::Resp2, RespVersion::Resp3] {
             let store = ByteStore::new(4);
-            check(&EmbeddedCommands::memory(&store), version);
+            check(&EmbeddedCommands::memory(&store), version, "memory", &send);
             let root = std::env::temp_dir()
                 .join(format!("nazo-access-{}-{version:?}", std::process::id()));
+            send.send(Some(format!("write/{version:?} directory setup")))
+                .unwrap();
             let _ = std::fs::remove_dir_all(&root);
             let write = WriteStore::open(root.join("write")).unwrap();
-            check(&EmbeddedCommands::write(&write), version);
+            check(&EmbeddedCommands::write(&write), version, "write", &send);
+            send.send(Some(format!("sync/{version:?} open"))).unwrap();
             let sync = DurableStore::open(root.join("sync")).unwrap();
-            check(&EmbeddedCommands::sync(&sync), version);
+            check(&EmbeddedCommands::sync(&sync), version, "sync", &send);
+            send.send(Some(format!("durable/{version:?} cleanup")))
+                .unwrap();
             drop((write, sync));
             std::fs::remove_dir_all(root).unwrap();
         }
-        send.send(()).unwrap();
+        send.send(None).unwrap();
     });
-    receive
-        .recv_timeout(Duration::from_secs(5))
-        .expect("script/EXEC access or deferred MEMORY PURGE did not release its row guards");
+    // Each command must make progress within five seconds. A single budget
+    // for all six cases would conflate a stuck guard with cumulative fsync and
+    // directory work, especially on Windows CI.
+    let mut step = "worker startup".to_owned();
+    let completed = loop {
+        match receive.recv_timeout(Duration::from_secs(5)) {
+            Ok(Some(next)) => step = next,
+            Ok(None) => break true,
+            Err(mpsc::RecvTimeoutError::Disconnected) => break false,
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                panic!(
+                    "script/EXEC access or deferred MEMORY PURGE made no progress for 5s at {step}"
+                );
+            }
+        }
+    };
     worker.join().unwrap();
+    assert!(completed, "worker exited before completing {step}");
 }

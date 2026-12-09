@@ -952,7 +952,13 @@ impl Connection {
                 }
                 drop(history);
                 drop(tracking);
-                if grouped || self.tx.get(response_start..) == Some(b"+QUEUED\r\n") {
+                if grouped
+                    || self.tx.get(response_start..) == Some(b"+QUEUED\r\n")
+                    || matches!(
+                        self.session.wait.as_deref(),
+                        Some(session::Blocked::Timeseries(_))
+                    )
+                {
                     observation.cancel();
                 } else {
                     if direct_reply_bytes != 0 {

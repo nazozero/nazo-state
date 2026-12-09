@@ -56,6 +56,14 @@ impl<V> Change<V> {
 #[derive(Debug)]
 pub enum TransactionEdit {
     Value(Change<Vec<u8>>),
+    /// Apply prepared fixed-length replacements to a live predecessor. Its
+    /// expiration and eviction protection remain unchanged. The owning
+    /// transaction validates every patch before journaling or publishing any
+    /// edit; access state is volatile and is never part of recovery.
+    Patch {
+        patch: crate::BytePatch,
+        access: crate::AccessMetadata,
+    },
     /// Replace a complete object, explicitly transferring its key metadata.
     Put {
         value: Vec<u8>,
@@ -97,6 +105,9 @@ impl TransactionEdit {
                 Self::Expiration(_) | Self::Metadata { .. } => row.is_none(),
                 Self::Representation { expires_at, .. } => {
                     row.is_none_or(|entry| entry.expires_at != *expires_at)
+                }
+                Self::Patch { patch, .. } => {
+                    row.is_none_or(|entry| patch.validate(entry.value).is_err())
                 }
                 Self::Value(_) | Self::Put { .. } | Self::Touch => false,
             })

@@ -28,7 +28,8 @@ def main():
     p.add_argument('--value-bytes',type=int,default=32)
     p.add_argument('--sample-ms',type=int,default=500)
     p.add_argument('--blocks',type=int,default=1)
-    p.add_argument('--kind',default='queue',choices=['queue','eval'])
+    p.add_argument('--kind',default='queue',choices=['queue','eval','exec'])
+    p.add_argument('--schema',action='store_true',help='Create a Hash index whose prefix also covers the list key')
     args=p.parse_args();args.output.mkdir(parents=True,exist_ok=True)
     cpus=sorted(os.sched_getaffinity(0));roles={'baseline':args.baseline.resolve(),'candidate':args.candidate.resolve()}
     metadata={'sha256':{k:hashlib.file_digest(v.open('rb'),'sha256').hexdigest()for k,v in roles.items()},'server_cpus':cpus[:4],'client_cpu':cpus[-1],'arguments':{k:str(v)if isinstance(v,Path)else v for k,v in vars(args).items()},'latency':'one complete batch round trip; 2 commands per list pair; EVAL counts the commands inside the script'}
@@ -42,7 +43,7 @@ def main():
                 for role in rng.sample(list(roles),len(roles)):
                     with server(roles[role],False,mode,cpus[:4])as(port,pid):
                         before=process(pid)
-                        data=json.loads(subprocess.check_output([driver,str(port),str(size),str(args.value_bytes),str(pipeline),str(args.sample_ms),args.kind],preexec_fn=lambda:os.sched_setaffinity(0,{cpus[-1]}),timeout=90))
+                        data=json.loads(subprocess.check_output([driver,str(port),str(size),str(args.value_bytes),str(pipeline),str(args.sample_ms),args.kind,str(int(args.schema))],preexec_fn=lambda:os.sched_setaffinity(0,{cpus[-1]}),timeout=90))
                         after=process(pid)
                     data.update(block=block,mode=mode,list_items=size,value_bytes=args.value_bytes,pipeline=pipeline,kind=args.kind,role=role,server_cpu_seconds=after['cpu_seconds']-before['cpu_seconds'],rss_kib=after['VmRSS_kib'],peak_rss_kib=after['VmHWM_kib'])
                     print(json.dumps(data),file=out,flush=True)

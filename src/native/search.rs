@@ -10,7 +10,9 @@ mod quantized;
 pub use quantized::Calibration;
 mod scoring;
 mod selection;
+mod statistics;
 pub use scoring::{ScoreExplanation, Scorer};
+pub use statistics::{IndexErrors, IndexFailure, IndexStatistics};
 mod text;
 use std::time::Instant;
 pub use text::{Language, default_stopwords};
@@ -175,6 +177,10 @@ pub enum FieldKind {
 #[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct FieldOptions {
     #[serde(default)]
+    pub has_alias: bool,
+    #[serde(default)]
+    pub undefined_order: bool,
+    #[serde(default)]
     pub phonetic: bool,
     #[serde(default)]
     pub index_empty: bool,
@@ -190,6 +196,8 @@ pub struct FieldOptions {
 impl Default for FieldOptions {
     fn default() -> Self {
         Self {
+            has_alias: false,
+            undefined_order: false,
             phonetic: false,
             index_empty: false,
             index_missing: false,
@@ -230,6 +238,13 @@ pub struct Schema {
 }
 
 impl Precision {
+    fn normalized(self, value: f32) -> f32 {
+        match self {
+            Self::Float16 => half::f16::from_f32(value).to_f32(),
+            Self::BFloat16 => half::bf16::from_f32(value).to_f32(),
+            _ => value,
+        }
+    }
     fn json_value(self, value: &Value) -> Option<f64> {
         let number = match self {
             Self::Int8 => {
@@ -251,7 +266,7 @@ impl Precision {
             Self::Float16 => half::f16::from_f32(value.as_f64()? as f32).to_f64(),
             Self::BFloat16 => half::bf16::from_f32(value.as_f64()? as f32).to_f64(),
         };
-        number.is_finite().then_some(number)
+        Some(number)
     }
 
     fn width(self) -> usize {
@@ -276,23 +291,12 @@ impl Precision {
                         u32::from(u16::from_le_bytes(x.try_into().ok()?)) << 16,
                     )),
                     Self::Float16 => {
-                        let bits = u16::from_le_bytes(x.try_into().ok()?);
-                        let m = bits & 1023;
-                        let e = (bits >> 10) & 31;
-                        if e == 31 {
-                            return None;
-                        }
-                        let n = if e == 0 {
-                            f64::from(m) * 2.0f64.powi(-24)
-                        } else {
-                            f64::from(1024 + m) * 2.0f64.powi(i32::from(e) - 25)
-                        };
-                        if bits >> 15 == 0 { n } else { -n }
+                        half::f16::from_bits(u16::from_le_bytes(x.try_into().ok()?)).to_f64()
                     }
                     Self::Int8 => f64::from(x[0] as i8),
                     Self::Uint8 => f64::from(x[0]),
                 };
-                n.is_finite().then_some(n)
+                Some(n)
             })
             .collect()
     }
@@ -308,11 +312,11 @@ impl Metric {
                 Self::Cosine => {
                     let x = pairs().map(|(a, _)| a * a).sum::<f32>().sqrt();
                     let y = pairs().map(|(_, b)| b * b).sum::<f32>().sqrt();
-                    if x == 0. || y == 0. {
-                        1.
-                    } else {
-                        1. - pairs().map(|(a, b)| (a / x) * (b / y)).sum::<f32>()
-                    }
+                    let x = if x == 0. { 1. } else { x };
+                    let y = if y == 0. { 1. } else { y };
+                    1. - pairs()
+                        .map(|(a, b)| precision.normalized(a / x) * precision.normalized(b / y))
+                        .sum::<f32>()
                 }
             });
         }
@@ -320,17 +324,11 @@ impl Metric {
             Self::L2 => a.iter().zip(b).map(|(a, b)| (a - b) * (a - b)).sum(),
             Self::Ip => 1.0 - a.iter().zip(b).map(|(a, b)| a * b).sum::<f64>(),
             Self::Cosine => {
-                let (mut dot, mut x, mut y) = (0.0, 0.0, 0.0);
-                for (&a, &b) in a.iter().zip(b) {
-                    dot += a * b;
-                    x += a * a;
-                    y += b * b;
-                }
-                if x == 0.0 || y == 0.0 {
-                    1.0
-                } else {
-                    1.0 - (dot / (x.sqrt() * y.sqrt())).clamp(-1.0, 1.0)
-                }
+                let x = a.iter().map(|a| a * a).sum::<f64>().sqrt();
+                let y = b.iter().map(|b| b * b).sum::<f64>().sqrt();
+                let x = if x == 0. { 1. } else { x };
+                let y = if y == 0. { 1. } else { y };
+                1. - a.iter().zip(b).map(|(a, b)| (a / x) * (b / y)).sum::<f64>()
             }
         }
     }
@@ -389,6 +387,9 @@ impl Document {
 struct Data {
     length: usize,
     docs: BTreeMap<Vec<u8>, Document>,
+    // Failed revisions are remembered like successful revisions: an unrelated
+    // write in their shard must not reparse them or report another failure.
+    rejected: BTreeMap<Vec<u8>, RejectedDocument>,
     // Cursors keep document IDs across key moves. Build this directory only
     // when a suspended pipeline needs to resolve those IDs again.
     sequences: Option<BTreeMap<u64, Vec<u8>>>,
@@ -402,10 +403,26 @@ struct Data {
     stamps: Vec<ShardStamp>,
     bytes: usize,
 }
+struct RejectedDocument {
+    shard: usize,
+    source_shard: usize,
+    sequence: u64,
+    display: Vec<u8>,
+    raw: Arc<[u8]>,
+    deadline: Option<Instant>,
+    field_deadline: Option<u64>,
+    legacy: bool,
+}
+impl RejectedDocument {
+    fn bytes(&self) -> usize {
+        128 + self.display.len() + self.raw.len()
+    }
+}
 
 pub struct SearchIndex {
     schema: Schema,
     data: Data,
+    counters: statistics::Counters,
     calibration_dirty: bool,
     garbage: Vec<Vec<u8>>,
     stemmer: Language,
@@ -807,19 +824,42 @@ impl SearchMatch<'_> {
     }
 }
 
-fn search_geo_point(raw: &[u8]) -> Option<super::GeoPoint> {
-    let at = raw.iter().position(|byte| matches!(byte, b',' | b' '))?;
-    let number = |raw: &[u8]| -> Option<f64> {
-        if raw.is_empty() || raw.iter().any(u8::is_ascii_whitespace) {
-            return None;
+fn search_geo_point(raw: &[u8], field: usize) -> io::Result<super::GeoPoint> {
+    let text = std::str::from_utf8(raw).map_err(|_| {
+        statistics::rejected(
+            field,
+            "SEARCH_PARSE_ARGS Invalid geo string: not valid UTF-8",
+        )
+    })?;
+    let (lon, lat) = text.split_once([',', ' ']).ok_or_else(|| {
+        statistics::rejected(
+            field,
+            "SEARCH_PARSE_ARGS Invalid geo string: missing separator",
+        )
+    })?;
+    let number = |text: &str| -> io::Result<f64> {
+        let text = text.trim();
+        let value = text.parse::<f64>().map_err(|error| {
+            statistics::rejected(
+                field,
+                format!("SEARCH_PARSE_ARGS Invalid geo string {text:?}: {error}"),
+            )
+        })?;
+        if !value.is_finite() {
+            return Err(statistics::rejected(
+                field,
+                "SEARCH_PARSE_ARGS Geo coordinates must be finite",
+            ));
         }
-        std::str::from_utf8(raw)
-            .ok()?
-            .parse::<f64>()
-            .ok()
-            .filter(|value| value.is_finite())
+        Ok(value)
     };
-    super::GeoPoint::new(number(&raw[..at])?, number(&raw[at + 1..])?).ok()
+    let (lon, lat) = (number(lon)?, number(lat)?);
+    super::GeoPoint::new(lon, lat).map_err(|_| {
+        statistics::rejected(
+            field,
+            format!("SEARCH_GEO_COORDINATES_INVALID Invalid geo coordinates: {lon:.6}, {lat:.6}"),
+        )
+    })
 }
 
 fn search_value(value: Value) -> SearchValue<'static> {
@@ -843,6 +883,11 @@ impl SearchIndex {
     /// Existing field definitions and calibration must remain identical. This
     /// preserves loader failures for document IDs that were not reindexed.
     pub fn retain_documents(&mut self, mut previous: Self) {
+        if self.schema.identity == previous.schema.identity
+            && self.schema.incarnation == previous.schema.incarnation
+        {
+            self.counters = std::mem::take(&mut previous.counters);
+        }
         if self.schema.identity == previous.schema.identity
             && self.schema.incarnation == previous.schema.incarnation
             && self.schema.source == previous.schema.source
@@ -933,6 +978,7 @@ impl SearchIndex {
             synonym_groups,
             schema,
             data: Data::default(),
+            counters: statistics::Counters::default(),
             calibration_dirty: false,
             garbage: Vec::new(),
         })
@@ -1077,20 +1123,43 @@ impl SearchIndex {
                     continue;
                 }
                 if let FieldKind::Vector(v) = field.kind {
+                    if first.is_null() {
+                        continue;
+                    }
                     let Some(array) = first.as_array() else {
-                        return Ok(None);
+                        return Err(statistics::json_type(i, first));
                     };
+                    if array.is_empty() {
+                        return Err(statistics::rejected(
+                            i,
+                            "SEARCH_VALUE_BAD Empty array for vector field on JSON document",
+                        ));
+                    }
                     if array.len() != v.dim {
-                        return Ok(None);
+                        return Err(statistics::rejected(
+                            i,
+                            format!(
+                                "SEARCH_VECTOR_LEN_BAD Invalid vector length. Expected {}, got {}",
+                                v.dim,
+                                array.len()
+                            ),
+                        ));
                     }
                     charge(&mut doc.bytes, 128 + v.dim * 12 + v.m * 16)?;
-                    let Some(vector) = array
+                    let vector = array
                         .iter()
-                        .map(|value| v.precision.json_value(value))
-                        .collect::<Option<Vec<_>>>()
-                    else {
-                        return Ok(None);
-                    };
+                        .enumerate()
+                        .map(|(position, value)| {
+                            v.precision.json_value(value).ok_or_else(|| {
+                                statistics::rejected(
+                                    i,
+                                    format!(
+                                        "SEARCH_GENERIC Invalid vector element at index {position}"
+                                    ),
+                                )
+                            })
+                        })
+                        .collect::<io::Result<Vec<_>>>()?;
                     doc.vectors.insert(i, vector.into());
                     continue;
                 }
@@ -1099,6 +1168,7 @@ impl SearchIndex {
                     // number. Nulls are skipped; a non-numeric member rejects
                     // the complete document, never just that array element.
                     let direct_array = values.len() == 1 && values[0].is_array();
+                    let multi_value = direct_array || values.len() > 1;
                     let values = if direct_array {
                         match values.into_iter().next().unwrap() {
                             Value::Array(values) => values,
@@ -1108,21 +1178,38 @@ impl SearchIndex {
                         values
                     };
                     if direct_array && values.is_empty() && field.options.sortable {
-                        return Ok(None);
+                        return Err(statistics::rejected(
+                            i,
+                            "SEARCH_GENERIC Failed to get value from iterator",
+                        ));
                     }
                     for value in values {
                         match value {
                             Value::Number(number) => strings.push(number.to_string().into_bytes()),
                             Value::Null => {}
-                            _ => return Ok(None),
+                            value => {
+                                return Err(if multi_value {
+                                    statistics::rejected(
+                                        i,
+                                        "SEARCH_VALUE_BAD NUMERIC fields can only contain numeric or nulls",
+                                    )
+                                } else {
+                                    statistics::json_type(i, &value)
+                                });
+                            }
                         }
                     }
                 } else {
+                    let multi_match = values.len() > 1;
                     for value in values {
+                        let multi_value = multi_match || value.is_array();
                         let values = match value {
                             Value::Array(values) => {
                                 if values.is_empty() && field.options.sortable {
-                                    return Ok(None);
+                                    return Err(statistics::rejected(
+                                        i,
+                                        "SEARCH_GENERIC Failed to get value from iterator",
+                                    ));
                                 }
                                 values
                             }
@@ -1131,11 +1218,22 @@ impl SearchIndex {
                         for value in values {
                             match value {
                                 Value::String(s) => strings.push(s.into_bytes()),
-                                Value::Bool(value) if matches!(field.kind, FieldKind::Tag(_)) => {
+                                Value::Bool(value)
+                                    if !multi_value && matches!(field.kind, FieldKind::Tag(_)) =>
+                                {
                                     strings.push(value.to_string().into_bytes())
                                 }
                                 Value::Null => {}
-                                _ => return Ok(None),
+                                value => {
+                                    return Err(if multi_value {
+                                        statistics::rejected(
+                                            i,
+                                            "SEARCH_VALUE_BAD TEXT/TAG fields can only contain strings or nulls",
+                                        )
+                                    } else {
+                                        statistics::json_type(i, &value)
+                                    });
+                                }
                             }
                         }
                     }
@@ -1151,7 +1249,14 @@ impl SearchIndex {
                 if let FieldKind::Vector(v) = field.kind {
                     charge(&mut doc.bytes, 128 + v.dim * 12 + v.m * 16)?;
                     let Some(vector) = v.precision.decode(column.value, v.dim) else {
-                        return Ok(None);
+                        return Err(statistics::rejected(
+                            i,
+                            format!(
+                                "SEARCH_VECTOR_BLOB_SIZE_MISMATCH Could not add vector with blob size {} (expected size {})",
+                                column.value.len(),
+                                v.dim * v.precision.width()
+                            ),
+                        ));
                     };
                     doc.vectors.insert(i, vector.into());
                     continue;
@@ -1165,10 +1270,14 @@ impl SearchIndex {
                             charge(&mut doc.bytes, 128 + name.len())?;
                             doc.terms.push((i, Vec::new()));
                         }
-                        for token in text::tokens(&value) {
+                        for token in text::tokens_for(*document_stemmer, &value) {
                             charge(&mut doc.bytes, 128 + name.len() + token.len() * 2)?;
                             let term = text::lowercase(&token);
-                            if self.stopwords.contains(&term) {
+                            // Chinese indexing retains stopwords; query-level
+                            // stopword admission still uses the index setting.
+                            if *document_stemmer != Language::Chinese
+                                && self.stopwords.contains(&term)
+                            {
                                 continue;
                             }
                             if field.options.phonetic
@@ -1208,15 +1317,19 @@ impl SearchIndex {
                     }
                     FieldKind::Numeric => {
                         let Ok(n) = super::parse_float(&value) else {
-                            return Ok(None);
+                            return Err(statistics::rejected(
+                                i,
+                                format!(
+                                    "SEARCH_NUMERIC_VALUE_INVALID Invalid numeric value: '{}'",
+                                    String::from_utf8_lossy(&value)
+                                ),
+                            ));
                         };
                         charge(&mut doc.bytes, 128 + name.len())?;
                         doc.numbers.entry(i).or_default().push(n);
                     }
                     FieldKind::Geo => {
-                        let Some(point) = search_geo_point(&value) else {
-                            return Ok(None);
-                        };
+                        let point = search_geo_point(&value, i)?;
                         charge(&mut doc.bytes, 128 + name.len())?;
                         doc.numbers.entry(i).or_default().push(point.score());
                     }
@@ -1283,7 +1396,9 @@ impl SearchIndex {
             .unwrap_or_default()
             .as_millis()
             .min(u64::MAX as u128) as u64;
-        let legacy = self.data.stamps.is_empty() || self.data.docs.values().any(|doc| doc.legacy);
+        let legacy = self.data.stamps.is_empty()
+            || self.data.docs.values().any(|doc| doc.legacy)
+            || self.data.rejected.values().any(|doc| doc.legacy);
         let mut changes = BTreeMap::<Vec<u8>, Pending>::new();
         let mut sources = BTreeMap::<Vec<u8>, Source>::new();
         let mut seen = BTreeSet::new();
@@ -1355,7 +1470,7 @@ impl SearchIndex {
         if shards.is_empty() {
             return Ok(());
         }
-        let deletes: Vec<_> = self
+        let mut deletes: Vec<_> = self
             .data
             .docs
             .iter()
@@ -1365,6 +1480,16 @@ impl SearchIndex {
             })
             .map(|(source, _)| source.clone())
             .collect();
+        deletes.extend(
+            self.data
+                .rejected
+                .iter()
+                .filter(|(source, doc)| {
+                    (shards.contains(&doc.shard) && !seen.contains(*source))
+                        || (shards.contains(&doc.source_shard) && !sources.contains_key(*source))
+                })
+                .map(|(source, _)| source.clone()),
+        );
         // Source expirations can invalidate columns without changing the metadata
         // shard. Decode the same committed projection at the new command time.
         for (source, doc) in &self.data.docs {
@@ -1377,6 +1502,20 @@ impl SearchIndex {
                     display: doc.name.clone(),
                     projection: Arc::clone(&doc.raw),
                     sequence: doc.order,
+                    legacy: doc.legacy,
+                });
+            }
+        }
+        for (source, doc) in &self.data.rejected {
+            if sources.contains_key(source)
+                && (doc.legacy || doc.field_deadline.is_some_and(|at| at < now))
+            {
+                changes.entry(source.clone()).or_insert_with(|| Pending {
+                    shard: doc.shard,
+                    source: source.clone(),
+                    display: doc.display.clone(),
+                    projection: Arc::clone(&doc.raw),
+                    sequence: doc.sequence,
                     legacy: doc.legacy,
                 });
             }
@@ -1397,14 +1536,20 @@ impl SearchIndex {
             changes.sort_by(|a, b| a.sequence.cmp(&b.sequence).then(a.source.cmp(&b.source)));
             for change in changes {
                 let old = self.data.docs.get(&change.source);
+                let rejected = self.data.rejected.get(&change.source);
                 let live = sources
                     .get(&change.source)
                     .map(|source| (source.shard, source.deadline, source.field_deadline))
                     .or_else(|| {
                         old.filter(|doc| !shards.contains(&doc.source_shard))
                             .map(|doc| (doc.source_shard, doc.deadline, doc.field_deadline))
+                    })
+                    .or_else(|| {
+                        rejected
+                            .filter(|doc| !shards.contains(&doc.source_shard))
+                            .map(|doc| (doc.source_shard, doc.deadline, doc.field_deadline))
                     });
-                let Some((source_shard, deadline, _field_deadline)) = live else {
+                let Some((source_shard, deadline, field_deadline)) = live else {
                     self.remove(&change.source)?;
                     self.garbage.push(change.source);
                     continue;
@@ -1426,6 +1571,13 @@ impl SearchIndex {
                 } else {
                     Arc::clone(&change.projection)
                 };
+                if rejected.is_some_and(|old| {
+                    old.sequence == change.sequence
+                        && old.raw == raw
+                        && old.field_deadline.is_none_or(|at| at >= now)
+                }) {
+                    continue;
+                }
                 if let Some(doc) = self.data.docs.get_mut(&change.source)
                     && doc.raw == raw
                     && doc.field_deadline.is_none_or(|at| at >= now)
@@ -1445,16 +1597,34 @@ impl SearchIndex {
                         std::sync::atomic::Ordering::Relaxed,
                     );
                     doc.order = change.sequence;
+                    self.counters.max_id = self.counters.max_id.max(doc.order);
                     for graph in self.data.mutable_graphs.values_mut() {
                         graph.set_sequence(&change.source, change.sequence);
                     }
                     continue;
                 }
-                let parsed = self.parse_document(change.shard, &change.display, raw)?;
+                let started = Instant::now();
+                let mut rejected = false;
+                let parsed =
+                    match self.parse_document(change.shard, &change.display, Arc::clone(&raw)) {
+                        Ok(parsed) => parsed,
+                        Err(error) if statistics::rejection(&error) => {
+                            let error = *error
+                                .into_inner()
+                                .unwrap()
+                                .downcast::<statistics::Rejection>()
+                                .unwrap();
+                            self.counters.reject(&change.display, error);
+                            rejected = true;
+                            None
+                        }
+                        Err(error) => return Err(error),
+                    };
                 self.remove(&change.source)?;
                 if let Some(mut doc) = parsed {
                     charge(&mut self.data.bytes, doc.bytes)?;
                     doc.order = change.sequence;
+                    self.counters.max_id = self.counters.max_id.max(doc.order);
                     doc.load_failed.store(
                         failed.contains(&change.sequence),
                         std::sync::atomic::Ordering::Relaxed,
@@ -1515,11 +1685,29 @@ impl SearchIndex {
                         sequences.insert(doc.order, change.source.clone());
                     }
                     self.data.docs.insert(change.source, doc);
+                } else if rejected {
+                    let doc = RejectedDocument {
+                        shard: change.shard,
+                        source_shard,
+                        sequence: change.sequence,
+                        display: change.display,
+                        raw,
+                        deadline,
+                        field_deadline,
+                        legacy: change.legacy,
+                    };
+                    charge(&mut self.data.bytes, doc.bytes())?;
+                    self.data.rejected.insert(change.source, doc);
                 }
+                self.counters.indexing = self.counters.indexing.saturating_add(started.elapsed());
             }
             // Keep expiry observations fresh even when indexed values did not change.
             for (source, live) in sources {
                 if let Some(doc) = self.data.docs.get_mut(&source) {
+                    doc.source_shard = live.shard;
+                    doc.deadline = live.deadline;
+                }
+                if let Some(doc) = self.data.rejected.get_mut(&source) {
                     doc.source_shard = live.shard;
                     doc.deadline = live.deadline;
                 }
@@ -1545,6 +1733,9 @@ impl SearchIndex {
     }
 
     fn remove(&mut self, name: &[u8]) -> io::Result<()> {
+        if let Some(doc) = self.data.rejected.remove(name) {
+            self.data.bytes -= doc.bytes();
+        }
         if let Some(doc) = self.data.docs.remove(name) {
             self.data.bytes -= doc.bytes;
             if let Some(sequences) = &mut self.data.sequences
@@ -1735,6 +1926,7 @@ impl SearchIndex {
         options: QueryOptions,
         filters: &[QueryFilter<'_>],
     ) -> io::Result<QueryResults<'a>> {
+        self.observe_query(options.dialect);
         let plan = self.filter(filter, options, filters)?;
         let include = |key: &[u8]| plan.hits.as_ref().is_none_or(|s| s.contains(key));
         let rank = |doc: &Document| {

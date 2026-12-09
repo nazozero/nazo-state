@@ -13,11 +13,19 @@ from streams import server
 from wire import Connection
 
 
-def index_names(geo=False):
+def index_names(geo=False, path_flags=False):
+    if path_flags:
+        return ['order-none', 'order-same', 'order-named']
     return ['rules', 'temporary', 'skip', 'nan', 'explicit-stops', 'phonetic'] + (['geo'] if geo else [])
 
 
-def setup(geo=False):
+def setup(geo=False, path_flags=False):
+    if path_flags:
+        for name, alias in [('order-none', []), ('order-same', ['AS', '$.t[*]']), ('order-named', ['AS', 'text'])]:
+            yield ('FT.CREATE', name, 'ON', 'JSON', 'PREFIX', 1, name+':', 'LANGUAGE', 'chinese',
+                   'STOPWORDS', 0, 'SCHEMA', '$.t[*]', *alias, 'TEXT')
+            yield ('JSON.SET', name+':one', '$', '{"t":["研究生命起源"]}')
+        return
     yield ('FT.CREATE', 'rules', 'PREFIX', 1, 'doc:', 'FILTER', '@n >= 0',
            'SCORE', '.4', 'SCORE_FIELD', 'quality', 'LANGUAGE_FIELD', 'locale',
            'PAYLOAD_FIELD', 'body', 'NOOFFSETS', 'NOFIELDS', 'NOFREQS',
@@ -44,9 +52,14 @@ def setup(geo=False):
         yield ('HSET', 'geo:one', 'point', '13.4,52.5')
 
 
-def queries(geo=False):
-    for name in index_names(geo):
+def queries(geo=False, path_flags=False):
+    for name in index_names(geo, path_flags):
         yield ('FT.INFO', name)
+    if path_flags:
+        for name in index_names(geo, path_flags):
+            for options in [[], ['SLOP', 0], ['INORDER']]:
+                yield ('FT.SEARCH', name, '"研究 生命 起源"', *options, 'NOCONTENT')
+        return
     yield ('FT.SEARCH', 'rules', '*', 'NOCONTENT', 'WITHSCORES', 'SCORER', 'DOCSCORE', 'SORTBY', 'n')
     for query in ['ismissing(@t)', '@t:""', 'ismissing(@tag)', '@tag:{""}']:
         yield ('FT.SEARCH', 'rules', query, 'NOCONTENT', 'SORTBY', 'n', 'DIALECT', 2)
@@ -86,7 +99,7 @@ def run(args, output):
     def save(kind, directory, version):
         with instance(kind, directory) as port, closing(Connection(port, version)) as c:
             rows = []
-            for command in setup(args.geo):
+            for command in setup(args.geo, args.path_flags):
                 reply = c.request(*command)
                 assert reply[0] != '-', (kind, command, reply)
                 settle_reference_index(c, command, reply)
@@ -95,10 +108,10 @@ def run(args, output):
         return rows
     def loaded(kind, directory, version, mutate=False):
         with instance(kind, directory) as port, closing(Connection(port, version)) as c:
-            for name in index_names(args.geo):
+            for name in index_names(args.geo, args.path_flags):
                 settle_reference_index(c, ('FT.CREATE', name), ['+', 'OK'])
-            rows = [(command, c.request(*command)) for command in queries(args.geo)]
-            if mutate:
+            rows = [(command, c.request(*command)) for command in queries(args.geo, args.path_flags)]
+            if mutate and not args.path_flags:
                 for command in [('HSET', 'doc:excluded', 'n', 4), ('HSET', 'doc:normal', 'quality', '.2'), ('HDEL', 'doc:empty', 't')]:
                     rows.append((command, c.request(*command)))
                 rows += [(command, c.request(*command)) for command in queries(args.geo)]
@@ -126,14 +139,14 @@ def run(args, output):
                 for source, target in [('redis', 'nazo'), ('nazo', 'redis')]:
                     with instance(source, root/f'full-source-{source}') as sp, instance(target, root/f'full-target-{target}') as tp:
                         with closing(Connection(sp, version)) as s, closing(Connection(tp, version)) as t:
-                            for command in setup(args.geo):
+                            for command in setup(args.geo, args.path_flags):
                                 reply = s.request(*command); assert reply[0] != '-', reply
                                 settle_reference_index(s, command, reply)
                             assert t.request('REPLICAOF', '127.0.0.1', sp) == ['+', 'OK']
                             assert eventually(lambda: info(t).get('master_link_status') == 'up', 10), info(t)
-                            for name in index_names(args.geo):
+                            for name in index_names(args.geo, args.path_flags):
                                 settle_reference_index(t, ('FT.CREATE', name), ['+', 'OK'])
-                            for command in queries(args.geo):
+                            for command in queries(args.geo, args.path_flags):
                                 check(f'RESP{version}/{source}-{target}/fullsync', command, s.request(*command), t.request(*command))
     return dict(observations=observations, differences=differences)
 
@@ -145,6 +158,7 @@ if __name__ == '__main__':
     parser.add_argument('--nazo-server', type=Path)
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--geo', action='store_true')
+    parser.add_argument('--path-flags', action='store_true')
     args = parser.parse_args()
     with args.output.open('w') as output:
         result = run(args, output)

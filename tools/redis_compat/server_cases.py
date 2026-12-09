@@ -42,7 +42,8 @@ def cases(version):
     # A separate, empty logical database makes exact DBSIZE and SWAPDB results
     # independent of the large data-type scenarios preceding this block.
     for request in (
-        ["SELECT", 12], ["FLUSHDB"], ["DBSIZE"], ["SET", prefix + "a", "left"],
+        ["SELECT", 12], ["FLUSHDB"], ["DBSIZE"], ["RANDOMKEY"],
+        ["SET", prefix + "a", "left"], ["RANDOMKEY"],
         ["HSET", prefix + "h", "field", "value"], ["DBSIZE"],
         ["SELECT", 13], ["FLUSHDB"], ["SET", prefix + "a", "right"],
         ["SWAPDB", 12, 13], ["GET", prefix + "a"], ["HGET", prefix + "h", "field"],
@@ -51,6 +52,12 @@ def cases(version):
         ["FLUSHDB"], ["SELECT", 13], ["FLUSHDB"], ["SELECT", 0],
     ):
         yield "database size and atomic database swap", request
+    for request in (
+        ["DISCARD"], ["UNWATCH"], ["WATCH", prefix + "discard"], ["UNWATCH"],
+        ["MULTI"], ["SET", prefix + "discard", "not-published"], ["DISCARD"],
+        ["GET", prefix + "discard"], ["HIMPORT", "DISCARDALL"],
+    ):
+        yield "discarded session changes and watches", request
     for request in (
         ["SLOWLOG", "RESET"], ["SLOWLOG", "LEN"], ["SLOWLOG", "GET", 0],
         ["SLOWLOG", "GET", "bad"], ["LATENCY", "LATEST"],

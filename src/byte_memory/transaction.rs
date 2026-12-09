@@ -10,6 +10,10 @@ type TransactionCallback<'a, C> =
 
 pub(crate) enum RowChange<W> {
     Value(Change<W>),
+    Patch {
+        patch: crate::BytePatch,
+        access: crate::AccessMetadata,
+    },
     Put {
         value: W,
         expires_at: Option<Instant>,
@@ -318,6 +322,7 @@ impl From<crate::TransactionEdit> for RowChange<Vec<u8>> {
     fn from(edit: crate::TransactionEdit) -> Self {
         match edit {
             crate::TransactionEdit::Value(change) => Self::Value(change),
+            crate::TransactionEdit::Patch { patch, access } => Self::Patch { patch, access },
             crate::TransactionEdit::Put {
                 value,
                 expires_at,
@@ -689,6 +694,14 @@ impl ByteStore {
             _ => {}
         }
         match change {
+            RowChange::Patch { patch, access } => {
+                let bucket = bucket.expect("validated live patch predecessor");
+                self.apply_patch(table, key, bucket, &patch);
+                if let Some(word) = access.word() {
+                    table.set_access_word(bucket, word);
+                }
+                None
+            }
             RowChange::Metadata {
                 expires_at,
                 no_evict,

@@ -17,6 +17,14 @@ pub(super) enum Point {
     },
 }
 impl Point {
+    pub(super) fn memory_bytes(&self) -> usize {
+        match self {
+            Self::Raw(values) => {
+                std::mem::size_of_val(values.as_ref()) + 2 * std::mem::size_of::<usize>()
+            }
+            Self::Codes { bytes, .. } => bytes.len(),
+        }
+    }
     pub fn new(field: VectorField, coordinates: Arc<[f64]>) -> Self {
         if field.metric != Metric::Cosine {
             return Self::Raw(coordinates);
@@ -40,7 +48,7 @@ impl Point {
         Self::Raw(
             coordinates
                 .iter()
-                .map(|&x| f64::from(x as f32 / norm))
+                .map(|&x| f64::from(field.precision.normalized(x as f32 / norm)))
                 .collect(),
         )
     }

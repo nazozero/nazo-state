@@ -395,10 +395,17 @@ impl<'a, B: Rows> Staged<'a, B> {
         let changed = match &edit {
             TransactionEdit::Value(Change::Keep) | TransactionEdit::Representation { .. } => false,
             TransactionEdit::Value(Change::Put { .. }) | TransactionEdit::Put { .. } => true,
+            TransactionEdit::Patch { patch, .. } => !patch.is_empty(),
             _ => rows.entry(index).is_some(),
         };
         match edit {
             TransactionEdit::Value(change) => rows.set(index, change)?,
+            TransactionEdit::Patch { patch, access } => {
+                rows.byte_edit(index, nazo_state::ByteEdit::Patch(patch))?;
+                if !matches!(access, nazo_state::AccessMetadata::Preserve) {
+                    rows.set_access(index, access)?;
+                }
+            }
             TransactionEdit::Put {
                 value,
                 expires_at,

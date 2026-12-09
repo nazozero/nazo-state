@@ -125,7 +125,7 @@ impl Node<'_> {
 }
 
 impl ScorePart {
-    fn estimated_documents(&self, index: &SearchIndex) -> usize {
+    pub(super) fn estimated_documents(&self, index: &SearchIndex) -> usize {
         match self {
             Self::Term(term) => term.documents,
             Self::Virtual => index.data.docs.len(),
@@ -204,6 +204,7 @@ impl SearchIndex {
         filters: &[QueryFilter<'_>],
     ) -> io::Result<QueryPlan<'_>> {
         let root = self.query_root(query, options, filters)?;
+        self.validate_ordering(&root, options)?;
         let mut evaluate = Evaluation {
             index: self,
             options,
@@ -236,7 +237,75 @@ impl SearchIndex {
         filters: &[QueryFilter<'_>],
     ) -> io::Result<String> {
         let root = self.query_root(query, options, filters)?;
+        self.validate_ordering(&root, options)?;
         Ok(explain::render(self, &root, options))
+    }
+    fn validate_ordering(&self, root: &Node<'_>, options: QueryOptions) -> io::Result<()> {
+        if self.schema.source != super::DocumentKind::Json || self.schema.options.no_offsets {
+            return Ok(());
+        }
+        fn visit(
+            index: &SearchIndex,
+            node: &Node<'_>,
+            scope: Option<&[usize]>,
+            global: bool,
+            local: bool,
+        ) -> io::Result<()> {
+            match node {
+                Node::Scope(fields, child) => {
+                    let fields: Vec<_> = fields
+                        .iter()
+                        .copied()
+                        .filter(|&field| allows(scope, field))
+                        .collect();
+                    return visit(index, child, Some(&fields), global, local);
+                }
+                Node::Attributes(attributes, child) => {
+                    return visit(
+                        index,
+                        child,
+                        scope,
+                        global,
+                        attributes.slop.is_some_and(|slop| slop.is_some())
+                            || attributes.in_order.is_some(),
+                    );
+                }
+                Node::And(_) | Node::Phrase(_) | Node::Exact(_) if global || local => {
+                    if let Some((_, field)) = index
+                        .schema
+                        .fields
+                        .iter()
+                        .enumerate()
+                        .find(|(i, field)| allows(scope, *i) && field.options.undefined_order)
+                    {
+                        return Err(invalid(format!(
+                            "SEARCH_ORDER_OPTION_BAD slop/inorder are not supported for field with undefined ordering `{}`",
+                            String::from_utf8_lossy(&field.name)
+                        )));
+                    }
+                }
+                _ => {}
+            }
+            match node {
+                Node::And(children) | Node::Or(children) => {
+                    for child in children {
+                        visit(index, child, scope, global, false)?;
+                    }
+                }
+                Node::Not(child) | Node::Optional(child) => {
+                    visit(index, child, scope, global, false)?
+                }
+                _ => {}
+            }
+            Ok(())
+        }
+        visit(
+            self,
+            root,
+            None,
+            options.slop.is_some() || options.in_order,
+            false,
+        )
     }
     fn query_root<'q>(
         &self,
@@ -249,10 +318,18 @@ impl SearchIndex {
             return Ok(root);
         }
         let mut children = Vec::with_capacity(filters.len() + 1);
-        if !matches!(root, Node::All) {
-            children.push(root);
-        }
-        for filter in filters {
+        // Legacy numeric predicates are installed first, followed by geo
+        // predicates. Each becomes the leading intersection child. The stable
+        // order remains observable when equally selective children are scored.
+        for filter in filters
+            .iter()
+            .filter(|filter| matches!(filter, QueryFilter::Numeric { .. }))
+            .chain(
+                filters
+                    .iter()
+                    .filter(|filter| matches!(filter, QueryFilter::Geo { .. })),
+            )
+        {
             let (name, geo) = match filter {
                 QueryFilter::Numeric { field, .. } => (*field, false),
                 QueryFilter::Geo { field, .. } => (*field, true),
@@ -332,6 +409,12 @@ impl SearchIndex {
                 }
             });
         }
+        children.reverse();
+        match root {
+            Node::All => {}
+            Node::And(original) => children.extend(original),
+            original => children.push(original),
+        }
         Ok(if children.len() == 1 {
             children.pop().unwrap()
         } else {
@@ -369,6 +452,30 @@ struct Evaluation<'i> {
 }
 fn allows(scope: Option<&[usize]>, field: usize) -> bool {
     scope.is_none_or(|fields| fields.contains(&field))
+}
+fn expandable(index: &SearchIndex, scope: Option<&[usize]>) -> bool {
+    scope.is_none_or(|fields| {
+        fields
+            .iter()
+            .any(|&field| !index.schema.fields[field].options.nostem)
+    })
+}
+fn chinese_words(
+    index: &SearchIndex,
+    term: Term<'_>,
+    options: QueryOptions,
+    scope: Option<&[usize]>,
+    exact: bool,
+) -> Option<Vec<Vec<u8>>> {
+    if exact
+        || options.verbatim
+        || term.kind != TermKind::Word
+        || options.language.unwrap_or(index.stemmer) != text::Language::Chinese
+        || !expandable(index, scope)
+    {
+        return None;
+    }
+    Some(text::chinese::tokens(&text::lowercase(&text::unescape(term.raw))).collect())
 }
 impl<'i> Evaluation<'i> {
     fn node(
@@ -432,7 +539,7 @@ impl<'i> Evaluation<'i> {
                 scope,
                 true,
                 None,
-            )),
+            )?),
             Node::Missing(field) => {
                 let rows = self.index.data.missing.get(field);
                 self.postings_read = self
@@ -444,8 +551,8 @@ impl<'i> Evaluation<'i> {
                 self.scoring.push(ScorePart::Virtual);
                 Selection::All
             }
-            Node::Term(term) => Selection::Rows(self.term(*term, scope, false, None)),
-            Node::Exact(term) => Selection::Rows(self.term(*term, scope, true, None)),
+            Node::Term(term) => Selection::Rows(self.term(*term, scope, false, None)?),
+            Node::Exact(term) => Selection::Rows(self.term(*term, scope, true, None)?),
             Node::Phrase(terms) => self.phrase(terms, scope, true, 0)?,
             Node::Scope(fields, child) => {
                 let narrowed: Vec<_> = fields
@@ -518,7 +625,7 @@ impl<'i> Evaluation<'i> {
                 }
                 let mut names = Names::new();
                 for term in terms {
-                    names.extend(self.term(*term, None, true, Some(*field)));
+                    names.extend(self.term(*term, None, true, Some(*field))?);
                 }
                 Selection::Rows(names)
             }
@@ -654,11 +761,11 @@ impl<'i> Evaluation<'i> {
         scope: Option<&[usize]>,
         exact: bool,
         tag: Option<usize>,
-    ) -> Names<'i> {
+    ) -> io::Result<Names<'i>> {
         let index = self.index;
         let mut names = Names::new();
         if term.kind == TermKind::Never {
-            return names;
+            return Ok(names);
         }
         let field_allowed = |i: usize| {
             tag.map_or_else(
@@ -677,7 +784,7 @@ impl<'i> Evaluation<'i> {
             if matches!(term.kind, TermKind::Affix { .. })
                 && pattern::length(&lower) < self.options.min_prefix
             {
-                return names;
+                return Ok(names);
             }
             let mut expansions = BTreeSet::<&[u8]>::new();
             for (i, field) in index.schema.fields.iter().enumerate() {
@@ -735,7 +842,7 @@ impl<'i> Evaluation<'i> {
                     eligible: None,
                 });
             }
-            return names;
+            return Ok(names);
         }
         let mut scoring = BTreeMap::<Vec<u8>, Vec<usize>>::new();
         for (i, field) in index.schema.fields.iter().enumerate() {
@@ -749,7 +856,7 @@ impl<'i> Evaluation<'i> {
                 text::lowercase(&raw)
             };
             let mut words = BTreeSet::from([normalized.clone()]);
-            if tag.is_none() && !exact && !self.options.verbatim {
+            if tag.is_none() && !exact && !self.options.verbatim && expandable(index, scope) {
                 if field.options.phonetic
                     && self.options.phonetic != Some(false)
                     && let Some(phonetic) = text::phonetic(&normalized)
@@ -777,10 +884,35 @@ impl<'i> Evaluation<'i> {
                 scoring.entry(word).or_default().push(i);
             }
         }
+        let scoped_expansion = scoring.len() > 1;
         for (word, fields) in scoring {
             self.score(word, fields, tag.is_some());
         }
-        names
+        if tag.is_none()
+            && let Some(words) = chinese_words(index, term, self.options, scope, exact)
+        {
+            let child = Node::And(
+                words
+                    .iter()
+                    .map(|word| {
+                        Node::Term(Term {
+                            raw: word,
+                            kind: TermKind::Word,
+                        })
+                    })
+                    .collect(),
+            );
+            let saved = self.options;
+            self.options.verbatim = true;
+            // A first phrase expansion creates a global union. Existing
+            // synonym/phonetic unions retain the original field mask.
+            let selected = self.node(&child, scoped_expansion.then_some(scope).flatten(), true);
+            self.options = saved;
+            if let Selection::Rows(rows) = selected? {
+                names.extend(rows);
+            }
+        }
+        Ok(names)
     }
     fn score(&mut self, word: Vec<u8>, fields: Vec<usize>, tag: bool) {
         // The term's posting frequency and document frequency span every TEXT
@@ -823,7 +955,7 @@ impl<'i> Evaluation<'i> {
     ) -> io::Result<Selection<'i>> {
         let mut selected = Selection::Ignore;
         for term in terms {
-            selected = selected.and(Selection::Rows(self.term(*term, scope, exact, None)));
+            selected = selected.and(Selection::Rows(self.term(*term, scope, exact, None)?));
         }
         let Selection::Rows(mut names) = selected else {
             return Ok(selected);

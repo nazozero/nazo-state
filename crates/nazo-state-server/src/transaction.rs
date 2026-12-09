@@ -7,7 +7,7 @@ use crate::{
     resp_codec::RespVersion,
 };
 use nazo_state::{Change, DatabaseId, EntryRef, KeyWatch, TransactionEdit};
-use std::{borrow::Cow, io, time::Instant};
+use std::{borrow::Cow, collections::BTreeMap, io, time::Instant};
 
 mod scope;
 pub(super) use scope::ScopeRows;
@@ -1005,7 +1005,7 @@ impl Transaction {
                     }
                     replies.filter(&mut reply, reply_start);
                     final_db = current;
-                    Ok((rows.changes, (true, rows.list_pushes)))
+                    Ok((rows.finish_edits(), (true, rows.list_pushes)))
                 })
             };
             let (committed, mut list_pushes) = match (qualified.first(), qualified.last()) {
@@ -1116,6 +1116,9 @@ impl Command {
 pub(super) struct AtomicRows<'a> {
     original: Cow<'a, [Option<EntryRef<'a, [u8]>>]>,
     pub(super) changes: Vec<TransactionEdit>,
+    // Allocated only for keys whose private image consists entirely of bounded
+    // byte patches. Complete replacements discard their obsolete redo.
+    patches: BTreeMap<usize, nazo_state::BytePatch>,
     at: Instant,
     pub(super) list_pushes: Vec<usize>,
     offset: usize,
@@ -1128,6 +1131,7 @@ impl<'a> AtomicRows<'a> {
     pub(super) fn new(original: &'a [Option<EntryRef<'a, [u8]>>], at: Instant) -> Self {
         Self {
             original: Cow::Borrowed(original),
+            patches: BTreeMap::new(),
             at,
             list_pushes: Vec::new(),
             offset: 0,
@@ -1136,6 +1140,33 @@ impl<'a> AtomicRows<'a> {
             replay: crate::replication::replaying(),
             changes: (0..original.len()).map(|_| Change::Keep.into()).collect(),
         }
+    }
+    fn take_edit(&mut self, index: usize) -> TransactionEdit {
+        let edit = std::mem::replace(&mut self.changes[index], Change::Keep.into());
+        match (edit, self.patches.remove(&index)) {
+            (
+                TransactionEdit::Put {
+                    value,
+                    expires_at,
+                    no_evict,
+                    access,
+                },
+                Some(patch),
+            ) if self.original[index]
+                .is_some_and(|row| row.expires_at == expires_at && row.no_evict == no_evict) =>
+            {
+                debug_assert!(patch.validate(&value).is_ok());
+                // The private image has served all in-scope reads. Publication
+                // and WAL now use its exact prepared edits under the same guard.
+                TransactionEdit::Patch { patch, access }
+            }
+            (edit, _) => edit,
+        }
+    }
+    pub(super) fn finish_edits(&mut self) -> Vec<TransactionEdit> {
+        (0..self.changes.len())
+            .map(|index| self.take_edit(index))
+            .collect()
     }
     fn with_expired(mut self, expired: u64) -> Self {
         self.expired = expired;
@@ -1185,6 +1216,7 @@ impl Rows for AtomicRows<'_> {
             );
         if self.expired & mask != 0 || due {
             let tracking = self.tracked_change(index);
+            self.patches.remove(&absolute);
             self.changes[absolute] = Change::Delete.into();
             self.expired &= !mask;
             tracking.commit();
@@ -1198,6 +1230,8 @@ impl Rows for AtomicRows<'_> {
     fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>> {
         let index = self.offset + index;
         let value = match self.changes.get(index)? {
+            // Only take_edit produces final patches, after the last private read.
+            TransactionEdit::Patch { .. } => unreachable!("unmaterialized transaction row"),
             TransactionEdit::Value(Change::Keep) | TransactionEdit::Touch => self.original[index]?,
             TransactionEdit::Expiration(at) => EntryRef {
                 allocated_bytes: self.original[index]?.allocated_bytes,
@@ -1287,6 +1321,7 @@ impl Rows for AtomicRows<'_> {
             } else {
                 Default::default()
             };
+            self.patches.remove(&(self.offset + index));
             self.changes[self.offset + index] = match change {
                 Change::Put { value, expires_at } => TransactionEdit::Put {
                     value,
@@ -1367,13 +1402,31 @@ impl Rows for AtomicRows<'_> {
             return Ok(());
         }
         let no_evict = entry.no_evict;
+        let budget = entry.value.len();
+        let absolute = self.offset + index;
+        // Do all potentially failing preparation before mutating the private
+        // value. Accumulated redo is bounded by its full afterimage, and a
+        // replacement/growth can never restart a delta against an older base.
+        let start = matches!(
+            self.changes[absolute],
+            TransactionEdit::Value(Change::Keep)
+                | TransactionEdit::Touch
+                | TransactionEdit::Expiration(_)
+                | TransactionEdit::Metadata { .. }
+        );
+        if let Some(prepared) = self.patches.get_mut(&absolute)
+            && !prepared.append(&patch, budget)?
+        {
+            self.patches.remove(&absolute);
+        }
+        let start = start && patch.prepared_bytes() <= budget;
         let tracking = self.tracked_change(index);
-        match &mut self.changes[self.offset + index] {
+        match &mut self.changes[absolute] {
             TransactionEdit::Value(Change::Put { value, .. })
             | TransactionEdit::Put { value, .. } => patch.apply(value)?,
             TransactionEdit::Representation { value, expires_at } => {
                 patch.apply(value)?;
-                self.changes[self.offset + index] = TransactionEdit::Put {
+                self.changes[absolute] = TransactionEdit::Put {
                     value: std::mem::take(value),
                     expires_at: *expires_at,
                     no_evict,
@@ -1381,17 +1434,20 @@ impl Rows for AtomicRows<'_> {
                 };
             }
             _ => {
-                let change = nazo_state::ByteEdit::Patch(patch).into_change(self.entry(index))?;
-                let Change::Put { value, expires_at } = change else {
-                    unreachable!()
-                };
-                self.changes[self.offset + index] = TransactionEdit::Put {
+                let entry = self.entry(index).unwrap();
+                let expires_at = entry.expires_at;
+                let mut value = entry.value.to_vec();
+                patch.apply(&mut value)?;
+                self.changes[absolute] = TransactionEdit::Put {
                     value,
                     expires_at,
                     no_evict,
                     access: Default::default(),
                 };
             }
+        }
+        if start {
+            self.patches.insert(absolute, patch);
         }
         tracking.commit();
         Ok(())
@@ -1429,6 +1485,7 @@ impl Rows for AtomicRows<'_> {
             ));
         }
         let no_evict = self.entry(index).is_some_and(|row| row.no_evict);
+        self.patches.remove(&(self.offset + index));
         let current = &mut self.changes[self.offset + index];
         *current = if matches!(
             current,

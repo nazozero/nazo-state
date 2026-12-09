@@ -266,7 +266,15 @@ impl Evaluation<'_> {
         let children_score = result?;
         let score = children_score * factor;
         let explanation = self.explain.then(|| {
-            if explanations.len() == 1 && factor == 1. {
+            if explanations.len() == 1
+                && factor == 1.
+                && parts
+                    .iter()
+                    .filter(|part| part.estimated_documents(self.index) != 0)
+                    .take(2)
+                    .count()
+                    == 1
+            {
                 return explanations.pop().unwrap();
             }
             let description = match self.scorer {

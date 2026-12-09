@@ -1,5 +1,5 @@
 use super::*;
-use crate::timeseries_cluster::{Coordinator, Request, Topology};
+use crate::timeseries_cluster::{Coordinator, QueryBudget, Request, Topology};
 use std::collections::BTreeMap;
 
 struct Matcher<'a> {
@@ -66,10 +66,27 @@ impl LabelSelect<'_> {
         }
     }
 }
-fn emit_labels(out: &mut Vec<u8>, labels: LabelSet<'_>, v: RespVersion) {
+fn output_room(out: &[u8], bytes: usize) -> io::Result<()> {
+    if out
+        .len()
+        .checked_add(bytes)
+        .is_none_or(|size| size > resp::MAX_FRAME)
+    {
+        Err(invalid("ERR reply exceeds service limit"))
+    } else {
+        Ok(())
+    }
+}
+fn emit_labels(out: &mut Vec<u8>, labels: LabelSet<'_>, v: RespVersion) -> io::Result<()> {
     let resp3 = v == RespVersion::Resp3;
     count(out, if resp3 { b'%' } else { b'*' }, labels.len());
     for (name, value) in labels {
+        output_room(
+            out,
+            name.len()
+                .saturating_add(value.map_or(0, <[u8]>::len))
+                .saturating_add(64),
+        )?;
         if !resp3 {
             count(out, b'*', 2);
         }
@@ -80,14 +97,17 @@ fn emit_labels(out: &mut Vec<u8>, labels: LabelSet<'_>, v: RespVersion) {
             out.extend_from_slice(resp::nil(v));
         }
     }
+    Ok(())
 }
-fn metadata(out: &mut Vec<u8>, key: &[u8], values: &[&[u8]]) {
+fn metadata(out: &mut Vec<u8>, key: &[u8], values: &[&[u8]]) -> io::Result<()> {
     count(out, b'%', 1);
     bulk(out, Some(key));
     count(out, b'*', values.len());
     for &v in values {
+        output_room(out, v.len().saturating_add(32))?;
         bulk(out, Some(v));
     }
+    Ok(())
 }
 
 struct Hit {
@@ -95,6 +115,29 @@ struct Hit {
     labels: Vec<(Vec<u8>, Vec<u8>)>,
     samples: Vec<Sample>,
     columns: Option<Vec<Vec<Sample>>>,
+}
+impl Hit {
+    fn owned_bytes(&self) -> usize {
+        let mut size = 2 * std::mem::size_of::<Self>() + self.key.capacity();
+        size =
+            size.saturating_add(self.labels.capacity() * std::mem::size_of::<(Vec<u8>, Vec<u8>)>());
+        for (key, value) in &self.labels {
+            size = size
+                .saturating_add(key.capacity())
+                .saturating_add(value.capacity());
+        }
+        size.saturating_add(self.sample_bytes())
+    }
+    fn sample_bytes(&self) -> usize {
+        let mut size = self.samples.capacity() * std::mem::size_of::<Sample>();
+        if let Some(columns) = &self.columns {
+            size = size.saturating_add(columns.capacity() * std::mem::size_of::<Vec<Sample>>());
+            for column in columns {
+                size = size.saturating_add(column.capacity() * std::mem::size_of::<Sample>());
+            }
+        }
+        size
+    }
 }
 fn reduce(name: &[u8], values: &[f64]) -> f64 {
     let rows: Vec<_> = values.iter().copied().map(|v| (0, v)).collect();
@@ -268,6 +311,7 @@ fn execute_inner<E: Engine>(
     }
     let remote = topology(engine)?;
     crate::timeseries_cluster::check_deadline()?;
+    let mut budget = QueryBudget::default();
     let mut hits = Vec::new();
     let mut sources = BTreeMap::<Vec<u8>, (Vec<u8>, Option<Sample>)>::new();
     let mut previews = Vec::new();
@@ -284,6 +328,12 @@ fn execute_inner<E: Engine>(
             let view = TimeSeries::open(value)?;
             if selection.latest {
                 for rule in &view.meta.rules {
+                    budget.charge(
+                        rule.dest
+                            .len()
+                            .saturating_add(key.len())
+                            .saturating_add(128),
+                    )?;
                     sources.insert(rule.dest.to_vec(), (key.to_vec(), rule.latest()));
                 }
             }
@@ -296,6 +346,11 @@ fn execute_inner<E: Engine>(
                     Vec::new()
                 } else if selection.latest && view.meta.source.is_some() {
                     // Resolve both endpoints against this same logical-database snapshot.
+                    budget.charge(
+                        value
+                            .len()
+                            .saturating_add(2 * std::mem::size_of::<Vec<u8>>()),
+                    )?;
                     previews.push((hits.len(), value.to_vec()));
                     Vec::new()
                 } else if get {
@@ -316,12 +371,14 @@ fn execute_inner<E: Engine>(
                             .map(|&(k, v)| (k.to_vec(), v.to_vec()))
                             .collect()
                     };
-                hits.push(Hit {
+                let hit = Hit {
                     key: key.to_vec(),
                     labels,
                     samples,
                     columns,
-                });
+                };
+                budget.charge(hit.owned_bytes())?;
+                hits.push(hit);
             }
             Ok(())
         })?;
@@ -341,6 +398,7 @@ fn execute_inner<E: Engine>(
         } else {
             selection.rows(&view, lo, hi, rev)?
         };
+        budget.charge(hit.sample_bytes())?;
     }
     if let Some((coordinator, topology)) = &remote {
         let mut command = if only {
@@ -373,7 +431,7 @@ fn execute_inner<E: Engine>(
             filters: filters(&matchers),
             command,
         };
-        for row in coordinator.collect(topology, &request)? {
+        for row in coordinator.collect(topology, &request, &mut budget)? {
             let mut hit = Hit {
                 key: row.key,
                 labels: row.labels,
@@ -402,6 +460,7 @@ fn execute_inner<E: Engine>(
                 } else {
                     selection.rows(&view, lo, hi, rev)?
                 };
+                budget.charge(hit.sample_bytes())?;
             }
             hits.push(hit);
         }
@@ -410,6 +469,7 @@ fn execute_inner<E: Engine>(
     if only {
         count(out, if resp3 { b'~' } else { b'*' }, hits.len());
         for hit in hits {
+            output_room(out, hit.key.len().saturating_add(32))?;
             bulk(out, Some(&hit.key));
         }
         return Ok(());
@@ -418,6 +478,7 @@ fn execute_inner<E: Engine>(
         let mut groups: BTreeMap<Vec<u8>, Vec<&Hit>> = BTreeMap::new();
         for hit in &hits {
             if let Some((_, val)) = hit.labels.iter().find(|(k, _)| *k == label) {
+                budget.charge(val.len().saturating_add(64))?;
                 groups.entry(val.clone()).or_default().push(hit);
             }
         }
@@ -427,6 +488,7 @@ fn execute_inner<E: Engine>(
             let mut grouped: BTreeMap<u64, Vec<f64>> = BTreeMap::new();
             for member in &members {
                 for &(ts, val) in &member.samples {
+                    budget.charge(64)?;
                     grouped.entry(ts).or_default().push(val);
                 }
             }
@@ -444,13 +506,14 @@ fn execute_inner<E: Engine>(
                 count(out, b'*', 3);
             }
             let key = [label, b"=", &value].concat();
+            output_room(out, key.len().saturating_add(32))?;
             bulk(out, Some(&key));
             let refs = [(label, value.as_slice())];
             if resp3 {
                 count(out, b'*', 4);
-                emit_labels(out, selector.pick(&refs), v);
-                metadata(out, b"reducers", &[&op]);
-                metadata(out, b"sources", &sources);
+                emit_labels(out, selector.pick(&refs), v)?;
+                metadata(out, b"reducers", &[&op])?;
+                metadata(out, b"sources", &sources)?;
             } else {
                 let joined = sources.join(&b',');
                 let mut labels = selector.pick(&refs);
@@ -458,13 +521,14 @@ fn execute_inner<E: Engine>(
                     labels.push((b"__reducer__", Some(&op)));
                     labels.push((b"__source__", Some(&joined)));
                 }
-                emit_labels(out, labels, v);
+                emit_labels(out, labels, v)?;
             }
             emit_rows(out, &rows, v)?;
         }
     } else {
         count(out, if resp3 { b'%' } else { b'*' }, hits.len());
         for hit in hits {
+            output_room(out, hit.key.len().saturating_add(32))?;
             if !resp3 {
                 count(out, b'*', 3);
             }
@@ -477,7 +541,7 @@ fn execute_inner<E: Engine>(
                 .iter()
                 .map(|(k, v)| (k.as_slice(), v.as_slice()))
                 .collect();
-            emit_labels(out, selector.pick(&refs), v);
+            emit_labels(out, selector.pick(&refs), v)?;
             if get {
                 sample(out, hit.samples.first().copied(), v);
             } else {
@@ -487,7 +551,7 @@ fn execute_inner<E: Engine>(
                         .iter()
                         .flat_map(|(n, _)| n.split(|b| *b == b','))
                         .collect();
-                    metadata(out, b"aggregators", &names);
+                    metadata(out, b"aggregators", &names)?;
                 }
                 if let Some(columns) = hit.columns {
                     read::emit_aligned(
@@ -551,6 +615,7 @@ fn label_values_inner<E: Engine>(
     }
     let remote = topology(engine)?;
     crate::timeseries_cluster::check_deadline()?;
+    let mut budget = QueryBudget::default();
     let mut words = std::collections::BTreeSet::new();
     let mut visited = 0usize;
     if remote.as_ref().is_none_or(|(_, topology)| topology.local()) {
@@ -568,10 +633,14 @@ fn label_values_inner<E: Engine>(
             let view = TimeSeries::open(value)?;
             if matchers.iter().all(|m| m.matches(&view.meta.labels)) {
                 for (label, val) in view.meta.labels {
-                    if all {
-                        words.insert(label.to_vec());
-                    } else if label == a.at(2) {
-                        words.insert(val.to_vec());
+                    if let Some(word) = if all {
+                        Some(label)
+                    } else {
+                        (label == a.at(2)).then_some(val)
+                    } && !words.contains(word)
+                    {
+                        budget.charge(word.len().saturating_add(64))?;
+                        words.insert(word.to_vec());
                     }
                 }
             }
@@ -587,12 +656,16 @@ fn label_values_inner<E: Engine>(
             filters: filters(&matchers),
             command: Vec::new(),
         };
-        for row in coordinator.collect(topology, &request)? {
+        for row in coordinator.collect(topology, &request, &mut budget)? {
             for (label, value) in row.labels {
-                if all {
-                    words.insert(label);
-                } else if label == a.at(2) {
-                    words.insert(value);
+                if let Some(word) = if all {
+                    Some(label)
+                } else {
+                    (label == a.at(2)).then_some(value)
+                } && !words.contains(&word)
+                {
+                    budget.charge(64)?;
+                    words.insert(word);
                 }
             }
         }
@@ -603,6 +676,7 @@ fn label_values_inner<E: Engine>(
         words.len(),
     );
     for word in words {
+        output_room(out, word.len().saturating_add(32))?;
         bulk(out, Some(&word));
     }
     Ok(())

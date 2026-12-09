@@ -506,9 +506,16 @@ impl Operation {
         );
         match result {
             Ok(hit) => {
-                for ((_, index), change) in local.into_iter().zip(draft.changes) {
+                let changes = draft.finish_edits();
+                for ((_, index), change) in local.into_iter().zip(changes) {
                     match change {
                         nazo_state::TransactionEdit::Value(change) => rows.set(index, change)?,
+                        nazo_state::TransactionEdit::Patch { patch, access } => {
+                            rows.byte_edit(index, nazo_state::ByteEdit::Patch(patch))?;
+                            if !matches!(access, nazo_state::AccessMetadata::Preserve) {
+                                rows.set_access(index, access)?;
+                            }
+                        }
                         nazo_state::TransactionEdit::Touch => rows.touch(index)?,
                         nazo_state::TransactionEdit::Put {
                             value,

@@ -415,6 +415,18 @@ fn execute<E: Engine>(
         } else {
             let canonical = state.resolve(name).to_vec();
             state.touch(&canonical);
+            if ![
+                b"FT.SEARCH".as_slice(),
+                b"FT.AGGREGATE",
+                b"FT.PROFILE",
+                b"FT.HYBRID",
+            ]
+            .iter()
+            .any(|query| verb.eq_ignore_ascii_case(query))
+                && let Some(index) = state.indices.get(&canonical)
+            {
+                index.observe_admin();
+            }
             if verb.eq_ignore_ascii_case(b"FT.ADD") || verb.eq_ignore_ascii_case(b"FT.SAFEADD") {
                 if !state.indices.contains_key(&canonical) {
                     return Err(missing(name));
@@ -590,7 +602,21 @@ fn execute<E: Engine>(
                     resp::wrong_arity(out, verb);
                     return Ok(());
                 }
-                info::write(index, &canonical, v, out);
+                let (global_cursors, index_cursors) = cursors
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .statistics(&canonical, instance);
+                info::write(
+                    index,
+                    &canonical,
+                    info::Context {
+                        global_cursors,
+                        index_cursors,
+                        cursor_limit: settings.cursor_limit,
+                    },
+                    v,
+                    out,
+                );
                 return Ok(());
             }
             if verb.eq_ignore_ascii_case(b"FT.TAGVALS") {

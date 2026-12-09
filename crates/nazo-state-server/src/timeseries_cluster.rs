@@ -14,12 +14,29 @@ use std::{
     net::{SocketAddr, TcpStream, ToSocketAddrs},
     sync::{
         Arc, Mutex, OnceLock, Weak,
+        atomic::{AtomicUsize, Ordering},
         mpsc::{self, SyncSender},
     },
     time::{Duration, Instant},
 };
 
 const QUERY: &[u8] = include_bytes!("timeseries_cluster/query.lua");
+const MAX_PENDING_BYTES: usize = 2 * resp::MAX_FRAME;
+const MAX_QUERY_BYTES: usize = 2 * resp::MAX_FRAME;
+/// Retained query data is bounded across local rows and all remote batches.
+/// Each of the four concurrent decoders has the same independent bound.
+#[derive(Default)]
+pub(crate) struct QueryBudget(usize);
+impl QueryBudget {
+    pub(crate) fn charge(&mut self, size: usize) -> io::Result<()> {
+        self.0 = self
+            .0
+            .checked_add(size)
+            .filter(|&total| total <= MAX_QUERY_BYTES)
+            .ok_or_else(|| error("ERR reply exceeds service limit"))?;
+        Ok(())
+    }
+}
 const CONTEXT: &str =
     "Can not run multi sharded command inside a multi exec, lua, or when blocking is not allowed";
 const TIMEOUT: &str = "A multi-keys command failed because at least one shard did not reply within the given timeframe.";
@@ -28,9 +45,9 @@ pub(crate) const PERMISSION: &str = "NOPERM TSDB: current user doesn't have read
 const REMOTE_PERMISSION: &str = "NOPERM Multi-keys command failed. TSDB: current user doesn't have read permission to one or more keys that match the specified filter";
 thread_local! { static USER: std::cell::RefCell<Vec<u8>> = std::cell::RefCell::new(b"default".to_vec()); }
 thread_local! { static DEADLINE: std::cell::Cell<Option<Instant>> = const { std::cell::Cell::new(None) }; }
-struct User(Vec<u8>, Option<Instant>);
+pub(crate) struct User(Vec<u8>, Option<Instant>);
 impl User {
-    fn enter(name: &[u8], deadline: Instant) -> Self {
+    pub(crate) fn enter(name: &[u8], deadline: Instant) -> Self {
         Self(
             USER.with(|current| current.replace(name.to_vec())),
             DEADLINE.replace(Some(deadline)),
@@ -80,6 +97,16 @@ pub struct Coordinator {
     settings: OnceLock<Weak<Waiters>>,
     execute: OnceLock<Arc<Execute>>,
     queue: Mutex<Option<SyncSender<Task>>>,
+    bytes: Arc<AtomicUsize>,
+}
+struct Budget {
+    bytes: Arc<AtomicUsize>,
+    size: usize,
+}
+impl Drop for Budget {
+    fn drop(&mut self) {
+        self.bytes.fetch_sub(self.size, Ordering::AcqRel);
+    }
 }
 struct Task {
     data: Vec<u8>,
@@ -90,6 +117,7 @@ struct Task {
     client: Weak<Record>,
     reply: Arc<Mutex<Option<Vec<u8>>>>,
     deadline: Instant,
+    _budget: Budget,
 }
 pub(crate) struct Pending {
     reply: Arc<Mutex<Option<Vec<u8>>>>,
@@ -118,6 +146,29 @@ pub(crate) struct Row {
     pub(crate) columns: Option<Vec<Vec<Sample>>>,
     pub(crate) encoded: Option<Vec<u8>>,
     pub(crate) source: Option<Vec<u8>>,
+}
+impl Row {
+    fn owned_bytes(&self) -> usize {
+        let mut bytes = std::mem::size_of::<Self>() * 2 + self.key.capacity();
+        bytes = bytes
+            .saturating_add(self.labels.capacity() * std::mem::size_of::<(Vec<u8>, Vec<u8>)>());
+        for (key, value) in &self.labels {
+            bytes = bytes
+                .saturating_add(key.capacity())
+                .saturating_add(value.capacity());
+        }
+        bytes = bytes.saturating_add(self.samples.capacity() * std::mem::size_of::<Sample>());
+        if let Some(columns) = &self.columns {
+            bytes = bytes.saturating_add(columns.capacity() * std::mem::size_of::<Vec<Sample>>());
+            for column in columns {
+                bytes = bytes.saturating_add(column.capacity() * std::mem::size_of::<Sample>());
+            }
+        }
+        for raw in [&self.encoded, &self.source].into_iter().flatten() {
+            bytes = bytes.saturating_add(raw.capacity());
+        }
+        bytes
+    }
 }
 pub(crate) struct Request {
     pub(crate) mode: u8,
@@ -258,7 +309,23 @@ impl Coordinator {
         };
         let reply = Arc::new(Mutex::new(None));
         let deadline = Instant::now() + Duration::from_secs(5);
-        let mut data = Vec::new();
+        let size = args.tail(0).map(<[u8]>::len).sum::<usize>();
+        let reserved = size
+            .checked_add(args.len() * std::mem::size_of::<(usize, usize)>())
+            .filter(|size| *size <= MAX_PENDING_BYTES)
+            .ok_or_else(|| error("ERR Time-series query queue is full"))?;
+        self.bytes
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |pending| {
+                pending
+                    .checked_add(reserved)
+                    .filter(|next| *next <= MAX_PENDING_BYTES)
+            })
+            .map_err(|_| error("ERR Time-series query queue is full"))?;
+        let budget = Budget {
+            bytes: self.bytes.clone(),
+            size: reserved,
+        };
+        let mut data = Vec::with_capacity(size);
         let spans = args
             .tail(0)
             .map(|part| {
@@ -276,6 +343,7 @@ impl Coordinator {
             client: Arc::downgrade(client),
             reply: reply.clone(),
             deadline,
+            _budget: budget,
         };
         let mut queue = self.queue.lock().unwrap();
         if queue.is_none() {
@@ -317,7 +385,12 @@ impl Coordinator {
             .map_err(|_| error("ERR Time-series query queue is full"))?;
         Ok(Some(Pending { reply, deadline }))
     }
-    pub(crate) fn collect(&self, topology: &Topology, request: &Request) -> io::Result<Vec<Row>> {
+    pub(crate) fn collect(
+        &self,
+        topology: &Topology,
+        request: &Request,
+        budget: &mut QueryBudget,
+    ) -> io::Result<Vec<Row>> {
         let peers = topology
             .shards
             .iter()
@@ -350,7 +423,11 @@ impl Coordinator {
                     .collect::<Vec<_>>()
             });
             for result in received {
-                rows.extend(result?);
+                let batch = result?;
+                for row in &batch {
+                    budget.charge(row.owned_bytes())?;
+                }
+                rows.extend(batch);
             }
         }
         if &self.topology() != topology {
@@ -489,18 +566,24 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
             let _clock = crate::command_clock::CommandClock::enter();
             let database =
                 crate::database::Database::new(&*db, task.database).with_waiters(&shared);
+            let args = Args::from_spans(&task.data, &task.spans);
+            let _diagnostics = crate::diagnostics::enter(&shared.clients, &client, &shared.cluster);
+            let _tracking = shared.tracking.enter(&client, false);
+            let observation = crate::diagnostics::Probe::start(args).location(task.database, false);
+            let read = crate::client::tracking::read(args, false);
             let mut out = Vec::new();
-            if Instant::now() >= task.deadline {
+            let result = if Instant::now() >= task.deadline {
                 resp::error(&mut out, &format!("-{TIMEOUT}"));
-            } else if let Err(error) = crate::engine::execute_version(
-                &database,
-                Args::from_spans(&task.data, &task.spans),
-                &mut out,
-                task.version,
-            ) {
+                Ok(())
+            } else {
+                crate::commands::timeseries::multi_query(&database, args, &mut out, task.version)
+            };
+            read.finish(result.is_ok());
+            if let Err(error) = result {
                 out.clear();
                 resp::error(&mut out, &format!("-ERR {error}"));
             }
+            observation.finish(args, &out, 0);
             *task.reply.lock().unwrap() = Some(out);
             client.wake();
         }))
@@ -533,7 +616,7 @@ fn request(
     let limits = resp_codec::Limits {
         max_frame: resp::MAX_FRAME,
         max_bulk: resp::MAX_BULK,
-        max_items: resp::MAX_FRAME / 3,
+        max_items: resp::MAX_FRAME / std::mem::size_of::<Frame<'_>>(),
     };
     loop {
         if let Some((frame, n)) = decoder
@@ -616,7 +699,7 @@ fn collect(peer: &Shard, query: &Request, deadline: Instant, user: &[u8]) -> io:
         let limits = resp_codec::Limits {
             max_frame: resp::MAX_FRAME,
             max_bulk: resp::MAX_BULK,
-            max_items: resp::MAX_FRAME / 3,
+            max_items: resp::MAX_FRAME / std::mem::size_of::<Frame<'_>>(),
         };
         let (frame, _) = resp_codec::Decoder::default()
             .decode(&raw, RespVersion::Resp2, limits)
@@ -742,14 +825,17 @@ fn sample(frame: Frame<'_>) -> io::Result<Sample> {
 }
 fn parse_rows(frame: Frame<'_>, query: &Request) -> io::Result<Vec<Row>> {
     let mut rows = Vec::new();
+    let mut budget = QueryBudget::default();
     for value in array(frame)? {
+        budget.charge(2 * std::mem::size_of::<Row>())?;
         let mut values = array(value)?.into_iter();
         let key = bytes(
             values
                 .next()
                 .ok_or_else(|| error("ERR Missing shard key"))?,
-        )?
-        .to_vec();
+        )?;
+        budget.charge(key.len())?;
+        let key = key.to_vec();
         let mut labels = Vec::new();
         for label in array(
             values
@@ -761,18 +847,21 @@ fn parse_rows(frame: Frame<'_>, query: &Request) -> io::Result<Vec<Row>> {
                 label
                     .next()
                     .ok_or_else(|| error("ERR Missing shard label"))?,
-            )?
-            .to_vec();
+            )?;
             let value = bytes(
                 label
                     .next()
                     .ok_or_else(|| error("ERR Missing shard label value"))?,
-            )?
-            .to_vec();
+            )?;
             if label.next().is_some() {
                 return Err(error("ERR Invalid shard label"));
             }
-            labels.push((name, value));
+            budget.charge(
+                name.len()
+                    .saturating_add(value.len())
+                    .saturating_add(2 * std::mem::size_of::<(Vec<u8>, Vec<u8>)>()),
+            )?;
+            labels.push((name.to_vec(), value.to_vec()));
         }
         let data = values
             .next()
@@ -787,6 +876,9 @@ fn parse_rows(frame: Frame<'_>, query: &Request) -> io::Result<Vec<Row>> {
                 Some(Frame::NullBulk | Frame::NullArray | Frame::Null) | None => None,
                 _ => return Err(error("ERR Invalid shard source")),
             };
+            for raw in [&encoded, &source].into_iter().flatten() {
+                budget.charge(raw.capacity())?;
+            }
             if values.next().is_some() {
                 return Err(error("ERR Invalid shard row"));
             }
@@ -807,6 +899,7 @@ fn parse_rows(frame: Frame<'_>, query: &Request) -> io::Result<Vec<Row>> {
         let mut columns = query.multi.then(Vec::new);
         if query.mode == 1 {
             if !matches!(&data, Frame::Array(v) if v.is_empty()) {
+                budget.charge(2 * std::mem::size_of::<Sample>())?;
                 samples.push(sample(data)?);
             }
         } else if query.mode == 2 {
@@ -820,6 +913,11 @@ fn parse_rows(frame: Frame<'_>, query: &Request) -> io::Result<Vec<Row>> {
                         u64::try_from(time).map_err(|_| error("ERR Invalid shard timestamp"))?;
                     let values = parts.collect::<Vec<_>>();
                     if columns.is_empty() {
+                        budget.charge(
+                            values
+                                .len()
+                                .saturating_mul(std::mem::size_of::<Vec<Sample>>()),
+                        )?;
                         columns.resize_with(values.len(), Vec::new);
                     }
                     if columns.len() != values.len() {
@@ -827,10 +925,12 @@ fn parse_rows(frame: Frame<'_>, query: &Request) -> io::Result<Vec<Row>> {
                     }
                     for (column, value) in columns.iter_mut().zip(values) {
                         if !matches!(value, Frame::NullBulk | Frame::NullArray | Frame::Null) {
+                            budget.charge(2 * std::mem::size_of::<Sample>())?;
                             column.push((time, nazo_state::native::parse_float(bytes(value)?)?));
                         }
                     }
                 } else {
+                    budget.charge(2 * std::mem::size_of::<Sample>())?;
                     samples.push(sample(value)?);
                 }
             }

@@ -988,7 +988,11 @@ impl Primary {
                                 ack.fack = Some(ack.fack.map_or(fack, |old| old.max(fack)));
                             }
                         }
-                        ack.last_ack = std::time::Instant::now();
+                        let now = std::time::Instant::now();
+                        ack.last_ack = now;
+                        drop(ack);
+                        feedback.client.note_command(a);
+                        feedback.client.observe_at(now);
                         end
                     }
                     resp::Frame::EmptyLine(end) => end,

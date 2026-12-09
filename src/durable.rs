@@ -8,6 +8,8 @@ pub(crate) use recovery::Recovery;
 #[cfg(test)]
 mod field_tests;
 mod ordered;
+#[cfg(test)]
+mod patch_tests;
 mod publish_first;
 #[cfg(all(test, feature = "fixed-clock"))]
 mod replay_prefix_tests;
@@ -1260,14 +1262,74 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             ),
         >,
     ) -> io::Result<()> {
+        let edits: smallvec::SmallVec<[_; 2]> = edits.collect();
+        // Relative deadline clocks cannot prove the predecessor survives every
+        // restart time. Also bound repeated key/span overhead: a long key with
+        // many tiny patches must not cost more WAL bytes than its full image.
+        // Own fallback buffers before borrowing any of them into WAL operations.
+        let mut images = Vec::new();
+        for (index, ((key, row), edit)) in edits.iter().enumerate() {
+            if let crate::TransactionEdit::Patch { patch, .. } = edit {
+                let row = row.expect("validated live patch predecessor");
+                let redo_bytes = patch.changed_bytes().saturating_add(
+                    patch
+                        .segments()
+                        .len()
+                        .saturating_mul(key.len().saturating_add(32)),
+                );
+                if (row.expires_at.is_some() && !self.fixed_deadline_mapping())
+                    || redo_bytes > row.value.len().saturating_add(key.len()).saturating_add(32)
+                {
+                    let mut value = row.value.to_vec();
+                    patch.apply_validated(&mut value);
+                    images.push((index, value));
+                }
+            }
+        }
+        let mut images = images.iter().peekable();
         let mut sample = None;
         let mut times = || match sample {
             Some(pair) => Ok(pair),
             None => Ok(*sample.insert(self.times()?)),
         };
         let mut operations = smallvec::SmallVec::<[WalOp<'_>; 2]>::new();
-        for ((key, row), edit) in edits {
+        for (index, ((key, row), edit)) in edits.into_iter().enumerate() {
             let op = match edit {
+                crate::TransactionEdit::Patch { patch, .. } => {
+                    if patch.is_empty() {
+                        continue;
+                    }
+                    let row = row.expect("validated live patch predecessor");
+                    if images.peek().is_some_and(|(i, _)| *i == index) {
+                        let (_, value) = images.next().unwrap();
+                        Some(
+                            put_operation(key, value, row.expires_at, &mut times)?
+                                .with_no_evict(row.no_evict),
+                        )
+                    } else {
+                        let template = put_operation(key, row.value, row.expires_at, &mut times)?;
+                        if let Operation::Put { expires_at, .. } = template {
+                            operations.extend(patch.segments().map(|(offset, bytes)| {
+                                match expires_at {
+                                    Some(expires_at) => Operation::TimedField {
+                                        key: Bytes(key),
+                                        offset,
+                                        expires_at,
+                                        bytes: Bytes(bytes),
+                                    },
+                                    None => Operation::Field {
+                                        key: Bytes(key),
+                                        offset,
+                                        bytes: Bytes(bytes),
+                                    },
+                                }
+                            }));
+                            None
+                        } else {
+                            Some(template)
+                        }
+                    }
+                }
                 crate::TransactionEdit::Touch => None,
                 crate::TransactionEdit::Put {
                     value,

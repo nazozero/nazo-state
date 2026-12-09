@@ -52,6 +52,7 @@ pub(super) struct Graph {
     names: BTreeMap<Vec<u8>, usize>,
     entry: Option<usize>,
     calibration: Option<Calibration>,
+    insertions: u64,
 }
 impl Graph {
     pub fn new(field: VectorField, calibration: Option<Calibration>) -> Self {
@@ -63,6 +64,7 @@ impl Graph {
             names: BTreeMap::new(),
             entry: None,
             calibration,
+            insertions: 0,
         }
     }
     pub fn calibration(&self) -> Option<&Calibration> {
@@ -70,6 +72,40 @@ impl Graph {
     }
     pub fn len(&self) -> usize {
         self.active.len()
+    }
+    pub(super) fn insertions(&self) -> u64 {
+        self.insertions
+    }
+    pub(super) fn memory_bytes(&self) -> usize {
+        use std::mem::{size_of, size_of_val};
+        size_of::<Self>()
+            + self.nodes.capacity() * size_of::<Option<Node>>()
+            + self.vacant.capacity() * size_of::<usize>()
+            + self.active.len() * size_of::<usize>()
+            + self
+                .names
+                .keys()
+                .map(|key| size_of::<(Vec<u8>, usize)>() + key.capacity())
+                .sum::<usize>()
+            + self
+                .nodes
+                .iter()
+                .flatten()
+                .map(|node| {
+                    node.name.capacity()
+                        + node.coordinates.memory_bytes()
+                        + node.links.capacity() * size_of::<Vec<usize>>()
+                        + node
+                            .links
+                            .iter()
+                            .map(|links| links.capacity() * size_of::<usize>())
+                            .sum::<usize>()
+                })
+                .sum::<usize>()
+            + match &self.calibration {
+                Some(Calibration::Centered(values)) => size_of_val(values.as_slice()),
+                _ => 0,
+            }
     }
     fn node(&self, id: usize) -> &Node {
         self.nodes[id].as_ref().expect("live graph node")
@@ -220,6 +256,7 @@ impl Graph {
         }
     }
     pub fn add(&mut self, name: &[u8], coordinates: Arc<[f64]>, sequence: u64) {
+        self.insertions = self.insertions.saturating_add(1);
         let mut point = Point::new(self.field, coordinates);
         if let Some(c) = &self.calibration {
             point.compress(c);

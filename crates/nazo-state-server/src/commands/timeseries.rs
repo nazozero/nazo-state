@@ -401,15 +401,21 @@ impl Selection {
         let Some((names, width)) = &self.agg else {
             return Ok(vec![self.rows(view, lo, hi, false)?]);
         };
-        names
-            .split(|b| *b == b',')
-            .map(|name| {
-                let mut one = self.clone();
-                one.agg = Some((name.to_vec(), *width));
-                one.count = None;
-                one.rows(view, lo, hi, false)
-            })
-            .collect()
+        let mut columns = Vec::new();
+        let mut budget = crate::timeseries_cluster::QueryBudget::default();
+        for name in names.split(|b| *b == b',') {
+            let mut one = self.clone();
+            one.agg = Some((name.to_vec(), *width));
+            one.count = None;
+            let rows = one.rows(view, lo, hi, false)?;
+            budget.charge(
+                rows.capacity()
+                    .saturating_mul(std::mem::size_of::<Sample>())
+                    .saturating_add(2 * std::mem::size_of::<Vec<Sample>>()),
+            )?;
+            columns.push(rows);
+        }
+        Ok(columns)
     }
     fn rows(&self, view: &TimeSeries<'_>, lo: u64, hi: u64, rev: bool) -> io::Result<Vec<Sample>> {
         let floor = lo.max(view.cutoff());
@@ -424,6 +430,9 @@ impl Selection {
                 continue;
             }
             if self.agg.is_some() || (floor..=hi).contains(&ts) {
+                if rows.len() >= resp::MAX_FRAME / std::mem::size_of::<Sample>() {
+                    return Err(invalid("ERR reply exceeds service limit"));
+                }
                 rows.push((ts, val));
             }
         }
@@ -565,6 +574,51 @@ fn madd<B: NativeBackend>(db: &Native<B>, a: Args<'_>, out: &mut Vec<u8>) -> io:
     }
     Ok(())
 }
+/// The synchronous and background paths share the same query parser, wire
+/// formatting and reply limit without instantiating unrelated command engines.
+pub(crate) fn multi_query<E: Engine>(
+    engine: &E,
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    v: RespVersion,
+) -> io::Result<()> {
+    let mut name = [0; 16];
+    let Some(verb) = name.get_mut(..a.at(0).len()) else {
+        return Err(syntax());
+    };
+    verb.copy_from_slice(a.at(0));
+    verb.make_ascii_uppercase();
+    let verb: &[u8] = verb;
+    let minimum = match verb {
+        b"TS.QUERYINDEX" | b"TS.QUERYLABELS" => 2,
+        b"TS.MGET" => 3,
+        b"TS.MRANGE" | b"TS.MREVRANGE" => 4,
+        _ => return Err(syntax()),
+    };
+    if a.len() < minimum {
+        resp::wrong_arity(out, a.at(0));
+        return Ok(());
+    }
+    let start = out.len();
+    let result = if verb == b"TS.QUERYLABELS" {
+        query::label_values(engine, a, out, v)
+    } else {
+        query::execute(engine, verb, a, out, v)
+    };
+    if out.len() - start > resp::MAX_FRAME {
+        out.truncate(start);
+        resp::error(out, "-ERR reply exceeds service limit");
+    }
+    match result {
+        Err(error) if error.kind() == io::ErrorKind::InvalidInput => {
+            out.truncate(start);
+            super::native_error(out, &error);
+            Ok(())
+        }
+        result => result,
+    }
+}
+
 pub(super) fn execute<E: Engine>(
     engine: &E,
     verb: &[u8],
@@ -572,12 +626,15 @@ pub(super) fn execute<E: Engine>(
     out: &mut Vec<u8>,
     v: RespVersion,
 ) -> io::Result<bool> {
+    if crate::timeseries_cluster::query(verb) {
+        multi_query(engine, a, out, v)?;
+        return Ok(true);
+    }
     let db = Native::new(Adapter(engine));
     let n = a.len();
     let minimum = match verb {
-        b"TS.CREATE" | b"TS.ALTER" | b"TS.GET" | b"TS.INFO" | b"TS.QUERYINDEX"
-        | b"TS.QUERYLABELS" => 2,
-        b"TS.INCRBY" | b"TS.DECRBY" | b"TS.DELETERULE" | b"TS.MGET" | b"TS.READ" => 3,
+        b"TS.CREATE" | b"TS.ALTER" | b"TS.GET" | b"TS.INFO" => 2,
+        b"TS.INCRBY" | b"TS.DECRBY" | b"TS.DELETERULE" | b"TS.READ" => 3,
         b"TS.CREATERULE" => 6,
         b"TS.NRANGE" | b"TS.NREVRANGE" => 5,
         _ => 4,
@@ -598,10 +655,6 @@ pub(super) fn execute<E: Engine>(
             request.render(engine, key(), true, out, v)?;
         }
         b"TS.NRANGE" | b"TS.NREVRANGE" => read::nrange(engine, a, out, v, verb == b"TS.NREVRANGE")?,
-        b"TS.QUERYLABELS" => query::label_values(engine, a, out, v)?,
-        b"TS.QUERYINDEX" | b"TS.MGET" | b"TS.MRANGE" | b"TS.MREVRANGE" => {
-            query::execute(engine, verb, a, out, v)?
-        }
         b"TS.CREATERULE" if n == 6 || n == 7 => {
             if !eq(a.at(3), b"AGGREGATION") {
                 return Err(syntax());

@@ -112,6 +112,77 @@ def password_case(port):
         client.close()
 
 
+def persisted_permissions(port, protocol):
+    """Reload a real ACL file and retain rules after a rejected replacement."""
+    from contextlib import closing
+    from server_cases import reply_map
+
+    observations = []
+    def call(connection, *args):
+        reply = connection.request(*args)
+        observations.append(reply)
+        return reply
+
+    with closing(Connection(port, protocol)) as admin, closing(Connection(port, protocol)) as reader:
+        settings = reply_map(admin.request("CONFIG", "GET", "aclfile"))
+        path = Path(bytes.fromhex(settings[b"aclfile"][1]).decode())
+        assert path.is_file(), "the fixture must supply an actual ACL file"
+        call(admin, "ACL", "SETUSER", "persisted", "reset", "on", ">secret",
+             "+get", "+ping", "~allowed:*")
+        call(admin, "SET", "allowed:key", "visible")
+        call(admin, "SET", "private:key", "hidden")
+        listing = call(admin, "ACL", "LIST")
+        call(admin, "ACL", "SAVE")
+        saved = path.read_bytes()
+        assert sorted(saved.splitlines()) == sorted(bytes.fromhex(row[1]) for row in listing[1])
+        call(reader, "AUTH", "persisted", "secret")
+        call(reader, "GET", "allowed:key")
+        call(reader, "SET", "allowed:key", "rejected")
+        call(admin, "ACL", "SETUSER", "persisted", "+set", "resetkeys", "~private:*")
+        call(admin, "ACL", "SETUSER", "unsaved", "on", "nopass", "+ping")
+        call(reader, "GET", "allowed:key")
+        call(reader, "SET", "private:key", "accepted")
+        call(admin, "ACL", "LOAD")
+        call(reader, "GET", "allowed:key")
+        call(reader, "GET", "private:key")
+        call(reader, "SET", "allowed:key", "rejected")
+        call(admin, "ACL", "GETUSER", "unsaved")
+        stable = call(admin, "ACL", "GETUSER", "persisted")
+        assert call(admin, "ACL", "LIST") == listing
+
+        # The first line would alter a live user if reload published while
+        # parsing. The later syntax error must leave every old rule intact.
+        path.write_bytes(b"user persisted on nopass +@all ~*\ninvalid acl directive\n")
+        failed = admin.request("ACL", "LOAD")
+        assert failed[0] == "-", failed
+        observations.append(["rejected-acl-file", failed[0]])
+        assert call(admin, "ACL", "GETUSER", "persisted") == stable
+        call(reader, "GET", "allowed:key")
+        call(reader, "SET", "allowed:key", "still-rejected")
+        path.write_bytes(saved)
+        call(admin, "ACL", "LOAD")
+
+        call(admin, "ACL", "LOG", "RESET")
+        call(reader, "AUTH", "persisted", "wrong")
+        call(reader, "AUTH", "persisted", "secret")
+        call(reader, "GET", "private:key")
+        call(reader, "DEL", "allowed:key")
+        call(reader, "DEL", "allowed:key")
+        log = admin.request("ACL", "LOG", 10)
+        assert log[0] == "*" and len(log[1]) == 3, log
+        stable_log = []
+        for item in log[1]:
+            fields = reply_map(item)
+            assert int(fields[b"count"][1]) > 0
+            assert float(fields[b"age-seconds"][1]) >= 0
+            stable_log.append([[key.decode(), fields[key]] for key in
+                               (b"count", b"reason", b"context", b"object", b"username")])
+        observations.append(["acl-denials", stable_log])
+        call(admin, "ACL", "LOG", "RESET")
+        call(admin, "ACL", "LOG")
+    return observations
+
+
 def run(candidate, reference):
     totals = []
     for protocol in (2, 3):

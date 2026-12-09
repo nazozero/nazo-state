@@ -1,4 +1,6 @@
-use super::{Node, QueryOptions, SearchIndex, Term, TermKind, allows, text};
+use super::{
+    Node, QueryOptions, SearchIndex, Term, TermKind, allows, chinese_words, expandable, text,
+};
 use std::{collections::BTreeSet, fmt::Write};
 
 pub(super) fn render(index: &SearchIndex, root: &Node<'_>, options: QueryOptions) -> String {
@@ -92,7 +94,8 @@ fn term(
         TermKind::Word => {}
     }
     let mut expansions = BTreeSet::new();
-    if !exact && !options.verbatim {
+    let mut stem_expansions = BTreeSet::new();
+    if !exact && !options.verbatim && expandable(index, scope) {
         if options.phonetic != Some(false)
             && index
                 .schema
@@ -111,9 +114,10 @@ fn term(
         }) && let Some(stem) = text::stem(&options.language.unwrap_or(index.stemmer), &word)
         {
             if stem[1..] != word {
-                expansions.insert(stem[1..].to_vec());
+                stem_expansions.insert(stem[1..].to_vec());
             }
-            expansions.insert(stem);
+            stem_expansions.insert(stem);
+            expansions.extend(stem_expansions.iter().cloned());
         }
         if let Some(groups) = index.synonym_groups.get(&word) {
             for &group in groups {
@@ -121,21 +125,57 @@ fn term(
             }
         }
     }
-    if expansions.is_empty() {
+    let chinese = chinese_words(index, term, options, scope, exact);
+    if expansions.is_empty() && chinese.is_none() {
         line(out, depth, &format!("{prefix}{displayed}{weight}"));
     } else {
-        line(out, depth, &format!("{prefix}UNION {{"));
+        let expanded_prefix = if chinese.is_some() && expansions.is_empty() {
+            ""
+        } else {
+            &prefix
+        };
+        line(out, depth, &format!("{expanded_prefix}UNION {{"));
         line(out, depth + 1, &format!("{prefix}{displayed}{weight}"));
         for word in expansions
             .iter()
             .filter(|word| word.starts_with(b"<"))
             .chain(expansions.iter().filter(|word| !word.starts_with(b"<")))
         {
+            let stem_fields = scope.map(|fields| {
+                fields
+                    .iter()
+                    .copied()
+                    .filter(|&field| !index.schema.fields[field].options.nostem)
+                    .collect::<Vec<_>>()
+            });
+            let word_prefix = if stem_expansions.contains(word) {
+                self::prefix(index, stem_fields.as_deref())
+            } else {
+                prefix.clone()
+            };
             line(
                 out,
                 depth + 1,
-                &format!("{prefix}{}(expanded)", display(&word)),
+                &format!(
+                    "{word_prefix}{}(expanded)",
+                    if let Some(group) = word.strip_prefix(b"+@") {
+                        format!("~{}", display(group))
+                    } else {
+                        display(&word)
+                    }
+                ),
             );
+        }
+        if let Some(words) = chinese {
+            line(out, depth + 1, &format!("{expanded_prefix}INTERSECT {{"));
+            for word in words {
+                line(
+                    out,
+                    depth + 2,
+                    &format!("{expanded_prefix}{}(expanded)", display(&word)),
+                );
+            }
+            line(out, depth + 1, "}");
         }
         line(out, depth, "}");
     }
@@ -162,7 +202,11 @@ fn node(
         ),
         Node::All => line(out, depth, "<WILDCARD>"),
         Node::Term(value) => term(out, index, *value, options, scope, false, depth, None),
-        Node::Exact(value) => term(out, index, *value, options, scope, true, depth, None),
+        Node::Exact(value) => {
+            line(out, depth, &format!("{scoped}EXACT {{"));
+            term(out, index, *value, options, scope, true, depth + 1, None);
+            line(out, depth, "}");
+        }
         Node::Attributes(attributes, child) => {
             attributed(out, index, attributes, child, options, scope, depth)
         }
@@ -291,7 +335,7 @@ fn attributed(
             attributed(out, index, attributes, child, options, Some(&fields), depth);
             return;
         }
-        Node::Term(value) | Node::Exact(value) if value.kind == TermKind::Word => {
+        Node::Term(value) if value.kind == TermKind::Word => {
             term(
                 out,
                 index,
@@ -308,16 +352,17 @@ fn attributed(
     }
     node(out, index, child, options, scope, depth);
     let mut suffix = String::new();
-    if matches!(child, Node::And(_) | Node::Or(_) | Node::Phrase(_))
-        && (attributes.slop.is_some_and(|slop| slop.is_some()) || attributes.in_order == Some(true))
+    if matches!(
+        child,
+        Node::And(_) | Node::Or(_) | Node::Phrase(_) | Node::Exact(_)
+    ) && (attributes.slop.is_some_and(|slop| slop.is_some())
+        || attributes.in_order == Some(true))
     {
-        write!(
-            suffix,
-            "$slop: {}; $inorder: {}; ",
-            options.slop.map_or(-1i128, |slop| slop as i128),
-            options.in_order
-        )
-        .unwrap();
+        if let Some(slop) = options.slop {
+            write!(suffix, "$slop: {slop}; $inorder: {}; ", options.in_order).unwrap();
+        } else {
+            write!(suffix, "$inorder: {}; ", options.in_order).unwrap();
+        }
     }
     if let Some(weight) = attributes.weight.filter(|weight| *weight != 1.) {
         write!(

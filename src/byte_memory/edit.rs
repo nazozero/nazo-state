@@ -1,5 +1,5 @@
-use super::{ByteStore, transaction::RowChange};
-use crate::{ByteEdit, Change, EntryRef};
+use super::{ByteStore, Table, table::Bucket, transaction::RowChange};
+use crate::{ByteEdit, BytePatch, Change, EntryRef};
 use std::{io, time::Instant};
 
 impl ByteStore {
@@ -53,16 +53,83 @@ impl ByteStore {
                     RowChange::Value(std::mem::replace(change, Change::Keep)).inherit(no_evict),
                 );
             }
-            ByteEdit::Patch(patch) if !patch.is_empty() => {
-                table.modified(bucket.expect("validated live byte patch"));
-                patch.apply_validated(table.value_mut(bucket.expect("validated live byte patch")));
-                table.touch(key);
+            ByteEdit::Patch(patch) => {
+                self.apply_patch(
+                    &mut table,
+                    key,
+                    bucket.expect("validated live byte patch"),
+                    patch,
+                );
             }
-            ByteEdit::Patch(_) => {}
         }
         drop(table);
         drop(retired);
         drop(staged);
         Ok(result.take().unwrap())
+    }
+
+    // Both direct edits and transaction publication must notify consumers of
+    // the committed bytes. Borrow the prepared buffer so the direct path still
+    // releases it after the original write guard.
+    pub(super) fn apply_patch(
+        &self,
+        table: &mut Table,
+        key: &[u8],
+        bucket: Bucket,
+        patch: &BytePatch,
+    ) {
+        if patch.is_empty() {
+            return;
+        }
+        table.modified(bucket);
+        patch.apply_validated(table.value_mut(bucket));
+        table.touch(key);
+        #[cfg(feature = "search")]
+        self.note_search_catalog(key, Some(table.physical_entry(bucket).value));
+        if crate::native::has_subexpiry(table.physical_entry(bucket).value) {
+            self.note_subexpiry(key);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn direct_patch_publishes_catalog_and_field_deadline_changes() {
+        let store = ByteStore::new(4);
+        let patch = |key: &[u8], offset, bytes: &[u8]| {
+            store
+                .edit_bytes(key, |entry| {
+                    let mut patch = BytePatch::new(entry.unwrap().value.len());
+                    patch.replace(offset, bytes)?;
+                    Ok((ByteEdit::Patch(patch), ()))
+                })
+                .unwrap();
+        };
+        #[cfg(feature = "search")]
+        {
+            use crate::native::{Native, search::order::CATALOG};
+            store.set(CATALOG, b"[[],[],[]]");
+            patch(CATALOG, 0, b"{");
+            // A malformed catalog must reject document mutation even when it
+            // was changed through the generic byte API.
+            assert!(Native::new(&store).hset(b"d:doc", b"f", b"v").is_err());
+            assert!(store.get_owned(b"d:doc").is_none());
+            patch(CATALOG, 0, b"[");
+            assert_eq!(Native::new(&store).hset(b"d:doc", b"f", b"v").unwrap(), 1);
+        }
+        let Change::Put { value, .. } =
+            crate::native::encode_hash_expirations([(&b"field"[..], &b"value"[..], Some(1))])
+                .unwrap()
+        else {
+            panic!("a nonempty hash has a stored image");
+        };
+        store.set(b"expiring", &vec![b'x'; value.len()]);
+        assert_eq!(store.sweep_native_expiry(&store, 1).unwrap(), 0);
+        patch(b"expiring", 0, &value);
+        assert_eq!(store.sweep_native_expiry(&store, 1).unwrap(), 1);
+        assert!(store.get_owned(b"expiring").is_none());
     }
 }

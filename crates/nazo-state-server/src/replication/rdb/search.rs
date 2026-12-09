@@ -358,7 +358,8 @@ fn schema(input: &mut &[u8], budget: &mut usize) -> Result<(Schema, Vec<Vec<u8>>
     let mut sortable = 0;
     for _ in 0..field_count {
         let name = text(input, budget)?;
-        let source = if flag(input)? {
+        let has_alias = flag(input)?;
+        let source = if has_alias {
             text(input, budget)?
         } else {
             name.clone()
@@ -370,6 +371,8 @@ fn schema(input: &mut &[u8], budget: &mut usize) -> Result<(Schema, Vec<Vec<u8>>
         }
         let sort = unsigned(input)?;
         let mut options = FieldOptions {
+            has_alias,
+            undefined_order: bits & 0x80 != 0,
             sortable: bits & 1 != 0,
             nostem: bits & 2 != 0,
             noindex: bits & 4 != 0,
@@ -596,8 +599,9 @@ fn save_schema(
     let mut text_id = 0;
     for field in &schema.fields {
         put_text(out, &field.name)?;
-        put_unsigned(out, u64::from(field.name != field.source));
-        if field.name != field.source {
+        let has_alias = field.options.has_alias || field.name != field.source;
+        put_unsigned(out, u64::from(has_alias));
+        if has_alias {
             put_text(out, &field.source)?;
         }
         put_unsigned(
@@ -618,6 +622,7 @@ fn save_schema(
                 | u64::from(options.noindex) << 2
                 | u64::from(options.phonetic) << 3
                 | u64::from(options.unnormalized) << 5
+                | u64::from(options.undefined_order) << 7
                 | u64::from(options.index_empty) << 8
                 | u64::from(options.index_missing) << 9,
         );

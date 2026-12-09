@@ -56,6 +56,12 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
                 super::note_subexpiry_edit(self, keys[i], &change);
                 match change {
                     crate::TransactionEdit::Touch => batch.touch(i)?,
+                    crate::TransactionEdit::Patch { patch, access } => {
+                        batch.edit_bytes(i, crate::ByteEdit::Patch(patch))?;
+                        if !matches!(access, crate::AccessMetadata::Preserve) {
+                            batch.set_access(i, access)?;
+                        }
+                    }
                     crate::TransactionEdit::Put {
                         value,
                         expires_at,
@@ -114,6 +120,12 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
                 super::note_subexpiry_edit(self, keys[i], &change);
                 match change {
                     crate::TransactionEdit::Touch => batch.touch(i)?,
+                    crate::TransactionEdit::Patch { patch, access } => {
+                        batch.edit_bytes(i, crate::ByteEdit::Patch(patch))?;
+                        if !matches!(access, crate::AccessMetadata::Preserve) {
+                            batch.set_access(i, access)?;
+                        }
+                    }
                     crate::TransactionEdit::Put {
                         value,
                         expires_at,

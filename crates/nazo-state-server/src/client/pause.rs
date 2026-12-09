@@ -944,10 +944,13 @@ mod tests {
                 changed: true,
             },
         );
-        assert!(registry.with_maintenance(|| db.sweep()).is_none());
+        assert!(registry.with_maintenance(|| Engine::sweep(&db)).is_none());
         drop(barrier);
         assert!(registry.replication_paused());
-        registry.with_maintenance(|| db.sweep()).unwrap().unwrap();
+        registry
+            .with_maintenance(|| Engine::sweep(&db))
+            .unwrap()
+            .unwrap();
         stream
             .visit_xinfo_stream(b"s", |info| {
                 assert_eq!((info.producer.entries, info.producer.added), (0, 1));

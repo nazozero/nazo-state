@@ -55,6 +55,16 @@ fn unaccount(counts: &mut Counts, bytes: &mut usize, page: &Page) {
     }
 }
 impl Cursors {
+    pub(super) fn statistics(&mut self, name: &[u8], instance: (u64, u64)) -> (usize, usize) {
+        self.enter_epoch(instance.1);
+        self.expire();
+        let index = self
+            .counts
+            .get(name)
+            .filter(|entry| entry.0 == instance.0)
+            .map_or(0, |entry| entry.1);
+        (self.pages.len(), index)
+    }
     fn enter_epoch(&mut self, epoch: u64) {
         if self.epoch != Some(epoch) {
             self.pages.clear();

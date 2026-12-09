@@ -739,6 +739,14 @@ pub fn format_number(value: f64) -> String {
     if value == 0.0 {
         return "0".to_owned();
     }
+    if value.is_nan() {
+        return if value.is_sign_negative() {
+            "-nan"
+        } else {
+            "nan"
+        }
+        .to_owned();
+    }
     if !value.is_finite() {
         return value.to_string();
     }
