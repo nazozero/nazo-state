@@ -92,6 +92,10 @@ def cases():
                 yield ['FT.SEARCH', 'idx', query, 'NOCONTENT', 'WITHSCORES', 'EXPLAINSCORE', 'SCORER', scorer, 'DIALECT', 2]
 
 
+def compare(command, actual, expected):
+    return actual == expected
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--redis-server', required=True)
@@ -112,9 +116,10 @@ def main():
                             settle_reference_index(oracle, command, expected)
                         actual = candidate.request(*command) if candidate else expected
                         total += 1
-                        differences += actual != expected
+                        equal = compare(command, actual, expected)
+                        differences += not equal
                         output.write(json.dumps(dict(protocol=protocol, mode=mode or 'memory', request=command,
-                                                     reference=expected, candidate=actual, equal=actual == expected)) + '\n')
+                                                     reference=expected, candidate=actual, equal=equal)) + '\n')
                         output.flush()
     print(json.dumps(dict(observations=total, differences=differences)), flush=True)
     if differences:

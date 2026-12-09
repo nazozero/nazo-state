@@ -740,7 +740,10 @@ impl Quantiles {
         let mut prior = self.samples.drain(..).peekable();
         let mut rank = 0.;
         for value in self.buffer.drain(..) {
-            while prior.peek().is_some_and(|sample| !(sample.value > value)) {
+            while prior
+                .peek()
+                .is_some_and(|sample| sample.value.partial_cmp(&value) != Some(Ordering::Greater))
+            {
                 let sample = prior.next().unwrap();
                 rank += sample.weight as f64;
                 self.spare.push(sample);

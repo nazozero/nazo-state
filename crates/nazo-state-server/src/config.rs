@@ -209,6 +209,15 @@ impl Config {
                 ),
                 (b"requirepass", values.password.clone()),
                 (
+                    b"aclfile",
+                    crate::acl::OPTIONS
+                        .get()
+                        .and_then(|options| options.file.as_ref())
+                        .map_or_else(Vec::new, |path| {
+                            path.as_os_str().as_encoded_bytes().to_vec()
+                        }),
+                ),
+                (
                     b"databases",
                     match waiters.databases {
                         crate::database::DatabaseLimit::Redis(n) => n.to_string().into_bytes(),
@@ -233,6 +242,7 @@ impl Config {
                 ),
             ];
             rows.extend(waiters.persistence.config_rows());
+            rows.extend(waiters.search.settings.lock().unwrap().modern_rows());
             rows.extend(waiters.clients.diagnostics.options().rows());
             rows.extend(waiters.memory.options().rows());
             let serve_stale = if waiters.follower.serve_stale() {
@@ -262,6 +272,17 @@ impl Config {
                 return Ok(true);
             }
             let mut values = self.values.lock().unwrap();
+            let has_search = args.tail(2).step_by(2).any(|name| {
+                name.get(..7)
+                    .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"search-"))
+            });
+            let mut search = if has_search {
+                *waiters.search.settings.lock().unwrap()
+            } else {
+                Default::default()
+            };
+            let mut search_changes = Vec::new();
+            let mut indexing_name = None;
             let mut next = self.current(db);
             let mut password = None;
             let mut vector = None;
@@ -292,6 +313,7 @@ impl Config {
                     failed(out, name, "duplicate parameter");
                     return Ok(true);
                 }
+                let search_result = search.modern_set(&lower, value);
                 let result = match lower.as_slice() {
                     b"replica-serve-stale-data" | b"slave-serve-stale-data" => {
                         if value.eq_ignore_ascii_case(b"yes") || value.eq_ignore_ascii_case(b"no") {
@@ -378,8 +400,18 @@ impl Config {
                     b"vset-force-single-threaded-execution" => {
                         Err("argument must be 'yes' or 'no'".to_owned())
                     }
-                    b"databases" | b"cluster-enabled" | b"enable-debug-command" => {
+                    b"databases" | b"cluster-enabled" | b"enable-debug-command" | b"aclfile" => {
                         Err("can't set immutable config".to_owned())
+                    }
+                    _ if search_result.is_some() => {
+                        search_changes.push((name, value));
+                        if matches!(
+                            lower.as_slice(),
+                            b"search-min-stem-len" | b"search-min-phonetic-term-len"
+                        ) {
+                            indexing_name = Some(name);
+                        }
+                        search_result.unwrap()
                     }
                     _ if diagnostics.set(&lower, value).is_some() => {
                         diagnostics_changed = true;
@@ -417,6 +449,15 @@ impl Config {
                 );
                 return Ok(true);
             }
+            let indexing = if let Some(name) = indexing_name {
+                let Some(cache) = db.search_cache() else {
+                    failed(out, name, "search indexing configuration is unavailable");
+                    return Ok(true);
+                };
+                Some(cache)
+            } else {
+                None
+            };
             if persistence_changed {
                 waiters.persistence.configure(persistence, db, waiters)?;
             }
@@ -434,6 +475,29 @@ impl Config {
             }
             if stream_changed {
                 db.set_stream_config(next.stream)?;
+            }
+            if !search_changes.is_empty() {
+                // Do not hold Search settings across snapshot or storage calls:
+                // an EXEC owner can hold those rows while changing settings.
+                // Merge only this batch's validated fields into the latest
+                // shared state, preserving concurrent legacy FT.CONFIG edits.
+                let mut settings = waiters.search.settings.lock().unwrap();
+                let mut merged = *settings;
+                for (name, value) in search_changes {
+                    merged
+                        .modern_set(name, value)
+                        .expect("validated modern search option")
+                        .map_err(io::Error::other)?;
+                }
+                if let Some(cache) = indexing {
+                    cache.set_indexing_options(nazo_state::native::search::IndexingOptions {
+                        min_stem: merged.min_stem as u32,
+                        // Native term extents are u32-sized; larger thresholds
+                        // remain observable and select no additional term.
+                        min_phonetic: merged.min_phonetic.min(u32::MAX as usize) as u32,
+                    })?;
+                }
+                *settings = merged;
             }
             if let Some(password) = password {
                 waiters.acl.set_password(&password);

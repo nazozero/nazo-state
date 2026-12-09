@@ -4,8 +4,8 @@ use super::{Image, len, length, string, string_out, take};
 use nazo_state::{
     Change, EntryRef, TransactionEdit, TransactionRead, TransactionVisitor,
     native::search::{
-        Algorithm, DocumentKind, Field, FieldKind, FieldOptions, Filter, IndexOptions, Metric,
-        Precision, Schema, SearchIndex, VectorField, default_stopwords, order,
+        Algorithm, Coordinates, DocumentKind, Field, FieldKind, FieldOptions, Filter, IndexOptions,
+        Metric, Precision, Schema, SearchIndex, VectorField, default_stopwords, order,
     },
 };
 use std::{
@@ -420,6 +420,11 @@ fn schema(input: &mut &[u8], budget: &mut usize) -> Result<(Schema, Vec<Vec<u8>>
                 multis.push(multi);
                 FieldKind::Vector(field)
             }
+            32 => FieldKind::GeoShape(match unsigned(input)? {
+                0 => Coordinates::Flat,
+                1 => Coordinates::Spherical,
+                _ => return Err("Invalid Search geometry coordinate system".into()),
+            }),
             _ => return Err("Unsupported Search RDB field type".into()),
         };
         fields.push(Field {
@@ -569,8 +574,19 @@ fn save_schema(
     if !schema.synonyms.is_empty() {
         flags |= 0x100;
     }
-    if schema.fields.iter().any(|field| field.name != field.source) {
+    if schema
+        .fields
+        .iter()
+        .any(|field| field.options.has_alias || field.name != field.source)
+    {
         flags |= 0x4000;
+    }
+    if schema
+        .fields
+        .iter()
+        .any(|field| field.options.undefined_order)
+    {
+        flags |= 0x20000;
     }
     if schema
         .fields
@@ -612,6 +628,7 @@ fn save_schema(
                 FieldKind::Geo => 4,
                 FieldKind::Tag(_) => 8,
                 FieldKind::Vector(_) => 16,
+                FieldKind::GeoShape(_) => 32,
             },
         );
         let options = &field.options;
@@ -645,6 +662,13 @@ fn save_schema(
             FieldKind::Vector(field) => {
                 save_vector(out, field, schema.source == DocumentKind::Json)?
             }
+            FieldKind::GeoShape(coordinates) => put_unsigned(
+                out,
+                match coordinates {
+                    Coordinates::Flat => 0,
+                    Coordinates::Spherical => 1,
+                },
+            ),
             FieldKind::Numeric | FieldKind::Geo => {}
         }
     }

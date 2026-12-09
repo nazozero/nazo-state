@@ -86,6 +86,11 @@ def normalize(node):
         fields.append(field)
     value['field statistics'] = fields
     value['gc_stats'] = {key: [item[0]] for key, item in mapping(value['gc_stats']).items()}
+    # Redis reports a process-wide asynchronous cleanup queue. The native
+    # index reclaims deleted entries synchronously; neither queue state nor
+    # collector scheduling is a cross-implementation equality contract.
+    assert value['cleaning'][0] == ':' and int(value['cleaning'][1]) in (0, 1)
+    value['cleaning'] = [':']
     value['cursor_stats'] = mapping(value['cursor_stats'])
     value['dialect_stats'] = mapping(value['dialect_stats'])
     return value

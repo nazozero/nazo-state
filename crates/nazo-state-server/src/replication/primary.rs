@@ -347,14 +347,14 @@ impl State {
             wire(&mut atomic, &[b"EXEC"]);
             self.append(atomic);
         }
-        if let Some(persistence) = &self.persistence {
-            if !aof.is_empty() {
-                let mut atomic = Vec::new();
-                wire(&mut atomic, &[b"MULTI"]);
-                atomic.extend(aof);
-                wire(&mut atomic, &[b"EXEC"]);
-                persistence.append(&atomic, self.offset)?;
-            }
+        if let Some(persistence) = &self.persistence
+            && !aof.is_empty()
+        {
+            let mut atomic = Vec::new();
+            wire(&mut atomic, &[b"MULTI"]);
+            atomic.extend(aof);
+            wire(&mut atomic, &[b"EXEC"]);
+            persistence.append(&atomic, self.offset)?;
         }
         Ok(self.offset)
     }
@@ -771,6 +771,7 @@ impl Primary {
             );
         }
     }
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn attach(
         self: &Arc<Self>,
         db: &impl Engine,

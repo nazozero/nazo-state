@@ -650,7 +650,9 @@ impl Prepared {
             Ok(response) => out.extend(response),
             Err(e) => {
                 let message = runtime_message(&e, &self.name);
+                let start = out.len();
                 err_text(out, if e.reply { "-" } else { "-ERR " }, &message);
+                crate::diagnostics::reply_error(&out[start..], e.ignore_error_stats);
             }
         }
         // Function upvalues are shared by calls to the same library. A

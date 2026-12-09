@@ -205,8 +205,10 @@ impl HyperLogLog {
             // while leaving instruction selection to the Rust compiler.
             for (a, b) in self
                 .registers
-                .chunks_exact_mut(32)
-                .zip(other.registers.chunks_exact(32))
+                .as_chunks_mut::<32>()
+                .0
+                .iter_mut()
+                .zip(other.registers.as_chunks::<32>().0.iter())
             {
                 for lane in 0..32 {
                     a[lane] = a[lane].max(b[lane]);

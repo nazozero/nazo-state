@@ -55,7 +55,7 @@ impl<'a> Options<'a> {
             let word = a.at(i);
             i += 1;
             if word.eq_ignore_ascii_case(b"FIELDS") {
-                if (a.len() - i) % 2 != 0 {
+                if !(a.len() - i).is_multiple_of(2) {
                     return Err(invalid(
                         "SEARCH_ADD_ARGS Fields must be specified in FIELD VALUE pairs",
                     ));
@@ -166,7 +166,7 @@ impl Mutation<'_> {
                     .find(|field| field.name == name)
                     .map_or(name, |field| field.source.as_slice());
                 entries.iter().find_map(|(field, value)| {
-                    (*field == path).then(|| Value::Bytes(Cow::Borrowed(*value)))
+                    (*field == path).then_some(Value::Bytes(Cow::Borrowed(*value)))
                 })
             });
             match value {
@@ -257,7 +257,6 @@ pub(super) fn execute<E: Engine>(
                     .with_search_cache(db.search_cache())
                     .with_lazy_expiry(db.lazy_expiry_enabled());
                 let result = mutation.apply(&stage, state, physical)?;
-                drop(stage);
                 let (edits, _) = rows.finish();
                 Ok((edits, result))
             })

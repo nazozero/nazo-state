@@ -122,11 +122,7 @@ fn age(word: u32) -> u32 {
     seconds().wrapping_sub(word >> 8) & 0x00ff_ffff
 }
 fn frequency(word: u32, decay: u32) -> u8 {
-    let periods = if decay == 0 {
-        0
-    } else {
-        age(word) / 60 / decay
-    };
+    let periods = (age(word) / 60).checked_div(decay).unwrap_or(0);
     (word as u8).saturating_sub(periods.min(255) as u8)
 }
 impl KeyMemory {
@@ -479,7 +475,7 @@ impl Settings {
             let mut frequency = self.frequency(old);
             if frequency != 255 {
                 let denominator = u64::from(frequency.saturating_sub(5)) * u64::from(factor) + 1;
-                if draw % denominator == 0 {
+                if draw.is_multiple_of(denominator) {
                     frequency += 1;
                 }
             }

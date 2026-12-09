@@ -1,6 +1,7 @@
 """Search vector non-finite coordinates and JSON precision overflow on real RESP."""
 import argparse
 from contextlib import closing
+from copy import deepcopy
 import json
 from pathlib import Path
 import struct
@@ -25,6 +26,33 @@ def fields(frame):
 
 
 def semantic(command, reply):
+    if command[0] == 'FT.SEARCH' and reply[0] in ('*', '%'):
+        # IEEE NaN has no ordered numerical sign. Scalar/SIMD kernels in the
+        # same reference change that sign by dimension and coordinate position.
+        # Compare only distance field d this way; retain raw replies, candidate
+        # identities, result order, counts, labels and every RESP type.
+        reply = deepcopy(reply)
+        def distance_fields(fields):
+            if fields[0] == '%':
+                pairs = fields[1]
+            elif fields[0] == '*':
+                pairs = zip(fields[1][::2], fields[1][1::2])
+            else:
+                return
+            for key, value in pairs:
+                if key == ['$', '64'] and value[0] == '$' and value[1] in ('6e616e', '2d6e616e'):
+                    value[1] = '6e616e'
+        if reply[0] == '*':
+            for fields in reply[1][2::2]:
+                distance_fields(fields)
+        else:
+            for key, value in reply[1]:
+                if key == ['+', 'results']:
+                    for result in value[1]:
+                        for field, attributes in result[1]:
+                            if field == ['+', 'extra_attributes']:
+                                distance_fields(attributes)
+        return reply
     if command[0] != 'FT.INFO' or reply[0] not in ('*', '%'):
         return reply
     info = fields(reply)
@@ -92,7 +120,7 @@ def run(args, output):
                 previous[key] = e
                 output.write(json.dumps(dict(case=f'RESP{version}/{label}',
                                              request=[word.hex() if isinstance(word, bytes) else word for word in command],
-                                             expected=e, actual=a, equal=equal, reference_stable=stable))+'\n')
+                                             expected=e, actual=a, equal=equal, raw_equal=e == a, reference_stable=stable))+'\n')
             output.flush()
     return dict(observations=observations, differences=differences, unstable_reference=unstable)
 

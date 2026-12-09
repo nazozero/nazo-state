@@ -9,6 +9,21 @@ use nazo_state::native::search::QueryOptions;
 use std::io;
 
 const UNLIMITED: usize = 1 << 31;
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TimeoutPolicy {
+    Return,
+    ReturnStrict,
+    Fail,
+}
+impl TimeoutPolicy {
+    fn bytes(self) -> &'static [u8] {
+        match self {
+            Self::Return => b"return",
+            Self::ReturnStrict => b"return-strict",
+            Self::Fail => b"fail",
+        }
+    }
+}
 #[derive(Clone, Copy)]
 pub(crate) struct Settings {
     pub dialect: u8,
@@ -23,6 +38,8 @@ pub(crate) struct Settings {
     pub max_expansions: usize,
     pub min_stem: usize,
     pub min_phonetic: usize,
+    pub timeout: u64,
+    pub on_timeout: TimeoutPolicy,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -39,10 +56,20 @@ impl Default for Settings {
             max_expansions: 200,
             min_stem: 4,
             min_phonetic: 3,
+            timeout: 500,
+            on_timeout: TimeoutPolicy::Return,
         }
     }
 }
 const OPTIONS: &[(&[u8], &str)] = &[
+    (
+        b"TIMEOUT",
+        "Query time limit in milliseconds; zero disables the limit.",
+    ),
+    (
+        b"ON_TIMEOUT",
+        "Return partial results or fail when the query time limit is reached.",
+    ),
     (
         b"MIN_PHONETIC_TERM_LEN",
         "Minimum word length to index as a phonetic token",
@@ -97,6 +124,23 @@ const OPTIONS: &[(&[u8], &str)] = &[
         "Positive integer dividing BM25STD scores before tanh normalization.",
     ),
 ];
+const MODERN_OPTIONS: &[(&[u8], &[u8])] = &[
+    (b"search-default-dialect", b"DEFAULT_DIALECT"),
+    (b"search-default-scorer", b"DEFAULT_SCORER"),
+    (b"search-max-search-results", b"MAXSEARCHRESULTS"),
+    (b"search-max-aggregate-results", b"MAXAGGREGATERESULTS"),
+    (b"search-max-aggregate-groups", b"MAX_AGGREGATE_GROUPS"),
+    (b"search-cursor-max-idle", b"CURSOR_MAX_IDLE"),
+    (b"search-index-cursor-limit", b"INDEX_CURSOR_LIMIT"),
+    (b"search-bm25std-tanh-factor", b"BM25STD_TANH_FACTOR"),
+    (b"search-min-prefix", b"MINPREFIX"),
+    (b"search-max-prefix-expansions", b"MAXPREFIXEXPANSIONS"),
+    (b"search-min-stem-len", b"MINSTEMLEN"),
+    (b"search-min-phonetic-term-len", b"MIN_PHONETIC_TERM_LEN"),
+    (b"search-workers", b"WORKERS"),
+    (b"search-timeout", b"TIMEOUT"),
+    (b"search-on-timeout", b"ON_TIMEOUT"),
+];
 fn integer(raw: &[u8], minimum: i64) -> io::Result<i64> {
     let number = std::str::from_utf8(raw)
         .ok()
@@ -110,6 +154,65 @@ fn integer(raw: &[u8], minimum: i64) -> io::Result<i64> {
     Ok(number)
 }
 impl Settings {
+    pub(crate) fn modern_rows(self) -> Vec<(&'static [u8], Vec<u8>)> {
+        MODERN_OPTIONS
+            .iter()
+            .map(|&(name, legacy)| {
+                let value = match legacy {
+                    b"MAXSEARCHRESULTS" => self.max_search.to_string().into_bytes(),
+                    b"MAXAGGREGATERESULTS" => self.max_aggregate.to_string().into_bytes(),
+                    _ => self.value(legacy),
+                };
+                (name, value)
+            })
+            .collect()
+    }
+    pub(crate) fn modern_set(&mut self, name: &[u8], value: &[u8]) -> Option<Result<(), String>> {
+        let &(_, legacy) = MODERN_OPTIONS
+            .iter()
+            .find(|(candidate, _)| candidate.eq_ignore_ascii_case(name))?;
+        Some((|| {
+            if legacy == b"ON_TIMEOUT" {
+                if ![b"return".as_slice(), b"fail", b"return-strict"]
+                    .iter()
+                    .any(|option| value.eq_ignore_ascii_case(option))
+                {
+                    return Err(
+                        "argument(s) must be one of the following: return, fail, return-strict"
+                            .to_owned(),
+                    );
+                }
+            } else if legacy != b"DEFAULT_SCORER" {
+                use nazo_state::Codec;
+                let number = nazo_state::DecimalI64::decode(value)
+                    .map_err(|_| "argument couldn't be parsed into an integer".to_owned())?;
+                let (minimum, maximum) = match legacy {
+                    b"DEFAULT_DIALECT" => (1, 4),
+                    b"MAXSEARCHRESULTS" | b"MAXAGGREGATERESULTS" => (i64::MIN, i64::MAX),
+                    b"MAX_AGGREGATE_GROUPS" => (1, 1 << 26),
+                    b"BM25STD_TANH_FACTOR" => (1, 10_000),
+                    b"MINSTEMLEN" => (2, u32::MAX as i64),
+                    b"TIMEOUT" | b"INDEX_CURSOR_LIMIT" | b"WORKERS" => (0, i64::MAX),
+                    _ => (1, i64::MAX),
+                };
+                if !(minimum..=maximum).contains(&number) {
+                    return Err(format!(
+                        "argument must be between {minimum} and {maximum} inclusive"
+                    ));
+                }
+                if legacy == b"MIN_PHONETIC_TERM_LEN" {
+                    self.min_phonetic = number as usize;
+                    return Ok(());
+                }
+            }
+            self.set(legacy, value).map_err(|error| {
+                let message = error.to_string();
+                message
+                    .split_once(' ')
+                    .map_or(message.clone(), |(_, detail)| detail.to_owned())
+            })
+        })())
+    }
     pub(super) fn query(self, dialect: Option<u8>) -> QueryOptions {
         QueryOptions {
             scorer: nazo_state::native::search::Scorer::parse(self.scorer).unwrap_or_default(),
@@ -140,6 +243,18 @@ impl Settings {
     }
     pub(crate) fn set(&mut self, name: &[u8], raw: &[u8]) -> io::Result<()> {
         match name.to_ascii_uppercase().as_slice() {
+            b"TIMEOUT" => self.timeout = integer(raw, 0)? as u64,
+            b"ON_TIMEOUT" => {
+                self.on_timeout = if raw.eq_ignore_ascii_case(b"return") {
+                    TimeoutPolicy::Return
+                } else if raw.eq_ignore_ascii_case(b"return-strict") {
+                    TimeoutPolicy::ReturnStrict
+                } else if raw.eq_ignore_ascii_case(b"fail") {
+                    TimeoutPolicy::Fail
+                } else {
+                    return Err(invalid("SEARCH_VALUE_BAD Invalid ON_TIMEOUT value"));
+                };
+            }
             b"DEFAULT_DIALECT" => {
                 let value = integer(raw, 1)?;
                 if value > 4 {
@@ -154,7 +269,12 @@ impl Settings {
                     b"BM25STD".as_slice(),
                     b"BM25STD.NORM",
                     b"BM25STD.TANH",
+                    b"BM25",
+                    b"TFIDF",
+                    b"TFIDF.DOCNORM",
+                    b"DISMAX",
                     b"DOCSCORE",
+                    b"HAMMING",
                 ]
                 .into_iter()
                 .find(|s| *s == raw)
@@ -227,6 +347,8 @@ impl Settings {
     }
     fn value(self, name: &[u8]) -> Vec<u8> {
         let value = match name {
+            b"TIMEOUT" => return self.timeout.to_string().into_bytes(),
+            b"ON_TIMEOUT" => return self.on_timeout.bytes().to_vec(),
             b"DEFAULT_SCORER" => return self.scorer.to_vec(),
             b"DEFAULT_DIALECT" => self.dialect as usize,
             b"MAXSEARCHRESULTS" => self.max_search,
@@ -285,7 +407,7 @@ pub(super) fn command(
                 .ok_or_else(|| invalid("ERR search indexing configuration is unavailable"))?
                 .set_indexing_options(nazo_state::native::search::IndexingOptions {
                     min_stem: next.min_stem as u32,
-                    min_phonetic: next.min_phonetic as u32,
+                    min_phonetic: next.min_phonetic.min(u32::MAX as usize) as u32,
                 })?;
         }
         *settings = next;

@@ -66,39 +66,58 @@ pub(super) fn unescape(raw: &[u8]) -> Cow<'_, [u8]> {
     Cow::Owned(out)
 }
 
-pub(super) fn tokens(raw: &[u8]) -> impl Iterator<Item = Cow<'_, [u8]>> {
-    struct Tokens<'a>(&'a [u8]);
-    impl<'a> Iterator for Tokens<'a> {
-        type Item = Cow<'a, [u8]>;
-        fn next(&mut self) -> Option<Self::Item> {
-            loop {
-                if self.0.is_empty() {
-                    return None;
-                }
-                let mut end = 0;
-                let mut escaped = false;
-                while end < self.0.len() {
-                    let byte = self.0[end];
-                    if byte == 0 || separator(byte) && !escaped {
-                        break;
-                    }
-                    escaped = !escaped && byte == b'\\';
-                    end += 1;
-                }
-                let token = &self.0[..end];
-                self.0 = if end == self.0.len() || self.0[end] == 0 {
-                    &[]
-                } else {
-                    &self.0[end + 1..]
-                };
-                let token = unescape(token);
-                if !token.is_empty() {
-                    return Some(token);
-                }
+fn token_span(raw: &[u8], at: &mut usize) -> Option<std::ops::Range<usize>> {
+    if *at >= raw.len() {
+        return None;
+    }
+    let start = *at;
+    let mut escaped = false;
+    while *at < raw.len() {
+        let byte = raw[*at];
+        if byte == 0 || separator(byte) && !escaped {
+            break;
+        }
+        escaped = !escaped && byte == b'\\';
+        *at += 1;
+    }
+    let end = *at;
+    *at = if end == raw.len() || raw[end] == 0 {
+        raw.len()
+    } else {
+        end + 1
+    };
+    Some(start..end)
+}
+
+fn ordinary_spans(raw: &[u8]) -> impl Iterator<Item = (Cow<'_, [u8]>, std::ops::Range<usize>)> {
+    let mut at = 0;
+    std::iter::from_fn(move || {
+        loop {
+            let span = token_span(raw, &mut at)?;
+            let token = unescape(&raw[span.clone()]);
+            if !token.is_empty() {
+                return Some((token, span));
             }
         }
-    }
-    Tokens(raw)
+    })
+}
+
+pub(super) fn tokens(raw: &[u8]) -> impl Iterator<Item = Cow<'_, [u8]>> {
+    ordinary_spans(raw).map(|(token, _)| token)
+}
+
+pub(super) fn spans(
+    language: Language,
+    raw: &[u8],
+) -> impl Iterator<Item = (Cow<'_, [u8]>, std::ops::Range<usize>)> {
+    let mut ordinary = ordinary_spans(raw);
+    let mut chinese = (language == Language::Chinese).then(|| chinese::spans(raw));
+    std::iter::from_fn(move || match &mut chinese {
+        Some(chinese) => chinese
+            .next()
+            .map(|(token, range)| (Cow::Owned(token), range)),
+        None => ordinary.next(),
+    })
 }
 
 pub(super) fn tokens_for(language: Language, raw: &[u8]) -> impl Iterator<Item = Cow<'_, [u8]>> {

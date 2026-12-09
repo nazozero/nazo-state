@@ -98,8 +98,11 @@ def collect_flows(args, inventory):
                                       role == "candidate", "yes")
 
         def acl_file_launch(stack, role):
-            return acl_cases.launch(stack, args.redis_server if role == "reference" else args.nazo,
-                                    role == "candidate", aclfile="user default on nopass ~* &* +@all\n")
+            directory = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+            port = acl_cases.launch(stack, args.redis_server if role == "reference" else args.nazo,
+                                    role == "candidate", aclfile="user default on nopass ~* &* +@all\n",
+                                    directory=directory)
+            return port, directory / "users.acl"
 
         def native_launch(stack, role):
             if role == "reference":
@@ -128,7 +131,7 @@ def collect_flows(args, inventory):
         for protocol in (2, 3):
             compare("ACL live permissions", protocol, acl_cases, standard_launch, acl_cases.exercise)
             compare("ACL file reload and denial log", protocol, acl_cases, acl_file_launch,
-                    acl_cases.persisted_permissions)
+                    lambda fixture, version: acl_cases.persisted_permissions(fixture[0], version, fixture[1]))
             compare("client lifecycle", protocol, client_cases, standard_launch, client_cases.run_at)
             compare("DEBUG reload", protocol, debug_cases, debug_launch, debug_cases.exercise)
             compare("Stream delivery and clocks", protocol, streams, native_launch, streams.exchange)

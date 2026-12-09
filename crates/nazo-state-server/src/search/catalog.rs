@@ -290,12 +290,8 @@ impl State {
         let expired: Vec<_> = self
             .idle
             .iter()
-            .filter_map(|(name, timer)| {
-                timer
-                    .deadline
-                    .is_some_and(|deadline| deadline <= now)
-                    .then(|| name.clone())
-            })
+            .filter(|(_, timer)| timer.deadline.is_some_and(|deadline| deadline <= now))
+            .map(|(name, _)| name.clone())
             .collect();
         for name in expired {
             let mut bytes = b"FT.DROPINDEX".to_vec();

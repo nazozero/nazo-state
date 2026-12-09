@@ -3,6 +3,26 @@ import json
 import search_schema
 
 
+def normalize(command, reply):
+    # RESP2 represents each returned document's attribute map as field/value
+    # pairs. Hash iteration order is not a document-order or content contract.
+    # Keep the document sequence and every field/value exactly as observed.
+    if command[0] != 'FT.SEARCH' or reply[0] != '*':
+        return reply
+    result = []
+    for item in reply[1]:
+        if item[0] == '*' and len(item[1]) % 2 == 0 and all(
+                key[0] == '$' for key in item[1][::2]):
+            pairs = sorted(zip(item[1][::2], item[1][1::2]), key=lambda pair: pair[0])
+            item = ['*', [part for pair in pairs for part in pair]]
+        result.append(item)
+    return ['*', result]
+
+
+def compare(command, actual, expected):
+    return normalize(command, actual) == normalize(command, expected)
+
+
 def cases():
     choices = [[], ['WITHCOUNT'], ['WITHOUTCOUNT'], ['TIMEOUT', 0], ['TIMEOUT', 1],
                ['TIMEOUT', -1], ['TIMEOUT', 'bad'], ['TIMEOUT'], ['FORMAT'],
@@ -51,4 +71,5 @@ def cases():
 
 if __name__ == '__main__':
     search_schema.cases = cases
+    search_schema.compare = compare
     search_schema.main()

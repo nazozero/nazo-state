@@ -46,9 +46,9 @@ pub(crate) fn crc64(bytes: &[u8]) -> u64 {
         table
     };
     let mut crc = 0_u64;
-    let mut chunks = bytes.chunks_exact(8);
-    for chunk in &mut chunks {
-        let word = crc ^ u64::from_le_bytes(chunk.try_into().unwrap());
+    let (chunks, remainder) = bytes.as_chunks::<8>();
+    for chunk in chunks {
+        let word = crc ^ u64::from_le_bytes(*chunk);
         crc = TABLE[7][(word & 255) as usize]
             ^ TABLE[6][((word >> 8) & 255) as usize]
             ^ TABLE[5][((word >> 16) & 255) as usize]
@@ -58,7 +58,7 @@ pub(crate) fn crc64(bytes: &[u8]) -> u64 {
             ^ TABLE[1][((word >> 48) & 255) as usize]
             ^ TABLE[0][(word >> 56) as usize];
     }
-    for &byte in chunks.remainder() {
+    for &byte in remainder {
         crc = (crc >> 8) ^ TABLE[0][((crc ^ u64::from(byte)) & 255) as usize];
     }
     crc
@@ -204,12 +204,14 @@ fn decode(
     }
     Ok((image, protected, database))
 }
+type DecodedPrefix = (Image, BTreeSet<Vec<u8>>, u64, usize);
+
 fn decode_prefix(
     bytes: &[u8],
     databases: crate::database::DatabaseLimit,
     stream_config: nazo_state::native::StreamConfig,
     array_config: nazo_state::native::ArrayConfig,
-) -> Result<(Image, BTreeSet<Vec<u8>>, u64, usize), String> {
+) -> Result<DecodedPrefix, String> {
     let mut body = bytes;
     if take(&mut body, 5)? != b"REDIS" {
         return Err("invalid RDB signature".into());

@@ -6,6 +6,7 @@ pub(super) fn parse<'q>(
     idx: &SearchIndex,
     q: &'q [u8],
     options: QueryOptions,
+    parameters: Option<&crate::native::search::QueryParameters<'_>>,
 ) -> io::Result<Node<'q>> {
     if q.len() > 64 * 1024 {
         return Err(super::invalid("ERR search expression exceeds limit"));
@@ -16,6 +17,7 @@ pub(super) fn parse<'q>(
         at: 0,
         operations: 0,
         options,
+        parameters,
     };
     parser.space();
     if parser.at == q.len() {
@@ -80,14 +82,15 @@ pub(super) fn parse<'q>(
     Ok(root)
 }
 
-struct Parser<'i, 'q> {
+struct Parser<'i, 'q, 'p, 'v> {
     idx: &'i SearchIndex,
     q: &'q [u8],
     at: usize,
     operations: usize,
     options: QueryOptions,
+    parameters: Option<&'p crate::native::search::QueryParameters<'v>>,
 }
-impl<'q> Parser<'_, 'q> {
+impl<'q> Parser<'_, 'q, '_, '_> {
     fn syntax(&self, offset: usize, near: &[u8]) -> io::Error {
         field_error("Syntax error", offset, near)
     }
@@ -232,7 +235,7 @@ impl<'q> Parser<'_, 'q> {
                     std::str::from_utf8(&value)
                         .ok()
                         .and_then(|value| value.parse::<f64>().ok())
-                        .filter(|value| !(*value < 0.))
+                        .filter(|value| value.partial_cmp(&0.) != Some(std::cmp::Ordering::Less))
                         .ok_or_else(invalid)?,
                 );
             } else if name.eq_ignore_ascii_case(b"slop") {
@@ -477,9 +480,87 @@ impl<'q> Parser<'_, 'q> {
             if fields.len() != 1 {
                 return Err(self.syntax(start, raw_names));
             }
+            if numeric {
+                let words: Vec<_> = whitespace_words(raw)
+                    .filter(|word| !word.is_empty())
+                    .collect();
+                let predicate_word = words.first().copied().unwrap_or_default();
+                let geometry = !predicate_word.is_empty()
+                    && predicate_word.iter().all(u8::is_ascii_alphabetic)
+                    && !predicate_word.eq_ignore_ascii_case(b"inf")
+                    && !predicate_word.eq_ignore_ascii_case(b"nan");
+                if geometry {
+                    let Some(parameter) = words.get(1).filter(|word| word.starts_with(b"$")) else {
+                        let Some(near) = words.get(1).copied() else {
+                            return Err(self.syntax(raw_start + raw.len(), predicate_word));
+                        };
+                        let offset = near.as_ptr().addr() - self.q.as_ptr().addr();
+                        let remaining = &self.q[offset..raw_start + raw.len()];
+                        let near = if matches!(remaining.first(), Some(b'\"' | b'\'')) {
+                            let end = remaining[1..]
+                                .iter()
+                                .position(|byte| *byte == remaining[0])
+                                .map_or(remaining.len(), |i| i + 1);
+                            &remaining[1..end]
+                        } else {
+                            let mut end = 0;
+                            while end < remaining.len() {
+                                if remaining[end] == b'\\' {
+                                    end = (end + 2).min(remaining.len());
+                                } else if remaining[end].is_ascii_whitespace()
+                                    || b"(){}[]".contains(&remaining[end])
+                                {
+                                    break;
+                                } else {
+                                    end += 1;
+                                }
+                            }
+                            &remaining[..end]
+                        };
+                        return Err(self.syntax(offset, near));
+                    };
+                    if words.len() != 2 {
+                        return Err(field_error(
+                            "Syntax error: expecting vector similarity range command",
+                            predicate_word.as_ptr().addr() - self.q.as_ptr().addr(),
+                            predicate_word,
+                        ));
+                    }
+                    let predicate = crate::native::search::geometry::Predicate::parse(predicate_word)
+                        .ok_or_else(|| super::invalid(format!(
+                            "SEARCH_SYNTAX Syntax error: Expecting a geoshape predicate at offset {}",
+                            parameter.as_ptr().addr() - self.q.as_ptr().addr()
+                        )))?;
+                    let FieldKind::GeoShape(coordinates) = self.idx.schema.fields[field].kind
+                    else {
+                        return Err(field_error("Expected a GEOSHAPE field", start, raw_names));
+                    };
+                    let name = &parameter[1..];
+                    let wkt = self
+                        .parameters
+                        .and_then(|parameters| parameters.get(name))
+                        .ok_or_else(|| {
+                            super::invalid(format!(
+                                "SEARCH_PARAM_MISSING No such parameter `{}`",
+                                String::from_utf8_lossy(name)
+                            ))
+                        })?;
+                    let shape = crate::native::search::geometry::Shape::parse(wkt, coordinates)
+                        .map_err(|message| {
+                            super::invalid(format!(
+                                "SEARCH_VALUE_BAD Error querying geoshape index: {message}"
+                            ))
+                        })?;
+                    return Ok(Node::GeoShape {
+                        field,
+                        predicate,
+                        wkt: wkt.to_vec(),
+                        shape,
+                    });
+                }
+            }
             let geo = numeric
-                && raw
-                    .split(u8::is_ascii_whitespace)
+                && whitespace_words(raw)
                     .filter(|word| !word.is_empty())
                     .count()
                     == 4;
@@ -507,8 +588,7 @@ impl<'q> Parser<'_, 'q> {
                 ));
             }
             if geo {
-                let words: Vec<_> = raw
-                    .split(u8::is_ascii_whitespace)
+                let words: Vec<_> = whitespace_words(raw)
                     .filter(|word| !word.is_empty())
                     .collect();
                 let number = |raw: &[u8]| {
@@ -562,9 +642,7 @@ impl<'q> Parser<'_, 'q> {
                 return Ok(Node::Empty);
             }
             return if numeric {
-                let mut words = raw
-                    .split(u8::is_ascii_whitespace)
-                    .filter(|word| !word.is_empty());
+                let mut words = whitespace_words(raw).filter(|word| !word.is_empty());
                 let lo = bound(words.next().ok_or_else(|| self.syntax(raw_start, raw))?)?;
                 let hi = bound(words.next().ok_or_else(|| self.syntax(raw_start, raw))?)?;
                 if words.next().is_some() {
@@ -812,5 +890,25 @@ fn term(raw: &[u8], offset: usize, dialect: u8) -> io::Result<Term<'_>> {
     Ok(Term {
         raw,
         kind: TermKind::Word,
+    })
+}
+
+fn whitespace_words(raw: &[u8]) -> impl Iterator<Item = &[u8]> {
+    let mut at = 0;
+    std::iter::from_fn(move || {
+        while raw.get(at).is_some_and(u8::is_ascii_whitespace) {
+            at += 1;
+        }
+        let start = at;
+        while let Some(&byte) = raw.get(at) {
+            if byte == b'\\' {
+                at = (at + 2).min(raw.len());
+            } else if byte.is_ascii_whitespace() {
+                break;
+            } else {
+                at += 1;
+            }
+        }
+        (start != at).then_some(&raw[start..at])
     })
 }

@@ -154,6 +154,7 @@ pub(super) fn write(
         let extra = match &f.kind {
             FieldKind::Text | FieldKind::Tag(_) => 1,
             FieldKind::Numeric | FieldKind::Geo => 0,
+            FieldKind::GeoShape(_) => 1,
             FieldKind::Vector(v) => {
                 4 + match v.algorithm {
                     Algorithm::Flat => 0,
@@ -212,6 +213,10 @@ pub(super) fn write(
             }
             FieldKind::Numeric => pair(out, b"type", b"NUMERIC"),
             FieldKind::Geo => pair(out, b"type", b"GEO"),
+            FieldKind::GeoShape(coordinates) => {
+                pair(out, b"type", b"GEOSHAPE");
+                pair(out, b"coord_system", coordinates.name());
+            }
             FieldKind::Vector(v) => {
                 pair(out, b"type", b"VECTOR");
                 pair(
@@ -301,7 +306,7 @@ pub(super) fn write(
         (b"tag_overhead_sz_mb", stats.tag_bytes),
         (b"text_overhead_sz_mb", stats.text_bytes),
         (b"total_index_memory_sz_mb", stats.memory_bytes()),
-        (b"geoshapes_sz_mb", 0),
+        (b"geoshapes_sz_mb", stats.geometry_bytes),
         (b"offset_vectors_sz_mb", 0),
     ] {
         simple(out, name);

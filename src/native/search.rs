@@ -1,6 +1,8 @@
 //! A secondary index over Redis hash or JSON documents.
 pub mod expression;
+mod geometry;
 mod graph;
+pub use geometry::Coordinates;
 pub mod order;
 mod positions;
 mod projection;
@@ -13,7 +15,9 @@ mod selection;
 mod statistics;
 pub use scoring::{ScoreExplanation, Scorer};
 pub use statistics::{IndexErrors, IndexFailure, IndexStatistics};
+mod presentation;
 mod text;
+pub use presentation::{SummaryOptions, TextMatches, TextPresentation, TextSpan};
 use std::time::Instant;
 pub use text::{Language, default_stopwords};
 pub fn validate_language(language: &str) -> io::Result<()> {
@@ -37,6 +41,43 @@ pub struct QueryOptions {
     pub slop: Option<usize>,
     pub in_order: bool,
     pub phonetic: Option<bool>,
+    pub expander: Expander,
+    /// Override the dialect's query optimization mode.
+    pub optimize: Option<bool>,
+    /// A caller-selected execution deadline. None avoids clock reads.
+    pub deadline: Option<Instant>,
+    /// Retain resolved terms only when the caller will render text fragments.
+    pub collect_text_matches: bool,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub enum Expander {
+    #[default]
+    Default,
+    Stem,
+    Phonetic,
+    Synonym,
+    None,
+}
+impl Expander {
+    pub fn parse(name: &[u8]) -> Self {
+        match name {
+            b"DEFAULT" => Self::Default,
+            b"SBSTEM" => Self::Stem,
+            b"PHONETIC" => Self::Phonetic,
+            b"SYNONYM" => Self::Synonym,
+            _ => Self::None,
+        }
+    }
+    fn stems(self) -> bool {
+        matches!(self, Self::Default | Self::Stem)
+    }
+    fn synonyms(self) -> bool {
+        matches!(self, Self::Default | Self::Synonym)
+    }
+    fn phonetics(self, enabled: bool) -> bool {
+        self == Self::Phonetic || self == Self::Default && enabled
+    }
 }
 
 /// Typed predicates supplied by the legacy FILTER and GEOFILTER command
@@ -57,6 +98,10 @@ pub enum QueryFilter<'a> {
     },
 }
 
+/// Query parameters remain distinct from source syntax. Geometry values, in
+/// particular, are supplied as parameters rather than parsed query fragments.
+pub type QueryParameters<'a> = BTreeMap<&'a [u8], &'a [u8]>;
+
 impl Default for QueryOptions {
     fn default() -> Self {
         Self {
@@ -72,8 +117,28 @@ impl Default for QueryOptions {
             slop: None,
             in_order: false,
             phonetic: None,
+            expander: Expander::default(),
+            optimize: None,
+            deadline: None,
+            collect_text_matches: false,
         }
     }
+}
+
+impl QueryOptions {
+    pub fn check_deadline(self) -> io::Result<()> {
+        check_deadline(self.deadline)
+    }
+}
+
+fn check_deadline(deadline: Option<Instant>) -> io::Result<()> {
+    if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+        return Err(io::Error::new(
+            io::ErrorKind::TimedOut,
+            "SEARCH_TIMEOUT Timeout limit was reached",
+        ));
+    }
+    Ok(())
 }
 
 /// Tokenization rules are captured with each indexed document. Changing the
@@ -100,6 +165,7 @@ pub struct QueryResults<'a> {
     pub postings_read: usize,
     /// Whether default result order uses score rather than document sequence.
     pub rank_by_score: bool,
+    pub text_matches: Option<TextMatches>,
 }
 
 #[derive(Clone, Copy)]
@@ -172,6 +238,7 @@ pub enum FieldKind {
     Tag(u8),
     Numeric,
     Geo,
+    GeoShape(Coordinates),
     Vector(VectorField),
 }
 #[derive(Clone, Serialize, Deserialize, PartialEq)]
@@ -238,6 +305,16 @@ pub struct Schema {
 }
 
 impl Precision {
+    fn norm_f32(self, coordinates: impl Iterator<Item = f32>) -> f32 {
+        if self == Self::Float32 {
+            coordinates
+                .map(|value| f64::from(value) * f64::from(value))
+                .sum::<f64>()
+                .sqrt() as f32
+        } else {
+            coordinates.map(|value| value * value).sum::<f32>().sqrt()
+        }
+    }
     fn normalized(self, value: f32) -> f32 {
         match self {
             Self::Float16 => half::f16::from_f32(value).to_f32(),
@@ -310,10 +387,8 @@ impl Metric {
                 Self::L2 => pairs().map(|(a, b)| (a - b) * (a - b)).sum(),
                 Self::Ip => 1.0 - pairs().map(|(a, b)| a * b).sum::<f32>(),
                 Self::Cosine => {
-                    let x = pairs().map(|(a, _)| a * a).sum::<f32>().sqrt();
-                    let y = pairs().map(|(_, b)| b * b).sum::<f32>().sqrt();
-                    let x = if x == 0. { 1. } else { x };
-                    let y = if y == 0. { 1. } else { y };
+                    let x = precision.norm_f32(a.iter().map(|&value| value as f32));
+                    let y = precision.norm_f32(b.iter().map(|&value| value as f32));
                     1. - pairs()
                         .map(|(a, b)| precision.normalized(a / x) * precision.normalized(b / y))
                         .sum::<f32>()
@@ -326,8 +401,6 @@ impl Metric {
             Self::Cosine => {
                 let x = a.iter().map(|a| a * a).sum::<f64>().sqrt();
                 let y = b.iter().map(|b| b * b).sum::<f64>().sqrt();
-                let x = if x == 0. { 1. } else { x };
-                let y = if y == 0. { 1. } else { y };
                 1. - a.iter().zip(b).map(|(a, b)| (a / x) * (b / y)).sum::<f64>()
             }
         }
@@ -347,6 +420,7 @@ struct DocumentMetadata {
     score: f64,
     payload: Option<std::ops::Range<usize>>,
     missing: Vec<usize>,
+    shapes: Vec<(usize, Arc<geometry::Shape>)>,
 }
 struct Document {
     extras: Option<Box<DocumentMetadata>>,
@@ -381,6 +455,9 @@ impl Document {
     fn missing(&self) -> &[usize] {
         self.extras.as_ref().map_or(&[], |extras| &extras.missing)
     }
+    fn shapes(&self) -> &[(usize, Arc<geometry::Shape>)] {
+        self.extras.as_ref().map_or(&[], |extras| &extras.shapes)
+    }
 }
 
 #[derive(Default)]
@@ -394,6 +471,7 @@ struct Data {
     // when a suspended pipeline needs to resolve those IDs again.
     sequences: Option<BTreeMap<u64, Vec<u8>>>,
     numbers: BTreeMap<(usize, u64), BTreeSet<Vec<u8>>>,
+    geometry: BTreeMap<usize, geometry::Index>,
     terms: BTreeMap<(usize, Vec<u8>), BTreeSet<Vec<u8>>>,
     missing: BTreeMap<usize, BTreeSet<Vec<u8>>>,
     // One count per global TEXT term avoids rebuilding cross-field unions for
@@ -509,6 +587,73 @@ impl DocumentFields {
     }
 }
 
+/// Test current content without copying fields that are outside a result page.
+pub fn document_is_live(kind: DocumentKind, raw: &[u8], now: u64) -> io::Result<bool> {
+    match kind {
+        DocumentKind::Json if raw.starts_with(&[super::ESC, b'j']) => {
+            json::body(raw)?;
+            Ok(true)
+        }
+        DocumentKind::Hash
+            if raw.first() == Some(&super::ESC)
+                && raw
+                    .get(1)
+                    .is_some_and(|tag| matches!(tag, b'h' | b'H' | b'e' | b'E')) =>
+        {
+            // Counting an off-page hit needs no owned fields. The same visitor
+            // validates the encoding and excludes expired hash fields.
+            super::visit_hash_fields(raw, now, |_, _, _| Ok(())).map(|count| count != 0)
+        }
+        _ => Ok(false),
+    }
+}
+
+/// Load one current field without copying the rest of the source document.
+pub fn document_field(
+    schema: &Schema,
+    raw: &[u8],
+    now: u64,
+    name: &[u8],
+    dialect: u8,
+) -> io::Result<Option<expression::Value<'static>>> {
+    let field = schema.fields.iter().find(|field| field.name == name);
+    let source = field.map_or(name, |field| field.source.as_slice());
+    match schema.source {
+        DocumentKind::Json if raw.starts_with(&[super::ESC, b'j']) => {
+            if !source.starts_with(b"$") {
+                return Ok(None);
+            }
+            let Some(encoded) = json::project_fields(raw, &DocumentPath::parse(source)?)? else {
+                return Ok(None);
+            };
+            let values: Vec<Value> = serde_json::from_slice(&encoded).map_err(io::Error::other)?;
+            json_expression(&values, Some(encoded), false, dialect)
+        }
+        DocumentKind::Hash
+            if raw.first() == Some(&super::ESC)
+                && raw
+                    .get(1)
+                    .is_some_and(|tag| matches!(tag, b'h' | b'H' | b'e' | b'E')) =>
+        {
+            let mut result = None;
+            super::visit_hash_fields(raw, now, |key, value, _| {
+                if key == source {
+                    result = Some(
+                        if field.is_some_and(|field| matches!(field.kind, FieldKind::Numeric)) {
+                            expression::Value::Number(super::parse_float(value)?)
+                        } else {
+                            expression::Value::Bytes(std::borrow::Cow::Owned(value.to_vec()))
+                        },
+                    );
+                }
+                Ok(())
+            })?;
+            Ok(result)
+        }
+        _ => Ok(None),
+    }
+}
+
 /// Decode current document content for RETURN/LOAD, independently of index facts.
 pub fn document_fields(
     kind: DocumentKind,
@@ -539,6 +684,53 @@ pub fn document_fields(
             Ok((!fields.is_empty()).then_some(DocumentFields::Hash(fields)))
         }
     }
+}
+
+fn json_expression(
+    values: &[Value],
+    encoded: Option<Vec<u8>>,
+    cached: bool,
+    dialect: u8,
+) -> io::Result<Option<expression::Value<'static>>> {
+    use expression::{DualValue, Value as ExprValue};
+    use std::borrow::Cow;
+    let Some(first) = values.first() else {
+        return Ok(None);
+    };
+    if cached && values.len() == 1 && !first.is_array() {
+        return Ok((!first.is_null()).then(|| schema::json_value(first).into_owned()));
+    }
+    if cached || dialect >= 3 {
+        let first_scalar = match first {
+            Value::Array(values) => values.first(),
+            value => Some(value),
+        };
+        let Some(first_scalar) = first_scalar else {
+            return Ok(None);
+        };
+        let rendered = if dialect >= 3 {
+            match encoded {
+                Some(encoded) => encoded,
+                None => serde_json::to_vec(values).map_err(io::Error::other)?,
+            }
+        } else {
+            match search_value(first.clone()) {
+                SearchValue::Bytes(value) => value.into_owned(),
+                SearchValue::Number(value) => expression::format_number(value).into_bytes(),
+                SearchValue::Null => b"null".to_vec(),
+            }
+        };
+        return Ok(Some(ExprValue::Dual(Box::new(DualValue {
+            value: schema::json_value(first_scalar).into_owned(),
+            rendered: Cow::Owned(rendered),
+            render_first: dialect < 3,
+        }))));
+    }
+    Ok(Some(match search_value(first.clone()) {
+        SearchValue::Bytes(value) => ExprValue::Bytes(value),
+        SearchValue::Number(value) => ExprValue::Number(value),
+        SearchValue::Null => ExprValue::Null,
+    }))
 }
 
 impl SearchMatch<'_> {
@@ -671,8 +863,16 @@ impl SearchMatch<'_> {
         dialect: u8,
         retained: bool,
     ) -> io::Result<Option<expression::Value<'_>>> {
-        use expression::{DualValue, Value as ExprValue};
-        use std::borrow::Cow;
+        use expression::Value as ExprValue;
+        if retained
+            && schema.fields.iter().any(|field| {
+                field.name == name
+                    && field.options.sortable
+                    && matches!(field.kind, FieldKind::GeoShape(_))
+            })
+        {
+            return Ok(None);
+        }
         let numeric = schema
             .fields
             .iter()
@@ -716,43 +916,7 @@ impl SearchMatch<'_> {
             };
             (values, None)
         };
-        let Some(first) = values.first() else {
-            return Ok(None);
-        };
-        if cached && values.len() == 1 && !first.is_array() {
-            return Ok((!first.is_null()).then(|| schema::json_value(first).into_owned()));
-        }
-        if cached || dialect >= 3 {
-            let first_scalar = match first {
-                Value::Array(values) => values.first(),
-                value => Some(value),
-            };
-            let Some(first_scalar) = first_scalar else {
-                return Ok(None);
-            };
-            let rendered = if dialect >= 3 {
-                match encoded {
-                    Some(encoded) => encoded,
-                    None => serde_json::to_vec(&values).map_err(io::Error::other)?,
-                }
-            } else {
-                match search_value(first.clone()) {
-                    SearchValue::Bytes(value) => value.into_owned(),
-                    SearchValue::Number(value) => expression::format_number(value).into_bytes(),
-                    SearchValue::Null => b"null".to_vec(),
-                }
-            };
-            return Ok(Some(ExprValue::Dual(Box::new(DualValue {
-                value: schema::json_value(first_scalar).into_owned(),
-                rendered: Cow::Owned(rendered),
-                render_first: dialect < 3,
-            }))));
-        }
-        Ok(Some(match search_value(first.clone()) {
-            SearchValue::Bytes(value) => ExprValue::Bytes(value),
-            SearchValue::Number(value) => ExprValue::Number(value),
-            SearchValue::Null => ExprValue::Null,
-        }))
+        json_expression(&values, encoded, cached, dialect)
     }
 
     /// JSON dialects 3 and 4 expose all matched values while sorting and
@@ -1007,7 +1171,7 @@ impl SearchIndex {
         shard: usize,
         name: &[u8],
         raw: Arc<[u8]>,
-    ) -> io::Result<Option<Document>> {
+    ) -> io::Result<(Option<Document>, Vec<statistics::Rejection>)> {
         if raw.len() > 8 * 1024 * 1024 {
             return Err(invalid("ERR document exceeds search index limit"));
         }
@@ -1054,7 +1218,7 @@ impl SearchIndex {
             .map(|column| projection::metadata(column.value))
             .transpose()?;
         if metadata.as_ref().is_some_and(|metadata| !metadata.admitted) {
-            return Ok(None);
+            return Ok((None, Vec::new()));
         }
         let stemmer = metadata
             .as_ref()
@@ -1062,7 +1226,9 @@ impl SearchIndex {
             .map(text::stemmer)
             .transpose()?;
         let document_stemmer = stemmer.as_ref().unwrap_or(&self.stemmer);
+        let mut warnings = Vec::new();
         let mut extras = DocumentMetadata {
+            shapes: Vec::new(),
             score: metadata.as_ref().map_or(1., |metadata| metadata.score),
             payload: metadata
                 .as_ref()
@@ -1163,7 +1329,25 @@ impl SearchIndex {
                     doc.vectors.insert(i, vector.into());
                     continue;
                 }
-                if matches!(field.kind, FieldKind::Numeric) {
+                if matches!(field.kind, FieldKind::GeoShape(_)) {
+                    if values.len() > 1 {
+                        return Err(statistics::rejected(
+                            i,
+                            "SEARCH_GENERIC GEOMETRY field does not support array type",
+                        ));
+                    }
+                    match values.into_iter().next().unwrap() {
+                        Value::String(value) => strings.push(value.into_bytes()),
+                        Value::Null => {}
+                        Value::Object(_) => {
+                            return Err(statistics::rejected(
+                                i,
+                                "SEARCH_GENERIC Object type is not supported",
+                            ));
+                        }
+                        value => return Err(statistics::json_type(i, &value)),
+                    }
+                } else if matches!(field.kind, FieldKind::Numeric) {
                     // A direct array and a multi-match path both index every
                     // number. Nulls are skipped; a non-numeric member rejects
                     // the complete document, never just that array element.
@@ -1333,6 +1517,20 @@ impl SearchIndex {
                         charge(&mut doc.bytes, 128 + name.len())?;
                         doc.numbers.entry(i).or_default().push(point.score());
                     }
+                    FieldKind::GeoShape(coordinates) => {
+                        match geometry::Shape::parse(&value, coordinates) {
+                            Ok(shape) => {
+                                charge(&mut doc.bytes, shape.bytes() + 128 + name.len())?;
+                                extras.shapes.push((i, Arc::new(shape)));
+                            }
+                            Err(message) => warnings.push(statistics::Rejection {
+                                field: i,
+                                message: format!(
+                                    "SEARCH_VALUE_BAD Error indexing geoshape: {message}"
+                                ),
+                            }),
+                        }
+                    }
                     FieldKind::Vector(_) => unreachable!(),
                 }
             }
@@ -1344,11 +1542,14 @@ impl SearchIndex {
         if (extras.score as f32).to_bits() != 1f32.to_bits()
             || extras.payload.is_some()
             || !extras.missing.is_empty()
+            || !extras.shapes.is_empty()
         {
             charge(
                 &mut doc.bytes,
                 std::mem::size_of::<DocumentMetadata>()
                     + extras.missing.capacity() * std::mem::size_of::<usize>()
+                    + extras.shapes.capacity()
+                        * std::mem::size_of::<(usize, Arc<geometry::Shape>)>()
                     + extras.missing.len() * (128 + name.len()),
             )?;
             doc.extras = Some(Box::new(extras));
@@ -1368,7 +1569,7 @@ impl SearchIndex {
         }
         doc.terms.sort_unstable();
         doc.terms.dedup();
-        Ok(Some(doc))
+        Ok((Some(doc), warnings))
     }
 
     /// Refresh from an atomic source snapshot. Cross-shard comparisons, decoding,
@@ -1607,7 +1808,12 @@ impl SearchIndex {
                 let mut rejected = false;
                 let parsed =
                     match self.parse_document(change.shard, &change.display, Arc::clone(&raw)) {
-                        Ok(parsed) => parsed,
+                        Ok((parsed, warnings)) => {
+                            for warning in warnings {
+                                self.counters.reject(&change.display, warning);
+                            }
+                            parsed
+                        }
                         Err(error) if statistics::rejection(&error) => {
                             let error = *error
                                 .into_inner()
@@ -1654,6 +1860,13 @@ impl SearchIndex {
                                 .or_default()
                                 .insert(change.source.clone());
                         }
+                    }
+                    for (field, shape) in doc.shapes() {
+                        self.data
+                            .geometry
+                            .entry(*field)
+                            .or_default()
+                            .insert(&change.source, shape);
                     }
                     for &field in doc.missing() {
                         self.data
@@ -1744,6 +1957,16 @@ impl SearchIndex {
                 self.data.bytes -= 64 + source.len();
             }
             self.data.length -= doc.length;
+            for (field, shape) in doc.shapes() {
+                if let std::collections::btree_map::Entry::Occupied(mut entry) =
+                    self.data.geometry.entry(*field)
+                {
+                    entry.get_mut().remove(name, shape);
+                    if entry.get().is_empty() {
+                        entry.remove();
+                    }
+                }
+            }
             for word in doc.frequencies.keys() {
                 if let std::collections::btree_map::Entry::Occupied(mut entry) =
                     self.data.term_documents.entry(word.clone())
@@ -1926,8 +2149,19 @@ impl SearchIndex {
         options: QueryOptions,
         filters: &[QueryFilter<'_>],
     ) -> io::Result<QueryResults<'a>> {
+        self.query_with_parameters(filter, knn, options, filters, None)
+    }
+
+    pub fn query_with_parameters<'a>(
+        &'a self,
+        filter: &[u8],
+        knn: Option<Knn<'_>>,
+        options: QueryOptions,
+        filters: &[QueryFilter<'_>],
+        parameters: Option<&QueryParameters<'_>>,
+    ) -> io::Result<QueryResults<'a>> {
         self.observe_query(options.dialect);
-        let plan = self.filter(filter, options, filters)?;
+        let plan = self.filter(filter, options, filters, parameters)?;
         let include = |key: &[u8]| plan.hits.as_ref().is_none_or(|s| s.contains(key));
         let rank = |doc: &Document| {
             if !plan.rank_by_score && !options.scores_requested && !options.explain_scores {
@@ -1974,8 +2208,9 @@ impl SearchIndex {
                 }
                 .min(size);
                 while limit > 0 {
+                    options.check_deadline()?;
                     let window = knn.ef.unwrap_or(v.ef_search);
-                    candidates = graph.nearest(&q, limit, window);
+                    candidates = graph.nearest_with_deadline(&q, limit, window, options)?;
                     let outside = knn.range.is_some_and(|(radius, epsilon)| {
                         candidates
                             .last()
@@ -1991,13 +2226,16 @@ impl SearchIndex {
                     limit = limit.saturating_mul(2).min(size);
                 }
             } else if v.algorithm == Algorithm::Flat {
-                candidates.extend(
-                    self.data
-                        .docs
-                        .keys()
-                        .filter(|n| include(n))
-                        .filter_map(|n| Some((n.clone(), exact(n)?))),
-                );
+                for (ordinal, name) in self.data.docs.keys().enumerate() {
+                    if ordinal & 255 == 0 {
+                        options.check_deadline()?;
+                    }
+                    if include(name)
+                        && let Some(distance) = exact(name)
+                    {
+                        candidates.push((name.clone(), distance));
+                    }
+                }
             }
             let mut scored = candidates
                 .into_iter()
@@ -2013,7 +2251,10 @@ impl SearchIndex {
                     .then(a.1.order.cmp(&b.1.order))
                     .then(a.0.cmp(b.0))
             });
-            for (name, doc, distance) in scored.into_iter().take(knn.count) {
+            for (ordinal, (name, doc, distance)) in scored.into_iter().take(knn.count).enumerate() {
+                if ordinal & 255 == 0 {
+                    options.check_deadline()?;
+                }
                 let (score, explanation) = rank(doc)?;
                 matches.push(SearchMatch {
                     explanation,
@@ -2040,7 +2281,10 @@ impl SearchIndex {
                 self.data.docs.iter().collect::<Vec<_>>()
             };
             docs.sort_unstable_by(|(ka, a), (kb, b)| a.order.cmp(&b.order).then(ka.cmp(kb)));
-            for (name, doc) in docs {
+            for (ordinal, (name, doc)) in docs.into_iter().enumerate() {
+                if ordinal & 255 == 0 {
+                    options.check_deadline()?;
+                }
                 let (score, explanation) = rank(doc)?;
                 matches.push(SearchMatch {
                     explanation,
@@ -2058,11 +2302,15 @@ impl SearchIndex {
                 });
             }
         }
+        options.check_deadline()?;
         Ok(QueryResults {
             matches,
             prefix_expansions_limited: plan.prefix_expansions_limited,
             postings_read: plan.postings_read,
             rank_by_score: plan.rank_by_score,
+            text_matches: options
+                .collect_text_matches
+                .then(|| TextMatches::new(plan.scoring, options.deadline)),
         })
     }
 }

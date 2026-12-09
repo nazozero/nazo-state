@@ -10,6 +10,47 @@ fn transaction(c: &mut EmbeddedConnection<'_, '_>, commands: &[&[&[u8]]]) -> Vec
     }
     c.command(&[b"EXEC"]).unwrap()
 }
+
+#[test]
+fn script_management_in_exec_does_not_require_running_script_admission() {
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let store = ByteStore::new(4);
+        let runtime = EmbeddedCommands::memory(&store);
+        let mut c = runtime.connect(version);
+        for command in [
+            &[b"SCRIPT".as_slice(), b"HELP"][..],
+            &[b"SCRIPT", b"DEBUG", b"NO"],
+            &[b"SCRIPT", b"KILL"],
+            &[b"SCRIPT", b"FLUSH", b"SYNC"],
+            &[b"FUNCTION", b"HELP"],
+        ] {
+            let direct = c.command(command).unwrap();
+            assert!(!direct.starts_with(b"-ERR unknown"));
+            let mut expected = b"*1\r\n".to_vec();
+            expected.extend(direct);
+            assert_eq!(transaction(&mut c, &[command]), expected, "{command:?}");
+        }
+        let loaded = c.command(&[b"SCRIPT", b"LOAD", b"return 17"]).unwrap();
+        assert!(loaded.starts_with(b"$40\r\n"));
+        let digest = &loaded[5..45];
+        ask(&mut c, &[b"SCRIPT", b"FLUSH"], b"+OK\r\n");
+        let mut expected = b"*2\r\n".to_vec();
+        expected.extend(&loaded);
+        expected.extend(b"*1\r\n:1\r\n");
+        assert_eq!(
+            transaction(
+                &mut c,
+                &[
+                    &[b"SCRIPT", b"LOAD", b"return 17"],
+                    &[b"SCRIPT", b"EXISTS", digest],
+                ]
+            ),
+            expected
+        );
+        ask(&mut c, &[b"EVALSHA", digest, b"0"], b":17\r\n");
+    }
+}
+
 fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
     let mut c = runtime.connect(version);
     assert_eq!(transaction(&mut c, &[&[b"AUTH",b"bad"],&[b"ACL",b"WHOAMI"]]),

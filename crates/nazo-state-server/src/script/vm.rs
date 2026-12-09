@@ -48,6 +48,7 @@ pub(super) struct Error {
     pub(super) trace: String,
     pub(super) syntax: bool,
     pub(super) reply: bool,
+    pub(super) ignore_error_stats: bool,
 }
 impl Error {
     pub(super) fn runtime(s: impl Into<String>) -> Self {
@@ -56,6 +57,7 @@ impl Error {
             trace: String::new(),
             syntax: false,
             reply: false,
+            ignore_error_stats: false,
         }
     }
 }
@@ -88,6 +90,7 @@ impl From<LuaError> for Error {
             reply: reply.is_some(),
             message: reply.unwrap_or_else(|| value.message_lossy()),
             trace: value.traceback_lossy().unwrap_or_default(),
+            ignore_error_stats: false,
         }
     }
 }
@@ -343,11 +346,61 @@ impl Vm {
         missing: &std::cell::RefCell<Option<Vec<u8>>>,
     ) -> VmResult<Vec<u8>> {
         self.sandbox.reset();
+        let mut caught = None;
         self.lua
             .with_memory_budget(|| {
-                self.invoke_inner(function, (source_keys, argv), db, mode, missing)
+                self.invoke_inner(
+                    function,
+                    (source_keys, argv),
+                    db,
+                    mode,
+                    missing,
+                    &mut caught,
+                )
             })
-            .map_err(|error| self.runtime_error(error))
+            .map_err(|error| caught.unwrap_or_else(|| self.runtime_error(error)))
+    }
+    fn table_error(&self, error: &LuaError) -> Result<Option<Error>> {
+        if !matches!(error.kind(), omnilua::LuaError::Runtime(payload) if payload.as_table().is_some())
+        {
+            return Ok(None);
+        }
+        // Obtain a rooted public Value through a protected native rethrow.
+        // The callback borrows the error only within this scope, so neither
+        // the payload nor a function retains a strong cycle back to the VM.
+        self.lua.scope(|scope| {
+            let raise = scope.create_function(&self.lua, |_, (): ()| -> Result<Value> {
+                Err(error.clone())
+            })?;
+            let values = self
+                .calls
+                .raw_get::<_, LuaFunction>("base_pcall")?
+                .call::<_, MultiValue>(raise)?;
+            let Some(Value::Table(table)) = values.get(1) else {
+                return Ok(None);
+            };
+            // Redis uses getfield here: an error table's __index is visible,
+            // unlike the raw-field conversion used for a normal return value.
+            let message = match table.get::<_, Value>("err")? {
+                Value::String(value) => Some(value),
+                value @ (Value::Integer(_) | Value::Number(_)) => Some(
+                    self.calls
+                        .raw_get::<_, LuaFunction>("base_tostring")?
+                        .call::<_, LuaString>(value)?,
+                ),
+                _ => None,
+            };
+            let mut converted = Error::from(error.clone());
+            converted.message = match message {
+                Some(value) => String::from_utf8_lossy(&value.as_bytes()?).into_owned(),
+                None => "ERR unknown error".to_owned(),
+            };
+            converted.ignore_error_stats = matches!(
+                table.get::<_, Value>("ignore_error_stats_update")?,
+                Value::Boolean(true)
+            );
+            Ok(Some(converted))
+        })
     }
     fn runtime_error(&self, error: LuaError) -> Error {
         // Lua 5.1 treats numbers as strings when extracting a thrown error,
@@ -385,6 +438,7 @@ impl Vm {
         db: &impl Engine,
         mode: Mode<'_, '_>,
         missing: &std::cell::RefCell<Option<Vec<u8>>>,
+        caught: &mut Option<Error>,
     ) -> Result<Vec<u8>> {
         let function = self.functions.borrow()[*function].clone();
         let Mode {
@@ -589,7 +643,7 @@ impl Vm {
                             .map_err(|error| lua_error(error.to_string()))?
                             .ok_or_else(|| lua_error("incomplete command reply"))?;
                         if let Frame::Error(message) | Frame::BulkError(message) = frame {
-                            let failure = command_error(lua, message, !rejected)?;
+                            let failure = command_error(lua, message, true)?;
                             if protected {
                                 return Ok(failure);
                             }
@@ -603,9 +657,18 @@ impl Vm {
                 )?;
             }
             let value = if is_function {
-                function.call::<_, Value>((keys, args))?
+                function.call::<_, Value>((keys, args))
             } else {
-                function.call::<_, Value>(())?
+                function.call::<_, Value>(())
+            };
+            let value = match value {
+                Ok(value) => value,
+                Err(error) => {
+                    // Resolve metamethods while the invocation's Redis
+                    // callbacks and borrowed engine remain in scope.
+                    *caught = self.table_error(&error)?;
+                    return Err(error);
+                }
             };
             self.running.check()?;
             let mut out = BudgetBuffer::new();
@@ -797,7 +860,13 @@ fn to_reply(
         Value::Boolean(b) => integer(out, i64::from(b)),
         Value::Table(t) => {
             if let Value::String(s) = t.raw_get("err")? {
+                let ignore = matches!(
+                    t.get::<_, Value>("ignore_error_stats_update")?,
+                    Value::Boolean(true)
+                );
+                let start = out.len();
                 line(out, b'-', &s.as_budget_bytes()?);
+                crate::diagnostics::reply_error(&out[start..], ignore);
             } else if let Value::String(s) = t.raw_get("ok")? {
                 line(out, b'+', &s.as_budget_bytes()?);
             } else if let Value::String(s) = t.raw_get("big_number")? {

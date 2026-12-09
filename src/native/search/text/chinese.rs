@@ -33,13 +33,13 @@ fn normalized(raw: &[u8]) -> Cow<'_, str> {
             char::from_u32(mapped as u32).unwrap_or(c)
         }
     }
-    if let Ok(value) = std::str::from_utf8(raw) {
-        if value.chars().all(|c| c as u32 <= 0xffff) {
-            if value.chars().all(|c| simple(c) == c) {
-                return Cow::Borrowed(value);
-            }
-            return Cow::Owned(value.chars().map(simple).collect());
+    if let Ok(value) = std::str::from_utf8(raw)
+        && value.chars().all(|c| c as u32 <= 0xffff)
+    {
+        if value.chars().all(|c| simple(c) == c) {
+            return Cow::Borrowed(value);
         }
+        return Cow::Owned(value.chars().map(simple).collect());
     }
     // Friso's input codec is limited to BMP scalars. Keep its byte advancement
     // explicit and bounded, without reading beyond the supplied input or
@@ -202,6 +202,7 @@ fn segment(text: &str) -> usize {
 }
 
 struct Token {
+    start: usize,
     term: Vec<u8>,
     end: usize,
     skip: bool,
@@ -259,6 +260,7 @@ impl Tokens<'_> {
         }
         if whitespace || self.at == self.text.len() {
             return Token {
+                start,
                 term,
                 end: self.at,
                 skip: false,
@@ -281,6 +283,7 @@ impl Tokens<'_> {
             if let Some((mixed, end)) = found {
                 self.at = end;
                 return Token {
+                    start,
                     term: mixed,
                     end,
                     skip: false,
@@ -289,6 +292,7 @@ impl Tokens<'_> {
             }
             if english_punctuation {
                 return Token {
+                    start,
                     term,
                     end: self.at,
                     skip: true,
@@ -302,16 +306,18 @@ impl Tokens<'_> {
                     && term.last() != Some(&b'.')
                     && term[1..].iter().filter(|c| **c == b'.').count() == 1
                     && term[1..].iter().all(|c| c.is_ascii_digit() || *c == b'.'));
-        if !english_punctuation && numeric {
-            if let Some(c) = self.text[self.at..].chars().next() {
-                let end = self.at + c.len_utf8();
-                if lookup(1, &self.text.as_bytes()[self.at..end]).is_some() {
-                    term.extend_from_slice(&self.text.as_bytes()[self.at..end]);
-                    self.at = end;
-                }
+        if !english_punctuation
+            && numeric
+            && let Some(c) = self.text[self.at..].chars().next()
+        {
+            let end = self.at + c.len_utf8();
+            if lookup(1, &self.text.as_bytes()[self.at..end]).is_some() {
+                term.extend_from_slice(&self.text.as_bytes()[self.at..end]);
+                self.at = end;
             }
         }
         Token {
+            start,
             term,
             end: self.at,
             skip: false,
@@ -351,6 +357,7 @@ impl Tokens<'_> {
                     }
                 }
                 return Some(Token {
+                    start,
                     term,
                     end: if self.pending.is_some() { end } else { self.at },
                     skip: false,
@@ -360,6 +367,7 @@ impl Tokens<'_> {
             self.at += c.len_utf8();
             if c == '\\' || c.is_ascii_punctuation() || chinese(c) {
                 return Some(Token {
+                    start,
                     term: self.text.as_bytes()[start..self.at].to_vec(),
                     end: self.at,
                     skip: false,
@@ -369,10 +377,11 @@ impl Tokens<'_> {
         }
     }
 }
-impl Iterator for Tokens<'_> {
-    type Item = Vec<u8>;
-    fn next(&mut self) -> Option<Self::Item> {
-        let mut escaped: Option<Vec<u8>> = None;
+impl Tokens<'_> {
+    /// Span in normalized input. The optional public span visitor translates
+    /// width-changing normalization back to original byte boundaries.
+    fn next_with_normalized_span(&mut self) -> Option<(Vec<u8>, std::ops::Range<usize>)> {
+        let mut escaped: Option<(Vec<u8>, std::ops::Range<usize>)> = None;
         loop {
             let Some(token) = self.raw_next() else {
                 return escaped;
@@ -396,7 +405,8 @@ impl Iterator for Tokens<'_> {
                 None
             };
             if let Some(at) = escape {
-                let buffer = escaped.get_or_insert_with(Vec::new);
+                let (buffer, span) =
+                    escaped.get_or_insert_with(|| (Vec::new(), token.start..token.end));
                 if !token.punctuation {
                     buffer
                         .extend_from_slice(&token.term[..token.term.len().min(256 - buffer.len())]);
@@ -404,6 +414,7 @@ impl Iterator for Tokens<'_> {
                 if buffer.len() < 256 {
                     buffer.push(raw[at]);
                     self.at = at + 1;
+                    span.end = self.at;
                 } else {
                     return escaped;
                 }
@@ -412,11 +423,69 @@ impl Iterator for Tokens<'_> {
                 }
                 continue;
             }
-            if let Some(mut buffer) = escaped {
+            if let Some((mut buffer, mut span)) = escaped {
                 buffer.extend_from_slice(&token.term[..token.term.len().min(256 - buffer.len())]);
-                return Some(buffer);
+                span.end = token.end;
+                return Some((buffer, span));
             }
-            return Some(token.term);
+            return Some((token.term, token.start..token.end));
         }
+    }
+}
+impl Iterator for Tokens<'_> {
+    type Item = Vec<u8>;
+    fn next(&mut self) -> Option<Self::Item> {
+        self.next_with_normalized_span().map(|(term, _)| term)
+    }
+}
+
+/// Token spans are computed only for presentation. The ordinary iterator keeps
+/// its original allocation behavior and does not build a character map.
+pub fn spans(raw: &[u8]) -> impl Iterator<Item = (Vec<u8>, std::ops::Range<usize>)> + '_ {
+    let mut tokens = tokens(raw);
+    let utf8 = std::str::from_utf8(raw).ok();
+    let mut changes = Vec::new();
+    if let Some(text) = utf8.filter(|text| text.chars().all(|c| c as u32 <= 0xffff)) {
+        let mut removed = 0;
+        for (at, character) in text.char_indices() {
+            if matches!(character, '\u{2025}' | '\u{2027}') {
+                removed += 1;
+                changes.push((at + character.len_utf8() - removed, removed));
+            }
+        }
+    }
+    std::iter::from_fn(move || {
+        let (term, mut span) = tokens.next_with_normalized_span()?;
+        let source = |offset: usize| {
+            let count = changes.partition_point(|&(end, _)| end <= offset);
+            (offset + count.checked_sub(1).map_or(0, |i| changes[i].1)).min(raw.len())
+        };
+        span.start = source(span.start);
+        span.end = source(span.end);
+        if let Some(text) = utf8 {
+            while !text.is_char_boundary(span.start) {
+                span.start -= 1;
+            }
+            while !text.is_char_boundary(span.end) {
+                span.end += 1;
+            }
+        }
+        Some((term, span))
+    })
+}
+
+#[cfg(test)]
+mod span_tests {
+    #[test]
+    fn spans_follow_original_utf8_after_width_changes() {
+        let values: Vec<_> = super::spans("‥北京‧上海ＡＢＣ".as_bytes()).collect();
+        assert_eq!(
+            values,
+            vec![
+                ("北京".as_bytes().to_vec(), 3..9),
+                ("上海".as_bytes().to_vec(), 12..18),
+                (b"abc".to_vec(), 18..27),
+            ]
+        );
     }
 }

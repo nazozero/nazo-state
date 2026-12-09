@@ -31,20 +31,11 @@ impl Point {
         }
         if field.precision == Precision::Float64 {
             let norm = coordinates.iter().map(|&x| x * x).sum::<f64>().sqrt();
-            return if norm == 0. {
-                Self::Raw(coordinates)
-            } else {
-                Self::Raw(coordinates.iter().map(|x| x / norm).collect())
-            };
+            return Self::Raw(coordinates.iter().map(|x| x / norm).collect());
         }
-        let norm = coordinates
-            .iter()
-            .map(|&x| (x as f32) * (x as f32))
-            .sum::<f32>()
-            .sqrt();
-        if norm == 0.0 {
-            return Self::Raw(coordinates);
-        }
+        let norm = field
+            .precision
+            .norm_f32(coordinates.iter().map(|&x| x as f32));
         Self::Raw(
             coordinates
                 .iter()

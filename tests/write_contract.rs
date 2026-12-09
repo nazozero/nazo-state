@@ -563,6 +563,7 @@ fn full_keyspace_replacement_is_one_wal_frame_for_more_than_command_key_limit() 
                 key: n.to_le_bytes().to_vec(),
                 value: vec![n as u8; 11],
                 expires_at: None,
+                no_evict: false,
             })
             .collect()
     };

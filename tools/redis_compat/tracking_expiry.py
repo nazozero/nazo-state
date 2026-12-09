@@ -11,7 +11,7 @@ from client_replies import frame
 from client_tracking import barrier
 from hash_expiry import reference
 from streams import server
-from wire import Connection
+from wire import Connection, recording
 
 
 KEY = 'tracking:expired'
@@ -40,7 +40,7 @@ def cases():
         yield scope, ('GET', KEY)
 
 
-def suite(port, version, *, setup=(), test_cases=None):
+def suite(port, version, *, setup=(), test_cases=None, emit=None):
     rows = []
     for scope, command in cases() if test_cases is None else test_cases:
         with closing(Connection(port, 3)) as reader, closing(Connection(port, version)) as writer:
@@ -48,19 +48,26 @@ def suite(port, version, *, setup=(), test_cases=None):
             label = [scope, list(command)]
 
             def request(client, *args):
-                client.sock.sendall(frame(args))
                 pushes = []
-                while True:
-                    result = client.read()
-                    if result[0] != '>':
-                        if client.observations is not None:
-                            client.observations.append(dict(port=client.port,
-                                request_hex=[(a if isinstance(a, bytes) else str(a).encode()).hex()
-                                             for a in args], response=deepcopy(result),
-                                pushes=deepcopy(pushes)))
-                        return result
-                    pushes.append(result)
-                    pending.append(result)
+                observed = None
+                if client.observations is not None:
+                    observed = dict(port=client.port,
+                        request_hex=[(a if isinstance(a, bytes) else str(a).encode()).hex() for a in args])
+                    client.observations.append(observed)
+                try:
+                    client.sock.sendall(frame(args))
+                    while True:
+                        result = client.read()
+                        if result[0] != '>':
+                            if observed is not None:
+                                observed.update(response=deepcopy(result), pushes=deepcopy(pushes))
+                            return result
+                        pushes.append(result)
+                        pending.append(result)
+                except (OSError, EOFError, ValueError) as error:
+                    if observed is not None:
+                        observed.update(transport_error=type(error).__name__, pushes=deepcopy(pushes))
+                    raise
 
             assert request(writer, 'FLUSHALL') == ['+', 'OK']
             for command_setup in setup:
@@ -92,6 +99,8 @@ def suite(port, version, *, setup=(), test_cases=None):
             rows.append([label, 'expiry publication', pending + barrier(reader)])
             rows.append([label, 'next write', request(writer, 'SET', KEY, 'after')])
             rows.append([label, 'remaining registration', barrier(reader)])
+            if emit is not None:
+                emit(rows[-4:])
     return rows
 
 
@@ -112,14 +121,29 @@ def main():
                     args.nazo_server, Path(directory), mode,
                     ['--enable-debug-command', 'yes']) as port:
                 for version in (2, 3):
-                    actual = suite(port, version)
-                    for want, got in zip(expected[version], actual, strict=True):
-                        equal = want == got
-                        total += 1
-                        failed += not equal
-                        output.write(json.dumps(dict(mode=mode or 'memory', resp=version,
-                            expected=want, actual=got, equal=equal)) + '\n')
-                    output.flush()
+                    position = 0
+                    with recording() as transcript:
+                        def emit(actual):
+                            nonlocal position, total, failed
+                            before = expected[version][position:position + len(actual)]
+                            for want, got in zip(before, actual, strict=True):
+                                equal = want == got
+                                total += 1
+                                failed += not equal
+                                output.write(json.dumps(dict(mode=mode or 'memory', resp=version,
+                                    expected=want, actual=got, equal=equal)) + '\n')
+                            position += len(actual)
+                            output.flush()
+                            transcript.clear()
+                        try:
+                            suite(port, version, emit=emit)
+                            assert position == len(expected[version])
+                        except Exception as error:
+                            case = expected[version][position][0] if position < len(expected[version]) else None
+                            output.write(json.dumps(dict(mode=mode or 'memory', resp=version,
+                                case=case, error=repr(error), request_trace=transcript)) + '\n')
+                            output.flush()
+                            raise
     print(json.dumps(dict(observations=total, differences=failed)), flush=True)
     raise SystemExit(bool(failed))
 

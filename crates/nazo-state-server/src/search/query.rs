@@ -37,6 +37,12 @@ struct Options<'a> {
     keys: Option<BTreeSet<&'a [u8]>>,
     filters: Vec<QueryFilter<'a>>,
     empty_filter_value: bool,
+    expander: nazo_state::native::search::Expander,
+    count: Option<bool>,
+    expand: bool,
+    timeout: Option<u64>,
+    deadline: Option<std::time::Instant>,
+    presentation: super::presentation::Presentation<'a>,
 }
 fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
     let mut opt = Options::default();
@@ -44,6 +50,45 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
     while c.more() {
         if c.eat(b"VERBATIM") {
             opt.verbatim = true;
+        } else if c.eat(b"HIGHLIGHT") {
+            opt.presentation.parse(c, true)?;
+        } else if c.eat(b"SUMMARIZE") {
+            opt.presentation.parse(c, false)?;
+        } else if c.eat(b"EXPANDER") {
+            let name = c.get().map_err(|_| invalid(
+                "SEARCH_PARSE_ARGS Bad arguments for EXPANDER: Expected an argument, but none provided"
+            ))?;
+            opt.expander = nazo_state::native::search::Expander::parse(name);
+        } else if c.eat(b"WITHCOUNT") {
+            opt.count = Some(true);
+        } else if c.eat(b"WITHOUTCOUNT") {
+            opt.count = Some(false);
+        } else if c.eat(b"TIMEOUT") {
+            let raw = c
+                .get()
+                .map_err(|_| invalid("SEARCH_PARSE_ARGS Need argument for TIMEOUT"))?;
+            let value = std::str::from_utf8(raw)
+                .ok()
+                .and_then(|s| s.parse::<i64>().ok())
+                .filter(|n| *n >= 0)
+                .ok_or_else(|| {
+                    invalid("SEARCH_PARSE_ARGS TIMEOUT requires a non negative integer")
+                })?;
+            opt.timeout = Some(value as u64);
+        } else if c.eat(b"FORMAT") {
+            let raw = c
+                .get()
+                .map_err(|_| invalid("SEARCH_VALUE_BAD Need an argument for FORMAT"))?;
+            opt.expand = if raw.eq_ignore_ascii_case(b"EXPAND") {
+                true
+            } else if raw.eq_ignore_ascii_case(b"STRING") {
+                false
+            } else {
+                return Err(invalid(format!(
+                    "SEARCH_PARSE_ARGS FORMAT {} is not supported",
+                    String::from_utf8_lossy(raw)
+                )));
+            };
         } else if c.eat(b"NOSTOPWORDS") {
             opt.no_stopwords = true;
         } else if c.eat(b"LANGUAGE") {
@@ -183,6 +228,11 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
             opt.sort = Some((src, desc));
         } else if c.eat(b"DIALECT") {
             opt.dialect = Some(dialect(c)?);
+            if opt.expand && opt.dialect.is_some_and(|dialect| dialect < 3) {
+                return Err(invalid(
+                    "SEARCH_LIMIT_OVER EXPAND format requires dialect 3 or greater",
+                ));
+            }
         } else {
             return Err(invalid(format!(
                 "SEARCH_ARG_UNRECOGNIZED Unknown argument `{}` at position {} for <main>",
@@ -195,6 +245,11 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
     if opt.explain_scores && !opt.with_scores {
         return Err(invalid(
             "SEARCH_PARSE_ARGS EXPLAINSCORE must be accompanied with WITHSCORES",
+        ));
+    }
+    if opt.limit == Some(0) && opt.skip != 0 {
+        return Err(invalid(
+            "SEARCH_LIMIT_OVER The `offset` of the LIMIT must be 0 when `num` is 0",
         ));
     }
     Ok(opt)
@@ -447,6 +502,7 @@ pub(super) fn parameters<'a>(
     }
     let mut out = Vec::new();
     let mut at = 0;
+    let mut field_range = None;
     while at < query.len() {
         if query[at] == b'\\' && at + 1 < query.len() {
             out.extend_from_slice(&query[at..at + 2]);
@@ -454,6 +510,11 @@ pub(super) fn parameters<'a>(
             continue;
         }
         if query[at] != b'$' {
+            if query[at] == b'[' && at > 0 && query[at - 1] == b':' {
+                field_range = Some(at + 1);
+            } else if query[at] == b']' {
+                field_range = None;
+            }
             out.push(query[at]);
             at += 1;
             continue;
@@ -468,6 +529,23 @@ pub(super) fn parameters<'a>(
         }
         let name = &query[start..at];
         if query[at..].trim_ascii_start().starts_with(b":") {
+            out.extend_from_slice(&query[start - 1..at]);
+            continue;
+        }
+        // Geometry has a structured parameter token in the grammar. Preserve
+        // that token and bind its WKT payload after parsing, rather than
+        // turning coordinate punctuation into search expression structure.
+        if field_range.is_some_and(|begin| {
+            let first = query[begin..start - 1]
+                .trim_ascii_start()
+                .split(u8::is_ascii_whitespace)
+                .next()
+                .unwrap_or_default();
+            !first.is_empty()
+                && first.iter().all(u8::is_ascii_alphabetic)
+                && !first.eq_ignore_ascii_case(b"inf")
+                && !first.eq_ignore_ascii_case(b"nan")
+        }) {
             out.extend_from_slice(&query[start - 1..at]);
             continue;
         }
@@ -516,6 +594,10 @@ fn native_options(
     let mut query = settings.query(opt.dialect);
     query.language = opt.language;
     query.verbatim = opt.verbatim;
+    query.expander = opt.expander;
+    query.optimize = opt.count.map(|count| !count);
+    query.deadline = opt.deadline;
+    query.collect_text_matches = opt.presentation.requested() && !opt.no_content;
     query.no_stopwords = opt.no_stopwords;
     query.slop = opt.slop;
     query.in_order = opt.in_order;
@@ -532,6 +614,25 @@ pub(super) fn parameter_dialect(expression: &[u8], dialect: u8) -> io::Result<()
     }
     let mut escaped = false;
     for (offset, &byte) in expression.iter().enumerate() {
+        if byte == b'[' && !escaped && offset > 0 && expression[offset - 1] == b':' {
+            let rest = expression[offset + 1..].trim_ascii_start();
+            let end = rest
+                .iter()
+                .position(|byte| byte.is_ascii_whitespace() || *byte == b']')
+                .unwrap_or(rest.len());
+            let word = &rest[..end];
+            if !word.is_empty()
+                && word.iter().all(u8::is_ascii_alphabetic)
+                && !word.eq_ignore_ascii_case(b"inf")
+                && !word.eq_ignore_ascii_case(b"nan")
+            {
+                return Err(invalid(format!(
+                    "SEARCH_SYNTAX Syntax error at offset {} near {}",
+                    word.as_ptr().addr() - expression.as_ptr().addr(),
+                    String::from_utf8_lossy(word)
+                )));
+            }
+        }
         if byte == b'$' && !escaped {
             let end = expression[offset + 1..]
                 .iter()
@@ -563,7 +664,12 @@ pub(super) fn explain(
     validate_filters(&opt, native_options(&opt, settings).dialect)?;
     parameter_dialect(expression, native_options(&opt, settings).dialect)?;
     let (filter, vector, label) = parse(expression, &opt.params)?;
-    let text = index.explain_with_filters(&filter, native_options(&opt, settings), &opt.filters)?;
+    let text = index.explain_with_parameters(
+        &filter,
+        native_options(&opt, settings),
+        &opt.filters,
+        Some(&opt.params),
+    )?;
     let text = if let Some(vector) = vector {
         let field = index
             .schema()
@@ -627,12 +733,15 @@ pub(super) use nazo_state::native::search::expression::format_number as score;
 pub(super) enum ReturnedValue<'a> {
     Bytes(Cow<'a, [u8]>),
     Null,
+    Expanded(super::expression::Value<'a>),
+    Json(Cow<'a, [u8]>),
 }
 impl ReturnedValue<'_> {
     pub(super) fn as_bytes(&self) -> Option<&[u8]> {
         match self {
-            Self::Bytes(value) => Some(value),
+            Self::Bytes(value) | Self::Json(value) => Some(value),
             Self::Null => None,
+            Self::Expanded(_) => None,
         }
     }
 }
@@ -681,10 +790,11 @@ pub(super) fn sortable_value(schema: &Schema, name: &[u8]) -> bool {
             && f.options.sortable
             && (f.options.unnormalized
                 || schema.source == DocumentKind::Json
-                || matches!(f.kind, FieldKind::Numeric))
+                || matches!(f.kind, FieldKind::Numeric | FieldKind::GeoShape(_)))
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 fn returned_value<'a>(
     indexed: &'a SearchMatch<'_>,
     current: &'a SearchMatch<'_>,
@@ -692,7 +802,15 @@ fn returned_value<'a>(
     source: &[u8],
     multiple: bool,
     sorting: bool,
+    expand: bool,
 ) -> io::Result<Option<ReturnedValue<'a>>> {
+    if schema.fields.iter().any(|field| {
+        field.name == source
+            && field.options.sortable
+            && matches!(field.kind, FieldKind::GeoShape(_))
+    }) {
+        return Ok(None);
+    }
     let retained = sortable_value(schema, source);
     let doc = if retained { indexed } else { current };
     if schema.source == DocumentKind::Json {
@@ -702,7 +820,10 @@ fn returned_value<'a>(
         if value.is_none() && !sorting {
             value = current.project_expression(schema, source, dialect, false)?;
         }
-        return Ok(value.map(|value| {
+        if expand {
+            return Ok(value.map(ReturnedValue::Expanded));
+        }
+        Ok(value.map(|value| {
             if sorting && !multiple {
                 return match value.into_logical().output() {
                     Some(value) => ReturnedValue::Bytes(Cow::Owned(value)),
@@ -716,7 +837,7 @@ fn returned_value<'a>(
                     None => ReturnedValue::Null,
                 },
             }
-        }));
+        }))
     } else if sorting {
         sorting_value(doc, schema, source)
     } else {
@@ -724,6 +845,7 @@ fn returned_value<'a>(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn emit_fields(
     out: &mut Vec<u8>,
     v: RespVersion,
@@ -732,6 +854,8 @@ fn emit_fields(
     schema: &Schema,
     label: &[u8],
     opt: &Options<'_>,
+    index: &SearchIndex,
+    text_matches: Option<&nazo_state::native::search::TextMatches>,
 ) -> io::Result<()> {
     let mut values = Vec::new();
     let multiple = opt.dialect.is_some_and(|dialect| dialect >= 3);
@@ -766,6 +890,7 @@ fn emit_fields(
                 if retained { by } else { source },
                 multiple,
                 true,
+                opt.expand,
             )? {
                 values.push((by, value));
             }
@@ -776,7 +901,9 @@ fn emit_fields(
             {
                 continue;
             }
-            if let Some(value) = returned_value(indexed, doc, schema, source, multiple, false)? {
+            if let Some(value) =
+                returned_value(indexed, doc, schema, source, multiple, false, opt.expand)?
+            {
                 values.push((alias, value));
             }
         }
@@ -791,7 +918,8 @@ fn emit_fields(
         }
         if let Some((by, _)) = opt.sort
             && by != label
-            && let Some(value) = returned_value(indexed, doc, schema, by, multiple, true)?
+            && let Some(value) =
+                returned_value(indexed, doc, schema, by, multiple, true, opt.expand)?
         {
             values.push((by, value));
         }
@@ -819,10 +947,71 @@ fn emit_fields(
             };
             // LOAD * retains the lookup slot's position but returns the raw
             // hash value, including its original numeric spelling.
-            if let Some((_, prior)) = values.iter_mut().find(|(name, _)| *name == key) {
-                *prior = ReturnedValue::Bytes(value);
+            let value = if opt.expand {
+                ReturnedValue::Json(value)
             } else {
-                values.push((key, ReturnedValue::Bytes(value)));
+                ReturnedValue::Bytes(value)
+            };
+            if let Some((_, prior)) = values.iter_mut().find(|(name, _)| *name == key) {
+                *prior = value;
+            } else {
+                values.push((key, value));
+            }
+        }
+    }
+    if opt.presentation.requested() {
+        values.sort_by_key(|(name, _)| {
+            opt.presentation
+                .fields()
+                .position(|field| field == *name)
+                .unwrap_or(usize::MAX)
+        });
+    }
+    if let Some(text_matches) = text_matches {
+        for (name, data) in &mut values {
+            let settings = opt.presentation.settings(name);
+            if settings.highlight.is_none() && settings.summary.is_none() {
+                continue;
+            }
+            let source = opt
+                .fields
+                .as_ref()
+                .and_then(|fields| fields.iter().find(|(_, alias)| alias == name))
+                .map_or(*name, |(source, _)| *source);
+            // An output alias is a new lookup slot. Byte offsets are attached
+            // to schema names, so aliases can be summarized but do not inherit
+            // another field's highlighting offsets.
+            let field_name = *name;
+            let limit = crate::limits::MAX_FRAME.saturating_sub(out.len());
+            let rendered = if schema.source == DocumentKind::Json {
+                let projected = doc.project_expression(schema, source, 3, false)?;
+                let Some(super::expression::Value::Bytes(raw)) =
+                    projected.as_ref().map(|value| value.logical())
+                else {
+                    continue;
+                };
+                let spans = index.text_spans(
+                    text_matches,
+                    indexed,
+                    field_name,
+                    raw,
+                    crate::limits::MAX_FRAME,
+                )?;
+                settings.render(raw, &spans, limit, opt.deadline)?
+            } else if let Some(raw) = data.as_bytes() {
+                let spans = index.text_spans(
+                    text_matches,
+                    indexed,
+                    field_name,
+                    raw,
+                    crate::limits::MAX_FRAME,
+                )?;
+                settings.render(raw, &spans, limit, opt.deadline)?
+            } else {
+                None
+            };
+            if let Some(rendered) = rendered {
+                *data = ReturnedValue::Bytes(Cow::Owned(rendered));
             }
         }
     }
@@ -842,10 +1031,13 @@ fn emit_fields(
             return Err(invalid("ERR search reply exceeds service limit"));
         }
         bulk(out, Some(k));
-        if let Some(data) = data.as_bytes() {
-            bulk(out, Some(data));
-        } else {
-            out.extend_from_slice(crate::resp::nil(v));
+        match &data {
+            ReturnedValue::Expanded(value) => super::expression::emit_expanded(value, out)?,
+            ReturnedValue::Json(value) => super::expression::emit_json(value, out)?,
+            ReturnedValue::Bytes(value) => {
+                bulk(out, Some(value));
+            }
+            ReturnedValue::Null => out.extend_from_slice(crate::resp::nil(v)),
         }
     }
     Ok(())
@@ -915,6 +1107,10 @@ pub(super) fn execute_profile(
 ) -> io::Result<()> {
     let expression = c.get()?;
     let mut opt = options(&mut c)?;
+    let timeout = opt.timeout.unwrap_or(settings.timeout);
+    opt.deadline = (timeout != 0)
+        .then(|| std::time::Instant::now().checked_add(std::time::Duration::from_millis(timeout)))
+        .flatten();
     opt.dialect.get_or_insert(settings.dialect);
     validate_filters(&opt, opt.dialect.unwrap())?;
     settings.limit(opt.skip, opt.limit.unwrap_or(0), false)?;
@@ -922,6 +1118,20 @@ pub(super) fn execute_profile(
     let (filter, knn, label) = parse(expression, &opt.params)?;
     let filter = scoped_filter(filter, opt.in_fields.as_deref());
     let schema = index.schema();
+    opt.presentation.validate(schema, opt.fields.as_deref())?;
+    if opt.expand {
+        if v != RespVersion::Resp3 {
+            return Err(invalid(
+                "SEARCH_VALUE_BAD EXPAND format is only supported with RESP3",
+            ));
+        }
+        if schema.source != DocumentKind::Json {
+            return Err(invalid(
+                "SEARCH_VALUE_BAD EXPAND format is only supported with JSON",
+            ));
+        }
+        opt.dialect = Some(opt.dialect.unwrap().max(3));
+    }
     if let Some((by, _)) = opt.sort
         && by != label
         && !schema.fields.iter().any(|field| field.name == by)
@@ -935,13 +1145,36 @@ pub(super) fn execute_profile(
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Parse arguments", 0);
     }
-    let report =
-        index.query_with_filters(&filter, knn, native_options(&opt, settings), &opt.filters)?;
+    let mut timed_out = false;
+    let report = match index.query_with_parameters(
+        &filter,
+        knn,
+        native_options(&opt, settings),
+        &opt.filters,
+        Some(&opt.params),
+    ) {
+        Ok(report) => report,
+        Err(error)
+            if error.kind() == io::ErrorKind::TimedOut
+                && settings.on_timeout != super::config::TimeoutPolicy::Fail =>
+        {
+            timed_out = true;
+            nazo_state::native::search::QueryResults {
+                matches: Vec::new(),
+                prefix_expansions_limited: false,
+                postings_read: 0,
+                rank_by_score: false,
+                text_matches: None,
+            }
+        }
+        Err(error) => return Err(error),
+    };
     if let Some(trace) = profile.as_deref_mut() {
         trace.index(report.postings_read, report.prefix_expansions_limited);
     }
     let prefix_expansions_limited = report.prefix_expansions_limited;
     let rank_by_score = report.rank_by_score;
+    let text_matches = report.text_matches;
     let mut results = report.matches;
     if let Some(keys) = &opt.keys {
         results.retain(|hit| keys.contains(hit.name));
@@ -980,26 +1213,49 @@ pub(super) fn execute_profile(
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Filter and score", results.len());
     }
-    if !vector_order && opt.sort.is_none() && rank_by_score {
-        results.sort_by(|a, b| b.score.total_cmp(&a.score));
+    if opt.sort.is_none() {
+        if vector_order {
+            results.sort_by(|a, b| {
+                b.score
+                    .total_cmp(&a.score)
+                    .then(a.sequence.cmp(&b.sequence))
+            });
+        } else if rank_by_score {
+            results.sort_by(|a, b| b.score.total_cmp(&a.score));
+        }
     }
+    let mut current_sort_values = std::collections::BTreeMap::new();
     if let Some((by, desc)) = opt.sort {
         if by == label && !label.is_empty() {
             if desc {
                 results.reverse();
             }
         } else {
+            let retained = schema
+                .fields
+                .iter()
+                .any(|field| field.name == by && field.options.sortable);
             let mut keyed = results
                 .into_iter()
                 .map(|doc| {
-                    let field = doc
-                        .project_expression(
+                    let field = if retained {
+                        doc.project_expression(
                             schema,
                             by,
                             opt.dialect.unwrap_or(settings.dialect),
                             true,
                         )?
-                        .map(super::expression::Value::into_owned);
+                        .map(super::expression::Value::into_owned)
+                    } else {
+                        super::loader::project(
+                            db,
+                            id,
+                            schema,
+                            &doc,
+                            by,
+                            opt.dialect.unwrap_or(settings.dialect),
+                        )?
+                    };
                     Ok((field, doc))
                 })
                 .collect::<io::Result<Vec<_>>>()?;
@@ -1025,37 +1281,103 @@ pub(super) fn execute_profile(
             if let Some(error) = sort_error {
                 return Err(error);
             }
-            results = keyed.into_iter().map(|(_, doc)| doc).collect();
+            results = keyed
+                .into_iter()
+                .map(|(value, doc)| {
+                    if opt.with_sortkeys && !retained {
+                        current_sort_values.insert(doc.sequence, value);
+                    }
+                    doc
+                })
+                .collect();
         }
     }
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Sort", results.len());
     }
-    let mut loaded = Vec::with_capacity(results.len());
+    let limit = opt.limit.unwrap_or(10);
+    let mut hits = Vec::with_capacity(
+        results
+            .len()
+            .min(limit)
+            .min(settings.max_search.saturating_sub(opt.skip)),
+    );
+    let mut total = 0;
+    let mut prepared_bytes = 0usize;
     for hit in results {
+        if opt
+            .deadline
+            .is_some_and(|deadline| std::time::Instant::now() >= deadline)
+        {
+            if settings.on_timeout == super::config::TimeoutPolicy::Fail {
+                return Err(invalid("SEARCH_TIMEOUT Timeout limit was reached"));
+            }
+            timed_out = true;
+            break;
+        }
+        let selected = total >= opt.skip && total < settings.max_search && hits.len() < limit;
         let fields = if opt.no_content {
+            None
+        } else if !selected {
+            if !super::loader::available(db, id, schema.source, &hit)? {
+                continue;
+            }
             None
         } else {
             let Some(fields) = super::loader::load(db, id, schema.source, &hit)? else {
                 continue;
             };
-            Some(fields)
+            let mut rendered = Vec::new();
+            let result = emit_fields(
+                &mut rendered,
+                v,
+                &hit.with_fields(&fields),
+                &hit,
+                schema,
+                &label,
+                &opt,
+                index,
+                text_matches.as_ref(),
+            );
+            match result {
+                Ok(()) => {
+                    prepared_bytes = prepared_bytes.saturating_add(rendered.len());
+                    if prepared_bytes > crate::limits::MAX_FRAME {
+                        return Err(invalid("ERR search reply exceeds service limit"));
+                    }
+                    Some(rendered)
+                }
+                Err(error)
+                    if error.kind() == io::ErrorKind::TimedOut
+                        && settings.on_timeout != super::config::TimeoutPolicy::Fail =>
+                {
+                    timed_out = true;
+                    break;
+                }
+                Err(error) => return Err(error),
+            }
         };
-        loaded.push((hit, fields));
+        if selected {
+            hits.push((hit, fields));
+        }
+        total += 1;
     }
-    let total = loaded.len();
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Load", total);
     }
-    let hits = loaded
-        .into_iter()
-        .take(settings.max_search)
-        .skip(opt.skip)
-        .take(opt.limit.unwrap_or(10));
     let count = hits.len();
+    if opt.count == Some(false) || opt.count.is_none() && opt.dialect == Some(4) {
+        total = count;
+    }
     let modern = v == RespVersion::Resp3;
     if modern {
-        out.extend_from_slice(b"%5\r\n+attributes\r\n*0\r\n+format\r\n+STRING\r\n+results\r\n");
+        out.extend_from_slice(b"%5\r\n+attributes\r\n*0\r\n+format\r\n");
+        out.extend_from_slice(if opt.expand {
+            b"+EXPAND\r\n"
+        } else {
+            b"+STRING\r\n"
+        });
+        out.extend_from_slice(b"+results\r\n");
         header(out, b'*', count);
     } else {
         header(
@@ -1132,7 +1454,19 @@ pub(super) fn execute_profile(
                     rendered = hit
                         .distance
                         .map(|value| format!("#{}", score(value)).into_bytes());
-                } else if let Some(value) = sorting_value(&hit, schema, by)?
+                } else if let Some(value) =
+                    if let Some(value) = current_sort_values.remove(&hit.sequence) {
+                        value.map(|value| {
+                            value
+                                .into_logical()
+                                .output()
+                                .map_or(ReturnedValue::Null, |value| {
+                                    ReturnedValue::Bytes(Cow::Owned(value))
+                                })
+                        })
+                    } else {
+                        sorting_value(&hit, schema, by)?
+                    }
                     && let Some(value) = value.as_bytes()
                 {
                     let numeric = schema
@@ -1151,16 +1485,11 @@ pub(super) fn execute_profile(
                 out.extend_from_slice(crate::resp::nil(v));
             }
         }
-        if !opt.no_content {
-            emit_fields(
-                out,
-                v,
-                &hit.with_fields(fields.as_ref().unwrap()),
-                &hit,
-                schema,
-                &label,
-                &opt,
-            )?;
+        if let Some(fields) = fields {
+            if out.len().saturating_add(fields.len()) > crate::limits::MAX_FRAME {
+                return Err(invalid("ERR search reply exceeds service limit"));
+            }
+            out.extend_from_slice(&fields);
         }
         if modern {
             out.extend_from_slice(b"+values\r\n*0\r\n");
@@ -1170,7 +1499,7 @@ pub(super) fn execute_profile(
         out.extend_from_slice(b"+total_results\r\n");
         int(out, total as i64);
         out.extend_from_slice(b"+warning\r\n");
-        emit_warnings(out, prefix_expansions_limited);
+        emit_query_warnings(out, prefix_expansions_limited, timed_out);
     }
     if let Some(trace) = profile {
         trace.mark("Serialize", count);
@@ -1179,10 +1508,19 @@ pub(super) fn execute_profile(
 }
 
 pub(super) fn emit_warnings(out: &mut Vec<u8>, prefix_expansions_limited: bool) {
+    emit_query_warnings(out, prefix_expansions_limited, false)
+}
+fn emit_query_warnings(out: &mut Vec<u8>, prefix_expansions_limited: bool, timed_out: bool) {
+    header(
+        out,
+        b'*',
+        usize::from(prefix_expansions_limited) + usize::from(timed_out),
+    );
+    if timed_out {
+        out.extend_from_slice(b"+Timeout limit was reached\r\n");
+    }
     if prefix_expansions_limited {
-        out.extend_from_slice(b"*1\r\n+Max prefix expansions limit was reached\r\n");
-    } else {
-        out.extend_from_slice(b"*0\r\n");
+        out.extend_from_slice(b"+Max prefix expansions limit was reached\r\n");
     }
 }
 

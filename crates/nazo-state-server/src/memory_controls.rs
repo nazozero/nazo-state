@@ -509,11 +509,7 @@ fn memory_stats(m: MemoryUsage, v: RespVersion, out: &mut Vec<u8>) {
         ("keys.count", m.keys),
         (
             "keys.bytes-per-key",
-            if m.keys == 0 {
-                0
-            } else {
-                m.allocated_bytes / m.keys
-            },
+            m.allocated_bytes.checked_div(m.keys).unwrap_or(0),
         ),
         ("dataset.bytes", m.payload_bytes),
     ];

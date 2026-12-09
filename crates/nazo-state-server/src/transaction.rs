@@ -974,9 +974,14 @@ impl Transaction {
                         }
                         let close = if matches!(command.keys, Keys::BlockingList) {
                             match blocking.next().expect("planned blocking operation") {
-                                Ok(op) => {
-                                    op.immediate(args, keys, &mut rows, at, ver, &mut reply)?
-                                }
+                                Ok(op) => op.immediate(
+                                    args,
+                                    keys,
+                                    &mut rows,
+                                    (at, db.memory_view()),
+                                    ver,
+                                    &mut reply,
+                                )?,
                                 Err(reason) => error(&mut reply, reason),
                             }
                             false

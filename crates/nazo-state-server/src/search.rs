@@ -13,6 +13,7 @@ mod language;
 mod legacy;
 mod legacy_add;
 mod loader;
+mod presentation;
 mod profile;
 mod query;
 pub(crate) use catalog::new_identity;
@@ -205,6 +206,7 @@ fn missing(name: &[u8]) -> io::Error {
         String::from_utf8_lossy(name)
     ))
 }
+#[allow(clippy::too_many_arguments)]
 fn execute<E: Engine>(
     db: &E,
     id: DatabaseId,

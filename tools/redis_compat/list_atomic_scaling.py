@@ -31,7 +31,12 @@ def main():
                     for scope in ('lua', 'exec'):
                         for edits in map(int, args.edits.split(',')):
                             samples = []
+                            wal_bytes = []
                             for trial in range(4):
+                                # Inspect acknowledged journal growth outside
+                                # the timed region. Keep first capacity growth
+                                # and steady edits as separate raw samples.
+                                before = sum(path.stat().st_size for path in Path(directory).rglob('*.wal'))
                                 if scope == 'lua':
                                     start = time.perf_counter_ns()
                                     reply = c.request('EVAL', "for i=1,tonumber(ARGV[2]) do redis.call('LPUSH',KEYS[1],ARGV[1]);redis.call('RPOP',KEYS[1]);end;return redis.call('LLEN',KEYS[1])", 1, 'list:test', b'x' * 32, edits)
@@ -49,8 +54,10 @@ def main():
                                 # Keep the actual first sample separately: it
                                 # may include the ring's next capacity growth.
                                 samples.append(elapsed / 1e6)
+                                after = sum(path.stat().st_size for path in Path(directory).rglob('*.wal'))
+                                wal_bytes.append(after - before)
                             assert c.request('LLEN', 'list:test') == [':', str(size)]
-                            row = dict(schema=schema, size=size, mode=scope, storage=args.mode, edits=edits, first_ms=samples[0], samples_ms=samples[1:], median_ms=statistics.median(samples[1:]))
+                            row = dict(schema=schema, size=size, mode=scope, storage=args.mode, edits=edits, first_ms=samples[0], samples_ms=samples[1:], median_ms=statistics.median(samples[1:]), wal_bytes=wal_bytes)
                             print(json.dumps(row), file=output, flush=True)
                             print(json.dumps({key: row[key] for key in ('schema', 'size', 'mode', 'storage', 'edits', 'median_ms')}), flush=True)
 

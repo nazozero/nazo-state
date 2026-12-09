@@ -988,7 +988,7 @@ impl Persistence {
                 resp::error(out, "-ERR A sealed backup exists, CLEANUP it first");
             } else {
                 let path = self.options().directory.join(self.options().backupdirname);
-                fs::create_dir_all(&path)?;
+                ensure_directory(&path)?;
                 if fs::read_dir(&path)?.next().is_some() {
                     resp::error(
                         out,
@@ -1134,10 +1134,10 @@ impl Persistence {
             shared.primary.capture(history, db);
         }
         let mut result = db.barrier().map(|_| ());
-        if let Err(error) = self.fsync() {
-            if result.is_ok() {
-                result = Err(error);
-            }
+        if let Err(error) = self.fsync()
+            && result.is_ok()
+        {
+            result = Err(error);
         }
         if save {
             let options = self.options();
@@ -1148,10 +1148,10 @@ impl Persistence {
             if saved.is_ok() {
                 state.last_save = now();
             }
-            if let Err(error) = saved {
-                if result.is_ok() {
-                    result = Err(error);
-                }
+            if let Err(error) = saved
+                && result.is_ok()
+            {
+                result = Err(error);
             }
         }
         if force {
@@ -1247,7 +1247,7 @@ fn run_job(
                     return Ok(());
                 }
                 let directory = options.directory.join(&options.backupdirname);
-                fs::create_dir_all(&directory)?;
+                ensure_directory(&directory)?;
                 let incr =
                     directory.join(format!("{}.{generation}.incr.aof", options.appendfilename));
                 let file = OpenOptions::new()
@@ -1387,7 +1387,7 @@ fn now() -> u64 {
         .unwrap_or_default()
         .as_secs()
 }
-fn sync_directory(path: &Path) -> io::Result<()> {
+pub(crate) fn sync_directory(path: &Path) -> io::Result<()> {
     let mut options = OpenOptions::new();
     #[cfg(not(windows))]
     options.read(true);
@@ -1398,6 +1398,17 @@ fn sync_directory(path: &Path) -> io::Result<()> {
         options.write(true).custom_flags(0x0200_0000); // FILE_FLAG_BACKUP_SEMANTICS
     }
     options.open(path)?.sync_all()
+}
+pub(crate) fn ensure_directory(path: &Path) -> io::Result<()> {
+    fs::create_dir_all(path)?;
+    // A previous attempt can create a directory then fail before syncing its
+    // parent's new name. Existing paths alone cannot prove durable ancestry.
+    // Establish the same chain used by the native journal before publishing
+    // a snapshot or a manifest beneath this directory.
+    for parent in fs::canonicalize(path)?.ancestors().skip(1) {
+        sync_directory(parent)?;
+    }
+    Ok(())
 }
 fn atomic_write(path: &Path, contents: &[u8]) -> io::Result<()> {
     let mut file = AtomicFile::new(path)?;
@@ -1414,7 +1425,7 @@ impl AtomicFile {
         let parent = path
             .parent()
             .ok_or_else(|| io::Error::other("missing persistence directory"))?;
-        fs::create_dir_all(parent)?;
+        ensure_directory(parent)?;
         let temporary = parent.join(format!(
             ".nazo-{}-{}.tmp",
             std::process::id(),

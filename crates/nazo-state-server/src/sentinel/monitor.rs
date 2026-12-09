@@ -564,13 +564,11 @@ fn check_quorum(
     }
     let total = current.sentinels.len() + 1;
     if let Some(f) = current.failover.as_mut() {
-        if f.forced || (votes >= current.quorum && votes >= total / 2 + 1) {
-            if f.phase == "wait_start" {
-                f.phase = "send_slaveof_noone";
-                this.event("+elected-leader", name, current, "");
-                if state.simulation & 1 != 0 {
-                    std::process::exit(99);
-                }
+        if (f.forced || (votes >= current.quorum && votes > total / 2)) && f.phase == "wait_start" {
+            f.phase = "send_slaveof_noone";
+            this.event("+elected-leader", name, current, "");
+            if state.simulation & 1 != 0 {
+                std::process::exit(99);
             }
         }
         return;
@@ -725,10 +723,9 @@ fn advance(this: &Sentinel, name: &str, peers: &mut BTreeMap<Address, Peer>) {
                 let mut state = this.state.lock().unwrap();
                 if let Some(current) = state.masters.get_mut(name)
                     && let Some(next) = current.failover.as_mut()
+                    && next.epoch == f.epoch
                 {
-                    if next.epoch == f.epoch {
-                        next.phase = "wait_promotion";
-                    }
+                    next.phase = "wait_promotion";
                 }
             }
             return;

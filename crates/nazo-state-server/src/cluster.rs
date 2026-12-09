@@ -104,6 +104,7 @@ impl Migration {
 #[derive(Clone)]
 struct Node {
     id: String,
+    shard_id: String,
     address: SocketAddr,
     bus: u16,
     epoch: u64,
@@ -115,6 +116,7 @@ struct Node {
 }
 struct State {
     own: Node,
+    internal_secret: [u8; 40],
     nodes: BTreeMap<String, Node>,
     seeds: BTreeSet<SocketAddr>,
     importing: BTreeMap<u16, String>,
@@ -216,6 +218,23 @@ impl State {
         std::iter::once(&self.own).chain(self.nodes.values())
     }
     fn refresh(&mut self) {
+        let inherited = self
+            .nodes()
+            .filter_map(|node| {
+                let master = self.nodes.get(node.master.as_ref()?).or_else(|| {
+                    (node.master.as_deref() == Some(&self.own.id)).then_some(&self.own)
+                })?;
+                (node.shard_id != master.shard_id)
+                    .then(|| (node.id.clone(), master.shard_id.clone()))
+            })
+            .collect::<Vec<_>>();
+        for (id, shard_id) in inherited {
+            if id == self.own.id {
+                self.own.shard_id = shard_id;
+            } else if let Some(node) = self.nodes.get_mut(&id) {
+                node.shard_id = shard_id;
+            }
+        }
         let mut owners = vec![None; 16384];
         for n in self.nodes().filter(|n| n.master.is_none()) {
             for (slot, owner) in owners.iter_mut().enumerate() {
@@ -299,6 +318,19 @@ impl State {
     }
 }
 impl Cluster {
+    pub(crate) fn internal_secret(&self) -> [u8; 40] {
+        self.state.lock().unwrap().internal_secret
+    }
+    pub(crate) fn valid_internal_secret(&self, supplied: &[u8]) -> bool {
+        if supplied.len() != 40 {
+            return false;
+        }
+        supplied
+            .iter()
+            .zip(self.internal_secret())
+            .fold(0, |difference, (left, right)| difference | (left ^ right))
+            == 0
+    }
     pub(crate) fn timeseries_topology(&self) -> crate::timeseries_cluster::Topology {
         let state = self.state.lock().unwrap();
         let shards = std::iter::once(&state.own)
@@ -349,6 +381,7 @@ impl Cluster {
         lock.try_lock().map_err(io::Error::other)?;
         let mut own = Node {
             id: crate::replication::primary::id(),
+            shard_id: crate::replication::primary::id(),
             address,
             bus: bus_port,
             epoch: 0,
@@ -361,6 +394,19 @@ impl Cluster {
         let mut nodes = BTreeMap::new();
         let mut epoch = 0;
         let mut voted_epoch = 0;
+        let mut entropy = [0; 20];
+        getrandom::fill(&mut entropy).map_err(io::Error::other)?;
+        let mut internal_secret = [0; 40];
+        const HEX: &[u8; 16] = b"0123456789abcdef";
+        for (pair, byte) in internal_secret
+            .as_chunks_mut::<2>()
+            .0
+            .iter_mut()
+            .zip(entropy)
+        {
+            pair[0] = HEX[usize::from(byte >> 4)];
+            pair[1] = HEX[usize::from(byte & 15)];
+        }
         match std::fs::read(&config.file) {
             Ok(data) => {
                 let value: serde_json::Value =
@@ -380,6 +426,14 @@ impl Cluster {
                         .to_owned();
                     let mut node = Node {
                         id: id.clone(),
+                        shard_id: entry["shard_id"]
+                            .as_str()
+                            .filter(|value| {
+                                value.len() == 40
+                                    && value.bytes().all(|byte| byte.is_ascii_hexdigit())
+                            })
+                            .map(str::to_owned)
+                            .unwrap_or_else(crate::replication::primary::id),
                         address: entry["address"]
                             .as_str()
                             .and_then(|v| v.parse().ok())
@@ -421,6 +475,7 @@ impl Cluster {
         let cluster = Arc::new(Self {
             state: Mutex::new(State {
                 own,
+                internal_secret,
                 nodes,
                 seeds: BTreeSet::new(),
                 importing: BTreeMap::new(),
@@ -471,7 +526,7 @@ impl Cluster {
     }
     fn save(&self, state: &mut State) -> io::Result<()> {
         state.refresh();
-        let nodes=state.nodes().map(|n|serde_json::json!({"id":n.id,"address":n.address.to_string(),"bus":n.bus,"epoch":n.epoch,"master":n.master,"slots":(0..16384).filter(|s|owns(n,*s)).collect::<Vec<_>>()})).collect::<Vec<_>>();
+        let nodes=state.nodes().map(|n|serde_json::json!({"id":n.id,"shard_id":n.shard_id,"address":n.address.to_string(),"bus":n.bus,"epoch":n.epoch,"master":n.master,"slots":(0..16384).filter(|s|owns(n,*s)).collect::<Vec<_>>()})).collect::<Vec<_>>();
         let value = serde_json::json!({"self":state.own.id,"epoch":state.epoch,"voted_epoch":state.voted_epoch,"nodes":nodes});
         let mut tmp = self.file.clone();
         tmp.set_extension("tmp");
@@ -700,10 +755,7 @@ impl Cluster {
             && a.len() == 2
         {
             if sub.eq_ignore_ascii_case(b"MYSHARDID") {
-                resp::bulk(
-                    out,
-                    Some(s.own.master.as_deref().unwrap_or(&s.own.id).as_bytes()),
-                );
+                resp::bulk(out, Some(s.own.shard_id.as_bytes()));
                 return Ok(true);
             }
             let primaries = s.nodes().filter(|n| n.master.is_none()).collect::<Vec<_>>();
@@ -893,6 +945,7 @@ impl Cluster {
                 }
             }
             s.own.master = Some(id);
+            s.own.shard_id = master.shard_id;
             s.own.slots = master.slots;
             s.own.epoch = master.epoch;
             s.election = None;

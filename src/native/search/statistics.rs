@@ -125,6 +125,7 @@ pub struct IndexStatistics {
     pub text_bytes: usize,
     pub tag_bytes: usize,
     pub vector_bytes: usize,
+    pub geometry_bytes: usize,
     pub vectors: BTreeMap<usize, VectorStatistics>,
     pub queries: u64,
     pub admin: u64,
@@ -139,6 +140,7 @@ impl IndexStatistics {
             + self.text_bytes
             + self.tag_bytes
             + self.vector_bytes
+            + self.geometry_bytes
     }
 }
 
@@ -231,8 +233,8 @@ impl SearchIndex {
                 .sum::<usize>();
             result.document_bytes += doc
                 .frequencies
-                .iter()
-                .map(|(word, _)| size_of::<(Vec<u8>, usize)>() + word.capacity())
+                .keys()
+                .map(|word| size_of::<(Vec<u8>, usize)>() + word.capacity())
                 .sum::<usize>();
             result.document_bytes += doc
                 .numbers
@@ -248,7 +250,8 @@ impl SearchIndex {
                 .sum::<usize>();
             if let Some(extras) = &doc.extras {
                 result.document_bytes += size_of::<super::DocumentMetadata>()
-                    + extras.missing.capacity() * size_of::<usize>();
+                    + extras.missing.capacity() * size_of::<usize>()
+                    + extras.shapes.capacity() * size_of::<(usize, Arc<super::geometry::Shape>)>();
             }
             for (&field, values) in &doc.vectors {
                 result.document_bytes += size_of::<(usize, Arc<[f64]>)>();
@@ -287,8 +290,8 @@ impl SearchIndex {
         result.text_bytes += self
             .data
             .term_documents
-            .iter()
-            .map(|(word, _)| size_of::<(Vec<u8>, usize)>() + word.capacity())
+            .keys()
+            .map(|word| size_of::<(Vec<u8>, usize)>() + word.capacity())
             .sum::<usize>();
         if let Some(sequences) = &self.data.sequences {
             result.key_bytes += sequences
@@ -309,6 +312,12 @@ impl SearchIndex {
                 vector.insertions = graph.insertions();
             }
         }
+        result.geometry_bytes = self
+            .data
+            .geometry
+            .values()
+            .map(super::geometry::Index::bytes)
+            .sum();
         result.vector_bytes = result.vectors.values().map(|vector| vector.bytes).sum();
         result
     }

@@ -27,7 +27,7 @@ impl Journal {
             GENERATION.fetch_add(1, Ordering::Relaxed) + 1
         };
         let directory = options.directory.join(&options.appenddirname);
-        fs::create_dir_all(&directory)?;
+        ensure_directory(&directory)?;
         let incr = directory.join(format!("{}.{generation}.incr.aof", options.appendfilename));
         let writer = OpenOptions::new()
             .create_new(true)
@@ -53,10 +53,12 @@ impl Journal {
             return Ok(None);
         };
         let writer = OpenOptions::new().append(true).open(incr)?;
-        let size = writer.metadata()?.len()
-            + base
-                .as_ref()
-                .map_or(Ok(0), |p| fs::metadata(p).map(|m| m.len()))?;
+        let mut size = base
+            .as_ref()
+            .map_or(Ok(0), |p| fs::metadata(p).map(|m| m.len()))?;
+        for increment in &increments {
+            size = size.saturating_add(fs::metadata(increment)?.len());
+        }
         Ok(Some(Self {
             base: base.unwrap_or_else(|| {
                 directory.join(format!("{}.0.base.rdb", options.appendfilename))
@@ -175,7 +177,9 @@ fn read_manifest(path: &Path) -> io::Result<Option<(Option<PathBuf>, Vec<PathBuf
         }
         let get = |name: &[u8]| {
             fields
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .rev()
                 .find(|pair| pair[0].eq_ignore_ascii_case(name))
                 .map(|pair| pair[1].as_slice())

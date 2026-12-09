@@ -556,7 +556,7 @@ impl Transaction {
                         waiters,
                         version,
                         prepared,
-                        Some(crate::script::Context {
+                        crate::script::entry(args.at(0)).then(|| crate::script::Context {
                             database: DatabaseId(selected),
                             databases: waiters.databases,
                             cluster: waiters.cluster.is_some(),

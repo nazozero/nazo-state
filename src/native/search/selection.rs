@@ -29,6 +29,9 @@ pub(super) enum ScorePart {
     Predicate {
         estimated: usize,
     },
+    Geometry {
+        estimated: usize,
+    },
     Group {
         parts: Vec<ScorePart>,
         first: bool,
@@ -89,6 +92,12 @@ enum Node<'q> {
         radius: f64,
         unit: &'static str,
     },
+    GeoShape {
+        field: usize,
+        predicate: super::geometry::Predicate,
+        wkt: Vec<u8>,
+        shape: super::geometry::Shape,
+    },
     Tag {
         field: usize,
         terms: Vec<Term<'q>>,
@@ -129,7 +138,7 @@ impl ScorePart {
         match self {
             Self::Term(term) => term.documents,
             Self::Virtual => index.data.docs.len(),
-            Self::Predicate { estimated } => *estimated,
+            Self::Predicate { estimated } | Self::Geometry { estimated } => *estimated,
             Self::Group {
                 parts, union: true, ..
             } => parts
@@ -202,8 +211,10 @@ impl SearchIndex {
         query: &[u8],
         options: QueryOptions,
         filters: &[QueryFilter<'_>],
+        parameters: Option<&super::QueryParameters<'_>>,
     ) -> io::Result<QueryPlan<'_>> {
-        let root = self.query_root(query, options, filters)?;
+        options.check_deadline()?;
+        let root = self.query_root(query, options, filters, parameters)?;
         self.validate_ordering(&root, options)?;
         let mut evaluate = Evaluation {
             index: self,
@@ -223,7 +234,8 @@ impl SearchIndex {
             scoring: evaluate.scoring,
             prefix_expansions_limited: evaluate.prefix_expansions_limited,
             postings_read: evaluate.postings_read,
-            rank_by_score: options.dialect < 4 || root.requires_score(),
+            rank_by_score: !options.optimize.unwrap_or(options.dialect >= 4)
+                || root.requires_score(),
         })
     }
     /// Explain the actual parsed predicates without enumerating posting sets.
@@ -236,7 +248,16 @@ impl SearchIndex {
         options: QueryOptions,
         filters: &[QueryFilter<'_>],
     ) -> io::Result<String> {
-        let root = self.query_root(query, options, filters)?;
+        self.explain_with_parameters(query, options, filters, None)
+    }
+    pub fn explain_with_parameters(
+        &self,
+        query: &[u8],
+        options: QueryOptions,
+        filters: &[QueryFilter<'_>],
+        parameters: Option<&super::QueryParameters<'_>>,
+    ) -> io::Result<String> {
+        let root = self.query_root(query, options, filters, parameters)?;
         self.validate_ordering(&root, options)?;
         Ok(explain::render(self, &root, options))
     }
@@ -312,8 +333,9 @@ impl SearchIndex {
         query: &'q [u8],
         options: QueryOptions,
         filters: &[QueryFilter<'_>],
+        parameters: Option<&super::QueryParameters<'_>>,
     ) -> io::Result<Node<'q>> {
-        let root = parser::parse(self, query, options)?;
+        let root = parser::parse(self, query, options, parameters)?;
         if filters.is_empty() {
             return Ok(root);
         }
@@ -421,11 +443,17 @@ impl SearchIndex {
             Node::And(children)
         })
     }
-    fn numeric_range(&self, field: usize, lo: (f64, bool), hi: (f64, bool)) -> Names<'_> {
+    fn numeric_range(
+        &self,
+        field: usize,
+        lo: (f64, bool),
+        hi: (f64, bool),
+        options: QueryOptions,
+    ) -> io::Result<Names<'_>> {
         let (lo, inclo) = (numeric_key(lo.0), lo.1);
         let (hi, inchi) = (numeric_key(hi.0), hi.1);
         if lo > hi || lo == hi && !(inclo && inchi) {
-            return Names::new();
+            return Ok(Names::new());
         }
         let bound = |number, inclusive| {
             if inclusive {
@@ -434,12 +462,31 @@ impl SearchIndex {
                 Bound::Excluded((field, number))
             }
         };
-        self.data
-            .numbers
-            .range((bound(lo, inclo), bound(hi, inchi)))
-            .flat_map(|(_, rows)| rows.iter().map(Vec::as_slice))
-            .collect()
+        let mut names = Names::new();
+        extend_names(
+            &mut names,
+            self.data
+                .numbers
+                .range((bound(lo, inclo), bound(hi, inchi)))
+                .flat_map(|(_, rows)| rows.iter().map(Vec::as_slice)),
+            options,
+        )?;
+        Ok(names)
     }
+}
+
+fn extend_names<'a>(
+    target: &mut Names<'a>,
+    names: impl IntoIterator<Item = &'a [u8]>,
+    options: QueryOptions,
+) -> io::Result<()> {
+    for (i, name) in names.into_iter().enumerate() {
+        if i & 255 == 0 {
+            options.check_deadline()?;
+        }
+        target.insert(name);
+    }
+    Ok(())
 }
 
 struct Evaluation<'i> {
@@ -469,6 +516,7 @@ fn chinese_words(
 ) -> Option<Vec<Vec<u8>>> {
     if exact
         || options.verbatim
+        || !options.expander.stems()
         || term.kind != TermKind::Word
         || options.language.unwrap_or(index.stemmer) != text::Language::Chinese
         || !expandable(index, scope)
@@ -484,12 +532,17 @@ impl<'i> Evaluation<'i> {
         scope: Option<&[usize]>,
         gated: bool,
     ) -> io::Result<Selection<'i>> {
+        self.options.check_deadline()?;
         let before = self.scoring.len();
         let result = self.node_inner(node, scope, gated)?;
         let gate = gated
             && matches!(
                 node,
-                Node::And(_) | Node::Phrase(_) | Node::Numeric { .. } | Node::Geo { .. }
+                Node::And(_)
+                    | Node::Phrase(_)
+                    | Node::Numeric { .. }
+                    | Node::Geo { .. }
+                    | Node::GeoShape { .. }
             );
         if self.scoring.len() > before + 1 || gate && self.scoring.len() > before {
             let parts = self.scoring.split_off(before);
@@ -563,7 +616,7 @@ impl<'i> Evaluation<'i> {
                 self.node(child, Some(&narrowed), gated)?
             }
             Node::Numeric { field, lo, hi } => {
-                let rows = self.index.numeric_range(*field, *lo, *hi);
+                let rows = self.index.numeric_range(*field, *lo, *hi, self.options)?;
                 self.postings_read = self.postings_read.saturating_add(rows.len());
                 self.scoring.push(ScorePart::Predicate {
                     estimated: rows.len(),
@@ -589,14 +642,16 @@ impl<'i> Evaluation<'i> {
                         *field,
                         (f64::NEG_INFINITY, true),
                         (f64::INFINITY, true),
-                    );
+                        self.options,
+                    )?;
                 } else {
                     for (lo, hi) in center.query_ranges(meters, None).into_iter().flatten() {
                         candidates.extend(self.index.numeric_range(
                             *field,
                             (lo, true),
                             (hi, false),
-                        ));
+                            self.options,
+                        )?);
                     }
                 }
                 self.postings_read = self.postings_read.saturating_add(candidates.len());
@@ -614,6 +669,25 @@ impl<'i> Evaluation<'i> {
                     estimated: candidates.len(),
                 });
                 Selection::Rows(candidates)
+            }
+            Node::GeoShape {
+                field,
+                predicate,
+                shape,
+                ..
+            } => {
+                let mut rows = Names::new();
+                if let Some(index) = self.index.data.geometry.get(field) {
+                    for key in index.query(*predicate, shape) {
+                        self.options.check_deadline()?;
+                        rows.insert(key);
+                    }
+                }
+                self.postings_read = self.postings_read.saturating_add(rows.len());
+                self.scoring.push(ScorePart::Geometry {
+                    estimated: rows.len(),
+                });
+                Selection::Rows(rows)
             }
             Node::Tag { field, terms } => {
                 if terms.iter().any(|term| term.raw.is_empty())
@@ -801,6 +875,7 @@ impl<'i> Evaluation<'i> {
                     _ => b"",
                 };
                 for ((field, word), _) in index.data.terms.range((i, prefix.to_vec())..) {
+                    self.options.check_deadline()?;
                     if *field != i || !word.starts_with(prefix) {
                         break;
                     }
@@ -826,7 +901,7 @@ impl<'i> Evaluation<'i> {
                     if let Some(rows) = index.data.terms.get(&(i, word.to_vec())) {
                         self.postings_read = self.postings_read.saturating_add(rows.len());
                         fields.push(i);
-                        names.extend(rows.iter().map(Vec::as_slice));
+                        extend_names(&mut names, rows.iter().map(Vec::as_slice), self.options)?;
                     }
                 }
                 if !fields.is_empty() {
@@ -857,18 +932,23 @@ impl<'i> Evaluation<'i> {
             };
             let mut words = BTreeSet::from([normalized.clone()]);
             if tag.is_none() && !exact && !self.options.verbatim && expandable(index, scope) {
-                if field.options.phonetic
-                    && self.options.phonetic != Some(false)
+                if self
+                    .options
+                    .expander
+                    .phonetics(field.options.phonetic && self.options.phonetic != Some(false))
                     && let Some(phonetic) = text::phonetic(&normalized)
                 {
                     words.insert(phonetic);
                 }
-                if let Some(groups) = index.synonym_groups.get(&normalized) {
+                if self.options.expander.synonyms()
+                    && let Some(groups) = index.synonym_groups.get(&normalized)
+                {
                     for &group in groups {
                         words.insert([b"+@".as_slice(), &index.schema.synonyms[group].0].concat());
                     }
                 }
                 if !field.options.nostem
+                    && self.options.expander.stems()
                     && let Some(stem) =
                         text::stem(&self.options.language.unwrap_or(index.stemmer), &normalized)
                 {
@@ -879,7 +959,7 @@ impl<'i> Evaluation<'i> {
             for word in words {
                 if let Some(rows) = index.data.terms.get(&(i, word.clone())) {
                     self.postings_read = self.postings_read.saturating_add(rows.len());
-                    names.extend(rows.iter().map(Vec::as_slice));
+                    extend_names(&mut names, rows.iter().map(Vec::as_slice), self.options)?;
                 }
                 scoring.entry(word).or_default().push(i);
             }

@@ -57,15 +57,13 @@ enum DeadlineSlot {
 // A shard owns this typed slot arena. Handles can move during sweep because
 // compact rows are their only owners, under the same exclusive guard.
 const WARM_DEADLINES: usize = 128;
+type OverflowDeadlines = hashbrown::HashMap<Box<[u8]>, Instant, RandomState>;
 struct Deadlines {
     slots: Vec<DeadlineSlot>,
     free: u32,
     live: u32,
-    #[expect(
-        clippy::box_collection,
-        reason = "keep the overflow map header outside every ordinary shard"
-    )]
-    excess: Option<Box<hashbrown::HashMap<Box<[u8]>, Instant, RandomState>>>,
+    // Keep the overflow map header outside every ordinary shard.
+    excess: Option<Box<OverflowDeadlines>>,
     excess_keys: usize,
 }
 impl Default for Deadlines {

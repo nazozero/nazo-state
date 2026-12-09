@@ -244,7 +244,7 @@ pub(super) fn parse_with<'a>(
             }
             page = Some(PageOptions {
                 count,
-                idle: std::time::Duration::from_millis(idle as u64),
+                idle: std::time::Duration::from_millis(idle),
                 index_limit: settings.cursor_limit,
             });
         } else if c.eat(b"PARAMS") {
@@ -422,7 +422,7 @@ pub(super) fn execute_profile(
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Parse arguments", 0);
     }
-    let report = index.query_with_report(&filter, knn, options)?;
+    let report = index.query_with_parameters(&filter, knn, options, &[], Some(&params))?;
     if let Some(trace) = profile.as_deref_mut() {
         trace.index(report.postings_read, report.prefix_expansions_limited);
         trace.mark("Filter and score", report.matches.len());
@@ -704,6 +704,18 @@ pub(super) fn evaluate(
                     if !available.contains(name) {
                         if !schema.fields.iter().any(|f| f.name == name) {
                             return Err(property_missing(name));
+                        }
+                        for row in &mut rows {
+                            if let Some(hit) = row.source {
+                                if let Some(value) =
+                                    super::loader::project(db, id, schema, hit, name, dialect)?
+                                {
+                                    charge(&mut charged, name.len() * 2 + value.size() + 96)?;
+                                    row.insert(name, value, false);
+                                } else {
+                                    row.values.retain(|(key, _)| key != name);
+                                }
+                            }
                         }
                         available.insert(name.to_vec());
                         loaded_names.insert(name.to_vec());

@@ -121,6 +121,15 @@ pub(super) fn fields(name: &[u8], c: &mut Cursor<'_>, schema: &mut Schema) -> io
             FieldKind::Numeric
         } else if c.eat(b"GEO") {
             FieldKind::Geo
+        } else if c.eat(b"GEOSHAPE") {
+            use nazo_state::native::search::Coordinates;
+            let coordinates = if c.eat(b"FLAT") {
+                Coordinates::Flat
+            } else {
+                c.eat(b"SPHERICAL");
+                Coordinates::Spherical
+            };
+            FieldKind::GeoShape(coordinates)
         } else if c.eat(b"TAG") {
             let sep = if c.eat(b"SEPARATOR") {
                 let s = c.get()?;
@@ -137,7 +146,14 @@ pub(super) fn fields(name: &[u8], c: &mut Cursor<'_>, schema: &mut Schema) -> io
         } else if c.eat(b"VECTOR") {
             FieldKind::Vector(vector(c)?)
         } else {
-            return Err(invalid("ERR unsupported search field type"));
+            return Err(invalid(if c.more() {
+                "ERR unsupported search field type".into()
+            } else {
+                format!(
+                    "SEARCH_PARSE_ARGS Field `{}` does not have a type",
+                    String::from_utf8_lossy(src)
+                )
+            }));
         };
         let path = if source == DocumentKind::Json {
             match nazo_state::native::DocumentPath::parse(src) {
@@ -175,7 +191,10 @@ pub(super) fn fields(name: &[u8], c: &mut Cursor<'_>, schema: &mut Schema) -> io
                     return Err(invalid("ERR invalid TAG separator"));
                 }
                 kind = FieldKind::Tag(sep[0]);
-            } else if c.eat(b"INDEXMISSING") {
+            } else if !(matches!(kind, FieldKind::GeoShape(_))
+                && (options.sortable || options.noindex))
+                && c.eat(b"INDEXMISSING")
+            {
                 options.index_missing = true;
             } else if matches!(kind, FieldKind::Text | FieldKind::Tag(_)) && c.eat(b"INDEXEMPTY") {
                 options.index_empty = true;

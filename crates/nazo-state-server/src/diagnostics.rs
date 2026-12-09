@@ -41,6 +41,7 @@ struct Active {
     rejected: bool,
     database: Option<u64>,
     script: bool,
+    reply_errors: u64,
 }
 pub(crate) struct Scope {
     previous: Option<Context>,
@@ -101,6 +102,7 @@ impl Probe {
                 rejected: false,
                 database: None,
                 script: false,
+                reply_errors: 0,
             }));
         }
         Self {
@@ -153,6 +155,7 @@ impl Probe {
                             extra_bytes,
                             self.hot,
                             self.cpu,
+                            ACTIVE.get().map_or(0, |active| active.reply_errors),
                         );
                     }
                 });
@@ -211,6 +214,25 @@ pub(crate) fn rejected(args: Args<'_>, reply: &[u8]) {
         active.rejected = true;
         ACTIVE.set(Some(active));
     }
+}
+
+/// Lua error objects carry per-error provenance, including nested replies.
+/// Count each emitted error for this command, but do not count a command's
+/// already recorded error again in the instance's ERRORSTATS.
+pub(crate) fn reply_error(reply: &[u8], ignore_stats: bool) {
+    if !ignore_stats {
+        CONTEXT.with_borrow(|context| {
+            if let Some(context) = context {
+                context.stats.error(reply);
+            }
+        });
+    }
+    ACTIVE.update(|active| {
+        active.map(|mut active| {
+            active.reply_errors = active.reply_errors.saturating_add(1);
+            active
+        })
+    });
 }
 
 /// Shared by retained command diagnostics and MONITOR. Indices follow the
@@ -537,6 +559,7 @@ impl Stats {
         self.slow.lock().unwrap().truncate(options.slow_len);
         *self.options.lock().unwrap() = options;
     }
+    #[allow(clippy::too_many_arguments)]
     fn record(
         &self,
         client: &Record,
@@ -546,6 +569,7 @@ impl Stats {
         extra: usize,
         hot: bool,
         cpu_start: Option<cpu::Sample>,
+        reply_errors: u64,
     ) {
         if reply.first() == Some(&b'-')
             && crate::commands::acl_metadata(args).is_some_and(|(_, row)| {
@@ -557,7 +581,9 @@ impl Stats {
             self.reject(args, reply);
             return;
         }
-        self.error(reply);
+        if reply_errors == 0 {
+            self.error(reply);
+        }
         let Some(index) = command_index(args) else {
             return;
         };
@@ -574,8 +600,9 @@ impl Stats {
                 duration.as_nanos().min(u128::from(u64::MAX)) as u64,
                 Relaxed,
             );
-            if reply.first() == Some(&b'-') {
-                c.failures.fetch_add(1, Relaxed);
+            let failures = reply_errors.max(u64::from(reply.first() == Some(&b'-')));
+            if failures != 0 {
+                c.failures.fetch_add(failures, Relaxed);
             }
             if self.tracking.load(Relaxed) {
                 let bucket = (64 - micros.max(1).leading_zeros()) as usize - 1;

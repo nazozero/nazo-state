@@ -964,11 +964,12 @@ pub fn drop_index_changes(
                             .parse_document(0, record.display, Arc::from(record.projection))
                             .or_else(|error| {
                                 if super::statistics::rejection(&error) {
-                                    Ok(None)
+                                    Ok((None, Vec::new()))
                                 } else {
                                     Err(error)
                                 }
                             })?
+                            .0
                             .is_some(),
                         None => true,
                     }

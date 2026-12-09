@@ -25,6 +25,7 @@ struct Token {
     phonetic: Option<Vec<u8>>,
     position: usize,
 }
+#[allow(clippy::too_many_arguments)]
 pub(super) fn matches(
     index: &SearchIndex,
     doc: &Document,
@@ -45,6 +46,7 @@ pub(super) fn matches(
             });
             let stem = (!exact
                 && !options.verbatim
+                && options.expander.stems()
                 && index
                     .schema
                     .fields
@@ -57,7 +59,7 @@ pub(super) fn matches(
             Target {
                 phonetic: (!exact
                     && !options.verbatim
-                    && options.phonetic != Some(false)
+                    && options.expander.phonetics(options.phonetic != Some(false))
                     && term.kind == TermKind::Word)
                     .then(|| text::phonetic(&word))
                     .flatten(),
@@ -69,6 +71,7 @@ pub(super) fn matches(
         .collect();
     let mut tokens = Vec::new();
     positions::visit(index, doc, !exact, |word, stem, phonetic, position| {
+        options.check_deadline()?;
         work(used, word.len().saturating_add(1))?;
         tokens.push(Token {
             word,
@@ -91,6 +94,7 @@ pub(super) fn matches(
     };
     if exact || options.in_order {
         for start in 0..tokens.len().saturating_add(1).saturating_sub(targets.len()) {
+            options.check_deadline()?;
             let mut next = start;
             let mut all = true;
             let limit = tokens[start]
@@ -120,6 +124,7 @@ pub(super) fn matches(
         }
     } else {
         for start in 0..tokens.len() {
+            options.check_deadline()?;
             let limit = tokens[start]
                 .position
                 .saturating_add(targets.len().saturating_sub(1))

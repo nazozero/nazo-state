@@ -32,6 +32,7 @@ fn line(out: &mut String, depth: usize, text: &str) {
     out.push_str(text);
     out.push('\n');
 }
+#[allow(clippy::too_many_arguments)]
 fn term(
     out: &mut String,
     index: &SearchIndex,
@@ -96,22 +97,25 @@ fn term(
     let mut expansions = BTreeSet::new();
     let mut stem_expansions = BTreeSet::new();
     if !exact && !options.verbatim && expandable(index, scope) {
-        if options.phonetic != Some(false)
-            && index
-                .schema
-                .fields
-                .iter()
-                .enumerate()
-                .any(|(field, definition)| allows(scope, field) && definition.options.phonetic)
-            && let Some(phonetic) = text::phonetic(&word)
+        if options.expander.phonetics(
+            options.phonetic != Some(false)
+                && index
+                    .schema
+                    .fields
+                    .iter()
+                    .enumerate()
+                    .any(|(field, definition)| allows(scope, field) && definition.options.phonetic),
+        ) && let Some(phonetic) = text::phonetic(&word)
         {
             expansions.insert(phonetic);
         }
-        if index.schema.fields.iter().enumerate().any(|(i, field)| {
-            allows(scope, i)
-                && !field.options.nostem
-                && matches!(field.kind, super::FieldKind::Text)
-        }) && let Some(stem) = text::stem(&options.language.unwrap_or(index.stemmer), &word)
+        if options.expander.stems()
+            && index.schema.fields.iter().enumerate().any(|(i, field)| {
+                allows(scope, i)
+                    && !field.options.nostem
+                    && matches!(field.kind, super::FieldKind::Text)
+            })
+            && let Some(stem) = text::stem(&options.language.unwrap_or(index.stemmer), &word)
         {
             if stem[1..] != word {
                 stem_expansions.insert(stem[1..].to_vec());
@@ -119,7 +123,9 @@ fn term(
             stem_expansions.insert(stem);
             expansions.extend(stem_expansions.iter().cloned());
         }
-        if let Some(groups) = index.synonym_groups.get(&word) {
+        if options.expander.synonyms()
+            && let Some(groups) = index.synonym_groups.get(&word)
+        {
             for &group in groups {
                 expansions.insert([b"+@".as_slice(), &index.schema.synonyms[group].0].concat());
             }
@@ -161,7 +167,7 @@ fn term(
                     if let Some(group) = word.strip_prefix(b"+@") {
                         format!("~{}", display(group))
                     } else {
-                        display(&word)
+                        display(word)
                     }
                 ),
             );
@@ -255,6 +261,13 @@ fn node(
                     center.latitude,
                     radius
                 ),
+            );
+        }
+        Node::GeoShape { predicate, wkt, .. } => {
+            line(
+                out,
+                depth,
+                &format!("GEOSHAPE{{{} {}}}", *predicate as u8, display(wkt)),
             );
         }
         Node::Tag { field, terms } => {
@@ -374,6 +387,6 @@ fn attributed(
     }
     if !suffix.is_empty() {
         out.pop();
-        write!(out, " => {{ {suffix}}}\n").unwrap();
+        writeln!(out, " => {{ {suffix}}}").unwrap();
     }
 }

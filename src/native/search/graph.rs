@@ -118,7 +118,14 @@ impl Graph {
             self.calibration.as_ref(),
         )
     }
-    fn closest(&self, q: &Point, entry: usize, level: usize, window: usize) -> Vec<Candidate> {
+    fn closest(
+        &self,
+        q: &Point,
+        entry: usize,
+        level: usize,
+        window: usize,
+        deadline: Option<std::time::Instant>,
+    ) -> Vec<Candidate> {
         let first = Candidate {
             distance: self.dist(q, &self.node(entry).coordinates),
             sequence: self.node(entry).sequence,
@@ -127,7 +134,14 @@ impl Graph {
         let mut seen = HashSet::from([entry]);
         let mut pending = BinaryHeap::from([Reverse(first)]);
         let mut best = BinaryHeap::from([first]);
+        let mut visits = 0usize;
         while let Some(Reverse(current)) = pending.pop() {
+            visits += 1;
+            if visits & 63 == 0
+                && deadline.is_some_and(|deadline| std::time::Instant::now() >= deadline)
+            {
+                break;
+            }
             if best.len() == window && current > *best.peek().unwrap() {
                 break;
             }
@@ -165,39 +179,61 @@ impl Graph {
         }
         best.into_sorted_vec()
     }
-    fn descend(&self, q: &Point, mut entry: usize, bottom: usize) -> usize {
+    fn descend(
+        &self,
+        q: &Point,
+        mut entry: usize,
+        bottom: usize,
+        deadline: Option<std::time::Instant>,
+    ) -> usize {
         for level in (bottom + 1..self.node(entry).links.len()).rev() {
-            entry = self.closest(q, entry, level, 1)[0].id;
+            entry = self.closest(q, entry, level, 1, deadline)[0].id;
         }
         entry
     }
+    #[cfg(test)]
     pub fn nearest(&self, query: &[f64], limit: usize, window: usize) -> Vec<(Vec<u8>, f64)> {
+        self.nearest_with_deadline(query, limit, window, super::QueryOptions::default())
+            .unwrap()
+    }
+    pub fn nearest_with_deadline(
+        &self,
+        query: &[f64],
+        limit: usize,
+        window: usize,
+        options: super::QueryOptions,
+    ) -> std::io::Result<Vec<(Vec<u8>, f64)>> {
+        options.check_deadline()?;
         let Some(entry) = self.entry else {
-            return Vec::new();
+            return Ok(Vec::new());
         };
         let q = Point::new(self.field, Arc::from(query));
+        options.check_deadline()?;
         let mut found = if self.field.training.is_some() && self.calibration.is_none() {
             // Tiered indexes retain a full-precision linear buffer during training.
-            let mut found = self
-                .active
-                .iter()
-                .map(|&id| Candidate {
+            let mut found = Vec::with_capacity(self.active.len());
+            for (ordinal, &id) in self.active.iter().enumerate() {
+                if ordinal & 255 == 0 {
+                    options.check_deadline()?;
+                }
+                found.push(Candidate {
                     id,
                     sequence: self.node(id).sequence,
                     distance: self.dist(&q, &self.node(id).coordinates),
-                })
-                .collect::<Vec<_>>();
+                });
+            }
             found.sort_unstable();
             found
         } else {
-            let entry = self.descend(&q, entry, 0);
-            self.closest(&q, entry, 0, window.max(limit).max(1))
+            let entry = self.descend(&q, entry, 0, options.deadline);
+            self.closest(&q, entry, 0, window.max(limit).max(1), options.deadline)
         };
+        options.check_deadline()?;
         found.truncate(limit);
-        found
+        Ok(found
             .into_iter()
             .map(|p| (self.node(p.id).name.clone(), p.distance))
-            .collect()
+            .collect())
     }
     fn prune(
         &self,
@@ -265,9 +301,9 @@ impl Graph {
         let mut proposal = vec![Vec::new(); level + 1];
         if let Some(entry) = self.entry {
             let top = level.min(self.node(entry).links.len() - 1);
-            let mut ep = self.descend(&point, entry, top);
+            let mut ep = self.descend(&point, entry, top, None);
             for l in (0..=top).rev() {
-                let found = self.closest(&point, ep, l, self.field.ef_build);
+                let found = self.closest(&point, ep, l, self.field.ef_build, None);
                 ep = found[0].id;
                 proposal[l] = found.into_iter().map(|p| p.id).collect();
             }

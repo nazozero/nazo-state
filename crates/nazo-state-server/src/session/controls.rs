@@ -48,7 +48,21 @@ impl Controls<'_> {
     ) -> io::Result<bool> {
         let is = |word: &[u8]| a.at(0).eq_ignore_ascii_case(word);
         if is(b"AUTH") {
-            if a.len() == 2 && waiters.acl.default_nopass() {
+            if a.len() == 3 && a.at(1) == b"internal connection" {
+                if let Some(cluster) = &waiters.cluster {
+                    if cluster.valid_internal_secret(a.at(2)) {
+                        self.auth.authenticate_internal();
+                        out.extend_from_slice(resp::OK);
+                    } else {
+                        error(out, "-WRONGPASS invalid internal password");
+                    }
+                } else {
+                    error(
+                        out,
+                        "-ERR Cannot authenticate as an internal connection on non-cluster instances",
+                    );
+                }
+            } else if a.len() == 2 && waiters.acl.default_nopass() {
                 error(
                     out,
                     "-ERR AUTH <password> called without any password configured for the default user. Are you sure your configuration is correct?",

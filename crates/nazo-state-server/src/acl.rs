@@ -71,6 +71,7 @@ impl Default for Acl {
 pub(crate) struct Auth {
     user: Option<Arc<User>>,
     authenticated: bool,
+    internal: bool,
     client_id: i64,
     client: Weak<crate::client::Record>,
 }
@@ -211,6 +212,20 @@ fn flags(settings: &Settings) -> Vec<&'static [u8]> {
     });
     flags
 }
+fn selector_text(rules: &Selector) -> Vec<u8> {
+    let channels = rules.channels_text();
+    let mut pieces = vec![rules.keys_text()];
+    if channels != b"&*" {
+        pieces.push(b"resetchannels".to_vec());
+    }
+    pieces.push(channels);
+    pieces.push(rules.command_text());
+    pieces
+        .into_iter()
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join(&b' ')
+}
 fn user_text(user: &User) -> Vec<u8> {
     let settings = user.settings.read().unwrap();
     let mut pieces = vec![b"user".to_vec(), user.name.clone()];
@@ -220,23 +235,10 @@ fn user_text(user: &User) -> Vec<u8> {
         text.extend(hex(hash));
         text
     }));
-    pieces.push(settings.root.keys_text());
-    pieces.push(settings.root.channels_text());
-    pieces.push(settings.root.command_text());
+    pieces.push(selector_text(&settings.root));
     for rules in &settings.selectors {
         let mut text = vec![b'('];
-        let parts = [
-            rules.command_text(),
-            rules.keys_text(),
-            rules.channels_text(),
-        ];
-        text.extend(
-            parts
-                .into_iter()
-                .filter(|part| !part.is_empty())
-                .collect::<Vec<_>>()
-                .join(&b' '),
-        );
+        text.extend(selector_text(rules));
         text.push(b')');
         pieces.push(text);
     }
@@ -265,7 +267,7 @@ impl Auth {
         self.client_id = id;
     }
     pub(crate) fn initialize(&mut self, acl: &Acl) {
-        if self.user.is_some() {
+        if self.user.is_some() || self.internal {
             return;
         }
         let user = acl
@@ -283,7 +285,13 @@ impl Auth {
     pub(crate) fn reset(&mut self, acl: &Acl) {
         self.user = None;
         self.authenticated = false;
+        self.internal = false;
         self.initialize(acl);
+    }
+    pub(crate) fn authenticate_internal(&mut self) {
+        self.user = None;
+        self.authenticated = true;
+        self.internal = true;
     }
     pub(crate) fn authenticate(&mut self, acl: &Acl, username: &[u8], password: &[u8]) -> bool {
         let user = acl.users.read().unwrap().get(username).cloned();
@@ -303,6 +311,7 @@ impl Auth {
         if accepted {
             self.user = user;
             self.authenticated = true;
+            self.internal = false;
         } else {
             acl.record(username, &Denied::Authentication, self.client_info());
         }
@@ -342,6 +351,9 @@ impl Auth {
         true
     }
     pub(crate) fn name(&self) -> &[u8] {
+        if self.internal {
+            return b"(superuser)";
+        }
         self.user
             .as_ref()
             .map_or(b"default", |user| user.name.as_slice())
@@ -350,10 +362,12 @@ impl Auth {
         self.authenticated
     }
     pub(crate) fn unrestricted(&self) -> bool {
-        self.authenticated
-            && self.user.as_ref().is_some_and(|user| {
-                user.unrestricted.load(Ordering::Acquire) && !user.deleted.load(Ordering::Acquire)
-            })
+        self.internal
+            || self.authenticated
+                && self.user.as_ref().is_some_and(|user| {
+                    user.unrestricted.load(Ordering::Acquire)
+                        && !user.deleted.load(Ordering::Acquire)
+                })
     }
     pub(crate) fn enter(&self) -> Option<Current> {
         if self.unrestricted() {

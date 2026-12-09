@@ -898,7 +898,13 @@ fn blocking_list_move_and_count_commit_as_a_unit() {
             &[&[b"LRANGE", b"src", b"0", b"-1"]],
             b"*1\r\n$1\r\na\r\n",
         );
+        let expiration_started = std::time::Instant::now();
         expect(&mut producer, &[&[b"EXPIRE", b"src", b"60"]], b":1\r\n");
+        expect(
+            &mut producer,
+            &[&[b"BLESS", b"SET", b"src", b"NO-EVICT"]],
+            b":1\r\n",
+        );
         expect(
             &mut worker,
             &[&[b"BLMOVE", b"src", b"src", b"LEFT", b"RIGHT", b"1"]],
@@ -918,8 +924,17 @@ fn blocking_list_move_and_count_commit_as_a_unit() {
                 .trim()
                 .parse()
                 .unwrap();
-            assert!((1..=60000).contains(&ttl));
+            assert!(
+                (1..=60000).contains(&ttl),
+                "same-key BLMOVE lost its expiry: mode={mode:?}, ttl={ttl}, elapsed={:?}, raw={line:?}",
+                expiration_started.elapsed()
+            );
         }
+        expect(
+            &mut producer,
+            &[&[b"BLESS", b"GET", b"src"]],
+            b"*1\r\n$8\r\nNO-EVICT\r\n",
+        );
         sink.write_all(&super::frame(&[b"BLPOP", b"dst", b"2"]))
             .unwrap();
         expect(

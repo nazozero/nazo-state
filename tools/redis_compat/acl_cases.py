@@ -11,8 +11,8 @@ from topology import Fixture, free_port, request, wait_for
 from wire import Connection
 
 
-def launch(stack, binary, candidate, password=None, aclfile=None):
-    root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+def launch(stack, binary, candidate, password=None, aclfile=None, directory=None):
+    root = Path(directory) if directory is not None else Path(stack.enter_context(tempfile.TemporaryDirectory()))
     options = []
     if password is not None:
         options += ["--requirepass", password]
@@ -112,7 +112,7 @@ def password_case(port):
         client.close()
 
 
-def persisted_permissions(port, protocol):
+def persisted_permissions(port, protocol, path=None):
     """Reload a real ACL file and retain rules after a rejected replacement."""
     from contextlib import closing
     from server_cases import reply_map
@@ -125,7 +125,12 @@ def persisted_permissions(port, protocol):
 
     with closing(Connection(port, protocol)) as admin, closing(Connection(port, protocol)) as reader:
         settings = reply_map(admin.request("CONFIG", "GET", "aclfile"))
-        path = Path(bytes.fromhex(settings[b"aclfile"][1]).decode())
+        returned_path = settings.get(b"aclfile")
+        returned_path = None if returned_path is None else Path(bytes.fromhex(returned_path[1]).decode())
+        if path is None:
+            path = returned_path
+        observations.append(["configured-acl-file", returned_path == path])
+        assert path is not None, "the fixture must supply an ACL file path"
         assert path.is_file(), "the fixture must supply an actual ACL file"
         call(admin, "ACL", "SETUSER", "persisted", "reset", "on", ">secret",
              "+get", "+ping", "~allowed:*")
@@ -180,6 +185,15 @@ def persisted_permissions(port, protocol):
         observations.append(["acl-denials", stable_log])
         call(admin, "ACL", "LOG", "RESET")
         call(admin, "ACL", "LOG")
+        for command in (
+            ("ACL", "SETUSER", "rendered"), ("ACL", "LIST"),
+            ("ACL", "SETUSER", "rendered", "(+get ~doc:*)"), ("ACL", "LIST"),
+            ("ACL", "SETUSER", "rendered", "(+publish &chan:*)"), ("ACL", "LIST"),
+            ("ACL", "SETUSER", "rendered", "~*", "&*", "+@all"), ("ACL", "LIST"),
+            ("ACL", "SETUSER", "rendered", "resetchannels"), ("ACL", "LIST"),
+            ("CONFIG", "SET", "aclfile", "new.acl"),
+        ):
+            call(admin, *command)
     return observations
 
 

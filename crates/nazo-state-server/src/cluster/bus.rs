@@ -43,7 +43,8 @@ fn packet(cluster: &Cluster, kind: u16, gossip: bool) -> Vec<u8> {
     };
     s.sent += 1;
     let count = if gossip { s.nodes.len() } else { 0 };
-    let mut out = vec![0; HEADER + count * GOSSIP];
+    let extensions = matches!(kind, 0..=2);
+    let mut out = vec![0; HEADER + count * GOSSIP + usize::from(extensions) * 96];
     let total = out.len() as u32;
     out[..4].copy_from_slice(b"RCmb");
     out[4..8].copy_from_slice(&total.to_be_bytes());
@@ -66,6 +67,19 @@ fn packet(cluster: &Cluster, kind: u16, gossip: bool) -> Vec<u8> {
     out[2252] = u8::from(!s.healthy(cluster.timeout));
     if paused {
         out[2253] |= 1;
+    }
+    if extensions {
+        put16(&mut out, 2214, 2);
+        out[2253] |= 4;
+        let start = HEADER + count * GOSSIP;
+        for (at, kind, value) in [
+            (start, 3, s.own.shard_id.as_bytes()),
+            (start + 48, 4, s.internal_secret.as_slice()),
+        ] {
+            out[at..at + 4].copy_from_slice(&48_u32.to_be_bytes());
+            put16(&mut out, at + 4, kind);
+            out[at + 8..at + 48].copy_from_slice(value);
+        }
     }
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -112,11 +126,63 @@ fn receive(stream: &mut TcpStream) -> io::Result<Vec<u8>> {
     }
     Ok(bytes)
 }
+#[derive(Default)]
+struct PingExtensions {
+    shard_id: Option<String>,
+    secret: Option<[u8; 40]>,
+}
+fn ping_extensions(bytes: &[u8]) -> io::Result<PingExtensions> {
+    let mut at = HEADER + usize::from(u16at(bytes, 14)) * GOSSIP;
+    if at > bytes.len() {
+        return Err(io::Error::other("invalid gossip count"));
+    }
+    let mut result = PingExtensions::default();
+    if bytes[2253] & 4 != 0 {
+        for _ in 0..u16at(bytes, 2214) {
+            let header = bytes
+                .get(at..at + 8)
+                .ok_or_else(|| io::Error::other("truncated cluster extension"))?;
+            let length = u32::from_be_bytes(header[..4].try_into().unwrap()) as usize;
+            if length < 8 || !length.is_multiple_of(8) {
+                return Err(io::Error::other("invalid cluster extension length"));
+            }
+            let end = at
+                .checked_add(length)
+                .filter(|&end| end <= bytes.len())
+                .ok_or_else(|| io::Error::other("truncated cluster extension"))?;
+            let data = &bytes[at + 8..end];
+            match u16at(header, 4) {
+                3 => {
+                    result.shard_id = Some(
+                        nodeid(data).ok_or_else(|| io::Error::other("invalid cluster shard ID"))?,
+                    )
+                }
+                4 => {
+                    result.secret = Some(
+                        data.try_into()
+                            .map_err(|_| io::Error::other("invalid cluster secret length"))?,
+                    )
+                }
+                _ => {}
+            }
+            at = end;
+        }
+    }
+    if at != bytes.len() {
+        return Err(io::Error::other("invalid cluster ping length"));
+    }
+    Ok(result)
+}
 fn accept(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16> {
     let kind = u16at(bytes, 12);
     if !matches!(kind, 0..=8 | 10) {
         return Err(io::Error::other("unsupported cluster bus message type"));
     }
+    let extensions = if matches!(kind, 0..=2) {
+        ping_extensions(bytes)?
+    } else {
+        PingExtensions::default()
+    };
     let id = nodeid(&bytes[40..80]).ok_or_else(|| io::Error::other("invalid cluster sender"))?;
     let ip = text(&bytes[2168..2214]).parse().unwrap_or(remote.ip());
     let address = SocketAddr::new(ip, u16at(bytes, 10));
@@ -139,6 +205,10 @@ fn accept(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16
         }
         let mut node = Node {
             id: id.clone(),
+            shard_id: extensions
+                .shard_id
+                .or_else(|| s.nodes.get(&id).map(|node| node.shard_id.clone()))
+                .unwrap_or_else(crate::replication::primary::id),
             address,
             bus,
             epoch,
@@ -158,8 +228,12 @@ fn accept(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16
                 }
             }
         }
+        if let Some(secret) = extensions.secret {
+            s.internal_secret = s.internal_secret.min(secret);
+        }
         let changed = s.nodes.get(&id).is_none_or(|old| {
             old.address != node.address
+                || old.shard_id != node.shard_id
                 || old.bus != bus
                 || old.epoch != epoch
                 || old.slots != node.slots
@@ -238,6 +312,7 @@ fn accept(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16
                     .cloned()
             {
                 s.own.master = Some(id.clone());
+                s.own.shard_id = successor.shard_id;
                 s.own.epoch = successor.epoch;
                 s.own.slots = successor.slots;
                 s.election = None;

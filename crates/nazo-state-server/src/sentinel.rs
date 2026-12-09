@@ -472,6 +472,7 @@ impl Sentinel {
         }
         info
     }
+    #[allow(clippy::too_many_arguments)]
     fn instance(
         &self,
         s: &State,
@@ -799,7 +800,7 @@ impl Sentinel {
                         .filter(|n| n.available(m.down_after))
                         .count();
                     let no_quorum = usable < m.quorum;
-                    let no_auth = usable < (m.sentinels.len() + 1) / 2 + 1;
+                    let no_auth = usable < m.sentinels.len().div_ceil(2) + 1;
                     if !no_quorum && !no_auth {
                         resp::error(
                             out,

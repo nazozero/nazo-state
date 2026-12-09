@@ -69,7 +69,7 @@ fn owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim() {
         rng ^= rng >> 7;
         rng ^= rng << 17;
         let id = rng % 173;
-        let key = if id % 3 == 0 {
+        let key = if id.is_multiple_of(3) {
             format!("long:memory-accounting:{id}")
         } else {
             format!("k{id}")

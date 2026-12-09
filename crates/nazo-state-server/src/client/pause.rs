@@ -310,10 +310,10 @@ impl Wait {
 impl Drop for Activity<'_> {
     fn drop(&mut self) {
         self.record.executing.store(false, Ordering::SeqCst);
-        if let Some(registry) = self.monitor {
-            if self.pause.monitor.swap(0, Ordering::AcqRel) & 2 != 0 {
-                registry.wake_waiting();
-            }
+        if let Some(registry) = self.monitor
+            && self.pause.monitor.swap(0, Ordering::AcqRel) & 2 != 0
+        {
+            registry.wake_waiting();
         }
         if self.pause.transition.load(Ordering::SeqCst) {
             // unpark retains a permit if completion races the controller's

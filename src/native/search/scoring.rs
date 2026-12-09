@@ -91,7 +91,7 @@ impl Evaluation<'_> {
     }
     fn present(&self, part: &ScorePart) -> bool {
         match part {
-            ScorePart::Virtual | ScorePart::Predicate { .. } => true,
+            ScorePart::Virtual | ScorePart::Predicate { .. } | ScorePart::Geometry { .. } => true,
             ScorePart::Term(term) => self.term_frequency(term).is_some(),
             ScorePart::Group {
                 parts, eligible, ..
@@ -108,22 +108,20 @@ impl Evaluation<'_> {
     fn slop(&self, mut parts: &[ScorePart]) -> io::Result<usize> {
         // One aggregate child is the root iterator itself. Weight wrappers do
         // not add another positional level to that iterator.
-        loop {
-            match parts {
-                [
-                    ScorePart::Group {
-                        parts: children,
-                        first: false,
-                        ..
-                    },
-                ]
-                | [
-                    ScorePart::Weighted {
-                        parts: children, ..
-                    },
-                ] => parts = children,
-                _ => break,
-            }
+        while let [
+            ScorePart::Group {
+                parts: children,
+                first: false,
+                ..
+            },
+        ]
+        | [
+            ScorePart::Weighted {
+                parts: children, ..
+            },
+        ] = parts
+        {
+            parts = children;
         }
         let children: Vec<_> = parts.iter().filter(|part| self.present(part)).collect();
         if children.len() <= 1 {
@@ -142,7 +140,7 @@ impl Evaluation<'_> {
                         terms(part, words);
                     }
                 }
-                ScorePart::Virtual | ScorePart::Predicate { .. } => {}
+                ScorePart::Virtual | ScorePart::Predicate { .. } | ScorePart::Geometry { .. } => {}
             }
         }
         let mut wanted = BTreeSet::new();
@@ -201,7 +199,7 @@ impl Evaluation<'_> {
                         collect(evaluation, part, offsets, out);
                     }
                 }
-                ScorePart::Virtual | ScorePart::Predicate { .. } => {}
+                ScorePart::Virtual | ScorePart::Predicate { .. } | ScorePart::Geometry { .. } => {}
             }
         }
         let mut last = Vec::<usize>::new();
@@ -297,6 +295,21 @@ impl Evaluation<'_> {
         self.weighted(part, 1.)
     }
     fn weighted(&self, part: &ScorePart, factor: f64) -> Option<Part> {
+        if matches!(part, ScorePart::Geometry { .. }) {
+            return Some(Part {
+                score: 0.,
+                explanation: self.explain.then(|| ScoreExplanation {
+                    description: match self.scorer {
+                        Scorer::Bm25Std => "Irrelevant token -> score is 0",
+                        Scorer::Bm25 => "Frequency 0 -> value 0",
+                        Scorer::DisMax => "DISMAX 0.00 = Weight 0.00 * Frequency 0",
+                        _ => "(TFIDF 0.00 = Weight 0.00 * Frequency 0)",
+                    }
+                    .into(),
+                    children: Vec::new(),
+                }),
+            });
+        }
         if matches!(part, ScorePart::Predicate { .. }) && self.scorer == Scorer::Bm25Std {
             return Some(Part {
                 score: 0.,
@@ -332,6 +345,7 @@ impl Evaluation<'_> {
                 };
             }
             ScorePart::Virtual | ScorePart::Predicate { .. } => (1., 1., 1., b"*".as_slice()),
+            ScorePart::Geometry { .. } => unreachable!("geometry score returned above"),
             ScorePart::Term(term) => {
                 let frequency = self.term_frequency(term)?;
                 let idf = if matches!(

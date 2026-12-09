@@ -10,7 +10,7 @@ use crate::{
     transaction::AtomicRows,
 };
 use nazo_state::{
-    Change, Codec, DatabaseId, KeyWatch,
+    Codec, DatabaseId, KeyWatch,
     native::{LongDouble, Native, ZMoveCondition, ZMoveSelection},
 };
 use std::{
@@ -115,6 +115,7 @@ enum Action {
         from_left: bool,
         to_left: bool,
         batch: Option<MoveBatch>,
+        blocking: bool,
     },
 }
 
@@ -398,6 +399,7 @@ impl Operation {
                     from_left,
                     to_left,
                     batch,
+                    blocking,
                 },
             )
         } else {
@@ -456,6 +458,7 @@ impl Operation {
                     &mut rows,
                     self.sources(args).map(|key| (key, usize::MAX)),
                     false,
+                    db.memory_view(),
                 )?;
                 Ok((rows.changes, hit))
             })
@@ -478,7 +481,7 @@ impl Operation {
         args: Args<'_>,
         keys: &[&[u8]],
         rows: &mut AtomicRows<'_>,
-        at: Instant,
+        (at, memory): (Instant, Option<&dyn nazo_state::MemoryIntrospection>),
         v: RespVersion,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
@@ -503,6 +506,7 @@ impl Operation {
             &mut draft,
             self.sources(args).map(|key| (key, usize::MAX)),
             false,
+            memory,
         );
         match result {
             Ok(hit) => {
@@ -521,8 +525,13 @@ impl Operation {
                             value,
                             expires_at,
                             no_evict,
-                            ..
-                        } => rows.put_object(index, value, expires_at, no_evict)?,
+                            access,
+                        } => {
+                            rows.put_object(index, value, expires_at, no_evict)?;
+                            if !matches!(access, nazo_state::AccessMetadata::Preserve) {
+                                rows.set_access(index, access)?;
+                            }
+                        }
                         nazo_state::TransactionEdit::Metadata {
                             expires_at,
                             no_evict,
@@ -568,6 +577,7 @@ impl Operation {
                 &mut rows,
                 self.sources(args).map(|key| (key, usize::MAX)),
                 false,
+                db.memory_view(),
             )?;
             Ok((rows.changes, hit))
         });
@@ -728,9 +738,14 @@ impl Block {
         let result = self.database.with_keys(&keys, |physical| {
             db.commit_commands(physical, |original| {
                 let mut rows = AtomicRows::new(original, Instant::now());
-                let hit = self
-                    .action
-                    .apply(&keys, original, &mut rows, eligible, parked)?;
+                let hit = self.action.apply(
+                    &keys,
+                    original,
+                    &mut rows,
+                    eligible,
+                    parked,
+                    db.memory_view(),
+                )?;
                 Ok((rows.changes, hit))
             })
         });
@@ -786,8 +801,9 @@ impl Action {
         rows: &mut AtomicRows<'_>,
         eligible: impl IntoIterator<Item = (&'a [u8], usize)>,
         parked: bool,
+        memory: Option<&dyn nazo_state::MemoryIntrospection>,
     ) -> io::Result<Option<(&'a [u8], Values)>> {
-        let staged = Staged::new(keys, rows);
+        let staged = Staged::new(keys, rows).with_memory_view(memory);
         let api = Native::new(Adapter(&staged));
         for (key, prior) in eligible {
             if parked {
@@ -838,24 +854,51 @@ impl Action {
                 dst,
                 from_left,
                 to_left,
-                batch: Some(batch),
+                batch,
+                blocking,
             } = self
             {
-                let n = api.llen(key)?;
-                if n == 0 || batch.exact && n < batch.count {
+                let length = api.llen(key)?;
+                let wanted = batch.map_or(1, |batch| batch.count);
+                if length == 0 || batch.is_some_and(|batch| batch.exact && length < wanted) {
                     continue;
                 }
-                // Check the target before staging the removal, including
-                // when both arguments designate the same key.
+                // Blocking moves first test readiness, then execute the normal
+                // move. These are real key lookups, including LFU observations.
+                if *blocking {
+                    api.llen(key)?;
+                }
                 api.llen(dst)?;
+                let same_key = dst.as_slice() == key;
+                let metadata = if same_key {
+                    staged.routing_entry(key, staged.command_time(), |entry| {
+                        entry.map(|entry| {
+                            (
+                                entry.expires_at,
+                                entry.no_evict,
+                                entry
+                                    .access
+                                    .map_or(entry.access_word, |access| access.word()),
+                            )
+                        })
+                    })?
+                } else {
+                    None
+                };
+                // The logical lookups above already account for this command.
+                // Internal removal/reinsertion must not reset the surviving
+                // object's TTL, protection, or access counter when it empties.
+                let internal = nazo_state::AccessNoTouch::enter();
                 let mut values = api.lmpop_bounded(
                     key,
                     *from_left,
-                    batch.count,
+                    wanted,
                     resp::MAX_BULK,
                     resp::MAX_FRAME - 32,
                 )?;
-                if if batch.bulk { !from_left } else { *to_left } {
+                if let Some(batch) = batch
+                    && if batch.bulk { !from_left } else { *to_left }
+                {
                     values.reverse();
                 }
                 let mut refs: Vec<_> = values.iter().map(Vec::as_slice).collect();
@@ -865,15 +908,27 @@ impl Action {
                 } else {
                     api.rpush(dst, &refs)?;
                 }
-                if dst.as_slice() == key {
-                    let i = keys.binary_search(&key).unwrap();
-                    if let nazo_state::TransactionEdit::Value(Change::Put { expires_at, .. }) =
-                        &mut rows.changes[i]
-                    {
-                        *expires_at = original[i].and_then(|e| e.expires_at);
-                    }
+                drop(internal);
+                if let Some((expires_at, no_evict, word)) = metadata {
+                    let index = keys.binary_search(&key).unwrap();
+                    rows.metadata(index, expires_at, no_evict)?;
+                    let word = if memory.is_some_and(|memory| {
+                        memory.access_config().mode == nazo_state::AccessMode::Lfu
+                    }) {
+                        word
+                    } else {
+                        nazo_state::AccessConfig::modified_word(word)
+                    };
+                    rows.set_access(index, nazo_state::AccessMetadata::Word(word))?;
                 }
-                return Ok(Some((key, Values::Many(values))));
+                return Ok(Some((
+                    key,
+                    if batch.is_some() {
+                        Values::Many(values)
+                    } else {
+                        Values::One(values.pop().expect("a successful move has a live source"))
+                    },
+                )));
             }
             let max =
                 resp::MAX_BULK.min(resp::MAX_FRAME.saturating_sub(key.len().saturating_add(64)));
@@ -891,26 +946,7 @@ impl Action {
                 api.rpop_bounded(key, max)
             };
             match value {
-                Ok(Some(value)) => {
-                    if let Action::Move { dst, to_left, .. } = self {
-                        if *to_left {
-                            api.lpush(dst, &[&value])?;
-                        } else {
-                            api.rpush(dst, &[&value])?;
-                        }
-                        if dst.as_slice() == key {
-                            let i = keys.binary_search(&key).unwrap();
-                            if let nazo_state::TransactionEdit::Value(Change::Put {
-                                expires_at,
-                                ..
-                            }) = &mut rows.changes[i]
-                            {
-                                *expires_at = original[i].and_then(|e| e.expires_at);
-                            }
-                        }
-                    }
-                    return Ok(Some((key, Values::One(value))));
-                }
+                Ok(Some(value)) => return Ok(Some((key, Values::One(value)))),
                 Ok(None) => {}
                 Err(e) => return Err(e),
             }
