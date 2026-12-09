@@ -100,7 +100,9 @@ impl<B: NativeBackend> Native<B> {
         self.0.native_read(key, |v| {
             open(Some(v.ok_or_else(no_key)?))?;
             let groups = open_directory(split(v)?.1)?;
-            let state = groups.get(group).ok_or_else(missing)?;
+            let state = groups
+                .get(group)
+                .ok_or_else(|| missing(key, group, "XGROUP"))?;
             let mut counts = std::collections::BTreeMap::new();
             for pending in state.pending.values() {
                 if let Some(owner) = pending.consumer.as_deref() {

@@ -22,6 +22,7 @@ mod search;
 mod session;
 mod sync_group;
 mod transaction;
+mod transfer;
 
 use engine::{Engine, Memory, Persisted, ReadReply, execute_with_reply};
 use resp::{Decoder, MAX_FRAME, error};
@@ -474,26 +475,32 @@ impl Connection {
                     None if inline => self.decoder.inline_command(),
                     None => self.decoder.command(&self.rx),
                 };
-                let (control, transaction_error) = if self.session.plain_command(args.at(0)) {
-                    (false, None)
-                } else {
-                    match self
-                        .session
-                        .transaction(db, args, &mut self.tx, delivery.waiters)
-                    {
-                        None => (
-                            self.session
-                                .control(db, args, &mut self.tx, delivery, slot)?,
-                            None,
-                        ),
-                        Some(result) => (true, result.err()),
-                    }
-                };
+                let follower = &delivery.waiters.follower;
+                let (control, transaction_error) =
+                    if follower.active() && commands::replica_write(args) {
+                        self.session.reject_replica_write(&mut self.tx);
+                        (true, None)
+                    } else if self.session.plain_command(args.at(0)) {
+                        (false, None)
+                    } else {
+                        match self
+                            .session
+                            .transaction(db, args, &mut self.tx, delivery.waiters)
+                        {
+                            None => (
+                                self.session
+                                    .control(db, args, &mut self.tx, delivery, slot)?,
+                                None,
+                            ),
+                            Some(result) => (true, result.err()),
+                        }
+                    };
                 let version = self.session.version;
                 let group = if let Some(error) = transaction_error {
                     Err(error)
                 } else if !control
                     && E::MAY_BLOCK
+                    && !follower.active()
                     && !trailing
                     && remaining > 0
                     && end - self.decoder.start <= collect::BATCH_BYTES
@@ -657,6 +664,27 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         return Err("address must be loopback, connection limit 1..=512".into());
     }
     let mut options = args.collect::<Vec<_>>();
+    if let Some(i) = options.iter().position(|a| a == "--replicaof") {
+        use std::net::ToSocketAddrs;
+        let addr = options
+            .get(i + 1)
+            .and_then(|h| h.to_str())
+            .zip(
+                options
+                    .get(i + 2)
+                    .and_then(|s| s.to_str())
+                    .and_then(|p| p.parse::<u16>().ok()),
+            )
+            .ok_or("--replicaof HOST PORT")?;
+        let endpoint = addr
+            .to_socket_addrs()?
+            .next()
+            .ok_or("unresolved upstream")?;
+        replication::follower::INITIAL
+            .set(endpoint)
+            .map_err(|_| "upstream already configured")?;
+        options.drain(i..i + 3);
+    }
     let limit = match options.as_slice() {
         [.., flag, value] if flag == "--databases" => {
             let limit = database::DatabaseLimit::from_option(value)?;

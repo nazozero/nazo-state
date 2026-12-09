@@ -2,6 +2,7 @@
 //! the catalog lock. Schemas live in the same WAL as their source documents.
 mod catalog;
 mod definition;
+mod info;
 mod query;
 
 use crate::{
@@ -117,7 +118,7 @@ fn execute(
             if state.indices.contains_key(name) {
                 return Err(invalid("SEARCH_INDEX_EXISTS Index already exists"));
             }
-            let index = SearchIndex::new(definition::parse(Cursor { a, i: 2 })?)?;
+            let index = SearchIndex::new(definition::parse(name, Cursor { a, i: 2 })?)?;
             let aliases = state.aliases.clone();
             state.save(db, Some((name, index.schema())), None, &aliases)?;
             state.indices.insert(name.to_vec(), index);
@@ -198,7 +199,7 @@ fn execute(
                     return Err(invalid("ERR expected SCHEMA ADD"));
                 }
                 let mut schema = index.schema().clone();
-                definition::fields(&mut c, &mut schema)?;
+                definition::fields(&canonical, &mut c, &mut schema)?;
                 let replacement = SearchIndex::new(schema)?;
                 let aliases = state.aliases.clone();
                 state.save(
@@ -209,6 +210,15 @@ fn execute(
                 )?;
                 state.indices.insert(canonical, replacement);
                 out.extend_from_slice(resp::OK);
+                return Ok(());
+            }
+            if verb.eq_ignore_ascii_case(b"FT.INFO") {
+                if a.len() != 2 {
+                    resp::wrong_arity(out, verb);
+                    return Ok(());
+                }
+                index.refresh(|s, visit| db.index_snapshot(s, visit))?;
+                info::write(index, &canonical, v, out);
                 return Ok(());
             }
             if verb.eq_ignore_ascii_case(b"FT.TAGVALS") {
@@ -255,6 +265,7 @@ pub(super) fn run(
             b"FT.ALIASDEL",
             b"FT.ALIASUPDATE",
             b"FT.TAGVALS",
+            b"FT.INFO",
             b"FT.ALTER",
         ]
         .iter()

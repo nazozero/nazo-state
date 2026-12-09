@@ -604,7 +604,8 @@ impl<B: NativeBackend> Native<B> {
                     return Ok(());
                 }
                 let row = v.row(id)?;
-                if let Some(filter) = opt.filter
+                if opt.truth
+                    && let Some(filter) = opt.filter
                     && !row.attr.is_some_and(|attr| filter.matches(attr))
                 {
                     return Ok(());
@@ -624,16 +625,17 @@ impl<B: NativeBackend> Native<B> {
             } else {
                 let entry = v.descend(&q, 0)?;
                 let ef = opt.ef.max(opt.count).min(v.count);
-                let mut breadth = ef;
-                if opt.filter.is_some() {
-                    breadth = breadth
-                        .max(
-                            opt.filter_ef
-                                .unwrap_or_else(|| opt.count.saturating_mul(100)),
-                        )
-                        .min(v.count);
-                }
-                for (score, id) in v.search(&q, entry, 0, breadth)? {
+                let candidates = if let Some(filter) = opt.filter {
+                    let effort = opt
+                        .filter_ef
+                        .unwrap_or_else(|| opt.count.saturating_mul(100));
+                    v.search_layer(&q, entry, 0, ef, Some(effort), |id| {
+                        Ok(v.row(id)?.attr.is_some_and(|attr| filter.matches(attr)))
+                    })?
+                } else {
+                    v.search(&q, entry, 0, ef)?
+                };
+                for (score, id) in candidates {
                     collect(id, f32::from_bits(score))?;
                 }
             }

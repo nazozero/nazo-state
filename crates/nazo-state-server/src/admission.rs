@@ -160,7 +160,7 @@ impl Drop for StopAccept<'_> {
     }
 }
 
-pub(super) fn serve<E: Engine + std::marker::Sync>(
+pub(super) fn serve<E: Engine + Send + std::marker::Sync + 'static>(
     listener: TcpListener,
     db: E,
     limit: usize,
@@ -188,7 +188,7 @@ pub(super) fn serve<E: Engine + std::marker::Sync>(
         poll
     };
     let broker = nazo_state::pubsub::PubSub::default();
-    let waiters = crate::session::Waiters::default();
+    let (db, waiters) = crate::replication::follower::bind(db, listener.local_addr()?.port())?;
     thread::scope(|scope| {
         let mut workers = Vec::with_capacity(count);
         let mut joins = Vec::with_capacity(count);
@@ -201,7 +201,7 @@ pub(super) fn serve<E: Engine + std::marker::Sync>(
             reader.set_nonblocking(true)?;
             let source = Source::Assigned(reader, rx);
             let (initialized, ready) = mpsc::sync_channel(0);
-            let db = &db;
+            let db = &*db;
             let broker = &broker;
             let waiters = &waiters;
             joins.push(

@@ -33,7 +33,19 @@ pub fn clock() -> FixedClock {
 
 pub type LiveRowVisitor<'a> = dyn FnMut(&[u8], &[u8]) -> io::Result<()> + 'a;
 
+pub(crate) type EntryVisitor<'a> =
+    dyn FnMut(usize, Option<(&[u8], &[u8], Option<Instant>)>) -> io::Result<bool> + 'a;
 pub trait Engine {
+    fn index_entries(
+        &self,
+        _previous: &[nazo_state::native::search::ShardStamp],
+        _visit: &mut EntryVisitor<'_>,
+    ) -> io::Result<Vec<nazo_state::native::search::ShardStamp>> {
+        Err(io::Error::other(
+            "consistent replication snapshot unavailable",
+        ))
+    }
+
     fn visit_live_rows(&self, _visit: &mut LiveRowVisitor<'_>) -> io::Result<()> {
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
@@ -252,6 +264,13 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
     fn visit_live_rows(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
         self.store.borrow().visit_live_rows(visit)
     }
+    fn index_entries(
+        &self,
+        previous: &[nazo_state::native::search::ShardStamp],
+        visit: &mut EntryVisitor<'_>,
+    ) -> io::Result<Vec<nazo_state::native::search::ShardStamp>> {
+        self.store.borrow().index_entries(previous, visit)
+    }
     fn index_snapshot(
         &self,
         previous: &[nazo_state::native::search::ShardStamp],
@@ -447,7 +466,8 @@ fn deadline(now: Instant, unit: &[u8], value: &[u8], set: bool) -> Syntax<(Insta
 }
 
 #[derive(Default)]
-struct SetOptions {
+struct SetOptions<'a> {
+    condition: Option<(conditional::Comparison, &'a [u8])>,
     nx: bool,
     xx: bool,
     get: bool,
@@ -456,7 +476,7 @@ struct SetOptions {
     due: bool,
 }
 
-impl SetOptions {
+impl SetOptions<'_> {
     fn set_deadline(&mut self, now: Instant, unit: &[u8], value: &[u8]) -> Syntax<()> {
         let (until, due) = deadline(now, unit, value, true)?;
         self.until = Some(until);
@@ -465,23 +485,33 @@ impl SetOptions {
     }
 }
 
-fn set_options(db: &impl Engine, args: Args<'_>) -> Syntax<SetOptions> {
+fn set_options<'a>(db: &impl Engine, args: Args<'a>) -> Syntax<SetOptions<'a>> {
     let mut opt = SetOptions::default();
+    let mut time: Option<(&[u8], &[u8])> = None;
     let mut tail = args.tail(3);
     while let Some(arg) = tail.next() {
-        if is(arg, b"NX") && !opt.xx {
-            opt.nx = true;
-        } else if is(arg, b"XX") && !opt.nx {
-            opt.xx = true;
+        if is(arg, b"NX") && !opt.xx && opt.condition.is_none() {
+            opt.nx = true
+        } else if is(arg, b"XX") && !opt.nx && opt.condition.is_none() {
+            opt.xx = true
         } else if is(arg, b"GET") {
-            opt.get = true;
-        } else if is(arg, b"KEEPTTL") && opt.until.is_none() {
-            opt.keep = true;
-        } else if matches_time(arg) && !opt.keep && opt.until.is_none() {
-            opt.set_deadline(db.command_time(), arg, tail.next().ok_or(SYNTAX)?)?;
+            opt.get = true
+        } else if is(arg, b"KEEPTTL") && time.is_none() {
+            opt.keep = true
+        } else if matches_time(arg) && !opt.keep && time.is_none_or(|(unit, _)| is(unit, arg)) {
+            time = Some((arg, tail.next().ok_or(SYNTAX)?));
+        } else if let Some(cmp) = conditional::Comparison::parse(arg)
+            && !opt.nx
+            && !opt.xx
+            && opt.condition.is_none_or(|(old, _)| old == cmp)
+        {
+            opt.condition = Some((cmp, tail.next().ok_or(SYNTAX)?));
         } else {
             return Err(SYNTAX);
         }
+    }
+    if let Some((unit, value)) = time {
+        opt.set_deadline(db.command_time(), unit, value)?
     }
     Ok(opt)
 }
@@ -497,11 +527,11 @@ fn store(
     out: &mut Vec<u8>,
     key: &[u8],
     value: &[u8],
-    opt: SetOptions,
+    opt: SetOptions<'_>,
 ) -> io::Result<()> {
     let encoded = encode_string(value);
     let value = encoded.as_ref();
-    if !opt.nx && !opt.xx && !opt.get && !opt.keep {
+    if opt.condition.is_none() && !opt.nx && !opt.xx && !opt.get && !opt.keep {
         if opt.due {
             db.delete(key)?;
         } else {
@@ -516,12 +546,22 @@ fn store(
         return Ok(());
     }
     db.update_borrowed(key, |old| {
-        let accepted = !(opt.nx && old.is_some() || opt.xx && old.is_none());
+        let mut accepted = !(opt.nx && old.is_some() || opt.xx && old.is_none());
         if opt.get {
             if !string_bulk(out, old.map(|old| old.value)) {
                 return (Change::Keep, ());
             }
-        } else {
+        }
+        if let Some((cmp, wanted)) = opt.condition {
+            match cmp.accepts(old.map(|e| e.value), wanted) {
+                Ok(pass) => accepted &= pass,
+                Err(reason) => {
+                    error(out, reason);
+                    return (Change::Keep, ());
+                }
+            }
+        }
+        if !opt.get {
             out.extend_from_slice(if accepted { OK } else { NIL });
         }
         let change = if !accepted {
@@ -540,6 +580,8 @@ fn store(
     })
 }
 
+mod conditional;
+pub(crate) mod multi_set;
 mod wide;
 
 fn exists(db: &impl Engine, args: Args<'_>) -> io::Result<i64> {
@@ -776,7 +818,7 @@ fn execute_inner<E: Engine>(
         if n > 3 {
             match set_options(db, args) {
                 Ok(opt) => store(db, out, unary(), args.at(2), opt)?,
-                Err(msg) => error(out, msg),
+                Err(msg) => expiry_error(out, msg, verb),
             }
             return Ok(false);
         }
@@ -788,6 +830,14 @@ fn execute_inner<E: Engine>(
             }
             _ => crate::resp::wrong_arity(out, verb),
         }
+        return Ok(false);
+    } else if is(verb, b"DIGEST") {
+        if exact(2) {
+            conditional::digest(db, unary(), out)?;
+            return Ok(false);
+        }
+    } else if is(verb, b"DELEX") {
+        conditional::delete(db, args, out)?;
         return Ok(false);
     } else if is(verb, b"ECHO") {
         if exact(2) {
@@ -804,9 +854,9 @@ fn execute_inner<E: Engine>(
             })?;
             return Ok(false);
         }
-    } else if is(verb, b"DEL") || is(verb, b"GETDEL") {
+    } else if is(verb, b"DEL") || is(verb, b"UNLINK") || is(verb, b"GETDEL") {
         if exact(2) {
-            if is(verb, b"DEL") {
+            if !is(verb, b"GETDEL") {
                 int(out, i64::from(db.delete(unary())?));
             } else {
                 db.getdel(unary(), out, |out, value| {
@@ -821,7 +871,7 @@ fn execute_inner<E: Engine>(
             }
             return Ok(false);
         }
-        if n > 2 && is(verb, b"DEL") {
+        if n > 2 && !is(verb, b"GETDEL") {
             if n - 1 > nazo_state::MAX_WRITE_KEYS {
                 wide::remove(db, args, out)?;
                 return Ok(false);
@@ -830,7 +880,7 @@ fn execute_inner<E: Engine>(
             int(out, count as i64);
             return Ok(false);
         }
-    } else if is(verb, b"EXISTS") {
+    } else if is(verb, b"EXISTS") || is(verb, b"TOUCH") {
         if exact(2) {
             out.extend_from_slice(if db.contains_key(unary())? {
                 b":1\r\n"
@@ -1007,6 +1057,9 @@ fn execute_inner<E: Engine>(
             ops.mread(keys, |rows| emit(out, ReadReply::Array(rows)))?;
             return Ok(false);
         }
+    } else if is(verb, b"MSETEX") || is(verb, b"MSETNX") {
+        multi_set::execute(db, args, out)?;
+        return Ok(false);
     } else if is(verb, b"MSET") {
         if n >= 3 && !n.is_multiple_of(2) {
             if n / 2 > nazo_state::MAX_WRITE_KEYS / 2 {

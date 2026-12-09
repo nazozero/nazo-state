@@ -16,14 +16,19 @@ fn schedule(
     }
 }
 
-pub(super) fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io::Result<()> {
+pub(super) fn serve(
+    listener: TcpListener,
+    db: impl Engine + Send + Sync + 'static,
+    limit: usize,
+) -> io::Result<()> {
     listener.set_nonblocking(true)?;
     let address = listener.local_addr()?;
+    let (db, waiters) = crate::replication::follower::bind(db, address.port())?;
     run(
         admission::Source::Listener(listener),
-        &db,
+        &*db,
         &nazo_state::pubsub::PubSub::default(),
-        &std::sync::Arc::default(),
+        &waiters,
         limit,
         true,
         || {

@@ -223,67 +223,43 @@ impl<B: NativeBackend> Native<B> {
         json: &[u8],
         mode: JsonSetMode,
     ) -> io::Result<bool> {
-        let replacement = decode(json);
+        self.set_or_merge(key, path, json, mode, false)
+    }
+
+    /// Apply RFC 7396 to existing values selected by the path.
+    pub fn json_merge(&self, key: &[u8], path: &DocumentPath, patch: &[u8]) -> io::Result<bool> {
+        self.set_or_merge(key, path, patch, JsonSetMode::Set, true)
+    }
+
+    fn set_or_merge(
+        &self,
+        key: &[u8],
+        path: &DocumentPath,
+        raw_json: &[u8],
+        mode: JsonSetMode,
+        merge: bool,
+    ) -> io::Result<bool> {
         self.edit(key, |raw| {
-            let current = raw.map(body).transpose()?;
-            let replacement = replacement?;
-            if path.steps.is_empty() {
-                if (current.is_some() && mode == JsonSetMode::Nx)
-                    || (current.is_none() && mode == JsonSetMode::Xx)
+            let bytes = raw.map(body).transpose()?;
+            let value = decode(raw_json)?;
+            if path.steps.is_empty() && !merge {
+                if (bytes.is_some() && mode == JsonSetMode::Nx)
+                    || (bytes.is_none() && mode == JsonSetMode::Xx)
                 {
                     return Ok((Change::Keep, false));
                 }
-                return Ok((Change::set(encode(&replacement)?), true));
+                return Ok((Change::set(encode(&value)?), true));
             }
-            let Some(current) = current else {
-                return if mode == JsonSetMode::Xx {
-                    Ok((Change::Keep, false))
-                } else {
-                    Err(invalid("ERR new objects must be created at the root"))
-                };
-            };
-            let mut doc = decode(current)?;
-            let mut targets: Vec<_> = path
-                .select(&doc, path.steps.len())?
-                .into_iter()
-                .map(|p| p.0)
-                .collect();
-            if targets.is_empty() {
-                let Some(leaf) = path.leaf.as_deref().filter(|_| mode != JsonSetMode::Xx) else {
-                    return Ok((Change::Keep, false));
-                };
-                let parents: Vec<_> = path
-                    .select(&doc, path.steps.len() - 1)?
-                    .into_iter()
-                    .filter(|p| p.1.is_object())
-                    .map(|p| p.0)
-                    .collect();
-                if parents.is_empty() {
-                    return Ok((Change::Keep, false));
-                }
-                if parents.len().saturating_mul(json.len()) > MAX_JSON_BYTES {
-                    return Err(invalid("ERR JSON document exceeds limit"));
-                }
-                for ptr in parents {
-                    if let Some(map) = doc.pointer_mut(&ptr).and_then(Value::as_object_mut) {
-                        map.insert(leaf.to_owned(), replacement.clone());
-                    }
-                }
+            let mut doc = bytes.map(decode).transpose()?;
+            let plan = SetPlan::prepare(doc.as_ref(), path, mode)?;
+            if plan.apply(&mut doc, &value, raw_json.len(), merge)? {
+                Ok((
+                    Change::set(encode(doc.as_ref().expect("updated document"))?),
+                    true,
+                ))
             } else {
-                if mode == JsonSetMode::Nx {
-                    return Ok((Change::Keep, false));
-                }
-                if targets.len().saturating_mul(json.len()) > MAX_JSON_BYTES {
-                    return Err(invalid("ERR JSON document exceeds limit"));
-                }
-                targets.sort_by_key(|p| std::cmp::Reverse(p.len()));
-                for ptr in targets {
-                    if let Some(v) = doc.pointer_mut(&ptr) {
-                        *v = replacement.clone();
-                    }
-                }
+                Ok((Change::Keep, false))
             }
-            Ok((Change::set(encode(&doc)?), true))
         })
     }
 
@@ -619,4 +595,177 @@ impl<B: NativeBackend> Native<B> {
             ))
         })
     }
+}
+
+fn merge_patch(target: &mut Value, patch: &Value) {
+    let Some(fields) = patch.as_object() else {
+        *target = patch.clone();
+        return;
+    };
+    if !target.is_object() {
+        *target = Value::Object(Default::default());
+    }
+    let obj = target.as_object_mut().unwrap();
+    for (field, value) in fields {
+        if value.is_null() {
+            obj.shift_remove(field);
+        } else {
+            merge_patch(obj.entry(field).or_insert(Value::Null), value);
+        }
+    }
+}
+
+// RedisJSON resolves every MSET path on the original document, then applies those
+// actions in argument order. A later action may therefore find its target gone.
+enum SetPlan {
+    Root,
+    Replace(Vec<String>),
+    Insert { parents: Vec<String>, leaf: String },
+    Skip,
+}
+
+impl SetPlan {
+    fn prepare(doc: Option<&Value>, path: &DocumentPath, mode: JsonSetMode) -> io::Result<Self> {
+        if path.steps.is_empty() {
+            return Ok(
+                if (doc.is_none() && mode == JsonSetMode::Xx)
+                    || (doc.is_some() && mode == JsonSetMode::Nx)
+                {
+                    Self::Skip
+                } else {
+                    Self::Root
+                },
+            );
+        }
+        let Some(doc) = doc else {
+            return if mode == JsonSetMode::Xx {
+                Ok(Self::Skip)
+            } else {
+                Err(invalid("ERR new objects must be created at the root"))
+            };
+        };
+        let mut targets: Vec<_> = path
+            .select(doc, path.steps.len())?
+            .into_iter()
+            .map(|p| p.0)
+            .collect();
+        if !targets.is_empty() {
+            targets.sort_by_key(|p| std::cmp::Reverse(p.len()));
+            return Ok(if mode == JsonSetMode::Nx {
+                Self::Skip
+            } else {
+                Self::Replace(targets)
+            });
+        }
+        let Some(leaf) = path.leaf.as_ref().filter(|_| mode != JsonSetMode::Xx) else {
+            return Ok(Self::Skip);
+        };
+        let parents = path
+            .select(doc, path.steps.len() - 1)?
+            .into_iter()
+            .filter(|p| p.1.is_object())
+            .map(|p| p.0)
+            .collect();
+        Ok(Self::Insert {
+            parents,
+            leaf: leaf.clone(),
+        })
+    }
+
+    fn apply(
+        &self,
+        doc: &mut Option<Value>,
+        value: &Value,
+        input_bytes: usize,
+        merge: bool,
+    ) -> io::Result<bool> {
+        let mut changed = false;
+        match self {
+            Self::Skip => (),
+            Self::Root => {
+                if let Some(existing) = doc
+                    && merge
+                {
+                    merge_patch(existing, value)
+                } else {
+                    *doc = Some(value.clone())
+                }
+                changed = true;
+            }
+            Self::Replace(paths) | Self::Insert { parents: paths, .. } => {
+                if paths.len().saturating_mul(input_bytes) > MAX_JSON_BYTES {
+                    return Err(invalid("ERR JSON document exceeds limit"));
+                }
+                let Some(doc) = doc else { return Ok(false) };
+                for ptr in paths {
+                    let Some(node) = doc.pointer_mut(ptr) else {
+                        continue;
+                    };
+                    if let Self::Insert { leaf, .. } = self {
+                        if let Some(obj) = node.as_object_mut()
+                            && !obj.contains_key(leaf)
+                        {
+                            obj.insert(leaf.clone(), value.clone());
+                            changed = true;
+                        }
+                    } else {
+                        if merge {
+                            merge_patch(node, value)
+                        } else {
+                            *node = value.clone()
+                        }
+                        changed = true;
+                    }
+                }
+            }
+        }
+        Ok(changed)
+    }
+}
+
+/// Validate and project one atomic JSON.MSET. Slots are indices into the locked originals.
+pub fn json_mset_changes(
+    original: &[Option<crate::EntryRef<'_, [u8]>>],
+    ops: &[(usize, DocumentPath, &[u8])],
+) -> io::Result<(Vec<crate::TransactionEdit>, bool)> {
+    let mut documents: Vec<Option<Value>> = (0..original.len()).map(|_| None).collect();
+    let mut loaded = vec![false; original.len()];
+    let mut dirty = vec![false; original.len()];
+    let mut actions = Vec::with_capacity(ops.len());
+    for (slot, path, input) in ops {
+        if *slot >= original.len() {
+            return Err(invalid("invalid JSON batch slot"));
+        }
+        if !loaded[*slot] {
+            documents[*slot] = original[*slot]
+                .map(|e| body(e.value).and_then(decode))
+                .transpose()?;
+            loaded[*slot] = true;
+        }
+        let value = decode(input)?;
+        let plan = SetPlan::prepare(documents[*slot].as_ref(), path, JsonSetMode::Set)?;
+        actions.push((*slot, plan, value, input.len()));
+    }
+    let mut complete = true;
+    for (slot, plan, value, bytes) in actions {
+        let changed = plan.apply(&mut documents[slot], &value, bytes, false)?;
+        complete &= changed;
+        dirty[slot] |= changed;
+    }
+    let edits = documents
+        .into_iter()
+        .enumerate()
+        .map(|(i, doc)| {
+            let change = if dirty[i] {
+                Change::Put {
+                    value: encode(&doc.unwrap())?,
+                    expires_at: original[i].and_then(|e| e.expires_at),
+                }
+            } else {
+                Change::Keep
+            };
+            Ok(change.into())
+        })
+        .collect::<io::Result<_>>()?;
+    Ok((edits, complete))
 }

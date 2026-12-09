@@ -10,6 +10,50 @@ fn wrong_arity(name: &[u8], out: &mut Vec<u8>) {
     out.extend_from_slice(b"' command\r\n");
 }
 
+pub(super) fn mset<E: crate::engine::Engine>(
+    engine: &E,
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    ver: RespVersion,
+) -> io::Result<bool> {
+    if a.len() < 4 || !(a.len() - 1).is_multiple_of(3) {
+        wrong_arity(b"json.mset", out);
+        return Ok(true);
+    }
+    let mut keys: Vec<_> = a.tail(1).step_by(3).collect();
+    keys.sort_unstable();
+    keys.dedup();
+    if keys.len() > nazo_state::MAX_WRITE_KEYS {
+        return Err(super::invalid("ERR too many keys"));
+    }
+    if !E::ATOMIC_COMMANDS {
+        return Err(super::invalid(
+            "ERR atomic commands unavailable in this persistence mode",
+        ));
+    }
+    let ops = (1..a.len())
+        .step_by(3)
+        .map(|i| {
+            Ok((
+                keys.binary_search(&a.at(i)).unwrap(),
+                DocumentPath::parse(a.at(i + 1))?,
+                a.at(i + 2),
+            ))
+        })
+        .collect::<io::Result<Vec<_>>>()?;
+    match engine.commit_commands(&keys, |entries| {
+        nazo_state::native::json_mset_changes(entries, &ops)
+    }) {
+        Ok(changed) => out.extend_from_slice(if changed { resp::OK } else { resp::nil(ver) }),
+        Err(e) if e.kind() == io::ErrorKind::InvalidInput => {
+            out.push(b'-');
+            resp::error(out, &e.to_string().replace(['\r', '\n'], " "));
+        }
+        Err(e) => return Err(e),
+    }
+    Ok(true)
+}
+
 fn json_type(value: &Value) -> &'static [u8] {
     match value {
         Value::Null => b"null",
@@ -32,6 +76,7 @@ pub(super) fn execute(
     let n = a.len();
     let arity = match name {
         b"JSON.SET" => (4..=5).contains(&n),
+        b"JSON.MERGE" => n == 4,
         b"JSON.GET" => n >= 2,
         b"JSON.MGET" => n >= 3,
         b"JSON.ARRINDEX" => (4..=6).contains(&n),
@@ -69,6 +114,9 @@ pub(super) fn execute(
                 | b"JSON.NUMPOWBY"
         ) {
             return super::json_edit::edit(db, name, a, out, ver);
+        } else if name == b"JSON.MERGE" {
+            let changed = db.json_merge(key, &DocumentPath::parse(a.at(2))?, a.at(3))?;
+            out.extend_from_slice(if changed { resp::OK } else { resp::nil(ver) });
         } else if name == b"JSON.SET" {
             let mode = match a.get(4) {
                 None => JsonSetMode::Set,

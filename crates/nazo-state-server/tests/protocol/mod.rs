@@ -271,10 +271,14 @@ fn xread_negotiates_map_or_array_and_returns_null_when_caught_up() {
         expect(
             &mut peer,
             &[
-                &[b"XREAD", b"BLOCK", b"0", b"STREAMS", b"s", b"$"],
+                &[b"XREAD", b"BLOCK", b"10", b"STREAMS", b"s", b"$"],
                 &[b"PING"],
             ],
-            b"-ERR syntax error\r\n+PONG\r\n",
+            if version == RespVersion::Resp3 {
+                b"_\r\n+PONG\r\n"
+            } else {
+                b"*-1\r\n+PONG\r\n"
+            },
         );
     }
 }

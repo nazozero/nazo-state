@@ -11,6 +11,7 @@ use nazo_state::{
 use std::io;
 use std::time::{Duration, Instant};
 mod catalog;
+pub(super) use catalog::replica_write;
 pub(crate) mod groups;
 mod json;
 mod json_edit;
@@ -20,6 +21,15 @@ mod vector;
 
 pub(super) struct Adapter<'a, E>(pub(super) &'a E);
 impl<E: Engine> NativeBackend for Adapter<'_, E> {
+    fn native_transaction<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.0.commit_commands(keys, edit)
+    }
     fn native_read_many<R>(
         &self,
         keys: &[&[u8]],
@@ -383,6 +393,9 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
     if name == b"COMMAND" {
         catalog::run(a, out, v);
         return Ok(true);
+    }
+    if name == b"JSON.MSET" {
+        return json::mset(adapter.0, a, out, v);
     }
     if name.starts_with(b"JSON.") {
         return json::execute(&db, name, a, out, v);

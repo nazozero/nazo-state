@@ -178,54 +178,60 @@ pub(super) fn execute(
             int(out, db.xack(a.at(1), a.at(2), &ids)? as i64);
         }
         b"XNACK" if n >= 7 => {
-            let mode = if option(3, b"SILENT") {
-                StreamNackMode::Silent
-            } else if option(3, b"FAIL") {
-                StreamNackMode::Fail
-            } else if option(3, b"FATAL") {
-                StreamNackMode::Fatal
-            } else {
-                return Err(invalid("ERR mode must be SILENT, FAIL, or FATAL"));
-            };
-            let mut ids = None;
-            let mut retry = None;
-            let mut force = false;
-            let mut i = 4;
-            while i < n {
-                if option(i, b"IDS") && i + 1 < n {
-                    let count: i32 = integer(a.at(i + 1))
-                        .map_err(|_| invalid("ERR numids must be a positive integer"))?;
-                    if count < 1 {
-                        return Err(invalid("ERR numids must be a positive integer"));
-                    }
-                    let end = i + 2 + count as usize;
-                    if end > n {
-                        return Err(invalid("ERR number of IDs doesn't match numids"));
-                    }
-                    ids = Some(a.tail(i + 2).take(count as usize).collect::<Vec<_>>());
-                    i = end;
-                } else if option(i, b"RETRYCOUNT") && i + 1 < n {
-                    let count: i64 = integer(a.at(i + 1))?;
-                    retry = Some(
-                        count
-                            .try_into()
-                            .map_err(|_| invalid("ERR Invalid RETRYCOUNT value, must be >= 0"))?,
-                    );
-                    i += 2;
-                } else if option(i, b"FORCE") {
-                    force = true;
-                    i += 1;
+            let (mode, ids, retry, force) = (|| {
+                let mode = if option(3, b"SILENT") {
+                    StreamNackMode::Silent
+                } else if option(3, b"FAIL") {
+                    StreamNackMode::Fail
+                } else if option(3, b"FATAL") {
+                    StreamNackMode::Fatal
                 } else {
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidInput,
-                        format!(
-                            "ERR Unrecognized XNACK option '{}'",
-                            String::from_utf8_lossy(a.at(i)).replace(['\r', '\n'], " ")
-                        ),
-                    ));
+                    return Err(invalid("ERR mode must be SILENT, FAIL, or FATAL"));
+                };
+                let mut ids = None;
+                let mut retry = None;
+                let mut force = false;
+                let mut i = 4;
+                while i < n {
+                    if option(i, b"IDS") && i + 1 < n {
+                        let count: i32 = integer(a.at(i + 1))
+                            .map_err(|_| invalid("ERR numids must be a positive integer"))?;
+                        if count < 1 {
+                            return Err(invalid("ERR numids must be a positive integer"));
+                        }
+                        let end = i + 2 + count as usize;
+                        if end > n {
+                            return Err(invalid("ERR number of IDs doesn't match numids"));
+                        }
+                        ids = Some(a.tail(i + 2).take(count as usize).collect::<Vec<_>>());
+                        i = end;
+                    } else if option(i, b"RETRYCOUNT") && i + 1 < n {
+                        let count: i64 = integer(a.at(i + 1))?;
+                        retry =
+                            Some(count.try_into().map_err(|_| {
+                                invalid("ERR Invalid RETRYCOUNT value, must be >= 0")
+                            })?);
+                        i += 2;
+                    } else if option(i, b"FORCE") {
+                        force = true;
+                        i += 1;
+                    } else {
+                        return Err(io::Error::new(
+                            io::ErrorKind::InvalidInput,
+                            format!(
+                                "ERR Unrecognized XNACK option '{}'",
+                                String::from_utf8_lossy(a.at(i)).replace(['\r', '\n'], " ")
+                            ),
+                        ));
+                    }
                 }
-            }
-            let ids = ids.ok_or_else(|| invalid("ERR syntax error, expected IDS keyword"))?;
+                let ids = ids.ok_or_else(|| invalid("ERR syntax error, expected IDS keyword"))?;
+                Ok((mode, ids, retry, force))
+            })()
+            .or_else(|error: io::Error| {
+                db.check_stream_group(a.at(1), a.at(2))?;
+                Err(error)
+            })?;
             int(
                 out,
                 db.xnack(a.at(1), a.at(2), mode, &ids, retry, force)? as i64,
@@ -241,9 +247,6 @@ pub(super) fn execute(
                     let count: usize = integer(a.get(i + 1).ok_or_else(syntax)?)?;
                     if count == 0 || count > n.saturating_sub(i + 2) {
                         return Err(syntax());
-                    }
-                    if count > 256 {
-                        return Err(invalid("ERR stream consumer-group limit exceeded"));
                     }
                     ids = Some(a.tail(i + 2).take(count).collect::<Vec<_>>());
                     i += 2 + count;
@@ -400,7 +403,7 @@ pub(super) fn execute(
                         reply.stream_entry(id, fields)?;
                     }
                     // The final array count can grow by two decimal digits.
-                    reply.room(2)
+                    reply.room(5)
                 },
             )?;
             reply.finish(n)?;

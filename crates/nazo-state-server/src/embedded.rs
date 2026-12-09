@@ -68,7 +68,7 @@ impl EmbeddedConnection<'_, '_> {
     /// Execute a command with binary-safe arguments. A protocol error is
     /// returned as a RESP error frame. I/O and resource failures use io::Error.
     pub fn command(&mut self, argv: &[&[u8]]) -> io::Result<Vec<u8>> {
-        if argv.is_empty() || argv.len() > 64 {
+        if argv.is_empty() || argv.len() > crate::limits::MAX_COMMAND_ARGS {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "invalid argument count",
@@ -93,10 +93,25 @@ impl EmbeddedConnection<'_, '_> {
     /// Execute exactly one borrowed RESP request without copying bulk arguments.
     pub fn request(&mut self, frame: &[u8]) -> io::Result<Vec<u8>> {
         let mut decoder = Decoder::default();
-        match decoder
-            .parse(frame)
-            .map_err(|msg| io::Error::new(io::ErrorKind::InvalidInput, msg))?
-        {
+        let parsed = match decoder.parse(frame) {
+            Ok(parsed) => parsed,
+            Err(_) if self.session.version == RespVersion::Resp3 => {
+                let Some((wire, len)) = crate::resp_codec::Decoder::default()
+                    .normalize_request(frame, self.session.version)
+                    .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?
+                else {
+                    return Err(io::ErrorKind::UnexpectedEof.into());
+                };
+                if len == frame.len()
+                    && matches!(Decoder::default().parse(&wire), Ok(Some(Frame::Command(_))))
+                {
+                    return self.request(&wire);
+                }
+                return Err(io::ErrorKind::InvalidInput.into());
+            }
+            Err(msg) => return Err(io::Error::new(io::ErrorKind::InvalidInput, msg)),
+        };
+        match parsed {
             Some(Frame::Command(end)) if end == frame.len() => self.execute(decoder.command(frame)),
             Some(Frame::Inline(end)) if end == frame.len() => {
                 self.execute(decoder.inline_command())

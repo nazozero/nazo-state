@@ -1,0 +1,407 @@
+//! Replica-side PSYNC. Only applied, committed replication bytes enter the resume cursor.
+use crate::{
+    database::Database,
+    engine::{Engine, execute_version},
+    resp::{self, Args},
+    resp_codec::RespVersion,
+    session::{Delivery, Session, Waiters},
+};
+use std::{
+    io::{self, BufRead, BufReader, Read, Write},
+    net::{Shutdown, SocketAddr, TcpStream},
+    sync::{
+        Arc, Mutex, OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread,
+    time::{Duration, Instant},
+};
+pub(crate) static INITIAL: OnceLock<SocketAddr> = OnceLock::new();
+type Start = Box<dyn Fn(u64, SocketAddr) -> io::Result<()> + Send + Sync>;
+#[derive(Default)]
+pub(crate) struct Follower {
+    active: AtomicBool,
+    state: Mutex<State>,
+    start: OnceLock<Start>,
+}
+#[derive(Default)]
+struct State {
+    epoch: u64,
+    upstream: Option<SocketAddr>,
+    socket: Option<TcpStream>,
+    connected: bool,
+    replid: String,
+    offset: i64,
+    db: u64,
+}
+impl Follower {
+    pub(crate) fn active(&self) -> bool {
+        self.active.load(Ordering::Acquire)
+    }
+    fn configure(&self, target: Option<SocketAddr>) -> io::Result<()> {
+        let mut state = self.state.lock().unwrap();
+        if state.upstream == target {
+            return Ok(());
+        }
+        if let Some(s) = state.socket.take() {
+            let _ = s.shutdown(Shutdown::Both);
+        }
+        state.epoch = state.epoch.wrapping_add(1);
+        state.upstream = target;
+        state.connected = false;
+        state.replid.clear();
+        self.active.store(target.is_some(), Ordering::Release);
+        if let Some(addr) = target {
+            let start = self
+                .start
+                .get()
+                .ok_or_else(|| io::Error::other("replication transport unavailable"))?;
+            if let Err(e) = start(state.epoch, addr) {
+                state.upstream = None;
+                self.active.store(false, Ordering::Release);
+                return Err(e);
+            }
+        }
+        Ok(())
+    }
+    pub(crate) fn command(&self, args: Args<'_>, out: &mut Vec<u8>) -> bool {
+        let verb = args.at(0);
+        if verb.eq_ignore_ascii_case(b"ROLE") {
+            if args.len() != 1 {
+                resp::wrong_arity(out, b"role");
+                return true;
+            }
+            let s = self.state.lock().unwrap();
+            if let Some(addr) = s.upstream {
+                out.extend_from_slice(b"*5\r\n");
+                resp::bulk(out, Some(b"slave"));
+                resp::bulk(out, Some(addr.ip().to_string().as_bytes()));
+                resp::int(out, i64::from(addr.port()));
+                resp::bulk(
+                    out,
+                    Some(if s.connected {
+                        b"connected"
+                    } else {
+                        b"connect"
+                    }),
+                );
+                resp::int(out, s.offset);
+            } else {
+                out.extend_from_slice(b"*3\r\n");
+                resp::bulk(out, Some(b"master"));
+                resp::int(out, s.offset);
+                out.extend_from_slice(b"*0\r\n");
+            }
+            true
+        } else if verb.eq_ignore_ascii_case(b"REPLICAOF") || verb.eq_ignore_ascii_case(b"SLAVEOF") {
+            if args.len() != 3 {
+                resp::wrong_arity(out, verb);
+            } else if args.at(1).eq_ignore_ascii_case(b"NO")
+                && args.at(2).eq_ignore_ascii_case(b"ONE")
+            {
+                if !self.active() {
+                    out.extend_from_slice(b"+OK Already master\r\n");
+                } else {
+                    match self.configure(None) {
+                        Ok(()) => out.extend_from_slice(resp::OK),
+                        Err(_) => resp::error(out, "-ERR cannot promote replica"),
+                    }
+                }
+            } else {
+                use std::net::ToSocketAddrs;
+                let parsed = std::str::from_utf8(args.at(1))
+                    .ok()
+                    .zip(
+                        std::str::from_utf8(args.at(2))
+                            .ok()
+                            .and_then(|s| s.parse::<u16>().ok()),
+                    )
+                    .and_then(|(h, p)| (h, p).to_socket_addrs().ok()?.next());
+                match parsed {
+                    Some(addr) => match self.configure(Some(addr)) {
+                        Ok(()) => out.extend_from_slice(resp::OK),
+                        Err(_) => resp::error(out, "-ERR replication transport unavailable"),
+                    },
+                    None => resp::error(out, "-ERR invalid upstream address"),
+                }
+            }
+            true
+        } else if verb.eq_ignore_ascii_case(b"INFO")
+            && args.len() == 2
+            && args.at(1).eq_ignore_ascii_case(b"REPLICATION")
+            && self.active()
+        {
+            let s = self.state.lock().unwrap();
+            if let Some(addr) = s.upstream {
+                let info = format!(
+                    "# Replication\r\nrole:slave\r\nmaster_host:{}\r\nmaster_port:{}\r\nmaster_link_status:{}\r\nslave_read_only:1\r\nslave_repl_offset:{}\r\nmaster_replid:{}\r\nconnected_slaves:0\r\n",
+                    addr.ip(),
+                    addr.port(),
+                    if s.connected { "up" } else { "down" },
+                    s.offset,
+                    s.replid
+                );
+                resp::bulk(out, Some(info.as_bytes()));
+                return true;
+            }
+            false
+        } else {
+            false
+        }
+    }
+}
+pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
+    db: E,
+    port: u16,
+) -> io::Result<(Arc<E>, Arc<Waiters>)> {
+    let db = Arc::new(db);
+    let waiters = Arc::new(Waiters::default());
+    if E::ATOMIC_COMMANDS {
+        let backend = Arc::downgrade(&db);
+        let shared = Arc::downgrade(&waiters);
+        waiters
+            .follower
+            .start
+            .set(Box::new(move |epoch, addr| {
+                let backend = backend.upgrade().ok_or(io::ErrorKind::NotConnected)?;
+                let shared = shared.upgrade().ok_or(io::ErrorKind::NotConnected)?;
+                thread::Builder::new()
+                    .name("nazo-replica".into())
+                    .spawn(move || {
+                        while shared.follower.state.lock().unwrap().epoch == epoch {
+                            let result = receive(&*backend, &shared, addr, port, epoch);
+                            let mut state = shared.follower.state.lock().unwrap();
+                            if state.epoch != epoch {
+                                break;
+                            }
+                            state.connected = false;
+                            state.socket = None;
+                            drop(state);
+                            if let Err(e) = result {
+                                eprintln!("replica upstream {addr}: {e}");
+                            }
+                            thread::sleep(Duration::from_millis(250));
+                        }
+                    })?;
+                Ok(())
+            }))
+            .map_err(|_| io::Error::other("replication already configured"))?;
+    }
+    if let Some(&addr) = INITIAL.get() {
+        if !E::ATOMIC_COMMANDS {
+            return Err(io::Error::other("replica requires atomic storage"));
+        }
+        waiters.follower.configure(Some(addr))?;
+    }
+    Ok((db, waiters))
+}
+fn write_command(s: &mut TcpStream, words: &[&[u8]]) -> io::Result<()> {
+    let mut msg = Vec::new();
+    msg.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', words.len() as i64));
+    for word in words {
+        resp::bulk(&mut msg, Some(word));
+    }
+    s.write_all(&msg)
+}
+fn line(r: &mut BufReader<TcpStream>) -> io::Result<String> {
+    let mut bytes = Vec::new();
+    if r.take(4096).read_until(b'\n', &mut bytes)? == 0 {
+        return Err(io::ErrorKind::UnexpectedEof.into());
+    }
+    if bytes == b"\n" {
+        return Ok(String::new());
+    }
+    let bytes = bytes
+        .strip_suffix(b"\r\n")
+        .ok_or_else(|| io::Error::other("invalid replication header"))?;
+    String::from_utf8(bytes.to_vec()).map_err(io::Error::other)
+}
+fn receive(
+    db: &impl Engine,
+    shared: &Waiters,
+    addr: SocketAddr,
+    port: u16,
+    epoch: u64,
+) -> io::Result<()> {
+    let sock = TcpStream::connect_timeout(&addr, Duration::from_secs(2))?;
+    sock.set_read_timeout(Some(Duration::from_secs(15)))?;
+    sock.set_write_timeout(Some(Duration::from_secs(3)))?;
+    let mut r = BufReader::new(sock);
+    let mut tx = r.get_ref().try_clone()?;
+    let (id, mut offset, mut selected) = {
+        let mut s = shared.follower.state.lock().unwrap();
+        if s.epoch != epoch {
+            return Ok(());
+        }
+        s.socket = Some(tx.try_clone()?);
+        (s.replid.clone(), s.offset, s.db)
+    };
+    for words in [
+        &[b"PING".as_slice()][..],
+        &[b"REPLCONF", b"listening-port", port.to_string().as_bytes()],
+        &[b"REPLCONF", b"capa", b"psync2"],
+    ] {
+        write_command(&mut tx, words)?;
+        let reply = line(&mut r)?;
+        if !reply.starts_with('+') {
+            return Err(io::Error::other(reply));
+        }
+    }
+    if id.is_empty() {
+        write_command(&mut tx, &[b"PSYNC", b"?", b"-1"])?;
+    } else {
+        write_command(
+            &mut tx,
+            &[b"PSYNC", id.as_bytes(), (offset + 1).to_string().as_bytes()],
+        )?;
+    }
+    let header = loop {
+        let h = line(&mut r)?;
+        if !h.is_empty() {
+            break h;
+        }
+    };
+    if let Some(full) = header.strip_prefix("+FULLRESYNC ") {
+        let (id, start) = full
+            .split_once(' ')
+            .ok_or_else(|| io::Error::other("invalid FULLRESYNC"))?;
+        if id.len() != 40 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err(io::Error::other("invalid replication id"));
+        }
+        offset = start.parse().map_err(io::Error::other)?;
+        if offset < 0 {
+            return Err(io::Error::other("invalid replication offset"));
+        }
+        let length = loop {
+            let h = line(&mut r)?;
+            if !h.is_empty() {
+                break h;
+            }
+        };
+        let n = length
+            .strip_prefix('$')
+            .and_then(|s| s.parse::<usize>().ok())
+            .filter(|n| *n <= resp::MAX_BULK)
+            .ok_or_else(|| io::Error::other("unsupported full sync framing or RDB size"))?;
+        let mut snapshot = vec![0; n];
+        r.read_exact(&mut snapshot)?;
+        let mut s = shared.follower.state.lock().unwrap();
+        if s.epoch != epoch {
+            return Ok(());
+        }
+        selected = super::rdb::install(db, &snapshot, shared.databases)?;
+        s.replid = id.to_owned();
+        s.offset = offset;
+        s.db = selected;
+        s.connected = true;
+    } else if header == "+CONTINUE"
+        || header
+            .strip_prefix("+CONTINUE ")
+            .is_some_and(|s| s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+    {
+        let mut s = shared.follower.state.lock().unwrap();
+        if s.epoch != epoch {
+            return Ok(());
+        }
+        if id.is_empty() {
+            return Err(io::Error::other("unexpected partial synchronization"));
+        }
+        if let Some(new) = header.strip_prefix("+CONTINUE ") {
+            s.replid = new.to_owned();
+        }
+        s.connected = true;
+    } else {
+        return Err(io::Error::other(header));
+    }
+    let mut session = Session::default();
+    session.db = selected;
+    let broker = nazo_state::pubsub::PubSub::default();
+    let mut delivery = Delivery::new(&broker, shared);
+    let mut buf = Vec::new();
+    let mut decoder = resp::Decoder::default();
+    let mut in_multi = false;
+    let mut last_ack = Instant::now();
+    write_command(
+        &mut tx,
+        &[b"REPLCONF", b"ACK", offset.to_string().as_bytes()],
+    )?;
+    tx.set_read_timeout(Some(Duration::from_millis(250)))?;
+    loop {
+        let mut acknowledge = false;
+        if let Some(frame) = decoder.parse(&buf).map_err(io::Error::other)? {
+            let resp::Frame::Command(end) = frame else {
+                return Err(io::Error::other("unexpected upstream command framing"));
+            };
+            let a = decoder.command(&buf);
+            let verb = a.at(0);
+            let mut s = shared.follower.state.lock().unwrap();
+            if s.epoch != epoch {
+                return Ok(());
+            }
+            if verb.eq_ignore_ascii_case(b"REPLCONF")
+                && a.get(1).is_some_and(|v| v.eq_ignore_ascii_case(b"GETACK"))
+            {
+                acknowledge = true;
+            } else {
+                let mut out = Vec::new();
+                if let Some(done) = session.transaction(db, a, &mut out, shared) {
+                    done?;
+                } else if !session.control(db, a, &mut out, &mut delivery, 0)? {
+                    let named = Database::new(db, session.db).with_waiters(shared);
+                    execute_version(&named, a, &mut out, RespVersion::Resp2)?;
+                }
+                if out.starts_with(b"-") || session.wait.is_some() {
+                    return Err(io::Error::other(format!(
+                        "upstream apply: {}",
+                        String::from_utf8_lossy(&out)
+                    )));
+                }
+                if verb.eq_ignore_ascii_case(b"MULTI") {
+                    in_multi = true;
+                }
+                if verb.eq_ignore_ascii_case(b"EXEC") {
+                    in_multi = false;
+                }
+            }
+            offset = offset
+                .checked_add(i64::try_from(end).map_err(io::Error::other)?)
+                .ok_or_else(|| io::Error::other("offset overflow"))?;
+            if !in_multi {
+                s.offset = offset;
+                s.db = session.db;
+            }
+            buf.drain(..end);
+            decoder.consumed(0);
+        } else {
+            let mut chunk = [0; 16384];
+            match r.read(&mut chunk) {
+                Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),
+                Ok(n) => {
+                    if buf.len() + n > resp::MAX_FRAME {
+                        return Err(io::Error::other("replication frame exceeds limit"));
+                    }
+                    buf.extend_from_slice(&chunk[..n]);
+                }
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock
+                    ) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        if acknowledge || last_ack.elapsed() >= Duration::from_secs(1) {
+            let s = shared.follower.state.lock().unwrap();
+            if s.epoch != epoch {
+                return Ok(());
+            }
+            let applied = s.offset;
+            drop(s);
+            write_command(
+                &mut tx,
+                &[b"REPLCONF", b"ACK", applied.to_string().as_bytes()],
+            )?;
+            last_ack = Instant::now();
+        }
+    }
+}

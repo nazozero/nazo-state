@@ -296,3 +296,24 @@ fn getkeys(
     }
     Ok(())
 }
+
+pub(crate) fn replica_write(a: Args<'_>) -> bool {
+    let verb = a.at(0);
+    let metadata = if verb.eq_ignore_ascii_case(b"FUNCTION") {
+        a.get(1).and_then(|sub| {
+            let mut name = b"function|".to_vec();
+            name.extend_from_slice(sub);
+            named(&name)
+        })
+    } else {
+        named(verb)
+    };
+    verb.eq_ignore_ascii_case(b"EVAL")
+        || verb.eq_ignore_ascii_case(b"EVALSHA")
+        || verb.eq_ignore_ascii_case(b"FCALL")
+        || metadata.is_some_and(|(_, row)| {
+            row[2]
+                .as_array()
+                .is_some_and(|flags| flags.iter().any(|v| v == "write" || v == "may_replicate"))
+        })
+}

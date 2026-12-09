@@ -150,7 +150,9 @@ def collect(args):
                     try:
                         def probe(label, request):
                             left, right = a.request(*request), b.request(*request)
-                            observations.append({"profile": profile, "resp": version, "case": label,
+                            cmd=str(request[0]).lower()
+                            sub=(cmd+"|"+str(request[1]).lower()) if len(request)>1 else cmd
+                            observations.append({"profile": profile, "candidate_profile":"standalone", "command": sub if sub in commands else cmd, "resp": version, "case": label,
                                 "request": [x.hex() if isinstance(x, bytes) else str(x) for x in request],
                                 "reference": left, "candidate": right, "equal": left == right})
                         if profile in ("distribution", "sentinel"):
@@ -173,7 +175,23 @@ def collect(args):
     args.output.mkdir(parents=True, exist_ok=True)
     put_jsonl(args.output / "inventory.jsonl", [inventory[name] for name in sorted(inventory)])
     put_jsonl(args.output / "observations.jsonl", observations)
-    meta = {"reference_version": VERSION, "profiles": setup, "module_versions": module_versions,
+    coverage = {}
+    for name, item in inventory.items():
+        cases = [x for x in observations if x["command"] == name]
+        arity = [x for x in cases if x["case"] == "insufficient arguments"]
+        behavior = [x for x in cases if x["case"] != "insufficient arguments"]
+        mismatches = sum(not x["equal"] for x in cases)
+        status = ("observed difference" if mismatches else "matched exercised scenarios" if behavior
+                  else "arity observation only" if arity else "unverified")
+        coverage[name] = {"command":name, "family":item["family"], "profiles":item["profiles"],
+                          "arity_observations":len(arity), "behavior_observations":len(behavior),
+                          "matched_behavior_observations":sum(x["equal"] for x in behavior),
+                          "differences":mismatches, "observation_status":status,
+                          "full_command_semantics":"unverified"}
+    put_jsonl(args.output / "coverage.jsonl", [coverage[name] for name in sorted(coverage)])
+    from collections import Counter
+    meta = {"command_observation_status":dict(Counter(x["observation_status"] for x in coverage.values())),
+            "reference_version": VERSION, "profiles": setup, "module_versions": module_versions,
             "profiles_counts": {p: sum(p in row["profiles"] for row in inventory.values()) for p in setup},
             "unique_commands_and_subcommands": len(inventory), "observations": len(observations),
             "identical_observations": sum(x["equal"] for x in observations)}

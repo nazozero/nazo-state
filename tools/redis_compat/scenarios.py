@@ -91,3 +91,26 @@ def commands_for(version):
 
     from timeseries_cases import cases as timeseries_cases
     yield from timeseries_cases(version)
+
+    a, b = key("transferA"), key("transferB")
+    for cmd in (
+        ["DEL",a,b],["RENAME",a,a],["RENAMENX",a,a],["COPY",a,a],["MOVE",a,"0"],
+        ["MSETNX",a,"1",a,"2"],["GET",a],["MSETNX",b,"3",a,"2"],["GET",b],
+        ["RENAME",a,a],["RENAMENX",a,a],["EXPIREAT",a,"2000000000"],["COPY",a,b],
+        ["EXPIRETIME",b],["COPY",a,b],["COPY",a,b,"REPLACE"],["RENAMENX",a,b],["RENAME",a,b],
+        ["TOUCH",a,b,b],["COPY",b,b,"DB","1"],["MOVE",b,"1"],["SELECT","1"],["GET",b],["EXPIRETIME",b],
+        ["UNLINK",b,b],["SELECT","0"],["MULTI"],["MOVE",b,"1"],["SELECT","1"],["GET",b],
+        ["COPY",b,a,"DB","0"],["SELECT","0"],["GET",a],["EXEC"],["EXPIRETIME",a],["DEL",a,b]
+    ):
+        yield "key transfer and conditional write",cmd
+
+    a,b=key("cas1"),key("cas2")
+    for cmd in (["DEL",a,b],["DIGEST",a],["SET",a,"abc","IFNE","abc"],["DIGEST",a],
+                ["SET",a,"xyz","IFDEQ","78AF5F94892F3950","GET"],["DIGEST",a],
+                ["SET",a,"p","IFEQ","abc"],["SET",a,"p","IFNE","abc"],["SET",a,"p","IFDNE","invalid"],
+                ["DELEX",a,"bogus","x"],["DELEX",a,"IFEQ","p"],["DELEX",a,"bad","not checked"],
+                ["MSETEX","0",a,"0"],["MSETEX","2",a,"missing"],["MSETEX","2",a,"v",b,"w","NX","EXAT","2000000000"],
+                ["MSETEX","2",a,"v2",b,"w2","XX","KEEPTTL"],["EXPIRETIME",a],["MGET",a,b],
+                ["MULTI"],["MSETEX","2",a,"w",b,"v","XX","PXAT","2000000000123"],["DELEX",a,"IFNE","v"],
+                ["DIGEST",b],["EXEC"],["PEXPIRETIME",b],["DEL",a,b]):
+        yield "conditional strings and digest",cmd

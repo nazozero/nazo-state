@@ -4,7 +4,7 @@ use nazo_state::native::search::{
 };
 use std::io;
 
-pub(super) fn parse(mut c: Cursor<'_>) -> io::Result<Schema> {
+pub(super) fn parse(name: &[u8], mut c: Cursor<'_>) -> io::Result<Schema> {
     let mut source = DocumentKind::Hash;
     let mut prefixes = vec![Vec::new()];
     while !c.eat(b"SCHEMA") {
@@ -33,10 +33,10 @@ pub(super) fn parse(mut c: Cursor<'_>) -> io::Result<Schema> {
         prefixes,
         fields: Vec::new(),
     };
-    fields(&mut c, &mut schema)?;
+    fields(name, &mut c, &mut schema)?;
     Ok(schema)
 }
-pub(super) fn fields(c: &mut Cursor<'_>, schema: &mut Schema) -> io::Result<()> {
+pub(super) fn fields(name: &[u8], c: &mut Cursor<'_>, schema: &mut Schema) -> io::Result<()> {
     let source = schema.source;
     if !c.more() {
         return Err(invalid("ERR missing schema fields"));
@@ -66,6 +66,16 @@ pub(super) fn fields(c: &mut Cursor<'_>, schema: &mut Schema) -> io::Result<()> 
         } else {
             return Err(invalid("ERR unsupported search field type"));
         };
+        if source == DocumentKind::Json
+            && (!src.starts_with(b"$") || nazo_state::native::DocumentPath::parse(src).is_err())
+        {
+            return Err(invalid(format!(
+                "SEARCH_PATH_BAD Invalid JSONPath '{}' in attribute '{}' in index '{}'",
+                String::from_utf8_lossy(src),
+                String::from_utf8_lossy(alias),
+                String::from_utf8_lossy(name)
+            )));
+        }
         if schema.fields.iter().any(|f| f.name == alias) {
             return Err(invalid(format!(
                 "SEARCH_QUERY_BAD Duplicate field in schema - {}",
@@ -87,6 +97,8 @@ pub(super) fn fields(c: &mut Cursor<'_>, schema: &mut Schema) -> io::Result<()> 
 fn vector(c: &mut Cursor<'_>) -> io::Result<VectorField> {
     let algorithm = if c.eat(b"FLAT") {
         Algorithm::Flat
+    } else if c.eat(b"SVS-VAMANA") {
+        Algorithm::Vamana
     } else if c.eat(b"HNSW") {
         Algorithm::Hnsw
     } else {
@@ -98,7 +110,16 @@ fn vector(c: &mut Cursor<'_>) -> io::Result<VectorField> {
         return Err(invalid("ERR invalid vector parameter count"));
     }
     let (mut precision, mut dim, mut metric) = (None, None, None);
-    let (mut m, mut ef_build, mut ef_search) = (16, 200, 10);
+    let (mut m, mut ef_build, mut ef_search) = (
+        if algorithm == Algorithm::Vamana {
+            32
+        } else {
+            16
+        },
+        200,
+        10,
+    );
+    let (mut compressed, mut threshold) = (false, None);
     while c.i < end {
         if c.eat(b"TYPE") {
             precision = Some(if c.eat(b"FLOAT32") {
@@ -126,8 +147,35 @@ fn vector(c: &mut Cursor<'_>) -> io::Result<VectorField> {
             } else {
                 return Err(invalid("ERR invalid vector metric"));
             });
+        } else if algorithm != Algorithm::Flat && c.eat(b"COMPRESSION") {
+            let value = c.get()?;
+            let modes: &[&[u8]] = if algorithm == Algorithm::Hnsw {
+                &[b"SQ8"]
+            } else {
+                &[
+                    b"LVQ4",
+                    b"LVQ8",
+                    b"LVQ4x4",
+                    b"LVQ4x8",
+                    b"LVQ8x8",
+                    b"LeanVec4x8",
+                    b"LeanVec8x8",
+                ]
+            };
+            if !modes.iter().any(|m| value.eq_ignore_ascii_case(m)) {
+                return Err(invalid("ERR unsupported vector compression"));
+            }
+            compressed = true;
+        } else if algorithm != Algorithm::Flat && c.eat(b"TRAINING_THRESHOLD") {
+            threshold = Some(c.number()?);
         } else if c.eat(b"DIM") {
             dim = Some(c.number()?);
+        } else if algorithm == Algorithm::Vamana && c.eat(b"GRAPH_MAX_DEGREE") {
+            m = c.number()?;
+        } else if algorithm == Algorithm::Vamana && c.eat(b"CONSTRUCTION_WINDOW_SIZE") {
+            ef_build = c.number()?;
+        } else if algorithm == Algorithm::Vamana && c.eat(b"SEARCH_WINDOW_SIZE") {
+            ef_search = c.number()?;
         } else if algorithm == Algorithm::Hnsw && c.eat(b"M") {
             m = c.number()?;
         } else if algorithm == Algorithm::Hnsw && c.eat(b"EF_CONSTRUCTION") {
@@ -138,8 +186,32 @@ fn vector(c: &mut Cursor<'_>) -> io::Result<VectorField> {
             return Err(invalid("ERR unsupported vector index parameter"));
         }
     }
+    if algorithm == Algorithm::Vamana
+        && precision.is_some_and(|p| !matches!(p, Precision::Float16 | Precision::Float32))
+    {
+        return Err(invalid(
+            "SEARCH_PARSE_ARGS Not supported data type is given. Expected: FLOAT16, FLOAT32",
+        ));
+    }
+    if threshold.is_some() && !compressed {
+        return Err(invalid(
+            "SEARCH_QUERY_BAD TRAINING_THRESHOLD is irrelevant when compression was not requested",
+        ));
+    }
+    if algorithm == Algorithm::Vamana && threshold.is_some_and(|n| n < 1024) {
+        return Err(invalid(
+            "SEARCH_PARSE_ARGS Invalid TRAINING_THRESHOLD: cannot be lower than DEFAULT_BLOCK_SIZE (1024)",
+        ));
+    }
+    if compressed && !matches!(precision, Some(Precision::Float32 | Precision::Float16)) {
+        return Err(invalid("ERR compression requires FLOAT32 or FLOAT16"));
+    }
+    if threshold == Some(0) {
+        return Err(invalid("ERR invalid vector training threshold"));
+    }
     Ok(VectorField {
         algorithm,
+        training: compressed.then(|| threshold.unwrap_or(10240)),
         dim: dim.ok_or_else(|| invalid("ERR vector DIM required"))?,
         metric: metric.ok_or_else(|| invalid("ERR vector DISTANCE_METRIC required"))?,
         precision: precision.ok_or_else(|| invalid("ERR vector TYPE required"))?,

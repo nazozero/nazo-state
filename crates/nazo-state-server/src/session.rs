@@ -37,6 +37,7 @@ impl Wake {
 
 #[derive(Default)]
 pub(super) struct Waiters {
+    pub(super) follower: crate::replication::follower::Follower,
     pub(super) databases: crate::database::DatabaseLimit,
     pub(super) scripts: crate::script::Scripts,
     pub(super) search: crate::search::Catalog,
@@ -443,6 +444,15 @@ impl Session {
         Some(Ok(()))
     }
 
+    pub(super) fn reject_replica_write(&mut self, out: &mut Vec<u8>) {
+        if let Some(tx) = self.transaction.as_mut() {
+            tx.poison();
+        }
+        crate::resp::error(
+            out,
+            "-READONLY You can't write against a read only replica.",
+        );
+    }
     pub(super) fn control<E: crate::engine::Engine>(
         &mut self,
         db: &E,
@@ -451,7 +461,9 @@ impl Session {
         delivery: &mut Delivery<'_>,
         slot: usize,
     ) -> io::Result<bool> {
-        Ok(self.command(a, out, delivery, slot)?
+        Ok(delivery.waiters.follower.command(a, out)
+            || self.command(a, out, delivery, slot)?
+            || crate::transfer::run(db, self.db, a, out, delivery.waiters)?
             || crate::script::run(
                 db,
                 nazo_state::DatabaseId(self.db),

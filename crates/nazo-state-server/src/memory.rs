@@ -6,6 +6,13 @@ use std::io;
 use std::time::Instant;
 
 impl Engine for Memory {
+    fn index_entries(
+        &self,
+        previous: &[nazo_state::native::search::ShardStamp],
+        visit: &mut crate::engine::EntryVisitor<'_>,
+    ) -> io::Result<Vec<nazo_state::native::search::ShardStamp>> {
+        Memory::index_entries(self, previous, visit)
+    }
     fn index_snapshot(
         &self,
         previous: &[nazo_state::native::search::ShardStamp],

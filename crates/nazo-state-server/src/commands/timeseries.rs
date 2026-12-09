@@ -2,10 +2,11 @@
 mod query;
 use super::{Adapter, Args, Native, NativeBackend, RespVersion, bulk, count, int, invalid, resp};
 use crate::{engine::Engine, pipeline::Staged, transaction::AtomicRows};
+use nazo_state::native::timeseries::aggregate::{aggregate_samples, weighted_average};
 use nazo_state::native::timeseries::{Duplicate, Sample, SeriesOptions, SeriesWrite, TimeSeries};
 use std::{
     io,
-    time::{Instant, SystemTime, UNIX_EPOCH},
+    time::{SystemTime, UNIX_EPOCH},
 };
 
 fn syntax() -> io::Error {
@@ -175,12 +176,18 @@ fn labels(out: &mut Vec<u8>, labels: &[(&[u8], &[u8])], ver: RespVersion) {
     }
 }
 
-fn info(out: &mut Vec<u8>, view: TimeSeries<'_>, v: RespVersion) -> io::Result<()> {
+fn info(
+    out: &mut Vec<u8>,
+    view: TimeSeries<'_>,
+    key: &[u8],
+    debug: bool,
+    v: RespVersion,
+) -> io::Result<()> {
     let resp3 = v == RespVersion::Resp3;
     count(
         out,
         if resp3 { b'%' } else { b'*' },
-        if resp3 { 14 } else { 28 },
+        (14 + usize::from(debug) * 2) * if resp3 { 1 } else { 2 },
     );
     let floor = view.cutoff();
     let mut visible = 0;
@@ -221,9 +228,27 @@ fn info(out: &mut Vec<u8>, view: TimeSeries<'_>, v: RespVersion) -> io::Result<(
     simple(out, "labels");
     labels(out, &m.labels, v);
     simple(out, "sourceKey");
-    out.extend_from_slice(resp::nil(v));
+    if let Some(source) = m.source {
+        bulk(out, Some(source));
+    } else {
+        out.extend_from_slice(resp::nil(v));
+    }
     simple(out, "rules");
-    count(out, if resp3 { b'%' } else { b'*' }, 0);
+    count(out, if resp3 { b'%' } else { b'*' }, m.rules.len());
+    for rule in &m.rules {
+        if !resp3 {
+            count(out, b'*', 4);
+        }
+        bulk(out, Some(rule.dest));
+        if resp3 {
+            count(out, b'*', 3);
+        }
+        int(out, rule.width as i64);
+        out.push(b'+');
+        out.extend(rule.aggregation.iter().map(u8::to_ascii_uppercase));
+        out.extend_from_slice(b"\r\n");
+        int(out, rule.align as i64);
+    }
     simple(out, "ignoreMaxTimeDiff");
     int(out, m.ignore.0 as i64);
     simple(out, "ignoreMaxValDiff");
@@ -232,11 +257,48 @@ fn info(out: &mut Vec<u8>, view: TimeSeries<'_>, v: RespVersion) -> io::Result<(
     } else {
         bulk(out, Some(m.ignore.1.to_string().as_bytes()));
     }
+    if debug {
+        simple(out, "keySelfName");
+        bulk(out, Some(key));
+        simple(out, "Chunks");
+        count(out, b'*', 1);
+        count(
+            out,
+            if resp3 { b'%' } else { b'*' },
+            if resp3 { 5 } else { 10 },
+        );
+        let first = view
+            .samples()
+            .next()
+            .transpose()?
+            .map_or(-1, |s| s.0 as i64);
+        for (field, val) in [
+            ("startTimestamp", first),
+            ("endTimestamp", view.last.map_or(-1, |s| s.0 as i64)),
+            ("samples", view.len as i64),
+            ("size", view.payload_bytes() as i64),
+        ] {
+            simple(out, field);
+            int(out, val);
+        }
+        simple(out, "bytesPerSample");
+        let ratio = if view.len == 0 {
+            0.
+        } else {
+            f64::from(view.payload_bytes() as f32 / view.len as f32)
+        };
+        if resp3 {
+            numeric(out, ratio, v);
+        } else {
+            bulk(out, Some(number_text(ratio, RespVersion::Resp3).as_bytes()));
+        }
+    }
     Ok(())
 }
 
 #[derive(Default)]
 struct Selection {
+    latest: bool,
     count: Option<usize>,
     ts: Vec<u64>,
     range: Option<(f64, f64)>,
@@ -253,6 +315,7 @@ impl Selection {
             let opt = a[at];
             at += 1;
             if eq(opt, b"LATEST") {
+                s.latest = true;
                 continue;
             }
             if eq(opt, b"EMPTY") {
@@ -299,6 +362,9 @@ impl Selection {
                     kind.as_slice(),
                     b"avg"
                         | b"sum"
+                        | b"countnan"
+                        | b"countall"
+                        | b"twa"
                         | b"min"
                         | b"max"
                         | b"range"
@@ -322,92 +388,24 @@ impl Selection {
     fn rows(&self, view: &TimeSeries<'_>, lo: u64, hi: u64, rev: bool) -> io::Result<Vec<Sample>> {
         let floor = lo.max(view.cutoff());
         let mut rows = Vec::new();
-        for row in view.samples() {
+        let latest = self.latest.then_some(view.meta.latest).flatten();
+        for row in view.samples().chain(latest.map(Ok)) {
             let (ts, val) = row?;
-            if ts < floor
-                || ts > hi
+            if ts < view.cutoff()
                 || self.range.is_some_and(|(lo, hi)| !(lo <= val && val <= hi))
                 || !self.ts.is_empty() && self.ts.binary_search(&ts).is_err()
             {
                 continue;
             }
-            rows.push((ts, val));
+            if self.agg.is_some() || (floor..=hi).contains(&ts) {
+                rows.push((ts, val));
+            }
         }
         if let Some((name, width)) = &self.agg {
-            let w = i128::from(*width);
-            let bucket = |ts: u64| self.align + (i128::from(ts) - self.align).div_euclid(w) * w;
-            let mut grouped = Vec::new();
-            let mut previous = None;
-            for group in rows.chunk_by(|a, b| bucket(a.0) == bucket(b.0)) {
-                let slot = bucket(group[0].0);
-                let datetime = |b: i128| {
-                    u64::try_from(
-                        (b + match self.bucketstamp {
-                            1 => w,
-                            2 => w / 2,
-                            _ => 0,
-                        })
-                        .max(0),
-                    )
-                    .unwrap_or(u64::MAX)
-                };
-                if self.empty
-                    && let Some(mut gap) = previous
-                {
-                    while gap < slot {
-                        if grouped.len() >= resp::MAX_FRAME / 8 {
-                            return Err(invalid("ERR reply exceeds service limit"));
-                        }
-                        let value = match name.as_slice() {
-                            b"sum" | b"count" => 0.,
-                            b"last" => grouped.last().map_or(f64::NAN, |p: &Sample| p.1),
-                            _ => f64::NAN,
-                        };
-                        grouped.push((datetime(gap), value));
-                        gap += w;
-                    }
-                }
-                previous = Some(slot + w);
-                let mut n = 0u64;
-                let (mut sum, mut mean, mut m2, mut first, mut last) = (0., 0., 0., 0., 0.);
-                let (mut min, mut max) = (f64::INFINITY, f64::NEG_INFINITY);
-                for &(_, val) in group {
-                    if val.is_nan() {
-                        continue;
-                    }
-                    if n == 0 {
-                        first = val;
-                    }
-                    last = val;
-                    n += 1;
-                    sum += val;
-                    min = min.min(val);
-                    max = max.max(val);
-                    let d = val - mean;
-                    mean += d / n as f64;
-                    m2 += d * (val - mean);
-                }
-                if n == 0 {
-                    continue;
-                }
-                let value = match name.as_slice() {
-                    b"count" => n as f64,
-                    b"avg" => mean,
-                    b"sum" => sum,
-                    b"min" => min,
-                    b"max" => max,
-                    b"range" => max - min,
-                    b"first" => first,
-                    b"last" => last,
-                    b"var.p" => m2 / n as f64,
-                    b"std.p" => (m2 / n as f64).sqrt(),
-                    b"var.s" if n > 1 => m2 / (n - 1) as f64,
-                    b"std.s" if n > 1 => (m2 / (n - 1) as f64).sqrt(),
-                    _ => 0.,
-                };
-                grouped.push((datetime(slot), value));
+            if latest.is_some() {
+                rows.sort_by_key(|s| s.0);
             }
-            rows = grouped;
+            rows = self.aggregate(&rows, floor, hi, name, *width)?;
         }
         if rev {
             rows.reverse();
@@ -417,7 +415,100 @@ impl Selection {
         }
         Ok(rows)
     }
+    fn aggregate(
+        &self,
+        rows: &[Sample],
+        lo: u64,
+        hi: u64,
+        name: &[u8],
+        width: u64,
+    ) -> io::Result<Vec<Sample>> {
+        let (Some(first), Some(last)) = (rows.first(), rows.last()) else {
+            return Ok(Vec::new());
+        };
+        let (lo, hi) = (lo.max(first.0), hi.min(last.0));
+        if lo > hi {
+            return Ok(Vec::new());
+        }
+        let w = i128::from(width);
+        let bucket = |ts: u64| self.align + (i128::from(ts) - self.align).div_euclid(w) * w;
+        let timestamp = |slot: i128| {
+            u64::try_from(
+                (slot
+                    + match self.bucketstamp {
+                        1 => w,
+                        2 => w / 2,
+                        _ => 0,
+                    })
+                .max(0),
+            )
+            .unwrap_or(u64::MAX)
+        };
+        let mut slot = bucket(lo);
+        let end = bucket(hi);
+        let mut out = Vec::new();
+        let mut i = rows.partition_point(|s| s.0 < lo);
+        let limit = rows.partition_point(|s| s.0 <= hi);
+        let before_bucket = rows.partition_point(|s| i128::from(s.0) < slot);
+        let mut previous = rows[..before_bucket]
+            .iter()
+            .rev()
+            .find(|s| !s.1.is_nan())
+            .map_or(f64::NAN, |s| s.1);
+        while slot <= end {
+            if !self.empty {
+                if i == limit {
+                    break;
+                }
+                slot = bucket(rows[i].0);
+            }
+            let begin = i;
+            while i < limit && bucket(rows[i].0) == slot {
+                i += 1;
+            }
+            let group = &rows[begin..i];
+            let nans = group.iter().filter(|s| s.1.is_nan()).count();
+            let n = group.len() - nans;
+            let present = match name {
+                b"countnan" => nans > 0,
+                b"countall" => !group.is_empty(),
+                _ => n > 0,
+            };
+            if self.empty || present {
+                let value = match name {
+                    b"countnan" => nans as f64,
+                    b"countall" => group.len() as f64,
+                    b"count" => n as f64,
+                    b"twa" => weighted_average(
+                        rows,
+                        begin,
+                        i,
+                        lo.max(slot.max(0) as u64),
+                        hi.min(u64::try_from(slot + w).unwrap_or(u64::MAX)),
+                    ),
+                    b"last" => group
+                        .iter()
+                        .rev()
+                        .find(|s| !s.1.is_nan())
+                        .map_or(previous, |s| s.1),
+                    b"sum" if n == 0 => 0.,
+                    _ if n == 0 => f64::NAN,
+                    _ => aggregate_samples(name, group),
+                };
+                if out.len() >= resp::MAX_FRAME / 8 {
+                    return Err(invalid("ERR reply exceeds service limit"));
+                }
+                out.push((timestamp(slot), value));
+            }
+            if let Some(row) = group.iter().rev().find(|s| !s.1.is_nan()) {
+                previous = row.1;
+            }
+            slot += w;
+        }
+        Ok(out)
+    }
 }
+
 fn emit_rows(out: &mut Vec<u8>, rows: &[Sample], v: RespVersion) -> io::Result<()> {
     count(out, b'*', rows.len());
     for &row in rows {
@@ -462,6 +553,25 @@ pub(super) fn execute<E: Engine>(
         b"TS.QUERYINDEX" | b"TS.MGET" | b"TS.MRANGE" | b"TS.MREVRANGE" => {
             query::execute(engine, verb, a, out, v)?
         }
+        b"TS.CREATERULE" if n == 6 || n == 7 => {
+            if !eq(a.at(3), b"AGGREGATION") {
+                return Err(syntax());
+            }
+            db.ts_rule(
+                key(),
+                a.at(2),
+                Some((
+                    &a.at(4).to_ascii_lowercase(),
+                    unsigned(a.at(5))?,
+                    a.get(6).map(unsigned).transpose()?.unwrap_or(0),
+                )),
+            )?;
+            out.extend_from_slice(resp::OK);
+        }
+        b"TS.DELETERULE" if n == 3 => {
+            db.ts_rule(key(), a.at(2), None)?;
+            out.extend_from_slice(resp::OK);
+        }
         b"TS.CREATE" | b"TS.ALTER" if n >= 2 => {
             let o = options(a, 2, false, false)?;
             db.ts_configure(key(), &o.series, verb == b"TS.CREATE")?;
@@ -499,30 +609,66 @@ pub(super) fn execute<E: Engine>(
             );
         }
         b"TS.MADD" if n >= 4 && (n - 1).is_multiple_of(3) => {
-            if E::ATOMIC_COMMANDS {
-                let mut keys: Vec<_> = a.tail(1).step_by(3).collect();
-                keys.sort_unstable();
-                keys.dedup();
-                engine.commit_commands(&keys, |entries| {
-                    let mut rows = AtomicRows::new(entries, Instant::now());
-                    madd(
-                        &Native::new(Adapter(&Staged::new(&keys, &mut rows))),
-                        a,
-                        out,
-                    )?;
-                    Ok((rows.changes, ()))
-                })?;
+            if E::ATOMIC_COMMANDS && !E::STAGED {
+                let mut dependencies = Vec::<Vec<u8>>::new();
+                loop {
+                    let mut keys: Vec<_> = a
+                        .tail(1)
+                        .step_by(3)
+                        .chain(dependencies.iter().map(Vec::as_slice))
+                        .collect();
+                    keys.sort_unstable();
+                    keys.dedup();
+                    let missing = engine.commit_commands(&keys, |entries| {
+                        let mut extra = Vec::new();
+                        for row in entries.iter().flatten() {
+                            for dest in TimeSeries::destinations(row.value)? {
+                                if keys.binary_search(&dest).is_err() {
+                                    extra.push(dest.to_vec());
+                                }
+                            }
+                        }
+                        if !extra.is_empty() {
+                            return Ok((
+                                (0..keys.len())
+                                    .map(|_| nazo_state::Change::Keep.into())
+                                    .collect(),
+                                extra,
+                            ));
+                        }
+                        let mut rows = AtomicRows::new(entries, engine.command_time());
+                        madd(
+                            &Native::new(Adapter(&Staged::new(&keys, &mut rows))),
+                            a,
+                            out,
+                        )?;
+                        Ok((rows.changes, extra))
+                    })?;
+                    if missing.is_empty() {
+                        break;
+                    }
+                    dependencies.extend(missing);
+                }
             } else {
                 madd(&db, a, out)?;
             }
         }
         b"TS.GET" if n == 2 || n == 3 && eq(a.at(2), b"LATEST") => {
-            db.ts_read(key(), |s| {
-                sample(out, s.last, v);
-                Ok(())
-            })?;
+            if n == 2 {
+                db.ts_read_samples(key(), |s| {
+                    sample(out, s.last, v);
+                    Ok(())
+                })?;
+            } else {
+                db.ts_read(key(), |s| {
+                    sample(out, s.meta.latest.or(s.last), v);
+                    Ok(())
+                })?;
+            }
         }
-        b"TS.INFO" if n == 2 => db.ts_read(key(), |s| info(out, s, v))?,
+        b"TS.INFO" if n >= 2 => db.ts_read(key(), |s| {
+            info(out, s, key(), a.tail(2).any(|t| eq(t, b"DEBUG")), v)
+        })?,
         b"TS.DEL" if n == 4 => int(
             out,
             db.ts_del(key(), bound(a.at(2))?, bound(a.at(3))?)? as i64,
@@ -531,9 +677,14 @@ pub(super) fn execute<E: Engine>(
             let lo = bound(a.at(2))?;
             let hi = bound(a.at(3))?;
             let s = Selection::parse_options(&a.tail(4).collect::<Vec<_>>(), lo, hi)?;
-            db.ts_read(key(), |view| {
+            let render = |view: TimeSeries<'_>| {
                 emit_rows(out, &s.rows(&view, lo, hi, verb == b"TS.REVRANGE")?, v)
-            })?;
+            };
+            if s.latest {
+                db.ts_read(key(), render)?;
+            } else {
+                db.ts_read_samples(key(), render)?;
+            }
         }
         _ => return Ok(false),
     }

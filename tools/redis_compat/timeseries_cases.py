@@ -48,3 +48,58 @@ def cases(version):
         key = k("number")
         yield "time series number rendering", ["TS.ADD", key, timestamp, value]
         yield "time series number rendering", ["TS.GET", key]
+
+
+    name=k("weighted")
+    for ts,val in ((2,2),(5,5),(16,16),(17,17),(33,33),(34,34),(70,7),(72,7)):
+        yield "time-weighted series", ["TS.ADD", name, ts, val]
+    for lo, hi in [(0,100),(3,50),(11,43),(20,32),(14,34),(34,34)]:
+        for agg in ("twa","last","avg","countnan","countall"):
+            for opts in ([],["EMPTY"]):
+                yield "weighted, clipped and empty buckets", ["TS.RANGE",name,lo,hi,"AGGREGATION",agg,8,*opts]
+    for t,val in [(1,"nan"),(2,"nan"),(10,3),(11,"nan"),(20,5),(32,"nan"),(65,8)]:
+        yield "NaN timestamps", ["TS.ADD", k("nans"), t, val]
+    for agg in ("avg","last","sum","count","countAll","countNaN"):
+        for opts in ([],["EMPTY"]):
+            yield "NaN bucket presence", ["TS.RANGE",k("nans"),"-","+","AGGREGATION",agg,8,*opts]
+
+    source, dest, dest2, spare = map(k, ("compact","daily","peak","spare"))
+    for cmd in [
+        ["TS.CREATERULE",source,dest,"AGGREGATION","avg",0],["TS.CREATERULE",source,dest,"AGGREGATION","avg",5],
+        ["TS.CREATE",source,"DUPLICATE_POLICY","LAST"],["TS.CREATE",dest,"LABELS",topic,"rule"],["TS.CREATE",dest2],
+        ["TS.CREATE",spare],["TS.ADD",source,0,1],["TS.ADD",source,1,3],["TS.DELETERULE",source,dest],
+        ["TS.CREATERULE",source,dest,"AGGREGATION","avg",4,1],["TS.CREATERULE",source,dest2,"AGGREGATION","MAX",8],
+        ["TS.CREATERULE",spare,dest,"AGGREGATION","min",4],["TS.CREATERULE",dest,spare,"AGGREGATION","min",4],
+        ["TS.ADD",source,3,5],["TS.GET",dest],["TS.GET",dest,"LATEST"],
+        ["TS.ADD",source,7,7],["TS.RANGE",dest,"-","+"],["TS.RANGE",dest,"-","+","LATEST"],
+        ["TS.ADD",source,6,20],["TS.GET",dest,"LATEST"],["TS.GET",dest2,"LATEST"],
+        ["TS.MADD",source,8,8,source,9,10,spare,1,2],["TS.REVRANGE",dest,"-","+","LATEST"],
+        ["TS.ADD",source,7,9],["TS.DEL",source,3,3],["TS.RANGE",dest,"-","+","LATEST"],
+        ["TS.MGET","LATEST","WITHLABELS","FILTER",topic+"=rule"],
+        ["TS.MRANGE","-","+","LATEST","FILTER",topic+"=rule"],
+        ["MULTI"],["TS.ADD",source,11,12],["TS.ADD",source,12,16],["TS.MADD",source,15,19,source,16,8],["EXEC"],
+        ["TS.RANGE",dest,"-","+"],["TS.GET",dest,"LATEST"],["TS.GET",dest2,"LATEST"],
+        ["TS.DELETERULE",source,dest2],["TS.ADD",source,24,1],["TS.GET",dest2,"LATEST"],
+        ["TS.CREATERULE",source,spare,"AGGREGATION","min",4],["TS.DELETERULE",source,spare]
+    ]:
+        yield "time series rule creation, bucket finalization, backfill and delete",cmd
+
+    parent,child,other=map(k,("detach","child","newsrc"))
+    for cmd in [
+        ["TS.CREATE",parent],["TS.CREATE",child,"LABELS",topic,"detach"],["TS.CREATE",other],
+        ["TS.CREATERULE",parent,child,"AGGREGATION","sum",3],["TS.ADD",parent,1,2],
+        ["TS.GET",child,"LATEST"],["DEL",parent],["TS.GET",child,"LATEST"],
+        ["TS.MGET","LATEST","FILTER",topic+"=detach"],["TS.MRANGE","-","+","LATEST","FILTER",topic+"=detach"],
+        ["TS.CREATERULE",other,child,"AGGREGATION","min",2],["TS.ADD",other,3,8],
+        ["PEXPIRE",child,0],["TS.DELETERULE",other,child],["TS.CREATE",child],
+        ["TS.CREATERULE",other,child,"AGGREGATION","sum",5],["TS.ADD",other,4,7],["TS.GET",child,"LATEST"],
+    ]:
+        yield "time series expired or independently deleted endpoints",cmd
+
+    for mode in ("avg","min","max","range","sum","last","first","std.p","std.s","var.p","var.s","twa"):
+        s,d=k("rule"+mode),k("out"+mode)
+        for cmd in [["TS.CREATE",s,"DUPLICATE_POLICY","LAST"],["TS.CREATE",d],["TS.CREATERULE",s,d,"AGGREGATION",mode,4]]:
+            yield "rule aggregation",cmd
+        for t,v in ((1,1),(2,3),(5,5),(7,7),(9,9),(6,4),(5,10)):
+            yield "rule sample",["TS.ADD",s,t,v]
+            yield "rule output",["TS.RANGE",d,"-","+","LATEST"]

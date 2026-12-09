@@ -331,21 +331,7 @@ fn list(c: &Catalog, a: Args<'_>, v: RespVersion, out: &mut Vec<u8>) {
         }
     }
 }
-fn crc64(bytes: &[u8]) -> u64 {
-    let mut crc = 0_u64;
-    for &b in bytes {
-        crc ^= u64::from(b);
-        for _ in 0..8 {
-            crc = (crc >> 1)
-                ^ if crc & 1 == 0 {
-                    0
-                } else {
-                    0x95AC_9329_AC4B_C9B5
-                };
-        }
-    }
-    crc
-}
+use crate::replication::rdb::{crc64, length, lzf, take};
 fn serialize(c: &Catalog) -> Vec<u8> {
     let mut out = Vec::new();
     for lib in c.values() {
@@ -365,55 +351,6 @@ fn serialize(c: &Catalog) -> Vec<u8> {
     let sum = crc64(&out);
     out.extend_from_slice(&sum.to_le_bytes());
     out
-}
-fn take<'a>(s: &mut &'a [u8], n: usize) -> Result<&'a [u8], String> {
-    let (first, rest) = s.split_at_checked(n).ok_or("Unexpected end of payload")?;
-    *s = rest;
-    Ok(first)
-}
-fn length(s: &mut &[u8]) -> Result<usize, String> {
-    let x = take(s, 1)?[0];
-    match x >> 6 {
-        0 => Ok(x as usize),
-        1 => Ok(((usize::from(x) & 63) << 8) | usize::from(take(s, 1)?[0])),
-        2 if x == 0x80 => Ok(u32::from_be_bytes(take(s, 4)?.try_into().unwrap()) as usize),
-        2 if x == 0x81 => usize::try_from(u64::from_be_bytes(take(s, 8)?.try_into().unwrap()))
-            .map_err(|e| e.to_string()),
-        _ => Err("Invalid RDB length".into()),
-    }
-}
-fn lzf(mut input: &[u8], size: usize) -> Result<Vec<u8>, String> {
-    if size > resp::MAX_BULK {
-        return Err("Invalid RDB string size".into());
-    }
-    let mut raw = Vec::new();
-    while !input.is_empty() {
-        let c = take(&mut input, 1)?[0];
-        if c < 32 {
-            let n = usize::from(c) + 1;
-            if n > size - raw.len() {
-                return Err("Invalid LZF literal".into());
-            }
-            raw.extend_from_slice(take(&mut input, n)?);
-        } else {
-            let mut n = usize::from(c >> 5);
-            if n == 7 {
-                n += usize::from(take(&mut input, 1)?[0]);
-            }
-            n += 2;
-            let offset = (usize::from(c & 31) << 8) + usize::from(take(&mut input, 1)?[0]) + 1;
-            if offset > raw.len() || n > size - raw.len() {
-                return Err("Invalid LZF back-reference".into());
-            }
-            for _ in 0..n {
-                raw.push(raw[raw.len() - offset]);
-            }
-        }
-    }
-    if raw.len() != size {
-        return Err("Invalid LZF output size".into());
-    }
-    Ok(raw)
 }
 fn deserialize(bytes: &[u8]) -> Result<Catalog, String> {
     let Some((body, tail)) = bytes.split_last_chunk::<10>() else {

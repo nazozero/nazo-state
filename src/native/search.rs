@@ -1,4 +1,7 @@
 //! A secondary index over Redis hash or JSON documents.
+mod graph;
+mod quantized;
+mod selection;
 use std::time::Instant;
 
 #[derive(Clone, Copy)]
@@ -35,6 +38,7 @@ pub enum Metric {
 pub enum Algorithm {
     Flat,
     Hnsw,
+    Vamana,
 }
 #[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub enum Precision {
@@ -54,6 +58,7 @@ pub struct VectorField {
     pub m: usize,
     pub ef_build: usize,
     pub ef_search: usize,
+    pub training: Option<usize>,
 }
 #[derive(Clone, Serialize, Deserialize)]
 pub enum FieldKind {
@@ -180,7 +185,7 @@ struct Document {
     raw: Arc<[u8]>,
     fields: Vec<(Vec<u8>, Vec<u8>)>,
     terms: Vec<(usize, Vec<u8>)>,
-    vectors: BTreeMap<usize, Vec<f64>>,
+    vectors: BTreeMap<usize, Arc<[f64]>>,
     numbers: BTreeMap<usize, f64>,
     order: u64,
 }
@@ -188,8 +193,10 @@ struct Document {
 #[derive(Default)]
 struct Data {
     docs: BTreeMap<Vec<u8>, Document>,
+    numbers: BTreeMap<(usize, u64), BTreeSet<Vec<u8>>>,
     terms: BTreeMap<(usize, Vec<u8>), BTreeSet<Vec<u8>>>,
     graphs: BTreeMap<usize, Native<ByteStore>>,
+    mutable_graphs: BTreeMap<usize, graph::Graph>,
     stamps: Vec<ShardStamp>,
     order: u64,
     bytes: usize,
@@ -264,7 +271,12 @@ impl SearchIndex {
             }
             if let FieldKind::Vector(v) = field.kind
                 && (!(1..=super::MAX_VECTOR_DIMENSIONS).contains(&v.dim)
-                    || !(4..=4096).contains(&v.m)
+                    || !(if v.algorithm == Algorithm::Vamana {
+                        2
+                    } else {
+                        4
+                    }..=4096)
+                        .contains(&v.m)
                     || !(1..=1000000).contains(&v.ef_build)
                     || !(1..=1000000).contains(&v.ef_search))
             {
@@ -276,6 +288,9 @@ impl SearchIndex {
             paths,
             data: Data::default(),
         })
+    }
+    pub fn documents(&self) -> usize {
+        self.data.docs.len()
     }
     pub fn schema(&self) -> &Schema {
         &self.schema
@@ -334,7 +349,7 @@ impl SearchIndex {
                     else {
                         return Ok(None);
                     };
-                    doc.vectors.insert(i, vec);
+                    doc.vectors.insert(i, vec.into());
                     continue;
                 }
                 for value in matches {
@@ -358,7 +373,7 @@ impl SearchIndex {
                     let Some(vec) = v.precision.decode(bytes, v.dim) else {
                         return Ok(None);
                     };
-                    doc.vectors.insert(i, vec);
+                    doc.vectors.insert(i, vec.into());
                     continue;
                 }
                 strings.push(bytes.clone());
@@ -392,6 +407,7 @@ impl SearchIndex {
                         else {
                             return Ok(None);
                         };
+                        charge(&mut doc.bytes, 128 + name.len())?;
                         doc.numbers.insert(i, n);
                     }
                     FieldKind::Vector(_) => unreachable!(),
@@ -473,11 +489,17 @@ impl SearchIndex {
                         self.data.order += 1;
                         self.data.order
                     });
-                    for (idx, vector) in &doc.vectors {
+                    for (idx, vector) in &mut doc.vectors {
                         let FieldKind::Vector(v) = self.schema.fields[*idx].kind else {
                             unreachable!()
                         };
-                        if v.algorithm == Algorithm::Hnsw {
+                        if v.algorithm == Algorithm::Vamana || v.training.is_some() {
+                            self.data
+                                .mutable_graphs
+                                .entry(*idx)
+                                .or_insert_with(|| graph::Graph::new(v))
+                                .add(&name, std::mem::take(vector));
+                        } else if v.algorithm == Algorithm::Hnsw {
                             let graph = self
                                 .data
                                 .graphs
@@ -497,6 +519,13 @@ impl SearchIndex {
                                 v.metric.graph(),
                             )?;
                         }
+                    }
+                    for (&i, &n) in &doc.numbers {
+                        self.data
+                            .numbers
+                            .entry((i, selection::numeric_key(n)))
+                            .or_default()
+                            .insert(name.clone());
                     }
                     for term in &doc.terms {
                         self.data
@@ -521,6 +550,16 @@ impl SearchIndex {
     fn remove(&mut self, name: &[u8]) -> io::Result<()> {
         if let Some(doc) = self.data.docs.remove(name) {
             self.data.bytes -= doc.bytes;
+            for (i, n) in doc.numbers {
+                if let std::collections::btree_map::Entry::Occupied(mut entry) =
+                    self.data.numbers.entry((i, selection::numeric_key(n)))
+                {
+                    entry.get_mut().remove(name);
+                    if entry.get().is_empty() {
+                        entry.remove();
+                    }
+                }
+            }
             for term in doc.terms {
                 if let std::collections::btree_map::Entry::Occupied(mut entry) =
                     self.data.terms.entry(term)
@@ -532,6 +571,9 @@ impl SearchIndex {
                 }
             }
             for id in doc.vectors.keys() {
+                if let Some(graph) = self.data.mutable_graphs.get_mut(id) {
+                    graph.remove(name);
+                }
                 if let Some(graph) = self.data.graphs.get(id) {
                     graph.vrem(b"g", name)?;
                 }
@@ -563,81 +605,6 @@ impl SearchIndex {
             .ok_or_else(|| invalid("ERR Unknown field"))
     }
 
-    fn filter(&self, query: &[u8]) -> io::Result<Option<BTreeSet<Vec<u8>>>> {
-        let query = query.trim_ascii();
-        if query == b"*" {
-            return Ok(None);
-        }
-        if query.is_empty() {
-            return Err(invalid("ERR invalid search query"));
-        }
-        if let Some(bracket) = query.strip_prefix(b"@").and_then(|q| {
-            q.iter()
-                .position(|x| *x == b':')
-                .map(|p| (&q[..p], &q[p + 1..]))
-        }) {
-            let (name, value) = bracket;
-            let i = self.field(name)?;
-            if let Some(range) = value.strip_prefix(b"[").and_then(|v| v.strip_suffix(b"]")) {
-                let vals = std::str::from_utf8(range)
-                    .map_err(|_| invalid("ERR invalid numeric range"))?
-                    .split_whitespace()
-                    .map(|v| v.parse::<f64>())
-                    .collect::<Result<Vec<_>, _>>()
-                    .map_err(|_| invalid("ERR invalid numeric range"))?;
-                if vals.len() != 2 {
-                    return Err(invalid("ERR invalid numeric range"));
-                }
-                return Ok(Some(
-                    self.data
-                        .docs
-                        .iter()
-                        .filter_map(|(name, d)| {
-                            d.numbers
-                                .get(&i)
-                                .filter(|v| vals[0] <= **v && **v <= vals[1])
-                                .map(|_| name.clone())
-                        })
-                        .collect(),
-                ));
-            }
-            let val = value
-                .strip_prefix(b"{")
-                .and_then(|v| v.strip_suffix(b"}"))
-                .unwrap_or(value);
-            let mut names = BTreeSet::new();
-            for term in val.split(|b| *b == b'|') {
-                if let Some(hits) = self.data.terms.get(&(i, term.to_ascii_lowercase())) {
-                    names.extend(hits.iter().cloned());
-                }
-            }
-            return Ok(Some(names));
-        }
-        let mut names: Option<BTreeSet<Vec<u8>>> = None;
-        for word in query
-            .split(u8::is_ascii_whitespace)
-            .filter(|s| !s.is_empty())
-        {
-            if word.iter().any(|c| c.is_ascii_punctuation()) {
-                return Err(invalid("ERR unsupported search query expression"));
-            }
-            let mut matches = BTreeSet::new();
-            for (i, f) in self.schema.fields.iter().enumerate() {
-                if matches!(f.kind, FieldKind::Text)
-                    && let Some(hits) = self.data.terms.get(&(i, word.to_ascii_lowercase()))
-                {
-                    matches.extend(hits.iter().cloned());
-                }
-            }
-            if let Some(names) = &mut names {
-                names.retain(|v| matches.contains(v));
-            } else {
-                names = Some(matches);
-            }
-        }
-        Ok(names)
-    }
-
     pub fn query<'a>(
         &'a self,
         filter: &[u8],
@@ -666,10 +633,23 @@ impl SearchIndex {
                 .precision
                 .decode(knn.blob, v.dim)
                 .ok_or_else(|| invalid("ERR invalid query vector blob size"))?;
-            let mut names = Vec::new();
-            if let Some(g) = self.data.graphs.get(&i) {
-                let coords = q.iter().map(|x| *x as f32).collect::<Vec<_>>();
-                let size = g.vcard(b"g")?;
+            let exact = |key: &[u8]| {
+                self.data
+                    .docs
+                    .get(key)
+                    .and_then(|d| d.vectors.get(&i))
+                    .map(|coords| v.metric.distance(v.precision, &q, coords))
+            };
+            let mut candidates = Vec::new();
+            let mutable = self.data.mutable_graphs.get(&i);
+            let packed = self.data.graphs.get(&i);
+            if mutable.is_some() || packed.is_some() {
+                let coords = packed.map(|_| q.iter().map(|x| *x as f32).collect::<Vec<_>>());
+                let size = if let Some(g) = mutable {
+                    g.len()
+                } else {
+                    packed.unwrap().vcard(b"g")?
+                };
                 let mut limit = if knn.range.is_some() {
                     v.ef_search
                 } else {
@@ -677,35 +657,46 @@ impl SearchIndex {
                 }
                 .min(size);
                 while limit > 0 {
-                    names =
-                        g.nearest_documents(b"g", &coords, limit, knn.ef.unwrap_or(v.ef_search))?;
+                    let window = knn.ef.unwrap_or(v.ef_search);
+                    candidates = if let Some(g) = mutable {
+                        g.nearest(&q, limit, window)
+                    } else {
+                        packed
+                            .unwrap()
+                            .nearest_documents(b"g", coords.as_deref().unwrap(), limit, window)?
+                            .into_iter()
+                            .filter_map(|name| Some((name.clone(), exact(&name)?)))
+                            .collect()
+                    };
                     let outside = knn.range.is_some_and(|(radius, epsilon)| {
-                        names
+                        candidates
                             .last()
-                            .and_then(|key| self.data.docs.get(key))
-                            .and_then(|d| d.vectors.get(&i))
-                            .is_some_and(|coords| {
-                                v.metric.distance(v.precision, &q, coords)
-                                    > radius + radius.abs() * epsilon
-                            })
+                            .is_some_and(|(_, d)| *d > radius + radius.abs() * epsilon)
                     });
-                    names.retain(|n| include(n));
-                    if limit == size || outside || (knn.range.is_none() && names.len() >= knn.count)
+                    candidates.retain(|(n, _)| include(n));
+                    if limit == size
+                        || outside
+                        || (knn.range.is_none() && candidates.len() >= knn.count)
                     {
                         break;
                     }
                     limit = limit.saturating_mul(2).min(size);
                 }
             } else if v.algorithm == Algorithm::Flat {
-                names.extend(self.data.docs.keys().filter(|n| include(n)).cloned());
+                candidates.extend(
+                    self.data
+                        .docs
+                        .keys()
+                        .filter(|n| include(n))
+                        .filter_map(|n| Some((n.clone(), exact(n)?))),
+                );
             }
-            let mut scored = names
+            let mut scored = candidates
                 .into_iter()
-                .filter_map(|name| {
+                .filter_map(|(name, distance)| {
                     let (name, d) = self.data.docs.get_key_value(&name)?;
-                    let distance = v.metric.distance(v.precision, &q, d.vectors.get(&i)?);
                     knn.range
-                        .is_none_or(|(r, _)| distance <= r)
+                        .is_none_or(|(radius, _)| distance <= radius)
                         .then_some((name, d, distance))
                 })
                 .collect::<Vec<_>>();

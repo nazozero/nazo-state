@@ -23,3 +23,17 @@ def json_cases(key):
         ["SET",key,"s"], ["JSON.GET",key], ["JSON.SET",key,"$","bad"], ["GET",key]
     ):
         yield "JSON selection and atomicity",cmd
+
+    other = key + "/second"
+    for cmd in (
+        ["DEL", key, other], ["JSON.MSET", key,"$","{}",key,"$.x","5"], ["JSON.MGET",key,other,"$"],
+        ["JSON.MSET",key,"$",'{"x":1}',other,"$","{}"], ["JSON.MSET",key,"$.y","3",key,"$.y","4"],
+        ["JSON.MSET",key,"$","{}",key,"$.x","8"], ["JSON.MSET",key,"$.void.missing","2",other,"$","9"],
+        ["JSON.MGET",key,other,"$"], ["MULTI"],["JSON.MSET",key,"$","{}",other,"$","{}"],
+        ["JSON.MERGE",other,"$",'{"x":null,"y":{"a":1,"b":2}}'],["JSON.MGET",key,other,"$"],["EXEC"],
+        ["JSON.MERGE",other,"$",'{"y":{"a":null,"b":3},"z":true}'],["JSON.GET",other],
+        ["JSON.MERGE",other,"$.absent","null"],["JSON.GET",other],["JSON.MERGE",other,"$[*]","0"],
+        ["EXPIRE",key,"300"],["JSON.MSET",key,"$","0",other,"$","invalid"],["JSON.GET",key],
+        ["PERSIST",key],["SET",other,"wrong"],["JSON.MSET",key,"$","2",other,"$","1"],["JSON.GET",key]
+    ):
+        yield "JSON merge and multi-key updates",cmd

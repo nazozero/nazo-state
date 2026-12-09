@@ -230,13 +230,24 @@ pub(super) fn execute(
         return Err(invalid("ERR TSDB: please provide at least one matcher"));
     }
     let mut hits = Vec::new();
+    let mut sources = BTreeMap::<Vec<u8>, Vec<u8>>::new();
+    let mut previews = Vec::new();
     engine.visit_live_rows(&mut |key, value| {
         if !value.starts_with(&[0xff, nazo_state::native::timeseries::TAG]) {
             return Ok(());
         }
         let view = TimeSeries::open(value)?;
+        if selection.latest {
+            for rule in &view.meta.rules {
+                sources.insert(rule.dest.to_vec(), key.to_vec());
+            }
+        }
         if matchers.iter().all(|q| q.matches(&view.meta.labels)) {
             let samples = if only {
+                Vec::new()
+            } else if selection.latest && view.meta.latest.is_some() {
+                // Resolve both endpoints against this same logical-database snapshot.
+                previews.push((hits.len(), value.to_vec()));
                 Vec::new()
             } else if get {
                 view.last.into_iter().collect()
@@ -260,6 +271,18 @@ pub(super) fn execute(
         }
         Ok(())
     })?;
+    for (i, raw) in previews {
+        let hit = &mut hits[i];
+        let mut view = TimeSeries::open(&raw)?;
+        if sources.get(&hit.key).map(Vec::as_slice) != view.meta.source {
+            view.meta.latest = None;
+        }
+        hit.samples = if get {
+            view.meta.latest.or(view.last).into_iter().collect()
+        } else {
+            selection.rows(&view, lo, hi, rev)?
+        };
+    }
     hits.sort_unstable_by(|l, r| l.key.cmp(&r.key));
     if only {
         count(out, if resp3 { b'~' } else { b'*' }, hits.len());

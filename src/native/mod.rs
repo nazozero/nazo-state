@@ -16,7 +16,7 @@ mod hash;
 #[cfg(feature = "json")]
 mod json;
 #[cfg(feature = "json")]
-pub use json::{DocumentPath, JsonEdit, JsonSetMode};
+pub use json::{DocumentPath, JsonEdit, JsonSetMode, json_mset_changes};
 mod list;
 mod ordered;
 mod packed;
@@ -46,6 +46,18 @@ pub use vector::{
 
 /// Physical reads, updates and atomic batches supplied by an engine or logical database.
 pub trait NativeBackend {
+    fn native_transaction<R>(
+        &self,
+        _keys: &[&[u8]],
+        _edit: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "atomic native operation",
+        ))
+    }
     fn native_read_many<R>(
         &self,
         keys: &[&[u8]],
@@ -68,6 +80,15 @@ pub trait NativeBackend {
 macro_rules! forward_backend {
     ($ty:ty) => {
         impl<B: NativeBackend + ?Sized> NativeBackend for $ty {
+            fn native_transaction<R>(
+                &self,
+                keys: &[&[u8]],
+                edit: impl FnOnce(
+                    &[Option<EntryRef<'_, [u8]>>],
+                ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+            ) -> io::Result<R> {
+                (**self).native_transaction(keys, edit)
+            }
             fn native_read_many<R>(
                 &self,
                 keys: &[&[u8]],
@@ -108,6 +129,13 @@ forward_backend!(&B);
 forward_backend!(Arc<B>);
 
 impl NativeBackend for ByteStore {
+    fn native_transaction<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.transaction_edits(keys, edit)
+    }
     fn native_read_many<R>(
         &self,
         keys: &[&[u8]],
@@ -142,6 +170,13 @@ impl NativeBackend for ByteStore {
 
 #[cfg(feature = "persistence")]
 impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
+    fn native_transaction<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.transaction_edits(keys, edit)
+    }
     fn native_read_many<R>(
         &self,
         keys: &[&[u8]],
@@ -199,6 +234,18 @@ fn wrong_type() -> io::Error {
 }
 fn corrupt() -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, "invalid encoded collection")
+}
+
+/// Redis DIGEST returns the lowercase hex representation of XXH3-64.
+pub fn string_digest(bytes: &[u8]) -> [u8; 16] {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let hash = xxhash_rust::xxh3::xxh3_64(bytes).to_be_bytes();
+    let mut out = [0; 16];
+    for (chunk, byte) in out.chunks_exact_mut(2).zip(hash) {
+        chunk[0] = HEX[usize::from(byte >> 4)];
+        chunk[1] = HEX[usize::from(byte & 15)];
+    }
+    out
 }
 
 /// Most strings are also their physical representation and can be borrowed directly.

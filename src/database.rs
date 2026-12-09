@@ -138,6 +138,14 @@ impl<B: NativeBackend + Clone> Keyspace<B> {
 }
 
 impl<B: NativeBackend> NativeBackend for Keyspace<B> {
+    fn native_transaction<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.id
+            .with_keys(keys, |keys| self.backend.native_transaction(keys, edit))
+    }
     fn native_read_many<R>(
         &self,
         keys: &[&[u8]],

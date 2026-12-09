@@ -764,6 +764,16 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.healthy()?;
         self.inner.index_snapshot(previous, visit)
     }
+    #[cfg(feature = "search")]
+    #[doc(hidden)]
+    pub fn index_entries(
+        &self,
+        previous: &[crate::native::search::ShardStamp],
+        visit: impl FnMut(usize, Option<(&[u8], &[u8], Option<std::time::Instant>)>) -> io::Result<bool>,
+    ) -> io::Result<Vec<crate::native::search::ShardStamp>> {
+        self.healthy()?;
+        self.inner.index_entries(previous, visit)
+    }
     pub fn visit_live_rows(
         &self,
         visit: impl FnMut(&[u8], &[u8]) -> io::Result<()>,

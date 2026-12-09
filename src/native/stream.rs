@@ -738,7 +738,7 @@ impl<B: NativeBackend> Native<B> {
                 let after = match requested {
                     b"$" => continue,
                     b"+" => None,
-                    b">" => return Err(invalid("ERR The > ID is only valid with XREADGROUP")),
+                    b">" => return Err(invalid("ERR The > ID can be specified only when calling XREADGROUP using the GROUP <group> <consumer> option.")),
                     _ => Some(parse(requested, 0)?),
                 };
                 if pack.count != 0 && after.is_none_or(|id| id < last.last) {

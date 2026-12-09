@@ -56,12 +56,16 @@ struct Command {
 
 enum Keys {
     Select,
+    Transfer,
     Script,
     None,
     One(usize),
     All,
     Alternating,
+    CountedPairs,
     Triples,
+    Pair,
+    AllButLast,
     BlockingList,
     Streams,
 }
@@ -81,8 +85,15 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
     let n = a.len();
     let one = Keys::One(1);
     let (keys, valid) = match name {
+        b"DELEX" => (one, n >= 2),
+        b"DIGEST" => (one, n == 2),
         b"UNWATCH" => (Keys::None, n == 1),
+        b"RENAME" | b"RENAMENX" | b"MOVE" => (Keys::Transfer, n == 3),
+        b"COPY" => (Keys::Transfer, n >= 3),
         b"SELECT" => (Keys::Select, n == 2),
+        b"JSON.MSET" => (Keys::Triples, n >= 4 && (n - 1).is_multiple_of(3)),
+        b"JSON.MGET" => (Keys::AllButLast, n >= 3),
+        b"JSON.MERGE" => (one, n == 4),
         b"JSON.SET" => (one, n >= 4),
         b"JSON.OBJKEYS" | b"JSON.RESP" => (one, n >= 2),
         b"JSON.ARRINDEX" => (one, n >= 4),
@@ -97,7 +108,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"WAITAOF" => (Keys::None, n == 4),
         b"TIME" => (Keys::None, n == 1),
         b"PING" => (Keys::None, n <= 2),
-        b"MGET" | b"DEL" | b"EXISTS" => (Keys::All, n >= 2),
+        b"MGET" | b"DEL" | b"UNLINK" | b"TOUCH" | b"EXISTS" => (Keys::All, n >= 2),
         b"BLPOP" | b"BRPOP" => (Keys::BlockingList, n >= 3),
         b"BLMOVE" => (Keys::BlockingList, n == 6),
         b"LMOVE" => (Keys::BlockingList, n == 5),
@@ -106,7 +117,8 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"BRPOPLPUSH" => (Keys::BlockingList, n == 4),
         b"RPOPLPUSH" => (Keys::BlockingList, n == 3),
         b"BLMPOP" => (Keys::BlockingList, n >= 5),
-        b"MSET" => (Keys::Alternating, n >= 3 && !n.is_multiple_of(2)),
+        b"MSETEX" => (Keys::CountedPairs, n >= 4),
+        b"MSET" | b"MSETNX" => (Keys::Alternating, n >= 3 && !n.is_multiple_of(2)),
         b"GET" | b"TTL" | b"PTTL" | b"STRLEN" | b"INCR" | b"DECR" | b"GETDEL" | b"TYPE"
         | b"HLEN" | b"HGETALL" | b"LPOP" | b"RPOP" | b"LLEN" | b"SCARD" | b"SMEMBERS"
         | b"ZCARD" | b"XLEN" | b"BITCOUNT" | b"VCARD" | b"VDIM" => (one, n == 2),
@@ -138,6 +150,8 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"XREAD" => (Keys::Streams, n >= 4),
         b"XREADGROUP" => (Keys::Streams, n >= 7),
         b"XTRIM" => (one, n >= 4),
+        b"TS.CREATERULE" => (Keys::Pair, n >= 6),
+        b"TS.DELETERULE" => (Keys::Pair, n == 3),
         b"TS.MADD" => (Keys::Triples, n >= 4 && (n - 1).is_multiple_of(3)),
         b"TS.CREATE" | b"TS.ALTER" | b"TS.GET" | b"TS.INFO" => (one, n >= 2),
         b"TS.INCRBY" | b"TS.DECRBY" => (one, n >= 3),
@@ -187,6 +201,9 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
 }
 
 impl Transaction {
+    pub(super) fn poison(&mut self) {
+        self.poisoned = true;
+    }
     pub(super) fn queue(&mut self, args: Args<'_>, out: &mut Vec<u8>) {
         let Ok(keys) = plan(args).inspect_err(|reason| {
             self.poisoned = true;
@@ -239,6 +256,13 @@ impl Transaction {
             return Ok(());
         }
         let mut discovered = Vec::<(u64, Vec<u8>)>::new();
+        let has_series = self.commands.iter().any(|cmd| {
+            cmd.args()
+                .at(0)
+                .get(..3)
+                .is_some_and(|p| p.eq_ignore_ascii_case(b"TS."))
+        });
+
         let use_catalog = self.commands.iter().any(|c| {
             matches!(c.keys, Keys::Script) && crate::script::uses_functions(c.args().at(0))
         });
@@ -258,11 +282,27 @@ impl Transaction {
                             selected = id;
                         }
                     }
+                    Keys::Transfer => {
+                        if let Ok(op) =
+                            crate::transfer::Transfer::parse(args, selected, waiters.databases)
+                        {
+                            qualified.extend([op.source, op.destination]);
+                        }
+                    }
                     Keys::None => {}
+                    Keys::Pair => qualified.extend(args.tail(1).take(2).map(|key| (selected, key))),
                     Keys::One(index) => qualified.push((selected, args.at(index))),
                     Keys::All => qualified.extend(args.tail(1).map(|key| (selected, key))),
+                    Keys::AllButLast => qualified
+                        .extend(args.tail(1).take(args.len() - 2).map(|key| (selected, key))),
                     Keys::Triples => {
                         qualified.extend(args.tail(1).step_by(3).map(|key| (selected, key)))
+                    }
+                    Keys::CountedPairs => {
+                        if let Ok(n) = crate::engine::multi_set::count(args) {
+                            qualified
+                                .extend(args.tail(2).step_by(2).take(n).map(|key| (selected, key)));
+                        }
                     }
                     Keys::Alternating => {
                         qualified.extend(args.tail(1).step_by(2).map(|key| (selected, key)));
@@ -339,8 +379,30 @@ impl Transaction {
                             (false, 0),
                         ));
                     }
+                    // Discover compaction destinations under the source locks,
+                    // before any queued command has observable effects.
+                    if has_series {
+                        for ((db, _), entry) in qualified.iter().zip(original) {
+                            if let Some(row) = entry {
+                                for dest in
+                                    nazo_state::native::timeseries::TimeSeries::related(row.value)?
+                                {
+                                    if qualified.binary_search(&(*db, dest)).is_err() {
+                                        missing = Some((*db, dest.to_vec()));
+                                        return Ok((
+                                            (0..original.len())
+                                                .map(|_| Change::Keep.into())
+                                                .collect(),
+                                            (false, 0),
+                                        ));
+                                    }
+                                }
+                            }
+                        }
+                    }
                     let mut rows = AtomicRows::new(original, at);
                     let mut blocking = blocking.iter().map(|(_, _, op)| op);
+                    let mut replayable = true;
                     let mut current = *connection_db;
                     let mut range = db_range(&qualified, current);
                     rows.offset = range.start;
@@ -358,6 +420,23 @@ impl Transaction {
                             }
                             continue;
                         }
+                        if matches!(command.keys, Keys::Transfer) {
+                            match crate::transfer::Transfer::parse(args, current, waiters.databases)
+                            {
+                                Ok(op) => {
+                                    rows.offset = 0;
+                                    op.apply(
+                                        &mut rows,
+                                        qualified.binary_search(&op.source).unwrap(),
+                                        qualified.binary_search(&op.destination).unwrap(),
+                                        &mut reply,
+                                    )?;
+                                    rows.offset = range.start;
+                                }
+                                Err(e) => error(&mut reply, e),
+                            }
+                            continue;
+                        }
                         let keys = &keys[range.clone()];
                         if crate::replication::is_wait(args.at(0)) {
                             crate::replication::wait(args, false, &mut reply);
@@ -370,6 +449,9 @@ impl Transaction {
                         let close = if matches!(command.keys, Keys::Script) {
                             let prepared = if crate::script::uses_functions(args.at(0)) {
                                 rows.offset = qualified.len();
+                                // Catalog mutations and captured Lua upvalues are process state.
+                                // Replaying one after a later computed-key miss would run it twice.
+                                replayable = false;
                                 let program = crate::script::staged_library(
                                     &Staged::new(&[crate::script::CATALOG], &mut rows),
                                     args,
@@ -392,7 +474,8 @@ impl Transaction {
                                 ver,
                                 prepared,
                                 &mut reply,
-                            ) {
+                            ) && replayable
+                            {
                                 missing = Some((current, key));
                                 return Ok((
                                     (0..original.len()).map(|_| Change::Keep.into()).collect(),

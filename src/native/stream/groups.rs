@@ -42,13 +42,32 @@ pub struct StreamDelivery<'a> {
     pub no_ack: bool,
 }
 
-const MAX_DELIVERY: usize = 256;
-
 fn limit() -> io::Error {
     invalid("ERR stream consumer-group limit exceeded")
 }
-pub(super) fn missing() -> io::Error {
-    invalid("NOGROUP No such key or consumer group")
+fn argument(raw: &[u8]) -> String {
+    let bytes = raw.split(|&b| b == 0).next().unwrap_or_default();
+    String::from_utf8_lossy(bytes).replace(['\r', '\n'], " ")
+}
+pub(super) fn missing(key: &[u8], group: &[u8], action: &str) -> io::Error {
+    let key = argument(key);
+    let group = argument(group);
+    let reason = if action == "XGROUP" {
+        format!("NOGROUP No such consumer group '{group}' for key name '{key}'")
+    } else {
+        let suffix = if action == "XREADGROUP" {
+            " in XREADGROUP with GROUP option"
+        } else {
+            ""
+        };
+        format!("NOGROUP No such key '{key}' or consumer group '{group}'{suffix}")
+    };
+    io::Error::new(io::ErrorKind::InvalidInput, reason)
+}
+fn group_key() -> io::Error {
+    invalid(
+        "ERR The XGROUP subcommand requires the key to exist. Note that for CREATE you may want to use the MKSTREAM option to create an empty stream automatically.",
+    )
 }
 fn valid_name(name: &[u8]) -> io::Result<()> {
     if name.len() > NAME_BYTES {
@@ -407,9 +426,7 @@ impl<B: NativeBackend> Native<B> {
         valid_name(group)?;
         self.edit(key, |v| {
             if v.is_none() && !mkstream {
-                return Err(invalid(
-                    "ERR The XGROUP subcommand requires the key to exist",
-                ));
+                return Err(group_key());
             }
             let (last, records) = open(v)?;
             let mut groups = open_directory(split(v)?.1)?;
@@ -446,13 +463,13 @@ impl<B: NativeBackend> Native<B> {
     ) -> io::Result<()> {
         self.edit(key, |v| {
             if v.is_none() {
-                return Err(invalid(
-                    "ERR The XGROUP subcommand requires the key to exist",
-                ));
+                return Err(group_key());
             }
             let (meta, records) = open(v)?;
             let mut groups = open_directory(split(v)?.1)?;
-            let state = groups.get_mut(group).ok_or_else(missing)?;
+            let state = groups
+                .get_mut(group)
+                .ok_or_else(|| missing(key, group, "XGROUP"))?;
             state.last = if id == b"$" { meta.last } else { parse(id, 0)? };
             state.entries_read = entries_read.map(|count| count.min(meta.added));
             Ok((Change::set(encode(meta, records, &groups)?), ()))
@@ -461,7 +478,7 @@ impl<B: NativeBackend> Native<B> {
 
     pub fn xgroup_destroy(&self, key: &[u8], group: &[u8]) -> io::Result<bool> {
         self.edit(key, |v| {
-            let (last, records) = open(v)?;
+            let (last, records) = open(Some(v.ok_or_else(group_key)?))?;
             let mut groups = open_directory(split(v)?.1)?;
             if groups.remove(group).is_none() {
                 return Ok((Change::Keep, false));
@@ -479,9 +496,11 @@ impl<B: NativeBackend> Native<B> {
     ) -> io::Result<usize> {
         valid_name(consumer)?;
         self.edit(key, |v| {
-            let (last, records) = open(v)?;
+            let (last, records) = open(Some(v.ok_or_else(group_key)?))?;
             let mut groups = open_directory(split(v)?.1)?;
-            let g = groups.get_mut(group).ok_or_else(missing)?;
+            let g = groups
+                .get_mut(group)
+                .ok_or_else(|| missing(key, group, "XGROUP"))?;
             let result = if remove {
                 if g.consumers.remove(consumer).is_none() {
                     return Ok((Change::Keep, 0));
@@ -534,7 +553,9 @@ impl<B: NativeBackend> Native<B> {
         self.edit(key, |v| {
             let (meta, records) = open(v)?;
             let mut groups = open_directory(split(v)?.1)?;
-            let g = groups.get_mut(group).ok_or_else(missing)?;
+            let g = groups
+                .get_mut(group)
+                .ok_or_else(|| missing(key, group, ""))?;
             let ids = ids
                 .iter()
                 .map(|id| parse(id, 0))
@@ -623,7 +644,7 @@ impl<B: NativeBackend> Native<B> {
     ) -> io::Result<Vec<i8>> {
         use std::collections::BTreeMap;
 
-        if ids.is_empty() || ids.len() > MAX_DELIVERY {
+        if ids.is_empty() {
             return Err(limit());
         }
         self.edit(key, |v| {
@@ -706,7 +727,10 @@ impl<B: NativeBackend> Native<B> {
         self.0.native_read(key, |v| {
             open(v)?;
             let groups = open_directory(split(v)?.1)?;
-            groups.get(group).ok_or_else(missing).map(|_| ())
+            groups
+                .get(group)
+                .ok_or_else(|| missing(key, group, ""))
+                .map(|_| ())
         })?
     }
 
@@ -714,7 +738,7 @@ impl<B: NativeBackend> Native<B> {
         self.0.native_read(key, |v| {
             open(v)?;
             let groups = open_directory(split(v)?.1)?;
-            let g = groups.get(group).ok_or_else(missing)?;
+            let g = groups.get(group).ok_or_else(|| missing(key, group, ""))?;
             let mut counts = std::collections::BTreeMap::new();
             for p in g.pending.values() {
                 if let Some(owner) = &p.consumer {
@@ -741,7 +765,7 @@ impl<B: NativeBackend> Native<B> {
         self.0.native_read(key, |v| {
             open(v)?;
             let groups = open_directory(split(v)?.1)?;
-            let g = groups.get(group).ok_or_else(missing)?;
+            let g = groups.get(group).ok_or_else(|| missing(key, group, ""))?;
             let now = timestamp();
             Ok(g.pending
                 .range(lo..)
@@ -764,7 +788,7 @@ impl<B: NativeBackend> Native<B> {
                         deliveries: p.deliveries,
                     })
                 })
-                .take(range.count.min(MAX_DELIVERY))
+                .take(range.count)
                 .collect())
         })?
     }
@@ -778,9 +802,6 @@ impl<B: NativeBackend> Native<B> {
         mut visit: impl FnMut(&[u8], StreamFieldsRef<'_>) -> io::Result<()>,
     ) -> io::Result<usize> {
         valid_name(request.consumer)?;
-        if request.ids.len() > MAX_DELIVERY {
-            return Err(limit());
-        }
         let options = request.options;
         let last_id = options.last_id.map(|id| parse(id, 0)).transpose()?;
         let mut ids = request
@@ -793,7 +814,9 @@ impl<B: NativeBackend> Native<B> {
         self.edit(key, |v| {
             let (last, records) = open(v)?;
             let mut all = open_directory(split(v)?.1)?;
-            let g = all.get_mut(request.group).ok_or_else(missing)?;
+            let g = all
+                .get_mut(request.group)
+                .ok_or_else(|| missing(key, request.group, ""))?;
             let now = timestamp();
             let delivery = options.time.as_ref().map_or(now, |t| t.delivery_at(now));
             let count = options.retry_count.and_then(|v| u64::try_from(v).ok());
@@ -876,8 +899,8 @@ impl<B: NativeBackend> Native<B> {
     ) -> io::Result<()> {
         use std::ops::Bound::{Excluded, Included, Unbounded};
         valid_name(request.consumer)?;
-        if !(1..=MAX_DELIVERY).contains(&request.count) {
-            return Err(invalid("ERR XAUTOCLAIM COUNT outside service range"));
+        if request.count == 0 {
+            return Err(invalid("ERR COUNT must be > 0"));
         }
         let (start, exclusive) = bound(request.start, 0)?;
         if exclusive && start == (u64::MAX, u64::MAX) {
@@ -891,14 +914,16 @@ impl<B: NativeBackend> Native<B> {
         self.edit(key, |v| {
             let (last, records) = open(v)?;
             let mut all = open_directory(split(v)?.1)?;
-            let g = all.get_mut(request.group).ok_or_else(missing)?;
+            let g = all
+                .get_mut(request.group)
+                .ok_or_else(|| missing(key, request.group, ""))?;
             let created = admit(g, request.consumer)?;
             let now = timestamp();
             let mut raw = records;
             let mut entries = Vec::new();
             let mut deleted = Vec::new();
             let mut pending = g.pending.range_mut((lower, Unbounded));
-            for _ in 0..request.count * 10 {
+            for _ in 0..request.count.saturating_mul(10) {
                 if entries.len() + deleted.len() == request.count {
                     break;
                 }
@@ -1000,19 +1025,23 @@ impl<B: NativeBackend> Native<B> {
         ) -> io::Result<bool>,
     ) -> io::Result<(usize, Option<u64>)> {
         valid_name(request.consumer)?;
-        let after = if request.after == b">" {
-            None
-        } else {
-            Some(parse(request.after, 0)?)
-        };
         let count = match request.count {
-            0 => MAX_DELIVERY,
-            n => n.min(MAX_DELIVERY),
+            0 => usize::MAX,
+            n => n,
         };
         self.edit(key, |v| {
             let (last, records) = open(v)?;
             let mut all = open_directory(split(v)?.1)?;
-            let g = all.get_mut(request.group).ok_or_else(missing)?;
+            let g = all.get_mut(request.group).ok_or_else(||missing(key,request.group,"XREADGROUP"))?;
+            let after = match request.after {
+                b">" => None,
+                b"$" | b"+" => {
+                    let sym = char::from(request.after[0]);
+                    return Err(io::Error::new(io::ErrorKind::InvalidInput, format!("ERR The {sym} ID is meaningless in the context of XREADGROUP: you want to read the history of this consumer by specifying a proper ID, or use the > ID to get new messages. The {sym} ID would just return an empty result set.")));
+                }
+                id => Some(parse(id,0)?),
+            };
+
             let mut n = 0;
             let at = timestamp();
             let created = admit(g, request.consumer)?;

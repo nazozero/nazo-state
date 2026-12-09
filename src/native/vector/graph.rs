@@ -216,8 +216,8 @@ impl<'a> View<'a> {
         Ok(self.config.rank(query, &row.embedding))
     }
 
-    /// Best-first search inside one HNSW layer. Scores are finite and in
-    /// [0,1], so their IEEE unsigned bit patterns have numeric order.
+    /// Best-first search inside one HNSW layer. The rank kernel maps
+    /// each metric into an unsigned, higher-is-better ordering.
     pub fn search(
         &self,
         query: &Embedding<'_>,
@@ -225,22 +225,52 @@ impl<'a> View<'a> {
         level: usize,
         ef: usize,
     ) -> io::Result<Vec<(u32, usize)>> {
+        self.search_layer(query, entry, level, ef, None, |_| Ok(true))
+    }
+
+    /// A filtered search can expand a rejected node to find an accepted
+    /// neighbor. FILTER-EF counts expanded candidates, including the seed.
+    pub fn search_layer(
+        &self,
+        query: &Embedding<'_>,
+        entry: usize,
+        level: usize,
+        ef: usize,
+        effort: Option<usize>,
+        mut accept: impl FnMut(usize) -> io::Result<bool>,
+    ) -> io::Result<Vec<(u32, usize)>> {
         let seed = (self.score(entry, query)?, entry);
         let mut frontier = BinaryHeap::from([seed]);
-        let mut best = BinaryHeap::from([Reverse(seed)]);
+        let mut best = BinaryHeap::new();
+        if accept(entry)? {
+            best.push(Reverse(seed));
+        }
         let mut seen = HashSet::from([entry]);
+        let mut evaluated = 1;
         while let Some((score, id)) = frontier.pop() {
-            if best.len() == ef && score < best.peek().unwrap().0.0 {
+            if effort.is_some_and(|n| evaluated >= n)
+                || (best.len() == ef && score < best.peek().unwrap().0.0)
+            {
                 break;
             }
+            evaluated += 1;
             for link in self.row(id)?.neighbors(level)? {
                 let neighbor = u32::from_le_bytes(*link) as usize;
                 if !seen.insert(neighbor) {
                     continue;
                 }
                 let next = (self.score(neighbor, query)?, neighbor);
-                if best.len() < ef || next > best.peek().unwrap().0 {
+                let better = best.peek().is_none_or(|worst| next > worst.0);
+                if better
+                    || if effort.is_some() {
+                        frontier.len() < ef
+                    } else {
+                        best.len() < ef
+                    }
+                {
                     frontier.push(next);
+                }
+                if (best.len() < ef || better) && accept(neighbor)? {
                     best.push(Reverse(next));
                     if best.len() > ef {
                         best.pop();

@@ -6,6 +6,9 @@ use super::{
 };
 use std::io;
 
+pub mod aggregate;
+mod rules;
+pub use rules::Rule;
 pub const TAG: u8 = b't';
 const NO_KEY: &str = "ERR TSDB: the key does not exist";
 const NOT_SERIES: &str = "ERR TSDB: the key is not a TSDB key";
@@ -63,6 +66,9 @@ pub struct SeriesMeta<'a> {
     pub duplicate: Duplicate,
     pub ignore: (u64, f64),
     pub labels: Vec<(&'a [u8], &'a [u8])>,
+    pub rules: Vec<Rule<'a>>,
+    pub source: Option<&'a [u8]>,
+    pub latest: Option<Sample>,
 }
 impl Default for SeriesMeta<'_> {
     fn default() -> Self {
@@ -73,6 +79,9 @@ impl Default for SeriesMeta<'_> {
             duplicate: Duplicate::Block,
             ignore: (0, 0.),
             labels: Vec::new(),
+            rules: Vec::new(),
+            source: None,
+            latest: None,
         }
     }
 }
@@ -164,6 +173,31 @@ impl<'a> TimeSeries<'a> {
             payload: &[],
         }
     }
+    /// Decode dependency names only for sources that actually have rules.
+    pub fn destinations(value: &'a [u8]) -> io::Result<impl Iterator<Item = &'a [u8]>> {
+        let rules = if value.starts_with(&[super::ESC, TAG])
+            && value.get(14).is_some_and(|b| b & 128 != 0)
+        {
+            Self::open(value)?.meta.rules
+        } else {
+            Vec::new()
+        };
+        Ok(rules.into_iter().map(|rule| rule.dest))
+    }
+    pub fn related(value: &'a [u8]) -> io::Result<impl Iterator<Item = &'a [u8]>> {
+        let (rules, source) = if value.starts_with(&[super::ESC, TAG])
+            && value.get(14).is_some_and(|b| b & 192 != 0)
+        {
+            let view = Self::open(value)?;
+            (view.meta.rules, view.meta.source)
+        } else {
+            (Vec::new(), None)
+        };
+        Ok(rules.into_iter().map(|r| r.dest).chain(source))
+    }
+    pub fn payload_bytes(&self) -> usize {
+        self.payload.len()
+    }
     pub fn open(v: &'a [u8]) -> io::Result<Self> {
         let mut p = v.strip_prefix(&[super::ESC, TAG]).ok_or_else(|| {
             invalid("ERR WRONGTYPE Operation against a key holding the wrong kind of value")
@@ -189,29 +223,80 @@ impl<'a> TimeSeries<'a> {
         for _ in 0..n {
             labels.push((bytes(&mut p)?, bytes(&mut p)?));
         }
+        let mut rules = Vec::new();
+        if encoded & 128 != 0 {
+            let n = u32::from_le_bytes(take_array(&mut p)?);
+            if n as usize > p.len() / 32 {
+                return Err(corrupt());
+            }
+            for _ in 0..n {
+                rules.push(Rule {
+                    dest: bytes(&mut p)?,
+                    aggregation: bytes(&mut p)?,
+                    width: read64(&mut p)?,
+                    align: read64(&mut p)?,
+                    first: read64(&mut p)?,
+                });
+            }
+        }
+        let (source, latest) = if encoded & 64 != 0 {
+            let source = bytes(&mut p)?;
+            let ts = read64(&mut p)?;
+            (
+                Some(source),
+                if ts == u64::MAX {
+                    None
+                } else {
+                    Some((ts, f64::from_bits(read64(&mut p)?)))
+                },
+            )
+        } else {
+            (None, None)
+        };
         let len = u32::from_le_bytes(take_array(&mut p)?) as usize;
         let last = if len == 0 {
             None
         } else {
             Some((read64(&mut p)?, f64::from_bits(read64(&mut p)?)))
         };
-        if len > p.len() / 2 || encoded > 1 {
+        if len > p.len() / 2 || encoded & 0x3e != 0 {
             return Err(corrupt());
         }
         Ok(Self {
             meta: SeriesMeta {
                 retention,
                 chunk_size,
-                compressed: encoded == 1,
+                compressed: encoded & 1 != 0,
                 duplicate,
                 ignore,
                 labels,
+                rules,
+                source,
+                latest,
             },
             len,
             last,
             physical_bytes: v.len(),
             payload: p,
         })
+    }
+    fn with_payload(&self) -> io::Result<Vec<u8>> {
+        let mut out = self.header(self.len, self.last, self.payload.len())?;
+        out.extend_from_slice(self.payload);
+        Ok(out)
+    }
+    fn append_sample(&self, (t, n): Sample) -> io::Result<Vec<u8>> {
+        let mut out = self.header(self.len + 1, Some((t, n)), self.payload.len() + 20)?;
+        out.extend_from_slice(self.payload);
+        if self.meta.compressed {
+            let (p, v) = self.last.unwrap_or((0, 0.));
+            putvar(&mut out, t - p);
+            putvar(&mut out, n.to_bits() ^ v.to_bits());
+        } else {
+            out.extend(t.to_le_bytes());
+            out.extend(n.to_bits().to_le_bytes());
+        }
+        Ok(out)
     }
     pub fn cutoff(&self) -> u64 {
         if self.meta.retention == 0 {
@@ -235,13 +320,18 @@ impl<'a> TimeSeries<'a> {
             Ok((prev, f64::from_bits(bits)))
         })
     }
-    fn store(&self, samples: &[Sample]) -> io::Result<Vec<u8>> {
+    fn header(&self, len: usize, last: Option<Sample>, payload_size: usize) -> io::Result<Vec<u8>> {
         let meta = &self.meta;
-        let mut out = Vec::new();
+        let mut out = Vec::with_capacity(64 + payload_size);
         out.extend([super::ESC, TAG]);
         out.extend(meta.retention.to_le_bytes());
         out.extend(meta.chunk_size.to_le_bytes());
-        out.extend([u8::from(meta.compressed), meta.duplicate as u8]);
+        out.extend([
+            u8::from(meta.compressed)
+                | (u8::from(!meta.rules.is_empty()) << 7)
+                | (u8::from(meta.source.is_some()) << 6),
+            meta.duplicate as u8,
+        ]);
         out.extend(meta.ignore.0.to_le_bytes());
         out.extend(meta.ignore.1.to_bits().to_le_bytes());
         out.extend(
@@ -253,15 +343,37 @@ impl<'a> TimeSeries<'a> {
             append(&mut out, k)?;
             append(&mut out, v)?;
         }
-        out.extend(
-            u32::try_from(samples.len())
-                .map_err(io::Error::other)?
-                .to_le_bytes(),
-        );
-        if let Some(&(t, v)) = samples.last() {
+        if !meta.rules.is_empty() {
+            out.extend(
+                u32::try_from(meta.rules.len())
+                    .map_err(io::Error::other)?
+                    .to_le_bytes(),
+            );
+            for rule in &meta.rules {
+                append(&mut out, rule.dest)?;
+                append(&mut out, rule.aggregation)?;
+                out.extend(rule.width.to_le_bytes());
+                out.extend(rule.align.to_le_bytes());
+                out.extend(rule.first.to_le_bytes());
+            }
+        }
+        if let Some(source) = meta.source {
+            append(&mut out, source)?;
+            out.extend(meta.latest.map_or(u64::MAX, |s| s.0).to_le_bytes());
+            if let Some((_, n)) = meta.latest {
+                out.extend(n.to_bits().to_le_bytes());
+            }
+        }
+        out.extend(u32::try_from(len).map_err(io::Error::other)?.to_le_bytes());
+        if let Some((t, v)) = last {
             out.extend(t.to_le_bytes());
             out.extend(v.to_bits().to_le_bytes());
         }
+        Ok(out)
+    }
+    fn store(&self, samples: &[Sample]) -> io::Result<Vec<u8>> {
+        let meta = &self.meta;
+        let mut out = self.header(samples.len(), samples.last().copied(), self.payload.len())?;
         let (mut prev, mut bits) = (0, 0);
         for &(ts, val) in samples {
             let value = val.to_bits();
@@ -280,7 +392,7 @@ impl<'a> TimeSeries<'a> {
 }
 
 impl<B: NativeBackend> Native<B> {
-    pub fn ts_read<R>(
+    pub fn ts_read_samples<R>(
         &self,
         key: &[u8],
         read: impl FnOnce(TimeSeries<'_>) -> io::Result<R>,
@@ -319,8 +431,9 @@ impl<B: NativeBackend> Native<B> {
         policy: Option<Duplicate>,
         write: SeriesWrite,
     ) -> io::Result<u64> {
-        let (ts, mut value) = sample;
-        self.edit(key,|v|{
+        let ts = sample.0;
+        self.ts_edit(key,rules::SampleEdit::Add(ts),|v|{
+            let mut value=sample.1;
             let view=if let Some(data)=v{TimeSeries::open(data).map_err(|err| if err.kind()==io::ErrorKind::InvalidInput {invalid(NOT_SERIES)} else {err})?}
                 else if matches!(write,SeriesWrite::Existing){return Err(invalid(NOT_SERIES));}
                 else {let mut series=TimeSeries::empty();series.meta.apply(options)?;series};
@@ -335,6 +448,11 @@ impl<B: NativeBackend> Native<B> {
             }
             if !inc && policy==Duplicate::Last && let Some((last,v))=view.last && ts>=last && ts-last<=view.meta.ignore.0 && (value-v).abs()<=view.meta.ignore.1 {
                 return Ok((Change::Keep,last));
+            }
+            // A chronological append can reuse the complete encoded prefix.
+            if view.last.is_none_or(|s|ts>s.0) && (view.meta.retention==0 ||
+                view.len < view.meta.chunk_size as usize/16 || view.samples().next().transpose()?.is_none_or(|s|s.0>=ts.saturating_sub(view.meta.retention))) {
+                return Ok((Change::set(view.append_sample((ts,value))?),ts));
             }
             let mut samples=view.samples().collect::<io::Result<Vec<_>>>()?;
             match samples.binary_search_by_key(&ts,|s|s.0){
@@ -366,7 +484,7 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn ts_del(&self, key: &[u8], from: u64, to: u64) -> io::Result<usize> {
-        self.edit(key, |v| {
+        self.ts_edit(key, rules::SampleEdit::Delete(from, to), |v| {
             let view = TimeSeries::open(v.ok_or_else(|| invalid(NO_KEY))?)?;
             let mut samples = view.samples().collect::<io::Result<Vec<_>>>()?;
             let old = samples.len();

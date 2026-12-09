@@ -1,0 +1,72 @@
+name: Redis 8.12.0 behavior
+on:
+  pull_request:
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@v4
+        with:
+          repository: redis/redis
+          ref: 215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2
+          path: reference-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nazozero/NazoAuth
+          ref: a5e84c5618023f470bb5380530626a5f174061b3
+          path: nazoauth-source
+          persist-credentials: false
+      - name: Install pinned reference distribution and clients
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/redis" receipts
+          cd "$RUNNER_TEMP/redis"
+          for package in redis-server redis-tools; do
+            curl --fail --location --retry 3 -o "$package.deb" "https://packages.redis.io/deb/pool/bookworm/r/re/${package}_8.12.0-1rl1~bookworm1_amd64.deb"
+          done
+          echo '8fe6a672f56e07c69d56e32fe6f9e6c29cdbe69e19fd2583bec3c244ca1a3511  redis-server.deb' | sha256sum -c -
+          echo '8ebc914a129641551e5d29dafc654cea7d7947f67aa09f58bd4530fdde108937  redis-tools.deb' | sha256sum -c -
+          dpkg-deb -x redis-server.deb .
+          dpkg-deb -x redis-tools.deb .
+          python3 -m pip install --target "$RUNNER_TEMP/py" redis==8.2.0
+          npm install --prefix "$RUNNER_TEMP/node" redis@6.4.0
+          echo "PYTHONPATH=$RUNNER_TEMP/py" >> "$GITHUB_ENV"
+          echo "NODE_PATH=$RUNNER_TEMP/node/node_modules" >> "$GITHUB_ENV"
+          echo "R=$RUNNER_TEMP/redis/usr/bin/redis-server" >> "$GITHUB_ENV"
+          echo "CLI=$RUNNER_TEMP/redis/usr/bin/redis-cli" >> "$GITHUB_ENV"
+          echo "MOD=$RUNNER_TEMP/redis/usr/lib/redis/modules" >> "$GITHUB_ENV"
+      - name: Build exact PR source
+        run: |
+          git rev-parse HEAD > receipts/commit
+          cargo build --locked -p nazo-state-server
+          echo "N=$PWD/target/debug/nazo-state-server" >> "$GITHUB_ENV"
+      - name: Exercise clients and application scripts
+        run: python3 -B tools/redis_compat/clients.py --redis-server "$R" --modules "$MOD" --candidate "$N" --nazoauth nazoauth-source --output receipts/clients.json
+      - name: Check stream replies and WAL recovery
+        run: python3 -B tools/redis_compat/streams.py --redis-server "$R" --nazo-server "$N" | tee receipts/streams.jsonl
+      - name: Check time-series replies and restart
+        run: python3 -B tools/redis_compat/timeseries.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" | tee receipts/timeseries.jsonl
+      - name: Exercise real cluster, replication, failover and recovery
+        run: python3 -B tools/redis_compat/topology.py --redis-server "$R" --redis-cli "$CLI" --candidate "$N" --output receipts/topology.json
+      - name: Compare complete catalog and individual protocol observations
+        run: python3 -B tools/redis_compat/matrix.py --redis-server "$R" --redis-cli "$CLI" --modules "$MOD" --redis-source reference-source --nazo "$N" --output receipts
+      - name: Preserve exact-SHA results including mismatches
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: redis-812-${{ github.event.pull_request.head.sha }}
+          path: receipts/
+          if-no-files-found: error

@@ -1,5 +1,7 @@
 //! Client waits in the standalone topology. No upstream or downstream session
 //! can currently register, so the observed remote acknowledgement count is zero.
+pub(crate) mod follower;
+pub(crate) mod rdb;
 use crate::resp::{self, Args, error};
 use nazo_state::{Codec, DecimalI64};
 use std::time::{Duration, Instant};

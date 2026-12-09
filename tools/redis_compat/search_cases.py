@@ -6,7 +6,7 @@ def cases(proto):
     origin = struct.pack("<ff", 1, 0)
     north = struct.pack("<ff", 0, 1)
     for kind in ("HASH", "JSON"):
-        for algorithm, metric in (("FLAT", "L2"), ("HNSW", "COSINE"), ("HNSW", "IP")):
+        for algorithm, metric in (("FLAT", "L2"), ("HNSW", "COSINE"), ("HNSW", "IP"), ("SVS-VAMANA", "L2")):
             label = f"search {kind} {algorithm} {metric}"
             prefix = f"p{proto}/ft/{kind}/{algorithm}/{metric}/"
             index = prefix + "idx"
@@ -30,7 +30,13 @@ def cases(proto):
                 ["FT.ALIASUPDATE",index+"alias",index],["FT.TAGVALS",index+"alias","color"],
                 knn("*", ["RETURN", 1, "d"]), change(b, north, "blue", 10),
                 knn("*", ["RETURN", 2, "d", "color"]),
-                knn("(@color:{blue})", ["RETURN", 1, "d"]), knn("(@n:[8 11])", ["NOCONTENT"]),
+                ["FT.SEARCH",index,"@v:[VECTOR_RANGE 0.1 $blob]","PARAMS",2,"blob",origin,"NOCONTENT","DIALECT",2],
+                ["FT.SEARCH",index,"@v:[VECTOR_RANGE $r $blob]=>{$YIELD_DISTANCE_AS: dist}","PARAMS",4,"blob",origin,"r","3","SORTBY","dist","RETURN",1,"dist","DIALECT",2],
+                ["FT.SEARCH",index,"*=>[KNN 1 @v $blob AS d]","PARAMS",2,"blob",b"bad","DIALECT",2],
+                knn("(@color:{blue})", ["RETURN", 1, "d"]),
+                knn("(@color:{blue} @n:[(7 11])",["NOCONTENT"]),
+                knn("((@color:{blue}|@color:{red}) -@n:[(7 +inf])",["NOCONTENT"]),
+                ["FT.SEARCH",index,"ca* @color:{red|blue}","SORTBY","n","ASC","RETURN",1,"color"], knn("(@n:[8 11])", ["NOCONTENT"]),
                 ["FT.SEARCH", index, "@t:red", "RETURN", 1, "t"],
                 ["FT.SEARCH", index, "car", "SORTBY", "n", "ASC", "RETURN", 3, "color", "AS", "c", "LIMIT", 1, 1],
                 change(a, origin, "green", 11), knn("(@color:{red})", ["NOCONTENT"]),

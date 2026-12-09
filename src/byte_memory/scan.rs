@@ -121,6 +121,15 @@ impl ByteStore {
         previous: &[crate::native::search::ShardStamp],
         mut visit: impl FnMut(usize, Option<(&[u8], &[u8])>) -> io::Result<bool>,
     ) -> io::Result<Vec<crate::native::search::ShardStamp>> {
+        self.index_entries(previous, |id, row| visit(id, row.map(|(k, v, _)| (k, v))))
+    }
+
+    /// Borrow current bytes and deadlines for each invalidated shard at a single cut.
+    pub fn index_entries(
+        &self,
+        previous: &[crate::native::search::ShardStamp],
+        mut visit: impl FnMut(usize, Option<ScanRow<'_>>) -> io::Result<bool>,
+    ) -> io::Result<Vec<crate::native::search::ShardStamp>> {
         if previous.len() != self.shards.len() {
             for shard in &self.shards {
                 if shard.table.read().watches.index_epoch() == 0 {
@@ -145,7 +154,7 @@ impl ByteStore {
             let mut deadline = None;
             table.visit_rows(|(key, value, until)| {
                 if until.is_none_or(|at| at > now)
-                    && visit(id, Some((key, value)))?
+                    && visit(id, Some((key, value, until)))?
                     && let Some(at) = until
                 {
                     deadline = Some(deadline.map_or(at, |old: Instant| old.min(at)));
