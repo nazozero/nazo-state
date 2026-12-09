@@ -27,8 +27,8 @@ pub use stream::{
     PendingEntry, PendingRange, PendingSummary, StreamAutoClaim, StreamClaim, StreamClaimOptions,
     StreamClaimPage, StreamClaimTime, StreamConsumerInfo, StreamDeletePolicy, StreamDelivery,
     StreamEntry, StreamFields, StreamFieldsRef, StreamFullConsumer, StreamFullGroup,
-    StreamFullGroups, StreamFullInfo, StreamFullPending, StreamGroupInfo, StreamInfo, StreamRead,
-    StreamRecords,
+    StreamFullGroups, StreamFullInfo, StreamFullPending, StreamGroupInfo, StreamInfo, StreamRange,
+    StreamRead, StreamRecords,
 };
 pub use string::counter_value;
 pub use vector::{MAX_VECTOR_DIMENSIONS, MAX_VECTOR_RESULTS};

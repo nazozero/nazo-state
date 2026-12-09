@@ -100,7 +100,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         }
         b"HSET" | b"HMSET" | b"ZADD" => (one, n >= 4 && n.is_multiple_of(2)),
         b"ZRANGE" => (one, n == 4 || n == 5),
-        b"XRANGE" => (one, n == 4 || n == 6),
+        b"XRANGE" | b"XREVRANGE" => (one, n >= 4),
         b"VADD" => (one, n >= 5),
         b"VSIM" => (one, n >= 4),
         b"XADD" => (one, n >= 5 && !n.is_multiple_of(2)),

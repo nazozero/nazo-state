@@ -6,7 +6,7 @@ use crate::{
 };
 use nazo_state::{
     Change, EntryRef,
-    native::{Native, NativeBackend},
+    native::{Native, NativeBackend, StreamRange},
 };
 use std::io;
 use std::time::{Duration, Instant};
@@ -350,17 +350,43 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
             item(out, Some(&db.xadd(key(), a.at(2), &fields)?), v);
         }
         b"XLEN" if n == 2 => int(out, db.xlen(key())? as i64),
-        b"XRANGE" if n == 4 || n == 6 && a.at(4).eq_ignore_ascii_case(b"COUNT") => {
-            let limit = if n == 6 {
-                Some(integer::<i64>(a.at(5))?.max(0) as usize)
+        b"XRANGE" | b"XREVRANGE" => {
+            let descending = name == b"XREVRANGE";
+            if n < 4 {
+                return Err(invalid(if descending {
+                    "ERR wrong number of arguments for 'xrevrange' command"
+                } else {
+                    "ERR wrong number of arguments for 'xrange' command"
+                }));
+            }
+            let (min, max) = if descending {
+                (a.at(3), a.at(2))
             } else {
-                None
+                (a.at(2), a.at(3))
             };
+            let range = StreamRange::parse(min, max)?;
+            let mut limit = None;
+            let mut options = a.tail(4);
+            while let Some(option) = options.next() {
+                if !option.eq_ignore_ascii_case(b"COUNT") {
+                    return Err(invalid("ERR syntax error"));
+                }
+                let raw = options.next().ok_or_else(|| invalid("ERR syntax error"))?;
+                let count = integer::<i64>(raw)?.max(0);
+                limit = Some(usize::try_from(count).unwrap_or(usize::MAX));
+            }
             let mut reply = Aggregate::new(out, b'*');
-            let count = db.visit_xrange(key(), a.at(2), a.at(3), limit, |id, fields| {
+            let count = db.visit_stream_range(key(), range, limit, descending, |id, fields| {
                 reply.stream_entry(id, fields)
             })?;
-            reply.finish(count)?;
+            if let Some(count) = count {
+                reply.finish(count)?;
+            } else {
+                reply.out.truncate(reply.start);
+                reply
+                    .out
+                    .extend_from_slice(if resp3 { b"_\r\n" } else { b"*-1\r\n" });
+            }
         }
         b"XREAD" => {
             let mut i = 1;
@@ -433,7 +459,7 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
         | b"HMSET" | b"HGET" | b"HEXISTS" | b"HDEL" | b"HLEN" | b"HGETALL" | b"LPUSH"
         | b"RPUSH" | b"LPOP" | b"RPOP" | b"LLEN" | b"LINDEX" | b"LRANGE" | b"SADD" | b"SREM"
         | b"SCARD" | b"SISMEMBER" | b"SMEMBERS" | b"ZADD" | b"ZSCORE" | b"ZCARD" | b"ZREM"
-        | b"ZRANGE" | b"XADD" | b"XLEN" | b"XRANGE" | b"GETBIT" | b"SETBIT" | b"BITCOUNT" => {
+        | b"ZRANGE" | b"XADD" | b"XLEN" | b"GETBIT" | b"SETBIT" | b"BITCOUNT" => {
             error(out, "-ERR invalid arguments for command")
         }
         _ => return Ok(false),

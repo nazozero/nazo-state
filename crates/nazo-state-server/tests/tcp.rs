@@ -646,3 +646,30 @@ fn inline_commands_share_selected_db_and_never_recover_malformed_frames_as_write
         );
     }
 }
+
+#[test]
+fn stream_ranges_reverse_borrowed_entries_and_preserve_null_shape() {
+    let server = Server::start(None);
+    let mut client = server.connect();
+    expect(
+        &mut client,
+        &[
+            &[b"XADD", b"s", b"1-0", b"f", b"a"],
+            &[b"XADD", b"s", b"1-1", b"f", b"b"],
+            &[b"XADD", b"s", b"2-0", b"f", b"c"],
+            &[b"XREVRANGE", b"s", b"1", b"(1-0"],
+            &[b"XREVRANGE", b"s", b"+", b"-", b"COUNT", b"0"],
+            &[b"XRANGE", b"missing", b"-", b"+", b"COUNT", b"0"],
+            &[b"MULTI"],
+            &[b"XREVRANGE", b"s", b"+", b"-", b"COUNT", b"1"],
+            &[b"EXEC"],
+        ],
+        concat!(
+            "$3\r\n1-0\r\n$3\r\n1-1\r\n$3\r\n2-0\r\n",
+            "*1\r\n*2\r\n$3\r\n1-1\r\n*2\r\n$1\r\nf\r\n$1\r\nb\r\n",
+            "*-1\r\n*0\r\n+OK\r\n+QUEUED\r\n",
+            "*1\r\n*1\r\n*2\r\n$3\r\n2-0\r\n*2\r\n$1\r\nf\r\n$1\r\nc\r\n",
+        )
+        .as_bytes(),
+    );
+}

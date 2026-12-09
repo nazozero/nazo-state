@@ -3,7 +3,7 @@ use super::{
     packed::{Pack, append, header, take_array, write_header},
 };
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeSet, VecDeque},
     io,
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -129,6 +129,40 @@ fn bound(value: &[u8], missing: u64) -> io::Result<(Id, bool)> {
         },
     }
 }
+/// Parsed inclusive or exclusive stream ID bounds; sequence defaults depend on the bound.
+#[derive(Clone, Copy)]
+pub struct StreamRange {
+    low: (Id, bool),
+    high: (Id, bool),
+}
+
+impl StreamRange {
+    pub fn parse(min: &[u8], max: &[u8]) -> io::Result<Self> {
+        let low = bound(min, 0)?;
+        let high = bound(max, u64::MAX)?;
+        if low == ((u64::MAX, u64::MAX), true) {
+            return Err(invalid("ERR invalid start ID for the interval"));
+        }
+        if high == ((0, 0), true) {
+            return Err(invalid("ERR invalid end ID for the interval"));
+        }
+        Ok(Self { low, high })
+    }
+}
+
+fn stream_fields(mut record: &[u8]) -> io::Result<StreamFieldsRef<'_>> {
+    let count = u32::from_le_bytes(take_array(&mut record)?) as usize;
+    if count == 0 || count > record.len() / 8 {
+        return Err(corrupt());
+    }
+    Ok(StreamFieldsRef {
+        record: Pack {
+            count,
+            data: record,
+        },
+    })
+}
+
 fn display(id: Id) -> Vec<u8> {
     format!("{}-{}", id.0, id.1).into_bytes()
 }
@@ -245,20 +279,7 @@ impl<'a> Iterator for StreamRecords<'a> {
             if id > self.high.0 || (self.high.1 && id == self.high.0) {
                 return Ok(None);
             }
-            let mut record = self.pack.one()?;
-            let count = u32::from_le_bytes(take_array(&mut record)?) as usize;
-            if count == 0 || count > record.len() / 8 {
-                return Err(corrupt());
-            }
-            Ok(Some((
-                display(id),
-                StreamFieldsRef {
-                    record: Pack {
-                        count,
-                        data: record,
-                    },
-                },
-            )))
+            Ok(Some((display(id), stream_fields(self.pack.one()?)?)))
         })();
         if !matches!(item, Ok(Some(_))) {
             self.pack.count = 0;
@@ -323,26 +344,62 @@ impl<B: NativeBackend> Native<B> {
         min: &[u8],
         max: &[u8],
         count: Option<usize>,
-        mut visit: impl FnMut(&[u8], StreamFieldsRef<'_>) -> io::Result<()>,
+        visit: impl FnMut(&[u8], StreamFieldsRef<'_>) -> io::Result<()>,
     ) -> io::Result<usize> {
-        let (lo, exclude_lo) = bound(min, 0)?;
-        let (hi, exclude_hi) = bound(max, u64::MAX)?;
-        if exclude_lo && lo == (u64::MAX, u64::MAX) {
-            return Err(invalid("ERR invalid start ID for the interval"));
-        }
-        if exclude_hi && hi == (0, 0) {
-            return Err(invalid("ERR invalid end ID for the interval"));
-        }
+        Ok(self
+            .visit_stream_range(key, StreamRange::parse(min, max)?, count, false, visit)?
+            .unwrap_or(0))
+    }
+
+    /// Visit matching entries from a single snapshot without copying their field values.
+    /// A zero limit on an existing stream returns None (distinct from a missing stream).
+    pub fn visit_stream_range(
+        &self,
+        key: &[u8],
+        range: StreamRange,
+        count: Option<usize>,
+        descending: bool,
+        mut visit: impl FnMut(&[u8], StreamFieldsRef<'_>) -> io::Result<()>,
+    ) -> io::Result<Option<usize>> {
         self.0.native_read(key, |v| {
-            let (_, pack) = open(v)?;
-            let records = StreamRecords::seek(pack, (lo, exclude_lo), (hi, exclude_hi), count)?;
-            let mut visited = 0;
-            for record in records {
-                let (id, fields) = record?;
-                visit(&id, fields)?;
-                visited += 1;
+            let (_, mut pack) = open(v)?;
+            if count == Some(0) {
+                return Ok(v.is_none().then_some(0));
             }
-            Ok(visited)
+            if !descending {
+                let mut visited = 0;
+                for record in StreamRecords::seek(pack, range.low, range.high, count)? {
+                    let (id, fields) = record?;
+                    visit(&id, fields)?;
+                    visited += 1;
+                }
+                return Ok(Some(visited));
+            }
+
+            // The packed records have forward lengths. Retain only the newest
+            // matching borrowed slices; do not decode or copy skipped fields.
+            let cap = count.unwrap_or(usize::MAX);
+            let mut records = VecDeque::new();
+            for _ in 0..pack.count {
+                let id = read_id(&mut pack.data)?;
+                if id > range.high.0 || (range.high.1 && id == range.high.0) {
+                    break;
+                }
+                let record = pack.one()?;
+                if id < range.low.0 || (range.low.1 && id == range.low.0) {
+                    continue;
+                }
+                if records.len() == cap {
+                    records.pop_front();
+                }
+                records.try_reserve(1).map_err(io::Error::other)?;
+                records.push_back((id, record));
+            }
+            let visited = records.len();
+            for (id, record) in records.into_iter().rev() {
+                visit(&display(id), stream_fields(record)?)?;
+            }
+            Ok(Some(visited))
         })?
     }
     pub fn xrange(
